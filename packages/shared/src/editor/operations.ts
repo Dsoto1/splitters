@@ -692,6 +692,7 @@ export const SCENARIO_PALETTE = [
   { key: 'light:bulb', label: 'Light Bulb', search: 'light bulb lamp hanging lighting bright' },
   { key: 'light:strip', label: 'Strip Light', search: 'light strip neon fluorescent tube lighting bright' },
   { key: 'light:none', label: 'Hidden Light', search: 'light glow fill hidden invisible lighting bright' },
+  { key: 'light:area', label: 'Area of Light', search: 'area of light glow ring rim pillar beam ripple lift magic circle floor marker zone highlight lighting' },
   { key: 'water:water', label: 'Water', search: 'water pool lake river swim liquid' },
   { key: 'water:lava', label: 'Lava', search: 'lava magma liquid hazard burn' },
   { key: 'water:acid', label: 'Acid', search: 'acid toxic liquid hazard pool' },
@@ -1099,6 +1100,9 @@ export function newScenarioEntity(key: ScenarioPaletteKey, position: [number, nu
       const fixture = key.slice(6) as LightFixture;
       return { id: newId('light'), kind: 'light', position, yaw, color: fixture === 'strip' ? '#e8f4ff' : '#fff1d6', intensity: 1, range: fixture === 'none' ? 12 : 10, fixture };
     }
+    case 'light:area':
+      // A glow on the floor in the light's colour (its look and radius in the inspector), lighting round it a little.
+      return { id: newId('light'), kind: 'light', position, yaw, color: '#6fc8ff', intensity: 0.8, range: 6, fixture: 'none', area: 'glow', areaSize: 1.5 };
     case 'light:sign':
       return { id: newId('light'), kind: 'light', position, yaw, color: '#ff4fd8', intensity: 1.2, range: 8, fixture: 'sign', text: 'OPEN' };
     case 'light:billboard':

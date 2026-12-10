@@ -142,7 +142,9 @@ describe('fx map (content/vfx.json map)', () => {
   it('has impacts for the railgun and moments of play', () => {
     expect(weaponImpact(CORE_WEAPONS['core.railgun'])?.effect).toBe('vfx_big_impact_01');
     expect(weaponImpact(WEAPONS_BY_SLOT.find((w) => w.family === 'rifle'))).toBeNull();
-    for (const k of ['pickup.health', 'pickup.ammo', 'spawn', 'portal', 'pad', 'trap.shock', 'trap.spikes', 'zipline']) expect(gameplayFx(k), k).toBeTruthy();
+    for (const k of ['pickup.health', 'pickup.ammo', 'spawn', 'pad', 'trap.shock', 'trap.spikes', 'zipline']) expect(gameplayFx(k), k).toBeTruthy();
+    // A portal stepped through plays no moment: the portal itself shuts and opens again (game/fixtureFx.ts portalBlink).
+    expect(gameplayFx('portal')).toBeNull();
   });
 });
 

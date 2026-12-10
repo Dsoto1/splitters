@@ -23,8 +23,11 @@ export interface Gathered {
 
 /** Grid cell (m, in the mesh's own space) for a big mesh's triangle grid. */
 export const GRID_CELL = 4;
-/** A mesh with more triangles than this gets a grid. */
-export const GRID_FROM = 2000;
+/**
+ * A mesh with more triangles than this gets a grid (docs/perf/2026-12-07-big-battles.md, "Splats": a mesh walked whole
+ * for every splat near it was most of a splat's cost on a map of mid-sized merged props; a grid is built once).
+ */
+export const GRID_FROM = 256;
 
 /** A big mesh's triangles by cell over x and z of its own space: cell (i, j)'s triangles (first index of each) are
  * `tris[start[k] .. start[k + 1]]`, k = j * nx + i, cells counted from (x0, z0). */
@@ -36,6 +39,9 @@ export interface TriangleGrid {
   nz: number;
   start: Int32Array;
   tris: Int32Array;
+  /** Which gathering last took each triangle (a triangle lies in several cells: taken once), by `stamp`. */
+  seen: Int32Array;
+  stamp: number;
 }
 
 /** The triangles of a mesh by grid cell (each listed in every cell its bounds touch): two passes into flat arrays. */
@@ -79,22 +85,26 @@ export function triangleGrid(positions: ArrayLike<number>, indices: ArrayLike<nu
     span(t, r);
     for (let j = r[1]!; j <= r[3]!; j++) for (let i = r[0]!; i <= r[2]!; i++) tris[fill[j * nx + i]!++] = t;
   }
-  return { cell, x0, z0, nx, nz, start, tris };
+  return { cell, x0, z0, nx, nz, start, tris, seen: new Int32Array(indices.length / 3), stamp: 0 };
 }
 
+/** A triangle's corners and normals placed, before it is kept (gatherTriangles). */
+const takeP = new Float64Array(9);
+const takeN = new Float64Array(9);
+
 /** A column-major 4×4 (Babylon's `Matrix.m`) applied to a point. */
-function apply(m: ArrayLike<number>, x: number, y: number, z: number, out: number[], at: number): void {
+function apply(m: ArrayLike<number>, x: number, y: number, z: number, out: number[] | Float64Array, at: number): void {
   out[at] = m[0]! * x + m[4]! * y + m[8]! * z + m[12]!;
   out[at + 1] = m[1]! * x + m[5]! * y + m[9]! * z + m[13]!;
   out[at + 2] = m[2]! * x + m[6]! * y + m[10]! * z + m[14]!;
 }
 
 /** The same matrix on a direction (no translation), normalised. */
-function applyDir(m: ArrayLike<number>, x: number, y: number, z: number, out: number[], at: number): void {
+function applyDir(m: ArrayLike<number>, x: number, y: number, z: number, out: number[] | Float64Array, at: number): void {
   const a = m[0]! * x + m[4]! * y + m[8]! * z;
   const b = m[1]! * x + m[5]! * y + m[9]! * z;
   const c = m[2]! * x + m[6]! * y + m[10]! * z;
-  const l = Math.hypot(a, b, c) || 1;
+  const l = Math.sqrt(a * a + b * b + c * c) || 1;
   out[at] = a / l;
   out[at + 1] = b / l;
   out[at + 2] = c / l;
@@ -131,9 +141,58 @@ export function gatherTriangles(
   facing: { n: readonly [number, number, number]; min: number } | null = null,
 ): number {
   const { positions, normals, indices, world, grid } = mesh;
-  let candidates: Iterable<number>;
+  let added = 0;
+  // One triangle (its first index `t`): taken when its bounds meet the box and it faces the way asked.
+  const take = (t: number): void => {
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (let k = 0; k < 3; k++) {
+      const v = indices[t + k]! * 3;
+      const x = positions[v]!, y = positions[v + 1]!, z = positions[v + 2]!;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      if (z < z0) z0 = z;
+      if (z > z1) z1 = z;
+    }
+    if (x1 < local.min[0] || x0 > local.max[0] || y1 < local.min[1] || y0 > local.max[1] || z1 < local.min[2] || z0 > local.max[2]) return;
+    // The corners placed into scratch first and added only once the triangle is kept (it used to be written into
+    // `into` and cut off again when it faced away: the arrays trimmed and regrown, megabytes of garbage a splat in a
+    // fight; big battles step 4). The same triangles in the same order (lengths by Math.sqrt, not Math.hypot, which
+    // allocates on every call here; they differ at most in the last bit).
+    const p = takeP;
+    const q = takeN;
+    for (let k = 0; k < 3; k++) {
+      const v = indices[t + k]! * 3;
+      apply(world, positions[v]!, positions[v + 1]!, positions[v + 2]!, p, k * 3);
+      if (normals) applyDir(world, normals[v]!, normals[v + 1]!, normals[v + 2]!, q, k * 3);
+    }
+    // The face normal, from the corners as placed (the vertex normals' side: a mirrored placement turns the winding).
+    const ux = p[3]! - p[0]!, uy = p[4]! - p[1]!, uz = p[5]! - p[2]!;
+    const vx = p[6]! - p[0]!, vy = p[7]! - p[1]!, vz = p[8]! - p[2]!;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    nx /= l; ny /= l; nz /= l;
+    if (normals) {
+      if (nx * (q[0]! + q[3]! + q[6]!) + ny * (q[1]! + q[4]! + q[7]!) + nz * (q[2]! + q[5]! + q[8]!) < 0) {
+        nx = -nx; ny = -ny; nz = -nz;
+      }
+    }
+    if (facing && nx * facing.n[0] + ny * facing.n[1] + nz * facing.n[2] < facing.min) return;
+    const base = into.positions.length / 3;
+    into.positions.push(p[0]!, p[1]!, p[2]!, p[3]!, p[4]!, p[5]!, p[6]!, p[7]!, p[8]!);
+    if (normals) into.normals.push(q[0]!, q[1]!, q[2]!, q[3]!, q[4]!, q[5]!, q[6]!, q[7]!, q[8]!);
+    else into.normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+    into.indices.push(base, base + 1, base + 2);
+    added++;
+  };
   if (grid) {
-    const seen = new Set<number>();
+    // The cells the box covers; a triangle in several of them is taken once (its stamp), in cell order.
+    if (++grid.stamp >= 0x7fffffff) {
+      grid.seen.fill(0);
+      grid.stamp = 1;
+    }
+    const stamp = grid.stamp;
     const i0 = Math.max(0, Math.floor((local.min[0] - grid.x0) / grid.cell));
     const i1 = Math.min(grid.nx - 1, Math.floor((local.max[0] - grid.x0) / grid.cell));
     const j0 = Math.max(0, Math.floor((local.min[2] - grid.z0) / grid.cell));
@@ -141,58 +200,20 @@ export function gatherTriangles(
     for (let j = j0; j <= j1; j++) {
       for (let i = i0; i <= i1; i++) {
         const k = j * grid.nx + i;
-        for (let q = grid.start[k]!; q < grid.start[k + 1]!; q++) seen.add(grid.tris[q]!);
+        for (let q = grid.start[k]!; q < grid.start[k + 1]!; q++) {
+          if (into.indices.length / 3 >= limit) return added;
+          const t = grid.tris[q]!;
+          if (grid.seen[t / 3] === stamp) continue;
+          grid.seen[t / 3] = stamp;
+          take(t);
+        }
       }
     }
-    candidates = seen;
   } else {
-    candidates = (function* () {
-      for (let t = 0; t < indices.length; t += 3) yield t;
-    })();
-  }
-  let added = 0;
-  for (const t of candidates) {
-    if (into.indices.length / 3 >= limit) break;
-    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
-    for (let k = 0; k < 3; k++) {
-      const v = indices[t + k]! * 3;
-      x0 = Math.min(x0, positions[v]!);
-      x1 = Math.max(x1, positions[v]!);
-      y0 = Math.min(y0, positions[v + 1]!);
-      y1 = Math.max(y1, positions[v + 1]!);
-      z0 = Math.min(z0, positions[v + 2]!);
-      z1 = Math.max(z1, positions[v + 2]!);
+    for (let t = 0; t < indices.length; t += 3) {
+      if (into.indices.length / 3 >= limit) break;
+      take(t);
     }
-    if (x1 < local.min[0] || x0 > local.max[0] || y1 < local.min[1] || y0 > local.max[1] || z1 < local.min[2] || z0 > local.max[2]) continue;
-    const base = into.positions.length / 3;
-    for (let k = 0; k < 3; k++) {
-      const v = indices[t + k]! * 3;
-      const at = (base + k) * 3;
-      apply(world, positions[v]!, positions[v + 1]!, positions[v + 2]!, into.positions, at);
-      if (normals) applyDir(world, normals[v]!, normals[v + 1]!, normals[v + 2]!, into.normals, at);
-    }
-    // The face normal, from the corners as placed (the vertex normals' side: a mirrored placement turns the winding).
-    const p = into.positions;
-    const a = base * 3;
-    const ux = p[a + 3]! - p[a]!, uy = p[a + 4]! - p[a + 1]!, uz = p[a + 5]! - p[a + 2]!;
-    const vx = p[a + 6]! - p[a]!, vy = p[a + 7]! - p[a + 1]!, vz = p[a + 8]! - p[a + 2]!;
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const l = Math.hypot(nx, ny, nz) || 1;
-    nx /= l; ny /= l; nz /= l;
-    if (normals) {
-      const q = into.normals;
-      if (nx * (q[a]! + q[a + 3]! + q[a + 6]!) + ny * (q[a + 1]! + q[a + 4]! + q[a + 7]!) + nz * (q[a + 2]! + q[a + 5]! + q[a + 8]!) < 0) {
-        nx = -nx; ny = -ny; nz = -nz;
-      }
-    }
-    if (facing && nx * facing.n[0] + ny * facing.n[1] + nz * facing.n[2] < facing.min) {
-      p.length = a;
-      into.normals.length = a;
-      continue;
-    }
-    if (!normals) for (let k = 0; k < 3; k++) into.normals.push(nx, ny, nz);
-    into.indices.push(base, base + 1, base + 2);
-    added++;
   }
   return added;
 }
@@ -206,4 +227,82 @@ export function boxesMeet(a: Box3, b: Box3): boolean {
 export function splatBox(at: { x: number; y: number; z: number }, size: number, depth: number): Box3 {
   const r = size * 0.75 + depth;
   return { min: [at.x - r, at.y - r, at.z - r], max: [at.x + r, at.y + r, at.z + r] };
+}
+
+/** Cell (m) of the receivers' index over x and z. */
+export const RECEIVER_CELL = 16;
+/** A receiver wider than this (m, either way) stays in the index's list: it would fill too many cells. */
+const RECEIVER_SPAN = 128;
+
+/**
+ * The meshes a splat could lie on, for finding the few near a splat (splatDecals.ts): the still ones (whose world
+ * box doesn't move) by the cells of RECEIVER_CELL their box touches, every other one (moving, very big, added since)
+ * in a list looked at whole. Generic over the item, so tests use plain boxes.
+ */
+export class ReceiverIndex<T> {
+  private readonly cells = new Map<number, T[]>();
+  private readonly loose: T[] = [];
+  private readonly picked = new Set<T>();
+  private readonly out: T[] = [];
+
+  /** Make it from `items`, each still (with its world box) or not. */
+  constructor(items: Iterable<{ item: T; still: Box3 | null }>) {
+    for (const { item, still } of items) {
+      if (!still || !(still.max[0] - still.min[0] <= RECEIVER_SPAN) || !(still.max[2] - still.min[2] <= RECEIVER_SPAN)) {
+        this.loose.push(item);
+        continue;
+      }
+      const [i0, i1, j0, j1] = cellSpan(still);
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const k = cellKey(i, j);
+          let list = this.cells.get(k);
+          if (!list) this.cells.set(k, (list = []));
+          list.push(item);
+        }
+      }
+    }
+  }
+
+  /** One more, looked at whole (a mesh added since the index was made). */
+  add(item: T): void {
+    this.loose.push(item);
+  }
+
+  /** The items that may meet `box`: the still ones in its cells (each once) and every loose one. Reused: copy to keep. */
+  near(box: Box3): readonly T[] {
+    const out = this.out;
+    out.length = 0;
+    this.picked.clear();
+    const [i0, i1, j0, j1] = cellSpan(box);
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const list = this.cells.get(cellKey(i, j));
+        if (!list) continue;
+        for (const m of list) {
+          if (this.picked.has(m)) continue;
+          this.picked.add(m);
+          out.push(m);
+        }
+      }
+    }
+    for (const m of this.loose) out.push(m);
+    return out;
+  }
+
+  /** How many are in its cells and its list (tests, tools). */
+  get size(): { still: number; loose: number } {
+    const still = new Set<T>();
+    for (const list of this.cells.values()) for (const m of list) still.add(m);
+    return { still: still.size, loose: this.loose.length };
+  }
+}
+
+function cellSpan(b: Box3): [number, number, number, number] {
+  return [Math.floor(b.min[0] / RECEIVER_CELL), Math.floor(b.max[0] / RECEIVER_CELL), Math.floor(b.min[2] / RECEIVER_CELL), Math.floor(b.max[2] / RECEIVER_CELL)];
+}
+
+/** One number for a cell (maps stay within ±16,000 cells of the middle each way). */
+function cellKey(i: number, j: number): number {
+  return (i + 32768) * 65536 + (j + 32768);
 }

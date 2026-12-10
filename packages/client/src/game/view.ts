@@ -53,9 +53,8 @@ import {
   blockBoxes,
   propBoxes,
   PLAYER,
-  POWERUP_DAMAGE_BIT,
+  POWERUP_REGEN_BIT,
   angleDelta,
-  POWERUP_SPEED_BIT,
   WEAPONS_BY_SLOT,
   weaponByCode,
   weaponCode,
@@ -101,6 +100,7 @@ import {
   cachedWallSections,
   type WallSection,
   debrisBurst,
+  debrisOverCap,
   vehicleDebris,
   mapTerrainMesh,
   environmentShapes,
@@ -141,7 +141,11 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { BloodVisuals, bloodPreference } from './bloodVisuals.ts';
 import { Splats } from './splatDecals.ts';
-import { PatchFires } from './patchFire.ts';
+import { FIRE_LIGHTS_MAX, PatchFires } from './patchFire.ts';
+import { FlashLights } from './flashLights.ts';
+import { FLASH_LIGHT, maskRoom } from './flashLightPlan.ts';
+import { GlowLights } from './glowLights.ts';
+import { glowPieces } from './glowLightPlan.ts';
 import { BlastMarks } from './blastMarks.ts';
 import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts';
 import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
@@ -164,15 +168,21 @@ import { SteadyArcs } from './steadyArcs.ts';
 import { ScopeGlints } from './scopeGlint.ts';
 import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
+import { FIRE_FX, StreamHeads, ballPlace, trailPlace } from './fireFx.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
 import type { HoleRef } from './impactVisuals.ts';
-import { ACCENT_RANGE, arcFx, explosionFor, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
+import { ACCENT_RANGE, arcFx, explosionFor, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
 import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
 
 /** Seconds a physics debris chunk lies around before shrinking away. */
 const DEBRIS_LIFE = 6;
+/**
+ * Debris chunks (blasts', broken props', walls', shields') lying at once at most: the oldest go first. Each is a
+ * physics body; their drawing is one instanced box (View.debrisChunk), so the count costs bodies, not draws.
+ */
+const DEBRIS_MAX = 160;
 /** How fast a vehicle's drawn turret and barrel follow their gunner's aim (rad/s; View.turnTurret). */
 const TURRET_TURN = 2.5;
 import { MapStyler } from '../mapMeshes.ts';
@@ -183,10 +193,12 @@ import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
 import { DROP_LIE_HEIGHT, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
-import { LOOT_GLOW_RANGE, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
-import { StatusFx, plainStatus } from './statusFx.ts';
+import { LOOT_GLOW_RANGE, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
+import { HEAL_FX_SECONDS, STATUS_FX_RANGE, StatusFx, plainStatus } from './statusFx.ts';
+import { POWERUP_AURA, powerupAuraKey } from './powerupAura.ts';
 import { LIQUID_LOOKS, ScenarioVisuals } from './scenarioVisuals.ts';
-import { createPropNode } from './propVisuals.ts';
+import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
+import { nearSpawn, type SpawnGate, type Structure } from './spawnView.ts';
 import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
@@ -195,7 +207,9 @@ import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
 import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
 import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
-import { freshMaterials } from '../content/freshMaterials.ts';
+import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
+import { testMode } from '../testMode.ts';
+import { configureGovernor, governed, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, type BodyView } from '../content/characterTextures.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
@@ -205,6 +219,7 @@ import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type Pos
 import { perfOn } from './perfSwitches.ts';
 import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
+import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
 import { freezeStaticMaterials, selectLiveCandidates } from './meshSelection.ts';
 import { fitFirstPersonArms } from './firstPersonArms.ts';
@@ -230,9 +245,18 @@ import type { RemotePose } from './interpolation.ts';
 import { COUNT, SYS, perfProbe } from './perfProbe.ts';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { scrubCompiledEffects } from '../effectScrub.ts';
+import { keepSplatsOff } from './splatPlace.ts';
 
 // A match draws the shield raised and a blade's guard beside a shield in third person (kept out of the menu's load).
 useShieldArm3p(SHIELD_ARM_3P);
+
+/** A small splash's least size (View.splash), and its brightness at most with Reduce flashing on. */
+const SPLASH_MIN_SCALE = 0.22;
+/** Small splashes, shared projectile looks (`?perfoff=streamfx`: every splash a blast, a mesh and material each, as before). */
+const STREAM_FX = perfOn('streamfx');
+const SPLASH_CALM_GAIN = 0.5;
+/** A round's move since its last sample (View.updateProjectiles), reused. */
+const MOVED = new Vector3();
 
 /** Light fixtures that are indoors whatever is over them (the day cycle's outdoor lamps are the others, in the open). */
 const INDOOR_FIXTURES: ReadonlySet<string> = new Set(['ceiling', 'chandelier', 'candle']);
@@ -275,8 +299,11 @@ export const slotColor = (slot: number): string => SLOT_COLORS[slot % SLOT_COLOR
 /** Default vertical FOV (~77°); an options screen will expose it. */
 export const DEFAULT_FOV = 1.35;
 
+/** What a debris body or an effect moves: a mesh, or a thin instance of a shared batch placed like one (thinBatch.ts). */
+type Placed = Pick<Mesh, 'position' | 'scaling' | 'rotationQuaternion' | 'dispose'>;
+
 interface Fx {
-  mesh: Mesh | LinesMesh;
+  mesh: Mesh | LinesMesh | BatchPiece;
   born: number;
   ttl: number;
   /** Per-frame update with age fraction 0..1. */
@@ -332,6 +359,9 @@ interface Avatar {
   blood?: BloodKind | null;
   /** Spawn protection's glow on the body now (0..1, eased), and the tenth it was last set at. */
   shieldGlow?: number;
+  /** Health last frame, and until when (ms) its heal aura shows after a rise (statusFx.ts HEAL_FX_SECONDS). */
+  lastHp?: number;
+  healUntil?: number;
   shieldStep?: number;
   root: TransformNode;
   /** Capsule shown until the character model loads. */
@@ -596,11 +626,15 @@ export class GameView {
   /** When pickups were last updated (ms; their glows ease by the time since). */
   private pickupsAt = 0;
   /** Weapons the fallen dropped (snapshot `dw`), by drop ID: drawn lying where they fell. */
-  private readonly drops = new Map<number, { root: TransformNode; item: string; /** Height drawn (ground under it, or falling to it). */ y: number; vy: number }>();
+  private readonly drops = new Map<number, { root: TransformNode; item: string; /** Height drawn (ground under it, or falling to it). */ y: number; vy: number; /** When it landed (ms), for its floating glow's fade (lootGlow.ts airGlowLevel); undefined while it falls. */ landed?: number }>();
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
-  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart }>();
+  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; shooter?: number }>();
+  /** Each flamethrower stream's ridden puff (shooter: projectile id; fireFx.ts StreamHeads). */
+  private readonly streamRides = new Map<number, number>();
+  /** Shooters whose stream's trail of flame was drawn last frame: their puffs are hidden under it. */
+  private readonly streamsAflame = new Set<number>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
   /** Breakable props a round can hole (propHoles.ts): their roots and collision boxes in the roots' frames. */
@@ -776,6 +810,10 @@ export class GameView {
   /** Shadows, tone mapping and post effects (Options → Graphics). */
   readonly atmosphere: Atmosphere;
   private readonly brass: StandardMaterial;
+  /** The map's structures in view of a spawn, as built (buildMap), for the start gate (spawnView.ts). */
+  structures: Structure[] = [];
+  /** The start gate's wait for the structures round your spawn (session.prepareMatch; tests and tools read it). */
+  spawnGate: SpawnGate | null = null;
   /** The map's static props, batched (buildMap; null with `?perfoff=propbatch`). */
   propBatches: PropBatches | null = null;
   /** The level's draw merge in progress (buildMap), and its outcome: draws before and after (null: not merged). */
@@ -786,13 +824,15 @@ export class GameView {
   constructor(engine: AbstractEngine) {
     // Cheaper clip stops and node disposals with thousands of animations running (animPatches.ts).
     installAnimationPatches();
+    // A material's dirty mark walks only the meshes it is drawn on, not the whole scene (content/freshMaterials.ts).
+    installMaterialWalk();
     this.scene = new Scene(engine);
     // iPads, iPhones and small-memory browsers: the 1024 texture tier and a GPU memory budget (deviceBudget.ts).
     installDeviceBudget(engine);
     trackAnimatedTargets(this.scene);
     // The meshes switched on, once a frame, for Babylon's two walks over every mesh (meshSelection.ts).
     if (perfOn('meshsel')) {
-      selectLiveCandidates(this.scene);
+      selectLiveCandidates(this.scene, perfOn('parkedsel'));
       // The level's and the props' materials frozen once settled (they never change in a match).
       freezeStaticMaterials(this.scene, (m) => {
         if (!m.isWorldMatrixFrozen || m.skeleton) return false;
@@ -817,6 +857,8 @@ export class GameView {
     this.characters = new CharacterLibrary(this.scene, { atlas: true });
     // A body's fresh materials skip Babylon's scene-wide dirty walk (content/freshMaterials.ts; `?perfoff=freshmats`).
     setInstanceWrap(freshMaterials);
+    // The frame governor starts each match at nothing cut (frameGovernor.ts; `?govern=`, `?perfoff=govern`).
+    configureGovernor(typeof location === 'undefined' ? '' : location.search, !!testMode() || (typeof navigator !== 'undefined' && navigator.webdriver === true));
     // Characters' maps at 1024 but your own body's and the near ones' (characterTextures.ts; `?perfoff=chartex`: all at full size).
     this.charTextures = perfOn('chartex') ? new CharacterTextures(this.scene, () => {
       const cap = currentCap();
@@ -850,6 +892,13 @@ export class GameView {
     this.zoneVisuals.splats = this.splats;
     this.fires = new PatchFires(this.scene, this.splats);
     this.fires.lightHost = () => this.scenario.lightContainer;
+    this.flashLights = new FlashLights(this.scene);
+    this.flashLights.host = () => this.scenario.lightContainer;
+    this.flashLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX);
+    // Glowing surfaces' steady lamps (glowLights.ts): the mask's room beyond the fire's and the flash lamps' largest pool.
+    this.glowLights = new GlowLights(this.scene);
+    this.glowLights.host = () => this.scenario.lightContainer;
+    this.glowLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX + FLASH_LIGHT.pool.high);
     this.zoneVisuals.fires = this.fires;
     this.blastMarks = new BlastMarks({
       raycast: (from, dir, max) => this.physics?.raycast(from, dir, max) ?? null,
@@ -892,7 +941,7 @@ export class GameView {
     // The gun hangs under a node that squashes it across the view axis while looking through an optic (opticView.ts).
     this.opticRoot = new TransformNode('opticRoot', this.scene);
     this.opticRoot.parent = this.camera;
-    this.viewRoot = new TransformNode('viewRoot', this.scene);
+    this.viewRoot = keepSplatsOff(new TransformNode('viewRoot', this.scene));
     // Splats aren't laid on what you hold.
     this.splats.exclude = [this.viewRoot];
     this.viewRoot.parent = this.opticRoot;
@@ -938,6 +987,10 @@ export class GameView {
     // Low graphics keeps the fire props' own flames: its few lasting places go to the fires that matter.
     this.propFlames = new PropFlames(this.lasting, this.atmosphere.quality !== 'low');
     this.zoneVisuals.lasting = this.lasting;
+    this.zoneVisuals.floor = (x, y, z) => {
+      const hit = this.physics?.raycast({ x, y: y + 0.3, z }, { x: 0, y: -1, z: 0 }, 12);
+      return hit ? y + 0.3 - hit.dist : null;
+    };
     this.scenario.lasting = this.lasting;
     void GodotVfx.preload(...mappedPacks());
     this.flashRig = new MuzzleFlashRig(this.scene, 'muzzleFlashRig', { renderingGroupId: 1 });
@@ -1018,6 +1071,7 @@ export class GameView {
     this.physics?.free();
     // A new map: the last one's splats go with it.
     this.fires.clear();
+    this.flashLights.clear();
     this.splats.clear();
     try {
       this.physics = new EffectsWorld(boxes, mapTerrainMesh(doc), environmentShapes(doc));
@@ -1078,6 +1132,10 @@ export class GameView {
     // by its first copy, and the download order is the order asked, so on a slow line what the players see first comes
     // first, and what the loading gate's cap leaves still loading is far away.
     const spawns = doc.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
+    // The structures in view of a spawn are asked for first of all models, and the start gate waits for those round
+    // yours (spawnView.ts; `?perfoff=spawngate`).
+    const viewed = this.askSpawnStructures(doc);
+    this.structures = [];
     for (const i of perfOn('propfade') ? propLoadOrder(doc.entities, spawns) : doc.entities.keys()) {
       const e = doc.entities[i]!;
       if (e.kind !== 'prop' || drawnAsEnv.has(e.id)) continue;
@@ -1091,6 +1149,7 @@ export class GameView {
       const lift = flush.get(e.id);
       if (lift) node.position.addInPlaceFromFloats(lift[0], lift[1], lift[2]);
       this.props.set(i, node);
+      if (viewed?.ids.has(e.id)) this.structures.push({ position: e.position, ready: propLoaded(node) });
       const flame = getProp(e.model)?.flame;
       if (flame) this.propFlames.add(e.id, node, flame, e.scale, carried.has(e.id));
     }
@@ -1113,6 +1172,16 @@ export class GameView {
     // (A ceiling fixture, a chandelier or a candle is indoors whatever is over it.)
     this.scenario.outdoorLamp = cycle ? ((covered) => (e: { position: readonly [number, number, number]; fixture?: string }) => !INDOOR_FIXTURES.has(e.fixture ?? 'ceiling') && !covered(e.position))(underCover(doc, boxes)) : null;
     this.scenario.build(doc.entities, doc);
+    // Glowing surfaces light what's round them (glowLights.ts): the map's glowing pieces, read from its data once.
+    {
+      const moving = new Set(doc.entities.flatMap((e) => (e.kind === 'mover' ? e.blocks : [])));
+      let pieces = glowPieces(doc.entities, (l) => LIQUID_LOOKS[l as keyof typeof LIQUID_LOOKS], null, moving);
+      if (pieces.length) pieces = glowPieces(doc.entities, (l) => LIQUID_LOOKS[l as keyof typeof LIQUID_LOOKS], underCover(doc, boxes), moving);
+      this.glowLights.setPieces(pieces);
+      this.glowLights.setNight(1);
+      // A map with glowing pieces and no lamps gets the lamps' container too, or its glow lights nothing.
+      if (pieces.length) this.scenario.lightContainerForGlow();
+    }
     // The cycle's parts, kept whether or not it runs: the host can turn a cycle on or change it for the next match on
     // this same map (changeDayCycle), with no new build.
     const border = this.border;
@@ -1135,6 +1204,7 @@ export class GameView {
         backdropVisuals.setNightGlow(k);
         border?.setNightGlow(k);
         this.scenario.setDayLamps(k);
+        this.glowLights.setNight(k);
       },
       calm: () => reduceFlashing(),
     };
@@ -1167,6 +1237,26 @@ export class GameView {
       if (!perfOn('startslices')) for (const r of fx) this.vfx.warm(r.pack, r.effect);
       else void sliced(fx, (r) => this.vfx.warm(r.pack, r.effect), START_SLICE_MS, () => this.scene.isDisposed);
     });
+  }
+
+  private spawnAsked: { doc: MapDocument; ids: Set<string> } | null = null;
+
+  /**
+   * The map's structures in view of a spawn (props bigger than clutter near one; not the plants the environment draws,
+   * nor props riding movers), their files asked for first of all models: the session asks at the welcome, before the
+   * match's guns, and buildMap again (the same list). `?perfoff=spawngate`: none (spawnView.ts).
+   */
+  askSpawnStructures(doc: MapDocument): { ids: Set<string> } | null {
+    if (!perfOn('spawngate')) return null;
+    if (this.spawnAsked?.doc === doc) return this.spawnAsked;
+    const spawns = doc.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
+    const carried = new Set(doc.entities.flatMap((e) => (e.kind === 'mover' ? (e.props ?? []) : [])));
+    const env = envBatchedOn();
+    const props = doc.entities.filter((e): e is PropEntity => e.kind === 'prop' && !carried.has(e.id) && !(env && EnvironmentVisuals.draws(e) && !isBreakableProp(e)));
+    const { ids, files } = spawnStructures(props, (p) => nearSpawn(p, spawns));
+    for (const f of files) void this.models.load(f, 'spawn').catch(() => undefined);
+    this.spawnAsked = { doc, ids };
+    return this.spawnAsked;
   }
 
   /** Guns warmed out of sight in play (a lean range's racks): as held in the world and as yours, a few frames, then freed. */
@@ -1378,10 +1468,18 @@ export class GameView {
   readonly splats: Splats;
   /** Burning patches' fires (patchFire.ts): their flames, smoke, embers and light. */
   fires!: PatchFires;
+  /** Short-lived lamps for shots and blasts (flashLights.ts; docs/LOOK.md, "Light from shots and blasts"). */
+  flashLights!: FlashLights;
+  /** Steady lamps for glowing surfaces (glowLights.ts; docs/LOOK.md, "Light from glowing surfaces"). */
+  glowLights!: GlowLights;
   /** How hard each recently hit player was pushed (shots and blasts), for the ragdoll's throw. */
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
-  private debrisBodies: { mesh: Mesh; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean }[] = [];
+  /** `scale`: a chunk's own size (an instance of the unit debris box), which its shrinking away multiplies. */
+  private debrisBodies: { mesh: Placed; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number; life?: number }[] = [];
+  /** The unit box every debris chunk is an instance of (one draw a pass however many lie about), white: each chunk's colour is its own. */
+  /** Debris chunks: thin instances of one unit box, coloured each (debrisChunk). */
+  private debrisBatch: ThinBatch | null = null;
   readonly impacts: ImpactVisuals;
   /** Squads that come in through a vent, hatch, burrow or breach (their NPCs get an entrance). */
   private entrances: Extract<MapEntity, { kind: 'encounter' }>[] = [];
@@ -1490,7 +1588,7 @@ export class GameView {
     const moving = this.movingRagdolls();
     // Full physics for bodies near or big on screen (a scope makes far ones big), cheap for small ones in view.
     const fov = (this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV;
-    const fit = fitBudget(tierFor(dist, seen, screenShare(dist, fov)), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist })));
+    const fit = fitBudget(tierFor(dist, seen, governedShare(screenShare(dist, fov))), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist })));
     for (const i of fit.drop) this.dropTier(moving[i]!.a);
     this.ragdollTiers[fit.tier]++;
     this.lastDeath = { slot, tier: fit.tier, dist: Math.round(dist * 10) / 10, seen };
@@ -1985,6 +2083,8 @@ export class GameView {
 
   /** A moment of play's effect (content/vfx.json map.gameplay: `pickup.health`, `spawn`, `portal`, `pad`, `trap.shock`, `zipline` …). */
   playGameplayFx(key: string, at: Vec3, o: { size?: number; calmable?: boolean } = {}): boolean {
+    // Stepping through a portal: the portal itself shuts and opens again (its own animation, not a flash).
+    if (key === 'portal') return this.scenario.passedPortal(at);
     const fx = gameplayFx(key);
     if (!fx) return false;
     const cam = this.scene.activeCamera?.globalPosition;
@@ -2026,6 +2126,8 @@ export class GameView {
     const fm = def && !alt ? (attachmentModsFor(def, slot).flash ?? 1) : 1;
     if (fm <= 0) return;
     const mult = reduceFlashing() ? Math.min(1, fm) : fm;
+    // Its light on the walls and faces round it (flashLights.ts), from the gun's muzzle.
+    if (set.muzzle) this.flashLights.muzzle(`p${slot}${set === a ? '' : 'b'}`, this.muzzleAt(set.muzzle), Math.min(1, mult));
     const fx = barrel ? { id: barrel.flash.effect, scale: barrel.flash.scale ?? 0.2 } : def ? muzzleEffectFor(def) : null;
     if (barrel?.smoke && set.muzzle) {
       // The cloud hangs where they fired, rolling out along the barrel.
@@ -2060,6 +2162,12 @@ export class GameView {
   readonly remotePairFlashes = { right: 0, left: 0, skipped: 0 };
 
   /** Put a remote flash rig at the muzzle, pointing down the barrel. */
+  /** A gun's muzzle in the world (its node's matrix as last drawn), for its flash's light. */
+  private muzzleAt(m: { node: TransformNode; local: Vector3 }): Vector3 {
+    return Vector3.TransformCoordinatesToRef(m.local, m.node.getWorldMatrix(), this.muzzleScratch);
+  }
+  private readonly muzzleScratch = new Vector3();
+
   private placeRemoteFlash(a: GunFx): void {
     if (!a.flashRig || !a.muzzle) return;
     a.muzzle.node.computeWorldMatrix(true);
@@ -2118,7 +2226,7 @@ export class GameView {
       this.corpses = this.corpses.filter((c) => {
         settle(c.a);
         // Crowds: bodies past the shadow reach cast none, like the living.
-        if (this.crowd && Math.hypot(c.a.root.position.x - eye.x, c.a.root.position.z - eye.z) > CROWD_SHADOW_REACH) this.atmosphere.shadowless.add(c.a.root);
+        if (this.crowd && Math.hypot(c.a.root.position.x - eye.x, c.a.root.position.z - eye.z) > governed(CROWD_SHADOW_REACH, 0.4)) this.atmosphere.shadowless.add(c.a.root);
         else this.atmosphere.shadowless.delete(c.a.root);
         if (this.bodies !== 'fade' || this.keepBodies) return true;
         const age = (now - c.born) / 1000 - CORPSE_STAY;
@@ -2139,8 +2247,8 @@ export class GameView {
       this.debrisBodies = this.debrisBodies.filter((d) => {
         const age = (now - d.born) / 1000;
         // The safety net: a chunk that got under the world anyway (it fell through it, or off its edge) goes.
-        if (age > DEBRIS_LIFE || this.physics!.belowWorld(d.body.translation().y)) {
-          if (!d.shared) d.mesh.material?.dispose();
+        const life = d.life ?? DEBRIS_LIFE;
+        if (age > life || this.physics!.belowWorld(d.body.translation().y)) {
           d.mesh.dispose();
           this.physics!.remove(d.body);
           return false;
@@ -2149,13 +2257,15 @@ export class GameView {
         const r = d.body.rotation();
         d.mesh.position.set(t.x, t.y, t.z);
         d.mesh.rotationQuaternion = new Quaternion(r.x, r.y, r.z, r.w);
-        if (age > DEBRIS_LIFE - 0.6) d.mesh.scaling.setAll(Math.max(0.01, (DEBRIS_LIFE - age) / 0.6));
+        if (age > life - 0.6) d.mesh.scaling.setAll((d.scale ?? 1) * Math.max(0.01, (life - age) / 0.6));
         return true;
       });
     }
     if (prof) t = perfProbe.add(SYS.ragdoll, t);
     this.blood.update(wall);
     this.fires.update(this.camera.globalPosition);
+    this.flashLights.update(this.camera.globalPosition);
+    this.glowLights.update(this.camera.globalPosition);
     this.splats.update();
     if (prof) {
       perfProbe.add(SYS.fx, t);
@@ -2195,7 +2305,7 @@ export class GameView {
    * with the cable along +Z at y 0; `parent` places it.
    */
   private createTrolley(name: string, parent: TransformNode | null, y: number): TransformNode {
-    const root = new TransformNode(name, this.scene);
+    const root = keepSplatsOff(new TransformNode(name, this.scene));
     root.parent = parent;
     root.position.y = y;
     const steel = glow(this.scene, 'trolleySteel', '#3a3f46', 0.15);
@@ -2671,7 +2781,7 @@ export class GameView {
     if (!look || this.fpArms?.look === look) return;
     this.fpArms?.anim?.dispose();
     this.fpArms?.root.dispose();
-    const root = new TransformNode('fpArms', this.scene);
+    const root = keepSplatsOff(new TransformNode('fpArms', this.scene));
     // On the camera, not under the gun's frame: the hands follow the gun as it is drawn (a glass's larger sight
     // picture included) at their own size, as your whole body's do; through a model's optic they are hidden.
     root.parent = this.camera;
@@ -2795,6 +2905,11 @@ export class GameView {
     if (!flashes() || size <= 0) this.ownFlashes.skipped++;
     else {
       this.ownFlashes[left ? 'left' : 'right']++;
+      // Its light (flashLights.ts): first person from your gun's muzzle (third person: remoteFlash's, above).
+      if (!thirdPerson) {
+        const at = this.localMuzzle(left);
+        if (at) this.flashLights.muzzle(left ? 'me2' : 'me', at, Math.min(1, size));
+      }
       const fx = muzzleEffectFor(def);
       const star = (def.pellets > 1 || def.damage >= 60 ? 1.5 : def.damage < 15 ? 0.7 : 1) * size;
       if (left) {
@@ -2866,9 +2981,8 @@ export class GameView {
     const up = Vector3.TransformNormal(new Vector3(0, 1, 0), m).normalize();
     const back = Vector3.TransformNormal(new Vector3(0, 0, -1), m).normalize();
     const v = right.scale(2.2 + Math.random()).add(up.scale(1.6 + Math.random())).add(back.scale(0.6));
-    const shell = CreateCylinder('casing', { height: 0.03 * size, diameter: 0.011 * size, tessellation: 6 }, this.scene);
-    shell.material = this.brass;
-    shell.isPickable = false;
+    // A thin instance of the one brass case (casingBatch): one mesh and one draw for every case lying about.
+    const shell = this.casingBatch().add(new Vector3(size, size, size));
     shell.position.copyFrom(at);
     const body = this.physics.addBody({ kind: 'box', half: { x: 0.006 * size, y: 0.015 * size, z: 0.006 * size } }, at, { x: 0, y: 0, z: 0, w: 1 }, 'debris', { vel: v, spin: { x: Math.random() * 20, y: Math.random() * 20, z: 15 }, density: 2 });
     this.debrisBodies.push({ mesh: shell, body, born: performance.now(), shared: true });
@@ -2916,7 +3030,7 @@ export class GameView {
         // The second gun under the gun's lens as the first is (its arm, under the mirror, keeps its own size).
         this.pairLens = new TransformNode('pairLens', this.scene);
         this.pairLens.parent = this.pairRoot;
-        this.viewRoot2 = new TransformNode('viewRoot2', this.scene);
+        this.viewRoot2 = keepSplatsOff(new TransformNode('viewRoot2', this.scene));
         this.viewRoot2.parent = this.pairLens;
         this.flashRig2 = new MuzzleFlashRig(this.scene, 'muzzleFlashRig2', { renderingGroupId: 1 });
         this.flashRig2.root.parent = this.viewRoot2;
@@ -2989,7 +3103,7 @@ export class GameView {
     if (!look || !this.pairRoot || this.fpArms2?.look === look) return;
     this.fpArms2?.anim?.dispose();
     this.fpArms2?.root.dispose();
-    const root = new TransformNode('fpArms2', this.scene);
+    const root = keepSplatsOff(new TransformNode('fpArms2', this.scene));
     root.parent = this.pairRoot;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms2 = arms;
@@ -3072,7 +3186,7 @@ export class GameView {
     if (!look || !this.shieldRoot || this.fpArms3?.look === look) return;
     this.fpArms3?.anim?.dispose();
     this.fpArms3?.root.dispose();
-    const root = new TransformNode('fpArms3', this.scene);
+    const root = keepSplatsOff(new TransformNode('fpArms3', this.scene));
     root.parent = this.shieldRoot;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms3 = arms;
@@ -3307,9 +3421,13 @@ export class GameView {
         near.push((p.x - eye.x) ** 2 + (p.z - eye.z) ** 2);
       }
       near.sort(byNumber);
-      if (near.length > SHADOW_CHARACTERS) shadowCut = near[SHADOW_CHARACTERS - 1]!;
+      // (Fewer while the frame governor cuts: 6 at its full level; frameGovernor.ts.)
+      const casting = governedShadowCharacters(SHADOW_CHARACTERS);
+      if (near.length > casting) shadowCut = near[casting - 1]!;
     }
     const crowdRule = crowd && near.length > CROWD_KEEP && perfOn('animcrowd') && perfOn('animlod4');
+    // A crowd's shadows reach less far while the frame governor cuts (30 m, 18 m at its full level).
+    const crowdShadowReach = governed(CROWD_SHADOW_REACH, 0.4);
     const seen = new Set<number>();
     let deathMs = 0;
     let deathsStarted = 0;
@@ -3400,7 +3518,7 @@ export class GameView {
       // Shadows from the nearest few living characters (and anyone within SHADOW_ALWAYS); in crowds none past
       // CROWD_SHADOW_REACH, the dead and dying included (a body far off waiting for its ragdoll cast one before).
       const d2 = eye ? (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 : 0;
-      if ((crowd && d2 > CROWD_SHADOW_REACH ** 2) || (p.alive && d2 > shadowCut && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
+      if ((crowd && d2 > crowdShadowReach ** 2) || (p.alive && d2 > shadowCut && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
       else this.atmosphere.shadowless.delete(a.root);
       if (a.hiddenSelf) {
         // Back to third person: draw it again (it was kept loaded while hidden).
@@ -3490,14 +3608,18 @@ export class GameView {
       const reglow = a.glowKey !== glowKey;
       a.glowKey = glowKey;
       if (reglow) setGlow(a.mat, glowColor ? Color3.FromHexString(glowColor).scale(glowScale) : Color3.Black());
-      // Spawn protection: a faint shimmer round them until it drops (content/vfx.json map.lasting shield.spawn; Reduce
-      // flashing: the steady glow below instead of the pack's crackling ball). A powerup: a low flame at the feet.
+      // Spawn protection: a faint rim at their feet until it drops (content/vfx.json map.lasting shield.spawn, the hill's
+      // rim small; Reduce flashing: held still, with the steady glow below). A powerup: its own aura round the body
+      // (powerupAura.ts).
       const size = a.root.scaling.y || 1;
       const shielded = p.alive && (p.status & FX_PROTECTED) !== 0;
-      if (shielded && !reduceFlashing() && !a.culled) this.lasting.want(`shield:${p.slot}`, 'shield.spawn', { x: p.x, y: p.y + 0.95 * size, z: p.z }, { size, level: SHIELD_SHIMMER });
-      // (Not on a Phantom: the flame would give them away.)
-      const aura = p.alive && !a.culled && !(p.status & FX_PHANTOM) ? (p.powerups & POWERUP_DAMAGE_BIT ? 'aura.damage' : p.powerups & POWERUP_SPEED_BIT ? 'aura.speed' : null) : null;
-      if (aura) this.lasting.want(`aura:${p.slot}`, aura, { x: p.x, y: p.y + 0.02, z: p.z }, { size, level: 0.85 });
+      if (shielded && !a.culled) this.lasting.want(`shield:${p.slot}`, 'shield.spawn', { x: p.x, y: p.y + 0.03, z: p.z }, { size, level: SHIELD_SHIMMER, ...(reduceFlashing() ? { steady: true } : {}) });
+      // (Not on a Phantom: the aura would give them away.)
+      const aura = p.alive && !a.culled && !(p.status & FX_PHANTOM) ? powerupAuraKey(p.powerups) : null;
+      if (aura) {
+        const calm = reduceFlashing();
+        this.lasting.want(`aura:${p.slot}`, aura, { x: p.x, y: p.y + 0.95 * size, z: p.z }, { size, level: calm ? POWERUP_AURA.calmLevel : POWERUP_AURA.level, range: STATUS_FX_RANGE, prefill: true, ...(calm ? { slow: POWERUP_AURA.calmSlow } : {}) });
+      }
       // The calm shimmer (and the steady glow everyone sees under the pack's): a soft blue on the body, eased in and out.
       const shieldGlow = shielded ? 1 : 0;
       // (Out of view it goes straight there: each tenth on the way sets the materials' colour, and nobody sees the fade.)
@@ -3530,7 +3652,8 @@ export class GameView {
           // Characters in view: by their size on screen (animLod.ts, round 4), every frame near, then 30, 20, 15, 10 and
           // 5 Hz (and at most every 2nd, 3rd, 4th, 6th, 12th frame), each smoothed between its evaluations, on each one's
           // own phase, with the fingers' pose kept from the last full close; the state machine runs with them.
-          const share = screenShare(far, fov);
+          // (While the frame governor cuts, the far ones count as smaller: a rung slower; frameGovernor.ts governedShare.)
+          const share = governedShare(screenShare(far, fov));
           const banded = perfOn('animlod4') ? animStepByShare(share) : animStep(far, perfOn('animlod2'));
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
           const step = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
@@ -3597,7 +3720,14 @@ export class GameView {
       }
       // A status: the pack's aura for the nearest few (statusFx.ts), the plain shell for the rest.
       // (Not a cloaked one: its shell fades with it, an aura would give it away.)
-      if (p.status && p.alive && !a.culled && eye && !(p.status & (FX_CLOAK | FX_PHANTOM))) this.statusFx.ask(p.slot, p.status, p, a.root.scaling.y || 1, eye);
+      // Being healed (health rose: a medic's beam, a medkit, a dispenser, a supply): green crosses for a moment, the
+      // least of the auras. (Not while Regen's own aura shows the same crosses.)
+      if (p.hp !== undefined) {
+        if (p.alive && a.lastHp !== undefined && a.lastHp > 0 && p.hp > a.lastHp && !(p.powerups & POWERUP_REGEN_BIT)) a.healUntil = now + HEAL_FX_SECONDS * 1000;
+        a.lastHp = p.alive ? p.hp : 0;
+      }
+      const healing = (a.healUntil ?? 0) > now;
+      if ((p.status || healing) && p.alive && !a.culled && eye && !(p.status & (FX_CLOAK | FX_PHANTOM))) this.statusFx.ask(p.slot, p.status, p, a.root.scaling.y || 1, eye, healing);
       if (p.status || a.aura) {
         a.aura ??= createAura(this.scene, a.root);
         setAura(this.scene, a.aura, p.alive ? plainStatus(p.status, this.statusFx.worn(p.slot)) : 0, now);
@@ -4285,7 +4415,8 @@ export class GameView {
   }
 
   private createAvatar(slot: number, spec: AvatarSpec, specKey: string): Avatar {
-    const root = new TransformNode(`avatar_${slot}`, this.scene);
+    // (Splats stay off the body and everything it holds or wears: splatPlace.ts NO_SPLAT.)
+    const root = keepSplatsOff(new TransformNode(`avatar_${slot}`, this.scene));
     const placeholder = CreateCapsule(`avatarcap_${slot}`, { height: PLAYER.height, radius: PLAYER.radius, tessellation: 12, subdivisions: 2 }, this.scene);
     placeholder.parent = root;
     placeholder.position.y = PLAYER.height / 2;
@@ -4713,6 +4844,7 @@ export class GameView {
     const dt = Math.min(0.1, Math.max(0, (now - this.dropsAt) / 1000));
     this.dropsAt = now;
     const live = new Set<number>();
+    const calm = reduceFlashing();
     for (const [id, item, x, y, z, yaw, from] of drops) {
       live.add(id);
       let d = this.drops.get(id);
@@ -4725,8 +4857,17 @@ export class GameView {
         this.drops.set(id, d);
       }
       // Falling to its spot (DROP_GRAVITY), or lying on it.
+      const falling = d.y > y + 0.01;
       dropFall(d, y, dt);
       d.root.position.set(x, d.y + DROP_LIE_HEIGHT, z);
+      // In the air it wears Loot VFX's floating glow (`loot.air`), fading out just after it lands (decoration: the
+      // nearest few; lootGlow.ts airGlowLevel). Reduce flashing: held still and dimmer, as the floor glows.
+      if (falling) d.landed = undefined;
+      else d.landed ??= now;
+      const landed = d.landed === undefined ? null : (now - d.landed) / 1000;
+      const level = airGlowLevel(landed, calm);
+      const cam = this.camera.globalPosition;
+      if (level > 0 && !this.holdLootGlows && (x - cam.x) ** 2 + (d.y - cam.y) ** 2 + (z - cam.z) ** 2 < LOOT_GLOW_RANGE ** 2) this.lasting.want(`drop:${id}`, 'loot.air', { x, y: d.y + DROP_LIE_HEIGHT, z }, { level, steady: calm });
     }
     for (const [id, d] of this.drops) {
       if (live.has(id)) continue;
@@ -4788,6 +4929,9 @@ export class GameView {
   /** `localSlot`: yours, so a stream you fire leaves your first-person gun (streamBlend.ts). */
   updateProjectiles(positions: ReadonlyMap<number, ProjectileSample>, localSlot = -1): void {
     const now = performance.now();
+    // Each flamethrower shooter's stream: the puff its trail of flame rides (fireFx.ts).
+    const heads = new StreamHeads(this.streamRides);
+    const calm = reduceFlashing();
     for (const [id, pos] of positions) {
       let p = this.projectiles.get(id);
       if (!p) {
@@ -4795,27 +4939,47 @@ export class GameView {
         p = { node: this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
         const shooter = pos[4];
-        if (shooter >= 0 && STREAM_VISUALS.has(visual)) p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: shooter === localSlot, slot: shooter }), now);
+        if (shooter >= 0 && STREAM_VISUALS.has(visual)) {
+          p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: shooter === localSlot, slot: shooter }), now);
+          // (Kept: the snapshot names it only while it's young.)
+          p.shooter = shooter;
+        }
         this.projectiles.set(id, p);
       }
       // Its heading from where the host had it (a stream piece is drawn off that path for its first moments).
-      const prev = p.at.clone();
+      // (How far it moved since the last sample, in one vector reused for every round: no garbage per round a frame.)
+      const moved = MOVED.set(pos[0] - p.at.x, pos[1] - p.at.y, pos[2] - p.at.z);
       p.at.set(pos[0], pos[1], pos[2]);
       p.node.position.copyFrom(p.at);
       const look = PROJECTILE_VISUALS[p.look];
-      // A flare burns in flight and where it sticks (Flame FX, map.lasting `fire.flare`).
-      if (look === 'flare') this.lasting.want(`proj:${id}`, 'fire.flare', { x: pos[0], y: pos[1], z: pos[2] });
-      else if (look === 'flareShot') this.flareShotFx(id, p, pos, now);
-      if (look && ARSENAL_LOOKS.has(look)) animateArsenalProjectile(p.node, look, now, p.node.position.subtract(prev), p.born);
+      if (moved.lengthSquared() > 1e-6) p.movedAt = now;
+      // A flare is a small fireball in flight (Fire VFX, map.lasting `fire.ball`) and burns where it sticks (Flame FX,
+      // `fire.flare`); a molotov flies as a fireball (fireFx.ts). One lasting effect a round.
+      if (look === 'flare') {
+        const at = { x: pos[0], y: pos[1], z: pos[2] };
+        const flying = now - (p.movedAt ?? -Infinity) < FIRE_FX.stuckMs;
+        if (flying) this.lasting.want(`proj:${id}`, 'fire.ball', at, ballPlace(moved, calm));
+        else this.lasting.want(`proj:${id}`, 'fire.flare', at);
+        // In flight the fireball stands in for its glow (shown again where it isn't drawn, and where it sticks).
+        p.node.setEnabled(!(flying && this.lasting.drawn(`proj:${id}`)));
+      } else if (look === 'molotov') this.lasting.want(`proj:${id}`, 'fire.ball', { x: pos[0], y: pos[1], z: pos[2] }, ballPlace(moved, calm));
+      else if (look === 'flame') {
+        const shooter = p.shooter ?? -1;
+        heads.add(shooter, id, { x: pos[0], y: pos[1], z: pos[2] }, p.born);
+        // Under its stream's trail of flame the puff isn't drawn (the pack's fire is the stream); without one it is.
+        p.node.setEnabled(!this.streamsAflame.has(shooter));
+      }
+      if (look === 'flareShot') this.flareShotFx(id, p, pos, now);
+      if (look && ARSENAL_LOOKS.has(look)) animateArsenalProjectile(p.node, look, now, moved, p.born);
       // Grenades tumble while they fly and lie still where they stop.
       else if (look === 'frag' || look === 'vortexNade' || look === 'smoke') {
-        if (p.node.position.subtract(prev).lengthSquared() > 1e-6) p.node.rotation.x += 0.3;
+        if (moved.lengthSquared() > 1e-6) p.node.rotation.x += 0.3;
       }
       else if (look === 'rocket' || look === 'grenade') {
         // Point the rocket, and the launcher's 40 mm round, along its flight.
         // (Hidden until it has a heading: its first sample has none.)
         const md = (p.node.metadata ??= {}) as { aimed?: boolean };
-        if (pointAlong(p.node, p.node.position.subtract(prev))) {
+        if (pointAlong(p.node, moved)) {
           md.aimed = true;
           p.node.setEnabled(true);
         } else if (!md.aimed) p.node.setEnabled(false);
@@ -4828,6 +4992,13 @@ export class GameView {
           light.visibility = blink.level;
         }
       } else p.node.scaling.setAll(1 + Math.sin(now * 0.03) * 0.12);
+    }
+    // One trail of flame per shooter's stream, riding a puff out along the jet: never one per puff.
+    this.streamsAflame.clear();
+    for (const [shooter, h] of heads.heads()) {
+      const key = `trail:${shooter}`;
+      this.lasting.want(key, 'fire.trail', h.at, trailPlace(calm));
+      if (this.lasting.drawn(key)) this.streamsAflame.add(shooter);
     }
     for (const [id, p] of this.projectiles) {
       if (!positions.has(id)) {
@@ -4855,6 +5026,22 @@ export class GameView {
     }
   }
 
+  /**
+   * A projectile's material, one per name for the scene (`emissive`: a glow of that strength, else a plain solid). A
+   * fresh one for every round (each rocket three, each plasma bolt one: 8 a second from one plasma rifle) was never
+   * freed with the round and piled up (materials 1,622 to 2,357 over a few seconds of the owner's recording of
+   * 2026-12-08), and each one made marks every mesh in the scene for a check as it was set up.
+   * `?perfoff=streamfx`: a fresh one each time, as before.
+   */
+  private projMat(name: string, hex: string, emissive?: number): StandardMaterial {
+    if (!STREAM_FX) return emissive === undefined ? solid(this.scene, name, hex) : glow(this.scene, name, hex, emissive);
+    let m = this.projMats.get(name);
+    if (!m) this.projMats.set(name, (m = emissive === undefined ? solid(this.scene, name, hex) : glow(this.scene, name, hex, emissive)));
+    return m;
+  }
+
+  private readonly projMats = new Map<string, StandardMaterial>();
+
   private createProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number]): TransformNode {
     if (look === 'spear') return this.spearProjectile(id);
     if (look === 'slime') return this.slimeProjectile(id);
@@ -4863,7 +5050,7 @@ export class GameView {
     const thrown = kind ? throwableModel(kind, this.setLook) : null;
     if (thrown) return this.thrownProjectile(id, look, thrown);
     if (ARSENAL_LOOKS.has(look)) return createArsenalProjectile(this.scene, id, look);
-    const node = new TransformNode(`proj_${id}`, this.scene);
+    const node = keepSplatsOff(new TransformNode(`proj_${id}`, this.scene));
     const model = look === 'grenade' ? ROUND_40MM_MODEL : null;
     if (model) {
       void this.models.instantiate(model, `${look}_${id}`).then((m) => {
@@ -4873,16 +5060,16 @@ export class GameView {
     } else if (look === 'rocket') {
       const body = CreateCylinder(`rocket_${id}`, { diameter: 0.14, height: 0.6, tessellation: 10 }, this.scene);
       body.rotation.x = Math.PI / 2;
-      body.material = solid(this.scene, 'rocketMat', '#6e7a5c');
+      body.material = this.projMat('rocketMat', '#6e7a5c');
       body.parent = node;
       const tip = CreateSphere(`rocketTip_${id}`, { diameter: 0.15, segments: 6 }, this.scene);
       tip.position.z = 0.3;
-      tip.material = solid(this.scene, 'rocketTipMat', '#c8342a');
+      tip.material = this.projMat('rocketTipMat', '#c8342a');
       tip.parent = node;
       const flame = CreateSphere(`rocketFlame_${id}`, { diameter: 0.28, segments: 6 }, this.scene);
       flame.position.z = -0.38;
       flame.scaling.z = 2;
-      flame.material = glow(this.scene, 'rocketFlameMat', '#ffb347', 1);
+      flame.material = this.projMat('rocketFlameMat', '#ffb347', 1);
       flame.parent = node;
       // The owner's PG-7V round (0.7 m, centred, its nose along +z) replaces the coded body once it loads; the flame
       // moves back behind its fins.
@@ -4895,7 +5082,7 @@ export class GameView {
       }, () => undefined);
     } else if (look === 'mine') {
       const disc = CreateCylinder(`mine_${id}`, { diameter: 0.34, height: 0.09, tessellation: 16 }, this.scene);
-      disc.material = solid(this.scene, 'mineMat', '#3c4038');
+      disc.material = this.projMat('mineMat', '#3c4038');
       disc.parent = node;
       // The anti-tank mine model (Guns & Explosives pack, CC0) replaces the plain disc once it loads.
       void this.models.instantiate('guns/at_mine.glb', `mineModel_${id}`).then((model) => {
@@ -4905,21 +5092,21 @@ export class GameView {
       }, () => undefined);
       const light = CreateSphere(`mine_${id}_light`, { diameter: 0.07, segments: 6 }, this.scene);
       light.position.y = 0.1;
-      light.material = glow(this.scene, 'mineLightMat', '#ff3b3b', 1);
+      light.material = this.projMat('mineLightMat', '#ff3b3b', 1);
       light.parent = node;
       light.setEnabled(false);
     } else if (look === 'frost') {
       // The Freeze Ray's freeze blast: a slow pale ball of cold with a faint shell round it (no glow to speak of: calm).
       const ball = CreateSphere(`frost_${id}`, { diameter: 0.34, segments: 8 }, this.scene);
-      ball.material = solid(this.scene, 'frostCoreMat', '#e6f8ff');
+      ball.material = this.projMat('frostCoreMat', '#e6f8ff');
       ball.parent = node;
       const shell = CreateSphere(`frost_${id}_shell`, { diameter: 0.56, segments: 8 }, this.scene);
-      shell.material = glow(this.scene, 'frostShellMat', '#9fe8ff', 0.35);
+      shell.material = this.projMat('frostShellMat', '#9fe8ff', 0.35);
       shell.parent = node;
     } else {
       // Plasma bolt or charged orb: a glowing ball.
       const ball = CreateSphere(`${look}_${id}`, { diameter: look === 'orb' ? 0.55 : 0.2, segments: 8 }, this.scene);
-      ball.material = glow(this.scene, `${look}Mat`, look === 'orb' ? '#9b7dff' : '#7dffb0', 1);
+      ball.material = this.projMat(`${look}Mat`, look === 'orb' ? '#9b7dff' : '#7dffb0', 1);
       ball.parent = node;
     }
     for (const m of node.getChildMeshes()) m.isPickable = false;
@@ -4932,7 +5119,7 @@ export class GameView {
    */
   private thrownProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number], model: string): TransformNode {
     const coded = ARSENAL_LOOKS.has(look);
-    const node = coded ? createArsenalProjectile(this.scene, id, look) : new TransformNode(`proj_${id}`, this.scene);
+    const node = keepSplatsOff(coded ? createArsenalProjectile(this.scene, id, look) : new TransformNode(`proj_${id}`, this.scene));
     const shapes = node.getChildMeshes().filter((m) => !m.name.endsWith('_light'));
     void this.models.instantiate(model, `thrown_${id}`, true).then(
       (m) => {
@@ -5067,7 +5254,7 @@ export class GameView {
     // Reduce flashing: dimmed and drawn smaller near the camera, and brought up over a few frames instead of popping in white.
     const calm = reduceFlashing() ? { gain: this.blastStrength(at, radius), fadeIn: BLAST_FADE_IN } : {};
     const scale = Math.max(minScale, radius * fx.scale) * this.blastSize(at, radius);
-    const played = this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, y, at.z), { scale, ...calm });
+    const played = this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, y, at.z), { scale, ...(fx.tint ? { tint: fx.tint } : {}), ...calm });
     // From inside its smoke the view hazes over a little (updateSmokeFog: a dark grey, eased in and out).
     if (played) this.blastHaze.push({ x: at.x, y: y + scale * 0.6, z: at.z, radius: scale * BLAST_HAZE.reach, born: performance.now() });
     return played;
@@ -5091,6 +5278,7 @@ export class GameView {
     this.zoneVisuals.hint(at);
     const airborne = !this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.2);
     this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne });
+    this.flashLights.blast(at, radius, reduceFlashing() ? this.blastStrength(at, radius) : 1);
     // Binbun's explosion for this blast (godotVfx.ts), sized to it; the plain fireball until its pack is in.
     if (this.blastFx(at, radius, weapon, null, 0.5)) return;
     // The plain fireball: also what a big fight gets once the one-shot effects are at their cap (GodotVfx.play), so it
@@ -5119,6 +5307,25 @@ export class GameView {
     });
   }
 
+  /**
+   * A small splash (fxMap.ts smallSplash: a flamethrower's flame, a goo blob, an acid bubble's pop, a plasma bolt's):
+   * its own small impact (content/vfx.json map.splashes), a minor effect, at most `minScale`. No blast: no fireball, no
+   * blast marks or light, nothing thrown, no haze, and past the effects' cap nothing (the round's own look and the
+   * zone or status it leaves carry it). Reduce flashing: dimmed and faded in (the session also lets through only one
+   * every 0.4 s per shooter).
+   */
+  splash(at: Vec3, radius: number, weapon: string | undefined): void {
+    // (Oil near a flame catches where the flame reached it.)
+    this.zoneVisuals.hint(at);
+    const fx = splashFor(weapon, radius, (id) => CORE_WEAPONS[id]);
+    const calm = reduceFlashing() ? { gain: Math.min(SPLASH_CALM_GAIN, this.blastStrength(at, radius)), fadeIn: BLAST_FADE_IN } : {};
+    const scale = Math.max(SPLASH_MIN_SCALE, radius * fx.scale) * this.blastSize(at, radius);
+    if (this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, at.y, at.z), { scale, minor: true, ...(fx.tint ? { tint: fx.tint } : {}), ...(fx.anim ? { anim: fx.anim } : {}), ...calm })) this.splashesPlayed++;
+  }
+
+  /** Small splashes drawn (tests: the flicker check's `flamestream`). */
+  splashesPlayed = 0;
+
   /** The plain fireball every fallback blast copies (out of the scene's drawing itself), made on first use. */
   private plainBall: Mesh | null = null;
 
@@ -5143,6 +5350,7 @@ export class GameView {
     this.blastFx(at, radius, undefined, 'vehicle', 0.8);
     // What it leaves: a big scorch, its wreck's small fires, smoke, debris and dust (blastMarks.ts).
     this.blastMarks.blast(at, radius, { incendiary: true });
+    this.flashLights.blast(at, radius * 1.3, reduceFlashing() ? this.blastStrength(at, radius) : 1);
     // Reduce flashing: no white-hot flash, the fireballs dimmed near the camera and faded in.
     const calm = reduceFlashing();
     const strength = this.blastStrength(at, radius);
@@ -5255,11 +5463,14 @@ export class GameView {
 
   /** Chunks flying out of a broken crate, barrel or wall: real little bodies that bounce and settle (falls back to a canned arc without physics). */
   debris(at: Vec3, color: string, size: number, count = 10, speed = 1): void {
+    // While the frame governor cuts, a far burst throws fewer chunks that lie a shorter time (frameGovernor.ts
+    // governedDebris; near ones as ever). Cosmetic bodies: nothing the game plays by reads them.
+    const share = governedDebris(this.camera.globalPosition, at);
+    if (share < 1) count = Math.max(2, Math.round(count * share));
+    const life = share < 1 ? Math.max(1.5, DEBRIS_LIFE * share) : undefined;
     for (const c of debrisBurst(at, size, count, speed)) {
       const s = c.size;
-      const chunk = CreateBox('debris', { size: s }, this.scene);
-      chunk.material = solid(this.scene, 'debrisMat', color);
-      chunk.isPickable = false;
+      const chunk = this.debrisChunk(color, s);
       const v = new Vector3(c.vel.x, c.vel.y, c.vel.z);
       const spin = new Vector3(c.spin.x, c.spin.y, c.spin.z);
       if (this.physics) {
@@ -5267,23 +5478,67 @@ export class GameView {
         const p = this.physics.clearOfGround(at, c.start, s / 2);
         const body = this.physics.addBody({ kind: 'box', half: { x: s / 2, y: s / 2, z: s / 2 } }, p, { x: 0, y: 0, z: 0, w: 1 }, 'debris', { vel: v, spin, density: 0.6 });
         chunk.position.set(p.x, p.y, p.z);
-        this.debrisBodies.push({ mesh: chunk, body, born: performance.now() });
+        this.debrisBodies.push({ mesh: chunk, body, born: performance.now(), scale: s, ...(life ? { life } : {}) });
         continue;
       }
       const start = new Vector3(c.start.x, c.start.y, c.start.z);
-      // Each effect disposes its own material when it ends.
+      // The material is the debris box's, shared by every chunk (`shared`: the effect leaves it when it ends).
       this.effects.push({
       mesh: chunk,
       born: performance.now(),
       ttl: 900,
+      shared: true,
       update: (f) => {
         const t = f * 0.9;
         chunk.position.set(start.x + v.x * t, Math.max(0.05 + at.y - size, start.y + v.y * t - 10 * t * t), start.z + v.z * t);
         chunk.rotation.set(spin.x * t, spin.y * t, spin.z * t);
-        chunk.scaling.setAll(f > 0.7 ? (1 - f) / 0.3 : 1);
+        chunk.scaling.setAll(s * (f > 0.7 ? (1 - f) / 0.3 : 1));
       },
     });
     }
+    // At most DEBRIS_MAX lie about: a busy fight's blasts (each throws 9-14) went into the hundreds, a body each.
+    const over = debrisOverCap(this.debrisBodies, DEBRIS_MAX);
+    if (over.length) {
+      const gone = new Set(over);
+      for (const i of over) {
+        const d = this.debrisBodies[i]!;
+        d.mesh.dispose();
+        this.physics?.remove(d.body);
+      }
+      this.debrisBodies = this.debrisBodies.filter((_, i) => !gone.has(i));
+    }
+  }
+
+  /**
+   * One debris chunk of `size` m in `color`: an instance of the unit debris box (its colour per instance, as blood's
+   * drops are), so every chunk lying about is drawn in one call a pass, not one each with a material of its own.
+   */
+  private debrisChunk(color: string, size: number): BatchPiece {
+    let batch = this.debrisBatch;
+    if (!batch || batch.mesh.isDisposed()) {
+      const base = CreateBox('debris', { size: 1 }, this.scene);
+      base.material = solid(this.scene, 'debrisMat', '#ffffff');
+      this.debrisBatch = batch = new ThinBatch(base, false, true);
+    }
+    const chunk = batch.add();
+    const c = Color3.FromHexString(color);
+    chunk.color[0] = c.r;
+    chunk.color[1] = c.g;
+    chunk.color[2] = c.b;
+    chunk.scaling.setAll(size);
+    return chunk;
+  }
+
+  /** Spent cases: thin instances of one brass case (throwCasing). */
+  private casings: ThinBatch | null = null;
+
+  private casingBatch(): ThinBatch {
+    if (!this.casings || this.casings.mesh.isDisposed()) {
+      const mesh = CreateCylinder('casing', { height: 0.03, diameter: 0.011, tessellation: 6 }, this.scene);
+      mesh.material = this.brass;
+      this.casings = new ThinBatch(mesh);
+    }
+    return this.casings;
   }
 
   /**
@@ -5303,14 +5558,13 @@ export class GameView {
     const U = axis(ua);
     const V = axis(va);
     const N = axis(thin);
-    const mat = (this.scene.getMaterialByName(`glassShardMat_${tint}`) as StandardMaterial | null) ?? glassShardMaterial(this.scene, tint);
+    // Every shard of a tint is a thin instance of one batch (thinBatch.ts): one mesh in the active-mesh walk, one draw.
+    const batch = this.shardBatch(tint);
     const centre = new Vector3(box.center.x, box.center.y, box.center.z);
     for (let k = 0; k < count; k++) {
       const w = 0.08 + Math.random() * Math.min(0.3, h[ua] * 0.35);
       const l = 0.06 + Math.random() * Math.min(0.26, h[va] * 0.4);
-      const shard = CreateBox('glassShard', { width: w, height: l, depth: 0.012 }, this.scene);
-      shard.material = mat;
-      shard.isPickable = false;
+      const shard = batch.add(new Vector3(w, l, 1));
       const start = centre.add(U.scale((Math.random() * 2 - 1) * h[ua] * 0.9)).add(V.scale((Math.random() * 2 - 1) * h[va] * 0.9));
       const out = (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 1.4);
       const v = N.scale(out).add(new Vector3((Math.random() - 0.5) * 0.8, Math.random() * 1.2, (Math.random() - 0.5) * 0.8));
@@ -5337,6 +5591,28 @@ export class GameView {
     }
     // A glitter of tiny sparkles where it burst.
     this.impacts.sparkBurst(box.center, 6, 2);
+  }
+
+  /** Broken panes' shards by tint: thin instances of one unit shard (glassShards). */
+  private readonly shardBatches = new Map<string, ThinBatch>();
+
+  private shardBatch(tint: string): ThinBatch {
+    let b = this.shardBatches.get(tint);
+    if (!b) {
+      // The unit shard: as thin as a shard always was; each one's width and length are its instance's scale.
+      const mesh = CreateBox('glassShard', { width: 1, height: 1, depth: 0.012 }, this.scene);
+      mesh.material = (this.scene.getMaterialByName(`glassShardMat_${tint}`) as StandardMaterial | null) ?? glassShardMaterial(this.scene, tint);
+      // See-through: written back to front, as the transparent pass sorted them when each was a mesh.
+      this.shardBatches.set(tint, (b = new ThinBatch(mesh, true)));
+    }
+    return b;
+  }
+
+  /** Glass shards flying or lying now (tests). */
+  glassShardsLive(): number {
+    let n = 0;
+    for (const b of this.shardBatches.values()) n += b.count;
+    return n;
   }
 
   /** Screen position (CSS px) of a world point, or null when it is behind the camera. */
@@ -6196,6 +6472,10 @@ export class GameView {
       fx.update?.(f);
       return true;
     });
+    // Batched pieces (glass shards, debris, spent cases) where their bodies and arcs put them this frame.
+    for (const b of this.shardBatches.values()) b.flush(cam?.globalPosition);
+    this.debrisBatch?.flush();
+    this.casings?.flush();
     // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
     if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
     try {
@@ -6272,6 +6552,8 @@ export class GameView {
 
   dispose(): void {
     this.retiring.flush();
+    this.flashLights.dispose();
+    this.glowLights.dispose();
     this.dayCycle?.dispose();
     this.dayCycle = null;
     this.weather.dispose();

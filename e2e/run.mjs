@@ -132,11 +132,31 @@ async function seenAt(page, slot, at, ms, tick = 0) {
 
 /** Poll `pred()` (async, node side) until it holds; true if it did within `ms`. */
 /** MapMaker's New, on a map of the given size (m) of open ground, or 0 for the sky (no terrain: a blank map). */
-async function newMap(page, size = 0) {
-  await page.click('#ed-new');
+/**
+ * `start`: what it starts with, New map's "Start with" ('room': the room of parts, 'empty': the spawn alone) or
+ * 'tiles' (the default): an empty site given the one core.room tile new maps started with before MapMaker 2a, which
+ * the flows written then build on (old maps with tile rooms still load and edit the same, so they still test it).
+ */
+async function newMap(page, size = 0, { start = 'tiles' } = {}) {
+  await fileItem(page, 'ed-new');
   await page.click(`#ed-new-sizes [data-size="${size}"]`);
+  await page.selectOption('#ed-new-start', start === 'tiles' ? 'empty' : start);
   await page.click('#ed-new-create');
   await page.waitForFunction((size) => (size ? window.__editor.doc.terrain?.cols > 1 : !window.__editor.doc.terrain), size, { timeout: T(5000) });
+  if (start === 'tiles') {
+    await page.evaluate(() => {
+      const ed = window.__editor;
+      const doc = structuredClone(ed.doc);
+      doc.classicStructure.tiles = [{ id: 'tile_starter', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }];
+      ed.saving.replaceDocument(doc);
+    });
+  }
+}
+
+/** Click an item of MapMaker's File menu (New map…, Open…, Save, Versions…, Export, Import, Play with friends…). */
+async function fileItem(page, id) {
+  if ((await page.getAttribute('#ed-file-btn', 'aria-expanded')) !== 'true') await page.click('#ed-file-btn');
+  await page.click(`#${id}`);
 }
 
 async function until(pred, ms) {
@@ -219,6 +239,16 @@ async function waitForHttp(url, ms = 20000) {
 async function openMapSettings(page) {
   // The top bar's title opens them in the right dock (MapMaker UI spec Phase 1); a second click would close them.
   if (await page.evaluate(() => document.getElementById('ed-map-settings')?.hidden !== false)) await page.click('#ed-title');
+  // The Map card's five sections (MapMaker 2a) start folded but About: the flows read and edit any setting, so all open.
+  await page.evaluate(() => {
+    const all = {};
+    for (const d of document.querySelectorAll('details.ed-mc-sec')) {
+      d.open = true;
+      all[d.dataset.sec] = true;
+    }
+    // Kept as the card keeps a section opened by hand, so a redraw after an edit keeps them open.
+    localStorage.setItem('tiletrigger.editor.mapCard', JSON.stringify(all));
+  });
   await page.waitForSelector('#ed-prop-name', { state: 'visible', timeout: T(10000) });
 }
 
@@ -443,7 +473,8 @@ async function editorFlow(browser) {
   check(!d.entities.some((e) => e.kind === 'pickup' && e.item === 'core.weapon_pistol'), 'undo takes the Pistol pickup away');
 
   // Scenario: a locked door snapped into the doorway, a button and a spike trap, wired with a logic template.
-  await clickTool(page, '[data-tool="scenario:door_locked"]');
+  // (MapMaker 2c: door leaves left the palette, a door is the wall card's; the scenario tool still places one.)
+  await page.evaluate(() => window.__editor.setTool({ kind: 'scenario', key: 'door_locked' }));
   await clickWorld(4.4, 0.6);
   await clickTool(page, '[data-tool="scenario:button"]');
   await clickWorld(-2, 3);
@@ -539,8 +570,13 @@ async function editorFlow(browser) {
   });
   await nudge(-0.25);
 
+  // Ctrl+S on a map never saved asks its name first (MapMaker 2a: the File menu's Save); Save keeps it.
   await page.keyboard.press('Control+KeyS');
+  const asked = await page.waitForSelector('#ed-save-dialog[open]', { timeout: T(5000) }).then(() => page.evaluate(() => ({ name: document.getElementById('ed-save-name').value, ok: document.getElementById('ed-save-ok').textContent })), () => null);
+  check(asked?.name === 'Untitled Map' && asked.ok === 'Save', `the first Save asks the map's name, pre-filled (${JSON.stringify(asked)})`);
+  if (asked) await page.click('#ed-save-ok');
   const id = (await doc()).metadata.id;
+  await page.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
   // An edit after saving: Quit asks first (in-game dialog), and the change is kept as a draft.
   await openMapSettings(page);
   await page.fill('#ed-prop-name', 'Draft Edit');
@@ -594,8 +630,8 @@ async function editorFlow(browser) {
   await page.goto(page.url());
   await page.waitForFunction(() => window.__editor, null, { timeout: T(30000) });
   d = await doc();
-  check(d.metadata.id !== id && d.metadata.name === 'Untitled Map' && d.classicStructure.tiles.length === 1 && d.entities.length === 1, 'opening MapMaker afresh shows the blank starter map');
-  await page.click('#ed-open');
+  check(d.metadata.id !== id && d.metadata.name === 'Untitled Map' && d.classicStructure.tiles.length === 0 && d.setPieces?.length >= 1 && d.entities.length === 1, `opening MapMaker afresh shows the blank starter map: a room of parts and a spawn (${d.classicStructure.tiles.length} tiles, ${d.setPieces?.length} pieces)`);
+  await fileItem(page, 'ed-open');
   const lib = await page.$$eval('#ed-library li', (ls) => ls.map((l) => l.textContent));
   check(lib.some((t) => t.includes('Untitled Map') && t.includes('Saved')), 'saved map is listed in the library');
   check(lib.some((t) => t.startsWith('Unsaved draft (Draft Edit,')), `the unsaved edit is offered as a draft in Open (${lib.slice(0, 3).join(' / ')})`);
@@ -682,7 +718,7 @@ async function editorFlow(browser) {
   await page.click('#nav-mapmaker');
   await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: T(15000) });
   d = await doc();
-  check(d.metadata.id !== id && d.classicStructure.tiles.length === 1, 're-entering MapMaker from the menu starts on the blank starter');
+  check(d.metadata.id !== id && d.classicStructure.tiles.length === 0 && d.setPieces?.length >= 1, 're-entering MapMaker from the menu starts on the blank starter (a room of parts)');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   // Close it, or its render loop keeps eating CPU through the later flows.
   await page.context().close();
@@ -877,11 +913,14 @@ async function editoruxFlow(browser) {
   check(leftSide.pal >= 300 && leftSide.cols === 3, `the rail and palette are wide (300 px or more), three cards a row (${JSON.stringify(leftSide)})`);
   // Palette pictures come from the prebuilt atlases, one image per content source (a Style Pack's tiles, a content
   // pack's props), loaded as their pieces are shown.
+  // (Build opens on Parts since MapMaker 2a: the Tiles tab first. The starter's own building, a map structure, is
+  // drawn at runtime in Parts' This map's structures: no atlas has a map's own.)
+  await page.click('#ed-pal-tabs [data-pane="tiles"]');
   await page.waitForFunction(() => document.querySelector('#ed-tiles .thumb.atlas .spr'), null, { timeout: T(30000) }).catch(() => {});
   const tilePics = await page.evaluate(() => ({
     bg: getComputedStyle(document.querySelector('#ed-tiles .thumb.atlas .spr') ?? document.body).backgroundImage,
     loaded: [...window.__editor.paletteAtlas.loaded],
-    rendered: window.__editor.thumbs.rendered,
+    rendered: window.__editor.thumbs.rendered - [...window.__editor.thumbs.cache.keys()].filter((k) => k.startsWith('map:')).length,
   }));
   check(/\/thumbs\/tiles-[a-z]+\.[0-9a-f]+\.webp/.test(tilePics.bg), `tile cards show pictures from a tiles atlas (${tilePics.bg.slice(0, 80)})`);
   check(!tilePics.loaded.includes('props-lowpolyassets-wild-west') && !tilePics.loaded.includes('props-quaternius-modular-scifi-megakit') && tilePics.rendered === 0, `only the shown groups' atlases load, nothing is rendered at runtime (${tilePics.loaded.join(', ')}; ${tilePics.rendered} rendered)`);
@@ -978,7 +1017,9 @@ async function editoruxFlow(browser) {
       return n ? { on: n.isEnabled(), x: n.position.x, z: n.position.z, faded: parts.length > 0 && parts.every((m) => m.visibility < 1 && !m.isPickable) } : null;
     });
   const hoverWith = async (tool, x, z) => {
-    await clickTool(page, tool);
+    // (MapMaker 2c) door leaves left the palette: the scenario tool still previews one.
+    if (tool.includes('scenario:door')) await page.evaluate((key) => window.__editor.setTool({ kind: 'scenario', key }), tool.replace(/^.*scenario:|"\]$/g, ''));
+    else await clickTool(page, tool);
     const p = await at(x, 0, z);
     await page.mouse.move(p.x, p.y);
     await settle();
@@ -1174,11 +1215,12 @@ async function editoruxFlow(browser) {
   await viewItem(page, 'ed-grid-full');
   await settle();
   check((await area()).reach < 400, 'and off again it is local');
-  await viewItem(page, 'ed-grid');
-  await settle();
+  // The grid is always on (MapMaker 2a, one grid): View → Grid says so and can't be turned off.
+  await page.click('#ed-view-btn');
+  const gridItem = await page.evaluate(() => ({ disabled: document.getElementById('ed-grid').disabled, checked: document.getElementById('ed-grid').getAttribute('aria-checked') }));
+  await page.click('#ed-view-btn');
   const a3 = await area();
-  check(!a3.gridOn && a3.limit && a3.bounds && (await page.getAttribute('#ed-grid', 'aria-checked')) === 'false', `View → Grid off hides the grid, not the boundary or the build limit (${JSON.stringify(a3)})`);
-  await viewItem(page, 'ed-grid');
+  check(a3.gridOn && a3.limit && a3.bounds && gridItem.disabled && gridItem.checked === 'true', `the grid is always on: View → Grid is ticked and can't be turned off, the boundary and build limit shown (${JSON.stringify({ ...a3, ...gridItem })})`);
   await page.keyboard.press('Control+KeyZ');
   await page.keyboard.press('Control+KeyZ');
   check((await doc()).classicStructure.tiles.length === areaTiles && JSON.stringify((await doc()).bounds) === JSON.stringify(boundsBefore), 'undo takes the room and the boundary back out');
@@ -1514,7 +1556,7 @@ async function editoruxFlow(browser) {
     await page.fill('#ed-cmdk-input', 'structure theme');
     const settingHit = await page.$$eval('#ed-cmdk-list li', (ls) => ls.map((l) => l.textContent));
     await page.keyboard.press('Escape');
-    check(settingHit.some((t) => /Structure theme/.test(t) && /Map settings/.test(t)), `Ctrl+K finds Map settings' fields (${settingHit.slice(0, 3).join(' | ')})`);
+    check(settingHit.some((t) => /Structure theme/.test(t) && /Map card/.test(t)), `Ctrl+K finds the Map card's fields (${settingHit.slice(0, 3).join(' | ')})`);
   }
   // Ground paint from far out (Shift+B; painting plan Phase 1): the ground under the pointer, not the invisible wall
   // round the map. Structure paint there says it doesn't paint the ground.
@@ -1579,14 +1621,14 @@ async function editoruxFlow(browser) {
   check((await doc()).entities.length === before, 'a stroke undoes in one step');
   await editorPhase1aChecks(page, { doc, at, clickAt, settle, shot });
   await editorInspectorKeepChecks(page, { doc, clickAt, settle });
-  // At 1400 px the top bar keeps Export and Import (and the owner's Publish), the View menu and the bots' skill.
+  // At 1400 px the top bar keeps File, View, Play test with its ▾ (the bots and skill) and ▶ Here (MapMaker 2a).
   await settle();
   const bar1400 = await page.evaluate(() => {
     const t = document.getElementById('ed-top');
     const shown = (id) => getComputedStyle(document.getElementById(id)).display !== 'none';
-    return { fits: t.scrollWidth <= t.clientWidth + 1, shown: ['ed-export', 'ed-import', 'ed-view-btn', 'ed-skill'].filter(shown), cls: t.className, width: innerWidth };
+    return { fits: t.scrollWidth <= t.clientWidth + 1, shown: ['ed-file-btn', 'ed-view-btn', 'ed-test', 'ed-play-more', 'ed-test-here'].filter(shown), cls: t.className, width: innerWidth };
   });
-  check(bar1400.fits && bar1400.shown.length === 4, `at 1400 px the top bar fits with Export, Import, View and the bots' skill shown (${JSON.stringify(bar1400)})`);
+  check(bar1400.fits && bar1400.shown.length === 5, `at 1400 px the top bar fits with File, View, Play test, its ▾ and Here shown (${JSON.stringify(bar1400)})`);
   await shot('topbar-1400');
   // The same layout at 1280×720: panels narrow, the tool bar drops its labels, nothing overlaps.
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -2113,9 +2155,9 @@ async function editorTourChecks(browser) {
   await shot('tour-2-room');
   // Editing isn't blocked: the wrong thing waits; the right one moves it on.
   await clickTool(page, '[data-tool="tile:core.corridor"]');
-  // A new map has a room and a spawn: the tour asks for another of each.
+  // A new map has a room (of parts, MapMaker 2a) and a spawn: the tour asks for another of each.
   await clickAt(-8, 0, 0);
-  check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 2, 'a corridor is placed but the tour still waits for a room');
+  check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 1, 'a corridor is placed but the tour still waits for a room');
   await page.keyboard.press('Control+KeyZ');
   // The Build tool's Room: a click builds a one-bay room (bay 3, 0: x 12-16, z 0-4).
   await clickTool(page, '[data-tool="build:room"]');
@@ -2230,7 +2272,7 @@ async function editorInterfaceChecks(browser) {
   await newMap(page, 96);
   await frames(page, 3);
   // ---- Mode tabs: each shows its own palette tabs; every pane is in one of them.
-  const modes = { build: ['parts', 'tiles', 'setpieces', 'advanced'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['paint', 'plants', 'terrain', 'sky'], paths: ['paths'], test: ['test'] };
+  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['paint', 'plants', 'terrain', 'sky'], paths: ['paths'] };
   const seen = {};
   for (const ws of Object.keys(modes)) {
     await page.click(`#ed-modes [data-ws="${ws}"]`);
@@ -2238,10 +2280,12 @@ async function editorInterfaceChecks(browser) {
     seen[ws] = await page.evaluate(() => [...document.querySelectorAll('#ed-pal-tabs .tab')].filter((b) => !b.hidden).map((b) => b.dataset.pane));
   }
   check(Object.entries(modes).every(([ws, panes]) => JSON.stringify(seen[ws]) === JSON.stringify(panes)), `each mode tab shows its own palette tabs (${JSON.stringify(seen)})`);
-  check(await page.evaluate(() => ['Build', 'Props', 'Gameplay', 'Logic', 'Environment', 'Paths', 'Test'].every((l, i) => document.querySelectorAll('#ed-modes .tab')[i]?.textContent.includes(l === 'Gameplay' ? 'Game' : l))), 'the top bar has Build, Props, Gameplay, Logic, Environment, Paths and Test');
-  // Test: its pane plays; its inspector part says whether the map is ready.
-  check(await page.isVisible('#ed-tp-play') && await page.isVisible('#ed-tp-here') && (await page.getAttribute('#ed-mode-section', 'data-ws')) === 'test', 'the Test mode has its pane (play, play from here, bot test, plan) and its own inspector section');
-  await shot('mode-test');
+  check(await page.evaluate(() => ['Build', 'Props', 'Gameplay', 'Logic', 'Environment', 'Paths'].every((l, i) => document.querySelectorAll('#ed-modes .tab')[i]?.textContent.includes(l === 'Gameplay' ? 'Game' : l)) && document.querySelectorAll('#ed-modes .tab').length === 6), 'the top bar has Build, Props, Gameplay, Logic, Environment and Paths (Test left the workspace bar: MapMaker 2a)');
+  // Test is the top bar's ▶ Play test and ▶ Here; Bot test and the plan view are in View (MapMaker 2a).
+  await page.click('#ed-view-btn');
+  const testHomes = await page.evaluate(() => ({ play: !!document.getElementById('ed-test')?.offsetParent, here: !!document.getElementById('ed-test-here')?.offsetParent, botTest: !!document.getElementById('ed-view-bottest')?.offsetParent, plan: !!document.getElementById('ed-plan')?.offsetParent, pane: !!document.getElementById('ed-tp-play') }));
+  await page.click('#ed-view-btn');
+  check(testHomes.play && testHomes.here && testHomes.botTest && testHomes.plan && !testHomes.pane, `Test's tools have homes off the workspace bar: ▶ Play test and ▶ Here on the top bar, Bot test and Plan view in View (${JSON.stringify(testHomes)})`);
   await page.click('#ed-modes [data-ws="paths"]');
   await frames(page, 2);
   check(await page.isVisible('[data-tool="path"]') && await page.isVisible('[data-tool="path-race"]') && (await page.getAttribute('#ed-mode-section', 'data-ws')) === 'paths', 'the Paths mode holds the paths, the track and the drop routes, and its inspector lists the paths');
@@ -2367,7 +2411,9 @@ async function editorLayoutChecks(browser) {
   const doc = () => page.evaluate(() => window.__editor.doc);
   const undoLabel = () => page.evaluate(() => window.__editor.history.undoLabel ?? null);
 
-  // ---- The top bar at 1440 px: it fits, and the map name, Snap, the theme and the bots' skill show whole.
+  // ---- The top bar at 1440 px: it fits, and the map name, Snap, the theme and (in Play test's ▾ menu, MapMaker 2a) the bots' skill show whole.
+  await page.click('#ed-play-more');
+  await page.waitForSelector('#ed-play-menu:not([hidden])', { timeout: T(3000) }).catch(() => {});
   await page.evaluate(() => window.__editor.run('Rename map', { kind: 'setMetadata', before: { name: window.__editor.doc.metadata.name }, after: { name: 'Flatpack Depot Nights' } }));
   await frames(page, 3);
   const bar = await page.evaluate(() => {
@@ -2390,17 +2436,20 @@ async function editorLayoutChecks(browser) {
     probe.remove();
     return r;
   });
+  if ((await page.getAttribute('#ed-play-more', 'aria-expanded')) === 'true') await page.click('#ed-play-more');
   // (fit-3 only draws gaps and paddings closer; from fit-4 things go.)
   check(bar.fits && bar.name && bar.snap && bar.theme && bar.skill && bar.bots && !/fit-[4-7]/.test(bar.cls), `at 1440 px the top bar fits with the map name, Snap, theme, bots and skill whole (${JSON.stringify(bar)})`);
   await shot('1440');
 
   // ---- The inspector shows only the selection: nothing selected is one line.
   const empty = await page.evaluate(() => ({ text: document.getElementById('ed-insp-empty')?.textContent, fields: document.querySelectorAll('#ed-inspector input, #ed-inspector select, #ed-inspector textarea').length, settings: !!document.querySelector('#ed-inspector #ed-prop-name') }));
-  check(empty.text === 'Nothing selected · Map settings…' && !empty.settings && empty.fields === 0, `with nothing selected the inspector is one line, "Nothing selected · Map settings…" (${JSON.stringify(empty)})`);
+  check(empty.text === 'Nothing selected · Map card…' && !empty.settings && empty.fields === 0, `with nothing selected the inspector is one line, "Nothing selected · Map card…" (${JSON.stringify(empty)})`);
 
-  // ---- Map settings: in the right dock, from the title; the view beside it stays live.
+  // ---- The Map card (MapMaker 2a; was Map settings): in the right dock, from the title; the view beside it stays live.
   await page.click('#ed-title');
   await page.waitForSelector('#ed-prop-name', { state: 'visible', timeout: T(5000) });
+  const cardOpen = await page.evaluate(() => [...document.querySelectorAll('#ed-ms-body details.ed-mc-sec')].map((d) => `${d.dataset.sec}:${d.open}`));
+  await openMapSettings(page);
   const ms = await page.evaluate(() => {
     const dock = document.getElementById('ed-right').getBoundingClientRect();
     const at = document.elementFromPoint(dock.left - 200, innerHeight / 2);
@@ -2409,12 +2458,12 @@ async function editorLayoutChecks(browser) {
       panels: document.getElementById('ed-dock-panels').hidden,
       expanded: document.getElementById('ed-title').getAttribute('aria-expanded'),
       rail: document.getElementById('ed-rail-map').getAttribute('aria-pressed'),
-      groups: [...document.querySelectorAll('#ed-ms-body h3.ed-ms-group')].map((h) => h.textContent),
+      groups: [...document.querySelectorAll('#ed-ms-body details.ed-mc-sec > summary .ed-ms-group')].map((h) => h.textContent),
       modal: !!document.querySelector('dialog[open]'),
       view: at?.tagName,
     };
   });
-  check(ms.inDock && ms.panels && ms.expanded === 'true' && ms.rail === 'true' && JSON.stringify(ms.groups) === '["General","Gameplay","Presentation","Advanced"]' && !ms.modal && ms.view === 'CANVAS', `the title opens Map settings in the right dock (General, Gameplay, Presentation, Advanced), not a modal: the view beside it takes the pointer (${JSON.stringify(ms)})`);
+  check(ms.inDock && ms.panels && ms.expanded === 'true' && ms.rail === 'true' && JSON.stringify(ms.groups) === '["About","Modes and players","Rules","Look","Saves and publishing"]' && cardOpen.join() === 'about:true,modes:false,rules:false,look:false,saves:false' && !ms.modal && ms.view === 'CANVAS', `the title opens Map settings in the right dock (About open; Modes and players, Rules, Look, Saves and publishing folded), not a modal: the view beside it takes the pointer (${JSON.stringify(ms)})`);
   await shot('map-settings');
   // One field of each group, each one undo step.
   const theme0 = (await doc()).classicStructure.theme;
@@ -2530,7 +2579,7 @@ async function editorLayoutChecks(browser) {
   await shot('view-menu');
   await page.keyboard.press('Escape');
   const closed = await page.evaluate(() => ({ open: !document.getElementById('ed-view-menu').hidden, focus: document.activeElement?.id, tool: window.__editor.tool.kind }));
-  check(menuShown.open && menuShown.expanded === 'true' && firstFocus === 'ed-grid' && secondFocus === 'ed-grid-full' && JSON.stringify(menuShown.items) === JSON.stringify(['ed-grid:true', 'ed-grid-full:false', 'ed-overlaps:false', 'ed-breakwall-marks:true', 'ed-plan:false', 'ed-walkable:false', 'ed-glass-auto:true', 'ed-glass-on:false', 'ed-glass-off:false', 'ed-view-tod-sky:true', 'ed-view-tod-dawn:false', 'ed-view-tod-morning:false', 'ed-view-tod-noon:false', 'ed-view-tod-afternoon:false', 'ed-view-tod-dusk:false', 'ed-view-tod-night:false', 'ed-layer-tile:true', 'ed-layer-prop:true', 'ed-layer-pickup:true', 'ed-layer-logic:true', 'ed-layer-spawn:true']) && !closed.open && closed.focus === 'ed-view-btn', `the View menu opens from its button with the arrow keys, lists grid, full grid, overlaps, breakable walls, plan view and the map layers, and Esc closes it to its button (${JSON.stringify({ menuShown, firstFocus, secondFocus, closed })})`);
+  check(menuShown.open && menuShown.expanded === 'true' && firstFocus === 'ed-grid-full' && secondFocus === 'ed-overlaps' && JSON.stringify(menuShown.items) === JSON.stringify(['ed-grid:true', 'ed-grid-full:false', 'ed-overlaps:false', 'ed-breakwall-marks:true', 'ed-plan:false', 'ed-walkable:false', 'ed-view-bottest:false', 'ed-view-pins:true', 'ed-glass-auto:true', 'ed-glass-on:false', 'ed-glass-off:false', 'ed-view-tod-sky:true', 'ed-view-tod-dawn:false', 'ed-view-tod-morning:false', 'ed-view-tod-noon:false', 'ed-view-tod-afternoon:false', 'ed-view-tod-dusk:false', 'ed-view-tod-night:false', 'ed-layer-tile:true', 'ed-layer-prop:true', 'ed-layer-pickup:true', 'ed-layer-logic:true', 'ed-layer-spawn:true']) && !closed.open && closed.focus === 'ed-view-btn', `the View menu opens from its button with the arrow keys, lists grid, full grid, overlaps, breakable walls, plan view and the map layers, and Esc closes it to its button (${JSON.stringify({ menuShown, firstFocus, secondFocus, closed })})`);
   await viewItem(page, 'ed-overlaps');
   const overlapsOn = await page.evaluate(() => window.__editor.checks.overlapsOn && document.getElementById('ed-overlaps').getAttribute('aria-checked') === 'true');
   await viewItem(page, 'ed-overlaps');
@@ -2568,17 +2617,17 @@ async function editorLayoutChecks(browser) {
   check(overlapsOn && spawnHidden && spawnBack && planOn && !(await page.evaluate(() => window.__editor.plan.on)), `View → Overlaps, a map layer (MapMaker only, not in the map) and Plan view do what their old places did (overlaps ${overlapsOn}, layer ${spawnHidden}/${spawnBack}, plan ${planOn})`);
 
   // ---- The tool bar: each tab its own tools (Structure paint on Build's and Environment's, Ground paint, Terrain and the
-  // Environment brush on Environment's only); the
+  // Environment brush on Environment's only, Measure on Build's and Gameplay's, Notes on Gameplay's); the
   // ⋯ menu lists every tool and action in every tab.
   const want = {
-    build: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-walls', 'ed-tb-paint', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
+    build: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     props: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
-    entities: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-bothints', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
+    entities: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     environment: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     paths: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
-    test: ['ed-tb-select', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-plan', 'ed-maptest', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
+    // (Test left the workspace bar, MapMaker 2a: Measure is on Build's and Gameplay's bars, Notes on Gameplay's, Bot test and Plan in View and the ⋯ menu.)
   };
-  const everyTool = ['select', 'place', 'erase', 'walls', 'paint', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
+  const everyTool = ['select', 'place', 'erase', 'paint', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
   const bars = {};
   const menus = {};
   await page.keyboard.press('KeyV');
@@ -2598,7 +2647,7 @@ async function editorLayoutChecks(browser) {
   // From the Build tab, the menu reaches the Environment tools: each picks its tool (and its tab), lit on the bar.
   await page.click('#ed-modes [data-ws="build"]');
   const picked = {};
-  for (const [item, kind] of [['ed-tb-paint', 'paint'], ['ed-tb-terrain', 'terrain'], ['ed-tb-groundpaint', 'terrain'], ['ed-tb-envbrush', 'envbrush'], ['ed-tb-measure', 'measure'], ['ed-tb-notes', 'note'], ['ed-tb-paths', 'path'], ['ed-tb-walls', 'edge'], ['ed-tb-bothints', 'bothint'], ['ed-tb-erase', 'erase'], ['ed-tb-select', 'select']]) {
+  for (const [item, kind] of [['ed-tb-paint', 'paint'], ['ed-tb-terrain', 'terrain'], ['ed-tb-groundpaint', 'terrain'], ['ed-tb-envbrush', 'envbrush'], ['ed-tb-measure', 'measure'], ['ed-tb-notes', 'note'], ['ed-tb-paths', 'path'], ['ed-tb-bothints', 'bothint'], ['ed-tb-erase', 'erase'], ['ed-tb-select', 'select']]) {
     await page.click('#ed-tb-more');
     await page.click(`#${item}-item`);
     await frames(page, 1);
@@ -2884,7 +2933,7 @@ async function editorAssetsFitChecks(browser) {
       });
     const seen = [];
     const bad = [];
-    for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['build', 'advanced'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['environment', 'paint'], ['environment', 'paint:all'], ['environment', 'plants'], ['environment', 'terrain'], ['environment', 'sky']]) {
+    for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['environment', 'paint'], ['environment', 'paint:all'], ['environment', 'plants'], ['environment', 'terrain'], ['environment', 'sky']]) {
       await page.click(`#ed-modes [data-ws="${ws}"]`);
       if (pane === 'paint:all') await page.click('#ed-mat-view [data-mv="all"]');
       else await page.click(`#ed-pal-tabs [data-pane="${pane}"]`);
@@ -3225,8 +3274,9 @@ async function editorPhase5Checks(browser) {
   check(keysText.includes('Tile View and minimap') && keysText.includes('pick the next or previous thing'), 'the ? list has a Tile View and minimap section');
   await page.keyboard.press('Escape');
 
-  // View → Grid off and Snap 1 m are kept for the next visit (this browser, never the map).
-  await viewItem(page, 'ed-grid');
+  // View → Problems as pins off and Snap 1 m are kept for the next visit (this browser, never the map). (The grid is
+  // always on since MapMaker 2a; an old kept "grid off" is ignored.)
+  await viewItem(page, 'ed-view-pins');
   await page.selectOption('#ed-snap', 'coarse');
   const inMap = await page.evaluate(() => JSON.stringify(window.__editor.doc).includes('coarse'));
   const page2 = await context.newPage();
@@ -3234,9 +3284,9 @@ async function editorPhase5Checks(browser) {
   page2.on('pageerror', (e) => errors.push(e.message));
   await page2.goto(`${CLIENT}/?mode=editor&test=1`);
   await page2.waitForFunction(() => window.__editor?.view, null, { timeout: T(60000) });
-  const again = await page2.evaluate(() => ({ grid: document.getElementById('ed-grid').getAttribute('aria-checked'), snap: document.getElementById('ed-snap').value, mode: window.__editor.snapMode, stored: localStorage.getItem('tiletrigger.editor.view') }));
-  check(again.grid === 'false' && again.snap === 'coarse' && again.mode === 'coarse' && !inMap, `View → Grid and Snap come back as left, kept in this browser only (${JSON.stringify(again)})`);
-  await viewItem(page2, 'ed-grid');
+  const again = await page2.evaluate(() => ({ pins: document.getElementById('ed-view-pins').getAttribute('aria-checked'), pinsOn: window.__editor.pins.on, grid: document.getElementById('ed-grid').getAttribute('aria-checked'), snap: document.getElementById('ed-snap').value, mode: window.__editor.snapMode, stored: localStorage.getItem('tiletrigger.editor.view') }));
+  check(again.pins === 'false' && !again.pinsOn && again.grid === 'true' && again.snap === 'coarse' && again.mode === 'coarse' && !inMap, `View → Problems as pins and Snap come back as left, kept in this browser only, the grid on (${JSON.stringify(again)})`);
+  await viewItem(page2, 'ed-view-pins');
   await page2.selectOption('#ed-snap', 'normal');
   check((await page2.evaluate(() => localStorage.getItem('tiletrigger.editor.view'))) === null, 'back to the defaults, nothing is kept');
   livePages.delete(page2);
@@ -4919,7 +4969,7 @@ async function editorlevelsFlow(browser) {
   await hover([20, 0, 10]);
   let v = await view();
   check(v.grids === 1 && v.grid.y === 0 && v.grid.pointer && Math.abs(v.grid.pointer.x - 20) < 2.1 && Math.abs(v.grid.pointer.z - 10) < 2.1 && v.grid.fade.gone <= 24, `one grid, on the Ground, fading out round the pointer (${JSON.stringify(v.grid)})`);
-  check(v.tint && v.tag === 'Ground', `the level tinted and named by the pointer (tint ${v.tint}, tag ${v.tag})`);
+  check(v.tint && /^Ground · [A-Z]+\d+$/.test(v.tag ?? ''), `the level tinted and named by the pointer, with its bay (MapMaker 2a) (tint ${v.tint}, tag ${v.tag})`);
   // ---- Levels above cut away: nothing drawn over the Ground's storey; Level 1 as faint outlines.
   check(v.above > 0 && v.top <= 4.6, `Level 1 is cut away to faint outlines (${v.above} outline points; map meshes reach ${v.top} m)`);
   await look([-14, 22, -16], [6, 2, 6]);
@@ -4938,7 +4988,7 @@ async function editorlevelsFlow(browser) {
   await hover([26, 4, 14]);
   v = await view();
   check(v.marks.segments === 4 && v.marks.dashes > 4 && v.marks.drop && v.marks.drop.top - v.marks.drop.ground > 3.5, `on Level 1 the Room's bay outlined on the floor, dashed where hidden, with a drop line to the ground (${JSON.stringify(v.marks)})`);
-  check(v.tag === 'Level 1', `the pointer names Level 1 (${v.tag})`);
+  check(/^Level 1 · [A-Z]+\d+$/.test(v.tag ?? ''), `the pointer names Level 1 (${v.tag})`);
   await drag([22, 4, 10], [30, 4, 18], 'a room in the air on Level 1', () => shot('b3-drop-line', true));
   await page.evaluate(() => window.__editor.setLevel(0, true));
   await hover([40, 0, 30]);
@@ -4991,7 +5041,7 @@ async function editorlevelsFlow(browser) {
   await page.evaluate(() => window.__editor.setLevel(1, true));
   await hover([2, 4, 2]);
   v = await view();
-  check(v.grid.y === 4 && v.tag === 'Level 1' && v.marks.drop, `designer: the grid on Level 1, named by the pointer, a drop line (${JSON.stringify({ grid: v.grid, tag: v.tag, drop: v.marks.drop })})`);
+  check(v.grid.y === 4 && /^Level 1 · [A-Z]+\d+$/.test(v.tag ?? '') && v.marks.drop, `designer: the grid on Level 1, named by the pointer, a drop line (${JSON.stringify({ grid: v.grid, tag: v.tag, drop: v.marks.drop })})`);
   await page.evaluate(() => window.__editor.setLevel(0, true));
   await page.keyboard.press('KeyK');
   await page.waitForFunction(() => window.__editor.plan.on, null, { timeout: T(5000) });
@@ -5007,6 +5057,159 @@ async function editorlevelsFlow(browser) {
   await settle();
   check(!(await page.evaluate(() => window.__editor.designer.on)), 'Back to map');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
+/**
+ * MapMaker 2a, one grid and the shell (docs/MAPMAKER_SHELL.md; docs/EXPERIENCE_REVIEW.md 7.1 and 8): a new map starts
+ * with a room of parts on Build → Parts; the bay grid is always on with its rows and columns named, and the pointer's
+ * bay reads in the status bar; the File menu (the first Save asks the name, Versions…, Play with friends…); Play test's
+ * ▾ menu holds the bots and skill; the Map card's five sections; problems as numbered pins over the view. With
+ * E2E_SHOTS (`editorshell-*`, device scale 2): the new map, the File menu, the Map card, the pins.
+ */
+async function editorshellFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  page.on('dialog', (d) => d.accept());
+  const settle = () => frames(page, 3);
+  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editorshell-${name}.png` }).catch(() => {}) : Promise.resolve());
+  const doc = () => page.evaluate(() => window.__editor.doc);
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor?.view, null, { timeout: T(60000) });
+
+  // ---- New map: "Start with" a room of parts (the default) or an empty site; Build opens on Parts.
+  await fileItem(page, 'ed-new');
+  await page.waitForSelector('#ed-new-dialog[open]', { timeout: T(5000) });
+  const startWith = await page.evaluate(() => ({ options: [...document.getElementById('ed-new-start').options].map((o) => o.value), value: document.getElementById('ed-new-start').value }));
+  check(startWith.options.join() === 'room,empty' && startWith.value === 'room', `New map offers "Start with": a room of parts (picked) or an empty site (${JSON.stringify(startWith)})`);
+  await page.click('#ed-new-sizes [data-size="96"]');
+  await page.click('#ed-new-create');
+  await page.waitForFunction(() => window.__editor.doc.terrain?.cols > 1 && (window.__editor.doc.setPieces?.length ?? 0) > 0, null, { timeout: T(5000) }).catch(() => {});
+  await settle();
+  let d = await doc();
+  const starter = await page.evaluate(() => ({ tab: document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane, ws: window.__editor.paletteWs, building: window.__editor.expansion.footprints.size }));
+  check(d.classicStructure.tiles.length === 0 && d.setPieces?.length >= 1 && d.entities.filter((e) => e.kind === 'spawn').length === 1 && starter.building >= 1, `a new map starts with a room of parts and its spawn, no tiles (${d.classicStructure.tiles.length} tiles, ${d.setPieces?.length} pieces, ${JSON.stringify(starter)})`);
+  check(starter.tab === 'parts' && starter.ws === 'build', `Build opens on Parts (${JSON.stringify(starter)})`);
+  await shot('new-map');
+
+  // ---- The grid: always on, the bay names at the edges; the pointer's bay in the status bar, the map's size in bays.
+  const names = await page.evaluate(() => {
+    const s = window.__editor.view.scene;
+    const m = s.meshes.find((x) => x.name === 'edBayNames');
+    return { names: !!m && m.isEnabled(), grid: !!s.meshes.find((x) => x.name === 'grid')?.isEnabled(), counts: document.getElementById('ed-counts')?.textContent ?? '' };
+  });
+  check(names.names && names.grid && /^24 × 24 bays/.test(names.counts), `the bay grid is on with its rows and columns named, the counts start with the map's size in bays (${JSON.stringify(names)})`);
+  const pointAt = async (x, z) => {
+    const p = await page.evaluate(([x, z]) => window.__editor.view.project({ x, y: 0, z }), [x, z]);
+    await page.mouse.move(p.x - 3, p.y);
+    await page.mouse.move(p.x, p.y);
+    await settle();
+    return page.textContent('#ed-bay');
+  };
+  await page.evaluate(() => window.__editor.view.focus({ x: 2, y: 0, z: 2 }));
+  await settle();
+  // A 96 m map spans -48 to 48 m: column 1 is the bay from -48 m (west), row A the one up to 48 m (north). The bay
+  // from 0 to 4 m east and north is column 13, row L.
+  const bay = await pointAt(2, 2);
+  check(bay === 'Bay L13', `the status bar names the bay under the pointer (${bay})`);
+  const tag = await page.evaluate(() => window.__editor.view.bayAt(-46, 46));
+  check(tag === 'A1', `the north-west corner's bay is A1 (${tag})`);
+  await shot('grid');
+
+  // ---- The File menu: its items; the first Save asks the name, the next doesn't.
+  await page.click('#ed-file-btn');
+  const items = await page.evaluate(() => [...document.querySelectorAll('#ed-file-menu [role^="menuitem"]')].filter((b) => !b.hidden).map((b) => b.id));
+  await shot('file-menu');
+  check(items.join() === 'ed-new,ed-open,ed-save,ed-file-versions,ed-export,ed-import,ed-play-friends', `the File menu has New, Open, Save, Versions, Export, Import and Play with friends (${items.join(', ')})`);
+  await page.click('#ed-save');
+  const asked = await page.waitForSelector('#ed-save-dialog[open]', { timeout: T(5000) }).then(() => true, () => false);
+  check(asked, 'the first Save asks the map its name');
+  if (asked) {
+    await page.fill('#ed-save-name', 'Shell Yard');
+    await page.click('#ed-save-ok');
+  }
+  // (The title and the unsaved dot follow on a frame after the save: wait for both.)
+  const named = await page.waitForFunction(() => window.__editor.doc.metadata.name === 'Shell Yard' && document.getElementById('ed-title-name')?.textContent === 'Shell Yard' && !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(15000) }).then(() => true, () => false);
+  d = await doc();
+  check(named, `the name given is the map's, shown in the title, and it is saved (${JSON.stringify({ name: d.metadata.name, title: await page.textContent('#ed-title-name'), dirty: await page.evaluate(() => document.getElementById('ed-dirty').classList.contains('on')) })})`);
+  await page.evaluate(() => window.__editor.run('Spawn', { kind: 'addEntities', entities: [{ id: 'shell_spawn2', kind: 'spawn', position: [12, 0, 12], yaw: 0, team: null }] }));
+  await page.keyboard.press('Control+KeyS');
+  await page.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
+  const second = await page.evaluate(() => ({ dialog: document.getElementById('ed-save-dialog').open, dirty: document.getElementById('ed-dirty').classList.contains('on') }));
+  check(!second.dialog && !second.dirty, `the next Save saves at once (${JSON.stringify(second)})`);
+  await fileItem(page, 'ed-file-versions');
+  const versions = await page.waitForFunction(() => document.querySelectorAll('#ed-versions li').length >= 2, null, { timeout: T(10000) }).then(() => page.$$eval('#ed-versions li', (ls) => ls.length), () => 0);
+  check(versions >= 2, `File → Versions… lists the map's saves (${versions})`);
+  if (await page.isVisible('#ed-versions-close')) await page.click('#ed-versions-close');
+
+  // ---- Play test's ▾ menu: the bots and their skill; Esc closes it.
+  await page.click('#ed-play-more');
+  const play = await page.evaluate(() => ({ open: !document.getElementById('ed-play-menu').hidden, bots: !!document.getElementById('ed-bots')?.offsetParent, skill: !!document.getElementById('ed-skill')?.offsetParent }));
+  await page.keyboard.press('Escape');
+  const playClosed = await page.evaluate(() => document.getElementById('ed-play-menu').hidden);
+  check(play.open && play.bots && play.skill && playClosed, `Play test's ▾ holds the bots and their skill, Esc closes it (${JSON.stringify(play)}, closed ${playClosed})`);
+
+  // ---- The Map card: five sections, About open; each setting in one of them.
+  await page.click('#ed-title');
+  await page.waitForSelector('#ed-prop-name', { state: 'visible', timeout: T(5000) });
+  const card = await page.evaluate(() => {
+    const secs = [...document.querySelectorAll('#ed-ms-body details.ed-mc-sec')];
+    const where = (id) => document.getElementById(id)?.closest('details.ed-mc-sec')?.dataset.sec ?? null;
+    return {
+      secs: secs.map((s) => `${s.querySelector('summary .ed-ms-group')?.textContent}:${s.open}`),
+      outside: [...document.querySelectorAll('#ed-ms-body input, #ed-ms-body select, #ed-ms-body textarea')].filter((el) => !el.closest('details.ed-mc-sec')).length,
+      at: { name: where('ed-prop-name'), theme: where('ed-prop-theme'), friends: where('ed-mc-friends') },
+      size: document.getElementById('ed-mc-about')?.textContent.includes('24 × 24 bays') ?? false,
+    };
+  });
+  check(card.secs.join() === 'About:true,Modes and players:false,Rules:false,Look:false,Saves and publishing:false' && card.outside === 0, `the Map card has five sections, About open, every field in one (${JSON.stringify(card)})`);
+  check(card.at.name === 'about' && card.at.theme === 'look' && card.at.friends === 'saves' && card.size, `the name in About (with the size in bays), the themes in Look, Play with friends in Saves and publishing (${JSON.stringify(card.at)}, size ${card.size})`);
+  await page.click('#ed-mc-look summary');
+  // (A details' toggle event comes a task after the click: wait for what it keeps.)
+  await page.waitForFunction(() => /"look":true/.test(localStorage.getItem('tiletrigger.editor.mapCard') ?? ''), null, { timeout: T(5000) }).catch(() => {});
+  const kept = await page.evaluate(() => localStorage.getItem('tiletrigger.editor.mapCard'));
+  check(/"look":true/.test(kept ?? ''), `a section opened stays open next time (${kept})`);
+  await shot('map-card');
+  await page.click('#ed-mc-look summary');
+  await page.click('#ed-ms-close');
+
+  // ---- Problems as pins: a button for a team the map doesn't have is a numbered pin at it; the pin selects it.
+  await page.evaluate(() => window.__editor.run('Odd button', { kind: 'addEntities', entities: [{ id: 'shell_odd', kind: 'button', position: [-8, 0, -8], yaw: 0, label: 'Press', once: false, cooldownSeconds: 0.5, startEnabled: true, team: 'zebra' }] }));
+  await page.evaluate(() => window.__editor.view.focus({ x: -8, y: 0, z: -8 }));
+  await page.waitForFunction(() => window.__editor.pins.shown().some((p) => /zebra/.test(p.message) && p.visible), null, { timeout: T(20000) }).catch(() => {});
+  await settle();
+  const pin = await page.evaluate(() => {
+    const p = window.__editor.pins.shown().find((x) => /zebra/.test(x.message));
+    const li = [...document.querySelectorAll('#ed-issues li')].findIndex((l) => /zebra/.test(l.textContent));
+    const el = p && document.querySelector(`#ed-problem-pins .ed-problem-pin[data-n="${p.n}"]`);
+    return p && { n: p.n, li: li + 1, visible: p.visible, el: !!el && !el.hidden, x: p.x, z: p.z, num: document.querySelectorAll('#ed-issues li')[li]?.querySelector('.ed-issue-n.pinned')?.textContent };
+  });
+  check(!!pin && pin.n === pin.li && pin.el && pin.x === -8 && pin.z === -8 && pin.num === String(pin.n), `the problem is a pin at the button, numbered as the Problems list numbers it (${JSON.stringify(pin)})`);
+  await shot('pins');
+  if (pin) await page.click(`#ed-problem-pins .ed-problem-pin[data-n="${pin.n}"]`);
+  await settle();
+  check(await page.evaluate(() => window.__editor.selection.entities.includes('shell_odd')), 'a click on the pin selects the button');
+  await page.keyboard.press('Escape');
+  await viewItem(page, 'ed-view-pins');
+  const off = await page.evaluate(() => ({ on: window.__editor.pins.on, layer: document.getElementById('ed-problem-pins').hidden }));
+  await viewItem(page, 'ed-view-pins');
+  await page.keyboard.press('KeyK');
+  await settle();
+  const inPlan = await page.evaluate(() => ({ plan: window.__editor.plan.on, layer: document.getElementById('ed-problem-pins').hidden }));
+  await page.keyboard.press('KeyK');
+  check(!off.on && off.layer && inPlan.plan && inPlan.layer, `View → Problems as pins turns them off; the plan view has none (${JSON.stringify({ off, inPlan })})`);
+
+  // ---- File → Play with friends…: saved, out to Match Setup on this map, set to Host online.
+  await page.evaluate(() => window.__editor.run('Mend', { kind: 'removeEntities', entities: window.__editor.doc.entities.filter((e) => e.id === 'shell_odd') }));
+  await fileItem(page, 'ed-play-friends');
+  const host = await page.waitForFunction(() => document.getElementById('editor').hidden && document.getElementById('arcade-host')?.classList.contains('on'), null, { timeout: T(30000) }).then(() => page.evaluate(() => ({ menu: !document.getElementById('menu').hidden, named: (document.getElementById('menu')?.textContent ?? '').includes('Shell Yard') })), () => null);
+  check(!!host && host.menu && host.named, `File → Play with friends… opens Match Setup on this map, set to Host online (${JSON.stringify(host)})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  livePages.delete(page);
   await context.close();
 }
 
@@ -5250,6 +5453,553 @@ async function editorpostsFlow(browser) {
   await settle();
   const back = (await defs()).find((d) => d.id === house.id);
   check(back.look === null && back.posts === house.posts, `From its style: its posts back as they were (${JSON.stringify(back)})`);
+
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
+/**
+ * MapMaker 2b, Adapting (docs/MAPMAKER_SHELL.md "Adapting"; QUEUE plan item 2b; map format v65): a building of parts
+ * adapts to its footprint. Roofs from the solid wedge (the building card's Roof), fitted stairs in their sockets (L, U,
+ * spiral from the palette), rails round a stairwell, supports under a room drawn on Level 1 over open ground (1d's (b)),
+ * the hover's "Made by" line, "Why this shape?" with its switches, the Walkable and headroom checks, Dig basement,
+ * More's adapting tools leaving for parts; and 2a's leftovers: the bay names readable from the usual distances, Plan
+ * view's pointer tag from the pointer on entering. Pictures with E2E_SHOTS (1600 × 900, `mapmaker-2b-*`; tools/dev or
+ * a hand turns them into docs/pictures' jpgs): before and after each rule, the hover, the checks, the card, the names,
+ * Plan view.
+ */
+async function editoradaptFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const settle = () => frames(page, 3);
+  const look = async (from, to) => {
+    await page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+    await settle();
+  };
+  /** A picture; `card`: keep the hover card and the pointer tag (else hidden, the pointer parked off the scene). */
+  const shot = async (name, card = false) => {
+    if (!shots) return;
+    if (!card) {
+      await page.mouse.move(1590, 130);
+      await page.evaluate(() => {
+        window.__editor.hoverPoint = null;
+        window.__editor.build.update();
+      });
+    }
+    // (Every level drawn solid: the roofs and landings over the level being edited too.)
+    await page.evaluate(() => window.__editor.setShowAll(true, true));
+    await frames(page, 4);
+    const h = card ? null : await page.addStyleTag({ content: '#ed-tip, #ed-level-tag { visibility: hidden !important; }' });
+    await page.screenshot({ path: `${shots}/mapmaker-2b-${name}.png` }).catch(() => {});
+    await h?.evaluate((el) => el.remove());
+    await page.evaluate(() => window.__editor.setShowAll(false, true));
+  };
+  const select = (id) =>
+    page.evaluate((sid) => {
+      window.__editor.setTool({ kind: 'select' });
+      window.__editor.setSelection({ tiles: [], entities: [], setPieces: sid ? [sid] : [] });
+    }, id);
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    if (ed.doc.classicStructure.tiles.length) ed.history.execute('Clear', { kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles });
+    ed.setLevel(0, true);
+  });
+  // The Build tool driven at points (m) on a level: a drag from `from` to `to`, or a click.
+  const build = (steps) =>
+    page.evaluate((steps) => {
+      const ed = window.__editor;
+      const out = [];
+      for (const s of steps) {
+        ed.setLevel(s.level ?? 0, true);
+        const at = (p) => {
+          ed.hoverPoint = { x: p[0], y: ed.level * 4, z: p[1] };
+          ed.build.update();
+        };
+        ed.setTool({ kind: 'build', part: s.part, style: s.style ?? 'door', stair: s.stair ?? 'straight' });
+        ed.build.stairDir = s.dir;
+        const r0 = ed.history.revision;
+        at(s.from);
+        const card = ed.build.card();
+        ed.build.pointerDown(false);
+        if (s.to) {
+          at(s.to);
+          ed.build.pointerUp();
+        }
+        out.push(ed.history.revision !== r0 ? null : `${s.part} at ${s.from}: ${card?.bad ?? 'nothing'}`);
+      }
+      ed.hoverPoint = null;
+      ed.build.stairDir = undefined;
+      ed.setLevel(0, true);
+      return out.filter(Boolean);
+    }, steps);
+  /** The buildings on the map: placement id, south-west corner (m), its building data, its parts' rules counted. */
+  const buildings = () =>
+    page.evaluate(() =>
+      (window.__editor.doc.setPieces ?? []).flatMap((p) => {
+        const d = window.__editor.pieceDef(p.piece);
+        if (!d?.building) return [];
+        const roles = {};
+        for (const q of d.parts) {
+          const r = q.kind === 'block' && q.material && typeof q.material === 'object' ? q.material.role : q.kind;
+          roles[r] = (roles[r] ?? 0) + 1;
+        }
+        return [{ id: p.id, x: (p.x * 2 + (p.bay?.[0] ?? 0) - 1) * 4, z: (p.y * 2 + (p.bay?.[1] ?? 0) - 1) * 4, pz: p.z, building: d.building, parts: d.parts.length, tilted: d.parts.filter((q) => q.pitch || q.roll).length, roles }];
+      }),
+    );
+
+  // ---- The house (x -40..-24, z -40..-24, a door south): Roof, ceilings and corners, the hover, the card.
+  let refused = await build([
+    { part: 'room', from: [-38, -38], to: [-26, -26] },
+    { part: 'opening', from: [-34, -39.8] },
+  ]);
+  check(refused.length === 0, `the house is built (${refused.join('; ')})`);
+  let house = (await buildings()).find((b) => b.x === -40 && b.z === -40);
+  check(house && house.building.roof === 'flat', `a new room has a flat roof (${JSON.stringify(house?.building)})`);
+  const houseView = () => look([-48, 16, -60], [-32, 3, -32]);
+  await houseView();
+  await shot('before-roof');
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+  const roofs = await page.evaluate(() => [...document.getElementById('ed-bld-roof').options].map((o) => o.value));
+  check(roofs.join() === 'flat,none,gable,hip,lean_to,cone', `the Roof row offers every roof (${roofs})`);
+  await page.selectOption('#ed-bld-roof', 'gable');
+  await settle();
+  house = (await buildings()).find((b) => b.id === house.id);
+  check(house.building.roof === 'gable' && house.roles.roof > 4 && house.tilted >= 2, `Gable: a solid wedge over the house, courses and tilted skins (${JSON.stringify(house.roles)}, ${house.tilted} tilted)`);
+  await select(null);
+  await houseView();
+  await shot('after-roof');
+  // Hip, lean-to and the dome, one picture each (the house turned to each).
+  for (const k of ['hip', 'lean_to', 'cone']) {
+    await select(house.id);
+    await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+    await page.selectOption('#ed-bld-roof', k);
+    await select(null);
+    await houseView();
+    await shot(`after-roof-${k.replace('_', '-')}`);
+  }
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+  await page.selectOption('#ed-bld-roof', 'gable');
+  await settle();
+
+  // "Why this shape?": every rule with its parts, switches for ceilings, corners, rails, supports.
+  await page.click('#ed-bld-why');
+  const why = await page.evaluate(() => ({ open: !document.getElementById('ed-bld-whypanel').hidden, rules: [...document.querySelectorAll('#ed-bld-whypanel .ed-bld-rule')].map((r) => r.dataset.rule), switches: [...document.querySelectorAll('#ed-bld-whypanel input[type=checkbox]')].map((b) => `${b.id}:${b.checked}`) }));
+  check(why.open && ['floor', 'wall', 'door', 'corner', 'ceiling', 'roof'].every((r) => why.rules.includes(r)) && why.switches.join() === 'ed-bld-rule-corners:true,ed-bld-rule-ceilings:true,ed-bld-rule-rails:true,ed-bld-rule-supports:true', `Why this shape? lists its rules with their switches (${JSON.stringify(why)})`);
+  const checksText = await page.textContent('#ed-bld-checks');
+  check(/Walkable/.test(checksText), `the card's Checks say it is walkable (${checksText})`);
+  if (shots) {
+    await look([-50, 10, -52], [-32, 2, -32]);
+    await shot('why-this-shape', true);
+  }
+  // Ceilings off, then on (one undo step each); the before/after pictures inside.
+  const inside = () => look([-38.5, 1.7, -38.5], [-28, 3.6, -28]);
+  await page.click('#ed-bld-rule-ceilings');
+  await settle();
+  house = (await buildings()).find((b) => b.id === house.id);
+  check(house.building.off?.includes('ceilings'), `Ceilings off: the house stores it (v65 off: ${JSON.stringify(house.building.off)})`);
+  await select(null);
+  await inside();
+  await shot('before-ceiling');
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-rule-ceilings', { timeout: T(5000) });
+  await page.click('#ed-bld-rule-ceilings');
+  await settle();
+  house = (await buildings()).find((b) => b.id === house.id);
+  check(!house.building.off, `Ceilings on again (${JSON.stringify(house.building.off)})`);
+  await select(null);
+  await inside();
+  await shot('after-ceiling');
+  // Corners: the corner posts' switch is the Posts row's None.
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-rule-corners', { timeout: T(5000) });
+  await page.click('#ed-bld-rule-corners');
+  await settle();
+  house = (await buildings()).find((b) => b.id === house.id);
+  check(house.building.posts === 'none', `Corners off: Posts None (${house.building.posts})`);
+  await select(null);
+  const cornerView = () => look([-46, 4, -46], [-40, 1.5, -40]);
+  await cornerView();
+  await shot('before-corners');
+  await page.keyboard.press('Control+z');
+  await settle();
+  house = (await buildings()).find((b) => b.id === house.id);
+  check(house.building.posts === undefined, `undo: the corners back (${house.building.posts})`);
+  await cornerView();
+  await shot('after-corners');
+
+  // The hover's "Made by": Select over the roof's slope.
+  // (On Level 1: the roof stands over the house's storey, so Select reaches it from there.)
+  await page.evaluate(() => {
+    window.__editor.setLevel(1, true);
+    window.__editor.setTool({ kind: 'select' });
+  });
+  await houseView();
+  let made = '';
+  for (const [x, y, z] of [[-32, 7.6, -32], [-30, 6.4, -34], [-34, 6, -35], [-32, 5.6, -36]]) {
+    const at = await page.evaluate(([x, y, z]) => window.__editor.view.project({ x, y, z }), [x, y, z]);
+    await page.mouse.move(at.x - 2, at.y);
+    await page.mouse.move(at.x, at.y);
+    await settle();
+    made = (await page.textContent('#ed-tip').catch(() => '')) ?? '';
+    if (/Made by Roof/.test(made)) break;
+  }
+  check(/Made by Roof: The building’s Roof: Gable/.test(made), `the hover names the rule that made the part (${made.slice(0, 200)})`);
+  await shot('hover-rule', true);
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+
+  // ---- The stairs hall (x -20..32, z -40..-24, a door south): before, three straight flights; after, L, U and spiral.
+  refused = await build([
+    { part: 'room', from: [-18, -38], to: [30, -26] },
+    { part: 'opening', from: [-14, -39.8] },
+  ]);
+  check(refused.length === 0, `the hall is built (${refused.join('; ')})`);
+  const hallView = () => look([6, 13, -58], [6, 1, -31]);
+  const r0 = await page.evaluate(() => window.__editor.history.revision);
+  refused = await build([
+    { part: 'stair', stair: 'straight', dir: 'N', from: [-10, -34] },
+    { part: 'stair', stair: 'straight', dir: 'N', from: [6, -34] },
+    { part: 'stair', stair: 'straight', dir: 'N', from: [18, -34] },
+  ]);
+  check(refused.length === 0, `three straight stairs (${refused.join('; ')})`);
+  await hallView();
+  await shot('before-stairs');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Control+z');
+  await page.waitForFunction((r) => window.__editor.history.revision === r, r0, { timeout: T(5000) }).catch(() => {});
+  // The palette's cards put each kind in hand.
+  for (const k of ['l', 'u', 'spiral', 'ramp']) {
+    await page.$eval(`[data-tool="buildstair:${k}"]`, (el) => el.click());
+    const t = await page.evaluate(() => window.__editor.tool);
+    check(t.kind === 'build' && t.part === 'stair' && t.stair === k, `the ${k} card puts it in hand (${JSON.stringify(t)})`);
+  }
+  refused = await build([
+    { part: 'stair', stair: 'l', dir: 'N', from: [-10, -34] },
+    { part: 'stair', stair: 'u', dir: 'N', from: [6, -34] },
+    { part: 'stair', stair: 'spiral', dir: 'N', from: [18, -34] },
+  ]);
+  check(refused.length === 0, `an L, a U and a spiral in their sockets (${refused.join('; ')})`);
+  const hall = (await buildings()).find((b) => b.x === -20 && b.z === -40);
+  const kinds = (hall?.building.storeys.find((s) => s.z === 0)?.stairs ?? []).map((s) => s.kind).sort();
+  check(kinds.join() === 'l,spiral,u' && hall.roles.railing === undefined, `the hall's stairs (${kinds}, ${JSON.stringify(hall?.roles)})`);
+  await hallView();
+  await shot('after-stairs');
+  // From inside the hall (under its landings), at eye height.
+  await look([-3, 1.7, -38.5], [-10, 2.2, -30]);
+  await shot('after-stair-l');
+  await look([13, 1.7, -38.5], [7, 2.2, -31]);
+  await shot('after-stair-u');
+  await look([27, 2.2, -38.5], [19, 1.8, -31]);
+  await shot('after-stair-spiral');
+  await look([-4, 5.7, -26.5], [-8, 3.5, -33]);
+  await shot('after-stair-rails');
+  // A wrong kind is refused with its reason (an L whose way out is outside the hall).
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setTool({ kind: 'build', part: 'stair', style: 'door', stair: 'l' });
+    ed.build.stairDir = 'N';
+    ed.hoverPoint = { x: 26, y: 0, z: -34 };
+    ed.build.update();
+  });
+  const bad = await page.evaluate(() => window.__editor.build.card());
+  check(bad?.bad && /right of its top bay/.test(bad.bad), `an L with no bay to arrive in is refused, saying why (${JSON.stringify(bad)})`);
+  await page.evaluate(() => {
+    window.__editor.build.stairDir = undefined;
+    window.__editor.hoverPoint = null;
+  });
+
+  // ---- Supports: a room drawn on Level 1 over open ground (x 40.. no: x -40..-28, z -12..-4) stands on posts.
+  refused = await build([{ part: 'room', level: 1, from: [-38, -10], to: [-30, -6] }]);
+  check(refused.length === 0, `a room on Level 1 over open ground (${refused.join('; ')})`);
+  let air = (await buildings()).find((b) => b.x === -40 && b.z === -12);
+  check(air && air.pz === 0 && air.building.storeys.map((s) => s.z).join() === '1' && air.roles.stone > 4, `it stands on the ground level, its storey on Level 1, supports under it (${JSON.stringify(air && { pz: air.pz, roles: air.roles })})`);
+  const airView = () => look([-48, 7, -26], [-34, 2.5, -8]);
+  await select(air.id);
+  await page.waitForSelector('#ed-bld-why', { timeout: T(5000) });
+  if (await page.isHidden('#ed-bld-whypanel')) await page.click('#ed-bld-why');
+  await page.click('#ed-bld-rule-supports');
+  await settle();
+  const airChecks = await page.textContent('#ed-bld-checks');
+  check(/stand in the air with Supports off/.test(airChecks), `Supports off: the check says it stands in the air (${airChecks})`);
+  if (shots) {
+    await airView();
+    await page.evaluate(() => document.getElementById('ed-bld-checks')?.scrollIntoView({ block: 'center' }));
+    await shot('checks', true);
+  }
+  await select(null);
+  await airView();
+  await shot('before-supports');
+  await page.keyboard.press('Control+z');
+  await settle();
+  air = (await buildings()).find((b) => b.id === air.id);
+  check(!air.building.off, `undo: supports back (${JSON.stringify(air.building.off)})`);
+  await airView();
+  await shot('after-supports');
+
+  // ---- More's Add supports, Add ceiling and Build up leave for parts (and say so if asked).
+  await select(house.id);
+  await page.click('#ed-tb-more');
+  const more = await page.evaluate(() => ['ed-tb-supports', 'ed-tb-ceiling', 'ed-tb-buildup'].map((id) => document.getElementById(`${id}-item`)?.hidden));
+  check(more.every((h) => h === true), `More hides Add supports, Add ceiling and Build up for a building of parts (${more})`);
+  await page.keyboard.press('Escape');
+
+  // ---- Dig basement: a storey under the house, a stair up, then the Basement level.
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-dig', { timeout: T(5000) });
+  const basementView = () => look([-34, 4, -44], [-32, -3, -32]);
+  if (shots) {
+    await select(null);
+    await page.evaluate(() => window.__editor.setLevel(-1, true));
+    await basementView();
+    await shot('before-basement');
+    await page.evaluate(() => window.__editor.setLevel(0, true));
+    await select(house.id);
+    await page.waitForSelector('#ed-bld-dig', { timeout: T(5000) });
+  }
+  await page.click('#ed-bld-dig');
+  await page.waitForFunction(() => window.__editor.level === -1, null, { timeout: T(5000) }).catch(() => {});
+  house = (await buildings()).find((b) => b.id === house.id);
+  const base = house.building.storeys.find((s) => s.z === -1);
+  check(base?.bays.length === 16 && base.stairs?.length === 1 && (await page.evaluate(() => window.__editor.level)) === -1, `Dig basement: 16 bays under the house, a stair up, the Basement level in hand (${JSON.stringify(base?.stairs)})`);
+  // (The inspector is drawn again on MapMaker's next frame, editorApp.ts refresh: the button the click left may still
+  // be up for a slow frame after the edit, so wait for the new one.)
+  const dug = await page
+    .waitForFunction(() => document.getElementById('ed-bld-dig')?.disabled === true, null, { timeout: T(5000) })
+    .then(() => true, () => false);
+  check(dug, 'Dig basement is off once it has one');
+  await select(null);
+  await basementView();
+  await shot('after-basement');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+
+  // ---- 2a's leftovers. The bay names grow with the camera's distance (in steps) and stay off the build area.
+  const near = await page.evaluate(() => window.__editor.view.area?.bayNameScale ?? null);
+  await look([0, 70, -110], [0, 0, -20]);
+  await frames(page, 3);
+  const far = await page.evaluate(() => window.__editor.view.area?.bayNameScale ?? null);
+  check(far !== null && far > 1 && far >= (near ?? 1), `the bay names grow from far off (${near} → ${far})`);
+  await shot('edge-names');
+  // Plan view: the pointer tag says the bay under the pointer in the plan at once (no mouse move).
+  await page.mouse.move(800, 450);
+  await settle();
+  const before3d = await page.textContent('#ed-level-tag').catch(() => '');
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => window.__editor.plan.on, null, { timeout: T(5000) });
+  await settle();
+  const tag = await page.evaluate(() => ({ tag: document.getElementById('ed-level-tag')?.textContent ?? '', p: window.__editor.hoverPoint }));
+  const expected = await page.evaluate(() => {
+    const p = window.__editor.view.pickPlane(800, 450, 0);
+    return p ? window.__editor.view.bayAt?.(p.x, p.z) ?? null : null;
+  });
+  check(!!expected && tag.tag.endsWith(expected), `Plan view's pointer tag is the bay under the pointer on entering (${before3d} → ${tag.tag}, expected ${expected})`);
+  await page.evaluate(() => window.__editor.plan.centre(-8, -24));
+  await settle();
+  await shot('plan', true);
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => !window.__editor.plan.on, null, { timeout: T(5000) });
+
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
+/**
+ * MapMaker 2c, "Openings on the wall" (docs/MAPMAKER_SHELL.md "MapMaker 2c"; QUEUE plan item 2c; map format v66): a
+ * wall clicked with Select shows its card: what it is, as cover, its opening, the quick buttons (Door, Double door,
+ * Window, Arch, Firing slit, Gap) and a doorway's door (kind, what opens it, starts open). A building's door set there
+ * plays with its kind and lock, and "Opened by: a button" writes the rule; a tile's side is edited on the same card and
+ * hangs a door entity. The Walls tab and Walls tool are gone, and Gameplay keeps only gates and force fields. Pictures
+ * with E2E_SHOTS (1600 × 900, `mapmaker-2c-*`).
+ */
+async function editorwallsFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const settle = () => frames(page, 3);
+  const look = async (from, to) => {
+    await page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+    await settle();
+  };
+  const shot = async (name) => {
+    if (!shots) return;
+    await page.mouse.move(800, 120);
+    await frames(page, 4);
+    const h = await page.addStyleTag({ content: '#ed-tip { visibility: hidden !important; }' });
+    await page.screenshot({ path: `${shots}/mapmaker-2c-${name}.png` }).catch(() => {});
+    await h.evaluate((el) => el.remove());
+  };
+  /** A click with Select on a world point (the real pointer, so the wall under it is what the card shows). */
+  const clickWall = async (p) => {
+    await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+    const s = await page.evaluate((q) => window.__editor.view.projectInView({ x: q[0], y: q[1], z: q[2] }), p);
+    await page.mouse.move(s.x, s.y);
+    await settle();
+    await page.mouse.click(s.x, s.y);
+    await settle();
+    return page.evaluate(() => window.__editor.wallPick);
+  };
+  const cardText = () => page.textContent('#ed-inspector').catch(() => '');
+  const played = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      return ed.expansion.map.entities.filter((e) => e.kind === 'door').map((e) => ({ id: e.id, style: e.style ?? null, auto: e.auto, locked: e.locked, startOpen: e.startOpen, x: e.position[0], z: e.position[2] }));
+    });
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  // The old one-tile starter (a core.room tile at the middle) for the tile's side; a room of parts east of it.
+  await newMap(page, 96);
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+
+  // ---- Retired: the Walls tab and the Walls tool; door leaves leave Gameplay (gates and force fields stay).
+  await page.click('#ed-modes [data-ws="build"]');
+  await settle();
+  const buildTabs = await page.evaluate(() => [...document.querySelectorAll('#ed-pal-tabs .tab')].filter((b) => !b.hidden).map((b) => b.dataset.pane));
+  const wallsTool = await page.evaluate(() => !!document.getElementById('ed-tb-walls'));
+  check(buildTabs.join() === 'parts,tiles,setpieces' && !wallsTool, `Build's tabs are Parts, Tiles and Set pieces, and no Walls tool (${buildTabs.join()}, walls tool ${wallsTool})`);
+  await page.click('#ed-modes [data-ws="entities"]');
+  await page.click('#ed-pal-tabs [data-pane="scenario"]');
+  await settle();
+  const gates = await page.evaluate(() => {
+    const leaves = [...document.querySelectorAll('[data-tool^="scenario:door"]')].map((b) => b.dataset.tool);
+    const group = [...document.querySelectorAll('.ed-group')].find((g) => g.textContent.includes('Gates & Force Fields'));
+    return { leaves, group: !!group, field: !!group?.querySelector('[data-tool="scenario:block:field"]'), portcullis: !!group?.querySelector('[data-tool="scenario:mover:portcullis"]') };
+  });
+  check(!gates.leaves.length && gates.group && gates.field && gates.portcullis, `Gameplay keeps gates and force fields, no door leaves (${JSON.stringify(gates)})`);
+  await shot('after-gameplay');
+  await page.click('#ed-modes [data-ws="build"]');
+  await settle();
+
+  // ---- A room of parts (3 × 3 bays, x 20-32 m, z 4-16 m) with a door in its north wall (z 4).
+  const built = await page.evaluate(() => {
+    const ed = window.__editor;
+    const at = (p) => {
+      ed.hoverPoint = { x: p[0], y: 0, z: p[1] };
+      ed.build.update();
+    };
+    ed.setTool({ kind: 'build', part: 'room', style: 'door', stair: 'straight' });
+    at([22, 6]);
+    ed.build.pointerDown(false);
+    at([30, 14]);
+    ed.build.pointerUp();
+    ed.setTool({ kind: 'build', part: 'opening', style: 'door', stair: 'straight' });
+    at([26, 4.3]);
+    ed.build.pointerDown(false);
+    ed.hoverPoint = null;
+    return (ed.doc.setPieces ?? []).length;
+  });
+  check(built === 1, `a room of parts with a door (${built} building)`);
+  await look([27, 7, -12], [27, 1.5, 8]);
+
+  // ---- The wall's card: click a plain wall (the room's north wall, seen from outside), then put a Door in it with the quick button.
+  const pick = await clickWall([30, 2, 4]);
+  await page.waitForSelector('#ed-wall-card', { timeout: T(5000) });
+  let card = await cardText();
+  check(pick?.kind === 'building' && /north side of/.test(card) && /full: bullets stop/.test(card), `Select on a wall shows the wall's card first: where, as cover (${JSON.stringify(pick)}; ${card.slice(0, 120)})`);
+  check((await page.inputValue('#ed-wall-style')) === 'wall', 'its card says it is a wall');
+  await page.click('#ed-wall-quick [data-opening="window"]');
+  await settle();
+  check((await page.inputValue('#ed-wall-style')) === 'window', 'the quick Window button puts a window in it (one step)');
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await page.inputValue('#ed-wall-style')) === 'wall', 'undo takes the window back out');
+  await page.click('#ed-wall-quick [data-opening="door"]');
+  await settle();
+  check((await page.inputValue('#ed-wall-style')) === 'door' && (await played()).length === 2, `the quick Door button makes a doorway with its door (${(await played()).length} doors)`);
+
+  // ---- The doorway's door: its kind and what opens it, from the card.
+  const doorPick = await clickWall([26.8, 1.5, 4]);
+  check(doorPick?.kind === 'building' && (await page.inputValue('#ed-wall-style')) === 'door', `a click on the door picks its doorway (${JSON.stringify(doorPick)})`);
+  await shot('after-wall-card');
+  await page.selectOption('#ed-wall-door-kind', 'oak');
+  await settle();
+  let doors = await played();
+  const oak = doors.find((d) => d.style === 'oak');
+  check(!!oak && /_d1$/.test(oak.id) && oak.auto, `Kind: the derived door is an oak door, its id from its ref (${JSON.stringify(doors)})`);
+  await page.selectOption('#ed-wall-door-opens', 'press');
+  await settle();
+  doors = await played();
+  check(doors.some((d) => d.id === oak.id && !d.auto && !d.locked && d.style === 'oak'), `Opened by pressing E: the door waits for E (${JSON.stringify(doors)})`);
+  check(/Logic names it: Door in Building \(north side of/.test(await cardText()), 'the card says what the rules call the door');
+  await shot('after-door-kind');
+  // A button on the map, then "Opened by: a button": the card writes the rule and locks the door.
+  const buttonId = await page.evaluate(() => {
+    const ed = window.__editor;
+    const id = 'button_wallcard';
+    ed.history.execute('Place Button', { kind: 'addEntities', entities: [{ id, kind: 'button', position: [24, 0, 1], yaw: 0, label: 'Open', once: false, cooldownSeconds: 1, startEnabled: true }] });
+    ed.setSelection({ tiles: [], entities: [], setPieces: [ed.doc.setPieces[0].id] });
+    return id;
+  });
+  await settle();
+  await page.waitForSelector('#ed-wall-door-opens', { timeout: T(5000) });
+  await page.selectOption('#ed-wall-door-opens', `button:${buttonId}`);
+  await settle();
+  const wired = await page.evaluate((doorId) => {
+    const ed = window.__editor;
+    const r = ed.doc.logic.rules;
+    const d = ed.expansion.map.entities.find((e) => e.id === doorId);
+    return { rules: r.length, when: r[0]?.when.target, do: r[0]?.do.map((a) => `${a.type}:${a.target}`).join(), locked: d?.locked };
+  }, oak.id);
+  check(wired.rules === 1 && wired.when === buttonId && wired.do === `door_toggle:${oak.id}` && wired.locked, `Opened by a button: one rule, the door locked (${JSON.stringify(wired)})`);
+  check((await page.inputValue('#ed-wall-door-opens')) === `button:${buttonId}`, 'the card reads the button back from the rule');
+  await shot('after-opened-by');
+  // The logic drawer lists the door among its door targets.
+  const listed = await page.evaluate((doorId) => {
+    const ed = window.__editor;
+    ed.logic.open?.();
+    return [...document.querySelectorAll('.lg-target select option')].some((o) => o.value === doorId);
+  }, oak.id);
+  check(listed, 'the rules drawer names the building door');
+  await page.evaluate(() => window.__editor.logic.close?.());
+  await page.selectOption('#ed-wall-door-opens', 'near');
+  await settle();
+  check((await page.evaluate(() => window.__editor.doc.logic.rules.length)) === 0, 'back to walking up: the rule goes');
+
+  // ---- A tile's side, on the same card: the starter room's south wall.
+  await look([1, 5, -18], [1, 1.5, -4]);
+  const tilePick = await clickWall([2.6, 2.2, -4]);
+  check(tilePick?.kind === 'tile' && tilePick.target.side === 'S', `a tile's wall picks its side (${JSON.stringify(tilePick)})`);
+  await page.waitForSelector('#ed-wall-card', { timeout: T(5000) });
+  await page.click('#ed-wall-quick [data-opening="door"]');
+  await settle();
+  await page.waitForSelector('#ed-wall-door-hang', { timeout: T(5000) });
+  await page.click('#ed-wall-door-hang');
+  await settle();
+  await page.selectOption('#ed-wall-door-kind', 'blast');
+  await settle();
+  const tileDoor = await page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'door').map((e) => ({ style: e.style, x: e.position[0], z: e.position[2] })));
+  check(tileDoor.length === 1 && tileDoor[0].style === 'blast' && Math.abs(tileDoor[0].z + 4) < 0.5, `the tile's doorway hangs a door, its kind a blast door (${JSON.stringify(tileDoor)})`);
+  card = await cardText();
+  check(/Logic names it: Door/.test(card), 'its card names the door logic sees');
+  await shot('after-tile-side');
 
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
@@ -6520,10 +7270,11 @@ async function editorMapTestChecks(browser) {
   await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
   await page.setInputFiles('#ed-import-file', fileURLToPath(new URL('../maps/skyward.json', import.meta.url)));
   await page.waitForFunction(() => window.__editor.doc.metadata.id === 'skyward', null, { timeout: T(30000) });
-  // Bot test is on the Test tab's tool bar (MapMaker UI spec Phase 1).
-  await page.click('#ed-modes [data-ws="test"]');
-  await page.click('#ed-maptest');
-  const opened = await page.evaluate(() => ({ shown: !document.getElementById('ed-maptest-panel').hidden, modes: [...document.querySelectorAll('#ed-mt-mode option')].map((o) => o.value), pressed: document.getElementById('ed-maptest').getAttribute('aria-pressed') }));
+  // Bot test is in View (MapMaker 2a: the Test tab went), a tick while its panel is open.
+  await viewItem(page, 'ed-view-bottest');
+  await page.click('#ed-view-btn');
+  const opened = await page.evaluate(() => ({ shown: !document.getElementById('ed-maptest-panel').hidden, modes: [...document.querySelectorAll('#ed-mt-mode option')].map((o) => o.value), pressed: document.getElementById('ed-view-bottest').getAttribute('aria-checked') }));
+  await page.click('#ed-view-btn');
   check(opened.shown && opened.pressed === 'true' && opened.modes[0] === 'core.deathmatch' && opened.modes.includes('core.tdm'), `Bot test opens the Test panel with the modes the map plays, its main one first (${JSON.stringify(opened)})`);
   await page.selectOption('#ed-mt-mode', 'core.deathmatch');
   await page.fill('#ed-mt-bots', '6');
@@ -6533,18 +7284,18 @@ async function editorMapTestChecks(browser) {
   await page.click('#ed-mt-run');
   // (Wait for the first progress report, not just "0:00 … played": that line shows when the worker is ready, the bar still at 0.)
   await page.waitForFunction(() => /^\d:\d\d of 5:00 played/.test(document.getElementById('ed-mt-status').textContent) && document.getElementById('ed-mt-bar').value > 0, null, { timeout: T(60000) }).catch(() => {});
-  // (A click on the page while it runs: the grid toggle, then Cancel at once, before a slow software-drawn frame
+  // (A click on the page while it runs: View → Overlaps, then Cancel at once, before a slow software-drawn frame
   // lets the match finish.)
   const during = await page.evaluate(() => {
-    document.getElementById('ed-grid').click();
-    return { running: window.__editor.mapTest.running, grid: document.getElementById('ed-grid').classList.contains('on'), status: document.getElementById('ed-mt-status').textContent, bar: document.getElementById('ed-mt-bar').value };
+    document.getElementById('ed-overlaps').click();
+    return { running: window.__editor.mapTest.running, overlaps: window.__editor.checks.overlapsOn, status: document.getElementById('ed-mt-status').textContent, bar: document.getElementById('ed-mt-bar').value };
   });
   // (Clicked in the page: a software-drawn frame for Playwright's own click can take seconds, the match not.)
   await page.evaluate(() => document.getElementById('ed-mt-cancel').click());
   const cancelled = await page.evaluate(() => ({ running: window.__editor.mapTest.running, progress: !document.getElementById('ed-mt-progress').hidden, result: !!window.__editor.mapTest.result, run: !document.getElementById('ed-mt-run').disabled, frames: window.__editor.mapTest.frames.count }));
-  check(during.running && !during.grid && during.bar > 0, `the bot test run goes on in the background, its progress shown, while MapMaker draws and takes a click (${JSON.stringify(during)}, ${cancelled.frames} frames drawn meanwhile)`);
+  check(during.running && during.overlaps && during.bar > 0, `the bot test run goes on in the background, its progress shown, while MapMaker draws and takes a click (${JSON.stringify(during)}, ${cancelled.frames} frames drawn meanwhile)`);
   check(!cancelled.running && !cancelled.progress && !cancelled.result && cancelled.run, `Cancel ends the run at once, with no result (${JSON.stringify(cancelled)})`);
-  await viewItem(page, 'ed-grid');
+  await viewItem(page, 'ed-overlaps');
   if (process.env.E2E_SHOTS) {
     // The picture of a run going: another, cancelled after the shot.
     await page.click('#ed-mt-run');
@@ -6588,13 +7339,13 @@ async function editorMapTestChecks(browser) {
   await page.click('#ed-mt-layers input[data-layer="went"]');
   const on = await page.evaluate(() => !!window.__editor.view.scene.getMeshByName('edMapTest_went'));
   check(off && on, `a heatmap layer turns off and on (${off}, ${on})`);
-  // The plan view shows them too, from above (the Test tab's Plan button).
-  await page.click('#ed-tb-plan');
+  // The plan view shows them too, from above (the level strip's Plan button, MapMaker 2a).
+  await page.click('#ed-level-plan');
   await frames(page, 4);
   const plan = await page.evaluate(() => ({ plan: window.__editor.plan.on, went: !!window.__editor.view.scene.getMeshByName('edMapTest_went')?.isEnabled() }));
   check(plan.plan && plan.went, `the heatmaps show in the plan view (${JSON.stringify(plan)})`);
   await shot('bottest-plan');
-  await page.click('#ed-tb-plan');
+  await page.click('#ed-level-plan');
   // Spawn exposure: a label on every spawn, sightlines, warnings for the exposed ones.
   await page.click('#ed-mt-exposure');
   await page.waitForFunction(() => window.__editor.mapTest.exposure, null, { timeout: T(60000) }).catch(() => {});
@@ -7814,7 +8565,7 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
   await settle();
   const keys = await page.evaluate(() => ({ open: document.getElementById('ed-keys')?.open, rows: [...document.querySelectorAll('#ed-keys .ed-keys-row dt')].map((d) => d.textContent), groups: [...document.querySelectorAll('#ed-keys h3')].map((h) => h.textContent) }));
   const has = (k) => keys.rows.includes(k);
-  check(keys.open && has('R') && has('Ctrl+Z') && ['V', 'P', 'X', 'B', 'O', 'T', 'G', 'N', 'U', 'Esc'].every(has) && keys.groups.includes('Tools'), `? opens the key list with R, Ctrl+Z and the tool keys (${keys.rows.length} rows; ${keys.groups.join(', ')})`);
+  check(keys.open && has('R') && has('Ctrl+Z') && ['V', 'P', 'X', 'B', 'T', 'G', 'N', 'U', 'Esc'].every(has) && keys.groups.includes('Tools'), `? opens the key list with R, Ctrl+Z and the tool keys (${keys.rows.length} rows; ${keys.groups.join(', ')})`);
   await shot('keys');
   await page.keyboard.press('Escape');
   await settle();
@@ -10016,7 +10767,7 @@ async function canyonFlow(browser) {
   await page.waitForFunction(() => window.__editor, null, { timeout: T(30000) });
   page.once('dialog', (d) => d.accept());
   // New offers sizes of open ground (Medium by default) or the sky.
-  await page.click('#ed-new');
+  await fileItem(page, 'ed-new');
   const sizes = await page.$$eval('#ed-new-sizes button', (bs) => bs.map((b) => `${b.dataset.size}${b.classList.contains('on') ? '*' : ''}`));
   await page.click('#ed-new-create');
   await page.waitForFunction(() => window.__editor.doc.terrain, null, { timeout: T(5000) }).catch(() => {});
@@ -11554,7 +12305,7 @@ async function glassChecks(browser) {
     clearInterval(window.__panelWatch);
     window.__panelWatch = setInterval(() => {
       if (window.__match.scenario.destructibleAlive('panel_0') === false) window.__panelBroke = true;
-      window.__shardsSeen = Math.max(window.__shardsSeen, window.__cs.view.scene.meshes.filter((x) => x.name === 'glassShard').length);
+      window.__shardsSeen = Math.max(window.__shardsSeen, window.__cs.view.glassShardsLive());
     }, 10);
   });
   fired = 0;
@@ -15266,7 +16017,7 @@ async function editorPartBChecks(browser) {
 
   // ---- New map's setup screen (owner, 2026-11-24): every choice pre-filled, players suggest a size, a boundary fitted
   // round the new map from the start (the orange outline), a layout's own settings shown and locked.
-  await page.click('#ed-new');
+  await fileItem(page, 'ed-new');
   await page.waitForSelector('#ed-new-dialog[open]', { timeout: T(5000) });
   const setupNow = () => page.evaluate(() => {
     const v = (id) => document.getElementById(id);
@@ -15292,7 +16043,7 @@ async function editorPartBChecks(browser) {
   await shot('newmap-boundary');
 
   // ---- Templates: New map → Start from → Symmetric CTF.
-  await page.click('#ed-new');
+  await fileItem(page, 'ed-new');
   await page.waitForSelector('#ed-new-templates [data-template="ctf"]', { timeout: T(5000) });
   await page.click('#ed-new-templates [data-template="ctf"]');
   await page.waitForFunction(() => document.getElementById('ed-new-mode').disabled, null, { timeout: T(15000) }).catch(() => {});
@@ -16244,9 +16995,9 @@ const flashingFlow = (part) => async (browser) => {
  */
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
-  flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire'] },
-  flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds'] },
+  flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
+  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball', 'binbunfx'] },
+  flashing4: { night: ['blood', 'alarm', 'flamestream', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
 
@@ -16953,7 +17704,14 @@ async function flashingScene(browser, scene, names) {
       // A pair of portals and a jump pad out in the dark (the `fixtures` moment: the swirl in the frame, the lift off the pad).
       { id: 'gate_a', kind: 'portal', position: [32.6, 0, 5.2], yaw: Math.PI, size: [2.4, 3.2], pair: 'flick', startEnabled: true, color: '#3aa8ff' },
       { id: 'gate_b', kind: 'portal', position: [32.6, 0, 14], yaw: 0, size: [2.4, 3.2], pair: 'flick', startEnabled: true, color: '#3aa8ff' },
+      // A white pair (Look 09, round: the pack's brightest portal) far off in the dark (the `portal09` moment: it shuts and opens again as someone steps through).
+      { id: 'gate_w1', kind: 'portal', position: [-36, 0, -6], yaw: 0, size: [2.6, 3.2], pair: 'white', startEnabled: true, color: '#ffffff', shape: 'round', look: 9 },
+      { id: 'gate_w2', kind: 'portal', position: [-44, 0, 8], yaw: 0, size: [2.6, 3.2], pair: 'white', startEnabled: true, color: '#ffffff', shape: 'round', look: 9 },
       { id: 'lift_pad', kind: 'pad', position: [29.4, 0, 4.4], yaw: 0, power: 14, push: 6 },
+      // MapMaker's Areas of Light (a white pillar, blue ripples) and a light-gravity zone's lift, out in the dark (the `areas` moment).
+      { id: 'flick_area_p', kind: 'light', position: [-30, 0, 24], yaw: 0, color: '#ffffff', intensity: 0.8, range: 6, fixture: 'none', area: 'pillar', areaSize: 2 },
+      { id: 'flick_area_r', kind: 'light', position: [-35, 0, 24], yaw: 0, color: '#6fc8ff', intensity: 0.8, range: 6, fixture: 'none', area: 'ripple', areaSize: 2 },
+      { id: 'flick_lift', kind: 'zone', position: [-25, 0, 24], yaw: 0, size: [4, 3, 4], who: 'any', count: 1, startEnabled: true, gravity: 0.4 },
       // Three physics barrels out in the dark (the `barrels` moment: one thrown, it bursts where it lands and sets off the others).
       ...[['barrel', -12, 11], ['barrel', -10.4, 12.2], ['gas', -13.4, 12.4]].map(([model, x, z], i) => ({ id: `flick_barrel_${i}`, kind: 'destructible', model, position: [x, 0, z], yaw: 0, health: null, explosiveOnly: false })),
       ...[['weapon_rifle', -25.3, -24], ['health_small', -24.4, -24.7], ['armor_small', -23.5, -24], ['ammo', -24.4, -23.2], ['weapon_shotgun', -26.2, -23], ['health_large', -22.6, -23]].map(([item, x, z], i) => ({ id: `glow_pickup_${i}`, kind: 'pickup', item: `core.${item}`, position: [x, 0, z], respawnSeconds: null })),
@@ -16964,7 +17722,7 @@ async function flashingScene(browser, scene, names) {
     return { ok, entities: ed.doc.entities.length, sky: ed.doc.backdrop?.sky };
   });
   if (scene) check(scene.made(made), `MapMaker makes ${scene.what} (${JSON.stringify(made)})`);
-  else check(made.ok && made.sky === 'night', `MapMaker makes the check's night scene: two dark rooms (one with a red alarm light blinking 4 times a second), an Arc Turret, an electric fence, six pickups, a pair of portals, a jump pad and three physics barrels (${JSON.stringify(made)})`);
+  else check(made.ok && made.sky === 'night', `MapMaker makes the check's night scene: two dark rooms (one with a red alarm light blinking 4 times a second), an Arc Turret, an electric fence, six pickups, two pairs of portals (one white), two areas of light, a light-gravity zone, a jump pad and three physics barrels (${JSON.stringify(made)})`);
   await page.keyboard.press('F5');
   const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false);
   check(playing, 'the scene plays (MapMaker TEST)');
@@ -17049,7 +17807,9 @@ async function flashingScene(browser, scene, names) {
         me.health = self.__flashHp ?? 100000;
         for (const w of me.weapons.values()) if (w.def.magazine) w.mag = w.def.magazine;
         bots.forEach((b, i) => {
-          b.maxHealth = b.health = 100000;
+          // (A moment may set a bot's health: `self.__flashBotHp[i]`.)
+          b.maxHealth = 100000;
+          b.health = self.__flashBotHp?.[i] ?? 100000;
           put(b, mo.bots[i] ?? [40 + i * 2, 0, -40]);
         });
       };
@@ -17177,6 +17937,37 @@ async function flashingScene(browser, scene, names) {
       look: aim([0, 0, -25.5], [0, 1.2, -29]),
       bots: [],
       fire: true,
+    },
+    {
+      // Muzzle flashes and explosions light the world (game/flashLights.ts; docs/LOOK.md, "Light from shots and
+      // blasts"): a firefight in the dark room, its only light the shots' and a blast's. Your machine gun at the wall
+      // 3.5 m off, a bot 2 m in front firing back ten rounds a second, a grenade going off in the corner. With the
+      // setting on the lamps are dimmer and eased: the gunfire one steady warm glow, the blast's light up and down.
+      name: 'shotlight',
+      label: 'a firefight in the dark room lit only by its shots: your machine gun at the wall 3.5 m off, a bot 2 m in front firing back, a grenade going off in the corner',
+      weapon: 'core.lmg',
+      me: [0, 0, -25.5],
+      look: aim([0, 0, -25.5], [0, 1.2, -29]),
+      bots: [[1.6, 0, -27.4]],
+      fire: true,
+      before: () => page.evaluate(() => (window.__cs.view.flashLights.stats.peak = 0)),
+      at: {
+        ...Object.fromEntries(
+          Array.from({ length: 20 }, (_, i) => [
+            i * 3,
+            () =>
+              page.evaluate(() => {
+                const v = window.__cs.view;
+                const bot = [...v.avatars.keys()].find((s) => s !== window.__cs.slot);
+                if (bot !== undefined) v.remoteFlash(bot);
+              }),
+          ]),
+        ),
+        20: () => page.evaluate(() => window.__cs.view.explosion({ x: -3.6, y: 0.3, z: -27.6 }, 2)),
+      },
+      seen: () => page.evaluate(() => ({ ...window.__cs.view.flashLights.stats })),
+      // Its lamps lit (Low's two at once: your gun's and the bot's or the blast's).
+      sees: (_on, s) => s.peak >= 2 && s.made >= 2,
     },
     {
       // A no-splash projectile's impact (game/projectileLand.ts): the Blaster X-42's bolts landing on the wall 3.5 m
@@ -17438,6 +18229,53 @@ async function flashingScene(browser, scene, names) {
           for (const c of m.combatants()) c.burnTicks = c.poisonTicks = c.slowTicks = 0;
         }).then(() => page.evaluate(() => (window.__cs.view.vfx.quality = window.__cs.view.atmosphere.quality))),
     },
+    // BinBun's zones and auras (docs/BINBUN_AUDIT.md proposals 1, 2, 4, 6; docs/LOOK.md "Goo and acid zones", "The
+    // Singularity's well", "Status and powerup auras"): at night, as the recording starts, a Goo Gun puddle, a toxic
+    // cloud's green area and rim on the floor ahead and a Singularity's violet portal at its well, and three bots 3.5 m off come up wearing
+    // the frozen crystal shell, the heal crosses (its health rising) and Overdrive's glow (its streaks add light).
+    // With the setting on the portal is held still and everything runs slower and dimmer.
+    {
+      name: 'binbunfx',
+      label: "a goo puddle, a toxic area and rim and a Singularity's portal opening at night, and three bots 3.5 m off coming up frozen, healed and in Overdrive",
+      weapon: 'core.arc_caster',
+      me: [0, 0, 8],
+      look: aim([0, 0, 8], [0, 0.8, 13]),
+      bots: [[-1.5, 0, 11.3], [0, 0, 11.8], [1.5, 0, 11.3]],
+      before: () =>
+        page.evaluate(() => (window.__cs.view.vfx.quality = 'high')).then(() => sim(page, (m) => {
+          const bots = m.combatants().filter((c) => c.bot);
+          if (bots[0]) bots[0].frozenTicks = 60 * 30;
+          if (bots[2]) bots[2].power.overdrive = 60 * 30;
+          self.__flashBotHp = { 1: 20 };
+        })),
+      at: {
+        // (The middle bot's health rising 4 points every third frame: being healed.)
+        ...Object.fromEntries(Array.from({ length: 19 }, (_, k) => [3 + k * 3, () => sim(page, () => void (self.__flashBotHp[1] += 4))])),
+        2: () =>
+          page.evaluate(() => window.__cs.view.lasting.dispose()).then(() =>
+            sim(page, (m, me) => {
+              m.spawnZone({ kind: 'goo', radius: 1.6, seconds: 30 }, { x: -3, y: 0.3, z: 13.5 }, me.slot, 'core.goo_gun');
+              m.spawnZone({ kind: 'toxic', radius: 2.5, seconds: 30 }, { x: 3.2, y: 0.7, z: 14.5 }, me.slot, 'core.bubble_blaster');
+              m.spawnZone({ kind: 'singularity', radius: 3, seconds: 30 }, { x: 0, y: 1.2, z: 17 }, me.slot, 'core.singularity');
+            }),
+          ),
+      },
+      seen: () =>
+        sim(page, (m) => m.combatants().filter((c) => c.bot).map((c) => c.slot)).then((bots) =>
+          page.evaluate((bots) => {
+            const v = window.__cs.view;
+            const on = (pack) => v.scene.meshes.filter((m) => /^gv_/.test(m.name) && m.isEnabled() && (m.material?.name ?? '').includes(pack)).length;
+            return { poison: on('poison_fx/'), portal: on('portal_fx/'), worn: bots.filter((s) => v.lasting.drawn(`status:${s}`)).length, aura: bots.some((s) => v.lasting.drawn(`aura:${s}`)) };
+          }, bots),
+        ),
+      sees: (_on, s) => s.poison > 0 && s.portal > 0 && s.worn >= 2 && s.aura,
+      after: () =>
+        sim(page, (m) => {
+          self.__flashBotHp = undefined;
+          m.zones.length = 0;
+          for (const c of m.combatants()) (c.frozenTicks = 0), (c.power.overdrive = 0);
+        }).then(() => page.evaluate(() => (window.__cs.view.vfx.quality = window.__cs.view.atmosphere.quality))),
+    },
     // Blood by character (game/bloodVisuals.ts; docs/CHARACTERS.md, "Blood"): a robot, a skeleton and a ghost 3 m in
     // front of you at night, each hit ten times a second (a machine gun's stream): black oil with Electric FX sparks,
     // bone dust, a pale spectral wisp. With the setting on the sparks and the wisp play smaller, dimmer and at most once
@@ -17474,6 +18312,87 @@ async function flashingScene(browser, scene, names) {
       me: [24, 0, -20.5],
       look: aim([24, 0, -20.5], [24, 1.4, -28]),
       bots: [],
+    },
+    {
+      // Small splashes (docs/LOOK.md, "Small splashes"): a flamethrower held on the dark room's wall 3.5 m off, a bot
+      // beside the spot, 20 flames landing a second (each its own small lick of flame, a stream's merged).
+      name: 'flamestream',
+      label: 'a flamethrower held on a dark wall 3.5 m off for 2 s, a bot beside where it lands (20 flames a second)',
+      weapon: 'core.flamethrower',
+      me: [0, 0, -25],
+      look: aim([0, 0, -25], [0.4, 1.0, -28.8]),
+      bots: [[1.3, 0, -27.8]],
+      fire: true,
+      seen: () => page.evaluate(() => window.__cs.view.splashesPlayed ?? 0),
+      // The flames landed and drew their own looks (none as blasts).
+      sees: (_on, n) => n > 0,
+      before: () => page.evaluate(() => (window.__cs.view.splashesPlayed = 0)),
+    },
+    {
+      // A flare in flight (docs/LOOK.md, "Fire in flight and burning rings"): its small fireball (fire.ball, the Fire pack's
+      // glowing core) crossing the dark room 5 m in front of you at 8 m/s, until it sticks to the side wall. With the
+      // setting on the ball is held still and dimmer, its core alone.
+      name: 'fireball',
+      label: 'a flare crossing the dark room 5 m in front of you at night, a small fireball in flight until it sticks',
+      weapon: 'core.flare_gun',
+      me: [0, 0, -20],
+      look: aim([0, 0, -20], [0, 1.6, -28.8]),
+      bots: [],
+      before: () =>
+        sim(page, (m) => {
+          m.projectiles = m.projectiles.filter((p) => p.weapon !== 'core.flare_gun');
+          m.zones = m.zones.filter((z) => z.kind !== 'fire' || Math.hypot(z.pos.x, z.pos.z + 24) > 6);
+        }),
+      at: {
+        0: () =>
+          sim(page, (m, me) => {
+            const w = [...me.weapons.values()].find((x) => x.def.id === 'core.flare_gun');
+            m.spawnProjectile(me.slot, { ...w.def.projectile, gravity: 0 }, 'core.flare_gun', { x: -4.4, y: 2, z: -25 }, { x: 8, y: 0, z: 0 });
+          }),
+      },
+      seen: () => sim(page, (m) => m.projectiles.filter((p) => p.weapon === 'core.flare_gun').length),
+      sees: (_on, n) => n >= 1,
+    },
+    {
+      // A white portal (MapMaker's Look 09, round: the Portal pack's brightest, white rim on violet) 4 m in front of you
+      // at night, shutting and opening again twice as someone steps through (its own animation, in place of a flash;
+      // game/fixtureFx.ts portalBlink). With the setting on it is held still, dimmer, and shuts less deep, more slowly.
+      name: 'portal09',
+      label: 'a white portal (Look 09) 4 m in front of you at night, shutting and opening again twice as someone steps through',
+      weapon: 'core.arc_caster',
+      me: [-36, 0, -2],
+      look: aim([-36, 0, -2], [-36, 1.6, -6]),
+      bots: [],
+      at: Object.fromEntries([4, 34].map((f) => [f, () => page.evaluate(() => (window.__portalBlinks = (window.__portalBlinks ?? 0) + (window.__cs.view.scenario.passedPortal({ x: -36, y: 1, z: -6 }) ? 1 : 0)))])),
+      before: () => page.evaluate(() => (window.__portalBlinks = 0)),
+      seen: () => page.evaluate(() => ({ blinks: window.__portalBlinks, drawn: window.__cs.view.lasting.drawn('portal:sc_gate_w1') })),
+      sees: (_on, s) => s.blinks === 2 && s.drawn,
+    },
+    {
+      // Areas of light on the ground (docs/LOOK.md, "Areas of light"): MapMaker's Area of Light as a white pillar (the
+      // Magic Area pack's brightest kind, dimmed) and as blue ripples, and a light-gravity zone's lift, 6 m in front of
+      // you at night. With the setting on each is held still and dimmer, the pillar dimmer again.
+      name: 'areas',
+      label: 'a white pillar of light, blue ripples and a gravity lift on the ground 6 m in front of you at night',
+      weapon: 'core.arc_caster',
+      me: [-30, 0, 18],
+      look: aim([-30, 0, 18], [-30, 1.2, 24]),
+      bots: [],
+      seen: () => page.evaluate(() => ['area:sc_flick_area_p', 'area:sc_flick_area_r', 'area:sc_flick_lift'].filter((id) => window.__cs.view.lasting.drawn(id)).length),
+      sees: (_on, n) => n === 3,
+    },
+    {
+      // The goo gun's blobs (5 a second) on the same wall: a pink splat each, and their goo.
+      name: 'goostream',
+      label: 'a goo gun held on a dark wall 3.5 m off for 2 s (5 blobs a second)',
+      weapon: 'core.goo_gun',
+      me: [0, 0, -25],
+      look: aim([0, 0, -25], [-0.6, 1.2, -28.8]),
+      bots: [],
+      fire: true,
+      seen: () => page.evaluate(() => window.__cs.view.splashesPlayed ?? 0),
+      sees: (_on, n) => n > 0,
+      before: () => page.evaluate(() => (window.__cs.view.splashesPlayed = 0)),
     },
   ]);
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS.)
@@ -22880,7 +23799,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

@@ -160,11 +160,12 @@ describe('cloud shadows', () => {
 
 describe('the map’s clouds (format v64)', () => {
   it('a v63 map migrates as it is; clouds save, load and are kept by MapMaker’s weather command', () => {
-    expect(MAP_FORMAT_VERSION).toBe(64);
+    // v64 is the clouds' step; later formats (v65 2b, v66 2c) carry it on.
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(64);
     const v63 = { ...JSON.parse(readFileSync(new URL('./fixtures/iron_compound_v26.json', import.meta.url), 'utf8')), formatVersion: 63 };
     const { doc, fromVersion } = migrateMapDocument(structuredClone(v63));
     expect(fromVersion).toBe(63);
-    expect(doc).toEqual({ ...v63, formatVersion: 64 });
+    expect(doc).toEqual({ ...v63, formatVersion: MAP_FORMAT_VERSION });
     const loaded = loadMap(structuredClone(v63));
     expect(loaded.ok).toBe(true);
     if (!loaded.ok) return;

@@ -1,4 +1,5 @@
 import { COUNT_NAMES, perfProbe, type FrameSample } from './perfProbe.ts';
+import { governor } from './frameGovernor.ts';
 import { HITCH_MS, SPLIT_KEYS, avg, frameCounts, frameSplit, pct, gpuName, type DrawCounts, type FrameSplit } from './perfOverlay.ts';
 import { currentFrameCap, loadGraphicsQuality, loadRenderScale } from './graphicsSettings.ts';
 import type { ServerStats } from '@tiletrigger/shared';
@@ -61,6 +62,8 @@ const SECOND_FIELDS = [
   'serverTickMax',
   'outsideMs',
   ...MEMORY_FIELDS,
+  // The frame governor's level at the second's end (frameGovernor.ts; 0 nothing cut, 1 every knob at its most).
+  'governLevel',
 ] as const;
 
 const round = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
@@ -262,6 +265,7 @@ export class PerfRecorder {
       x.server ? round(x.server.tickMsMax) : -1,
       round(x.outsideMs, 1),
       ...((m) => MEMORY_FIELDS.map((k) => m[k] ?? -1))(memorySample()),
+      round(governor.level),
     ]);
   }
 

@@ -414,6 +414,15 @@ export interface WeaponHold {
    */
   rake?: number;
   /**
+   * A pistol's trigger (where the index finger's pad goes), the front strap just under the trigger guard (the
+   * shooting hand's middle finger wraps it there), and the backstrap's top under the hammer or slide (the web of the
+   * hand): read off each model's side view (2026-12-09). Third person seats the shooting hand by them; first person
+   * doesn't read them.
+   */
+  trigger?: ModelPoint;
+  strap?: ModelPoint;
+  web?: ModelPoint;
+  /**
    * A one-handed melee hold's handle (first person): along the model's length (unset: a blade's or a haft's) or
    * upright along its y (`'y'`: a shield's grip bar behind its face; the view sets it, not the weapon files).
    */

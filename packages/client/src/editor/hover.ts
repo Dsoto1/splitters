@@ -1,5 +1,7 @@
 import {
   buildUpPlacement,
+  bayName,
+  bayRangeName,
   buildUpTargetAt,
   checkNote,
   coreCatalog,
@@ -15,6 +17,8 @@ import {
   getProp,
   ghostRefuses,
   levelName,
+  partRuleOf,
+  mapBayEdgeAt,
   mapFactions,
   MOUNT_DEFS,
   NPC_PALETTE,
@@ -45,6 +49,7 @@ import { perfOn } from '../game/perfSwitches.ts';
 import { isSmallThing, pickRadius, type Hit } from './editorParts.ts';
 import { groundWords } from './paintTools.ts';
 import { raycastBoxes, type BoxHit } from './raycast.ts';
+import type { WallPick } from './wallCardPanel.ts';
 
 /** What's under the pointer: the pointer's ray onto the level, the ground and surfaces, picking, the hover card and status line, and the placing ghosts with why one is refused (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class Hover {
@@ -105,12 +110,20 @@ export class Hover {
     // One look per hover update (the outline and the card ask the same question of the same pointer and map).
     if (this.hoverPick) return this.hoverPick.hit;
     const hit = this.pickNow();
-    if (this.hovering) this.hoverPick = { hit };
+    if (this.hovering) this.hoverPick = { hit, part: this.partId };
     return hit;
   }
 
+  /** (MapMaker 2b) The part of a set piece the last pick landed on (its expansion's id, `sp_<placement>_<n>`), or null. */
+  pickedPart(): string | null {
+    if (this.hoverPick) return this.hoverPick.part;
+    this.pick();
+    return this.partId;
+  }
+  private partId: string | null = null;
+
   private hovering = false;
-  private hoverPick: { hit: Hit | null } | null = null;
+  private hoverPick: { hit: Hit | null; part: string | null } | null = null;
   /** The drawn map's entities by id, per document as drawn (built once, not on every pointer move). */
   private readonly entitiesById = new WeakMap<object, Map<string, MapEntity>>();
 
@@ -141,6 +154,12 @@ export class Hover {
     const whole = (h: { kind: 'tile' | 'entity'; id: string }): Hit => {
       const placement = partOf.get(h.id);
       return placement ? { kind: 'setpiece', id: placement } : { kind: h.kind, id: h.id };
+    };
+    // (What a click picks: the part it landed on kept, for the hover's "Made by" line.)
+    if (!all) this.partId = null;
+    const picked = (h: { kind: 'tile' | 'entity'; id: string }): Hit => {
+      if (!all) this.partId = partOf.has(h.id) ? h.id : null;
+      return whole(h);
     };
     let byId = this.entitiesById.get(view.entities);
     if (!byId) this.entitiesById.set(view.entities, (byId = new Map(view.entities.map((e) => [e.id, e]))));
@@ -184,8 +203,8 @@ export class Hover {
         for (const [id, cells] of this.app.expansion.footprints) if (free(id) && cells.some((c) => c[0] === cell[0] && c[1] === cell[1] && c[2] === this.app.level)) all.push({ hit: { kind: 'setpiece', id }, d: Infinity });
       }
     }
-    if (small) return whole({ kind: 'entity', id: small });
-    if (best?.kind === 'entity') return whole(best);
+    if (small) return picked({ kind: 'entity', id: small });
+    if (best?.kind === 'entity') return picked(best);
     const p = this.app.hoverPoint;
     if (p) {
       let near: { id: string; d: number } | null = null;
@@ -195,13 +214,13 @@ export class Hover {
         if (d < pickRadius(e) && (!near || d < near.d) && ok(e)) near = { id: e.id, d };
       }
       // Flat markers (zones, squads, pads) on the floor under the pointer win over the floor itself.
-      if (near && (!best || best.kind === 'tile')) return whole({ kind: 'entity', id: near.id });
+      if (near && (!best || best.kind === 'tile')) return picked({ kind: 'entity', id: near.id });
     }
-    if (best) return whole(best);
+    if (best) return picked(best);
     const cell = this.app.hoverCell;
     if (!cell) return null;
     const tile = tileAt(view, cell[0], cell[1], this.app.level);
-    if (tile && free(tile.id)) return whole({ kind: 'tile', id: tile.id });
+    if (tile && free(tile.id)) return picked({ kind: 'tile', id: tile.id });
     // A cell a set piece claims (its footprint holds every level of it), even where none of its parts stands.
     const held = this.app.expansion.footprints;
     for (const [id, cells] of held) if (free(id) && cells.some((c) => c[0] === cell[0] && c[1] === cell[1] && c[2] === this.app.level)) return { kind: 'setpiece', id };
@@ -247,6 +266,56 @@ export class Hover {
       if (hit && (!best || hit.distance < best.distance) && wanted(hit.box)) best = hit;
     }
     return best;
+  }
+
+  /**
+   * (MapMaker 2c) The wall the pointer is on, for the wall's card: a building's bay edge (a wall, opening or door part
+   * of the set piece `hit` names) or a tile's cell side (a face standing upright on the tile `hit` names). Null on a
+   * floor, a roof, or anything else.
+   */
+  wallUnderPointer(hit: Hit | null): WallPick | null {
+    const ray = this.app.ray;
+    if (!ray || !hit || hit.kind === 'entity') return null;
+    const doc = this.app.doc;
+    // A building's door (an entity part with no box of its own to pick): the doorway whose door the ray passes through
+    // before any wall face, from where the door stands.
+    if (hit.kind === 'setpiece') {
+      let best: { t: number; at: [number, number, number] } | null = null;
+      for (const d of this.app.expansion.map.entities) {
+        if (d.kind !== 'door' || this.app.expansion.partOf.get(d.id) !== hit.id) continue;
+        const acrossX = Math.abs(Math.sin(d.yaw ?? 0)) > 0.7;
+        const along = acrossX ? ray.dir.x : ray.dir.z;
+        if (Math.abs(along) < 1e-6) continue;
+        const t = ((acrossX ? d.position[0] : d.position[2]) - (acrossX ? ray.origin.x : ray.origin.z)) / along;
+        if (t <= 0 || (best && t >= best.t)) continue;
+        const x = ray.origin.x + ray.dir.x * t;
+        const y = ray.origin.y + ray.dir.y * t;
+        const z = ray.origin.z + ray.dir.z * t;
+        const off = acrossX ? z - d.position[2] : x - d.position[0];
+        if (Math.abs(off) < 1.8 && y >= d.position[1] && y <= d.position[1] + 3) best = { t, at: d.position };
+      }
+      const wall = best && this.nearestBox(ray, (b) => b.kind !== 'barrier' && this.app.expansion.partOf.get(b.sourceId ?? '') === hit.id);
+      if (best && (!wall || wall.distance > best.t - 0.3)) {
+        const e = mapBayEdgeAt(best.at[0], best.at[2]);
+        const level = Math.floor((best.at[1] + 0.01) / doc.classicStructure.levelHeight);
+        return { kind: 'building', placement: hit.id, level, edge: { bay: e.bay, side: e.side } };
+      }
+    }
+    const mine = hit.kind === 'tile' ? (b: WorldBox) => b.sourceId === hit.id : (b: WorldBox) => this.app.expansion.partOf.get(b.sourceId ?? '') === hit.id;
+    const face = this.nearestBox(ray, (b) => b.kind !== 'barrier' && mine(b));
+    if (!face || Math.abs(face.normal[1]) > 0.5) return null;
+    const p: [number, number, number] = [ray.origin.x + ray.dir.x * face.distance, ray.origin.y + ray.dir.y * face.distance, ray.origin.z + ray.dir.z * face.distance];
+    if (hit.kind === 'tile') {
+      const target = edgeTargetAt(doc, p, face.normal);
+      return target ? { kind: 'tile', tile: hit.id, target } : null;
+    }
+    const rule = partRuleOf(doc, face.box.sourceId ?? '', this.app.placeLib)?.rule;
+    if (rule !== 'wall' && rule !== 'opening' && rule !== 'door') return null;
+    // Into the wall a little (walls stand inside the outline): the bay edge nearest that point.
+    const q: [number, number] = [p[0] - face.normal[0] * 0.1, p[2] - face.normal[2] * 0.1];
+    const e = mapBayEdgeAt(q[0], q[1]);
+    const level = Math.floor((p[1] + 0.01) / doc.classicStructure.levelHeight);
+    return { kind: 'building', placement: hit.id, level, edge: { bay: e.bay, side: e.side } };
   }
 
   /** Every drawn box the ray hits that `wanted` takes, nearest first, one hit a box (as nearestBox, without stopping at the first). */
@@ -307,6 +376,7 @@ export class Hover {
     this.app.hoverPoint = this.app.view.pickPlane(clientX, clientY, this.app.level * levelHeight);
     // The level view (docs/STRUCTURE_DESIGNER.md section 17): the grid and the level's tint round this point, its name by the pointer.
     this.app.view.levelPointer(this.app.hoverPoint, clientX, clientY, this.app.level);
+    this.app.statusBar.pointerBay(this.app.hoverPoint);
     // Automatic see-through ground: on where a storey built on the level being edited is under the ground at the
     // pointer (a hillside building). Open ground alone never turns it on: spawns and props there go on the ground.
     this.app.view.glassPointer(this.app.hoverPoint && this.builtNear(this.app.hoverPoint, cellSize) ? this.app.hoverPoint : null);
@@ -436,8 +506,8 @@ export class Hover {
         title = g.def.displayName;
         tone = g.ok ? 'place' : 'bad';
         // A structure (docs/STRUCTURE_DESIGNER.md section 4): its height card in place of the level (Snap sets it).
-        if (g.card) lines.push(g.card, `Turned ${g.placement.rotation * 90}° (R) · bay ${g.placement.x * 2 + (g.placement.bay?.[0] ?? 0)}, ${g.placement.y * 2 + (g.placement.bay?.[1] ?? 0)} · a linked copy`);
-        else lines.push(...this.app.pieces.pieceLines(g.def, g.placement), `${levelName(this.app.level)} · cell ${this.app.hoverCell[0]}, ${this.app.hoverCell[1]}`);
+        if (g.card) lines.push(g.card, `Turned ${g.placement.rotation * 90}° (R) · bay ${bayName(this.app.doc, g.placement.x * 2 + (g.placement.bay?.[0] ?? 0), g.placement.y * 2 + (g.placement.bay?.[1] ?? 0)) ?? 'outside the map'} · a linked copy`);
+        else lines.push(...this.app.pieces.pieceLines(g.def, g.placement), `${levelName(this.app.level)} · ${this.cellBays(this.app.hoverCell)}`);
         // The ghost says why (ghostWhy.ts): a few words here, the whole reason on the status line.
         if (!g.ok) marks.set(lines.push(`✗ ${g.short}`) - 1, 'bad');
         else if (g.blocked) marks.set(lines.push(`⚠ ${g.blocked} of its ports face${g.blocked === 1 ? 's' : ''} a wall (red): open the wall there, or place it elsewhere`) - 1, 'warn');
@@ -450,7 +520,7 @@ export class Hover {
         const def = coreCatalog.get(this.app.tool.tile);
         if (def) {
           title = def.displayName;
-          lines.push(...tileLines(def, this.app.rotation), `${levelName(this.app.level)} · cell ${this.app.hoverCell[0]}, ${this.app.hoverCell[1]}`);
+          lines.push(...tileLines(def, this.app.rotation), `${levelName(this.app.level)} · ${this.cellBays(this.app.hoverCell)}`);
           const check = this.tileGhost(this.app.tool.tile, [this.app.hoverCell[0], this.app.hoverCell[1], this.app.level]);
           const why = checkNote(check) ?? zoneGhostNote(this.app.doc, this.app.hoverCell[0] * this.app.doc.classicStructure.cellSize, this.app.hoverCell[1] * this.app.doc.classicStructure.cellSize);
           if (why) marks.set(lines.push(`${why.tone === 'bad' ? '✗' : 'ℹ'} ${why.text}`) - 1, why.tone === 'bad' ? 'bad' : 'note');
@@ -486,7 +556,13 @@ export class Hover {
           if (below && !(placementCells(below) ?? []).some((c) => c[2] === this.app.level)) lines.push(`Under the ground, on ${levelName(below.z)}`);
           const placement = hit.kind === 'setpiece' ? this.app.placementOf(hit.id) : undefined;
           const def = placement && this.app.pieceDef(placement.piece);
-          if (placement && def) lines.push('Set piece (selects as one)', ...this.app.pieces.pieceLines(def, placement));
+          if (placement && def) {
+            lines.push('Set piece (selects as one)', ...this.app.pieces.pieceLines(def, placement));
+            // (MapMaker 2b) A building's part: the rule that made it.
+            const part = def.building ? this.pickedPart() : null;
+            const made = part ? partRuleOf(this.app.doc, part, this.app.placeLib) : null;
+            if (made) lines.push(`Made by ${made.info.name}: ${made.info.why}${made.stale ? ' (drawn before MapMaker 2b: the next edit redraws it)' : ''}`);
+          }
           else if (hit.kind === 'tile') {
             const t = this.app.doc.classicStructure.tiles.find((x) => x.id === hit.id);
             const def = t && coreCatalog.get(t.tile);
@@ -530,6 +606,13 @@ export class Hover {
     const viewRight = $('ed-right').offsetParent ? $('ed-right').getBoundingClientRect().left : window.innerWidth;
     tip.style.left = `${at.x + 18 + w > viewRight - 8 ? Math.max(0, at.x - 18 - w) : at.x + 18}px`;
     tip.style.top = `${Math.min(window.innerHeight - h - 44, at.y + 18)}px`;
+  }
+
+  /** A cell as its bays' names ("bays C4 to D5"; MapMaker 2a), or its number outside the named bays. */
+  cellBays(cell: readonly [number, number] | readonly number[]): string {
+    const [cx, cy] = cell as [number, number];
+    const names = bayRangeName(this.app.doc, 2 * cx, 2 * cy, 2 * cx + 1, 2 * cy + 1);
+    return names ? `bays ${names}` : `cell ${cx}, ${cy} (outside the map)`;
   }
 
   /** What the hover card last showed, and where (updateHoverCard). */

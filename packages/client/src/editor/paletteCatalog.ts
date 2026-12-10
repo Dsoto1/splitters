@@ -339,6 +339,11 @@ export function themeGroundOrder(all: readonly string[], terrain: Pick<TerrainDa
   return { order: [...lead, ...all.filter((g) => !lead.includes(g))], lead: lead.length };
 }
 
+/**
+ * (MapMaker 2c) Door leaves: a door is the opening's option on the wall's card (Select a wall), so they leave the
+ * palette; door entities already on maps load, play and are edited as before.
+ */
+export const isDoorLeaf = (key: string): boolean => key === 'door' || key === 'door_locked' || key.startsWith('door:');
 /** Scenario palette entries (Objects & Logic tab) by sub-group; game-mode objects, lights and NPC spawners have their own tabs. */
 export function scenarioGroup(key: string): { pane: 'entities' | 'scenario' | 'lights' | 'npcs'; group: string } {
   if (['flag', 'hill', 'bombsite', 'hostage', 'rescue', 'airplane', 'airplane:dropship'].includes(key)) return { pane: 'entities', group: 'Game Modes & Objectives' };
@@ -349,9 +354,10 @@ export function scenarioGroup(key: string): { pane: 'entities' | 'scenario' | 'l
   if (key === 'figure') return { pane: 'npcs', group: 'Figures' };
   if (key === 'prize') return { pane: 'scenario', group: 'Prizes' };
   if (key.startsWith('target:')) return { pane: 'scenario', group: 'Practice' };
-  if (key.startsWith('door') || key === 'mover:portcullis' || key === 'mover:garage_door' || key === 'mover:bookcase') return { pane: 'scenario', group: 'Doors & Gates' };
+  // (MapMaker 2c) Gameplay keeps only free-standing gates and force fields; doors are the wall's.
+  if (isDoorLeaf(key) || key === 'mover:portcullis' || key === 'mover:garage_door' || key === 'mover:rollup_door' || key === 'mover:bookcase' || key === 'block:field') return { pane: 'scenario', group: 'Gates & Force Fields' };
   if (key.startsWith('mover:')) return { pane: 'scenario', group: 'Lifts & Movers' };
-  if (key === 'button' || key.startsWith('zone') || key === 'portal' || key === 'block:field') return { pane: 'scenario', group: 'Logic & Triggers' };
+  if (key === 'button' || key.startsWith('zone') || key === 'portal') return { pane: 'scenario', group: 'Logic & Triggers' };
   if (key.startsWith('trap:')) return { pane: 'scenario', group: 'Traps & Hazards' };
   if (key.startsWith('water:')) return { pane: 'lights', group: 'Liquids' };
   if (key === 'pad' || key.startsWith('ladder') || key === 'zipline' || key === 'block:solid' || key === 'block:crumble' || key === 'block:trapdoor' || key === 'block:rope_bridge' || key === 'block:roof') return { pane: 'scenario', group: 'Platforms & Climbing' };

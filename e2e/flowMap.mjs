@@ -25,7 +25,7 @@ export const MAX_NAMED_MAPS = 6;
 export const COVERAGE_MAP = 'test_coverage';
 
 /** MapMaker's checks, split by area (they were one `editorux` flow, too long for a retry on CI). */
-export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts'];
+export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls'];
 
 /** Every flow in e2e/run.mjs (run.mjs refuses to start if they differ). */
 export const FLOWS = [
@@ -202,6 +202,8 @@ const RULES = [
   // The device's memory cap and the model loads' retries (QUEUE Bugs "St. Jasper's on an iPad").
   [/^packages\/client\/src\/(game\/deviceBudget|content\/retryLoad)\.ts$/, ['ipad', 'mobile', 'iphone', 'offline'], ['client']],
   // Phones' lamps (the tile mask, Room lights, the indoor fill on Low) and the kill feed's lines (docs/MOBILE_AUDIT.md).
+  // Glowing surfaces' lamps (glowLights.ts, glowLightPlan.ts; docs/LOOK.md "Light from glowing surfaces"): in the map's light container beside its lamps.
+  [/^packages\/client\/src\/game\/(glowLights|glowLightPlan)\.ts$/, ['mobile', 'offline', 'editorenv', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(clusteredLights|roomLights|indoorFill|feedLimit)\.ts$/, ['mobile', 'offline', ...FLASHING_FLOWS, 'setpieces'], ['client']],
   // (Every flow that opens Map settings: the coverage map's flow checks its Test map box there.)
   [/^packages\/client\/src\/editor\//, ['editor', ...EDITOR_UX_FLOWS, 'scenery', 'canyon', 'traffic', 'weaponsets', 'coverage', 'visual'], ['client']],
@@ -266,7 +268,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/sightPose\.ts$/, ['arsenal', 'offline', 'weaponsets', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual'], ['client']],
   // The optics on the guns: their housings and glass, the reticles (steady: the flicker check).
   [/^packages\/client\/src\/(game\/optics|game\/opticHousing|opticPrefs)\.ts$/, ['arsenal', 'offline', 'weaponsets', 'characters3', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(arsenalVisuals|patchFire|fireSpread|muzzleVisuals|muzzleAnchor|muzzlePoint|crosshair|throwArc|coverState)\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(arsenalVisuals|fireFx|patchFire|fireSpread|flashLights|flashLightPlan|muzzleVisuals|muzzleAnchor|muzzlePoint|crosshair|throwArc|coverState)\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS], ['client']],
   // Reduce flashing (the setting, steady lightning, the hurt vignette): its check, and where else they show.
   // Weather (map format v34): MapMaker's preview and TEST (editorenv), its moments in the flicker check.
   [/^packages\/client\/src\/(weatherVisuals|game\/weatherAudio)\.ts$/, ['editorenv', ...FLASHING_FLOWS], ['client']],
@@ -284,13 +286,13 @@ const RULES = [
   // Pickups' floor glows (Binbun's Loot VFX): the flicker check records them; the flows that walk over pickups.
   // Power-ups' looks (the HUD line, the glow and shimmer on bodies, MapMaker's palette icons): the flicker check's
   // `powerups` moment, the coverage map's pickups, MapMaker's palette.
-  [/^packages\/client\/src\/game\/(powerupGlow|powerupLook)\.ts$/, ['offline', 'coverage', 'editor', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(powerupGlow|powerupLook|powerupAura)\.ts$/, ['offline', 'coverage', 'editor', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/lootGlow\.ts$/, ['offline', 'physicsfx', 'visual', ...FLASHING_FLOWS], ['client']],
   // Portals' swirls and jump pads' lifts (Binbun's Portal and Magic Area VFX): the flicker check records them; the
   // flows that walk through portals and over pads (the coverage map has both), and the pictures.
   // Status auras (Binbun's Stylized Status FX on burning, poisoned, slowed and chilled characters).
   [/^packages\/client\/src\/game\/statusFx\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/fixtureFx\.ts$/, ['offline', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(fixtureFx|areaFx)\.ts$/, ['offline', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
   // The match recording (Pause → Settings → Record performance): no flow records; a match loads it.
   [/^packages\/client\/src\/game\/perfRecorder\.ts$/, ['offline'], ['client']],
   // Placed props drawn in batches and merged squares, their levels of detail and the fades between them (the flicker

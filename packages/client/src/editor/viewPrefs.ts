@@ -10,10 +10,12 @@ export interface ViewPrefs {
   grid: boolean;
   gridFull: boolean;
   snap: SnapMode;
+  /** Problems as pins over the view (MapMaker 2a; on unless turned off). */
+  pins: boolean;
 }
 
 export const VIEW_KEY = 'tiletrigger.editor.view';
-export const DEFAULT_VIEW: ViewPrefs = { grid: true, gridFull: false, snap: 'normal' };
+export const DEFAULT_VIEW: ViewPrefs = { grid: true, gridFull: false, snap: 'normal', pins: true };
 const SNAPS: readonly SnapMode[] = ['fine', 'normal', 'coarse', 'off'];
 
 /** The stored view, or the defaults for anything missing or unreadable. Full grid needs the grid. */
@@ -22,7 +24,7 @@ export function parseViewPrefs(raw: string | null): ViewPrefs {
     const v = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
     if (v && typeof v === 'object') {
       const grid = v.grid !== false;
-      return { grid, gridFull: grid && v.gridFull === true, snap: SNAPS.includes(v.snap as SnapMode) ? (v.snap as SnapMode) : 'normal' };
+      return { grid, gridFull: grid && v.gridFull === true, snap: SNAPS.includes(v.snap as SnapMode) ? (v.snap as SnapMode) : 'normal', pins: v.pins !== false };
     }
   } catch {
     // Defaults.
@@ -36,6 +38,7 @@ export function serializeViewPrefs(p: ViewPrefs): string | null {
   if (!p.grid) out.grid = false;
   if (p.grid && p.gridFull) out.gridFull = true;
   if (p.snap !== 'normal') out.snap = p.snap;
+  if (p.pins === false) out.pins = false;
   return Object.keys(out).length ? JSON.stringify(out) : null;
 }
 

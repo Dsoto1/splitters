@@ -1,4 +1,4 @@
-import { entityLevelOf, levelName, type MapDocument, type Selection } from '@tiletrigger/shared';
+import { bayNameAt, entityLevelOf, levelName, mapSizeInBays, type MapDocument, type Selection, type Vec3 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
 import { memoryLine, memorySample } from '../memoryReadout.ts';
@@ -114,12 +114,29 @@ export class StatusBar {
     }
   }
 
+  private shownBay = '';
+
+  /** The bay under the pointer (MapMaker 2a): "Bay C4", or "Outside the map" outside the named bays; blank off the view. */
+  pointerBay(p: Vec3 | null): void {
+    const name = p ? bayNameAt(this.app.doc, p.x, p.z) : null;
+    const text = !p ? '' : name ? `Bay ${name}` : 'Outside the map';
+    if (text === this.shownBay) return;
+    this.shownBay = text;
+    $('ed-bay').textContent = text;
+  }
+
   /** The counts, once per version of the document (refresh runs this on every edit and level change). */
   updateCounts(): void {
     const doc = this.app.doc;
     if (this.countedDoc === doc) return;
     this.countedDoc = doc;
     const w = countWords(doc, this.app.mapBoxes().length);
+    // The map's size in bays first (MapMaker 2a: "40 × 40 bays · 160 × 160 m").
+    const size = mapSizeInBays(doc);
+    if (size) {
+      w.short = `${size.split(' · ')[0]} · ${w.short}`;
+      w.long = `${size} · ${w.long}`;
+    }
     if (w.long === this.shownCounts) return;
     this.shownCounts = w.long;
     const el = $('ed-counts');

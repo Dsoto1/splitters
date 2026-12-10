@@ -55,6 +55,8 @@ export interface RemotePose {
   grounded: boolean;
   weapon: number;
   powerups: number;
+  /** Health (PlayerSnapshot.hp): a rise shows the heal aura (statusFx.ts). */
+  hp?: number;
   /** Status effect bits (STATUS_*). */
   status: number;
   state?: string;
@@ -271,6 +273,7 @@ export class Interpolator {
         ...(pb.zl ? { zip: pb.zl[0], zipSpeed: Math.abs(pb.zl[2]) } : {}),
         weapon: pb.w,
         powerups: pb.pu,
+        hp: pb.hp,
         status: pb.fx ?? 0,
         state: pb.st,
       });

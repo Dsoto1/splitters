@@ -99,6 +99,14 @@ export const SET_PIECE_PLAYED_MAX = { tiles: 4096, entities: RESOURCE_BUDGETS.en
 
 /** The id of a placement's part. */
 export const setPiecePartId = (placementId: string, index: number): string => `sp_${placementId}_${index}`;
+/** (v66) The id in play of a building's door set on the wall's card (its `ref`): logic names it, whatever the part's index. */
+export const setPieceDoorId = (placementId: string, ref: number): string => `sp_${placementId}_d${ref}`;
+/** A set-piece part's id taken apart: its placement and its part index, or (v66) a door's ref. Null: not a part's id. */
+export function setPiecePartOf(id: string): { placement: string; index: number | null; ref: number | null } | null {
+  const m = /^sp_(.+)_(d?)(\d+)$/.exec(id);
+  if (!m) return null;
+  return m[2] ? { placement: m[1]!, index: null, ref: Number(m[3]) } : { placement: m[1]!, index: Number(m[3]), ref: null };
+}
 
 /** The pieces a map can name: the library's, and the map's own (`setPieceDefs`, which never replace a shipped one). */
 export function piecesFor(doc: Pick<MapDocument, 'setPieceDefs'>, library: SetPieceLibrary): ReadonlyMap<string, SetPieceDefinition> {
@@ -543,9 +551,10 @@ function placeEntityPart(
     return { ...rest, id, position, size: r ? [size[2], size[1], size[0]] : [size[0], size[1], size[2]] };
   }
   if (part.kind === 'door') {
-    const { style, ...rest } = part;
+    // (v66) A door set on the wall's card keeps its id whatever else in the building changes: `sp_<placement>_d<ref>`.
+    const { style, ref, ...rest } = part;
     const s = style === undefined ? undefined : doorStyle(style);
-    const door: Extract<MapEntity, { kind: 'door' }> = { ...rest, id, position, yaw };
+    const door: Extract<MapEntity, { kind: 'door' }> = { ...rest, id: ref ? setPieceDoorId(p.id, ref) : id, position, yaw };
     if (s) door.style = s as NonNullable<typeof door.style>;
     return door;
   }

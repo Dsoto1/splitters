@@ -145,6 +145,71 @@ export class MapSaving {
   }
 
   /**
+   * Save as the person asks it (File → Save, Ctrl+S; MapMaker 2a): the first Save of a map that was never saved asks
+   * its name (the one it has, ready to type over); later Saves go straight through. Resolves false when it was
+   * cancelled or the browser refused it. `save()` itself never asks (Quit's Save & quit names the map its own way).
+   */
+  saveAsked(): Promise<boolean> {
+    if (inLibrary(this.app.doc.metadata.id)) return this.save();
+    return this.askName('Save', 'Name your map: it is kept in this browser (File → Open), and each Save keeps a version.').then((ok) => (ok ? this.save() : false));
+  }
+
+  /** The Save dialog's name, or false when it was cancelled (a new name is one undoable rename). */
+  askName(action: string, note: string): Promise<boolean> {
+    const dialog = $<HTMLDialogElement>('ed-save-dialog');
+    const input = $<HTMLInputElement>('ed-save-name');
+    $('ed-save-msg').textContent = note;
+    $('ed-save-ok').textContent = action;
+    input.value = this.app.doc.metadata.name;
+    return new Promise((resolve) => {
+      let answered = false;
+      const done = (ok: boolean) => {
+        if (answered) return;
+        answered = true;
+        if (ok) {
+          const v = input.value.trim().slice(0, 80) || 'Untitled Map';
+          if (v !== this.app.doc.metadata.name) this.app.run('Rename map', { kind: 'setMetadata', before: { name: this.app.doc.metadata.name }, after: { name: v } });
+        }
+        if (dialog.open) dialog.close();
+        resolve(ok);
+      };
+      $('ed-save-ok').onclick = () => done(true);
+      $('ed-save-cancel').onclick = () => done(false);
+      input.onkeydown = (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        done(true);
+      };
+      dialog.addEventListener('close', () => done(false), { once: true });
+      dialog.showModal();
+      input.select();
+    });
+  }
+
+  /** File → Versions…: the open map's last saves; a map never saved says how it gets them. */
+  openVersions(): void {
+    const m = this.app.doc.metadata;
+    if (!inLibrary(m.id)) return this.app.toast('No versions yet: Save keeps one each time (File → Save)');
+    this.versionsDialog(m.id, m.name);
+  }
+
+  /**
+   * File → Play with friends… (MapMaker 2a; docs/EXPERIENCE_REVIEW.md 3.10): saved first (the first Save asks the
+   * name; unsaved changes are saved, since friends play the saved map), then the menu's Match Setup on it, set to
+   * Host online, where Start hosts it.
+   */
+  async playWithFriends(): Promise<void> {
+    const go = this.app.host.playWithFriends;
+    if (!go) return this.app.toast('Play with friends needs the menu: Quit, then Local → My maps → Host online', true);
+    const errors = this.app.allIssues().filter((i) => i.severity === 'error');
+    if (errors.length) return this.app.toast(`Fix ${errors.length === 1 ? 'the error' : `the ${errors.length} errors`} first: ${errors[0]!.message}`, true);
+    if (!inLibrary(this.app.doc.metadata.id) || this.isDirty()) {
+      if (!(await this.saveAsked())) return;
+    }
+    go(this.app.doc.metadata.id);
+  }
+
+  /**
    * Quit to the main menu. With unsaved changes it asks first: Save & quit
    * (naming a map that was never saved), Quit without saving, or Cancel.
    */

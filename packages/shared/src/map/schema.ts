@@ -646,6 +646,11 @@ export const BlockEntity = EntityBase.extend({
   /** Breakable blocks: hit points. */
   health: z.number().min(1).max(5000).default(120),
   /**
+   * Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces"): the strength of the lamp a
+   * block of a glowing material gets (0: none; absent: 1, automatic). Optional, no format number.
+   */
+  glowLight: z.number().min(0).max(3).optional(),
+  /**
    * Tilt (v20): pitch turns the block about its own X axis (its +Z end rises
    * for positive values), roll about its own Z axis (+X end rises). Radians,
    * at most 45° each; ramps, roofs, toppled wrecks. Absent = level.
@@ -705,6 +710,11 @@ export const WaterEntity = EntityBase.extend({
   kind: z.literal('water'),
   size: z.tuple([z.number().min(0.5).max(512), z.number().min(0.2).max(64), z.number().min(0.5).max(512)]).default([8, 2, 8]),
   liquid: z.enum(LIQUIDS).default('water'),
+  /**
+   * Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces"): the strength of the lamp a
+   * block of a glowing material gets (0: none; absent: 1, automatic). Optional, no format number.
+   */
+  glowLight: z.number().min(0).max(3).optional(),
   /** Colour override (v20): green acid, murky sewer water. Absent = the liquid's own colour. */
   tint: z
     .string()
@@ -852,6 +862,10 @@ export const RescueEntity = EntityBase.extend({
 export const LIGHT_FIXTURES = ['none', 'ceiling', 'wall', 'bulb', 'strip', 'sign', 'billboard', 'candle', 'chandelier'] as const;
 export type LightFixture = (typeof LIGHT_FIXTURES)[number];
 
+/** The looks an area of light can take (LightEntity `area`). */
+export const LIGHT_AREAS = ['glow', 'rim', 'pillar', 'ripple', 'lift'] as const;
+export type LightArea = (typeof LIGHT_AREAS)[number];
+
 /** A light: a glow of `color` fading out over `range` metres, drawn as its fixture (lighting only; no gameplay). */
 export const LightEntity = EntityBase.extend({
   kind: z.literal('light'),
@@ -871,6 +885,14 @@ export const LightEntity = EntityBase.extend({
   text: z.string().max(24).optional(),
   /** Sign and billboard fixtures: width and height in metres (signs 2.4 × 0.8, billboards 6 × 3.4 by default). */
   size: z.tuple([z.number().min(0.4).max(24), z.number().min(0.3).max(16)]).optional(),
+  /**
+   * An area of light on the ground under it, in its colour (MapMaker's Area of Light; Binbun's Magic Area VFX): a soft
+   * `glow`, a `rim`, a `pillar` of light, `ripple`s or a `lift`. Looks only; optional, so no format bump
+   * (an older client drops it and draws the light alone).
+   */
+  area: z.enum(LIGHT_AREAS).optional(),
+  /** The area's radius in metres (1.5 when absent). */
+  areaSize: z.number().min(0.5).max(8).optional(),
 });
 
 /** How a mover runs: round its points, back and forth, or only when logic sends it. */
@@ -935,6 +957,16 @@ export const PortalEntity = EntityBase.extend({
    * Pantry Raid's mouse holes). Looks only; optional, so no format bump (an older client drops it and draws `pack`).
    */
   swirl: z.enum(['pack', 'painted']).optional(),
+  /**
+   * The pack swirl's shape (Binbun's Portal VFX): `gate` (absent: the rectangle, fitted to the frame), `oval` or
+   * `round` (fitted inside the frame). Looks only; optional, so no format bump (an older client drops it: a gate).
+   */
+  shape: z.enum(['gate', 'oval', 'round']).optional(),
+  /**
+   * The pack swirl's look: one of the pack's eleven (1-8 coloured, 9 white rim on violet, 10 amber on dark, 11 dark
+   * rim on cyan), in its own colours; absent: tinted the pair's colour (look 1). Looks only; optional, no format bump.
+   */
+  look: z.number().int().min(1).max(11).optional(),
 });
 
 /**
@@ -1312,7 +1344,8 @@ export const SetPieceBlockPart = BlockEntity.omit({ id: true }).extend({
   glass: z.union([z.enum(GLASS_KINDS), z.object({ role: z.literal('glass') })]).optional(),
   when: PartWhen,
 });
-export const SetPieceDoorPart = DoorEntity.omit({ id: true }).extend({ style: z.union([z.enum(DOOR_STYLES), z.object({ role: z.literal('door') })]).optional(), when: PartWhen });
+/** A door part; `ref` (v66, a building's door set on the wall's card) makes its id in play `sp_<placement>_d<ref>`. */
+export const SetPieceDoorPart = DoorEntity.omit({ id: true }).extend({ style: z.union([z.enum(DOOR_STYLES), z.object({ role: z.literal('door') })]).optional(), ref: z.number().int().min(1).max(9999).optional(), when: PartWhen });
 export const SetPiecePart = z.discriminatedUnion('kind', [
   SetPieceTilePart,
   SetPieceBlockPart,
@@ -1376,13 +1409,37 @@ export const BUILDING_EDGE_STYLES = EDGE_STYLES.filter((s): s is BuildingEdgeSty
  * bay corner at the edge's east (N and S sides) or north (E and W sides) end, so it spans this edge and the next one
  * along (today's 8 m tiles' centred doors, windows and wide arches land where they are).
  */
-export const BuildingEdge = z.union([z.enum(BUILDING_EDGE_STYLES), z.object({ style: z.enum(BUILDING_EDGE_STYLES), anchor: z.literal('corner') })]);
+/**
+ * (Format v66, MapMaker 2c "Openings on the wall": docs/MAPMAKER_SHELL.md) the door hung in a doorway, set on the wall's
+ * card: its kind (a door look), how it opens and its logic. Absent fields are the derived door's own (the building's
+ * door look, closed, unlocked, opening as you walk up). `ref` names it in play: its id is `sp_<placement>_d<ref>`
+ * (map/setPieces.ts), so logic and a button can open it whatever else in the building changes.
+ */
+export const BuildingDoor = z.object({
+  kind: z.enum(DOOR_STYLES).optional(),
+  locked: z.boolean().optional(),
+  startOpen: z.boolean().optional(),
+  /** Opened by pressing E (the door's `auto` off). Absent: it opens as you walk up. */
+  press: z.boolean().optional(),
+  team: TeamFilter,
+  ref: z.number().int().min(1).max(9999).optional(),
+});
+export type BuildingDoor = z.infer<typeof BuildingDoor>;
+/**
+ * An edge's choice: a style, or (an object) a style with its anchor (`corner`, question 2a) and, in a doorway, its door
+ * (v66; before v66 the object form always had `anchor`).
+ */
+export const BuildingEdge = z.union([z.enum(BUILDING_EDGE_STYLES), z.object({ style: z.enum(BUILDING_EDGE_STYLES), anchor: z.literal('corner').optional(), door: BuildingDoor.optional() })]);
 export type BuildingEdge = z.infer<typeof BuildingEdge>;
-/** Stair kinds (phase 1 draws straight, ladder and ramp; L, U and spiral are phase 2's fitted stairs, drawn straight until then). */
+/**
+ * Stair kinds. (MapMaker 2b, fitted stairs) each fits a socket of bays: straight, ramp, L and U a 1 × 2-bay socket (the
+ * bottom bay and the next in `dir`), spiral and ladder one bay. Where it arrives: straight and ramp straight on past the
+ * top, L to the right of the top bay, U back behind the bottom bay, spiral and ladder the bay on its `dir` side.
+ */
 export const STAIR_KINDS = ['straight', 'l', 'u', 'spiral', 'ladder', 'ramp'] as const;
 export const BuildingStair = z.object({
   kind: z.enum(STAIR_KINDS),
-  /** Its bottom bay; a straight stair or ramp also takes the next bay in `dir` (a 1 × 2 bay socket), a ladder only this one. */
+  /** Its bottom bay; a straight stair, ramp, L or U also takes the next bay in `dir` (a 1 × 2 bay socket), a spiral or ladder only this one. */
   bay: BayKey,
   /** The way it climbs. */
   dir: z.enum(['N', 'E', 'S', 'W']),
@@ -1420,8 +1477,15 @@ export const BuildingStorey = z.object({
   posts: z.record(BayKey, z.enum(['none', ...POST_LOOKS] as const)).optional(),
 });
 export type BuildingStorey = z.infer<typeof BuildingStorey>;
-/** Roofs: phase 1 draws `flat` (with a parapet, question 4a) and `none`; gable, hip, lean-to and cone are phase 2's, drawn flat until then. */
+/**
+ * Roofs: `flat` (with a parapet, question 4a) and `none`; (MapMaker 2b, the solid wedge) `gable`, `hip`, `lean_to` and
+ * `cone` (drawn as a stepped dome) over each rectangle of the roofed bays. A v60-v63 map stores them as drawn then (flat)
+ * until the building is next edited.
+ */
 export const ROOF_KINDS = ['flat', 'none', 'gable', 'hip', 'lean_to', 'cone'] as const;
+/** (Format v65) the adapting rules a building can turn off (BuildingData.off). */
+export const ADAPT_RULES = ['ceilings', 'supports', 'rails'] as const;
+export type AdaptRule = (typeof ADAPT_RULES)[number];
 export const BuildingData = z.object({
   /** Phase 3's style id; phase 1 themes a building as any set piece (the map's theme, a placement's look). */
   style: z.string().regex(/^[a-z0-9_]{2,40}$/).optional(),
@@ -1429,6 +1493,12 @@ export const BuildingData = z.object({
   /** (Format v63) the look of the posts that come by themselves where walls meet (absent: from the style, else square); `none`: no posts but the ones put there by hand. */
   posts: z.enum(['none', ...POST_LOOKS] as const).optional(),
   storeys: z.array(BuildingStorey).min(1).max(16),
+  /**
+   * (Format v65, MapMaker 2b: docs/MAPMAKER_SHELL.md "Adapting") adapting rules turned off for this building: `ceilings`
+   * (rooms get a ceiling only where one is put by hand), `supports` (no posts under a storey standing in the air),
+   * `rails` (no rails round a stairwell). Absent: every rule on. The corner posts' switch is `posts: "none"`.
+   */
+  off: z.array(z.enum(ADAPT_RULES)).max(8).optional(),
   /** A derived part frozen by hand (phase 2). */
   pins: z.record(z.string().max(64), z.unknown()).optional(),
   /**

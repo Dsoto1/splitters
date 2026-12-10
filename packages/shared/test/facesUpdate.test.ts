@@ -111,6 +111,19 @@ describe('updateVisibleFaces', () => {
     const b = a.map((x, i) => (i % 2 ? moved(x, [0, 0, 5]) : x));
     const after = updateVisibleFaces(updateVisibleFaces(null, a), b);
     expect(after.full).toBe(true);
+    expect(after.why).toBe('many');
+    expect(text(after.faces)).toEqual(text(visibleFaces(b)));
+  });
+
+  it('stays partial when a third of the boxes are new or gone in places far apart (a structure\'s linked copies), and matches a full pass', () => {
+    // Ten copies of a 6-box house far apart above a big floor of 340 other boxes; every copy's boxes change (30 % of the
+    // drawn boxes new or gone, 15 % to clip again).
+    const ground = Array.from({ length: 340 }, (_, i) => box([(i % 20) * 10, -1, Math.floor(i / 20) * 10], [(i % 20) * 10 + 10, 0, Math.floor(i / 20) * 10 + 10], 'floor', { sourceId: `g${i}` }));
+    const house = (c: number, h: number) => Array.from({ length: 6 }, (_, k) => box([c * 15 + k, 5, 50], [c * 15 + k + 1, 5 + h, 51], 'floor', { sourceId: `sp_${c}` }));
+    const a = [...ground, ...Array.from({ length: 10 }, (_, c) => house(c, 1)).flat()];
+    const b = [...ground, ...Array.from({ length: 10 }, (_, c) => house(c, 2)).flat()];
+    const after = updateVisibleFaces(updateVisibleFaces(null, a), b);
+    expect(after.full).toBe(false);
     expect(text(after.faces)).toEqual(text(visibleFaces(b)));
   });
 

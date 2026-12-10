@@ -28,8 +28,9 @@ import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { getProp } from '../content/props.ts';
-import { ceilingCommand, eraseCommand, openingCommand, postCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
-import type { BuildingData, BuildingEdgeStyle, BuildingStair, PostLook } from '../map/schema.ts';
+import { ceilingCommand, doorCommand, eraseCommand, openingCommand, postCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
+import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
+import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
 import { withStructuresReseated } from './structures.ts';
@@ -336,6 +337,21 @@ export class MapActions {
     this.run('Opening', openingCommand(this.doc, edge, level, style, corner, this.placeLib));
   }
 
+  /**
+   * (MapMaker 2c) The door in a building's doorway, as the wall's card sets it: its kind, what opens it (`near` walking
+   * up, `press` pressing E, `locked`, or a button's id) and whether it starts open.
+   */
+  door(edge: MapEdge, level = this.level, opts: { kind?: DoorStyle; opens?: string; startOpen?: boolean } = {}): string | null {
+    const opens = opts.opens ?? 'near';
+    const button = opens === 'near' || opens === 'press' || opens === 'locked' ? null : opens;
+    const r = doorCommand(this.doc, edge, level, { kind: opts.kind, press: opens === 'press' || undefined, locked: opens === 'locked' || !!button || undefined, startOpen: opts.startOpen || undefined }, this.placeLib);
+    if ('error' in r) throw new Error(`Can't set the door: ${r.error}`);
+    const after = applyCommand(this.doc, r.command);
+    const logic = r.doorId ? openerLogicCommand(after, r.doorId, button) : null;
+    this.run('Door', logic ? { kind: 'batch', commands: [r.command, logic] } : r.command);
+    return r.doorId;
+  }
+
   stair(bx: number, by: number, level = this.level, kind: BuildingStair['kind'] = 'straight', dir?: BuildingStair['dir']): void {
     const r = stairCommand(this.doc, bx, by, level, kind, dir, this.placeLib);
     if ('error' in r) throw new Error(`Can't add a stair: ${r.error}`);
@@ -525,6 +541,11 @@ export class MapActions {
         const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
         this.opening({ bay: [x, y], side }, need(s.style, 'style') as BuildingEdgeStyle, Number(s.level ?? this.level), !!s.corner);
         return `opening ${String(s.style)}`;
+      }
+      case 'door': {
+        const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
+        const id = this.door({ bay: [x, y], side }, Number(s.level ?? this.level), { kind: s.kind as DoorStyle | undefined, opens: s.opens as string | undefined, startOpen: !!s.startOpen });
+        return `door ${id ?? ''}`.trim();
       }
       case 'stair': {
         const [x, y] = need(s.bay, 'bay') as [number, number];

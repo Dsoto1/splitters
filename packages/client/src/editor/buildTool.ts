@@ -21,6 +21,8 @@ import {
   openingCommand,
   previewOutline,
   rectSize,
+  bayName,
+  bayRangeName,
   roomCommand,
   roomInside,
   wellAt,
@@ -34,6 +36,7 @@ import {
   type MapEdge,
   type Side,
   type WorldBox,
+  STAIR_KIND_LABELS,
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import type { BuildToolState } from './editorParts.ts';
@@ -111,7 +114,7 @@ export class BuildTool {
     const bay = mapBayAt(p.x, p.z);
     const e = mapBayEdgeAt(p.x, p.z);
     const edge: MapEdge = { bay: e.bay, side: e.side };
-    const where = `${levelName(level)} · bay ${bay[0]}, ${bay[1]}`;
+    const where = `${levelName(level)} · bay ${bayName(this.app.doc, bay[0], bay[1]) ?? `${bay[0]}, ${bay[1]} (outside the map)`}`;
     switch (t.part) {
       case 'room':
       case 'floor': {
@@ -130,12 +133,12 @@ export class BuildTool {
           : joins.length === 1 && joins[0]!.onTop
             ? ` · a storey on ${joins[0]!.b.def.displayName}, over its roof`
             : !joins.length && level > 0 && !('error' in result)
-              ? ' · no building under it: a storey standing in the air'
+              ? ' · no building under it: it stands on the ground level, supports carry it down'
               : !joins.length ? '' : joins.length > 1 ? ` · joins ${joins.length} buildings into one` : over ? ' · takes in the building’s bays (one room)' : ' · joins the building here (one wall between)';
         // A structure's copy it touches stays as it is (question 5a): it is its own building beside it.
         const beside = 'error' in result ? [] : this.besideFor(key, rect, level);
         const linked = beside.length ? [`next to ${beside[0]!.b.def.displayName} (linked): Edit in place to change it`] : [];
-        return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [rectSize(rect), `${levelName(level)}${join}`, ...linked, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
+        return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [this.sizeAt(rect), `${levelName(level)}${join}`, ...linked, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
       }
       case 'wall': {
         const edges = this.drag ? wallRun(this.drag.edge, edge) : [edge];
@@ -160,7 +163,7 @@ export class BuildTool {
         const free = 'error' in result ? [] : bays.filter(([x, y]) => !buildingAt(doc, x, y, level, lib));
         const what = part === 'roof' ? 'A roof' : 'A ceiling';
         const on = free.length ? [this.freeLine(key, free, level, free.length === bays.length ? `${what} standing on its own (no floor or walls)` : `${what}, ${free.length} bay${free.length === 1 ? '' : 's'} of it over open ground`)] : [`${what} over ${levelName(level)}’s bays (its slab at the storey’s top)`];
-        return { key, label: BUILD_PART_LABELS[part], result, at: { rect }, lines: [rectSize(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out'] };
+        return { key, label: BUILD_PART_LABELS[part], result, at: { rect }, lines: [this.sizeAt(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out'] };
       }
       case 'opening': {
         // Near a bay corner it goes on the corner (spanning this edge and the next one along), else the edge's middle.
@@ -184,7 +187,7 @@ export class BuildTool {
         const above = !done ? [] : done.landing === 'new' ? [`A landing floor on ${levelName(level + 1)} (no walls or roof): draw the rest with Room or Floor`] : [`Arrives on ${levelName(level + 1)}’s floor (its stairwell opened)`];
         // (Free building) on open ground it stands on a small floor of its own.
         const alone = done?.free ? ['On open ground: it stands on a small floor of its own'] : [];
-        return { key, label: t.stair === 'ladder' ? 'Ladder' : 'Stair', result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...alone, ...above, 'Click to build · R turns it'] };
+        return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...alone, ...above, 'Click to build · R turns it'] };
       }
       case 'post': {
         // (v63) On the bay corner nearest the pointer; on open ground in the bay the pointer is in.
@@ -322,6 +325,12 @@ export class BuildTool {
     const key = (b: WorldBox) => `${b.min.map((v) => v.toFixed(2))}|${b.max.map((v) => v.toFixed(2))}`;
     const there = new Set(boxesOf(doc, touched).map(key));
     return now.filter((b) => !there.has(key(b)));
+  }
+
+  /** A rectangle's size in bays and metres and its bays by name ("4 × 3 bays · 16 × 12 m · C4 to E7"). */
+  private sizeAt(rect: { x0: number; y0: number; x1: number; y1: number }): string {
+    const names = bayRangeName(this.app.doc, rect.x0, rect.y0, rect.x1, rect.y1);
+    return `${rectSize(rect)}${names ? ` · ${names}` : ''}`;
   }
 
   /** The hover card's lines. */

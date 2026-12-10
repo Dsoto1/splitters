@@ -6,7 +6,7 @@
  */
 import { getProp } from '../content/props.ts';
 import { SIDE_DIRS, coreCatalog, type Side, type TileCatalog } from './catalog.ts';
-import { rotateXZ, yawXZ } from './geometry.ts';
+import { boxCorners, rotateXZ, yawXZ } from './geometry.ts';
 import { coreMaterials } from './materials.ts';
 import type { SetPieceDefinition } from './schema.ts';
 import { SET_PIECE_GRID, setPieceMirrorProblem, type SetPieceRolePack } from './setPieces.ts';
@@ -78,6 +78,13 @@ export function checkSetPieceDefinition(def: SetPieceDefinition, opts: { packs?:
       if (typeof part.material === 'string') material(part.material, `${where}.material`);
       // Its four corners (turned) and its top.
       const [w, h, d] = part.size;
+      if (part.pitch || part.roll) {
+        // A tilted block (MapMaker 2b's roof skins, ramps, braces): its eight corners as it stands.
+        const c = boxCorners({ min: [px - w / 2, py, pz - d / 2], max: [px + w / 2, py + h, pz + d / 2], yaw: part.yaw, pitch: part.pitch, roll: part.roll });
+        const bad = c.find(([x, y, z]) => !inside(x, y, z));
+        if (bad) out.push(`${where}: its corner at [${bad[0].toFixed(2)}, ${bad[2].toFixed(2)}] (at ${bad[1].toFixed(2)} m) is outside the footprint`);
+        return;
+      }
       for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
         const [ox, oz] = yawXZ((sx * w) / 2, (sz * d) / 2, part.yaw);
         if (!inside(px + ox, py, pz + oz) || !inside(px + ox, py + h, pz + oz)) {

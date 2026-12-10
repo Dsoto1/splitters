@@ -6,6 +6,9 @@
 //   node tools/perf/mapmaker-times.mjs [map name as the Open dialog lists it]      (after `pnpm build`; default St. Jasper's)
 //   TIMES_ROUNDS=<n>     edits measured per kind (default 3; the median is reported)
 //   TIMES_JSON=<file>    the numbers as JSON
+//   TIMES_PROFILE=<prefix>  also CPU profiles of the Save's undo and redo on the map, two each; TIMES_STOP_AFTER_SAVE=1 ends there
+//   TIMES_CPU_THROTTLE=<x>  the page's script slowed x times once the map is open (CDP), a slower runner's main thread
+//   TIMES_VIEWPORT=<w>x<h>  the page's size (default 1280x720; larger: software drawing takes longer a frame)
 //   TIMES_QUERY=<query>  more of the page's query (`&perfoff=navend`: the check's worker kept, as before phase 0)
 //   TIMES_PORT / TIMES_URL / CHROMIUM   as tools/perf/editor-edit.mjs
 //   TIMES_MAX_STRUCT_MS / TIMES_MAX_GROUND_MS  structures' gates (docs/STRUCTURE_DESIGNER.md section 9): an edit to a
@@ -29,6 +32,15 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { measureRunnerSpeed, scaledBudget, speedScale } from './runnerSpeed.mjs';
+
+/** A full garbage collection in the page (Chrome's own, over CDP), so one doesn't land in the next timed call. */
+async function collectGarbage(page) {
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('HeapProfiler.collectGarbage');
+    await cdp.detach();
+  } catch {}
+}
 
 const PORT = process.env.TIMES_PORT ?? '4291';
 const CLIENT = process.env.TIMES_URL ?? `http://127.0.0.1:${PORT}`;
@@ -112,12 +124,15 @@ try {
   // This machine's speed now (a slow runner is slow at all of it): timed before MapMaker opens and again after Test.
   const bench = await measureRunnerSpeed(browser);
   const own = () => (treeMB(process.pid) ?? 0) - (process.env.TIMES_URL ? 0 : treeMB(server.pid) ?? 0) - Math.round(process.memoryUsage().rss / 1048576);
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const [vw, vh] = (process.env.TIMES_VIEWPORT ?? '1280x720').split('x').map(Number);
+  const context = await browser.newContext({ viewport: { width: vw, height: vh } });
   const page = await context.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   await page.goto(`${CLIENT}/?mode=editor&test=1&memory=1${QUERY}`);
   await page.waitForFunction(() => window.__editor, null, { timeout: 180000 });
   await page.evaluate(() => window.__editor.setOwner?.(true));
+  // File → Open… (MapMaker 2a: the file buttons are the File menu's items).
+  await page.click('#ed-file-btn');
   await page.click('#ed-open');
   const rowSel = `#ed-library li:has-text(${JSON.stringify(MAP)})`;
   await page.waitForSelector(rowSel, { timeout: 60000 });
@@ -142,6 +157,11 @@ try {
   const heapAfterCheck = await heap();
   console.log(`${MAP}: opened in ${openMs} ms; navigation check ${navMs} ms (grid ${build?.grid.width}×${build?.grid.height}, Recast ${build ? Math.round(build.wasm.done / 1048576) : '?'} MB); browser peak ${peak} MB, ${settled} MB after it; page heap ${heapAfterCheck} MB`);
   await page.evaluate(instrument);
+  if (process.env.TIMES_CPU_THROTTLE) {
+    // A slower runner's main thread (CDP's CPU throttling: the page's script runs that many times slower).
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.TIMES_CPU_THROTTLE) });
+  }
   // The edits are timed with the navigation check held (as while a Test runs: mapChecks pause), so what is timed is the
   // edit's own redraw, not a Recast build beside it on a machine with few cores. Started again before Test.
   await page.evaluate(() => window.__editor.checks.pause());
@@ -283,8 +303,18 @@ try {
       times.sort((a, b) => a - b);
       return Math.round(times[times.length >> 1] * 10) / 10;
     }, spot);
-    groundMs = await page.evaluate(() => window.__editor.structureGroundMs(30));
-    console.log(`  structures: the placing ghost moved ${ghostMs} ms a move (median of 40; target 16 ms); the ground step for 30 Fit copies ${groundMs} ms`);
+    // The ground step: a few milliseconds of pure JS (the median of 3 in the page), timed after the edits above left
+    // the page's heap full of their garbage. CI's 74.2 ms against its usual 2-11 ms on the same code (run 47690862561;
+    // the job's runner speed ×1.00, the ghost's 0.4 ms beside it) was a pause landing in two of the three samples, not
+    // the step: a collection of that garbage (as in FLAKES.md, "starting explosion") or a lost time slice. The garbage
+    // is collected first, and the median of three such medians is kept (each logged, so a repeat names itself).
+    const grounds = [];
+    for (let k = 0; k < 3; k++) {
+      await collectGarbage(page);
+      grounds.push(await page.evaluate(() => window.__editor.structureGroundMs(30)));
+    }
+    groundMs = grounds.some((g) => g === null) ? null : grounds.slice().sort((a, b) => a - b)[1];
+    console.log(`  structures: the placing ghost moved ${ghostMs} ms a move (median of 40; target 16 ms); the ground step for 30 Fit copies ${groundMs} ms (${grounds.join(', ')})`);
   }
   // (e) The Structure Designer (MapMaker step 1.5 part B1, docs/STRUCTURE_DESIGNER.md section 9): opened on the
   // structure with its 10 linked copies, a basement bay and a Level 1 room drawn in it, then Save and Back to map (every
@@ -366,6 +396,68 @@ try {
       else ed.redo();
     }, ROUNDS % 2 ? ROUNDS + 1 : ROUNDS);
     designSaveMs = designSave.refreshMs;
+    if (process.env.TIMES_PROFILE) {
+      // The Save's undo and redo each profiled on their own (TIMES_PROFILE=<prefix>: <prefix>-undo<n>.cpuprofile, -redo<n>):
+      // what the structure's new revision costs that its old one doesn't (docs/FLAKES.md "Save with 10 copies").
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Profiler.enable');
+      await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
+      for (let i = 0; i < Number(process.env.TIMES_PROFILE_ROUNDS ?? 4); i++) {
+        const kind = i % 2 === 0 ? 'undo' : 'redo';
+        await sleep(3000);
+        await page.evaluate(() => Object.assign(window.__times, { refresh: 0, setMap: 0 }));
+        const r = await page.evaluate(() => window.__editor.history.revision);
+        if (process.env.TIMES_FACES) await page.evaluate(() => (window.__fb = window.__editor.view.faceCache?.boxes ?? []));
+        await cdp.send('Profiler.start');
+        await page.evaluate((k) => (k === 'undo' ? window.__editor.undo() : window.__editor.redo()), kind);
+        await page.waitForFunction((r) => window.__editor.history.revision !== r && window.__editor.renderedRevision === window.__editor.history.revision, r, { timeout: 120000 });
+        const { profile } = await cdp.send('Profiler.stop');
+        const t = await page.evaluate(() => window.__times);
+        writeFileSync(`${process.env.TIMES_PROFILE}-${kind}${i >> 1}.cpuprofile`, JSON.stringify(profile));
+        const drawn = await page.evaluate(() => ({ ...window.__editor.view.redraws, faces: (({ full, redone, changed, why }) => ({ full, redone, changed, why }))(window.__editor.view.faceCache ?? {}) }));
+        if (process.env.TIMES_FACES) {
+          // What the step changed in the drawn boxes (by identity), grouped by kind and source: why a full pass.
+          const d = await page.evaluate(() => {
+            const before = new Set(window.__fb);
+            const now = window.__editor.view.faceCache?.boxes ?? [];
+            const after = new Set(now);
+            const group = (list) => {
+              const m = {};
+              for (const b of list) {
+                const k = `${b.kind}:${String(b.sourceId).replace(/[0-9a-f]{6,}|[0-9]+/g, '#').slice(0, 40)}`;
+                m[k] = (m[k] ?? 0) + 1;
+              }
+              return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 12);
+            };
+            const fresh = now.filter((b) => !before.has(b));
+            const gone = window.__fb.filter((b) => !after.has(b));
+            return { before: window.__fb.length, now: now.length, fresh: fresh.length, gone: gone.length, freshBy: group(fresh), goneBy: group(gone) };
+          });
+          if (process.env.TIMES_FACES_DUMP) {
+            const dump = await page.evaluate(() => {
+              const all = [];
+              const ids = new Map();
+              const id = (b) => {
+                let i = ids.get(b);
+                if (i === undefined) ids.set(b, (i = all.push(b) - 1));
+                return i;
+              };
+              return JSON.stringify({ all, before: window.__fb.map(id), now: (window.__editor.view.faceCache?.boxes ?? []).map(id) });
+            });
+            writeFileSync(`${process.env.TIMES_FACES_DUMP}-${kind}.json`, dump);
+          }
+          console.log(`  faces ${kind}: ${d.before} -> ${d.now} boxes; new objects ${d.fresh}, gone ${d.gone}`);
+          console.log(`    new: ${JSON.stringify(d.freshBy)}`);
+          console.log(`    gone: ${JSON.stringify(d.goneBy)}`);
+        }
+        console.log(`  profiled ${kind}: refresh ${Math.round(t.refresh)} ms (setMap ${Math.round(t.setMap)} ms); paths drawn again ${drawn?.paths}, kept ${drawn?.pathsKept} (since the map opened); faces ${drawn?.faces?.full ? `all clipped again (${drawn.faces.why})` : `${drawn?.faces?.redone} boxes clipped again`}`);
+      }
+      await cdp.detach();
+      if (process.env.TIMES_STOP_AFTER_SAVE) {
+        await browser.close();
+        process.exit(0);
+      }
+    }
     // A 200-bay hall: two 10 × 10-bay storeys, a 2 × 2-bay basement and a 2 × 1-bay room on Level 2; saved, closed, opened again.
     await page.evaluate(() => window.__editor.designer.open(null));
     await settled();

@@ -18,15 +18,26 @@ const template = (id: string): MapDocument => {
 };
 
 describe('New map setup defaults', () => {
-  it('are the blank map New made before: Medium ground, its Ground theme, Prototype, Deathmatch, 8 players, no boundary', () => {
+  it('are the blank map New made before: Medium ground, its Ground theme, Prototype, Deathmatch, 8 players, no boundary; a room of parts (MapMaker 2a)', () => {
     const d = newMapDefaults();
     const blank = newMapDocument();
-    expect(d).toEqual({ size: STARTER_TERRAIN, ground: DEFAULT_GROUND_THEME, theme: blank.classicStructure.theme, mode: 'core.deathmatch', also: [], best: 8, upTo: null, boundary: '' });
+    expect(d).toEqual({ size: STARTER_TERRAIN, ground: DEFAULT_GROUND_THEME, theme: blank.classicStructure.theme, mode: 'core.deathmatch', also: [], best: 8, upTo: null, boundary: '', start: 'room' });
     expect(shape(newMapFromSetup(d))).toEqual(shape(starterMap(STARTER_TERRAIN, DEFAULT_GROUND_THEME)));
     const doc = newMapFromSetup(d);
     expect(doc.bounds).toBeNull();
     expect(doc.metadata.playerCaps).toBeUndefined();
     expect(playableRect(doc)?.from).toBe('terrain');
+  });
+
+  it('start with a room of parts round the spawn, or an empty site; no tile room (MapMaker 2a)', () => {
+    const room = starterMap(STARTER_TERRAIN);
+    expect(room.classicStructure.tiles).toEqual([]);
+    expect(room.setPieces?.length).toBeGreaterThanOrEqual(1);
+    expect(room.entities.filter((e) => e.kind === 'spawn')).toHaveLength(1);
+    const empty = starterMap(STARTER_TERRAIN, DEFAULT_GROUND_THEME, 'empty');
+    expect(empty.classicStructure.tiles).toEqual([]);
+    expect(empty.setPieces ?? []).toEqual([]);
+    expect(newMapFromSetup({ ...newMapDefaults(), start: 'empty' }).setPieces ?? []).toEqual([]);
   });
 
   it("start on the default theme's own Ground theme, so a theme change can take its match", () => {

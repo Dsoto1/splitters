@@ -13,6 +13,8 @@ import { Mesh as MeshClass } from '@babylonjs/core/Meshes/mesh';
 import { BOMB_CARRIED, BOMB_DROPPED, BOMB_PLANTED, BT_IN_BOTH, BT_OBJ_ACTIVE, BT_OBJ_PLANTED, FLAG_CARRIED, FLAG_DROPPED, type Faction, type MapDocument, type ModeSnapshot, type Vec3 } from '@tiletrigger/shared';
 import type { RemotePose } from './interpolation.ts';
 import { blinkLevel, reduceFlashing } from './reduceFlashing.ts';
+import type { LastingFx } from './lastingFx.ts';
+import { areaPlace } from './areaFx.ts';
 
 const materials = new WeakMap<Scene, Map<string, StandardMaterial>>();
 
@@ -168,7 +170,9 @@ interface FlagVisual {
  */
 export class ModeVisuals {
   private readonly flags: FlagVisual[] = [];
-  private readonly hills = new Map<number, { node: TransformNode; radius: number; holder: number }>();
+  private readonly hills = new Map<number, { node: TransformNode; radius: number; holder: number; color: string }>();
+  /** Pack effects that last (the active hill's rim: content/vfx.json map.lasting `area.hill`), set by the mode HUD. */
+  lasting: LastingFx | null = null;
 
   constructor(
     private readonly scene: Scene,
@@ -236,10 +240,13 @@ export class ModeVisuals {
         const color = holder >= 0 ? (this.teams[holder]?.color ?? '#f2f2f2') : holder === -2 ? '#ffb03b' : '#f2f2f2';
         const node = createHillModel(this.scene, radius, `hill_${hl[0]}`, color);
         if (e) node.position.set(e.position[0], e.position[1], e.position[2]);
-        h = { node, radius, holder };
+        h = { node, radius, holder, color };
         this.hills.set(hl[0], h);
       }
       h.node.rotation.y = t * 0.3;
+      // The pack's rim round it, in the same colour (one lasting effect for the active hill; areaFx.ts).
+      const p = h.node.position;
+      this.lasting?.want(`hill:${hl[0]}`, 'area.hill', { x: p.x, y: p.y + 0.04, z: p.z }, areaPlace('hill', h.radius, reduceFlashing(), { tint: h.color }));
     }
     // Bomb: a dark case with a red light, on the carrier's back, lying where it fell, or planted (blinking faster as the fuse runs down).
     const bm = md?.bm;

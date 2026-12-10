@@ -26,7 +26,7 @@ import { emblemSvg } from './emblemSvg.ts';
 import { RankBook } from './rankBook.ts';
 import { ranksOn } from './ranksSetting.ts';
 import { isTouchDevice } from '../touchDevice.ts';
-import { setLoadingCard, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
+import { setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -1089,6 +1089,11 @@ export class Hud {
 
   setLoadingProgress(progress: number): void {
     setLoadingProgress(progress);
+  }
+
+  /** The loading screen's line under the bar (game/spawnView.ts). */
+  setLoadingDetail(text: string): void {
+    setLoadingDetail(text);
   }
 
   /**

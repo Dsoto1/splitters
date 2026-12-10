@@ -31,6 +31,7 @@ import { OwnedAssets } from './ownedAssets.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 import type { ClipLoop } from '../game/gait.ts';
 import type { FileFetcher } from './fileFetcher.ts';
+import { keepSplatsOff } from '../game/splatPlace.ts';
 
 /** Beyond this camera distance (metres) characters draw their low-detail meshes (further through a scope: setCharacterLodZoom). */
 export const LOD_DISTANCE = 18;
@@ -317,7 +318,8 @@ export class CharacterLibrary {
     const rig = await this.load('rig.glb');
     // The scene went while the files loaded (left a match, closed a preview): build nothing into it.
     if (this.scene.isDisposed) return gone();
-    const holder = new TransformNode(name, this.scene);
+    // (A body moves, and so does all it holds or wears: splats stay off it, game/splatPlace.ts NO_SPLAT.)
+    const holder = keepSplatsOff(new TransformNode(name, this.scene));
     const meshes: AbstractMesh[] = [];
     /** Which file each mesh came from (0 = the carrier), for pairing low-detail copies. */
     const partOf = new Map<AbstractMesh, number>();

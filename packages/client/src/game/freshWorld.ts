@@ -1,5 +1,6 @@
 import type { Matrix } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { Camera } from '@babylonjs/core/Cameras/camera';
 import { perfOn } from './perfSwitches.ts';
 
 /**
@@ -15,7 +16,8 @@ import { perfOn } from './perfSwitches.ts';
  * Here only the stale part of the chain is worked out, top down: a node is stale when its own place, turn or scale
  * changed since it was last worked out (Babylon's own dirty flags, `isSynchronized`), or its parent was worked out
  * again since. Every matrix comes out as the forced compute makes it (the same inputs, the same sums), which the
- * `characters` e2e checks (`__freshCheck`). A chain with anything but plain transform nodes in it (a camera, a frozen
+ * `characters` e2e checks (`__freshCheck`). A camera with no parent may top the chain (the arms-only first-person view
+ * hangs from the eye); a chain with anything else but plain transform nodes in it (a camera with a parent, a frozen
  * matrix, a billboard, a mesh in the stale part) takes the forced compute as before. `?perfoff=gripfit` turns it off.
  */
 export function freshWorld(n: TransformNode): Matrix {
@@ -33,8 +35,18 @@ function fresh(n: TransformNode): Matrix {
   const chain = CHAIN;
   chain.length = 0;
   let p: unknown = n;
+  // A camera with no parent at the top (the arms-only first-person view hangs from the eye): brought up to date by its
+  // own cache (a change counts up its `_childUpdateId`), then the chain under it as under any parent. Before
+  // 2026-12-07 every read under the eye took the forced compute of the whole chain, which made the first-person pistol
+  // hold's seam measures 9 ms a frame (docs/perf/2026-12-07-hands-cost.md).
+  let top: Inside | null = null;
   while (p) {
-    if (!(p instanceof TransformNode)) return forced(n);
+    if (!(p instanceof TransformNode)) {
+      if (!(p instanceof Camera) || p.parent) return forced(n);
+      p.getWorldMatrix();
+      top = p as unknown as Inside;
+      break;
+    }
     chain.push(p);
     p = p.parent;
   }
@@ -45,7 +57,7 @@ function fresh(n: TransformNode): Matrix {
     const node = chain[i]!;
     const t = node as unknown as Inside;
     if (!redo) {
-      const parent = chain[i + 1] as unknown as Inside | undefined;
+      const parent = (chain[i + 1] as unknown as Inside | undefined) ?? top;
       const synced = !t._isDirty && t._isSynchronized() && (!parent || (!parent._isDirty && t._parentUpdateId === parent._childUpdateId));
       if (synced) continue;
       redo = true;

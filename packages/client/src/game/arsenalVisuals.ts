@@ -1,15 +1,21 @@
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import type { Scene } from '@babylonjs/core/scene';
-import type { LastingFx } from './lastingFx.ts';
+import type { LastingFx, LastingPlace } from './lastingFx.ts';
+import { ringPlace } from './fireFx.ts';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { Camera } from '@babylonjs/core/Cameras/camera';
+import type { Observer } from '@babylonjs/core/Misc/observable';
+import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Mesh as MeshClass, type Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
+import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
@@ -74,6 +80,36 @@ function beamMat(scene: Scene, hex: string, alpha: number): StandardMaterial {
   return m;
 }
 
+/**
+ * The rounds a stream fires many of (a flamethrower's flames, 20 a second; goo blobs; acid bubbles) as GPU instances of
+ * one sphere per look and scene, instead of a sphere built for every round: no vertices made or freed per shot, and one
+ * draw for all of a look's rounds in view. `?perfoff=streamfx`: a sphere each, as before.
+ */
+const SHARED_SHAPES = perfOn('streamfx');
+const shapes = new WeakMap<Scene, Map<string, Mesh>>();
+
+/** A copy (an instance) of the scene's shared sphere for `key`, under `node`. */
+function sharedShape(scene: Scene, node: TransformNode, key: string, diameter: number, segments: number, material: StandardMaterial): InstancedMesh {
+  let byKey = shapes.get(scene);
+  if (!byKey) shapes.set(scene, (byKey = new Map()));
+  let base = byKey.get(key);
+  if (!base || base.isDisposed()) {
+    base = CreateSphere(`arsenalShape_${key}`, { diameter, segments }, scene);
+    base.material = material;
+    base.isPickable = false;
+    // The source itself is never seen (scaled to nothing) but always drawn, so its copies are.
+    base.alwaysSelectAsActiveMesh = true;
+    base.scaling.setAll(0);
+    byKey.set(key, base);
+  }
+  const m = base.createInstance(`${key}I`);
+  m.isPickable = false;
+  // (Its own size: the source's is 0.)
+  m.scaling.setAll(1);
+  m.parent = node;
+  return m;
+}
+
 /** Projectile looks this module draws; others are drawn by the view. */
 /** How far a sheep's body sits above its position: its legs (0.24 m, centred 0.28 below the fleece) end at the ground. */
 export const SHEEP_LIFT = 0.4;
@@ -89,6 +125,11 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
   };
   switch (look) {
     case 'bubble': {
+      if (SHARED_SHAPES) {
+        sharedShape(scene, node, 'bubble', 0.55, 10, mat(scene, '#7dff6a', 0.5, 0.45));
+        sharedShape(scene, node, 'bubbleCore', 0.18, 6, mat(scene, '#c8ff40', 1)).position.set(0.1, 0.1, 0);
+        break;
+      }
       add(CreateSphere(`bubble_${id}`, { diameter: 0.55, segments: 10 }, scene)).material = mat(scene, '#7dff6a', 0.5, 0.45);
       const core = add(CreateSphere(`bubbleCore_${id}`, { diameter: 0.18, segments: 6 }, scene));
       core.material = mat(scene, '#c8ff40', 1);
@@ -96,13 +137,15 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       break;
     }
     case 'goo':
-      add(CreateSphere(`goo_${id}`, { diameter: 0.28, segments: 8 }, scene)).material = mat(scene, '#ff5ac8', 0.5);
+      if (SHARED_SHAPES) sharedShape(scene, node, 'goo', 0.28, 8, mat(scene, '#ff5ac8', 0.5));
+      else add(CreateSphere(`goo_${id}`, { diameter: 0.28, segments: 8 }, scene)).material = mat(scene, '#ff5ac8', 0.5);
       break;
     case 'oil':
       add(CreateSphere(`oil_${id}`, { diameter: 0.26, segments: 8 }, scene)).material = mat(scene, '#2a2218', 0.05);
       break;
     case 'flame':
-      add(CreateSphere(`flame_${id}`, { diameter: 0.35, segments: 6 }, scene)).material = mat(scene, '#ff8a2a', 1, 0.7);
+      if (SHARED_SHAPES) sharedShape(scene, node, 'flame', 0.35, 6, mat(scene, '#ff8a2a', 1, 0.7));
+      else add(CreateSphere(`flame_${id}`, { diameter: 0.35, segments: 6 }, scene)).material = mat(scene, '#ff8a2a', 1, 0.7);
       break;
     case 'disc': {
       const d = add(CreateCylinder(`disc_${id}`, { diameter: 0.5, height: 0.08, tessellation: 18 }, scene));
@@ -423,6 +466,16 @@ interface ZoneMesh {
   at?: number;
   /** Its patch on the ground (oil, goo, a burn's scorch): a wrapped splat's id (splatDecals.ts), 0 for none. */
   splat?: number;
+  /** The floor under a toxic cloud (where its area lies) or a singularity (where its portal opens), found once. */
+  ground?: number;
+  /** A smoke cloud's puffs: one mesh, a thin instance a puff (layPuffs writes them as Babylon's billboards were). */
+  puffs?: Mesh;
+  /** On the floor under it: a toxic cloud's rim (its reach), a singularity's dark shadow. */
+  floorMark?: Mesh;
+  /** Its puffs' matrices (16 floats a puff). */
+  puffData?: Float32Array;
+  /** The smoke's churn clock this frame (s): the puffs' breathing and turn. */
+  t?: number;
 }
 
 /** A hint of where a patch caught counts this long (ms). */
@@ -441,7 +494,7 @@ export const ZONE_SPLAT_SIZE = 3.4;
  * fixed scatter, the same for every cloud), a big one in the middle and more round it, so it reads as one billowing
  * mass with a ragged edge. Scaled each frame to the radius the match sends.
  */
-const SMOKE_PUFFS: readonly (readonly [number, number, number, number])[] = (() => {
+export const SMOKE_PUFFS: readonly (readonly [number, number, number, number])[] = (() => {
   const out: [number, number, number, number][] = [[0, 0, 0, 1.7]];
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -452,6 +505,44 @@ const SMOKE_PUFFS: readonly (readonly [number, number, number, number])[] = (() 
   }
   return out;
 })();
+
+const puffScratch = { local: new Matrix(), parent: new Matrix(), q: new Quaternion(), s: new Vector3(), p: new Vector3(), t: new Vector3() };
+
+/**
+ * The camera's turn undone (the inverse of its view's rotation), as Babylon's billboards use it: one a frame for
+ * every puff (`smokePuffMatrix`). A right-handed scene's view is mirrored back first, as Babylon does.
+ */
+export function billboardTurn(camera: Camera, out: Matrix = new Matrix()): Matrix {
+  const view = puffScratch.parent.copyFrom(camera.getViewMatrix());
+  if (camera.getScene().useRightHandedSystem) view.multiplyToRef(Matrix.Scaling(1, 1, -1), view);
+  view.setTranslationFromFloats(0, 0, 0);
+  return view.invertToRef(out);
+}
+
+/**
+ * Puff `i` of a smoke cloud (SMOKE_PUFFS) as a world matrix: what Babylon worked out for each puff when it was a
+ * camera-facing plane (BILLBOARDMODE_ALL) parented to the cloud's root at `at` scaled `scale` (radius, squashed): its
+ * own size, breath and spin, then the root's scale and place (a billboard keeps its parent's scale and place, not its
+ * turn), then turned to face the camera (`turn`: billboardTurn). `t` is the cloud's churn clock (s).
+ */
+export function smokePuffMatrix(i: number, t: number, at: Vec3, scale: Vec3, turn: Matrix, out: Matrix): Matrix {
+  const [x, y, z, size] = SMOKE_PUFFS[i]!;
+  const { local, parent, q, s, p, t: keep } = puffScratch;
+  const breath = 1 + Math.sin(t * 0.6 + i * 1.3) * 0.05;
+  Quaternion.RotationYawPitchRollToRef(0, 0, (i % 2 ? 1 : -1) * t * 0.08 + i, q);
+  Matrix.ComposeToRef(s.copyFromFloats(size * breath, size * breath, size * breath), q, p.copyFromFloats(x, y + SMOKE.rise, z), local);
+  Matrix.ScalingToRef(scale.x, scale.y, scale.z, parent);
+  parent.setTranslationFromFloats(at.x, at.y, at.z);
+  local.multiplyToRef(parent, out);
+  out.getTranslationToRef(keep);
+  out.setTranslationFromFloats(0, 0, 0);
+  out.multiplyToRef(turn, out);
+  out.setTranslation(keep);
+  return out;
+}
+
+/** How many puffs a smoke cloud is. */
+export const SMOKE_PUFF_COUNT = SMOKE_PUFFS.length;
 
 /** A soft round puff of smoke (alpha falling off to its edge, a little lumpy): a 64 px picture made once a scene. */
 function smokeTexture(scene: Scene): DynamicTexture {
@@ -521,6 +612,28 @@ export function smoothSmoke(m: { radius: number; left?: number; goal?: number; a
   if (Math.abs(m.left - left) > 0.2) m.left = left;
 }
 
+/**
+ * How a pack effect on a patch of ground (a goo puddle, a toxic area) is placed: as big as the zone (map.lasting's
+ * scale is per metre of radius), as strong as the zone's fade. Reduce flashing: dimmer and slower (its bubbles drift,
+ * its glow comes up gently; GROUND_CALM).
+ */
+export const GROUND_CALM = { level: 0.7, slow: 0.6 } as const;
+export function groundPlace(radius: number, fade: number, calm = reduceFlashing()): LastingPlace {
+  return { size: radius, level: fade * (calm ? GROUND_CALM.level : 1), ...(calm ? { slow: GROUND_CALM.slow } : {}) };
+}
+
+/** A singularity's portal stands upright at the well, turned to face the camera every frame. */
+const UPRIGHT = { x: 0, y: 1, z: 0 } as const;
+/**
+ * A toxic zone's dome, while the pack's cloud and area draw: a very faint shell over them (of its own 0.22), so its
+ * reach reads at 5 m where the floor area's soft edge fades into the ground.
+ */
+export const TOXIC_DOME_UNDER = 0.25;
+/** Reduce flashing: the singularity's portal held still at this level, its void fire at this share of its speed. */
+export const SINGULARITY_CALM = { level: 0.75, slow: 0.5 } as const;
+/** A singularity this far or less above the floor opens its portal on the floor; higher, at the well itself. */
+const SINGULARITY_FLOOR = 3;
+
 /** Ground hazards and fields from the snapshot, kept in step every frame. */
 export class ZoneVisuals {
   private readonly zones = new Map<string, ZoneMesh>();
@@ -532,6 +645,8 @@ export class ZoneVisuals {
   private hints: { x: number; z: number; t: number }[] = [];
   /** Where oil, goo and scorch patches are laid (wrapped decals: splatDecals.ts); none, no patch. */
   splats: Splats | null = null;
+  /** The height of the first solid thing below a spot (a toxic cloud bursts in the air; its area lies on the floor). */
+  floor: ((x: number, y: number, z: number) => number | null) | null = null;
 
   constructor(private readonly scene: Scene) {}
 
@@ -607,12 +722,55 @@ export class ZoneVisuals {
       if (m.kind === 'smoke') smoothSmoke(m, z[4], z[5], performance.now());
       // Fade out over the last second.
       const fade = Math.min(1, z[5]);
+      if (m.kind === 'fire') this.fireRing(key, m, fade);
       if (m.kind === 'toxic' && this.lasting) {
-        // Poison VFX's cloud rolling over the patch; the plain dome stays, fainter, to show how far it reaches.
+        // Poison VFX's cloud rolling where it burst, and its green area on the ground under it showing how far it
+        // reaches (in place of the plain dome, which stands in only while neither has a place).
         const id = `zone:${key}`;
         const p = m.root.position;
         this.lasting.want(id, 'cloud.toxic', { x: p.x, y: p.y + 0.1, z: p.z }, { size: m.radius, level: fade });
-        for (const c of m.root.getChildMeshes()) c.visibility = this.lasting.drawn(id) ? 0.45 : 1;
+        m.ground ??= this.floor?.(p.x, p.y, p.z) ?? undefined;
+        this.lasting.want(`${id}:area`, 'area.toxic', { x: p.x, y: (m.ground ?? p.y) + 0.03, z: p.z }, groundPlace(m.radius, fade));
+        const shown = this.lasting.drawn(id) || this.lasting.drawn(`${id}:area`);
+        // (The dome stays, very faint, over the pack's cloud and area; a steady green rim on the floor marks the reach.)
+        for (const c of m.root.getChildMeshes()) c.visibility = shown ? TOXIC_DOME_UNDER : 1;
+        if (m.ground !== undefined) {
+          m.floorMark ??= this.floorRing(m.radius);
+          m.floorMark.position.set(p.x, m.ground + 0.05, p.z);
+          m.floorMark.visibility = fade;
+        }
+      }
+      if (m.kind === 'singularity' && this.lasting) {
+        // The well itself is the danger, and it may be up in the air: Portal VFX's dark-rimmed round portal (11, tinted
+        // a deep violet) stands at the well facing the camera, its in-house black core at the well's real middle (where
+        // the pull comes from) and the faint violet 8 m sphere its reach, as before. The violet ring stands in only
+        // while the portal has no place. On the floor under a low well, a soft dark shadow (one in-house disc).
+        // Reduce flashing: the portal held still (no swirl, no sparks) and dimmer, the core no longer throbs.
+        const id = `zone:${key}`;
+        const p = m.root.position;
+        const calm = reduceFlashing();
+        const cam = this.scene.activeCamera?.globalPosition;
+        const yaw = cam ? Math.atan2(cam.x - p.x, cam.z - p.z) : 0;
+        this.lasting.want(id, 'singularity.portal', { x: p.x, y: p.y, z: p.z }, { size: m.radius, up: UPRIGHT, yaw, level: fade * (calm ? SINGULARITY_CALM.level : 1), prefill: true, ...(calm ? { steady: true } : {}) });
+        const shown = this.lasting.drawn(id);
+        const [core, ring] = m.root.getChildMeshes();
+        if (ring) ring.isVisible = !shown;
+        if (core) core.isVisible = true;
+        if (m.ground === undefined) {
+          const f = this.floor?.(p.x, p.y, p.z);
+          if (f !== null && f !== undefined) m.ground = f;
+        }
+        if (m.ground !== undefined && p.y - m.ground <= SINGULARITY_FLOOR) {
+          m.floorMark ??= this.floorShadow(m.radius);
+          m.floorMark.position.set(p.x, m.ground + 0.04, p.z);
+          m.floorMark.visibility = fade;
+        }
+      }
+      if (m.kind === 'goo' && this.lasting) {
+        // Poison VFX's purple puddle over the goo's splat (the splat stays as its shape under it): one lasting place a
+        // zone, never one a hit (docs/LOOK.md, "Small splashes"); the ones with no place are their splat alone.
+        const p = m.root.position;
+        this.lasting.want(`zone:${key}`, 'puddle.goo', { x: p.x, y: p.y + 0.03, z: p.z }, groundPlace(m.radius, fade));
       }
       this.animate(m, now, fade);
     }
@@ -624,15 +782,44 @@ export class ZoneVisuals {
     }
   }
 
+  /**
+   * A burning ring under a fire zone (Fire VFX's fire_area, map.lasting `fire.ring`; fireFx.ts): one lasting effect a
+   * zone, the nearest few by graphics quality; the patch's own fire (patchFire.ts, the owner's tongue cards) is unchanged.
+   */
+  private fireRing(key: string, m: ZoneMesh, fade: number): void {
+    if (!this.lasting) return;
+    const p = m.root.position;
+    this.lasting.want(`ring:${key}`, 'fire.ring', { x: p.x, y: p.y + 0.03, z: p.z }, ringPlace(m.radius, fade, reduceFlashing()));
+  }
+
   /** A hazard gone: its meshes, and its patch fading out. */
   private drop(m: ZoneMesh): void {
     m.root.dispose();
+    m.puffs?.dispose();
+    m.floorMark?.dispose();
     // A burning patch's fire goes out (its patch left a scorch, a pinned splat no more).
     if (m.kind === 'fire' && this.fires && m.key) {
       this.fires.end(m.key, true);
       return;
     }
     if (m.splat) this.splats?.release(m.splat);
+  }
+
+  /** A toxic cloud's reach on the floor: a thin steady green ring at its radius. */
+  private floorRing(radius: number): Mesh {
+    const ring = CreateTorus('toxicRim', { diameter: radius * 2, thickness: 0.07, tessellation: 48 }, this.scene);
+    ring.material = mat(this.scene, '#8dff4a', 0.9, 0.55);
+    ring.isPickable = false;
+    return ring;
+  }
+
+  /** A singularity's soft dark shadow on the floor under a low well. */
+  private floorShadow(radius: number): Mesh {
+    const disc = CreateDisc('singShadow', { radius: Math.min(radius * 0.25, 2.5), tessellation: 32 }, this.scene);
+    disc.rotation.x = Math.PI / 2;
+    disc.material = mat(this.scene, '#05010a', 0, 0.45);
+    disc.isPickable = false;
+    return disc;
   }
 
   private create(kind: ZoneMesh['kind'], radius: number): ZoneMesh {
@@ -656,17 +843,18 @@ export class ZoneVisuals {
         break;
       }
       case 'smoke': {
-        const material = smokeMaterial(scene);
-        for (const [i, [x, y, z, size]] of SMOKE_PUFFS.entries()) {
-          const puff = CreatePlane(`smoke${i}`, { size }, scene);
-          puff.billboardMode = TransformNode.BILLBOARDMODE_ALL;
-          // Its middle SMOKE.rise of the radius above the ground it lies on (the root's scale carries the radius).
-          puff.position.set(x, y + SMOKE.rise, z);
-          puff.material = material;
-          puff.parent = root;
-          puff.isPickable = false;
-        }
-        break;
+        // One mesh, a thin instance a puff: a cloud is one entry in the active-mesh walk and one draw, not 22 of each
+        // (docs/perf/2026-12-08-fewer-meshes.md). Each puff's middle is SMOKE.rise of the radius above the ground it
+        // lies on, turned to the camera as a billboard was (layPuffs, smokePuffMatrix). At the world's origin: the
+        // instances carry the whole matrix.
+        const puffs = CreatePlane('zone_smoke', { size: 1 }, scene);
+        puffs.material = smokeMaterial(scene);
+        puffs.isPickable = false;
+        puffs.freezeWorldMatrix();
+        const puffData = new Float32Array(16 * SMOKE_PUFFS.length);
+        puffs.thinInstanceSetBuffer('matrix', puffData, 16, false);
+        this.watchPuffs();
+        return { root, kind, radius, phase: Math.random() * 10, puffs, puffData };
       }
       case 'singularity': {
         const core = CreateSphere('singularity', { diameter: 1.2, segments: 14 }, scene);
@@ -685,6 +873,32 @@ export class ZoneVisuals {
     return { root, kind, radius, phase: Math.random() * 10 };
   }
 
+  private puffWatch: Observer<Scene> | null = null;
+  private readonly puffTurn = new Matrix();
+  private readonly puffMatrix = new Matrix();
+
+  /** Smoke clouds' puffs are written as each frame's meshes are picked, for the camera drawing it (once a scene). */
+  private watchPuffs(): void {
+    this.puffWatch ??= this.scene.onBeforeActiveMeshesEvaluationObservable.add(() => this.layPuffs());
+  }
+
+  /** Every smoke cloud's puffs facing the camera now, as Babylon placed each billboard puff (smokePuffMatrix). */
+  layPuffs(): void {
+    const camera = this.scene.activeCamera;
+    if (!camera) return;
+    let turned = false;
+    for (const m of this.zones.values()) {
+      const mesh = m.puffs;
+      if (!mesh || m.t === undefined) continue;
+      if (!turned) billboardTurn(camera, this.puffTurn);
+      turned = true;
+      const buf = m.puffData!;
+      for (let i = 0; i < SMOKE_PUFFS.length; i++) smokePuffMatrix(i, m.t, m.root.position, m.root.scaling, this.puffTurn, this.puffMatrix).copyToArray(buf, i * 16);
+      mesh.thinInstanceBufferUpdated('matrix');
+      mesh.thinInstanceRefreshBoundingInfo(false);
+    }
+  }
+
   /** The smoke clouds drawn now (their middles and radii), for what smoke hides on this screen (enemy markers). */
   smokeClouds(): SmokeCloud[] {
     const out: SmokeCloud[] = [];
@@ -701,14 +915,11 @@ export class ZoneVisuals {
     if (m.kind === 'smoke') {
       // As big as the match says, squashed up and down; a slow churn (the puffs breathe a little, out of step), and
       // over its last seconds it thins out. Nothing flickers.
+      // (Its puffs face the camera: a billboard keeps its parent's scale and place but not its turn, so the cloud's
+      // turn never showed; the puffs' own spin does.) The puffs are written as the frame is drawn (layPuffs).
       m.root.scaling.set(m.radius, m.radius * SMOKE.squash, m.radius);
-      m.root.rotation.y = t * 0.05;
-      const thin = Math.max(0, Math.min(1, (m.left ?? 3) / 2.5));
-      m.root.getChildMeshes().forEach((c, i) => {
-        c.scaling.setAll(1 + Math.sin(t * 0.6 + i * 1.3) * 0.05);
-        c.rotation.z = (i % 2 ? 1 : -1) * t * 0.08 + i;
-        c.visibility = thin;
-      });
+      m.t = t;
+      if (m.puffs) m.puffs.visibility = Math.max(0, Math.min(1, (m.left ?? 3) / 2.5));
       return;
     }
     m.root.scaling.setAll(m.kind === 'singularity' ? 1 : 0.5 + 0.5 * fade);
@@ -719,7 +930,7 @@ export class ZoneVisuals {
       m.root.rotation.y = t * 3;
       m.root.rotation.x = 0.35;
       const [core] = m.root.getChildMeshes();
-      core?.scaling.setAll(0.8 + Math.sin(t * 14) * 0.15);
+      core?.scaling.setAll(reduceFlashing() ? 0.85 : 0.8 + Math.sin(t * 14) * 0.15);
     }
   }
 }

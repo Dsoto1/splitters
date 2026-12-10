@@ -33,7 +33,8 @@ function before(code: string, shift: boolean, mod: boolean): KeyAction | null {
     KeyL: 'logic',
     KeyB: 'paint',
     KeyT: 'terrain',
-    KeyO: 'walls',
+    // (MapMaker 2c) O was the Walls tool, retired: a wall's openings are on its card.
+    KeyO: null as unknown as KeyAction,
     KeyX: 'erase',
     KeyU: 'measure',
     KeyG: shift ? 'raceTrack' : 'paths',
@@ -127,7 +128,7 @@ describe('MapMaker key table and the ? overlay (Phase 1, item 5)', () => {
     // And every binding in the table is reachable by some key.
     for (const b of EDITOR_KEYS) expect(seen.has(b.keys), `${b.keys} reachable`).toBe(true);
     // The overlay lists R, Ctrl+Z and the tool keys.
-    for (const k of ['R', 'Ctrl+Z', 'V', 'P', 'X', 'B', 'O', 'T', 'G', 'N', 'U', 'Esc', '?']) expect([...listed].some((l) => l.startsWith(`${k}|`)), k).toBe(true);
+    for (const k of ['R', 'Ctrl+Z', 'V', 'P', 'X', 'B', 'Shift+O', 'T', 'G', 'N', 'U', 'Esc', '?']) expect([...listed].some((l) => l.startsWith(`${k}|`)), k).toBe(true);
     expect(keyFor('undo')).toBe('Ctrl+Z');
   });
 

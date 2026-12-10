@@ -1,5 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene';
-import type { LastingFx } from './lastingFx.ts';
+import type { LastingFx, LastingPlace } from './lastingFx.ts';
+import { LIGHT_AREA_KEY, areaPlace, gravityLift } from './areaFx.ts';
+import { TRAP_RING_AT, ringPlace } from './fireFx.ts';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -16,6 +18,7 @@ import '@babylonjs/core/Rendering/edgesRenderer';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
+import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
@@ -77,7 +80,7 @@ import { WaterVisuals } from './waterVisuals.ts';
 import { rayBoxLocalHit, type LocalHit } from './blockHoles.ts';
 import { loadGraphicsQuality } from './atmosphere.ts';
 import { SAFE_LIGHT, blinkLevel, ease, reduceFlashing } from './reduceFlashing.ts';
-import { PAD_FX_RANGE, PAD_MOTION, PORTAL_FX_RANGE, PORTAL_GATE, fixtureLevel, padChevrons, padRings, portalCover, portalFit } from './fixtureFx.ts';
+import { FIXTURE_FX, PAD_FX_RANGE, PAD_MOTION, PORTAL_FX_RANGE, PORTAL_GATE, PORTAL_WHITE_CALM, fixtureLevel, padChevrons, padRings, portalBlink, portalCover, portalEffect, portalPlace } from './fixtureFx.ts';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 
 /** How each liquid looks: colour, glow, surface and depth opacity, shine and how fast it flows. */
@@ -671,6 +674,49 @@ export class ScenarioVisuals {
     }
   }
 
+  /**
+   * An area of light under `root` (game/areaFx.ts), asked for every frame in play, never in MapMaker: `place` says how
+   * this frame (Reduce flashing read then; null: none now), `lift` how far over the root's origin it sits.
+   */
+  private areaFx(id: string, root: TransformNode, key: string, place: (calm: boolean) => LastingPlace | null, lift = 0.04): void {
+    if (this.opts.editor) return;
+    const local = new Vector3(0, lift, 0);
+    const spot = new Vector3();
+    const at = { x: 0, y: 0, z: 0 };
+    const obs = this.scene.onBeforeRenderObservable.add(() => {
+      if (!this.lasting || !root.isEnabled()) return;
+      const p = place(reduceFlashing());
+      if (!p) return;
+      Vector3.TransformCoordinatesToRef(local, root.getWorldMatrix(), spot);
+      at.x = spot.x;
+      at.y = spot.y;
+      at.z = spot.z;
+      this.lasting.want(id, key, at, p);
+    });
+    root.onDisposeObservable.add(() => this.scene.onBeforeRenderObservable.remove(obs));
+  }
+
+  /** Portals in play: where each stands, and when someone last stepped through it (its blink). */
+  private portalMouths: { x: number; z: number; blink: { at: number } }[] = [];
+
+  /**
+   * Someone stepped through a portal at `at` (either end: game/gameplayFxWatch.ts): the nearest within 3 m shuts and
+   * opens again (fixtureFx.ts portalBlink), the teleport's moment. False if no portal is there.
+   */
+  passedPortal(at: Vec3): boolean {
+    let best: { blink: { at: number } } | null = null;
+    let d = 3;
+    for (const q of this.portalMouths) {
+      const dq = Math.hypot(q.x - at.x, q.z - at.z);
+      if (dq >= d) continue;
+      best = q;
+      d = dq;
+    }
+    if (!best) return false;
+    best.blink.at = performance.now();
+    return true;
+  }
+
   /** Prize bubbles by the unlock they hold (to hide the ones you found). */
   private prizeRoots = new Map<string, TransformNode[]>();
 
@@ -931,11 +977,17 @@ export class ScenarioVisuals {
     this.box(`${name}_rimTop`, root, [w, 0.08, 0.08], [0, h - 0.04, -0.06], rim);
     let on = e.startEnabled ? 1 : 0;
     let shown = on;
-    // The pack's swirl (map.lasting `portal`, in the pair's colour) over the painted one while it has a place; the
-    // frame and the rim in the pair's colour stay, so which pair it is reads either way.
+    // The pack's swirl (map.lasting `portal`: the shape and look MapMaker gives it, else a gate in the pair's colour)
+    // over the painted one while it has a place; the frame and the rim in the pair's colour stay, so which pair it is
+    // reads either way. It opens as it comes up and shuts as it is switched off (the pack's open_amount), and shuts and
+    // opens again as someone steps through (passedPortal; fixtureFx.ts portalBlink).
     const fxId = `portal:${name}`;
-    const fit = portalFit(w, h);
+    const fit = portalPlace(w, h, e.shape, e.look);
     const stretch = { nodes: PORTAL_GATE.parts, by: fit.stretch };
+    const effect = portalEffect(e.shape, e.look);
+    // A Look plays in the pack's own colours; none, the effect tinted the pair's colour (as before Looks).
+    const look = e.look ? { effect } : { ...(effect !== 'gate_portal_vfx_01' ? { effect } : {}), tint: colour };
+    const blink = { at: -Infinity };
     let level = 0;
     const spin = this.opts.editor ? null : this.scene.onBeforeRenderObservable.add(() => {
       const dt = Math.min(0.1, this.scene.getEngine().getDeltaTime() / 1000);
@@ -943,24 +995,32 @@ export class ScenarioVisuals {
       tex.wAng += dt * 1.8;
       const pulse = 0.85 + Math.sin(performance.now() / 260) * 0.15;
       const calm = reduceFlashing();
+      const open = portalBlink(performance.now() - blink.at, calm);
       // `swirl: painted` (a mouse hole) keeps the painted spiral and never asks for the pack's.
       if (this.lasting && e.swirl !== 'painted') {
-        level = fixtureLevel('portal', level, on > 0 && this.lasting.drawn(fxId), dt, calm);
-        if (on > 0) {
+        // Switched off it shuts as it fades (asked for until it is down), rather than going at once.
+        const f = FIXTURE_FX.portal;
+        level = on > 0 ? fixtureLevel('portal', level, this.lasting.drawn(fxId), dt, calm) : Math.max(0, level - dt * (calm ? f.calmRise : f.rise));
+        if (on > 0 || level > 0.01) {
           const m = root.getWorldMatrix();
           const at = Vector3.TransformCoordinates(new Vector3(0, h / 2, 0.04), m);
           const face = Vector3.TransformNormal(new Vector3(0, 0, 1), m);
-          this.lasting.want(fxId, 'portal', at, { size: fit.size, yaw: Math.atan2(face.x, face.z), tint: colour, level, steady: calm, stretch, range: PORTAL_FX_RANGE });
+          // Look 09 (white) is dimmer again with Reduce flashing on.
+          const shownLevel = calm && e.look === 9 ? level * PORTAL_WHITE_CALM : level;
+          this.lasting.want(fxId, 'portal', at, { size: fit.size, yaw: Math.atan2(face.x, face.z), ...look, level: shownLevel, open: portalCover(level, calm) * open, steady: calm, stretch, range: PORTAL_FX_RANGE });
         }
       }
-      const plain = shown * pulse * (1 - portalCover(level, calm));
+      const plain = shown * pulse * open * (1 - portalCover(level, calm));
       swirlMat.alpha = plain;
       disc.isVisible = plain > 0.02;
     });
     if (spin) root.onDisposeObservable.add(() => this.scene.onBeforeRenderObservable.remove(spin));
+    const mouth = { x: e.position[0], z: e.position[2], blink };
+    if (!this.opts.editor) this.portalMouths.push(mouth);
     root.onDisposeObservable.add(() => {
       tex.dispose();
       swirlMat.dispose();
+      this.portalMouths = this.portalMouths.filter((q) => q !== mouth);
     });
     return {
       root,
@@ -1103,6 +1163,18 @@ export class ScenarioVisuals {
     return this.lights;
   }
 
+  /**
+   * The container for a map with glowing pieces but no lamps (Grid Rings, Void Yard, Sky Islands' lava pool): only a
+   * lamp made one, so their glow lit nothing (glowLights.ts found no host). Made as a lamp's would be, sized for the
+   * map's lamps and the fire's (`container`); null where there is none (no clustered lighting, the editor's, phones
+   * on Low).
+   */
+  lightContainerForGlow(): ClusteredLightContainer | null {
+    // (The editor makes none; a phone on Low, where a map's lamps are dropped, adds none for glow either.)
+    if (this.opts.editor || (this.lights === undefined && dropLamps(this.scene, loadGraphicsQuality(), 1))) return this.lights ?? null;
+    return this.container();
+  }
+
   /** The map's clustered light container, if one was made (burning patches' lights go in it: patchFire.ts). */
   get lightContainer(): ClusteredLightContainer | null {
     return this.lights ?? null;
@@ -1238,6 +1310,20 @@ export class ScenarioVisuals {
         }
         break;
     }
+    // An area of light (MapMaker's Area of Light; game/areaFx.ts): in play the pack's area in the light's colour, lit
+    // and blinking with it; MapMaker shows where it lies, a faint disc of its size.
+    const area = e.area ? { level: e.off ? 0 : 1, tint: e.color } : null;
+    if (e.area && this.opts.editor) {
+      const disc = CreateDisc(`${name}_area`, { radius: e.areaSize ?? 1.5, tessellation: 32 }, this.scene);
+      disc.material = this.mat('lightarea', e.color, { emissive: 0.8, alpha: 0.3 });
+      disc.parent = root;
+      disc.rotation.x = Math.PI / 2;
+      disc.position.y = 0.03;
+      disc.isPickable = false;
+    } else if (e.area && area) {
+      const look = e.area;
+      this.areaFx(`area:${name}`, root, LIGHT_AREA_KEY[look], (calm) => (area.level > 0.02 ? areaPlace('light', e.areaSize ?? 1.5, calm, { tint: area.tint, strength: area.level, pillar: look === 'pillar' }) : null));
+    }
     // Without clustered lighting the fixture still glows, but casts no light: dozens of plain point lights
     // would each go into every material's shader (too big to compile, too slow to run).
     // Lights logic drives get their own glow material, so one can change colour, dim or blink alone.
@@ -1274,6 +1360,10 @@ export class ScenarioVisuals {
       }
       const level = shown;
       const col = calm ? shownColor : c;
+      if (area) {
+        area.level = Math.min(1, level);
+        area.tint = c.toHexString().toLowerCase();
+      }
       // Off, a fixture keeps a faint glow; eased, the glow never dips below it on the way.
       const glowK = calm ? Math.max(0.08, 1.4 * Math.min(level, 1.6)) : level ? 1.4 * Math.min(level, 1.6) : 0.08;
       const faceK = calm ? Math.max(0.06, Math.min(level, 1.6)) : level ? Math.min(level, 1.6) : 0.06;
@@ -1382,8 +1472,17 @@ export class ScenarioVisuals {
    */
   private objective(name: string, e: Extract<MapEntity, { kind: 'flag' | 'hill' | 'bombsite' | 'hostage' | 'rescue' }>): Visual {
     // Bomb sites and rescue zones always show (part of the level in every mode, like painted markings).
-    if (e.kind === 'bombsite') return { root: createBombsiteModel(this.scene, e.radius, e.label, name) };
-    if (e.kind === 'rescue') return { root: createBombsiteModel(this.scene, e.radius, 'EXIT', name, '#3ddc84') };
+    // In play an area of light marks each too (game/areaFx.ts): ripples on a bomb site, a dimmed pillar over a rescue zone.
+    if (e.kind === 'bombsite') {
+      const root = createBombsiteModel(this.scene, e.radius, e.label, name);
+      this.areaFx(`area:${name}`, root, 'area.bombsite', (calm) => areaPlace('bombsite', e.radius, calm));
+      return { root };
+    }
+    if (e.kind === 'rescue') {
+      const root = createBombsiteModel(this.scene, e.radius, 'EXIT', name, '#3ddc84');
+      this.areaFx(`area:${name}`, root, 'area.rescue', (calm) => areaPlace('rescue', e.radius, calm));
+      return { root };
+    }
     // Hostages themselves are drawn by the mode in a match; MapMaker shows where they start.
     if (e.kind === 'hostage') return this.opts.editor ? { root: createBombsiteModel(this.scene, 0.6, 'H', name, '#e8d8a0') } : { root: new TransformNode(name, this.scene) };
     if (!this.opts.editor) return { root: new TransformNode(name, this.scene) };
@@ -2343,7 +2442,12 @@ export class ScenarioVisuals {
     const root = new TransformNode(name, this.scene);
     const gravity = e.gravity !== undefined && e.gravity !== 1;
     if (!this.opts.editor) {
-      if (gravity) this.gravityColumn(name, e, root);
+      if (gravity) {
+        this.gravityColumn(name, e, root);
+        // A lift of light (game/areaFx.ts): rising off the floor where gravity is light, sinking from the top where heavy.
+        const heavy = (e.gravity ?? 1) > 1;
+        this.areaFx(`area:${name}`, root, 'area.gravity', (calm) => gravityLift(e.gravity ?? 1, e.size, calm).place, heavy ? e.size[1] - 0.04 : 0.04);
+      }
       return { root };
     }
     const [sx, sy, sz] = e.size;
@@ -2466,8 +2570,12 @@ export class ScenarioVisuals {
           const at = Vector3.TransformCoordinates(new Vector3(0, 1.1, 0.7), w);
           const dir = Vector3.TransformNormal(new Vector3(0, 0.35, 1), w).normalize();
           this.lasting.want(`trap:${name}`, 'fire.trap', at, { up: dir });
+          // A burning ring where the jet licks the floor (Fire VFX's fire_area; fireFx.ts).
+          const ring = Vector3.TransformCoordinates(new Vector3(TRAP_RING_AT.x, TRAP_RING_AT.y, TRAP_RING_AT.z), w);
+          this.lasting.want(`trapring:${name}`, 'fire.trapring', ring, ringPlace(1, 1, reduceFlashing()));
         }
-        on(active);
+        // The pack's fire stands in for the painted jet where it's drawn (the jet stays where it isn't).
+        on(active && !this.lasting?.drawn(`trap:${name}`));
         pilot.setEnabled(!!(flags & TRAP_ENABLED));
         if (active) {
           const f = 1 + Math.sin(now * 0.05) * 0.06 + Math.sin(now * 0.031) * 0.05;

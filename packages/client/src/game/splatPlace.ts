@@ -91,15 +91,41 @@ export interface ReceiverInfo {
 /**
  * Is this mesh something a splat is laid on: the drawn, still world (terrain, roads and paths, floors, kerbs, walls,
  * props, trees), not characters (skinned), effects, see-through glass and water, shadow-only copies, the far backdrop,
- * the first-person view, splats themselves, or things that break or fade away (a decal would hang in the air).
+ * the first-person view, splats themselves, things that break or fade away (a decal would hang in the air), or what
+ * moves or is carried (`NO_SPLAT`: held guns, worn gear, pickups, rounds in flight).
  */
 export function receives(m: ReceiverInfo): boolean {
   if (!m.enabled || !m.visible || !m.drawn || m.skinned || m.outside || m.renderingGroupId !== 0) return false;
   if (m.alpha < 0.99) return false;
   const md = m.metadata;
-  if (md && (md.effect || md.splat || md.breakable || md.propFade || md.shadowProxy || md.envShadow)) return false;
+  if (md && (md.effect || md.splat || md.breakable || md.propFade || md.shadowProxy || md.envShadow || md.pickupBatch || md[NO_SPLAT])) return false;
   if (m.name.startsWith('foliage') || m.name.startsWith('backdrop_')) return false;
   return true;
+}
+
+/**
+ * The metadata key that keeps splats off a node and everything under it: what moves or is carried (a player's body
+ * and what it holds or wears, the first-person view, pickups spinning on their rings, rounds in flight). A splat is
+ * laid in the world and stays where it landed, so one on a thing that moves on would hang in the air behind it.
+ */
+export const NO_SPLAT = 'noSplat';
+
+/** Mark a node (and so everything under it) as never taking a splat (`NO_SPLAT`); returns it. */
+export function keepSplatsOff<T extends { metadata: unknown }>(node: T): T {
+  node.metadata = { ...((node.metadata as Record<string, unknown> | null) ?? {}), [NO_SPLAT]: true };
+  return node;
+}
+
+/**
+ * Is this node, or anything it hangs from, kept free of splats (`NO_SPLAT`, or a pickup batch)? Walks the parents
+ * (a gun held in a hand hangs from the body's root, a pickup's model from its spinning node).
+ */
+export function underNoSplat(node: { metadata?: unknown; parent: unknown } | null): boolean {
+  for (let n = node; n; n = n.parent as typeof n) {
+    const md = n.metadata as Record<string, unknown> | null | undefined;
+    if (md && (md[NO_SPLAT] || md.pickupBatch)) return true;
+  }
+  return false;
 }
 
 /** How a splat looks over its life (shared look data: content/vfx.json map.splats). */
@@ -182,15 +208,27 @@ export class SplatBudget {
     this.tokens = o.burst;
   }
 
-  /** A new frame, `dt` seconds after the last. */
-  frame(dt: number): void {
-    this.tokens = Math.min(this.o.burst, this.tokens + Math.max(0, dt) * this.o.perSecond);
+  /**
+   * The frame governor's level (frameGovernor.ts, 0..1): at its full level half as many a second, half the frame's
+   * time, and a third less reach (20 m); the near splats a fight leaves stay.
+   */
+  private load = 0;
+
+  /** A new frame, `dt` seconds after the last; `load` the frame governor's level. */
+  frame(dt: number, load = 0): void {
+    this.load = Math.max(0, Math.min(1, load));
+    this.tokens = Math.min(this.o.burst, this.tokens + Math.max(0, dt) * this.o.perSecond * (1 - 0.5 * this.load));
     this.frameMs = 0;
   }
 
   /** Whether an optional splat `dist` metres from the camera may be built now. */
   allows(dist: number): boolean {
-    return this.tokens >= 1 && this.frameMs < this.o.frameMs && dist <= this.o.reach;
+    return this.tokens >= 1 && this.frameMs < this.o.frameMs * (1 - 0.5 * this.load) && dist <= this.o.reach * (1 - this.load / 3);
+  }
+
+  /** Whether this frame's splat building time is not yet spent (a `later` splat is built now). */
+  room(): boolean {
+    return this.frameMs < this.o.frameMs * (1 - 0.5 * this.load);
   }
 
   /** A splat was built, taking `ms` (`optional`: it spends a token). */

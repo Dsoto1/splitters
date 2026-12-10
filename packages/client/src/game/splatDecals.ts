@@ -1,5 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { Geometry } from '@babylonjs/core/Meshes/geometry';
+import type { FloatArray } from '@babylonjs/core/types';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { CreateDecal } from '@babylonjs/core/Meshes/Builders/decalBuilder';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
@@ -15,9 +17,10 @@ import type { EffectsWorld } from '@tiletrigger/shared';
 import { FX_MAP } from './fxMap.generated.ts';
 import { skyReflection } from './reflections.ts';
 import { freshMaterials } from '../content/freshMaterials.ts';
+import { governor } from './frameGovernor.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
-import { GRID_FROM, boxInto, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
-import { SplatBudget, formFor, overCap, receives, splatGone, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
+import { GRID_FROM, ReceiverIndex, boxInto, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
+import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
  * Wrapped splats (owner, 2026-12-05; docs/LOOK.md, "Splats"): oil, goo, blood and scorch laid over what they land on as
@@ -66,7 +69,15 @@ export interface LandOptions {
   optional?: boolean;
   /** Leave a second decal on a wall it reaches (true by default; a drop's speck doesn't). */
   wall?: boolean;
+  /**
+   * A lasting splat no one waits for (a kill's pool, which spreads in anyway): when this frame's splat time is
+   * already spent, it is built in a later frame (`update`), one or more a frame, oldest first. Never skipped.
+   */
+  later?: boolean;
 }
+
+/** Splats put off to a later frame (`later`), at most this many waiting; past it the oldest is built at once. */
+export const SPLATS_WAITING_MAX = 24;
 
 interface Piece {
   mesh: Mesh;
@@ -123,6 +134,23 @@ const BIAS = { factor: -2, units: -8 };
 
 const hexColor = (hex: string): Color3 => Color3.FromHexString(hex);
 
+/** How long a receiver list is kept before it is made again from the scene (ms: what was removed goes, and any change
+ * to what never takes a splat is caught). */
+const RECEIVERS_MS = 2000;
+
+/** The same box (within a centimetre). */
+function sameBox(a: Box3, b: Box3): boolean {
+  for (let k = 0; k < 3; k++) if (Math.abs(a.min[k]! - b.min[k]!) > 0.01 || Math.abs(a.max[k]! - b.max[k]!) > 0.01) return false;
+  return true;
+}
+
+/** Could this mesh ever take a splat? No for what never does (splatPlace.ts `receives` decides for each splat). */
+function mayReceive(m: AbstractMesh): boolean {
+  if (m.skeleton || m.infiniteDistance || m.name.startsWith('foliage') || m.name.startsWith('backdrop_')) return false;
+  const md = m.metadata as Record<string, unknown> | null;
+  return !(md && (md.effect || md.splat || md.shadowProxy || md.envShadow));
+}
+
 /** The splats a view draws: one for the whole match, shared by blood and the hazards. */
 export class Splats {
   private list: Splat[] = [];
@@ -136,9 +164,11 @@ export class Splats {
   private readonly spare = new Map<string, StandardMaterial[]>();
   /** Which optional splats are built (splatPlace.ts SplatBudget: a few a second, whatever the frame rate). */
   private readonly budget = new SplatBudget();
+  /** Splats put off to a later frame (`LandOptions.later`), oldest first. */
+  private readonly waiting: { look: SplatLook; at: V3; normal: V3; size: number; o: LandOptions }[] = [];
   private lastFrame = performance.now();
   /** Build costs (the perf note: docs/perf/SPLATS.md). */
-  readonly stats = { built: 0, skipped: 0, ms: 0, maxMs: 0, triangles: 0, maxTriangles: 0, pieces: 0, gatherMs: 0, decalMs: 0, materialMs: 0, meshes: 0 };
+  readonly stats = { built: 0, skipped: 0, waited: 0, ms: 0, maxMs: 0, triangles: 0, maxTriangles: 0, pieces: 0, gatherMs: 0, decalMs: 0, materialMs: 0, meshes: 0, looked: 0 };
   /** The shared look data (content/vfx.json map.splats), for tests and tools. */
   readonly looks = SPLATS;
   /** The camera's layers: a receiver must be drawn by it. */
@@ -169,6 +199,16 @@ export class Splats {
    * skipped or nothing drawn was there to lay it on.
    */
   land(look: SplatLook, at: V3, normal: V3, size: number, o: LandOptions = {}): number {
+    if (o.later && !o.optional && !this.budget.room()) {
+      // A burst of kills round the camera built every pool in one frame (40-50 ms frames in a 65-player fight).
+      this.waiting.push({ look, at, normal, size, o: { ...o, later: false } });
+      this.stats.waited++;
+      if (this.waiting.length > SPLATS_WAITING_MAX) {
+        const w = this.waiting.shift()!;
+        this.land(w.look, w.at, w.normal, w.size, w.o);
+      }
+      return 0;
+    }
     if (o.optional) {
       const eye = this.scene.activeCamera?.globalPosition;
       const dist = eye ? Math.hypot(eye.x - at.x, eye.y - at.y, eye.z - at.z) : 0;
@@ -276,9 +316,19 @@ export class Splats {
   /** Spread, dry and fade them (only the ones changing write anything). Call every frame. */
   update(): void {
     const now = performance.now();
-    this.budget.frame((now - this.lastFrame) / 1000);
+    this.budget.frame((now - this.lastFrame) / 1000, governor.level);
     this.lastFrame = now;
+    // What earlier frames put off: at least one a frame, then while the frame's splat time lasts.
+    for (let n = 0; this.waiting.length && (n === 0 || this.budget.room()); n++) {
+      const w = this.waiting.shift()!;
+      this.land(w.look, w.at, w.normal, w.size, w.o);
+    }
     this.refresh();
+  }
+
+  /** Splats waiting for a later frame (tests). */
+  get waitingCount(): number {
+    return this.waiting.length;
   }
 
   private refresh(): void {
@@ -308,6 +358,7 @@ export class Splats {
   clear(): void {
     for (const s of this.list) this.drop(s);
     this.list = [];
+    this.waiting.length = 0;
   }
 
   /**
@@ -344,9 +395,9 @@ export class Splats {
       if (!m) return;
       const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
       const g = src.geometry;
-      const positions = g?.getVerticesData(VertexBuffer.PositionKind);
+      const positions = g ? this.floatData(g, VertexBuffer.PositionKind) : null;
       const indices = g?.getIndices();
-      if (g && positions && indices && !m.isDisposed()) this.gridOf(g, positions, indices);
+      if (g && positions && indices && !m.isDisposed()) this.gridOf(positions, indices);
       setTimeout(step, 30);
     };
     setTimeout(step, 4000);
@@ -436,23 +487,24 @@ export class Splats {
     const byBias = new Map<string, { bias: { factor: number; units: number }; g: Gathered }>();
     const facing = { n: [pl.normal.x, pl.normal.y, pl.normal.z] as const, min: FACING };
     let total = 0;
-    for (const m of this.scene.meshes) {
+    for (const m of this.receivers(box)) {
       if (total >= 4000) break;
+      this.stats.looked++;
       if (!this.meets(m, box) || !receives(this.info(m))) continue;
       this.stats.meshes++;
       const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
       const geometry = src.geometry;
       if (!geometry) continue;
-      const positions = geometry.getVerticesData(VertexBuffer.PositionKind);
+      const positions = this.floatData(geometry, VertexBuffer.PositionKind);
       const indices = geometry.getIndices();
       if (!positions || !indices || !indices.length) continue;
-      const normals = geometry.getVerticesData(VertexBuffer.NormalKind);
+      const normals = this.floatData(geometry, VertexBuffer.NormalKind);
       const mat = m.material as { zOffset?: number; zOffsetUnits?: number } | null;
       const bias = { factor: (mat?.zOffset ?? 0) + BIAS.factor, units: (mat?.zOffsetUnits ?? 0) + BIAS.units };
       const key = `${bias.factor}|${bias.units}`;
       let group = byBias.get(key);
       if (!group) byBias.set(key, (group = { bias, g: { positions: [], normals: [], indices: [] } }));
-      const grid = this.gridOf(geometry, positions, indices);
+      const grid = this.gridOf(positions, indices);
       const meshWorld = m.getWorldMatrix();
       const thin = (m as Mesh).thinInstanceCount > 0 && !(m as { sourceMesh?: Mesh }).sourceMesh ? (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array | null } })._thinInstanceDataStorage.matrixData : null;
       if (thin) {
@@ -475,37 +527,113 @@ export class Splats {
     return new Map([...byBias.values()].map((x) => [x.bias, x.g]));
   }
 
-  /** Does a mesh's drawn box meet the splat's? */
+  /**
+   * The meshes a splat could lie on (splatSurfaces.ts ReceiverIndex): the scene's, less those that never take one
+   * whatever happens (characters, effects, splats, shadow stand-ins, the backdrop and the sky, foliage), kept between
+   * splats: a mesh added since is looked at the next time (its metadata is set by then), one removed is passed over
+   * (`meets`) until the index is made again from the scene, every RECEIVERS_MS. A map of thousands of meshes was walked
+   * whole for every splat. What can change (enabled, visible, its material, breakable, fading) is still checked for
+   * each splat (`meets`, `receives`).
+   */
+  private receiverIndex: ReceiverIndex<AbstractMesh> | null = null;
+  /** Each receiver's world box when the index was last made (a mesh with the same box now counts as still). */
+  private readonly lastBoxes = new WeakMap<AbstractMesh, Box3>();
+  private receiversAt = 0;
+  private readonly added: AbstractMesh[] = [];
+  private watching = false;
+
+  /**
+   * The receivers that may meet `box`. Still ones (a frozen world matrix, or the same world box as RECEIVERS_MS before:
+   * the level, props, furniture) are found by their cells; the others (moving ones, and any mesh added since) are all
+   * looked at. Cells only give candidates (every box is checked as it is now), so a still mesh that starts to move is
+   * missed only if it leaves its cells before the index is made again.
+   */
+  private receivers(box: Box3): readonly AbstractMesh[] {
+    if (!this.watching) {
+      this.watching = true;
+      this.scene.onNewMeshAddedObservable.add((m) => {
+        if (this.receiverIndex) this.added.push(m);
+      });
+    }
+    const now = performance.now();
+    if (!this.receiverIndex || now - this.receiversAt >= RECEIVERS_MS) {
+      this.receiversAt = now;
+      this.added.length = 0;
+      const items: { item: AbstractMesh; still: Box3 | null }[] = [];
+      for (const m of this.scene.meshes) {
+        if (!mayReceive(m)) continue;
+        const bb = m.getBoundingInfo().boundingBox;
+        const now3: Box3 = { min: [bb.minimumWorld.x, bb.minimumWorld.y, bb.minimumWorld.z], max: [bb.maximumWorld.x, bb.maximumWorld.y, bb.maximumWorld.z] };
+        const was = this.lastBoxes.get(m);
+        this.lastBoxes.set(m, now3);
+        // Still: a frozen world matrix, or the same box as when the index was last made (RECEIVERS_MS ago).
+        const still = m.isWorldMatrixFrozen || (was !== undefined && sameBox(was, now3));
+        items.push({ item: m, still: still ? now3 : null });
+      }
+      this.receiverIndex = new ReceiverIndex(items);
+    }
+    for (const m of this.added) if (!m.isDisposed() && mayReceive(m)) this.receiverIndex.add(m);
+    this.added.length = 0;
+    return this.receiverIndex.near(box);
+  }
+
+  /**
+   * Does a mesh's drawn box meet the splat's? The box first (it rules out nearly every receiver), then whether it is
+   * on (`isEnabled` walks the mesh's parents).
+   */
   private meets(m: AbstractMesh, box: Box3): boolean {
-    if (!m.isEnabled() || !m.isVisible || m.isDisposed()) return false;
+    if (m.isDisposed() || !m.isVisible) return false;
     const bb = m.getBoundingInfo().boundingBox;
     const lo = bb.minimumWorld;
     const hi = bb.maximumWorld;
-    return lo.x <= box.max[0] && hi.x >= box.min[0] && lo.y <= box.max[1] && hi.y >= box.min[1] && lo.z <= box.max[2] && hi.z >= box.min[2];
+    if (!(lo.x <= box.max[0] && hi.x >= box.min[0] && lo.y <= box.max[1] && hi.y >= box.min[1] && lo.z <= box.max[2] && hi.z >= box.min[2])) return false;
+    return m.isEnabled();
+  }
+
+  /** Floats made from a vertex buffer, kept while its data is the same (a quantized or interleaved buffer is otherwise
+   * turned into floats again, vertex by vertex, for every splat that lands on it). */
+  private readonly floats = new WeakMap<object, { data: unknown; floats: FloatArray }>();
+
+  private floatData(geometry: Geometry, kind: string): FloatArray | null {
+    const vb = geometry.getVertexBuffer(kind);
+    if (!vb) return null;
+    const data = vb.getData();
+    const kept = this.floats.get(vb);
+    if (kept && kept.data === data) return kept.floats;
+    const floats = geometry.getVerticesData(kind);
+    if (floats) this.floats.set(vb, { data, floats });
+    return floats;
   }
 
   private info(m: AbstractMesh) {
-    const mat = m.material as { alpha?: number; disableLighting?: boolean } | null;
+    const mat = m.material as { alpha?: number; disableLighting?: boolean; disableColorWrite?: boolean } | null;
     let outside = false;
     for (let p: { name: string; parent: unknown } | null = m; p; p = p.parent as typeof p) if (p.name.startsWith('backdrop_')) outside = true;
     for (const e of this.exclude) if (m.isDescendantOf(e)) outside = true;
+    // What moves or is carried (held guns, worn gear, pickups, the first-person head's shadow ball, rounds in flight):
+    // a splat stays where it landed, so it would hang in the air once the thing moved on.
+    if (underNoSplat(m)) outside = true;
     return {
       name: m.name,
       enabled: true,
       visible: m.visibility > 0,
       drawn: (m.layerMask & this.layerMask) !== 0,
       skinned: !!m.skeleton,
-      alpha: mat?.disableLighting ? 0 : (mat?.alpha ?? 1),
+      // (Drawn into no colour, a shadow-only stand-in: nothing to lay a splat on.)
+      alpha: mat?.disableLighting || mat?.disableColorWrite ? 0 : (mat?.alpha ?? 1),
       renderingGroupId: m.renderingGroupId,
       outside: outside || m.infiniteDistance,
       metadata: (m.metadata as Record<string, unknown> | null) ?? null,
     };
   }
 
-  /** A big mesh's triangle grid (built the first time a splat lands near it; the world doesn't move), null for a small one. */
-  private gridOf(key: object, positions: ArrayLike<number>, indices: ArrayLike<number>): TriangleGrid | null {
-    let grid = this.grids.get(key);
-    if (grid === undefined) this.grids.set(key, (grid = indices.length / 3 > GRID_FROM ? triangleGrid(positions, indices) : null));
+  /**
+   * A big mesh's triangle grid (built the first time a splat lands near it; the world doesn't move), null for a small
+   * one; kept by the mesh's positions as floatData keeps them (new positions, a new grid).
+   */
+  private gridOf(positions: FloatArray, indices: ArrayLike<number>): TriangleGrid | null {
+    let grid = this.grids.get(positions);
+    if (grid === undefined) this.grids.set(positions, (grid = indices.length / 3 > GRID_FROM ? triangleGrid(positions, indices) : null));
     return grid;
   }
 

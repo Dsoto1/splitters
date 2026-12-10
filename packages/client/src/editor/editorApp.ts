@@ -1,5 +1,6 @@
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import {
+  bayNameAt,
   applyCommand,
   blockBoxes,
   GROUND_FIT_BLEND,
@@ -70,10 +71,12 @@ import {
   type TerrainData,
   type ValidationIssue,
   type Vec3,
-  type WorldBox
+  type WorldBox,
+  STAIR_KIND_LABELS,
 } from '@tiletrigger/shared';
 import { ModelThumbnails } from '../frontend/modelThumbs.ts';
 import { testMode } from '../testMode.ts';
+import type { WallPick } from './wallCardPanel.ts';
 import { BotHintTool } from './botHintTool.ts';
 import { BudgetBar } from './budgetBar.ts';
 import { $, escapeHtml, isTyping, parkEditor, unparkEditor } from './editorDom.ts';
@@ -98,6 +101,8 @@ import { MapTestPanel } from './mapTestPanel.ts';
 import { MeasureTool } from './measureTool.ts';
 import { NoteTool } from './noteTool.ts';
 import { isOwner } from './ownerPublish.ts';
+import { FileMenu } from './fileMenu.ts';
+import { ProblemPins } from './problemPins.ts';
 import { PaintTools } from './paintTools.ts';
 import { Palette } from './palette.ts';
 import { PaletteAtlas } from './paletteAtlas.ts';
@@ -148,6 +153,8 @@ export interface EditorHost {
   canvas: HTMLCanvasElement;
   startTest(req: TestRequest): void;
   goHome(): void;
+  /** File → Play with friends… (MapMaker 2a): the menu's Match Setup on this saved map, set to Host online. */
+  playWithFriends?(mapId: string): void;
 }
 
 /**
@@ -203,6 +210,10 @@ export class EditorApp {
   readonly rail: LeftRail;
   readonly toolBar: ToolBar;
   readonly viewMenu: ViewMenu;
+  /** The top bar's File menu (MapMaker 2a: fileMenu.ts). */
+  readonly fileMenu: FileMenu;
+  /** Problems as numbered pins over the view (MapMaker 2a: problemPins.ts). */
+  readonly pins: ProblemPins;
   readonly statusBar: StatusBar;
 
   // ---------------------------------------------------------------- the editor's state
@@ -283,6 +294,8 @@ export class EditorApp {
   pointerAt: { x: number; y: number } | null = null;
   /** Pointer ray, for picking what is under the cursor. */
   ray: { origin: Vec3; dir: Vec3 } | null = null;
+  /** (MapMaker 2c) The wall picked with Select: its card shows first while its building or tile is selected (wallCardPanel.ts). */
+  wallPick: WallPick | null = null;
   /**
    * The one selection (MapMaker UI spec Phase 2; shared editor/selectionState.ts): the viewport, outliner, inspector,
    * status bar and plan view all read it, and every write goes through `setSelection` (or, where the panels are
@@ -361,13 +374,17 @@ export class EditorApp {
     this.rail = new LeftRail(this);
     this.toolBar = new ToolBar(this);
     this.viewMenu = new ViewMenu(this);
+    this.fileMenu = new FileMenu(this);
+    this.pins = new ProblemPins(this);
     this.statusBar = new StatusBar(this);
     this.dock.mount();
     this.rail.mount();
     this.mapSettings.mount();
     this.viewMenu.mount();
+    this.fileMenu.mount();
     this.statusBar.mount();
     this.view = new EditorView(host.engine);
+    this.view.bayAt = (x, z) => bayNameAt(this.doc, x, z);
     this.view.outlinerHidden = (id) => this.outliner.hidden.size > 0 && (this.outliner.hidden.has(id) || this.outliner.hidden.has(this.expansion.partOf.get(id) ?? ''));
     this.thumbs = new ModelThumbnails(host.engine);
     this.paths = new PathTool({
@@ -477,6 +494,13 @@ export class EditorApp {
       toast: (t, bad) => this.toast(t, bad),
       changed: (on) => {
         this.viewMenu.planChanged(on);
+        // (MapMaker 2b, the 2a leftover) The pointer's tag and the status bar's bay from where the pointer is in the
+        // new view, not the last one's, before the mouse moves.
+        if (this.pointerAt) {
+          this.view.camera.getViewMatrix(true);
+          this.view.camera.getProjectionMatrix(true);
+          this.hover.updatePointer(this.pointerAt.x, this.pointerAt.y);
+        }
         this.hover.updateHover();
       },
     });
@@ -610,6 +634,16 @@ export class EditorApp {
     return this.selection.setPieces ?? [];
   }
 
+  /** (MapMaker 2b) Only buildings of parts are selected: they adapt by themselves (supports, ceilings, storeys drawn on). */
+  selPartsOnly(): boolean {
+    const ids = this.selPieces();
+    if (!ids.length || this.selection.tiles.length || this.selection.entities.length) return false;
+    return ids.every((id) => {
+      const p = this.placementOf(id);
+      return !!(p && this.pieceDef(p.piece)?.building);
+    });
+  }
+
   /** Everything selected: tiles, entities and set pieces. */
   selCount(): number {
     return this.selection.tiles.length + this.selection.entities.length + this.selPieces().length;
@@ -629,7 +663,8 @@ export class EditorApp {
   /** Show or hide the owner's tools: Publish, and Terrain → Real places (height grid files, trace image). */
   setOwner(owner: boolean): void {
     this.owner = owner;
-    $('ed-publish').hidden = !owner;
+    const publish = document.getElementById('ed-publish');
+    if (publish) publish.hidden = !owner;
     for (const el of document.querySelectorAll<HTMLElement>('.ed-owner-only')) el.hidden = !owner;
     if (!owner) this.terrain.setTrace(null);
   }
@@ -674,6 +709,7 @@ export class EditorApp {
     this.minimap.frame();
     this.tileView.frame();
     this.statusBar.memoryTick();
+    this.pins.frame();
     // Every frame while something moves or changes; at rest a few a second (renderGate.ts).
     this.view.renderIfNeeded(this.structOutlines.animating || this.view.levelMarks.gliding || !!this.terrain.stroke || !!this.input.drag || !!this.looking || this.keys.size > 0, [this.history.revision, this.selectionRev, this.level, this.showAll ? 1 : 0, this.outliner.flagsRev]);
   }
@@ -781,10 +817,8 @@ export class EditorApp {
     this.pieces.renderPieceInfo();
     if (PLACING.has(tool.kind)) this.lastPlace = tool;
     if (tool.kind === 'edge') this.paint.edgeStyle = tool.style;
-    const pane: Partial<Record<Tool['kind'], string>> = { paint: 'paint', edge: 'advanced', terrain: 'terrain', envbrush: 'plants', build: 'parts' };
+    const pane: Partial<Record<Tool['kind'], string>> = { paint: 'paint', terrain: 'terrain', envbrush: 'plants', build: 'parts' };
     if (tool.kind === 'build') this.lastBuild = tool;
-    // The 4 m bay grid shows while the Build tool is in hand.
-    this.view.setBayGrid(tool.kind === 'build' || (tool.kind === 'tile' && !!tool.preset));
     if (tool.kind !== 'build') this.build.drag = null;
     this.paths.setActive(tool.kind === 'path');
     this.routes.setActive(tool.kind === 'route');
@@ -851,7 +885,7 @@ export class EditorApp {
     // Ground paint is the Terrain tool's Paint brush (Shift+B).
     if (tool.kind === 'terrain' && this.terrain.terrainBrush === 'paint') hints.terrain = ['Ground paint', 'Click or drag paints the ground only: buildings stay as they are (Structure paint, B, paints them) · [ ] brush size · the ground list in the Terrain tab'];
     const [name, hint] = hints[tool.kind];
-    const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${tool.stair === 'ladder' ? 'Ladder' : 'Straight'})` : tool.part === 'post' ? ` (${POST_LOOK_LABELS[tool.post ?? 'square']})` : ''}` : '';
+    const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${STAIR_KIND_LABELS[tool.stair].replace(/^An? /, '')})` : tool.part === 'post' ? ` (${POST_LOOK_LABELS[tool.post ?? 'square']})` : ''}` : '';
     const hintEl = $('ed-toolhint');
     hintEl.className = `tool-${tool.kind === 'erase' ? 'erase' : PLACING.has(tool.kind) ? 'place' : 'other'}`;
     // Three items at most on the line (MapMaker phase 0); the whole hint in its tooltip and the ? key list.

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { FX_MAP } from '../src/game/fxMap.generated.ts';
 import { coverage, shapeColours, splatShape } from '../src/game/splatShapes.ts';
-import { boxInto, gatherTriangles, splatBox, triangleGrid, type Gathered } from '../src/game/splatSurfaces.ts';
+import { RECEIVER_CELL, ReceiverIndex, boxInto, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered } from '../src/game/splatSurfaces.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, splatState, wallSplash, type Raycast, type ReceiverInfo } from '../src/game/splatPlace.ts';
 
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -50,6 +50,53 @@ describe('what a splat is laid on', () => {
     expect(b.indices.length).toBe(a.indices.length);
     // Every corner is near it, in world space.
     for (let i = 0; i < a.positions.length; i += 3) expect(Math.hypot(a.positions[i]! - 3, a.positions[i + 2]! + 4)).toBeLessThan(3);
+  });
+
+  it('finds the meshes a splat may meet through the receivers\' index, each once, and every moving one', () => {
+    const box = (x0: number, z0: number, x1: number, z1: number): Box3 => ({ min: [x0, 0, z0], max: [x1, 3, z1] });
+    // Still: a wall across four cells, a crate far off, one at a cell's edge, a ground too big for cells; and a door that moves.
+    const index = new ReceiverIndex([
+      { item: 'wall', still: box(-20, 4, 20, 5) },
+      { item: 'far', still: box(200, 200, 201, 201) },
+      { item: 'edge', still: box(RECEIVER_CELL - 0.5, 0, RECEIVER_CELL + 0.5, 1) },
+      { item: 'ground', still: box(-500, -500, 500, 500) },
+      { item: 'door', still: null },
+    ]);
+    index.add('new');
+    expect(index.size).toEqual({ still: 3, loose: 3 });
+    const near = (b: Box3) => [...index.near(b)].sort();
+    // A splat by the wall (cells are candidates: their boxes are checked after): the wall once though it lies in
+    // several cells, the ground, the door and the one added; not the far crate.
+    const byWall = near(splatBox({ x: -2, y: 1, z: 4.5 }, 2, 0.3));
+    expect(byWall).toEqual(['door', 'ground', 'new', 'wall']);
+    // Either side of a cell's edge finds what straddles it.
+    expect(near(splatBox({ x: RECEIVER_CELL - 1, y: 0, z: 0.5 }, 0.5, 0.2))).toContain('edge');
+    expect(near(splatBox({ x: RECEIVER_CELL + 1, y: 0, z: 0.5 }, 0.5, 0.2))).toContain('edge');
+    expect(near(splatBox({ x: 200.5, y: 1, z: 200.5 }, 1, 0.3))).toContain('far');
+    expect(near(splatBox({ x: 100, y: 1, z: 100 }, 1, 0.3))).toEqual(['door', 'ground', 'new']);
+  });
+
+  it('takes the same triangles through a grid splat after splat as by walking the mesh, each once', () => {
+    // A mid-sized mesh (now gridded: GRID_FROM) with big triangles that lie in several 4 m cells, gathered by boxes over
+    // many cells, again and again with one grid (each gathering marks what it took by its own stamp).
+    const g = ground(24);
+    for (let i = 0; i < g.positions.length; i += 3) g.positions[i]! *= 3;
+    const grid = triangleGrid(g.positions, g.indices);
+    const sorted = (x: Gathered) => {
+      const tris: string[] = [];
+      for (let t = 0; t < x.indices.length; t += 3) tris.push([0, 1, 2].map((k) => x.positions.slice(x.indices[t + k]! * 3, x.indices[t + k]! * 3 + 3).map((n) => n.toFixed(3)).join(',')).join(' '));
+      return tris.sort();
+    };
+    for (const [x, z, size] of [[3, -4, 6], [-20, 7, 9], [3, -4, 6], [30, 10, 4]] as const) {
+      const box = splatBox({ x, y: 0, z }, size, 0.35);
+      const a = empty();
+      const b = empty();
+      gatherTriangles(a, { ...g, world: IDENTITY }, box);
+      gatherTriangles(b, { ...g, world: IDENTITY, grid }, box);
+      expect(a.indices.length).toBeGreaterThan(0);
+      expect(sorted(b)).toEqual(sorted(a));
+      expect(new Set(sorted(b)).size).toBe(b.indices.length / 3);
+    }
   });
 
   it('lays a splat on a road\'s top and on the ground under it alike (the road, lifted, is what shows)', () => {
@@ -229,11 +276,11 @@ describe('its drawn shapes and shared look', () => {
 describe('the optional splats\' budget (fix batch 2026-12-05h: St. Jasper\'s effects time)', () => {
   const o = { perSecond: 8, burst: 3, frameMs: 1.5, reach: 30 };
   /** Optional splats built over `seconds` at `fps`, each asked for `asks` times a frame and costing `ms`. */
-  function built(fps: number, seconds: number, asks: number, ms: number, dist = 5) {
+  function built(fps: number, seconds: number, asks: number, ms: number, dist = 5, load = 0) {
     const b = new SplatBudget(o);
     let n = 0;
     for (let f = 0; f < fps * seconds; f++) {
-      b.frame(1 / fps);
+      b.frame(1 / fps, load);
       for (let i = 0; i < asks; i++) {
         if (!b.allows(dist)) continue;
         b.spent(ms, true);
@@ -264,5 +311,13 @@ describe('the optional splats\' budget (fix batch 2026-12-05h: St. Jasper\'s eff
     expect(b.allows(5)).toBe(false);
     b.frame(0.04);
     expect(b.allows(5)).toBe(true);
+  });
+
+  it('while the frame governor cuts, half as many a second and none past 20 m (big battles)', () => {
+    const cut = built(26, 10, 10, 0.5, 5, 1);
+    expect(cut).toBeLessThanOrEqual(4 * 10 + 3);
+    expect(cut).toBeGreaterThan(30);
+    expect(built(26, 10, 10, 0.5, 21, 1)).toBe(0);
+    expect(built(26, 10, 10, 0.5, 19, 1)).toBeGreaterThan(30);
   });
 });

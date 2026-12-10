@@ -318,10 +318,52 @@ export const FX_MAP = {
       "effect": "vfx_air_explosion_01",
       "scale": 0.38
     },
+    "swarm": {
+      "pack": "explosion_fx",
+      "effect": "vfx_ground_explosion_03",
+      "scale": 0.3
+    },
+    "vortex": {
+      "pack": "explosion_fx",
+      "effect": "vfx_burst_explosion_02",
+      "scale": 0.3,
+      "tint": "#b07aff"
+    },
     "default": {
       "pack": "explosion_fx",
       "effect": "vfx_ground_explosion_01",
       "scale": 0.38
+    }
+  },
+  "splashes": {
+    "flame": {
+      "pack": "hit_fx",
+      "effect": "vfx_impact_05",
+      "scale": 0.32,
+      "tint": "#ff7a1a"
+    },
+    "goo": {
+      "pack": "poison_fx",
+      "effect": "poison_area_vfx_03",
+      "scale": 0.4,
+      "anim": "oneshot"
+    },
+    "bubble": {
+      "pack": "poison_fx",
+      "effect": "poison_area_vfx_01",
+      "scale": 0.4,
+      "anim": "oneshot"
+    },
+    "vortex": {
+      "pack": "hit_fx",
+      "effect": "vfx_impact_07",
+      "scale": 0.35,
+      "tint": "#b07aff"
+    },
+    "default": {
+      "pack": "hit_fx",
+      "effect": "vfx_impact_04",
+      "scale": 0.25
     }
   },
   "gameplay": {
@@ -371,11 +413,6 @@ export const FX_MAP = {
     "spawn": {
       "pack": "hit_fx",
       "effect": "vfx_impact_03",
-      "scale": 0.45
-    },
-    "portal": {
-      "pack": "hit_fx",
-      "effect": "vfx_impact_07",
       "scale": 0.45
     },
     "pad": {
@@ -458,19 +495,52 @@ export const FX_MAP = {
       "scale": 0.6
     },
     "shield.spawn": {
-      "pack": "electric_fx",
-      "effect": "vfx_ball_lightning_04",
-      "scale": 1.1
+      "pack": "magic_area_fx",
+      "effect": "rim_area_vfx_02",
+      "scale": 0.55
+    },
+    "aura.overdrive": {
+      "pack": "status_fx",
+      "effect": "vfx_status_glow",
+      "scale": 0.9
     },
     "aura.damage": {
-      "pack": "flame_fx",
-      "effect": "vfx_purple_fire_02",
-      "scale": 1.2
+      "pack": "status_fx",
+      "effect": "vfx_status_dark",
+      "scale": 0.9
     },
     "aura.speed": {
-      "pack": "flame_fx",
-      "effect": "vfx_cold_fire_02",
-      "scale": 1.2
+      "pack": "status_fx",
+      "effect": "vfx_status_water",
+      "scale": 0.9
+    },
+    "aura.vampire": {
+      "pack": "status_fx",
+      "effect": "vfx_status_magic",
+      "scale": 0.9,
+      "tint": "#ff3050"
+    },
+    "aura.rapid": {
+      "pack": "status_fx",
+      "effect": "vfx_status_divine",
+      "scale": 0.9,
+      "tint": "#ff9a4a"
+    },
+    "aura.regen": {
+      "pack": "status_fx",
+      "effect": "vfx_status_heal",
+      "scale": 0.9
+    },
+    "aura.moon": {
+      "pack": "status_fx",
+      "effect": "vfx_status_purple",
+      "scale": 0.9,
+      "tint": "#a9c8ff"
+    },
+    "aura.bottomless": {
+      "pack": "status_fx",
+      "effect": "vfx_status_green",
+      "scale": 0.9
     },
     "fire.zone": {
       "pack": "fire_vfx",
@@ -504,9 +574,50 @@ export const FX_MAP = {
     "fire.trap": {
       "pack": "fire_vfx",
       "effect": "fire_05",
-      "scale": 0.8,
+      "scale": 1.12,
       "skip": [
         "Smoke"
+      ]
+    },
+    "fire.trail": {
+      "pack": "fire_vfx",
+      "effect": "fire_trail",
+      "scale": 4.8
+    },
+    "fire.ball": {
+      "pack": "fire_vfx",
+      "effect": "fire_ball_06",
+      "scale": 0.8
+    },
+    "fire.ring": {
+      "pack": "fire_vfx",
+      "effect": "fire_area_03",
+      "scale": 0.8
+    },
+    "fire.trapring": {
+      "pack": "fire_vfx",
+      "effect": "fire_area_01",
+      "scale": 1.5
+    },
+    "puddle.goo": {
+      "pack": "poison_fx",
+      "effect": "poison_puddle_vfx_04",
+      "scale": 0.45,
+      "ground": true
+    },
+    "area.toxic": {
+      "pack": "poison_fx",
+      "effect": "poison_area_vfx_01",
+      "scale": 0.6,
+      "ground": true
+    },
+    "singularity.portal": {
+      "pack": "portal_fx",
+      "effect": "portal_vfx_11",
+      "scale": 0.15,
+      "tint": "#6a1fd0",
+      "skip": [
+        "StencilMesh"
       ]
     },
     "cloud.toxic": {
@@ -591,6 +702,45 @@ export const FX_MAP = {
         "Pillar_01"
       ]
     },
+    "loot.powerup": {
+      "pack": "loot_fx",
+      "effect": "ground_loot_vfx_mythic",
+      "scale": 1.25,
+      "decor": true,
+      "tint": "#ff3f74",
+      "skip": [
+        "Ring_02",
+        "Flare2",
+        "Pillar_01",
+        "Pillar_02",
+        "ShapeParticles"
+      ]
+    },
+    "loot.gear": {
+      "pack": "loot_fx",
+      "effect": "ground_loot_vfx_epic",
+      "scale": 1.25,
+      "decor": true,
+      "tint": "#9a4dff",
+      "skip": [
+        "Ring_02",
+        "Flare2",
+        "Pillar_01",
+        "Pillar_02",
+        "ShapeParticles"
+      ]
+    },
+    "loot.air": {
+      "pack": "loot_fx",
+      "effect": "loot_vfx_legendary",
+      "scale": 1,
+      "decor": true,
+      "skip": [
+        "Pillar_01",
+        "Pillar_02",
+        "ShapeParticles"
+      ]
+    },
     "portal": {
       "pack": "portal_fx",
       "effect": "gate_portal_vfx_01",
@@ -606,6 +756,60 @@ export const FX_MAP = {
       "effect": "lift_area_vfx_02",
       "scale": 0.75,
       "fixture": true
+    },
+    "area.hill": {
+      "pack": "magic_area_fx",
+      "effect": "rim_area_vfx_02",
+      "scale": 0.7,
+      "fixture": true
+    },
+    "area.bombsite": {
+      "pack": "magic_area_fx",
+      "effect": "ripple_area_vfx_04",
+      "scale": 0.5,
+      "fixture": true
+    },
+    "area.rescue": {
+      "pack": "magic_area_fx",
+      "effect": "pillar_area_vfx_05",
+      "scale": 0.55,
+      "fixture": true
+    },
+    "area.gravity": {
+      "pack": "magic_area_fx",
+      "effect": "lift_area_vfx_02",
+      "scale": 0.7,
+      "fixture": true
+    },
+    "area.light.glow": {
+      "pack": "magic_area_fx",
+      "effect": "basic_area_vfx_01",
+      "scale": 0.8,
+      "decor": true
+    },
+    "area.light.rim": {
+      "pack": "magic_area_fx",
+      "effect": "rim_area_vfx_02",
+      "scale": 0.7,
+      "decor": true
+    },
+    "area.light.pillar": {
+      "pack": "magic_area_fx",
+      "effect": "pillar_area_vfx_05",
+      "scale": 0.55,
+      "decor": true
+    },
+    "area.light.ripple": {
+      "pack": "magic_area_fx",
+      "effect": "ripple_area_vfx_04",
+      "scale": 0.5,
+      "decor": true
+    },
+    "area.light.lift": {
+      "pack": "magic_area_fx",
+      "effect": "lift_area_vfx_02",
+      "scale": 0.7,
+      "decor": true
     },
     "status.burn": {
       "pack": "status_fx",
@@ -626,6 +830,16 @@ export const FX_MAP = {
     "status.chill": {
       "pack": "status_fx",
       "effect": "vfx_status_ice",
+      "scale": 0.9
+    },
+    "status.frozen": {
+      "pack": "status_fx",
+      "effect": "vfx_status_shard",
+      "scale": 0.9
+    },
+    "status.heal": {
+      "pack": "status_fx",
+      "effect": "vfx_status_heal",
       "scale": 0.9
     }
   },
