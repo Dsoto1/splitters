@@ -208,6 +208,8 @@ export class FoliageVisuals {
     this.sectorByKey = new Map();
     // (A chunk's plants of one model shuffled once, shared by that model's meshes.)
     const mixed = new Map<string, Float32Array>();
+    // (And their fade values, shared the same way.)
+    const faded = new Map<string, Float32Array>();
     for (const [k, { base, parts }] of byKey) {
       const old = oldSectors.get(k);
       let sector: Sector;
@@ -220,7 +222,11 @@ export class FoliageVisuals {
           let m = mixed.get(p.seed);
           if (!m) mixed.set(p.seed, (m = shuffled(p.src, p.seed)));
           p.matrices = m;
-          if (this.fade) p.fade = fadeData(m.length / 16, this.fadeOf(p.chunk.kind));
+          if (this.fade) {
+            let f = faded.get(p.seed);
+            if (!f) faded.set(p.seed, (f = fadeData(m.length / 16, this.fadeOf(p.chunk.kind))));
+            p.fade = f;
+          }
         }
         const buffer = new Float32Array(parts.reduce((n, p) => n + p.matrices.length, 0));
         let at = 0;
@@ -640,7 +646,12 @@ const EMPTY = new Float32Array(0);
  */
 export function fadeData(count: number, f: { range: number; density: number; far: number }): Float32Array {
   const out = new Float32Array(count * 4);
-  for (let i = 0; i < count; i++) out.set([(i + 0.5) / count, f.range, f.density, f.far], i * 4);
+  for (let i = 0, k = 0; i < count; i++, k += 4) {
+    out[k] = (i + 0.5) / count;
+    out[k + 1] = f.range;
+    out[k + 2] = f.density;
+    out[k + 3] = f.far;
+  }
   return out;
 }
 
