@@ -291,7 +291,7 @@ export class FightsOverlay {
       ? `Could not measure: ${this.failed}`
       : this.busy || !r
         ? 'Measuring the map as it stands…'
-        : `${r.lines.length} lines from ${r.places} places · ${r.cover.length} low cover · ${r.spawns.length} spawns · ${r.ms} ms in the background${this.resultDoc !== this.app.doc ? ' · the last edit is measured once its checks are done' : ''}`;
+        : `${r.lines.length} lines from ${r.places} places · ${r.cover.length} low cover · ${r.spawns.length} spawn${r.spawns.length === 1 ? '' : 's'} · ${r.ms} ms in the background${this.resultDoc !== this.app.doc ? ' · the last edit is measured once its checks are done' : ''}`;
     lg.append(st);
   }
 
@@ -332,8 +332,10 @@ export class FightsOverlay {
     const avoid: { l: number; t: number; r: number; b: number }[] = [];
     for (const id of ['ed-toolbar', 'ed-toolhint', 'ed-levels', 'ed-plan-bar', 'ed-fights-legend']) {
       const el = document.getElementById(id);
-      if (!el || el.hidden || !el.offsetParent) continue;
+      // (getClientRects, not offsetParent: a fixed bar has no offsetParent.)
+      if (!el || el.hidden || !el.getClientRects().length) continue;
       const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
       avoid.push({ l: r.left - o.left - 4, t: r.top - o.top - 4, r: r.right - o.left + 4, b: r.bottom - o.top + 4 });
     }
     const hit = (a: { l: number; t: number; r: number; b: number }) => avoid.some((q) => a.l < q.r && a.r > q.l && a.t < q.b && a.b > q.t);

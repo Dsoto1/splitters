@@ -250,7 +250,10 @@ stands, without a bot match. **Nothing is stored in the map: no map format chang
   to a standing eye) is blue, cover only someone lying down hides behind is lilac: a cap along its top and a tick to the
   floor, and up to 24 labels ("1.1 m"), one in each 8 m square.
 - **Spawn exposure**: each spawn's label (how much of the map sees it, "seen to 12 bays"; red with a "!" when half the
-  map or more sees it, the validator's `spawn.exposed` share) and its three longest lines of sight.
+  map or more sees it, the validator's `spawn.exposed` share) and its three longest lines of sight (white; red when
+  exposed).
+- **Labels** never cover one another, the tool bar, the level strip, Plan view's bar or the key: spawns are placed
+  first, then the lines' bays, then cover heights, and one that would overlap a shown one waits until the camera moves.
 - **A key** under the view: the three bands with their guns and how many lines of each, the two cover colours, and what
   it is doing ("Measuring the map as it stands…", or how many lines, places and ms it took in the background).
 
