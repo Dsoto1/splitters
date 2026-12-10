@@ -6172,27 +6172,29 @@ async function editorfightsFlow(browser) {
   const many = await page.evaluate(() => {
     const ed = window.__editor;
     const entities = [];
-    for (let i = 0; i < 18; i++) entities.push({ id: `fights_sp${i}`, kind: 'spawn', position: [44 + (i % 6) * 10, 0, 24 + Math.floor(i / 6) * 10], yaw: 0, team: null });
+    for (let i = 0; i < 18; i++) entities.push({ id: `fights_sp${i}`, kind: 'spawn', position: [4 + (i % 6) * 8, 0, 26 + Math.floor(i / 6) * 8], yaw: 0, team: null });
     ed.run('Place spawns', { kind: 'addEntities', entities });
     return ed.doc.entities.filter((e) => e.kind === 'spawn').length;
   });
   const n2 = await runs();
   await measured(n2);
-  await look([70, 140, -60], [70, 0, 34]);
+  await look([24, 120, -50], [24, 0, 34]);
   const far = await page.evaluate(() => window.__editor.fights.shownSpawns());
   check(many > 16 && far.big && far.labels.length === 0 && far.lines.length === 0, `a big map (${many} spawns): zoomed out, no spawn labels or lines (${JSON.stringify(far)})`);
   check(/spawns: select one, or come closer/.test((await page.textContent('#ed-fights-legend')) ?? ''), 'the key says how to see a big map spawn');
   const farOv = await overlaps();
   check(farOv.out.length === 0, `zoomed out, nothing shown overlaps (${farOv.n} shown: ${farOv.out.slice(0, 4).join('; ')})`);
   await shot('big-zoomed-out');
-  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: ['fights_sp8'] }));
+  // (The most exposed of them: one with lines of sight to show.)
+  const pick = await page.evaluate(() => [...window.__editor.fights.result.spawns].filter((x) => x.id.startsWith('fights_sp')).sort((a, b) => b.lines.length - a.lines.length || b.share - a.share)[0].id);
+  await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [id] }), pick);
   await settle();
-  const picked = await page.evaluate(() => ({ ...window.__editor.fights.shownSpawns(), sel: window.__editor.selection.entities, has: window.__editor.fights.result.spawns.find((x) => x.id === 'fights_sp8')?.lines.length }));
-  check(picked.labels.includes('fights_sp8') && picked.lines.length === 1 && picked.lines[0] === 'fights_sp8' && picked.labels.length === 1, `a selected spawn shows its label and its longest lines, the others still hidden (${JSON.stringify(picked)})`);
+  const picked = await page.evaluate(() => window.__editor.fights.shownSpawns());
+  check(picked.labels.includes(pick) && picked.lines.length === 1 && picked.lines[0] === pick && picked.labels.length === 1, `a selected spawn shows its label and its longest lines, the others still hidden (${JSON.stringify(picked)})`);
   check(await page.evaluate(() => !!window.__editor.view.scene.getMeshByName('edMapTest_fightsSpawns')), "the selected spawn's lines are drawn");
   await shot('big-selected');
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
-  await look([56, 14, 6], [56, 0, 28]);
+  await look([16, 12, 10], [16, 0, 30]);
   const near = await page.evaluate(() => window.__editor.fights.shownSpawns());
   check(near.labels.length > 0 && near.labels.length < many && near.lines.length === 0, `zoomed in, the nearby spawns' labels show (${near.labels.join(', ')}), not the far ones, and no lines until one is selected`);
   const nearOv = await overlaps();
@@ -6231,10 +6233,12 @@ async function editorfightsFlow(browser) {
       const realOv = await overlaps();
       check(realOv.out.length === 0, `${name}: nothing shown overlaps (${realOv.n} shown: ${realOv.out.slice(0, 4).join('; ')})`);
       if (await page.evaluate(() => window.__editor.fights.bigMap())) {
-        // A big map: one spawn selected (the most exposed) from the same camera, then up close to it.
+        // A big map: one spawn selected (the most exposed on the ground) from the same camera, then up close to it.
         const sp = await page.evaluate(() => {
           const r = window.__editor.fights.result;
-          const s = [...r.spawns].sort((a, b) => b.share - a.share)[0];
+          // (On the ground storey, so the camera over the map sees it.)
+          const ground = r.spawns.filter((x) => x.pos.y > -2 && x.pos.y < 3 && x.lines.length);
+          const s = [...(ground.length ? ground : r.spawns)].sort((a, b) => b.share - a.share)[0];
           window.__editor.setSelection({ tiles: [], entities: [s.id] });
           return s.pos;
         });

@@ -277,7 +277,8 @@ export class FightsOverlay {
     const ls: Vector3[][] = [];
     const cs: Color4[][] = [];
     for (const s of spawns) {
-      const col = s.share >= EXPOSED_SHARE ? new Color4(1, 0.35, 0.3, 0.9) : new Color4(0.92, 0.94, 1, 0.55);
+      // (A selected one's at full strength, so they read among the map's lines.)
+      const col = s.share >= EXPOSED_SHARE ? new Color4(1, 0.35, 0.3, sel ? 1 : 0.9) : new Color4(0.92, 0.94, 1, sel ? 1 : 0.55);
       for (const [a, b] of s.lines) {
         ls.push([new Vector3(a.x, a.y, a.z), new Vector3(b.x, b.y, b.z)]);
         cs.push([col, col]);
