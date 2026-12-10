@@ -6157,6 +6157,52 @@ async function editorfightsFlow(browser) {
   await page.keyboard.press('KeyK');
   await settle();
 
+  // ---- (Owner, 2026-12-10, "2b") A big map: more than 16 spawns, and their labels and lines hide until the camera
+  // comes close or a spawn is selected; what shows never overlaps (labels, problem pins).
+  const overlaps = () => page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('.ed-fight-label:not([hidden]), #ed-problem-pins:not([hidden]) .ed-problem-pin:not([hidden])')].map((e) => [e.className, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+    const out = [];
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const [ca, a] = boxes[i];
+      const [cb, b] = boxes[j];
+      if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) out.push(`${ca} / ${cb}`);
+    }
+    return { n: boxes.length, out };
+  });
+  const many = await page.evaluate(() => {
+    const ed = window.__editor;
+    const entities = [];
+    for (let i = 0; i < 18; i++) entities.push({ id: `fights_sp${i}`, kind: 'spawn', position: [44 + (i % 6) * 10, 0, 24 + Math.floor(i / 6) * 10], yaw: 0, team: null });
+    ed.run('Place spawns', { kind: 'addEntities', entities });
+    return ed.doc.entities.filter((e) => e.kind === 'spawn').length;
+  });
+  const n2 = await runs();
+  await measured(n2);
+  await look([70, 140, -60], [70, 0, 34]);
+  const far = await page.evaluate(() => window.__editor.fights.shownSpawns());
+  check(many > 16 && far.big && far.labels.length === 0 && far.lines.length === 0, `a big map (${many} spawns): zoomed out, no spawn labels or lines (${JSON.stringify(far)})`);
+  check(/spawns: select one, or come closer/.test((await page.textContent('#ed-fights-legend')) ?? ''), 'the key says how to see a big map spawn');
+  const farOv = await overlaps();
+  check(farOv.out.length === 0, `zoomed out, nothing shown overlaps (${farOv.n} shown: ${farOv.out.slice(0, 4).join('; ')})`);
+  await shot('big-zoomed-out');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: ['fights_sp8'] }));
+  await settle();
+  const picked = await page.evaluate(() => ({ ...window.__editor.fights.shownSpawns(), sel: window.__editor.selection.entities, has: window.__editor.fights.result.spawns.find((x) => x.id === 'fights_sp8')?.lines.length }));
+  check(picked.labels.includes('fights_sp8') && picked.lines.length === 1 && picked.lines[0] === 'fights_sp8' && picked.labels.length === 1, `a selected spawn shows its label and its longest lines, the others still hidden (${JSON.stringify(picked)})`);
+  check(await page.evaluate(() => !!window.__editor.view.scene.getMeshByName('edMapTest_fightsSpawns')), "the selected spawn's lines are drawn");
+  await shot('big-selected');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await look([56, 14, 6], [56, 0, 28]);
+  const near = await page.evaluate(() => window.__editor.fights.shownSpawns());
+  check(near.labels.length > 0 && near.labels.length < many && near.lines.length === 0, `zoomed in, the nearby spawns' labels show (${near.labels.join(', ')}), not the far ones, and no lines until one is selected`);
+  const nearOv = await overlaps();
+  check(nearOv.out.length === 0, `zoomed in, nothing shown overlaps (${nearOv.n} shown: ${nearOv.out.slice(0, 4).join('; ')})`);
+  await shot('big-zoomed-in');
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.run('Remove spawns', { kind: 'removeEntities', entities: ed.doc.entities.filter((e) => e.id.startsWith('fights_sp')) });
+  });
+
   // ---- Off: the lines, labels and key go; the cards say how to measure again.
   await viewItem(page, 'ed-view-fights');
   await settle();
@@ -6182,6 +6228,28 @@ async function editorfightsFlow(browser) {
       const view = process.env[`E2E_FIGHTS_VIEW_${n}`];
       if (view) await look(...JSON.parse(view));
       await shot(`${slug}-editor`);
+      const realOv = await overlaps();
+      check(realOv.out.length === 0, `${name}: nothing shown overlaps (${realOv.n} shown: ${realOv.out.slice(0, 4).join('; ')})`);
+      if (await page.evaluate(() => window.__editor.fights.bigMap())) {
+        // A big map: one spawn selected (the most exposed) from the same camera, then up close to it.
+        const sp = await page.evaluate(() => {
+          const r = window.__editor.fights.result;
+          const s = [...r.spawns].sort((a, b) => b.share - a.share)[0];
+          window.__editor.setSelection({ tiles: [], entities: [s.id] });
+          return s.pos;
+        });
+        await settle();
+        const sel = await page.evaluate(() => window.__editor.fights.shownSpawns());
+        check(sel.labels.length >= 1 && sel.lines.length === 1, `${name}: the selected spawn shows its label and lines (${JSON.stringify(sel)})`);
+        await shot(`${slug}-selected`);
+        await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+        await look([sp.x, sp.y + 16, sp.z - 24], [sp.x, sp.y, sp.z]);
+        const close = await page.evaluate(() => window.__editor.fights.shownSpawns());
+        const closeOv = await overlaps();
+        check(close.labels.length > 0 && closeOv.out.length === 0, `${name}: up close the nearby spawns' labels show (${close.labels.length}), nothing overlapping (${closeOv.out.slice(0, 4).join('; ')})`);
+        await shot(`${slug}-zoomed-in`);
+        if (view) await look(...JSON.parse(view));
+      }
       await page.evaluate(() => window.__editor.plan.toggle());
       // (A big map's plan is slow to draw on a software renderer.)
       await page.waitForFunction(() => window.__editor.plan.on === true, null, { timeout: T(120000), polling: 1000 });

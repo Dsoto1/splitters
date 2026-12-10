@@ -51,6 +51,13 @@ const COVER_COLOR = { crouched: [0.38, 0.78, 1], prone: [0.73, 0.64, 1] } as con
 /** Bay counts labelled on the longest lines of each band, and cover heights labelled (spread out), at most. */
 const LINE_LABELS = 6;
 const COVER_LABELS = 24;
+/**
+ * (Owner, 2026-12-10, "2b") A map with more spawns than this is a big one: its spawns' labels and lines hide until
+ * the camera comes close (a bay at the spawn at least SPAWN_ZOOM_BAY_PX across on screen: its label shows) or the
+ * spawn is selected (its label and its longest lines always show). Up to it, every spawn shows, as before.
+ */
+export const SPAWNS_ALL_SHOWN = 16;
+export const SPAWN_ZOOM_BAY_PX = 40;
 /** How often a new navigation check (a new edit's) is looked for (ms). */
 const POLL_MS = 1000;
 
@@ -70,7 +77,10 @@ export class FightsOverlay {
   private seenDoc: MapDocument | null = null;
   private timer: number | undefined;
   private lines?: LinesMesh;
-  private labels: { el: HTMLElement; at: Vec3; size?: [number, number] }[] = [];
+  /** The spawns' lines, a mesh of their own (on a big map only the selected spawn's: drawn again as it changes). */
+  private spawnLines?: LinesMesh;
+  private spawnLinesFor = '';
+  private labels: { el: HTMLElement; at: Vec3; size?: [number, number]; spawn?: string }[] = [];
   private legend: HTMLElement | null = null;
   private failed: string | null = null;
 
@@ -160,6 +170,9 @@ export class FightsOverlay {
   private clear(): void {
     this.lines?.dispose();
     this.lines = undefined;
+    this.spawnLines?.dispose();
+    this.spawnLines = undefined;
+    this.spawnLinesFor = '';
     for (const l of this.labels) l.el.remove();
     this.labels = [];
   }
@@ -205,13 +218,6 @@ export class FightsOverlay {
       ls.push([v({ x: c.at.x, y: c.at.y + 0.04, z: c.at.z }), v({ x: c.at.x, y: c.at.y - c.height, z: c.at.z })]);
       cs.push([col, col]);
     }
-    for (const s of r.spawns) {
-      const col = s.share >= EXPOSED_SHARE ? new Color4(1, 0.35, 0.3, 0.9) : new Color4(0.92, 0.94, 1, 0.55);
-      for (const [a, b] of s.lines) {
-        ls.push([v(a), v(b)]);
-        cs.push([col, col]);
-      }
-    }
     if (ls.length) {
       this.lines = CreateLineSystem('edMapTest_fights', { lines: ls, colors: cs, useVertexAlpha: true }, this.app.view.scene);
       this.lines.isPickable = false;
@@ -220,7 +226,9 @@ export class FightsOverlay {
     for (const s of r.spawns) {
       const exposed = s.share >= EXPOSED_SHARE;
       this.label(`spawn${exposed ? ' exposed' : ''}`, { x: s.pos.x, y: s.pos.y + 2.2, z: s.pos.z }, [`${Math.round(s.share * 100)}%`, s.seenFrom ? `seen to ${baysOf(s.farthest)} bays` : 'unseen'], `Spawn: seen from ${s.seenFrom} of ${s.of} places on the map (${Math.round(s.share * 100)}%), up to ${baysOf(s.farthest)} bays away${exposed ? ': exposed, give it cover' : ''}`);
-      this.labels[this.labels.length - 1]!.el.dataset.spawn = s.id;
+      const l = this.labels[this.labels.length - 1]!;
+      l.el.dataset.spawn = s.id;
+      l.spawn = s.id;
     }
     // The longest lines of each band say their length in bays, by their middle.
     for (const band of FIGHT_BANDS) {
@@ -240,7 +248,53 @@ export class FightsOverlay {
       n++;
       this.label(`cover cover-${c.hides}`, { x: c.at.x, y: c.at.y + 0.35, z: c.at.z }, [`${c.height.toFixed(1)} m`, ''], `Low cover ${coverWords(c)}`);
     }
+    this.drawSpawnLines();
     this.frame();
+  }
+
+  /** A big map (more than SPAWNS_ALL_SHOWN spawns measured): its spawns show only up close or selected. */
+  bigMap(): boolean {
+    return (this.result?.spawns.length ?? 0) > SPAWNS_ALL_SHOWN;
+  }
+
+  /** The spawns selected now. */
+  private selectedSpawns(): Set<string> {
+    return new Set(this.app.selection.entities);
+  }
+
+  /** The spawns' longest lines: every spawn's, or on a big map the selected spawn's (drawn again when that changes). */
+  private drawSpawnLines(): void {
+    const r = this.result;
+    if (!r) return;
+    const big = this.bigMap();
+    const sel = big ? this.selectedSpawns() : null;
+    const spawns = sel ? r.spawns.filter((s) => sel.has(s.id)) : r.spawns;
+    const key = sel ? `sel:${spawns.map((s) => s.id).join(',')}` : 'all';
+    if (key === this.spawnLinesFor && (this.spawnLines || !spawns.length)) return;
+    this.spawnLinesFor = key;
+    this.spawnLines?.dispose();
+    this.spawnLines = undefined;
+    const ls: Vector3[][] = [];
+    const cs: Color4[][] = [];
+    for (const s of spawns) {
+      const col = s.share >= EXPOSED_SHARE ? new Color4(1, 0.35, 0.3, 0.9) : new Color4(0.92, 0.94, 1, 0.55);
+      for (const [a, b] of s.lines) {
+        ls.push([new Vector3(a.x, a.y, a.z), new Vector3(b.x, b.y, b.z)]);
+        cs.push([col, col]);
+      }
+    }
+    if (!ls.length) return;
+    this.spawnLines = CreateLineSystem('edMapTest_fightsSpawns', { lines: ls, colors: cs, useVertexAlpha: true }, this.app.view.scene);
+    this.spawnLines.isPickable = false;
+    this.spawnLines.renderingGroupId = 1;
+  }
+
+  /** Spawns whose label and lines are on show now (for tests): on a big map, the selected one and those up close. */
+  shownSpawns(): { big: boolean; labels: string[]; lines: string[] } {
+    const r = this.result;
+    const labels = this.labels.filter((l) => l.spawn && !l.el.hidden).map((l) => l.spawn!);
+    const lines = !r || !this.spawnLines ? [] : this.spawnLinesFor === 'all' ? r.spawns.map((s) => s.id) : this.spawnLinesFor.slice(4).split(',').filter(Boolean);
+    return { big: this.bigMap(), labels, lines };
   }
 
   /** The key, steady in the view's corner: the three bands with their guns, the cover colours, what it is doing. */
@@ -283,6 +337,13 @@ export class FightsOverlay {
       sw.style.background = 'linear-gradient(90deg, rgb(235, 240, 255) 50%, rgb(255, 89, 77) 50%)';
       d.append(sw, document.createTextNode("a spawn's longest lines of sight (red: exposed)"));
       lg.append(d);
+      if (r && r.spawns.length > SPAWNS_ALL_SHOWN) {
+        const n = document.createElement('div');
+        n.id = 'ed-fights-spawns-note';
+        n.className = 'ed-fights-status';
+        n.textContent = `${r.spawns.length} spawns: select one, or come closer, to see its exposure`;
+        lg.append(n);
+      }
     }
     const st = document.createElement('div');
     st.id = 'ed-fights-status';
@@ -326,6 +387,7 @@ export class FightsOverlay {
         this.legend.style.top = `${Math.round(top)}px`;
       }
     }
+    if (this.result && this.bigMap()) this.drawSpawnLines();
     if (!this.labels.length) return;
     // Not over the tool bar, its hint, the level strip, Plan view's bar or the key; and not over one another: the
     // labels go in order (spawns first, then the lines' bays, then cover) and one that would cover a shown one hides.
@@ -338,10 +400,24 @@ export class FightsOverlay {
       if (!r.width || !r.height) continue;
       avoid.push({ l: r.left - o.left - 4, t: r.top - o.top - 4, r: r.right - o.left + 4, b: r.bottom - o.top + 4 });
     }
+    // Nor over a problem pin on show (MapMaker 2a): the pins come first.
+    for (const el of document.querySelectorAll<HTMLElement>('#ed-problem-pins:not([hidden]) .ed-problem-pin:not([hidden])')) {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height) avoid.push({ l: r.left - o.left - 2, t: r.top - o.top - 2, r: r.right - o.left + 2, b: r.bottom - o.top + 2 });
+    }
     const hit = (a: { l: number; t: number; r: number; b: number }) => avoid.some((q) => a.l < q.r && a.r > q.l && a.t < q.b && a.b > q.t);
-    for (const l of this.labels) {
+    // A big map's spawns: the selected one first (always shown where the view has room), the rest only up close.
+    const big = this.bigMap();
+    const sel = big ? this.selectedSpawns() : null;
+    const order = sel?.size ? [...this.labels.filter((l) => l.spawn && sel.has(l.spawn)), ...this.labels.filter((l) => !l.spawn || !sel.has(l.spawn))] : this.labels;
+    for (const l of order) {
       const p = this.app.view.projectInView(l.at);
-      const s = p && p.x > minX + 24 && p.x < maxX - 24 && p.y > minY + 30 && p.y < maxY ? p : null;
+      let s = p && p.x > minX + 24 && p.x < maxX - 24 && p.y > minY + 30 && p.y < maxY ? p : null;
+      if (s && sel && l.spawn && !sel.has(l.spawn)) {
+        // Up close: a bay at the spawn spans SPAWN_ZOOM_BAY_PX on screen (across the view, so any camera turn reads alike).
+        const q = this.app.view.projectInView({ x: l.at.x + 4 * Math.cos(this.app.view.yaw), y: l.at.y, z: l.at.z - 4 * Math.sin(this.app.view.yaw) });
+        if (!q || Math.hypot(q.x - s.x, q.y - s.y) < SPAWN_ZOOM_BAY_PX) s = null;
+      }
       if (!s) {
         l.el.hidden = true;
         continue;
@@ -351,7 +427,12 @@ export class FightsOverlay {
         l.size = [l.el.offsetWidth, l.el.offsetHeight];
       }
       const [w, h] = l.size;
-      const box = { l: s.x - w / 2, t: s.y - h, r: s.x + w / 2, b: s.y };
+      let box = { l: s.x - w / 2, t: s.y - h, r: s.x + w / 2, b: s.y };
+      // The selected spawn's label always shows: over what is in its way (a problem pin, another label), it goes up.
+      if (sel && l.spawn && sel.has(l.spawn)) {
+        for (let k = 1; k <= 6 && hit(box) && box.t - h - 4 > minY + 4; k++) box = { ...box, t: box.t - h - 4, b: box.b - h - 4 };
+        s = { x: s.x, y: box.b };
+      }
       const shown = !hit(box);
       l.el.hidden = !shown;
       if (!shown) continue;

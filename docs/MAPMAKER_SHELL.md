@@ -252,8 +252,16 @@ stands, without a bot match. **Nothing is stored in the map: no map format chang
 - **Spawn exposure**: each spawn's label (how much of the map sees it, "seen to 12 bays"; red with a "!" when half the
   map or more sees it, the validator's `spawn.exposed` share) and its three longest lines of sight (white; red when
   exposed).
+- **Big maps** (owner, 2026-12-10): a map with **more than 16 spawns** (`SPAWNS_ALL_SHOWN`; Rockfall Canyon has 16,
+  St. Jasper's 41) shows no spawn labels or lines while the camera is far off; the key says "41 spawns: select one,
+  or come closer". A **selected spawn** always shows its label (moved up over a problem pin or label in its way) and
+  its longest lines; **up close**, a spawn's label shows once a bay at it spans 40 px on screen
+  (`SPAWN_ZOOM_BAY_PX`), so the spawns near the camera show and the far ones don't. Up to 16 spawns every spawn shows,
+  as before. The rule is the spawn count because it is the map's own data and does not change as the camera moves.
 - **Labels** never cover one another, the tool bar, the level strip, Plan view's bar or the key: spawns are placed
   first, then the lines' bays, then cover heights, and one that would overlap a shown one waits until the camera moves.
+  They also keep off the problem pins (2a), and the pins keep off one another: in the Problems list's order, a pin
+  that would overlap one on show hides until the camera comes closer (the list has every problem).
 - **A key** under the view: the three bands with their guns and how many lines of each, the two cover colours, and what
   it is doing ("Measuring the map as it stands…", or how many lines, places and ms it took in the background).
 
@@ -301,5 +309,7 @@ an area and inside a room, a building's bays on the map, cover heights (a half w
 a stair; one per square), and `mapFights` on a real map with the navigation check's navmesh handed over. The e2e flow
 `editorfights` builds a room of parts with a door on an empty site, turns View → Fights on, checks the bands, the key,
 the lines and labels, the building's, wall's and spawn's cards, makes a wall a half wall (measured again, its cover
-height found), the Gameplay workspace and Plan view, and Fights off; with `E2E_SHOTS` it takes the pictures
+height found), the Gameplay workspace and Plan view, a big map (18 spawns added: zoomed out no spawn labels or
+lines, a selected one's label and lines, up close the near ones' labels; nothing shown overlapping), and Fights off;
+on a real big map it selects the most exposed spawn and comes close to it too; with `E2E_SHOTS` it takes the pictures
 `docs/pictures/mapmaker-2d-*.jpg` (with `E2E_FIGHTS_MAPS`, on real maps too).
