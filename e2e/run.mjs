@@ -9096,7 +9096,7 @@ async function offlineFlow(browser) {
   const prof = await page.evaluate(() => ({ stats: [...document.querySelectorAll('#profile-career .prof-stat')].map((t) => t.dataset.stat), matches: document.querySelector('#profile-career [data-stat="matches"] b')?.textContent, fav: localStorage.getItem('tiletrigger.favClass'), weapon: document.getElementById('profile-fav-weapon')?.textContent }));
   await page.selectOption('#profile-fav-class', '');
   const favCleared = await page.evaluate(() => localStorage.getItem('tiletrigger.favClass'));
-  check(prof.stats.join() === 'matches,wins,kd,kills,deaths,accuracy,headshots,streak,time' && prof.matches === '0' && prof.fav === '"medic"' && favCleared === null && /Favourite weapon/.test(prof.weapon ?? ''), `Profile shows your career and saves a favourite class (${JSON.stringify({ prof, favCleared })})`);
+  check(prof.stats.join() === 'matches,wins,kd,kills,deaths,accuracy,headshots,streak,time,favweapon' && prof.matches === '0' && prof.fav === '"medic"' && favCleared === null && /Favourite weapon/.test(prof.weapon ?? ''), `Profile shows your career and saves a favourite class (${JSON.stringify({ prof, favCleared })})`);
   // Character Select: whole square tiles row under row, and the grid ends above the info panel (it scrolls).
   await openChars();
   const charFit = await page.evaluate(() => {

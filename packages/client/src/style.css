@@ -996,8 +996,9 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 .prof-stat { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 3px; }
 .prof-stat b { font: 700 20px/1.1 var(--font-display); color: var(--text); }
 .prof-stat small { color: var(--muted); font: 600 10px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
-.prof-fav-weapon { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
-.prof-fav-weapon b { color: var(--text); }
+.prof-stat.prof-fav-weapon { position: relative; }
+.prof-stat.prof-fav-weapon .wicon { position: absolute; right: 8px; top: 8px; width: 34px; height: 18px; opacity: 0.8; }
+.prof-stat.prof-fav-weapon b { font-size: 15px; padding-right: 40px; overflow-wrap: anywhere; }
 .prof-tabs { display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 .prof-tabs button { padding: 5px 12px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: 700 12px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
 .prof-tabs button:hover { color: var(--text); }

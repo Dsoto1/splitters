@@ -3949,7 +3949,7 @@ export class FrontEnd {
       'select',
       { id: 'profile-title' },
       el('option', { value: '', textContent: earned.size ? 'None' : 'None yet: play a match to the end' }),
-      ...TITLES.map((t) => el('option', { value: t.id, textContent: earned.has(t.id) ? t.name : `${t.name} (${t.how})`, disabled: !earned.has(t.id), selected: t.id === myTitle() })),
+      ...TITLES.map((t) => el('option', { value: t.id, textContent: earned.has(t.id) ? t.name : `🔒 ${t.name}: ${t.how}`, disabled: !earned.has(t.id), selected: t.id === myTitle() })),
     );
     titles.addEventListener('change', () => void saved(setTitle(titles.value || null)));
     return el('section', { class: 'prof-sec prof-emblem-sec', id: 'profile-emblem' }, kicker('Emblem and title'), shapes, colors, el('label', {}, 'Title', titles), note);
@@ -3980,7 +3980,11 @@ export class FrontEnd {
       tile('streak', 'Best streak', String(c.bestStreak)),
       tile('time', 'Played', hours),
     );
-    const favRow = el('div', { class: 'prof-fav-weapon', id: 'profile-fav-weapon' }, ...(icon ? [icon] : []), el('span', {}, 'Favourite weapon: ', el('b', { textContent: weaponName(fav) })));
+    // The favourite weapon, a tile of its own (P3), its icon over its name.
+    const favRow = tile('favweapon', 'Favourite weapon', weaponName(fav), ...(icon ? [icon] : []));
+    favRow.id = 'profile-fav-weapon';
+    favRow.classList.add('prof-fav-weapon');
+    grid.append(favRow);
     const note = el('small', {
       class: 'hint',
       textContent:
@@ -3993,7 +3997,7 @@ export class FrontEnd {
               : 'Play a match to the end and it counts here. Kept in this browser; sign in to keep it on your account.',
     });
     // Phase 3: Overview (the totals), Modes, Weapons, History; tabs, the one picked remembered for this page.
-    const overview = el('div', { class: 'prof-tab-body', id: 'profile-career-overview' }, grid, favRow);
+    const overview = el('div', { class: 'prof-tab-body', id: 'profile-career-overview' }, grid);
     const bodies: Record<CareerTab, HTMLElement> = { overview, modes: this.careerModes(c), weapons: this.careerWeapons(c), history: this.careerHistory(c) };
     const labels: Record<CareerTab, string> = { overview: 'Overview', modes: 'Modes', weapons: 'Weapons', history: 'History' };
     const tabs = el('div', { class: 'prof-tabs', id: 'profile-career-tabs', role: 'tablist' });
