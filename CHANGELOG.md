@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - **Fewer hitches after a slow load:** on a slow machine, guns', vehicles' and props' pictures that arrive after the match has started reach the graphics card a few at a time, after characters' skins, instead of many in one frame.
 - **Fewer hitches as characters come near in big matches:** a near character's sharper skin now reaches the graphics card one at a time, never several in one frame, and characters' skins load with less work.
+- **Fixed:** on a Mac (and some Android phones) a match showed only the sky, with no ground or buildings, since cloud shadows came in.
 - **Light through leaves:** leaves and grass glow softly when the sun is behind them, most at dawn and dusk; a steady glow, calmer with Reduce flashing on.
 - **Grass fades out and bends:** grass and small plants fade out one by one at the edge of their range instead of thinning in patches, and bend round players, bots and vehicles' wheels (and away from blasts) before springing back over a few seconds; on Low only blasts bend it.
 - **Moving clouds and cloud shadows:** clouds drift across the sky with the wind and their soft shadows slide over the ground, walls and props (Medium and High; Low draws the clouds only), warm at dusk and dark at night; MapMaker's Map properties set how much sky is cloud, clear to overcast (map format v64), else it follows the weather. Slow and soft, never a flicker.
