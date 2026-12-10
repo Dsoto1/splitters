@@ -77,6 +77,12 @@ describe('character manifests', () => {
     expect(manifestProblems({ ...good, fixes: { ...good.fixes, holdPistol: { out: -0.4 } } }, 'meshy_sheetghost.json').join('\n')).toMatch(/fixes.holdPistol.out/);
     expect(manifestProblems({ ...good, fixes: { ...good.fixes, holdPistol: { in: 0.1 } } }, 'meshy_sheetghost.json').join('\n')).toMatch(/fixes.holdPistol: \{ forward, down, out \}/);
     expect(buildSpec({ ...good, fixes: { ...good.fixes, lod: 0.45 } }).lod).toBe(0.45);
+    // A heeled shoe (owner, 2026-12-10, Cleo Groovestone): true with `feet`, carried to the build; nothing else.
+    expect(manifestProblems({ ...good, fixes: { ...good.fixes, feet: true, heels: true } }, 'meshy_sheetghost.json')).toEqual([]);
+    expect(buildSpec({ ...good, fixes: { ...good.fixes, feet: true, heels: true } }).heels).toBe(true);
+    expect(manifestProblems({ ...good, fixes: { ...good.fixes, feet: true, heels: 'high' } }, 'meshy_sheetghost.json').join('\n')).toMatch(/fixes.heels: true/);
+    expect(manifestProblems({ ...good, fixes: { ...good.fixes, feet: false, heels: true } }, 'meshy_sheetghost.json').join('\n')).toMatch(/fixes.heels: wants fixes.feet/);
+    expect(buildSpec(list.find((m) => m.id === 'meshy_afropi')).heels).toBe(true);
     // A hand bent as one, whatever gaps are found.
     expect(manifestProblems({ ...good, fixes: { ...good.fixes, hands: { r: { mitten: true, curl: 1.2 } } } }, 'meshy_sheetghost.json')).toEqual([]);
     expect(manifestProblems({ ...good, fixes: { ...good.fixes, hands: { mitten: 'yes' } } }, 'meshy_sheetghost.json').join('\n')).toMatch(/fixes.hands.mitten/);

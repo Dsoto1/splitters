@@ -512,8 +512,13 @@ and a new scorch laid under the disc.
   it in two scales, eating its edge into licks and splitting its tip, so its shape changes all the time without popping;
   its colour runs with how deep inside the flame a point is: a yellow core low down, a saturated orange body, deep red
   higher up and the pack's smoke colour at the thin tips. A tongue grows, licks and dies down over its 0.6-1 s life and
-  lifts off its foot at the end; then another. Four low, wide, hotter tongues (**cores**) sit over the thickest spots and
-  make the bed of the fire. Slots start out of step and a slot past a fire's distance share finishes its flame and rests,
+  lifts off its foot at the end; then another. **A low glowing bed** sits at the flames' feet over up to four of the
+  thickest spots (`map.fire.bed`; owner, 2026-12-10: the four wide hot tongues that stood there before, ~1 m across and
+  0.8 m tall licking at the flames' speed, read as "the pulsating and glowing mound... moving really fast"; "if anything
+  it should be really small/subtle low to the ground surface and have opacity so the other texture shows"): a soft band
+  about 45 cm wide and 11 cm tall on an ordinary patch, at most 30 % opaque so the oil or scorch shows through, its
+  ragged top edge still (the pack's noise drifting a few hundredths a second), swelling by 5 % at the calm swell's pace
+  (under 0.6 Hz) whether Reduce flashing is on or off (`bedCard`). Seen from above it is a thin line at the flames' feet. Slots start out of step and a slot past a fire's distance share finishes its flame and rests,
   so a fire thins out with distance and never pops. A **dark smoke column** rises off the flames'
   tops, puffs growing and thinning as they drift with the wind (warm low down over the fire, its own dark grey above);
   **embers** rise and wobble.
@@ -609,9 +614,14 @@ effect (content/vfx.json `map.lasting`, lastingFx.ts), started once and moved, t
 - **A flare or a molotov in flight** (`fire.ball`, `fire_ball_06` at 0.8: the white-hot tip leading, its flames
   streaming behind). While the ball is drawn, the flare's own glow discs are hidden. A flare that has stuck (still for
   160 ms) goes back to its own flame (`fire.flare`). A molotov keeps its bottle under the ball.
-- **A fire zone** (`fire.ring`, `fire_area_03` at 0.8, strength 0.6): a burning ring the zone's size under its
-  tongue-card flames, kept faint so the patch's flames and scorch still read (the burning patches keep their look),
-  fading with the zone.
+- **A fire zone** (`fire.ring`, `fire_area_03` at 0.8): a burning ring the zone's size under its tongue-card flames,
+  fading with the zone. **Low, faint and slow since 2026-12-10** (owner: "the pulsating and glowing mound under it is
+  moving really fast and doesnt look right... if anything it should be really small/subtle low to the ground surface
+  and have opacity so the other texture shows"): the pack's grid raised its rings 0.2 m at the middle (about 0.2 m on an
+  oil slick) and rippled them out at 10 rad/s (1.6 Hz), a glowing mound pulsing over the patch. Now its rise is 0.15 of
+  that (`FIRE_FX.ring.flat`, the grid stretched along its Y: about 3 cm), its clock 0.08 of the pack's (`slow`: the
+  rings ripple out at about 0.13 Hz) and its strength 0.3 (Reduce flashing 0.25, held still as before), so the slick or
+  scorch shows through it. The low glowing bed at the flames' feet (above) was cut down with it.
 - **A flame trap** (`fire.trap`, `fire_05` at 1.12, along the nozzle; `fire.trapring`, `fire_area_01`): the jet is the
   pack's fire, and the old pale-yellow cylinder is hidden while it's drawn (the fallback otherwise). A ring burns where
   the jet licks the floor, 3.2 m out along the nozzle.
