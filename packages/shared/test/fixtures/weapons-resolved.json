@@ -3700,113 +3700,6 @@
    }
   },
   {
-   "code": 32,
-   "id": "core.flamethrower",
-   "def": {
-    "id": "core.flamethrower",
-    "displayName": "Flamethrower",
-    "category": "special",
-    "kind": "projectile",
-    "slot": 9,
-    "spread": 0.05,
-    "fireIntervalTicks": 3,
-    "magazine": 100,
-    "reserveMax": 200,
-    "pickupAmmo": 100,
-    "reloadTicks": 110,
-    "raiseTicks": 24,
-    "handling": {
-     "move": 0.95,
-     "sprintExit": 8
-    },
-    "botDesirability": 0.58,
-    "botRange": [
-     0,
-     8
-    ],
-    "ammo": "fuel",
-    "projectile": {
-     "speed": 17,
-     "gravity": -2,
-     "drag": 1.2,
-     "fuseSeconds": 0.55,
-     "splashRadius": 1.4,
-     "splashDamage": 5,
-     "splashEdgeDamage": 3,
-     "selfDamageScale": 0,
-     "visual": "flame",
-     "impactDamage": 3,
-     "status": {
-      "kind": "burn",
-      "seconds": 3
-     },
-     "ignites": true
-    },
-    "damage": 0,
-    "pellets": 1,
-    "range": 120,
-    "view": {
-     "model": "guns/heavy_flamethrower.glb",
-     "fallback": "weapons/flamethrower.glb",
-     "muzzleAt": [
-      0,
-      0.055,
-      0.475
-     ],
-     "held": {
-      "medium": "guns/heavy_flamethrower.medium.glb",
-      "high": "guns/heavy_flamethrower.high.glb"
-     },
-     "viewOffset": [
-      0.21,
-      -0.21,
-      0.52
-     ],
-     "tracer": "#ff8a2a",
-     "hold": {
-      "style": "long",
-      "grip": [
-       0,
-       -0.045,
-       -0.21
-      ],
-      "support": [
-       0,
-       -0.02,
-       0.2
-      ],
-      "shoulder": [
-       0,
-       0.04,
-       -0.45
-      ]
-     },
-     "sound": "fire.flame.c"
-    }
-   },
-   "gunplay": {
-    "family": null,
-    "ballistic": null,
-    "accuracy": null,
-    "kick": null,
-    "reload": {
-     "type": "magazine",
-     "tactical": 110,
-     "empty": 110,
-     "out": 0.35,
-     "in": 1
-    },
-    "falloff": null,
-    "handling": {
-     "move": 0.95,
-     "sprintExit": 8
-    },
-    "head": 2,
-    "legs": 0.75,
-    "arms": 0.9
-   }
-  },
-  {
    "code": 33,
    "id": "core.freeze_ray",
    "def": {
@@ -9723,7 +9616,6 @@
   "core.heat_rpg",
   "core.plasma",
   "core.arc_caster",
-  "core.flamethrower",
   "core.freeze_ray",
   "core.blaster_x42"
  ],
@@ -10213,14 +10105,13 @@
     "id": "torch",
     "name": "Torch",
     "role": "Offence",
-    "blurb": "Flamethrower up close; the oil slicker lays slick, flammable puddles.",
+    "blurb": "Shotgun up close; the oil slicker lays slick, flammable puddles.",
     "health": 115,
     "speed": 1,
     "weapons": [
      "core.knife",
      "core.shotgun",
-     "core.oil_slicker",
-     "core.flamethrower"
+     "core.oil_slicker"
     ]
    }
   },

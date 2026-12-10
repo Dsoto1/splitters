@@ -49,6 +49,15 @@ export interface ItemDefinition {
 const byId = new Map(CORE_ITEMS.map((i) => [i.id, i]));
 export const getItem = (id: string): ItemDefinition | undefined => byId.get(id);
 
+/**
+ * Pickup items taken out of the game, by id, with the name they had: the Flamethrower (owner, 2026-12-09: removed, not
+ * replaced). The same idea as retired vehicles (map/mountAliases.ts), but with nothing in its place: a map that still
+ * places one is valid as written (its release hash is the file's), the pickup gives nothing in play (the match skips
+ * an item it doesn't have), and MapMaker's checks say so (`pickup.retired`, a warning) with "Remove them".
+ */
+export const RETIRED_ITEMS: Readonly<Record<string, string>> = { 'core.weapon_flamethrower': 'Flamethrower' };
+export const isRetiredItem = (id: string): boolean => Object.hasOwn(RETIRED_ITEMS, id) && !byId.has(id);
+
 export const MAX_ARMOR: number = PICKUP_RULES.armor.max;
 /** Share of incoming damage absorbed by armor while any remains. */
 export const ARMOR_ABSORB: number = PICKUP_RULES.armor.absorb;

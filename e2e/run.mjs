@@ -9928,7 +9928,7 @@ async function mobileFlow(browser) {
   }
   // A big arsenal: a finger on Rifles opens its weapons on the outer arc, readable and apart; sliding onto one and
   // letting go takes it.
-  const many = ['core.rifle', 'core.shotgun', 'core.smg', 'core.sniper', 'core.lmg', 'core.rockets', 'core.launcher', 'core.marksman', 'core.burst_rifle', 'core.hand_cannon', 'core.flamethrower', 'core.railgun', 'core.plasma', 'core.knife', 'core.sawed_off', 'core.auto_shotgun', 'core.disc_launcher', 'core.laser_rifle', 'core.battle_rifle', 'core.desert_carbine', 'core.twin_rifle'];
+  const many = ['core.rifle', 'core.shotgun', 'core.smg', 'core.sniper', 'core.lmg', 'core.rockets', 'core.launcher', 'core.marksman', 'core.burst_rifle', 'core.hand_cannon', 'core.railgun', 'core.plasma', 'core.knife', 'core.sawed_off', 'core.auto_shotgun', 'core.disc_launcher', 'core.laser_rifle', 'core.battle_rifle', 'core.desert_carbine', 'core.twin_rifle'];
   await page.evaluate((ids) => { for (const id of ids) window.__give?.(id); }, many);
   await page.waitForFunction(() => window.__cs.local.inventory.size >= 18, null, { timeout: T(5000) }).catch(() => {});
   await touch('touchStart', [{ x: wb.x, y: wb.y, id: 12 }]);
@@ -13921,7 +13921,7 @@ async function arsenalFlow(browser) {
   check(/performance report/.test(report) && /^Frames +\d+ over/m.test(report) && /^GPU /m.test(report) && /^context +WebGL context not lost$/m.test(report), `the pause menu copies a performance report, with its context line (${report.split('\n')[0]}; ${report.split('\n').find((l) => l.startsWith('context'))})`);
   await page.keyboard.press('F3');
   // Fire a spread of the new weapons (scripted input: headless browsers have no pointer lock).
-  for (const id of ['core.flamethrower', 'core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle']) {
+  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle']) {
     await page.evaluate((w) => {
       window.__give(w);
       window.__cs.input.pitch = -0.25;
@@ -16997,7 +16997,7 @@ const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
   flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball', 'binbunfx'] },
-  flashing4: { night: ['blood', 'alarm', 'flamestream', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds'] },
+  flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
 
@@ -18314,21 +18314,6 @@ async function flashingScene(browser, scene, names) {
       bots: [],
     },
     {
-      // Small splashes (docs/LOOK.md, "Small splashes"): a flamethrower held on the dark room's wall 3.5 m off, a bot
-      // beside the spot, 20 flames landing a second (each its own small lick of flame, a stream's merged).
-      name: 'flamestream',
-      label: 'a flamethrower held on a dark wall 3.5 m off for 2 s, a bot beside where it lands (20 flames a second)',
-      weapon: 'core.flamethrower',
-      me: [0, 0, -25],
-      look: aim([0, 0, -25], [0.4, 1.0, -28.8]),
-      bots: [[1.3, 0, -27.8]],
-      fire: true,
-      seen: () => page.evaluate(() => window.__cs.view.splashesPlayed ?? 0),
-      // The flames landed and drew their own looks (none as blasts).
-      sees: (_on, n) => n > 0,
-      before: () => page.evaluate(() => (window.__cs.view.splashesPlayed = 0)),
-    },
-    {
       // A flare in flight (docs/LOOK.md, "Fire in flight and burning rings"): its small fireball (fire.ball, the Fire pack's
       // glowing core) crossing the dark room 5 m in front of you at 8 m/s, until it sticks to the side wall. With the
       // setting on the ball is held still and dimmer, its core alone.
@@ -18382,7 +18367,8 @@ async function flashingScene(browser, scene, names) {
       sees: (_on, n) => n === 3,
     },
     {
-      // The goo gun's blobs (5 a second) on the same wall: a pink splat each, and their goo.
+      // Small splashes (docs/LOOK.md, "Small splashes"): the goo gun's blobs (5 a second) held on the dark room's wall
+      // 3.5 m off: a pink splat each, and their goo.
       name: 'goostream',
       label: 'a goo gun held on a dark wall 3.5 m off for 2 s (5 blobs a second)',
       weapon: 'core.goo_gun',
@@ -18745,7 +18731,7 @@ async function charactersFlow(browser, part = 0) {
   await page.waitForFunction(() => window.__grips, null, { timeout: T(60000) });
   const misses = [];
   for (const look of ['core.dale', 'core.shiba', 'core.grizzelda']) {
-    for (const weapon of ['core.rifle', 'core.singularity', 'core.lmg', 'core.flamethrower']) {
+    for (const weapon of ['core.rifle', 'core.singularity', 'core.lmg']) {
       await page.evaluate(([l, w]) => window.__grips.pose(l, w, 'first'), [look, weapon]);
       const m = await page.evaluate(() => window.__grips.miss());
       if (!m || m.r > 0.02 || m.l > 0.02) misses.push(`${look} ${weapon}: ${m ? `${(m.r * 100).toFixed(0)}/${(m.l * 100).toFixed(0)} cm` : 'no grip'}`);

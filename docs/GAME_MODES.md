@@ -349,7 +349,7 @@ weapons, health and speed. Classes replace character sizes' health and speed
 |---|---|---|---|---|---|---|
 | 1 | Runner | Offence | 75 | 1.3 | Knife, Machine Pistol, Sawed-Off; **double jump** | — |
 | 2 | Rocketeer | Offence | 130 | 0.86 | Knife, Shotgun, Blast Rockets (rocket-jump) | frag |
-| 3 | Torch | Offence | 115 | 1.0 | Knife, Shotgun, Oil Slicker, Flamethrower | — |
+| 3 | Torch | Offence | 115 | 1.0 | Knife, Shotgun, Oil Slicker (the Flamethrower until 2026-12-09) | — |
 | 4 | Breacher | Defence | 115 | 0.93 | Knife, Pistol, Grenade Launcher | 3 proximity mines |
 | 5 | Bulwark | Defence | 200 | 0.77 | Knife, Shotgun, Spin Gun | — |
 | 6 | Mechanic | Defence | 100 | 1.0 | Knife, Pistol, Shotgun | **build sentry** |

@@ -64,7 +64,7 @@ const paths: [string, string, number, number][] = [
   ['a pistol (it can be one of a pair)', 'core.pistol', 4, 20],
   ['a rocket (its hit and its blast)', 'core.rockets', 5, 30],
   ['a blade', 'core.knife', 1.2, 2],
-  ['fire and its burn (damage over time)', 'core.flamethrower', 2.5, 150],
+  ['fire and its burn (damage over time)', 'core.flare_gun', 2.5, 150],
 ];
 
 describe('friendly fire', () => {
@@ -88,10 +88,10 @@ describe('friendly fire', () => {
 
   it('fire on a teammate keeps burning them (the burn lands with the rule on, never with it off)', () => {
     const on = setUp('on');
-    on.fire(on.mate, 'core.flamethrower', 2.5, 20);
+    on.fire(on.mate, 'core.flare_gun', 2.5, 20);
     expect(on.mate.burnTicks).toBeGreaterThan(0);
     const off = setUp(undefined);
-    off.fire(off.mate, 'core.flamethrower', 2.5, 20);
+    off.fire(off.mate, 'core.flare_gun', 2.5, 20);
     expect(off.mate.burnTicks).toBe(0);
   });
 

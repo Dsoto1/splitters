@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 55,
+  "formatVersion": 66,
   "metadata": {
     "id": "practice_range",
     "name": "Practice Range",
@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_zonr3fdvqpu42vh5",
-      "versionId": "v_etobltxpr7x26vc3",
-      "revision": 5,
-      "contentHash": "sha256:55c9bd10762a8205b10f32d024d396136adf2866d48f5ec2658f2d03b97ae596",
-      "schemaVersion": 55,
-      "releasedAt": "2026-11-26T11:30:06.275Z"
+      "versionId": "v_jxcbxkd3ryybh6nr",
+      "revision": 6,
+      "contentHash": "sha256:f8e1b9a9e0590bd62ba7604756da769d035a6c95c368dbcf9ba1fa9096f73f21",
+      "schemaVersion": 66,
+      "releasedAt": "2026-12-10T00:21:32.491Z"
     },
     "tier": "experimental",
     "category": "weird"
@@ -712,18 +712,6 @@
       ],
       "kind": "pickup",
       "item": "core.weapon_arc_caster",
-      "respawnSeconds": 1,
-      "keepFixed": true
-    },
-    {
-      "id": "pickup_f6cg3fvaae",
-      "position": [
-        -109,
-        0,
-        0
-      ],
-      "kind": "pickup",
-      "item": "core.weapon_flamethrower",
       "respawnSeconds": 1,
       "keepFixed": true
     },

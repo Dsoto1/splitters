@@ -24,8 +24,8 @@ export const WHEEL_CATEGORY_LABELS: Record<WheelCategory, string> = {
  *   → Melee & gadgets;
  * - anything running on energy cells or heat (lasers, plasma, the railgun, the arc caster…) → Energy;
  * - explosives (launchers, rockets) and the machine-gun family → Heavy;
- * - the other specials: a sidearm (slot 2: the flare gun, the gilded pistol) → Pistols, the rest (flamethrower, goo
- *   gun, oil slicker, acid blaster) → Heavy;
+ * - the other specials: a sidearm (slot 2: the flare gun, the gilded pistol) → Pistols, the rest (goo gun, oil
+ *   slicker, acid blaster) → Heavy;
  * - otherwise its pickup category (pistol, smg, rifle, shotgun, sniper); a weapon with none (mode-only, mounted) → Heavy.
  */
 export function wheelCategoryOf(def: WeaponDefinition): WheelCategory {

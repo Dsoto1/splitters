@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 66,
   "metadata": {
     "id": "sky_islands",
     "name": "Sky Islands",
@@ -19,18 +19,13 @@
     ],
     "release": {
       "mapId": "m_ahbd2mxvginmqmtq",
-      "versionId": "v_7acvbov7xqsinr6j",
-      "revision": 2,
-      "contentHash": "sha256:c16dc689f6276f52be04c17135cadc64ef64321247d8ed29b5e6e197d22e21b0",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T16:59:41.434Z"
+      "versionId": "v_bfzf43e2zuls6r2c",
+      "revision": 3,
+      "contentHash": "sha256:9f962d3b1cf84d5b5d7bcf74ae6241906825712fdd41ed1993af605d2b3e697f",
+      "schemaVersion": 66,
+      "releasedAt": "2026-12-10T00:21:47.121Z"
     },
-    "categories": [
-      {
-        "category": "anomalous",
-        "tag": "impossible"
-      }
-    ]
+    "category": "weird"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -1600,17 +1595,6 @@
       ],
       "kind": "pickup",
       "item": "core.weapon_smg",
-      "respawnSeconds": null
-    },
-    {
-      "id": "pickup_085",
-      "position": [
-        40,
-        3,
-        -6
-      ],
-      "kind": "pickup",
-      "item": "core.weapon_flamethrower",
       "respawnSeconds": null
     },
     {

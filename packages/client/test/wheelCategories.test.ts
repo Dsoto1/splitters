@@ -20,7 +20,7 @@ describe('wheel categories from weapon data', () => {
     expect(cat('core.crossbow')).toBe('sniper');
     expect(cat('core.rockets')).toBe('heavy');
     expect(cat('core.lmg')).toBe('heavy');
-    expect(cat('core.flamethrower')).toBe('heavy');
+    expect(cat('core.oil_slicker')).toBe('heavy');
     expect(cat('core.laser_rifle')).toBe('energy');
     expect(cat('core.plasma')).toBe('energy');
     expect(cat('core.railgun')).toBe('energy');
