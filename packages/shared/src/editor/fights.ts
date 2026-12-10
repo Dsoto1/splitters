@@ -83,6 +83,8 @@ export interface PlaceReach {
   at: Vec3;
   /** Its longest line, or null when it sees no other place at least a bay away. */
   line: FightLine | null;
+  /** Its longest line in each band it has one in (the longest of all is one of them). */
+  bands: Partial<Record<FightBand, FightLine>>;
 }
 
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -114,7 +116,12 @@ export function placeReach(places: readonly Vec3[], sees: Sees, o: { max?: numbe
     }
     others.sort((p, q) => q.d - p.d || p.j - q.j);
     let line: FightLine | null = null;
+    const best: Partial<Record<FightBand, FightLine>> = {};
+    let found = 0;
     for (const { j, d } of others) {
+      const band = bandOf(d, bands);
+      // (Longest first: the first seen in a band is its longest; a place done once it has all three.)
+      if (best[band]) continue;
       let ans = asked[i * n + j]!;
       if (!ans) {
         ans = sees(eyes[i]!, eyes[j]!) ? 1 : 2;
@@ -122,33 +129,47 @@ export function placeReach(places: readonly Vec3[], sees: Sees, o: { max?: numbe
         asked[j * n + i] = ans;
       }
       if (ans === 1) {
-        line = lineOf(eyes[i]!, eyes[j]!, d, bands);
-        break;
+        const l = lineOf(eyes[i]!, eyes[j]!, d, bands);
+        best[band] = l;
+        line ??= l;
+        if (++found === 3) break;
       }
     }
-    out.push({ at: places[i]!, line });
+    out.push({ at: places[i]!, line, bands: best });
   }
   return out;
 }
 
 /**
- * The lines to draw: each place's longest line, leaving out one whose two ends are both within `apart` m of a kept
- * line's ends (the same view), at most `perBand` of each band, longest first within each. So a map shows its close
- * fights indoors beside its long lanes outside.
+ * The lines to draw, some of each band: first the longest lines of places whose own longest line is in that band (where
+ * that range is all there is: a room's close fights, a yard's mid ones), then the longest line of that band from
+ * anywhere else (a 3-bay line across an open square), longest first within each; a line whose two ends are both within
+ * `apart` m of a kept line's ends is the same view and left out; at most `perBand` of each band. So a map shows its
+ * close fights indoors beside its long lanes outside.
  */
 export function fightLines(reach: readonly PlaceReach[], o: { perBand?: number; apart?: number } = {}): FightLine[] {
   const perBand = o.perBand ?? 24;
   const apart = o.apart ?? 8;
-  const lines = reach.map((r) => r.line).filter((l): l is FightLine => !!l);
-  lines.sort((p, q) => q.length - p.length || p.a.x - q.a.x || p.a.z - q.a.z);
   const kept: FightLine[] = [];
-  const count: Record<FightBand, number> = { close: 0, mid: 0, long: 0 };
-  for (const l of lines) {
-    if (count[l.band] >= perBand) continue;
-    const same = kept.some((k) => (flat(k.a, l.a) < apart && flat(k.b, l.b) < apart) || (flat(k.a, l.b) < apart && flat(k.b, l.a) < apart));
-    if (same) continue;
-    kept.push(l);
-    count[l.band]++;
+  for (const band of FIGHT_BANDS) {
+    const own: FightLine[] = [];
+    const other: FightLine[] = [];
+    for (const r of reach) {
+      const l = r.bands[band];
+      if (!l) continue;
+      (r.line === l ? own : other).push(l);
+    }
+    const order = (p: FightLine, q: FightLine) => q.length - p.length || p.a.x - q.a.x || p.a.z - q.a.z;
+    own.sort(order);
+    other.sort(order);
+    let count = 0;
+    for (const l of [...own, ...other]) {
+      if (count >= perBand) break;
+      const same = kept.some((k) => (flat(k.a, l.a) < apart && flat(k.b, l.b) < apart) || (flat(k.a, l.b) < apart && flat(k.b, l.a) < apart));
+      if (same) continue;
+      kept.push(l);
+      count++;
+    }
   }
   return kept;
 }

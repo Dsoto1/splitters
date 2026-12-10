@@ -127,6 +127,20 @@ describe('lines of sight between places', () => {
     expect(bandCounts(open).long).toBe(5);
   });
 
+  it('keeps each place’s longest line in every band, and draws all three on an open map', () => {
+    const row = [v(0, 0), v(12, 0), v(28, 0), v(60, 0)];
+    const reach = placeReach(row, () => true);
+    expect(reach[0]!.line!.length).toBe(60);
+    expect(reach[0]!.bands.close!.length).toBe(12);
+    expect(reach[0]!.bands.mid!.length).toBe(28);
+    expect(reach[0]!.bands.long!.length).toBe(60);
+    // Every place sees far here, yet the close and mid lines are drawn too.
+    const c = bandCounts(fightLines(reach, { apart: 1 }));
+    expect(c.close).toBeGreaterThan(0);
+    expect(c.mid).toBeGreaterThan(0);
+    expect(c.long).toBeGreaterThan(0);
+  });
+
   it('gives the longest line from inside an area (a building’s bays, a storey range)', () => {
     const reach = placeReach([...room, ...lane], wallsSee(walls).sees);
     // The room's bays: x 0-12, z 0-12 (bays 1-3 by 1-3).

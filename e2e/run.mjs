@@ -6182,11 +6182,11 @@ async function editorfightsFlow(browser) {
       const view = process.env[`E2E_FIGHTS_VIEW_${n}`];
       if (view) await look(...JSON.parse(view));
       await shot(`${slug}-editor`);
-      await page.keyboard.press('KeyK');
+      await page.evaluate(() => window.__editor.plan.toggle());
       await page.waitForFunction(() => window.__editor.plan.on === true, null, { timeout: T(5000) });
       await settle();
       await shot(`${slug}-top`);
-      await page.keyboard.press('KeyK');
+      await page.evaluate(() => window.__editor.plan.toggle());
       await settle();
       console.log(`fights on ${name}: ${await page.evaluate(() => { const r = window.__editor.fights.result; return `${r.lines.length} lines, ${r.cover.length} cover, ${r.spawns.length} spawns, ${r.places} places, ${r.ms} ms, reused ${r.reused}`; })}`);
     }
