@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { modelTriangles, readWeapons } from './sight-fit.mjs';
-import { CELL, barrelAt, heightmap, topAcross } from './gun-top.mjs';
+import { CELL, barrelAt, heightmap, muzzleCentre, topAcross } from './gun-top.mjs';
 
 export { barrelAt, heightmap, topAcross };
 
@@ -137,7 +137,9 @@ export function measureSight(hm, w, shape, mount, kindId) {
     footW,
     topW,
     ratio: topW > 0 ? (shape.bodyW * s) / topW : Infinity,
-    offCentre: Math.max(Math.abs(mx - topC), Math.abs(mx - muzzle[0])),
+    // Off the middle of the gun's top under it (a model whose top stands off x = 0 carries its sight there: the view
+    // aims through the glass, wherever it is).
+    offCentre: Math.abs(mx - topC),
     touch,
     seated: cells ? near / cells : 0,
     overhang: cells ? air / cells : 1,
@@ -221,12 +223,15 @@ export async function audit() {
         const v = [];
         const m = { gun: wid, name: w.displayName, slot, kind: k, scale: g.scale };
         if (slot === 'muzzle') {
-          const b = barrelAt(tris, g.at);
-          const dw = Math.max(a.half[0], a.half[1]) * 2 * g.scale;
+          // Against the barrel measured at the muzzle; a piece that isn't round (a pistol's slide, a front sight block)
+          // only across, and no size verdict: the bore is under its middle, not at it.
+          const c = muzzleCentre(tris, g.at);
+          const b = c.barrel;
+          const dw = Math.max(Math.max(a.half[0], a.half[1]) * 2 * g.scale, g.bore ?? 0);
           m.deviceW = dw;
           m.barrelW = b ? Math.max(b.w, b.h) : null;
-          m.ratio = b ? dw / Math.max(b.w, b.h) : null;
-          m.offCentre = b ? Math.hypot(b.cx - g.at[0], b.cy - g.at[1]) : null;
+          m.ratio = b && c.round ? dw / Math.max(b.w, b.h) : null;
+          m.offCentre = b ? Math.hypot(c.at[0] - g.at[0], c.round ? c.at[1] - g.at[1] : 0) : null;
           if (m.ratio > MUZZLE.wide) v.push('too big');
           if (m.ratio !== null && m.ratio < MUZZLE.narrow) v.push('too small');
           if (m.offCentre > MUZZLE.centre) v.push('off-centre');

@@ -97,11 +97,17 @@ async function build() {
       for (const k of allowed) if (kinds[k]?.slot !== slot) problems.push(`${slot} ${wid}: ${k} is not a ${slot} attachment`);
       let at;
       let stretch;
+      let bore;
       if (slot === 'muzzle') {
         // On the barrel's middle as measured at the muzzle (owner, 2026-12-10: attachments "not properly aligned"):
         // several models' barrels stand off x = 0 or under the hand-set muzzle point (gun-top.mjs muzzleCentre).
         if (!w.view.muzzleAt) problems.push(`${slot} ${wid}: no view.muzzleAt to fit it to`);
-        else at = muzzleCentre(await modelTriangles(join(MODELS, w.view.model)), w.view.muzzleAt).at;
+        else {
+          const c = muzzleCentre(await modelTriangles(join(MODELS, w.view.model)), w.view.muzzleAt);
+          at = c.at;
+          // A round barrel's width at the muzzle: a device narrower than it is drawn as wide (MUZZLE_FILL).
+          if (c.round) bore = Math.round(Math.max(c.barrel.w, c.barrel.h) * 1e4) / 1e4;
+        }
       } else if (slot === 'magazine') {
         at = g.at;
         if (!at) problems.push(`${slot} ${wid}: a magazine needs its hand-set \`at\` (the top of the gun's magazine well)`);
@@ -129,7 +135,7 @@ async function build() {
         }
       }
       if (!at) continue;
-      (guns[wid] ??= {})[slot] = { allowed, at, scale: g.scale ?? 1, ...(stretch ? { stretch } : {}) };
+      (guns[wid] ??= {})[slot] = { allowed, at, scale: g.scale ?? 1, ...(bore ? { bore } : {}), ...(stretch ? { stretch } : {}) };
     }
   }
   return { data, kinds, guns, problems, uncut };
@@ -149,7 +155,7 @@ function render({ data, kinds, guns }) {
   L.push('export interface AttachmentMods {\n  climb?: number;\n  sway?: number;\n  ads?: number;\n  range?: number;\n  heard?: number;\n  flash?: number;\n  loud?: number;\n  muffled?: boolean;\n  /** The spread from the hip times it (a laser). */\n  hip?: number;\n  /** Crouched or prone, the kick times it (a bipod). */\n  braced?: number;\n  /** The magazine\'s rounds and the reload\'s time times these (an extended magazine). */\n  mag?: number;\n  reload?: number;\n}');
   L.push('export interface AttachmentKind {\n  slot: AttachmentSlot;\n  name: string;\n  /** Its model and its untextured copy (camo tints later; not drawn yet); none for a magazine drawn as the gun\'s own made longer (`grow`). */\n  model?: string;\n  plain?: string;\n  /** Half its size at scale 1 (m: x, y, z), read from the built model: it is placed by its rear end (muzzle), its top (underbarrel) or its right side (side rail). */\n  half?: readonly [number, number, number];\n  /** A magazine shown as the gun\'s own drawn longer: by this share of its length (the slot\'s `stretch`). */\n  grow?: number;\n  /** A bipod: the model shown crouched or prone, and its half size. */\n  deployed?: string;\n  deployedHalf?: readonly [number, number, number];\n  /** A side-rail light or laser: its steady beam (game/attachments.ts). */\n  beam?: \'light\' | \'laser\';\n  /** Turned about the vertical (degrees) on the gun. */\n  turn?: number;\n  /** An underbarrel attachment: where the support hand goes, from the middle of its top (m, scale 1). */\n  hand?: readonly [number, number, number];\n  mods: AttachmentMods;\n}');
   L.push('/** A slot on a gun: the kinds it takes, where (model space: the muzzle point, or the bottom of the handguard over the support hand) and how big. */');
-  L.push('export interface GunAttachmentSlot {\n  allowed: readonly string[];\n  at: readonly [number, number, number];\n  scale: number;\n  /**\n   * The gun\'s own magazine, cut out of its model (tools/content/gun-top.mjs magazineCut): everything under `y` between\n   * z `from` and `to` is the magazine alone; an extended one is drawn by moving those points down, `y` + (point - `y`) x `k`.\n   * Absent: the gun\'s magazine can\'t be cut out cleanly, and the model shows nothing.\n   */\n  stretch?: { y: number; from: number; to: number; k: number };\n}');
+  L.push('export interface GunAttachmentSlot {\n  allowed: readonly string[];\n  at: readonly [number, number, number];\n  scale: number;\n  /**\n   * The gun\'s own magazine, cut out of its model (tools/content/gun-top.mjs magazineCut): everything under `y` between\n   * z `from` and `to` is the magazine alone; an extended one is drawn by moving those points down, `y` + (point - `y`) x `k`.\n   * Absent: the gun\'s magazine can\'t be cut out cleanly, and the model shows nothing.\n   */\n  stretch?: { y: number; from: number; to: number; k: number };\n  /** A muzzle slot on a round barrel: its width at the muzzle (m); a device narrower than it is drawn as wide, its length kept. */\n  bore?: number;\n}');
   L.push('');
   L.push('export const ATTACHMENT_KINDS: Readonly<Record<string, AttachmentKind>> = {');
   for (const [id, k] of Object.entries(kinds)) {
@@ -164,7 +170,7 @@ function render({ data, kinds, guns }) {
   L.push('');
   L.push('export const WEAPON_ATTACHMENTS: Readonly<Record<string, Partial<Record<AttachmentSlot, GunAttachmentSlot>>>> = {');
   for (const [wid, slots] of Object.entries(guns).sort(([a], [b]) => a.localeCompare(b))) {
-    const parts = Object.entries(slots).map(([s, g]) => `${s}: { allowed: [${g.allowed.map((k) => `'${k}'`).join(', ')}], at: ${tuple(g.at)}, scale: ${g.scale}${g.stretch ? `, stretch: { y: ${g.stretch.y}, from: ${g.stretch.from}, to: ${g.stretch.to}, k: ${g.stretch.k} }` : ''} }`);
+    const parts = Object.entries(slots).map(([s, g]) => `${s}: { allowed: [${g.allowed.map((k) => `'${k}'`).join(', ')}], at: ${tuple(g.at)}, scale: ${g.scale}${g.bore ? `, bore: ${g.bore}` : ''}${g.stretch ? `, stretch: { y: ${g.stretch.y}, from: ${g.stretch.from}, to: ${g.stretch.to}, k: ${g.stretch.k} }` : ''} }`);
     L.push(`  '${wid}': { ${parts.join(', ')} },`);
   }
   L.push('};');

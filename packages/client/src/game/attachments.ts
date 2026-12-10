@@ -111,6 +111,10 @@ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own
     const s = g.scale;
     holder.position.set(g.at[0] - (slot === 'side' ? half[0] * s : 0), g.at[1] - (slot === 'underbarrel' || slot === 'magazine' ? half[1] * s : 0), g.at[2] + (slot === 'muzzle' ? half[2] * s : 0));
     holder.scaling.setAll(s);
+    // A muzzle device narrower than the barrel it ends (the model's own flash hider or brake) is drawn as wide, its
+    // length kept (owner, 2026-12-10: attachments that don't fit the gun).
+    const fill = slot === 'muzzle' && g.bore ? g.bore / (2 * Math.max(half[0], half[1]) * s) : 1;
+    if (fill > 1) holder.scaling.set(s * fill, s * fill, s);
     if (k.turn) holder.rotation.y = (k.turn * Math.PI) / 180;
     put(holder, k.model);
     // A bipod: folded under the handguard, its deployed legs instead crouched or prone (setBraced).
