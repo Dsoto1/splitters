@@ -48,11 +48,11 @@ describe('the first match key card (P4)', () => {
     const keys: Record<string, string> = { forward: 'W', left: 'A', back: 'S', right: 'D', fire: 'LMB', aim: 'RMB', reload: 'R', dodge: 'Alt' };
     const kb = keyCardRows(false, (a) => keys[a] ?? '?');
     expect(kb.map(([w]) => w)).toEqual(['Move', 'Shoot', 'Aim', 'Reload', 'Dodge', 'Pause']);
-    expect(kb[0][1]).toEqual(['W', 'A', 'S', 'D']);
-    expect(kb[5][1]).toEqual(['Esc']);
+    expect(kb[0]?.[1]).toEqual(['W', 'A', 'S', 'D']);
+    expect(kb[5]?.[1]).toEqual(['Esc']);
     const pad = keyCardRows(false, (a) => ({ fire: 'RT', aim: 'LT', reload: 'X', dodge: 'B' })[a] ?? '?');
-    expect(pad[0][1]).toEqual(['Left stick']);
-    expect(pad[5][1]).toEqual(['Menu']);
+    expect(pad[0]?.[1]).toEqual(['Left stick']);
+    expect(pad[5]?.[1]).toEqual(['Menu']);
     const touch = keyCardRows(true).map(([w]) => w);
     for (const w of ['Move', 'Shoot', 'Aim', 'Reload', 'Dodge', 'Pause']) expect(touch).toContain(w);
   });
