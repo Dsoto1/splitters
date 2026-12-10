@@ -1818,6 +1818,8 @@ export class GameSession {
     const def = this.local?.alive ? this.local.weapon : undefined;
     const has = !!def && (opticChoices(def).length > 0 || attachmentChoices(def.id).length > 0);
     row.hidden = !has;
+    // Warm the panel's code as the link shows, so Loadout… opens at once (the first load can take seconds mid-match).
+    if (has) void import('../frontend/gunsmithPanel.ts');
     const btn = $('pause-loadout') as HTMLButtonElement;
     btn.onclick = () => def && void this.openLoadout(def.id);
     if (this.loadoutFor && (!has || this.loadoutFor !== def?.id)) this.closeLoadout();

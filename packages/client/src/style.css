@@ -2865,7 +2865,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .nav button { background: rgba(11, 15, 26, 0.95); }
   .home:not(.picking) .nav button.on, .home:not(.picking) .nav button:focus-visible { background: linear-gradient(90deg, var(--cyan), #0a8fb0); }
   #menu .screen-head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .screen.armory .screen-head h2 { font-size: clamp(16px, 5vw, 22px); }
+  /* The Armory's head also holds Try my loadout: the title is just "Armory" here. */
+  #menu .screen.armory .screen-head .title-lead { display: none; }
   #armory-test-loadout { flex: none; padding: 6px 10px; font-size: 12px; }
   .home .featured { display: flex; position: static; width: auto; margin: 14px 0 0; }
   /* (Not while the first visit's line is up: it sits where the card would.) */
