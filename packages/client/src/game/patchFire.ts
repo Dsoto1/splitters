@@ -42,7 +42,8 @@ import {
  *   (Splats.toScorch) when it goes out;
  * - **flames** stand on sites in the patch's shape (fireSpread.ts): upright tongues licking up from their foot (Fire
  *   VFX's flame noise climbing through each, tearing its edge and splitting its tip), a bright yellow core low down,
- *   orange body and dark red tips; low hot cores over the thickest spots; a dark smoke column drifts with the wind,
+ *   orange body and dark red tips; a low, see-through glowing bed at their feet over the thickest spots (still, swelling
+ *   by a few per cent under 0.6 Hz: owner, 2026-12-10); a dark smoke column drifts with the wind,
  *   lit warm low down; small embers rise;
  * - **it catches** from where the flame or blast reached it, running across the patch over `spread` s, and **dies down
  *   unevenly** over its last `die` s;
@@ -60,7 +61,9 @@ interface FireData {
   glow: { color: string; strength: number; calm: number; vary: number; char: number };
   /** The flames' look: a Fire VFX effect's flame and core materials (their noise and mask settings). */
   look: { pack: string; effect: string; flame: string; core: string };
-  flames: { max: number; size: [number, number]; stretch: number; rise: [number, number]; tall: number; life: [number, number]; cores: number; core: number; fade: number; calm: { bright: number; speed: number } };
+  flames: { max: number; size: [number, number]; stretch: number; rise: [number, number]; tall: number; life: [number, number]; fade: number; calm: { bright: number; speed: number } };
+  /** The low see-through glow at the flames' feet over the thickest spots (`width` m, `tall` times that high, at most `alpha`, swelling by `vary`). */
+  bed: { count: number; width: number; tall: number; alpha: number; vary: number };
   smoke: { count: number; rise: number; life: [number, number]; size: [number, number]; alpha: number; color: string; lit: string; wind: [number, number] };
   embers: { count: number; life: [number, number]; near: number; calm: number };
   light: { pool: Record<GraphicsQuality, number>; color: string; intensity: number; reach: number; perRadius: number; vary: number; calm: number; ease: number };
@@ -98,7 +101,7 @@ interface Flame {
   seed: number;
 }
 
-/** A glowing core over a fire's thickest spots (Fire VFX's Flame_Core). */
+/** A low glowing bed over one of a fire's thickest spots (owner, 2026-12-10: small, low, see-through, slow). */
 interface Core {
   site: number;
   size: number;
@@ -231,6 +234,18 @@ const hex = (h: string) => Color3.FromHexString(h);
 /** The most fire lights a map's light container holds (its tile mask is sized with room for them: scenarioVisuals.ts). */
 export const FIRE_LIGHTS_MAX = Math.max(0, ...Object.values(FIRE.light.pool));
 
+/**
+ * One bed's card this frame (owner, 2026-12-10: "really small/subtle low to the ground surface and have opacity so the
+ * other texture shows"): `size` m wide at its spot's level `lv` (0..1), `bed.tall` times that high, at most `bed.alpha`
+ * opaque, swelling by `bed.vary` at the calm swell's pace (under 0.6 Hz, with Reduce flashing on or off); null when out.
+ */
+export function bedCard(size: number, lv: number, shown: number, t: number, seed: number): { width: number; height: number; alpha: number } | null {
+  const on = lv * shown;
+  if (on <= 0.01) return null;
+  const width = size * (0.8 + 0.2 * lv);
+  return { width, height: width * FIRE.bed.tall, alpha: FIRE.bed.alpha * on * swell(t, seed * 6.283, FIRE.bed.vary, true) };
+}
+
 export class PatchFires {
   private readonly fires = new Map<string, Fire>();
   /** This frame's flame, core, smoke and ember cards (reset each frame, kept between them). */
@@ -334,9 +349,9 @@ export class PatchFires {
     const cores: Core[] = [];
     const byThick = sites.map((st, i) => ({ st, i })).sort((a, b) => b.st.thick - a.st.thick);
     for (const { st, i } of byThick) {
-      if (cores.length >= FIRE.flames.cores) break;
-      if (cores.some((c) => Math.hypot(sites[c.site]!.x - st.x, sites[c.site]!.z - st.z) < FIRE.flames.core * k * 0.45)) continue;
-      cores.push({ site: i, size: FIRE.flames.core * k * (0.65 + 0.35 * st.thick), seed: rnd() });
+      if (cores.length >= FIRE.bed.count) break;
+      if (cores.some((c) => Math.hypot(sites[c.site]!.x - st.x, sites[c.site]!.z - st.z) < FIRE.bed.width * k * 0.9)) continue;
+      cores.push({ site: i, size: FIRE.bed.width * k * (0.65 + 0.35 * st.thick), seed: rnd() });
     }
     this.fires.set(key, {
       key,
@@ -507,7 +522,7 @@ export class PatchFires {
       f.shown = ease(f.shown, on ? 1 : 0, dt, 3 / FIRE.flames.fade);
       const share = on ? flameShare(dist[i]!, FIRE.lod) : 0;
       nf += this.flames(f, levels, share, dt, calm, fl);
-      this.cores(f, levels, co);
+      this.cores(f, levels, now, co);
       np += this.smoke(f, levels, on, dt, sm);
       ne += this.embers(f, levels, on && dist[i]! <= FIRE.embers.near ? (calm ? FIRE.embers.calm : 1) : 0, dt, calm, em);
       if (f.ended !== null && !f.puffs.length && !f.embers.length && (now - f.ended) / 1000 > 0.5) this.fires.delete(f.key);
@@ -613,15 +628,18 @@ export class PatchFires {
     return n;
   }
 
-  /** Its low hot cores over its thickest spots (wide stubby tongues, yellow-white), up and down with their spots. */
-  private cores(f: Fire, levels: readonly number[], out: CardList): void {
+  /**
+   * Its low glowing beds at the flames' feet over its thickest spots (owner, 2026-12-10: the old hot cores, wide tongues
+   * ~1 m across and 0.8 m tall licking at flame speed, read as a fast "pulsating and glowing mound"): a soft band
+   * hugging the patch, see-through so the decal shows (at most `bed.alpha`), its edge still, swelling only by `bed.vary`
+   * at the calm swell's pace (`bedCard`).
+   */
+  private cores(f: Fire, levels: readonly number[], now: number, out: CardList): void {
     for (const c of f.cores) {
-      const lv = levels[c.site]!;
-      const w = lv * f.shown;
-      if (w <= 0.01) continue;
+      const b = bedCard(c.size, levels[c.site]!, f.shown, now / 1000, c.seed);
+      if (!b) continue;
       const s = f.sites[c.site]!;
-      const wd = c.size * (0.75 + 0.25 * lv);
-      out.push8(s.x, s.y - 0.02, s.z, wd, wd * 0.8, 1, c.seed, w);
+      out.push8(s.x, s.y - 0.01, s.z, b.width, b.height, 1, c.seed, b.alpha);
     }
   }
 
@@ -1169,14 +1187,23 @@ vec4 tongue(vec2 uv, float seed, float heat, float t, float wide, float core) {
 }
 #endif
 void main(void) {
-#if defined(FLAME) || defined(CORE)
+#ifdef FLAME
   float t = u_time * u_speed;
-#ifdef CORE
-  vec4 f = tongue(vUV, vColor.r, 1.0, t, 1.0, 1.0);
-#else
   vec4 f = tongue(vUV, vColor.r, vColor.a, t, 0.92, 0.0);
-#endif
   gl_FragColor = vec4(f.rgb * u_gain, f.a * vExtra.z * vNear);
+#endif
+#ifdef CORE
+  // The bed (patchFire.cores): a low soft band on the patch, highest in its middle, its top edge ragged from the pack's
+  // noise but still (drifting a few hundredths of the noise a second); hotter low down and in the middle. Its swell is
+  // the instance's alpha (bedCard), so nothing here moves fast.
+  float drift = u_time * u_speed * 0.02;
+  float n = texture2D(noise1, vec2(vUV.x * 0.8 * u_tsx + vColor.r * 3.7, vColor.r * 5.3 + drift)).r;
+  float x = (vUV.x - 0.5) * 2.0;
+  float top = (1.0 - x * x) * (0.6 + 0.4 * n);
+  float a = smoothstep(0.0, 0.45, top - vUV.y) * (1.0 - smoothstep(0.75, 1.0, abs(x)));
+  float hot = clamp((1.0 - vUV.y / max(top, 1e-3)) * (1.0 - abs(x)), 0.0, 1.0);
+  vec3 col = mix(vec3(0.8, 0.22, 0.03), vec3(1.0, 0.55, 0.12), hot);
+  gl_FragColor = vec4(col * u_gain, a * vExtra.z * vNear);
 #endif
 #ifdef SMOKE
   vec2 p = vUV * 2.0 - 1.0;
