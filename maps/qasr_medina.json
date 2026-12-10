@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 66,
   "metadata": {
     "id": "qasr_medina",
     "name": "Qasr Medina",
@@ -21,26 +21,13 @@
     ],
     "release": {
       "mapId": "m_4mydszgwmmpfbne5",
-      "versionId": "v_sc7zt6zrcpyo6hhm",
-      "revision": 3,
-      "contentHash": "sha256:030a9d567e7b8c573d9001f55b3bf2e71e2c0bf9d27b277d03499f52120ce71f",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T16:50:01.498Z"
+      "versionId": "v_66ti3ecve5dulnvw",
+      "revision": 4,
+      "contentHash": "sha256:57f42a3c6b92fe95fc12e8cc91337300291e8832c03e4e984f96c2ff611bb6c2",
+      "schemaVersion": 66,
+      "releasedAt": "2026-12-10T00:21:37.552Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "medieval"
-      },
-      {
-        "category": "environmental",
-        "tag": "urban"
-      },
-      {
-        "category": "environmental",
-        "tag": "desert"
-      }
-    ]
+    "category": "historic"
   },
   "classicStructure": {
     "cellSize": 8,

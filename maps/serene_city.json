@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 57,
+  "formatVersion": 66,
   "metadata": {
     "id": "serene_city",
     "name": "Serene City",
@@ -35,11 +35,11 @@
     },
     "release": {
       "mapId": "m_kayba6lcrtjqmjy7",
-      "versionId": "v_ysxc4ianrku7g62j",
-      "revision": 2,
-      "contentHash": "sha256:57038e4b618902132ad704141baa766d3283ad6f1ac0164976c7138794d268e0",
-      "schemaVersion": 57,
-      "releasedAt": "2026-11-30T13:37:32.545Z"
+      "versionId": "v_zxkjao6s6fk3e3dk",
+      "revision": 3,
+      "contentHash": "sha256:bc219a4e2e965257426b74711a4e5fd97f1acc674c2b4f2d00c8806c17a31ee2",
+      "schemaVersion": 66,
+      "releasedAt": "2026-12-10T00:21:42.286Z"
     },
     "category": "future"
   },
@@ -12476,6 +12476,6 @@
     ]
   },
   "weaponSet": "scifi",
-  "dependencies": [],
-  "ambience": "city"
+  "ambience": "city",
+  "dependencies": []
 }

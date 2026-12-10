@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 57,
+  "formatVersion": 66,
   "metadata": {
     "id": "primeval_park",
     "name": "Primeval Park",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_324klxyhao5aov6f",
-      "versionId": "v_ko3v3suwanzrsuj7",
-      "revision": 4,
-      "contentHash": "sha256:b3443a5686efb8ee48e9a4a478e6c6c6d6d1171b1f77cd6f21571dab9af9009b",
-      "schemaVersion": 57,
-      "releasedAt": "2026-11-30T13:38:40.671Z"
+      "versionId": "v_ecjfzb7v5lwq75fv",
+      "revision": 5,
+      "contentHash": "sha256:dcb6c71fed8eecc851ba2913eab46b5b137c53e64d7ca12e9c3af2cc9e4ab047",
+      "schemaVersion": 66,
+      "releasedAt": "2026-12-10T00:21:34.926Z"
     },
     "category": "historic"
   },
@@ -17631,6 +17631,6 @@
     ]
   },
   "weaponSet": "mixed",
-  "dependencies": [],
-  "ambience": "jungle"
+  "ambience": "jungle",
+  "dependencies": []
 }

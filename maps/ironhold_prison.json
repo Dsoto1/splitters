@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 66,
   "metadata": {
     "id": "ironhold_prison",
     "name": "Cormorant Isle",
@@ -24,22 +24,13 @@
     ],
     "release": {
       "mapId": "m_hec75nt4d7ttj6ub",
-      "versionId": "v_rlo4epii4nn6hppa",
-      "revision": 13,
-      "contentHash": "sha256:7c58ea8ef457e4ac924ee28c7eecada2587df919a1274322dc022f68b2040fdc",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T16:37:29.772Z"
+      "versionId": "v_fwsotajbdsftay7i",
+      "revision": 14,
+      "contentHash": "sha256:85d113d68a8a175381028879df373cc0b96c8a7098a4e133c59ca7709709d06a",
+      "schemaVersion": 66,
+      "releasedAt": "2026-12-10T00:21:27.012Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "modern"
-      },
-      {
-        "category": "environmental",
-        "tag": "coastal"
-      }
-    ]
+    "category": "modern"
   },
   "classicStructure": {
     "cellSize": 8,

@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 66,
   "metadata": {
     "id": "cinder_foundry",
     "name": "Cinder Foundry",
@@ -21,22 +21,13 @@
     ],
     "release": {
       "mapId": "m_cz2zu3ctolnayno6",
-      "versionId": "v_6rsp6oao2ne3f5hr",
-      "revision": 10,
-      "contentHash": "sha256:c8f93cbde695b238f6ce61ef1ecd9757aaffd4a3bac82cba3d285547d538e625",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T16:04:33.040Z"
+      "versionId": "v_dkzuxcxy2hx3tsbo",
+      "revision": 11,
+      "contentHash": "sha256:f2485eb31fd8e2eb101bcd1a0c71f8f3eb1a02d149e66b2fa522a0d4157be1a7",
+      "schemaVersion": 66,
+      "releasedAt": "2026-12-10T00:21:18.655Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "industrial"
-      },
-      {
-        "category": "environmental",
-        "tag": "industrial"
-      }
-    ]
+    "category": "historic"
   },
   "classicStructure": {
     "cellSize": 8,

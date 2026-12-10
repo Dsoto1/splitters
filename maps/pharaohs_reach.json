@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 66,
   "metadata": {
     "id": "pharaohs_reach",
     "name": "Pharaoh's Reach",
@@ -21,22 +21,13 @@
     ],
     "release": {
       "mapId": "m_kmgxzkmybosebj5y",
-      "versionId": "v_ldnzpx4styysw6iq",
-      "revision": 3,
-      "contentHash": "sha256:f81f67124f2e4b9bc61898c8514ec3a91b841c17c44f238ddc901daff73b2d2b",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T16:46:52.048Z"
+      "versionId": "v_atkumejqeq4idrtz",
+      "revision": 4,
+      "contentHash": "sha256:de71c30237db947b26b5a945b725154de7ed3d73f28d0fcc3f8b9f2fbb7ab835",
+      "schemaVersion": 66,
+      "releasedAt": "2026-12-10T00:21:12.882Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "ancient"
-      },
-      {
-        "category": "environmental",
-        "tag": "desert"
-      }
-    ]
+    "category": "historic"
   },
   "classicStructure": {
     "cellSize": 8,
