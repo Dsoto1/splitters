@@ -1,0 +1,415 @@
+# Split screen, phones and the TV
+
+Design for QUEUE's plan item 4, "4-player split screen and online couch co-op" (Features: "4-player split screen, online too"). Owner: 2026-11-25 (the idea), 2026-12-05 (moved up), 2026-12-07 (after the core-feel pass), 2026-12-09 (phones on the home network join too; the TV can be a broadcast screen).
+
+**Status: design only.** No game code exists for any of this. Building starts after the core-feel pass (plan item 3b) lands and the owner has answered the questions in section 12. The clickable mock is `docs/map-briefs/splitscreen/mock.html`.
+
+Nothing here has been measured. Every number in section 8 is a starting budget to be checked by the measuring step (section 11, step 0) before anything else is built.
+
+## 1. What it is
+
+One machine, one screen, up to four players. Each player has a **seat**: a view on the screen, a controller, a character in the match. Around that:
+
+| Way to play | Who draws the view | Who it is for |
+|---|---|---|
+| **Seat on the TV, with a pad or the keyboard** | the TV's machine | the classic couch game |
+| **Seat on the TV, with a phone as the controller** | the TV's machine | family without a pad; any phone |
+| **Play on your own phone** | the phone | strong phones; more than four people |
+| **Broadcast screen** | the TV's machine, with no seat | everyone plays on their own device, the TV shows the match |
+
+A couch group plays a local match with bots, hosts an online match, or joins someone else's.
+
+"The TV" in this document is the machine that draws the big screen: a computer on HDMI, or a console's browser. Question 12 asks which ones are supported first.
+
+### Words
+
+- **Seat**: one local player on the shared screen (1 to 4). Seat 1 is the person who started the game on that machine.
+- **View**: a seat's part of the screen.
+- **Couch group**: the seats on one machine. Online, the group travels together.
+- **Controller phone**: a phone that drives a seat on the TV and draws no game view.
+- **Own-screen phone**: a phone that plays as an ordinary player on its own screen. This already exists (a guest joining by code); only the QR code is new.
+
+## 2. How the screen splits
+
+| Seats | Layout | Each view's shape on a 16:9 screen |
+|---|---|---|
+| 1 | Full screen | 16:9 |
+| 2 | **Top and bottom** (default), or side by side | 32:9, or 8:9 |
+| 3 | Quarters; the fourth quarter is the **shared panel** | 16:9 |
+| 4 | Quarters | 16:9 |
+
+- **Two seats.** Top and bottom keeps the wide view a shooter needs: threats come from the sides. Side by side is an option in Options → Display for people who prefer it, and is picked automatically on screens wider than 2:1, where each half is still wide.
+- **Three seats.** All three views are the same size, so no one has an advantage. The fourth quarter is the shared panel: the map with every local player on it, the scores, the kill feed and the join code. On a broadcast-capable machine it can show the director camera instead (section 6).
+- **Field of view.** The camera's field of view is vertical and fixed (`DEFAULT_FOV`), so a wide view sees more to the sides and a narrow view sees less. Top and bottom views are held to the horizontal field of view of a 21:9 screen, by narrowing the vertical angle, so a 32:9 strip does not turn into a fisheye.
+- **Seams.** A 2 px line between views. Each view has a thin frame in its seat's colour and its seat number in a corner, so players find their own view at a glance. Seat colours are the game's cyan, orange, pink and green; the number and corner position carry the same information for players who can't tell the colours apart.
+- **Joining and leaving mid-match** changes the layout at once, with a 0.3 s slide (no flash, no cut to black).
+- **A dead seat's view** shows its kill cam, then the respawn countdown, in its own view. In modes where a player is out for the round, the view follows a teammate. The layout never changes because someone died.
+
+### The HUD in a view
+
+Per view: crosshair, hit markers, damage direction, health, ammo, the minimap, pickup and use prompts, that seat's objective marker, that seat's class and loadout picker, the kill cam.
+
+Shared, drawn once:
+
+- Two seats: the timer and scores sit on the seam in the middle; each view keeps its own kill feed (short, three lines).
+- Three and four seats: the timer and scores sit where the four views meet; one kill feed in the shared panel (three seats) or along the centre seam (four seats); the scoreboard opens over the whole screen for whoever holds its button.
+
+Sizes: the HUD scales with the view's height, not the window's. The minimap goes from 180 px to 120 px in a quarter view. Text never goes below the size it has on a phone today.
+
+Today the HUD is one set of page elements with fixed ids, covering the window (`#hud`, `#crosshair`, `#minimap`, `#feed`, `#scoreboard`, `#pause` in `packages/client/index.html`; `Hud` in `game/hud.ts`). Each view needs its own HUD inside its own box; that is step 1 of the build.
+
+### Menus and who controls what
+
+- **Seat 1 owns the match**: map, mode, rules, bots, hosting, Start, End match. This is today's Match setup, unchanged, plus a **Players** tab (the couch lobby, section 3).
+- **Each seat owns its own things**: name, character, class and loadout, team (where the mode allows a choice), its vote in the map vote, its options (section 9), leaving.
+- Menus that belong to one seat open inside that seat's view. Menus that belong to the match open over the whole screen and only seat 1's controller moves them.
+- **Pause.** In a local match (no online players) any seat's pause button pauses everyone; the screen says who paused, and that seat or seat 1 resumes. In an online match there is no pause: the button opens that seat's menu over its own view and the match goes on, as it does today for one player.
+- **Sound.** There is one pair of speakers. Each seat's own sounds (its gun, its hits, its footsteps) play centred. The world's sounds are placed relative to the nearest seat that can hear them. A controller phone can play its seat's own sounds on its speaker (question 14).
+
+## 3. Controllers and the couch lobby
+
+### The lobby
+
+Play → Match setup → **Players**. Four seat cards. An empty card says "Press A on a controller, Enter on the keyboard, or scan to join with a phone", next to the QR code and the join code.
+
+- Pressing A on an unused pad takes the next free seat with that pad. Enter takes it with the keyboard and mouse.
+- A phone that scans the code picks "Use my phone as the controller" and takes the next free seat (section 4).
+- A seated player picks a name, a character and a class on their card, then holds A to be ready. Seat 1 starts when everyone is ready.
+- B on a card's own controller leaves the seat. Seat 1 can free any seat.
+- The same panel is in the pause menu, so someone can sit down mid-match (question 7).
+
+### Assignment rules
+
+- **One device, one seat.** A pad, the keyboard and mouse together, or a controller phone.
+- **One keyboard and mouse seat at most.** The browser gives the page one mouse pointer, so two mouse players are not possible. Two people sharing one keyboard is not supported: it plays badly in a shooter.
+- A seat keeps its device until it leaves. Devices are remembered by seat for the session, so a pad that drops and comes back returns to its seat.
+- **A controller goes away** (pad battery, phone asleep): its view dims and says "Controller lost", the character stands still for 10 s, then a bot plays it. The player takes back control the moment the controller returns (question 8).
+- Pad layout is today's, per seat: each seat has its own sensitivity, invert, deadzone and aim assist (section 9).
+
+Today the game reads only the first connected pad (`pollPad` in `game/input.ts`, and the same pattern in `inputMode.ts`, `pauseMenu.ts`, `mapVoteHud.ts`, `session.ts`). Each seat needs its own input reader bound to one device.
+
+## 4. Phones on the home network
+
+### Finding the TV
+
+The TV shows a **QR code and the 6-character join code** in the Players tab, in the pause menu, and in a corner of the broadcast screen. The QR code is the game's own address with the code in it. The phone's camera opens the game in its browser; no install, no app, no account needed. Typing the address and the code by hand does the same.
+
+The phone then shows two buttons:
+
+1. **Use my phone as the controller**: the TV draws my view. Works on any phone.
+2. **Play on my phone**: my phone draws my view. Offered when the phone is on the tier list that can run a match (today's phone defaults: Low, up to 16 players).
+
+### How the phone and the TV connect
+
+The same way a guest joins a player-hosted match today: the hub passes the join code and the WebRTC handshake, then the two machines talk **directly over the home Wi-Fi**. Nothing of the game goes through AWS.
+
+- The house needs the internet for the handshake only. A fully offline LAN mode is not part of this design: an `https` page cannot open plain connections to home addresses, so it would need a separate local server (docs/HOSTING.md, "LAN games").
+- **Controller mode needs the direct link.** If the phone and the TV can only reach each other through the relay (TURN), controller mode is refused with a plain reason and "Play on my phone" is offered instead (question 10). A relayed controller would feel late, and relay traffic costs the owner money.
+- No router settings, no opened ports, no DMZ (MULTIPLAYER_DIRECTION, section 11).
+
+### What a controller phone shows
+
+Landscape, full screen, screen kept awake.
+
+- **Left**: the move stick. **Right**: drag to look, with Fire, Aim, Jump, Reload, Use, Melee, Dodge and Throw around the thumb. This is today's touch layout (`game/touchControls.ts`, `game/touchLayout.ts`) with the game view replaced by a dark panel.
+- **Top strip**: the seat's colour and number, the player's name, health, ammo, and a small arrow for "you were hit from here". The player glances down and still knows their state; the TV's view can then show a smaller HUD.
+- **Tilt aim**: the phone's motion sensors add fine aim on top of the look drag. On by default only while aiming down sights, with a switch on the phone (question 11). iPhones ask permission for motion on the first tap; the game explains why first.
+- **Vibration** on taking damage and on a kill, where the phone supports it (Android browsers do; iPhones don't).
+- **Between matches** the phone is the seat's private menu: name, character, class, loadout, map vote, team. Nobody has to pass a pad around or wait for the TV's menu.
+- No game view, no flashing, no sound unless question 14 says so.
+
+### Input from a controller phone
+
+The phone is an input device, not a network player. It sends its stick, look and button state 60 times a second on a fast channel that never waits for lost packets (each packet repeats the last three states, so a lost one costs nothing). The TV treats it exactly like a pad: the seat's movement is predicted on the TV as for any local player. The TV sends back the few numbers the top strip needs, a few times a second.
+
+Expected delay on home Wi-Fi is 5–15 ms on top of the TV's own. The lobby shows each phone's delay and warns above 40 ms.
+
+### An own-screen phone
+
+It joins as a guest does today, takes a bot's place, and counts toward the match's player limit and the host's guest limit (`BROWSER_HOST_MAX_GUESTS`, 10). It is not a seat and has no view on the TV. The only new part is that the QR code takes it straight into the lobby.
+
+## 5. Playing online from the couch
+
+A couch group is 2 to 4 seats on one machine. Online it can do two things.
+
+**Host.** Seat 1 hosts from Match setup as today (the Instant Browser Host). The match fills with bots; online players join by code or from the list and take bots' places, exactly as now. The hosting machine draws 2–4 views *and* runs the match, so a split-screen host has a lower player limit (section 8).
+
+**Join.** Seat 1 joins a match by code or from the server list; the whole group goes in together. If the match has fewer free places (bots or empty) than the group has seats, the game says so before joining and nobody is left behind without being asked.
+
+Rules:
+
+- **Teams**: the couch group is put on one team by default; seat 1 can split it in setup where the mode allows (question 6).
+- **Names**: seat 1 plays under their account or saved name. Seats 2–4 are guests of seat 1 (question 5), shown to others as their chosen name with a small "guest of ‹seat 1›" tag on the scoreboard, so a host can tell who came with whom and a kick or mute of seat 1's machine is understood to cover the whole group.
+- **Chat**: one chat for the machine, sent as seat 1. Mute works per machine.
+- **Screen watching** (looking at a friend's view) is part of couch play and not policed.
+- **The Persistent Host Service** (community servers) accepts couch groups the same way; it only needs the same protocol change.
+
+## 6. The TV as a broadcast screen
+
+With no seat taken, the TV is the **broadcast screen**: it hosts the match and shows it, and everybody plays on their own phone, tablet or laptop. Seat 1's role (map, mode, Start) goes to whoever opened the screen, from the TV's own controller or from the first phone that joins ("You're the organiser").
+
+What it shows:
+
+- **The director camera**, which picks by itself:
+  - *Overview*: a high, slow orbit over the map, with name tags. Shown at the start of a round and when nothing is happening.
+  - *Follow the leader*: third person behind the player in first place.
+  - *Where the fight is*: cuts to the player who has dealt or taken the most damage in the last few seconds.
+  - Cuts come at most once every 4 s and never during a fight the camera is already on.
+- **Replays**: a 5 s replay of a multi-kill or the kill that ends a round or the match, full screen with a "Replay" label, while the scoreboard strip stays live (question 13). The first version replays characters' recorded positions and the effects, from a third-person camera. The TV keeps the last 8 s of what it has seen for this.
+- **A scoreboard strip** down one side, always on.
+- **The QR code and join code** in a corner, always on, so someone can walk in and join.
+- **Between rounds**: the full scoreboard, awards, the map vote's tally.
+
+The director builds on today's spectator camera (`game/spectatorCam.ts`: kill cam, follow, free camera). Overview, follow-the-leader, the automatic choice and replays are new.
+
+**With three seats** the same director camera can run in the fourth quarter instead of the shared panel's map, on machines that have the frame time for a fourth view.
+
+**Watching a match the TV doesn't host** (a broadcast screen for an online match elsewhere, taking no player's place) is a later step: it needs a spectator kind of connection.
+
+## 7. Networking
+
+Per docs/MULTIPLAYER_DIRECTION.md: AWS coordinates, players' machines compute; clients are untrusted and send intent only; direct WebRTC first, TURN only as a fallback; no player uploads; small recurring cost.
+
+### What changes
+
+Today one connection carries one player: `hello` is answered by `welcome` with a single `slot`, inputs arrive as `{t:'input', inputs}`, and each receiver's snapshot carries one private state `me` (`packages/shared/src/protocol.ts`; `PROTOCOL_VERSION` 5).
+
+**One connection carries a couch group.** A protocol bump to 6:
+
+- `hello` says how many seats (1–4) and each seat's name and look.
+- `welcome` answers with one slot per seat, or refuses with the number of free places.
+- Inputs name their seat.
+- A snapshot carries the world once, plus one private state per seat. The interest area (past 32 players, `net/interest.ts`) is the union of the seats' areas.
+- A seat can be added or dropped mid-match with a small message, without reconnecting.
+
+Why not one connection per seat, which would need no protocol change: the host would send the whole world 2–4 times to the same machine. One connection keeps a couch group's bandwidth close to one player's, which matters for home upload speeds when a couch group joins a player-hosted match.
+
+The authoritative match (`MatchHost`) already has many human players; what it lacks is more than one per connection. The same change serves the worker-hosted local match, the browser host and the headless Host Service, because they share the simulation.
+
+### What does not change
+
+- **The hub** does what it does now: join codes, the handshake, the lobby list, TURN credentials. A controller phone's link is one more handshake per phone. No new AWS service, no new recurring cost.
+- **TURN**: own-screen phones and online guests fall back to it as today. Controller phones never use it.
+- **Trust**: a controller phone sends buttons and sticks to its own TV. A couch group's inputs are checked by the host like any player's. A seat cannot claim another machine's slot.
+- **Maps and content**: nothing. No uploads, nothing generated.
+- **Privacy**: guest seats have a name and a look, kept on that machine. No account, no data on the hub beyond what a guest sends today.
+
+### Cheating and fairness
+
+Nothing new is trusted. A couch group can see each other's screens; online that is a small advantage for a group that chooses to be on one team, and is accepted: the game is for fun, with no ranked play.
+
+## 8. The performance budget
+
+### Where the cost goes
+
+The match runs once whatever the number of views. Characters animate once. The page's total pixels stay the same: four quarter views are one screen's worth. What multiplies is **everything done per camera**: finding what is in view, the draw calls, the shadows that follow a camera, the post effects.
+
+Draw calls are the cost to watch. A single view today draws about 330–610 calls on the measured maps (docs/MAP_BUDGETS.md); four views drawn the plain way would be four times that.
+
+Today's renderer is built for one view: one camera (`GameView.camera`), shadows and post effects made for that camera (`game/atmosphere.ts`), the gun drawn as a child of the camera, and a session that holds a single view, HUD, input and local player (`GameSession`). Babylon can draw several cameras into parts of one canvas (`scene.activeCameras` with viewports); the game only uses that today for the photo camera.
+
+### Targets
+
+| Views | Target | Floor |
+|---|---|---|
+| 2 | 60 frames a second on a machine that runs Medium at 60 alone | 45 |
+| 3–4 | 60 on a machine that runs High at 60 alone | 30, capped and steady |
+
+Responsiveness comes before looks (docs/GUNPLAY_DIRECTION.md): detail is dropped to hold the frame rate, and 30 is a fallback, not a goal (question 4).
+
+### What each view gives up
+
+The player's chosen tier (Low, Medium, High) stays the ceiling. Split screen applies a **view budget** on top:
+
+| | 1 view | 2 views | 3–4 views |
+|---|---|---|---|
+| Shadows | the tier's | one shadow map shared by the views: High loses its three cascades, each view gets half of the 2048 map round its player | a quarter of the map each (1024), nearest characters only; off when the governor is cutting |
+| SSAO | High | off | off |
+| Bloom, anti-aliasing | High | bloom at half strength, FXAA | FXAA only |
+| Heat haze, sky reflections | the tier's | reflections stay, haze off | both off |
+| Terrain | the tier's | the tier's | Low's half step past 60 m |
+| Props' fade distance, far chunks | the tier's | 75 % | 50 % |
+| Characters casting shadows | 12 | 6 per view | 4 per view |
+| First person | body or arms | arms only | arms only |
+| Splats, small effects | the governor's | half the caps per view | a quarter per view; the whole screen shares one budget |
+| Render scale | the setting | the setting | one step down ("performance") if the floor is missed |
+
+Never cut, in any view: enemies and their animation within 8 m, hits and their feedback, the crosshair, pickups, objective markers, anything a player needs to win a fight. This is the governor's existing rule.
+
+### Using what exists
+
+- **The tiers** (`game/graphicsSettings.ts`) stay as the player set them; the view budget is a multiplier table per view count, not a fourth tier.
+- **The frame governor** (`game/frameGovernor.ts`, docs/perf/2026-12-07-big-battles.md) already watches the frame and cuts what can't be seen. It keeps one level for the whole frame. Its distance rules are asked per view and the nearest view wins: a character 5 m from seat 3 is full detail even if seats 1 and 2 are far away. It starts a split match at a quarter (two views) or a half (three or four) instead of 0, and eases down if the machine has room.
+- **Animation by distance** (`game/animLod.ts`) uses a character's size in the view where it is biggest. A character animates once however many views see it.
+- **The body pool** (`game/bodyPool.ts`) is unchanged: bodies are shared by all views.
+- **Shadow caching, the prop batches, the atlases** (`perfSwitches.ts`: `shadowcache`, `propbatch`, `propmerge`, `propatlas`, `levelmerge`) cut the cost per view and matter more here than anywhere; none needs a change.
+- **New switches**, each with a `?perfoff=` name so its saving can be measured like the others: `viewcull` (one walk over the scene shared by the views where their areas overlap), `viewshadow` (the shared shadow map), `viewbudget` (the table above).
+- **Render scale and the frame cap** stay window-wide.
+
+### Fewer players in a split match
+
+Bots and online players cost every view. Starting limits, to be set by measurement (question 3):
+
+| Views | Players in the match (people and bots) |
+|---|---|
+| 1 | 64 (today) |
+| 2 | 32 |
+| 3–4 | 16 |
+
+A split-screen machine that also hosts online takes at most 6 online guests with 2 views and 4 with 3–4 views, against 10 today.
+
+### Each view's own things
+
+- **The gun in the player's hands** is drawn only in its own view; another seat sees that player's full character instead. A player never sees their own head from inside.
+- **Effects aimed at one player** (damage vignette, low-health pulse, scope overlay, flash from a flashbang) apply to that view only.
+
+### What has to be measured first
+
+Step 0 of the build draws the same match 2, 3 and 4 times into quarter views with nothing else changed (`?views=N`, a measuring switch, not a feature) on Courtyard, St. John's and St. Jasper's, with `tools/perf`'s recordings. That gives the real cost of a view and says which rows of the table are needed. If four views can't hold 30 on a mid machine on the big maps even with the table, the answer is a map list for four players, not more cuts.
+
+## 9. Options per seat, and accessibility
+
+### Per seat
+
+Sensitivity, pad look speed, deadzone, invert Y, aim assist, crosshair, the touch layout on a controller phone, tilt aim, vibration. Seat 1's are today's saved options. A guest seat's are kept on the machine under the guest's name, so the same family member finds theirs next time.
+
+### Per screen
+
+Graphics tier, render scale, frame cap, sound volumes, colour vision, text size, and **Reduce flashing**.
+
+### Reduce flashing
+
+Reduce flashing is a seizure-safety setting, on by default. Everyone on the couch sees every view, so it belongs to the **screen**, not to a seat:
+
+- One switch for the screen, in Options → Accessibility and in every seat's pause menu. **Any seat can turn it on at any time; only seat 1 can turn it off.** A controller phone's menu has the switch too.
+- A broadcast screen and a screen with guests on it start with it on, whatever was saved.
+
+Split screen also creates a risk a single view doesn't have: four views each within the limits can add up to a screen that is not. Four guns firing in four quarters can pass three flashes a second across the screen, and together cover more than a quarter of it. So:
+
+- **The limits apply to the whole screen.** Brightness caps, the eased-in rise and the "at most once a second" blink rule are counted across all views. With Reduce flashing on, a bright moment starting in one view while another is already bright is held to the steady glow.
+- **Even with Reduce flashing off**, three and four views use the calm versions of full-view effects (a flashbang's white-out, lightning, a big blast's bloom): no view-wide flash is ever drawn in a quarter view next to three others.
+- **The flicker check gets a split flow** (`flashingSplit`): the existing bright moments staged in four views at once, checked on the whole picture (WCAG 2.3.1). A new kind of bright moment gets a moment there as well as in `flashing`–`flashing5`.
+- **The broadcast screen**: camera cuts at most once every 4 s, replays fade in and out over 0.3 s, no white or red transition frames.
+- **Layout changes** (a seat joins or leaves) slide; nothing blinks.
+- **A controller phone** shows no flashing at all. Vibration can be turned off on the phone.
+
+### Other access points
+
+- Seat colours are backed by a number and a fixed corner, so colour is never the only cue.
+- HUD text in a quarter view keeps a minimum size; on a small screen, four views are refused with a reason rather than drawn unreadable (below 1280×720 the limit is two).
+- A controller phone can be held either way round, and its buttons moved, with today's touch layout editor.
+- Seat cards, the QR code and the join code are readable from across a room: the code is drawn at least 5 % of the screen's height.
+
+## 10. What this needs from the code
+
+No code is changed by this document. For whoever builds it:
+
+| Area | Today | Needed |
+|---|---|---|
+| Session | `GameSession` holds one view, HUD, input, slot and local player | a `Seat` holding those, and a session with 1–4 seats |
+| Cameras | one `FreeCamera`; `activeCameras` only for photos | a camera per seat with a viewport; layer masks so a gun and a first-person body show only in their own view |
+| Shadows, post | `Atmosphere` made for one camera | shared shadow map over the seats; post effects per view from the table |
+| HUD | fixed ids, covers the window | a HUD instance in a box per view; sizes from the box |
+| Input | first pad only; one `InputState` | an input reader per seat, bound to a pad, the keyboard and mouse, or a remote phone |
+| Match | one human per connection; `MatchHost.me` | several humans per connection |
+| Protocol | v5, one slot per `welcome` | v6, seats (section 7) |
+| Sound | one listener | own sounds centred, world sounds by nearest seat |
+| Menus | Match setup tabs: match, bots, rules, presets | a Players tab; per-seat menus inside views |
+| Phones | touch controls over the game view; no motion aim | a controller page (no game view), motion aim, the input link |
+| Spectating | kill cam, follow, free camera | overview, follow the leader, the director, an 8 s replay buffer |
+| Options | all per browser | per seat and per screen (section 9) |
+| Tests | one view | seats driven in `?test=1` without real pads; layout baselines; `flashingSplit` |
+| Menu size | the menu bundle budget | the QR drawer is our own small encoder, loaded with the Players tab, not in the menu bundle |
+
+## 11. Build order
+
+Each step is playable and lands by itself. Question 15 asks whether this order is right.
+
+0. **Measure** (S): the same match drawn 2–4 times; the numbers for section 8.
+1. **Seats inside the client** (M): the session, HUD and input split per seat, still one seat. Nothing a player notices.
+2. **Two players, local** (L): protocol v6, two pads or pad and keyboard, top and bottom, two HUDs, the Players tab, pause.
+3. **Three and four** (M): quarters, the shared panel, the view budget, the sound rules, `flashingSplit`.
+4. **The couch online** (M): hosting and joining as a group, the limits, guest tags.
+5. **Phones scan to join on their own screen** (S): the QR code and the landing page. Small, and useful by itself.
+6. **Controller phones** (L): the controller page, the input link, motion aim, the private menu.
+7. **The broadcast screen** (L): the director, replays, the scoreboard strip.
+
+## 12. Questions for the owner
+
+★ marks the recommendation.
+
+1. **Two players: how does the screen split?**
+   - a. ★ Top and bottom by default; side by side as an option, and automatic on very wide screens.
+   - b. Side by side by default.
+   - c. Ask each time in the lobby.
+
+2. **Three players: what fills the fourth quarter?**
+   - a. ★ Three equal quarters, and a shared panel (map, scores, kill feed, join code).
+   - b. One wide view on top and two below (the top player sees more).
+   - c. Three equal quarters and the director camera in the fourth, where the machine can.
+
+3. **How many players (people and bots) in a split match?**
+   - a. ★ Start at 32 with two views and 16 with three or four, then set the real numbers from the measurements.
+   - b. 16 whatever the views: simple to explain.
+   - c. No limit; let the governor cope.
+
+4. **When four views are too much for the machine:**
+   - a. ★ Hold 60 frames a second and drop detail hard; 30 only as the floor.
+   - b. Lock split screen to 30 and keep more detail.
+   - c. Let the player choose in Options.
+
+5. **Who are players 2 to 4?**
+   - a. ★ Guests: a name, a character and their options kept on this machine. Only player 1's career counts. Signing in from a phone comes later.
+   - b. Guests with nothing saved.
+   - c. Everyone signs in with their own account from the start (their career counts; needs a phone or typing a password on the TV).
+
+6. **A couch group in an online team match:**
+   - a. ★ On one team by default; player 1 can split it up in setup.
+   - b. Always on one team.
+   - c. Wherever team balance puts each player.
+
+7. **Joining in the middle of a match:**
+   - a. ★ Any time: the new player takes a bot's place and the screen re-splits at once.
+   - b. Only between rounds.
+   - c. Only in the lobby.
+
+8. **A controller goes away (pad battery, phone asleep):**
+   - a. ★ The character stands still for 10 s, then a bot plays it; the player takes it back on return.
+   - b. The character stands still until the player returns.
+   - c. The seat leaves the match after 30 s.
+
+9. **Pause in a local match (nobody online):**
+   - a. ★ Any player pauses everyone; the screen says who.
+   - b. Only player 1 can pause.
+   - c. No pause; a player's menu covers only their own view.
+
+10. **A phone that can't reach the TV directly (different network, or a router that blocks it):**
+    - a. ★ No controller mode; offer "Play on my phone" instead. No relay cost, no late controls.
+    - b. Allow it through the relay with a warning.
+
+11. **Tilt aim on a controller phone:**
+    - a. ★ Fine aim while aiming down sights; a switch on the phone.
+    - b. Always on.
+    - c. Off until the player turns it on.
+
+12. **What is "the TV" at first?**
+    - a. ★ A computer on HDMI, or a console's browser: it hosts and draws the split. A smart TV's own browser comes later, as a broadcast screen that only watches.
+    - b. Smart TV browsers from the start (they are weak: broadcast only, and a phone or laptop would have to host).
+
+13. **Replays on the broadcast screen:**
+    - a. ★ Full screen, 5 s, for multi-kills and the kill that ends a round or the match.
+    - b. In a corner, so the live match is never hidden.
+    - c. No replays in the first version.
+
+14. **Sound from a controller phone:**
+    - a. ★ The player's own hits, reloads and pickups, quiet, with a mute on the phone.
+    - b. None; all sound from the TV.
+
+15. **Build order:**
+    - a. ★ As in section 11: pads first, then the couch online, then phones, then the broadcast screen.
+    - b. Phones before the couch goes online (the family game first).
+    - c. The broadcast screen right after two-player split.
+
+16. **Split screen in the story campaign (co-op):**
+    - a. ★ Later, designed with the campaign (docs/STORY_CAMPAIGN.md already lists it as later).
+    - b. Part of this work.
