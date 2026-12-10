@@ -44,7 +44,7 @@ describe('weapon attachments', () => {
       expect(s.from, id).toBeLessThan(s.to);
       expect(s.y, id).toBeLessThanOrEqual(m.at[1]);
       expect(s.k, id).toBeGreaterThan(1.3);
-      expect(s.k, id).toBeLessThan(1.6);
+      expect(s.k, id).toBeLessThan(1.7);
     }
   });
 

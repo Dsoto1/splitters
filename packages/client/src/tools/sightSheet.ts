@@ -545,7 +545,8 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
     inspector ??= new FreeCamera('inspect', Vector3.Zero(), scene);
     inspector.minZ = 0.005;
     inspector.fov = 0.5;
-    inspector.position = centre.add(dir.normalize().scale(size * (view === 'rear' || view === 'front' ? 1.6 : 2.1)));
+    // (A whole gun from the side or above a little further off: a sight on a handgun's slide stood out of the frame.)
+    inspector.position = centre.add(dir.normalize().scale(size * (view === 'rear' || view === 'front' ? 1.6 : close ? 2.1 : 2.5)));
     inspector.upVector = view === 'top' ? fwd : up;
     inspector.setTarget(view === 'rear' || view === 'front' ? centre.add(up.scale(size * 0.08)) : centre);
     scene.activeCamera = inspector;

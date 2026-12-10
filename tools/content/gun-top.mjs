@@ -166,9 +166,10 @@ export function magazineCut(hm, at, grip) {
     if (prof[a - 1][1] < y + GAP || prof[b + 1][1] < y + GAP) continue;
     if (grip && prof[a][0] <= grip[2] && prof[b][0] >= grip[2]) continue;
     if (prof[b][0] - prof[a][0] > 0.2) continue;
+    // (from and to reach into the gaps, up to the samples known clear: a magazine's edge between samples is in.)
     let bottom = Infinity;
     for (let i = a; i <= b; i++) bottom = Math.min(bottom, prof[i][1]);
-    return { y: Math.round(y * 1e4) / 1e4, from: Math.round((prof[a][0] - step / 2) * 1e4) / 1e4, to: Math.round((prof[b][0] + step / 2) * 1e4) / 1e4, bottom: Math.round(bottom * 1e4) / 1e4 };
+    return { y: Math.round(y * 1e4) / 1e4, from: Math.round((prof[a - 1][0] + 0.0005) * 1e4) / 1e4, to: Math.round((prof[b + 1][0] - 0.0005) * 1e4) / 1e4, bottom: Math.round(bottom * 1e4) / 1e4 };
   }
   return null;
 }

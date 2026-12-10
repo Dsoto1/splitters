@@ -149,12 +149,11 @@ function tubeParts(scene: Scene, o: CarriedOptic): Mesh[] {
   // A low clamp on the gun's top and a tapered saddle under the tube (owner, 2026-11-23, "that scope tho": a square
   // block on a square slab read as crude once the sight picture drew it larger). The saddle runs most of the tube's
   // length, so the tube sits on the gun rather than floating on a post (owner, 2026-11-27, "two sights stacked").
+  // (Lead review, 2026-12-10: "a tall mast"): the saddle is a solid block as wide as the clamp, up into the tube, and on a
+  // gun where the dot sits low (`mount.rise`) it is only a plate.
   parts.push(box(scene, 0.024, 0.0045, g.length * 0.9, 0, 0, 0));
   const lift = g.rise - out + 0.002 - 0.004;
-  const riser = CreateCylinder('opticPart', { height: lift, diameterTop: 0.014, diameterBottom: 0.021, tessellation: 16 }, scene);
-  riser.scaling.z = (g.length * 0.86) / 0.021;
-  riser.position.set(0, 0.004 + lift / 2, 0);
-  parts.push(riser);
+  if (lift > 0.0005) parts.push(box(scene, 0.02, lift + 0.003, g.length * 0.84, 0, 0.004, 0));
   const tube = CreateCylinder('opticPart', { height: g.length, diameter: out * 2, tessellation: 28, cap: Mesh.NO_CAP, sideOrientation: Mesh.DOUBLESIDE }, scene);
   tube.rotation.x = Math.PI / 2;
   tube.position.set(0, g.rise, 0);
@@ -189,7 +188,8 @@ function scopeParts(scene: Scene, o: CarriedOptic): Mesh[] {
   const parts: Mesh[] = [];
   parts.push(box(scene, 0.026, 0.006, foot * 0.92, 0, 0, 0));
   for (const z of [-foot * 0.32, foot * 0.32]) {
-    parts.push(box(scene, 0.014, g.rise - wall - 0.004, 0.012, 0, 0.005, z));
+    // A solid riser block under each ring, as wide as the clamp (lead review, 2026-12-10: "a pole under a scope reads as broken").
+    parts.push(box(scene, 0.022, g.rise - wall - 0.004 + 0.002, 0.016, 0, 0.005, z));
     const ring = CreateTorus('opticPart', { diameter: wall * 2 + 0.003, thickness: 0.004, tessellation: 24 }, scene);
     ring.rotation.x = Math.PI / 2;
     ring.position.set(0, g.rise, z);

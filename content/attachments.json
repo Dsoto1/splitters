@@ -151,7 +151,7 @@
     "extmag": {
       "slot": "magazine",
       "name": "Extended Magazine",
-      "grow": 0.35,
+      "grow": 0.45,
       "mods": {
         "mag": 1.5,
         "reload": 1.2
