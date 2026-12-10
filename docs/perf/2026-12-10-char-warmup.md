@@ -86,3 +86,77 @@ No tier moves: the sharp copies are the same ones, made at the same distances.
   file): warming each lit variant, or a fixed light layout for skinned bodies, would close it.
 - **Guns' maps in play when the warm-up runs late**: on this machine the warm-up's guns (JPEG/PNG maps, 3 each,
   uploaded uncompressed: 10-35 ms a gun here) also land after Go. Not characters'; noted for the guns' owner.
+
+## Step 2: the match's lights, and late files at the start gate's cap (lane A, `wip/char-warmup-a`, 2026-12-10)
+
+Lane B handed lane A the two items above. Measured with `tools/perf/match-profile.mjs` (`PROF_STEPS=uploads`), which
+now also lists every body program built after Go with the defines it has that no program before Go had
+(`bodyProgramsAfterGo`), every body's light sources at the end (`bodyLights`), every model's map uploaded in play
+(`mapUploads`: characters', guns', vehicles', gear, props; the frames with two or more, the most in one frame, the worst
+such frame), and throttles the network (`PROF_NET=<Mbit/s>`, `PROF_RTT`).
+
+### The lights: no gap
+
+The "lit variants" were a reading of the wrong program. The only body program built before Go in those runs was the
+**main menu's** character (lit by the menu's two rim point lights and a sun: `LIGHT3/4`, `POINTLIGHT3/4`, no sky
+reflection, no cloud plugin), so every in-play program differed from it by `CLUSTLIGHT2`, `POINTLIGHT3/4` and
+`REFLECTIONMAP_CUBIC`. No in-game body program had been built before Go at all on this machine: the warm-up's character
+files came after the start (below), so the warm-up's own programs were the ones built in play.
+
+To see the warm-up's programs against play's, a measurement-only build (not committed) held Go until the warm-up was
+done (the client's gate waiting for it, the offline host's 45 s start wait lifted). 16 bots, roaming every 3 s, 40 s:
+
+| Map | Body programs at the warm-up | Built after Go | Every body's lights in play |
+|---|---|---|---|
+| St. Jasper's (126 lamps: the clustered container) | 3 main-pass + 1 shadow | **0** | hemi, sun, container; sky reflection (53 meshes) |
+| Canyon (outdoor, no lamps: no container) | 5 main-pass + 1 shadow | **0** | hemi, sun; sky reflection (72 meshes) |
+
+Engine-wide already, nothing to change: the container is made as the map builds (its lamps, or its glowing pieces:
+`scenarioVisuals.lightContainerForGlow`), the sky reflection as the view is made (`skyEnvironment.ts`, "set before any
+material compiles"), both before `GameView.prewarm`; a body's light list doesn't depend on where it stands (the
+container is one light slot whatever lamps are near, and muzzle, blast, glow and fire lamps go inside it), so walking
+into differently lit space builds nothing. What still changes every lit shader is a setting changed mid-match (Room
+lights, the graphics tier), as for every material.
+
+### Late files at the cap: a map a frame, of any kind
+
+On a slow machine the start comes before the warm-up's files: the client's gate stops waiting at 25 s, and the
+offline host (and a server) starts the match after its own 45 s wait whether a slow player is ready or not
+(`START_WAIT_SECONDS`), so here Go came at 73-84 s with the files still coming. Characters' own maps already went one
+a frame (lane B); everything else (the guns' maps, vehicles', gear, props: JPEG and PNG inside their GLBs, uploaded
+whole with their mipmaps) landed wherever its decode finished, a gun's three maps often in one frame.
+
+Now every picture uploaded in play goes through the same spreader (`game/lateUploads.ts`, wrapping the engine's
+`_prepareWebGLTexture`; `?perfoff=latemaps`): one map of any kind a frame, the pictures in the order they came, and
+**behind characters' maps**: a picture asks for its turn only on a frame when no character's map is waiting (a first try
+put them all in one queue, and on the slow profile below the characters waited behind every gun and vehicle map: the
+first character map 190 s after Go instead of 82 s). While the frame governor cuts, pictures go less often (every 1 to 4
+frames by its level; `imageEvery`); it stays at 0 in a driven page, so the numbers here are at one a frame. Before the
+gate and after the match nothing waits; compressed files keep their own path; a texture freed while it waited is skipped
+by Babylon's own check.
+
+Why not wait longer at the gate: raising the cap, or making it wait for the characters the first frame needs, doesn't
+hold the match. The host starts it at its own wait, so the slow player's loading screen would only stay up over a
+match already running (session.ts already ends it when the countdown comes), and a first visit on a slow line would lose
+the first seconds of play for files that arrive a frame later anyway. A map a frame costs only that frame: Babylon draws
+a model once its maps are on the card, as before.
+
+The slow case (`PROF_DEVICE=tablet PROF_CPU=2 PROF_NET=8`: an iPad's caps, the page's CPU at half speed, an 8 Mbit/s
+line; St. Jasper's, CTF, 16 bots, roaming every 3 s; lane B's branch → this one, over 142 and 205 s of play):
+
+| | Before (lane B) | After |
+|---|---|---|
+| Go after (s) | 72.8 | 72.4 |
+| Models' maps uploaded in play (guns among them) | 80 (44) | 80 (47) |
+| Frames with 2+ maps | **11** | **0** |
+| Most maps in one frame | **7** | **1** |
+| Worst frame with a map in it (ms, SwiftShader at half speed) | 280 | 494 |
+| First / last character map after Go (s) | 82 / 133 | 79 / 121 |
+| Body programs after Go (the warm-up's own, files late) | 6 | 6 |
+
+(The worst frame is one large picture alone, a vehicle's 2048 PNG at 190-390 ms here, and moves with the run: a single
+upload is not split, only no longer stacked. The first try, one queue for everything, had the characters' first map at
+190 s after Go: hence "behind characters' maps".)
+
+The body programs still built after Go on this profile are the warm-up's own, out of sight, when its files come in (parallel compile, 0.2-0.5 ms in the frame): only a start that waits for the
+files removes them, which the host's wait doesn't do (above).
