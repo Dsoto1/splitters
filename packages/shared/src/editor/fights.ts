@@ -2,6 +2,8 @@ import type { Vec3 } from '../math.ts';
 import { FAMILY_DEFAULTS } from '../content/weaponFamilies.generated.ts';
 import { STANCES } from '../sim/constants.ts';
 import { BAY, mapBayAt } from './building.ts';
+import { toMap } from './buildTool.ts';
+import type { BuildingData, SetPiecePlacement } from '../map/schema.ts';
 import { EXPOSURE_EYE, EXPOSURE_RANGE, type Sees } from './spawnExposure.ts';
 
 /**
@@ -177,6 +179,51 @@ export function inBays(bays: ReadonlySet<string>, lowY: number, highY: number): 
   };
 }
 
+/** A building's bays on the map ("x,y" keys) and the heights its storeys span (m), for inBays. */
+export function buildingArea(placement: Pick<SetPiecePlacement, 'x' | 'y' | 'z' | 'bay' | 'rotation'>, b: Pick<BuildingData, 'storeys'>, levelHeight: number): { bays: Set<string>; low: number; high: number } {
+  const bays = new Set<string>();
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const s of b.storeys) {
+    if (!s.bays.length) continue;
+    lo = Math.min(lo, placement.z + s.z);
+    hi = Math.max(hi, placement.z + s.z);
+    for (const k of s.bays) {
+      const [fx, fy] = k.split(',').map(Number) as [number, number];
+      const [mx, my] = toMap(placement as SetPiecePlacement, fx, fy);
+      bays.add(`${mx},${my}`);
+    }
+  }
+  if (!bays.size) return { bays, low: 0, high: 0 };
+  const [low, high] = levelSpan(lo, hi, levelHeight);
+  return { bays, low, high };
+}
+
+/** The heights (m) the floors of these levels' places lie between (a ground level reaches down: terrain under it). */
+export function levelSpan(lowLevel: number, highLevel: number, levelHeight: number): [number, number] {
+  return [lowLevel <= 0 ? -Infinity : lowLevel * levelHeight - 1, (highLevel + 1) * levelHeight - 0.5];
+}
+
+/**
+ * The longest line of sight with both ends inside an area (a room's card: "longest line inside"): the pairs of places
+ * there, longest first, until one sees. Null when fewer than two places are inside or none sees another a bay away.
+ */
+export function longestInside(places: readonly Vec3[], sees: Sees, inside: (at: Vec3) => boolean, bands: FightBands = fightBands()): FightLine | null {
+  const ins = places.filter(inside);
+  const pairs: { i: number; j: number; d: number }[] = [];
+  for (let i = 0; i < ins.length; i++) for (let j = i + 1; j < ins.length; j++) {
+    const d = flat(ins[i]!, ins[j]!);
+    if (d >= BAY) pairs.push({ i, j, d });
+  }
+  pairs.sort((p, q) => q.d - p.d || p.i - q.i || p.j - q.j);
+  for (const { i, j, d } of pairs) {
+    const a = eyeOf(ins[i]!);
+    const b = eyeOf(ins[j]!);
+    if (sees(a, b)) return lineOf(a, b, d, bands);
+  }
+  return null;
+}
+
 // ---- Cover heights -------------------------------------------------------------------------------------------------
 
 /** What a low obstacle hides: someone crouched (a stance's eye under its top), or someone lying down. */
@@ -198,11 +245,11 @@ export type CoverRay = (origin: Vec3, dir: Vec3, max: number) => number | null;
 /** Cover hides someone standing from this height (m): a standing eye and a little more. Taller isn't "low" cover. */
 export const COVER_FULL = STANCES[0].eye + 0.15;
 /** Cover hides someone crouched from this height (m): the crouched eye and a little more. */
-export const COVER_CROUCH = STANCES[1].eye + 0.05;
+export const COVER_CROUCH = STANCES[1].eye;
 /** Lower than this is a kerb, not cover (m): a prone body's eye. */
 export const COVER_PRONE = STANCES[2].eye + 0.08;
 /** How far from a place cover is looked for (m), and how high the ray runs (m over the floor). */
-const COVER_REACH = 1.6;
+const COVER_REACH = 2.5;
 const COVER_RAY_Y = 0.35;
 
 /** Words for a cover's height: "1.1 m: crouch behind it". */

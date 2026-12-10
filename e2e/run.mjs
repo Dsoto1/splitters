@@ -6053,7 +6053,7 @@ async function editorfightsFlow(browser) {
   await page.goto(`${CLIENT}/?mode=editor&test=1`);
   await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
   page.once('dialog', (d) => d.accept());
-  await newMap(page, 96);
+  await newMap(page, 96, { start: 'empty' });
   await page.evaluate(() => window.__editor.setLevel(0, true));
   await page.click('#ed-modes [data-ws="build"]');
   await settle();
@@ -6120,7 +6120,7 @@ async function editorfightsFlow(browser) {
   await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), placement);
   await settle();
   const bld = (await page.textContent('#ed-bld-fight').catch(() => '')) ?? '';
-  check(/^longest line from inside: \d+ bays? \((close|mid|long): /.test(bld), `the building card gives its longest line from inside in bays and band (${bld})`);
+  check(/^longest line inside: \d+ bays? \(close: shotguns and SMGs\) · from inside out: \d+ bays? \((mid|long): /.test(bld), `the building card gives its longest line inside (close, a 3-bay room) and out through its door, in bays and bands (${bld})`);
   await look([27, 7, -12], [27, 1.5, 8]);
   const s = await page.evaluate(() => window.__editor.view.projectInView({ x: 30, y: 2, z: 4 }));
   await page.mouse.move(s.x, s.y);
@@ -6162,6 +6162,35 @@ async function editorfightsFlow(browser) {
   await settle();
   const off = await page.evaluate(() => ({ on: window.__editor.fights.on, mesh: !!window.__editor.view.scene.getMeshByName('edMapTest_fights'), labels: document.querySelectorAll('.ed-fight-label').length, legend: !!document.getElementById('ed-fights-legend') }));
   check(!off.on && !off.mesh && !off.labels && !off.legend, `View → Fights off takes it all away (${JSON.stringify(off)})`);
+
+  // ---- Pictures on real maps (only with E2E_SHOTS and E2E_FIGHTS_MAPS, e.g. "St. Jasper's Military Academy|Rockfall Canyon"):
+  // each opened from File → Open, measured, then from the editor camera and top-down (Plan view).
+  if (shots && process.env.E2E_FIGHTS_MAPS) {
+    await page.evaluate(() => window.__editor.setOwner?.(true));
+    for (const [n, name] of process.env.E2E_FIGHTS_MAPS.split('|').entries()) {
+      await fileItem(page, 'ed-open');
+      const rowSel = `#ed-library li:has-text(${JSON.stringify(name)})`;
+      await page.waitForSelector(rowSel, { timeout: T(60000) });
+      const was = await page.evaluate(() => window.__editor.doc.metadata.id);
+      page.once('dialog', (d) => d.accept());
+      await page.locator(rowSel).first().locator('button').first().click();
+      await page.waitForFunction((b) => window.__editor.doc.metadata.id !== b, was, { timeout: T(300000) });
+      const n0 = await runs();
+      if (!(await page.evaluate(() => window.__editor.fights.on))) await viewItem(page, 'ed-view-fights');
+      await page.waitForFunction((k) => window.__editor.fights.runs > k && window.__editor.fights.resultDoc === window.__editor.doc, n0, { timeout: T(600000), polling: 500 });
+      const slug = n ? 'outdoor' : 'stjaspers';
+      const view = process.env[`E2E_FIGHTS_VIEW_${n}`];
+      if (view) await look(...JSON.parse(view));
+      await shot(`${slug}-editor`);
+      await page.keyboard.press('KeyK');
+      await page.waitForFunction(() => window.__editor.plan.on === true, null, { timeout: T(5000) });
+      await settle();
+      await shot(`${slug}-top`);
+      await page.keyboard.press('KeyK');
+      await settle();
+      console.log(`fights on ${name}: ${await page.evaluate(() => { const r = window.__editor.fights.result; return `${r.lines.length} lines, ${r.cover.length} cover, ${r.spawns.length} spawns, ${r.places} places, ${r.ms} ms, reused ${r.reused}`; })}`);
+    }
+  }
 
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();

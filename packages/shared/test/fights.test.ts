@@ -10,6 +10,9 @@ import {
   bandCounts,
   bandOf,
   bandWords,
+  buildingArea,
+  levelSpan,
+  longestInside,
   baysOf,
   coverHeights,
   coverWords,
@@ -134,6 +137,31 @@ describe('lines of sight between places', () => {
     // Not on that storey: none.
     expect(longestFrom(reach, inBays(bays, 3.5, 8))).toBeNull();
     expect(BAY).toBe(4);
+  });
+});
+
+describe('a room’s longest line inside', () => {
+  it('takes only pairs with both ends inside, longest first', () => {
+    const room = [v(2, 2), v(10, 2), v(2, 10), v(10, 10)];
+    const out = [v(40, 6)];
+    const bays = new Set<string>();
+    for (let x = 1; x <= 3; x++) for (let y = 1; y <= 3; y++) bays.add(`${x},${y}`);
+    const inside = inBays(bays, -Infinity, 3.5);
+    const l = longestInside([...room, ...out], () => true, inside);
+    expect(l!.length).toBeCloseTo(Math.hypot(8, 8));
+    expect(l!.band).toBe('close');
+    // A pillar in the middle blocks both diagonals: the sides are next.
+    const pillar = (a: Vec3, b: Vec3) => !(Math.abs((a.x + b.x) / 2 - 6) < 1 && Math.abs((a.z + b.z) / 2 - 6) < 1);
+    expect(longestInside(room, pillar, inside)!.length).toBe(8);
+    expect(longestInside([v(2, 2)], () => true, inside)).toBeNull();
+  });
+
+  it('finds a building’s bays on the map and its storeys’ heights', () => {
+    const a = buildingArea({ x: 0, y: 0, z: 0, rotation: 0, bay: [5, 1] }, { storeys: [{ z: 0, bays: ['1,1', '2,1'] }, { z: 1, bays: ['1,1'] }] } as never, 4);
+    expect([...a.bays].sort()).toEqual(['6,2', '7,2']);
+    expect(a.low).toBe(-Infinity);
+    expect(a.high).toBe(7.5);
+    expect(levelSpan(2, 2, 4)).toEqual([7, 11.5]);
   });
 });
 

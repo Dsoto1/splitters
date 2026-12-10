@@ -8,13 +8,14 @@ import {
   FIGHT_BANDS,
   bandCounts,
   bandWords,
+  buildingArea,
   baysOf,
   coverWords,
   inBays,
+  levelSpan,
   lineWords,
   longestFrom,
   mapBayAt,
-  toMap,
   type BuildingData,
   type FightBand,
   type MapDocument,
@@ -294,7 +295,6 @@ export class FightsOverlay {
       const stale = this.resultDoc !== this.app.doc;
       if (st && st.textContent!.includes('measured once') !== stale) this.showLegend();
     }
-    if (!this.labels.length) return;
     const root = document.getElementById('editor')!;
     const o = root.getBoundingClientRect();
     const edge = (id: string, side: 'left' | 'right' | 'bottom', fallback: number) => {
@@ -307,9 +307,25 @@ export class FightsOverlay {
     const maxX = edge('ed-right', 'left', o.width);
     const minY = edge('ed-top', 'bottom', 0);
     const maxY = o.height - 36;
+    // The key: the view's top right, under the tool hint (clear of the level strip and Plan view's bar at the bottom).
+    if (this.legend) {
+      const top = Math.max(minY, edge('ed-toolhint', 'bottom', minY)) + 8;
+      const left = Math.max(minX + 8, maxX - 8 - this.legend.offsetWidth);
+      const at = `${Math.round(left)}px,${Math.round(top)}px`;
+      if (this.legend.dataset.at !== at) {
+        this.legend.dataset.at = at;
+        this.legend.style.left = `${Math.round(left)}px`;
+        this.legend.style.top = `${Math.round(top)}px`;
+      }
+    }
+    if (!this.labels.length) return;
+    // (Not over the level strip either.)
+    const strip = document.getElementById('ed-levels');
+    const sr = strip && !strip.hidden && strip.offsetParent ? strip.getBoundingClientRect() : null;
+    const overStrip = (x: number, y: number) => !!sr && x + o.left > sr.left - 30 && x + o.left < sr.right + 30 && y + o.top > sr.top - 4 && y + o.top < sr.bottom + 40;
     for (const l of this.labels) {
       const p = this.app.view.projectInView(l.at);
-      const s = p && p.x > minX + 24 && p.x < maxX - 24 && p.y > minY + 30 && p.y < maxY ? p : null;
+      const s = p && p.x > minX + 24 && p.x < maxX - 24 && p.y > minY + 30 && p.y < maxY && !overStrip(p.x, p.y) ? p : null;
       l.el.hidden = !s;
       if (s) l.el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`;
     }
@@ -344,28 +360,21 @@ export class FightsOverlay {
     });
   }
 
-  private levelRange(lowLevel: number, highLevel: number): [number, number] {
-    const lh = this.app.doc.classicStructure.levelHeight;
-    return [lowLevel <= 0 ? -Infinity : lowLevel * lh - 1, (highLevel + 1) * lh - 0.5];
-  }
-
-  /** The building card's: the longest line from anywhere inside it (every storey's bays). */
+  /**
+   * The building card's: its longest line inside (both ends in it: the review's "longest line inside") and its
+   * longest line from inside out (through its openings).
+   */
   buildingRow(placement: SetPiecePlacement, b: BuildingData): HTMLElement {
-    const bays = new Set<string>();
-    let lo = Infinity;
-    let hi = -Infinity;
-    for (const s of b.storeys) {
-      if (!s.bays.length) continue;
-      lo = Math.min(lo, placement.z + s.z);
-      hi = Math.max(hi, placement.z + s.z);
-      for (const k of s.bays) {
-        const [fx, fy] = k.split(',').map(Number) as [number, number];
-        const [mx, my] = toMap(placement, fx, fy);
-        bays.add(`${mx},${my}`);
-      }
-    }
-    const [low, high] = this.levelRange(lo, hi);
-    return this.lineRow('ed-bld-fight', 'from inside', bays, low, high);
+    const area = buildingArea(placement, b, this.app.doc.classicStructure.levelHeight);
+    return this.cardRow('ed-bld-fight', () => {
+      const r = this.result;
+      if (!this.on) return 'View → Fights measures its lines of sight';
+      if (!r) return 'measuring…';
+      const inner = r.inside[placement.id];
+      const out = longestFrom(r.reach, inBays(area.bays, area.low, area.high));
+      const first = inner === undefined ? 'its line inside is measured once its checks are done' : inner ? `longest line inside: ${lineWords(inner.length, r.bands)}` : 'no line of sight inside a bay long';
+      return `${first}${out ? ` · from inside out: ${lineWords(out.length, r.bands)}` : ''}`;
+    });
   }
 
   /** The wall card's: the longest line from the bays on either side of it (its middle, metres), on its storey. */
@@ -376,7 +385,7 @@ export class FightsOverlay {
       const [bx, by] = mapBayAt(mx + nx * k, mz + nz * k);
       bays.add(`${bx},${by}`);
     }
-    const [low, high] = this.levelRange(level, level);
+    const [low, high] = levelSpan(level, level, this.app.doc.classicStructure.levelHeight);
     return this.lineRow('ed-wall-fight', 'from its two bays', bays, low, high);
   }
 

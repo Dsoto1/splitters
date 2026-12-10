@@ -121,7 +121,7 @@ export async function runMapTest(m: ToMapTest, post: (m: FromMapTest, transfer?:
   }
   if (m.k === 'fights') {
     try {
-      post({ k: 'fights', token: m.token, result: mod.mapFights(mapAsPlayed(m.doc), m.prebuilt) });
+      post({ k: 'fights', token: m.token, result: mod.mapFights(mapAsPlayed(m.doc), m.prebuilt, m.doc) });
     } catch (e) {
       post({ k: 'fightsFailed', token: m.token, error: (e as Error).message });
     }
