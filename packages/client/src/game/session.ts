@@ -368,6 +368,8 @@ const LOADING_BOARD_HOLD_MS = 1600;
  * bodies take most of a minute; a 20 s cap let sixty guns in beside them, and they took half a minute more.
  */
 const MATCH_CHARACTERS_FIRST_MS = 90000;
+/** The longest the load waits for your team to come with the roster (ms, from the load's start: prepareMatch). */
+const ROSTER_TEAM_WAIT_MS = 4000;
 /** A slow load puts the board on the loading screen this long after the files start coming in (ms), half way or not. */
 const LOADING_STAGE_AFTER_MS = 4000;
 
@@ -3690,8 +3692,10 @@ export class GameSession {
     for (let i = 0; i < 40 && this.looks.size === 0; i++) await new Promise((r) => setTimeout(r, 50));
     const jobs: Promise<unknown>[] = [];
     // The structures round your team's spawns (spawnView.ts): the start waits for them too, with a line under the bar.
-    // (Your team comes with the roster, a moment after the looks.)
-    for (let i = 0; i < 40 && this.teamIds && !this.hud.team(this.slot); i++) await new Promise((r) => setTimeout(r, 50));
+    // (Your team comes with the roster, a moment after the looks: wait at most ROSTER_TEAM_WAIT_MS for it, by the clock.
+    // A spectator has no team and never gets one: the start doesn't wait for it, nor for its own spawns; counted in
+    // tries of 50 ms, a busy load's slow timers made that wait 26 s, past the host's start wait.)
+    while (this.teamIds && !this.spectator && !this.hud.team(this.slot) && !this.closed && performance.now() - t0 < ROSTER_TEAM_WAIT_MS) await new Promise((r) => setTimeout(r, 50));
     const gate = (this.view.spawnGate = SpawnGate.of(this.view.structures, teamSpawns(map.entities, this.hud.team(this.slot)?.id ?? null), (done, total) => started || this.hud.setLoadingDetail(spawnGateLine(done, total))));
     this.hud.setLoadingDetail(spawnGateLine(0, gate.total));
     jobs.push(gate.all);
