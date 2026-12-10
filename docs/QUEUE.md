@@ -84,7 +84,7 @@ Everything else keeps its place below these.
 - `wip/structure-designer-b3` (lane A helper, 2026-12-06; plan item 1.5 Part B scope (3) and (4)): the level view cleaned up and Plan view; checking on `check/structure-designer-b3`.
 - `wip/mapmaker-join` (lane A helper, 2026-12-04; the owner's Build tool report; green, Ready to land): touching or overlapping rooms, floors and presets become one building with one wall between; older maps' touching buildings drawn with one wall; an opening inside a room brings its wall (docs/MAPMAKER_BUILD_TOOL.md section 11).
 
-- `wip/attachments-fit` (lane A helper, 2026-12-10; owner 2026-12-10: attachments that don't fit the guns, the extended magazine's model to go): built and pushed (docs/ATTACHMENTS_FIT.md); next: merge origin/main, prepush, `check/attachments-fit`.
+- `wip/attachments-fit` (lane A helper, 2026-12-10; owner 2026-12-10: attachments that don't fit the guns, the extended magazine's model to go): built, reviewed once (low sights, plate red dots, magazine 45 %), checking on `check/attachments-fit` (docs/ATTACHMENTS_FIT.md).
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)

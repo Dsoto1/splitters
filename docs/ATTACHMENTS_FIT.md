@@ -112,9 +112,8 @@ content/attachments.json):
 The sight sheet drew the side, top and rear views of a gun in its aimed pose, with the sight picture still on: the gun
 drawn up to twice as large across the view axis but not along it (and a 2x's view squashing it). From the side that
 stretched everything upward: sights read as standing on tall masts and the 2x as a spool on a post. The sheet now draws
-those views at the gun's own shape (`tools/sightSheet.ts` `inspect`). The audit sheets (`attach-audit-*.jpg`, before)
-were drawn with the stretch, the fitted sheets (`attach-fit-*.jpg`) without it; the measures above are from the models
-and never had it.
+those views at the gun's own shape (`tools/sightSheet.ts` `inspect`). Both sets of sheets, before (`attach-audit-*.jpg`)
+and after (`attach-fit-*.jpg`), are drawn without it; the measures above are from the models and never had it.
 
 ## The whole table, before and after
 
