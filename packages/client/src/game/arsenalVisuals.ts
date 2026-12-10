@@ -922,8 +922,10 @@ export class ZoneVisuals {
     }
     m.root.scaling.setAll(m.kind === 'singularity' ? 1 : 0.5 + 0.5 * fade);
     if (m.kind === 'toxic') {
+      // (Swelling in with its cloud from the pop, chemBurst.ts; the rim on the floor marks the full reach at once.)
+      const swell = cloudSwell((now - (m.born ?? 0)) / 1000);
       m.root.rotation.y = t * 0.3;
-      m.root.scaling.y = (0.5 + 0.5 * fade) * (1 + Math.sin(t * 2) * 0.06);
+      m.root.scaling.set(swell, swell * (0.5 + 0.5 * fade) * (1 + Math.sin(t * 2) * 0.06), swell);
     } else if (m.kind === 'singularity') {
       m.root.rotation.y = t * 3;
       m.root.rotation.x = 0.35;
