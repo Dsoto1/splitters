@@ -1,7 +1,7 @@
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
@@ -12,12 +12,15 @@ import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { PhotoDome } from '@babylonjs/core/Helpers/photoDome';
-import { ENV_SPECIES, PhysicsWorld, environmentShapes, initPhysics, newMapDocument, type MapDocument, type PropEntity } from '@tiletrigger/shared';
+import { ENV_SPECIES, PhysicsWorld, envModelFile, environmentShapes, initPhysics, newMapDocument, type MapDocument, type PropEntity } from '@tiletrigger/shared';
 import { EnvironmentVisuals } from '../environment/environmentVisuals.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { createPropNode } from '../game/propVisuals.ts';
 import { versioned } from '../assetUrl.ts';
 import { ENV_RENDER } from '../content/environment.generated.ts';
+import { loadEnvModel, partMesh } from '../environment/envModels.ts';
+import { ENV_FADE_KIND, type EnvMaterials } from '../environment/envMaterials.ts';
+import { fadeData } from '../foliage.ts';
 
 /**
  * Environment lab (team tool, `?envlab`; docs/PROCEDURAL_ENVIRONMENT_AUDIT.md §10): every species and
@@ -252,6 +255,7 @@ export async function openEnvLab(engine: AbstractEngine, canvas: HTMLCanvasEleme
   const still = new URLSearchParams(location.search).has('test');
   if (still) env.materials.setWind(0);
   await env.setPlacements(entities, null);
+  await fadeStrip(scene, env.materials);
   const library = new ModelLibrary(scene);
   const oldNodes = oldEntities.map((e) => createPropNode(scene, library, e, `old_${e.id}`, true, false, null));
 
@@ -313,6 +317,8 @@ export async function openEnvLab(engine: AbstractEngine, canvas: HTMLCanvasEleme
   VIEWS.spires = [new Vector3(24, EYE, -84), new Vector3(24, 4, -62)];
   VIEWS['lod-row'] = [new Vector3(-40, EYE, -4), new Vector3(-40, 3, 60)];
   VIEWS.overview = [new Vector3(-30, 28, -45), new Vector3(0, 0, 20)];
+  // The ground's grass fading at its range (fadeStrip): standing at the strip's near end, looking along it.
+  VIEWS.fade = [new Vector3(-69, EYE, -14), new Vector3(-69, 0.2, 30)];
 
   // ---------------------------------------------------------------- panel
 
@@ -399,4 +405,36 @@ ${chk('el-wire', 'Wireframe')}${chk('el-coll', 'Colliders')}${chk('el-wind', 'Wi
   casters();
   state.ready = true;
   (window as unknown as { __envlab: LabState }).__envlab = state;
+}
+
+/**
+ * The ground's grass fading out at its range, as a match draws it (foliage.ts with the fade material; docs/LOOK.md,
+ * "Grass that fades"): 2,400 clumps in a strip 6 m wide and 100 m long west of everything else (the `fade` view looks
+ * along it; from the other views it is past its 50 m range, so nothing of it is drawn there). Also puts the fade's
+ * shader on the lab's WebGL2 and WebGPU checks.
+ */
+async function fadeStrip(scene: Scene, materials: EnvMaterials): Promise<void> {
+  const file = envModelFile('env.grass.clump');
+  if (!file) return;
+  const level = (await loadEnvModel(scene, file)).levels[0];
+  if (!level) return;
+  const n = 2400;
+  const matrices = new Float32Array(n * 16);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const m = new Matrix();
+  for (let i = 0; i < n; i++) {
+    Matrix.RotationYToRef(rnd() * Math.PI * 2, m);
+    m.setTranslationFromFloats(-72 + rnd() * 6, 0, -8 + rnd() * 100);
+    m.copyToArray(matrices, i * 16);
+  }
+  // A Medium-like setting: full near, 35 % left at its 50 m range, none past it.
+  const fades = fadeData(n, { range: 50, density: 1, far: 0.35 });
+  level.parts.forEach((part, i) => {
+    const mesh = partMesh(scene, `fadestrip_${i}`, part, materials, [], true);
+    mesh.setEnabled(true);
+    mesh.thinInstanceSetBuffer('matrix', matrices, 16, true);
+    mesh.thinInstanceSetBuffer(ENV_FADE_KIND, fades, 4, true);
+    mesh.thinInstanceRefreshBoundingInfo(false);
+  });
 }
