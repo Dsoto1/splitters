@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- **Fewer hitches after a slow load:** on a slow machine, guns', vehicles' and props' pictures that arrive after the match has started reach the graphics card one at a time, after characters' skins, instead of several in one frame.
+- **Fewer hitches after a slow load:** on a slow machine, guns', vehicles' and props' pictures that arrive after the match has started reach the graphics card a few at a time, after characters' skins, instead of many in one frame.
 - **Fewer hitches as characters come near in big matches:** a near character's sharper skin now reaches the graphics card one at a time, never several in one frame, and characters' skins load with less work.
 - **Light through leaves:** leaves and grass glow softly when the sun is behind them, most at dawn and dusk; a steady glow, calmer with Reduce flashing on.
 - **Grass fades out and bends:** grass and small plants fade out one by one at the edge of their range instead of thinning in patches, and bend round players, bots and vehicles' wheels (and away from blasts) before springing back over a few seconds; on Low only blasts bend it.

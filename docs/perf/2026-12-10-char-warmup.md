@@ -118,7 +118,7 @@ container is one light slot whatever lamps are near, and muzzle, blast, glow and
 into differently lit space builds nothing. What still changes every lit shader is a setting changed mid-match (Room
 lights, the graphics tier), as for every material.
 
-### Late files at the cap: a map a frame, of any kind
+### Late files at the cap: pictures within a frame's budget, behind characters' maps
 
 On a slow machine the start comes before the warm-up's files: the client's gate stops waiting at 25 s, and the
 offline host (and a server) starts the match after its own 45 s wait whether a slow player is ready or not
@@ -126,20 +126,30 @@ offline host (and a server) starts the match after its own 45 s wait whether a s
 a frame (lane B); everything else (the guns' maps, vehicles', gear, props: JPEG and PNG inside their GLBs, uploaded
 whole with their mipmaps) landed wherever its decode finished, a gun's three maps often in one frame.
 
-Now every picture uploaded in play goes through the same spreader (`game/lateUploads.ts`, wrapping the engine's
-`_prepareWebGLTexture`; `?perfoff=latemaps`): one map of any kind a frame, the pictures in the order they came, and
-**behind characters' maps**: a picture asks for its turn only on a frame when no character's map is waiting (a first try
-put them all in one queue, and on the slow profile below the characters waited behind every gun and vehicle map: the
-first character map 190 s after Go instead of 82 s). While the frame governor cuts, pictures go less often (every 1 to 4
-frames by its level; `imageEvery`); it stays at 0 in a driven page, so the numbers here are at one a frame. Before the
-gate and after the match nothing waits; compressed files keep their own path; a texture freed while it waited is skipped
-by Babylon's own check.
+Now every picture uploaded in play waits for its frame (`game/lateUploads.ts`, wrapping the engine's
+`_prepareWebGLTexture`; `?perfoff=latemaps`):
+
+- **a frame's budget**: the first waiting picture, then more while the frame has spent under 4 ms on them
+  (`IMAGE_BUDGET_MS`): small maps go together, a 2048 one alone;
+- **behind characters' maps**: no picture on a frame when a character's map is waiting (a first try put everything in
+  the characters' one-a-frame queue, and on the slow profile below the characters waited behind every gun and vehicle
+  map: the first character map 190 s after Go instead of 82 s);
+- **a second at most** (`IMAGE_MAX_WAIT_MS`): Babylon's loader holds a model's file until its maps are on the card, so
+  a picture a frame at a software renderer's few frames a second held models back for a minute (CI: the coverage map's
+  Tank not drawn in 90 s); past a second a picture goes whatever the frame, in the order they came;
+- **less while the frame governor cuts**: every 1 to 4 frames by its level, the budget shrinking to the first picture
+  alone (`imageEvery`, `imageBudget`); it stays at 0 in a driven page, so the numbers here are at rest;
+- **nothing while a lost context is rebuilt**: Babylon makes each texture again through a stand-in swapped in at once,
+  and a stand-in's upload put off found it emptied (CI: a body stayed undrawn after a context loss).
+
+Before the gate and after the match nothing waits; compressed files keep their own path; a texture freed while it
+waited is skipped by Babylon's own check.
 
 Why not wait longer at the gate: raising the cap, or making it wait for the characters the first frame needs, doesn't
 hold the match. The host starts it at its own wait, so the slow player's loading screen would only stay up over a
 match already running (session.ts already ends it when the countdown comes), and a first visit on a slow line would lose
-the first seconds of play for files that arrive a frame later anyway. A map a frame costs only that frame: Babylon draws
-a model once its maps are on the card, as before.
+the first seconds of play for files that arrive a frame later anyway. A picture put off by a frame or two costs only that: Babylon
+draws a model once its maps are on the card, as before.
 
 The slow case (`PROF_DEVICE=tablet PROF_CPU=2 PROF_NET=8`: an iPad's caps, the page's CPU at half speed, an 8 Mbit/s
 line; St. Jasper's, CTF, 16 bots, roaming every 3 s; lane B's branch → this one, over 142 and 205 s of play):

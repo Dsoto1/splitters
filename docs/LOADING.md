@@ -377,9 +377,10 @@ What still reaches the card during play goes a map a frame, and less of it is le
   stands, so with the warm-up done before Go no body program is built in play (St. Jasper's and Canyon: 0;
   docs/perf/2026-12-10-char-warmup.md, "Step 2").
 - On a slow machine the start comes before the warm-up's files (the gate's 25 s cap; the host starts the match at its
-  own 45 s wait anyway). Every picture that then reaches the card in play (a gun's, vehicle's, gear or prop map) goes a
-  map a frame through the characters' spreader, only on a frame with no character's map waiting, less often while the
-  frame governor cuts (`game/lateUploads.ts`; `?perfoff=latemaps`). The cap is unchanged: holding the loading screen
+  own 45 s wait anyway). Every picture that then reaches the card in play (a gun's, vehicle's, gear or prop map) waits
+  for its frame: a few milliseconds' worth a frame (at least one), none while a character's map waits, less while the
+  frame governor cuts, never more than a second, and none during a lost context's rebuild (`game/lateUploads.ts`;
+  `?perfoff=latemaps`). The cap is unchanged: holding the loading screen
   longer would not hold the match.
 
 ## The start-up loading screen

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { UploadSpread } from '../src/game/charWarmup.ts';
-import { IMAGE_BUDGET_MS, IMAGE_EVERY_MAX, IMAGE_MAX_WAIT_MS, LateImages, imageBudget, imageEvery, spreadImageUploads } from '../src/game/lateUploads.ts';
+import { IMAGE_BUDGET_MS, IMAGE_EVERY_MAX, IMAGE_LATE_PER_FRAME, IMAGE_MAX_WAIT_MS, LateImages, imageBudget, imageEvery, spreadImageUploads } from '../src/game/lateUploads.ts';
 
 const flush = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve();
@@ -117,6 +117,21 @@ describe('pictures uploaded in play', () => {
     expect(done).toEqual(['gun@engine']);
     expect(late.stats.late).toBe(1);
     void frame;
+  });
+
+  it('let only a couple of overdue pictures through a frame beyond its budget, so a slow machine\'s backlog doesn\'t stack', () => {
+    const { done, spread, upload, clock, late } = setup();
+    spread.setActive(true);
+    spread.frame();
+    void spread.turn();
+    void spread.turn();
+    for (const n of ['a', 'b', 'c', 'd', 'e']) upload(n);
+    clock.t += IMAGE_MAX_WAIT_MS;
+    // A character's map waiting: no budget for pictures, only the overdue ones, IMAGE_LATE_PER_FRAME a frame.
+    late.frame();
+    expect(done).toHaveLength(IMAGE_LATE_PER_FRAME);
+    late.frame();
+    expect(done).toHaveLength(IMAGE_LATE_PER_FRAME * 2);
   });
 
   it('leave compressed files and a lost context\'s rebuild alone, and wrap an engine once', async () => {

@@ -12,8 +12,8 @@ import { governor } from './frameGovernor.ts';
  * UploadSpread, Babylon's KTX2 upload); every other picture uploaded in play now waits here and goes within each
  * frame's budget (IMAGE_BUDGET_MS: the first, then more while it lasts), only on a frame when no character's map is
  * waiting (a body still a capsule matters more than a gun's map a frame late: in one queue, a slow machine's characters
- * waited behind a hundred gun maps), less while the frame governor says frames run late, and none waits longer than
- * IMAGE_MAX_WAIT_MS. The cap itself stays as it is (see the perf note).
+ * waited behind a hundred gun maps), less while the frame governor says frames run late, and past IMAGE_MAX_WAIT_MS a
+ * couple more a frame whatever the frame. The cap itself stays as it is (see the perf note).
  *
  * Babylon uploads a decoded picture in its engine's `_prepareWebGLTexture` (the bind, `texImage2D`, the mipmaps, then
  * the texture's onLoad); outside a lost context's rebuild nothing waits on it synchronously, so the call is put off whole. A texture freed while it
@@ -34,6 +34,11 @@ export const IMAGE_EVERY_MAX = 4;
  * second) goes on in arrival order a second late rather than holding a model back for half a minute.
  */
 export const IMAGE_MAX_WAIT_MS = 1000;
+/**
+ * Pictures past IMAGE_MAX_WAIT_MS let through in one frame beyond its budget: at a slow machine's two or three frames a
+ * second a second is two frames, and every overdue picture at once stacked up to nine in a frame again.
+ */
+export const IMAGE_LATE_PER_FRAME = 2;
 
 /** Every how many frames pictures may go at governor level `level` (0: every frame, 1: every IMAGE_EVERY_MAX). */
 export function imageEvery(level: number): number {
@@ -73,7 +78,8 @@ export class LateImages {
 
   /**
    * Once a frame, after the spreader's own: no picture while a character's map waits (characters first); else the
-   * first, and more while the frame's budget lasts; and any that waited IMAGE_MAX_WAIT_MS whatever the frame.
+   * first, and more while the frame's budget lasts; and up to IMAGE_LATE_PER_FRAME that waited IMAGE_MAX_WAIT_MS,
+   * whatever the frame.
    */
   frame(): void {
     if (!this.spread.active) return this.flush();
@@ -86,7 +92,7 @@ export class LateImages {
       do this.waiting.shift()!.go();
       while (this.waiting.length && this.now() - t0 < budget);
     }
-    while (this.waiting.length && t0 - this.waiting[0]!.at >= IMAGE_MAX_WAIT_MS) {
+    for (let n = 0; n < IMAGE_LATE_PER_FRAME && this.waiting.length && t0 - this.waiting[0]!.at >= IMAGE_MAX_WAIT_MS; n++) {
       this.stats.late++;
       this.waiting.shift()!.go();
     }
