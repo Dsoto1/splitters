@@ -74,7 +74,7 @@ const CHOICES: Record<string, OpticKindId[]> = {
   'core.p90': ['reddot', 'holo', 'x2'],
 };
 /** The hand-held guns that keep the aim they had (no sights, no optic), each with its reason in content/optics.json `none`. */
-const KEEP_THEIR_AIM = ['core.blast_rockets', 'core.flamethrower', 'core.flare_gun', 'core.guided', 'core.heart_taser', 'core.heat_rpg', 'core.hornet', 'core.launcher', 'core.lmg', 'core.oil_slicker', 'core.rockets', 'core.swarm'];
+const KEEP_THEIR_AIM = ['core.blast_rockets', 'core.flare_gun', 'core.guided', 'core.heart_taser', 'core.heat_rpg', 'core.hornet', 'core.launcher', 'core.lmg', 'core.oil_slicker', 'core.rockets', 'core.swarm'];
 /**
  * Every weapon's aimed magnification over the hip view. A zoom is a feel and balance number: the optics pass changed
  * none of them (the sights' 0.72 of the hip field of view is 1.52x), and a change here is the owner's to approve.

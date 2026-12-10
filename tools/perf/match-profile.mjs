@@ -25,7 +25,7 @@
 //   PROF_STEPS=live,census,split,cpu,alloc,gc,heap (which steps)   PROF_JSON=<file> (results)
 //   PROF_RAW=<prefix>  also the raw profiles (<prefix>.cpuprofile, -alloc/-live.heapprofile, for DevTools)
 //   PROF_GIVE=core.pistol  your own player given and holding this weapon (first-person holds: a pistol's is the costliest)
-//   PROF_ARM=core.flamethrower,core.goo_gun  every bot given and holding one of these (in turn), again every 2 s (a crowd firing them);
+//   PROF_ARM=core.goo_gun,core.bubble_blaster  every bot given and holding one of these (in turn), again every 2 s (a crowd firing them);
 //      reports splashes a second by weapon and the events the match sends a second (count, JSON bytes; `explode` alone)
 //   PROF_POOL=24  the body pool's size in all (game/bodyPool.ts; PROF_QUERY=perfoff=bodypool for the old 16)
 //   PROF_DIST=dist-prof   the build to serve (names read better from `vite build --minify false --outDir dist-prof`)

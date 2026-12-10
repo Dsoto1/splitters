@@ -954,7 +954,7 @@ changed**: each got the optic that matches the zoom it had (the sights' 0.72 of 
 | Rifle scope (`rifle_scope`, the owner's Scope model on the rail) | a chevron with holdover ticks | Battle Rifle (3.5×, looked through: its eyepiece), Marksman Rifle (2.19×, the scope overlay), Lever-Action (2.59×) and Crossbow (2.19×), both the scope overlay, the scope low on their rails (since 2026-11-28, owner: the Brass Sentinel stood out too far; scopes plain) | as before |
 | Long-range scope (`long_scope`, the same Scope model) | a fine crosshair with holdover marks | Sniper Rifle (3.95×, 8.9× on the wheel), Railgun (3.13×) | as before |
 | Brass Sentinel scope (`sentinel`, the owner's Brass Sentinel Scope model) | a chevron with holdover ticks | none since 2026-11-28 (its tall mount stood out too far; kept for a later choice) | |
-| none | the HUD's aim dot, as before | the Rocket Launcher, Guided Rocket, Blast Rockets, Grenade Launcher, Swarm Launcher, Oil Slicker, Flamethrower, Spin Gun, Flare Gun, Spear (the Grenade Launcher, Swarm Launcher and Flare Gun down their new models' own sights since 2026-11-28, the Oil Slicker and Flamethrower since batch 4, the Rocket Launcher from a line beside its tube, the dot kept) | 1.52× |
+| none | the HUD's aim dot, as before | the Rocket Launcher, Guided Rocket, Blast Rockets, Grenade Launcher, Swarm Launcher, Oil Slicker, Spin Gun, Flare Gun, Spear (the Grenade Launcher, Swarm Launcher and Flare Gun down their new models' own sights since 2026-11-28, the Oil Slicker and Flamethrower since batch 4, the Rocket Launcher from a line beside its tube, the dot kept) | 1.52× |
 
 - **A scope of our own** (`scopeModel` on a `model` or `overlay` kind; weapon replacements batch 3, 2026-11-28): the
   scoped guns whose new models have no scope (the Battle Rifle's SCAR, the Marksman's DMR, the Sniper Rifle's Steyr, the
@@ -1653,8 +1653,8 @@ purpose (GUNPLAY_DIRECTION: no severe movement penalties, no slow sprint-to-fire
 | LMG | 90 % | 13 (217 ms; its spin-up follows) |
 
 Weapons without a family: 100 % and 6 ticks (melee at once); rocket launchers (Rocket Launcher, Guided Rocket, Blast
-Rockets, Swarm Launcher, Singularity Cannon) 92 % and 12, the Grenade Launcher 95 % and 10, the Railgun 93 % and 12,
-the Flamethrower 95 % and 8. The content check holds `move` to 0.85-1.1 and `sprintExit` to 18 ticks at most.
+Rockets, Swarm Launcher, Singularity Cannon) 92 % and 12, the Grenade Launcher 95 % and 10, the Railgun 93 % and 12
+(the Flamethrower's 95 % and 8 went with it, 2026-12-09). The content check holds `move` to 0.85-1.1 and `sprintExit` to 18 ticks at most.
 
 **The trigger and a held sprint (2026-11-18, owner: "gunshots are lagging now… chugging").** The sprint stops while
 the trigger is held, so with sprint held every gap between taps sprinted again and every tap waited the exit time (a

@@ -28,7 +28,6 @@ export const SIGHT_FITS: Readonly<Record<string, SightFit>> = {
   'core.covert_pistol': { eye: [-0.00002, 0.04885, -0.42], rear: [-0.00002, 0.05036, -0.0508], front: [-0.00002, 0.05086, 0.074], kind: 'notch' },
   'core.disc_launcher': { eye: [0, 0.18993, -0.625], rear: [0, 0.166, -0.06], front: [0, 0.148, 0.365], kind: 'aperture', corrected: true },
   'core.duty_pistol': { eye: [-0.00057, 0.05763, -0.42], rear: [-0.00012, 0.05765, -0.073], front: [0.00008, 0.05766, 0.0818], kind: 'notch' },
-  'core.flamethrower': { eye: [-0.00043, 0.13412, -0.675], rear: [-0.00043, 0.12602, -0.213], front: [-0.00043, 0.11883, 0.1966], kind: 'notch' },
   'core.flare_gun': { eye: [0, 0.08393, -0.42], rear: [0, 0.08129, -0.0612], front: [0, 0.07994, 0.1232], kind: 'post' },
   'core.flintlock_pistol': { eye: [-0.00893, 0.03904, -0.48], rear: [-0.00882, 0.04039, -0.0804], front: [-0.00872, 0.04156, 0.266], kind: 'bead' },
   'core.freeze_ray': { eye: [-0.00015, 0.08965, -0.42], rear: [-0.00015, 0.08772, -0.1108], front: [-0.00015, 0.08625, 0.126], kind: 'post' },

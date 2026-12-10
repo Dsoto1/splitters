@@ -28,10 +28,10 @@
       "code": 2,
       "name": "Torch",
       "role": "Offence",
-      "blurb": "Flamethrower up close; the oil slicker lays slick, flammable puddles.",
+      "blurb": "Shotgun up close; the oil slicker lays slick, flammable puddles.",
       "health": 115,
       "speed": 1,
-      "weapons": ["core.knife", "core.shotgun", "core.oil_slicker", "core.flamethrower"]
+      "weapons": ["core.knife", "core.shotgun", "core.oil_slicker"]
     },
     {
       "id": "breacher",

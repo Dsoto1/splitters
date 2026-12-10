@@ -336,12 +336,6 @@ export const FX_MAP = {
     }
   },
   "splashes": {
-    "flame": {
-      "pack": "hit_fx",
-      "effect": "vfx_impact_05",
-      "scale": 0.32,
-      "tint": "#ff7a1a"
-    },
     "goo": {
       "pack": "poison_fx",
       "effect": "poison_area_vfx_03",
@@ -578,11 +572,6 @@ export const FX_MAP = {
       "skip": [
         "Smoke"
       ]
-    },
-    "fire.trail": {
-      "pack": "fire_vfx",
-      "effect": "fire_trail",
-      "scale": 4.8
     },
     "fire.ball": {
       "pack": "fire_vfx",

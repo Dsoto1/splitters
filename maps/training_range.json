@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 66,
   "metadata": {
     "id": "training_range",
     "name": "Training Range",
@@ -18,18 +18,13 @@
     ],
     "release": {
       "mapId": "m_pdfp7ts5t32gemes",
-      "versionId": "v_iit6cjyentmwh7pg",
-      "revision": 7,
-      "contentHash": "sha256:c914d2ce4976513a8cddbf18d4bc0ceb8dc80f701f4ec9a01ceace631f44f8bf",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T17:08:28.667Z"
+      "versionId": "v_ud44sew63xbbyydt",
+      "revision": 8,
+      "contentHash": "sha256:193c04f4a3b1e4fc36033fd85a16e21ba4b1a51bb9ecd91ba1f17e911eb4a25e",
+      "schemaVersion": 66,
+      "releasedAt": "2026-12-10T00:21:52.455Z"
     },
-    "categories": [
-      {
-        "category": "anomalous",
-        "tag": "abstract"
-      }
-    ]
+    "category": "weird"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -6839,17 +6834,6 @@
       ],
       "kind": "pickup",
       "item": "core.weapon_freeze_ray",
-      "respawnSeconds": 5
-    },
-    {
-      "id": "pickup_5pn91n9pz2",
-      "position": [
-        -15,
-        0,
-        -2
-      ],
-      "kind": "pickup",
-      "item": "core.weapon_flamethrower",
       "respawnSeconds": 5
     },
     {

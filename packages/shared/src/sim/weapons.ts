@@ -21,7 +21,9 @@ export const AMMO_LABELS: Record<AmmoType, string> = {
 };
 
 /**
- * How a projectile looks on the client (index sent in snapshots: new ones go last). `vortexNade` is the Gravity
+ * How a projectile looks on the client (index sent in snapshots: new ones go last, and none is taken out). `flame` was
+ * the flamethrower's (removed, owner 2026-12-09): nothing fires it, its place is kept so the looks after it keep their
+ * index. `vortexNade` is the Gravity
  * Grenade's own look (id `vortex`) (the Singularity Cannon keeps `vortex`); `smoke` the Smoke Grenade; `flareShot` the Airstrike
  * Flare's shot (a flare-gun round that marks the strike, not the Flare Gun's own burning `flare`); `ammoBox` the Ammo
  * Box Kit in flight (its crate, small); `arrow` the Crossbow's bolt (a shaft, steel head and fletching, stuck where it
@@ -41,14 +43,14 @@ export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
  * just fired (Match `launch`, not a throw, a cluster's bomblets or an airstrike's bombs), so clients draw it leaving
  * the shooter's muzzle as drawn now and blend it into where the host has it (client game/streamBlend.ts). Drawn from
  * the snapshot alone it left the eye about 100 ms in the past: out of the middle of the screen instead of the gun,
- * and trailing behind you while you moved. First the streams (the flamethrower's flame, goo, bubbles, plasma, oil),
+ * and trailing behind you while you moved. First the streams (goo, bubbles, plasma, oil),
  * then the Blaster X-42's bolts (owner, 2026-11-24: "bullets don't look like they properly leave the gun muzzle"),
  * then every projectile gun (owner, 2026-11-24, fix batch 11-25): the Crossbow's arrow, the Nailgun's nails, the
  * Hornet's stinger, the Flak's shards, the Singularity's vortex, the Heart Taser's slime, rockets, launcher grenades,
  * discs, the flares, the Swarm's rockets, the Plasma's orb, the Freeze Ray's freeze blast and the thrown spear.
  */
 export const STREAM_VISUALS: ReadonlySet<ProjectileVisual> = new Set([
-  'flame', 'goo', 'bubble', 'plasma', 'oil', 'blasterBolt',
+  'goo', 'bubble', 'plasma', 'oil', 'blasterBolt',
   'arrow', 'nail', 'stinger', 'shard', 'vortex', 'slime', 'rocket', 'grenade', 'disc', 'flare', 'swarm', 'orb', 'frost', 'spear',
 ]);
 

@@ -4,7 +4,6 @@
     "core.knight": "core.spear",
     "core.dapper": "core.smg",
     "core.boglurker": "core.goo_gun",
-    "core.warlord": "core.flamethrower",
     "core.hyena": "core.battle_axe",
     "core.elder": "core.spear",
     "core.visitor": "core.laser_rifle",
@@ -16,7 +15,6 @@
     "core.ricochet": "core.disc_launcher",
     "core.dale": "core.shotgun",
     "core.grandpachains": "core.sawed_off",
-    "core.hazmat": "core.flamethrower",
     "core.botboy": "core.pulse_pistol",
     "core.basile": "core.oil_slicker",
     "core.dustycolt": "core.revolver",
@@ -111,7 +109,6 @@
     "core.bubble_blaster": "core.freeze_ray",
     "core.freeze_ray": "core.singularity",
     "core.arc_caster": "core.singularity",
-    "core.oil_slicker": "core.flamethrower",
     "core.disc_launcher": "core.swarm",
     "core.flak": "core.auto_shotgun"
   },
