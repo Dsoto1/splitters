@@ -18,6 +18,7 @@ import { gunsmithMove, gunsmithPicks } from './gunsmithPanel.ts';
 import type { MenuScene } from './menuScene.ts';
 import { weaponIcon } from './weaponIcons.ts';
 import { lockBadge } from './lockBadge.ts';
+import { withStripArrows } from './stripArrows.ts';
 import './armory.css';
 
 /**
@@ -138,7 +139,7 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
   const favBtn = el('button', { type: 'button', id: 'armory-favs-only', class: `char-favs-only${favsOnly ? ' on' : ''}`, title: 'Favourites only', textContent: '★' });
   favBtn.setAttribute('aria-pressed', String(favsOnly));
   favBtn.setAttribute('aria-label', 'Favourites only');
-  const jump = el('nav', { class: 'char-jump' }, bumper(-1), chips, bumper(1), el('div', { class: 'char-find' }, search, favBtn));
+  const jump = el('nav', { class: 'char-jump' }, bumper(-1), withStripArrows(chips), bumper(1), el('div', { class: 'char-find' }, search, favBtn));
   jump.setAttribute('aria-label', 'Weapon categories');
 
   // ---- the grid: a section per category, a tile per weapon (its picture and name).

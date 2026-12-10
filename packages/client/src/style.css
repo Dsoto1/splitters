@@ -1037,6 +1037,16 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 .char-jump { flex: none; display: flex; align-items: center; gap: 6px; width: var(--char-w, min(900px, 64vw)); margin-top: 16px; padding: 6px 8px; background: var(--glass); border: 1px solid var(--line); border-bottom: 0; border-radius: 4px 4px 0 0; }
 .char-jump-chips { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 .char-jump-chips::-webkit-scrollbar { display: none; }
+/* Scroll arrows on a strip with more past its end (stripArrows.ts): a soft fade and a ‹ or › there. */
+.strip-arrows { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+.strip-arrows > :not(.strip-arrow) { flex: 1; min-width: 0; }
+.strip-arrows.more-after > :not(.strip-arrow) { mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+.strip-arrows.more-before > :not(.strip-arrow) { mask-image: linear-gradient(90deg, transparent, #000 36px); }
+.strip-arrows.more-before.more-after > :not(.strip-arrow) { mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+.strip-arrow { position: absolute; top: 50%; z-index: 1; transform: translateY(-50%); width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: rgba(8, 12, 20, 0.9); color: var(--text); font: 700 16px/1 var(--font-display); cursor: pointer; }
+.strip-arrow.prev { left: 0; }
+.strip-arrow.next { right: 0; }
+.strip-arrow[hidden] { display: none; }
 .char-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 5px; font: 600 12px var(--font-display); letter-spacing: 0.02em; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 3px; }
 .char-chip:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); border-color: var(--line); }
 .char-chip.on { color: var(--text); background: rgba(0, 209, 255, 0.14); border-color: rgba(0, 209, 255, 0.6); }
@@ -1717,6 +1727,9 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .opt-nav button { text-align: left; background: transparent; border: 1px solid transparent; color: var(--muted); font-size: 15px; padding: 11px 14px; }
 .opt-nav button:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
 .opt-nav button.on { color: var(--text); background: rgba(0, 209, 255, 0.14); border-color: rgba(0, 209, 255, 0.6); }
+/* Options' tabs with scroll arrows (stripArrows.ts) where they run sideways (phones); a column elsewhere. */
+.opt-layout > .strip-arrows { display: contents; }
+.opt-layout > .strip-arrows > .strip-arrow { display: none; }
 .opt-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 28px 24px; }
 .opt-title { margin: 0 0 4px; font: italic 700 22px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); }
 .opt-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 360px); gap: 28px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
@@ -1744,6 +1757,8 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
   .opt-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .opt-nav { flex-direction: row; min-height: 0; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .opt-nav button { flex: none; }
+  .opt-layout > .strip-arrows { display: flex; }
+  .opt-layout > .strip-arrows > .strip-arrow:not([hidden]) { display: block; }
   .opt-body { padding: 12px 16px 18px; }
   .opt-row { grid-template-columns: 1fr; gap: 8px; }
   .opt-control, .opt-stack { justify-content: flex-start; align-items: flex-start; }
@@ -1756,6 +1771,8 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
   html.touch #menu .screen.options { padding: 8px 12px 10px; }
   html.touch .screen.options .screen-head h2 { font-size: 20px; }
   html.touch .opt-layout { flex: 1 1 auto; margin-top: 8px; width: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  html.touch .opt-layout > .strip-arrows { display: flex; }
+  html.touch .opt-layout > .strip-arrows > .strip-arrow:not([hidden]) { display: block; }
   html.touch .opt-nav { flex-direction: row; gap: 6px; min-height: 0; padding: 6px 10px; overflow-x: auto; scrollbar-width: none; border-right: 0; border-bottom: 1px solid var(--line); }
   html.touch .opt-nav button { flex: none; padding: 0 14px; border-radius: 20px; border-color: var(--line); font-size: 13px; letter-spacing: 0.04em; }
   html.touch .opt-body { padding: 0 14px 12px; }
@@ -2651,7 +2668,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   html.touch .screen.characters .screen-head h2 br { display: none; }
   html.touch .char-grid, html.touch .char-jump { width: 100%; }
   html.touch .char-jump { margin-top: 8px; padding: 4px 6px; flex-wrap: wrap; row-gap: 6px; }
-  html.touch .char-jump-chips { order: 1; flex-basis: calc(100% - 90px); }
+  html.touch .char-jump .strip-arrows { order: 1; flex-basis: calc(100% - 90px); }
   html.touch .char-find { order: 3; flex: 1 1 100%; margin: 0; }
   html.touch .char-find .char-search { flex: 1; width: auto; }
   html.touch .char-jump .bumper-btn:last-of-type { order: 2; }

@@ -67,3 +67,5 @@ html.touch .armory.smithing .char-info, html.touch .armory.smithing .screen-head
 html.touch .armory .gunsmith-try { display: revert; }
 .armory.smithing .stat-val.up { color: #4cd38a; }
 .armory.smithing .stat-val.down { color: #f0a43a; }
+/* Brighter gun pictures on the tiles (front-end polish (4)): the side-view renders read dark on the glass tiles. */
+.armory .armory-tile .wicon, .armory .armory-tile img { filter: brightness(1.45) saturate(1.05) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }

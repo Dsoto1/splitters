@@ -130,6 +130,7 @@ import {
   type MapCategoryTab,
   type SetupKind,
 } from '@tiletrigger/shared';
+import { withStripArrows } from './stripArrows.ts';
 import { drawCategoryTabs, drawKindTabs, KIND_LABEL } from './mapCategoriesUi.ts';
 import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, syncCareer } from '../careerStats.ts';
 import { lockBadge } from './lockBadge.ts';
@@ -3120,7 +3121,7 @@ export class FrontEnd {
     const favsOnly = el('button', { type: 'button', id: 'char-favs-only', class: `char-favs-only${this.charFavsOnly ? ' on' : ''}`, title: 'Favourites only', textContent: '★' });
     favsOnly.setAttribute('aria-pressed', String(this.charFavsOnly));
     favsOnly.setAttribute('aria-label', 'Favourites only');
-    const jump = el('nav', { class: 'char-jump' }, bumper(-1), chips, bumper(1), el('div', { class: 'char-find' }, search, favsOnly));
+    const jump = el('nav', { class: 'char-jump' }, bumper(-1), withStripArrows(chips), bumper(1), el('div', { class: 'char-find' }, search, favsOnly));
     jump.setAttribute('aria-label', 'Character sections');
 
     const grid = el('div', { class: 'char-grid loading' });
@@ -4452,7 +4453,7 @@ export class FrontEnd {
       'div',
       { class: 'screen options' },
       this.head('Game <em>Options</em>'),
-      el('div', { class: 'opt-layout panel' }, nav, body),
+      el('div', { class: 'opt-layout panel' }, withStripArrows(nav), body),
     );
   }
 
