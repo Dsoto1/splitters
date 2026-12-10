@@ -142,6 +142,7 @@ function box(scene: Scene, w: number, h: number, d: number, x: number, y: number
 
 /** A red dot's tube (scale 1, its foot's middle at the origin, +Z the barrel): a foot, a riser, a thin tube with a rim at each end, two turrets. */
 function tubeParts(scene: Scene, o: CarriedOptic): Mesh[] {
+  if (o.mount?.plate) return plateParts(scene, o);
   const g = o.kind.glass!;
   const r = g.half[1];
   const out = r + 0.0025;
@@ -175,6 +176,37 @@ function tubeParts(scene: Scene, o: CarriedOptic): Mesh[] {
 }
 
 /**
+ * A handgun's red dot (scale 1, its foot's middle at the origin, +Z the barrel): a low plate sight as on a pistol's slide
+ * (lead review, 2026-12-10: "RMR-style plate, a few mm", not a rifle's tube on a riser): a base plate, a body behind the
+ * window as high as its sill, and a hood round the window, its sides sloping in to a top bar; a small button on the side.
+ */
+function plateParts(scene: Scene, o: CarriedOptic): Mesh[] {
+  const g = o.kind.glass!;
+  const r = g.half[1];
+  const L = g.length * 0.86;
+  const wz = g.length * 0.3; // the window's z: where glassAt puts the glass
+  const w = r * 2 + 0.008;
+  const sill = g.rise - r;
+  const parts: Mesh[] = [box(scene, w, Math.max(0.003, sill), L, 0, 0, 0)];
+  // The body behind the window: up to the window's middle, ending a little behind it.
+  const back = wz - 0.006 - (-L / 2);
+  parts.push(box(scene, w, g.rise - sill, back, 0, sill, -L / 2 + back / 2));
+  // The hood: two sides leaning in and a top bar round the window, 12 mm deep along the barrel, joined to the body.
+  const deep = 0.012;
+  for (const sx of [-1, 1]) {
+    const side = box(scene, 0.005, r * 2 + 0.002, deep, sx * (r + 0.0015), sill, wz - deep / 2 + 0.003);
+    side.rotation.z = sx * 0.12;
+    parts.push(side);
+  }
+  parts.push(box(scene, r * 1.7 + 0.004, 0.005, deep, 0, g.rise + r - 0.002, wz - deep / 2 + 0.003));
+  const button = CreateCylinder('opticPart', { height: 0.004, diameter: 0.008, tessellation: 12 }, scene);
+  button.rotation.z = Math.PI / 2;
+  button.position.set(w / 2 + 0.002, sill + (g.rise - sill) / 2, -L / 4);
+  parts.push(button);
+  return parts;
+}
+
+/**
  * The 2x optic's tube (the `magtube` housing, scale 1, its foot's middle at the origin, +Z the barrel): a foot and two
  * rings on it, a long tube whose rear end is the eyepiece (its clear radius the glass's: the view looks through it,
  * opticView.ts) with a wider eyepiece bell, a larger objective bell at the front, and a turret on top. The view's
@@ -187,9 +219,10 @@ function scopeParts(scene: Scene, o: CarriedOptic): Mesh[] {
   const foot = g.foot ?? g.length;
   const parts: Mesh[] = [];
   parts.push(box(scene, 0.026, 0.006, foot * 0.92, 0, 0, 0));
+  // One solid riser block from ring to ring, as wide as the clamp (lead review, 2026-12-10: "a pole under a scope reads
+  // as broken"); on most guns the tube sits low on it (`mount.rise`).
+  parts.push(box(scene, 0.02, g.rise - wall - 0.004 + 0.002, foot * 0.76, 0, 0.005, 0));
   for (const z of [-foot * 0.32, foot * 0.32]) {
-    // A solid riser block under each ring, as wide as the clamp (lead review, 2026-12-10: "a pole under a scope reads as broken").
-    parts.push(box(scene, 0.022, g.rise - wall - 0.004 + 0.002, 0.016, 0, 0.005, z));
     const ring = CreateTorus('opticPart', { diameter: wall * 2 + 0.003, thickness: 0.004, tessellation: 24 }, scene);
     ring.rotation.x = Math.PI / 2;
     ring.position.set(0, g.rise, z);

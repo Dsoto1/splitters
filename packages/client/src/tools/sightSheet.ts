@@ -1,6 +1,6 @@
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import { Scene } from '@babylonjs/core/scene';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
@@ -527,6 +527,10 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
     shown.viewRoot.setEnabled(true);
     shown.mask?.setEnabled(false);
     shown.node.getChildMeshes().find((m) => m.name === CLIP_NAME)?.setEnabled(false);
+    // The gun at its own shape: the sight picture draws it larger across the view axis only (and a 2x's view squashes
+    // it), which from the side or above stretched everything on it upward (lead review, 2026-12-10: sights read as on
+    // tall masts in these views). place() puts the picture back.
+    shown.frame.scaling.set(1, 1, 1);
     shown.node.computeWorldMatrix(true);
     // Framed on the gun and what is on it, not a beam's 40 m line.
     const b = shown.node.getHierarchyBoundingVectors(true, (m) => !(m.metadata as { effect?: boolean } | null)?.effect && !m.name.startsWith('beam_'));
@@ -537,9 +541,12 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
       size = close.span;
     }
     // The gun's own axes in the world (it hangs from the eye, aimed along +z).
-    const m = shown.node.getWorldMatrix();
-    const fwd = Vector3.TransformNormal(new Vector3(0, 0, 1), m).normalize();
-    const up = Vector3.TransformNormal(new Vector3(0, 1, 0), m).normalize();
+    // (From the rotation alone: a sight picture's scale about the view axis skewed the axes, and the side of a gun
+    // carrying a 2x was drawn from ahead of it.)
+    const rot = new Quaternion();
+    shown.node.getWorldMatrix().decompose(undefined, rot, undefined);
+    const fwd = new Vector3(0, 0, 1).rotateByQuaternionToRef(rot, new Vector3()).normalize();
+    const up = new Vector3(0, 1, 0).rotateByQuaternionToRef(rot, new Vector3()).normalize();
     const right = Vector3.Cross(up, fwd).normalize();
     const dir = view === 'rear' ? fwd.scale(-1).add(up.scale(0.18)) : view === 'front' ? fwd.add(up.scale(0.18)) : view === 'side' ? right : up.add(fwd.scale(-0.02));
     inspector ??= new FreeCamera('inspect', Vector3.Zero(), scene);

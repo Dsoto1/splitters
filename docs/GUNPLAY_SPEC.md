@@ -1138,10 +1138,10 @@ follow. **Second landing (`wip/attachments-2`):** side rail (laser, rail light; 
 properly", the extended magazine's model to go; docs/ATTACHMENTS_FIT.md).** Every placement is measured from the gun's
 model (`tools/content/gun-top.mjs`): a built sight is sized from the width of the gun's top under it (handgun 0.55-0.75, long
 gun 0.6-1.1, grown only as far as the eye and the window need) and seated on the top's middle over its whole foot; the
-holographic sight stands on a 26 mm rail clamp; a muzzle device sits on the barrel's middle measured at the muzzle, drawn as
+holographic sight stands on a 26 mm rail clamp; a red dot or 2x sits as low as the gun's window allows (`mount.rise`) on solid risers, a handgun's red dot as a low plate sight (`mount.plate`); a muzzle device sits on the barrel's middle measured at the muzzle, drawn as
 wide as a round barrel's end where it is narrower; the rail light and laser lie against the handguard 3 cm ahead of the
 support hand. **The extended magazine has no model:** the gun's own magazine, cut out of its model (`magazineCut`), is drawn
-35 % longer (`stretch` in the magazine slot; client `stretchMagazine`); all four guns that take it can be cut. Its rounds,
+45 % longer (`stretch` in the magazine slot; client `stretchMagazine`); all four guns that take it can be cut. Its rounds,
 reload and unlock are unchanged. `tools/content/attach-audit.mjs` measures every gun × attachment, `attach-pictures.mjs`
 draws them.
 
@@ -1159,7 +1159,7 @@ What they change is small and arcade (multiples of the gun's own, `gunplayWith`,
 | Bipod | underbarrel | folded under the handguard; crouched or prone its legs come down and the kick both ways is ×0.6; a touch slower aim (×1.1). Battle Rifle, Marksman Rifle, Sniper Rifle |
 | Laser Sight | side rail | tighter hip-fire (the hip and moving spread ×0.8); a steady thin red beam everyone sees (dimmer with Reduce flashing; never blinks) |
 | Rail Light | side rail | a look: a steady soft beam (fainter with Reduce flashing; no real light, so nothing flickers or hitches) |
-| Extended Magazine | magazine | ×1.5 rounds, reload ×1.2 (the match fits the gun in hand each tick: `fittedWeapon`; rounds over a smaller magazine go back to the reserve). Assault Rifle, Burst Rifle, Desert Carbine, Battle Rifle (hand-set anchors at their magazine wells); shown as the gun's own magazine drawn 35 % longer, no model of its own (2026-12-10) |
+| Extended Magazine | magazine | ×1.5 rounds, reload ×1.2 (the match fits the gun in hand each tick: `fittedWeapon`; rounds over a smaller magazine go back to the reserve). Assault Rifle, Burst Rifle, Desert Carbine, Battle Rifle (hand-set anchors at their magazine wells); shown as the gun's own magazine drawn 45 % longer, no model of its own (2026-12-10) |
 
 Muzzle: Assault Rifle, Burst Rifle, Battle Rifle, Desert Carbine, Submachine Gun, Compact Carbine, Woodland SMG, Machine
 Pistol, Marksman Rifle, Sniper Rifle, Pistol (no brake), Gilded Pistol (suppressors). Underbarrel: Assault Rifle, Burst

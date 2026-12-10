@@ -37,7 +37,7 @@ export interface CarriedOptic {
   /** Its own magnification over the hip view (magnified optics). */
   mag?: number;
   /** Where a housing built in code stands (model space) and its size; `eye`: the eye's model z behind a 1x glass on a long gun. */
-  mount?: { at: readonly [number, number, number]; scale: number; eye?: number; rise?: Readonly<Partial<Record<OpticKindId, number>>> };
+  mount?: { at: readonly [number, number, number]; scale: number; eye?: number; rise?: Readonly<Partial<Record<OpticKindId, number>>>; plate?: boolean };
   /** The model's own open sight instead: its window's middle and half width and height (no housing is built). */
   window?: { at: readonly [number, number, number]; half: readonly [number, number]; round?: boolean };
 }

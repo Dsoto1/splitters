@@ -205,9 +205,11 @@ export async function audit() {
         shape = { ...scopes.get(kind.scopeModel.model), housing: 'model', glassRise: -kind.scopeModel.foot[1] };
       } else if (o.window) continue;
       else {
-        const h = housingShape(kind);
+        // (At this gun's own glass height where the sight sits lower on it: mount.rise.)
+        const rise = o.mount?.rise?.[k];
+        const h = housingShape(rise !== undefined ? { ...kind, glass: { ...kind.glass, rise } } : kind);
         if (!h) continue;
-        shape = { ...h, housing: kind.housing, glassRise: kind.glass.rise };
+        shape = { ...h, housing: kind.housing, glassRise: rise ?? kind.glass.rise };
       }
       const { hm } = await gunOf(w);
       rows.push({ gun: wid, name: w.displayName, slot: 'sight', ...measureSight(hm, w, shape, o.mount, k) });

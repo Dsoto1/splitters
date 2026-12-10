@@ -52,6 +52,17 @@ The causes, found in the pictures and the numbers:
 - **Seated on the top's middle** (`fitMount`, and `seatMount` for hand-set mounts): the sight's x is the middle of the top
   under its foot, its height the highest point under the whole footprint (not under one line), and a place only counts
   when at least 45 % of the foot touches the gun and at most 15 % of it is over nothing.
+- **Low on the gun** (lead review, 2026-12-10: "handgun red dots stand on a tall mast", "a pole under a scope reads as
+  broken"): a red dot's glass and a 2x tube come down from their kinds' heights to the lowest the gun allows
+  (`lowestRise`, written as `mount.rise` per kind): the tube a plate's or a riser's height over the gun under it, and only
+  as long as nothing of the gun ahead or behind stands in the window or in the line through it and the eye can still come
+  to it; a long gun's lowered glasses come back up a millimetre at a time before its sight grows. Most red dots now sit at
+  0.026 (was 0.034), most 2x tubes at 0.025 (was 0.04); the APC9's red dot and Laser Rifle's stay up (the gun's rear sight
+  would stand in the window). Risers are solid blocks as wide as the clamp: under a red dot's tube along its length, under
+  a 2x one block from ring to ring.
+- **A handgun's red dot is a plate sight** (`mount.plate`, `opticHousing.ts` `plateParts`): a low base on the slide, the
+  body behind the window, a hood with sides leaning in round the window, like an RMR, its window's middle 2.1 cm (scale 1)
+  over the slide; the aim comes down with it (the eye is on the glass's middle).
 - **The holographic sight stands on a rail clamp** (`opticHousing.ts` `FRAME_FOOT`, 26 mm wide, as long as the body) with
   its body above it, like a real one, so it reads as clamped on a narrow rail.
 - **Muzzle devices on the barrel's middle** measured at the muzzle (`gun-top.mjs` `muzzleCentre`: the piece of the model
@@ -80,7 +91,8 @@ small 6). What they are:
 
 The separate magazine model (`guns/att_ext_mag.glb` and its `_plain` copy) is gone from the game, the content tables and
 the provenance. The attachment stays as it was: the magazine slot, ×1.5 rounds, reload ×1.2, its unlock and its place in
-the Armory and the loadout. It is shown on the gun's own magazine, drawn 35 % longer (`grow: 0.35` in
+the Armory and the loadout. It is shown on the gun's own magazine, drawn 45 % longer (`grow: 0.45` in; 35 % at first, too little to see at play
+size, lead review 2026-12-10;
 content/attachments.json):
 
 - `tools/content/gun-top.mjs` `magazineCut` cuts the magazine out of the model: from the magazine anchor down, the highest
@@ -89,9 +101,20 @@ content/attachments.json):
 - The client (`game/attachments.ts` `stretchMagazine`) moves every point of the gun's own meshes under `y` between `from`
   and `to` down, `y + (p - y) × k`, on its own copy of the geometry (other copies of the gun keep theirs), and puts them
   back when the attachments come off (the Armory's preview reuses the gun).
-- **All four guns that take it can be cut cleanly**: Assault Rifle (×1.36 under y 0.014), Burst Rifle (×1.41), Battle
-  Rifle (×1.42), Desert Carbine (×1.46): the magazine below the cut grows so the whole magazine is 35 % longer. No gun was
-  left with nothing shown.
+- **All four guns that take it can be cut cleanly**: Assault Rifle (×1.47 under y 0.014), Burst Rifle (×1.52), Battle
+  Rifle (×1.54), Desert Carbine (×1.59): the magazine below the cut grows so the whole magazine is 45 % longer. No gun was
+  left with nothing shown. The cut reaches into the clear gaps on either side (a magazine's edge between the 2 mm samples
+  stayed behind at first and drew a spike). `docs/pictures/attach-fit-magazines.jpg`: each gun bare | with it, close on
+  the magazine, whole from the side, and at the hip.
+
+## The pictures' own distortion
+
+The sight sheet drew the side, top and rear views of a gun in its aimed pose, with the sight picture still on: the gun
+drawn up to twice as large across the view axis but not along it (and a 2x's view squashing it). From the side that
+stretched everything upward: sights read as standing on tall masts and the 2x as a spool on a post. The sheet now draws
+those views at the gun's own shape (`tools/sightSheet.ts` `inspect`). The audit sheets (`attach-audit-*.jpg`, before)
+were drawn with the stretch, the fitted sheets (`attach-fit-*.jpg`) without it; the measures above are from the models
+and never had it.
 
 ## The whole table, before and after
 
