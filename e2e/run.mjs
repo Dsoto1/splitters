@@ -17628,8 +17628,20 @@ const FLASHING_DAY = {
             dc.offsetSeconds += ((((17 - dc.sunHours) % 24) + 24) % 24) * (dc.minutes * 60 / 24);
             window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 1, fog: 0, clouds: 0.5 }, 'high');
             window.__cs.view.weather.clouds.fastForward = 4;
-            window.__cs.view.weather.clouds.stats.slide = 0;
           }),
+        // The day running as a 24-minute day does, each frame (test mode holds the match's clock still), from the
+        // recording's first frame (the jump to 17:00 before it is the clock's, not the day's own pace: its slide not counted).
+        at: Object.fromEntries(
+          Array.from({ length: 60 }, (_, f) => [
+            f,
+            () =>
+              page.evaluate((first) => {
+                const dc = window.__cs.view.dayCycle;
+                if (first) window.__cs.view.weather.clouds.stats.slide = 0;
+                dc.offsetSeconds += (dc.minutes / 24) / 30;
+              }, f === 0),
+          ]),
+        ),
         seen: () => page.evaluate(() => ({ ...window.__cs.view.weather.clouds.stats, sun: +window.__cs.view.dayCycle.sunHours.toFixed(2), ubo: window.__cs.view.scene.getEngine().supportsUniformBuffers })),
         // The sun low and moving, the shadows on and faded, the picture sliding no faster than CLOUD_SUN_SLIDE (1 m/s, 0.5 on).
         sees: (on, s) => s.shadows && s.materials > 0 && s.sun > 16.9 && s.sun < 17.5 && s.fade < 1 && s.slide <= (on ? 0.5 : 1) + 0.01,

@@ -34,6 +34,8 @@ const YAW = arg('yaw', '');
 const HOURS = arg('hours', '').split(',').filter(Boolean).map(Number);
 /** Builds to compare: `after` (as is) and `before` (`?perfoff=cloudslide`: the shadows as they were). */
 const BUILDS = arg('builds', 'after').split(',');
+/** `ground`: the lower half of the view; `full`: all of it (walls at mid distance); the gun's quarter left out either way. */
+const REGION = arg('region', 'ground');
 const MAC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const [W, H] = [160, 90];
 const FPS = 30;
@@ -59,7 +61,7 @@ function groundNumbers(stats) {
   const inGround = (k) => {
     const x = k % W;
     const y = Math.floor(k / W);
-    return y >= H * 0.5 && !(x > W * 0.5 && y > H * 0.45);
+    return (REGION === 'full' || y >= H * 0.5) && !(x > W * 0.5 && y > H * 0.45);
   };
   const idx = [];
   for (let k = 0; k < W * H; k++) if (inGround(k)) idx.push(k);
@@ -110,7 +112,11 @@ for (const map of MAPS) {
   for (const build of BUILDS) for (const path of PATHS) {
     const ctx = await browser.newContext({ viewport: { width: 480, height: 270 }, deviceScaleFactor: 1, ...(path === 'mac' ? { userAgent: MAC_UA } : {}) });
     await ctx.addInitScript(installFrameClock);
-    await ctx.addInitScript(() => localStorage.setItem('tiletrigger.graphics', 'high'));
+    await ctx.addInitScript(() => {
+      localStorage.setItem('tiletrigger.graphics', 'high');
+      // The match on the page, so the frozen clock holds it too (as the flicker check's flows).
+      localStorage.setItem('tiletrigger.sim', 'main');
+    });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -124,10 +130,33 @@ for (const map of MAPS) {
     const info = await page.evaluate(() => ({ ubo: window.__cs.view.scene.getEngine().supportsUniformBuffers, clouds: window.__cs.view.weather.clouds.stats, cycle: !!window.__cs.view.dayCycle, fog: !!window.__cs.view.skyEffects.fog, rays: !!window.__cs.view.skyEffects.rays }));
     console.log(`${map} ${build} ${path}: ${JSON.stringify(info)}`);
     await page.evaluate(grab, [W, H]);
+    // Bots held still and you pinned where you stand: only the light changes from frame to frame.
+    await page.evaluate(() =>
+      window.__sim.eval(
+        String((m, me) => {
+          for (const c of m.combatants()) if (c.bot) c.queue.push = () => 0;
+          const p = { ...me.move.pos };
+          clearInterval(self.__probePin);
+          self.__probePin = setInterval(() => {
+            me.move = { ...me.move, pos: { ...p }, velY: 0, vx: 0, vz: 0, grounded: true };
+            me.health = me.maxHealth;
+          }, 1000 / 60);
+        }),
+        null,
+      ),
+    );
     // Freeze bots in place and look down at the ground in front.
     await page.evaluate(([pitch, yaw]) => Object.assign(window.__cs.input, yaw === '' ? { pitch } : { pitch, yaw: Number(yaw) }), [PITCH, YAW]);
     await page.evaluate(() => window.__frameClock.freeze());
-    const step = (n) => page.evaluate(([n, ms]) => { for (let i = 0; i < n; i++) window.__frameClock.step(ms); }, [n, 1000 / FPS]);
+    // Each frame the day moves on as a 24-minute day does (test mode holds the match's clock, and the day's, still).
+    const step = (n) =>
+      page.evaluate(([n, ms]) => {
+        const dc = window.__cs.view.dayCycle;
+        for (let i = 0; i < n; i++) {
+          if (dc) dc.offsetSeconds += dc.minutes / 24 / (1000 / ms);
+          window.__frameClock.step(ms);
+        }
+      }, [n, 1000 / FPS]);
     for (const part of PARTS) {
       // Take one effect out (and put the others back).
       await page.evaluate((part) => {
@@ -155,7 +184,7 @@ for (const map of MAPS) {
           }
         }, flash === 'on');
         await page.evaluate((ff) => (window.__cs.view.weather.clouds.fastForward = ff), FF);
-        await step(10);
+        await step(30);
         await page.evaluate(() => {
           window.__probe.frames = [];
           window.__probe.on = true;
@@ -174,7 +203,8 @@ for (const map of MAPS) {
         writeFileSync(`${OUT}/${name}.png`, strip(raw));
         const row = { name, ...extra, ground: Object.fromEntries(Object.entries(g).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => +x.toFixed(4)) : +(+v).toFixed(4)])), check: summary(r), pass: r.pass };
         results.push(row);
-        console.log(JSON.stringify(row));
+        const gg = row.ground;
+        console.log(`${name} h=${row.hours} fade=${row.fade?.toFixed?.(2)} sunI=${row.sunI} | ground L ${gg.meanL.join('-')} worst mean|dL| ${gg.worstMeanAbs} avg ${gg.avgMeanAbs} moved>=0.02 ${gg.worstMoved} worst px ${gg.worstPixel} worst dMean ${gg.worstDMean} flips ${gg.flips} first-last ${gg.firstToLast} | check ${r.pass ? 'pass' : 'FAIL'}: ${row.check}`);
       }
     }
     if (errors.length) console.log(`${map} ${path} errors: ${errors.slice(0, 5).join(' | ')}`);

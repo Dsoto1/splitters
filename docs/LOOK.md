@@ -294,9 +294,26 @@ soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and sha
   the sky's light so it never goes near black (overcast: an even, softer light, near what a shadow gets).
   Materials need no per-frame values, so frozen materials keep working.
 - **Speed and size**: 1 m/s still, up to 5 m/s in a gale (`cloudSpeed`); one repeat of the noise is 700 m (clouds and gaps of some 20-175 m, so a 200 m map sees both); a shadow's edge is tens of metres wide.
+- **The sun moving** (fix of 2026-12-10; owner, on a Mac: "the sun shining through clouds is causing it to look like it
+  flickers", worst on St. Jasper's walls, "still kinda showing when moon was out"): the shade picture is the layer as
+  the sun sees it, offset by the sun's slant times the layer's 1,000 m. Under the day cycle (a day in 24 minutes: the
+  sun and moon 60 times as fast as the real ones) following that exactly slid the shadows over everything at 2 m/s at
+  noon, 30-60 m/s morning and evening and over 200 m/s as the sun or moon neared the horizon (and with the moon at
+  moonrise): every point flicking between sun and shade several times a second, on every machine (the flicker
+  check's moments ran at a fixed time of day). Now the offset follows the sun at most 1 m/s over the ground (0.5 with
+  Reduce flashing; `CLOUD_SUN_SLIDE`, `followSunOffset`, the short way round the repeat); which cloud shades which
+  patch is the clouds' own business, and a wall and the ground at its foot still agree. The materials' own slide
+  along the light (a point h metres up reads the picture h × slant away) is clamped at the sun's height 0.3 (17°;
+  0.12 before), so a 40 m wall or hilltop slides at most some 2 m/s as the sun moves (10 before). And the shadows
+  fade with the light they shade (`cloudShadowFade`, 25 % at least): full on a clear day, a quarter under the moon
+  (sun light 0.48 against the day's 1.2) and with the sun under some 6°, partly in mist and dusk. `?perfoff=cloudslide`
+  draws them as before, for measuring. Measured: tools/perf/cloud-flicker-probe.mjs (below).
 - **Reduce flashing**: clouds can't strobe sunlight. A point's light changes by at most about a fifth of the sun's a
   second in a gale (measured in the tests), a tenth with the setting on (edges nearly twice as wide, shadows lighter: 80 % of the sun's light and 25 % of the sky's). Its moment in the
-  flicker check: `clouds` (flow `flashing4`, by day, the clock four times as fast).
+  flicker check: `clouds` (flow `flashing4`, by day, the clock four times as fast) and `cloudsun` (the same with the
+  sun low at 17:00 and the day cycle running: the picture must slide no faster than the cap), both played again
+  without uniform buffers in flow `flashing` (a Mac Chrome user agent: Babylon turns them off for Chrome on macOS, so
+  the shadows read the sun from a plain uniform there; CI's Linux Chromium keeps them).
 - **Tests and pictures**: in test mode (`?test=1`) the clouds stand still so screenshots compare; `View.weather.clouds`
   has `stats`, `clock` (seconds to show, for pictures) and `fastForward`; `?perfoff=clouds` draws none (measuring against). Pictures: `docs/pictures/look-clouds-*.jpg`, drawn by `tools/content/look-clouds-pictures.mjs` (canyon: above, top-down, the building from the ground and from inside its doorway, day and dusk, High/Medium/Low; 0 s against 30-40 s shows the shadows moving).
 - **WebGPU**: the shadow plugin carries both GLSL and WGSL. Run once on WebGPU (`?renderer=webgpu`, SwiftShader's Vulkan,
