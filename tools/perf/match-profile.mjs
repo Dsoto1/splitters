@@ -16,6 +16,9 @@
 //      (tools/perf/anim-census.mjs: counted, not timed, so SwiftShader's frame rate doesn't matter),
 //   (bodies) the body pool over the measured steps (game/bodyPool.ts): avatars' bodies built and taken from the pool,
 //      bodies put in it, let go when it was full, and its size (PROF_POOL=<n> sets the size, for comparing sizes),
+//   (uploads) texture uploads and shader builds in the page, by who they were for (tools/perf/glUploads.mjs): at the
+//      load, in the first seconds of play (PROF_WARM) and over PROF_SECONDS; a second each, the ms, and the frames with
+//      a character's upload or a body's shader build in them (docs/perf/2026-12-10-char-warmup.md),
 //   4. the heap: before and after a full collection, and the engine's counts (window.__memory, and the CPU-side copies
 //      of geometry and textures it keeps).
 //
@@ -28,11 +31,16 @@
 //   PROF_ARM=core.goo_gun,core.bubble_blaster  every bot given and holding one of these (in turn), again every 2 s (a crowd firing them);
 //      reports splashes a second by weapon and the events the match sends a second (count, JSON bytes; `explode` alone)
 //   PROF_POOL=24  the body pool's size in all (game/bodyPool.ts; PROF_QUERY=perfoff=bodypool for the old 16)
+//   PROF_ROAM=3  your own player moved every 3 s to a few metres from another living player, in turn (as a player runs
+//      through a crowd: bodies keep coming near; with the uploads step, the near bodies' sharp maps come and go)
 //   PROF_DIST=dist-prof   the build to serve (names read better from `vite build --minify false --outDir dist-prof`)
 //   PROF_URL=<url> a client already being served;   CHROMIUM=<path> another Chromium
 //   PROF_DEVICE=tablet  an iPad (Safari's desktop-mode user agent with touch points: tablet defaults apply, the device
 //      cap too)   PROF_CPU=4  CDP CPU throttling of the page (and its match worker) by this factor
 //      (docs/perf/2026-12-08-ipad-load-speed.md: the iPad-class profile)
+//   PROF_NET=8  the page's network throttled to this many Mbit/s (PROF_RTT=<ms>, default 60), as a slow line: with
+//      PROF_CPU, the slow machine whose start gate's cap ends the warm-up before every file is in
+//      (docs/perf/2026-12-10-char-warmup.md, "Step 2")
 //
 // Software rendering (SwiftShader) here: render times are the CPU drawing pixels, so lean on the script's own parts,
 // allocation, heap and GC time.
@@ -40,6 +48,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { glUploadsInit, readEvents, summarise, uploadOwner } from './glUploads.mjs';
 
 const PORT = process.env.PROF_PORT ?? '4881';
 const CLIENT = process.env.PROF_URL ?? `http://127.0.0.1:${PORT}`;
@@ -54,13 +63,16 @@ const STEPS = new Set((process.env.PROF_STEPS ?? 'live,census,split,cpu,alloc,gc
 const DIST = process.env.PROF_DIST ?? 'dist';
 const POOL = Number(process.env.PROF_POOL ?? 0);
 const GIVE = process.env.PROF_GIVE ?? '';
+const ROAM = Number(process.env.PROF_ROAM ?? 0);
 const ARM = (process.env.PROF_ARM ?? '').split(',').filter(Boolean);
 /** PROF_RAW=<file prefix>: the raw profiles too (open a .heapprofile or .cpuprofile in DevTools). */
 const RAW = process.env.PROF_RAW;
 const DEVICE = process.env.PROF_DEVICE ?? 'desktop';
 const CPU_RATE = Number(process.env.PROF_CPU ?? 1);
+const NET_MBIT = Number(process.env.PROF_NET ?? 0);
+const NET_RTT = Number(process.env.PROF_RTT ?? 60);
 const TABLET_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
-const out = { map: MAP, bots: BOTS, graphics: GRAPHICS, query: QUERY, device: DEVICE, cpu: CPU_RATE };
+const out = { map: MAP, bots: BOTS, graphics: GRAPHICS, query: QUERY, device: DEVICE, cpu: CPU_RATE, ...(NET_MBIT > 0 ? { netMbit: NET_MBIT, rttMs: NET_RTT } : {}) };
 
 // A port another session already serves would measure that session's build (docs/perf/2026-12-07-big-battles.md, step 2).
 if (!process.env.PROF_URL && (await fetch(CLIENT).then(() => true, () => false))) {
@@ -335,6 +347,26 @@ async function heap(page, cdp) {
   return r;
 }
 
+/** Body programs linked after `t0`, each with the defines no body program before `t0` had (and lacks that they all had). */
+function bodyProgramsAfter(ev, t0) {
+  const links = ev.filter((e) => e.k === 'link' && e.body && e.defines);
+  const before = links.filter((e) => e.t < t0).map((e) => new Set(e.defines.split(' ')));
+  const seen = new Set(before.flatMap((d) => [...d]));
+  return links
+    .filter((e) => e.t >= t0)
+    .map((e) => {
+      const d = new Set(e.defines.split(' '));
+      // The closest program from before: fewest defines apart.
+      let best = null;
+      for (const b of before) {
+        const plus = [...d].filter((x) => !b.has(x));
+        const minus = [...b].filter((x) => !d.has(x));
+        if (!best || plus.length + minus.length < best.plus.length + best.minus.length) best = { plus, minus };
+      }
+      return { s: Math.round((e.t - t0) / 100) / 10, ms: Math.round(e.ms * 10) / 10, new: [...d].filter((x) => !seen.has(x)), closest: best };
+    });
+}
+
 async function main() {
   await waitForHttp(CLIENT);
   const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'];
@@ -358,6 +390,7 @@ async function main() {
     } catch {}
   }, GRAPHICS);
   if (POOL > 0) await ctx.addInitScript((n) => (globalThis.__bodyPoolTotal = n), POOL);
+  if (STEPS.has('uploads')) await ctx.addInitScript(glUploadsInit);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   page.on('crash', () => {
@@ -367,6 +400,10 @@ async function main() {
   });
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Performance.enable');
+  if (NET_MBIT > 0) {
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: NET_RTT, downloadThroughput: (NET_MBIT * 1e6) / 8, uploadThroughput: (NET_MBIT * 1e6) / 8 });
+  }
   if (CPU_RATE > 1) {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
     // The match worker (the host's sim and bots) throttled alike: attached through the page's session.
@@ -391,7 +428,11 @@ async function main() {
     await cdp.send('HeapProfiler.enable');
     await cdp.send('HeapProfiler.startSampling', { samplingInterval: 32768 });
   }
+  const loadStart = Date.now();
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing', null, { timeout: 600000, polling: 1000 });
+  out.loadSeconds = Math.round((Date.now() - loadStart) / 100) / 10;
+  const playT0 = await page.evaluate(() => performance.now());
+  out.prewarmedAtGo = await page.evaluate(() => window.__cs?.view?.prewarmed ?? null);
   // Kept alive, turning a quarter turn a second (the crowd comes and goes from view, as in play).
   await page.evaluate(() => {
     const me = window.__match?.slots[window.__cs.slot];
@@ -401,6 +442,28 @@ async function main() {
       if (window.__cs.local?.state) window.__cs.input.yaw = ((performance.now() - t0) / 1000) * (Math.PI / 2);
     }, 16);
   });
+  // (Roaming: put next to another living player every PROF_ROAM seconds, a different one each time.)
+  if (ROAM > 0)
+    await page.evaluate((every) => {
+      let n = 0;
+      const step = () =>
+        window.__sim
+          ?.eval(
+            ((m, me, k) => {
+              const others = m.combatants().filter((c) => c.alive && c !== me && !c.mount);
+              const o = others[k % Math.max(1, others.length)];
+              if (!o) return 0;
+              const a = k * 2.4;
+              const p = m.nav.closestPoint({ x: o.move.pos.x + Math.cos(a) * 5, y: o.move.pos.y, z: o.move.pos.z + Math.sin(a) * 5 }, { x: 4, y: 10, z: 4 });
+              if (!p) return 0;
+              me.move = { ...me.move, pos: { x: p.x, y: p.y + 0.05, z: p.z }, velY: 0, grounded: true };
+              return 1;
+            }).toString(),
+            n++,
+          )
+          .catch(() => 0);
+      setInterval(step, every * 1000);
+    }, ROAM);
   // (A weapon given: the match's own switch to a better gun picked up holds it; given again every few seconds, as a
   // death hands back the loadout.)
   if (GIVE)
@@ -462,6 +525,8 @@ async function main() {
     out.live = sumSampling(profile, 0);
   }
   out.players = await page.evaluate(() => window.__match?.combatants().length ?? 0);
+  const measureT0 = await page.evaluate(() => performance.now());
+  if (STEPS.has('uploads') && ![...STEPS].some((k) => ['census', 'split', 'cpu', 'alloc', 'gc'].includes(k))) await sleep(SECONDS * 1000);
   const m0 = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
   const t0 = Date.now();
   const pool = () => page.evaluate(() => ({ ...(window.__bodyPool ?? {}), corpses: window.__cs?.view?.corpses?.length ?? -1, pooled: window.__cs?.view?.pooled?.size ?? -1 }));
@@ -510,6 +575,48 @@ async function main() {
   const respawns = d('built') + d('reused');
   out.bodies = { seconds: Math.round(wall), built: d('built'), reused: d('reused'), kept: d('kept'), evicted: d('evicted'), refused: d('refused'), reuseShare: respawns ? Math.round((d('reused') / respawns) * 100) / 100 : null, size: b1.size, pooledAtEnd: b1.pooled, corpsesAtEnd: b1.corpses };
   out.metrics = { scriptMsPerS: ((m1.ScriptDuration - m0.ScriptDuration) * 1000) / wall, taskMsPerS: ((m1.TaskDuration - m0.TaskDuration) * 1000) / wall, heapUsedMB: mb(m1.JSHeapUsedSize), heapTotalMB: mb(m1.JSHeapTotalSize) };
+  if (STEPS.has('uploads')) {
+    const t1 = await page.evaluate(() => performance.now());
+    const ev = (await readEvents(page)).map((e) => ({ ...e, owner: e.k === 'compile' || e.k === 'link' || e.k === 'wait' ? undefined : uploadOwner(e.label) }));
+    out.uploads = { load: summarise(ev, 0, playT0), firstPlay: summarise(ev, playT0, measureT0), measure: summarise(ev, measureT0, t1), play: summarise(ev, playT0, t1) };
+    // (PROF_UPLOADS_RAW=<file>: every character upload and body shader build, seconds from Go, for a closer look.)
+    if (process.env.PROF_UPLOADS_RAW) writeFileSync(process.env.PROF_UPLOADS_RAW, JSON.stringify(ev.filter((e) => /^character/.test(e.owner ?? '') || e.body || e.k === 'wait').map((e) => ({ s: Math.round((e.t - playT0) / 10) / 100, f: e.f, k: e.k, ms: Math.round(e.ms * 100) / 100, level: e.level, w: e.w, label: e.label, body: e.body, defines: e.defines }))));
+    // The body programs built after Go, each with the defines it has that no program built before Go had (which lights,
+    // which reflection): what the warm-up missed (docs/perf/2026-12-10-char-warmup.md, "Step 2").
+    out.bodyProgramsAfterGo = bodyProgramsAfter(ev, playT0);
+    // Every body's lights now: its meshes' light sources (Babylon's per-mesh list, in the order the shader numbers them).
+    out.bodyLights = await page.evaluate(() => {
+      const scene = window.__cs?.view?.scene;
+      if (!scene) return null;
+      const sets = {};
+      for (const m of scene.meshes) {
+        if (!m.skeleton || !m.isEnabled() || !m.material) continue;
+        const k = `${m.material.getClassName()} max${m.material.maxSimultaneousLights ?? '-'} ${(m.lightSources ?? []).map((l) => `${l.getClassName().replace(/Light(Container)?$/, '')}`).join(',')} env:${!!scene.environmentTexture}`;
+        sets[k] = (sets[k] ?? 0) + 1;
+      }
+      return sets;
+    });
+    out.charTextures = await page.evaluate(() => window.__charTextures?.() ?? null);
+    out.prewarmed = await page.evaluate(() => window.__cs?.view?.prewarmed ?? null);
+    out.avatars = await page.evaluate(() => window.__cs?.view?.avatars?.size ?? null);
+    // Textures on the card (the readout's real bytes), and characters' own (compressed maps at about a byte a texel).
+    out.gpuTextures = await page.evaluate(() => {
+      const e = window.__cs?.view?.scene?.getEngine();
+      if (!e) return null;
+      const s = window.__memory?.sample?.();
+      let n = 0;
+      let bytes = 0;
+      const sizes = {};
+      for (const t of e.getLoadedTexturesCache()) {
+        if (!/\/characters\//.test(t.url ?? '')) continue;
+        n++;
+        const px = t.width * t.height * (t.generateMipMaps || t._lodGenerationScale !== undefined ? 4 / 3 : 1);
+        bytes += px * (t.format >= 0x83f0 || t._compression ? 1 : 4);
+        sizes[t.width] = (sizes[t.width] ?? 0) + 1;
+      }
+      return { count: s?.gpuTextures ?? null, mb: s?.gpuTextureMB ?? null, characterMaps: n, characterMB: Math.round(bytes / 104857.6) / 10, characterSizes: sizes };
+    });
+  }
   if (STEPS.has('heap')) out.heap = await heap(page, cdp);
   await browser.close();
   console.log(JSON.stringify(out, null, 1));

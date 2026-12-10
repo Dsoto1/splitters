@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Fewer hitches after a slow load:** on a slow machine, guns', vehicles' and props' pictures that arrive after the match has started reach the graphics card a few at a time, after characters' skins, instead of many in one frame.
+- **Fewer hitches as characters come near in big matches:** a near character's sharper skin now reaches the graphics card one at a time, never several in one frame, and characters' skins load with less work.
 - **Play opens a quick picker:** the main menu's Play offers Again (your last mode and map), then Team Deathmatch, Deathmatch and Capture the Flag (each naming the map it plays, kept steady between visits) and Pick map and rules…; Quick Play is folded into it, Local is now Custom match, and each play entry has a short line under it.
 - **A first visit offers the tutorial on the first-launch line:** Tutorial · 2 min or Not now, asked once (Options → General still has it).
 - **A key card in your first match:** a calm card with the keys to move, shoot, aim, reload, dodge and pause shows for the first 8 seconds of play, then fades; Options → HUD → Key card sets first match, every match or off.
