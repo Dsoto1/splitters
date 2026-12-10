@@ -9024,7 +9024,11 @@ async function offlineFlow(browser) {
   const navIds = await page.$$eval('#menu .nav button', (bs) => bs.map((b) => b.id));
   const navGroups = await page.$$eval('#menu .nav .nav-group', (gs) => gs.map((g) => `${g.querySelector('.nav-head')?.textContent}:${[...g.querySelectorAll('button')].map((b) => b.id.replace('nav-', '')).join('+')}`));
   const badge = await page.evaluate(() => ({ text: document.querySelector('#profile-badge')?.getAttribute('aria-label') ?? '', corner: [...document.querySelectorAll('.profile-entry button')].map((b) => b.id).join(), footer: !!document.querySelector('.menu-footer #sign-in, .menu-footer #profile-link, .menu-footer .menu-links') }));
-  check(navIds.join() === 'nav-go,nav-story,nav-quick,nav-play,nav-online,nav-mapmaker,nav-characters,nav-armory' && navGroups.join() === 'Play:go+story+quick+play+online,Make:mapmaker,Collect:characters+armory' && /profile-badge,nav-options$/.test(badge.corner) && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && !badge.footer, `the main menu is Play (Play, Story, Quick Play, Local, Online), Make (MapMaker), Collect (Characters, Armory), with Profile and Options in the top corner, and sign-in leaves the bottom bar (${navGroups.join(' | ')}; corner ${badge.corner}; "${badge.text}")`);
+  // (P1, 2026-12-10: Play opens the picker, Quick Play merged into it, Local renamed Custom match; a line under each
+  // play entry; the badge shows your name and Guest / Signed in.)
+  const lines = await page.$$eval('#menu .nav-play button', (bs) => bs.map((b) => `${b.querySelector('.nav-label')?.textContent}=${b.querySelector('.nav-line')?.textContent ?? ''}`));
+  const shown = await page.evaluate(() => document.querySelector('#profile-badge .badge-who')?.textContent ?? '');
+  check(navIds.join() === 'nav-go,nav-story,nav-play,nav-online,nav-mapmaker,nav-characters,nav-armory' && navGroups.join() === 'Play:go+story+play+online,Make:mapmaker,Collect:characters+armory' && /^Play=.+,Story=.+,Custom match=.+,Online=.+$/.test(lines.join()) && /profile-badge,nav-options$/.test(badge.corner) && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && /Guest/.test(shown) && shown.length > 5 && !badge.footer, `the main menu is Play (Play, Story, Custom match, Online, a line under each), Make (MapMaker), Collect (Characters, Armory), with Profile (your name, Guest) and Options in the top corner, and sign-in leaves the bottom bar (${navGroups.join(' | ')}; ${lines.join(' | ')}; corner ${badge.corner}; "${badge.text}"; "${shown}")`);
   // The keyboard: Down walks every entry across the groups; E / Q jump to the next / previous group's first entry; O opens Options.
   const onNow = () => page.evaluate(() => document.querySelector('#menu .nav button.on')?.id);
   const walked = [await onNow()];
@@ -10455,7 +10459,7 @@ async function mobileMenus(browser) {
       }).map((b) => b.textContent));
       check(covered.length === 0, `${label}: every main menu button is clear to tap (${covered.join(', ') || 'all clear'})`);
       // Quick Play → Pick a map.
-      await page.tap('#nav-quick');
+      await page.tap('#nav-go');
       await page.waitForSelector('#qp-pick', { timeout: T(5000) });
       const qp = await page.evaluate(() => {
         const p = document.getElementById('quick-play').getBoundingClientRect();
@@ -16719,8 +16723,9 @@ async function newplayerFlow(browser) {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`${CLIENT}/?test=1&name=Tester&newplayer=1`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
-  const first = await page.evaluate(() => ({ offer: !!document.querySelector('#first-run'), on: document.querySelector('#menu .nav button.on')?.id, stored: localStorage.getItem('tiletrigger.tutorial') }));
-  check(first.offer && first.on === 'nav-go' && first.stored === 'offered', `a first visit: Play is the menu's highlighted way in and the tutorial is offered, once (${JSON.stringify(first)})`);
+  // (P1, 2026-12-10: the offer is on the first-launch line under the menu: Tutorial · 2 min and Not now.)
+  const first = await page.evaluate(() => ({ offer: !!document.querySelector('#setup-note #first-run'), start: document.getElementById('first-run-start')?.textContent, not: document.getElementById('first-run-dismiss')?.textContent, on: [...document.querySelectorAll('#menu .nav button.on')].map((b) => b.id).join(), stored: localStorage.getItem('tiletrigger.tutorial') }));
+  check(first.offer && first.start === 'Tutorial · 2 min' && first.not === 'Not now' && first.on === 'nav-go' && first.stored === 'offered', `a first visit: Play is the menu's one highlighted way in and the first-launch line offers Tutorial · 2 min and Not now, once (${JSON.stringify(first)})`);
 
   // The tutorial: the card, a step done by doing it, Skip.
   await page.click('#first-run-start');
@@ -16753,9 +16758,9 @@ async function newplayerFlow(browser) {
   check(!(await page.$('#first-run')), 'the next visit offers it no more');
 
   // Quick Play: two clicks into a Deathmatch against bots, on a map of its list, the map's recommended players.
-  await page.click('#nav-quick');
+  await page.click('#nav-go');
   await page.waitForSelector('#quick-play');
-  // (The modes' cards, then Pick a map: docs/MOBILE_AUDIT.md, proposal 2.)
+  // (The modes' cards, then Pick a map: docs/MOBILE_AUDIT.md, proposal 2; no Again before a first match: P1.)
   const choice = await page.$$eval('#quick-play .qp-mode', (bs) => bs.map((b) => b.dataset.mode ?? b.id));
   await page.click('#qp-dm');
   const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__quickPlay, null, { timeout: T(120000) }).then(() => true, () => false);
@@ -16763,19 +16768,49 @@ async function newplayerFlow(browser) {
   const qpScorebar = playing ? await page.waitForFunction(() => { const el = document.getElementById('scorebar'); return !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0 && /You/.test(document.getElementById('sb-left').textContent); }, null, { timeout: T(30000) }).then(() => true, () => false) : false;
   const qpBar = await page.evaluate(() => { const el = document.getElementById('scorebar'); return el ? { display: getComputedStyle(el).display, width: el.getBoundingClientRect().width, left: document.getElementById('sb-left').textContent } : null; });
   check(qpScorebar, `after the tutorial, a Deathmatch shows its score bar again (You / Leader) (${JSON.stringify(qpBar)})`);
+  // The first match's key card (P4): calm, left of the crosshair, the keys to move, shoot, aim, reload, dodge and
+  // pause; it counts 8 seconds of play, then fades and is remembered.
+  await playWithoutMouse(page);
+  const keyCardUp = playing && (await page.waitForFunction(() => window.__keyCard?.shown() && document.querySelector('#key-card.on'), null, { timeout: T(120000) }).then(() => true, () => false));
+  const keyCard = await page.evaluate(() => {
+    const el = document.getElementById('key-card');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const cx = innerWidth / 2;
+    const cy = innerHeight / 2;
+    return { rows: [...el.querySelectorAll('li > span:first-child')].map((t) => t.textContent).join(), clear: r.right < cx - 60 || r.left > cx + 60 || r.bottom < cy - 60 || r.top > cy + 60, anim: getComputedStyle(el).animationName };
+  });
+  check(keyCardUp && !!keyCard && /Move,Shoot,Aim,Reload,Dodge,Pause/.test(keyCard.rows) && keyCard.clear && keyCard.anim === 'none', `the first match shows the key card: move, shoot, aim, reload, dodge, pause, clear of the crosshair, nothing blinking (${JSON.stringify(keyCard)})`);
+  const keyCardGone = keyCardUp && (await page.waitForFunction(() => window.__keyCard.done() && !document.getElementById('key-card'), null, { timeout: T(90000) }).then(() => true, () => false));
+  const keyCardSaved = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.keyCard') ?? 'null'));
+  check(keyCardGone && keyCardSaved?.seen === true, `after 8 seconds of play the key card fades and is remembered (${JSON.stringify({ keyCardGone, played: await page.evaluate(() => window.__keyCard?.played()), keyCardSaved })})`);
   check(choice.join() === 'core.tdm,core.deathmatch,core.ctf,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'normal' && qp.saved?.mode === 'core.deathmatch', `Quick Play → Deathmatch starts a match against normal bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, saved: qp.saved })})`);
   await page.goto(`${CLIENT}/?test=1&name=Tester`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
-  await page.click('#nav-quick');
+  await page.click('#nav-go');
   await page.waitForSelector('#quick-play');
-  const remembered = await page.evaluate(() => ({ focus: document.activeElement?.dataset?.mode, last: document.querySelector('#quick-play .qp-last')?.closest('.qp-mode')?.dataset.mode }));
+  // Again (P1): the last mode and map, first and focused.
+  const remembered = await page.evaluate(() => {
+    const again = document.getElementById('qp-again');
+    return { focus: document.activeElement?.id, first: document.querySelector('#quick-play .qp-mode')?.id, again: `${again?.dataset.again}:${again?.dataset.map}`, text: again?.textContent ?? '' };
+  });
   await page.keyboard.press('Escape');
   const closed = await page.waitForFunction(() => !document.querySelector('#quick-play'), null, { timeout: T(5000) }).then(() => true, () => false);
-  check(remembered.focus === 'core.deathmatch' && remembered.last === 'core.deathmatch' && closed, `Quick Play remembers the last choice (focused and marked), and Esc closes it (${JSON.stringify({ ...remembered, closed })})`);
+  check(remembered.focus === 'qp-again' && remembered.first === 'qp-again' && remembered.again === `core.deathmatch:${qp?.map}` && /Deathmatch/.test(remembered.text) && closed, `Play's picker offers Again (the last mode and map) first and focused, and Esc closes it (${JSON.stringify({ ...remembered, closed })})`);
+  // The key card has its own setting under Options → HUD.
+  await page.click('#nav-options');
+  await page.click('.opt-nav button[data-tab="hud"]');
+  await page.waitForSelector('#opt-key-card', { timeout: T(20000) }).catch(() => {});
+  const keyCardOpt = await page.evaluate(() => {
+    const sel = document.getElementById('opt-key-card');
+    return { value: sel?.value, options: sel ? [...sel.options].map((o) => o.value).join() : '' };
+  });
+  check(keyCardOpt.value === 'first' && keyCardOpt.options === 'first,always,off', `Options → HUD has the key card's setting: first match, every match or off (${JSON.stringify(keyCardOpt)})`);
 
   // A first-time tip: shown once, low in the middle, clear of the crosshair; seen, it doesn't come back.
-  await page.goto(`${CLIENT}/?offline=arena&test=1&god=1&bots=1&name=Tester&tips=1`);
+  await page.goto(`${CLIENT}/?offline=arena&test=1&god=1&bots=1&name=Tester&tips=1&keycard=1`);
   await page.waitForFunction(() => window.__tips && window.__cs?.phase?.() === 'playing', null, { timeout: T(120000) });
+  check(await page.evaluate(() => !window.__keyCard && !document.getElementById('key-card')), 'the next match shows no key card (it was the first match\'s)');
   await page.evaluate(() => window.__tips.trigger('reload'));
   const shown = await page.waitForFunction(() => document.querySelector('#coach-tip.on'), null, { timeout: T(10000) }).then(() => true, () => false);
   const tip = await page.evaluate(() => {
@@ -20017,7 +20052,7 @@ async function practicerangeFlow(browser) {
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.goto(`${CLIENT}/?test=1&name=Tester`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
-  await page.click('#nav-quick');
+  await page.click('#nav-go');
   await page.waitForSelector('#qp-practice', { timeout: T(20000) });
   await page.click('#qp-practice');
   const inRange = await page.waitForFunction(() => window.__cs?.map === 'practice_range' && window.__cs.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(120000) }).then(() => true, () => false);
@@ -20293,7 +20328,7 @@ async function progressionFlow(browser) {
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.goto(`${CLIENT}/?test=1&name=Tester`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
-  await page.click('#nav-quick');
+  await page.click('#nav-go');
   await page.waitForSelector('#qp-tdm', { timeout: T(20000) });
   await page.click('#qp-tdm');
   const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(120000) }).then(() => true, () => false);
@@ -20522,7 +20557,7 @@ async function unlocksFlow(browser) {
 
   // A match: level 3.
   await menu();
-  await page.click('#nav-quick');
+  await page.click('#nav-go');
   await page.waitForSelector('#qp-tdm', { timeout: T(20000) });
   await page.click('#qp-tdm');
   const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(120000) }).then(() => true, () => false);
@@ -20740,6 +20775,39 @@ async function firstlaunchFlow(browser) {
     check(kept.text === null && kept.graphics === 'high' && kept.scale === null, `a player's saved graphics are kept, nothing set up over them (${JSON.stringify(kept)})`);
     await context.close();
   }
+  // A first visit (P1, 2026-12-10): the same line offers Tutorial · 2 min and Not now, once, clear of the menu's
+  // entries and the featured card, at 1280 x 720, 1024 x 600 and on a phone upright; Not now closes the line.
+  for (const [w, h, touch] of [[1280, 720, false], [1024, 600, false], [390, 844, true]]) {
+    const label = `${w}x${h}`;
+    const context = await browser.newContext({ viewport: { width: w, height: h }, ...(touch ? { hasTouch: true, isMobile: true } : {}) });
+    await fresh(context);
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1&newplayer=1`);
+    await menu(page);
+    const offer = await page.evaluate(() => {
+      const n = document.getElementById('setup-note');
+      const r = n?.getBoundingClientRect();
+      const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const others = [...document.querySelectorAll('#menu .nav button, #menu .featured, #menu .menu-footer')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0);
+      const btns = ['first-run-start', 'first-run-dismiss'].map((id) => {
+        const b = document.getElementById(id)?.getBoundingClientRect();
+        const top = b && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return !!b && !!top && document.getElementById(id).contains(top);
+      });
+      return { text: n?.textContent ?? '', inside: !!r && r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1, clear: !!r && !others.some((o) => hit(r, o)), tappable: btns.every(Boolean), stored: localStorage.getItem('tiletrigger.tutorial') };
+    });
+    check(/Set up for this/.test(offer.text) && /Tutorial · 2 min/.test(offer.text) && /Not now/.test(offer.text) && offer.inside && offer.clear && offer.tappable && offer.stored === 'offered', `${label}: a first visit's line names the setup and offers Tutorial · 2 min and Not now, clear of the menu (${JSON.stringify(offer)})`);
+    if (pics) await page.screenshot({ path: `${pics}/firstlaunch-offer-${label}.png` });
+    await (touch ? page.tap('#first-run-dismiss') : page.click('#first-run-dismiss'));
+    const gone = await page.evaluate(() => !document.getElementById('setup-note'));
+    await page.reload();
+    await menu(page);
+    const next = await page.evaluate(() => ({ note: !!document.getElementById('setup-note'), offer: !!document.getElementById('first-run') }));
+    check(gone && !next.note && !next.offer, `${label}: Not now closes the line, and the next launch shows neither (${gone}, ${JSON.stringify(next)})`);
+    await context.close();
+  }
   {
     const context = await browser.newContext({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
     await fresh(context);
@@ -20777,7 +20845,7 @@ async function hordeFlow(browser) {
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
     await page.goto(`${CLIENT}/?test=1&name=Tester`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
-    await (tap ? page.tap('#nav-quick') : page.click('#nav-quick'));
+    await (tap ? page.tap('#nav-go') : page.click('#nav-go'));
     await page.waitForSelector('#qp-ctf', { timeout: T(20000) });
     const panel = await page.evaluate(() => {
       const p = document.getElementById('quick-play').getBoundingClientRect();
@@ -20884,18 +20952,24 @@ async function oneplayFlow(browser) {
     page.on('worker', (w) => w.on('console', (m) => /match made|navmesh warmed/.test(m.text()) && made.push(m.text())));
     await page.goto(`${CLIENT}/?test=1&name=Tester`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
-    const menu = await page.evaluate(() => ({ on: document.querySelector('#menu .nav button.on')?.id, next: document.querySelector('#nav-go .nav-go-next')?.textContent ?? '' }));
-    check(menu.on === 'nav-go' && /·/.test(menu.next), `the main menu opens on Play, naming the match it starts (${JSON.stringify(menu)})`);
+    // (P1, 2026-12-10: Play opens its picker, the preloaded match on its TDM card; one highlighted entry, no outline on
+    // a second one.)
+    const menu = await page.evaluate(() => ({ on: [...document.querySelectorAll('#menu .nav button.on')].map((b) => b.id).join(), outlined: [...document.querySelectorAll('#menu .nav button:not(.on)')].filter((b) => parseFloat(getComputedStyle(b).outlineWidth) > 0 && getComputedStyle(b).outlineStyle !== 'none').map((b) => b.id).join() }));
+    check(menu.on === 'nav-go' && !menu.outlined, `the main menu opens on Play, its one highlighted entry (${JSON.stringify(menu)})`);
     const pre = await page.waitForFunction(() => window.__playPreload ?? null, null, { timeout: T(180000) }).then((h) => h.jsonValue(), () => null);
     check(!!pre && pre.models > 0, `while the menu sits idle, Play's match is preloaded: its map and ${pre?.models ?? 0} weapon files (${JSON.stringify(pre)})`);
     if (pics) await page.screenshot({ path: `${pics}/oneplay-menu-desktop.png` });
-    const t0 = Date.now();
     await page.click('#nav-go');
+    await page.waitForSelector('#qp-tdm');
+    const card = await page.evaluate(() => ({ map: document.getElementById('qp-tdm').dataset.map, line: document.querySelector('#qp-tdm .qp-map')?.textContent ?? '', again: !!document.getElementById('qp-again') }));
+    check(card.map === pre?.map && /^on /.test(card.line) && !card.again, `Play's picker names the preloaded match on its Team Deathmatch card (no Again before a first match) (${JSON.stringify(card)})`);
+    const t0 = Date.now();
+    await page.click('#qp-tdm');
     const inPlay = await page.waitForFunction((k) => window.__cs?.map === k && window.__cs.phase?.() === 'playing' && window.__cs.local?.alive, pre?.map, { timeout: T(180000) }).then(() => true, () => false);
     const ms = Date.now() - t0;
     const reused = inPlay ? await sim(page, (m) => m.navReused) : null;
     console.log(`oneplay: click to in play ${ms} ms; ${made.join(' | ')}`);
-    check(inPlay && reused === true, `one click on Play goes straight into ${pre?.map}, its navmesh taken from the preloaded worker (${inPlay}, ${reused}; ${made.join(' | ')})`);
+    check(inPlay && reused === true, `Play → Team Deathmatch goes straight into ${pre?.map}, its navmesh taken from the preloaded worker (${inPlay}, ${reused}; ${made.join(' | ')})`);
     if (pics && inPlay) await page.screenshot({ path: `${pics}/oneplay-match-desktop.png` });
     await context.close();
   }
@@ -23087,6 +23161,16 @@ async function hostcontrolsFlow(browser) {
     return { title: g?.querySelector('.pause-h')?.textContent, ids, before, saved, restored: JSON.parse(localStorage.getItem('tiletrigger.combat') ?? '{}') };
   });
   check(access.title === 'Accessibility' && ['reduce-flashing', 'camera-shake', 'aim-mode', 'pad-vibration'].every((id) => access.ids.includes(id)) && access.before.shake === 'full' && access.before.aim === 'hold' && access.saved.shake === 'off' && access.saved.aim === 'toggle' && access.restored.shake === 'full', `the pause menu's Accessibility group: Reduce flashing, Camera shake, Aim, Vibration; a change saves at once (${JSON.stringify(access)})`);
+  // Settings → Keys (P4, 2026-12-10): the keys, read-only, by group; the performance tools folded under Advanced.
+  const keys = await page.evaluate(() => {
+    document.querySelector('#pause .pause-tabs [data-tab="settings"]').click();
+    const list = document.getElementById('pause-keys-list');
+    const adv = document.getElementById('pause-advanced');
+    const out = { heads: [...(list?.querySelectorAll('.pause-keys-head') ?? [])].map((h) => h.textContent), rows: list?.querySelectorAll('.pause-key').length ?? 0, keyed: [...(list?.querySelectorAll('.pause-key') ?? [])].filter((r) => r.querySelector('kbd')).length, seen: !!list?.checkVisibility(), advanced: adv?.tagName === 'DETAILS' && !adv.open && !!adv.querySelector('#perf-overlay') && !!adv.querySelector('#perf-report') && !document.getElementById('perf-report').checkVisibility() };
+    document.querySelector('#pause .pause-tabs [data-tab="match"]').click();
+    return out;
+  });
+  check(keys.seen && keys.rows > 10 && keys.keyed === keys.rows && keys.heads.length >= 3 && keys.heads.includes('Always') && keys.advanced, `the pause menu's Settings shows the keys by group and folds the performance tools under Advanced (${JSON.stringify(keys)})`);
   // Mouse users never need Esc: the Back button (top left) and the footer's key hints are buttons. From the Host
   // tab (Resume in its foot) Back resumes, as Esc does; from Settings it goes back to Match.
   const clicks = await page.evaluate(() => {

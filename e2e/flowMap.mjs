@@ -220,6 +220,8 @@ const RULES = [
   [/^packages\/client\/src\/tools\//, NONE, ['client']],
   // New players: the tutorial, first-time tips and their HUD (Quick Play is frontend/).
   [/^packages\/client\/src\/game\/(tutorial|tips|coachHud)\.ts$|^packages\/client\/src\/game\/coach\.css$/, ['newplayer', 'offline', 'mobile'], ['client']],
+  // The first match's key card (P4, 2026-12-10).
+  [/^packages\/client\/src\/game\/keyCard\.(ts|css)$/, ['newplayer'], ['client']],
   [/^packages\/client\/src\/(inputMode\.ts$|frontend\/padNav\.ts$)/, ['padsetup', 'offline', 'mobile', 'newplayer', 'visual', ...CHARACTER_FLOWS], ['client']],
   [/^packages\/client\/src\/campaign\//, ['story', 'offline'], ['client']],
   // The portrait renderer and the owner's framings (the Character Manager's Portrait tab draws with it; Character Select shows it).
