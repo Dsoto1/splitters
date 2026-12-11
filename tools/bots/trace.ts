@@ -13,7 +13,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, TICK_RATE, initPhysics, isGameMode, loadMap, mapCanRun, rulesForMode, terrainHeightAt, type GameMode, type Vec3 } from '../../packages/shared/src/index.ts';
+import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, ProfileDealer, TICK_RATE, initPhysics, isGameMode, loadMap, mapCanRun, rulesForMode, terrainHeightAt, type GameMode, type Vec3 } from '../../packages/shared/src/index.ts';
 import { Match, initNavigation, simProfile } from '../../packages/shared/src/match.ts';
 import { readPropMesh } from '../../packages/server/src/propMeshes.ts';
 
@@ -56,10 +56,12 @@ function makeMatch(text: string, bots: number): Match {
   const rules = { ...rulesForMode(map, mode), scoreLimit: 0, timeLimitSeconds: 0 };
   if (rules.teamSizes?.length === 2) rules.teamSizes = [Math.ceil(bots / 2), Math.floor(bots / 2)];
   const match = new Match(map, rules, seed, { propMeshes: readPropMesh });
-  // As a server adds them (bot-report too): as their characters, each with its character's personality (profileFor);
+  // As a server adds them (bot-report too): as their characters, each with its character's personality (profileFor),
+  // the base profile dealt per side as the bot filler deals it (ProfileDealer; before 2026-12-11's fix 1, one cycle);
   // --raw-profiles: the four core profiles in turn, as `pnpm bench` does (which puts every Marksman on one side).
   const asCharacter = !flags.includes('--raw-profiles');
-  for (let i = 0; i < bots; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, asCharacter);
+  const dealer = new ProfileDealer();
+  for (let i = 0; i < bots; i++) match.addBot(`bot${i}`, asCharacter ? dealer.deal(match.nextBotTeam()) : CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, asCharacter);
   return match;
 }
 

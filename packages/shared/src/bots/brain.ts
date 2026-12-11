@@ -23,7 +23,7 @@ import { MapMemory, laneWaypoint, pickExploreGoal } from './explore.ts';
 import { EnemyMemory, type EnemySpot } from './memory.ts';
 import { chokesNear } from './hints.ts';
 import { hullDetour, insideHull, type HullPass } from './hulls.ts';
-import type { BotPlan } from './director.ts';
+import type { BotPlan, ClusterView } from './director.ts';
 import type { PricedTrip } from './teamBrain.ts';
 import { GUN_WEIGHT, OPT_CHASE, OPT_COVER, OPT_FIGHT, OPT_NOISE, OPT_PICKUP, OPT_POST, OPT_RETREAT, OPTIONS, POST_WEIGHT, SCOPE_WEIGHT, bestChoice, scoreChoices, type ChoiceInput } from './choices.ts';
 import { goodShot, relocatePrefer, shotsPerSpot } from './sniper.ts';
@@ -336,6 +336,38 @@ const CONCEAL_TRACK = 9;
 const FOV_COS = Math.cos((110 / 2) * (Math.PI / 180));
 const STUCK_WINDOW_TICKS = TICK_RATE;
 const PATH_REFRESH_TICKS = TICK_RATE / 2;
+/**
+ * ...each bot on a clock of its own: a fresh draw of PATH_REFRESH_TICKS ± PATH_REFRESH_JITTER after every search (the
+ * same half second on average, so the same searches). One shared period kept bots that started together (a director
+ * tick, a shot everyone heard) re-planning together twice a second for the rest of the walk (bot review 2026-12-11,
+ * cause 5).
+ */
+const PATH_REFRESH_JITTER = 6;
+/**
+ * A squad member's read of its leader (bot review 2026-12-11, fix 2): where the leader is, taken on its own clock
+ * (every FOLLOW_TICKS ± a third, drawn per read) rather than the director's once-a-second update every member saw at
+ * once, and only kept when the leader has moved FOLLOW_MOVED m plus FOLLOW_MOVED_K of the way between them: a member
+ * 40 m back doesn't re-plan for the leader's every few steps, one close by follows closely.
+ */
+const FOLLOW_TICKS = TICK_RATE;
+const FOLLOW_MOVED = 3;
+const FOLLOW_MOVED_K = 0.15;
+/**
+ * Shared news (bot review 2026-12-11, fix 3): a squad's new goal, the director's alert, a gunshot heard, a teammate's
+ * callout reach each bot after a delay of its own, NEWS_MIN_S to NEWS_MAX_S, by its tier, its personality, its own
+ * bias and a draw: quicker on edge (a fight, shot at or hurt in the last NEWS_EDGE_S) and for something close. Before,
+ * all of it reached everyone in range on one tick, and they turned together. Its own fights are not news: being shot
+ * at, hurt, or an enemy it sees itself are taken at once (reaction times as before).
+ */
+const NEWS_MIN_S = 0.15;
+const NEWS_MAX_S = 1;
+const NEWS_EDGE_S = 3;
+/** An enemy just seen this close (m) changes its plans at once, reacted or not (fix 3). */
+const NOTICE_CLOSE = 12;
+/** A shot heard this close (m) is taken at once, as being shot at is. */
+const NEWS_NOW_RANGE = 10;
+/** ...and from NEWS_NEAR_RANGE m in, the delay shrinks with the distance. */
+const NEWS_NEAR_RANGE = 30;
 /** Desirability of a pistol: a bot carrying nothing better goes for a gun first. */
 const SIDEARM = 0.4;
 /** Length of a route over the ground (m). */
@@ -1017,6 +1049,20 @@ export class BotBrain {
   private readonly lostPickups: { pos: Vec3; until: number }[] = [];
   /** The squad goal last taken on (a new one replaces the bot's own goal). */
   private squadGoal: Vec3 | null = null;
+  /** Shared news on its way to this bot (fix 3): a squad goal, a director alert, a shot heard, each due at `at`. */
+  private squadNews: { goal: Vec3; at: number } | null = null;
+  private alertNews: { pos: Vec3; tick: number; at: number } | null = null;
+  private heardNews: { pos: Vec3; tick: number; at: number } | null = null;
+  /** Its own lean in taking news in (0 quick .. 1 slow), drawn once (fix 3). */
+  private readonly newsBias: number;
+  /** Draws for news delays, route refreshes and leader reads (its own, so the other draws stay as they were). */
+  private readonly newsRng: () => number;
+  /** Its own read of its squad's leader (fix 2): where, whose, and when it reads again. */
+  private leaderAt: Vec3 | null = null;
+  private leaderOf = -1;
+  private leaderNext = -Infinity;
+  /** Ticks after a route search before a moving goal's route is refreshed (PATH_REFRESH_TICKS ± jitter, drawn per search). */
+  private refreshAfter = PATH_REFRESH_TICKS;
   /** Catching up with its squad's leader. */
   private regrouping = false;
 
@@ -1037,6 +1083,8 @@ export class BotBrain {
     this.skillRng = createRng((seed * 15485863 + slot * 31337 + 101) >>> 0);
     this.lossRng = createRng((seed * 1299709 + slot * 65537 + 211) >>> 0);
     this.moveRng = createRng((seed * 2750159 + slot * 92821 + 307) >>> 0);
+    this.newsRng = createRng((seed * 433494437 + slot * 2654435761 + 503) >>> 0);
+    this.newsBias = this.newsRng();
     this.turner = new TurnController(turnSkillFrom(difficulty.turn, difficulty.turnRateRadPerSec), this.moveRng);
     this.ownPace = 0.95 + this.moveRng() * 0.05;
     this.phase = Math.floor(this.moveRng() * TICK_RATE * 60);
@@ -1070,12 +1118,111 @@ export class BotBrain {
     return this.cover;
   }
 
-  /** A squadmate saw an enemy here: go and look, unless already fighting. */
+  /**
+   * A squadmate saw an enemy here: go and look, unless already fighting. It reaches the bot after its own news delay
+   * (fix 3: taken in at its next think from `at`), not on the director's tick with the rest of the squad.
+   */
   alert(pos: Vec3, tick: number): void {
     if (this.targetSlot !== null) return;
-    if (this.lastKnown && this.lastKnown.tick >= tick) return;
-    this.lastKnown = { pos: { ...pos }, tick };
-    this.lastKnownSlot = -1;
+    const n = this.alertNews;
+    if (n) {
+      // Already on its way: the newer spot, at the time already drawn.
+      n.pos = { ...pos };
+      n.tick = tick;
+      return;
+    }
+    this.alertNews = { pos: { ...pos }, tick, at: tick + this.newsTicks(tick, this.alertSlowness(tick)) };
+  }
+
+  /** News due by now taken in (fix 3): the director's alert, a shot heard. */
+  private takeNews(tick: number): void {
+    const a = this.alertNews;
+    if (a && tick >= a.at) {
+      this.alertNews = null;
+      if (this.targetSlot === null && !(this.lastKnown && this.lastKnown.tick >= a.tick)) {
+        this.lastKnown = { pos: a.pos, tick: a.tick };
+        this.lastKnownSlot = -1;
+      }
+    }
+    const h = this.heardNews;
+    if (h && tick >= h.at) {
+      this.heardNews = null;
+      if (!this.heard || h.tick > this.heard.tick + TICK_RATE) {
+        this.heard = { pos: h.pos, tick: h.tick };
+        this.enemies.note(-1, h.pos, h.tick, 'heard');
+      }
+    }
+  }
+
+  /**
+   * An enemy in sight, for its plans (fix 3): one it has only just seen changes them when it has reacted to them (its own
+   * reaction for that sighting, by its tier and a draw: reactAfter), not on the tick it first saw them with everyone
+   * else who did. Its aim turns at once and it fires when reacted, as before. At once when the enemy is a threat already:
+   * it was shot at or hurt lately (`threatened`), they are close, or they are looking its way.
+   */
+  private takenIn(view: Pick<BotWorldView, 'tick' | 'self'>, target: CombatantView, threatened: boolean): boolean {
+    return threatened || this.reacted(view, target) || horizontalDistance(view.self.pos, target.pos) <= NOTICE_CLOSE || facingOf(target, view.self.pos) >= SPOTTED_FACING;
+  }
+
+  /** A squad's new goal (fix 3): whether it has reached this member yet (the delay starts when it first sees it). */
+  private squadNewsDue(tick: number, goal: Vec3): boolean {
+    const n = this.squadNews;
+    if (!n) {
+      this.squadNews = { goal: { ...goal }, at: tick + this.newsTicks(tick, this.alertSlowness(tick)) };
+      return false;
+    }
+    // (Changed again on the way: the newer goal, at the time already drawn.)
+    if (horizontalDistance(n.goal, goal) > 3) n.goal = { ...goal };
+    return tick >= n.at;
+  }
+
+  /**
+   * Where this squad member takes its leader to be (fix 2): read on its own clock, every FOLLOW_TICKS give or take a
+   * third (drawn each time), from its side's view of the leader (the director's last update if that's missing), and kept
+   * only when the leader has moved FOLLOW_MOVED m plus FOLLOW_MOVED_K of the distance between them. The same object
+   * between reads, so a route to it is planned again only when the read moves.
+   */
+  private followLeader(view: BotWorldView, cl: ClusterView): Vec3 {
+    const tick = view.tick;
+    const at = this.leaderAt;
+    if (at && this.leaderOf === cl.leader && tick < this.leaderNext) return at;
+    this.leaderNext = tick + Math.round(FOLLOW_TICKS * (2 / 3 + (2 / 3) * this.newsRng()));
+    let live: Vec3 = cl.leaderPos;
+    const allies = view.allies;
+    if (allies) {
+      for (const a of allies) {
+        if (a.slot === cl.leader) {
+          if (a.alive) live = a.pos;
+          break;
+        }
+      }
+    }
+    const enough = FOLLOW_MOVED + FOLLOW_MOVED_K * horizontalDistance(view.self.pos, live);
+    if (!at || this.leaderOf !== cl.leader || horizontalDistance(at, live) > enough || Math.abs(at.y - live.y) > 2) {
+      this.leaderAt = { x: live.x, y: live.y, z: live.z };
+      this.leaderOf = cl.leader;
+    }
+    return this.leaderAt!;
+  }
+
+  /**
+   * How slowly it takes news in now (0..1, before the draw): its tier (hard quickest), its reactions and tactical sense,
+   * much quicker on edge (a fight, shot at or hurt lately), and for something closer than NEWS_NEAR_RANGE m.
+   */
+  private alertSlowness(tick: number, dist = Infinity): number {
+    const tier = clamp((this.difficulty.reactionMs - 220) / 430, 0, 1);
+    const sharp = (this.profile.reactionSpeed + this.profile.tacticalAwareness) / 200;
+    let slow = 0.3 + 0.4 * tier + 0.3 * (1 - sharp);
+    const edge = TICK_RATE * NEWS_EDGE_S;
+    if (tick - this.lastTargetTick < edge || tick - this.underFireTick < edge || tick - this.hurtTick < edge) slow *= 0.4;
+    if (dist < NEWS_NEAR_RANGE) slow *= 0.4 + (0.6 * dist) / NEWS_NEAR_RANGE;
+    return clamp(slow, 0, 1);
+  }
+
+  /** A news delay (ticks): NEWS_MIN_S, plus up to the rest of NEWS_MAX_S by `slow`, half its own bias and half a draw. */
+  private newsTicks(_tick: number, slow: number): number {
+    const u = 0.5 * this.newsBias + 0.5 * this.newsRng();
+    return Math.round(TICK_RATE * (NEWS_MIN_S + (NEWS_MAX_S - NEWS_MIN_S) * slow * u));
   }
 
   /** Reset per-life memory when the bot respawns. */
@@ -1142,6 +1289,12 @@ export class BotBrain {
     this.stuckLog.length = 0;
     this.avoid = null;
     this.squadGoal = null;
+    this.squadNews = null;
+    this.alertNews = null;
+    this.heardNews = null;
+    this.leaderAt = null;
+    this.leaderOf = -1;
+    this.leaderNext = -Infinity;
     this.regrouping = false;
     this.watch = null;
     this.escape = null;
@@ -1227,6 +1380,8 @@ export class BotBrain {
       const gone = this.targetSlot;
       if (view.fallen ? view.fallen(gone) : !view.others.some((o) => o.slot === gone && o.alive)) this.targetDied(view, gone);
     }
+    // Shared news that has reached it by now (fix 3).
+    if (this.alertNews || this.heardNews) this.takeNews(view.tick);
     const interval = this.difficulty.perceptionIntervalTicks;
     if ((view.tick + this.slot) % interval === 0 && this.lastPerceiveTick !== view.tick) this.perceive(view);
 
@@ -1775,6 +1930,7 @@ export class BotBrain {
     const tick = view.tick;
     const hurt = this.hurt(view);
     const underFire = tick - this.underFireTick < TICK_RATE * 1.5 || tick - this.hurtTick < TICK_RATE * 1.5;
+    if (target && !this.takenIn(view, target, underFire || hurt)) target = undefined;
     // Flushed off a vantage spot: hurt there, or shot at by someone it can't see. Or its time there is up (mid-fight too:
     // a sniper moves on after a kill).
     const post = this.post;
@@ -2421,13 +2577,21 @@ export class BotBrain {
         const av = this.avoid;
         if (cl?.goal && !view.orderGoal && !(av && tick < av.until && horizontalDistance(av.pos, cl.goal) < 6)) {
           if (!this.squadGoal || horizontalDistance(this.squadGoal, cl.goal) > 3) {
-            this.squadGoal = { ...cl.goal };
-            this.roamGoal = { ...cl.goal };
-            this.via = cl.via ? { ...cl.via } : null;
-            // (Toward the enemy's side, the squad's corridor: route variety.)
-            this.roamRoute = cl.route ? { c: cl.route, goal: { ...cl.goal } } : null;
+            // (A member takes a new goal in after its own news delay, fix 3: the squad turns one by one, not on the
+            // director's tick together. The leader, whose goal it is, at once. Meanwhile it carries on as it was.)
+            if (cl.leader === me.slot || this.squadNewsDue(tick, cl.goal)) {
+              this.squadNews = null;
+              this.squadGoal = { ...cl.goal };
+              this.roamGoal = { ...cl.goal };
+              this.via = cl.via ? { ...cl.via } : null;
+              // (Toward the enemy's side, the squad's corridor: route variety.)
+              this.roamRoute = cl.route ? { c: cl.route, goal: { ...cl.goal } } : null;
+            }
           } else if (!this.roamGoal) this.roamGoal = { ...cl.goal };
-        } else this.squadGoal = null;
+        } else {
+          this.squadGoal = null;
+          this.squadNews = null;
+        }
         // Up on the high ground it picked: keeps watch over the fight from it for a spell, then on (a fight takes over
         // before this, as anywhere).
         const pc = this.perch;
@@ -2469,18 +2633,21 @@ export class BotBrain {
         // Toward the enemy's side by a corridor (its squad's, or the cheapest of its side's trip there: route variety).
         const rr = this.roamRoute;
         if (!this.via && rr && horizontalDistance(rr.goal, goal) < 3 && horizontalDistance(me.pos, goal) > ROUTE_FROM) goal = this.viaRoute(view, rr.c, goal);
-        // A squad member far from its leader catches up first (regroups); one ahead of it waits.
+        // A squad member far from its leader catches up first (regroups); one ahead of it waits. Where the leader is, it
+        // reads on its own clock (fix 2: followLeader), not off the director's update all the members saw at once.
         const follower = !!cl && cl.leader !== me.slot;
-        const fromLeader = cl ? horizontalDistance(me.pos, cl.leaderPos) : 0;
+        const leaderPos = follower ? this.followLeader(view, cl!) : cl ? cl.leaderPos : null;
+        const fromLeader = leaderPos ? horizontalDistance(me.pos, leaderPos) : 0;
         // (Hysteresis: from 28 m out until back within 15 m, so it doesn't swap goals at the edge.)
         this.regrouping = follower && (fromLeader > 28 || (this.regrouping && fromLeader > 15));
         const regroup = this.regrouping;
-        if (regroup) goal = cl!.leaderPos;
+        if (regroup) goal = leaderPos!;
         // A member already near the squad's goal waits there for the squad's next one (no crowding onto one spot).
         const waiting = follower && !regroup && !!this.squadGoal && !!this.roamGoal && horizontalDistance(this.roamGoal, this.squadGoal) < 1 && at(this.squadGoal, 8);
         // (Waiting, it keeps watch round the squad's goal, facing the enemy's side: no standing about.)
         const watching = waiting ? this.keepWatch(view, { pos: this.squadGoal!, radius: 7, watch: nearestOf(view.plan?.towards, me.pos) }) : null;
-        moveYaw = watching ? watching.moveYaw : this.followPathTo(view, goal, regroup);
+        // (Regrouping, its own read of the leader is the goal: re-planned when that read moves, not every half second.)
+        moveYaw = watching ? watching.moveYaw : this.followPathTo(view, goal, false);
         if (watching) {
           stance = watching.stance;
           lookDone = true;
@@ -2509,7 +2676,7 @@ export class BotBrain {
         }
         moveScale = watching ? watching.moveScale : this.careful() && this.clearing ? 0.7 : 1;
         if (cl && moveYaw !== null && !regroup && !watching) {
-          if (follower && cl.goal && fromLeader > cl.spacing * 2 && horizontalDistance(me.pos, cl.goal) < horizontalDistance(cl.leaderPos, cl.goal) - 5) moveScale = Math.min(moveScale, 0.35);
+          if (follower && cl.goal && fromLeader > cl.spacing * 2 && horizontalDistance(me.pos, cl.goal) < horizontalDistance(leaderPos!, cl.goal) - 5) moveScale = Math.min(moveScale, 0.35);
           else if (!follower && cl.lagging) moveScale = Math.min(moveScale, 0.7);
           // Single file through doorways and onto bridges: a member right behind a teammate going the same way lets it through.
           // (Not at a ladder's ends or on it: one teammate standing at its top held every follower there, stepping on and
@@ -3441,11 +3608,15 @@ export class BotBrain {
     }
     const board = view.plan?.callouts;
     if (board) {
-      const since = this.calloutsRead < 0 ? tick - TICK_RATE : this.calloutsRead;
-      this.calloutsRead = tick;
-      board.read(since, view.self.pos, this.difficulty.calloutRange, this.slot, (c) => {
-        if (c.slot !== this.targetSlot) mem.note(c.slot, c.pos, c.tick, 'callout');
-      });
+      // A teammate's sighting reaches it after its own news delay (fix 3): the callouts up to that long ago.
+      const upTo = tick - this.newsTicks(tick, this.alertSlowness(tick));
+      const since = this.calloutsRead < 0 ? upTo - TICK_RATE : this.calloutsRead;
+      if (upTo > since) {
+        this.calloutsRead = upTo;
+        board.read(since, view.self.pos, this.difficulty.calloutRange, this.slot, (c) => {
+          if (c.slot !== this.targetSlot) mem.note(c.slot, c.pos, c.tick, 'callout');
+        }, upTo);
+      }
     }
   }
 
@@ -4639,21 +4810,28 @@ export class BotBrain {
         if (this.unreachable && view.tick < this.unreachable.until && horizontalDistance(n.pos, this.unreachable.pos) < 8) continue;
         if (!loud || d < loud.d) loud = { pos: n.pos, tick: n.tick, d };
       }
-      // Big matches: a fight plenty of the side are already in (four or more within 12 m of it) is theirs, unless it's close.
-      if (loud && view.crowded && view.alliesGrid && loud.d > 18) {
+      // A fight plenty of the side are already in (four or more within 12 m of it) is theirs, unless it's close. (At every
+      // match size since 2026-12-11's fix 3; before, only in big matches, and a shot pulled in everyone in earshot.)
+      if (loud && loud.d > 18) {
         let there = 0;
-        for (const a of view.alliesGrid.near(loud.pos.x, loud.pos.z, 12, this.nearScratch)) {
-          if (a.slot !== me.slot && horizontalDistance(a.pos, loud.pos) < 12 && ++there >= 4) break;
+        const near = view.alliesGrid ? view.alliesGrid.near(loud.pos.x, loud.pos.z, 12, this.nearScratch) : view.allies;
+        if (near) {
+          for (const a of near) {
+            if (a.slot !== me.slot && a.alive && horizontalDistance(a.pos, loud.pos) < 12 && ++there >= 4) break;
+          }
         }
         if (there >= 4) loud = null;
       }
-      if (loud && (!this.heard || loud.tick > this.heard.tick + TICK_RATE)) {
+      const due = this.heardNews;
+      if (loud && (!this.heard || loud.tick > this.heard.tick + TICK_RATE) && (!due || loud.tick > due.tick + TICK_RATE)) {
         // Roughly where it came from (hearing isn't exact).
         const err = Math.min(4, loud.d * 0.08);
         const p = view.nav.closestPoint({ x: loud.pos.x + (this.rng() * 2 - 1) * err, y: loud.pos.y + 0.5, z: loud.pos.z + (this.rng() * 2 - 1) * err }, { x: 3, y: 3, z: 3 });
         if (p) {
-          this.heard = { pos: p, tick: loud.tick };
-          this.enemies.note(-1, p, loud.tick, 'heard');
+          // Close by, at once (as a shot at it is); further off, after its own news delay (fix 3).
+          const wait = loud.d < NEWS_NOW_RANGE ? 0 : this.newsTicks(tick, this.alertSlowness(tick, loud.d));
+          this.heardNews = { pos: p, tick: loud.tick, at: tick + wait };
+          if (!wait) this.takeNews(tick);
         }
       }
     }
@@ -5023,7 +5201,7 @@ export class BotBrain {
     const navChanged = view.nav.goneVersion !== this.goneSeen;
     const goalMoved = this.goal === null || navChanged || horizontalDistance(this.goal, goal) > 2 || Math.abs(this.goal.y - goal.y) > 1.5;
     // (Heading for a stand-in: whether the goal itself has come within reach is asked again every second.)
-    const stale = (movingGoal && view.tick - this.lastPathTick > PATH_REFRESH_TICKS) || (!!this.standIn && view.tick - this.lastPathTick > TICK_RATE);
+    const stale = (movingGoal && view.tick - this.lastPathTick > this.refreshAfter) || (!!this.standIn && view.tick - this.lastPathTick > TICK_RATE);
     // Ran out of corners without arriving (e.g. pushed off the path): replan, throttled.
     const exhausted = this.pathIndex >= this.path.length && horizontalDistance(me.pos, this.standIn ?? goal) > 1;
     // In the air off the navmesh (out of the plane, under a canopy, a jump pad's flight): no route starts there, so none
@@ -5156,6 +5334,7 @@ export class BotBrain {
       }
       this.pathIndex = this.path.length > 1 ? 1 : 0;
       this.lastPathTick = view.tick;
+      this.refreshAfter = PATH_REFRESH_TICKS - PATH_REFRESH_JITTER + Math.floor(this.newsRng() * (2 * PATH_REFRESH_JITTER + 1));
       this.roundAt = null;
     }
     // Just came out of a portal: that leg is done. Its end (a little way out of the far portal) can still be more than

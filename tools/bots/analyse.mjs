@@ -19,7 +19,7 @@ for (const f of files) {
   const d = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'));
   const key = f.replace(/\.json$/, '');
   console.log(`\n==== ${key} (${d.meta.bots} bots, ${d.meta.seconds} s, ${d.meta.wallSeconds} s wall)`);
-  summary[key] = { meta: d.meta, sync: sync(d), cpu: cpu(d), height: heights(d, key), snipers: snipers(d), herd: herd(d), group: group(d) };
+  summary[key] = { meta: d.meta, sync: sync(d), cpu: cpu(d), height: heights(d, key), snipers: snipers(d), herd: herd(d), group: group(d), fight: fight(d) };
 }
 const out = `${dir}/summary.json`;
 let all = {};
@@ -421,5 +421,57 @@ function group(d) {
   const r = { retreats: ret.length, retreatWhy: why, statesEntered: states, doing: Object.fromEntries(Object.entries(doing).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, r2((100 * v) / n)])) };
   console.log(`group: retreats ${ret.length} (with ${JSON.stringify(why)}) | states entered ${JSON.stringify(states)}`);
   console.log(`  time by doing: ${Object.entries(r.doing).slice(0, 14).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  return r;
+}
+
+/**
+ * Whether bots still fight as much (bot fixes 1, 2, 3 and 8: decisions independent, not slower): kills a minute, the
+ * first engagement of the match (the first tick any bot has a target), and per life the time from spawning (alive
+ * again in the half-second samples, or the match's start) to its first target; sniper-role bots per side.
+ */
+function fight(d) {
+  const T = d.meta.tickRate;
+  const first = new Map();
+  for (const [t, slot] of d.fireAt) if (!first.has(slot)) first.set(slot, t);
+  let matchFirst = Infinity;
+  for (const t of first.values()) matchFirst = Math.min(matchFirst, t);
+  // Lives: from each sample where a bot is alive after not being (or the first sample), to its first target after that.
+  const byBot = new Map();
+  for (const [t, s] of d.fireAt) {
+    let a = byBot.get(s);
+    if (!a) byBot.set(s, (a = []));
+    a.push(t);
+  }
+  const was = new Map();
+  const toFirst = [];
+  for (const [t, rows] of d.samples) {
+    for (const r of rows) {
+      const alive = !!r[1];
+      const before = was.get(r[0]);
+      if (alive && !before) {
+        const start = before === undefined ? 0 : t;
+        const a = byBot.get(r[0]) ?? [];
+        let lo = 0;
+        let hi = a.length;
+        while (lo < hi) {
+          const m = (lo + hi) >> 1;
+          if (a[m] < start) lo = m + 1;
+          else hi = m;
+        }
+        if (lo < a.length) toFirst.push((a[lo] - start) / T);
+      }
+      was.set(r[0], alive);
+    }
+  }
+  const sides = {};
+  for (const b of d.bots) if (b.role === 'sniper') sides[b.side] = (sides[b.side] ?? 0) + 1;
+  for (const b of d.bots) sides[b.side] ??= 0;
+  const r = {
+    killsPerMin: r2((d.kills.length * 60) / d.meta.seconds),
+    firstEngageS: matchFirst === Infinity ? null : r2(matchFirst / T),
+    lifeToTargetS: { mean: r2(mean(toFirst)), p50: r2(pct(toFirst, 0.5)), lives: toFirst.length },
+    snipersBySide: sides,
+  };
+  console.log(`fight: kills ${r.killsPerMin}/min | first engagement ${r.firstEngageS} s | per life, spawn to first target mean ${r.lifeToTargetS.mean} s (median ${r.lifeToTargetS.p50}, ${r.lifeToTargetS.lives} lives) | snipers by side ${JSON.stringify(sides)}`);
   return r;
 }

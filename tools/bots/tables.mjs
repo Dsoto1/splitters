@@ -1,9 +1,30 @@
 // Bot review tables: the Markdown tables of docs/bots/2026-12-11-review.md from analyse.mjs's summary.json.
 // Usage: node tools/bots/tables.mjs <dir>   (after node tools/bots/analyse.mjs <dir>)
+//        node tools/bots/tables.mjs <after dir> --before=<before dir>   (the "After the fixes" table: each run before → after)
 import { readFileSync } from 'node:fs';
 
 const dir = process.argv[2] ?? 'bot-review-out';
 const s = JSON.parse(readFileSync(`${dir}/summary.json`, 'utf8'));
+const beforeDir = process.argv.find((a) => a.startsWith('--before='))?.slice(9);
+if (beforeDir) {
+  const b = JSON.parse(readFileSync(`${beforeDir}/summary.json`, 'utf8'));
+  const keys = Object.keys(s).filter((k) => b[k]).sort((x, y) => x.localeCompare(y, 'en', { numeric: true }));
+  const ba = (f) => (k) => `${f(b[k])} → ${f(s[k])}`;
+  const sides = (x) => (x.fight ? Object.values(x.fight.snipersBySide).join(' / ') : '–');
+  const cols = [
+    ['run', (k) => k],
+    ['5+ re-decide in 100 ms /min (chance)', ba((x) => `${x.sync.redecide.perMin} (${x.sync.redecide.baselinePerMin})`)],
+    ['5+ re-route in 100 ms /min (chance)', ba((x) => `${x.sync.reroute.perMin} (${x.sync.reroute.baselinePerMin})`)],
+    ['regroup re-routes on director tick / +0.5 s', ba((x) => (x.sync.regroupReroutes ? `${x.sync.regroupAtDirector} / ${x.sync.regroupAtHalf} %` : '–'))],
+    ['bot ms a tick: mean / p95 / p99 / worst', ba((x) => `${x.cpu.ai.mean} / ${x.cpu.ai.p95} / ${x.cpu.ai.p99} / ${x.cpu.ai.max}`)],
+    ['snipers per side', ba(sides)],
+    ['kills /min', ba((x) => x.fight?.killsPerMin ?? '–')],
+    ['first engagement s (per life, mean)', ba((x) => (x.fight ? `${x.fight.firstEngageS} (${x.fight.lifeToTargetS.mean})` : '–'))],
+  ];
+  const line = (cells) => `| ${cells.join(' | ')} |`;
+  console.log([line(cols.map((c) => c[0])), line(cols.map(() => '---')), ...keys.map((k) => line(cols.map((c) => c[1](k))))].join('\n'));
+  process.exit(0);
+}
 const order = (k) => {
   const [map, mode, bots] = k.split('-');
   return `${mode}|${map}|${String(bots).padStart(3, '0')}|${k}`;
