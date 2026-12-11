@@ -18386,16 +18386,19 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
       // governor held at its full level, so each steps every frame in view through its burst and starts with fewer, larger particles
       // (frameGovernor.ts farBlastShare).
       name: 'farblast',
-      label: 'three grenade blasts 50 m in front of the camera in 1 s, the frame governor at its full level (fewer, larger particles, every frame)',
+      label: 'three grenade blasts 50 m in front of the camera in 1 s, the frame governor at its full level (fewer, larger particles, every frame through the burst)',
       weapon: 'core.arc_caster',
       me: [-40, 0, 40],
       look: aim([-40, 0, 40], [-4, 1.5, 6]),
       bots: [],
-      before: () =>
-        page.evaluate(() => {
+      // (The last run's blasts played out first, 3 s on the page's clock: they held places of the far one-shots' cap.)
+      before: async () => {
+        await step(90);
+        await page.evaluate(() => {
           window.__governor.held = window.__governor.level = window.__governor.target = 1;
           window.__cs.view.vfx.farBlasts = 0;
-        }),
+        });
+      },
       after: () => page.evaluate(() => (window.__governor.held = window.__governor.level = window.__governor.target = 0)),
       at: { 6: () => blast([-4, 0.3, 6]), 20: () => blast([-1, 0.3, 9]), 34: () => blast([-6, 0.3, 3]) },
       seen: () => page.evaluate(() => window.__cs.view.vfx.farBlasts),
