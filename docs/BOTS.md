@@ -944,7 +944,7 @@ in each tier's `noticeRate` (profile.ts); tune there, not in the brain.
 a player crouched at the street edge of a roof 7 m up, with a normal bot walking the street below it, looking the way
 it walks. A still camper is noticed after 4.23, 4.23 and 5.97 s. One who starts firing at 1 s is noticed at 1.3 s on
 every seed, and so is one who starts running along the edge at 1 s. That second number was about 0.3 s after the
-action began. Before this work, any of the three was seen as soon as a ray reached them.
+action began. Before this work, any of the three was seen as soon as one ray reached them (then the tier's reaction time).
 
 **At once:** within `instant` 4 m; an enemy who fired within earshot (their shot's noise within its range, the last
 0.5 s) or whose shot hit or passed within 2.5 m of the bot (`gaveAway`); a vehicle, turret or machine; anyone it noticed
