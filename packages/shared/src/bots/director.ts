@@ -10,6 +10,7 @@ import type { VantageBoard } from './vantage.ts';
 import { CalloutBoard } from './memory.ts';
 import { sideHints, type SideHints } from './hints.ts';
 import type { BotHint } from '../map/schema.ts';
+import type { ArmsJob } from './weaponRole.ts';
 
 /**
  * Match-level bot planning (docs/BOTS.md): roles, squads ("clusters") and
@@ -57,6 +58,11 @@ export interface BotPlan {
   side?: string;
   callouts?: CalloutBoard | null;
   hints?: SideHints | null;
+  /**
+   * Jobs by weapon (weaponRole.ts) in play: the match hands out roles (ROLE_MIN_BOTS bots or more, not Fireteams), so a
+   * bot's job follows what it carries.
+   */
+  arms?: boolean;
 }
 
 /** One member as the match reports it to the director. */
@@ -80,6 +86,8 @@ export interface DirectorMember {
   seen?: Vec3 | null;
   /** Fireteams (Part 2): a bot-led squad's member takes its leader's job (this slot's), so the squad plays one play. */
   unit?: number;
+  /** Its job by weapon (weaponRole.ts), where jobs are in play: the team brain picks its recon pair and flankers by it. */
+  arms?: ArmsJob | null;
 }
 
 /** Squads only in matches this big (players), and only from this many free bots on a side. */
@@ -282,7 +290,7 @@ export class BotDirector {
     const brain = this.brainFor(side);
     const jobs = brain.update(
       tick,
-      members.map((m) => ({ slot: m.slot, pos: m.pos, profile: m.profile, goal: m.goal ?? null, corridor: m.corridor ?? null, ordered: !!m.ordered, mounted: !!m.mounted, seen: m.seen ?? null })),
+      members.map((m) => ({ slot: m.slot, pos: m.pos, profile: m.profile, goal: m.goal ?? null, corridor: m.corridor ?? null, ordered: !!m.ordered, mounted: !!m.mounted, seen: m.seen ?? null, arms: m.arms ?? null })),
       brief,
       trips,
       allTrips,
