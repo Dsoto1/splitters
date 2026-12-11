@@ -18935,9 +18935,10 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
       before: () => page.evaluate(() => (window.__cs.view.splashesPlayed = 0)),
     },
   ]);
-  // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS.)
+  // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS. The day
+  // scene without uniform buffers, `dayNoUbo`, is the day scene too.)
   const kind = scene ? 'day' : 'night';
-  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name)));
+  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && p.dayNoUbo?.includes(mo.name))));
   check(unplaced.length === 0, `every moment of the ${kind} scene is in a flow of FLASHING_PARTS (not: ${unplaced.map((mo) => mo.name).join(', ')})`);
   const moments = all.filter((mo) => names.includes(mo.name) && (!only || only.includes(mo.name)));
   check(moments.length === names.filter((name) => !only || only.includes(name)).length, `the scene has every moment asked of it (${names.join(', ')})`);
