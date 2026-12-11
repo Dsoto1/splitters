@@ -4559,7 +4559,7 @@ async function editorstructureFlow(browser) {
  */
 async function editorfreeFlow(browser) {
   const shots = process.env.E2E_SHOTS;
-  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: Number(process.env.E2E_DSF ?? 1) });
   const page = await context.newPage();
   livePages.add(page);
   const errors = [];
@@ -4847,6 +4847,44 @@ async function editorfreeFlow(browser) {
   const toast = (await page.textContent('#ed-toast')) ?? '';
   check((await rev()) === r1 && /^Can't delete the floor: /.test(toast) && !!(await partState()).pick, `a refused part: the reason said, nothing changed, no crash ("${toast}"; inspector "${refusalCard}")`);
   await page.keyboard.press('Escape');
+  // Alt-click again on the same spot (owner, 2026-12-11: a ceiling's edge over a wall was picked before the wall, so
+  // the ceiling had to go first): from Level 2, the roof's edge over Level 1's south wall picks Level 1's ceiling, the
+  // inspector names the next part, Alt-click again picks the wall under it, and Delete takes out only that wall.
+  await page.evaluate(() => window.__editor.setLevel(2, true));
+  await look([-30, 16, -38], [-30, 7, -26]);
+  const edgeAt = [-30, 8.1, -25.95];
+  const qe = await at(...edgeAt);
+  off = await altClick(edgeAt);
+  ps = await partState();
+  const againLine = () => page.evaluate(() => document.getElementById('ed-part-again')?.textContent ?? '');
+  let again = await againLine();
+  check(ps.pick?.target.kind === 'ceiling' && ps.pick.level === 1 && /^Alt-click again: \w+ wall$/.test(again), `Alt-click on the roof's edge picks Level 1's ceiling, the inspector names the wall under it ("${again}"; ${JSON.stringify(ps)}${off})`);
+  const wallName = again.replace('Alt-click again: ', '');
+  await page.keyboard.down('Alt');
+  await page.mouse.click(qe.x, qe.y);
+  await page.keyboard.up('Alt');
+  await page.waitForFunction(() => window.__editor.partPick?.target.kind === 'edge', null, { timeout: T(5000) }).catch(() => {});
+  ps = await partState();
+  again = await againLine();
+  check(ps.pick?.target.kind === 'edge' && ps.pick.level === 1 && ps.pick.style === 'wall' && ps.card.startsWith(`${wallName} · Level 1 · `) && /^Alt-click again: /.test(again) && ps.sel.join() === roomId && ps.ghost, `Alt-click again on the same spot picks the wall under the ceiling, marked and named ("${again}"; ${JSON.stringify(ps)})`);
+  // (For the docs' picture: docs/pictures/mapmaker-alt-click-again.jpg, with E2E_DSF=2.)
+  if (shots) {
+    await page.mouse.move(1300, 300);
+    await frames(page, 4);
+    await page.screenshot({ path: `${shots}/editorfree-alt-click-again.png` }).catch(() => {});
+  }
+  const wallsOf = (st) => st?.edges.filter((e) => e === 'wall').length ?? 0;
+  const before = await upper();
+  r1 = await rev();
+  await page.keyboard.press('Delete');
+  check(await changed(r1), 'Delete with the wall picked edits the map');
+  await settle();
+  let after = await upper();
+  check(wallsOf(after) === wallsOf(before) - 1 && after.noCeiling === before.noCeiling && after.ceiling === before.ceiling && after.bays === before.bays && after.noFloor === before.noFloor && (await buildings()).length === nBuildings, `Delete takes out only that wall: the ceiling over it stays (${JSON.stringify({ before, after })})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  after = await upper();
+  check(wallsOf(after) === wallsOf(before), 'one undo step brings the wall back');
   await page.evaluate(() => window.__editor.setLevel(0, true));
   // A Roof over a Floor's terrace.
   await tool('floor');
