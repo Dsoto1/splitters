@@ -491,10 +491,14 @@ noisy").** A selected set piece (a building) was drawn as a wire box on every ce
 over the whole building; the hover highlight (cyan, red with Erase) the same with a fill per cell. Now both draw **one
 outline of the footprint per level**: lines along its outer edges at each level's floor and at its top (left out where the
 level above has the same cells), and uprights only at the outline's corners, set just outside the walls, in the same
-colours; the same lines are drawn faint over everything, so the parts behind a wall or roof still read. A tile of several
-cells is outlined the same way; a one-cell tile keeps its box. Client `editor/footprintOutline.ts` (pure; test
+colours (orange: selected; cyan: what a click would pick; red with Erase); the same lines are drawn faint over
+everything, so the parts behind a wall or roof still read. A building goes round its own 4 m bays (`buildingBays`), not
+its 8 m grid cells; other set pieces and a tile of several cells round their cells; a one-cell tile keeps its box. Over
+what is already selected there is no second (cyan) outline: the selected one brightens. The drag preview's outline (moved,
+red where it can't go) is the same outline, offset. (The wire cages of the levels above the one being edited are the
+level view's cut-away outlines, not the selection.) Client `editor/footprintOutline.ts` (pure; test
 `packages/client/test/footprintOutline.test.ts`), `editorView.ts` (`setOutlines`, `setPickHighlight`,
-`footprintLines`). Picture: docs/pictures/mapmaker-select-outline.jpg.
+`footprintLines`, `setHotSelection`), `setPieceTools.ts` (`pieceOutline`, `pieceBays`). Picture: docs/pictures/mapmaker-select-outline.jpg.
 
 **A wall on the level over a building (owner, 2026-12-11: "why when i want to place that wall, it shows some other tile
 with a ceiling being added too? why not just the wall?").** A Wall drawn on Level 1 over a one-storey building joins it
