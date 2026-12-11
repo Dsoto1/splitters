@@ -130,6 +130,7 @@ import {
   type MapCategoryTab,
   type SetupKind,
 } from '@tiletrigger/shared';
+import { withStripArrows } from './stripArrows.ts';
 import { drawCategoryTabs, drawKindTabs, KIND_LABEL } from './mapCategoriesUi.ts';
 import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, syncCareer } from '../careerStats.ts';
 import { lockBadge } from './lockBadge.ts';
@@ -751,6 +752,14 @@ export class FrontEnd {
     this.body.querySelector<HTMLButtonElement>('#armory-test-loadout')?.focus({ preventScroll: true });
   }
 
+  /** Profile's Loadout… (P3): the Armory opens in its Gunsmith, on the weapon it shows. Taken once. */
+  private armoryGunsmith = false;
+  private takeArmoryGunsmith(): boolean {
+    const g = this.armoryGunsmith;
+    this.armoryGunsmith = false;
+    return g;
+  }
+
   private takeArmoryShow(): string | undefined {
     const id = this.armoryShow ?? undefined;
     this.armoryShow = null;
@@ -1128,10 +1137,10 @@ export class FrontEnd {
         return this.profile();
       case 'armory': {
         // Test my loadout (owner, 2026-11-24; on Profile until 2026-11-28): the Training Range alone with your class and optics; Back there comes here again.
-        const test = el('button', { type: 'button', id: 'armory-test-loadout', title: 'Your class and optics on the Training Range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', textContent: 'Test my loadout' });
+        const test = el('button', { type: 'button', id: 'armory-test-loadout', title: 'Your class and sights in the range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', }, 'Try my loadout', el('span', { class: 'armory-test-tail', textContent: ' in the range' }));
         test.addEventListener('click', () => (this.armory?.leave(), this.hooks.playRange()));
-        const page = el('div', { class: 'screen characters armory' }, this.head('Weapon <em>Armory</em>', test));
-        void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), lock: (w) => this.lockHint('weapon', w), show: this.takeArmoryShow() })));
+        const page = el('div', { class: 'screen characters armory' }, this.head('<span class="title-lead">Weapon </span><em>Armory</em>', test));
+        void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), lock: (w) => this.lockHint('weapon', w), show: this.takeArmoryShow(), gunsmith: this.takeArmoryGunsmith() })));
         return page;
       }
     }
@@ -2295,8 +2304,12 @@ export class FrontEnd {
       ...current.modes.map((m) => {
         // A large tile: the icon, the mode's short tag (TDM, DM, CTF, King) and, where it says more, its full name under it.
         const code = MODE_SHORT[m];
+        // style.css fits the tag to its tile by its letter count (`--chars`) rather than cut it short; one over 6 letters
+        // (Roulette, Zombies) is `long`, its tile a little tighter beside its icon.
+        const tag = el('b', { textContent: code, ...(code.length > 6 ? { class: 'long' } : {}) });
+        tag.style.setProperty('--chars', String(code.length));
         const full = code.toLowerCase() !== MODE_LABEL[m].toLowerCase();
-        const b = el('button', { type: 'button', class: `mode-chip${m === s.mode ? ' on' : ''}`, id: `arcade-mode-${m.replace('core.', '')}` }, modeIcon(m), el('b', { textContent: code }), ...(full ? [el('small', { textContent: MODE_LABEL[m] })] : []));
+        const b = el('button', { type: 'button', class: `mode-chip${m === s.mode ? ' on' : ''}`, id: `arcade-mode-${m.replace('core.', '')}` }, modeIcon(m), tag, ...(full ? [el('small', { textContent: MODE_LABEL[m] })] : []));
         b.setAttribute('aria-label', MODE_LABEL[m]);
         b.dataset.mode = m;
         b.dataset.tip = MODE_TIPS[m] ?? MODE_LINES[m];
@@ -3112,7 +3125,7 @@ export class FrontEnd {
     const favsOnly = el('button', { type: 'button', id: 'char-favs-only', class: `char-favs-only${this.charFavsOnly ? ' on' : ''}`, title: 'Favourites only', textContent: '★' });
     favsOnly.setAttribute('aria-pressed', String(this.charFavsOnly));
     favsOnly.setAttribute('aria-label', 'Favourites only');
-    const jump = el('nav', { class: 'char-jump' }, bumper(-1), chips, bumper(1), el('div', { class: 'char-find' }, search, favsOnly));
+    const jump = el('nav', { class: 'char-jump' }, bumper(-1), withStripArrows(chips), bumper(1), el('div', { class: 'char-find' }, search, favsOnly));
     jump.setAttribute('aria-label', 'Character sections');
 
     const grid = el('div', { class: 'char-grid loading' });
@@ -3757,32 +3770,16 @@ export class FrontEnd {
   // ---------------------------------------------------------------- profile
 
   /**
-   * Profile → Favourite loadout → Optics (docs/GUNPLAY_SPEC.md §15, "Optic choice"): for each gun that may carry more
-   * than one optic, the one you want on it: its own (the default, first), a red dot, a holographic sight or a 2x optic.
-   * Kept in this browser (opticPrefs.ts) and sent as you join a match; the pause menu's Settings → Optic changes the gun
-   * in your hands. The optics table loads with the list (not with the menu).
+   * The name card (P3): you as other players see you, with your character's portrait, your name (and clan tag), ✓ or
+   * GUEST, and your title and character. `into` redraws an existing card in place.
    */
-  private opticsPicker(): HTMLElement {
-    const note = el('small', { class: 'hint', textContent: 'The optic each gun carries when you pick it up. Others see it on your gun.' });
-    const list = el('div', { class: 'prof-optics', id: 'profile-optics' });
-    const box = el('div', { class: 'prof-optics-box' }, el('h5', { class: 'prof-sub', textContent: 'Optics' }), list, note);
-    void Promise.all([import('../game/optics.ts'), loadWeaponTable()]).then(([{ opticChoices, opticFor }, { CORE_WEAPONS }]) => {
-      const guns = Object.values(CORE_WEAPONS).filter((d) => opticChoices(d).length).sort((a, b) => WEAPON_CATEGORIES.indexOf(a.category ?? 'special') - WEAPON_CATEGORIES.indexOf(b.category ?? 'special') || a.displayName.localeCompare(b.displayName));
-      list.replaceChildren(
-        ...guns.map((def) => {
-          const choices = opticChoices(def);
-          const pick = el('select', { id: `optic-${def.id.replace(/\W/g, '-')}`, title: `The optic on the ${def.displayName}` }, ...choices.map((c, i) => el('option', { value: c.id, textContent: i === 0 ? `${c.name} (default)` : c.name, selected: c.id === opticFor(def)?.id })));
-          pick.dataset.weapon = def.id;
-          pick.addEventListener('change', () => {
-            setMyOptic(def.id, pick.value, choices[0]!.id);
-            note.textContent = `Saved: the ${def.displayName} carries ${pick.selectedOptions[0]?.textContent?.replace(' (default)', '') ?? 'its default'}.`;
-          });
-          const icon = weaponIcon(def.id, 'wicon');
-          return el('label', { class: 'prof-optic' }, el('span', { class: 'prof-optic-gun' }, ...(icon ? [icon] : []), def.displayName), pick);
-        }),
-      );
-    }, () => list.replaceChildren(el('small', { class: 'hint', textContent: 'The optics list did not load: try again later.' })));
-    return box;
+  private nameCard(into?: HTMLElement): HTMLElement {
+    const card = into ?? el('div', { class: 'prof-namecard', id: 'profile-namecard' });
+    const img = el('img', { alt: '' });
+    void this.portraits.get(this.look).then((src) => (img.src = src), () => undefined);
+    const tag = this.verified ? el('span', { class: 'acct verified', textContent: '✓' }) : el('span', { class: 'acct guest', textContent: 'Guest' });
+    card.replaceChildren(img, el('div', { class: 'nc-text' }, el('div', { class: 'nc-name' }, el('b', { textContent: this.displayName }), tag), el('small', { textContent: this.lookName(this.look) })));
+    return card;
   }
 
   /**
@@ -3828,20 +3825,23 @@ export class FrontEnd {
       );
     });
     // Weapons (owner, 2026-11-28: Test weapons moved to the Armory as Test my loadout): every weapon, its sights, the range.
-    const weapons = el('button', { type: 'button', class: 'primary', id: 'profile-armory', title: 'Open the Armory: every weapon, its sights, and Test my loadout on the Training Range', textContent: 'Weapons' });
+    const weapons = el('button', { type: 'button', id: 'profile-armory', title: 'Open the Armory: every weapon, its sights, and Try my loadout in the range', textContent: 'Weapons' });
     weapons.addEventListener('click', () => this.go('armory'));
-    const testRow = el('div', { class: 'prof-test' }, weapons, el('small', { class: 'hint', textContent: 'Every weapon in the Armory: pick sights, try one in the range, or test this loadout.' }));
+    const testRow = el('div', { class: 'prof-test' }, weapons, el('small', { class: 'hint', textContent: 'Every weapon in the Armory: try one in the range, or your whole loadout.' }));
     const loadout = el('section', { class: 'prof-sec', id: 'profile-loadout' }, kicker('Favourite loadout'), el('label', {}, 'Class', favPick), favNote, testRow);
-    // The loadout's optics, a section of their own: under the emblem on a wide screen (the two columns balance; owner,
-    // 2026-11-28), after the loadout everywhere else (style.css: `order`), as part of it.
-    const optics = el('section', { class: 'prof-sec prof-optics-sec' }, this.opticsPicker());
+    // Sights and attachments live in the Armory (the player's menus P3, 2026-12-10): Loadout… opens its Gunsmith. A
+    // section of its own: under the emblem on a wide screen, after the loadout everywhere else (style.css: `order`).
+    const toSmith = el('button', { type: 'button', id: 'profile-loadout', title: 'The Armory\'s Gunsmith: the sights and attachments on each gun', textContent: 'Loadout…' });
+    toSmith.addEventListener('click', () => ((this.armoryGunsmith = true), this.go('armory')));
+    const optics = el('section', { class: 'prof-sec prof-optics-sec', id: 'profile-sights' }, el('h5', { class: 'prof-sub', textContent: 'Sights & attachments' }), el('div', { class: 'prof-test' }, toSmith, el('small', { class: 'hint', textContent: 'Picked per gun in the Armory, kept for your loadout: others see them on your gun.' })));
     const panel = (...secs: HTMLElement[]) => el('div', { class: 'screen profile' }, head, el('div', { class: 'profile-panel panel', id: 'profile-panel' }, el('div', { class: 'prof-col' }, character, ...secs, this.emblemSection(kicker), optics, region), el('div', { class: 'prof-col' }, this.careerSection(kicker, !!who), loadout), foot));
 
     if (!who) {
       // A guest: the name you play under (set in Options), and Sign in where it's offered.
-      const editName = el('button', { type: 'button', class: 'link', id: 'profile-edit-name', textContent: 'Change it in Options' });
-      editName.addEventListener('click', () => ((this.optionsTab = 'general'), this.go('options')));
-      const player = el('section', { class: 'prof-sec prof-player', id: 'profile-form' }, kicker('Player'), el('div', { class: 'prof-name' }, el('b', { textContent: this.displayName }), el('span', { class: 'acct guest', textContent: 'Guest' })), el('p', { class: 'hint' }, 'Your name in matches, marked GUEST online. ', editName));
+      // A guest's name and clan tag are edited here (P3; Options links here), the name card showing them as players will.
+      const card = this.nameCard();
+      const { name: nameIn, clan } = this.nameInputs(() => void this.nameCard(card));
+      const player = el('section', { class: 'prof-sec prof-player', id: 'profile-form' }, kicker('Player'), card, el('div', { class: 'prof-name-fields' }, el('label', {}, 'Name', nameIn), el('label', { class: 'prof-clan' }, 'Clan tag', clan)), el('p', { class: 'hint' }, 'Your name in matches, marked GUEST online; the tag (up to five letters) before it.'));
       if (signInAvailable()) {
         const signin = el('button', { type: 'button', class: 'cta', id: 'profile-sign-in', textContent: 'Sign in' });
         signin.addEventListener('click', () => void signIn());
@@ -3878,7 +3878,7 @@ export class FrontEnd {
     out.addEventListener('click', () => signOut());
     const state = this.accountState();
     const account = el('div', { class: 'prof-name' }, el('b', { textContent: p?.username ?? 'Signed in' }), el('span', { class: `acct ${state.cls}`, textContent: state.text }), out);
-    const form = el('form', { class: 'prof-sec prof-player', id: 'profile-form' }, kicker('Player'), account, el('label', {}, 'Username', name), status, save);
+    const form = el('form', { class: 'prof-sec prof-player', id: 'profile-form' }, kicker('Player'), this.nameCard(), account, el('label', {}, 'Username', name), status, save);
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       save.disabled = true;
@@ -3954,7 +3954,7 @@ export class FrontEnd {
       'select',
       { id: 'profile-title' },
       el('option', { value: '', textContent: earned.size ? 'None' : 'None yet: play a match to the end' }),
-      ...TITLES.map((t) => el('option', { value: t.id, textContent: earned.has(t.id) ? t.name : `${t.name} (${t.how})`, disabled: !earned.has(t.id), selected: t.id === myTitle() })),
+      ...TITLES.map((t) => el('option', { value: t.id, textContent: earned.has(t.id) ? t.name : `🔒 ${t.name}: ${t.how}`, disabled: !earned.has(t.id), selected: t.id === myTitle() })),
     );
     titles.addEventListener('change', () => void saved(setTitle(titles.value || null)));
     return el('section', { class: 'prof-sec prof-emblem-sec', id: 'profile-emblem' }, kicker('Emblem and title'), shapes, colors, el('label', {}, 'Title', titles), note);
@@ -3985,7 +3985,11 @@ export class FrontEnd {
       tile('streak', 'Best streak', String(c.bestStreak)),
       tile('time', 'Played', hours),
     );
-    const favRow = el('div', { class: 'prof-fav-weapon', id: 'profile-fav-weapon' }, ...(icon ? [icon] : []), el('span', {}, 'Favourite weapon: ', el('b', { textContent: weaponName(fav) })));
+    // The favourite weapon, a tile of its own (P3), its icon over its name.
+    const favRow = tile('favweapon', 'Favourite weapon', weaponName(fav), ...(icon ? [icon] : []));
+    favRow.id = 'profile-fav-weapon';
+    favRow.classList.add('prof-fav-weapon');
+    grid.append(favRow);
     const note = el('small', {
       class: 'hint',
       textContent:
@@ -3998,7 +4002,7 @@ export class FrontEnd {
               : 'Play a match to the end and it counts here. Kept in this browser; sign in to keep it on your account.',
     });
     // Phase 3: Overview (the totals), Modes, Weapons, History; tabs, the one picked remembered for this page.
-    const overview = el('div', { class: 'prof-tab-body', id: 'profile-career-overview' }, grid, favRow);
+    const overview = el('div', { class: 'prof-tab-body', id: 'profile-career-overview' }, grid);
     const bodies: Record<CareerTab, HTMLElement> = { overview, modes: this.careerModes(c), weapons: this.careerWeapons(c), history: this.careerHistory(c) };
     const labels: Record<CareerTab, string> = { overview: 'Overview', modes: 'Modes', weapons: 'Weapons', history: 'History' };
     const tabs = el('div', { class: 'prof-tabs', id: 'profile-career-tabs', role: 'tablist' });
@@ -4080,9 +4084,13 @@ export class FrontEnd {
     return box;
   }
 
-  private options(): HTMLElement {
-    const name = el('input', { value: this.name, maxLength: 24, disabled: this.verified, title: this.verified ? 'Your username: change it in Profile' : '' });
-    const clan = el('input', { value: this.clan, maxLength: 5, placeholder: 'none' });
+  /**
+   * Your name and clan tag as a guest (the player's menus P3, 2026-12-10: edited in Profile, Options links there):
+   * the inputs, saved as you leave each; `changed` runs after a save (Profile redraws its name card).
+   */
+  private nameInputs(changed: () => void = () => undefined): { name: HTMLInputElement; clan: HTMLInputElement } {
+    const name = el('input', { id: 'profile-name', value: this.name, maxLength: 24, disabled: this.verified, title: this.verified ? 'Your username: change it in Profile' : '' });
+    const clan = el('input', { id: 'profile-clan', value: this.clan, maxLength: 5, placeholder: 'none' });
     clan.addEventListener('change', () => {
       const tag = clan.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase();
       this.clan = tag;
@@ -4091,8 +4099,10 @@ export class FrontEnd {
         if (!nameFiltered(tag) || this.clan !== tag) return;
         this.clan = clan.value = '';
         storage('cs.clan', '');
+        changed();
       });
       clan.value = this.clan;
+      changed();
       storage('cs.clan', this.clan);
     });
     name.addEventListener('change', () => {
@@ -4101,13 +4111,23 @@ export class FrontEnd {
       this.name = typed || this.name;
       name.value = this.name;
       storage('cs.name', this.name);
+      changed();
       // A name the chat filter masks becomes "Player" (the filter loaded on use; hosts check again on join).
       void import('@tiletrigger/shared/chat').then(({ nameFiltered }) => {
         if (!nameFiltered(typed) || this.name !== typed) return;
         this.name = name.value = 'Player';
         storage('cs.name', 'Player');
+        changed();
       });
     });
+    return { name, clan };
+  }
+
+  private options(): HTMLElement {
+    // Your name and clan tag are edited in Profile (P3); Options shows them with a link there.
+    const toProfile = el('button', { type: 'button', class: 'link', id: 'options-edit-name', textContent: 'Change in Profile' });
+    toProfile.addEventListener('click', () => this.go('profile'));
+    const name = el('span', { class: 'opt-name' }, el('b', { textContent: this.displayName }), ' ', toProfile);
     const volume = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(Math.round(this.audio.getVolume() * 100)) });
     volume.addEventListener('input', () => {
       this.audio.setVolume(Number(volume.value) / 100);
@@ -4343,8 +4363,7 @@ export class FrontEnd {
     const sections: [string, string, HTMLElement[]][] = [
       ['general', 'General', [
         row('Tutorial', tutorialBtn, 'Two minutes on the Training Range: moving, shooting, grenades and a buggy. Skip it any time.'),
-        row('Player name', name, this.verified ? 'Your username: change it in Profile.' : 'What other players see.'),
-        row('Clan tag', clan, 'Up to five letters, shown before your name.'),
+        row('Player name', name, this.verified ? 'Your username: change it in Profile.' : 'What other players see, with your clan tag: change them in Profile.'),
         row('Volume', el('span', { class: 'opt-range' }, volume, volumeVal)),
         row('Music', musicVol, 'On the main menu, Match Setup and in MapMaker; never in a match. Under Volume.'),
         row('Announcer', announcerVol, 'The voice calling the match: the start, objectives, your multi-kills and streaks. Under Volume. Also in the pause menu.'),
@@ -4438,7 +4457,7 @@ export class FrontEnd {
       'div',
       { class: 'screen options' },
       this.head('Game <em>Options</em>'),
-      el('div', { class: 'opt-layout panel' }, nav, body),
+      el('div', { class: 'opt-layout panel' }, withStripArrows(nav), body),
     );
   }
 

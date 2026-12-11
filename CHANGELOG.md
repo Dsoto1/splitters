@@ -28,6 +28,12 @@ made only on a commit that passed CI on a check branch.
 - **Online opens on hosting:** Host for friends… opens Custom match set to host; joining a server by its address and another community's game list fold away; an empty list says "No games listed right now".
 - **After the match: Play again, Next map, Edit a copy in MapMaker, Menu.** Offline the XP card waits for you with these buttons (a controller picks them with the d-pad and A); online it offers Ready and Vote, the host's rotation as before.
 - **Edit a copy in MapMaker on map cards:** Custom match's map and the featured map open a copy of the map in MapMaker to make your own (your own maps: Edit).
+- **Sights and attachments in one place, the Armory:** Profile's Optics list and the pause menu's attachment rows became a Loadout… button: in the pause menu it opens the Armory's Gunsmith panel for the gun in your hands, mid-match.
+- **Your name in Profile:** a guest's name and clan tag are edited in Profile, with a card showing you as players see you; Options links there.
+- **One range name:** the Armory offers Try it in the range and Try my loadout in the range.
+- **Profile tidied:** one highlighted button, the favourite weapon a tile of its own, and locked titles say how to earn them.
+- **Characters and Armory:** the category strip shows arrows where there are more; brighter gun pictures; George Michael is now Cosmo Peelwright.
+- **Phones:** the tagline on one line, solid menu buttons over the character, the featured map under the menu, titles on one line beside Back, Character Select four across, Options' tabs with arrows.
 - **Fixed:** on a Mac (and some Android phones) a match showed only the sky, with no ground or buildings, since cloud shadows came in.
 - **Fixed:** cloud shadows no longer race over the ground and walls as the day cycle moves the sun or moon (it looked like flicker, worst in the morning, evening and under the moon); they are fainter at night and with the sun low.
 - **Burning oil without the pulsing mound:** the glowing ring and bed under a fire's flames lie low and faint on the ground, so the slick or scorch shows through, and barely move; the flames are as they were.
