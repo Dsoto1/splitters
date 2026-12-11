@@ -462,12 +462,19 @@ floor etc."
 **What refused or surprised on the edited level (found by the owner's flow in a browser: two rooms, a third over both,
 doors, a stair, PgUp, build, PgDn), and what it does now:**
 - **A Room drawn inside a storey was refused** ("Already part of …: drag past its walls"), and the storey a stair
-  brings covers the whole building, so on Level 1 every Room was refused. Now a Room drawn wholly inside a building's
-  storey is a **room inside it**: walls round the rectangle where none stand (a side left open on the outline is walled
-  again), the openings and walls already there kept, one undo step (`roomInside`, `roomInsideCommand` in shared
-  `editor/buildTool.ts`). The hover card says "a room inside Building (walls round it)". Drawn again: "Already a room
-  … (Wall and Erase change them)"; a wall that would cut across a flight is refused; a Floor there says there is floor
-  already.
+  brings covers the whole building, so on Level 1 every Room was refused. From 2026-12-04 a Room drawn wholly inside a
+  building's storey walled a room round the rectangle. **The owner, 2026-12-11: a Room inside a building adds no walls;
+  the user places them** ("if i added a 'room' tile to a larger 'room' it would be redundant … should be left to the
+  user in how they want walls placed"; a Room bay clicked inside a large room had put inner walls round that bay, with
+  no corner posts). Now (`roomInside`, `roomInsideCommand` in shared `editor/buildTool.ts`): where every bay of the
+  rectangle has its floor, nothing changes and the hover card says so as a note, not in red ("ℹ Already part of
+  Building's room: draw walls with Wall"; `isBuildNote`); the click does nothing, no undo step. Where some bays inside
+  the outline have had their floor taken out, a Room puts the floor back on them (as Floor does), one undo step, and no
+  walls; the card says "inside Building: puts its floor back, no walls (draw them with Wall)". A Floor where there is
+  floor already: "There is floor here already: draw walls with Wall". A Room on open ground, or joining or extending a
+  building past its outline (sections 11 and 13), is unchanged: a new building's outline is walled. Presets and set
+  pieces are unchanged. A Room over a terrace drawn with Floor (its outline open) is inside it too: its walls are drawn
+  with Wall.
 - **Props landed on the roof**: on a building's storey a prop went onto the storey above or its roof (drawn
   see-through, but still in what props land on), or off a parapet to the ground outside. What props land on now leaves
   out a set piece's parts on the levels above the one being edited, as the tiles there are left out
@@ -478,6 +485,29 @@ doors, a stair, PgUp, build, PgDn), and what it does now:**
 - **The hover card** names a stairwell ("Stairwell: the stair from Ground arrives here (open, no floor)"), a room on
   the level above a building ("a storey on Building, over its roof", not "one wall between"), and a room on an upper
   level with no building under it ("no building under it: a storey standing in the air").
+
+**A selected building's outline (owner, 2026-12-11: "what are the yellow lines that outline a tile … seems visually
+noisy").** A selected set piece (a building) was drawn as a wire box on every cell of every level, a grid of yellow boxes
+over the whole building; the hover highlight (cyan, red with Erase) the same with a fill per cell. Now both draw **one
+outline of the footprint per level**: lines along its outer edges at each level's floor and at its top (left out where the
+level above has the same cells), and uprights only at the outline's corners, set just outside the walls, in the same
+colours (orange: selected; cyan: what a click would pick; red with Erase); the same lines are drawn faint over
+everything, so the parts behind a wall or roof still read. A building goes round its own 4 m bays (`buildingBays`), not
+its 8 m grid cells; other set pieces and a tile of several cells round their cells; a one-cell tile keeps its box. Over
+what is already selected there is no second (cyan) outline: the selected one brightens. The drag preview's outline (moved,
+red where it can't go) is the same outline, offset. (The faint pale-blue outlines of the levels above the one being edited
+are the level view's cut-away outlines, not the selection: docs/STRUCTURE_DESIGNER.md section 17.) Client `editor/footprintOutline.ts` (pure; test
+`packages/client/test/footprintOutline.test.ts`), `editorView.ts` (`setOutlines`, `setPickHighlight`,
+`footprintLines`, `setHotSelection`), `setPieceTools.ts` (`pieceOutline`, `pieceBays`). Picture: docs/pictures/mapmaker-select-outline.jpg.
+
+**A wall on the level over a building (owner, 2026-12-11: "why when i want to place that wall, it shows some other tile
+with a ceiling being added too? why not just the wall?").** A Wall drawn on Level 1 over a one-storey building joins it
+as a bay of Level 1 with no floor (`noFloor`), no ceiling and no roof: the wall and the posts at its ends are all it adds,
+and the building below (its roof and parapet) stays as it was (`packages/shared/test/freeBuilding.test.ts`, every edge of
+a 3 × 2 building). The ghost shows only what stands on the wall's own bay edges (`wallGhostBoxes`, shared
+`editor/buildTool.ts`): a join that redraws a part of the building elsewhere (a parapet split at a new corner) stays
+out of it. What else shows on Level 1 there is the level view's guides, not part of the wall: the level below's walls
+traced in blue on the roof, and the floor grid round the pointer. Picture: docs/pictures/mapmaker-wall-ghost.jpg.
 
 **Guides between levels** (shared `editor/levelGuides.ts`: `stairLinks`, `stairsArriving`, `stairsLeaving`, `wellAt`,
 `wallTraces`; client `editor/levelGuides.ts`, built again only when the map's boxes or the level change, hidden in a
@@ -494,11 +524,11 @@ Nothing is stored: no map format change; maps stay data. **For 1.5 (the Structur
 their own with the floors above and below ghosted" are these guides and these rules; nothing here is tied to the map's
 level strip beyond the level number.
 
-**Checks.** `packages/shared/test/levelGuides.test.ts` (a room inside a storey and its undo, on the storey a stair
-brought, across a flight refused, a terrace walled in; no stair in a stairwell; a stair's links, well and top step
+**Checks.** `packages/shared/test/levelGuides.test.ts` (a Room inside a storey: a note where the floor is all there,
+a floor taken out put back with no walls and its undo, on the storey a stair brought, over a terrace; no stair in a stairwell; a stair's links, well and top step
 against the drawn top tread, turned; the traces), `packages/client/test/surfaceBoxes.test.ts` (a prop dropped on Ground,
 Level 1, every level shown). E2E `editorbuild` ("Designing a floor": the guides on Level 1 and on the ground floor, the
-stairwell card, a room inside Level 1, a drum on Level 1's floor, undone). `pnpm perf:mapmaker` green.
+stairwell card, a Room inside Level 1: a note, nothing changed, a drum on Level 1's floor, undone). `pnpm perf:mapmaker` green.
 
 **Left (QUEUE):** ~~the storey a stair brings still copies the whole storey below (walls round all of it and its roof)~~
 (section 13); a room standing in the air has no supports until phase 2; ~~old tiles' stairs get no guides (buildings only); a prop
@@ -531,7 +561,7 @@ the level above; walls, a roof and the rest of that level are the user's to add 
 
 **Drawing the rest of the level.** A Room drawn on that level beside the landing joins it (section 11: one building; the
 room's side on the shared edge stays a wall, as any Room against a Floor); drawn over the arrival bay, it takes the
-landing in as one room, no wall across; drawn inside the joined storey, a room inside it (section 12). Walls drawn round
+landing in as one room, no wall across; drawn inside the joined storey, it adds no walls (section 12; owner, 2026-12-11). Walls drawn round
 the landing with Wall make it a room, and then it is roofed like any room.
 
 **The hover card** over a bay with Stair in hand: "Climbs east to Level 1 · …", then "A landing floor on Level 1 (no

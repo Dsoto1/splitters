@@ -402,6 +402,7 @@ export class EditorApp {
     this.statusBar.mount();
     this.view = new EditorView(host.engine);
     this.view.bayAt = (x, z) => bayNameAt(this.doc, x, z);
+    this.view.pieceBays = (id) => this.pieces.pieceBays(id);
     this.view.outlinerHidden = (id) => this.outliner.hidden.size > 0 && (this.outliner.hidden.has(id) || this.outliner.hidden.has(this.expansion.partOf.get(id) ?? ''));
     this.thumbs = new ModelThumbnails(host.engine);
     this.paths = new PathTool({

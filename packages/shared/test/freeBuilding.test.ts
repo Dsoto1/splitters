@@ -13,6 +13,7 @@ import {
   coplanarOverlaps,
   deriveBuilding,
   eraseCommand,
+  isBuildNote,
   invertCommand,
   loadMap,
   migrateMapDocument,
@@ -26,6 +27,9 @@ import {
   toMap,
   visibleFaces,
   wallCommand,
+  wallGhostBoxes,
+  builtInSetPieces,
+  expandSetPieces,
   type BuildingData,
   type EditCommand,
   type MapDocument,
@@ -204,7 +208,7 @@ describe('a Room is floor + walls + ceiling, each changed on its own', () => {
     expect(b.def.building.storeys[0]!.noFloor).toBeUndefined();
   });
 
-  it('Erase ceiling takes out a bay’s ceiling only; Ceiling (or a Room drawn there) puts it back', () => {
+  it('Erase ceiling takes out a bay’s ceiling only; Ceiling puts it back (a Room drawn there changes nothing)', () => {
     let doc = room();
     doc = run(doc, eraseCommand(doc, { kind: 'ceiling', bay: [0, 0] }, 0));
     let k = blocks(only(doc).def.building);
@@ -216,8 +220,8 @@ describe('a Room is floor + walls + ceiling, each changed on its own', () => {
     const back = run(doc, ceilingCommand(doc, { x0: 0, y0: 0, x1: 0, y1: 0 }, 0));
     expect(blocks(only(back).def.building).roofs.map((f) => f.size)).toEqual([[8, 0.5, 4]]);
     expect(only(back).def.building.storeys[0]!.noCeiling).toBeUndefined();
-    const again = run(doc, roomCommand(doc, { x0: 0, y0: 0, x1: 0, y1: 0 }, 0));
-    expect(blocks(only(again).def.building).roofs.map((f) => f.size)).toEqual([[8, 0.5, 4]]);
+    // (Owner, 2026-12-11) a Room inside a building adds nothing where its floor is there: a note, not a ceiling.
+    expect(isBuildNote(roomCommand(doc, { x0: 0, y0: 0, x1: 0, y1: 0 }, 0))).toBe(true);
   });
 
   it('floor, walls and ceiling all taken out: the bay goes, nothing stands there', () => {
@@ -251,6 +255,46 @@ describe('a Room is floor + walls + ceiling, each changed on its own', () => {
     expect(b.roof).toBe('flat');
     expect(blocks(b).roofs.map((r) => r.position[0])).toEqual([-2]);
     valid(doc);
+  });
+});
+
+describe('a wall on Level 1 over a one-storey building (owner, 2026-12-11: "why not just the wall?")', () => {
+  const sp = (d: MapDocument) => buildMapGeometry(expandSetPieces(d, builtInSetPieces()).map).filter((b) => b.sourceId.startsWith('sp_'));
+  const key = (b: { min: number[]; max: number[] }) => `${b.min.map((v) => v.toFixed(2))}|${b.max.map((v) => v.toFixed(2))}`;
+
+  it('adds the wall alone: no floor, ceiling or roof; the building below as it was; the ghost is the wall and its posts', () => {
+    const doc = run(blank(), roomCommand(blank(), { x0: 1, y0: 1, x1: 3, y1: 2 }, 0));
+    const before = sp(doc);
+    const was = new Set(before.map(key));
+    for (const bay of [[1, 1], [2, 1], [3, 2]] as const) {
+      for (const side of ['N', 'E', 'S', 'W'] as const) {
+        const next = run(doc, wallCommand(doc, [{ bay, side }], 1));
+        expect(buildingsOn(next)).toHaveLength(1);
+        const st = only(next).def.building.storeys.find((s) => s.z === 1)!;
+        expect(st.bays).toHaveLength(1);
+        // No floor on Level 1 there, no ceiling or roof over it.
+        expect(st.noFloor).toEqual(st.bays);
+        expect(st.ceiling ?? []).toEqual([]);
+        expect(only(next).def.building.storeys[0]).toEqual(only(doc).def.building.storeys[0]);
+        const after = sp(next);
+        const now = new Set(after.map(key));
+        // Nothing of the building below goes or changes (its roof, parapet and walls stay).
+        expect(before.filter((b) => !now.has(key(b)))).toEqual([]);
+        const added = after.filter((b) => !was.has(key(b)));
+        // The wall and its two end posts, standing on Level 1's floor height, and that is what the ghost shows.
+        expect(added).toHaveLength(3);
+        for (const b of added) expect(b.min[1]).toBeGreaterThanOrEqual(4 - 0.01);
+        expect(wallGhostBoxes(added, [{ bay, side }], 1)).toEqual(added);
+      }
+    }
+  });
+
+  it("the ghost leaves out what a wall's join redraws elsewhere (a parapet split at a new corner)", () => {
+    const wall = { min: [0.6, 4, 7.5], max: [3.4, 8, 8] };
+    const post = { min: [0, 4, 7.4], max: [0.6, 8.14, 8] };
+    const parapetElsewhere = { min: [4, 4, 0], max: [7.7, 5, 0.3] };
+    const below = { min: [0.6, 0, 7.5], max: [3.4, 4, 8] };
+    expect(wallGhostBoxes([wall, post, parapetElsewhere, below], [{ bay: [1, 2], side: 'N' }], 1)).toEqual([wall, post]);
   });
 });
 
