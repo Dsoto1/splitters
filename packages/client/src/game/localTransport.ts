@@ -513,8 +513,16 @@ export class LocalTransport implements Transport {
     this.snapshots?.flush();
   }
 
-  sendInputs(inputs: PlayerInput[]): void {
-    if (inputs.length) this.toHost({ k: 'input', inputs });
+  sendInputs(inputs: PlayerInput[], seat = 0): void {
+    if (inputs.length) this.toHost(seat ? { k: 'input', inputs, seat } : { k: 'input', inputs });
+  }
+
+  addSeat(i: number, name: string, look?: string): void {
+    this.toHost({ k: 'seat', i, name, ...(look ? { look } : {}) });
+  }
+
+  dropSeat(i: number): void {
+    this.toHost({ k: 'seatoff', i });
   }
 
   sendReady(): void {

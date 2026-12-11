@@ -34,6 +34,7 @@ import {
   type MatchRules,
   type PlayerInput,
   type ServerMessage,
+  type SeatState,
   type VoteOption,
   MapVote,
   VOTE_RESULT_SECONDS,
@@ -208,6 +209,13 @@ interface Remote {
   /** When the page last saw this link's connection up (ms; linkUp): silent with the connection up is a stalled page. */
   upAt?: number;
 }
+
+/** Local players on one screen, seat 0 included (docs/SPLIT_SCREEN.md). */
+export const MAX_SEATS = 4;
+/** The party tag that keeps a screen's players on one team when its own player has none (net/party.ts). */
+const COUCH_PARTY = 'couch';
+/** A seat's name as the match shows it: trimmed, a sensible length, never empty. */
+const cleanSeatName = (name: string, i: number): string => name.replace(/\s+/g, ' ').trim().slice(0, 20) || `Player ${i + 1}`;
 
 /** The match's player cap for its mode (MapMaker's, else the automatic one), worked out once per match. */
 const capOf = (map: MapDocument, rules: MatchRules): number => mapPlayerCaps(map, rules.mode).max;
@@ -404,6 +412,7 @@ export class MatchHost {
           // this.me: the host's own player (a new one after spectating and joining again).
           const me = this.me!;
           this.sink.local({ t: 'snapshot', ack: me.lastSeq, me: match.privateState(me.slot), ...snap });
+          if (this.seats.size) this.sink.local({ t: 'seats', tick: match.tick, s: this.seatStates(match) });
           localMs += performance.now() - l0;
           const guests = [...this.remotes.values()].filter((r): r is Remote & { slot: number } => r.slot !== null);
           if (guests.length) {
@@ -545,13 +554,74 @@ export class MatchHost {
   /** When this browser's own player last sent inputs (ms): the page is alive and passing friends' messages on. */
   private pageHeardAt = Date.now();
 
-  input(inputs: PlayerInput[]): void {
+  input(inputs: PlayerInput[], seat = 0): void {
     this.pageHeardAt = Date.now();
-    if (this.match && this.me) this.match.queueInputs(this.me.slot, inputs);
+    const c = seat ? this.seats.get(seat) : this.me;
+    if (this.match && c) this.match.queueInputs(c.slot, inputs);
   }
 
   ready(): void {
-    if (this.match && this.me) this.match.ready(this.me.slot);
+    if (!this.match || !this.me) return;
+    this.pageLoaded = true;
+    this.match.ready(this.me.slot);
+    for (const c of this.seats.values()) this.match.ready(c.slot);
+  }
+
+  /**
+   * Split screen (docs/SPLIT_SCREEN.md): this screen's other players, by seat (1 to 3; seat 0 is `me`). Each is a
+   * player of the match like a friend who joined, but its inputs, its acks and its private state travel with the
+   * page's own (`seats` after each snapshot).
+   */
+  private readonly seats = new Map<number, Combatant>();
+  /** The page has loaded the match (its `ready`): a seat that joins later is ready at once. */
+  private pageLoaded = false;
+
+  /** One more local player sits down: takes a bot's place, on the page's own player's team where there are teams. */
+  seatJoin(i: number, name: string, look?: string): void {
+    const { match, me, bots, control } = this;
+    if (!match || !me || !bots || !control || this.stopped) return;
+    const refuse = (reason: string) => this.sink.local({ t: 'seat', i, slot: null, reason });
+    if (!Number.isInteger(i) || i < 1 || i >= MAX_SEATS) return refuse('No such seat');
+    const had = this.seats.get(i);
+    if (had) return this.sink.local({ t: 'seat', i, slot: had.slot });
+    const people = match.combatants().filter((c) => c.kind === 'human').length + match.spectatorCount;
+    const most = Math.max(this.cap, control.fill);
+    if (people >= most) return refuse(`The match is full (${this.map.metadata.name} takes ${most} players in this mode)`);
+    // The screen's players start on one team (the owner's answer to question 6): a party of their own, unless the
+    // page's player came with one.
+    me.party ??= COUCH_PARTY;
+    const c = bots.join(cleanSeatName(name, i), look, control.fill, me.party);
+    if (!c) return refuse('The match is full');
+    this.seats.set(i, c);
+    if (me.invulnerable) c.invulnerable = true;
+    if (this.pageLoaded) match.ready(c.slot);
+    this.sink.local({ t: 'seat', i, slot: c.slot });
+    this.announce({ t: 'notice', text: `${c.name} joined the game` });
+    this.rosterToAll();
+  }
+
+  /** A local player leaves their seat: a bot takes the place, as when a friend leaves. */
+  seatLeave(i: number): void {
+    const c = this.seats.get(i);
+    if (!c) return;
+    this.seats.delete(i);
+    this.sink.local({ t: 'seat', i, slot: null });
+    if (!this.match || !this.control || this.stopped) return;
+    this.chat.forget(c.slot);
+    if (this.vote?.forget(c.slot)) this.voteToAll();
+    this.control.bots.leave(c.slot, this.control.fill);
+    this.announce({ t: 'notice', text: `${c.name} left the game` });
+    this.rosterToAll();
+  }
+
+  /** The seats' own part of the snapshot just sent (nothing with one seat). */
+  private seatStates(match: MatchT): SeatState[] {
+    const out: SeatState[] = [];
+    for (const [i, c] of this.seats) {
+      const now = match.slots[c.slot];
+      out.push(now === c ? { i, slot: c.slot, ack: c.lastSeq, me: match.privateState(c.slot) } : { i, slot: c.slot, ack: c.lastSeq });
+    }
+    return out;
   }
 
   /** This browser's own player spectates by choice (a bot fills the place), or joins play again. */
@@ -1154,7 +1224,11 @@ export type ToSimHost =
   | { k: 'snapobjects' }
   /** A prop model the page's renderer loaded: its level-0 triangles, for bullets' shot shapes (game/propShotMeshes.ts). */
   | { k: 'propshape'; file: string; positions: Float32Array; indices: Uint32Array }
-  | { k: 'input'; inputs: PlayerInput[] }
+  /** `seat`: which local player's (split screen; absent: seat 0, the page's own player). */
+  | { k: 'input'; inputs: PlayerInput[]; seat?: number }
+  /** Split screen: one more local player sits down at seat `i` (1 to 3), or (`off`) leaves it. */
+  | { k: 'seat'; i: number; name: string; look?: string }
+  | { k: 'seatoff'; i: number }
   | { k: 'ready' }
   /** The page's own player spectates by choice (on) or joins play again. */
   | { k: 'spectate'; on: boolean }
@@ -1293,7 +1367,11 @@ export function dispatchToHost(host: MatchHost, m: Exclude<ToSimHost, { k: 'star
     case 'propshape':
       return offerPropMesh(m.file, { positions: m.positions, indices: m.indices });
     case 'input':
-      return host.input(m.inputs);
+      return host.input(m.inputs, m.seat);
+    case 'seat':
+      return host.seatJoin(m.i, m.name, m.look);
+    case 'seatoff':
+      return host.seatLeave(m.i);
     case 'ready':
       return host.ready();
     case 'spectate':
