@@ -3,7 +3,12 @@ import { BotTrace } from '../bots/botTrace.ts';
 import type { MapDocument } from '../map/schema.ts';
 import type { GameEvent } from '../protocol.ts';
 import { TICK_RATE } from '../sim/constants.ts';
-import { mapNavigation } from '../sim/mapNav.ts';
+import { loadMapNav, mapNavigation, type PrebuiltNav } from '../sim/mapNav.ts';
+import { buildMapGeometry, mapTerrainMesh } from '../map/geometry.ts';
+import { environmentShapes } from '../map/environment.ts';
+import { buildingsOn } from './buildTool.ts';
+import { PhysicsWorld } from '../sim/physics.ts';
+import { buildingArea, coverHeights, fightBands, fightLines, inBays, longestInside, placeReach, type CoverHeight, type FightBands, type FightLine, type PlaceReach } from './fights.ts';
 import { Match } from '../sim/match.ts';
 import type { NavWorld } from '../nav/index.ts';
 import type { Vec3 } from '../math.ts';
@@ -238,5 +243,60 @@ export function mapExposure(map: MapDocument): ExposureResult {
   } finally {
     built.physics.free();
     built.nav.destroy();
+  }
+}
+
+export interface FightsResult {
+  bands: FightBands;
+  /** The lines drawn (editor/fights.ts fightLines), each place's longest line (for the cards), the low cover. */
+  lines: FightLine[];
+  reach: PlaceReach[];
+  cover: CoverHeight[];
+  spawns: SpawnExposure[];
+  /** Each building's longest line with both ends inside it (its placement id: the room card's "longest line inside"). */
+  inside: Record<string, FightLine | null>;
+  /** Places looked from. */
+  places: number;
+  /** Whether the navmesh came from the map's own navigation check (`prebuilt`) rather than built here. */
+  reused: boolean;
+  ms: number;
+}
+
+/** Places the lines of sight are measured between (each pair once: a few hundred makes tens of thousands of rays). */
+export const FIGHT_SAMPLES = 300;
+
+/**
+ * Fights on the grid (MapMaker 2d; editor/fights.ts): the lines of sight between the navmesh's places in bays and
+ * range bands, the low cover round them and each spawn's exposure, on the level physics a match builds. The navmesh
+ * is the map's navigation check's (`prebuilt`, when its key is this map's), so only the physics is built here. `map`
+ * as played (mapAsPlayed); `made` the document as made (its buildings: each one's longest line inside).
+ */
+export function mapFights(map: MapDocument, prebuilt?: PrebuiltNav | null, made: MapDocument = map): FightsResult {
+  const t0 = performance.now();
+  const geometry = buildMapGeometry(map);
+  const envShapes = environmentShapes(map);
+  const physics = new PhysicsWorld(geometry, mapTerrainMesh(map), envShapes);
+  const phys = { gravity: map.physics?.gravity ?? 1, fallDamage: map.physics?.fallDamage ?? false };
+  const { nav, reused } = loadMapNav(map, geometry, physics, envShapes, phys, prebuilt ?? null, null);
+  try {
+    const bands = fightBands();
+    const all = samplePlaces(densePlaces(nav), EXPOSURE_SAMPLES);
+    const sees = (a: Vec3, b: Vec3) => physics.lineOfSight(a, b);
+    const places = samplePlaces(all, FIGHT_SAMPLES);
+    const reach = placeReach(places, sees, { bands });
+    const lines = fightLines(reach);
+    const cover = coverHeights(all, (o, d, max) => physics.raycastWorld(o, d, max));
+    const spawnPoints = map.entities.filter((e) => e.kind === 'spawn').map((e) => ({ id: e.id, pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, team: (e as { faction?: string | null }).faction ?? null }));
+    const spawns = spawnExposure(spawnPoints, all, sees);
+    // The buildings of the map as made (its set pieces of parts; `map` as played may have them expanded).
+    const inside: Record<string, FightLine | null> = {};
+    for (const b of buildingsOn(made)) {
+      const area = buildingArea(b.placement, b.def.building, made.classicStructure.levelHeight);
+      inside[b.placement.id] = area.bays.size ? longestInside(all, sees, inBays(area.bays, area.low, area.high), bands) : null;
+    }
+    return { bands, lines, reach, cover, spawns, inside, places: places.length, reused, ms: Math.round(performance.now() - t0) };
+  } finally {
+    physics.free();
+    nav.destroy();
   }
 }

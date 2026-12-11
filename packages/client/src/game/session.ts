@@ -248,7 +248,8 @@ import type { MinimapBlip } from './minimap.ts';
 import { SQUAD_COLOR, SquadHud } from './squadHud.ts';
 import { RouletteHud } from './rouletteHud.ts';
 import { AwardsHud } from './awardsHud.ts';
-import { ProgressScreen } from './progressScreen.ts';
+import { ProgressScreen, type AfterAction } from './progressScreen.ts';
+import { afterChoices, nextPoolMap, type AfterChoice } from './afterMatch.ts';
 import { CareerTally, matchResult } from './careerTally.ts';
 import { ProfileCard, type ProfileCardData } from './profileCard.ts';
 import { PlayerCardView, type PlayerCardAction, type PlayerCardSubject } from './playerCard.ts';
@@ -434,6 +435,8 @@ export interface SessionOptions {
   };
   /** A suite map's picture by ID (the vote's cards), or null. */
   mapPicture?: (id: string) => string | null;
+  /** P5: MapMaker on the map played, from the post-match card (Edit a copy in MapMaker; your own map: Edit). */
+  editMap?: { kind(id: string): 'copy' | 'edit' | null; open(id: string): void };
   /** Joined a friend's game by its code (Join by code, an invite link): the pause menu offers an invite link to it. */
   joinCode?: string;
   /** The tutorial (tutorial.ts): its step card over the match, Skip in it and in the pause menu (back to the menu). */
@@ -830,6 +833,15 @@ export class GameSession {
   private progressScreen: ProgressScreen | null = null;
   /** This match's progress, and when (performance.now ms) the screen may take over from the scoreboard. */
   private progress: { p: MatchProgress; at: number; /** Shown once: it stays (but for Tab) till the intermission ends. */ seen?: boolean } | null = null;
+  /**
+   * The post-match card's choice is awaited (P5; offline, this browser's own match): the intermission is held and the
+   * rotation's own move-on waits, until Play again, Next map, Edit a copy or Menu.
+   */
+  private cardHold = false;
+  /** The post-match card put away (Ready, or Vote: the vote's cards instead), until the next match. */
+  private cardAway = false;
+  /** The card's choices are on screen (the mouse is free to pick one; Esc asks for the pause menu, as over the vote). */
+  private cardUp = false;
   /** The map's prize bubbles you haven't found (net/unlocks.ts; map v58): where, and the unlock each holds. */
   private prizes: { at: [number, number, number]; key: string }[] = [];
   /** Prize bubbles found this match (unlock keys): the post-match screen's Unlocked row shows what they gave. */
@@ -1523,8 +1535,8 @@ export class GameSession {
           return;
         }
         if (this.input.locked) releasePointer();
-        if (!paused && this.voteHud?.open && !this.votePause) {
-          // Over the vote: Esc opens the pause menu (Resume goes back to the vote).
+        if (!paused && (this.voteHud?.open || this.cardUp) && !this.votePause) {
+          // Over the vote or the post-match card: Esc opens the pause menu (Resume goes back to it).
           this.votePause = true;
           return this.updatePause();
         }
@@ -1765,7 +1777,7 @@ export class GameSession {
     const was = $('pause').hidden;
     // In play once (the mouse taken, or touch play on): from then on, losing the mouse is a pause.
     if (this.input.locked) this.engaged = true;
-    const vote = !!this.voteHud?.open && !this.votePause;
+    const vote = (!!this.voteHud?.open || this.cardUp) && !this.votePause;
     // The vote between matches holds the screen (the mouse is free to pick a map) until Esc asks for the menu.
     // Not over the loading screen or the countdown (a click takes the mouse), and not before the player has been in
     // play at all (owner, 2026-11-19: after the countdown, straight to the fight): a calm "Click to fight" line instead
@@ -2208,6 +2220,77 @@ export class GameSession {
     this.changeMap(map, up.entry.mode);
   }
 
+  /** This browser runs the match for you alone (offline: no friends hosted, not a playlist, not a server's). */
+  private offlineOwn(): boolean {
+    return !!this.ownRotation && !this.peerHost && !this.spectator;
+  }
+
+  /**
+   * The post-match card's choices (P5, the experience review 7.2): offline, Play again · Next map · Edit a copy in
+   * MapMaker · Menu; online, Ready (stay for what the host plays next) · Vote (while the vote is open) instead of
+   * Play again and Next map, the host's rotation as before. Edit a copy shows for our maps and your own.
+   */
+  private afterActions(): AfterAction[] {
+    const id = this.map?.metadata.id;
+    const edit = id ? (this.opts.editMap?.kind(id) ?? null) : null;
+    const vote = !!this.voteHud?.open;
+    const name = this.map?.metadata.name ?? 'This map';
+    const what: Record<AfterChoice['id'], { title: string; act: () => void }> = {
+      'am-again': { title: `${name} again, the same mode and rules`, act: () => this.playAgain() },
+      'am-next': { title: vote ? 'Vote on the next map' : this.hud.nextMap || 'The next map in this mode', act: () => (vote ? this.putCardAway() : void this.nextMapNow()) },
+      'am-ready': { title: this.hud.nextMap ? `Stay for the next match: ${this.hud.nextMap}` : 'Stay for the next match', act: () => this.putCardAway() },
+      'am-vote': { title: 'Vote on the next map', act: () => this.putCardAway() },
+      'am-edit': { title: edit === 'edit' ? 'Open your map in MapMaker' : `Open a copy of ${name} in MapMaker to make your own`, act: () => id && this.editPlayedMap(id) },
+      'am-menu': { title: 'Leave for the main menu', act: () => this.exit() },
+    };
+    return afterChoices({ offline: this.offlineOwn(), vote, edit }).map((c) => ({ ...c, ...what[c.id] }));
+  }
+
+  /** Ready / Vote: the card goes, the scoreboard (and the vote's cards) stay until the next match. */
+  private putCardAway(): void {
+    this.cardAway = true;
+    this.cardHold = false;
+  }
+
+  /** Play again: this map, this mode, the same rules and players (Host game friends would follow; offline only here). */
+  private playAgain(): void {
+    const map = this.map;
+    const mode = this.rules?.mode;
+    if (!map || !mode || this.closed) return;
+    this.travel = null;
+    this.cardHold = false;
+    this.changeMap(map, mode);
+  }
+
+  /**
+   * Next map: where the rotation goes (already loaded, or loading), else the next of our maps that plays this mode and
+   * fits the people here (the vote's ballot order, after this one), else this map again.
+   */
+  private async nextMapNow(): Promise<void> {
+    const r = this.ownRotation;
+    if (!r || this.closed) return;
+    this.cardHold = false;
+    if (this.travel) return this.exit('travel');
+    if (r.list.peek()) {
+      if (this.rotating) return; // (rotateOn is loading it: its timer goes now that the card let go.)
+      return void this.skipRotation();
+    }
+    const mode = this.rules?.mode;
+    const here = this.map?.metadata.id;
+    if (!mode || !here) return;
+    const people = Math.max(1, (this.lastRoster ?? []).filter((p) => !p.bot && !p.sp).length);
+    const next = nextPoolMap(r.pool(mode), here, people);
+    const map = next ? await r.load(next) : null;
+    if (this.closed || this.travel) return;
+    this.changeMap(map ?? this.map!, mode);
+  }
+
+  /** Edit a copy in MapMaker (your own map: Edit): the match ends and MapMaker opens on it. */
+  private editPlayedMap(id: string): void {
+    this.opts.editMap?.open(id);
+    this.exit();
+  }
+
   /**
    * A match ended with nowhere else to go, the host's vote is on: two or three of our maps that fit the people here
    * (the rotation's next first; sim/mapVote.ts), and the match holds the scoreboard while everyone votes. False when
@@ -2330,7 +2413,8 @@ export class GameSession {
     const next = rulesForTravel(rules, map, s.fill, up.entry.mode, s.teamSize);
     this.travel = { host: { map, rules: next.rules, fill: next.fill, skill: s.skill, botSet: s.mapBots ? null : (s.botSet ?? null) } };
     this.showRotation();
-    window.setTimeout(() => !this.closed && this.exit('travel'), Math.max(0, wait - (performance.now() - t0)));
+    // (Offline, the post-match card's choice moves on instead: Next map goes there.)
+    window.setTimeout(() => !this.closed && !this.cardHold && this.exit('travel'), Math.max(0, wait - (performance.now() - t0)));
   }
 
   /** Change map (or add one to the rotation): the front end's map cards (our suite only on servers, in Host game and for rotations). */
@@ -3117,6 +3201,7 @@ export class GameSession {
           this.progress = null;
           this.progressScreen?.hide(true);
         }
+        if (msg.phase !== 'intermission') this.cardHold = this.cardAway = false;
         this.shieldNote(((this.localStatus & FX_PROTECTED) !== 0) && msg.phase === 'playing');
         if (this.rouletteHud) {
           // Lunar's gravity storm: prediction falls as the match does, ragdolls too; the warning's countdown.
@@ -3449,7 +3534,14 @@ export class GameSession {
               const p = this.opts.career?.record(points ? { ...summary, points } : summary, waves, this.matchFinds);
               // The post-match screen takes over from the scoreboard for the intermission's last seconds (PROGRESS_SECS),
               // the board up for at least PROGRESS_BOARD_MS first.
-              if (p && this.progressScreen) this.progress = { p, at: performance.now() + PROGRESS_BOARD_MS };
+              // Offline (this browser's own match, no friends hosted): the card waits for your choice (P5), the
+              // scoreboard and its awards up a little longer first.
+              const hold = !!p && !!this.progressScreen && this.offlineOwn();
+              if (p && this.progressScreen) this.progress = { p, at: performance.now() + PROGRESS_BOARD_MS + (hold ? 2000 : 0) };
+              if (hold) {
+                this.cardHold = true;
+                (this.opts.transport as LocalTransport).holdBetween();
+              }
             }
             // Hosting online: vouch for the signed-in friends in the match (player profiles, Phase 4).
             this.vouchForFriends(ev);
@@ -5240,10 +5332,19 @@ export class GameSession {
     }
     const tHud = perfProbe.on ? performance.now() : 0;
     // After the scoreboard, the post-match screen (Tab brings the board back while held).
-    const progressUp = !!this.progress && this.phase === 'intermission' && !this.input.scoreboardShown && performance.now() >= this.progress.at && (this.progress.seen || this.timeLeft <= PROGRESS_SECS);
+    const progressUp = !!this.progress && this.phase === 'intermission' && !this.input.scoreboardShown && !this.cardAway && performance.now() >= this.progress.at && (this.progress.seen || this.cardHold || this.timeLeft <= PROGRESS_SECS);
     if (progressUp) this.progress!.seen = true;
-    if (progressUp) this.progressScreen!.show(this.progress!.p);
+    if (progressUp) this.progressScreen!.show(this.progress!.p, this.afterActions());
     else if (this.progressScreen?.open) this.progressScreen.hide();
+    if (progressUp !== this.cardUp) {
+      this.cardUp = progressUp;
+      // The card's choices want the mouse (as the vote does); the pause menu stays away until Esc asks for it.
+      if (progressUp) {
+        this.votePause = false;
+        if (document.pointerLockElement) document.exitPointerLock();
+      }
+      this.updatePause();
+    }
     this.hud.renderScoreboard(!progressUp && (this.input.scoreboardShown || this.phase === 'intermission' || (this.stagedAt > 0 && (this.loadingUp || performance.now() < this.boardUntil))), this.scores, this.slot, this.phase === 'intermission');
     this.hud.setTeamScore(this.scores, this.slot, this.rules?.scoreLimit ?? 0, this.allied);
     if (local) {

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **MapMaker: View → Fights.** In any workspace, the map's lines of sight are drawn measured in bays and coloured by the range they suit (close: shotguns and SMGs, mid: rifles and carbines, long: rifles and snipers), with the heights of low cover and how much of the map sees each spawn; a building's, wall's and spawn's cards give their fight lines. On maps with many spawns, a spawn's exposure shows when it is selected or the camera is close, and problem pins no longer cover one another.
 - **Fewer hitches after a slow load:** on a slow machine, guns', vehicles' and props' pictures that arrive after the match has started reach the graphics card a few at a time, after characters' skins, instead of many in one frame.
 - **Fewer hitches as characters come near in big matches:** a near character's sharper skin now reaches the graphics card one at a time, never several in one frame, and characters' skins load with less work.
 - **Play opens a quick picker:** the main menu's Play offers Again (your last mode and map), then Team Deathmatch, Deathmatch and Capture the Flag (each naming the map it plays, kept steady between visits) and Pick map and rules…; Quick Play is folded into it, Local is now Custom match, and each play entry has a short line under it.
@@ -14,6 +15,12 @@ made only on a commit that passed CI on a check branch.
 - **A key card in your first match:** a calm card with the keys to move, shoot, aim, reload, dodge and pause shows for the first 8 seconds of play, then fades; Options → HUD → Key card sets first match, every match or off.
 - **Pause → Settings shows your keys:** the key list by group, with the performance tools folded under Advanced.
 - **A tidier main menu:** one highlighted entry, the featured map's card with its modes apart from the blurb and its own Play button (no "Inspired by" line), News readable in full, a legible Privacy link, Profile showing your name and whether you're a guest or signed in, and no black slabs or stray coloured strips behind the menus.
+- **Custom match's maps in one row:** Collection (All, Story, Arenas, Arcade, Battlegrounds), Mine, Favourites, Recent, search and Filter…; the categories, sort and view moved into Filter….
+- **Saved setups in one place:** Custom match's Presets tab saves the setup by name and lists the saved ones with Load and Delete.
+- **Here or Host for friends beside Start:** Custom match says where the match runs on its foot bar instead of in a menu.
+- **Online opens on hosting:** Host for friends… opens Custom match set to host; joining a server by its address and another community's game list fold away; an empty list says "No games listed right now".
+- **After the match: Play again, Next map, Edit a copy in MapMaker, Menu.** Offline the XP card waits for you with these buttons (a controller picks them with the d-pad and A); online it offers Ready and Vote, the host's rotation as before.
+- **Edit a copy in MapMaker on map cards:** Custom match's map and the featured map open a copy of the map in MapMaker to make your own (your own maps: Edit).
 - **Fixed:** on a Mac (and some Android phones) a match showed only the sky, with no ground or buildings, since cloud shadows came in.
 - **Fixed:** cloud shadows no longer race over the ground and walls as the day cycle moves the sun or moon (it looked like flicker, worst in the morning, evening and under the moon); they are fainter at night and with the sun low.
 - **Burning oil without the pulsing mound:** the glowing ring and bed under a fire's flames lie low and faint on the ground, so the slick or scorch shows through, and barely move; the flames are as they were.

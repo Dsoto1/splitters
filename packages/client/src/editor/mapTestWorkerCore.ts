@@ -1,7 +1,7 @@
 // Everything MapMaker's test worker runs (mapTestWorker.ts loads it with a dynamic import, for the reason
 // game/simWorkerCore.ts gives: Safari gives a chunk imported from a module worker's entry file a second Rapier).
 import { boxesPrint, buildMapDecor, buildMapGeometry, initPhysics, mapAsPlayed, packFaces, shapeChecks, validateMap, visibleFaces, type CoplanarSpot, type MapDocument, type ValidationIssue } from '@tiletrigger/shared';
-import type { BotTestOptions, BotTestResult, ExposureResult, PrebuiltNav, SoloBuildReport, validateMapNavigation } from '@tiletrigger/shared/match';
+import type { BotTestOptions, BotTestResult, ExposureResult, FightsResult, PrebuiltNav, SoloBuildReport, validateMapNavigation } from '@tiletrigger/shared/match';
 
 /** The navigation check's answer (MapChecks: the issues, and the bots' own spots when asked for). */
 export type NavCheck = ReturnType<typeof validateMapNavigation>;
@@ -10,6 +10,11 @@ export type NavCheck = ReturnType<typeof validateMapNavigation>;
 export type ToMapTest =
   | { k: 'bots'; map: MapDocument; opts: BotTestOptions }
   | { k: 'exposure'; map: MapDocument }
+  /**
+   * View → Fights (MapMaker 2d, fightsOverlay.ts): lines of sight in bays, cover heights and spawn exposure of `doc`
+   * as played, on `prebuilt` (the navigation check's navmesh of that document) when there is one. This worker stays.
+   */
+  | { k: 'fights'; doc: MapDocument; prebuilt: PrebuiltNav | null; token: number }
   /**
    * The map's navigation check after an edit (MapChecks.validate): this worker stays, one check after another. `doc`
    * the map as made: checked as played (mapAsPlayed, what loadMap gives the Test), so its navmesh can go to the Test.
@@ -35,6 +40,8 @@ export type FromMapTest =
   | { k: 'progress'; share: number; seconds: number }
   | { k: 'bots'; result: BotTestResult }
   | { k: 'exposure'; result: ExposureResult }
+  | { k: 'fights'; token: number; result: FightsResult }
+  | { k: 'fightsFailed'; token: number; error: string }
   /** `build`: the navmesh build's input and Recast's memory (nav/solo.ts lastSoloReport; the memory readout shows it). */
   | { k: 'nav'; token: number; result: NavCheck; build?: SoloBuildReport | null }
   /** The jump pads flown, after `nav` (the check is over with this, or with `navFailed`). */
@@ -110,6 +117,14 @@ export async function runMapTest(m: ToMapTest, post: (m: FromMapTest, transfer?:
   }
   if (m.k === 'exposure') {
     post({ k: 'exposure', result: mod.mapExposure(m.map) });
+    return;
+  }
+  if (m.k === 'fights') {
+    try {
+      post({ k: 'fights', token: m.token, result: mod.mapFights(mapAsPlayed(m.doc), m.prebuilt, m.doc) });
+    } catch (e) {
+      post({ k: 'fightsFailed', token: m.token, error: (e as Error).message });
+    }
     return;
   }
   const run = new mod.BotTestRun(m.map, m.opts);

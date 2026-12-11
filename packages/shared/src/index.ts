@@ -206,6 +206,7 @@ export * from './editor/resizeTerrain.ts';
 export * from './editor/heatmap.ts';
 export * from './editor/botTestSummary.ts';
 export * from './editor/spawnExposure.ts';
+export * from './editor/fights.ts';
 export * from './editor/mapModes.ts';
 export * from './editor/envBrush.ts';
 export * from './editor/envSeason.ts';
