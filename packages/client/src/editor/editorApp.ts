@@ -402,6 +402,7 @@ export class EditorApp {
     this.statusBar.mount();
     this.view = new EditorView(host.engine);
     this.view.bayAt = (x, z) => bayNameAt(this.doc, x, z);
+    this.view.pieceBays = (id) => this.pieces.pieceBays(id);
     this.view.outlinerHidden = (id) => this.outliner.hidden.size > 0 && (this.outliner.hidden.has(id) || this.outliner.hidden.has(this.expansion.partOf.get(id) ?? ''));
     this.thumbs = new ModelThumbnails(host.engine);
     this.paths = new PathTool({
@@ -487,7 +488,8 @@ export class EditorApp {
     });
     this.ring = new RotateRing(
       {
-        center: () => (this.selCount() ? this.selectionCenter() : null),
+        // (No ring while one part of a building is picked: it is hidden then, and a press there is an Alt-click again.)
+        center: () => (this.selCount() && !this.partPick ? this.selectionCenter() : null),
         radius: () => this.ringRadius(),
         step: (fine) => ringStep(this.doc, this.selection, fine),
         project: (p) => this.view.projectInView(p),

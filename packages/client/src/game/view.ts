@@ -148,6 +148,7 @@ import { FLASH_LIGHT, maskRoom } from './flashLightPlan.ts';
 import { GlowLights } from './glowLights.ts';
 import { glowPieces } from './glowLightPlan.ts';
 import { BlastMarks } from './blastMarks.ts';
+import { ChemBursts, chemKindOf } from './chemBurst.ts';
 import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts';
 import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
 import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
@@ -175,7 +176,7 @@ import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
 import type { HoleRef } from './impactVisuals.ts';
-import { ACCENT_RANGE, arcFx, explosionFor, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
+import { ACCENT_RANGE, arcFx, explosionFor, splashSpecOf, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
 import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
 
 /** Seconds a physics debris chunk lies around before shrinking away. */
@@ -1498,6 +1499,12 @@ export class GameView {
       oilNear: (at, reach) => this.zoneVisuals.oilNear(at, reach),
     });
     this.blood = new BloodVisuals(this.scene, () => this.physics, this.splats);
+    this.chemBurst = new ChemBursts({
+      raycast: (from, dir, max) => this.physics?.raycast(from, dir, max) ?? null,
+      splat: (look, at, normal, size, from, optional) => this.splats.land(look, at, normal, size, { from, wall: false, optional }),
+      fling: (at, color, look, n, speed, speck, rnd) => this.blood.fling(at, color, look, n, speed, speck, rnd),
+      gas: (key, o) => this.fires.drift(key, { kind: 'ring', at: o.at, radius: o.radius, seconds: o.seconds, count: o.count, size: o.size, life: [o.seconds, o.seconds], alpha: o.alpha, color: o.color, speed: o.speed }),
+    });
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
     const lost = engine.onContextLostObservable.add(() => noteContextLost());
@@ -6158,7 +6165,8 @@ export class GameView {
     // Reduce flashing: dimmed and drawn smaller near the camera, and brought up over a few frames instead of popping in white.
     const calm = reduceFlashing() ? { gain: this.blastStrength(at, radius), fadeIn: BLAST_FADE_IN } : {};
     const scale = Math.max(minScale, radius * fx.scale) * this.blastSize(at, radius);
-    const played = this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, y, at.z), { scale, ...(fx.tint ? { tint: fx.tint } : {}), ...calm });
+    // (`blast`: every frame in view however far, with fewer, larger particles far off: frameGovernor.ts farBlastShare.)
+    const played = this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, y, at.z), { scale, blast: true, ...(fx.tint ? { tint: fx.tint } : {}), ...calm });
     this.heatHaze?.blast({ x: at.x, y, z: at.z }, radius);
     // From inside its smoke the view hazes over a little (updateSmokeFog: a dark grey, eased in and out).
     if (played) this.blastHaze.push({ x: at.x, y: y + scale * 0.6, z: at.z, radius: scale * BLAST_HAZE.reach, born: performance.now() });
@@ -6180,6 +6188,11 @@ export class GameView {
   }
 
   explosion(at: Vec3, radius: number, weapon?: string): void {
+    // Goo and acid have their own burst, never a blast (with the streams' splashes switched off they still come here).
+    if (chemKindOf(splashSpecOf(weapon, radius, (id) => CORE_WEAPONS[id])?.visual)) {
+      this.splash(at, radius, weapon);
+      return;
+    }
     this.zoneVisuals.hint(at);
     const airborne = !this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.2);
     this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne });
@@ -6226,7 +6239,15 @@ export class GameView {
     const calm = reduceFlashing() ? { gain: Math.min(SPLASH_CALM_GAIN, this.blastStrength(at, radius)), fadeIn: BLAST_FADE_IN } : {};
     const scale = Math.max(SPLASH_MIN_SCALE, radius * fx.scale) * this.blastSize(at, radius);
     if (this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, at.y, at.z), { scale, minor: true, ...(fx.tint ? { tint: fx.tint } : {}), ...(fx.anim ? { anim: fx.anim } : {}), ...calm })) this.splashesPlayed++;
+    // The Goo Gun's and Acid Blaster's own bursts (chemBurst.ts): goo splats pink and sticks, acid bursts green into its
+    // gas cloud. Laid even when the effects are at their cap (the splash above is dropped first), so goo still sticks.
+    const spec = splashSpecOf(weapon, radius, (id) => CORE_WEAPONS[id]);
+    const chem = chemKindOf(spec?.visual);
+    if (chem) this.chemBurst.burst(chem, at, radius, spec?.zone?.radius ?? 0);
   }
+
+  /** The Goo Gun's and Acid Blaster's own bursts (chemBurst.ts). */
+  chemBurst!: ChemBursts;
 
   /** Small splashes drawn (tests: the flicker check's `goostream`). */
   splashesPlayed = 0;
