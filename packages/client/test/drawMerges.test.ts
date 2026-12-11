@@ -121,4 +121,28 @@ describe('draw merges', () => {
     expect(coversSun(at(0, 2, -30, 4), eye, toSun)).toBe(false);
     expect(coversSun(at(0, 2, 0, 400), eye, toSun)).toBe(true);
   });
+  it('does not count flat ground, paths and meadows under the sun\'s line, whose spheres reach it', () => {
+    const s = scene();
+    const eye = new Vector3(0, 2, 0);
+    const toSun = new Vector3(0, 1, 1).normalize();
+    const slab = (x: number, y: number, z: number, w: number, h: number, d: number) => {
+      const b = CreateBox('b', { width: w, height: h, depth: d }, s);
+      b.position.set(x, y, z);
+      b.computeWorldMatrix(true);
+      return b;
+    };
+    // The ground's square you stand on, a path ahead toward the sun, a meadow sector 0.6 m tall: all below the line.
+    expect(coversSun(slab(0, -0.1, 0, 128, 0.2, 128), eye, toSun)).toBe(false);
+    expect(coversSun(slab(0, 0.02, 40, 4, 0.04, 80), eye, toSun)).toBe(false);
+    expect(coversSun(slab(10, 0.3, 30, 64, 0.6, 64), eye, toSun)).toBe(false);
+    // A hall 30 m ahead, 40 m tall: the line (at 32 m up there) passes through it.
+    expect(coversSun(slab(0, 20, 30, 30, 40, 10), eye, toSun)).toBe(true);
+    // The same hall only 20 m tall: the line clears its roof by 7 m; but one whose roof is just under the line still
+    // counts (the cone's width there, about a metre and a half).
+    expect(coversSun(slab(0, 10, 30, 30, 20, 10), eye, toSun)).toBe(false);
+    expect(coversSun(slab(0, 13, 30, 30, 26, 2), eye, toSun)).toBe(false);
+    expect(coversSun(slab(0, 15.4, 30, 30, 30.8, 2), eye, toSun)).toBe(true);
+    // Lying down under a canopy you are inside of: it counts.
+    expect(coversSun(slab(0, 3, 0, 20, 6, 20), eye, toSun)).toBe(true);
+  });
 });
