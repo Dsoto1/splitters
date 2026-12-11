@@ -54,6 +54,7 @@ import {
   turretFor,
   vehicleFor,
   vehicleRouteFits,
+  FitCheck,
   type DriveState,
   type Headway,
   type MountView,
@@ -430,6 +431,10 @@ const RIDE_DUCK = TICK_RATE * 1.5;
 const RIDE_DUCK_UP = TICK_RATE * 0.4;
 /** A vehicle whose route to the goal doesn't fit it (routeFits) is left alone this long (s) before it is looked at again. */
 const NO_FIT_SECONDS = 20;
+/** A route search between ends this far apart (m) is a long one: the tick has only a few of those (fix 8; NavWorld.takeLongSearch). */
+const LONG_SEARCH = 150;
+/** A vehicle fit check not done in this long (s; the tick's budget kept going to others) is dropped (fix 8). */
+const FIT_CHECK_SECONDS = 3;
 /** At the wheel, the route ahead is checked for fit (routeFits) this far (m) on each new route. */
 const FIT_AHEAD = 80;
 /** A bot gets out of a vehicle (not burning or about to blow) on or over water (MountView.overWater) only once it has wanted out this long (s). */
@@ -950,6 +955,12 @@ export class BotBrain {
   // Turrets and vehicles.
   /** The mount it is going for; `spot`: where it walks to board (just off the hull), worked out where the mount stood at `spotOf`. */
   private mountPlan: { index: number; until: number; drive: boolean; ride?: boolean; spot?: Vec3; spotOf?: Vec3 } | null = null;
+  /**
+   * A vehicle it means to drive, its route's fit still being checked (fix 8: a few hundred physics calls a tick, the
+   * match's FitCheck budget, instead of all of it in one tick): which, where it stood, the goal, and until when.
+   * Meanwhile it carries on as it was.
+   */
+  private fitCheck: { check: FitCheck; index: number; at: Vec3; goal: Vec3; until: number } | null = null;
   /** Riding with a teammate: when the driver left (or the vehicle stopped), and how long before getting out. */
   private rideIdleSince = -Infinity;
   private noDriverSince = -Infinity;
@@ -1269,6 +1280,7 @@ export class BotBrain {
     this.checked.clear();
     this.throwPlan = null;
     this.mountPlan = null;
+    this.fitCheck = null;
     this.memory.clear();
     this.aim.reset();
     this.lastPos = null;
@@ -1384,6 +1396,8 @@ export class BotBrain {
     }
     // Shared news that has reached it by now (fix 3).
     if (this.alertNews || this.heardNews) this.takeNews(view.tick);
+    // A vehicle fit check under way: on with it (fix 8).
+    if (this.fitCheck) this.carryOnFit(view);
     const interval = this.difficulty.perceptionIntervalTicks;
     if ((view.tick + this.slot) % interval === 0 && this.lastPerceiveTick !== view.tick) this.perceive(view);
 
@@ -4155,7 +4169,7 @@ export class BotBrain {
 
   private considerMount(view: BotWorldView, target: CombatantView | undefined): void {
     const mounts = view.mounts;
-    if (!mounts?.length || this.mountPlan || hasTag(this.profile, 'NPC') || view.tick < this.nextMountTick) return;
+    if (!mounts?.length || this.mountPlan || this.fitCheck || hasTag(this.profile, 'NPC') || view.tick < this.nextMountTick) return;
     if ((view.tick + this.slot * 7) % (TICK_RATE / 2) >= DECIDE_TICKS) return;
     const me = view.self;
     // A teammate driving by with a seat free: hop in (unless on station somewhere it was sent, or in a close fight).
@@ -4202,18 +4216,53 @@ export class BotBrain {
         this.driveMiss = { index: v.index, goal: { ...goal }, until: view.tick + TICK_RATE * NO_FIT_SECONDS };
         return;
       }
-      // Only where it fits: the route is for people, and a vehicle wedges in their passages (or plugs a door).
-      if (route && !vehicleRouteFits(view.physics, v, route)) {
-        // (Not a give-up: another goal may give it a route that fits. Looked at again in NO_FIT_SECONDS.)
-        this.avoidMounts.set(v.index, view.tick + TICK_RATE * NO_FIT_SECONDS);
+      // Only where it fits: the route is for people, and a vehicle wedges in their passages (or plugs a door). Checked
+      // over as many ticks as it takes (fix 8: the tick's share of physics calls; carryOnFit), not all at once.
+      if (route) {
+        this.fitCheck = { check: new FitCheck(view.physics, v, route), index: v.index, at: { ...v.pos }, goal: { ...goal }, until: view.tick + TICK_RATE * FIT_CHECK_SECONDS };
+        this.carryOnFit(view);
         return;
       }
-      this.roamGoal = { ...goal };
-      this.via = null;
-      this.mountPlan = { index: v.index, until: view.tick + TICK_RATE * 8, drive: true };
-      if (this.giveUps.has(v.index)) this.boarding.back++;
-      this.state = 'mount';
+      this.boardToDrive(view.tick, v.index, goal);
     }
+  }
+
+  /** Off to drive vehicle `index` to `goal`. */
+  private boardToDrive(tick: number, index: number, goal: Vec3): void {
+    this.roamGoal = { ...goal };
+    this.via = null;
+    this.mountPlan = { index, until: tick + TICK_RATE * 8, drive: true };
+    if (this.giveUps.has(index)) this.boarding.back++;
+    this.state = 'mount';
+  }
+
+  /**
+   * A vehicle fit check under way (fix 8): on with it as far as the tick's allowance goes. It fits: off to drive it. It
+   * doesn't: that vehicle is left alone NO_FIT_SECONDS, as before. Dropped when it no longer makes sense (a fight, a
+   * plan of its own, the vehicle gone or moved, taken too long).
+   */
+  private carryOnFit(view: BotWorldView): void {
+    const f = this.fitCheck;
+    if (!f) return;
+    const tick = view.tick;
+    const m = view.mounts?.find((x) => x.index === f.index);
+    if (this.mountPlan || this.targetSlot !== null || view.seat || tick > f.until || !m || horizontalDistance(m.pos, f.at) > 1.5) {
+      this.fitCheck = null;
+      return;
+    }
+    const left = view.nav.fitAllowance;
+    if (left <= 0) return;
+    const before = f.check.calls;
+    const fits = f.check.run(left);
+    view.nav.spendFit(f.check.calls - before);
+    if (fits === undefined) return;
+    this.fitCheck = null;
+    if (!fits) {
+      // (Not a give-up: another goal may give it a route that fits. Looked at again in NO_FIT_SECONDS.)
+      this.avoidMounts.set(f.index, tick + TICK_RATE * NO_FIT_SECONDS);
+      return;
+    }
+    this.boardToDrive(tick, f.index, f.goal);
   }
 
   /** In a turret or vehicle. */
@@ -5233,6 +5282,12 @@ export class BotBrain {
     if (replan && !exhausted && me.climbing && !navChanged && this.onLadderLeg()) {
       replan = false;
       this.ladderHolds++;
+    }
+    // A long one (fix 8: ends over LONG_SEARCH m apart, the costly searches) within the tick's few: one with a route to
+    // keep to waits a tick if they're spent; one with none searches anyway, and it counts.
+    if (replan && horizontalDistance(me.pos, goal) > LONG_SEARCH) {
+      if (exhausted || !this.path.length || this.pathIndex >= this.path.length || this.goneSeen !== view.nav.goneVersion) view.nav.spendLongSearch();
+      else if (!view.nav.takeLongSearch()) replan = false;
     }
     // (On a ladder off the navmesh likewise: it carries on along it and plans again off it. Fernwood Moon's vine ladder
     // made hundreds of failed searches a match from bots on it whose goal changed.)

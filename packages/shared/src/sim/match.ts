@@ -2697,7 +2697,7 @@ export class Match {
     // second: routes keep off it from now on, and bots on one over it plan again (Phase C item 2).
     if (this.tick % 6 === 0) this.nav.setGone(this.scenario.surfacesGone());
     // The tick's route searches for bots (Phase C item 4): plenty for a normal match, a ceiling for a crowd's spikes.
-    this.nav.beginTick(SEARCH_BUDGET);
+    this.nav.beginTick(SEARCH_BUDGET, LONG_SEARCH_BUDGET, FIT_BUDGET);
     const t0 = performance.now();
     const actors = this.actors();
     // Actors as bots see them: one view object per actor, refilled every tick (no 96 new objects a tick).
@@ -9704,6 +9704,14 @@ const COAST_BUTTONS = BUTTON_SPRINT | BUTTON_CROUCH | BUTTON_PRONE;
  * over it wait a tick, following the route they have.
  */
 const SEARCH_BUDGET = 24;
+/**
+ * The tick's budget for bots' heavy calls (bot review 2026-12-11, fix 8; NavWorld.beginTick): long route searches (ends
+ * over 150 m apart, a few ms each) a tick, and physics calls for vehicle fit checks (a long route's check was thousands,
+ * 25-47 ms in one tick for one bot; now about 2 ms a tick at most, spread over the ticks it takes). Counted, not timed,
+ * so a match plays the same on every machine.
+ */
+const LONG_SEARCH_BUDGET = 2;
+const FIT_BUDGET = 400;
 
 /** Crouching steadies your aim; lying prone steadies it more. */
 const STANCE_SPREAD = [1, 0.7, 0.5] as const;
