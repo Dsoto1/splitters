@@ -77,6 +77,7 @@ import {
 import { ModelThumbnails } from '../frontend/modelThumbs.ts';
 import { testMode } from '../testMode.ts';
 import type { WallPick } from './wallCardPanel.ts';
+import type { PartPick } from './partPick.ts';
 import { BotHintTool } from './botHintTool.ts';
 import { BudgetBar } from './budgetBar.ts';
 import { $, escapeHtml, isTyping, parkEditor, unparkEditor } from './editorDom.ts';
@@ -296,6 +297,16 @@ export class EditorApp {
   ray: { origin: Vec3; dir: Vec3 } | null = null;
   /** (MapMaker 2c) The wall picked with Select: its card shows first while its building or tile is selected (wallCardPanel.ts). */
   wallPick: WallPick | null = null;
+  /** One part of a building picked with Alt-click (Select): Delete takes out just that (partPick.ts). */
+  partPick: PartPick | null = null;
+
+  /** Pick one part of a building (or none): its red mark on the view and its section in the inspector. */
+  setPartPick(p: PartPick | null): void {
+    if (!p && !this.partPick) return;
+    this.partPick = p;
+    this.build.update();
+    this.inspector.renderInspector();
+  }
   /**
    * The one selection (MapMaker UI spec Phase 2; shared editor/selectionState.ts): the viewport, outliner, inspector,
    * status bar and plan view all read it, and every write goes through `setSelection` (or, where the panels are
@@ -785,6 +796,8 @@ export class EditorApp {
       // In the Structure Designer everything built is one structure: a part drawn apart joins it (structureDesign.ts).
       const c = withStructuresReseated(this.doc, cmd, this.placeLib);
       this.history.execute(label, withGroupsTidied(this.doc, this.designer.on ? withDesignJoined(this.doc, c, this.placeLib) : c));
+      // (A part picked with Alt-click names the building as it was: let go after any edit.)
+      this.setPartPick(null);
       return true;
     } catch (e) {
       this.toast(`Can't ${label.toLowerCase()}: ${(e as Error).message}`, true);
@@ -793,11 +806,13 @@ export class EditorApp {
   }
 
   undo(): void {
+    this.setPartPick(null);
     const label = this.history.undo();
     this.toast(label ? `Undo: ${label}` : 'Nothing to undo');
   }
 
   redo(): void {
+    this.setPartPick(null);
     const label = this.history.redo();
     this.toast(label ? `Redo: ${label}` : 'Nothing to redo');
   }
@@ -1001,6 +1016,11 @@ export class EditorApp {
   /** Select: anything in a group brings its whole group (groups.ts), unless `single` (Alt-click: just that one). */
   setSelection(sel: Selection, single = false, keepHint = false): void {
     if (!keepHint) this.hints.deselect();
+    // A part picked with Alt-click goes with any new selection (Alt-click picks it again after).
+    if (this.partPick) {
+      this.partPick = null;
+      this.build.update();
+    }
     // Made whole wherever the pick came from (groups, moving builds; Alt: `single`); locked things (the outliner's
     // padlock, editor-only) can't be selected, and ids the map doesn't have (a stale pick) are left out.
     const changed = this.adoptSelection(pruneSelection(this.doc, wholeSelection(this.doc, sel, { single, blocked: this.outliner.locked })));

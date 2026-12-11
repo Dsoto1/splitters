@@ -49,6 +49,7 @@ import { perfOn } from '../game/perfSwitches.ts';
 import { isSmallThing, pickRadius, type Hit } from './editorParts.ts';
 import { groundWords } from './paintTools.ts';
 import { raycastBoxes, type BoxHit } from './raycast.ts';
+import { PART_PICK_HINT } from './partPick.ts';
 import type { WallPick } from './wallCardPanel.ts';
 
 /** What's under the pointer: the pointer's ray onto the level, the ground and surfaces, picking, the hover card and status line, and the placing ghosts with why one is refused (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -266,6 +267,12 @@ export class Hover {
       if (hit && (!best || hit.distance < best.distance) && wanted(hit.box)) best = hit;
     }
     return best;
+  }
+
+  /** The nearest face of a set piece's drawn parts the pointer's ray hits (Alt-click's one part of a building), or null. */
+  pieceFace(placement: string): BoxHit | null {
+    const ray = this.app.ray;
+    return ray ? this.nearestBox(ray, (b) => b.kind !== 'barrier' && this.app.expansion.partOf.get(b.sourceId ?? '') === placement) : null;
   }
 
   /**
@@ -558,6 +565,8 @@ export class Hover {
           const def = placement && this.app.pieceDef(placement.piece);
           if (placement && def) {
             lines.push('Set piece (selects as one)', ...this.app.pieces.pieceLines(def, placement));
+            // A building: Alt-click (Option-click) picks one of its parts, to delete just that.
+            if (def.building && this.app.tool.kind === 'select') lines.push(PART_PICK_HINT);
             // (MapMaker 2b) A building's part: the rule that made it.
             const part = def.building ? this.pickedPart() : null;
             const made = part ? partRuleOf(this.app.doc, part, this.app.placeLib) : null;

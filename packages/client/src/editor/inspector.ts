@@ -70,6 +70,7 @@ import {
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { emptyLine, modeSection } from './modeInspector.ts';
+import { PART_PICK_HELP, PART_PICK_HINT, partSection } from './partPick.ts';
 import { $, button, fillWhenOpened, h2, numberInput, row, small, text, type ChoiceGroups } from './editorDom.ts';
 import { dressable, dressTag } from './editorParts.ts';
 import { groupSection, type GroupHost } from './groupPanel.ts';
@@ -178,12 +179,22 @@ export class Inspector {
       this.built = { doc, ws: this.app.paletteWs, placed: this.placedKey(doc) };
       return;
     }
+    // One part of a building picked with Alt-click: what it is and its Delete first (partPick.ts).
+    const part = this.app.partPick && pieces.includes(this.app.partPick.placement) ? this.app.partPick : null;
+    if (part) el.append(partSection(this.app, part));
     // (MapMaker 2c) The wall picked with Select, on its building or tile: the wall's card first.
-    const wall = pickMatches(this.app, this.app.wallPick) ? wallCardSection(this.app, this.app.wallPick) : null;
+    const wall = !part && pickMatches(this.app, this.app.wallPick) ? wallCardSection(this.app, this.app.wallPick) : null;
     markWallPick(this.app, wall ? this.app.wallPick : null);
     if (wall) el.append(wall);
     if (pieces.length === 1 && tiles.length + entities.length === 0) {
       this.app.pieces.pieceInspector(el, pieces[0]!);
+      // A building selects as one: how to pick one of its parts (a floor, a ceiling, a wall, a stair).
+      const placed = this.app.placementOf(pieces[0]!);
+      if (!part && placed && this.app.pieceDef(placed.piece)?.building) {
+        const hint = small(`${PART_PICK_HINT} to delete just that. ${PART_PICK_HELP}`);
+        hint.id = 'ed-part-hint';
+        el.append(hint);
+      }
       // A buried set piece (a Lit Tunnel Run): its Family (format v44) and a portal or a Dead End on each of its open ends, as for buried tiles.
       const parts = [...this.app.expansion.partOf].filter(([, piece]) => piece === pieces[0]).map(([id]) => id);
       const tunnel = parts.length ? tunnelPanel(doc, parts, (label, cmd) => this.app.run(label, cmd), pieces[0], () => this.app.doc) : null;
