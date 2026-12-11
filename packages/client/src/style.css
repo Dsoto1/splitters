@@ -693,13 +693,16 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
 .setup-num .mode-pick { grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 6px; }
 .setup-num .mode-chip { flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 74px; padding: 7px 3px 6px; text-align: center; }
 .setup-num .mode-chip .mode-icon { width: 26px; height: 26px; margin-bottom: 1px; }
-.setup-num .mode-chip b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 700 15px/1.1 var(--font-display); letter-spacing: 0.03em; }
+.setup-num .mode-chip { container-type: inline-size; }
+/* The tag fits its tile (the tile is its size container) rather than end in an ellipsis: up to 15 px, less where its
+   letters (`--chars`, frontEnd.ts) need it, about 0.68 em a capital. Roulette on a 1280 × 720 screen. */
+.setup-num .mode-chip b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 700 min(15px, calc(100cqi / (var(--chars, 4) * 0.68)))/1.1 var(--font-display); letter-spacing: 0.03em; }
 .setup-num .mode-chip small { max-width: 100%; color: var(--muted); font: 500 11.5px/1.1 var(--font-body); letter-spacing: 0; text-transform: none; text-wrap: balance; }
 .setup-num .mode-chip.on small { color: var(--text); }
 /* More than six modes: two even rows, a little shorter. */
 .setup-num .mode-pick.rows2 .mode-chip { min-height: 54px; padding: 4px 3px 3px; gap: 1px; }
 .setup-num .mode-pick.rows2 .mode-chip .mode-icon { width: 21px; height: 21px; margin: 0; }
-.setup-num .mode-pick.rows2 .mode-chip b { font-size: 14px; }
+.setup-num .mode-pick.rows2 .mode-chip b { font-size: min(14px, calc(100cqi / (var(--chars, 4) * 0.68))); }
 /* 2 Match settings: score and time side by side, then the mode's own. */
 .win-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-width: 0; }
 .win-row .field-grid { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 8px 20px; }
@@ -880,7 +883,11 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
   .setup-num .mode-pick, html.touch .setup-num .mode-pick { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; }
   .setup-num .mode-pick .mode-chip, .setup-num .mode-pick.rows2 .mode-chip { flex-direction: row; justify-content: flex-start; gap: 6px; min-height: 32px; padding: 3px 7px; text-align: left; }
   .setup-num .mode-pick .mode-chip .mode-icon, .setup-num .mode-pick.rows2 .mode-chip .mode-icon { width: 16px; height: 16px; margin: 0; }
-  .setup-num .mode-pick .mode-chip b, .setup-num .mode-pick.rows2 .mode-chip b { font-size: 12px; letter-spacing: 0.02em; }
+  .setup-num .mode-pick .mode-chip b, .setup-num .mode-pick.rows2 .mode-chip b { font-size: min(12px, calc((100cqi - 22px) / (var(--chars, 4) * 0.66))); letter-spacing: 0.02em; }
+  /* A long tag beside its icon (Roulette, Zombies): its tile a little tighter, so on a phone held sideways it keeps
+     touch's 12 px. */
+  .setup-num .mode-pick .mode-chip:has(> b.long) { gap: 4px; padding-inline: 4px; }
+  .setup-num .mode-pick .mode-chip b.long, .setup-num .mode-pick.rows2 .mode-chip b.long { font-size: min(12px, calc((100cqi - 20px) / (var(--chars, 4) * 0.63))); letter-spacing: 0; }
   .setup-num .mode-chip small { display: none; }
   .setup-title > small, .setup-title > h3, .setup-title > .inspired, .setup-title > .setup-blurb, .setup-title > .setup-community { margin-right: 0; }
   /* What wins: a name beside its stepper, a row each. */

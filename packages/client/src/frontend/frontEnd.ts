@@ -2304,8 +2304,12 @@ export class FrontEnd {
       ...current.modes.map((m) => {
         // A large tile: the icon, the mode's short tag (TDM, DM, CTF, King) and, where it says more, its full name under it.
         const code = MODE_SHORT[m];
+        // style.css fits the tag to its tile by its letter count (`--chars`) rather than cut it short; one over 6 letters
+        // (Roulette, Zombies) is `long`, its tile a little tighter beside its icon.
+        const tag = el('b', { textContent: code, ...(code.length > 6 ? { class: 'long' } : {}) });
+        tag.style.setProperty('--chars', String(code.length));
         const full = code.toLowerCase() !== MODE_LABEL[m].toLowerCase();
-        const b = el('button', { type: 'button', class: `mode-chip${m === s.mode ? ' on' : ''}`, id: `arcade-mode-${m.replace('core.', '')}` }, modeIcon(m), el('b', { textContent: code }), ...(full ? [el('small', { textContent: MODE_LABEL[m] })] : []));
+        const b = el('button', { type: 'button', class: `mode-chip${m === s.mode ? ' on' : ''}`, id: `arcade-mode-${m.replace('core.', '')}` }, modeIcon(m), tag, ...(full ? [el('small', { textContent: MODE_LABEL[m] })] : []));
         b.setAttribute('aria-label', MODE_LABEL[m]);
         b.dataset.mode = m;
         b.dataset.tip = MODE_TIPS[m] ?? MODE_LINES[m];
