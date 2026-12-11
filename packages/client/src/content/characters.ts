@@ -305,6 +305,19 @@ export class CharacterLibrary {
     return Promise.allSettled(files.map((f) => this.load(f)));
   }
 
+  /**
+   * A look's kind of surface, for the warm-up (game/charWarmup.ts warmupList): what decides the shaders its body needs,
+   * not the look itself. Every Meshy look (a whole body: one file, a colour and a normal map, opaque, one-sided; all 233
+   * files alike, docs/perf/2026-12-10-char-warmup.md) is one kind; a mannequin body by its gear; an NPC its own.
+   */
+  surfaceKind(spec: CharacterSpec): string {
+    if (spec.npc || !spec.look) return 'npc';
+    const role = npcLookRole(spec.look);
+    if (role) return NPC_ROLE_SPECS[role].creature ? `creature:${spec.look}` : 'npc';
+    const l = getLook(spec.look);
+    return l.whole ? 'whole' : `parts:${gearModels(l).join(',')}`;
+  }
+
   async create(spec: CharacterSpec, name: string): Promise<CharacterInstance> {
     // A soldier NPC chosen as a player skin is drawn like that NPC (creatures go through the CreatureLibrary).
     const role = spec.armsOnly ? null : npcLookRole(spec.look);

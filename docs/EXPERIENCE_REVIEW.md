@@ -504,13 +504,14 @@ Then, in order:
 **The player side** (lane A, one or two batches; folds in QUEUE's "Front-end polish" items (2) and (3) where they touch
 the same screens):
 - **P1 Home and Play** (S): four play entries with a line each; Play = the quick picker with Again first; Quick Play
-  merged; the tutorial offered once on first launch.
+  merged; the tutorial offered once on first launch. *Built 2026-12-10 on `wip/menus-p1` (with polish (2) Menu and (5)
+  Backdrop; the label Custom match too, its screen is P2's).*
 - **P2 Custom match and hosting** (S-M): Local renamed Custom match; one filter row; saved setups in one place; Where it
   runs beside Start (Here / Host for friends); Online's Host button opens it; developer text gone; LAN help fits.
 - **P3 One place each** (S): sights and attachments only in the Armory (Profile and pause link to its panel); the name
   in Profile; one range name; the Armory's tags say "Bullet" / "Projectile" by how they fly, not "Hitscan".
 - **P4 The match's start and pause** (S): the first-match key card (calm, 8 s, its own setting under HUD); Resume once;
-  the keys in pause Settings; performance tools under Settings → Advanced.
+  the keys in pause Settings; performance tools under Settings → Advanced. *Built 2026-12-10 on `wip/menus-p1`.*
 - **P5 After the match and the loop back** (S-M): Play again · Next map · Edit a copy in MapMaker · Menu (online: Ready
   / Vote); "Edit a copy in MapMaker" on every map card; MapMaker's File → Play with friends…
 - Order: P1 and P4 first (small, every player meets them), then P2, P3, P5. They can run beside MapMaker 2a-2d in lane

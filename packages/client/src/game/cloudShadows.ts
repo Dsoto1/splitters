@@ -11,6 +11,7 @@ import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase
 import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage';
 import { RegisterClass } from '@babylonjs/core/Misc/typeStore';
 import { CLOUD_SUN_MIN_Y, CLOUD_TILE_M } from '@tiletrigger/shared';
+import { perfOn, type PerfSwitch } from './perfSwitches.ts';
 
 /**
  * Cloud shadows on the ground, walls and props (Look pass 1, docs/LOOK.md "Moving clouds and cloud shadows"): every
@@ -65,7 +66,10 @@ export function cloudSunCode(wgsl: boolean, ubo: boolean): string {
 }
 
 const INV_TILE = (1 / CLOUD_TILE_M).toPrecision(8);
-const MIN_Y = CLOUD_SUN_MIN_Y.toFixed(3);
+/** The slant clamp before 2026-12-10 (`?perfoff=cloudslide`, for measuring against; cloudLayer.ts's picture too). */
+export const LEGACY_SUN_MIN_Y = 0.12;
+/** The shaders' clamp, read once as the plugin's code is made. */
+const minY = (): string => (perfOn('cloudslide' as PerfSwitch) ? CLOUD_SUN_MIN_Y : LEGACY_SUN_MIN_Y).toFixed(3);
 
 class CloudShadowPlugin extends MaterialPluginBase {
   constructor(material: Material) {
@@ -127,7 +131,7 @@ class CloudShadowPlugin extends MaterialPluginBase {
       return {
         CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef CLOUDSHADOW\nvar cloudShadowSamplerSampler: sampler;\nvar cloudShadowSampler: texture_2d<f32>;\n#endif\n`,
         CUSTOM_FRAGMENT_BEFORE_LIGHTS: `#ifdef CLOUDSHADOW
-${cloudSunCode(true, true)}let cloudSl = cloudToSun.xz / max(cloudToSun.y, ${MIN_Y});
+${cloudSunCode(true, true)}let cloudSl = cloudToSun.xz / max(cloudToSun.y, ${minY()});
 let cloudShadeV = textureSample(cloudShadowSampler, cloudShadowSamplerSampler, fract((fragmentInputs.vPositionW.xz - cloudSl * fragmentInputs.vPositionW.y) * ${INV_TILE})).rg;
 #endif
 `,
@@ -137,7 +141,7 @@ let cloudShadeV = textureSample(cloudShadowSampler, cloudShadowSamplerSampler, f
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef CLOUDSHADOW\nuniform sampler2D cloudShadowSampler;\n#endif\n`,
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: `#ifdef CLOUDSHADOW
-${cloudSunCode(false, this._material.getScene().getEngine().supportsUniformBuffers)}vec2 cloudSl = cloudToSun.xz / max(cloudToSun.y, ${MIN_Y});
+${cloudSunCode(false, this._material.getScene().getEngine().supportsUniformBuffers)}vec2 cloudSl = cloudToSun.xz / max(cloudToSun.y, ${minY()});
 vec2 cloudShadeV = texture2D(cloudShadowSampler, fract((vPositionW.xz - cloudSl * vPositionW.y) * ${INV_TILE})).rg;
 #endif
 `,

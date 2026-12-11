@@ -226,6 +226,7 @@ import { BotDebugView, botDebugWanted } from './botDebugView.ts';
 import { SYS, netProbe, perfProbe } from './perfProbe.ts';
 import { perfOn } from './perfSwitches.ts';
 import { SPAWN_GATE_CAP_MS, SpawnGate, spawnGateLine, teamSpawns } from './spawnView.ts';
+import { uploadSpread } from './charWarmup.ts';
 import { PerfOverlay, loadPerfOverlay, savePerfOverlay } from './perfOverlay.ts';
 import { loadHitboxOverlay } from './hitboxPrefs.ts';
 import { PerfRecorder, captureTrace, downloadJson, fileStamp, type RecorderContext } from './perfRecorder.ts';
@@ -270,6 +271,7 @@ import { CategoryPicks, WHEEL_CATEGORIES, type WheelCategory, byCategory, catego
 import { isTouchDevice } from '../touchDevice.ts';
 import { CoachHud } from './coachHud.ts';
 import { TipBook, type TipId } from './tips.ts';
+import { KeyCardHud, KeyCardTimer, keyCardDue, loadKeyCard, saveKeyCard } from './keyCard.ts';
 import { Tutorial, setTutorialState } from './tutorial.ts';
 import { zoomLookScale } from './lookFilter.ts';
 import { OPTIC_IN, OPTIC_OUT, opticFrame } from './opticView.ts';
@@ -367,6 +369,8 @@ const LOADING_BOARD_HOLD_MS = 1600;
  * bodies take most of a minute; a 20 s cap let sixty guns in beside them, and they took half a minute more.
  */
 const MATCH_CHARACTERS_FIRST_MS = 90000;
+/** The longest the load waits for your team to come with the roster (ms, from the load's start: prepareMatch). */
+const ROSTER_TEAM_WAIT_MS = 4000;
 /** A slow load puts the board on the loading screen this long after the files start coming in (ms), half way or not. */
 const LOADING_STAGE_AFTER_MS = 4000;
 
@@ -436,6 +440,8 @@ export interface SessionOptions {
   tutorial?: boolean;
   /** First-time tips (tips.ts); off in the tutorial and in browser tests (main.ts). */
   tips?: boolean;
+  /** The first match's key card (keyCard.ts, P4); off in the tutorial, a range and browser tests (main.ts). */
+  keyCard?: boolean;
   /**
    * Test my loadout (the Armory; main.ts playRange): the Training Range alone, no scorebar, and Back
    * from the pause menu's top (Esc again, controller B) leaves, as the exit button does, back to the loadout.
@@ -2712,6 +2718,8 @@ export class GameSession {
     this.voteHud?.dispose();
     this.voteHud = null;
     this.coach?.dispose();
+    this.keyCard?.hud.dispose();
+    this.keyCard = null;
     this.botDebug?.dispose();
     this.botDebug = null;
     document.getElementById('pause-skip-tutorial')?.remove();
@@ -3689,8 +3697,10 @@ export class GameSession {
     for (let i = 0; i < 40 && this.looks.size === 0; i++) await new Promise((r) => setTimeout(r, 50));
     const jobs: Promise<unknown>[] = [];
     // The structures round your team's spawns (spawnView.ts): the start waits for them too, with a line under the bar.
-    // (Your team comes with the roster, a moment after the looks.)
-    for (let i = 0; i < 40 && this.teamIds && !this.hud.team(this.slot); i++) await new Promise((r) => setTimeout(r, 50));
+    // (Your team comes with the roster, a moment after the looks: wait at most ROSTER_TEAM_WAIT_MS for it, by the clock.
+    // A spectator has no team and never gets one: the start doesn't wait for it, nor for its own spawns; counted in
+    // tries of 50 ms, a busy load's slow timers made that wait 26 s, past the host's start wait.)
+    while (this.teamIds && !this.spectator && !this.hud.team(this.slot) && !this.closed && performance.now() - t0 < ROSTER_TEAM_WAIT_MS) await new Promise((r) => setTimeout(r, 50));
     const gate = (this.view.spawnGate = SpawnGate.of(this.view.structures, teamSpawns(map.entities, this.hud.team(this.slot)?.id ?? null), (done, total) => started || this.hud.setLoadingDetail(spawnGateLine(done, total))));
     this.hud.setLoadingDetail(spawnGateLine(0, gate.total));
     jobs.push(gate.all);
@@ -3804,7 +3814,7 @@ export class GameSession {
     // gate and the spawn wave built its shaders in the first seconds of play (docs/PERF_96.md, "Performance round 4").
     let filesIn: () => void = () => {};
     const loaded = new Promise<void>((r) => (filesIn = r));
-    const warm = this.view.prewarm(looks, guns, () => !started && !this.closed, () => filesIn());
+    const warm = this.view.prewarm(looks, guns, () => !started && !this.closed, () => filesIn(), { own: mine });
     if (later.length)
       void warm.then(async () => {
         for (let i = 0; i < later.length && !this.closed; i += 4) await this.view.prewarm([], later.slice(i, i + 4), () => false, undefined, { gunsOnly: true });
@@ -3830,6 +3840,9 @@ export class GameSession {
     // the server's START_WAIT_SECONDS): a first visit's slow line draws the spawn whole, a failed file never holds it.
     if (!this.closed) await gate.wait(SPAWN_GATE_CAP_MS, t0);
     started = true;
+    // From here a character's map that still comes in (a late look, a near body's sharp copy) goes to the card a map a
+    // frame (game/charWarmup.ts).
+    if (perfOn('charwarm')) uploadSpread.setActive(true);
     this.hud.setLoadingDetail('');
     // Character files still on their way keep the other models behind them; new ones from here don't (loadOrder.ts).
     this.view.loadOrder.settle();
@@ -4534,6 +4547,23 @@ export class GameSession {
   /** Advance prediction at a fixed 60 Hz and render one frame. */
   /** The tutorial (opts.tutorial) and the first-time tips (opts.tips): coachHud.ts draws both. */
   private coach: CoachHud | null = null;
+  /** The first match's key card (opts.keyCard; keyCard.ts), until its seconds of play have passed. */
+  private keyCard: { hud: KeyCardHud; timer: KeyCardTimer } | null = null;
+
+  /** Each frame: the key card shows while the match is on screen (paused or dead: hidden) and counts the seconds in play. */
+  private keyCardFrame(local: LocalPlayer, dt: number): void {
+    const k = this.keyCard;
+    if (!k) return;
+    const onScreen = this.phase === 'playing' && local.alive && !this.spectator && $('pause').hidden && !this.closed;
+    k.timer.update(dt, onScreen && this.input.locked);
+    k.hud.show(onScreen && !k.timer.done);
+    if (k.timer.done && !k.hud.shown) {
+      // Gone (faded): its element leaves after the fade.
+      const hud = k.hud;
+      this.keyCard = null;
+      setTimeout(() => hud.dispose(), 600);
+    }
+  }
   private tutorial: Tutorial | null = null;
   private tips: TipBook | null = null;
   /** Gathered over a frame's ticks for the tutorial: rounds fired, and those fired aiming. */
@@ -4546,6 +4576,11 @@ export class GameSession {
 
   private setUpCoach(): void {
     const tutorial = !!this.opts.tutorial;
+    // The key card (P4): the first match's first 8 seconds of play, unless Options → HUD says otherwise.
+    if (this.opts.keyCard && !tutorial && !this.opts.range && keyCardDue(loadKeyCard())) {
+      this.keyCard = { hud: new KeyCardHud($('hud'), isTouchDevice()), timer: new KeyCardTimer(() => saveKeyCard({ ...loadKeyCard(), seen: true })) };
+      (window as unknown as { __keyCard: unknown }).__keyCard = { shown: () => !!this.keyCard?.hud.shown, played: () => this.keyCard?.timer.played ?? -1, done: () => this.keyCard?.timer.done ?? true };
+    }
     // No "You / Leader" score in the tutorial (owner, 2026-11-08): there are no bots and no score to play for.
     if (tutorial || this.opts.range) this.hud.showScorebar(false);
     if (tutorial) this.tutorial = new Tutorial();
@@ -5080,6 +5115,7 @@ export class GameSession {
       this.rouletteHud?.frame(now);
       this.updateScenarioHud(local, now);
       this.coachFrame(local, now, dt, ride, !!ride && seatDef?.role === 'driver' && ride.def.kind === 'vehicle');
+      this.keyCardFrame(local, dt);
     }
     if (this.scenario) {
       this.view.scenario.apply(this.scenario.entities);

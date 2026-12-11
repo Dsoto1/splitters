@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { isUnlistedMap, loadMap, mapPlayerCaps, playableModes, type MapDocument } from '@tiletrigger/shared';
 import { Tutorial, TUTORIAL_STEPS, type TutorialSample } from '../src/game/tutorial.ts';
 import { TIP_GAP, TIP_IDS, TIP_SECONDS, TIP_STALE, TIP_TEXT, TipBook, type TipState } from '../src/game/tips.ts';
-import { QUICK_MAPS, QUICK_MODES, pickQuickMap, quickSetup, type QuickCandidate } from '../src/frontend/quickPlay.ts';
+import { QUICK_MAPS, QUICK_MODES, pickQuickMap, playedQuick, quickSetup, steadyNext, type QuickCandidate, type QuickPrefs } from '../src/frontend/quickPlay.ts';
 import { keyMarkup } from '../src/game/coachHud.ts';
 
 const map = (id: string): MapDocument => {
@@ -219,5 +219,27 @@ describe('Quick Play', () => {
     expect(ctf.skill).toBe('normal');
     const k = pickQuickMap('core.ctf', all(), 48, null, 0.5)!;
     expect(QUICK_MAPS['core.ctf']).toContain(k);
+  });
+
+  it("keeps each mode's next map steady between visits until that mode is played, then Again is that match (front-end polish 2)", () => {
+    let calls = 0;
+    const pick = () => (calls++, 'sandgate');
+    const empty: QuickPrefs = { mode: null, last: null, next: {} };
+    const first = steadyNext(empty, 'core.tdm', () => true, pick);
+    expect(first.key).toBe('sandgate');
+    expect(first.prefs.next?.['core.tdm']).toBe('sandgate');
+    // The next visit: the kept pick, no new draw.
+    const again = steadyNext(first.prefs, 'core.tdm', () => true, () => 'canyon');
+    expect(again.key).toBe('sandgate');
+    expect(calls).toBe(1);
+    // A kept map no longer offered is picked again.
+    expect(steadyNext(first.prefs, 'core.tdm', (k) => k !== 'sandgate', () => 'canyon').key).toBe('canyon');
+    // Played: Again names it, and that mode draws a new next map; the others keep theirs.
+    const withDm = steadyNext(first.prefs, 'core.deathmatch', () => true, () => 'crossroads').prefs;
+    const played = playedQuick(withDm, 'core.tdm', 'sandgate');
+    expect(played.mode).toBe('core.tdm');
+    expect(played.last).toBe('sandgate');
+    expect(played.next?.['core.tdm']).toBeUndefined();
+    expect(played.next?.['core.deathmatch']).toBe('crossroads');
   });
 });

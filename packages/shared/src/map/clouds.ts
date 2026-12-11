@@ -192,13 +192,63 @@ export function cloudCover(noise: Uint8Array, x: number, z: number, p: Pick<Clou
   return t * t * (3 - 2 * t);
 }
 
-/** The sun's steepest slant the shadows follow (its height over the ground, as the shaders clamp it). */
-export const CLOUD_SUN_MIN_Y = 0.12;
+/**
+ * The sun's steepest slant the shadows follow (its height over the ground, as the shaders clamp it): 0.3 (some 17°;
+ * 0.12 before 2026-12-10). A point's shade is read along the sun at its own height, so as the sun moves its shadows
+ * slide by the slant's change times that height: near 0.12, a wall's or a hilltop's at 20-60 m slid 5-15 m/s under the
+ * day cycle (the owner's St. Jasper's walls "like the clouds were moving really fast"); from 0.3 on, at most a fifth of that.
+ */
+export const CLOUD_SUN_MIN_Y = 0.3;
+
+/** The least of the shadows' strength the fade keeps (night under the moon, a sun on the horizon). */
+export const CLOUD_FADE_MIN = 0.25;
+
+/**
+ * How much of the shadows' strength shows for the light as it is (0.25-1): faint where there is little direct light to
+ * shade (the moon's 0.48 against the day's 1.2; dusk, mist) and as the sun nears the horizon (its height `toSunY`,
+ * 0.1-0.35). Both are where the sliding was fastest and the owner saw it (2026-12-10: "still kinda showing when moon
+ * was out"); a full clear day keeps its shadows as approved.
+ */
+export function cloudShadowFade(toSunY: number, sunIntensity: number): number {
+  const ss = (a: number, b: number, x: number) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  return CLOUD_FADE_MIN + (1 - CLOUD_FADE_MIN) * ss(0.1, 0.35, toSunY) * ss(0.45, 0.9, sunIntensity);
+}
 
 /** [x, z] per metre of height a point's line to the sun moves (the shaders' `cloudSun.xy`). */
 export function cloudSunSlant(toSun: readonly [number, number, number]): [number, number] {
   const y = Math.max(CLOUD_SUN_MIN_Y, toSun[1]);
   return [toSun[0] / y, toSun[2] / y];
+}
+
+/**
+ * How fast (m/s over the ground) the shadows may slide because the sun moved (0.5 with Reduce flashing). The shade
+ * picture holds the layer as the sun sees it: its offset is the sun's slant times the layer's height (1,000 m), so
+ * under the day cycle (a day in 24 minutes: the sun 60 times as fast as the real one) the shadows raced over the ground
+ * at 2 m/s at noon, 30-60 m/s in the morning and evening and over 200 m/s as the sun or moon neared the horizon: every
+ * point flicking between sun and shade several times a second (owner, 2026-12-10: "the sun shining through clouds is
+ * causing it to look like it flickers"). The offset now follows the sun at most this fast; which cloud is over which
+ * patch of ground is the clouds' own business (nobody can tell), while a wall and the ground at its foot still agree
+ * (each point slides along the light's own direction in the materials' shader).
+ */
+export const CLOUD_SUN_SLIDE = 1;
+export const CLOUD_SUN_SLIDE_CALM = 0.5;
+
+/**
+ * The shade picture's sun offset (repeats, each in [0, 1)) moved from `from` toward `to` the shortest way round the
+ * repeat, by at most `step` repeats; `from` null: at `to` at once (the first frame).
+ */
+export function followSunOffset(from: readonly [number, number] | null, to: readonly [number, number], step: number): [number, number] {
+  const wrap = (v: number) => v - Math.floor(v);
+  if (!from) return [wrap(to[0]), wrap(to[1])];
+  const near = (d: number) => d - Math.round(d);
+  const dx = near(to[0] - from[0]);
+  const dz = near(to[1] - from[1]);
+  const len = Math.hypot(dx, dz);
+  const k = len > step && len > 0 ? step / len : 1;
+  return [wrap(from[0] + dx * k), wrap(from[1] + dz * k)];
 }
 
 /**
