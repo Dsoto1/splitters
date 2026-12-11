@@ -392,6 +392,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-11** train check/train-20261211-194100 (0059ef16, run 48860907695), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-11** train check/train-20261211-144840 (97222763, run 48806822224), landed by CI (autoland) for splitters lead.
 - **2026-12-11** train check/train-20261211-025143 (c0e5ec47, run 48701449940), landed by CI (autoland) for splitters lead.
 - **2026-12-11** train check/train-20261211-012427 (2b7dac27, run 48689906861), landed by CI (autoland) for splitters lead.
