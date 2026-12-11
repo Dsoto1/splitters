@@ -63,10 +63,7 @@ Everything else keeps its place below these.
 
 ## In flight
 **Lane A**
-- `wip/bot-notice` (checking on `check/bot-notice`): bots notice hidden players over time, footsteps, investigate, remembered firing spots, the noticed-cue eye.
-- `wip/far-blasts` (helper building; owner, 2026-12-11, "all three"): far explosions step every frame (lasting fires, smoke and small hits keep the frame governor's stride), fewer larger particles past ~40 m; the big-battles perf check before and after, pictures of a far blast before|after, the blast in the flicker check.
-- MapMaker building feel, fix batches: `wip/fixes-20261211c` (Alt-click again picks the part under the one picked; check re-running a physicsfx flake); `wip/fixes-20261211d` (green 7b9b74677, run 48821263323: a Room inside a building adds no walls, one outline per selection, placing a wall adds only the wall); `wip/fixes-20261211e` (on 11d, checking: fainter cut-away levels).
-- `wip/fix-physicsfx-debris` ("Splitters FABLE 5.2", owner-sent 2026-12-11): root-cause the physicsfx debris flake (the checks read the debris before the frame's effects queue drained; HANDOFF has the claim).
+- `wip/bot-notice`: bots notice hidden players over time (notice meter, footsteps, investigate, remembered firing spots, noticed cue). **Dropped from train check/train-20261211-223930 (run 48891044044): clumpPerf 1.44 against 1.35** (its check runs: 1.354 red, then green after the trim); main has never failed it on CI, so the branch is costlier there than local runs show. Lane A root-causes before it lands; the limit stays.
 - `wip/british-soldier` (the Royal Engineers officer, ladder clips, indoor swing): claim only.
 **Lane B**
 - Split screen step 2 (`wip/split-screen-2`, `wip/split-screen-2-view`).
@@ -79,7 +76,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/bot-notice · 1b240a0db · 48870718028` (lane A: bots notice you over time: a notice meter, footsteps, investigating, remembered firing spots, the noticed cue (Options → HUD); clumpPerf trimmed, ratio as main's)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - **St. John's, now lane B's track** (owner, 2026-11-30: "have the other account use an agent to keep working those st. johns needs and eventually the new work such as dekovan and chapel and gym"; earlier handed to the lead by lane F, owner, 2026-11-22: "try and wrap things up here"); the owner's words and answers are in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`, each step through MapMaker with a committed step list:**
