@@ -291,14 +291,18 @@ export class BuildTool {
     const a = this.action;
     const marks = this.app.view.levelMarks;
     if (!a || !this.tool) {
-      marks.setPreview(null, [], 0, true, null);
-      // (Select) A part of a building picked with Alt-click: marked red, as Erase marks what it takes out.
+      // (Select) A part of a building picked with Alt-click: marked red, as Erase marks what it takes out, and outlined
+      // on its level (dashed where hidden) as the level view outlines a Build tool part.
       const pick = this.app.partPick;
       if (pick) {
         const t = pick.target;
         const at: BuildAction['at'] = t.kind === 'edge' ? { edge: t.edge } : t.kind === 'post' ? { corner: t.corner } : { bay: t.bay };
-        return this.app.view.setBuildGhost(`part|${JSON.stringify(pick)}`, () => markBoxes(at, pick.level, t.kind === 'ceiling'), false);
+        const key = `part|${JSON.stringify(pick)}`;
+        const h = this.app.doc.classicStructure.levelHeight;
+        marks.setPreview(key, previewOutline(at), (pick.level + (t.kind === 'ceiling' ? 1 : 0)) * h, false, this.app.view.ground ?? null);
+        return this.app.view.setBuildGhost(key, () => markBoxes(at, pick.level, t.kind === 'ceiling'), false, true);
       }
+      marks.setPreview(null, [], 0, true, null);
       return this.app.view.setBuildGhost(null, () => [], true);
     }
     const ok = !('error' in a.result) && this.tool.part !== 'erase';

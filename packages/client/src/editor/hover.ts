@@ -50,6 +50,7 @@ import { isSmallThing, pickRadius, type Hit } from './editorParts.ts';
 import { groundWords } from './paintTools.ts';
 import { raycastBoxes, type BoxHit } from './raycast.ts';
 import { PART_PICK_HINT } from './partPick.ts';
+import { boxLevel } from './editorView.ts';
 import type { WallPick } from './wallCardPanel.ts';
 
 /** What's under the pointer: the pointer's ray onto the level, the ground and surfaces, picking, the hover card and status line, and the placing ghosts with why one is refused (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -269,10 +270,15 @@ export class Hover {
     return best;
   }
 
-  /** The nearest face of a set piece's drawn parts the pointer's ray hits (Alt-click's one part of a building), or null. */
+  /**
+   * The nearest face of a set piece's drawn parts the pointer's ray hits (Alt-click's one part of a building), or null.
+   * Parts on the levels above the one being edited are cut away (outlines only): the ray goes through them.
+   */
   pieceFace(placement: string): BoxHit | null {
     const ray = this.app.ray;
-    return ray ? this.nearestBox(ray, (b) => b.kind !== 'barrier' && this.app.expansion.partOf.get(b.sourceId ?? '') === placement) : null;
+    const h = this.app.doc.classicStructure.levelHeight;
+    const shown = (b: WorldBox) => this.app.showAll || boxLevel(b, h) <= this.app.level;
+    return ray ? this.nearestBox(ray, (b) => b.kind !== 'barrier' && this.app.expansion.partOf.get(b.sourceId ?? '') === placement && shown(b)) : null;
   }
 
   /**
@@ -662,7 +668,9 @@ export class Hover {
       this.hoveredPiece = target?.kind === 'setpiece' ? target.id : null;
       const cells = target?.kind === 'setpiece' ? (this.app.expansion.footprints.get(target.id) ?? []) : [];
       this.app.view.setPickHighlight(this.app.doc, target, this.app.tool.kind === 'erase' ? 'erase' : 'pick', this.app.history.revision, cells);
-      $('ed-target').textContent = target ? `${this.app.tool.kind === 'erase' ? 'Erase' : 'Select'}: ${this.targetName(target)}` : this.app.placing.zoneNote();
+      // (A building with Select: how to pick one of its parts, Alt-click.)
+      const building = target?.kind === 'setpiece' && this.app.tool.kind === 'select' && !!this.app.pieceDef(this.app.placementOf(target.id)?.piece ?? '')?.building;
+      $('ed-target').textContent = target ? `${this.app.tool.kind === 'erase' ? 'Erase' : 'Select'}: ${this.targetName(target)}${building ? ` · ${PART_PICK_HINT}` : ''}` : this.app.placing.zoneNote();
       this.app.view.setFaceHighlight(null, null);
       this.app.view.setHoverCell(this.app.doc, null);
       this.app.view.setGhost(this.app.doc, null, null, 0, true);

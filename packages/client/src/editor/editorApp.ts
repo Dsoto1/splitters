@@ -305,6 +305,8 @@ export class EditorApp {
     if (!p && !this.partPick) return;
     this.partPick = p;
     this.build.update();
+    // (The move handle and the turning ring act on the whole building: hidden while one part is picked.)
+    this.updateSelectionVisuals();
     this.inspector.renderInspector();
   }
   /**
@@ -1047,8 +1049,8 @@ export class EditorApp {
   updateSelectionVisuals(offset?: [number, number, number], bad = false): void {
     this.view.setOutlines(this.doc, this.selection.tiles, offset, bad, this.selectedPieceOutlines());
     this.view.setEntities(this.viewDoc, this.level, this.showAll, new Set(this.selection.entities));
-    this.view.setGizmo(offset ? null : this.selectionCenter());
-    if (offset) this.view.setRing(null, null);
+    this.view.setGizmo(offset || this.partPick ? null : this.selectionCenter());
+    if (offset || this.partPick) this.view.setRing(null, null);
     else this.ring.redraw();
   }
 
