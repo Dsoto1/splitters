@@ -1100,6 +1100,57 @@ Measured (`BOT_TTK=1 BOT_TTK_SEEDS=32 npx vitest run packages/shared/test/botMov
 To hold it, Hard's settled wander went from 0.028 to 0.027 rad and its correction is quicker (0.1 s). Normal and easy
 were left as they came out (a little slower at the longest range).
 
+## How bots feel (core-feel review, December 2026)
+
+The core-feel review (docs/core-feel/2026-12-11-review.md, section 4) measured bot-against-bot matches and found three
+things a player notices. Each is measured with `tools/bots/feel.ts` (below, "Measuring"), same seeds before and after:
+St. Jasper's (`st_johns`) Team Deathmatch with 32 bots (seed 7; four seeds 7-10 where a number is noisy), its Capture
+the Flag with 32 (seed 42), Atomic Court 4 v 4 (seed 3), 3 minutes each, Normal.
+
+### Running between fights (B1)
+
+Bots strolled: out of a fight they sprinted 1-4 % of the time in Team Deathmatch (a player sprints at 7.8 m/s; they
+averaged 3.9). Only a far chase, a retreat, the dash to cover and an objective push asked for sprint. Now a bot on its
+way with nobody about (roaming, to its squad's goal, to a pickup, catching up with its leader, on a long way to its
+vantage spot) runs the long open legs (`BotBrain.travelRun`, the constants in `RUN`):
+
+- **A long open leg**: 8 m or more of its way nearly straight (corners that turn under 0.45 rad count as the same leg;
+  stairs and drops end it) starts a run; with under 3 m of the leg left it walks on, so it arrives at a corner, a
+  doorway or its goal at a walk, looking. The corner and doorway checks go first: a corner it is pieing, or a room it
+  is clearing, is walked.
+- **No recent contact**: not for 2.5 to 7 s (by the bot) after it last had a target, was shot at or was hurt; not with
+  a noise under 6 s old to go to or come from (investigating is walked, noticing's short checks included); not with an
+  enemy half noticed (notice.ts); not within 30 m of a spot it remembers an enemy at or last saw one.
+- **Stamina**: read from the sim (`SPRINT`, `SLIDE`), nothing hard-coded. It starts a run with 0.75 to 0.95 of the bar
+  and stops with a reserve above the most a fresh sprint or a slide needs (0.03 to 0.25 over
+  `max(SPRINT.restart, SLIDE.cost)`), so the dash to cover is still there and it never runs itself out of breath.
+  Stamina comes back only at a walk, so a bot runs in spells.
+- **Each its own**: how keen it is (`runKeen`: aggression; berserkers, arena and reckless characters more; methodical
+  ones, snipers and cowards less; and a draw of its own, a stream of its own so nothing else changes) sets the quiet
+  time, the stamina it starts with and the reserve: a side doesn't break into a run together.
+- **Not up a teammate's back**: with a teammate within 8 m ahead on its way it walks (they would queue at the next
+  doorway); slowed for its squad (a leader waiting for stragglers, a member ahead of its leader) it walks; running
+  into something (under half a walk's pace for a third of a second) it walks for 3 s.
+- A running bot faces its way, as any sprint does (no glances to the side while it runs), and its steps carry further
+  (notice.ts `STEPS`): the same trade a player makes. No slides between fights (the slide into cover stays).
+
+Before and after (out of a fight: no target; stops and stuck recoveries a bot-minute):
+
+| | sprint share | mean speed | stops | stuck |
+|---|---|---|---|---|
+| St. Jasper's TDM 32, seeds 7-10 | 1 % → 15 % | 3.9 → 4.4 m/s | 13.3 → 11.3 | 0.48 → 0.43 |
+| St. Jasper's TDM 32, seed 7 | 1 % → 17 % | 4.0 → 4.5 m/s | 9.3 → 9.6 | 0.36 → 0.58 |
+| St. Jasper's CTF 32, seed 42 | 36 % → 40 % | 5.4 → 5.7 m/s | 4.3 → 3.8 | 0.55 → 0.46 |
+| Atomic Court 4 v 4, seeds 4-8 | 4 % → 7 % | 3.7 → 3.8 m/s | 12.2 → 12.7 | 0.68 → 0.63 |
+
+One seed's stuck count swings by half either way (a match plays out differently after any change); over the seeds it
+did not rise. Kills a minute rose in Team Deathmatch (15.2 → 19.9 over the four seeds): sides meet sooner.
+
+The share is under the review's hoped-for 30-50 %: about 43 % of a bot's time out of a fight is on legs it may run at
+all (the rest is at a post, investigating, at corners, in cover, in single file or slowed for its squad), and the
+sim's stamina (0.22 a second out, 0.3 back after 0.8 s) lets even an open road be run a little over half the time. A
+longer sprint (lane B's stamina change) lifts it by itself: the brain reads the sim's numbers.
+
 ## Bot debug view (Bot AI Phase D item 4)
 `?botdebug=1` on the page's address, in a match that runs in this browser (offline, MapMaker TEST, Host game: the
 LocalTransport; not a guest's or a dedicated server's, and not while a friend plays in the hosted match: it shows
@@ -1487,6 +1538,14 @@ or still playing when `--seconds` ran out) and when, and the attackers' reinforc
 (`breakthrough` in the JSON rows); the match stops once its last round is over. Several seeds print a line per map and
 size: sectors taken on average, matches broken through, and each sector's share of matches taken with its average
 fall time. It is not in the nightly scorecard's suites.
+
+**How bots feel** (`tools/bots/feel.ts`, the core-feel review's measuring script kept as a tool):
+`packages/server/node_modules/.bin/tsx tools/bots/feel.ts st_johns --bots=32 --seconds=180 --seed=7 --mode=core.tdm
+--out=dir` plays a headless match and reads the bots from outside (nothing in the sim is wrapped). Out of fights (no
+target): sprint share, mean speed, stops and stuck recoveries a bot-minute. In fights: how long a target is held,
+lose-and-refinds (the same target again within 3 s), states flipped back within a second, the first shot after a
+target, hit rate and rounds by range, kills a minute; and bot thinking a tick. It prints the summary and writes
+everything to `<out>/feel-<map>-<mode>-<bots>-<skill>-s<seed>.json`.
 
 ### Scorecard (Phase A)
 

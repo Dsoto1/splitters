@@ -5,7 +5,7 @@ import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles,
 import { TALL_SIZE, type NavWorld } from '../nav/index.ts';
 import type { Corridor } from '../nav/corridors.ts';
 import { parkourAlong, parkourInput, type ParkourKind, type ParkourLink } from '../nav/parkour.ts';
-import { LIFT_FLAG, PLAYER, STANCES, TICK_DT, TICK_RATE, stanceFor, type Locomotion, type Stance } from '../sim/constants.ts';
+import { LIFT_FLAG, PLAYER, SPRINT, STANCES, TICK_DT, TICK_RATE, stanceFor, type Locomotion, type Stance } from '../sim/constants.ts';
 import { PICKUP_RADIUS, type ItemDefinition, type ItemEffect } from '../sim/items.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
 import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, type PlayerInput } from '../sim/movement.ts';
@@ -543,6 +543,21 @@ const MAX_THINK_GAP = 8;
 /** Sprint: started facing within this of its way, kept through turns up to this (rad). */
 const SPRINT_START_RAD = 0.5;
 const SPRINT_KEEP_RAD = 0.9;
+/**
+ * Running between fights (docs/BOTS.md, "Running between fights"): on its way with nobody about (roaming, to its
+ * squad's goal, to a pickup, catching up), a long open leg is run, not walked.
+ * - `start` / `keep`: a nearly straight leg of its way this long (m) starts a run; with less than `keep` left it walks
+ *   on (into the corner, the doorway or its goal, where it looks before it goes).
+ * - `bend`: corners of its way up to this turn (rad) count as the same leg.
+ * - `known`: no run within this (m) of a spot it remembers an enemy at, or where it last saw one.
+ * - `quiet`: seconds since it last had a target, was shot at or hurt before it runs again: [the keenest, the wariest].
+ * - `from` / `reserve`: the stamina it starts a run with [keenest, wariest], and what it keeps back (above the most a
+ *   slide or a fresh sprint needs: sim SPRINT.restart, SLIDE.cost) [keenest, wariest]: a dash to cover is still there.
+ * - `noise`: a noise this fresh (s) is walked to, and on from.
+ * - `behind`: a teammate this close (m) ahead on its way: it walks behind them.
+ * - `bumped`: seconds it walks after running into something.
+ */
+const RUN = { start: 8, keep: 3, bend: 0.45, known: 30, quiet: [2.5, 7], from: [0.75, 0.95], reserve: [0.03, 0.25], noise: 6, behind: 8, bumped: 3 } as const;
 /** Pace easing per tick: up (out of a stop or a slow walk) and down (into one). */
 const PACE_UP_K = 1 - Math.exp(-TICK_DT / 0.3);
 const PACE_DOWN_K = 1 - Math.exp(-TICK_DT / 0.12);
@@ -843,6 +858,18 @@ export class BotBrain {
   private backCheck = 0;
   /** It sprinted last tick: kept through turns up to SPRINT_KEEP_RAD (it starts only within SPRINT_START_RAD). */
   private sprintKept = false;
+  /** On a run between fights (travelRun): kept until the leg, its stamina or the quiet runs out. */
+  private running = false;
+  /** Its own share of how keen it is to run (0..1, a stream of its own: the others stay as they were). */
+  private readonly runDraw: number;
+  /** An enemy's remembered spot near by (travelRun's check, every few ticks): the answer, and when it was asked. */
+  private runNear = false;
+  private runNearAt = -Infinity;
+  /** Running and getting nowhere (something in its way): for how many ticks, and no run again until then. */
+  private runSlow = 0;
+  private noRunUntil = 0;
+  /** Ticks it ran between fights (measuring, tests). */
+  runTicks = 0;
   /** The tick being thought (or steered): the turn controller's clock. */
   private nowTick = 0;
   private readonly aim: AimModel;
@@ -1140,6 +1167,7 @@ export class BotBrain {
     this.moveRng = createRng((seed * 2750159 + slot * 92821 + 307) >>> 0);
     this.newsRng = createRng((seed * 433494437 + slot * 2654435761 + 503) >>> 0);
     this.newsBias = this.newsRng();
+    this.runDraw = createRng((seed * 86028121 + slot * 15331 + 601) >>> 0)();
     this.turner = new TurnController(turnSkillFrom(difficulty.turn, difficulty.turnRateRadPerSec), this.moveRng);
     this.ownPace = 0.95 + this.moveRng() * 0.05;
     this.phase = Math.floor(this.moveRng() * TICK_RATE * 60);
@@ -1295,6 +1323,7 @@ export class BotBrain {
     this.pace = 1;
     this.ease = 0;
     this.sprintKept = false;
+    this.running = false;
     this.glanceUntil = 0;
     this.glanceNext = 0;
     this.targetSlot = null;
@@ -2277,6 +2306,8 @@ export class BotBrain {
     let strafe = false;
     let sol: AimSolution | null = null;
     let lookDone = false;
+    // On its way between fights (roaming, to its squad's goal, a pickup, catching up): a leg it may run (travelRun).
+    let mayRun = false;
     // (Measuring: what it does this tick; see BotDoing.)
     let doing: BotDoing = this.state === 'engage' ? 'fight' : this.state === 'cover' || this.state === 'retreat' || this.state === 'chase' || this.state === 'investigate' || this.state === 'mount' ? this.state : 'roam';
     this.pathMiss = false;
@@ -2619,6 +2650,7 @@ export class BotBrain {
           moveYaw = horizontalDistance(me.pos, fb.pos) > 5 ? this.followPathTo(view, fb.pos, false) : null;
           if (moveYaw !== null) {
             doing = 'regroup';
+            mayRun = true;
             break;
           }
           this.fallback = null;
@@ -2632,6 +2664,8 @@ export class BotBrain {
             moveScale = r.moveScale;
             lookDone = r.moveYaw === null || horizontalDistance(me.pos, this.post!.board.spots[this.post!.spot]!.pos) < 1.6;
             doing = this.post && this.post.arrived >= 0 ? 'post' : 'postTravel';
+            // (A long way to its spot is run like any other.)
+            mayRun = doing === 'postTravel' && moveYaw !== null && moveScale >= 1 && !lookDone;
             break;
           }
         }
@@ -2750,6 +2784,8 @@ export class BotBrain {
             doing = 'singleFile';
           }
         }
+        // (At its full pace only: slowed for its squad, or clearing a room, it walks.)
+        mayRun = moveYaw !== null && !watching && moveScale >= 1;
         break;
       }
     }
@@ -2855,6 +2891,14 @@ export class BotBrain {
     }
 
     if (this.throwPlan || throwNow) doing = 'throw';
+
+    // Between fights, a long open leg of its way: at a run, facing its way (Running between fights). After the corner
+    // checks: a corner or a doorway it is checking, it walks to.
+    if (mayRun && !sprint && !target && !underFire && moveYaw !== null && moveScale >= 1 && !lookDone && !atButton && !this.throwPlan && !throwNow && tick >= this.scanUntil && !this.holdStill && this.travelRun(view, moveYaw)) {
+      sprint = true;
+      lookDone = true;
+      this.runTicks++;
+    } else this.running = false;
 
     if (!lookDone && !atButton) {
       if (tick < this.scanUntil) {
@@ -3389,6 +3433,82 @@ export class BotBrain {
       if (ax * ax + ay * ay + az * az < r * r) return true;
     }
     return false;
+  }
+
+  /**
+   * How keen it is to run between fights, 0..1 (RUN): its aggression, its style (berserkers, arena and reckless
+   * characters more; methodical ones, snipers and cowards less) and a draw of its own, so a side doesn't move alike.
+   */
+  private get runKeen(): number {
+    const p = this.profile;
+    let k = 0.5 + ((p.aggression - 50) / 100) * 0.6 + (this.runDraw - 0.5) * 0.4;
+    if (this.berserker || this.arena || hasTag(p, 'RECKLESS')) k += 0.2;
+    if (this.methodical || hasTag(p, 'SNIPER') || this.coward) k -= 0.2;
+    return clamp(k, 0, 1);
+  }
+
+  /** How far (m) its way goes on nearly straight from here: to the first corner that turns more than RUN.bend, a climb, or its end (at most 40). */
+  private legAhead(me: CombatantView): number {
+    let prev = me.pos;
+    let yaw: number | null = null;
+    let d = 0;
+    for (let i = this.pathIndex; i < this.path.length && d < 40; i++) {
+      const c = this.path[i]!;
+      const seg = horizontalDistance(prev, c);
+      if (seg > 0.3) {
+        // (A flight of stairs or a drop is where the next level shows: walked.)
+        if (Math.abs(c.y - prev.y) > seg * 0.6) break;
+        const y = Math.atan2(c.x - prev.x, c.z - prev.z);
+        if (yaw !== null && Math.abs(angleDelta(yaw, y)) > RUN.bend) break;
+        yaw = y;
+      }
+      d += seg;
+      prev = c;
+    }
+    return d;
+  }
+
+  /**
+   * Running between fights (RUN; owner, 2026-12-11: bots strolled between fights, sprinting 2-4 % of the time): on
+   * its way with nobody in sight, a long open leg is run. Not for a while after contact (a target, a shot at it, a
+   * hit), not to or from a fresh noise, not with an enemy half noticed (notice.ts) or a remembered spot of one near,
+   * not on a ladder, in the air or on a parkour link; and it walks the last metres into a corner, a doorway (the
+   * corner checks, which go before this) or its goal. It starts with stamina to spare and keeps some back, both by how
+   * keen it is (runKeen): each bot runs in spells of its own length.
+   */
+  private travelRun(view: BotWorldView, moveYaw: number): boolean {
+    const me = view.self;
+    const tick = view.tick;
+    const keen = this.runKeen;
+    const wary = 1 - keen;
+    if (me.grounded === false || me.climbing || me.chute || me.winded || this.link || this.pie || this.clearing || tick < this.noRunUntil) return false;
+    // Running into something (under a walk's pace for a third of a second): it walks round it, and on for a while.
+    this.runSlow = this.running && this.speed < PLAYER.runSpeed * 0.5 ? this.runSlow + 1 : 0;
+    if (this.runSlow > TICK_RATE / 3) {
+      this.runSlow = 0;
+      this.noRunUntil = tick + TICK_RATE * RUN.bumped;
+      return false;
+    }
+    const quiet = TICK_RATE * (RUN.quiet[0] + (RUN.quiet[1] - RUN.quiet[0]) * wary);
+    if (tick - this.lastTargetTick < quiet || tick - this.underFireTick < quiet || tick - this.hurtTick < quiet) return false;
+    if (this.heard && tick - this.heard.tick < TICK_RATE * RUN.noise) return false;
+    if (this.noticing && this.glimpsed(view)) return false;
+    const stamina = me.stamina ?? 1;
+    const reserve = Math.max(SPRINT.restart, SLIDE.cost) + RUN.reserve[0] + (RUN.reserve[1] - RUN.reserve[0]) * wary;
+    const from = Math.max(reserve + 0.1, RUN.from[0] + (RUN.from[1] - RUN.from[0]) * wary);
+    if (stamina < (this.running ? reserve : from)) return false;
+    if (this.legAhead(me) < (this.running ? RUN.keep : RUN.start)) return false;
+    // A spot it remembers an enemy at, or last saw one, close by (asked every few ticks).
+    if (tick - this.runNearAt >= 6) {
+      this.runNearAt = tick;
+      const lk = this.lastKnown;
+      this.runNear = (!!lk && tick - lk.tick < this.memoryTicks && horizontalDistance(me.pos, lk.pos) < RUN.known) || !!this.remembered(view, RUN.known);
+    }
+    if (this.runNear) return false;
+    // A teammate close ahead on its way: no running up their back (they'd queue at the next doorway).
+    if (this.squadmateAhead(view, moveYaw, RUN.behind)) return false;
+    this.running = true;
+    return true;
   }
 
   /** Searching and clearing at a walk, not a run (berserkers don't bother). */
@@ -5369,18 +5489,18 @@ export class BotBrain {
   }
 
   /** A teammate within 2.6 m ahead along `moveYaw` (grid query in big matches). */
-  private squadmateAhead(view: BotWorldView, moveYaw: number): boolean {
+  private squadmateAhead(view: BotWorldView, moveYaw: number, within = 2.6): boolean {
     if (!view.allies?.length) return false;
     const me = view.self.pos;
     const fx = Math.sin(moveYaw);
     const fz = Math.cos(moveYaw);
-    const near = view.alliesGrid ? view.alliesGrid.near(me.x, me.z, 2.6, this.nearScratch) : view.allies;
+    const near = view.alliesGrid ? view.alliesGrid.near(me.x, me.z, within, this.nearScratch) : view.allies;
     for (const a of near) {
       if (a.slot === view.self.slot || Math.abs(a.pos.y - me.y) > 1.5) continue;
       const dx = a.pos.x - me.x;
       const dz = a.pos.z - me.z;
       const d = hypot(dx, dz);
-      if (d < 2.6 && d > 1e-3 && (dx * fx + dz * fz) / d > 0.7) return true;
+      if (d < within && d > 1e-3 && (dx * fx + dz * fz) / d > 0.7) return true;
     }
     return false;
   }

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Bots run between fights:** on a long open stretch with nobody about, a bot now sprints in spells instead of strolling, slows before corners, doorways and anywhere it knows of an enemy, and each bot runs more or less by its character.
 - **Bots notice a hidden, still player over time instead of at once:** above or below them, partly behind cover or at a window takes longer; shooting gives you away.
 - **Bots hear footsteps:** sprinting and hard landings carry about 15 m, walking about 7 m; crouch-walking is silent. A bot that hears you turns to look but doesn't know where you are yet.
 - **Bots check before they fight:** a bot that half-noticed you walks a few metres toward where it saw something to look, and fights only once it is sure.
