@@ -16,7 +16,7 @@ import { TICK_RATE } from '../sim/constants.ts';
  */
 export const NOTICE = {
   /** Fill a second for a standing, walking, fully shown enemy at `close` m, straight ahead and level (normal tier: 1). */
-  base: 2.4,
+  base: 3,
   /** Noticed at once this close (m). */
   instant: 4,
   /** Up to here (m) the distance factor is `closeBoost` (near enough to notice almost at once). */
@@ -45,7 +45,7 @@ export const NOTICE = {
   shownPow: 1.5,
   /** Movement (m/s): still (under `stillBelow`) `still`; faster adds `perSpeed` a m/s, up to `fastest`; in the air at least `air`. */
   stillBelow: 0.3,
-  still: 0.25,
+  still: 0.2,
   perSpeed: 0.25,
   fastest: 1.8,
   air: 1.8,
