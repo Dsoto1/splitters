@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Breaking armour tells you:** the shot of yours that takes the last of someone's armour has its own sound (a deep clank and a crack) and its own marker on the crosshair, and a kill gives the crosshair a small pulse (calmer with Reduce flashing on; nothing flashes).
 - **Paced shots are true shots:** a semi-automatic's aim starts to settle a tenth of a second after each shot instead of after a whole cycle, so the Heavy Revolver fired at its own pace hits where you aim (its second and third shots used to go wide with nothing to show it); firing sooner than its rhythm still throws wide, and the Hand Cannon, Flintlock and Marksman Rifle follow up tighter.
 - **No more dropped clicks on semi-automatic guns:** a click on a pistol, revolver, marksman rifle or burst rifle made up to 133 ms before the gun is ready now fires the moment it is, instead of being forgotten; clicking faster than the gun cycles no longer shoots slower (one click is still one shot).
 - **Bots no longer pile up at ladders:** a bot on the rungs finishes its climb before changing its route, squads don't hold single file at a ladder, and a bot after a pickup past a ladder its teammates are crowding goes for something else (Iron Maw's pit ladders: no more bots stepping on and off for a minute).

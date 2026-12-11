@@ -1483,6 +1483,17 @@ damage): a pale gold ring, round where every other marker is angular, and a high
 up and softer). The client knows from the snapshot's `FX_PROTECTED` bit; no new event. **Critical / weak point**: the
 game has no weak points yet (no shielded enemies or vehicles with a weak spot), so there is no marker for it.
 
+As built (owner, 2026-12-11): **armour break.** The round of yours that takes the last of someone's armour has a sound
+and a marker of its own: the armour clank an octave down and louder with a dry crack over it (two in-house synthesised
+sounds already shipped, `ui.hit.armor` and `glass.crack`: no new audio), and four armour-blue corner pieces that come
+apart from the crosshair and fade in 0.42 s, over the armour hit's own square (`#armor-break`,
+`crosshair.ts` `showArmorBreak`; with Reduce flashing on they stay put and ease in and out, dimmer; hit markers off
+hides them). The match already said whose armour broke (the `hurt` event's `a: 'armor'`, for the sparks on them) and
+which of your rounds met armour (`ar`), not who broke it: the page pairs the two within a message
+(`game/armorBreak.ts`, called from `SessionAudio.event`), so no protocol change. Not told: a break by your blast or
+burn alone, and when two players' rounds land on the same armour in one tick both hear it. Tests:
+`packages/client/test/armorBreak.test.ts`.
+
 ---
 
 # 22. Crunchy Kill Confirmation
@@ -1507,6 +1518,12 @@ It should be short enough that rapid multikills produce a satisfying rhythm rath
 Consecutive kills can subtly escalate the confirmation sound or UI treatment.
 
 Do not cover the screen in medals.
+
+As built (owner, 2026-12-11): **the brief visual pulse** is the crosshair's own. While the kill marker punches in, the
+18 px crosshair swells to 1.4 times and brightens a little for a third of a second (CSS only, from the kill marker's
+class: `xh-kill` in style.css); nothing else on screen changes, and nothing flashes. With Reduce flashing on it swells
+to 1.15 times over half a second and doesn't brighten. Not on a gunner's reticle, not through a scope (the crosshair is
+hidden there), and none with hit markers off.
 
 ---
 
