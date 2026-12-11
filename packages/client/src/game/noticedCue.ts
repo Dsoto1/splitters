@@ -84,7 +84,7 @@ export class NoticedCue {
       }
       // Eased toward the meter: the eye opens smoothly, never jumps.
       eye.shown = easeShown(eye.shown, e.level, dt);
-      const { x, y } = cueSpot(e.dir, w, h);
+      const { x, y } = this.clear(cueSpot(e.dir, w, h));
       eye.el.style.left = `${x.toFixed(1)}px`;
       eye.el.style.top = `${y.toFixed(1)}px`;
       eye.alpha = easeShown(eye.alpha, cueAlpha(eye.shown, calm), dt * FADE);
@@ -93,6 +93,22 @@ export class NoticedCue {
       // The lid lifts from closed (meter empty) to open (meter full).
       eye.lid.setAttribute('height', (22 * (1 - eye.shown * 0.85)).toFixed(1));
     }
+  }
+
+  /** The minimap's box (screen px), read about once a second: an eye never sits behind it. */
+  private mapBox: { left: number; right: number; top: number; bottom: number } | null = null;
+  private mapBoxAge = Infinity;
+
+  /** An eye's place moved out from behind the minimap (to its side nearer the middle), if it would fall there. */
+  private clear(p: { x: number; y: number }): { x: number; y: number } {
+    if (++this.mapBoxAge > 60) {
+      this.mapBoxAge = 0;
+      const r = document.getElementById('minimap')?.getBoundingClientRect();
+      this.mapBox = r && r.width > 0 ? { left: r.left - 20, right: r.right + 20, top: r.top - 14, bottom: r.bottom + 14 } : null;
+    }
+    const b = this.mapBox;
+    if (!b || p.x < b.left || p.x > b.right || p.y < b.top || p.y > b.bottom) return p;
+    return { x: b.left > window.innerWidth / 2 ? b.left : b.right, y: p.y };
   }
 
   private overlayCanvas: HTMLCanvasElement | null = null;
