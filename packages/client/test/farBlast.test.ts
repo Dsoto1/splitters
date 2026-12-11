@@ -5,7 +5,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { GodotVfx, seedVfxDraws } from '../src/game/godotVfx.ts';
-import { FAR_BLAST_FROM, FAR_BLAST_MIN, FAR_BLAST_SHARE, FAR_BLAST_TO, GOVERN_FAR, GOVERN_NEAR, farBlastAmount, farBlastShare, governedStride, governor } from '../src/game/frameGovernor.ts';
+import { FAR_BLAST_FROM, FAR_BLAST_GROW, FAR_BLAST_MIN, FAR_BLAST_SHARE, FAR_BLAST_TO, GOVERN_FAR, GOVERN_NEAR, farBlastAmount, farBlastShare, governedStride, governor } from '../src/game/frameGovernor.ts';
 
 /**
  * Far explosions (owner, 2026-12-11: "explosions seem like they stutter far away"; docs/perf/2026-12-07-big-battles.md,
@@ -109,18 +109,23 @@ describe('far explosions (step 6)', () => {
     }
   });
 
-  it('the count and size: half as many, each √2 as large (the same area); small emitters keep theirs', () => {
-    expect(farBlastAmount(32, 0.5)).toEqual({ amount: 16, size: Math.SQRT2 });
-    expect(farBlastAmount(128, 0.5)).toEqual({ amount: 64, size: Math.SQRT2 });
+  it('the count and size: half as many, each 2^0.25 as large; small emitters keep theirs', () => {
+    const grow = 2 ** FAR_BLAST_GROW;
+    expect(grow).toBeGreaterThan(1.1);
+    expect(grow).toBeLessThan(Math.SQRT2);
+    expect(farBlastAmount(32, 0.5)).toEqual({ amount: 16, size: grow });
+    expect(farBlastAmount(128, 0.5)).toEqual({ amount: 64, size: grow });
     for (const n of [1, 2, FAR_BLAST_MIN - 1]) expect(farBlastAmount(n, 0.5)).toEqual({ amount: n, size: 1 });
     expect(farBlastAmount(32, 1)).toEqual({ amount: 32, size: 1 });
     for (const [n, s] of [[16, 0.7], [40, 0.6], [5, 0.5]] as const) {
       const r = farBlastAmount(n, s);
-      expect(r.amount * r.size * r.size).toBeCloseTo(n);
+      // Never larger in all than the pack's, never less than the count's share of it.
+      expect(r.amount * r.size * r.size).toBeLessThanOrEqual(n + 1e-9);
+      expect(r.size).toBeCloseTo((n / r.amount) ** FAR_BLAST_GROW);
     }
   });
 
-  it('a far explosion at the full level puts out about half its particles, larger; near, or with nothing cut, all of them as made', () => {
+  it('a far explosion at the full level puts out about half its particles, a little larger; near, or with nothing cut, all of them as made', () => {
     const near = blast(1, new Vector3(0, 0, 12));
     const calm = blast(0, new Vector3(0, 0, 70));
     const far = blast(1, new Vector3(0, 0, 70));
@@ -128,8 +133,8 @@ describe('far explosions (step 6)', () => {
     expect(calm.emitters).toEqual(near.emitters);
     expect(old.emitters).toEqual(near.emitters);
     expect(near.emitters.Smoke).toEqual({ amount: 32, size: 1 });
-    expect(far.emitters.Smoke).toEqual({ amount: 16, size: Math.SQRT2 });
-    expect(far.emitters.Shrapnel).toEqual({ amount: 8, size: Math.SQRT2 });
+    expect(far.emitters.Smoke).toEqual({ amount: 16, size: 2 ** FAR_BLAST_GROW });
+    expect(far.emitters.Shrapnel).toEqual({ amount: 8, size: 2 ** FAR_BLAST_GROW });
     // The core, its rings and the single flashes are left whole.
     for (const k of ['Core', 'Rings', 'Impact1', 'Impact2']) expect(far.emitters[k]).toEqual(near.emitters[k]);
     expect(far.peak).toBeGreaterThan(calm.peak * 0.4);

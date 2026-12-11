@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Explosions far away play smoothly instead of stuttering under load,** with fewer, larger particles to keep the cost.
 - **MapMaker: View → Fights.** In any workspace, the map's lines of sight are drawn measured in bays and coloured by the range they suit (close: shotguns and SMGs, mid: rifles and carbines, long: rifles and snipers), with the heights of low cover and how much of the map sees each spawn; a building's, wall's and spawn's cards give their fight lines. On maps with many spawns, a spawn's exposure shows when it is selected or the camera is close, and problem pins no longer cover one another.
 - **MapMaker: Alt-click (Option-click) on a building picks a single floor, ceiling, wall or stair to delete:** marked red and named in the inspector; Delete takes out just that part (one undo step), or says why it can't.
 - **Fewer hitches after a slow load:** on a slow machine, guns', vehicles' and props' pictures that arrive after the match has started reach the graphics card a few at a time, after characters' skins, instead of many in one frame.

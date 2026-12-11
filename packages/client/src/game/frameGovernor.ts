@@ -218,6 +218,13 @@ export const FAR_BLAST_FROM = 25;
 export const FAR_BLAST_TO = 60;
 /** The share of an explosion's particles left at FAR_BLAST_TO and beyond, at the governor's half level or more. */
 export const FAR_BLAST_SHARE = 0.5;
+/**
+ * A far explosion's particles are drawn (amount / count) to this power larger (farBlastAmount): half as many, each
+ * 2^0.25 = 1.19 times as large. (√, the same area per particle, swelled a blast's outline by a fifth in the pictures:
+ * its puffs overlap in a dense cloud, so the larger cards grew the cloud rather than filling gaps;
+ * docs/pictures/far-blast-look.jpg.)
+ */
+export const FAR_BLAST_GROW = 0.25;
 /** Emitters of fewer particles than this keep all of them (an explosion's core, its rings, a single flash). */
 export const FAR_BLAST_MIN = 4;
 
@@ -239,12 +246,12 @@ export function farBlastShare(d: number, level = governor.level): number {
 
 /**
  * An explosion emitter's particles at `share` (farBlastShare): its count, at least 2 (one of fewer than FAR_BLAST_MIN
- * keeps them all), and the size each is drawn at (times the pack's) so their area is the same: √(amount / count).
+ * keeps them all), and the size each is drawn at (times the pack's): (amount / count) ** FAR_BLAST_GROW.
  */
 export function farBlastAmount(amount: number, share: number): { amount: number; size: number } {
   if (share >= 1 || amount < FAR_BLAST_MIN) return { amount, size: 1 };
   const n = Math.max(2, Math.round(amount * share));
-  return { amount: n, size: Math.sqrt(amount / n) };
+  return { amount: n, size: (amount / n) ** FAR_BLAST_GROW };
 }
 
 /**

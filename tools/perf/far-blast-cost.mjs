@@ -14,7 +14,7 @@
 //   BLAST_RUNS=2 (each way, alternating)  BLAST_FRAMES=300  BLAST_EVERY=5  BLAST_SIZE=640x360  BLAST_GRAPHICS=high
 //   BLAST_SHOTS=<dir>  also the pictures (a 960x540 view at device scale 2): <dir>/far-blast-before-after.jpg (six
 //     consecutive frames of a blast 55 m off, before above, after below) and <dir>/far-blast-look.jpg (one frame
-//     0.4 s in, before | after); BLAST_SHOTS_ONLY=1 skips the measuring.  CHROMIUM=<path>
+//     0.4 s in, before | after), each a BLAST_CROP (96) px square round the blast; BLAST_SHOTS_ONLY=1 skips the measuring.  CHROMIUM=<path>
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -30,6 +30,8 @@ const [VW, VH] = (process.env.BLAST_SIZE ?? '640x360').split('x').map(Number);
 const GRAPHICS = process.env.BLAST_GRAPHICS ?? 'high';
 const SHOTS = process.env.BLAST_SHOTS;
 const SHOTS_ONLY = !!process.env.BLAST_SHOTS_ONLY;
+/** The pictures' square round the blast (CSS px of the 960x540 view). */
+const CROP = Number(process.env.BLAST_CROP ?? 96);
 const WAYS = { before: '&perfoff=farblast', after: '' };
 
 try {
@@ -67,8 +69,11 @@ async function open(query, size, scale) {
   page.on('dialog', (d) => void d.accept().catch(() => {}));
   await page.goto(`${CLIENT}/?mode=editor&test=1&govern=1${query}`);
   await page.waitForFunction(() => window.__editor, null, { timeout: 120000 });
+  // (MapMaker's File → New map…, 96 m, empty: an open field, nothing between you and the blasts.)
+  if ((await page.getAttribute('#ed-file-btn', 'aria-expanded')) !== 'true') await page.click('#ed-file-btn');
   await page.click('#ed-new');
   await page.click('#ed-new-sizes [data-size="96"]');
+  await page.selectOption('#ed-new-start', 'empty');
   await page.click('#ed-new-create');
   await page.waitForFunction(() => window.__editor.doc.terrain?.cols > 1, null, { timeout: 10000 });
   await page.evaluate(() => document.getElementById('ed-test').click());
@@ -172,14 +177,14 @@ if (SHOTS) {
   for (const way of ['before', 'after']) {
     const { ctx, page } = await open(WAYS[way], [960, 540], 2);
     // A blast 55 m off, seeded; 12 frames in (0.4 s), six frames in a row, each the canvas cropped round the blast.
-    shots[way] = await page.evaluate((at) => {
+    shots[way] = await page.evaluate(([at, cropPx]) => {
       const v = window.__cs.view;
       v.vfx.seedDraws(4242);
       v.explosion(at, 4.5, 'core.launcher');
       const canvas = v.scene.getEngine().getRenderingCanvas();
-      const p = v.project({ ...at, y: at.y + 2.5 });
+      const p = v.project({ ...at, y: at.y + 2 });
       const k = canvas.width / canvas.clientWidth;
-      const side = Math.round(200 * k);
+      const side = Math.round(cropPx * k);
       const cx = Math.round(p.x * k - side / 2);
       const cy = Math.round(p.y * k - side / 2);
       const crop = () => {
@@ -194,7 +199,7 @@ if (SHOTS) {
         if (f >= 12) out.push(crop());
       }
       return { side, frames: out, distance: Math.hypot(v.cameraPosition().x - at.x, v.cameraPosition().z - at.z) };
-    }, at);
+    }, [at, CROP]);
     console.log(`  ${way}: ${shots[way].frames.length} frames, ${shots[way].distance.toFixed(1)} m off`);
     await ctx.close();
   }
@@ -207,7 +212,8 @@ if (SHOTS) {
       i.onload = () => res(i);
       i.src = src;
     });
-    const s = shots.before.side;
+    // (Drawn at twice the size: a blast 55 m off is small.)
+    const s = shots.before.side * 2;
     const gap = 6;
     const label = 34;
     const compose = async (rows, cols, pick, titles) => {
@@ -218,7 +224,7 @@ if (SHOTS) {
       g.fillStyle = '#111';
       g.fillRect(0, 0, c.width, c.height);
       for (let r = 0; r < rows; r++) {
-        for (let k = 0; k < cols; k++) g.drawImage(await load(pick(r, k)), label + k * (s + gap), r * (s + gap));
+        for (let k = 0; k < cols; k++) g.drawImage(await load(pick(r, k)), label + k * (s + gap), r * (s + gap), s, s);
       }
       g.fillStyle = '#eee';
       g.font = 'bold 22px sans-serif';
