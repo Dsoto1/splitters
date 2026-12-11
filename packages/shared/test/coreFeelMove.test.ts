@@ -560,3 +560,59 @@ describe('M7: sprint lasts about 8 s and running dry costs half a second', () =>
     expect(ran.stamina! - rolled.stamina!).toBeCloseTo(ROLL.cost + SPRINT.drain / TICK_RATE, 2);
   });
 });
+
+describe('M8: a roll out of a sprint is worth using', () => {
+  /** Sprint 30 ticks, then `input(t)` for `ticks`: the ground covered while `during(state)` holds, and for how many ticks. */
+  const cover = (physics: PhysicsWorld, input: (t: number) => In, ticks: number, during: (s: MoveState) => boolean) => {
+    let from = 0;
+    let dist = 0;
+    let n = 0;
+    const speeds: number[] = [];
+    const end = sim(physics, start(), (t) => (t < 30 ? SPRINTING : t < 30 + ticks ? input(t - 30) : null), (s, t, prev) => {
+      if (t === 30) from = prev.pos.z;
+      if (t >= 30) speeds.push(speed(prev, s));
+      if (t >= 30 && during(s)) {
+        n++;
+        dist = s.pos.z - from;
+      }
+    });
+    return { dist, n, end, speeds };
+  };
+  const ROLLING = (t: number): In => ({ forward: 1, buttons: BUTTON_SPRINT | (t === 0 ? BUTTON_DODGE : 0) });
+
+  it('lasts ROLL.seconds, as the spec says (0.55 s then, 0.4 s now; the review\'s 0.4 s was its 24-tick measuring window)', () => {
+    const physics = yard();
+    const { n } = cover(physics, ROLLING, 60, (s) => !!s.dodge);
+    // (The tick it ends on has already cleared `dodge`.)
+    expect(n + 1).toBe(Math.round(ROLL.seconds * TICK_RATE));
+    expect(ROLL.seconds).toBe(0.4);
+  });
+
+  it('covers more ground than sprinting on over its time (it lost a metre: 3.4 m against 4.3 m; now 3.3 m against 3.1 m)', () => {
+    const physics = yard();
+    const ticks = Math.round(ROLL.seconds * TICK_RATE);
+    const rolled = cover(physics, ROLLING, ticks, () => true);
+    const sprinted = cover(physics, () => SPRINTING, ticks, () => true);
+    expect(rolled.end.dodge).toBeUndefined();
+    expect(rolled.dist).toBeGreaterThan(sprinted.dist + 0.1);
+    expect(rolled.dist).toBeLessThan(sprinted.dist * 1.15);
+    expect(rolled.dist).toBeGreaterThan(3.1);
+    expect(rolled.dist).toBeLessThan(3.6);
+  });
+
+  it('comes out at the sprint\'s speed with sprint held: no lurch, no dip', () => {
+    const physics = yard();
+    const { speeds, end } = cover(physics, ROLLING, 60, () => true);
+    const ticks = Math.round(ROLL.seconds * TICK_RATE);
+    const after = speeds.slice(ticks + 1);
+    expect(Math.max(...after)).toBeLessThan(SPRINT_SPEED + 0.05);
+    expect(after.filter((v) => v > SPRINT_SPEED - 0.05).length).toBeGreaterThan(after.length * 0.9);
+    expect(end.sprint).toBe(true);
+    expect(end.stance).toBeUndefined();
+  });
+
+  it('costs and cools down as before: 0.3 of the bar, 0.6 s', () => {
+    expect(ROLL.cost).toBe(0.3);
+    expect(ROLL.cooldown).toBe(0.6);
+  });
+});

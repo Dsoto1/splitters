@@ -1810,7 +1810,7 @@ or toggled) on a controller, the way the d-pad leans while aiming (B without the
 |---|---|---|
 | Starts from | on the ground, standing or walking (not prone, sliding, in the air, swimming, on a ladder or under a canopy) | the same, crouched or sprinting |
 | Way | the move keys' way in the view's frame; none held: straight back | the same; none held: straight ahead |
-| Burst | 1.5 × running pace (a sprint's 7.8 m/s) held 0.15 s, then the push keeps only what is over the legs' speed and fades as a push does: about 2 m in 0.4 s | 1.15 × running pace (6 m/s) held 0.55 s: about 3.3 m, then the push keeps only what is over the legs' speed (a crouch walk, a walk or a sprint) |
+| Burst | 1.5 × running pace (a sprint's 7.8 m/s) held 0.15 s, then the push keeps only what is over the legs' speed and fades as a push does: about 2 m in 0.4 s | 1.5 × running pace (a sprint's 7.8 m/s; 8.3 m/s with its steering) held 0.4 s: about 3.3 m, then the push keeps only what is over the legs' speed (a crouch walk, a walk or a sprint). Until 2026-12-11 (core-feel review M8): 1.15 × (6 m/s) for 0.55 s, so out of a sprint it lost ground (3.4 m where sprinting on covered 4.3 m); now 3.3 m where sprinting on covers 3.1 m. (The review's "0.4 s measured" against this table's 0.55 s was its 24-tick measuring window: the roll did last 0.55 s.) |
 | Stamina | 0.15 of the bar (less than a slide's 0.2) | 0.3 |
 | Cooldown (shared with the slide) | 0.4 s | 0.6 s |
 | Body | standing; the legs keep 30 % of their steering | the crouch's height and hit shapes for its time (it goes under what a crouch does); 20 % steering; jump does nothing; ends crouched if crouch is still on, standing otherwise |

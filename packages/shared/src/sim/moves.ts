@@ -70,16 +70,20 @@ export const DODGE = {
 
 /**
  * The combat roll: a press of Dodge while crouched or sprinting. A tucked roll the way you are moving (forward with no
- * direction held), about 3.3 m in 0.55 s at crouch height (the crouch's hit shapes; it passes under what a crouch does).
+ * direction held), about 3.3 m in 0.4 s at crouch height (the crouch's hit shapes; it passes under what a crouch does).
  * The gun is lowered for it and comes up after it in the weapon's sprint-exit time. It ends crouched if crouch is still
  * on, standing otherwise. No invulnerability.
+ *
+ * Faster and shorter since 2026-12-11 (owner, core-feel review M8): it was 1.15 × running pace for 0.55 s, 6.5 m/s
+ * with its steering, so out of a sprint (7.8 m/s) it lost ground: 3.4 m where sprinting on covered 4.3 m. Now it is a
+ * sprint's pace and a little more for 0.4 s: 3.3 m where sprinting on covers 3.1 m, and the gun is down a quarter less.
  */
 export const ROLL = {
   cost: 0.3,
   cooldown: 0.6,
-  /** × running pace (6 m/s). */
-  speed: 1.15,
-  seconds: 0.55,
+  /** × running pace (a sprint's 7.8 m/s; with its steering 8.3 m/s). */
+  speed: 1.5,
+  seconds: 0.4,
   control: 0.2,
   blocked: 0.35,
   air: 0.35,

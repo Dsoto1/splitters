@@ -21817,7 +21817,8 @@ async function dodgerollFlow(browser) {
   await latch(me);
   await ownLatch();
   await drive(1, 0, CROUCH, DODGE);
-  check(await meWait(page, () => self.__dodge.roll && self.__dodge.ticks >= 25, null, 2), 'crouched, Dodge: a combat roll in the match');
+  // (A roll is 24 ticks since 2026-12-11, core-feel M8; it was 33.)
+  check(await meWait(page, () => self.__dodge.roll && self.__dodge.ticks >= 18, null, 2), 'crouched, Dodge: a combat roll in the match');
   await drive(0, 0, CROUCH);
   check(await meWait(page, (m, me) => !me.move.dodge, null, 2), 'the roll ends');
   const roll = await latched();
@@ -21825,7 +21826,7 @@ async function dodgerollFlow(browser) {
   check(roll.raise > 0 && roll.stance === 1, `the gun was down for it (raise ${roll.raise}), at crouch height`);
   check(await meWait(page, (m, me) => me.move.stance === 1, null, 1), 'crouched again after it');
   const ownRoll = await page.evaluate(() => window.__ownDodge);
-  check(ownRoll.roll && ownRoll.ticks >= 25, `the roll is predicted on the page (${ownRoll.ticks} ticks)`);
+  check(ownRoll.roll && ownRoll.ticks >= 18, `the roll is predicted on the page (${ownRoll.ticks} ticks)`);
   await drive(0, 0, 0);
   // Another body (drawn from the snapshots) rolls: its drawn body turns over (the roll's tumble) and stands again.
   await place(me, { x: 0, y: 0, z: -14 }, 0);
