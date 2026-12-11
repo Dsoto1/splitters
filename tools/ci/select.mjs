@@ -17,6 +17,7 @@ import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } f
 import { dirname } from 'node:path';
 import { FLOW_LISTS, FLOWS, RUN_FILE, selectForPaths, unitJobs, unitTestPaths } from '../../e2e/flowMap.mjs';
 import { loadTimings, planShards, withNamedMaps } from '../../e2e/shards.mjs';
+import { carriedFlows, passedIn } from './carry.mjs';
 import { changedRunFlows } from './runFlows.mjs';
 
 const argv = process.argv.slice(2);
@@ -65,23 +66,6 @@ function selectSince(ref, paths) {
   return { sel: s, run };
 }
 
-/** The flows that passed in an earlier run: its shards' timings (passing flows only) and what it carried over itself. */
-function passedIn(dir) {
-  const passed = new Set();
-  let names = [];
-  try {
-    names = readdirSync(dir);
-  } catch {}
-  for (const n of names) {
-    try {
-      const j = JSON.parse(readFileSync(`${dir}/${n}`, 'utf8'));
-      if (/^timings-\d+\.json$/.test(n)) for (const [f, s] of Object.entries(j.flows ?? {})) if (Number.isFinite(s) && s > 0) passed.add(f);
-      if (n === 'carried.json' && Array.isArray(j.carried)) for (const f of j.carried) passed.add(f);
-    } catch {}
-  }
-  return passed;
-}
-
 const mapIds = readdirSync(new URL('maps/', ROOT)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
 const base = opt('--base') ?? 'origin/main';
 const tour = flag('--tour');
@@ -98,14 +82,9 @@ if (carryBase && files !== null && flag('--github')) {
   try {
     git('merge-base', '--is-ancestor', carryBase, 'HEAD');
     const since = selectSince(carryBase, diffNames(carryBase)).sel;
+    carried = carriedFlows(sel, since, passedIn(opt('--carry-passed') ?? ''));
     if (since.full) carryLine = `nothing (the change since ${short} runs everything: ${since.reasons[0]})`;
-    else {
-      const passed = passedIn(opt('--carry-passed') ?? '');
-      const touched = new Set(since.flows);
-      // (A 'maps' flow touring named maps isn't a part's result.)
-      carried = sel.flows.filter((f) => passed.has(f) && !touched.has(f) && !(sel.maps.length && f === 'maps'));
-      carryLine = carried.length ? `${carried.length} flows passed on ${short} and nothing since touches them: ${carried.join(', ')}` : `nothing (no flow that passed on ${short} is left untouched)`;
-    }
+    else carryLine = carried.length ? `${carried.length} flows passed on ${short} and nothing since touches them: ${carried.join(', ')}` : `nothing (no flow that passed on ${short} is left untouched)`;
   } catch {
     carryLine = `nothing (${short} isn't an ancestor of this commit)`;
   }
