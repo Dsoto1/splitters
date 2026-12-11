@@ -3,7 +3,7 @@
  * a flat yard. The numbers in the comments are before → after.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_SPRINT, JUMP_FEEL, MANTLE, MOVE_CARRY, PLAYER, PhysicsWorld, SLIDE, SPRINT, TICK_RATE, buildMapGeometry, emptyInput, initPhysics, localMoveOf, mapLadders, stepMovement, withLocalMove, type MoveEnv, type MoveState, type PlayerInput, type WorldBox } from '../src/index.ts';
+import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_SPRINT, DODGE, JUMP_FEEL, ROLL, MANTLE, MOVE_CARRY, PLAYER, PhysicsWorld, SLIDE, SPRINT, TICK_RATE, buildMapGeometry, emptyInput, initPhysics, localMoveOf, mapLadders, stepMovement, withLocalMove, type MoveEnv, type MoveState, type PlayerInput, type WorldBox } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => initPhysics());
@@ -516,5 +516,47 @@ describe('M6: jump forgiveness (a buffer before landing, grace off a ledge, no h
       const { jd: _jd, jb: _jb, coy: _coy, mh: _mh, up: _up, climb: _climb, ...wire } = s;
       expect(sim(physics, withLocalMove(wire, localMoveOf(s)), (t) => input(t + from + 1))).toEqual(full);
     }
+  });
+});
+
+describe('M7: sprint lasts about 8 s and running dry costs half a second', () => {
+  it('8.3 s of sprint from a full bar (4.15 s), then 0.5 s out of breath (1.6 s); the bar refills at 0.3/s as before', () => {
+    const physics = yard();
+    let dry = -1;
+    let back = -1;
+    let full = -1;
+    sim(physics, start(), (t) => (dry < 0 ? { ...SPRINTING, yaw: t % 600 < 300 ? 0 : Math.PI } : full < 0 ? {} : null), (s, t) => {
+      if (dry < 0 && s.winded) dry = t + 1;
+      else if (dry >= 0 && back < 0 && !s.winded) back = t + 1;
+      if (dry >= 0 && full < 0 && s.stamina === undefined) full = t + 1;
+    });
+    expect(dry / TICK_RATE).toBeGreaterThan(7.5);
+    expect(dry / TICK_RATE).toBeLessThan(8.5);
+    expect((back - dry) / TICK_RATE).toBeGreaterThan(0.4);
+    expect((back - dry) / TICK_RATE).toBeLessThan(0.6);
+    expect((full - dry) / TICK_RATE).toBeGreaterThan(SPRINT.rest + 1 / SPRINT.regen - 0.1);
+    expect((full - dry) / TICK_RATE).toBeLessThan(SPRINT.rest + 1 / SPRINT.regen + 0.1);
+  });
+
+  it('out of breath you walk; sprint held, it comes back by itself', () => {
+    const physics = yard();
+    const speeds: number[] = [];
+    const end = sim(physics, { ...start(), stamina: 0.02 }, (t) => (t < 120 ? SPRINTING : null), (s, _t, prev) => speeds.push(speed(prev, s)));
+    // Runs dry in the first few ticks, walks about half a second, sprints again.
+    expect(Math.max(...speeds.slice(15, 35))).toBeLessThan(PLAYER.runSpeed + 0.05);
+    expect(Math.max(...speeds.slice(50, 70))).toBeCloseTo(SPRINT_SPEED, 1);
+    expect(end.stamina).toBeLessThan(0.2);
+  });
+
+  it('the stamina moves cost what they did: slide 0.2, dodge-step 0.15, roll 0.3 of the bar', () => {
+    expect([SLIDE.cost, DODGE.cost, ROLL.cost]).toEqual([0.2, 0.15, 0.3]);
+    const physics = yard();
+    const ran = sim(physics, start(), (t) => (t < 30 ? SPRINTING : null));
+    expect(1 - ran.stamina!).toBeCloseTo(SPRINT.drain * 0.5, 2);
+    const slid = sim(physics, ran, (t) => (t < 1 ? SLIDING : null));
+    expect(ran.stamina! - slid.stamina!).toBeCloseTo(SLIDE.cost, 2);
+    const rolled = sim(physics, ran, (t) => (t < 1 ? { forward: 1, buttons: BUTTON_SPRINT | BUTTON_DODGE } : null));
+    expect(rolled.roll).toBe(true);
+    expect(ran.stamina! - rolled.stamina!).toBeCloseTo(ROLL.cost + SPRINT.drain / TICK_RATE, 2);
   });
 });

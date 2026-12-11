@@ -74,6 +74,8 @@ describe('dodge-step', () => {
         expect(s.dodge).toBe(1);
         expect(s.roll).toBeUndefined();
         expect(s.stance).toBeUndefined();
+        // (Its cost, as it starts: with SPRINT.rest 0.2 s since 2026-12-11 the bar is coming back by the end of this run.)
+        expect(s.stamina).toBeCloseTo(1 - DODGE.cost, 2);
       }
     });
     // Its burst is a sprint's speed or so, well over a walk (the legs keep only a little of their own).
@@ -85,7 +87,7 @@ describe('dodge-step', () => {
     expect(s2.pos.x - s0.pos.x).toBeGreaterThan(1.6);
     expect(s2.pos.x - s0.pos.x).toBeLessThan(2.6);
     expect(Math.abs(s2.pos.z - s0.pos.z)).toBeLessThan(0.05);
-    expect(s1.stamina).toBeCloseTo(1 - DODGE.cost + 0, 1);
+    expect(s1.stamina!).toBeGreaterThanOrEqual(1 - DODGE.cost);
   });
 
   it('with no direction held it steps straight back; it costs DODGE.cost stamina and starts the shared cooldown', () => {

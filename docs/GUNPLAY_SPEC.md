@@ -1692,7 +1692,7 @@ Rules:
 | Rule | Value |
 |---|---|
 | Starts from | a sprint the tick before, a fresh crouch, on the ground (not in the air, swimming, on a ladder or under a canopy) |
-| Stamina | 0.2 of the bar to start (about a second of sprinting: `SPRINT.drain` is 0.22/s); none comes back while sliding; with less than 0.2, or winded, no slide (a plain crouch) |
+| Stamina | 0.2 of the bar to start (1.6 s of sprinting: `SPRINT.drain` is 0.125/s since 2026-12-11, was 0.22/s); none comes back while sliding; with less than 0.2, or winded, no slide (a plain crouch) |
 | Cooldown | 0.5 s after a slide before another stamina move (no chaining) |
 | Slopes | the grade it slides over adds (downhill) or takes (uphill) half of gravity along it, so a downhill slide lasts a little longer, never faster than it started |
 | Ends early | letting go of crouch or jumping (you stand; the push keeps only what is over the legs' own speed, and legs and push together are at most 1.15 × a sprint, `MOVE_CARRY`, then it fades as a knockback does), a wall in the way, leaving the ground (the momentum carries on through the air) |
@@ -1755,6 +1755,16 @@ the air or from a walk, the cooldown, a replay from any tick; the lean both ways
 lag compensation with the lean; a leaning shooter's rounds), `packages/client/test/slidePeekPrediction.test.ts` (no
 correction at 100-300 ms), the e2e flow `slidepeek` (a slide and leans in a real match, first and third person,
 another body drawn sliding and leaning, and two players on a dedicated server: one sees the other lean and slide).
+
+### Sprint stamina (owner, 2026-12-11, core-feel review M7, decision 9a)
+
+`sim/constants.ts SPRINT`. A full bar is **about 8 s of sprinting** (`drain` 0.125/s: 8.3 s as stepped, since the bar
+moves in thousandths; it was 0.22/s, 4.15 s as stepped), and
+running it dry leaves you out of breath for **half a second** (`rest` 0.2 s before it starts coming back, then `regen`
+0.3/s up to `restart` 0.09 of the bar; it was 0.8 s and a quarter of the bar, 1.6 s). The bar still refills at 0.3/s
+(3.3 s from empty), and the slide, dodge-step and roll cost what they did (0.2, 0.15, 0.3 of the bar). Sprinting on with
+the key held after running dry, you get 0.7 s of sprint for each half second of rest (it was 1.1 s for 1.6 s).
+Tests: `coreFeelMove.test.ts` (M7), `movement.test.ts` (stamina).
 
 ### Jump forgiveness (owner, 2026-12-11, core-feel review M6)
 

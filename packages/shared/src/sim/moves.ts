@@ -24,7 +24,7 @@ export interface StaminaMove {
  * sprinting if sprint and forward are still held, crouched otherwise.
  */
 export const SLIDE = {
-  /** Stamina to start: about a second of sprinting (SPRINT.drain 0.22/s). */
+  /** Stamina to start: 1.6 s of sprinting (SPRINT.drain 0.125/s). */
   cost: 0.2,
   /** Seconds after a slide before another stamina move. */
   cooldown: 0.5,

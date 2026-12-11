@@ -101,7 +101,7 @@ props, walls you can see through, spots you get stuck, items you can't reach.
 
 ## 6. Movement and gunplay
 
-- [ ] Walking feels slower than before; Shift sprints, the stamina bar drains and refills after a short rest; run it dry and you can't sprint until it's back to a quarter.
+- [ ] Walking feels slower than before; Shift sprints, the stamina bar drains over 8 s and refills after a short rest; run it dry and you can't sprint for half a second.
 - [ ] C crouches (view drops, slower, tighter spread), Z goes prone (view near the floor, very slow); you can't stand up under a low ceiling; Space stands you up.
 - [ ] Bots crouched or prone look it (crouch pose, lying on the ground) and are harder to hit.
 - [ ] Shoot a wall: each round flies from your muzzle, leaves a hole that stays all match, sparks and dust.
