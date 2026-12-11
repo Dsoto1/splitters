@@ -2,7 +2,7 @@ import { cachedWallSections } from './breakWalls.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { simProfile } from './profile.ts';
 import { BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MountView, type NoiseView, type OrderGoal, type PickupView, type SeatView } from '../bots/brain.ts';
-import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, profileFor, type BotDifficulty, type BotProfile, type BotStyle } from '../bots/profile.ts';
+import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, ProfileDealer, profileFor, type BotDifficulty, type BotProfile, type BotStyle } from '../bots/profile.ts';
 import { botSetInUse, mapBotSet, type BotEntry, type BotSet } from './botSet.ts';
 import { SightCache } from '../bots/sight.ts';
 import { ViewGrid } from '../bots/grid.ts';
@@ -3008,7 +3008,7 @@ export class Match {
     // (With the map's bot hints, MapMaker's: extra candidates on top of the computed spots; bots/hints.ts.)
     this.director ??= new BotDirector(this.seed, regionLayout(places), places, (a, b) => this.physics.lineOfSight(a, b), mapBotHints(this.map));
     const roles = assignRoles(
-      bots.map((c) => ({ slot: c.slot, profile: c.bot!.profile })),
+      bots.map((c) => ({ slot: c.slot, profile: c.bot!.profile, side: c.faction })),
       this.rules.botStyle ?? 'mixed',
       this.seed,
     );
@@ -9205,7 +9205,8 @@ export { BOT_NAMES };
 
 /** Keeps a match at a target player count by adding or removing Player Bots around the humans. */
 export class BotFiller {
-  private counter = 0;
+  /** Random bots' base profiles, dealt per side (profile.ts ProfileDealer: every team the same mix). */
+  private readonly dealer = new ProfileDealer();
   /** The host's bot set (sim/botSet.ts): its bots come first, in order; null: every bot random. */
   private set: BotSet | null = null;
   /** The set changed mid-match: bots are swapped in and out one at a time (stage), not all at once. */
@@ -9241,9 +9242,9 @@ export class BotFiller {
     return this.staging;
   }
 
-  /** The next random bot's base profile (it plays its look's own when it has one). */
-  private nextProfile(): BotProfile {
-    return CORE_BOT_PROFILES[this.counter++ % CORE_BOT_PROFILES.length]!;
+  /** The next random bot's base profile for a bot on `side` (it plays its look's own when it has one). */
+  private nextProfile(side: string | null): BotProfile {
+    return this.dealer.deal(side);
   }
 
   /**
@@ -9318,7 +9319,7 @@ export class BotFiller {
     const p = this.pick();
     if (!p) return false;
     if (p === 'random') {
-      return !!this.match.addBot((look) => this.nameFor(look), this.nextProfile(), this.difficulty, true);
+      return !!this.match.addBot((look) => this.nameFor(look), this.nextProfile(this.match.nextBotTeam()), this.difficulty, true);
     }
     const e = p.entry;
     const profile = CORE_BOT_PROFILES[p.index % CORE_BOT_PROFILES.length]!;
@@ -9428,7 +9429,7 @@ export class BotFiller {
     const bots = all.filter((x) => x.kind === 'bot' && !x.away).length;
     const want = Math.max(0, Math.min(fill - humans, MAX_PLAYER_SLOTS - humans - this.match.spectatorCount));
     if (this.opts.takeBack === true && c.kind === 'human' && bots < want) {
-      this.match.handToBot(slot, this.nameFor(c.look), this.nextProfile(), this.difficulty, true);
+      this.match.handToBot(slot, this.nameFor(c.look), this.nextProfile(c.faction), this.difficulty, true);
     } else this.match.remove(slot);
     this.rebalance(fill);
   }
@@ -9474,7 +9475,7 @@ export class BotFiller {
       c.away = { ...c.away, why, key: key ?? c.away.key, until };
       return true;
     }
-    const profile = this.nextProfile();
+    const profile = this.nextProfile(c.faction);
     return !!this.match.setAway(slot, { name: c.name, key, why, until, since: this.match.tick }, profile, this.difficulty);
   }
 
@@ -9500,8 +9501,7 @@ export class BotFiller {
     const order = cp.players.map((p, i) => ({ p, i })).sort((a, b) => (a.p.kind === b.p.kind ? 0 : a.p.kind === 'human' ? -1 : 1));
     for (const { p, i } of order) {
       if (p.kind === 'bot') {
-        const profile = CORE_BOT_PROFILES[this.counter % CORE_BOT_PROFILES.length]!;
-        this.counter++;
+        const profile = this.nextProfile(p.team);
         const c = this.match.addBot(p.name, profile, this.difficulty, true);
         if (!c) continue;
         c.look = validLookId(p.look);
