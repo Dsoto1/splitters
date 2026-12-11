@@ -4,7 +4,7 @@ Design for QUEUE's plan item 4, "4-player split screen and online couch co-op" (
 
 **Status: design only, approved.** No game code exists for any of this. The owner took every recommendation in section 12 (2026-12-10: "all recs ok"). Building starts after the core-feel pass (plan item 3b) lands. The clickable mock is `docs/map-briefs/splitscreen/mock.html`.
 
-Nothing here has been measured. Every number in section 8 is a starting budget to be checked by the measuring step (section 11, step 0) before anything else is built.
+Step 0 measured what a view costs (section 8, "What step 0 measured", 2026-12-11): draw calls, triangles and the page's own work per view are measured; time on a real graphics card is not, because the build machines have none. The budgets in section 8 that the measurements don't cover are still starting numbers, and say so.
 
 ## 1. What it is
 
@@ -248,7 +248,7 @@ Never cut, in any view: enemies and their animation within 8 m, hits and their f
 
 ### Fewer players in a split match
 
-Bots and online players cost every view. Starting limits, to be set by measurement (question 3):
+Bots and online players cost every view. Starting limits (question 3; step 0 measured maps without players, so these are still to be set by a measurement with bots):
 
 | Views | Players in the match (people and bots) |
 |---|---|
@@ -263,9 +263,67 @@ A split-screen machine that also hosts online takes at most 6 online guests with
 - **The gun in the player's hands** is drawn only in its own view; another seat sees that player's full character instead. A player never sees their own head from inside.
 - **Effects aimed at one player** (damage vignette, low-health pulse, scope overlay, flash from a flashbang) apply to that view only.
 
-### What has to be measured first
+### What step 0 measured (2026-12-11)
 
-Step 0 of the build draws the same match 2, 3 and 4 times into quarter views with nothing else changed (`?views=N`, a measuring switch, not a feature) on Courtyard, St. John's and St. Jasper's, with `tools/perf`'s recordings. That gives the real cost of a view and says which rows of the table are needed. If four views can't hold 30 on a mid machine on the big maps even with the table, the answer is a map list for four players, not more cuts.
+**How.** `?views=N` (2 to 4; `game/viewsProbe.ts`) is a measuring switch, not a feature: it draws the match's one camera N times a frame into split views (two: top and bottom with the side-to-side field of view held to a 21:9 screen's; three and four: quarters) and changes nothing else. Measured with `tools/perf/client-perf.mjs` in its still mode (`PERF_STILL=1 PERF_SPLIT=1 PERF_QUERY=views=N`, 1280×720): four fixed camera positions a map (two overviews, two at eye height), no other players, effects left out, each reading taken once the counts stop changing. The rows are the mean of the four positions.
+
+**The maps.** St. John's and St. Jasper's are one map (`maps/st_johns.json`, named St. Jasper's Military Academy), and no map is called Courtyard, so the three are St. Jasper's, Norman Shores (a big outdoor map) and Maple Court (a small one).
+
+**Draw calls a frame, Medium**
+
+| Views | St. Jasper's | Norman Shores | Maple Court |
+|---|---|---|---|
+| 1 | 373 | 386 | 235 |
+| 2 | 745 (2.00×) | 763 (1.98×) | 425 (1.81×) |
+| 3 | 1,085 (2.91×) | 1,101 (2.85×) | 599 (2.55×) |
+| 4 | 1,441 (3.86×) | 1,459 (3.78×) | 781 (3.32×) |
+
+**Triangles a frame, Medium (millions)**
+
+| Views | St. Jasper's | Norman Shores | Maple Court |
+|---|---|---|---|
+| 1 | 1.46 | 1.52 | 0.59 |
+| 2 | 2.85 | 2.93 | 1.07 |
+| 3 | 4.13 | 4.24 | 1.53 |
+| 4 | 5.46 | 5.59 | 2.00 |
+
+**High, St. Jasper's** (three of the four positions: the browser was lost at the fourth with two or more views, each time, in software rendering)
+
+| Views | Draw calls | Triangles (M) |
+|---|---|---|
+| 1 | 530 | 2.56 |
+| 2 | 992 (1.87×) | 4.38 |
+| 3 | 1,349 (2.54×) | 5.83 |
+| 4 | 1,758 (3.31×) | 7.47 |
+
+**The page's own work a frame (ms on the build machine, Medium)**
+
+| Views | Finding what is in view: St. Jasper's | Norman Shores | Maple Court | Game code (all three) |
+|---|---|---|---|---|
+| 1 | 1.9 | 2.4 | 1.6 | 2.6–4.0 |
+| 2 | 3.6 | 3.6 | 2.5 | the same |
+| 3 | 4.3 | 4.2 | 3.1 | the same |
+| 4 | 4.8 | 5.7 | 3.8 | the same |
+
+**The shadow pass** drew the same number of calls at every view count (16 a frame on St. Jasper's at Medium, 30 to 48 at High): the shadow map is made once a frame, not once a view.
+
+**What was not measured**
+
+- **Time on a graphics card.** The build machines render in software. There, one view of St. Jasper's at Medium took 12.3 ms to draw and four took 30.6 ms (2.5×) at the same total pixels; that ratio is a hint, not a frame rate. A real number needs `?views=2` and `?views=4` on the owner's machine with the performance overlay (F3).
+- **Characters and effects.** The still mode has no other players and no effects, so these are the costs of the map alone. A match adds every character and effect in view to every view.
+- **Some of the other runs' timings** were taken two at a time, so only the counts and the St. Jasper's Medium times above are quoted.
+
+### What the numbers say
+
+1. **A view costs a whole view.** Draw calls and triangles grow almost in step with the views (3.8–3.9× at four on the big maps, 3.3× on the small one, where shared work is a bigger share). Nothing is saved by the views being small; only the pixel count stays the same.
+2. **Two views are affordable.** Two Medium views of a big map draw about 750 calls and 2.9 M triangles; one High view already draws 530 and 2.6 M. So two views at Medium cost about what one view at High costs plus 40 %. The two-view column of "What each view gives up" stands as written.
+3. **Four views are not affordable as they are on the big maps.** 1,440–1,460 calls and 5.5 M triangles at Medium is 2.7× one High view, before a single character. For scale: one view of St. Jasper's with 51 players ran at 24 frames a second on an M1 Pro at High (docs/perf/2026-12-07-big-battles.md, before the governor). The three-and-four column's cuts (half the prop and far-chunk distance, Low's terrain step, effects at a quarter) are needed in full, and the numbers do not yet show they are enough: what they save is the next thing to measure.
+4. **Small maps are a different case.** Maple Court at four views draws 781 calls and 2.0 M triangles, close to two views of a big map. Four players on small and medium maps is within reach with the table as written.
+5. **Shadows: nothing to save, something to solve.** The shared shadow map is already what the engine does, so the table's shadow rows cost no more than today. The work is coverage: Medium's map follows one camera, and four players stand in four places.
+6. **One walk of the scene would pay.** Finding what is in view goes from about 2 ms to 5–6 ms with four views. The `viewcull` switch (one shared walk) is worth building in step 3.
+7. **The match's own code does not grow** with the views (about 3 ms at every count), as designed.
+
+**So, the budgets the measurements support:** the two-view column as written; the three-and-four column as written on small and medium maps; on the big maps (St. Jasper's, Norman Shores and their like) four views need either more cuts than the table has, a 30 frames a second target, or a list of maps offered for three and four players. That choice is the owner's, and is better made with one run on a real graphics card.
 
 ## 9. Options per seat, and accessibility
 
