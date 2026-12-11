@@ -7,6 +7,15 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Bot review: diagnosis only, `wip/bot-review` (helper of lane B's lead, 2026-12-11; owner 2026-12-11: bots re-adjust together, St. Jasper's 3rd floors and roofs rarely used, snipers hang out and group)
 - **Claim: lane B bot review: diagnosis only; no map format number, no protocol change, no maps/*.json edits.** Files: new tools under `tools/bots/` or `tools/perf/`, new `docs/bots/2026-12-11-review.md`, pictures `docs/pictures/bot-review-*.jpg`; no changes to `packages/shared/src/bots/` behaviour (a trace hook, if needed, off by default and zero-cost when off, named in the doc). Not touched: split screen's files (session.ts, hud.ts, input.ts, pauseMenu.ts, mapVoteHud.ts, inputMode.ts, index.html) or lane A's.
+- **Done (diagnosis, waiting on the owner's pick).** `docs/bots/2026-12-11-review.md`: findings per owner point, a ranked fix list of 10 items, measurements and code references. Tools in `tools/bots/` (`trace.ts`, `analyse.mjs`, `tables.mjs`, `pictures.mjs`) are read-only; no hook was added to shared or client code. Pictures: `docs/pictures/bot-review-{floors-st_johns,floors-norman_shores,floors-capitol_mall,snipers-st_johns,sync-st_johns-32}.jpg`. Headlines:
+  - Squads re-plan in lockstep on the director's once-a-second leader position, then again half a second later: 39–48 % and 35–44 % of regroup re-routes.
+  - Shared events (first sight of an enemy, gunshots within 45 m, director alerts, squad goal changes) reach everyone in the same tick.
+  - The shipped bot filler's profile cycle puts every marksman, and so every sniper, on one team.
+  - Pickups draw 9–12 bots of one side to the same item at 32 bots.
+  - Snipers mostly hold low spots until their time runs out without a shot, and never took St. Jasper's best spot, 12 m up on the reachable roof.
+  - St. Jasper's: 3rd floors are reachable but chosen mostly by campers; 75 % of its roof area has no route, and the reachable roof gets 0.03–0.4 % of bot time.
+  - Bot CPU is about 1 ms a tick at 32 bots. The rare 15–40 ms spikes are `considerMount` and single long route searches.
+  - Docs and tools only, so no check run is needed.
 
 ## Urgent fix: cloud shadows flicker on a Mac, `wip/fix-cloud-flicker` (helper of lane A's lead, 2026-12-10; owner 2026-12-10, live, Chrome on a Mac: "the sun shining through clouds is causing it to look like it flickers"; seizure-safety, lands alone)
 - **Claim: no map format number, no protocol change, no map edits.** Files: client `game/cloudShadows.ts` (and `game/cloudLayer.ts` / `shared/map/clouds.ts` if the cause is there), `packages/client/test/cloudShadows.test.ts`, e2e `run.mjs` (the flicker check's `clouds` moment also without uniform buffers), docs/LOOK.md, CHANGELOG.
