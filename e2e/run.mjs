@@ -3676,7 +3676,7 @@ async function editorbuildFlow(browser) {
 
   // ---- Designing a floor (MapMaker 1d; shared editor/levelGuides.ts, the client's editor/levelGuides.ts): on Level 1
   // the stair from below shows where it arrives (its stairwell outlined, its top step) over a trace of the ground
-  // floor's walls; the hover card names the stairwell; a Room drawn inside the storey walls a room in it; a prop lands
+  // floor's walls; the hover card names the stairwell; a Room drawn inside the storey adds no walls (a note); a prop lands
   // on Level 1's floor (not on the roof over it); back on the ground floor, the opening the stair needs above shows.
   {
     await above();
@@ -3695,11 +3695,22 @@ async function editorbuildFlow(browser) {
     await settle();
     const wellCard = await status();
     check(/Stairwell: the stair from Ground arrives here/.test(wellCard), `the hover card over the stairwell says where the stair arrives (${wellCard})`);
+    // (Owner, 2026-12-11) a Room inside a building adds no walls: on Level 1's floor it does nothing and says so, as a
+    // note (not in red); the click makes no undo step.
     const before = (await bld(id)).building.storeys.find((s) => s.z === 1);
-    const inside = await click(6, 4, 2, 'Room: a room drawn inside Level 1');
-    const after = (await bld(id)).building.storeys.find((s) => s.z === 1);
+    {
+      const q6 = await at(6, 4, 2);
+      await page.mouse.move(q6.x, q6.y);
+      await settle();
+      const inside = await status();
+      const tone = await page.evaluate(() => document.getElementById('ed-tip')?.className ?? '');
+      const r0 = await rev();
+      await page.mouse.click(q6.x, q6.y);
+      await settle();
+      const after = (await bld(id)).building.storeys.find((s) => s.z === 1);
+      check(/Already part of .*’s room: draw walls with Wall/.test(inside) && !/can't build/.test(inside) && !/bad/.test(tone) && (await rev()) === r0 && JSON.stringify(after) === JSON.stringify(before) && (await doc()).setPieces.length === 1, `a Room inside the storey adds no walls: a note, nothing changed, no undo step (${JSON.stringify({ inside, tone })})`);
+    }
     const walls = (st) => Object.values(st.edges ?? {}).filter((v) => v === 'wall').length;
-    check(/a room inside/.test(inside) && walls(after) > walls(before) && after.bays.length === before.bays.length && (await doc()).setPieces.length === 1, `a Room inside the storey walls a room in it, no new building (${JSON.stringify({ inside, before: before.edges, after: after.edges })})`);
     await page.evaluate(() => window.__editor.setTool({ kind: 'prop', model: 'kit.drum.steel' }));
     await click(6, 4, 2, 'Prop: a drum on Level 1');
     const drum = await page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop').at(-1)?.position);
@@ -3722,12 +3733,10 @@ async function editorbuildFlow(browser) {
       await settle();
       await shot('floors-opening-from-below');
     }
-    // (The prop and the room inside undone, for the steps below.)
-    for (let i = 0; i < 2; i++) {
-      await page.keyboard.press('Control+KeyZ');
-      await settle();
-    }
-    check(walls((await bld(id)).building.storeys.find((s) => s.z === 1)) === walls(before) && !(await doc()).entities.some((e) => e.kind === 'prop'), 'undo takes the drum and the room inside away');
+    // (The prop undone, for the steps below: the Room inside made no step.)
+    await page.keyboard.press('Control+KeyZ');
+    await settle();
+    check(walls((await bld(id)).building.storeys.find((s) => s.z === 1)) === walls(before) && !(await doc()).entities.some((e) => e.kind === 'prop'), 'undo takes the drum away, the storey as it was');
   }
 
   // ---- Pictures only (E2E_SHOTS, `editorbuild-landing-*`; owner, 2026-12-05 "Small landing"): a big hall (6 × 4 bays)

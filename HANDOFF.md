@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Fix batch 2026-12-11d, `wip/fixes-20261211d` (helper of lane A's lead, 2026-12-11; one commit a fix)
+- **Claim (fix batch 2026-12-11d, lane A): MapMaker Room inside adds no walls; one selection outline** (owner, 2026-12-11). No map format number, no protocol change, no map edits. Files: packages/shared/src/editor/buildTool.ts, packages/client/src/editor/buildTool.ts (hover text), packages/client/src/editor/editorView.ts (selection highlight); tests `packages/shared/test/levelGuides.test.ts`; e2e `run.mjs` (editorbuild's "Designing a floor"); docs/MAPMAKER_BUILD_TOOL.md, docs/MAPMAKER_PARTS.md, CHANGELOG, pictures docs/pictures/mapmaker-select-outline.jpg, mapmaker-room-inside-nowalls.jpg.
+
 ## Fix batch 2026-12-11b, `wip/fixes-20261211b` (helper of lane A's lead, 2026-12-11; one commit a fix)
 - **Claim (fix batch 2026-12-11b, lane A): MapMaker Alt-click single part** (owner: deleting one floor or ceiling tile by a stair in a 3-level building only ever selected the whole building). No map format number, no protocol change, no map edits. Files: client `editor/editorInput.ts`, `editor/partPick.ts` (new), `editor/editorApp.ts`, `editor/buildTool.ts`, `editor/hover.ts`, `editor/inspector.ts`, `editor/selectionEdits.ts`; shared `editor/partPick.ts` (new), `index.ts`; tests `packages/shared/test/partPick.test.ts`, `packages/client/test/partPick.test.ts`; e2e `run.mjs` (a MapMaker flow's Alt-click checks); docs/MAPMAKER_BUILD_TOOL.md, CHANGELOG, picture docs/pictures/mapmaker-alt-click-part.jpg.
 

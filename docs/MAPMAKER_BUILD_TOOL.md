@@ -462,12 +462,19 @@ floor etc."
 **What refused or surprised on the edited level (found by the owner's flow in a browser: two rooms, a third over both,
 doors, a stair, PgUp, build, PgDn), and what it does now:**
 - **A Room drawn inside a storey was refused** ("Already part of …: drag past its walls"), and the storey a stair
-  brings covers the whole building, so on Level 1 every Room was refused. Now a Room drawn wholly inside a building's
-  storey is a **room inside it**: walls round the rectangle where none stand (a side left open on the outline is walled
-  again), the openings and walls already there kept, one undo step (`roomInside`, `roomInsideCommand` in shared
-  `editor/buildTool.ts`). The hover card says "a room inside Building (walls round it)". Drawn again: "Already a room
-  … (Wall and Erase change them)"; a wall that would cut across a flight is refused; a Floor there says there is floor
-  already.
+  brings covers the whole building, so on Level 1 every Room was refused. From 2026-12-04 a Room drawn wholly inside a
+  building's storey walled a room round the rectangle. **The owner, 2026-12-11: a Room inside a building adds no walls;
+  the user places them** ("if i added a 'room' tile to a larger 'room' it would be redundant … should be left to the
+  user in how they want walls placed"; a Room bay clicked inside a large room had put inner walls round that bay, with
+  no corner posts). Now (`roomInside`, `roomInsideCommand` in shared `editor/buildTool.ts`): where every bay of the
+  rectangle has its floor, nothing changes and the hover card says so as a note, not in red ("ℹ Already part of
+  Building's room: draw walls with Wall"; `isBuildNote`); the click does nothing, no undo step. Where some bays inside
+  the outline have had their floor taken out, a Room puts the floor back on them (as Floor does), one undo step, and no
+  walls; the card says "inside Building: puts its floor back, no walls (draw them with Wall)". A Floor where there is
+  floor already: "There is floor here already: draw walls with Wall". A Room on open ground, or joining or extending a
+  building past its outline (sections 11 and 13), is unchanged: a new building's outline is walled. Presets and set
+  pieces are unchanged. A Room over a terrace drawn with Floor (its outline open) is inside it too: its walls are drawn
+  with Wall.
 - **Props landed on the roof**: on a building's storey a prop went onto the storey above or its roof (drawn
   see-through, but still in what props land on), or off a parapet to the ground outside. What props land on now leaves
   out a set piece's parts on the levels above the one being edited, as the tiles there are left out
@@ -494,11 +501,11 @@ Nothing is stored: no map format change; maps stay data. **For 1.5 (the Structur
 their own with the floors above and below ghosted" are these guides and these rules; nothing here is tied to the map's
 level strip beyond the level number.
 
-**Checks.** `packages/shared/test/levelGuides.test.ts` (a room inside a storey and its undo, on the storey a stair
-brought, across a flight refused, a terrace walled in; no stair in a stairwell; a stair's links, well and top step
+**Checks.** `packages/shared/test/levelGuides.test.ts` (a Room inside a storey: a note where the floor is all there,
+a floor taken out put back with no walls and its undo, on the storey a stair brought, over a terrace; no stair in a stairwell; a stair's links, well and top step
 against the drawn top tread, turned; the traces), `packages/client/test/surfaceBoxes.test.ts` (a prop dropped on Ground,
 Level 1, every level shown). E2E `editorbuild` ("Designing a floor": the guides on Level 1 and on the ground floor, the
-stairwell card, a room inside Level 1, a drum on Level 1's floor, undone). `pnpm perf:mapmaker` green.
+stairwell card, a Room inside Level 1: a note, nothing changed, a drum on Level 1's floor, undone). `pnpm perf:mapmaker` green.
 
 **Left (QUEUE):** ~~the storey a stair brings still copies the whole storey below (walls round all of it and its roof)~~
 (section 13); a room standing in the air has no supports until phase 2; ~~old tiles' stairs get no guides (buildings only); a prop
@@ -531,7 +538,7 @@ the level above; walls, a roof and the rest of that level are the user's to add 
 
 **Drawing the rest of the level.** A Room drawn on that level beside the landing joins it (section 11: one building; the
 room's side on the shared edge stays a wall, as any Room against a Floor); drawn over the arrival bay, it takes the
-landing in as one room, no wall across; drawn inside the joined storey, a room inside it (section 12). Walls drawn round
+landing in as one room, no wall across; drawn inside the joined storey, it adds no walls (section 12; owner, 2026-12-11). Walls drawn round
 the landing with Wall make it a room, and then it is roofed like any room.
 
 **The hover card** over a bay with Stair in hand: "Climbs east to Level 1 · …", then "A landing floor on Level 1 (no
