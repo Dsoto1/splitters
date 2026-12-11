@@ -28,7 +28,9 @@ function runs(dir) {
   const out = new Map();
   for (const f of readdirSync(dir)) {
     if (!f.endsWith('.json') || f.endsWith('-nav.json') || f === 'summary.json' || (filter && !f.includes(filter))) continue;
-    out.set(f.replace(/\.json$/, ''), JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')));
+    const d = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'));
+    // (Only trace.ts runs.)
+    if (d.meta?.tickRate && d.samples) out.set(f.replace(/\.json$/, ''), d);
   }
   return out;
 }

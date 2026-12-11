@@ -586,10 +586,15 @@ const SUPPRESS_SECONDS = 1.5;
 const SUPPORT_SUPPRESS_SECONDS = 2.5;
 /** Support out of a squad: the chance it takes a covered spot when it could (else it looks again in 10 s), its hold there and its rest after (s). */
 const SUPPORT_POST_CHANCE = 0.5;
-/** Added to a roaming bot's chance of heading straight for the enemy's side, by job (recon never: it looks for high ground). */
-const JOB_PUSH: Record<'recon' | 'support' | 'assault', number> = { recon: 0, support: -0.1, assault: 0.1 };
+/**
+ * A roaming bot's chance of heading straight for the enemy's side, times this by job: recon half as often (it looks for
+ * high ground; never, as first built, cut fighting), assault a little more.
+ */
+const JOB_PUSH: Record<'recon' | 'support' | 'assault', number> = { recon: 0.5, support: 1, assault: 1.15 };
 const SUPPORT_HOLD: readonly [number, number] = [8, 16];
 const SUPPORT_REST: readonly [number, number] = [30, 50];
+/** Recon by its gun, not a sniper by nature: its hold on a sniper's spot (s). */
+const RECON_HOLD: readonly [number, number] = [15, 30];
 /** A tracked enemy perception had no ray to spare for stays tracked this long after it was last confirmed. */
 const TRACK_UNCHECKED_TICKS = TICK_RATE / 2;
 
@@ -1763,8 +1768,10 @@ export class BotBrain {
         for (const t of towards) near = Math.min(near, horizontalDistance(t, p));
         v += near < 35 ? -2 : near < 130 ? 0.4 : 0;
       }
-      // Support: over the side's latest contacts (where the enemy keeps coming: its lane to fire on).
-      if (support && plan.regions) v += (plan.regions.overlook(p, tick, towards) - 0.6) * 1.5;
+      // Support, and recon by its gun: over the side's latest contacts (where the enemy keeps coming: support's lane to
+      // fire on, recon's to watch), not a spot at the map's edge far from them (spaced 30 m from a teammate's, later
+      // recon took those: docs/bots/2026-12-11-roles.md).
+      if ((support || (kind === 'sniper' && plan.arms)) && plan.regions) v += (plan.regions.overlook(p, tick, towards) - 0.6) * 1.5;
       return v;
     };
     const i = board.pick(kind, view.self.pos, tick, kind === 'sniper' ? 110 : 75, this.routeRng, prefer, this.lastSpot, plan.side);
@@ -1772,7 +1779,8 @@ export class BotBrain {
       this.nextPost = tick + TICK_RATE * 8;
       return;
     }
-    const hold = kind === 'sniper' ? 25 + this.routeRng() * 25 : support ? SUPPORT_HOLD[0] + this.routeRng() * (SUPPORT_HOLD[1] - SUPPORT_HOLD[0]) : this.arena ? 10 + this.routeRng() * 8 : this.methodical ? 25 + this.routeRng() * 20 : 18 + this.routeRng() * 17;
+    // (Recon that isn't a sniper by nature, a bot that picked up the rifle, holds shorter and keeps moving.)
+    const hold = kind === 'sniper' ? (plan.role === 'sniper' || !plan.arms ? 25 + this.routeRng() * 25 : RECON_HOLD[0] + this.routeRng() * (RECON_HOLD[1] - RECON_HOLD[0])) : support ? SUPPORT_HOLD[0] + this.routeRng() * (SUPPORT_HOLD[1] - SUPPORT_HOLD[0]) : this.arena ? 10 + this.routeRng() * 8 : this.methodical ? 25 + this.routeRng() * 20 : 18 + this.routeRng() * 17;
     // Getting there gets a generous allowance; the hold starts on arrival.
     this.post = { board, spot: i, kind, arrived: -1, hold: Math.round(TICK_RATE * hold), until: tick + TICK_RATE * 40, shots: 0, moving: false, ...(support ? { support: true } : {}) };
     board.claim(i, this.slot, this.post.until, plan.side);
@@ -4773,7 +4781,7 @@ export class BotBrain {
       const o = { from: me.pos, tick: view.tick, rng: this.routeRng, ideal: 25 + explore * 50 + (lone ? 20 : 0), novelty: hasTag(this.profile, 'EXPLORER') ? 2 : 0.7 + explore, crowd: lone ? 2.5 : hasTag(this.profile, 'GRUNT') ? 0.2 : 0.8, towards: plan.towards, push: lone ? 1 : 1.7 - explore * 0.6, contact: lone ? 0.3 : 1 - explore * 0.4, memory: this.memory, high, near: recent(this.lastKnown) || recent(this.heard) };
       // Team modes: often (more often the more aggressive) straight for the enemy's side, as before, by its own route;
       // otherwise somewhere the side hasn't been. Fights keep happening; the map gets used.
-      const push = !lone && job?.job !== 'recon' && !!plan.towards?.length && this.routeRng() < 0.3 + this.profile.aggression / 250 + (job ? JOB_PUSH[job.job] : 0);
+      const push = !lone && !!plan.towards?.length && this.routeRng() < (0.3 + this.profile.aggression / 250) * (job ? JOB_PUSH[job.job] : 1);
       // Now and then (by taste; not with enemies close by) straight for the best free high ground over the fight.
       const perchNow = !push && high >= PERCH_TASTE && !o.near && this.routeRng() < PERCH_CHANCE * high;
       let pick = push ? { pos: { ...plan.towards![Math.floor(this.routeRng() * plan.towards!.length)]! }, region: -1 } : ((perchNow ? plan.regions.pickPerch(o) : null) ?? plan.regions.pick(o));
@@ -4797,8 +4805,9 @@ export class BotBrain {
           return;
         }
         const r = this.routeRng();
-        // Lone wolves and close-quarters assault flank wide; the rest take the left, the right or the straight way.
-        const lane = lone || job?.close ? (r < 0.5 ? -1.6 : 1.6) : r < 0.35 ? -1 : r < 0.7 ? 1 : 0;
+        // Lone wolves flank wide; close-quarters assault takes the left or the right (a wide flank, as lone wolves', cut
+        // St. Jasper's kills a minute at 64 bots: docs/bots/2026-12-11-roles.md); the rest the left, the right or straight.
+        const lane = lone ? (r < 0.5 ? -1.6 : 1.6) : job?.close ? (r < 0.5 ? -1 : 1) : r < 0.35 ? -1 : r < 0.7 ? 1 : 0;
         if (lane !== 0) this.via = laneWaypoint(places, me.pos, pick.pos, lane);
         return;
       }

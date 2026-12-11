@@ -3,8 +3,9 @@ import { CORE_BOT_PROFILES, DEFAULT_RULES, initPhysics } from '../src/index.ts';
 import { BotFiller, Match, initNavigation } from '../src/match.ts';
 import { TICK_RATE } from '../src/sim/constants.ts';
 import { CORE_WEAPONS, getWeapon, weaponCode } from '../src/sim/weapons.ts';
-import { ASSAULT, CLOSE, JOB_DELAY_S, JobClock, RECON, SUPPORT, carriedJob, classJob, flavoured, roleForJob, weaponJob } from '../src/bots/weaponRole.ts';
+import { ASSAULT, CLOSE, JOB_DELAY_S, JobClock, RECON, SUPPORT, carriedJob, classJob, fitsRecon, flavoured, roleForJob, weaponJob } from '../src/bots/weaponRole.ts';
 import { CLASS_IDS } from '../src/sim/classes.ts';
+import { VantageBoard } from '../src/bots/vantage.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -52,6 +53,12 @@ describe('bot jobs by weapon (weaponRole.ts)', () => {
     expect(flavoured(SUPPORT, berserker!)).toBe(CLOSE);
     expect(flavoured(RECON, marksman!)).toBe(RECON);
     expect(flavoured(SUPPORT, wanderer!)).toBe(SUPPORT);
+    // Overwatch only for the patient: a wanderer (range 50, no sniper's or tactician's bent) carries it forward.
+    expect(fitsRecon(marksman!)).toBe(true);
+    expect(fitsRecon(wanderer!)).toBe(false);
+    expect(flavoured(RECON, wanderer!)).toBe(ASSAULT);
+    expect(flavoured(RECON, { ...wanderer!, tags: ['TACTICAL'] })).toBe(RECON);
+    expect(flavoured(RECON, { ...marksman!, aggression: 80 })).toBe(ASSAULT);
     expect(flavoured(ASSAULT, { ...wanderer!, tags: ['LONE_WOLF'] })).toBe(CLOSE);
   });
 
@@ -72,6 +79,19 @@ describe('bot jobs by weapon (weaponRole.ts)', () => {
     for (const id of ['medic', 'rocketeer', 'torch']) expect(classJob(id), id).toBe(ASSAULT);
     for (const id of CLASS_IDS) expect(classJob(id), id).not.toBeNull();
     expect(classJob('nobody')).toBeNull();
+  });
+});
+
+describe('recon spacing', () => {
+  it('a side’s snipers never take spots within 30 m of each other; another side’s don’t count, nor camp spots', () => {
+    const at = (x: number, score = 2) => ({ kind: 'sniper' as const, pos: { x, y: 0, z: 0 }, yaw: 0, reach: 90, height: 6, score });
+    // The best spot 20 m from a teammate's; a worse one 40 m off.
+    const board = new VantageBoard([at(0), at(20, 5), at(40)]);
+    board.claim(0, 1, 1000, 'red');
+    const rng = () => 0.5;
+    expect(board.pick('sniper', { x: 20, y: 0, z: 0 }, 0, 110, rng, undefined, -1, 'red')).toBe(2);
+    // The other side takes the best one.
+    expect(board.pick('sniper', { x: 20, y: 0, z: 0 }, 0, 110, rng, undefined, -1, 'blue')).toBe(1);
   });
 });
 
@@ -135,7 +155,7 @@ describe('jobs in a match', () => {
     new BotFiller(match).rebalance(8);
     for (let i = 0; i < 30; i++) match.step();
     const plan = (slot: number) => (match as unknown as { director: { planFor(s: number): { arms?: boolean } } }).director.planFor(slot);
-    const bot = match.combatants().find((c) => c.kind === 'bot' && c.alive && c.bot && !c.bot.profile.tags.includes('BERSERKER') && !c.bot.profile.tags.includes('RECKLESS') && c.bot.jobIn(plan(c.slot))?.job !== 'recon' && c.bot.roleIn(plan(c.slot)) === 'squad')!;
+    const bot = match.combatants().find((c) => c.kind === 'bot' && c.alive && c.bot && fitsRecon(c.bot.profile) && !c.bot.profile.tags.includes('RECKLESS') && c.bot.jobIn(plan(c.slot))?.job !== 'recon' && c.bot.roleIn(plan(c.slot)) === 'squad')!;
     expect(bot).toBeTruthy();
     expect(plan(bot.slot).arms).toBe(true);
     const def = getWeapon('core.sniper');

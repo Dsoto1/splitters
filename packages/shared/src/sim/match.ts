@@ -3022,6 +3022,9 @@ export class Match {
       const plan = this.director.planFor(c.slot);
       plan.arms = arms;
       plan.cls = c.cls?.id ?? null;
+      // (Its side from the start, not from the director's first pass a second in: the first spots taken at spawn kept no
+      // spacing from teammates', and two of a side's snipers held spots 18 m apart for half a minute.)
+      if (this.teams && c.faction) plan.side ??= c.faction;
     }
     // Bots that spawned this tick, before their roles were known: a sniper takes the weapon set's scoped gun now.
     for (const c of bots) this.rearmForRole(c);

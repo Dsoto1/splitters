@@ -69,13 +69,25 @@ export function carriedJob(inventory: readonly Carried[]): ArmsJob {
 }
 
 /**
- * Personality on top of the gun's job: berserkers and the reckless don't hold back (recon and support play assault);
- * a lone wolf with a submachine gun or shotgun was flanking anyway, and so is one with a rifle (close).
+ * Personality on top of the gun's job: berserkers and the reckless don't hold back (recon and support play close
+ * quarters); overwatch only for the patient (`fitsRecon`), the rest carry a sniper's rifle forward (assault); a lone
+ * wolf with a rifle flanks (close).
  */
 export function flavoured(job: ArmsJob, p: BotProfile): ArmsJob {
   if ((hasTag(p, 'BERSERKER') || hasTag(p, 'RECKLESS')) && job.job !== 'assault') return CLOSE;
+  if (job === RECON && !fitsRecon(p)) return ASSAULT;
   if (hasTag(p, 'LONE_WOLF') && job === ASSAULT) return CLOSE;
   return job;
+}
+
+/**
+ * Whether a personality plays a recon gun as overwatch: a natural sniper, camper or tactical bot, or one that likes
+ * range (60+), unless it is aggressive (70+). Every bot carrying one playing it from a spot cut St. Jasper's kills a
+ * minute at 32 bots by a sixth (docs/bots/2026-12-11-roles.md); about 4 in 10 of the roster's personalities fit.
+ */
+export function fitsRecon(p: BotProfile): boolean {
+  if (p.aggression >= 70) return false;
+  return hasTag(p, 'SNIPER') || hasTag(p, 'CAMPER') || hasTag(p, 'TACTICAL') || p.rangePreference >= 60;
 }
 
 /**
