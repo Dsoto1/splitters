@@ -807,6 +807,8 @@ export class EntityInspector {
         break;
       }
       case 'spawn': {
+        // (MapMaker 2d) How much of the map sees it: spawn exposure, live with View → Fights.
+        el.append(this.app.fights.spawnRow(e.id));
         const teams = mapTeams(doc, MAX_TEAMS);
         choose('Team', [['', 'Any (shared)'] as const, ...teams.map((t) => [t.id, t.name] as const)], e.faction ?? '', (v) => ({ faction: v || null }));
         el.append(small(isTeamMode(doc.metadata.supportedModes[0] ?? '') ? 'In team modes a team spawns on its own points; shared points are used when a team has none.' : 'Teams only matter in team modes (Team Deathmatch, Capture the Flag, King of the Hill, Elimination).'));
