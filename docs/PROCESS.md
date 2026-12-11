@@ -72,6 +72,37 @@ The e2e lists too (owner, 2026-11-30): nearly every feature branch adds an e2e f
 
 The train's output names every file it resolved. A conflict in any other file (style.css, say) stops it as always. Tested in tools/ci/test/e2eMerge.test.mjs and the scratch-repository train test.
 
+## A change to the e2e runner runs the flows it touches
+
+`e2e/run.mjs` is one file of about 250 functions and nearly every branch edits it (a new flow, a fixed wait). Any change to it used to run every flow. Now the plan compares the file before and after (`tools/ci/runFlows.mjs`; `tools/ci/select.mjs` calls it, so `pnpm ci:plan` and `pnpm e2e:changed` show and run the same):
+
+- It cuts the file into its top-level statements and follows who uses what by name. A flow is touched when its entry in the `flows` table changed, or anything that entry reaches did: its function, a helper, a constant, an import. A comment above a function counts as the function.
+- A helper most flows use (`check`, `startMatch`) still runs most flows. A new flow runs that flow. The six flicker flows share their table of moments, so a new moment runs all six.
+- It runs everything when it can't be sure: the runner's own code changed outside the `flows` table (the loop, the retries, the report), a changed helper is one the runner itself uses, the table doesn't match flowMap's `FLOWS`, the table isn't one line, or a statement doesn't stand by itself. Names are matched as words, comments and strings included, so a use can be seen where there is none (more flows run), never missed.
+- There is no parser (the plan job installs nothing): each piece must compile by itself, so a wrong cut is noticed. Keep top-level statements starting in column 0, and nothing else there (no template string with a line in column 0 outside a function).
+- What it can't see: one flow disturbing another through the game server or the browser they share in a shard. The train's run and the nightly run every flow.
+- Any other file in `e2e/` still runs everything, `e2e/flowMap.mjs` included. The plan's summary has the line `e2e/run.mjs: the flows its change touches (n): …`, or the reason it ran everything.
+
+Tested in tools/ci/test/runFlows.test.mjs (a small runner in the same shape, and the real one). Tried on the 60 commits that last edited the runner: every one read as 1 to 13 flows.
+
+## A push after a red run keeps the flows that passed
+
+A check run goes red on one flow, the fix is a line in a test, and the next push ran all 16 shards again. Now, on a `check/` branch, the plan job looks at the commits under the pushed one (first parents, up to 30, as far as the nearest one that went green on a check branch). If the nearest has a check run that was red or cancelled, its e2e flows are carried over (`tools/ci/carry.mjs`, `select.mjs --carry-base`):
+
+- **Carried:** a flow that passed in that run on its first try, and that nothing changed since that commit maps to (e2e/flowMap.mjs, and the runner's change read by its flows as above). The plan's summary lists them under "Carried over from the earlier run".
+- **Run again:** the flows that failed, were flaky, or never finished there (a cancelled run counts for the shards that did finish); every flow the change since maps to; a tour of named maps.
+- **Nothing carried** when the change since runs everything (game code under a FULL rule, a merge of main that brought code), when that run's artifacts are gone (14 days), or when the commit isn't under this one.
+- **Only e2e flows.** Unit tests, typecheck, the content check, perf, bots and the site build run as the plan says against main, as before.
+- What passed comes from that run's `e2e-timings-<i>` artifacts (`e2e/run.mjs` writes passing flows only) and its `e2e-carried` artifact (what it had carried over itself, so a third push still knows).
+- It trusts flowMap as much as "test what changed since the nearest green commit" already does. A train still runs its whole plan on the merged candidate (a new commit, nothing under it was red). A branch that lands alone on a run with carried flows has had every flow pass on its code or on an earlier commit of the same branch with nothing mapped to the flow changed since.
+- **To run everything anyway:** Actions → CI → Run workflow on the branch (full is on by default).
+
+Measured on the 232 check runs of 2026-12-03 to 12-11 (59 were a push after a red or cancelled run): 16 of the 59 would have run 1 to 15 flows instead of 81 to 89, about 240 of their 350 runner-minutes each, 3,800 in all. Those are the runs someone waits on with a one-line fix: a few shards instead of 16, in a queue where jobs waited up to 40 minutes for a free runner. The other 43 changed game code under a FULL rule, or merged main, and run as before.
+
+## The plan job's checkout
+
+Every job waits for the plan job, and its checkout took about 50 s of its 65: the whole tree with 1.2 GB of models, and every commit. It now takes the whole history without file contents (`filter: blob:none`) and leaves the models and raw assets out of the tree, like the e2e jobs: about 6 s for the same clone and checkout from a cloud machine (not yet timed on a runner). The plan reads tools/ci, e2e and the list of maps; git fetches a file it turns out to need (the earlier `e2e/run.mjs`) by itself. `select.mjs` compares paths with `--no-renames`, so a renamed file counts as its old path and its new one and git needs no file contents to tell.
+
 ## e2e in parallel worktrees
 
 `e2e/run.mjs` serves and opens everything on `http://127.0.0.1` (the preview with `--host 127.0.0.1`). Off CI, every port it would use (the preview, the game server, each flow's hub, Host Service control and peer ports) is a free one picked at start, unless its variable is set: `E2E_CLIENT_PORT`, `E2E_SERVER_PORT`, `E2E_HUB_PORT`, `E2E_PEER_PORT`, `E2E_PARTY_HUB_PORT`, `E2E_COMMUNITY_HUB_PORT`, `E2E_DEDICATED_HUB_PORT`, `E2E_DEDICATED_CONTROL_PORT`, `E2E_HOSTPAGE_HUB_PORT`, `E2E_HOSTPAGE_CONTROL_PORT`. On CI (`CI` set) the fixed ports stay as they were. `CHROMIUM=/path/to/chrome` (or `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`) launches that browser instead of Playwright's own, so a local run needs no temporary copy.

@@ -62,7 +62,7 @@ jobs:
     steps:
       # Every job waits for this one, so its checkout is the light one: the whole history (the merge base with main,
       # for the changed files) but only commits and folders, and no models or raw assets in the tree (the plan reads
-      # tools/ci, e2e and the list of maps). About 8 s where the full checkout took 50; git fetches a file it turns
+      # tools/ci, e2e and the list of maps). Seconds where the full checkout took 50; git fetches a file it turns
       # out to need (an earlier commit's e2e/run.mjs) by itself.
       - uses: actions/checkout@v4
         with:
