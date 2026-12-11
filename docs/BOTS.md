@@ -1196,6 +1196,11 @@ cover taken and left. With `RESIGHT` at 0.5 the seen-again shot came 25-30 % soo
 reaction simply kept) twice as fast (0.17 s): 0.75 keeps a re-peek about as it was. One seed's Team Deathmatch
 kills swing by a third either way (four seeds before any of this: 10 to 20 a minute).
 
+In big matches a holding bot steers between its thoughts like one with its target in sight (BotBrain.steer: the look
+on where they were, the move carried on, no fire): without it the clumped 48 v 48 cost 6-8 % more CPU a tick than
+before (clumpPerf.test.ts x1.27-1.38 against x1.22-1.29; with it x1.24-1.29, and the bots' clumped thinking over seeds
+41-47 costs what it did before: 10.5 ms summed against 10.2).
+
 ### Long shots (B4)
 
 On St. Jasper's a quarter to a third of all rounds were fired at 35-60 m, where they hit 6-9 %: only a sniper on its
@@ -1228,6 +1233,12 @@ Kills a minute held in Team Deathmatch and fell 6 % in Capture the Flag (the lim
 (shots only once settled to 1.5 half-widths or tracked 2.5 settling times, 0.25-0.6 s apart) cut the long rounds to 7 %
 but cost 12 % of Team Deathmatch's kills. Atomic Court has almost no fire past 35 m (3 % of rounds before) and plays
 as it did. Stuck recoveries read a little higher over these seven matches (one seed's count swings by 0.2).
+
+Bunker Cross, Capture the Flag 4 v 4, five minutes, flags taken / captures over seeds 1-13 and 42: 76 / 25 before
+the three fixes (a capture in 12 of 14), 55 / 22 with running and holding (12 of 14), 45 / 18 with long shots as well
+(11 of 14). Flags are taken less often, most on seeds 1-5 and 42 (39 to 14), hardly on seeds 6-13 (37 to 31); the
+cause was not found (kills are level, 53 against 55 on seed 4). modes.test.ts's bot-only capture moved from seed 4
+to seed 8 for it.
 
 ## Bot debug view (Bot AI Phase D item 4)
 `?botdebug=1` on the page's address, in a match that runs in this browser (offline, MapMaker TEST, Host game: the

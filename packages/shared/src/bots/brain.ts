@@ -3218,7 +3218,8 @@ export class BotBrain {
         this.boarding.tries++;
       }
     }
-    this.steerable = aimedTarget && wantFire && !sprint && !dodge && !throwNow && !pressNow && !this.throwPlan && !this.pressPlan && !this.holdStill && this.state !== 'mount' && !this.link && !me.holding;
+    // (Holding a target out of sight: it steers too, its look on where they were, no fire: a crowd's bots hold often.)
+    this.steerable = aimedTarget && (wantFire || !!this.unseen) && !sprint && !dodge && !throwNow && !pressNow && !this.throwPlan && !this.pressPlan && !this.holdStill && this.state !== 'mount' && !this.link && !me.holding;
     const planting = this.plantStep(view, tick);
     if (planting) {
       // Bringing the shield up to set it down: nothing else on the trigger meanwhile.
@@ -3248,7 +3249,8 @@ export class BotBrain {
    */
   steer(view: BotWorldView): { forward: number; right: number; yaw: number; pitch: number; fire: boolean; zoom: boolean } | null {
     const me = view.self;
-    if (!this.steerable || !me.alive || this.targetSlot === null || this.unseen) return null;
+    if (!this.steerable || !me.alive || this.targetSlot === null) return null;
+    const held = this.unseen;
     const tick = view.tick;
     this.nowTick = tick;
     if ((tick + this.slot) % DECIDE_TICKS === 0) return null;
@@ -3257,7 +3259,14 @@ export class BotBrain {
     if ((tick + this.slot) % this.difficulty.perceptionIntervalTicks === 0) {
       const was = this.targetSlot;
       this.perceive(view);
-      if (this.targetSlot !== was || this.unseen) return null;
+      if (this.targetSlot !== was || this.unseen !== held) return null;
+    }
+    if (held) {
+      // Holding a target out of sight: the look stays on where they were, the move carries on, no fire.
+      this.lookAt(view, held.pos, STANCES[held.stance ?? 0].height * 0.6);
+      const sin = Math.sin(this.yaw);
+      const cos = Math.cos(this.yaw);
+      return { forward: sin * this.moveX + cos * this.moveZ, right: cos * this.moveX - sin * this.moveZ, yaw: this.yaw, pitch: this.pitch, fire: false, zoom: false };
     }
     let target: CombatantView | undefined;
     for (const o of view.others) {
