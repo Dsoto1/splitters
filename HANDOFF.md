@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Fix batch 2026-12-11c, `wip/fixes-20261211c` (helper of lane A's lead, 2026-12-11; one commit a fix)
+- **Claim (fix batch 2026-12-11c, lane A): MapMaker Alt-click steps through the parts under the pointer** (owner: a ceiling's edge over a wall was picked before the wall; option 1). No map format number, no protocol change, no map edits. Files: partPick.ts (client and shared), editorInput.ts, hover.ts, inspector (partPick.ts's section), editorfree flow (e2e/run.mjs), tests `packages/client/test/partPick.test.ts`; docs/MAPMAKER_BUILD_TOOL.md section 14, CHANGELOG, picture docs/pictures/mapmaker-alt-click-again.jpg.
+
 ## Fix batch 2026-12-11b, `wip/fixes-20261211b` (helper of lane A's lead, 2026-12-11; one commit a fix)
 - **Claim (fix batch 2026-12-11b, lane A): MapMaker Alt-click single part** (owner: deleting one floor or ceiling tile by a stair in a 3-level building only ever selected the whole building). No map format number, no protocol change, no map edits. Files: client `editor/editorInput.ts`, `editor/partPick.ts` (new), `editor/editorApp.ts`, `editor/buildTool.ts`, `editor/hover.ts`, `editor/inspector.ts`, `editor/selectionEdits.ts`; shared `editor/partPick.ts` (new), `index.ts`; tests `packages/shared/test/partPick.test.ts`, `packages/client/test/partPick.test.ts`; e2e `run.mjs` (a MapMaker flow's Alt-click checks); docs/MAPMAKER_BUILD_TOOL.md, CHANGELOG, picture docs/pictures/mapmaker-alt-click-part.jpg.
 
