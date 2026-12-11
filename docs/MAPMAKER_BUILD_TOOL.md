@@ -587,3 +587,21 @@ Alt-click, `preventDefault` so Option-click reaches it), `buildTool.ts` (the mar
 `editorfree` flow (a two-storey room with a stair: the status line and card, a click selecting it whole, Alt-click on
 Level 1's floor, Delete and one undo, the roof picked from Level 2, the right-click menu, Esc and a plain click, a
 refusal). Picture: docs/pictures/mapmaker-alt-click-part.jpg.
+
+**Alt-click again (fix batch 2026-12-11c).** From MapMaker's angled view the ray over a room's edge meets its ceiling
+slab (which sits on the walls) before the wall's face, so the owner had to delete the ceiling to pick the wall under it.
+Now an Alt-click lists **every part of the building the ray passes through**, nearest first, with the same cut-away
+levels skipped (`Hover.pieceFaces`, client `partsFromHits`): each face hit names its part as above (a slab's side face,
+as the ray meets a ceiling's edge, is that slab too, and a roof's parapet the slab it stands on), and right after the first hit comes the part the Build tool's
+Erase rule gives at that point on that part's level when it is a wall, an opening or a post (so a wall within 0.9 m of
+the bay edge under a ceiling's edge is listed though the ray never touches its face). Each part once. The first is
+picked; each **further Alt-click on about the same spot** (within `PART_AGAIN_PX`, 6 screen pixels) with that part still
+picked picks the next one, wrapping round to the first (`stepPartCycle`). Moving the pointer away from the spot, any
+other click (which lets the part go), an edit, or another building starts again from the first hit. The inspector says
+what comes next under the part's name: "Alt-click again: North wall", or "Alt-click again: back to Ceiling" when it
+wraps (no line when only one part is there); the hover hint and the status line add "again for the part under it".
+Delete works on the picked part as before. (The turning ring, hidden while a part is picked, no longer takes a press
+there either: a second Alt-click on its line went to the ring before, `editorApp.ts`.) Checks: `packages/client/test/partPick.test.ts` (a ceiling over a wall's
+top gives ceiling, wall, floor; the Erase rule's wall without its face; no duplicates; stepping, wrapping and starting
+again) and `editorfree` (from Level 2, the roof's edge picks Level 1's ceiling and names the wall; Alt-click again picks
+the wall; Delete takes out only it; one undo). Picture: docs/pictures/mapmaker-alt-click-again.jpg.
