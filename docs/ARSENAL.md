@@ -728,7 +728,7 @@ recipes.
 |---|---|---|
 | 2 | Pulse Pistol | Semi-auto energy bolts (cells) |
 | 2 | Hand Cannon | Semi-auto, 58 damage, heavy recoil, pushes the target |
-| 2 | Heavy Revolver | Six rounds, 70 damage, savage kick, loaded round by round |
+| 2 | Heavy Revolver | Five rounds, 90 damage, savage kick, loaded round by round |
 | 2 | Gilded Pistol | One shot, one kill; slow reload, rare pickup |
 | 2 | Flare Gun | Arcing flare that sticks to what it hits, burns and lights oil |
 | 2 | Machine Pistol | Very fast, blooms wide |
