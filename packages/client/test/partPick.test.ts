@@ -1,8 +1,8 @@
 // MapMaker: Alt-click with Select on a building picks one part (editor/partPick.ts): the face the pointer's ray hits
 // names it (a slab, a wall, a stair), and Delete takes out just that through eraseCommand, or says why it can't.
 import { describe, expect, it } from 'vitest';
-import { applyCommand, builtInSetPieces, buildingsOn, mapBayCentre, newMapDocument, roomCommand, stairCommand, type EditCommand, type MapDocument } from '@tiletrigger/shared';
-import { deletePickedPart, partFromHit, partTitle, type PartPick } from '../src/editor/partPick.ts';
+import { applyCommand, builtInSetPieces, buildingsOn, mapBayCentre, mapBayEdgeAt, newMapDocument, roomCommand, stairCommand, type EditCommand, type MapDocument } from '@tiletrigger/shared';
+import { cyclePick, deletePickedPart, partAgainLine, partFromHit, partKey, partsFromHits, partTitle, stepPartCycle, PART_AGAIN_PX, type PartPick } from '../src/editor/partPick.ts';
 import type { EditorApp } from '../src/editor/editorApp.ts';
 
 const lib = builtInSetPieces();
@@ -92,5 +92,80 @@ describe('Delete with a part picked', () => {
     expect(log).toEqual(["bad: Can't delete the floor: A stair stands here: Erase the stair first"]);
     expect(app.doc).toBe(doc);
     expect(app.partPick).not.toBeNull();
+  });
+});
+
+describe('Alt-click again: the parts under the pointer', () => {
+  // One room of 3 × 2 bays on Level 0: its ceiling slab sits on its walls (a slab at the level's top is its ceiling).
+  function oneRoom(): MapDocument {
+    const d0 = newMapDocument('Parts');
+    const blank = { ...d0, classicStructure: { ...d0.classicStructure, tiles: [] } };
+    return run(blank, roomCommand(blank, { x0: 0, y0: 0, x1: 2, y1: 1 }, 0, 'room', lib));
+  }
+  const doc = oneRoom();
+  const id = buildingsOn(doc, lib)[0]!.placement.id;
+  const [cx, cz] = mapBayCentre(1, 0);
+  // The bay's outer edge on the -z side (the one a camera to the south looks at), and a point on the ceiling just over it.
+  const south = mapBayEdgeAt(cx, cz - 1.95);
+  const up = [0, 1, 0] as [number, number, number];
+  const face = (point: [number, number, number], normal: [number, number, number], rule: string | null) => ({ point, normal, rule });
+  const ceilingEdge = face([cx, 4.2, cz - 1.95], up, 'ceiling');
+  const wallTop = face([cx, 3.9, cz - 1.85], up, 'wall');
+  const floor = face([cx, 0.1, cz - 1], up, 'floor');
+  const kinds = (ps: PartPick[]) => ps.map((p) => `${p.target.kind}${p.level}`);
+
+  it('a ceiling over a wall’s top: the ceiling, then the wall under it, then the floor', () => {
+    const ps = partsFromHits(doc, id, [ceilingEdge, wallTop, floor], null, 0, lib);
+    expect(kinds(ps)).toEqual(['ceiling0', 'edge0', 'floor0']);
+    expect(ps[1]).toMatchObject({ target: { kind: 'edge', edge: { bay: south.bay, side: south.side } }, style: 'wall' });
+  });
+
+  it('the wall the Erase rule gives at the hit point is there though the ray misses its face', () => {
+    const ps = partsFromHits(doc, id, [ceilingEdge, floor], null, 0, lib);
+    expect(kinds(ps)).toEqual(['ceiling0', 'edge0', 'floor0']);
+  });
+
+  it('each part once (two faces of the same slab, the wall found twice)', () => {
+    const ceilingSide = face([cx, 4.05, cz - 2.05], [0, 0, -1], 'ceiling');
+    const ps = partsFromHits(doc, id, [ceilingEdge, ceilingSide, wallTop, face([cx, 3, cz - 1.75], [0, 0, 1], 'wall'), floor], null, 0, lib);
+    expect(kinds(ps)).toEqual(['ceiling0', 'edge0', 'floor0']);
+    expect(new Set(ps.map(partKey)).size).toBe(ps.length);
+  });
+
+  it('the middle of a bay adds no wall; no face is the part at the pointer (the plan view)', () => {
+    expect(kinds(partsFromHits(doc, id, [face([cx, 4.2, cz], up, 'ceiling'), face([cx, 0.1, cz], up, 'floor')], null, 0, lib))).toEqual(['ceiling0', 'floor0']);
+    expect(kinds(partsFromHits(doc, id, [], { x: cx, z: cz }, 0, lib))).toEqual(['floor0']);
+    expect(partsFromHits(doc, id, [], null, 0, lib)).toEqual([]);
+  });
+
+  it('steps on at the same spot with the part still picked, wraps round, and says what is next', () => {
+    const parts = partsFromHits(doc, id, [ceilingEdge, wallTop, floor], null, 0, lib);
+    const fresh = () => parts;
+    let c = stepPartCycle(null, null, { x: 100, y: 100, placement: id }, fresh)!;
+    expect(c.index).toBe(0);
+    const side = { N: 'North', S: 'South', E: 'East', W: 'West' }[south.side];
+    expect(cyclePick(c)).toMatchObject({ target: { kind: 'ceiling' }, again: `Alt-click again: ${side} wall` });
+    c = stepPartCycle(c, cyclePick(c), { x: 102, y: 101, placement: id }, fresh)!;
+    expect(cyclePick(c).target.kind).toBe('edge');
+    expect(partAgainLine(c)).toBe('Alt-click again: Floor');
+    c = stepPartCycle(c, cyclePick(c), { x: 100, y: 100, placement: id }, fresh)!;
+    expect(partAgainLine(c)).toBe('Alt-click again: back to Ceiling');
+    c = stepPartCycle(c, cyclePick(c), { x: 100, y: 100, placement: id }, fresh)!;
+    expect(c.index).toBe(0);
+  });
+
+  it('starts again from the first part: the pointer moved away, the pick let go (another click, an edit), another building', () => {
+    const parts = partsFromHits(doc, id, [ceilingEdge, wallTop, floor], null, 0, lib);
+    const fresh = () => parts;
+    const c = stepPartCycle(null, null, { x: 100, y: 100, placement: id }, fresh)!;
+    expect(stepPartCycle(c, cyclePick(c), { x: 100 + PART_AGAIN_PX + 1, y: 100, placement: id }, fresh)!.index).toBe(0);
+    expect(stepPartCycle(c, null, { x: 100, y: 100, placement: id }, fresh)!.index).toBe(0);
+    expect(stepPartCycle(c, cyclePick(c), { x: 100, y: 100, placement: 'other' }, fresh)!.placement).toBe('other');
+    expect(stepPartCycle(c, cyclePick(c), { x: 100, y: 100, placement: 'other' }, () => [])).toBeNull();
+  });
+
+  it('one part there: no "Alt-click again" line', () => {
+    const c = stepPartCycle(null, null, { x: 0, y: 0, placement: id }, () => partsFromHits(doc, id, [], { x: cx, z: cz }, 0, lib))!;
+    expect(cyclePick(c).again).toBeNull();
   });
 });
