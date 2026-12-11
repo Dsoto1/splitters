@@ -132,6 +132,11 @@ describe('Alt-click again: the parts under the pointer', () => {
     expect(new Set(ps.map(partKey)).size).toBe(ps.length);
   });
 
+  it('a roof’s parapet over the wall: the ceiling it stands on, then the wall', () => {
+    const parapet = face([cx, 4.6, cz - 2.05], [0, 0, -1], 'parapet');
+    expect(kinds(partsFromHits(doc, id, [parapet, ceilingEdge, floor], null, 0, lib))).toEqual(['ceiling0', 'edge0', 'floor0']);
+  });
+
   it('the middle of a bay adds no wall; no face is the part at the pointer (the plan view)', () => {
     expect(kinds(partsFromHits(doc, id, [face([cx, 4.2, cz], up, 'ceiling'), face([cx, 0.1, cz], up, 'floor')], null, 0, lib))).toEqual(['ceiling0', 'floor0']);
     expect(kinds(partsFromHits(doc, id, [], { x: cx, z: cz }, 0, lib))).toEqual(['floor0']);

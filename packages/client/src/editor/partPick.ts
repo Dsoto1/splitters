@@ -70,7 +70,12 @@ export function partFromHit(doc: MapDocument, placement: string, face: FaceHit |
     return pick({ kind: 'edge', edge: { bay: e.bay, side: e.side } }, Math.floor((py + 0.01) / h));
   }
   if (face.rule === 'corner') return pick({ kind: 'post', corner: mapBayCornerAt(qx, qz) }, Math.floor((py + 0.01) / h));
-  if (flat && face.rule !== 'parapet') {
+  // A roof's parapet (the rim along its edge, as an angled view meets it first): the slab it stands on.
+  if (face.rule === 'parapet') {
+    const s = slabPartAt(doc, qx, Math.floor((py + 0.01) / h) * h, qz, library);
+    return pick(s.target, s.level);
+  }
+  if (flat) {
     const s = slabPartAt(doc, px, py, pz, library);
     return pick(s.target, s.level);
   }
@@ -219,8 +224,10 @@ export function partSection(app: EditorApp, p: PartPick): HTMLElement {
   el.append(h2(partTitle(app.doc, p, def?.displayName ?? 'the building')));
   // (Alt-click again on the same spot: the part under this one.)
   if (p.again) {
-    const again = small(p.again);
+    // (A line of its own, under the name.)
+    const again = document.createElement('div');
     again.id = 'ed-part-again';
+    again.append(small(p.again));
     el.append(again);
   }
   const r = partDeleteResult(app.doc, p, app.placeLib);

@@ -592,7 +592,7 @@ refusal). Picture: docs/pictures/mapmaker-alt-click-part.jpg.
 slab (which sits on the walls) before the wall's face, so the owner had to delete the ceiling to pick the wall under it.
 Now an Alt-click lists **every part of the building the ray passes through**, nearest first, with the same cut-away
 levels skipped (`Hover.pieceFaces`, client `partsFromHits`): each face hit names its part as above (a slab's side face,
-as the ray meets a ceiling's edge, is that slab too), and right after the first hit comes the part the Build tool's
+as the ray meets a ceiling's edge, is that slab too, and a roof's parapet the slab it stands on), and right after the first hit comes the part the Build tool's
 Erase rule gives at that point on that part's level when it is a wall, an opening or a post (so a wall within 0.9 m of
 the bay edge under a ceiling's edge is listed though the ray never touches its face). Each part once. The first is
 picked; each **further Alt-click on about the same spot** (within `PART_AGAIN_PX`, 6 screen pixels) with that part still
