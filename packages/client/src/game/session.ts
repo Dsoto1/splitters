@@ -868,6 +868,8 @@ export class GameSession {
    * rotation's own move-on waits, until Play again, Next map, Edit a copy or Menu.
    */
   private cardHold = false;
+  /** The rotation's next match is loaded and its time came while the post-match card held: it goes when the card does. */
+  private travelWaiting = false;
   /** The post-match card put away (Ready, or Vote: the vote's cards instead), until the next match. */
   private cardAway = false;
   /** The card's choices are on screen (the mouse is free to pick one; Esc asks for the pause menu, as over the vote). */
@@ -2286,6 +2288,8 @@ export class GameSession {
   private putCardAway(): void {
     this.cardAway = true;
     this.cardHold = false;
+    // The rotation's next match was ready and waiting for the card's choice: it goes now.
+    if (this.travelWaiting && this.travel && !this.closed) this.exit('travel');
   }
 
   /** Play again: this map, this mode, the same rules and players (Host game friends would follow; offline only here). */
@@ -2450,7 +2454,11 @@ export class GameSession {
     this.travel = { host: { map, rules: next.rules, fill: next.fill, skill: s.skill, botSet: s.mapBots ? null : (s.botSet ?? null) } };
     this.showRotation();
     // (Offline, the post-match card's choice moves on instead: Next map goes there.)
-    window.setTimeout(() => !this.closed && !this.cardHold && this.exit('travel'), Math.max(0, wait - (performance.now() - t0)));
+    window.setTimeout(() => {
+      if (this.closed) return;
+      if (this.cardHold) this.travelWaiting = true;
+      else this.exit('travel');
+    }, Math.max(0, wait - (performance.now() - t0)));
   }
 
   /** Change map (or add one to the rotation): the front end's map cards (our suite only on servers, in Host game and for rotations). */
@@ -3240,7 +3248,7 @@ export class GameSession {
           this.progress = null;
           this.progressScreen?.hide(true);
         }
-        if (msg.phase !== 'intermission') this.cardHold = this.cardAway = false;
+        if (msg.phase !== 'intermission') this.cardHold = this.cardAway = this.travelWaiting = false;
         this.shieldNote(((this.localStatus & FX_PROTECTED) !== 0) && msg.phase === 'playing');
         if (this.rouletteHud) {
           // Lunar's gravity storm: prediction falls as the match does, ragdolls too; the warning's countdown.
@@ -3559,7 +3567,8 @@ export class GameSession {
             if (ev.outcome === 'victory') this.chainOn(ev.next);
             // Nowhere else to go: this browser's rotation moves on after the scoreboard.
             // Or, with the vote on, everyone votes on where it goes (the page picks the maps: openVote).
-            if (!this.travel && !ev.next && !this.openVote()) void this.rotateOn();
+            const voting = !this.travel && !ev.next && this.openVote();
+            if (!this.travel && !ev.next && !voting) void this.rotateOn();
             // Everyone's scoreboard says where the match goes next (a server's or host's rotation).
             this.hud.nextMap = ev.up ? nextMapLine(ev.up.map, ev.up.mode) : '';
             this.winner = ev.team !== undefined ? (this.hud.teamById(ev.team)?.name ?? null) : ev.winner === null ? null : this.hud.name(ev.winner);
@@ -3576,7 +3585,9 @@ export class GameSession {
               // the board up for at least PROGRESS_BOARD_MS first.
               // Offline (this browser's own match, no friends hosted): the card waits for your choice (P5), the
               // scoreboard and its awards up a little longer first.
-              const hold = !!p && !!this.progressScreen && this.offlineOwn();
+              // Not while a vote is on: the vote decides where the match goes and when (a held scoreboard would hold
+              // the vote open as long: owner, 2026-12-11, the countdown stuck at 120 s).
+              const hold = !!p && !!this.progressScreen && this.offlineOwn() && !voting;
               if (p && this.progressScreen) this.progress = { p, at: performance.now() + PROGRESS_BOARD_MS + (hold ? 2000 : 0) };
               if (hold) {
                 this.cardHold = true;
