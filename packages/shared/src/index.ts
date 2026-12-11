@@ -152,6 +152,7 @@ export * from './editor/setPieceEdit.ts';
 export * from './editor/building.ts';
 export * from './editor/editRegion.ts';
 export * from './editor/buildTool.ts';
+export * from './editor/partPick.ts';
 export * from './editor/wallCard.ts';
 export * from './editor/adapting.ts';
 export { ROOF_PITCH, roofRise, roofShape, sameExitKinds, slopeSlab, socketBays, stairExits, stairLayout } from './editor/buildingShapes.ts';

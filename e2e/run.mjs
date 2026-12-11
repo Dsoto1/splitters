@@ -4749,6 +4749,105 @@ async function editorfreeFlow(browser) {
   await click([-26, 0, -22], 'Ceiling puts the ceiling back');
   st = await room();
   check(st && !st.noFloor && !st.noCeiling, `floor and ceiling back (${JSON.stringify(st)})`);
+
+  // ---- Alt-click with Select picks one part of a building (owner, 2026-12-11: one floor tile by a stair in a building
+  // of storeys only ever selected the whole building): a storey on the room and a stair up to it; on Level 1 an
+  // Alt-click on a floor bay picks that floor alone (marked red, named in the inspector), Delete takes out just it
+  // (one undo step); a refusal (a floor under the stair) is said; Esc and a plain click let the part go.
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await tool('room');
+  await drag([-34, 4, -26], [-26, 4, -22], 'a storey on the room');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await tool('stair');
+  await click([-34, 0, -26], 'a stair up to it');
+  const upper = async () => (await buildings()).find((b) => b.id === roomId)?.storeys.find((s) => s.z === 1);
+  check((await upper())?.bays === 6 && (await room())?.stairs === 1, `a building of two storeys with a stair (${JSON.stringify(await buildings())})`);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setTool({ kind: 'select' });
+    ed.setLevel(1, true);
+  });
+  await look([-26, 30, -36], [-26, 4, -22]);
+  const nBuildings = (await buildings()).length;
+  const partState = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const box = document.getElementById('ed-part-pick');
+      return { pick: ed.partPick, sel: ed.selPieces(), card: box?.textContent ?? '', ghost: !!ed.view.buildGhost?.isEnabled(), hint: document.getElementById('ed-part-hint')?.textContent ?? '' };
+    });
+  const altClick = async (p) => {
+    const q = await at(...p);
+    const off = await pointAt(p, q);
+    await page.keyboard.down('Alt');
+    await page.mouse.click(q.x, q.y);
+    await page.keyboard.up('Alt');
+    await page.waitForFunction(() => !!window.__editor.partPick, null, { timeout: T(5000) }).catch(() => {});
+    return off;
+  };
+  const tip = `${await hover([-26, 4, -22])} | ${await page.evaluate(() => document.getElementById('ed-tip').textContent)}`;
+  check(/Alt-click: pick one part \(floor, ceiling, wall, stair\).* \| .*Alt-click: pick one part/.test(tip), `the status line and hover card on a building say Alt-click picks one part ("${tip}")`);
+  await page.mouse.click((await at(-26, 4, -22)).x, (await at(-26, 4, -22)).y);
+  let ps = await partState();
+  check(ps.sel.join() === roomId && !ps.pick && /Alt-click/.test(ps.hint), `a click selects the whole building, the inspector says how to pick one part (${JSON.stringify(ps)})`);
+  // On Level 1 from above (the roof over it cut away, as the levels above are): the floor by the stair.
+  let off = await altClick([-26, 4, -22]);
+  ps = await partState();
+  check(ps.pick?.target.kind === 'floor' && ps.pick.level === 1 && ps.sel.join() === roomId && /^Floor · Level 1 · bay \S+ of /.test(ps.card) && /Alt-click/.test(ps.card) && ps.ghost, `Alt-click picks the floor under the pointer on Level 1, marked and named (${JSON.stringify(ps)}${off})`);
+  await shot('alt-click-floor');
+  // (Closer, for the docs' picture: docs/pictures/mapmaker-alt-click-part.jpg.)
+  if (shots) {
+    await look([-22, 19, -35], [-26, 4, -22]);
+    await shot('alt-click-floor-close');
+  }
+  let r1 = await rev();
+  const floorsBefore = (await upper())?.noFloor ?? 0;
+  await page.keyboard.press('Delete');
+  check(await changed(r1), 'Delete with a part picked edits the map');
+  await settle();
+  ps = await partState();
+  check((await upper())?.noFloor === floorsBefore + 1 && (await upper())?.bays === 6 && (await room())?.bays === 6 && (await buildings()).length === nBuildings && !ps.pick && ps.sel.length === 0, `Delete takes out just that floor; the building stays, nothing stays selected (${JSON.stringify({ upper: await upper(), ps })})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await upper())?.noFloor === floorsBefore, 'one undo step brings the floor back');
+  // On Level 2 (over the top storey) from above: its roof, Level 1's ceiling.
+  await page.evaluate(() => window.__editor.setLevel(2, true));
+  await look([-26, 34, -36], [-26, 8, -22]);
+  off = await altClick([-26, 8, -22]);
+  ps = await partState();
+  check(ps.pick?.target.kind === 'ceiling' && ps.pick.level === 1 && /^Ceiling · Level 1 · /.test(ps.card), `Alt-click on the roof picks Level 1's ceiling (${JSON.stringify(ps)}${off})`);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await look([-26, 30, -36], [-26, 4, -22]);
+  // The right-click menu's Delete names the part.
+  off = await altClick([-26, 4, -22]);
+  const q = await at(-26, 4, -22);
+  await page.mouse.click(q.x, q.y, { button: 'right' });
+  const menu = await page.waitForSelector('#ed-ctx', { timeout: T(5000) }).then((m) => m.textContent(), () => '');
+  check(/Delete floor/.test(menu ?? ''), `the right-click menu deletes the part (${menu}${off})`);
+  await page.keyboard.press('Escape');
+  check(!!(await partState()).pick, 'closing the menu keeps the part picked');
+  await page.keyboard.press('Escape');
+  check(!(await partState()).pick, 'Esc lets the part go');
+  // A plain click lets it go too (the building selected whole again).
+  await altClick([-26, 4, -22]);
+  await page.mouse.click(q.x, q.y);
+  ps = await partState();
+  check(!ps.pick && ps.sel.join() === roomId, `a plain click selects the whole building again (${JSON.stringify(ps)})`);
+  // A part Delete can't take out says why, and nothing changes: the floor the stair stands on.
+  await page.evaluate((id) => {
+    const ed = window.__editor;
+    ed.setSelection({ tiles: [], entities: [], setPieces: [id] }, true);
+    // (The stair was put on the bay at (-34, -26): map bay (-8, -6).)
+    ed.setPartPick({ placement: id, target: { kind: 'floor', bay: [-8, -6] }, level: 0, style: null });
+  }, roomId);
+  r1 = await rev();
+  const refusalCard = (await partState()).card;
+  await page.keyboard.press('Delete');
+  await settle();
+  const toast = (await page.textContent('#ed-toast')) ?? '';
+  check((await rev()) === r1 && /^Can't delete the floor: /.test(toast) && !!(await partState()).pick, `a refused part: the reason said, nothing changed, no crash ("${toast}"; inspector "${refusalCard}")`);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
   // A Roof over a Floor's terrace.
   await tool('floor');
   await drag([-14, 0, -26], [-10, 0, -22], 'a terrace');

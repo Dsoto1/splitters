@@ -127,7 +127,7 @@ export class EditorView {
   private readonly models: ModelLibrary;
   private readonly city: CityVisuals;
   private readonly scenario: ScenarioVisuals;
-  private readonly mat: Record<'ghostOk' | 'ghostBad' | 'outline' | 'outlineBad' | 'pieceOk' | 'hover' | 'spawn' | 'spawnSel' | 'visor' | 'face' | 'erase' | 'pick' | 'eraseFill' | 'pickFill', StandardMaterial>;
+  private readonly mat: Record<'ghostOk' | 'ghostBad' | 'outline' | 'outlineBad' | 'pieceOk' | 'hover' | 'spawn' | 'spawnSel' | 'visor' | 'face' | 'erase' | 'pick' | 'eraseFill' | 'pickFill' | 'partPick', StandardMaterial>;
   /** Draws a set piece's ghost (its parts in their real materials, see-through). */
   private readonly pieceStyler: MapStyler;
   /** The set piece being placed: its parts under one node, built for a piece, turn, mirror and look, moved cell to cell. */
@@ -251,6 +251,8 @@ export class EditorView {
       pick: flat('pickHi', '#00d1ff', 1, true),
       eraseFill: flat('eraseFill', '#ff4d4d', 0.22),
       pickFill: flat('pickFill', '#00d1ff', 0.12),
+      // One part of a building picked with Alt-click (partPick.ts): stronger than the Build tool's red ghost, drawn over all.
+      partPick: flat('partPick', '#ff5a4f', 0.5),
     };
     this.applyCamera();
     this.watchCanvasRect();
@@ -459,9 +461,7 @@ export class EditorView {
     // (A free block is a 'floor' box however tall: a slab goes by its top, a wall of blocks (a building's, MapMaker
     // phase 1) or a pillar by its middle, so it is drawn on its own level, not ghosted as the level above.)
     const levelOf = (b: WorldBox) => {
-      const slab = b.kind === 'floor' && b.max[1] - b.min[1] <= 1;
-      const y = slab ? b.max[1] - 0.05 : (b.min[1] + b.max[1]) / 2;
-      const byHeight = slab ? Math.round(b.max[1] / levelHeight) : Math.floor(y / levelHeight);
+      const byHeight = boxLevel(b, levelHeight);
       const z = tileZ.get(b.sourceId);
       return z === undefined ? byHeight : Math.max(z, byHeight);
     };
@@ -1453,7 +1453,7 @@ export class EditorView {
   /** The Build tool's ghost (MapMaker phase 1): the building as the click or drag would leave it, or the part it would take out. */
   private buildGhost?: Mesh;
   private buildGhostKey = '';
-  setBuildGhost(key: string | null, boxes: () => readonly WorldBox[], ok: boolean): void {
+  setBuildGhost(key: string | null, boxes: () => readonly WorldBox[], ok: boolean, strong = false): void {
     if (!key) {
       this.buildGhost?.setEnabled(false);
       return;
@@ -1465,12 +1465,16 @@ export class EditorView {
       mesh.isPickable = false;
       mesh.enableEdgesRendering();
       mesh.edgesWidth = 3;
-      mesh.edgesColor = ok ? new Color4(0.75, 1, 0.8, 0.9) : new Color4(1, 0.6, 0.55, 0.9);
+      mesh.edgesColor = ok ? new Color4(0.75, 1, 0.8, 0.9) : strong ? new Color4(1, 0.35, 0.3, 1) : new Color4(1, 0.6, 0.55, 0.9);
+      if (strong) {
+        mesh.edgesWidth = 5;
+        mesh.renderingGroupId = 1;
+      }
       this.buildGhost = mesh;
       this.buildGhostKey = key;
     }
     this.buildGhost.setEnabled(true);
-    this.buildGhost.material = ok ? this.mat.ghostOk : this.mat.ghostBad;
+    this.buildGhost.material = ok ? this.mat.ghostOk : strong ? this.mat.partPick : this.mat.ghostBad;
   }
 
   /**
@@ -1990,4 +1994,13 @@ export function standingKey(boxes: readonly WorldBox[]): string {
   }
   const q = (v: number) => Math.round(v);
   return [...outline].map(([id, o]) => `${id}=${o.map(q).join(',')}`).sort().join(';');
+}
+
+/**
+ * The level a drawn box is on by its height: a slab (a floor box up to a metre thick) by its top, anything else by its
+ * middle. The view cuts away the boxes on levels above the one being edited; picks skip them too (partPick.ts).
+ */
+export function boxLevel(b: Pick<WorldBox, 'kind' | 'min' | 'max'>, levelHeight: number): number {
+  const slab = b.kind === 'floor' && b.max[1] - b.min[1] <= 1;
+  return slab ? Math.round(b.max[1] / levelHeight) : Math.floor((b.min[1] + b.max[1]) / 2 / levelHeight);
 }

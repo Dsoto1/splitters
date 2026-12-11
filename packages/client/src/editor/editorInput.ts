@@ -9,6 +9,7 @@ import {
   transformCommand,
   moveEntitiesCommand,
   moverGroupOf,
+  partTargetName,
   placementCells,
   selectionGroup,
   withMoverGroups,
@@ -18,6 +19,7 @@ import {
 import { readClipboard } from './clipboardStore.ts';
 import type { EditorApp } from './editorApp.ts';
 import { openCommandSearch } from './commandSearch.ts';
+import { partUnderPointer } from './partPick.ts';
 import { $, escapeHtml, isTyping } from './editorDom.ts';
 import { LOOK_SENSITIVITY, snap, type DragState, type Hit } from './editorParts.ts';
 
@@ -156,7 +158,9 @@ export class EditorInput {
     item('Group', 'Ctrl+G', () => this.app.edits.group(), this.app.selCount() > 1 && !grouped);
     item(grouped ? `Ungroup “${groupName(grouped)}”` : 'Ungroup', 'Ctrl+Shift+G', () => this.app.edits.ungroup(), this.app.selCount() > 0 && [...this.app.selection.tiles, ...this.app.selection.entities, ...pieces].some((id) => groupOf(this.app.doc, id)));
     item('Focus', 'F', () => this.app.focusSelection());
-    item('Delete', 'Del', () => this.app.edits.deleteSelection());
+    // (A part picked with Alt-click: Delete takes out just that part.)
+    const part = this.app.partPick;
+    item(part ? `Delete ${partTargetName(part.target, part.style).toLowerCase()}` : 'Delete', 'Del', () => this.app.edits.deleteSelection());
     if (pieces.length === 1 && this.app.selCount() === 1) item('Explode to tiles', '', () => this.app.pieces.explode(pieces[0]!));
     item('Save as set piece…', '', () => this.app.pieces.saveSelectionDialog());
     item('Add supports…', '', () => this.app.edits.addSupports());
@@ -449,6 +453,8 @@ export class EditorInput {
       if (this.app.tool.kind === 'note') return this.app.notes.place(this.app.hoverPoint);
       if (this.app.tool.kind === 'bothint') return this.app.hints.place(this.app.placing.hintPointAtHover());
       if (this.app.tool.kind !== 'select') return this.app.placing.placeAtHover();
+      // A click (not Alt-click) lets a part picked with Alt-click go.
+      if (!e.altKey) this.app.setPartPick(null);
       // The rotate ring round the selection: a drag turns it.
       if (this.app.ring.begin({ x: e.clientX, y: e.clientY })) {
         // (A click on it, not a turn, at the spot last clicked still steps through what is there.)
@@ -466,6 +472,18 @@ export class EditorInput {
         return;
       }
       const hit = this.app.hover.pick();
+      // Alt-click (Option-click on a Mac) on a building: the one part under the pointer (a floor, a ceiling, a wall or
+      // opening, a stair, a post), for Delete to take out alone (partPick.ts). A plain click still selects it whole.
+      if (e.altKey && !e.shiftKey && hit?.kind === 'setpiece' && this.app.pieceDef(this.app.placementOf(hit.id)?.piece ?? '')?.building) {
+        e.preventDefault();
+        hideCycleList();
+        this.cycle = null;
+        const part = partUnderPointer(this.app, hit.id);
+        this.app.wallPick = null;
+        this.app.setSelection({ tiles: [], entities: [], setPieces: [hit.id] }, true);
+        if (!part) return this.app.toast('No part of the building under the pointer here', true);
+        return this.app.setPartPick(part);
+      }
       // (MapMaker 2c) The wall clicked, for the wall's card (a building's bay edge or a tile's side); shown again when it changed.
       if (!e.shiftKey) {
         const wall = this.app.hover.wallUnderPointer(hit);
