@@ -121,6 +121,11 @@ export interface BotDifficulty {
   shotTurnMs: number;
   decisionNoise: number;
   scanDwell: number;
+  /**
+   * Noticing over time (bots/notice.ts; docs/BOTS.md, "Noticing"): how fast its meter fills on an enemy in sight, times
+   * the normal tier's (absent: 1).
+   */
+  noticeRate?: number;
 }
 
 export const BOT_DIFFICULTIES: Readonly<Record<BotDifficulty['id'], BotDifficulty>> = {
@@ -141,6 +146,7 @@ export const BOT_DIFFICULTIES: Readonly<Record<BotDifficulty['id'], BotDifficult
     shotTurnMs: 700,
     decisionNoise: 0.35,
     scanDwell: 3.2,
+    noticeRate: 0.7,
   },
   normal: {
     id: 'normal',
@@ -158,6 +164,7 @@ export const BOT_DIFFICULTIES: Readonly<Record<BotDifficulty['id'], BotDifficult
     shotTurnMs: 350,
     decisionNoise: 0.08,
     scanDwell: 2.4,
+    noticeRate: 1,
   },
   hard: {
     id: 'hard',
@@ -175,6 +182,7 @@ export const BOT_DIFFICULTIES: Readonly<Record<BotDifficulty['id'], BotDifficult
     shotTurnMs: 150,
     decisionNoise: 0,
     scanDwell: 1.6,
+    noticeRate: 1.4,
   },
 };
 

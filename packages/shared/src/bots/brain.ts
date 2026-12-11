@@ -59,6 +59,7 @@ import {
   type SeatView,
 } from './vehicles.ts';
 import { followGuide, type Guide } from './guides.ts';
+import { NOTICE, NoticeMeter, noticeRate } from './notice.ts';
 import { TurnController, turnSkillFrom } from './turn.ts';
 
 export type { MountView, SeatView } from './vehicles.ts';
@@ -507,6 +508,12 @@ const STANCE_SIGHT = [1, 0.8, 0.55] as const;
  */
 const SIGHT_SEARCH = 16;
 const SIGHT_TRACK = 6;
+/** Noticing (notice.ts): the body heights (share of the eye's) its share shown is cast to, besides the eye. */
+const BODY_SHARES = [0.7, 0.42] as const;
+/** A noise or a round of an enemy's this recent (ticks) gives them away (noticed at once). */
+const GAVE_AWAY_TICKS = TICK_RATE / 2;
+/** A glance at a partly noticed enemy only this far (rad) off the way it goes (or watches). */
+const GLIMPSE_LOOK_RAD = (100 * Math.PI) / 180;
 /**
  * Clear shot (BotBrain.clearShot): a round that would strike the world this
  * close to the aim point (m) is a miss at the target (the ground at their
@@ -537,6 +544,8 @@ interface Candidate {
   o: CombatantView;
   dx: number;
   dz: number;
+  /** Distance (m). */
+  d: number;
   score: number;
   checked: boolean;
 }
@@ -599,6 +608,8 @@ export interface BotDebugInfo {
   failures: number;
   stuck: number;
   skill: BotDifficulty['id'];
+  /** Enemies it is noticing (notice.ts): their meters partly filled (0..1), fullest first. */
+  notice: { slot: number; level: number }[];
 }
 
 /**
@@ -771,6 +782,17 @@ export class BotBrain {
    * and teammates' callouts, for its skill's `memorySeconds`. Kept across lives (a player remembers where they died).
    */
   readonly enemies = new EnemyMemory();
+  /**
+   * Noticing over time (notice.ts; docs/BOTS.md, "Noticing"): a meter per enemy that fills while they are in sight; a
+   * new contact counts (target, reaction, callouts) only once it is full. Kept across lives, like `enemies`.
+   */
+  readonly notice = new NoticeMeter();
+  /** Whether it notices over time (Player Bots; NPCs (campaign, encounters, the horde) see at once, as before). */
+  private readonly noticing: boolean;
+  /** A partly noticed enemy it glances at ("huh?"): where, and when last seen there. */
+  private glimpse: { pos: Vec3; tick: number } | null = null;
+  /** A sight line's end for the share shown (scratch). */
+  private readonly bodyTo = { x: 0, y: 0, z: 0 };
   /** Its skill tier's choices (reaction spread, decision noise, scan dwell): a stream of its own, so the others stay as they were. */
   private readonly skillRng: () => number;
   /** When it has reacted to each enemy in sight (the tick: its skill's reaction for that sighting; reactAfter). */
@@ -1022,6 +1044,7 @@ export class BotBrain {
     this.beat = Math.floor(this.moveRng() * 3);
     this.aim = new AimModel(this.rng, difficulty, profile, createRng((seed * 3367900 + slot * 48611 + 409) >>> 0));
     this.clearCheck = () => this.clearShot();
+    this.noticing = !hasTag(profile, 'NPC');
     this.choice = { me: { x: 0, y: 0, z: 0 }, goal: null, profile, hurt: false, lowAmmo: false, cover: false, retreating: false, pickup: -Infinity, post: -Infinity, lost: null, noise: null, posted: false };
   }
 
@@ -1163,6 +1186,7 @@ export class BotBrain {
       failures: this.pathFailures,
       stuck: this.stuckCount,
       skill: this.difficulty.id,
+      notice: this.notice.partial(this.nowTick, this.difficulty.perceptionIntervalTicks),
     };
   }
 
@@ -3152,9 +3176,16 @@ export class BotBrain {
       if (peeking) look = w.looks[0]!;
     }
     // Small shifts of the eyes on the angle it dwells on, and now and then a glance over the shoulder (its own time).
-    const gl = this.glanceAt(view, look, known ? 0.35 : 0.2, 1.4, false);
-    const behind = (t % (TICK_RATE * 9)) < TICK_RATE * 0.8 && !known ? Math.PI * 0.7 * (this.beat === 1 ? 1 : -1) : 0;
-    this.turnToward(gl.yaw + behind, gl.pitch);
+    // A partly noticed enemy (notice.ts): a look there ("huh?"), up or down as it is, over the scan.
+    const seen = known ? null : this.glimpsed(view);
+    if (seen) {
+      const to = lookAngles({ x: me.x, y: me.y + PLAYER.eyeHeight, z: me.z }, seen);
+      this.turnToward(to.yaw, to.pitch);
+    } else {
+      const gl = this.glanceAt(view, look, known ? 0.35 : 0.2, 1.4, false);
+      const behind = (t % (TICK_RATE * 9)) < TICK_RATE * 0.8 && !known ? Math.PI * 0.7 * (this.beat === 1 ? 1 : -1) : 0;
+      this.turnToward(gl.yaw + behind, gl.pitch);
+    }
     const at = peeking ? w.peek! : w.spot;
     let moveYaw = horizontalDistance(me, at) > (peeking ? 0.3 : 0.5) ? (peeking && horizontalDistance(me, w.spot) < 2 ? Math.atan2(at.x - me.x, at.z - me.z) : this.followPathTo(view, w.spot, false)) : null;
     // No way to that place after all: another next time, and no standing about waiting for a route meanwhile.
@@ -3355,6 +3386,109 @@ export class BotBrain {
     return Math.max(1, Math.ceil(this.reactionTicks() * f));
   }
 
+  /**
+   * Noticing over time (notice.ts; docs/BOTS.md, "Noticing"): an enemy in sight it hasn't noticed yet. At once when very
+   * close, a vehicle or a machine, noticed and seen within its memory, firing within earshot of it, or just shot at it;
+   * else its meter fills by how far, where in view (sideways and up or down), how much of them shows (head, chest, hips:
+   * two more sight lines, cast again every NOTICE.shownEvery ticks), how they move, their stance, its tier and how
+   * alert it is. Returns whether it is noticed now and the sight lines cast.
+   */
+  private noticeNow(view: BotWorldView, c: Candidate, eye: Vec3, head: Vec3): { noticed: boolean; rays: number } {
+    const o = c.o;
+    const tick = view.tick;
+    const m = this.notice;
+    const out = this.noticeOut;
+    out.noticed = true;
+    out.rays = 0;
+    if (c.d <= NOTICE.instant || o.object || o.mounted || m.knownWithin(o.slot, tick, this.memoryTicks) || this.gaveAway(view, o, head)) {
+      m.full(o.slot, tick);
+      return out;
+    }
+    // How much of them shows: the head's line is clear (it got here); the chest's and the hips'.
+    let shown = m.shownRecent(o.slot, tick);
+    if (shown === undefined) {
+      const eyeH = head.y - o.pos.y;
+      const to = this.bodyTo;
+      to.x = o.pos.x - c.dx * (o.object ? 0.8 : 0);
+      to.z = o.pos.z - c.dz * (o.object ? 0.8 : 0);
+      let clear = 1;
+      for (const k of BODY_SHARES) {
+        to.y = o.pos.y + eyeH * k;
+        if (view.physics.lineOfSight(eye, to)) clear++;
+      }
+      out.rays = BODY_SHARES.length;
+      shown = clear / (BODY_SHARES.length + 1);
+      m.setShown(o.slot, tick, shown);
+    }
+    const v = m.speed(o.slot, tick, o.pos.x, o.pos.y, o.pos.z);
+    const speed = Number.isNaN(v) ? (o.sprinting ? 6 : 1) : v;
+    const fx = Math.sin(this.yaw);
+    const fz = Math.cos(this.yaw);
+    const h = Math.hypot(c.dx, c.dz) || 1;
+    const ahead = (c.dx * fx + c.dz * fz) / h;
+    const flat = Math.hypot(head.x - eye.x, head.z - eye.z);
+    const rate = noticeRate({
+      dist: c.d,
+      off: Math.acos(Math.max(-1, Math.min(1, ahead))),
+      outOfView: ahead < FOV_COS,
+      rise: Math.atan2(head.y - eye.y, Math.max(0.1, flat)) - this.pitch,
+      shown,
+      speed,
+      airborne: o.grounded === false && !o.climbing,
+      stance: o.stance ?? 0,
+      skill: this.difficulty.noticeRate ?? 1,
+      alert: this.alertness(view, o),
+    });
+    const level = m.fill(o.slot, tick, rate, this.difficulty.perceptionIntervalTicks);
+    if (level >= 1) return out;
+    out.noticed = false;
+    if (level >= NOTICE.glance && (!this.glimpse || this.glimpse.tick !== tick)) this.glimpse = { pos: { x: head.x, y: head.y, z: head.z }, tick };
+    return out;
+  }
+
+  private readonly noticeOut = { noticed: true, rays: 0 };
+
+  /**
+   * They gave themselves away: fired within earshot of it lately (a noise of theirs it is within range of), or a round
+   * of theirs just passed it or hit it (the shot's origin within a couple of metres of them).
+   */
+  private gaveAway(view: BotWorldView, o: CombatantView, head: Vec3): boolean {
+    const tick = view.tick;
+    const me = view.self.pos;
+    if (view.noises) {
+      for (const n of view.noises) {
+        if (n.by !== o.slot || tick - n.tick > GAVE_AWAY_TICKS) continue;
+        if (horizontalDistance(n.pos, me) + Math.abs(n.pos.y - me.y) <= n.range) return true;
+      }
+    }
+    const s = view.shotAt;
+    if (s && tick - s.tick <= GAVE_AWAY_TICKS) {
+      const dx = s.from.x - head.x;
+      const dy = s.from.y - head.y;
+      const dz = s.from.z - head.z;
+      if (dx * dx + dy * dy + dz * dz < 2.5 * 2.5) return true;
+    }
+    return false;
+  }
+
+  /** How alert it is (notice.ts NOTICE.fighting, heardShot, expected): the largest that applies, 1 when calm. */
+  private alertness(view: BotWorldView, o: CombatantView): number {
+    const tick = view.tick;
+    const keep = this.memoryTicks;
+    let a = 1;
+    if (this.enemies.knows(o.slot, tick, keep) || this.enemies.expected(o.pos, tick, keep)) a = NOTICE.expected;
+    const edge = NOTICE.edgeSeconds * TICK_RATE;
+    if (this.targetSlot !== null || tick - this.underFireTick <= edge || tick - this.hurtTick <= edge) a = Math.max(a, NOTICE.fighting);
+    if (this.heard && tick - this.heard.tick <= NOTICE.heardSeconds * TICK_RATE) a = Math.max(a, NOTICE.heardShot);
+    return a;
+  }
+
+  /** Where a partly noticed enemy showed in its last look or two (notice.ts NOTICE.glance), or null. */
+  private glimpsed(view: BotWorldView): Vec3 | null {
+    const g = this.glimpse;
+    return g && view.tick - g.tick <= this.difficulty.perceptionIntervalTicks * 2 ? g.pos : null;
+  }
+
   /** How long (ticks) it remembers an enemy's spot, a shot or a callout (its tier's memorySeconds). */
   private get memoryTicks(): number {
     return this.difficulty.memorySeconds * TICK_RATE;
@@ -3381,6 +3515,8 @@ export class BotBrain {
         }
         if (!alive) mem.forget(e.slot);
       }
+      // Noticing: meters drained empty go (and the dead's: a respawn is someone new to notice).
+      this.notice.sweep(tick, this.memoryTicks);
       // Lost sight of someone who has died since (someone else's kill): nothing there to go after (as for its own
       // kills, not with an objective to keep to).
       const lk = this.lastKnownSlot;
@@ -4441,7 +4577,11 @@ export class BotBrain {
     // its own gunner and stood there.
     const aboard = view.seat ? view.mounts?.find((x) => x.index === view.seat!.mount)?.seats : undefined;
     for (const o of view.others) {
-      if (!o.alive) continue;
+      if (!o.alive) {
+        // (Someone respawning is someone new to notice.)
+        if (this.noticing) this.notice.forget(o.slot);
+        continue;
+      }
       if (aboard?.some((s) => s.by === o.slot)) continue;
       const ox = o.pos.x - me.pos.x;
       const oy = o.pos.y - me.pos.y;
@@ -4459,10 +4599,11 @@ export class BotBrain {
       if (d > SIGHT_RANGE && ahead < SCOPE_COS * Math.sqrt(dx * dx + dz * dz)) continue;
       // Someone hiding in a bush is only spotted close by (a little further once already being tracked).
       if (o.concealed && d > (this.visibleSince.has(o.slot) ? CONCEAL_TRACK : CONCEAL_SPOT)) continue;
-      const c = this.pool[live.length] ?? (this.pool[live.length] = { o, dx: 0, dz: 0, score: 0, checked: false });
+      const c = this.pool[live.length] ?? (this.pool[live.length] = { o, dx: 0, dz: 0, d: 0, score: 0, checked: false });
       c.o = o;
       c.dx = dx;
       c.dz = dz;
+      c.d = d;
       // Stick with the current target unless another is much closer. Someone shut in a tank only when there's no one
       // else, unless it has something that hurts vehicles (bullets can't reach them).
       c.score = d * (o.slot === this.targetSlot ? 0.7 : 1) * (o.sheltered && !(armedVsTanks ??= this.armedVsTanks(view)) ? SHELTERED_TARGET_SCALE : 1) * (o.shielded ? SHIELDED_TARGET_SCALE : 1) * (o.frozen ? FROZEN_TARGET_SCALE : 1);
@@ -4499,10 +4640,17 @@ export class BotBrain {
       // Behind bulletproof glass: seen, but not worth a bullet.
       if (view.physics.armorGlass && !view.physics.botShotLine(myEye, theirEye)) continue;
       if (!this.visibleSince.has(o.slot)) {
+        // Not noticed yet: its meter fills (notice.ts); the sighting counts only once it is full.
+        if (this.noticing) {
+          const n = this.noticeNow(view, c, myEye, theirEye);
+          rays += n.rays;
+          if (!n.noticed) continue;
+        }
         this.visibleSince.set(o.slot, tick);
         this.reactAt.set(o.slot, tick + this.reactAfter(o, c.dx * fx + c.dz * fz < FOV_COS, tick));
       }
       this.confirmed.set(o.slot, tick);
+      if (this.noticing) this.notice.full(o.slot, tick);
       this.enemies.note(o.slot, o.pos, tick, 'seen');
       if (!best) best = c;
     }
@@ -4606,6 +4754,16 @@ export class BotBrain {
     const stairs = this.onStairs(view, corner);
     // On the way, an angle where it remembers an enemy close by (seen, a shot from it, a callout: memory.ts) is checked
     // (pre-aimed) while it is within 75 degrees of the way it goes: a player watches where trouble was. Not a carrier.
+    // A partly noticed enemy (notice.ts): a glance there ("huh?"), up or down as it is, while it is within 100 degrees of
+    // the way it goes. Not a carrier, not on stairs.
+    const gl = view.orderGoal?.run || stairs ? null : this.glimpsed(view);
+    if (gl) {
+      const to = lookAngles({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight, z: me.pos.z }, gl);
+      if (Math.abs(angleDelta(a.yaw, to.yaw)) < GLIMPSE_LOOK_RAD) {
+        this.turnToward(to.yaw, to.pitch);
+        return;
+      }
+    }
     const m = view.orderGoal?.run ? null : this.remembered(view, 30);
     if (m && m.source !== 'heard') {
       const to = lookAngles({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight, z: me.pos.z }, { x: m.pos.x, y: m.pos.y + 1.2, z: m.pos.z });

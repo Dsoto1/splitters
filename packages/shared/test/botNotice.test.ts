@@ -1,0 +1,126 @@
+// Noticing over time (owner, 2026-12-11: "if I go up stairs to a roof, the bots on the ground know I'm up there before
+// I take any shots"; bots/notice.ts, docs/BOTS.md "Noticing"): the meter's factors, and a headless rooftop.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { BOT_DIFFICULTIES, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_SPRINT, CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, TICK_RATE, getWeapon, initPhysics, loadMap, weaponCode, type MapDocument, type MapEntity } from '../src/index.ts';
+import { Match, NOTICE, NoticeMeter, initNavigation, moveFactor, noticeRate, riseFactor, shownFactor, viewFactor, type Combatant, type NoticeSighting } from '../src/match.ts';
+import { makeMap } from './helpers.ts';
+
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+
+const plain: NoticeSighting = { dist: 20, off: 0, rise: 0, shown: 1, speed: 2, stance: 0, skill: 1, alert: 1 };
+const secs = (s: Partial<NoticeSighting>) => 1 / noticeRate({ ...plain, ...s });
+
+describe('the notice meter', () => {
+  it('fills faster close, ahead, level, fully shown, moving, standing; slower far, at the edge, above, half hidden, still, crouched', () => {
+    expect(secs({ dist: 8 })).toBeLessThan(secs({ dist: 20 }));
+    expect(secs({ dist: 20 })).toBeLessThan(secs({ dist: 50 }));
+    expect(secs({ off: 0.9 })).toBeGreaterThan(secs({ off: 0 }) * 2);
+    // A roof over a street: 30 degrees up fills several times slower than level; 40 degrees the slowest.
+    expect(riseFactor((30 * Math.PI) / 180)).toBeLessThan(0.4);
+    expect(riseFactor((40 * Math.PI) / 180)).toBe(NOTICE.steep);
+    expect(riseFactor((-40 * Math.PI) / 180)).toBe(NOTICE.steep);
+    expect(riseFactor(0.1)).toBe(1);
+    // A head over a parapet (one line in three) against the whole body.
+    expect(shownFactor(1 / 3)).toBeLessThan(0.35);
+    expect(shownFactor(1)).toBe(1);
+    expect(moveFactor(0)).toBe(NOTICE.still);
+    expect(moveFactor(6)).toBeGreaterThan(moveFactor(2));
+    expect(moveFactor(0, true)).toBe(NOTICE.air);
+    expect(secs({ stance: 1 })).toBeGreaterThan(secs({ stance: 0 }));
+    expect(secs({ stance: 2 })).toBeGreaterThan(secs({ stance: 1 }));
+    // Tiers and alertness.
+    expect(secs({ skill: BOT_DIFFICULTIES.hard.noticeRate })).toBeLessThan(secs({ skill: BOT_DIFFICULTIES.easy.noticeRate }));
+    expect(secs({ alert: NOTICE.fighting })).toBeCloseTo(secs({}) / NOTICE.fighting);
+    expect(viewFactor(2, true)).toBe(NOTICE.heard);
+  });
+
+  it('the rooftop camper: crouched, still, 8 m up, a bot 12 m out below it takes several seconds; standing and running well under one', () => {
+    const rise = Math.atan2(6.5, 12);
+    const camper = secs({ dist: 13.6, rise, shown: 2 / 3, speed: 0, stance: 1, off: 0.3 });
+    const runner = secs({ dist: 13.6, rise, shown: 1, speed: 6, stance: 0, off: 0.3 });
+    expect(camper).toBeGreaterThan(4);
+    expect(runner).toBeLessThan(1);
+  });
+
+  it('fills over time, drains out of sight, fills at once when given away, and remembers who it noticed', () => {
+    const m = new NoticeMeter();
+    expect(m.fill(5, 100, 1, 8)).toBeCloseTo(8 / TICK_RATE);
+    expect(m.fill(5, 108, 1, 8)).toBeCloseTo(16 / TICK_RATE);
+    // Out of sight for 2 s past a look: drained by decay * 2.
+    expect(m.level(5, 108 + 8 + TICK_RATE * 2, 8)).toBeCloseTo(Math.max(0, 16 / TICK_RATE - NOTICE.decay * 2));
+    m.full(6, 200);
+    expect(m.knownWithin(6, 200 + 100, 600)).toBe(true);
+    expect(m.knownWithin(6, 200 + 700, 600)).toBe(false);
+    expect(m.knownWithin(5, 200, 600)).toBe(false);
+    expect(m.partial(108, 8)).toEqual([{ slot: 5, level: Math.round((16 / TICK_RATE) * 100) / 100 }]);
+    m.sweep(108 + TICK_RATE * 60, 600);
+    expect(m.level(5, 108 + TICK_RATE * 60)).toBe(0);
+  });
+});
+
+/** A street (z 8..16) beside a building 7 m tall (x 10..20, z 0..6) with stairs left out: the player is put on the roof. */
+function street(): MapDocument {
+  const tiles: MapDocument['classicStructure']['tiles'] = [];
+  for (let x = -1; x < 5; x++) for (let z = -1; z < 3; z++) tiles.push({ id: `y${x}_${z}`, tile: 'core.yard', x, y: z, z: 0, rotation: 0 });
+  const map = makeMap(tiles, [[0, 0, 12], [30, 0, 12]]);
+  const block: MapEntity = { id: 'house', kind: 'block', position: [15, 0, 3], size: [10, 7, 6], yaw: 0, material: 'core.pbr_concrete', tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 } as MapEntity;
+  map.entities.push(block);
+  const r = loadMap(map);
+  if (!r.ok) throw new Error(JSON.stringify(r.issues));
+  return r.map;
+}
+
+type How = 'camp' | 'fire' | 'run';
+
+/**
+ * A bot walking the street below (x from -2 at 1.4 m/s, looking the way it walks), the player on the roof's street
+ * edge. Returns the seconds until the bot noticed them (its target, or a full meter), or Infinity within `seconds`.
+ */
+function rooftop(how: How, seed: number, seconds = 10): number {
+  const match = new Match(street(), { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0 }, seed);
+  const me = match.addHuman('roof')! as Combatant;
+  const bot = match.addBot('walker', { ...CORE_BOT_PROFILES[1]!, tags: [] }, BOT_DIFFICULTIES.normal, false)! as Combatant;
+  const def = getWeapon('core.rifle');
+  me.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: def.reserveMax, alt: 0 });
+  me.current = weaponCode(def);
+  const brain = bot.bot! as unknown as { yaw: number; pitch: number; notice: NoticeMeter; target: number | null };
+  let seq = 0;
+  let found = Infinity;
+  let walkX = -2;
+  let roofX = 13;
+  for (let t = 0; t < seconds * TICK_RATE; t++) {
+    const run = how === 'run' && t > TICK_RATE;
+    if (run) roofX = Math.min(19.5, roofX + 6 / TICK_RATE);
+    // (Put there each tick, its stance kept.)
+    me.move.pos = { x: roofX, y: 7, z: 5.6 };
+    me.move.velY = 0;
+    const fire = how === 'fire' && t > TICK_RATE && t % 10 === 0;
+    // Facing out over the street, aiming at the far side (not at the bot).
+    match.queueInputs(me.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: 0, pitch: -0.2, buttons: (run ? BUTTON_SPRINT : BUTTON_CROUCH) | (fire ? BUTTON_FIRE : 0) }]);
+    walkX += 1.4 / TICK_RATE;
+    bot.move = { pos: { x: walkX, y: 0, z: 12 }, velY: 0, grounded: true };
+    brain.yaw = Math.PI / 2;
+    brain.pitch = 0;
+    me.health = bot.health = 100;
+    match.step();
+    if (process.env.NOTICE_DEBUG && t % 6 === 0) console.log(how, t, brain.notice.level(me.slot, match.tick, 8).toFixed(2), brain.target, JSON.stringify(me.move.pos), me.move.stance);
+    if (found === Infinity && (brain.target === me.slot || brain.notice.knownWithin(me.slot, match.tick, 1))) found = t / TICK_RATE;
+  }
+  match.destroy();
+  return found;
+}
+
+describe('a rooftop over a street', () => {
+  it('a crouched, still player is not noticed for several seconds; firing gives them away at once; running along the edge soon', () => {
+    const seeds = [1, 2, 3];
+    const camp = seeds.map((s) => rooftop('camp', s));
+    const fire = seeds.map((s) => rooftop('fire', s));
+    const run = seeds.map((s) => rooftop('run', s));
+    console.log(`rooftop seconds to notice: camp ${camp.join(', ')}; fire ${fire.join(', ')}; run ${run.join(', ')}`);
+    for (const c of camp) expect(c).toBeGreaterThan(4);
+    // Firing starts at 1 s: noticed within half a second of the first shot.
+    for (const f of fire) expect(f).toBeLessThan(1.6);
+    // Running from 1 s: within a second and a half of starting.
+    for (const r of run) expect(r).toBeLessThan(2.5);
+  }, 120_000);
+});
