@@ -583,6 +583,28 @@ export function noScopeSpread(zoomFov: number | undefined, ads: number): number 
   return zoomFov < 0.5 ? NO_SCOPE_SPREAD : 0.012;
 }
 
+/**
+ * No dropped clicks (owner, 2026-12-11; spec §2.1, §36): how long a press of a semi-automatic or burst trigger made
+ * while the gun is still cycling is kept, in applied inputs (8 ticks, 133 ms). A press that came and went inside the
+ * cooldown used to be forgotten (mashing a Pistol faster than it cycles fired fewer rounds than clicking in time).
+ */
+export const TRIGGER_BUFFER_TICKS = 8;
+
+/**
+ * The kept press, one applied input on (Match.applyInputs and the prediction's predictFire run this same step, so
+ * they fire on the same input). `left`: inputs the kept press still has (0: none). A fresh press (`pressed`: the
+ * trigger went down with this input) on a trigger that takes one (`takes`: semi or burst, the gun up, no spin-up)
+ * while the gun cycles (`cycling`: its cooldown or a burst still running) is kept for TRIGGER_BUFFER_TICKS more
+ * inputs; a gun that isn't up (a switch, a sprint's exit) forgets it. The trigger fires on a kept press as on a held
+ * one, once the gun is ready, and the caller clears it with the round (one press, one round: holding still doesn't
+ * fire a semi-automatic twice).
+ */
+export function triggerBuffer(left: number, pressed: boolean, takes: boolean, cycling: boolean): number {
+  if (!takes) return 0;
+  if (pressed && cycling) return TRIGGER_BUFFER_TICKS + 1;
+  return left > 0 ? left - 1 : 0;
+}
+
 /** Which trigger fired a round, for its seeded spread (shotRoll): the first, the second gun of a pair, the second trigger. */
 export const SHOT_TRIGGER = { primary: 0, off: 1, alt: 2 } as const;
 

@@ -2,6 +2,7 @@ import { attachmentMods, bracedMods, fittedWeapon } from '@tiletrigger/shared/at
 import { myOpticsNow } from '../opticPrefs.ts';
 import {
   noScopeSpread,
+  triggerBuffer,
   shotRoll,
   shotSpreadDir,
   SHOT_TRIGGER,
@@ -257,6 +258,8 @@ export class LocalPlayer {
   private logSeq = 0;
   /** Trigger state mirrored from the server rules (semi-auto latch, spin-up, burst). */
   private semiLatch = false;
+  /** A press of a semi or burst trigger made while the gun cycled, kept this many inputs more (as Combatant.fireBuffer). */
+  private fireBuffer = 0;
   private windup = 0;
   private burstLeft = 0;
   private burstTimer = 0;
@@ -819,6 +822,8 @@ export class LocalPlayer {
       const shoot = (fireDown && !this.semiLatch && ready(ammo) > 0) || (input.buttons & BUTTON_ALT && !fireDown && def.alt?.reload && ammo[2] >= def.alt.cost);
       if (swing || shoot) this.cancelReload(paired ? 1 : 0);
     }
+    // As the server: a press of a semi or burst trigger while the gun cycles is kept and fires once it is ready.
+    this.fireBuffer = triggerBuffer(this.fireBuffer, (pressed & BUTTON_FIRE) !== 0, !this.seatGun && !paired && firing.mode !== 'auto' && !def.windupTicks && this.raiseTicks === 0, this.fireCooldown > 0 || this.burstLeft > 0);
     const first = this.trigger(def, ammo, input, fireDown, ready, firing, paired);
     const shot = first.shot;
     let fired = first.fired;
@@ -909,8 +914,9 @@ export class LocalPlayer {
       return { shot: this.primaryShot(def, input, ammo, firing), fired: true };
     }
     if (this.fireCooldown > 0 || (this.raiseTicks > 0 && !this.seatGun) || this.reloadTicks > 0 || this.statusSpeed === 0) return none;
-    if (fireDown) {
+    if (fireDown || this.fireBuffer > 0) {
       if (this.semiLatch || (def.windupTicks && this.windup < def.windupTicks)) return none;
+      this.fireBuffer = 0;
       if (def.magazine > 0 && ready(ammo) === 0) {
         // As the server: a thrown spear leaves nothing to poke with (and nothing to reload).
         if (inHand(def)) this.semiLatch = true;
@@ -1059,6 +1065,7 @@ export class LocalPlayer {
       this.rounds = 0;
       this.fireCooldown2 = 0;
       this.semiLatch2 = false;
+      this.fireBuffer = 0;
     }
     // Keep a pending weapon switch the server hasn't seen yet.
     const pendingSwitch = [...this.pending].reverse().find((i) => i.weapon && this.inventory.has(i.weapon))?.weapon;

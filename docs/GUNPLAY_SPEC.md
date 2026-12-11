@@ -2100,6 +2100,22 @@ it like the rest of the input; bots choose by range (`bots/fireModePick.ts`). Ev
 code, so weapons without a list keep theirs exactly. First user: the Battle Rifle's Single and 3-round Burst
 (docs/ARSENAL.md, "The Battle Rifle: fire modes").
 
+**Implementation note (owner, 2026-12-11): a press kept while the gun cycles (no dropped clicks).** A semi-automatic
+or burst trigger fired on a held trigger only: a click that came and went inside the gun's cooldown was forgotten, so
+mashing a Pistol faster than it cycles fired fewer rounds than clicking in time (modelled at 60 ticks a second, 8
+clicks a second of 50 ms each: 41 rounds in 10 s of the gun's 60; now all 60). Now a fresh press of such a trigger
+while the gun cycles (its cooldown, or a burst still running) is kept for `TRIGGER_BUFFER_TICKS` = 8 inputs (133 ms)
+and fires the moment the gun is ready, held or not: `triggerBuffer` in shared `sim/gunplay.ts`, one step run by the
+match (`Combatant.fireBuffer`) and by your prediction (`LocalPlayer.fireBuffer`) on the same inputs, so both fire on
+the same one. One press is one round: the kept press is spent with the round, and a held semi-automatic still fires
+once. A press earlier than 133 ms before ready is still dropped (a stray click doesn't fire half a second later), a
+gun that isn't up (a switch, a sprint's exit, where the page's own trigger latch already keeps the pull) forgets it,
+and it doesn't interrupt a reload. People only, on foot, one gun in hand: automatics, spin-up and charge triggers,
+seat guns, pairs and bots are as before. No protocol change (the trigger's state was never on the wire). Still
+open: a click shorter than a frame that falls between two input samples never reaches the sim (the page reads the
+trigger as held or not once a tick); that needs the page's click queue. Tests:
+`packages/client/test/triggerBuffer.test.ts`.
+
 ---
 
 # 37. Damage Falloff

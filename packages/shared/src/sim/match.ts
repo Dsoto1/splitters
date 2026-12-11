@@ -136,7 +136,7 @@ import { castLooks, castVariants, validBotCast } from '../content/botThemes.ts';
 import { NPC_DAMAGE_TO_PLAYERS, NPC_ID_BASE, NPC_ROLE_PROFILES, NPC_ROLE_SPECS, mapFactions, mapTeams, matchTeams, relation, validLookId } from './npc.ts';
 import {
   BULLET_LIFETIME, BULLET_SUBSTEPS, MATERIAL_BALLISTICS, MAX_PENETRATIONS, PENETRATION_MIN_ENERGY, penetrationLoss, MAX_RICOCHETS, NEAR_INSTANT_M,
-  RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, gunplayWith, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, NO_SCOPE_SPREAD, SCOPE_UP_ADS, SHOT_TRIGGER, noScopeSpread, shotCone, shotRoll, shotSpreadDir, spreadOf, stepAds, stepReload, storeOff, surfaceMaterial,
+  RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, gunplayWith, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, NO_SCOPE_SPREAD, SCOPE_UP_ADS, SHOT_TRIGGER, noScopeSpread, shotCone, shotRoll, shotSpreadDir, spreadOf, stepAds, stepReload, storeOff, surfaceMaterial, triggerBuffer,
   type AkimboSpec, type BallisticMaterial, type FalloffSpec, type GunState, type Gunplay, type KickSpec, type ReloadRun,
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
@@ -556,6 +556,8 @@ export interface Combatant {
   /** A person on foot in the third-person view (their input's BUTTON_THIRD_PERSON): rounds go toward the crosshair. */
   thirdPerson?: boolean;
   semiLatch: boolean;
+  /** A person's press of a semi or burst trigger made while the gun cycled, kept this many inputs more (gunplay.ts triggerBuffer). */
+  fireBuffer: number;
   burstLeft: number;
   burstTimer: number;
   /** Ticks between a burst's rounds (the mode it was fired in: a mode switch mid-burst doesn't change it). */
@@ -1767,6 +1769,7 @@ export class Match {
       moveSpeed: 0,
       windup: 0,
       semiLatch: false,
+      fireBuffer: 0,
       burstLeft: 0,
       burstTimer: 0,
       bloom: 0,
@@ -3970,6 +3973,9 @@ export class Match {
         const able = fireDown && c.raiseTicks === 0 && c.reloadTicks === 0 && !frozen && !held.overheated && (def.magazine === 0 || roundsReady(held) > 0);
         c.windup = able ? Math.min(def.windupTicks, c.windup + 1) : Math.max(0, c.windup - 2);
       }
+      // No dropped clicks: a person's press of a semi or burst trigger while the gun cycles is kept (133 ms) and fires
+      // the moment the gun is ready, held or not (gunplay.ts triggerBuffer; the prediction runs the same step).
+      c.fireBuffer = triggerBuffer(c.fireBuffer, (pressed & BUTTON_FIRE) !== 0, c.kind === 'human' && !gun && !paired && firing.mode !== 'auto' && !def.windupTicks && c.raiseTicks === 0, c.fireCooldown > 0 || c.burstLeft > 0);
       let fired = false;
       if (c.burstLeft > 0) {
         // The rest of a burst follows on its own timer.
@@ -3981,7 +3987,8 @@ export class Match {
             c.burstTimer = c.burstEvery ?? def.burst?.intervalTicks ?? 1;
           } else c.burstLeft = 0;
         }
-      } else if (fireDown && ready && !c.semiLatch && (!def.windupTicks || c.windup >= def.windupTicks)) {
+      } else if ((fireDown || c.fireBuffer > 0) && ready && !c.semiLatch && (!def.windupTicks || c.windup >= def.windupTicks)) {
+        c.fireBuffer = 0;
         if (def.magazine > 0 && roundsReady(held) === 0) {
           if (inHand(held.def)) c.semiLatch = true;
           else this.startReload(c);
@@ -7995,6 +8002,7 @@ export class Match {
     c.breath = 0;
     c.chill = c.bloom = c.windup = c.burstLeft = 0;
     c.semiLatch = c.semiLatch2 = false;
+    c.fireBuffer = 0;
     c.gun = newGunState();
     c.reload = c.reload2 = null;
     c.fireCooldown2 = c.reloadTicks2 = 0;
