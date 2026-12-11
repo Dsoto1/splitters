@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **The view glides up stairs:** going up steps the first-person camera rises evenly instead of bumping with each step.
 - **A quicker combat roll:** the roll is faster and shorter (the same 3.3 m in 0.4 s instead of 0.55 s), so rolling out of a sprint no longer loses ground and the gun is down for less time.
 - **Sprint lasts twice as long:** a full stamina bar is 8 s of sprinting (was 4), and running dry costs half a second out of breath (was 1.6 s); slides, dodges and rolls cost what they did.
 - **Jumping forgives small mistimings:** a jump pressed just before landing (a tenth of a second) or just after walking off a ledge still jumps, and holding jump to climb onto a ledge no longer hops you again on top.

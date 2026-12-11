@@ -1756,6 +1756,21 @@ lag compensation with the lean; a leaning shooter's rounds), `packages/client/te
 correction at 100-300 ms), the e2e flow `slidepeek` (a slide and leans in a real match, first and third person,
 another body drawn sliding and leaning, and two players on a dedicated server: one sees the other lean and slide).
 
+### The camera on stairs (owner, 2026-12-11, core-feel review M4, the camera part)
+
+Going up stairs the feet rise in bursts (a 0.25 m stair at a walk: 0.125 m in one tick, then 0.04, 0.04, 0.03, 0.01),
+and the first-person camera's height followed each one. Now the drawn height (the camera's and your own body's:
+`LocalPlayer.renderPos`, `prediction.ts STEP_EASE`, `stepEase`) takes a rise made on the ground evenly, a little behind:
+what the feet rose in a tick is held back and let in over the next ticks (70 % of it kept each tick: half in 2 ticks,
+95 % in 8, 0.14 s), never more than 0.3 m below where you are. Up a flight at a walk the biggest rise in a tick goes
+from 0.125 m to 0.061 m (the middle one 0.037 → 0.045) and the change from one tick to the next from 0.110 m to
+0.027 m; the camera rides at most 0.2 m low on the flight (0.3 m at a sprint) and is exactly yours again 0.28 s after
+the landing. Only rises on the ground of 0.015 to 0.4 m a tick: flat ground, jumps, mantles, ladders, water, going down
+and everything in the air are drawn as they are. Client only, and only what is drawn: the sim, your aim and your shots
+use the true position (as the small-correction ease does), so nothing lags the aim. Tests: client `stepEase.test.ts`.
+Not done here (the review's M4, second part, M): restoring the ground lost to a step or a settle (stairs are 15-20 %
+slower to climb, and 3-6 % of ticks on flat ground move short).
+
 ### Sprint stamina (owner, 2026-12-11, core-feel review M7, decision 9a)
 
 `sim/constants.ts SPRINT`. A full bar is **about 8 s of sprinting** (`drain` 0.125/s: 8.3 s as stepped, since the bar

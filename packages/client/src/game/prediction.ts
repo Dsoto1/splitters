@@ -167,6 +167,28 @@ export const SMOOTH_MAX_M = 0.8;
  */
 export const SMOOTH_MIN_M = 0.03;
 
+/**
+ * The step-up ease (owner, 2026-12-11, core-feel review M4, the camera part): going up stairs and over steps the feet
+ * rise in bursts (a 0.25 m stair at a walk: 0.11 m in one tick, then 0.04, 0.04, 0.03, 0.01, and again), and the
+ * camera's height followed each one. Now the drawn height (the camera's and your own body's) follows a rise made on
+ * the ground a little behind and evenly: what the feet rose in a tick is taken back out of the drawn height and let in
+ * over the next ticks, `keep` of what is held back staying each tick (half of it in 2 ticks, 95 % in 8: 0.14 s), never
+ * more than `max` below where you are. Only rises on the ground of `least` to `rise` a tick (not the ground's own
+ * millimetres of settling; not a jump, a ladder, water,
+ * a mantle's lift, a lift's deck moving you between ticks); going down and everything in the air is drawn as it is.
+ * Only the drawn height: the sim, your aim and your shots use the true position, as with SMOOTH_EASE_MS.
+ */
+export const STEP_EASE = { keep: 0.7, max: 0.3, rise: 0.4, least: 0.015 } as const;
+
+/** The drawn height's offset (m, 0 or below) after a predicted tick that took the body from `before` to `after`, given the offset before it. */
+export function stepEase(off: number, before: MoveState, after: MoveState): number {
+  let o = off * STEP_EASE.keep;
+  if (o > -0.001) o = 0;
+  const dy = after.pos.y - before.pos.y;
+  if (before.grounded && after.grounded && dy >= STEP_EASE.least && dy <= STEP_EASE.rise && !after.climb && !before.climb && !after.swim && !before.swim) o -= dy;
+  return Math.max(-STEP_EASE.max, o);
+}
+
 export class LocalPlayer {
   state: MoveState = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false };
   alive = false;
@@ -391,7 +413,17 @@ export class LocalPlayer {
     const c = this.eased(this.state.pos, now);
     if (!p || Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z) > 2) return c;
     const k = Math.min(1, Math.max(0, alpha));
-    return { x: p.x + (c.x - p.x) * k, y: p.y + (c.y - p.y) * k, z: p.z + (c.z - p.z) * k };
+    // (The height with the step-up ease: from where it was drawn at the tick's start to where it is drawn at its end.)
+    const py = p.y + this.stepOffPrev;
+    return { x: p.x + (c.x - p.x) * k, y: py + (c.y + this.stepOff - py) * k, z: p.z + (c.z - p.z) * k };
+  }
+
+  /** The step-up ease (STEP_EASE): how far below your true height you are drawn after the latest predicted tick, and before it. */
+  private stepOff = 0;
+  private stepOffPrev = 0;
+  /** How far below your true height the step-up ease draws you now (m, 0 or more): tests and the readouts. */
+  get stepLag(): number {
+    return this.stepOff ? -this.stepOff : 0;
   }
 
   /**
@@ -514,6 +546,8 @@ export class LocalPlayer {
     // A pair: 1 puts the second gun away, 0 keeps it out.
     else if (this.offs.has(modeCode)) input.fireMode = this.wantedModes.get(modeCode) === 1 ? 1 : 0;
     this.prevPos = { ...this.state.pos };
+    const movedFrom = this.state;
+    this.stepOffPrev = this.stepOff;
     let shot: PredictedShot | null = null;
     let shot2: PredictedShot | null = null;
     if (this.halted) {
@@ -566,6 +600,8 @@ export class LocalPlayer {
       if ((shot || shot2) && this.paired) this.pairShots.push([input.seq, this.held, shot && !shot.alt ? 1 : 0, shot2 ? 1 : 0]);
       this.logSeq = 0;
     }
+    // (On a mount, out of play or halted nothing rises on foot: what is held back just runs out.)
+    this.stepOff = stepEase(this.stepOff, movedFrom, this.alive && !this.mounted ? this.state : movedFrom);
     this.predTick++;
     this.pending.push(input);
     if (this.pending.length > MAX_PENDING) this.gunLog.delete(this.pending.shift()!.seq);
@@ -1135,6 +1171,8 @@ export class LocalPlayer {
     for (const seq of this.localMoveAfter.keys()) if (seq < ack) this.localMoveAfter.delete(seq);
     this.predTick = t;
     const err = distance(before, this.state.pos);
+    // (A respawn, a teleport, any big step: nothing of the step-up ease is held over it.)
+    if (!this.alive || err > SMOOTH_MAX_M) this.stepOff = this.stepOffPrev = 0;
     // Halted: the step back from where prediction had you to where the host ended you, eased out (not counted as a
     // correction); a big one (a respawn, a teleport) snaps.
     if (this.haltFrom) {
