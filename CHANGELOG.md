@@ -27,6 +27,7 @@ made only on a commit that passed CI on a check branch.
 - **Characters and Armory:** the category strip shows arrows where there are more; brighter gun pictures; George Michael is now Cosmo Peelwright.
 - **Phones:** the tagline on one line, solid menu buttons over the character, the featured map under the menu, titles on one line beside Back, Character Select four across, Options' tabs with arrows.
 - **Fixed:** on a Mac (and some Android phones) a match showed only the sky, with no ground or buildings, since cloud shadows came in.
+- **Fixed:** cloud shadows no longer race over the ground and walls as the day cycle moves the sun or moon (it looked like flicker, worst in the morning, evening and under the moon); they are fainter at night and with the sun low.
 - **Burning oil without the pulsing mound:** the glowing ring and bed under a fire's flames lie low and faint on the ground, so the slick or scorch shows through, and barely move; the flames are as they were.
 - **Cleo Groovestone stands on her heels:** her platform heels keep their shape and she stands and walks on the heel and the sole's front, not on her ankles.
 - **Light through leaves:** leaves and grass glow softly when the sun is behind them, most at dawn and dusk; a steady glow, calmer with Reduce flashing on.

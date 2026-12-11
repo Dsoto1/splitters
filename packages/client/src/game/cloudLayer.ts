@@ -27,15 +27,19 @@ import {
   cloudAmount,
   cloudDrift,
   cloudNoise,
+  CLOUD_SUN_SLIDE,
+  CLOUD_SUN_SLIDE_CALM,
+  cloudShadowFade,
   cloudSunSlant,
   cloudThreshold,
+  followSunOffset,
   type MapWeather,
 } from '@tiletrigger/shared';
 import type { GraphicsQuality } from './graphicsSettings.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { testMode } from '../testMode.ts';
 import { perfOn, type PerfSwitch } from './perfSwitches.ts';
-import { cloudShadowMaterials, disableCloudShadows, enableCloudShadows, watchCloudShadows } from './cloudShadows.ts';
+import { cloudShadowMaterials, disableCloudShadows, enableCloudShadows, LEGACY_SUN_MIN_Y, watchCloudShadows } from './cloudShadows.ts';
 
 /**
  * Moving clouds and their shadows (Look pass 1, docs/LOOK.md "Moving clouds and cloud shadows"; shared map/clouds.ts
@@ -149,9 +153,18 @@ export interface CloudStats {
   materials: number;
   /** Draws added (the layer; the shade picture is a render pass of one quad). */
   draws: number;
+  /** The share of the shadows' strength shown now (cloudShadowFade; 1 before it is first drawn). */
+  fade?: number;
+  /** The fastest the sun's moving has slid the shade picture (m/s over the ground) since it was last cleared (tests). */
+  slide?: number;
 }
 
 const fr = (v: number) => v - Math.floor(v);
+
+function legacySlant(toSun: readonly [number, number, number]): [number, number] {
+  const y = Math.max(LEGACY_SUN_MIN_Y, toSun[1]);
+  return [toSun[0] / y, toSun[2] / y];
+}
 
 export class CloudLayer {
   private noise: RawTexture | null = null;
@@ -170,6 +183,9 @@ export class CloudLayer {
   private fastFrom = 0;
   /** The seconds the clouds were last drawn at. */
   shownSeconds = 0;
+  /** The shade picture's sun offset (repeats) as last drawn: it follows the sun at most CLOUD_SUN_SLIDE m/s (null: snap). */
+  private sunOff: [number, number] | null = null;
+  private sunOffAt = 0;
   readonly stats: CloudStats = { amount: 0, shadows: false, materials: 0, draws: 0 };
 
   constructor(
@@ -271,14 +287,33 @@ export class CloudLayer {
     if (this.shade && sun) {
       const d = sun.direction;
       const len = d.length() || 1;
-      const [sx, sz] = cloudSunSlant([-d.x / len, -d.y / len, -d.z / len]);
+      const toSun: [number, number, number] = [-d.x / len, -d.y / len, -d.z / len];
+      // (`?perfoff=cloudslide`: the shadows as they were before 2026-12-10, for measuring against: the picture following
+      // the sun exactly, its slant clamped at 0.12, no fade.)
+      const legacy = !perfOn('cloudslide' as PerfSwitch);
+      const [sx, sz] = legacy ? legacySlant(toSun) : cloudSunSlant(toSun);
+      // Faint by night and with the sun low (cloudShadowFade).
+      const fade = legacy ? 1 : cloudShadowFade(toSun[1], sun.intensity);
+      this.stats.fade = fade;
       this.shade.setVector2('driftA', driftA);
       this.shade.setVector2('driftB', driftB);
       this.shade.setVector4(
         'shape',
-        new Vector4(this.threshold, edge, calm ? CLOUD_SHADOW_CALM : CLOUD_SHADOW, calm ? CLOUD_SKY_SHADOW_CALM : CLOUD_SKY_SHADOW),
+        new Vector4(this.threshold, edge, (calm ? CLOUD_SHADOW_CALM : CLOUD_SHADOW) * fade, (calm ? CLOUD_SKY_SHADOW_CALM : CLOUD_SKY_SHADOW) * fade),
       );
-      this.shade.setVector2('sunOff', new Vector2(fr((sx * CLOUD_HEIGHT_M) / CLOUD_TILE_M), fr((sz * CLOUD_HEIGHT_M) / CLOUD_TILE_M)));
+      // Slid toward where the sun puts it, no faster than CLOUD_SUN_SLIDE over the ground (the day cycle moves the sun
+      // 60 times as fast as the real one: followed exactly, the shadows raced past at up to 240 m/s near the horizon).
+      const now = performance.now();
+      const dt = Math.min(0.25, Math.max(0, (now - this.sunOffAt) / 1000));
+      this.sunOffAt = now;
+      const target: [number, number] = [(sx * CLOUD_HEIGHT_M) / CLOUD_TILE_M, (sz * CLOUD_HEIGHT_M) / CLOUD_TILE_M];
+      const was = this.sunOff;
+      this.sunOff = followSunOffset(legacy ? null : this.sunOff, target, ((calm ? CLOUD_SUN_SLIDE_CALM : CLOUD_SUN_SLIDE) * dt) / CLOUD_TILE_M);
+      if (was && dt > 0) {
+        const near = (v: number) => v - Math.round(v);
+        this.stats.slide = Math.max(this.stats.slide ?? 0, (Math.hypot(near(this.sunOff[0] - was[0]), near(this.sunOff[1] - was[1])) * CLOUD_TILE_M) / dt);
+      }
+      this.shade.setVector2('sunOff', new Vector2(this.sunOff[0], this.sunOff[1]));
     }
   }
 
@@ -294,6 +329,7 @@ export class CloudLayer {
       if (this.shade) disableCloudShadows(this.scene);
       this.shade?.dispose();
       this.shade = null;
+      this.sunOff = null;
       this.noise?.dispose();
       this.noise = null;
     }
