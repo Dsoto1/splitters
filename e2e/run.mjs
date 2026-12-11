@@ -3676,7 +3676,7 @@ async function editorbuildFlow(browser) {
 
   // ---- Designing a floor (MapMaker 1d; shared editor/levelGuides.ts, the client's editor/levelGuides.ts): on Level 1
   // the stair from below shows where it arrives (its stairwell outlined, its top step) over a trace of the ground
-  // floor's walls; the hover card names the stairwell; a Room drawn inside the storey walls a room in it; a prop lands
+  // floor's walls; the hover card names the stairwell; a Room drawn inside the storey adds no walls (a note); a prop lands
   // on Level 1's floor (not on the roof over it); back on the ground floor, the opening the stair needs above shows.
   {
     await above();
@@ -3695,11 +3695,22 @@ async function editorbuildFlow(browser) {
     await settle();
     const wellCard = await status();
     check(/Stairwell: the stair from Ground arrives here/.test(wellCard), `the hover card over the stairwell says where the stair arrives (${wellCard})`);
+    // (Owner, 2026-12-11) a Room inside a building adds no walls: on Level 1's floor it does nothing and says so, as a
+    // note (not in red); the click makes no undo step.
     const before = (await bld(id)).building.storeys.find((s) => s.z === 1);
-    const inside = await click(6, 4, 2, 'Room: a room drawn inside Level 1');
-    const after = (await bld(id)).building.storeys.find((s) => s.z === 1);
+    {
+      const q6 = await at(6, 4, 2);
+      await page.mouse.move(q6.x, q6.y);
+      await settle();
+      const inside = await status();
+      const tone = await page.evaluate(() => document.getElementById('ed-tip')?.className ?? '');
+      const r0 = await rev();
+      await page.mouse.click(q6.x, q6.y);
+      await settle();
+      const after = (await bld(id)).building.storeys.find((s) => s.z === 1);
+      check(/Already part of .*’s room: draw walls with Wall/.test(inside) && !/can't build/.test(inside) && !/bad/.test(tone) && (await rev()) === r0 && JSON.stringify(after) === JSON.stringify(before) && (await doc()).setPieces.length === 1, `a Room inside the storey adds no walls: a note, nothing changed, no undo step (${JSON.stringify({ inside, tone })})`);
+    }
     const walls = (st) => Object.values(st.edges ?? {}).filter((v) => v === 'wall').length;
-    check(/a room inside/.test(inside) && walls(after) > walls(before) && after.bays.length === before.bays.length && (await doc()).setPieces.length === 1, `a Room inside the storey walls a room in it, no new building (${JSON.stringify({ inside, before: before.edges, after: after.edges })})`);
     await page.evaluate(() => window.__editor.setTool({ kind: 'prop', model: 'kit.drum.steel' }));
     await click(6, 4, 2, 'Prop: a drum on Level 1');
     const drum = await page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop').at(-1)?.position);
@@ -3722,12 +3733,10 @@ async function editorbuildFlow(browser) {
       await settle();
       await shot('floors-opening-from-below');
     }
-    // (The prop and the room inside undone, for the steps below.)
-    for (let i = 0; i < 2; i++) {
-      await page.keyboard.press('Control+KeyZ');
-      await settle();
-    }
-    check(walls((await bld(id)).building.storeys.find((s) => s.z === 1)) === walls(before) && !(await doc()).entities.some((e) => e.kind === 'prop'), 'undo takes the drum and the room inside away');
+    // (The prop undone, for the steps below: the Room inside made no step.)
+    await page.keyboard.press('Control+KeyZ');
+    await settle();
+    check(walls((await bld(id)).building.storeys.find((s) => s.z === 1)) === walls(before) && !(await doc()).entities.some((e) => e.kind === 'prop'), 'undo takes the drum away, the storey as it was');
   }
 
   // ---- Pictures only (E2E_SHOTS, `editorbuild-landing-*`; owner, 2026-12-05 "Small landing"): a big hall (6 × 4 bays)
@@ -4559,7 +4568,7 @@ async function editorstructureFlow(browser) {
  */
 async function editorfreeFlow(browser) {
   const shots = process.env.E2E_SHOTS;
-  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: Number(process.env.E2E_DSF ?? 1) });
   const page = await context.newPage();
   livePages.add(page);
   const errors = [];
@@ -4847,6 +4856,50 @@ async function editorfreeFlow(browser) {
   const toast = (await page.textContent('#ed-toast')) ?? '';
   check((await rev()) === r1 && /^Can't delete the floor: /.test(toast) && !!(await partState()).pick, `a refused part: the reason said, nothing changed, no crash ("${toast}"; inspector "${refusalCard}")`);
   await page.keyboard.press('Escape');
+  // Alt-click again on the same spot (owner, 2026-12-11: a ceiling's edge over a wall was picked before the wall, so
+  // the ceiling had to go first): from Level 2, the roof's south edge over Level 1's wall picks Level 1's ceiling, the
+  // inspector names the next part, Alt-click again picks the wall under it, and Delete takes out only that wall.
+  await page.evaluate(() => window.__editor.setLevel(2, true));
+  // (The room's bays are centred at z -26 and -22: its south edge, nearest the camera, is at z -28.)
+  await look([-30, 16, -40], [-30, 7, -28]);
+  const edgeAt = [-30, 8.1, -27.95];
+  const qe = await at(...edgeAt);
+  off = await altClick(edgeAt);
+  ps = await partState();
+  const againLine = () => page.evaluate(() => document.getElementById('ed-part-again')?.textContent ?? '');
+  let again = await againLine();
+  check(ps.pick?.target.kind === 'ceiling' && ps.pick.level === 1 && /^Alt-click again: \w+ wall$/.test(again), `Alt-click on the roof's edge picks Level 1's ceiling, the inspector names the wall under it ("${again}"; ${JSON.stringify(ps)}${off})`);
+  const wallName = again.replace('Alt-click again: ', '');
+  await page.keyboard.down('Alt');
+  await page.mouse.click(qe.x, qe.y);
+  await page.keyboard.up('Alt');
+  await page.waitForFunction(() => window.__editor.partPick?.target.kind === 'edge', null, { timeout: T(5000) }).catch(() => {});
+  ps = await partState();
+  again = await againLine();
+  check(ps.pick?.target.kind === 'edge' && ps.pick.level === 1 && ps.pick.style === 'wall' && ps.card.startsWith(`${wallName} · Level 1 · `) && /^Alt-click again: /.test(again) && ps.sel.join() === roomId && ps.ghost, `Alt-click again on the same spot picks the wall under the ceiling, marked and named ("${again}"; ${JSON.stringify(ps)})`);
+  // (For the docs' picture: docs/pictures/mapmaker-alt-click-again.jpg, with E2E_DSF=2.)
+  if (shots) {
+    await page.mouse.move(1300, 300);
+    await frames(page, 4);
+    await page.screenshot({ path: `${shots}/editorfree-alt-click-again.png` }).catch(() => {});
+  }
+  // (A room's walls are its outline's by default: taking one out stores that edge; its blocks go from the drawn parts.)
+  const before = await upper();
+  const pBefore = await parts(roomId);
+  r1 = await rev();
+  await page.keyboard.press('Delete');
+  check(await changed(r1), 'Delete with the wall picked edits the map');
+  await settle();
+  let after = await upper();
+  const pAfter = await parts(roomId);
+  check(JSON.stringify(after.edges) !== JSON.stringify(before.edges) && pAfter.walls < pBefore.walls && pAfter.roofs === pBefore.roofs && pAfter.floors === pBefore.floors && after.noCeiling === before.noCeiling && after.ceiling === before.ceiling && after.bays === before.bays && after.noFloor === before.noFloor && (await buildings()).length === nBuildings, `Delete takes out only that wall: the ceiling over it stays (${JSON.stringify({ before, after, pBefore, pAfter })})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  after = await upper();
+  check(JSON.stringify(after.edges) === JSON.stringify(before.edges) && (await parts(roomId)).walls === pBefore.walls, 'one undo step brings the wall back');
+  await page.keyboard.press('Escape');
+  // (The view as before, for what follows.)
+  await look([-26, 30, -36], [-26, 4, -22]);
   await page.evaluate(() => window.__editor.setLevel(0, true));
   // A Roof over a Floor's terrace.
   await tool('floor');
@@ -12534,7 +12587,7 @@ async function destructionChecks(browser) {
     const tough = ents.findIndex((e) => e.kind === 'prop' && e.health === 500);
     window.__container = of(breaks[1]);
     window.__containerIndex = breaks[1];
-    window.__debrisBefore = window.__cs.view.debrisBodies.length;
+    window.__debrisBefore = new Set(window.__cs.view.debrisBodies.map((d) => d.body));
     return { on: !!m.map.metadata.destruction, breakable: !!window.__container, health: window.__container?.health, kept: !!kept && !of(kept[1]), tough: of(tough)?.health, drawn: window.__cs.view.props.get(breaks[1])?.isEnabled() };
   });
   check(state.on && state.breakable && state.health > 100 && state.drawn, `on a map where everything breaks, a shipping container is a breakable with health by its steel and size (${JSON.stringify(state)})`);
@@ -12544,8 +12597,11 @@ async function destructionChecks(browser) {
   const half = await page.evaluate(() => ({ alive: window.__container.alive, drawn: window.__cs.view.props.get(window.__containerIndex)?.isEnabled() }));
   check(half.alive && half.drawn, `half its health gone, the container still stands (${JSON.stringify(half)})`);
   await page.evaluate(() => window.__match.scenario.damageDestructible(window.__container, 1e6, true, null));
-  await page.waitForFunction(() => window.__cs.view.props.get(window.__containerIndex)?.isEnabled() === false, null, { timeout: T(10000) }).catch(() => {});
-  const broken = await page.evaluate(() => ({ alive: window.__container.alive, drawn: window.__cs.view.props.get(window.__containerIndex)?.isEnabled(), debris: window.__cs.view.debrisBodies.length - window.__debrisBefore }));
+  // The prop goes inside the message handler (view.breakProp) and its debris is handed to the frame's effects queue
+  // (game/eventFx.ts), so it is thrown a frame later: wait for both, and count the new bodies (a length would also
+  // fall as older chunks' time runs out).
+  await page.waitForFunction(() => window.__cs.view.props.get(window.__containerIndex)?.isEnabled() === false && window.__cs.view.debrisBodies.some((d) => !window.__debrisBefore.has(d.body)), null, { timeout: T(10000) }).catch(() => {});
+  const broken = await page.evaluate(() => ({ alive: window.__container.alive, drawn: window.__cs.view.props.get(window.__containerIndex)?.isEnabled(), debris: window.__cs.view.debrisBodies.filter((d) => !window.__debrisBefore.has(d.body)).length }));
   check(!broken.alive && broken.drawn === false && broken.debris > 0, `broken, the container is gone from the yard and its debris flies (${JSON.stringify(broken)})`);
   // Breakable props drawn in the prop batches while intact (propBatches.ts): the yard's eight framed crates are copies in
   // a batch of breakables; one broken leaves that batch's buffer at once, the batch kept and its other copies drawn.
@@ -12621,13 +12677,13 @@ async function destructionChecks(browser) {
     const tog = all.find(([e]) => e.health > 0), plain = all.find(([e]) => !(e.health > 0));
     window.__log = tog && of(tog[1]);
     window.__logIndex = tog?.[1];
-    window.__debrisBefore = window.__cs.view.debrisBodies.length;
+    window.__debrisBefore = new Set(window.__cs.view.debrisBodies.map((d) => d.body));
     return { placed: all.length, breakable: !!window.__log, health: window.__log?.health, plain: !!plain && !of(plain[1]), drawn: window.__cs.view.props.get(tog?.[1])?.isEnabled() };
   });
   check(logs.placed === 2 && logs.breakable && logs.health === 60 && logs.drawn && logs.plain, `a log given health in MapMaker is a breakable with that health; a plain log is not, even where everything breaks (${JSON.stringify(logs)})`);
   await page.evaluate(() => window.__match.scenario.damageDestructible(window.__log, 1e6, true, null));
-  await page.waitForFunction(() => window.__cs.view.props.get(window.__logIndex)?.isEnabled() === false, null, { timeout: T(10000) }).catch(() => {});
-  const logBroken = await page.evaluate(() => ({ alive: window.__log.alive, drawn: window.__cs.view.props.get(window.__logIndex)?.isEnabled(), debris: window.__cs.view.debrisBodies.length - window.__debrisBefore }));
+  await page.waitForFunction(() => window.__cs.view.props.get(window.__logIndex)?.isEnabled() === false && window.__cs.view.debrisBodies.some((d) => !window.__debrisBefore.has(d.body)), null, { timeout: T(10000) }).catch(() => {});
+  const logBroken = await page.evaluate(() => ({ alive: window.__log.alive, drawn: window.__cs.view.props.get(window.__logIndex)?.isEnabled(), debris: window.__cs.view.debrisBodies.filter((d) => !window.__debrisBefore.has(d.body)).length }));
   check(!logBroken.alive && logBroken.drawn === false && logBroken.debris > 0, `broken, the log is gone and its debris flies (${JSON.stringify(logBroken)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/destruction-broken.png` });
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
@@ -17470,12 +17526,12 @@ const flashingFlow = (part) => async (browser) => {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball', 'binbunfx'] },
+  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball', 'binbunfx', 'chemburst'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds', 'cloudsun'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun'], night: ['farblast'] },
 };
 
 /**
@@ -18383,6 +18439,29 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
       at: { 6: () => blast([-1.2, 0.3, 11.5]), 14: () => blast([1, 0.3, 12.5]), 22: () => blast([0, 0.3, 11]), 30: () => blast([-0.4, 0.3, 13]) },
     },
     {
+      // Far explosions (docs/perf/2026-12-07-big-battles.md, step 6): three grenade blasts 50 m off with the frame
+      // governor held at its full level, so each steps every frame in view through its burst and starts with fewer, larger particles
+      // (frameGovernor.ts farBlastShare).
+      name: 'farblast',
+      label: 'three grenade blasts 50 m in front of the camera in 1 s, the frame governor at its full level (fewer, larger particles, every frame through the burst)',
+      weapon: 'core.arc_caster',
+      me: [-40, 0, 40],
+      look: aim([-40, 0, 40], [-4, 1.5, 6]),
+      bots: [],
+      // (The last run's blasts played out first, 3 s on the page's clock: they held places of the far one-shots' cap.)
+      before: async () => {
+        await step(90);
+        await page.evaluate(() => {
+          window.__governor.held = window.__governor.level = window.__governor.target = 1;
+          window.__cs.view.vfx.farBlasts = 0;
+        });
+      },
+      after: () => page.evaluate(() => (window.__governor.held = window.__governor.level = window.__governor.target = 0)),
+      at: { 6: () => blast([-4, 0.3, 6]), 20: () => blast([-1, 0.3, 9]), 34: () => blast([-6, 0.3, 3]) },
+      seen: () => page.evaluate(() => window.__cs.view.vfx.farBlasts),
+      sees: (_on, n) => n === 3,
+    },
+    {
       // Physics barrels (sim/barrels.ts): one thrown up 5 m in front of you lands, its fuse burns half a second, and it
       // bursts and sets off the barrel and gas cylinder beside it (three explosions in a few frames).
       name: 'barrels',
@@ -18904,6 +18983,40 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
       seen: () => page.evaluate(() => window.__cs.view.splashesPlayed ?? 0),
       sees: (_on, n) => n > 0,
       before: () => page.evaluate(() => (window.__cs.view.splashesPlayed = 0)),
+    },
+    {
+      // Goo and acid bursts (docs/LOOK.md, "Goo and acid bursts"; game/chemBurst.ts): two goo blobs bursting on the dark
+      // room's wall 3.5 m off (pink, sticking, drops flung), an acid bubble popping on the floor in front of it (green gas
+      // rolling out as its cloud swells in), and a third goo blob, at night: the match's own splashes (Match.explode).
+      name: 'chemburst',
+      label: 'goo blobs bursting pink on a dark wall 3.5 m off and an acid bubble bursting green into its cloud below them',
+      weapon: 'core.bubble_blaster',
+      me: [0, 0, -25],
+      look: aim([0, 0, -25], [-0.6, 1, -28.8]),
+      bots: [],
+      before: () => page.evaluate(() => {
+        const s = window.__cs.view.chemBurst.stats;
+        s.goo = 0;
+        s.acid = 0;
+      }),
+      at: Object.fromEntries(
+        [
+          [4, 'goo_gun', [-0.8, 1.3, -28.5]],
+          [9, 'goo_gun', [0.2, 1.6, -28.5]],
+          [14, 'bubble_blaster', [-0.4, 0.3, -27.6]],
+          [24, 'goo_gun', [-0.3, 0.9, -28.5]],
+        ].map(([f, gun, at]) => [
+          f,
+          () =>
+            sim(page, (m, me, [w, spec, at]) => m.explode({ id: 90000 + Math.floor(at[1] * 10), owner: me.slot, weapon: w, spec, pos: { x: at[0], y: at[1], z: at[2] }, vel: { x: 0, y: 0, z: 0 } }, { x: at[0], y: at[1], z: at[2] }), [
+              `core.${gun}`,
+              JSON.parse(readFileSync(new URL(`../content/weapons/${gun}.json`, import.meta.url), 'utf8')).projectile,
+              at,
+            ]),
+        ]),
+      ),
+      seen: () => page.evaluate(() => ({ ...window.__cs.view.chemBurst.stats })),
+      sees: (_on, s) => s.goo >= 1 && s.acid >= 1,
     },
   ]);
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS.)
