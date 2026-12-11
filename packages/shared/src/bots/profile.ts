@@ -203,6 +203,25 @@ export const CORE_BOT_PROFILES: readonly BotProfile[] = [
   { ...base, id: 'core.wanderer', displayName: 'Wanderer', exploration: 90, aggression: 55, tacticalAwareness: 65, tags: ['EXPLORER'] },
 ];
 
+/**
+ * Random bots' base personalities, dealt per side (bot review 2026-12-11, fix 1): each side goes round
+ * CORE_BOT_PROFILES on its own, so every team gets the same even mix. Before, one match-wide cycle with
+ * newcomers alternating between two teams gave one team every Berserker and Coward and the other every Marksman
+ * (and so every sniper) and Wanderer. Each side starts one step on from the side before it, so the match's
+ * overall mix stays the cycle's; without sides (a free-for-all) it is the plain cycle, as before.
+ */
+export class ProfileDealer {
+  private readonly next = new Map<string, number>();
+
+  /** The next base profile for a bot joining `side` (null: no sides). */
+  deal(side: string | null): BotProfile {
+    const key = side ?? '';
+    const n = this.next.get(key) ?? this.next.size;
+    this.next.set(key, n + 1);
+    return CORE_BOT_PROFILES[n % CORE_BOT_PROFILES.length]!;
+  }
+}
+
 /** Does the profile carry this behaviour tag? */
 export const hasTag = (p: BotProfile, tag: string): boolean => p.tags.includes(tag);
 

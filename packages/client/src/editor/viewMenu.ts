@@ -55,7 +55,10 @@ export class ViewMenu {
     // Problems as pins (MapMaker 2a; problemPins.ts): numbered pins over the view, as the Problems list numbers them.
     const pins = menuItem('ed-view-pins', 'Problems as pins', { checkbox: true, title: "Each problem with a place on the map shows as a numbered pin there (the Problems list's number); click one to go to it", onClick: () => this.app.pins.setOn(!this.app.pins.on) });
     setChecked(pins, readViewPrefs().pins !== false);
-    menu.append(grid, full, overlaps, breakWalls, plan, walkable, botTest, pins);
+    // Fights on the grid (MapMaker 2d; fightsOverlay.ts): lines of sight in bays by range band, cover heights, spawn exposure.
+    const fights = menuItem('ed-view-fights', 'Fights', { checkbox: true, title: 'Fights on the grid: the long lines of sight in bays, coloured by the range they suit (close: shotguns and SMGs, mid: rifles and carbines, long: rifles and snipers), the heights of low cover and how much of the map sees each spawn. Measured in the background after each edit', onClick: () => this.setFights(!this.app.fights.on) });
+    setChecked(fights, false);
+    menu.append(grid, full, overlaps, breakWalls, plan, walkable, fights, botTest, pins);
     // See-through ground (MapMaker phase 0): automatic below ground and on a storey dug into a hillside; [ and ] size the circle.
     menu.append(menuHeading('See-through ground'));
     for (const [mode, label, title] of GLASS_MODES) {
@@ -88,6 +91,7 @@ export class ViewMenu {
     setChecked($('ed-plan'), this.app.plan.on);
     setChecked($('ed-view-bottest'), this.app.mapTest.isShown);
     setChecked($('ed-view-pins'), this.app.pins.on);
+    setChecked($('ed-view-fights'), this.app.fights.on);
     for (const [mode] of GLASS_MODES) setChecked($(`ed-glass-${mode}`), mode === this.app.view.glassMode);
     const hours = this.app.doc.timeOfDay;
     setChecked($('ed-view-tod-sky'), hours === undefined);
@@ -144,6 +148,12 @@ export class ViewMenu {
     this.walkableSaid = false;
     this.walkable.setOn(on);
     setChecked($('ed-walkable'), on);
+  }
+
+  /** View → Fights (MapMaker 2d): on in every workspace until turned off (not kept: it measures in the background). */
+  setFights(on: boolean): void {
+    this.app.fights.setOn(on);
+    setChecked($('ed-view-fights'), on);
   }
 
   /** See-through ground: Automatic, Always or Off (EditorView.glassMode; MapMaker only, never the map). */

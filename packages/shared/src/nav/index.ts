@@ -964,9 +964,23 @@ export class NavWorld {
   /** Searches put off by the budget (measuring). */
   searchesPutOff = 0;
 
-  /** The match, each tick: `budget` route searches for bots this tick. */
-  beginTick(budget: number): void {
+  /**
+   * The tick's budget for bots' heavy calls (bot review 2026-12-11, fix 8), so no one bot's spends 15-40 ms of a tick:
+   * physics calls for vehicle fit checks (`fitLeft`: brain.ts considerMount's FitCheck, carried on next tick when
+   * spent), and long route searches (`longLeft`: ends over LONG_SEARCH m apart; a bot with a route left keeps to it
+   * meanwhile). Infinite until the match sets them (beginTick), so tests and tools see every check finish at once.
+   */
+  private fitLeft = Infinity;
+  private longLeft = Infinity;
+  /** Long searches and fit-check ticks put off by the budget (measuring). */
+  longPutOff = 0;
+  fitsPutOff = 0;
+
+  /** The match, each tick: `budget` route searches for bots this tick, of them `long` long ones, and `fit` physics calls for vehicle fit checks. */
+  beginTick(budget: number, long = Infinity, fit = Infinity): void {
     this.searchesLeft = budget;
+    this.longLeft = long;
+    this.fitLeft = fit;
   }
 
   /** A bot that would plan its route again now: whether the tick's budget has a search for it (one is used). */
@@ -977,6 +991,32 @@ export class NavWorld {
     }
     this.searchesLeft--;
     return true;
+  }
+
+  /** A bot that would plan a long route again now (it has one to keep to): whether the tick has a long search left (one is used). */
+  takeLongSearch(): boolean {
+    if (this.longLeft <= 0) {
+      this.longPutOff++;
+      return false;
+    }
+    this.longLeft--;
+    return true;
+  }
+
+  /** A long search a bot made anyway (it had no route left): it counts against the tick's long ones. */
+  spendLongSearch(): void {
+    this.longLeft--;
+  }
+
+  /** Physics calls the tick still has for vehicle fit checks (0: none; the check waits a tick). */
+  get fitAllowance(): number {
+    if (this.fitLeft <= 0) this.fitsPutOff++;
+    return Math.max(0, this.fitLeft);
+  }
+
+  /** A fit check spent `n` physics calls of the tick's. */
+  spendFit(n: number): void {
+    this.fitLeft -= n;
   }
 
   /** Surfaces gone now (Scenario.surfacesGone: flag bits every route keeps off), and a count of changes to them. */

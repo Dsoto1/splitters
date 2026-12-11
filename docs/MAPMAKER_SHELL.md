@@ -224,3 +224,92 @@ the logic panel's door list, a tile side's door and middle, v66 (an old map's pl
 `editorwalls` drives the card on a building wall and a doorway (Window, undo, Door; kind, Pressing E, a button and its
 rule, the logic panel's list, back to Walking up) and on a tile side (Hang a door), and takes the pictures
 `docs/pictures/mapmaker-2c-*.jpg`.
+
+# MapMaker 2d: Fights on the grid
+
+**View → Fights** draws, in any workspace (and in Plan view), how the map fights (docs/QUEUE.md "2d Fights on the grid";
+docs/EXPERIENCE_REVIEW.md 7.1 and 9, answer 5a). It is Bot test's sightline and exposure checks run on the map as it
+stands, without a bot match. **Nothing is stored in the map: no map format change.** Editor-only, never in play.
+
+## What it draws
+
+- **Lines of sight in bays**, coloured by the **range band** they suit, from the weapon table (shared `editor/fights.ts`
+  `fightBands`): **close** up to 3 bays (shotguns and SMGs, teal), **mid** 4-8 bays (rifles and carbines, amber),
+  **long** 9 bays and more (rifles and snipers, pink). The edges are the SMG family's falloff (content/weapons/
+  families.json): close is as far as it does full damage (`start`, 15 m), mid as far as it has fallen to its least
+  (`end`, 35 m), in whole bays rounded down; retuning that family moves the bands. A line's length is in whole bays,
+  rounded (the assault rifle's "best within 25 m" is a 6-bay line, mid). From each place (eye to eye, the bots' sight
+  test) its longest line in each band is found. For each band, the lines of places whose longest line of all is in that
+  band come first (where that range is all there is: a room's close fights, a yard's mid ones), then the longest of that
+  band from anywhere else; a line whose two ends are near a kept one's is the same view and left out; at most 24 of each
+  band are drawn. (On St. Jasper's and Rockfall Canyon every sampled place sees 9 bays or more somewhere, so without the
+  second step only long lines showed.) The longest six of each band say their length ("9 bays") by their middle.
+- **Cover heights** on low walls and props: from each place, rays a little over the floor in eight directions; what
+  they meet within 2.5 m has its top found by a ray down just behind its face, and a second ray further on must be no
+  higher (a stair or a slope keeps rising; a half wall or a crate doesn't). Cover a crouched player hides behind (up
+  to a standing eye) is blue, cover only someone lying down hides behind is lilac: a cap along its top and a tick to the
+  floor, and up to 24 labels ("1.1 m"), one in each 8 m square.
+- **Spawn exposure**: each spawn's label (how much of the map sees it, "seen to 12 bays"; red with a "!" when half the
+  map or more sees it, the validator's `spawn.exposed` share) and its three longest lines of sight (white; red when
+  exposed).
+- **Big maps** (owner, 2026-12-10): a map with **more than 16 spawns** (`SPAWNS_ALL_SHOWN`; Rockfall Canyon has 16,
+  St. Jasper's 41) shows no spawn labels or lines while the camera is far off; the key says "41 spawns: select one,
+  or come closer". A **selected spawn** always shows its label (moved up over a problem pin or label in its way) and
+  its longest lines; **up close**, a spawn's label shows once a bay at it spans 40 px on screen
+  (`SPAWN_ZOOM_BAY_PX`), so the spawns near the camera show and the far ones don't. Up to 16 spawns every spawn shows,
+  as before. The rule is the spawn count because it is the map's own data and does not change as the camera moves.
+- **Labels** never cover one another, the tool bar, the level strip, Plan view's bar or the key: spawns are placed
+  first, then the lines' bays, then cover heights, and one that would overlap a shown one waits until the camera moves.
+  They also keep off the problem pins (2a), and the pins keep off one another: in the Problems list's order, a pin
+  that would overlap one on show hides until the camera comes closer (the list has every problem).
+- **A key** under the view: the three bands with their guns and how many lines of each, the two cover colours, and what
+  it is doing ("Measuring the map as it stands…", or how many lines, places and ms it took in the background).
+
+## The cards' fight lines
+
+The selection's card says what it is **in a fight** ("In a fight" row), as the review's cards do:
+- a **building**: its **longest line inside** (both ends in its bays, on any of its storeys) and its **longest line from
+  inside out** (through its doors and windows), each in bays and band;
+- a **wall** (the 2c card, a building's wall or a tile's side): the longest line from the bays either side of it, on its
+  storey;
+- a **spawn**: how much of the map sees it and from how far, in bays (before, only after Bot test's Check spawns).
+
+With Fights off, the rows say "View → Fights measures its lines of sight"; when a measurement lands the rows change in
+place (the card is not drawn again, so a field being typed in keeps its place).
+
+## Off the edit path
+
+The measuring (`mapFights`, shared `editor/mapTest.ts`) runs in a **worker of its own** (`mapTestWorkerCore.ts`, the
+`fights` job; it stays while Fights is on and ends when it is turned off). It runs **on the navmesh the map's navigation
+check already built** after the edit (mapChecks.ts `prebuilt`, with the document it is of), so only the level's physics
+is built again, and only once that check has answered (polled once a second). An edit costs the page nothing it didn't
+cost before; with Fights off nothing runs at all (the `pnpm perf:mapmaker` gate is unchanged). Up to 300 places are
+measured pair by pair (each pair once), cover round up to 400. On a map whose navigation check is off, the map is
+measured as it is once edits pause for a second.
+
+Reduce flashing: steady lines, labels and key; nothing blinks or pulses. Every mesh is named `edMapTest…`, so photo
+mode and the card shot leave it out.
+
+## Decisions (where the review was silent)
+
+- The band edges from the SMG family's falloff (start and end), which gives the review's 3 and 8 bays from the table.
+- The lines drawn are each place's longest line in each band, some of every band (24 each), rather than every pair.
+- Cover found from the navmesh's places with rays (what a player standing there has), not from the parts' kinds, so
+  props, crates, sandbags and half walls all count; full-height walls aren't labelled (they are full cover).
+- A building's card gives two lines (inside, and from inside out); the wall's is the longest from its two bays.
+- Fights is not remembered between visits (it measures in the background; off when MapMaker opens).
+- All storeys are drawn at once (lines cross storeys through stairwells and windows); Plan view shows them from above.
+- The Map card has no fights line (the review gives it none); the key under the view is the map-wide summary.
+
+## Tests (2d)
+
+`packages/shared/test/fights.test.ts`: the bands from the weapon table and in words, lengths in bays, each place's
+longest line (each pair asked once), the lines drawn (every band, one per view, at most so many), the longest line from
+an area and inside a room, a building's bays on the map, cover heights (a half wall, a crate; not a full wall, a kerb or
+a stair; one per square), and `mapFights` on a real map with the navigation check's navmesh handed over. The e2e flow
+`editorfights` builds a room of parts with a door on an empty site, turns View → Fights on, checks the bands, the key,
+the lines and labels, the building's, wall's and spawn's cards, makes a wall a half wall (measured again, its cover
+height found), the Gameplay workspace and Plan view, a big map (18 spawns added: zoomed out no spawn labels or
+lines, a selected one's label and lines, up close the near ones' labels; nothing shown overlapping), and Fights off;
+on a real big map it selects the most exposed spawn and comes close to it too; with `E2E_SHOTS` it takes the pictures
+`docs/pictures/mapmaker-2d-*.jpg` (with `E2E_FIGHTS_MAPS`, on real maps too).

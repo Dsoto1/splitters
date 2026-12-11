@@ -11,9 +11,10 @@
  * Where Back would resume (Match with nothing open, the Host tab), the screen's own Resume button carries the key and
  * the Back button and its hint step aside; elsewhere Back goes back, and a controller's Menu hint resumes.
  */
+import { seatPad } from '../seatPad.ts';
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from '../fullscreen.ts';
 import { PAD, glyphs } from '../inputMode.ts';
-import { isMenuKey, keyFor } from './keyBindings.ts';
+import { BIND_ACTIONS, BIND_GROUPS, FIXED_KEYS, isMenuKey, keyFor, keysFor } from './keyBindings.ts';
 import './pauseMenu.css';
 
 export type PauseTab = 'match' | 'host' | 'settings';
@@ -134,6 +135,7 @@ export class PauseMenu {
       b.setAttribute('aria-selected', String(on));
     }
     for (const s of document.querySelectorAll<HTMLElement>('#pause .pause-sec')) s.hidden = s.dataset.sec !== tab;
+    if (tab === 'settings') drawPauseKeys();
     // The Host tab's own foot (Resume, Apply, Offline / Host online) shows with it.
     const foot = document.getElementById('pause-host-foot');
     if (foot) foot.hidden = tab !== 'host';
@@ -211,7 +213,7 @@ export class PauseMenu {
   /** Once a frame while paused: a controller drives the menu. */
   private lastPadPoll = 0;
   pollPad(): void {
-    const pad = [...(navigator.getGamepads?.() ?? [])].find((g) => g?.connected && g.mapping === 'standard');
+    const pad = seatPad();
     if (!pad) return;
     const down = pad.buttons.map((b) => b.pressed);
     // The first frame after a gap: what is held now (Menu, which opened this menu) is not a new press.
@@ -228,4 +230,38 @@ export class PauseMenu {
     if (pressed(PAD.start)) this.hooks.resume();
     this.prevPad = down;
   }
+}
+
+/**
+ * Settings → Keys (P4: the keys could not be seen in a match): every action of play by group with its keys, as
+ * Options → Controls has them (read only; changed there). Drawn as Settings opens, so a change in Options shows.
+ */
+export function drawPauseKeys(list: HTMLElement | null = document.getElementById('pause-keys-list')): void {
+  if (!list) return;
+  const rows: HTMLElement[] = [];
+  const row = (what: string, keys: string, cls = 'pause-key') => {
+    const r = document.createElement('div');
+    r.className = cls;
+    const a = document.createElement('span');
+    a.textContent = what;
+    const b = document.createElement('kbd');
+    b.textContent = keys;
+    r.append(a, b);
+    rows.push(r);
+  };
+  for (const g of BIND_GROUPS) {
+    const actions = BIND_ACTIONS.filter((a) => a.group === g.id && !(a.places.length === 1 && a.places[0] === 'menu'));
+    if (!actions.length) continue;
+    const h = document.createElement('h5');
+    h.className = 'pause-keys-head';
+    h.textContent = g.label;
+    rows.push(h);
+    for (const a of actions) row(a.label, keysFor(a.id));
+  }
+  const h = document.createElement('h5');
+  h.className = 'pause-keys-head';
+  h.textContent = 'Always';
+  rows.push(h);
+  for (const [what, keys] of FIXED_KEYS) row(what, keys);
+  list.replaceChildren(...rows);
 }

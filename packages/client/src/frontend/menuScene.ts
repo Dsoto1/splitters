@@ -8,7 +8,6 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
-import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -120,32 +119,9 @@ export class MenuScene {
     gm.diffuseColor = Color3.FromHexString('#121827');
     gm.specularColor = Color3.Black();
     ground.material = gm;
-    // A few dark monoliths in the haze give depth behind the hero.
-    const mono = new StandardMaterial('menuMonoMat', this.scene);
-    mono.diffuseColor = Color3.FromHexString('#141b2b');
-    mono.specularColor = Color3.Black();
-    mono.emissiveColor = Color3.FromHexString('#4f6bff').scale(0.04);
-    mono.disableLighting = true;
-    // Light strips on the monoliths, in the board's cyan and orange.
-    const strip = (hex: string) => {
-      const m = new StandardMaterial(`menuStrip${hex}`, this.scene);
-      m.emissiveColor = Color3.FromHexString(hex);
-      m.disableLighting = true;
-      return m;
-    };
-    const cyan = strip('#00d1ff');
-    const orange = strip('#ffb347');
-    [[-6, -9, 3, 7], [-1.5, -13, 4, 11], [4.5, -8, 2.4, 6], [9, -14, 5, 9], [-11, -12, 4, 8]].forEach(([x, z, w, hgt], i) => {
-      const b = CreateBox('menuMono', { width: w!, height: hgt!, depth: w! }, this.scene);
-      b.position.set(x!, hgt! / 2, z!);
-      b.material = mono;
-      const s = CreateBox('menuStrip', { width: w! * 0.9, height: 0.06, depth: 0.02 }, this.scene);
-      s.position.set(x!, hgt! * (0.35 + (i % 3) * 0.15), z! + w! / 2 + 0.02);
-      s.material = i % 2 ? orange : cyan;
-      const v = CreateBox('menuStripV', { width: 0.05, height: hgt! * 0.7, depth: 0.02 }, this.scene);
-      v.position.set(x! - w! * 0.38, hgt! * 0.5, z! + w! / 2 + 0.02);
-      v.material = cyan;
-    });
+    // (The dark monoliths and their cyan and orange light strips that stood in the haze are gone, front-end polish 5,
+    // 2026-12-10: behind every menu screen they read as black slabs and stray lines, and showed through see-through
+    // panels. The haze, the floor's falloff and the plinth's glow give the depth.)
     this.stage = new TransformNode('menuStage', this.scene);
     this.characters = new CharacterLibrary(this.scene);
     // One download per file, shared by Character Select's prefetch and its picks (and the loading bar's progress).

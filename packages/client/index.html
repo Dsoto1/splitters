@@ -184,8 +184,8 @@
                 <label class="pause-row" title="How far a stick must move before it counts: raise it if the view drifts"><span>Stick dead zone</span> <input id="pad-dead" type="range" min="0.05" max="0.3" step="0.01" /> <output id="pad-dead-val"></output></label>
                 <label class="pause-row"><span>Invert look</span> <input id="mouse-invert" type="checkbox" /></label>
                 <label class="pause-row"><span>Aim assist</span> <input id="aim-assist" type="checkbox" /></label>
-                <label class="pause-row" id="optic-row" hidden title="The optic on the gun in your hands, kept for that gun (Profile → Favourite loadout → Optics sets every gun's)"><span>Optic</span> <select id="optic-pick"></select></label>
-                <div id="attach-rows" hidden title="The attachments on the gun in your hands, kept for that gun (the Armory sets every gun's)"></div>
+                <div class="pause-row" id="pause-loadout-row" hidden title="The sights and attachments on the gun in your hands: the Armory's Gunsmith, kept for your loadout"><span>Sights &amp; attachments</span> <button type="button" id="pause-loadout">Loadout…</button></div>
+                <div class="pause-gunsmith" id="pause-gunsmith" hidden></div>
               </div>
               <div class="pause-group" id="pause-accessibility">
                 <h4 class="pause-h">Accessibility</h4>
@@ -204,8 +204,15 @@
                 <label class="pause-row"><span>Bodies</span> <select id="bodies-setting"><option value="stay">Stay all match</option><option value="fade">Fade after 30 s</option></select></label>
                 <label class="pause-row" title="Lamps light the rooms around them. Off, they still glow but the sun and sky light everything: try it if dark squares show on lit walls"><span>Room lights</span> <input id="room-lights" type="checkbox" checked /></label>
               </div>
-              <div class="pause-group">
-                <h4 class="pause-h">Performance</h4>
+              <!-- The keys, in a match (P4; pauseMenu.ts fills it as Settings opens). -->
+              <div class="pause-group pause-keys" id="pause-keys">
+                <h4 class="pause-h">Keys</h4>
+                <div id="pause-keys-list" class="pause-keys-list" tabindex="0" aria-label="Keys"></div>
+                <p class="hint">Change them in the main menu → Options → Controls.</p>
+              </div>
+              <!-- The performance tools, for a report on a slow game, folded away under Advanced (P4). -->
+              <details class="pause-group pause-advanced" id="pause-advanced">
+                <summary class="pause-h">Advanced: performance</summary>
                 <label class="pause-row" title="Frame time, what each frame costs and what it draws, top left (F3)"><span>Performance overlay</span> <input id="perf-overlay" type="checkbox" /></label>
                 <div class="pause-row"><span>Running slowly?</span> <button id="perf-report" title="Copies the last minute's frame times, your graphics card and settings, to paste into a message">Copy performance report</button></div>
                 <p class="hint" id="perf-report-note"></p>
@@ -213,9 +220,9 @@
                 <div class="pause-row"><span>Record performance</span> <button id="perf-record" title="Records this whole match (each second's split and every hitch); stopping it downloads a file to send">Start recording</button></div>
                 <div class="pause-row"><span>Trace</span> <button id="perf-trace" title="For 10 s, marks every system's time for a Chrome DevTools Performance recording, then downloads a trace file">Capture 10 s trace</button></div>
                 <p class="hint" id="perf-record-note"></p>
-              </div>
+              </details>
             </div>
-            <p class="hint">Graphics, crosshair and keys: main menu → Options.</p>
+            <p class="hint">Graphics and crosshair: main menu → Options.</p>
           </section>
         </div>
         <footer class="pause-foot">

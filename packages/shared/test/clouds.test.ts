@@ -9,7 +9,14 @@ import {
   CLOUD_SKY_SHADOW_CALM,
   CLOUD_TEXTURE_SIZE,
   CLOUD_TILE_M,
+  CLOUD_HEIGHT_M,
+  CLOUD_SUN_SLIDE,
+  CLOUD_SUN_SLIDE_CALM,
   cloudAmount,
+  cloudShadowFade,
+  cloudSunSlant,
+  followSunOffset,
+  sunAt,
   cloudCover,
   cloudDrift,
   cloudLabel,
@@ -146,6 +153,61 @@ describe('cloud shadows', () => {
       expect(worst).toBeLessThan(calm ? 0.12 : 0.22);
       // Over a minute the shadows have moved on at many points.
       expect(moved).toBeGreaterThan(150);
+    }
+  });
+
+  it('under the day cycle the sun moving slides them no faster than the wind does, on the ground and on a 40 m wall or hilltop (owner, 2026-12-10: "flickers")', () => {
+    // A 24-minute day at 30 frames a second. The shade picture's offset follows the sun at most CLOUD_SUN_SLIDE m/s;
+    // a point h metres up also slides by the slant's change times h (the materials read the light's own direction).
+    for (const calm of [false, true]) {
+      const fps = 30;
+      const hoursPerFrame = 24 / (24 * 60 * fps);
+      let off: [number, number] | null = null;
+      let slant: [number, number] | null = null;
+      let worstPicture = 0;
+      let worstWall = 0;
+      let exact = 0;
+      for (let f = 0; f < 24 * 60 * fps; f++) {
+        const d = sunAt(6 + f * hoursPerFrame, 'clear').direction;
+        const s = cloudSunSlant([-d[0], -d[1], -d[2]]);
+        const target: [number, number] = [(s[0] * CLOUD_HEIGHT_M) / CLOUD_TILE_M, (s[1] * CLOUD_HEIGHT_M) / CLOUD_TILE_M];
+        const next = followSunOffset(off, target, (calm ? CLOUD_SUN_SLIDE_CALM : CLOUD_SUN_SLIDE) / fps / CLOUD_TILE_M);
+        if (off && slant) {
+          const wrap = (v: number) => v - Math.round(v);
+          worstPicture = Math.max(worstPicture, Math.hypot(wrap(next[0] - off[0]), wrap(next[1] - off[1])) * CLOUD_TILE_M * fps);
+          worstWall = Math.max(worstWall, Math.hypot(s[0] - slant[0], s[1] - slant[1]) * 40 * fps);
+          // What following the sun exactly did (before the fix): the picture slid with the whole slant times the layer's 1,000 m.
+          exact = Math.max(exact, Math.hypot(s[0] - slant[0], s[1] - slant[1]) * CLOUD_HEIGHT_M * fps);
+        }
+        off = next;
+        slant = s;
+      }
+      expect(worstPicture).toBeLessThanOrEqual((calm ? CLOUD_SUN_SLIDE_CALM : CLOUD_SUN_SLIDE) + 1e-6);
+      // Within the cloud drift's own 1-5 m/s (2.3 at worst, with the sun under 17°, where cloudShadowFade leaves them
+      // faint; with the old clamp, 0.12, some 10 m/s).
+      expect(worstWall).toBeLessThan(2.5);
+      expect(exact).toBeGreaterThan(20);
+    }
+  });
+
+  it('follow the sun the short way round the repeat, at most a step a frame; snap at the start', () => {
+    expect(followSunOffset(null, [3.25, -0.5], 0.01)).toEqual([0.25, 0.5]);
+    const [x, z] = followSunOffset([0.95, 0.5], [0.05, 0.5], 0.02);
+    expect(x).toBeCloseTo(0.97, 9);
+    expect(z).toBeCloseTo(0.5, 9);
+    expect(followSunOffset([0.2, 0.2], [0.205, 0.2], 0.02)).toEqual([0.205, 0.2]);
+  });
+
+  it('fade at night and with a low sun, full on a clear day', () => {
+    expect(cloudShadowFade(0.88, 1.2)).toBeCloseTo(1, 6);
+    expect(cloudShadowFade(0.6, 1.04)).toBeCloseTo(1, 6);
+    // Under the moon (0.48, as the day cycle sets it) and at sunrise: faint.
+    expect(cloudShadowFade(0.64, 0.48)).toBeLessThan(0.3);
+    expect(cloudShadowFade(0.1, 0.86)).toBeLessThan(0.3);
+    for (let y = 0; y <= 1; y += 0.05) for (let i = 0; i <= 1.5; i += 0.05) {
+      const f = cloudShadowFade(y, i);
+      expect(f).toBeGreaterThanOrEqual(0.25 - 1e-9);
+      expect(f).toBeLessThanOrEqual(1 + 1e-9);
     }
   });
 

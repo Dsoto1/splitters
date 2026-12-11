@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, playableModes, playlistNext, rulesForMap, rulesForMode, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -401,6 +401,8 @@ class App {
         playTutorial: () => ((this.storyRun = null), void this.playTutorial()),
         playRange: () => ((this.storyRun = null), void this.playRange()),
         playPractice: (weapon) => ((this.storyRun = null), void this.playRange('practice_range', weapon)),
+        mapEditKind: (key) => this.mapEditKind(key),
+        editMap: (key) => void this.editMap(key),
       }, this.menuScene, this.portraits, audio, params);
       this.engine.runRenderLoop(() => this.frame());
     })();
@@ -436,6 +438,10 @@ class App {
   private readonly frameErrors = new Set<string>();
 
   async showMenu(status = ''): Promise<void> {
+    // The post-match card's Edit a copy in MapMaker: MapMaker in place of the menu.
+    const after = this.afterMatch;
+    this.afterMatch = null;
+    if (after) return after();
     // Only the first visit has anything to wait for: coming back, the menu scene is already loaded.
     if (!this.ready) {
       const shown = this.init().then(() => capped(this.menuScene!.ready(), 2500));
@@ -526,8 +532,48 @@ class App {
     if (token === this.matchRequest) f(m);
   }
 
-  /** MapMaker; `resume` after a reload of the tab while it was open: the map that was being made (editorResume.ts). */
-  async openEditor(resume?: EditorResume | null): Promise<void> {
+  /**
+   * After a match: where to go in place of the menu (the post-match card's Edit a copy in MapMaker), run once by
+   * showMenu as the match's own exit comes through.
+   */
+  private afterMatch: (() => void) | null = null;
+
+  /**
+   * What MapMaker can do with a map (P5, "Edit a copy in MapMaker" on map cards and after a match): one of our maps
+   * opens as a copy of your own ('copy'), one of yours as itself ('edit'); anything else (a community map, a map of
+   * a server's) neither. `id`: a built-in map's key, or `own:<id>` / a library id for yours.
+   */
+  mapEditKind(id: string): 'copy' | 'edit' | null {
+    const own = id.startsWith('own:') ? id.slice(4) : id;
+    if (listLocalMaps().some((e) => e.id === own)) return 'edit';
+    return MAP_INDEX.some((e) => e.key === id) && !isUnlistedMap(id) ? 'copy' : null;
+  }
+
+  /** MapMaker on a map: ours as a new copy of your own (named "<name> Remix", as MapMaker's own templates are), yours as itself. */
+  async editMap(id: string): Promise<void> {
+    const kind = this.mapEditKind(id);
+    if (!kind) return;
+    await this.openEditor(null, async (ed) => {
+      if (kind === 'edit') {
+        const own = id.startsWith('own:') ? id.slice(4) : id;
+        const [text, { loadMap }] = await Promise.all([readLocalMap(own), loadMapContent()]);
+        const r = text ? loadMap(text) : null;
+        if (!r?.ok) return false;
+        ed.saving.replaceDocument(r.map);
+        ed.toast(`Editing your map "${r.map.metadata.name}"`);
+        return true;
+      }
+      const m = await loadBuiltInMap(id, { forEditing: true }).catch(() => null);
+      if (!m) return false;
+      const name = `${m.metadata.name} Remix`;
+      ed.saving.replaceDocument({ ...m, metadata: { ...m.metadata, id: newId('map'), name, parentId: m.metadata.id } });
+      ed.toast(`A copy of ${m.metadata.name} to make your own: Save keeps it as "${name}"`);
+      return true;
+    });
+  }
+
+  /** MapMaker; `resume` after a reload of the tab while it was open: the map that was being made (editorResume.ts); `open`: put a map in it (editMap), a blank map if that fails. */
+  async openEditor(resume?: EditorResume | null, open?: (ed: EditorApp) => Promise<boolean>): Promise<void> {
     const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), initLocalMaps(), loadWeaponTable()]);
     finishBoot();
     const first = !this.editor;
@@ -542,7 +588,12 @@ class App {
     this.mode = 'editor';
     // A blank starter map (the user opens what they want from Open…), or after a reload the map that was being made.
     if (resume) void this.editor.resume(resume);
-    else this.editor.startFresh();
+    else if (open) {
+      const ed = this.editor;
+      // (Unsaved work from before stays in Open… as a draft, as startFresh keeps it.)
+      if (ed.saving.autosaveTimer !== undefined) ed.saving.flushDraft();
+      if (!(await open(ed).catch(() => false))) ed.startFresh();
+    } else this.editor.startFresh();
     this.editor.show();
     // The first time, its sky, ground and shaders are still on their way: fade the view in when they are.
     if (first) revealWhenReady(capped(this.editor.view.scene.whenReadyAsync(), 2000));
@@ -1090,6 +1141,8 @@ class App {
       autoHost: !!o.autoHost,
       ...(o.greeting ? { greeting: o.greeting } : {}),
       mapPicker: this.mapPicker(m),
+      // The post-match card's Edit a copy in MapMaker (P5): MapMaker on that map once the match has gone.
+      editMap: { kind: (id) => this.mapEditKind(id), open: (id) => void (this.afterMatch = () => void this.editMap(id)) },
       setupPanel: (p) => this.front!.pauseSetup(p),
       ...(o.rotation ? { rotation: o.rotation } : {}),
       ...(o.joinCode ? { joinCode: o.joinCode } : {}),
@@ -1129,6 +1182,8 @@ class App {
           }),
       // First-time tips: off in browser tests (?test=1, automated browsers) unless asked for (&tips=1, &newplayer=1).
       tips: !o.range && ((!TEST && !navigator.webdriver) || params.get('tips') === '1' || params.get('newplayer') === '1'),
+      // The first match's key card (P4): off in browser tests unless asked for (&keycard=1, &newplayer=1).
+      keyCard: !o.range && !o.tutorial && ((!TEST && !navigator.webdriver) || params.get('keycard') === '1' || params.get('newplayer') === '1'),
       onExit: (reason, travel, how, end) => {
         if (this.session === session) this.session = undefined;
         o.onExit(reason, travel, how, end);

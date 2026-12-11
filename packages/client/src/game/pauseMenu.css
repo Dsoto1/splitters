@@ -7,3 +7,36 @@
 #pause #resume.keyed .key-cap, #pause #hc-resume .key-cap { display: inline-flex; }
 #pause .key-cap kbd { background: rgba(11, 15, 26, 0.82); color: #fff; }
 html.touch #pause .key-cap { display: none !important; }
+
+/* Settings → Keys (P4): every action of play and its keys, read only, scrolling in its card; Advanced folds the
+   performance tools away (the experience review 2026-12-07: developer tools in the player's pause menu). */
+/* It reads as a scrolling list, not a cut one: a thin scrollbar always there, and the rows fade out over 32 px at the
+   box's bottom edge (and at its top once scrolled, where scroll-driven animations run), never a half row on a hard
+   edge. The mask spares a 12 px strip on the right, the scrollbar's (or, with overlay scrollbars, the padding's); the
+   bottom padding lets the last row scroll clear of the fade. */
+@property --keys-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+#pause .pause-keys-list {
+  --keys-bar: 12px; --keys-fade: 32px;
+  max-height: 300px; overflow-y: scroll; overscroll-behavior: contain; padding: 0 var(--keys-bar) var(--keys-fade) 0;
+  scrollbar-width: thin; scrollbar-color: rgba(142, 162, 192, 0.55) rgba(142, 162, 192, 0.1);
+  -webkit-mask: linear-gradient(#000 0 0) right / var(--keys-bar) 100% no-repeat, linear-gradient(to bottom, transparent, #000 var(--keys-top), #000 calc(100% - var(--keys-fade)), transparent) left / calc(100% - var(--keys-bar)) 100% no-repeat;
+  mask: linear-gradient(#000 0 0) right / var(--keys-bar) 100% no-repeat, linear-gradient(to bottom, transparent, #000 var(--keys-top), #000 calc(100% - var(--keys-fade)), transparent) left / calc(100% - var(--keys-bar)) 100% no-repeat;
+}
+@keyframes pause-keys-top { from { --keys-top: 0px; } to { --keys-top: 32px; } }
+@supports (animation-timeline: scroll()) {
+  #pause .pause-keys-list { animation: pause-keys-top linear both; animation-timeline: scroll(self); animation-range: 0 32px; }
+}
+#pause .pause-keys-list:focus-visible { outline: 1px solid var(--cyan); outline-offset: 2px; }
+#pause .pause-keys-head { margin: 8px 0 3px; font: 700 10px var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan); }
+#pause .pause-keys-head:first-child { margin-top: 0; }
+#pause .pause-key { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 2px 0; font-size: 13px; line-height: 1.3; border-bottom: 1px solid rgba(142, 162, 192, 0.1); }
+#pause .pause-key span { min-width: 0; color: var(--text); }
+#pause .pause-key kbd { flex: none; max-width: 48%; padding: 1px 6px; border-radius: 3px; background: rgba(230, 240, 255, 0.12); color: var(--text); font: 600 12px var(--font-display); text-align: right; white-space: normal; }
+#pause .pause-advanced > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+#pause .pause-advanced > summary::-webkit-details-marker { display: none; }
+#pause .pause-advanced > summary::before { content: '▸'; color: var(--muted); }
+#pause .pause-advanced[open] > summary::before { content: '▾'; }
+#pause .pause-advanced > summary:focus-visible { outline: 1px solid var(--cyan); outline-offset: 2px; }
+@media (max-height: 620px) {
+  #pause .pause-keys-list { max-height: 200px; }
+}

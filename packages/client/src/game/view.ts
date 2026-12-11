@@ -213,13 +213,16 @@ import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLo
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
-import { CHARACTER_TEXTURE_FAR, CharacterTextures, type BodyView } from '../content/characterTextures.ts';
+import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
+import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWarmup.ts';
+import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
 import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
+import { installViewsProbe, measuredViews } from './viewsProbe.ts';
 import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
@@ -849,6 +852,8 @@ export class GameView {
     this.camera.maxZ = 4000;
     this.camera.fov = DEFAULT_FOV;
     this.camera.inputs.clear();
+    // `?views=N`: the measuring switch for split screen (viewsProbe.ts); nothing without it.
+    installViewsProbe(this.scene, this.camera, measuredViews());
     this.models = new ModelLibrary(this.scene);
     this.city = new CityVisuals(this.models);
     this.scenario = new ScenarioVisuals(this.scene);
@@ -863,6 +868,16 @@ export class GameView {
       const cap = currentCap();
       return cap === null || cap > CHARACTER_TEXTURE_FAR;
     }) : null;
+    // Characters' maps over 1024 lose their sharpest level before the transcoder, and in play a map that still comes in
+    // goes to the card a map a frame (game/charWarmup.ts; `?perfoff=charwarm`).
+    if (perfOn('charwarm')) {
+      installCharacterUploads();
+      this.scene.onBeforeRenderObservable.add(() => uploadSpread.frame());
+      // Every other picture that reaches the card in play (a gun's maps whose file came after the start gate's cap)
+      // goes a few milliseconds' worth a frame, behind characters' maps, two more a frame once a second late
+      // (game/lateUploads.ts; `?perfoff=latemaps`). (After the spreader's own turn each frame.)
+      if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
+    }
     // Figures (map entities: a character standing in a pose) come from the same library as everyone else.
     this.scenario.characters = this.characters;
     // Characters are built one a frame: the host adding a dozen bots, or a full match's first wave, built them all
@@ -1304,7 +1319,7 @@ export class GameView {
    * constructor) keeps those programs when the samples go, so the first sight of a model or an effect mid-match
    * doesn't stall on a shader build. Resolves with how many shader programs were built by then.
    */
-  async prewarm(specs: readonly AvatarSpec[], guns: readonly string[] = [], veiled: () => boolean = () => false, filesIn: () => void = () => {}, o: { gunsOnly?: boolean } = {}): Promise<number> {
+  async prewarm(specs: readonly AvatarSpec[], guns: readonly string[] = [], veiled: () => boolean = () => false, filesIn: () => void = () => {}, o: { gunsOnly?: boolean; own?: string } = {}): Promise<number> {
     const t0 = performance.now();
     // (`gunsOnly`: more guns after the start, out of sight: a lean range's racks, session.prepareMatch.)
     if (o.gunsOnly) return this.prewarmGuns(guns);
@@ -1381,20 +1396,28 @@ export class GameView {
       node.position.set((i - 0.5) * 6, 0, 9);
       return { node, kind };
     });
-    const making = Promise.all(
-      specs.slice(0, 32).map((spec, i) =>
+    // One body of each kind of surface first (their shaders), your own look among them, 32 in all (game/charWarmup.ts:
+    // a match of more looks than that still builds every program); every look's maps are on the card by then either way
+    // (CharacterLibrary.texturesIn). `?perfoff=charwarm`: the first 32 looks, as they come.
+    const warmOn = perfOn('charwarm');
+    const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
+    const making = chosen.then((list) => Promise.all(
+      list.map((spec, i) =>
         this.characters.create(spec, `prewarm_${i}`).then(
           (ch) => {
             if (stage.isDisposed()) return void ch.dispose();
             ch.root.parent = stage;
-            spot(ch.root, i, 0);
+            // (With the warm-up's choice, every other body stands past the distance where bodies draw their low-detail
+            // meshes, so those meshes' programs are built too: the first body to walk that far built them mid-fight.)
+            if (warmOn && i % 2 === 1) spot(ch.root, i, -WARM_FAR_ROW);
+            else spot(ch.root, i, 0);
             for (const g of ch.clips.values()) g.stop();
             return ch;
           },
           () => undefined,
         ),
       ),
-    );
+    ).then((made) => ({ list, made })));
     // The effects meanwhile (they don't wait for the characters' files), ended as soon as their shaders are built.
     let effects = 0;
     try {
@@ -1417,7 +1440,11 @@ export class GameView {
       // Effects that didn't load stay as they were (their first play builds them).
     }
     if (this.scene.isDisposed) return 0;
-    const [made, held] = await Promise.all([making, Promise.all(gunCopies)]);
+    const [{ list: warmed, made }, held] = await Promise.all([making, Promise.all(gunCopies)]);
+    // Your own body wears its sharp maps (characterTextures.ts) from its first frame: made now, with the warm-up's
+    // shaders, not in the first frames of play. (Only your own: a body near you sharpens as it comes near, a map a frame.)
+    const ownBody = warmOn && o.own ? made[warmed.findIndex((s) => s.look === o.own)] : undefined;
+    const sharpOwn = ownBody && this.charTextures ? this.charTextures.prepare(ownBody.meshes) : Promise.resolve(0);
     // Roulette: outlined and glowing too, so the first outline or jackpot in play builds nothing.
     if (this.auraWarm)
       for (const [i, ch] of made.entries()) {
@@ -1439,7 +1466,7 @@ export class GameView {
     // at 2 s even once the game shows: drawing the whole stage (and the effects above) out of sight for as long as a
     // slow machine's frames took made its first seconds of play stall (CI's hosted match dropped a friend's page).
     await this.afterFrames(3, 2000);
-    await ready();
+    await Promise.all([ready(), Promise.race([sharpOwn, new Promise((r) => setTimeout(r, 8000))])]);
     place.remove();
     for (const c of canopies) {
       c.node.parent = null;
@@ -6588,6 +6615,8 @@ export class GameView {
     this.weather.dispose();
     setCharacterLodCrowd(false);
     this.charTextures?.dispose();
+    uploadSpread.setActive(false);
+    lateImages.flush();
     for (const list of this.bodyPool.values()) for (const anim of list) anim.dispose();
     this.bodyPool.clear();
     this.pooled.clear();

@@ -130,7 +130,8 @@ import {
   type MapCategoryTab,
   type SetupKind,
 } from '@tiletrigger/shared';
-import { drawCategoryTabs, drawKindTabs } from './mapCategoriesUi.ts';
+import { withStripArrows } from './stripArrows.ts';
+import { drawCategoryTabs, drawKindTabs, KIND_LABEL } from './mapCategoriesUi.ts';
 import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, syncCareer } from '../careerStats.ts';
 import { lockBadge } from './lockBadge.ts';
 import { emblemSvg } from '../game/emblemSvg.ts';
@@ -173,13 +174,14 @@ import { nextInDirection, type Dir } from './padNav.ts';
 import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
 import { MODE_SHORT, lineIcon, modeIcon } from './modeIcons.ts';
-import { QUICK_MODES, loadQuickPrefs, pickQuickMap, quickSetup, saveQuickPrefs, type QuickMode } from './quickPlay.ts';
+import { QUICK_MODES, loadQuickPrefs, pickQuickMap, playedQuick, quickSetup, saveQuickPrefs, steadyNext, type QuickMode } from './quickPlay.ts';
 import type { StoryScreenOptions } from './storyScreen.ts';
 import { characterUnlocked, startingCharacters, unlockHint, unlockState, vacantCollectionPlaces, type UnlockKind } from '@tiletrigger/shared';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
 import { CAMPAIGN, hostLockReason, myStoryProgress, syncStoryProgress } from '../campaign/storyProgress.ts';
 import { setTutorialState, tutorialState } from '../game/tutorial.ts';
 import { loadTipState, resetTips, setTipsOn } from '../game/tips.ts';
+import { loadKeyCard, setKeyCardMode, type KeyCardMode } from '../game/keyCard.ts';
 import { testMode } from '../testMode.ts';
 import './online.css';
 
@@ -248,7 +250,14 @@ interface MapBrowsePrefs {
 }
 /** The map list's tabs (Match Setup redesign, part 1; the owner's mock-up of 2026-11-11). */
 type MapTab = 'all' | 'mine' | 'featured' | 'recent' | 'favs' | 'picks';
-const MAP_TABS: readonly (readonly [MapTab, string])[] = [['all', 'All maps'], ['mine', 'My maps'], ['featured', 'Featured'], ['recent', 'Recent'], ['favs', 'Favorites'], ['picks', 'Community Picks']];
+/** The chips beside Collection (P2): one at a time, a second press back to every map; Community when the hub has picks. */
+const MAP_TABS: readonly (readonly [Exclude<MapTab, 'all' | 'featured'>, string, string])[] = [
+  ['mine', 'Mine', 'Your own maps, made in MapMaker'],
+  ['favs', 'Favourites', 'The maps you starred'],
+  ['recent', 'Recent', 'The maps you played last, newest first'],
+  ['picks', 'Community', 'Community Picks: players’ maps that earned it by being played'],
+];
+
 /** The group main.ts gives the player's own maps. */
 const OWN_GROUP = 'Your';
 const RECENT_MAPS = 12;
@@ -367,6 +376,9 @@ export interface FrontEndHooks {
   playRange(): void;
   /** Quick Play → Practice range: the Practice range alone, offline, no bots (main.ts playRange); the Armory's Try it: with `weapon` in hand. */
   playPractice(weapon?: string): void;
+  /** P5: what MapMaker can do with a map (ours: a copy of your own; yours: itself; else nothing), and opening it there. */
+  mapEditKind?(key: string): 'copy' | 'edit' | null;
+  editMap?(key: string): void;
 }
 
 /** The main menu's groups (FrontEnd.navItems). */
@@ -639,11 +651,33 @@ export class FrontEnd {
     this.setup = saved ?? { map: first.key, mode: first.modes[0]!, bots: first.bots, skill: 'normal', scoreLimit: BASE_RULES[first.modes[0]!].scoreLimit, minutes: 10, scoreAuto: true, timeAuto: true };
     // The bottom bar: the news and the privacy page (main menu only; Profile links it too), then the
     // screen's key hints in groups (hints()). Sign-in and your profile are the Profile entry, top right.
-    this.footer.append(
-      el('div', { class: 'news' }, el('b', { textContent: 'News' }), 'Welcome to the Tile Trigger playtest. New: Story mode, over 200 characters and seven new power-ups.'),
-      el('a', { class: 'footer-privacy', href: '/privacy/', target: '_blank', rel: 'noopener', textContent: 'Privacy' }),
-      this.footerHints,
-    );
+    // The news reads in full (front-end polish 2): one line in the bar, the whole of it on a click or tap (a card above
+    // the bar; again, Esc or a click elsewhere closes it).
+    const newsText = 'Welcome to the Tile Trigger playtest. New: Story mode, over 200 characters and seven new power-ups.';
+    const news = el('button', { type: 'button', class: 'news', id: 'news', title: newsText }, el('b', { textContent: 'News' }), el('span', { class: 'news-text', textContent: newsText }));
+    news.setAttribute('aria-expanded', 'false');
+    let closeNews: (() => void) | null = null;
+    news.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (closeNews) return closeNews();
+      const card = el('div', { class: 'news-card panel', id: 'news-card', role: 'status' }, el('b', { textContent: 'News' }), el('p', { textContent: newsText }));
+      this.footer.append(card);
+      news.setAttribute('aria-expanded', 'true');
+      const away = (ev: Event) => {
+        if (ev instanceof KeyboardEvent ? ev.key !== 'Escape' : ev.target instanceof Node && (card.contains(ev.target) || news.contains(ev.target))) return;
+        closeNews?.();
+      };
+      closeNews = () => {
+        card.remove();
+        news.setAttribute('aria-expanded', 'false');
+        window.removeEventListener('pointerdown', away, true);
+        window.removeEventListener('keydown', away, true);
+        closeNews = null;
+      };
+      window.addEventListener('pointerdown', away, true);
+      window.addEventListener('keydown', away, true);
+    });
+    this.footer.append(news, el('a', { class: 'footer-privacy', href: '/privacy/', target: '_blank', rel: 'noopener', textContent: 'Privacy', title: 'How the game uses your data (opens a new tab)' }), this.footerHints);
     root.replaceChildren(this.body, this.status, this.footer);
     window.addEventListener('keydown', this.keyHandler);
     onPadPress((b) => this.onPad(b));
@@ -718,6 +752,14 @@ export class FrontEnd {
     this.body.querySelector<HTMLButtonElement>('#armory-test-loadout')?.focus({ preventScroll: true });
   }
 
+  /** Profile's Loadout… (P3): the Armory opens in its Gunsmith, on the weapon it shows. Taken once. */
+  private armoryGunsmith = false;
+  private takeArmoryGunsmith(): boolean {
+    const g = this.armoryGunsmith;
+    this.armoryGunsmith = false;
+    return g;
+  }
+
   private takeArmoryShow(): string | undefined {
     const id = this.armoryShow ?? undefined;
     this.armoryShow = null;
@@ -747,7 +789,7 @@ export class FrontEnd {
     clearTimeout(this.prefetchTimer);
     this.body.replaceChildren(this.build(screen));
     this.footerHints.replaceChildren(...this.hints(screen));
-    if (screen === 'home' && this.quickOpen) this.body.querySelector<HTMLButtonElement>(`#quick-play [data-mode="${loadQuickPrefs().mode ?? 'core.tdm'}"]`)?.focus({ preventScroll: true });
+    if (screen === 'home' && this.quickOpen) this.pickerFocus()?.focus({ preventScroll: true });
     else if (screen === 'home') (this.body.querySelector('.nav button.on') as HTMLButtonElement | null)?.focus({ preventScroll: true });
   }
 
@@ -771,7 +813,7 @@ export class FrontEnd {
     let acts: HTMLElement[] = [];
     switch (screen) {
       case 'home':
-        moves = [hint(glyphs('↑↓', '✛'), 'Navigate'), hintButton('hint-cycle', [...glyphs(prev, 'LB'), ...glyphs(next, 'RB')], 'Group', `Next group: Play, Make, Collect (${prev} / ${next}, controller LB / RB)`, () => this.stepNavGroup(1))];
+        moves = [hint(glyphs('↑↓', '✛'), 'Navigate'), hintButton('hint-cycle', [...glyphs(prev, 'LB'), ...glyphs(next, 'RB')], 'Next group', `Jump to the menu's next group: Play, Make, Collect: Play, Make, Collect (${prev} / ${next}, controller LB / RB)`, () => this.stepNavGroup(1))];
         acts = [
           hintButton('hint-profile', glyphs('P', 'Y', 'y'), 'Profile', 'Your profile: character, name and sign-in (P, controller Y)', () => this.go('profile')),
           hintButton('hint-options', glyphs('O', '☰'), 'Options', 'Options (O, controller Menu)', () => this.go('options')),
@@ -836,7 +878,7 @@ export class FrontEnd {
   /** Where Back goes from this screen (for its tooltip): the main menu, or the screen that opened Character Select. */
   private backTarget(): string {
     const to = this.screen === 'characters' ? this.charFrom : 'home';
-    const names: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'match setup', characters: 'the main menu', armory: 'the main menu' };
+    const names: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'the main menu', armory: 'the main menu' };
     return names[to];
   }
 
@@ -881,7 +923,7 @@ export class FrontEnd {
    * they repeat), up from the top row onto the list's bars, right off the grid into the settings and left off the
    * settings back to the grid; a focused stepper takes left and right itself. A selects (a card picks its map), B goes
    * back or puts a phone's sheet away, Menu starts the match from anywhere, Y stars the focused card, X opens Filter
-   * maps, LB / RB step the categories, LT / RT the settings' tabs, and the right stick scrolls (padScroll). Returns
+   * maps, LB / RB step the collections, LT / RT the settings' tabs, and the right stick scrolls (padScroll). Returns
    * false for what the menus' general handling does.
    */
   private padPlay(button: number): boolean {
@@ -907,8 +949,8 @@ export class FrontEnd {
         return true;
       case PAD.lb:
       case PAD.rb: {
-        // Under Custom they step its categories; under the other tabs, the tabs themselves.
-        const tabs = [...this.body.querySelectorAll<HTMLElement>(this.browse.kind === 'custom' ? '#map-cats .map-cat' : '#map-kinds .map-kind')];
+        // They step the collections (All, Story, Arenas, Arcade, Battlegrounds).
+        const tabs = [...this.body.querySelectorAll<HTMLElement>('#map-kinds .map-kind')];
         const at = Math.max(0, tabs.findIndex((t) => t.classList.contains('on')));
         const to = tabs[(at + (button === PAD.rb ? 1 : tabs.length - 1)) % tabs.length];
         // The category's tab (it redraws the cards): the ring goes to the first card it lists.
@@ -954,7 +996,7 @@ export class FrontEnd {
 
   /** What a controller can reach in one of Match Setup's zones (shown, enabled, not in a closed part). */
   private padZone(zone: 'cards' | 'bars' | 'panel'): HTMLElement[] {
-    const sel = zone === 'cards' ? '#map-cards .map-card' : zone === 'bars' ? '#map-kinds .map-kind, .map-bar :is(button, input, select), #map-cats .map-cat' : '#match-setup :is(button, input, select, summary)';
+    const sel = zone === 'cards' ? '#map-cards .map-card' : zone === 'bars' ? '.map-bar :is(button, input, select, summary)' : '#match-setup :is(button, input, select, summary)';
     return [...this.body.querySelectorAll<HTMLElement>(sel)].filter((e) => {
       if ((e as HTMLButtonElement).disabled || e.closest('[hidden]') || !e.getClientRects().length) return false;
       // (A phone's sheet, down: its settings are there but hidden; the strip along the bottom stays in reach.)
@@ -1095,10 +1137,10 @@ export class FrontEnd {
         return this.profile();
       case 'armory': {
         // Test my loadout (owner, 2026-11-24; on Profile until 2026-11-28): the Training Range alone with your class and optics; Back there comes here again.
-        const test = el('button', { type: 'button', id: 'armory-test-loadout', title: 'Your class and optics on the Training Range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', textContent: 'Test my loadout' });
+        const test = el('button', { type: 'button', id: 'armory-test-loadout', title: 'Your class and sights in the range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', }, 'Try my loadout', el('span', { class: 'armory-test-tail', textContent: ' in the range' }));
         test.addEventListener('click', () => (this.armory?.leave(), this.hooks.playRange()));
-        const page = el('div', { class: 'screen characters armory' }, this.head('Weapon <em>Armory</em>', test));
-        void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), lock: (w) => this.lockHint('weapon', w), show: this.takeArmoryShow() })));
+        const page = el('div', { class: 'screen characters armory' }, this.head('<span class="title-lead">Weapon </span><em>Armory</em>', test));
+        void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), lock: (w) => this.lockHint('weapon', w), show: this.takeArmoryShow(), gunsmith: this.takeArmoryGunsmith() })));
         return page;
       }
     }
@@ -1108,19 +1150,21 @@ export class FrontEnd {
 
   /**
    * The main menu in three groups (owner, 2026-12-01: "Play make collect", after the motto): **Play** (the ways to
-   * play: one-tap Play, Story, Quick Play, Local, Online; the largest), **Make** (MapMaker; Bots once a Bot Manager
+   * play, each with a line saying what it is: Play, the quick picker with Again first; Story; Custom match, the old
+   * Local; Online; the largest; docs/EXPERIENCE_REVIEW.md 7.2, P1), **Make** (MapMaker; Bots once a Bot Manager
    * page exists) and **Collect** (Characters, Armory). Options and Profile are icon buttons in the top corner
    * (profileEntry), so they never fall off a short window. Up / down walk every entry in this order, across the
    * groups; Q / E (LB / RB) jump to the next group's first entry.
    */
   private static readonly NAV_GROUPS: readonly (readonly [NavGroup, string])[] = [['play', 'Play'], ['make', 'Make'], ['collect', 'Collect']];
-  private readonly navItems: { id: string; label: string; act: () => void; group: NavGroup }[] = [
-    // One tap into a match (owner's request, 2026-11-29): Quick Play's next match, picked and preloaded ahead (playNow).
-    { id: 'nav-go', label: 'Play', act: () => void this.playNow(), group: 'play' },
-    { id: 'nav-story', label: 'Story', act: () => this.openStory(), group: 'play' },
-    { id: 'nav-quick', label: 'Quick Play', act: () => this.openQuickPlay(), group: 'play' },
-    { id: 'nav-play', label: 'Local', act: () => this.go('play'), group: 'play' },
-    { id: 'nav-online', label: 'Online', act: () => this.go('online'), group: 'play' },
+  private readonly navItems: { id: string; label: string; line?: string; act: () => void; group: NavGroup }[] = [
+    // Play: the quick picker (Again, TDM, DM, CTF, Pick map and rules…); Quick Play merged into it (P1). Again's match is
+    // preloaded while the menu sits idle (preloadPlay), so it starts at once.
+    { id: 'nav-go', label: 'Play', line: 'A quick match against bots', act: () => this.openQuickPlay(), group: 'play' },
+    { id: 'nav-story', label: 'Story', line: 'The campaign, map by map', act: () => this.openStory(), group: 'play' },
+    // (Was Local; its screen's rework is P2.)
+    { id: 'nav-play', label: 'Custom match', line: 'Your map, mode, bots and rules', act: () => this.go('play'), group: 'play' },
+    { id: 'nav-online', label: 'Online', line: 'Join a game or play with friends', act: () => this.go('online'), group: 'play' },
     { id: 'nav-mapmaker', label: 'MapMaker', act: () => this.hooks.openEditor(), group: 'make' },
     { id: 'nav-characters', label: 'Characters', act: () => this.go('characters'), group: 'collect' },
     { id: 'nav-armory', label: 'Armory', act: () => this.go('armory'), group: 'collect' },
@@ -1147,15 +1191,8 @@ export class FrontEnd {
       nav.append(box);
     }
     this.navItems.forEach((item, i) => {
-      const b = el('button', { id: item.id, textContent: item.label });
-      if (item.id === 'nav-go') {
-        const next = this.playPick();
-        const entry = next ? this.maps.find((m) => m.key === next.key) : undefined;
-        if (entry && next) {
-          b.append(el('small', { class: 'nav-go-next', textContent: `${MODE_LABEL[next.mode]} · ${entry.metadata.name}` }));
-          b.title = `Straight into ${MODE_LABEL[next.mode]} on ${entry.metadata.name}, against bots`;
-        }
-      }
+      const b = el('button', { id: item.id }, el('span', { class: 'nav-label', textContent: item.label }));
+      if (item.line) b.append(el('small', { class: 'nav-line', textContent: item.line }));
       b.classList.toggle('on', i === this.navIndex);
       if (item.group !== 'play') b.classList.add('minor');
       b.addEventListener('mouseenter', () => this.setNav(i));
@@ -1166,29 +1203,47 @@ export class FrontEnd {
     const featuredPic = mapThumbs(featured, isBuiltInEntry(featured));
     featuredPic.pic.classList.add('featured-pic');
     featuredPic.plan.classList.add('card-plan');
-    const card = el(
-      'button',
-      { class: 'featured panel', title: 'Play this map' },
-      featuredPic.pic,
-      el('div', { class: 'meta' }, el('div', { class: 'meta-text' }, el('div', { class: 'kicker', textContent: 'Featured map' }), el('h3', { textContent: featured.metadata.name }), ...inspired(featured.key), el('p', { textContent: `${featured.modes.map((m) => MODE_LABEL[m]).join(' · ')} — ${featured.blurb}` })), featuredPic.plan),
-    );
-    card.addEventListener('click', () => {
+    // The featured card (front-end polish 2): the blurb, the modes apart from it as tags (DM, TDM and CTF first), and a
+    // visible Play (straight into a match against bots on it, like the picker's) beside Rules… (Custom match on it).
+    const quick = QUICK_MODES.find((q) => featured.modes.includes(q));
+    const modeOrder = [...featured.modes].sort((a, b) => (QUICK_MODES.includes(a as QuickMode) ? QUICK_MODES.indexOf(a as QuickMode) : 9) - (QUICK_MODES.includes(b as QuickMode) ? QUICK_MODES.indexOf(b as QuickMode) : 9));
+    const shownModes = modeOrder.slice(0, 3);
+    const modeTags = el('span', { class: 'card-modes featured-modes' }, ...shownModes.map((x) => el('i', { textContent: MODE_SHORT[x], title: MODE_LABEL[x] })), ...(modeOrder.length > shownModes.length ? [el('i', { class: 'more', textContent: `+${modeOrder.length - shownModes.length}`, title: modeOrder.slice(3).map((x) => MODE_LABEL[x]).join(', ') })] : []));
+    const playFeatured = el('button', { type: 'button', class: 'primary featured-play', id: 'featured-play', textContent: 'Play', title: quick ? `${MODE_LABEL[quick]} on ${featured.metadata.name}, against bots` : `Custom match on ${featured.metadata.name}` });
+    playFeatured.addEventListener('click', () => {
+      if (quick) return void this.startQuick(quick, featured.key);
       this.pickMap(featured.key);
       this.go('play');
     });
+    const rulesFeatured = el('button', { type: 'button', class: 'featured-rules', id: 'featured-rules', textContent: 'Rules…', title: `Custom match on ${featured.metadata.name}: choose the mode, bots and rules` });
+    rulesFeatured.addEventListener('click', () => {
+      this.pickMap(featured.key);
+      this.go('play');
+    });
+    const card = el(
+      'section',
+      { class: 'featured panel', ariaLabel: `Featured map: ${featured.metadata.name}` },
+      featuredPic.pic,
+      el(
+        'div',
+        { class: 'meta' },
+        el('div', { class: 'meta-text' }, el('div', { class: 'kicker', textContent: 'Featured map' }), el('h3', { textContent: featured.metadata.name }), el('p', { class: 'featured-blurb', textContent: featured.blurb }), modeTags),
+        featuredPic.plan,
+      ),
+      el('div', { class: 'featured-acts' }, playFeatured, rulesFeatured, ...this.editMapButton(featured.key, 'featured-edit', 'Edit a copy')),
+    );
     requestAnimationFrame(featuredPic.draw);
     const offer = this.firstRun();
     return el(
       'div',
-      { class: `screen home${offer.length ? ' first-visit' : ''}` },
+      { class: `screen home${offer ? ' first-visit' : ''}${this.quickOpen ? ' picking' : ''}` },
       el('h1', { class: 'logo' }, el('span', { class: 'tile', textContent: 'Tile ' }), el('span', { class: 'trigger', textContent: 'Trigger' })),
       el('p', { class: 'logo-sub', textContent: 'Make. Play. Die. Repeat.' }),
       el('p', { class: 'logo-version', textContent: `v${__APP_VERSION__}` }),
       nav,
       this.profileEntry(),
       card,
-      ...offer,
-      ...this.setupNote(),
+      ...this.setupNote(offer),
       ...(this.quickOpen ? [this.quickPanel()] : []),
     );
   }
@@ -1282,58 +1337,62 @@ export class FrontEnd {
     return !this.newPlayerAsked && (!!testMode() || !!navigator.webdriver);
   }
 
-  /** The first visit: a small card offering the tutorial (never forced; Not now, or anything else, and it's gone). */
-  private firstRun(): HTMLElement[] {
+  /**
+   * The first visit's tutorial offer (P1): asked once, on the first-launch line (setupNote), as Tutorial · 2 min and
+   * Not now. Offered once: it doesn't come back on the next visit, answered or not (Options → General keeps it).
+   */
+  private firstRun(): boolean {
     if (this.firstRunOn === null) {
       this.firstRunOn = tutorialState() === 'new' && !this.automated();
-      // Offered once: it doesn't come back on the next visit, answered or not.
       if (this.firstRunOn) setTutorialState('offered');
     }
-    if (!this.firstRunOn || this.quickOpen) return [];
-    const start = el('button', { type: 'button', class: 'primary', id: 'first-run-start', textContent: 'Start tutorial' });
-    const later = el('button', { type: 'button', id: 'first-run-dismiss', textContent: 'Not now' });
-    start.addEventListener('click', () => {
-      this.firstRunOn = false;
-      this.hooks.playTutorial();
-    });
-    later.addEventListener('click', () => {
-      this.firstRunOn = false;
-      document.getElementById('first-run')?.remove();
-      document.querySelector('.screen.home')?.classList.remove('first-visit');
-    });
-    return [
-      el(
-        'div',
-        { class: 'first-run panel', id: 'first-run', role: 'region', ariaLabel: 'New here?' },
-        el('div', { class: 'kicker', textContent: 'New here?' }),
-        el('p', { textContent: 'A two-minute tutorial on the Training Range: moving, shooting, grenades and a buggy. Skip it any time.' }),
-        el('div', { class: 'first-run-acts' }, start, later),
-      ),
-    ];
+    return this.firstRunOn && !this.quickOpen;
   }
 
-  /** A first launch's line (firstLaunch.ts): what was set up for this device, Options to change it, ✕ to close. Steady. */
-  private setupNote(): HTMLElement[] {
+  /**
+   * A first launch's line (firstLaunch.ts): what was set up for this device and Change in Options; on a first visit
+   * also Tutorial · 2 min and Not now (the tutorial offered once, P1); ✕ closes it when there's no offer to answer.
+   * Steady: no flash, no blink.
+   */
+  private setupNote(offer: boolean): HTMLElement[] {
     const s = firstLaunchNote();
-    if (!s) return [];
-    const opts = el('button', { type: 'button', class: 'setup-note-opts', id: 'setup-note-options', textContent: 'Change in Options' });
-    opts.addEventListener('click', () => {
+    if (!s && !offer) return [];
+    const gone = () => {
       dismissFirstLaunchNote();
-      this.go('options');
-    });
-    const close = el('button', { type: 'button', class: 'setup-note-close', id: 'setup-note-close', textContent: '✕', title: 'Close' });
-    close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', () => {
-      dismissFirstLaunchNote();
+      this.firstRunOn = false;
       document.getElementById('setup-note')?.remove();
-    });
-    const note = el('div', { class: 'setup-note', id: 'setup-note', role: 'status' }, el('span', { textContent: setupLine(s) }), opts, close);
-    return [note];
+      document.querySelector('.screen.home')?.classList.remove('first-visit');
+    };
+    const parts: (HTMLElement | string)[] = [el('span', { class: 'setup-note-text', textContent: s ? setupLine(s) : 'New here? A short tutorial on the Training Range: moving, shooting, grenades and a buggy.', title: s ? setupLine(s) : '' })];
+    if (s) {
+      const opts = el('button', { type: 'button', class: 'setup-note-opts', id: 'setup-note-options', textContent: 'Change in Options' });
+      opts.addEventListener('click', () => {
+        dismissFirstLaunchNote();
+        this.go('options');
+      });
+      parts.push(opts);
+    }
+    if (offer) {
+      const start = el('button', { type: 'button', class: 'primary', id: 'first-run-start', textContent: 'Tutorial · 2 min', title: 'A two-minute tutorial on the Training Range: moving, shooting, grenades and a buggy. Skip it any time; Options → General has it later' });
+      const later = el('button', { type: 'button', id: 'first-run-dismiss', textContent: 'Not now', title: 'Options → General has the tutorial any time' });
+      start.addEventListener('click', () => {
+        this.firstRunOn = false;
+        dismissFirstLaunchNote();
+        this.hooks.playTutorial();
+      });
+      later.addEventListener('click', gone);
+      parts.push(el('span', { class: 'first-run', id: 'first-run', role: 'group', ariaLabel: 'New here?' }, start, later));
+    } else {
+      const close = el('button', { type: 'button', class: 'setup-note-close', id: 'setup-note-close', textContent: '✕', title: 'Close' });
+      close.setAttribute('aria-label', 'Close');
+      close.addEventListener('click', gone);
+      parts.push(close);
+    }
+    return [el('div', { class: `setup-note${offer ? ' with-offer' : ''}`, id: 'setup-note', role: 'region', ariaLabel: s ? 'Set up for this device' : 'New here?' }, ...parts)];
   }
 
   private openQuickPlay(): void {
     this.quickOpen = true;
-    this.firstRunOn = false;
     this.go('home');
   }
 
@@ -1342,21 +1401,35 @@ export class FrontEnd {
     this.go('home');
   }
 
-  /** Quick Play's choice: Team Deathmatch, Deathmatch or Capture the Flag (the last one picked marked and focused), the tutorial, or Match setup. */
+  /**
+   * The Play picker (P1; Quick Play merged in): **Again** (the mode and map played last) first, then Team Deathmatch,
+   * Deathmatch and Capture the Flag (each naming the map it will play, steady from one visit to the next: quickPlay.ts
+   * steadyNext), then **Pick map and rules…** (Custom match). The tutorial and the Practice range stay as small links.
+   */
   private quickPanel(): HTMLElement {
-    const prefs = loadQuickPrefs();
     const lines: Record<QuickMode, string> = { 'core.tdm': 'Two teams, a point a kill', 'core.deathmatch': 'Everyone for themselves', 'core.ctf': 'Take their flag, guard yours' };
+    const ids: Record<QuickMode, string> = { 'core.tdm': 'qp-tdm', 'core.deathmatch': 'qp-dm', 'core.ctf': 'qp-ctf' };
+    const name = (k: string) => this.maps.find((m) => m.key === k)?.metadata.name ?? k;
     const modes = el('div', { class: 'qp-modes' });
-    for (const mode of QUICK_MODES) {
-      const b = el('button', { type: 'button', class: 'qp-mode', id: mode === 'core.tdm' ? 'qp-tdm' : mode === 'core.ctf' ? 'qp-ctf' : 'qp-dm' }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }));
-      b.dataset.mode = mode;
-      if (mode === prefs.mode) b.append(el('i', { class: 'qp-last', textContent: 'Last played' }));
-      // (The mode Play would start: the same match, already loaded.)
-      b.addEventListener('click', () => void (this.playPick()?.mode === mode ? this.playNow() : this.quickPlay(mode)));
+    const again = this.againPick();
+    if (again) {
+      const b = el('button', { type: 'button', class: 'qp-mode qp-again', id: 'qp-again', title: `${MODE_LABEL[again.mode]} on ${name(again.key)} again, against bots` }, el('span', { class: 'qp-pick-icon', textContent: '↻' }), el('b', { textContent: 'Again' }), el('small', { textContent: `${MODE_LABEL[again.mode]} · ${name(again.key)}` }));
+      b.dataset.again = again.mode;
+      b.dataset.map = again.key;
+      b.addEventListener('click', () => void this.startQuick(again.mode, again.key, true));
       modes.append(b);
     }
-    // Pick a map: Match Setup with the map cards open (on a phone, the full-screen picker; docs/MOBILE_AUDIT.md, proposal 2).
-    const pick = el('button', { type: 'button', class: 'qp-mode qp-pick', id: 'qp-pick' }, el('span', { class: 'qp-pick-icon', textContent: '▦' }), el('b', { textContent: 'Pick a map' }), el('small', { textContent: 'Choose the map, then play' }));
+    for (const mode of QUICK_MODES) {
+      const key = this.nextFor(mode);
+      const b = el('button', { type: 'button', class: 'qp-mode', id: ids[mode] }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }), ...(key ? [el('small', { class: 'qp-map', textContent: `on ${name(key)}` })] : []));
+      b.dataset.mode = mode;
+      if (key) b.dataset.map = key;
+      b.disabled = !key;
+      b.addEventListener('click', () => key && void this.startQuick(mode, key));
+      modes.append(b);
+    }
+    // Pick map and rules…: Custom match (on a phone, the full-screen map picker; docs/MOBILE_AUDIT.md, proposal 2).
+    const pick = el('button', { type: 'button', class: 'qp-mode qp-pick', id: 'qp-pick' }, el('span', { class: 'qp-pick-icon', textContent: '▦' }), el('b', { textContent: 'Pick map and rules…' }), el('small', { textContent: 'Custom match: any map, mode, bots and rules' }));
     pick.addEventListener('click', () => {
       this.quickOpen = false;
       this.sheetOpen = false;
@@ -1367,28 +1440,23 @@ export class FrontEnd {
     close.dataset.cancel = '';
     close.setAttribute('aria-label', 'Close');
     close.addEventListener('click', () => this.closeQuickPlay());
-    const tutorial = el('button', { type: 'button', class: 'qp-link', id: 'qp-tutorial', textContent: 'New here? Tutorial · 2 min' });
+    const tutorial = el('button', { type: 'button', class: 'qp-link', id: 'qp-tutorial', textContent: 'Tutorial · 2 min' });
     tutorial.addEventListener('click', () => this.hooks.playTutorial());
     // The Practice range (a training map: on no map list): every weapon on its racks, targets at marked distances, alone.
     const practice = el('button', { type: 'button', class: 'qp-link', id: 'qp-practice', title: 'Every weapon on the racks, targets at marked distances, the scopes, slide and peek: alone, no bots, no score', textContent: 'Practice range' });
     practice.addEventListener('click', () => this.hooks.playPractice());
-    const custom = el('button', { type: 'button', class: 'qp-link', id: 'qp-setup', textContent: 'Choose map and rules…' });
-    custom.addEventListener('click', () => {
-      this.quickOpen = false;
-      this.go('play');
-    });
     const panel = el(
       'div',
-      { class: 'quick-play panel', id: 'quick-play', role: 'dialog', ariaLabel: 'Quick Play' },
-      el('div', { class: 'qp-head' }, el('h3', { textContent: 'Quick Play' }), close),
-      el('p', { class: 'qp-sub', textContent: 'Straight into a match against bots, on a map picked for you.' }),
+      { class: 'quick-play panel', id: 'quick-play', role: 'dialog', ariaLabel: 'Play' },
+      el('div', { class: 'qp-head' }, el('h3', { textContent: 'Play' }), close),
+      el('p', { class: 'qp-sub', textContent: 'A match against bots, on a map picked for you.' }),
       modes,
-      el('div', { class: 'qp-foot' }, tutorial, practice, custom),
+      el('div', { class: 'qp-foot' }, tutorial, practice),
     );
     // Arrows move between the choices.
     panel.addEventListener('keydown', (e) => {
       if (!e.key.startsWith('Arrow')) return;
-      const items = [...panel.querySelectorAll<HTMLButtonElement>('.qp-mode, .qp-link')];
+      const items = [...panel.querySelectorAll<HTMLButtonElement>('.qp-mode:not(:disabled), .qp-link')];
       const at = items.indexOf(document.activeElement as HTMLButtonElement);
       const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
       items[(at + step + items.length) % items.length]?.focus();
@@ -1398,56 +1466,90 @@ export class FrontEnd {
     return panel;
   }
 
+  /** The picker's first choice, focused as it opens: Again, else the mode played last, else Team Deathmatch. */
+  private pickerFocus(): HTMLButtonElement | null {
+    return this.body.querySelector<HTMLButtonElement>('#qp-again') ?? this.body.querySelector<HTMLButtonElement>(`#quick-play [data-mode="${loadQuickPrefs().mode ?? 'core.tdm'}"]:not(:disabled)`) ?? this.body.querySelector<HTMLButtonElement>('#quick-play .qp-mode:not(:disabled)');
+  }
+
   /**
-   * Quick Play: a map from the mode's list (quickPlay.ts: official, fits this device, not last time's), loaded; the
-   * map's recommended player count for the mode, normal bots; started like Match setup's Start (offline).
+   * A match from the picker (or the featured card's Play): `mode` on `key`, the map's recommended players for the mode,
+   * normal bots; started like Custom match's Start (offline). Again's match uses the preload when it's the one ready.
    */
-  private async quickPlay(mode: QuickMode, picked?: string): Promise<void> {
-    const prefs = loadQuickPrefs();
-    const key = picked ?? this.quickMapFor(mode, prefs.last);
-    const entry = key ? this.maps.find((m) => m.key === key) : undefined;
-    if (!entry) return this.setStatus('Quick Play has no map for that mode here.');
-    saveQuickPrefs({ mode, last: entry.key });
-    this.setStatus(`Quick Play: ${MODE_LABEL[mode]} on ${entry.metadata.name}…`);
+  private async startQuick(mode: QuickMode, key: string, again = false): Promise<void> {
+    const entry = this.maps.find((m) => m.key === key);
+    if (!entry) return this.setStatus('That map is not here.');
+    this.setStatus(`${MODE_LABEL[mode]} on ${entry.metadata.name}…`);
+    const pre = this.playPick();
+    const ready = pre && pre.mode === mode && pre.key === key ? await this.preloadPlay() : null;
     let map: MapDocument;
-    try {
-      map = await entry.load();
-    } catch {
-      return this.setStatus(`${entry.metadata.name} failed to load`);
+    let setup: MatchSetup;
+    let rules: MatchRules;
+    let fill: number;
+    if (ready) ({ map, setup, rules, fill } = ready);
+    else {
+      try {
+        map = await entry.load();
+      } catch {
+        return this.setStatus(`${entry.metadata.name} failed to load`);
+      }
+      setup = quickSetup(mode, map, entry.key, deviceMaxPlayers());
+      ({ rules, fill } = rulesFromSetup(setup, map, playerCap(mode, map, deviceMaxPlayers()).max));
     }
     if (this.root.hidden) return;
+    saveQuickPrefs(playedQuick(loadQuickPrefs(), mode, entry.key));
     this.quickOpen = false;
-    const setup = quickSetup(mode, map, entry.key, deviceMaxPlayers());
-    const { rules, fill } = rulesFromSetup(setup, map, playerCap(mode, map, deviceMaxPlayers()).max);
-    (window as unknown as { __quickPlay: unknown }).__quickPlay = { map: entry.key, mode, fill, setup };
+    // The next Play picks again, and loads then.
+    this.nextPlay = null;
+    this.playReady = null;
+    (window as unknown as { __quickPlay: unknown }).__quickPlay = { map: entry.key, mode, fill, setup, one: !!ready, again };
     this.hooks.playLocal(map, rules, fill, 'normal', false, null, false);
   }
 
-  /** Quick Play's map for `mode` (quickPlay.ts pickQuickMap: official, fits this device, not `last`). */
+  /** A mode's map from its list (quickPlay.ts pickQuickMap: official, fits this device, not `last`). */
   private quickMapFor(mode: QuickMode, last: string | null): string | null {
     const candidates = this.maps.filter((m) => !this.hostLock(m)).map((m) => ({ key: m.key, modes: m.modes, recommendedMax: m.metadata.recommendedPlayers.max, official: !m.group }));
     return pickQuickMap(mode, candidates, deviceMaxPlayers(), last, testMode() ? 0 : Math.random());
   }
 
-  /** One-tap Play's next match (picked once, so the menu's preload and the tap agree): your last Quick Play mode, else Team Deathmatch. */
+  /** A mode's next map, picked once and kept until that mode is played (quickPlay.ts steadyNext). */
+  private nextFor(mode: QuickMode): string | null {
+    const prefs = loadQuickPrefs();
+    const offered = (k: string) => {
+      const m = this.maps.find((x) => x.key === k);
+      return !!m && !m.group && m.modes.includes(mode) && !this.hostLock(m);
+    };
+    const r = steadyNext(prefs, mode, offered, () => this.quickMapFor(mode, prefs.last));
+    if (r.prefs !== prefs) saveQuickPrefs(r.prefs);
+    return r.key;
+  }
+
+  /** Again: the mode and map played last, while that map is here and still plays the mode. */
+  private againPick(): { mode: QuickMode; key: string } | null {
+    const prefs = loadQuickPrefs();
+    if (!prefs.mode || !prefs.last) return null;
+    const m = this.maps.find((x) => x.key === prefs.last);
+    return m && m.modes.includes(prefs.mode) && !this.hostLock(m) ? { mode: prefs.mode, key: m.key } : null;
+  }
+
+  /** The match preloaded while the menu sits idle: Again's, else Team Deathmatch's next (picked once, so the preload and the tap agree). */
   private nextPlay: { mode: QuickMode; key: string } | null = null;
   private playPick(): { mode: QuickMode; key: string } | null {
     if (this.nextPlay && this.maps.some((m) => m.key === this.nextPlay!.key)) return this.nextPlay;
-    const prefs = loadQuickPrefs();
-    const mode = prefs.mode ?? 'core.tdm';
-    const key = this.quickMapFor(mode, prefs.last);
-    this.nextPlay = key ? { mode, key } : null;
+    const again = this.againPick();
+    const key = again ? null : this.nextFor('core.tdm');
+    this.nextPlay = again ?? (key ? { mode: 'core.tdm', key } : null);
     return this.nextPlay;
   }
 
   /** The next match's map, loaded, and its rules (one load, shared by the preload and the tap). */
-  private playReady: Promise<{ map: MapDocument; rules: MatchRules; fill: number; mode: QuickMode; key: string } | null> | null = null;
+  private playReady: Promise<{ map: MapDocument; setup: MatchSetup; rules: MatchRules; fill: number; mode: QuickMode; key: string } | null> | null = null;
 
   /**
-   * One-tap Play's preload (main.ts prefetchPlay, once the menu is idle): the next match's map, loaded, with the rules
-   * Quick Play will start it with, for the match code to warm (its navmesh, its weapon files). Null: nothing to play.
+   * Play's preload (main.ts prefetchPlay, once the menu is idle): the picker's first match (Again's, else Team
+   * Deathmatch's), loaded with the rules it will start with, for the match code to warm (its navmesh, its weapon
+   * files). Null: nothing to play.
    */
-  preloadPlay(): Promise<{ map: MapDocument; rules: MatchRules; fill: number; mode: QuickMode; key: string } | null> {
+  preloadPlay(): Promise<{ map: MapDocument; setup: MatchSetup; rules: MatchRules; fill: number; mode: QuickMode; key: string } | null> {
     const pick = this.playPick();
     if (!pick) return Promise.resolve(null);
     if (this.playReady) return this.playReady;
@@ -1456,32 +1558,11 @@ export class FrontEnd {
       (map) => {
         const setup = quickSetup(pick.mode, map, entry.key, deviceMaxPlayers());
         const { rules, fill } = rulesFromSetup(setup, map, playerCap(pick.mode, map, deviceMaxPlayers()).max);
-        return { map, rules, fill, mode: pick.mode, key: entry.key };
+        return { map, setup, rules, fill, mode: pick.mode, key: entry.key };
       },
       () => ((this.playReady = null), null),
     );
     return this.playReady;
-  }
-
-  /**
-   * Play (the main menu's first entry; owner's request, 2026-11-29): straight into Quick Play's next match, no
-   * choice in between: your last Quick Play mode (else Team Deathmatch) on the map picked for it, loaded already
-   * while the menu sat idle (preloadPlay), started like Quick Play's (offline, bots).
-   */
-  private async playNow(): Promise<void> {
-    const pick = this.playPick();
-    if (!pick) return void this.openQuickPlay();
-    const entry = this.maps.find((m) => m.key === pick.key);
-    this.setStatus(`${MODE_LABEL[pick.mode]} on ${entry?.metadata.name ?? pick.key}…`);
-    const ready = await this.preloadPlay();
-    if (!ready) return this.setStatus(`${entry?.metadata.name ?? 'The map'} failed to load`);
-    if (this.root.hidden) return;
-    saveQuickPrefs({ mode: ready.mode, last: ready.key });
-    // The next Play picks again (not this map), and loads it then.
-    this.nextPlay = null;
-    this.playReady = null;
-    (window as unknown as { __quickPlay: unknown }).__quickPlay = { map: ready.key, mode: ready.mode, fill: ready.fill, one: true };
-    this.hooks.playLocal(ready.map, ready.rules, ready.fill, 'normal', false, null, false);
   }
 
   private setNav(i: number): void {
@@ -1507,7 +1588,9 @@ export class FrontEnd {
     const img = el('img', { alt: '' });
     void this.portraits.get(this.look).then((src) => (img.src = src), () => undefined);
     const state = this.accountState();
-    const badge = el('button', { type: 'button', class: 'player-badge corner-btn panel', id: 'profile-badge', title: `Profile: ${this.displayName} (${state.text}). P, controller Y` }, img, el('i', { class: `acct-dot ${state.cls}` }));
+    // Your name and the account's state beside the portrait (front-end polish 2): Guest, Signed in or Pick a username.
+    const who = el('span', { class: 'badge-who' }, el('b', { class: 'badge-name', textContent: this.displayName }), el('small', { class: `badge-state ${state.cls}`, textContent: state.text.replace(/^✓ /, '') }));
+    const badge = el('button', { type: 'button', class: 'player-badge corner-btn panel with-name', id: 'profile-badge', title: `Profile: ${this.displayName} (${state.text}). P, controller Y` }, el('span', { class: 'badge-pic' }, img, el('i', { class: `acct-dot ${state.cls}` })), who);
     badge.setAttribute('aria-label', badge.title);
     badge.addEventListener('click', () => this.go('profile'));
     const options = el('button', { type: 'button', class: 'corner-btn panel', id: 'nav-options', title: 'Options. O, controller ☰' }, lineIcon(COG));
@@ -1748,43 +1831,94 @@ export class FrontEnd {
     cards.addEventListener('scroll', () => (this.mapScroll = cards.scrollTop), { passive: true });
     requestAnimationFrame(() => (cards.scrollTop = this.mapScroll));
 
-    // ---- the list's controls: tabs for which maps, the Filter maps window (which modes), search, sort, grid or list
+    // ---- the list's controls, one row (P2, the experience review 7.2): Collection (All, Story, Arenas, Arcade,
+    // Battlegrounds) · Mine · Favourites · Recent · search · Filter… (the game modes, the categories, the sort and the
+    // grid or list view, in a window of their own).
     const used = MENU_MODES.filter((g) => this.listedMaps().some((m) => m.group !== PICK_GROUP && m.modes.includes(g)));
-    // The Community Picks tab: when the hub has any (players' maps that earned it by being played).
+    // The Community chip: when the hub has any Community Picks (players' maps that earned it by being played).
     const picks = this.maps.some((m) => m.group === PICK_GROUP);
     const mine = this.maps.some((m) => m.group === OWN_GROUP);
     if (this.mapTab === 'picks' && !picks) this.mapTab = 'all';
+    // (Featured is a sort now, not a tab.)
+    if (this.mapTab === 'featured') this.mapTab = 'all';
     // (A mode no map here plays any more can't stay ticked.)
     this.browse.modes = this.browse.modes.filter((g) => used.includes(g));
-    const tabs = el('div', { class: 'map-tabs', id: 'map-tabs', role: 'tablist' });
+    const tabs = el('div', { class: 'map-tabs', id: 'map-tabs', role: 'group' });
+    tabs.setAttribute('aria-label', 'Which maps');
     const drawTabs = () =>
       tabs.replaceChildren(
-        // My maps always shows (owner's mock-up, 2026-11-23); Community Picks when the hub has any.
-        ...MAP_TABS.filter(([t]) => t !== 'picks' || picks).map(([t, label]) => {
-          const b = el('button', { type: 'button', class: `map-tab${t === this.mapTab ? ' on' : ''}${t === 'picks' ? ' picks' : ''}`, textContent: label, role: 'tab' });
-          b.setAttribute('aria-selected', String(t === this.mapTab));
+        // Mine, Favourites and Recent: one at a time, a second press back to every map in the collection.
+        ...MAP_TABS.filter(([t]) => t !== 'picks' || picks).map(([t, label, tip]) => {
+          const b = el('button', { type: 'button', class: `map-tab${t === this.mapTab ? ' on' : ''}${t === 'picks' ? ' picks' : ''}`, textContent: label, title: tip });
+          b.setAttribute('aria-pressed', String(t === this.mapTab));
           b.dataset.tab = t;
           b.addEventListener('click', () => {
-            this.mapTab = t;
+            this.mapTab = this.mapTab === t ? 'all' : t;
+            // Your own maps and the community's are in All only: Mine and Community show them there.
+            if ((this.mapTab === 'mine' || this.mapTab === 'picks') && this.browse.kind !== 'custom') {
+              this.browse.kind = 'custom';
+              saveBrowsePrefs(this.browse);
+            }
             this.mapScroll = 0;
+            cards.scrollTop = 0;
             drawTabs();
             drawCards();
           });
           return b;
         }),
       );
-    // Filter maps: one button, a window of its own with a tick per game mode (the owner, 2026-11-11: "something I could
-    // open in a larger window to check off only the game modes of maps I'm interested in seeing").
+    // Filter…: one button, a window of its own: a tick per game mode (the owner, 2026-11-11: "something I could open in
+    // a larger window to check off only the game modes of maps I'm interested in seeing"), the categories, the sort, the view.
     const filterCount = el('b', { class: 'map-filter-n' });
-    const filterBtn = el('button', { type: 'button', class: 'map-filter', id: 'map-filter', title: `Choose which game modes to list maps for (${keyFor('menuFilter')})` }, el('span', { textContent: 'Filter maps' }), filterCount);
+    const filterBtn = el('button', { type: 'button', class: 'map-filter', id: 'map-filter', title: `Game modes, categories, sort and view (${keyFor('menuFilter')})` }, el('span', { textContent: 'Filter…' }), filterCount);
     const drawFilter = () => {
-      const n = this.browse.modes.length;
+      const n = this.browse.modes.length + (this.mapCat ? 1 : 0);
       filterBtn.classList.toggle('on', n > 0);
       filterCount.textContent = n ? String(n) : '';
       filterCount.hidden = !n;
-      filterBtn.setAttribute('aria-label', n ? `Filter maps: ${n} game mode${n === 1 ? '' : 's'} ticked` : 'Filter maps');
+      filterBtn.setAttribute('aria-label', n ? `Filter: ${n} on` : 'Filter');
     };
     const playsTicked = (m: { modes: readonly GameMode[] }) => !this.browse.modes.length || this.browse.modes.some((g) => m.modes.includes(g));
+    // The category tabs (one tab per map: shared map/categories.ts), in the Filter window; drawn with the counts the
+    // list worked out last.
+    const catBar = el('div', { class: 'map-cats', id: 'map-cats', role: 'tablist' });
+    catBar.setAttribute('aria-label', 'Map categories');
+    const catOf = (m: ArcadeMap) => ({ category: m.metadata.category, own: m.group === OWN_GROUP, community: m.group === PICK_GROUP });
+    let catCounts: { counts: ReadonlyMap<string, number>; total: number } = { counts: new Map(), total: 0 };
+    const drawCats = () =>
+      drawCategoryTabs(catBar, {
+        filter: this.mapCat,
+        counts: catCounts.counts,
+        total: catCounts.total,
+        onPick: (f) => {
+          this.mapCat = f;
+          this.mapScroll = 0;
+          cards.scrollTop = 0;
+          drawCards();
+          drawCats();
+          drawFilter();
+        },
+      });
+    const sort = el('select', { id: 'map-sort', title: 'Sort maps' }, ...([['featured', 'Featured first'], ['name', 'A–Z'], ['size', 'Size'], ['favs', 'Favourites first']] as const).map(([v, t]) => el('option', { value: v, textContent: t, selected: v === this.browse.sort })));
+    sort.addEventListener('change', () => {
+      this.browse.sort = sort.value as MapBrowsePrefs['sort'];
+      saveBrowsePrefs(this.browse);
+      drawCards();
+    });
+    const viewPick = el('div', { class: 'view-pick' });
+    const viewBtn = (v: MapBrowsePrefs['view'], glyphText: string, label: string) => {
+      const b = el('button', { type: 'button', class: `view-btn${this.browse.view === v ? ' on' : ''}`, textContent: glyphText, title: label });
+      b.setAttribute('aria-label', label);
+      b.dataset.view = v;
+      b.addEventListener('click', () => {
+        this.browse.view = v;
+        saveBrowsePrefs(this.browse);
+        cards.classList.toggle('list', v === 'list');
+        viewPick.querySelectorAll('.view-btn').forEach((x) => x.classList.toggle('on', (x as HTMLElement).dataset.view === v));
+      });
+      return b;
+    };
+    viewPick.append(viewBtn('grid', '▦', 'Grid'), viewBtn('list', '☰', 'List'));
     filterBtn.addEventListener('click', () => {
       const count = (g: GameMode) => this.listedMaps().filter((m) => m.group !== PICK_GROUP && m.modes.includes(g)).length;
       const boxes = used.map((g) => {
@@ -1796,6 +1930,7 @@ export class FrontEnd {
           this.mapScroll = 0;
           drawFilter();
           drawCards();
+          drawCats();
           drawFoot();
         });
         return el('label', { class: 'mf-mode' }, box, modeIcon(g), el('b', { textContent: MODE_LABEL[g] }), el('i', { textContent: `${count(g)} map${count(g) === 1 ? '' : 's'}` }));
@@ -1803,30 +1938,44 @@ export class FrontEnd {
       const done = el('button', { type: 'button', class: 'primary', id: 'mf-done' });
       const clear = el('button', { type: 'button', id: 'mf-clear', textContent: 'Clear all' });
       const drawFoot = () => {
-        const n = this.listedMaps().filter((m) => m.group !== PICK_GROUP && playsTicked(m)).length;
-        done.textContent = this.browse.modes.length ? `Show ${n} map${n === 1 ? '' : 's'}` : 'Show every map';
-        clear.disabled = !this.browse.modes.length;
+        const n = cards.querySelectorAll('.map-card').length;
+        const on = this.browse.modes.length || this.mapCat;
+        done.textContent = on ? `Show ${n} map${n === 1 ? '' : 's'}` : 'Show every map';
+        clear.disabled = !on;
       };
+      drawCats();
+      // (The categories' picks redraw the list: the foot's count follows.)
+      const catWatch = new MutationObserver(drawFoot);
+      catWatch.observe(catBar, { childList: true });
+      const story = this.browse.kind === 'story';
       const dlg = el(
         'dialog',
         { class: 'map-filter-dialog panel', id: 'map-filter-dialog' },
         el('h3', { textContent: 'Filter maps' }),
+        el('h4', { class: 'mf-h', textContent: 'Game modes' }),
         el('p', { class: 'setup-hint', textContent: 'Tick the game modes you want to play: the list shows the maps that play any of them. With none ticked, every map is listed.' }),
         el('div', { class: 'mf-modes' }, ...boxes),
+        ...(story ? [] : [el('h4', { class: 'mf-h', textContent: 'Category' }), catBar]),
+        el('div', { class: 'mf-row' }, el('label', { class: 'mf-sort' }, el('span', { textContent: 'Sort' }), sort), el('div', { class: 'mf-view' }, el('span', { textContent: 'View' }), viewPick)),
         el('div', { class: 'mf-foot' }, clear, done),
       );
       clear.addEventListener('click', () => {
         this.browse.modes = [];
+        this.mapCat = null;
         saveBrowsePrefs(this.browse);
         for (const l of boxes) (l.querySelector('input') as HTMLInputElement).checked = false;
         drawFilter();
         drawCards();
+        drawCats();
         drawFoot();
       });
       done.addEventListener('click', () => dlg.close());
       // A click on the backdrop closes it, like Escape.
       dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
-      dlg.addEventListener('close', () => dlg.remove());
+      dlg.addEventListener('close', () => {
+        catWatch.disconnect();
+        dlg.remove();
+      });
       drawFoot();
       document.body.append(dlg);
       dlg.showModal();
@@ -1837,36 +1986,26 @@ export class FrontEnd {
       this.mapQuery = search.value;
       drawCards();
     });
-    const sort = el('select', { id: 'map-sort', title: 'Sort maps' }, ...([['featured', 'Featured'], ['name', 'A–Z'], ['size', 'Size'], ['favs', 'Favourites']] as const).map(([v, t]) => el('option', { value: v, textContent: t, selected: v === this.browse.sort })));
-    sort.addEventListener('change', () => {
-      this.browse.sort = sort.value as MapBrowsePrefs['sort'];
-      saveBrowsePrefs(this.browse);
-      drawCards();
+    // Collection: which maps (shared map/setupKinds.ts; owner, 2026-11-25): All (every map, your own and the community's
+    // too), Story (a row per sector, from the campaign data), Arenas, Arcade and Battlegrounds (by each map's modes and
+    // size). A small menu: the collection shown, and the five inside it.
+    const kindBar = el('div', { class: 'map-kinds coll-pop', id: 'map-kinds', role: 'menu' });
+    kindBar.setAttribute('aria-label', 'Collection');
+    const coll = el('details', { class: 'map-coll', id: 'map-collection' }) as HTMLDetailsElement;
+    const collNow = el('summary', { id: 'map-coll-now', title: 'Collection: which maps' });
+    coll.append(collNow, kindBar);
+    // Closes on a pick, a click elsewhere or Escape (the menu's own Escape: Back otherwise).
+    const closeColl = (e: Event) => coll.open && !coll.contains(e.target as Node) && (coll.open = false);
+    coll.addEventListener('toggle', () => (coll.open ? document.addEventListener('pointerdown', closeColl, true) : document.removeEventListener('pointerdown', closeColl, true)));
+    coll.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !coll.open) return;
+      e.preventDefault();
+      e.stopPropagation();
+      coll.open = false;
+      collNow.focus();
     });
-    const viewBtn = (v: MapBrowsePrefs['view'], glyph: string, label: string) => {
-      const b = el('button', { type: 'button', class: `view-btn${this.browse.view === v ? ' on' : ''}`, textContent: glyph, title: label });
-      b.setAttribute('aria-label', label);
-      b.dataset.view = v;
-      b.addEventListener('click', () => {
-        this.browse.view = v;
-        saveBrowsePrefs(this.browse);
-        cards.classList.toggle('list', v === 'list');
-        tools.querySelectorAll('.view-btn').forEach((x) => x.classList.toggle('on', (x as HTMLElement).dataset.view === v));
-      });
-      return b;
-    };
-    const tools = el('div', { class: 'map-tools' }, filterBtn, search, sort, el('div', { class: 'view-pick' }, viewBtn('grid', '▦', 'Grid'), viewBtn('list', '☰', 'List')));
-
-    // The category tabs (one tab per map: shared map/categories.ts), over the cards.
-    const catBar = el('div', { class: 'map-cats', id: 'map-cats', role: 'tablist' });
-    catBar.setAttribute('aria-label', 'Map categories');
-    const catOf = (m: ArcadeMap) => ({ category: m.metadata.category, own: m.group === OWN_GROUP, community: m.group === PICK_GROUP });
-    // The map list's tabs over everything (shared map/setupKinds.ts; owner, 2026-11-25): Story (a row per sector, from
-    // the campaign data), Arenas, Arcade and Battlegrounds (by each map's modes and size), Custom (every map: the
-    // which-maps tabs and the category chips are Custom's).
-    const kindBar = el('div', { class: 'map-kinds', id: 'map-kinds', role: 'tablist' });
-    kindBar.setAttribute('aria-label', 'Which maps');
-    const mapBar = el('div', { class: 'map-bar' }, tabs, tools);
+    const tools = el('div', { class: 'map-tools' }, search, filterBtn);
+    const mapBar = el('div', { class: 'map-bar', id: 'map-bar' }, coll, tabs, tools);
     const kindOf = (m: ArcadeMap) => ({ modes: m.modes, maxPlayers: m.metadata.recommendedPlayers.max, own: m.group === OWN_GROUP, community: m.group === PICK_GROUP });
     let storyRows: typeof import('./setupSectors.ts') | null = null;
     const drawCards = () => {
@@ -1876,20 +2015,28 @@ export class FrontEnd {
       const favs = new Set(this.browse.favs);
       const kind = this.browse.kind;
       const listed = this.listedMaps();
+      const kindCount = (k: SetupKind) => (k === 'story' ? CAMPAIGN.sectors.length : listed.filter((m) => inSetupKind(kindOf(m), k)).length);
       drawKindTabs(kindBar, {
         kind,
-        counts: (k) => (k === 'story' ? CAMPAIGN.sectors.length : listed.filter((m) => inSetupKind(kindOf(m), k)).length),
+        counts: kindCount,
         onPick: (k) => {
+          coll.open = false;
+          collNow.focus({ preventScroll: true });
           if (k === this.browse.kind) return;
           this.browse.kind = k;
+          // (Your own and the community's maps are in All only.)
+          if (k !== 'custom' && (this.mapTab === 'mine' || this.mapTab === 'picks')) this.mapTab = 'all';
           saveBrowsePrefs(this.browse);
           this.mapScroll = 0;
           cards.scrollTop = 0;
+          drawTabs();
           drawCards();
         },
       });
-      mapBar.hidden = kind === 'story';
-      tabs.hidden = catBar.hidden = kind !== 'custom';
+      collNow.replaceChildren(el('small', { textContent: 'Collection' }), el('b', { textContent: KIND_LABEL[kind] }), el('i', { class: 'coll-n', textContent: String(kindCount(kind)) }));
+      collNow.setAttribute('aria-label', `Collection: ${KIND_LABEL[kind]} (${kindCount(kind)}${kind === 'story' ? ' sectors' : ' maps'})`);
+      // Story's rows are the campaign's: the chips, search and Filter are for the map lists.
+      tabs.hidden = tools.hidden = kind === 'story';
       cards.classList.toggle('story', kind === 'story');
       // A map's card, picking it on a click; dimmed while it can't be hosted (a Story map not won).
       const cardFor = (m: ArcadeMap, note: string | undefined): HTMLElement => {
@@ -1960,10 +2107,10 @@ export class FrontEnd {
         return;
       }
       const built = listed.filter((m) => inSetupKind(kindOf(m), kind)).map((m, i) => ({ m, i }));
-      // (The which-maps tabs and the categories are Custom's: the other tabs list all of theirs.)
-      const tab = kind === 'custom' ? this.mapTab : 'all';
+      // (Mine, Favourites, Recent and the categories narrow any collection.)
+      const tab = this.mapTab;
       const recent = this.browse.recent;
-      const cat = kind === 'custom' ? this.mapCat : null;
+      const cat = this.mapCat;
       const inTab = (m: (typeof this.maps)[number]) =>
         tab === 'picks' ? m.group === PICK_GROUP : m.group !== PICK_GROUP && (tab === 'all' || (tab === 'mine' ? m.group === OWN_GROUP : tab === 'featured' ? !m.group && FEATURED_MAPS.includes(m.key) : tab === 'recent' ? recent.includes(m.key) : favs.has(m.key)));
       // The maps the tab, the mode filter and the search leave; Custom also takes the community maps (Community Picks) under
@@ -1971,17 +2118,8 @@ export class FrontEnd {
       const found = (m: ArcadeMap) => !q || m.metadata.name.toLowerCase().includes(q) || m.blurb.toLowerCase().includes(q) || m.modes.some((x) => MODE_LABEL[x].toLowerCase().includes(q));
       const base = built.filter(({ m }) => (inTab(m) || (tab === 'all' && m.group === PICK_GROUP)) && playsTicked(m) && found(m));
       const plain = base.filter(({ m }) => inTab(m));
-      drawCategoryTabs(catBar, {
-        filter: cat,
-        counts: categoryCounts(base.map(({ m }) => catOf(m))),
-        total: plain.length,
-        onPick: (f) => {
-          this.mapCat = f;
-          this.mapScroll = 0;
-          cards.scrollTop = 0;
-          drawCards();
-        },
-      });
+      catCounts = { counts: categoryCounts(base.map(({ m }) => catOf(m))), total: plain.length };
+      if (catBar.isConnected) drawCats();
       const shown = cat ? base.filter(({ m }) => inMapCategory(catOf(m), cat)) : plain;
       const rank = (key: string) => {
         const f = FEATURED_MAPS.indexOf(key);
@@ -2024,7 +2162,7 @@ export class FrontEnd {
             : tab === 'favs' && !favs.size
               ? 'No favourites yet: the star on a map card keeps it here.'
               : this.browse.modes.length
-                ? 'No maps here play the game modes ticked in Filter maps.'
+                ? 'No maps here play the game modes ticked in Filter….'
                 : 'No maps here.';
       if (!shown.length) cards.append(el('p', { class: 'map-empty', textContent: none }));
     };
@@ -2038,8 +2176,8 @@ export class FrontEnd {
     return el(
       'div',
       { class: `screen play${this.sheetOpen ? ' sheet-open' : ''}` },
-      this.head('Match <em>Setup</em>'),
-      el('div', { class: 'arcade' }, el('div', { class: 'map-browse', id: 'map-browse', role: 'region', ariaLabel: 'Maps' }, el('div', { class: 'map-kindrow' }, kindBar, catBar), mapBar, cards), panel),
+      this.head('Custom <em>Match</em>'),
+      el('div', { class: 'arcade' }, el('div', { class: 'map-browse', id: 'map-browse', role: 'region', ariaLabel: 'Maps' }, mapBar, cards), panel),
     );
   }
 
@@ -2133,7 +2271,8 @@ export class FrontEnd {
         'div',
         { class: 'setup-title' },
         el('small', { textContent: 'Match configuration' }),
-        el('h3', {}, map.metadata.name, infoTip(about)),
+        // Edit a copy in MapMaker (P5) beside the name: no row of its own (the mode and what wins stay in view on a phone sideways).
+        el('h3', {}, map.metadata.name, infoTip(about), ...(this.pause ? [] : this.editMapButton(current.key, 'setup-edit-map', 'Edit a copy'))),
         ...inspired(current.key),
         el('p', { class: 'setup-blurb', textContent: current.blurb }),
         ...(current.contentHash ? [el('p', { class: 'setup-community hint' }, `A player's map${current.metadata.author ? ` by ${current.metadata.author}` : ''}. `, reportButton(current.contentHash, map.metadata.name))] : []),
@@ -2165,8 +2304,12 @@ export class FrontEnd {
       ...current.modes.map((m) => {
         // A large tile: the icon, the mode's short tag (TDM, DM, CTF, King) and, where it says more, its full name under it.
         const code = MODE_SHORT[m];
+        // style.css fits the tag to its tile by its letter count (`--chars`) rather than cut it short; one over 6 letters
+        // (Roulette, Zombies) is `long`, its tile a little tighter beside its icon.
+        const tag = el('b', { textContent: code, ...(code.length > 6 ? { class: 'long' } : {}) });
+        tag.style.setProperty('--chars', String(code.length));
         const full = code.toLowerCase() !== MODE_LABEL[m].toLowerCase();
-        const b = el('button', { type: 'button', class: `mode-chip${m === s.mode ? ' on' : ''}`, id: `arcade-mode-${m.replace('core.', '')}` }, modeIcon(m), el('b', { textContent: code }), ...(full ? [el('small', { textContent: MODE_LABEL[m] })] : []));
+        const b = el('button', { type: 'button', class: `mode-chip${m === s.mode ? ' on' : ''}`, id: `arcade-mode-${m.replace('core.', '')}` }, modeIcon(m), tag, ...(full ? [el('small', { textContent: MODE_LABEL[m] })] : []));
         b.setAttribute('aria-label', MODE_LABEL[m]);
         b.dataset.mode = m;
         b.dataset.tip = MODE_TIPS[m] ?? MODE_LINES[m];
@@ -2588,66 +2731,33 @@ export class FrontEnd {
   }
 
   /**
-   * The setup's foot, always in view: where the match runs (Offline, or Host online, as the pause menu's Host tab
-   * means it: listed publicly in the game browser when there's a community hub, and a join code for friends, who
-   * take bots' places), saved setups in a small menu, then Spectate and Start match. Enter does what the switch
-   * says; Spectate follows it too (offline, bots only; online, you watch while friends play).
+   * The setup's foot, always in view (P2): where the match runs beside Start, **Here** (you and the bots, in this
+   * browser) or **Host for friends** (the pause menu's Host tab means it: a join code and invite link for friends,
+   * who take bots' places, and listed in the game browser when there's a community hub), then Spectate and Start
+   * match. Enter does what the switch says; Spectate follows it too. Saved setups are the Presets tab's.
    */
-  private setupFoot(map: MapDocument, players: number): HTMLElement {
+  private setupFoot(_map: MapDocument, players: number): HTMLElement {
     const s = this.setup;
     const playlist = s.mode === 'core.coop' && !!s.playlist;
-    const hostWhy = playlist ? 'Playlists are played offline: pick "Just this map" to host.' : null;
+    const hostWhy = playlist ? 'Playlists are played here only: pick "Just this map" to host.' : null;
     const online = this.hostOnline && !hostWhy;
     // With a community hub the match is listed publicly (the game browser); without one, friends join by code only.
     const listed = !!hubSetting();
     const where = segmented(
       [
-        ['offline', 'Offline', null, 'arcade-offline', 'Just you and the bots, on this computer.'],
-        ['online', 'Host online', hostWhy, 'arcade-host', listed ? "Host the match from this browser, listed publicly in the game browser: anyone can join, and friends also join with the code or invite link (Esc → Host tab shows them). People who join take bots' places." : "Host the match from this browser: a join code and an invite link for friends (Esc → Host tab shows them), who take bots' places. (No community hub is set, so it isn't listed in the game browser.)"],
+        ['offline', 'Here', null, 'arcade-offline', 'Just you and the bots, in this browser.'],
+        ['online', 'Host for friends', hostWhy, 'arcade-host', listed ? "Host the match from this browser: friends join with a code or invite link (Esc → Host shows them), taking bots' places; it's listed in the game browser too." : "Host the match from this browser: friends join with a code or invite link (Esc → Host shows them), taking bots' places."],
       ],
       online ? 'online' : 'offline',
       (v) => {
         this.hostOnline = v === 'online';
         this.refreshSetup();
-        // (The redraw shuts its menu: the keyboard stays on what it now says.)
-        document.getElementById('arcade-where-now')?.focus({ preventScroll: true });
+        // (The redraw: the keyboard stays on the choice.)
+        document.getElementById(v === 'online' ? 'arcade-host' : 'arcade-offline')?.focus({ preventScroll: true });
       },
       { id: 'arcade-where', label: 'Where the match runs' },
     );
-
-    // Saved setups: a small menu (load one, delete it, or save this one by name).
-    const saved = listSetups();
-    const pick = el('select', { id: 'setup-saved-list', title: 'Saved setups' }, el('option', { value: '', textContent: saved.length ? 'Load a saved setup…' : 'No saved setups yet' }), ...saved.map((x) => el('option', { value: x.name, textContent: x.name, selected: x.name === this.setupName })));
-    pick.addEventListener('change', () => pick.value && this.loadSaved(pick.value));
-    const nameIn = el('input', { id: 'setup-save-name', placeholder: 'Name this setup', maxLength: 40, value: this.setupName ?? '' });
-    nameIn.setAttribute('aria-label', 'Name this setup');
-    const save = el('button', { type: 'button', id: 'setup-save', textContent: 'Save' });
-    const del = el('button', { type: 'button', id: 'setup-delete', class: 'link', textContent: 'Delete', disabled: !this.setupName || !saved.some((x) => x.name === this.setupName), title: 'Delete the selected saved setup' });
-    save.addEventListener('click', () => {
-      const name = nameIn.value.trim() || `${map.metadata.name} ${MODE_LABEL[s.mode]}`;
-      if (!saveSetupAs(name, this.setup)) return this.setStatus("Couldn't save: this browser isn't keeping data for the game.");
-      this.setupName = name;
-      this.setStatus('');
-      this.refreshSetup();
-    });
-    nameIn.addEventListener('keydown', (e) => e.key === 'Enter' && (e.preventDefault(), save.click()));
-    del.addEventListener('click', () => {
-      if (!this.setupName) return;
-      deleteSetup(this.setupName);
-      this.setupName = null;
-      this.refreshSetup();
-    });
-    const match = saved.find((x) => x.name === this.setupName);
-    const same = !!match && JSON.stringify(match.setup) === JSON.stringify(this.setup);
-    const menu = el('details', { class: 'saved-menu', id: 'setup-saved' }) as HTMLDetailsElement;
-    menu.open = this.folds.has('setup-saved');
-    menu.addEventListener('toggle', () => (menu.open ? this.folds.add('setup-saved') : this.folds.delete('setup-saved')));
-    const badge = this.setupName ? `${this.setupName}${same ? '' : ' (changed)'}` : saved.length ? `${saved.length} saved` : '';
-    menu.setAttribute('aria-label', 'Save preset: saved setups');
-    menu.append(
-      el('summary', { title: `Saved setups: save this one by name, or load one${badge ? ` (${badge})` : ''}` }, glyph(GLYPHS.save), el('span', { textContent: 'Save preset' })),
-      el('div', { class: 'saved-pop', role: 'dialog' }, el('h4', {}, 'Saved setups', ...(badge ? [el('small', { textContent: badge })] : [])), el('div', { class: 'saved-row' }, nameIn, save), el('div', { class: 'saved-row' }, pick, del)),
-    );
+    where.classList.add('where-pick');
 
     // Spectate: the same match with you watching (a bot plays your place); J joins the game.
     const nobody = players <= 1 ? 'Add bots first: there would be nobody to watch.' : playlist ? 'Playlists are played, not watched: pick "Just this map" to spectate.' : null;
@@ -2655,24 +2765,33 @@ export class FrontEnd {
     spectate.dataset.tip = `Start the match watching it: you follow players or fly a free camera while ${online ? 'friends and bots play' : 'the bots go at it'} (a bot takes your place). Press ${keyFor('joinGame')} to join the game.`;
     inert(spectate, nobody);
     spectate.addEventListener('click', () => !nobody && this.start({ spectate: true }));
-    const start = el('button', { type: 'button', class: 'primary go', id: 'arcade-start', title: online ? `Start the match and host it online: ${listed ? 'listed in the game browser, and ' : ''}friends join with a code, taking bots' places (Enter)` : 'Start the match offline: you and the bots (Enter)' }, glyph(GLYPHS.play, 'glyph solid'), el('span', { textContent: 'Start match' }));
+    const start = el('button', { type: 'button', class: 'primary go', id: 'arcade-start', title: online ? `Start the match and host it for friends: they join with a code${listed ? ' or from the game browser' : ''}, taking bots' places (Enter)` : 'Start the match here: you and the bots (Enter)' }, glyph(GLYPHS.play, 'glyph solid'), el('span', { textContent: 'Start match' }));
     start.addEventListener('click', () => this.start());
-    const note = online ? [el('p', { class: 'foot-note', id: 'arcade-online-note', textContent: listed ? "Online: listed in the game browser; friends also join with the code (Esc → Host tab, in the match), taking bots' places." : "Online: friends join with a code (Esc → Host tab, in the match) and take bots' places." })] : [];
-    // Where it runs: a small menu saying which (the mock-up's dropdown), its two ways inside (the same switch as before).
-    const whereMenu = el('details', { class: 'where-menu', id: 'arcade-where-menu' }) as HTMLDetailsElement;
-    const whereNow = el('summary', { id: 'arcade-where-now', title: online ? 'Start match hosts it online: friends join, taking bots\' places. Click to change.' : 'Start match plays offline: you and the bots. Click to change.' }, el('i', { class: `where-dot${online ? ' online' : ''}` }), el('span', { textContent: online ? 'Host online' : 'Offline' }));
-    whereNow.setAttribute('aria-label', `Where the match runs: ${online ? 'Host online' : 'Offline'}`);
-    whereMenu.append(whereNow, el('div', { class: 'where-pop' }, el('h4', { textContent: 'Where the match runs' }), where));
-    // One bar that never scrolls away: Save preset, where it runs, Spectate, and Start match the largest.
-    return el('div', { class: 'setup-foot' }, ...note, el('div', { class: 'foot-bar' }, menu, whereMenu, spectate, start));
+    const note = online ? [el('p', { class: 'foot-note', id: 'arcade-online-note', textContent: listed ? "Hosted for friends: listed in the game browser; they also join with the code (Esc → Host, in the match), taking bots' places." : "Hosted for friends: they join with the code (Esc → Host, in the match), taking bots' places." })] : [];
+    // One bar that never scrolls away: where it runs, Spectate, and Start match the largest.
+    return el('div', { class: 'setup-foot' }, ...note, el('div', { class: 'foot-bar' }, where, spectate, start));
   }
 
   /**
-   * The Presets tab's saved setups: a row each (its map and mode; Load, Delete). Saving is the foot's Save preset,
-   * in view from every tab.
+   * Saved setups, in one place (P2): the Presets tab. Save this setup by name, then a row each (its map and mode;
+   * Load, Delete).
    */
   private savedList(): HTMLElement[] {
     const saved = listSetups();
+    const map = this.currentMap();
+    const nameIn = el('input', { id: 'setup-save-name', placeholder: 'Name this setup', maxLength: 40, value: this.setupName ?? '' });
+    nameIn.setAttribute('aria-label', 'Name this setup');
+    const save = el('button', { type: 'button', id: 'setup-save', class: 'primary', textContent: 'Save' });
+    save.addEventListener('click', () => {
+      const name = nameIn.value.trim() || `${map.metadata.name} ${MODE_LABEL[this.setup.mode]}`;
+      if (!saveSetupAs(name, this.setup)) return this.setStatus("Couldn't save: this browser isn't keeping data for the game.");
+      this.setupName = name;
+      this.setStatus('');
+      this.refreshSetup();
+    });
+    nameIn.addEventListener('keydown', (e) => e.key === 'Enter' && (e.preventDefault(), save.click()));
+    const current = saved.find((x) => x.name === this.setupName);
+    const same = !!current && JSON.stringify(current.setup) === JSON.stringify(this.setup);
     const rows = saved.map((x) => {
       const m = this.maps.find((k) => k.key === (x.setup as { map?: unknown }).map);
       const mode = (x.setup as { mode?: GameMode }).mode;
@@ -2687,13 +2806,15 @@ export class FrontEnd {
         if (this.setupName === x.name) this.setupName = null;
         this.refreshSetup();
       });
-      const row = el('div', { class: `saved-item${x.name === this.setupName ? ' on' : ''}` }, el('span', { class: 'saved-what' }, el('b', { textContent: x.name }), el('small', { textContent: `${m ? m.metadata.name : 'A map that is not here any more'}${mode && MODE_LABEL[mode] ? ` · ${MODE_LABEL[mode]}` : ''}` })), load, del);
+      const changed = x.name === this.setupName && !same ? ' (changed)' : '';
+      const row = el('div', { class: `saved-item${x.name === this.setupName ? ' on' : ''}` }, el('span', { class: 'saved-what' }, el('b', { textContent: `${x.name}${changed}` }), el('small', { textContent: `${m ? m.metadata.name : 'A map that is not here any more'}${mode && MODE_LABEL[mode] ? ` · ${MODE_LABEL[mode]}` : ''}` })), load, del);
       row.dataset.name = x.name;
       return row;
     });
     return [
       el('h4', { class: 'pane-title', textContent: 'Saved setups' }),
-      el('div', { class: 'saved-items', id: 'setup-saved-items' }, ...(rows.length ? rows : [el('p', { class: 'setup-hint', textContent: this.pause ? 'None yet: Play → Match setup saves them (Save preset).' : 'None yet. Save preset (below) keeps this setup by name: its map, mode, teams and rules.' })])),
+      el('div', { class: 'saved-row saved-new', id: 'setup-saved' }, nameIn, save),
+      el('div', { class: 'saved-items', id: 'setup-saved-items' }, ...(rows.length ? rows : [el('p', { class: 'setup-hint', textContent: 'None yet. Save keeps this setup by name: its map, mode, teams and rules.' })])),
     ];
   }
 
@@ -2851,6 +2972,8 @@ export class FrontEnd {
     const playlist = this.setup.mode === 'core.coop' && !!this.setup.playlist && PLAYLISTS.some((p) => p.id === this.setup.playlist);
     // A co-op playlist starts on its own first map; the chain carries on from there (played, offline).
     if (playlist) return o.spectate ? undefined : this.hooks.playPlaylist(this.setup.playlist!, fill, this.setup.skill, this.setup.botSet ?? null);
+    // On TDM, DM or CTF it becomes the Play picker's Again (that mode on this map, against bots).
+    if (!o.spectate && QUICK_MODES.includes(this.setup.mode as QuickMode)) saveQuickPrefs(playedQuick(loadQuickPrefs(), this.setup.mode as QuickMode, m.key));
     // Team modes: bots fill every team to its size and you take a place on one; otherwise the bot filler counts you too.
     this.hooks.playLocal(m.map, rules, fill, this.setup.skill, this.hostOnline, this.setup.botSet ?? null, !!o.spectate);
   }
@@ -3002,7 +3125,7 @@ export class FrontEnd {
     const favsOnly = el('button', { type: 'button', id: 'char-favs-only', class: `char-favs-only${this.charFavsOnly ? ' on' : ''}`, title: 'Favourites only', textContent: '★' });
     favsOnly.setAttribute('aria-pressed', String(this.charFavsOnly));
     favsOnly.setAttribute('aria-label', 'Favourites only');
-    const jump = el('nav', { class: 'char-jump' }, bumper(-1), chips, bumper(1), el('div', { class: 'char-find' }, search, favsOnly));
+    const jump = el('nav', { class: 'char-jump' }, bumper(-1), withStripArrows(chips), bumper(1), el('div', { class: 'char-find' }, search, favsOnly));
     jump.setAttribute('aria-label', 'Character sections');
 
     const grid = el('div', { class: 'char-grid loading' });
@@ -3434,14 +3557,16 @@ export class FrontEnd {
     const change = el('button', { textContent: 'Change' });
     change.addEventListener('click', () => this.go('characters'));
     const join = el('button', { class: 'primary', id: 'join-online', type: 'submit', textContent: 'Join server' });
+    // A server by its address (a dedicated server or one on your network): folded away, most players never need it.
     const form = el(
       'form',
-      { class: 'form panel' },
+      { class: 'form panel server-form' },
       el('label', {}, 'Name', name),
-      el('label', {}, 'Server', server),
+      el('label', {}, 'Server address', server),
       el('label', {}, 'Character', el('div', { class: 'current-look' }, img, el('b', { textContent: this.lookName(this.look) }), change)),
       join,
     );
+    const byAddress = el('details', { class: 'panel server-fold', id: 'online-address' }, el('summary', { textContent: 'Join a server by its address' }), form);
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       if (!this.verified) {
@@ -3467,7 +3592,7 @@ export class FrontEnd {
     const last = lastJoin();
     const again = last ? el('button', { type: 'button', class: 'link', id: 'join-again', textContent: `Rejoin your last friend's game (${last.code})` }) : null;
     again?.addEventListener('click', () => go(last!.code));
-    const codeForm = el('form', { class: 'form panel' }, el('h4', { textContent: "Join a friend's game" }), el('label', {}, 'Code or invite link', code), joinCode, ...(again ? [again] : []), el('p', { class: 'hint', textContent: 'Your friend hosts from their match (Esc → Host) and sends you the code or invite link. The link puts you on their side, together into the next map.' }));
+    const codeForm = el('form', { class: 'form panel' }, el('h4', { textContent: "Join a friend's game" }), el('label', {}, 'Code or invite link', code), joinCode, ...(again ? [again] : []), el('p', { class: 'hint', textContent: 'Your friend sends the code or invite link from their match (Esc → Host); the link puts you on their side.' }));
     codeForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const invite = parseInvite(code.value);
@@ -3475,9 +3600,33 @@ export class FrontEnd {
       joinParty(invite.party);
       go(invite.code);
     });
-    // Hosting: from a match (nothing to install), or a dedicated server (the optional Host Service, explained on /host).
-    const hosting = el('div', { class: 'form panel host-options' }, el('h4', { textContent: 'Host a game' }), el('p', { class: 'hint', textContent: 'From any match: Esc → Host game. Nothing to install.' }), el('a', { href: '/host', id: 'host-dedicated', class: 'link', textContent: 'Host a dedicated server…' }));
-    return el('div', { class: 'screen online' }, this.head('Online <em>Play</em>'), el('div', { class: 'online-grid' }, this.gameBrowser(), el('div', { class: 'online-side' }, codeForm, hosting, this.lanPanel(), form)));
+    // Hosting (P2): Host for friends… opens Custom match set to host (pick the map and rules, then Start); a dedicated
+    // server (the optional Host Service, explained on /host) for an always-on game.
+    const hostBtn = el('button', { type: 'button', class: 'primary', id: 'online-host', textContent: 'Host for friends…', title: 'Pick a map and rules in Custom match; Start hosts it: friends join with a code or invite link' });
+    hostBtn.addEventListener('click', () => this.hostForFriends());
+    const hosting = el('div', { class: 'form panel host-options' }, el('h4', { textContent: 'Host a game' }), el('p', { class: 'hint', textContent: "Pick the map and rules; friends join with the code, taking bots' places." }), el('div', { class: 'host-row' }, hostBtn, el('a', { href: '/host', id: 'host-dedicated', class: 'link', textContent: 'Dedicated server…' })));
+    return el('div', { class: 'screen online' }, this.head('Online <em>Play</em>'), el('div', { class: 'online-grid' }, this.gameBrowser(), el('div', { class: 'online-side' }, hosting, codeForm, this.lanPanel(), byAddress)));
+  }
+
+  /**
+   * P5, make and play in one loop: a map card's "Edit a copy in MapMaker" (your own map: "Edit in MapMaker"), or nothing
+   * for a map MapMaker can't take (a community map). `short`: the label where room is tight (the title says it all).
+   */
+  private editMapButton(key: string, id: string, short?: string): HTMLElement[] {
+    const kind = this.hooks.mapEditKind?.(key) ?? null;
+    if (!kind || !this.hooks.editMap) return [];
+    const name = this.maps.find((m) => m.key === key)?.metadata.name ?? key;
+    const full = kind === 'edit' ? 'Edit in MapMaker' : 'Edit a copy in MapMaker';
+    const b = el('button', { type: 'button', class: 'edit-map', id, textContent: short && kind === 'copy' ? short : full, title: kind === 'edit' ? `Open ${name} in MapMaker` : `Open a copy of ${name} in MapMaker to make your own` });
+    b.addEventListener('click', () => this.hooks.editMap?.(key));
+    return [b];
+  }
+
+  /** Online → Host for friends…: Custom match, set to host (Where it runs: Host for friends). */
+  hostForFriends(): void {
+    this.hostOnline = true;
+    this.setupTab = 'match';
+    this.go('play');
   }
 
   /** Online → LAN: dedicated servers on your network (see game/lan.ts for how, and the limits). */
@@ -3542,7 +3691,7 @@ export class FrontEnd {
       this.gbMaps = filter.value as typeof this.gbMaps;
       void load();
     });
-    const hub = el('input', { value: hubSetting(), placeholder: 'host:port', autocomplete: 'off', title: 'Community hub address' });
+    const hub = el('input', { value: hubSetting(), placeholder: 'hub.example.com', autocomplete: 'off', title: "A community hub's address: its game list shows here" });
     const saveHubBtn = el('button', { class: 'tab', textContent: 'Use' });
     saveHubBtn.addEventListener('click', () => (saveHub(hub.value), void load()));
     const row = (g: LobbyListing) => {
@@ -3589,7 +3738,7 @@ export class FrontEnd {
     const load = async () => {
       if (!hubSetting()) {
         status.textContent = '';
-        list.replaceChildren(el('p', { class: 'gb-empty', textContent: 'No games listed here yet. Join a friend with their code, or type a community hub\'s address below to see its games.' }));
+        list.replaceChildren(el('p', { class: 'gb-empty', textContent: 'No games listed right now.' }));
         return;
       }
       status.textContent = 'Refreshing…';
@@ -3598,10 +3747,11 @@ export class FrontEnd {
         const mine = myRegion();
         const games = (await fetchGames()).filter((g) => this.gbMaps === 'all' || (this.gbMaps === 'community') === !!g.community).map((g, i) => ({ g, i })).sort((a, b) => Number(b.g.region === mine) - Number(a.g.region === mine) || a.i - b.i).map((x) => x.g);
         status.textContent = `${games.length} game${games.length === 1 ? '' : 's'} · updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
-        list.replaceChildren(...(games.length ? [el('div', { class: 'gb-row gb-head' }, el('span', { textContent: 'Game' }), el('span', { textContent: 'Map' }), el('span', { textContent: 'Mode' }), el('span', { textContent: 'Players' }), el('span')), ...games.map(row)] : [el('p', { class: 'gb-empty', textContent: 'No public games right now. Host one: start a match, press Esc, Host game, and tick "List in the game browser".' })]));
+        list.replaceChildren(...(games.length ? [el('div', { class: 'gb-row gb-head' }, el('span', { textContent: 'Game' }), el('span', { textContent: 'Map' }), el('span', { textContent: 'Mode' }), el('span', { textContent: 'Players' }), el('span')), ...games.map(row)] : [el('p', { class: 'gb-empty', textContent: 'No games listed right now.' })]));
       } catch (e) {
         status.textContent = '';
-        list.replaceChildren(el('p', { class: 'gb-empty', textContent: `Couldn't reach the game browser (${(e as Error).message}). Check the hub address below.` }));
+        list.replaceChildren(el('p', { class: 'gb-empty', textContent: 'No games listed right now: the game list didn\'t answer. Try Refresh in a moment.' }));
+        console.warn('game browser:', (e as Error).message);
       }
     };
     refresh.addEventListener('click', () => void load());
@@ -3612,39 +3762,24 @@ export class FrontEnd {
       { class: 'panel game-browser' },
       el('div', { class: 'gb-top' }, el('h3', { class: 'panel-title', textContent: 'Game browser' }), status, filter, refresh),
       list,
-      el('div', { class: 'gb-hub' }, el('span', { textContent: 'Community hub' }), hub, saveHubBtn),
+      // Another community's list: folded away (most players never need it).
+      el('details', { class: 'gb-hub-fold', id: 'gb-hub-fold' }, el('summary', { textContent: "Another community's game list…" }), el('div', { class: 'gb-hub' }, el('span', { textContent: 'Hub address' }), hub, saveHubBtn)),
     );
   }
 
   // ---------------------------------------------------------------- profile
 
   /**
-   * Profile → Favourite loadout → Optics (docs/GUNPLAY_SPEC.md §15, "Optic choice"): for each gun that may carry more
-   * than one optic, the one you want on it: its own (the default, first), a red dot, a holographic sight or a 2x optic.
-   * Kept in this browser (opticPrefs.ts) and sent as you join a match; the pause menu's Settings → Optic changes the gun
-   * in your hands. The optics table loads with the list (not with the menu).
+   * The name card (P3): you as other players see you, with your character's portrait, your name (and clan tag), ✓ or
+   * GUEST, and your title and character. `into` redraws an existing card in place.
    */
-  private opticsPicker(): HTMLElement {
-    const note = el('small', { class: 'hint', textContent: 'The optic each gun carries when you pick it up. Others see it on your gun.' });
-    const list = el('div', { class: 'prof-optics', id: 'profile-optics' });
-    const box = el('div', { class: 'prof-optics-box' }, el('h5', { class: 'prof-sub', textContent: 'Optics' }), list, note);
-    void Promise.all([import('../game/optics.ts'), loadWeaponTable()]).then(([{ opticChoices, opticFor }, { CORE_WEAPONS }]) => {
-      const guns = Object.values(CORE_WEAPONS).filter((d) => opticChoices(d).length).sort((a, b) => WEAPON_CATEGORIES.indexOf(a.category ?? 'special') - WEAPON_CATEGORIES.indexOf(b.category ?? 'special') || a.displayName.localeCompare(b.displayName));
-      list.replaceChildren(
-        ...guns.map((def) => {
-          const choices = opticChoices(def);
-          const pick = el('select', { id: `optic-${def.id.replace(/\W/g, '-')}`, title: `The optic on the ${def.displayName}` }, ...choices.map((c, i) => el('option', { value: c.id, textContent: i === 0 ? `${c.name} (default)` : c.name, selected: c.id === opticFor(def)?.id })));
-          pick.dataset.weapon = def.id;
-          pick.addEventListener('change', () => {
-            setMyOptic(def.id, pick.value, choices[0]!.id);
-            note.textContent = `Saved: the ${def.displayName} carries ${pick.selectedOptions[0]?.textContent?.replace(' (default)', '') ?? 'its default'}.`;
-          });
-          const icon = weaponIcon(def.id, 'wicon');
-          return el('label', { class: 'prof-optic' }, el('span', { class: 'prof-optic-gun' }, ...(icon ? [icon] : []), def.displayName), pick);
-        }),
-      );
-    }, () => list.replaceChildren(el('small', { class: 'hint', textContent: 'The optics list did not load: try again later.' })));
-    return box;
+  private nameCard(into?: HTMLElement): HTMLElement {
+    const card = into ?? el('div', { class: 'prof-namecard', id: 'profile-namecard' });
+    const img = el('img', { alt: '' });
+    void this.portraits.get(this.look).then((src) => (img.src = src), () => undefined);
+    const tag = this.verified ? el('span', { class: 'acct verified', textContent: '✓' }) : el('span', { class: 'acct guest', textContent: 'Guest' });
+    card.replaceChildren(img, el('div', { class: 'nc-text' }, el('div', { class: 'nc-name' }, el('b', { textContent: this.displayName }), tag), el('small', { textContent: this.lookName(this.look) })));
+    return card;
   }
 
   /**
@@ -3690,20 +3825,23 @@ export class FrontEnd {
       );
     });
     // Weapons (owner, 2026-11-28: Test weapons moved to the Armory as Test my loadout): every weapon, its sights, the range.
-    const weapons = el('button', { type: 'button', class: 'primary', id: 'profile-armory', title: 'Open the Armory: every weapon, its sights, and Test my loadout on the Training Range', textContent: 'Weapons' });
+    const weapons = el('button', { type: 'button', id: 'profile-armory', title: 'Open the Armory: every weapon, its sights, and Try my loadout in the range', textContent: 'Weapons' });
     weapons.addEventListener('click', () => this.go('armory'));
-    const testRow = el('div', { class: 'prof-test' }, weapons, el('small', { class: 'hint', textContent: 'Every weapon in the Armory: pick sights, try one in the range, or test this loadout.' }));
+    const testRow = el('div', { class: 'prof-test' }, weapons, el('small', { class: 'hint', textContent: 'Every weapon in the Armory: try one in the range, or your whole loadout.' }));
     const loadout = el('section', { class: 'prof-sec', id: 'profile-loadout' }, kicker('Favourite loadout'), el('label', {}, 'Class', favPick), favNote, testRow);
-    // The loadout's optics, a section of their own: under the emblem on a wide screen (the two columns balance; owner,
-    // 2026-11-28), after the loadout everywhere else (style.css: `order`), as part of it.
-    const optics = el('section', { class: 'prof-sec prof-optics-sec' }, this.opticsPicker());
+    // Sights and attachments live in the Armory (the player's menus P3, 2026-12-10): Loadout… opens its Gunsmith. A
+    // section of its own: under the emblem on a wide screen, after the loadout everywhere else (style.css: `order`).
+    const toSmith = el('button', { type: 'button', id: 'profile-loadout', title: 'The Armory\'s Gunsmith: the sights and attachments on each gun', textContent: 'Loadout…' });
+    toSmith.addEventListener('click', () => ((this.armoryGunsmith = true), this.go('armory')));
+    const optics = el('section', { class: 'prof-sec prof-optics-sec', id: 'profile-sights' }, el('h5', { class: 'prof-sub', textContent: 'Sights & attachments' }), el('div', { class: 'prof-test' }, toSmith, el('small', { class: 'hint', textContent: 'Picked per gun in the Armory, kept for your loadout: others see them on your gun.' })));
     const panel = (...secs: HTMLElement[]) => el('div', { class: 'screen profile' }, head, el('div', { class: 'profile-panel panel', id: 'profile-panel' }, el('div', { class: 'prof-col' }, character, ...secs, this.emblemSection(kicker), optics, region), el('div', { class: 'prof-col' }, this.careerSection(kicker, !!who), loadout), foot));
 
     if (!who) {
       // A guest: the name you play under (set in Options), and Sign in where it's offered.
-      const editName = el('button', { type: 'button', class: 'link', id: 'profile-edit-name', textContent: 'Change it in Options' });
-      editName.addEventListener('click', () => ((this.optionsTab = 'general'), this.go('options')));
-      const player = el('section', { class: 'prof-sec prof-player', id: 'profile-form' }, kicker('Player'), el('div', { class: 'prof-name' }, el('b', { textContent: this.displayName }), el('span', { class: 'acct guest', textContent: 'Guest' })), el('p', { class: 'hint' }, 'Your name in matches, marked GUEST online. ', editName));
+      // A guest's name and clan tag are edited here (P3; Options links here), the name card showing them as players will.
+      const card = this.nameCard();
+      const { name: nameIn, clan } = this.nameInputs(() => void this.nameCard(card));
+      const player = el('section', { class: 'prof-sec prof-player', id: 'profile-form' }, kicker('Player'), card, el('div', { class: 'prof-name-fields' }, el('label', {}, 'Name', nameIn), el('label', { class: 'prof-clan' }, 'Clan tag', clan)), el('p', { class: 'hint' }, 'Your name in matches, marked GUEST online; the tag (up to five letters) before it.'));
       if (signInAvailable()) {
         const signin = el('button', { type: 'button', class: 'cta', id: 'profile-sign-in', textContent: 'Sign in' });
         signin.addEventListener('click', () => void signIn());
@@ -3740,7 +3878,7 @@ export class FrontEnd {
     out.addEventListener('click', () => signOut());
     const state = this.accountState();
     const account = el('div', { class: 'prof-name' }, el('b', { textContent: p?.username ?? 'Signed in' }), el('span', { class: `acct ${state.cls}`, textContent: state.text }), out);
-    const form = el('form', { class: 'prof-sec prof-player', id: 'profile-form' }, kicker('Player'), account, el('label', {}, 'Username', name), status, save);
+    const form = el('form', { class: 'prof-sec prof-player', id: 'profile-form' }, kicker('Player'), this.nameCard(), account, el('label', {}, 'Username', name), status, save);
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       save.disabled = true;
@@ -3816,7 +3954,7 @@ export class FrontEnd {
       'select',
       { id: 'profile-title' },
       el('option', { value: '', textContent: earned.size ? 'None' : 'None yet: play a match to the end' }),
-      ...TITLES.map((t) => el('option', { value: t.id, textContent: earned.has(t.id) ? t.name : `${t.name} (${t.how})`, disabled: !earned.has(t.id), selected: t.id === myTitle() })),
+      ...TITLES.map((t) => el('option', { value: t.id, textContent: earned.has(t.id) ? t.name : `🔒 ${t.name}: ${t.how}`, disabled: !earned.has(t.id), selected: t.id === myTitle() })),
     );
     titles.addEventListener('change', () => void saved(setTitle(titles.value || null)));
     return el('section', { class: 'prof-sec prof-emblem-sec', id: 'profile-emblem' }, kicker('Emblem and title'), shapes, colors, el('label', {}, 'Title', titles), note);
@@ -3847,7 +3985,11 @@ export class FrontEnd {
       tile('streak', 'Best streak', String(c.bestStreak)),
       tile('time', 'Played', hours),
     );
-    const favRow = el('div', { class: 'prof-fav-weapon', id: 'profile-fav-weapon' }, ...(icon ? [icon] : []), el('span', {}, 'Favourite weapon: ', el('b', { textContent: weaponName(fav) })));
+    // The favourite weapon, a tile of its own (P3), its icon over its name.
+    const favRow = tile('favweapon', 'Favourite weapon', weaponName(fav), ...(icon ? [icon] : []));
+    favRow.id = 'profile-fav-weapon';
+    favRow.classList.add('prof-fav-weapon');
+    grid.append(favRow);
     const note = el('small', {
       class: 'hint',
       textContent:
@@ -3860,7 +4002,7 @@ export class FrontEnd {
               : 'Play a match to the end and it counts here. Kept in this browser; sign in to keep it on your account.',
     });
     // Phase 3: Overview (the totals), Modes, Weapons, History; tabs, the one picked remembered for this page.
-    const overview = el('div', { class: 'prof-tab-body', id: 'profile-career-overview' }, grid, favRow);
+    const overview = el('div', { class: 'prof-tab-body', id: 'profile-career-overview' }, grid);
     const bodies: Record<CareerTab, HTMLElement> = { overview, modes: this.careerModes(c), weapons: this.careerWeapons(c), history: this.careerHistory(c) };
     const labels: Record<CareerTab, string> = { overview: 'Overview', modes: 'Modes', weapons: 'Weapons', history: 'History' };
     const tabs = el('div', { class: 'prof-tabs', id: 'profile-career-tabs', role: 'tablist' });
@@ -3942,9 +4084,13 @@ export class FrontEnd {
     return box;
   }
 
-  private options(): HTMLElement {
-    const name = el('input', { value: this.name, maxLength: 24, disabled: this.verified, title: this.verified ? 'Your username: change it in Profile' : '' });
-    const clan = el('input', { value: this.clan, maxLength: 5, placeholder: 'none' });
+  /**
+   * Your name and clan tag as a guest (the player's menus P3, 2026-12-10: edited in Profile, Options links there):
+   * the inputs, saved as you leave each; `changed` runs after a save (Profile redraws its name card).
+   */
+  private nameInputs(changed: () => void = () => undefined): { name: HTMLInputElement; clan: HTMLInputElement } {
+    const name = el('input', { id: 'profile-name', value: this.name, maxLength: 24, disabled: this.verified, title: this.verified ? 'Your username: change it in Profile' : '' });
+    const clan = el('input', { id: 'profile-clan', value: this.clan, maxLength: 5, placeholder: 'none' });
     clan.addEventListener('change', () => {
       const tag = clan.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase();
       this.clan = tag;
@@ -3953,8 +4099,10 @@ export class FrontEnd {
         if (!nameFiltered(tag) || this.clan !== tag) return;
         this.clan = clan.value = '';
         storage('cs.clan', '');
+        changed();
       });
       clan.value = this.clan;
+      changed();
       storage('cs.clan', this.clan);
     });
     name.addEventListener('change', () => {
@@ -3963,13 +4111,23 @@ export class FrontEnd {
       this.name = typed || this.name;
       name.value = this.name;
       storage('cs.name', this.name);
+      changed();
       // A name the chat filter masks becomes "Player" (the filter loaded on use; hosts check again on join).
       void import('@tiletrigger/shared/chat').then(({ nameFiltered }) => {
         if (!nameFiltered(typed) || this.name !== typed) return;
         this.name = name.value = 'Player';
         storage('cs.name', 'Player');
+        changed();
       });
     });
+    return { name, clan };
+  }
+
+  private options(): HTMLElement {
+    // Your name and clan tag are edited in Profile (P3); Options shows them with a link there.
+    const toProfile = el('button', { type: 'button', class: 'link', id: 'options-edit-name', textContent: 'Change in Profile' });
+    toProfile.addEventListener('click', () => this.go('profile'));
+    const name = el('span', { class: 'opt-name' }, el('b', { textContent: this.displayName }), ' ', toProfile);
     const volume = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(Math.round(this.audio.getVolume() * 100)) });
     volume.addEventListener('input', () => {
       this.audio.setVolume(Number(volume.value) / 100);
@@ -4084,6 +4242,9 @@ export class FrontEnd {
     const tipsOn = el('input', { type: 'checkbox', checked: !loadTipState().off });
     tipsOn.id = 'opt-tips';
     tipsOn.addEventListener('change', () => setTipsOn(tipsOn.checked));
+    // The first match's key card (game/keyCard.ts, P4): First match (the default), Every match or Off.
+    const keyCardPick = el('select', { id: 'opt-key-card' }, ...([['first', 'First match'], ['always', 'Every match'], ['off', 'Off']] as const).map(([v, t]) => el('option', { value: v, textContent: t, selected: v === loadKeyCard().mode })));
+    keyCardPick.addEventListener('change', () => setKeyCardMode(keyCardPick.value as KeyCardMode));
     const tipsReset = el('button', { type: 'button', id: 'opt-tips-reset', textContent: 'Reset tips' });
     tipsReset.addEventListener('click', () => {
       resetTips();
@@ -4202,8 +4363,7 @@ export class FrontEnd {
     const sections: [string, string, HTMLElement[]][] = [
       ['general', 'General', [
         row('Tutorial', tutorialBtn, 'Two minutes on the Training Range: moving, shooting, grenades and a buggy. Skip it any time.'),
-        row('Player name', name, this.verified ? 'Your username: change it in Profile.' : 'What other players see.'),
-        row('Clan tag', clan, 'Up to five letters, shown before your name.'),
+        row('Player name', name, this.verified ? 'Your username: change it in Profile.' : 'What other players see, with your clan tag: change them in Profile.'),
         row('Volume', el('span', { class: 'opt-range' }, volume, volumeVal)),
         row('Music', musicVol, 'On the main menu, Match Setup and in MapMaker; never in a match. Under Volume.'),
         row('Announcer', announcerVol, 'The voice calling the match: the start, objectives, your multi-kills and streaks. Under Volume. Also in the pause menu.'),
@@ -4254,6 +4414,7 @@ export class FrontEnd {
         row('Spray pattern', toggle(sprayOn), 'A small panel plots where your last burst went, round by round, against a ring the width of a body at 25 m, and how long your aim took to settle. Handy on the Training Range\'s recoil wall.'),
         row('First-time tips', toggle(tipsOn), 'A short hint the first time something happens in a match: low ammo, a vehicle in reach, a pickup, armour, spawn protection, your first death. Each shows once.'),
         row('Show tips again', tipsReset, 'Every tip shows once more.'),
+        row('Key card', keyCardPick, 'The keys that matter first (move, shoot, aim, reload, dodge, pause), on a calm card at the side for the first 8 seconds of play. First match: once, in your first match. Every match: at the start of each. Off: never. The whole list is in Options → Controls, and in a match in Pause → Settings → Keys.'),
       ]],
       ['accessibility', 'Accessibility', [
         row('Reduce flashing', toggle(calmFlashes), 'On by default. Lightning glows steadily instead of crackling, blasts and muzzle flashes near you are dimmer and fade in, blinking lights pulse gently at most once a second, and taking damage tints the screen edge a dull red that eases in. For players sensitive to flashing light (photosensitive epilepsy). Also in the pause menu (Settings).'),
@@ -4296,7 +4457,7 @@ export class FrontEnd {
       'div',
       { class: 'screen options' },
       this.head('Game <em>Options</em>'),
-      el('div', { class: 'opt-layout panel' }, nav, body),
+      el('div', { class: 'opt-layout panel' }, withStripArrows(nav), body),
     );
   }
 
