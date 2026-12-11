@@ -30,7 +30,7 @@ import { setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** The root the next `new Hud()` looks its elements up in (Hud.within sets it for one construction). */
-let nextRoot: ParentNode = document;
+let nextRoot: ParentNode | null = null;
 
 /** Green when healthy, amber when hurt, red when about to go. */
 const hpColor = (pct: number) => (pct > 55 ? 'var(--success)' : pct > 25 ? '#f0b429' : 'var(--danger)');
@@ -63,21 +63,21 @@ export const deathCause = (id: string): string => {
 };
 
 export class Hud {
-  /** Where this HUD's elements are looked up: the page (one seat), or a seat's own box (`Hud.within`). */
-  private readonly at: ParentNode = nextRoot;
+  /** Where this HUD's elements are looked up: a seat's own box (`Hud.within`), or null for the page (one seat). */
+  private readonly at: ParentNode | null = nextRoot;
 
   /** A HUD whose elements are inside `root`: there an element is found by its id, or by `data-hud="<id>"`. */
   static within(root: ParentNode): Hud {
-    nextRoot = root;
+    nextRoot = root === document ? null : root;
     try {
       return new Hud();
     } finally {
-      nextRoot = document;
+      nextRoot = null;
     }
   }
 
   private $<T extends HTMLElement>(id: string): T {
-    return (this.at === document ? document.getElementById(id) : this.at.querySelector(`#${id}, [data-hud="${id}"]`)) as T;
+    return (!this.at ? document.getElementById(id) : this.at.querySelector(`#${id}, [data-hud="${id}"]`)) as T;
   }
 
   private readonly root = this.$('hud');
