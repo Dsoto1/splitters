@@ -1,27 +1,7 @@
 /**
- * Split screen (docs/SPLIT_SCREEN.md): how many players share this screen, and each view's box for its HUD.
- * Step 2 plays two; the Players tab sets the number, and `?seats=2` does for tests and until it is there.
+ * Split screen (docs/SPLIT_SCREEN.md): each view's box on the page for its player's HUD (how many play: couchSeats.ts).
  */
 import { viewRects } from './viewsProbe.ts';
-
-/** The most players on one screen that can be played now (the design's four come with step 3). */
-export const COUCH_MAX = 2;
-
-let chosen: number | null = null;
-
-/** Players on this screen for the next match (1: the game as it always was). */
-export function couchSeats(): number {
-  if (chosen !== null) return chosen;
-  const n = Number(new URLSearchParams(location.search).get('seats'));
-  return Number.isInteger(n) && n >= 2 ? Math.min(COUCH_MAX, n) : 1;
-}
-
-export function setCouchSeats(n: number): void {
-  chosen = Math.max(1, Math.min(COUCH_MAX, Math.round(n)));
-}
-
-/** A seat's name in the match: the first is the player's own; the others are numbered until they can pick. */
-export const seatName = (i: number): string => `Player ${i + 1}`;
 
 /** The HUD as the page ships it, before any match wrote into it: each further seat's HUD starts as a copy. */
 const pristine: HTMLElement | null = typeof document === 'undefined' ? null : ((document.getElementById('hud')?.cloneNode(true) as HTMLElement | undefined) ?? null);

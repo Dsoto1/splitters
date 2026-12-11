@@ -629,7 +629,7 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
 .fact-caps { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2Z M9 4v14 M15 6v14'/%3E%3C/svg%3E"); }
 .setup-facts > span:first-child { padding-left: 0; border-left: 0; }
 /* The tabs: Match setup, Bots & AI, Rules, Presets (the one open in cyan; Rules counts what's changed). */
-.setup-tabs { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 9px 14px 0; }
+.setup-tabs { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 9px 14px 0; }
 .setup-tab { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 9px 6px; background: var(--surface-1); font: 700 13px var(--font-display); letter-spacing: 0.05em; white-space: nowrap; }
 .setup-tab.on { background: var(--cyan); border-color: var(--cyan); color: #04121a; }
 .setup-tab:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
@@ -2828,3 +2828,10 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-seat #loading-screen, #hud.hud-seat #scoreboard, #hud.hud-seat #perf, #hud.hud-seat #bigmap, #hud.hud-seat #minimap,
 #hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner, #hud.hud-seat #scorebar, #hud.hud-seat #mode-status,
 #hud.hud-seat #objectives, #hud.hud-seat #sc-timers, #hud.hud-seat #mode-markers { display: none !important; }
+
+/* Match setup → Players: who plays on this screen and with what. */
+.couch-seats { display: grid; gap: 6px; margin: 4px 0; }
+.couch-seat { margin: 0; display: flex; gap: 10px; align-items: baseline; padding: 8px 10px; border: 1px solid var(--line, rgba(255, 255, 255, 0.12)); border-radius: 6px; }
+.couch-seat b { min-width: 9em; }
+.couch-seat span { color: var(--muted); }
+.couch-seat.wants span { color: var(--warn, #f0b34a); }
