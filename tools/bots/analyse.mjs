@@ -130,6 +130,23 @@ function sync(d) {
   }
   res.triggers = trig;
   console.log(`re-decisions by trigger: ${Object.entries(trig).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  // Phase against the bot's own side's director tick (once a second): where in the second each re-route falls. Evenly
+  // spread, 3 of 60 ticks (5 %) would hold any 3-tick slot.
+  const sideOf = new Map(d.bots.map((b) => [b.slot, b.side]));
+  const sideIdx = new Map([...new Set(d.dirTicks.map((x) => x[1]))].map((s, i) => [s, i]));
+  const phase = new Array(60).fill(0);
+  let nPh = 0;
+  for (const e of d.events) {
+    if (!(e[2] === 'goal' || e[2] === 'route')) continue;
+    const k = sideIdx.get(sideOf.get(e[1]));
+    if (k === undefined) continue;
+    phase[(((e[0] + k * 29) % 60) + 60) % 60]++;
+    nPh++;
+  }
+  res.phase = phase;
+  res.atDirector = r2((100 * (phase[0] + phase[1] + phase[2])) / Math.max(1, nPh));
+  res.atHalf = r2((100 * (phase[30] + phase[31] + phase[32])) / Math.max(1, nPh));
+  console.log(`re-routes in the 3 ticks from the side's director tick: ${res.atDirector}% (even: 5%); 30-32 ticks after: ${res.atHalf}%`);
   // Squads: goal changes and squad sizes.
   const sizes = d.clusterGoals.map((g) => g[3].length);
   res.squadGoals = { changes: d.clusterGoals.length, perMin: r2((d.clusterGoals.length * 60) / d.meta.seconds), meanSize: r2(mean(sizes)), max: Math.max(0, ...sizes) };
@@ -159,6 +176,7 @@ function cpu(d) {
   const worst = idx.slice(0, Math.max(1, Math.floor(n / 100)));
   const rest = idx.slice(Math.floor(n / 100));
   r.worst1pct = { ai: r2(mean(worst.map((i) => ai[i]))), searches: r2(mean(worst.map((i) => t.searches[i]))), path: r2(mean(worst.map((i) => t.path[i]))), decide: r2(mean(worst.map((i) => t.decide[i]))), perceive: r2(mean(worst.map((i) => t.perceive[i]))) };
+  r.worstTicks = idx.slice(0, 5).map((i) => [i + 1, r2(ai[i]), t.searches[i], r2(t.path[i]), r2(t.decide[i]), t.thinks[i]]);
   r.other99pct = { ai: r2(mean(rest.map((i) => ai[i]))), searches: r2(mean(rest.map((i) => t.searches[i]))), path: r2(mean(rest.map((i) => t.path[i]))) };
   // Correlation of bot time with route searches in the tick.
   const mx = mean(ai);
@@ -183,6 +201,7 @@ function cpu(d) {
   r.timeline = ai;
   r.searchTimeline = t.searches;
   console.log(`bot ms/tick mean ${r.ai.mean} p95 ${r.ai.p95} p99 ${r.ai.p99} max ${r.ai.max} (whole step mean ${r.step.mean} p95 ${r.step.p95} max ${r.step.max}) | thinks ${r.thinksPerTick}/tick, steer ${r.steerPerTick}, deferred ${r.deferredPerTick} | paths ${(r.path.share * 100).toFixed(0)}% of think, decide ${(r.decide.share * 100).toFixed(0)}% | searches/tick mean ${r.searches.mean} max ${r.searches.max}; worst 1% ticks: ${r.worst1pct.ai} ms with ${r.worst1pct.searches} searches (${r.worst1pct.path} ms paths) vs ${r.other99pct.ai} ms with ${r.other99pct.searches}; corr(ms, searches) ${r.corrSearches}`);
+  console.log(`  worst ticks [tick, ms, searches, path ms, decide ms, thinks]: ${JSON.stringify(r.worstTicks)}`);
   console.log(`  by searches in the tick: ${Object.entries(r.bySearches).map(([k, v]) => `${k}${k === '6' ? '+' : ''}: ${v.ticks} ticks ${v.mean}/${v.p95} ms`).join(' | ')}`);
   return r;
 }

@@ -56,7 +56,10 @@ function makeMatch(text: string, bots: number): Match {
   const rules = { ...rulesForMode(map, mode), scoreLimit: 0, timeLimitSeconds: 0 };
   if (rules.teamSizes?.length === 2) rules.teamSizes = [Math.ceil(bots / 2), Math.floor(bots / 2)];
   const match = new Match(map, rules, seed, { propMeshes: readPropMesh });
-  for (let i = 0; i < bots; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal);
+  // As a server adds them (bot-report too): as their characters, each with its character's personality (profileFor);
+  // --raw-profiles: the four core profiles in turn, as `pnpm bench` does (which puts every Marksman on one side).
+  const asCharacter = !flags.includes('--raw-profiles');
+  for (let i = 0; i < bots; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, asCharacter);
   return match;
 }
 
@@ -122,6 +125,25 @@ function run(id: string, text: string, bots: number): void {
     pn.set(k, v);
     return d;
   };
+  // --spikes: time the brain's heavier steps one call at a time (its prototype's methods wrapped by a timer that calls
+  // the original and returns what it returns: the same behaviour, only measured), keeping every call over 2 ms.
+  const slow: [number, number, string, number][] = [];
+  const unwrap: (() => void)[] = [];
+  if (flags.includes('--spikes')) {
+    const proto = Object.getPrototypeOf(match.combatants().find((c) => c.bot)!.bot) as Any;
+    for (const name of ['decideNow', 'considerPost', 'considerGrenade', 'considerSmoke', 'considerMount', 'watchTraffic', 'watchArmour', 'fetchLauncher', 'choose', 'takeKillIn', 'pickAdvanceGoal', 'bestPickup', 'perceive', 'recall', 'keepWatch', 'followPathNow', 'act']) {
+      const orig = proto[name];
+      if (typeof orig !== 'function') continue;
+      proto[name] = function (this: Any, ...a: unknown[]) {
+        const s0 = performance.now();
+        const r = orig.apply(this, a);
+        const ms = performance.now() - s0;
+        if (ms > 2) slow.push([match.tick, this.slot, name, +ms.toFixed(2)]);
+        return r;
+      };
+      unwrap.push(() => (proto[name] = orig));
+    }
+  }
   const t0 = performance.now();
   const total = seconds * TICK_RATE;
   for (let i = 0; i < total; i++) {
@@ -291,12 +313,13 @@ function run(id: string, text: string, bots: number): void {
     posts.push(open);
   }
   simProfile.on = false;
+  for (const u of unwrap) u();
   const wall = (performance.now() - t0) / 1000;
   const vantage = m.director?.vantage;
   const spots = vantage ? vantage.spots.map((s: Any, i: number) => ({ i, kind: s.kind, x: +s.pos.x.toFixed(1), y: +s.pos.y.toFixed(1), z: +s.pos.z.toFixed(1), height: +s.height.toFixed(1), reach: +s.reach.toFixed(0), score: +s.score.toFixed(2), bonus: +vantage.bonus[i].toFixed(2), parkour: !!s.parkour, hint: s.hint ?? null })) : [];
   const botsInfo = match.combatants().filter((c) => c.kind === 'bot').map((c) => ({ slot: c.slot, side: c.faction, role: roles.get(c.slot) ?? null, name: (c.bot as Any).profile.id, aggression: (c.bot as Any).profile.aggression, selfPreservation: (c.bot as Any).profile.selfPreservation, teamLoyalty: (c.bot as Any).profile.teamLoyalty, tags: (c.bot as Any).profile.tags ?? [] }));
-  const file = `${out}/${id}-${mode.replace('core.', '')}-${bots}.json`;
-  writeFileSync(file, JSON.stringify({ meta: { map: id, mode, bots, seconds, seed, tickRate: TICK_RATE, wallSeconds: +wall.toFixed(1), terrain: !!terrain }, bots: botsInfo, ticks, events, clusterGoals, dirTicks, waves, kills, samples, posts, spots, pathEnds, stuckAt, fireAt }));
+  const file = `${out}/${id}-${mode.replace('core.', '')}-${bots}${seed !== 42 ? `-s${seed}` : ''}.json`;
+  writeFileSync(file, JSON.stringify({ meta: { map: id, mode, bots, seconds, seed, asCharacter: !flags.includes('--raw-profiles'), tickRate: TICK_RATE, wallSeconds: +wall.toFixed(1), terrain: !!terrain }, bots: botsInfo, ticks, events, clusterGoals, dirTicks, waves, kills, samples, posts, spots, pathEnds, stuckAt, fireAt, slow }));
   console.log(`${id} ${mode} ${bots} bots ${seconds}s: ${wall.toFixed(1)} s wall, ${events.length} events → ${file}`);
 }
 

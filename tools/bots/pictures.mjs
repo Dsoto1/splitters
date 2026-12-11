@@ -41,6 +41,18 @@ for (const p of nav.polys) {
   }
 }
 
+// (The vantage spots too, some at the map's edge, and a margin.)
+for (const sp of run.spots) {
+  minX = Math.min(minX, sp.x);
+  maxX = Math.max(maxX, sp.x);
+  minZ = Math.min(minZ, sp.z);
+  maxZ = Math.max(maxZ, sp.z);
+}
+minX -= 8;
+maxX += 8;
+minZ -= 8;
+maxZ += 8;
+
 function panel(w, title, body, sub = '') {
   const s = w / (maxX - minX);
   const h = (maxZ - minZ) * s;
@@ -117,11 +129,18 @@ async function snipers() {
     const yaw = Math.atan2(0, 1);
     void yaw;
   }
+  const placed = [];
   for (const [i, h] of held) {
     const s = run.spots.find((x) => x.i === i);
     const r = 4 + Math.sqrt(h.s) * 1.6;
     g += `<circle cx="${P.X(s.x)}" cy="${P.Z(s.z)}" r="${r.toFixed(1)}" fill="${hcol(s.height)}" fill-opacity="0.75" stroke="#fff" stroke-width="2"/>`;
-    g += `<text x="${(+P.X(s.x) + r + 3).toFixed(1)}" y="${(+P.Z(s.z) + 4).toFixed(1)}" font-size="11" fill="${C.ink}">${h.s.toFixed(0)} s, ${h.shots} shot${h.shots === 1 ? '' : 's'}</text>`;
+    // Labels right of the spot (left of it near the right edge), moved down past one already there.
+    const leftSide = +P.X(s.x) > pw * 0.8;
+    const lx = leftSide ? +P.X(s.x) - r - 3 : +P.X(s.x) + r + 3;
+    let ly = +P.Z(s.z) + 4;
+    while (placed.some(([x, y]) => Math.abs(x - lx) < 110 && Math.abs(y - ly) < 14)) ly += 14;
+    placed.push([lx, ly]);
+    g += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="11" fill="${C.ink}" text-anchor="${leftSide ? 'end' : 'start'}" paint-order="stroke" stroke="#fff" stroke-width="3">${h.s.toFixed(0)} s, ${h.shots} shot${h.shots === 1 ? '' : 's'}</text>`;
   }
   const sn = run.posts.filter((x) => x.kind === 'sniper');
   const W = pw + 40;
@@ -145,7 +164,8 @@ async function timeline() {
   const top = 115;
   const ph = row * bots.length;
   const X = (t) => left + ((t - T0) / span) * pw;
-  const kindCol = (e) => (e[4] === 'regroup' ? C.s1 : e[4] === 'squad' || e[4] === 'squadWait' ? C.s5 : e[4] === 'pickup' ? C.s4 : e[2] === 'turn' ? null : C.s2);
+  const FIGHT = new Set(['fight', 'chase', 'investigate', 'cover', 'retreat', 'throw', 'engage']);
+  const kindCol = (e) => (e[4] === 'regroup' ? C.s1 : e[4] === 'squad' || e[4] === 'squadWait' ? C.s5 : e[4] === 'pickup' ? C.s4 : FIGHT.has(e[4]) ? C.s2 : '#9c9c9c');
   let g = '';
   // Director ticks, per side.
   const sides = [...new Set(bots.map((b) => b.side))];
@@ -186,7 +206,7 @@ async function timeline() {
   const H = top3 + h3 + 40;
   const head = `<text x="20" y="30" font-size="20" font-weight="700" fill="${C.ink}">${esc(`${run.meta.map}: every bot's new routes and decisions over 30 s (${run.meta.bots} bots, ${run.meta.mode})`)}</text>
 <text x="20" y="52" font-size="13" fill="${C.ink2}">${esc(`A row per bot (side, slot, role). A dot: a new route or a change of state. Grey lines: that side's director/team-brain update (once a second).`)}</text><text x="20" y="68" font-size="13" fill="${C.ink2}">${esc(`Below: bots re-routing per 100 ms (red: 5 or more), and the bots' CPU a tick (Match.lastAiMs).`)}</text>
-<g transform="translate(20,80)">${[['regrouping on its squad leader', C.s1], ['squad goal', C.s5], ['pickup', C.s4], ['anything else', C.s2]].map(([t, c], i) => `<circle cx="${6 + i * 230}" cy="6" r="5" fill="${c}"/><text x="${16 + i * 230}" y="10" font-size="12" fill="${C.ink}">${esc(t)}</text>`).join('')}</g>`;
+<g transform="translate(20,80)">${[['regrouping on its squad leader', C.s1], ['squad goal', C.s5], ['going for a pickup', C.s4], ['in or after a fight', C.s2], ['anything else', '#9c9c9c']].map(([t, c], i) => `<circle cx="${6 + i * 205}" cy="6" r="5" fill="${c}"/><text x="${16 + i * 205}" y="10" font-size="12" fill="${C.ink}">${esc(t)}</text>`).join('')}</g>`;
   await render(`bot-review-sync-${mapId}-${run.meta.bots}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif">${head}${g}</svg>`, W, H);
   void sides;
 }
