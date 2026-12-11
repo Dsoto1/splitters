@@ -66,7 +66,9 @@ describe('dodge-step and roll prediction', () => {
         }
       }
       expect(stepped).toBeGreaterThan(30);
-      expect(rolled).toBeGreaterThan(80);
+      // (Three rolls: the crouched one each loop falls in the sprint roll's cooldown. 23 ticks each since 2026-12-11,
+      // core-feel M8; 32 before.)
+      expect(rolled).toBeGreaterThan(60);
       expect(rollSnaps).toBeGreaterThan(20);
       expect(local.corrections).toBe(0);
       match.destroy();
