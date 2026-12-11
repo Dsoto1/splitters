@@ -11,6 +11,7 @@ import {
   type ValidationIssue
 } from '@tiletrigger/shared';
 import type { FromMapTest, ToMapTest } from './mapTestWorkerCore.ts';
+import { newMapTestWorker } from './newMapTestWorker.ts';
 import type { PrebuiltNav, SoloBuildReport } from '@tiletrigger/shared/match';
 import { clearNavCheck, markNavCheck, takeCrashedCheck } from './navCheckGuard.ts';
 import type { EditorApp } from './editorApp.ts';
@@ -150,7 +151,7 @@ export class MapChecks {
     let worker = this.checkWorker;
     if (!worker) {
       try {
-        worker = this.checkWorker = new Worker(new URL('./mapTestWorker.ts', import.meta.url), { type: 'module', name: 'mapissues' });
+        worker = this.checkWorker = newMapTestWorker('mapissues');
       } catch {
         this.noCheckWorker = true;
         return this.checkHere(token);
@@ -237,7 +238,7 @@ export class MapChecks {
     let worker = this.navWorker;
     if (!worker) {
       try {
-        worker = this.navWorker = new Worker(new URL('./mapTestWorker.ts', import.meta.url), { type: 'module', name: 'mapchecks' });
+        worker = this.navWorker = newMapTestWorker('mapchecks');
       } catch {
         // No workers here: on the page, as before.
         void this.checkNavigationHere(doc, token);
@@ -258,6 +259,8 @@ export class MapChecks {
           if (latest) {
             // The navmesh as built, for a Test of the map as it is (the match takes it only if built from the same).
             this.prebuilt = m.result.prebuilt ?? null;
+            // (The document it is of: View → Fights measures that one on it, fightsOverlay.ts.)
+            this.prebuiltDoc = this.prebuilt ? (this.navJob?.doc ?? null) : null;
             this.navIssues = m.result.issues;
             // "What bots know" (bot hints): the bots' own spots, worked out on the same navmesh.
             this.app.hints.setComputed(m.result.computed ?? null);
@@ -360,6 +363,8 @@ export class MapChecks {
    * match, which takes it when its key is the played map's (sim/mapNav.ts navInputKey) and builds its own otherwise.
    */
   prebuilt: PrebuiltNav | null = null;
+  /** The document `prebuilt` was built from (as made; checked as played). */
+  prebuiltDoc: MapDocument | null = null;
 
   /**
    * The drawn faces of the map as played, from the last navigation check (its worker works them out after the

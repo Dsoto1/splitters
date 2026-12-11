@@ -2574,7 +2574,7 @@ async function editorLayoutChecks(browser) {
   await shot('view-menu');
   await page.keyboard.press('Escape');
   const closed = await page.evaluate(() => ({ open: !document.getElementById('ed-view-menu').hidden, focus: document.activeElement?.id, tool: window.__editor.tool.kind }));
-  check(menuShown.open && menuShown.expanded === 'true' && firstFocus === 'ed-grid-full' && secondFocus === 'ed-overlaps' && JSON.stringify(menuShown.items) === JSON.stringify(['ed-grid:true', 'ed-grid-full:false', 'ed-overlaps:false', 'ed-breakwall-marks:true', 'ed-plan:false', 'ed-walkable:false', 'ed-view-bottest:false', 'ed-view-pins:true', 'ed-glass-auto:true', 'ed-glass-on:false', 'ed-glass-off:false', 'ed-view-tod-sky:true', 'ed-view-tod-dawn:false', 'ed-view-tod-morning:false', 'ed-view-tod-noon:false', 'ed-view-tod-afternoon:false', 'ed-view-tod-dusk:false', 'ed-view-tod-night:false', 'ed-layer-tile:true', 'ed-layer-prop:true', 'ed-layer-pickup:true', 'ed-layer-logic:true', 'ed-layer-spawn:true']) && !closed.open && closed.focus === 'ed-view-btn', `the View menu opens from its button with the arrow keys, lists grid, full grid, overlaps, breakable walls, plan view and the map layers, and Esc closes it to its button (${JSON.stringify({ menuShown, firstFocus, secondFocus, closed })})`);
+  check(menuShown.open && menuShown.expanded === 'true' && firstFocus === 'ed-grid-full' && secondFocus === 'ed-overlaps' && JSON.stringify(menuShown.items) === JSON.stringify(['ed-grid:true', 'ed-grid-full:false', 'ed-overlaps:false', 'ed-breakwall-marks:true', 'ed-plan:false', 'ed-walkable:false', 'ed-view-fights:false', 'ed-view-bottest:false', 'ed-view-pins:true', 'ed-glass-auto:true', 'ed-glass-on:false', 'ed-glass-off:false', 'ed-view-tod-sky:true', 'ed-view-tod-dawn:false', 'ed-view-tod-morning:false', 'ed-view-tod-noon:false', 'ed-view-tod-afternoon:false', 'ed-view-tod-dusk:false', 'ed-view-tod-night:false', 'ed-layer-tile:true', 'ed-layer-prop:true', 'ed-layer-pickup:true', 'ed-layer-logic:true', 'ed-layer-spawn:true']) && !closed.open && closed.focus === 'ed-view-btn', `the View menu opens from its button with the arrow keys, lists grid, full grid, overlaps, breakable walls, plan view and the map layers, and Esc closes it to its button (${JSON.stringify({ menuShown, firstFocus, secondFocus, closed })})`);
   await viewItem(page, 'ed-overlaps');
   const overlapsOn = await page.evaluate(() => window.__editor.checks.overlapsOn && document.getElementById('ed-overlaps').getAttribute('aria-checked') === 'true');
   await viewItem(page, 'ed-overlaps');
@@ -4749,6 +4749,105 @@ async function editorfreeFlow(browser) {
   await click([-26, 0, -22], 'Ceiling puts the ceiling back');
   st = await room();
   check(st && !st.noFloor && !st.noCeiling, `floor and ceiling back (${JSON.stringify(st)})`);
+
+  // ---- Alt-click with Select picks one part of a building (owner, 2026-12-11: one floor tile by a stair in a building
+  // of storeys only ever selected the whole building): a storey on the room and a stair up to it; on Level 1 an
+  // Alt-click on a floor bay picks that floor alone (marked red, named in the inspector), Delete takes out just it
+  // (one undo step); a refusal (a floor under the stair) is said; Esc and a plain click let the part go.
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await tool('room');
+  await drag([-34, 4, -26], [-26, 4, -22], 'a storey on the room');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await tool('stair');
+  await click([-34, 0, -26], 'a stair up to it');
+  const upper = async () => (await buildings()).find((b) => b.id === roomId)?.storeys.find((s) => s.z === 1);
+  check((await upper())?.bays === 6 && (await room())?.stairs === 1, `a building of two storeys with a stair (${JSON.stringify(await buildings())})`);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setTool({ kind: 'select' });
+    ed.setLevel(1, true);
+  });
+  await look([-26, 30, -36], [-26, 4, -22]);
+  const nBuildings = (await buildings()).length;
+  const partState = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const box = document.getElementById('ed-part-pick');
+      return { pick: ed.partPick, sel: ed.selPieces(), card: box?.textContent ?? '', ghost: !!ed.view.buildGhost?.isEnabled(), hint: document.getElementById('ed-part-hint')?.textContent ?? '' };
+    });
+  const altClick = async (p) => {
+    const q = await at(...p);
+    const off = await pointAt(p, q);
+    await page.keyboard.down('Alt');
+    await page.mouse.click(q.x, q.y);
+    await page.keyboard.up('Alt');
+    await page.waitForFunction(() => !!window.__editor.partPick, null, { timeout: T(5000) }).catch(() => {});
+    return off;
+  };
+  const tip = `${await hover([-26, 4, -22])} | ${await page.evaluate(() => document.getElementById('ed-tip').textContent)}`;
+  check(/Alt-click: pick one part \(floor, ceiling, wall, stair\).* \| .*Alt-click: pick one part/.test(tip), `the status line and hover card on a building say Alt-click picks one part ("${tip}")`);
+  await page.mouse.click((await at(-26, 4, -22)).x, (await at(-26, 4, -22)).y);
+  let ps = await partState();
+  check(ps.sel.join() === roomId && !ps.pick && /Alt-click/.test(ps.hint), `a click selects the whole building, the inspector says how to pick one part (${JSON.stringify(ps)})`);
+  // On Level 1 from above (the roof over it cut away, as the levels above are): the floor by the stair.
+  let off = await altClick([-26, 4, -22]);
+  ps = await partState();
+  check(ps.pick?.target.kind === 'floor' && ps.pick.level === 1 && ps.sel.join() === roomId && /^Floor · Level 1 · bay \S+ of /.test(ps.card) && /Alt-click/.test(ps.card) && ps.ghost, `Alt-click picks the floor under the pointer on Level 1, marked and named (${JSON.stringify(ps)}${off})`);
+  await shot('alt-click-floor');
+  // (Closer, for the docs' picture: docs/pictures/mapmaker-alt-click-part.jpg.)
+  if (shots) {
+    await look([-22, 19, -35], [-26, 4, -22]);
+    await shot('alt-click-floor-close');
+  }
+  let r1 = await rev();
+  const floorsBefore = (await upper())?.noFloor ?? 0;
+  await page.keyboard.press('Delete');
+  check(await changed(r1), 'Delete with a part picked edits the map');
+  await settle();
+  ps = await partState();
+  check((await upper())?.noFloor === floorsBefore + 1 && (await upper())?.bays === 6 && (await room())?.bays === 6 && (await buildings()).length === nBuildings && !ps.pick && ps.sel.length === 0, `Delete takes out just that floor; the building stays, nothing stays selected (${JSON.stringify({ upper: await upper(), ps })})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await upper())?.noFloor === floorsBefore, 'one undo step brings the floor back');
+  // On Level 2 (over the top storey) from above: its roof, Level 1's ceiling.
+  await page.evaluate(() => window.__editor.setLevel(2, true));
+  await look([-26, 34, -36], [-26, 8, -22]);
+  off = await altClick([-26, 8, -22]);
+  ps = await partState();
+  check(ps.pick?.target.kind === 'ceiling' && ps.pick.level === 1 && /^Ceiling · Level 1 · /.test(ps.card), `Alt-click on the roof picks Level 1's ceiling (${JSON.stringify(ps)}${off})`);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await look([-26, 30, -36], [-26, 4, -22]);
+  // The right-click menu's Delete names the part.
+  off = await altClick([-26, 4, -22]);
+  const q = await at(-26, 4, -22);
+  await page.mouse.click(q.x, q.y, { button: 'right' });
+  const menu = await page.waitForSelector('#ed-ctx', { timeout: T(5000) }).then((m) => m.textContent(), () => '');
+  check(/Delete floor/.test(menu ?? ''), `the right-click menu deletes the part (${menu}${off})`);
+  await page.keyboard.press('Escape');
+  check(!!(await partState()).pick, 'closing the menu keeps the part picked');
+  await page.keyboard.press('Escape');
+  check(!(await partState()).pick, 'Esc lets the part go');
+  // A plain click lets it go too (the building selected whole again).
+  await altClick([-26, 4, -22]);
+  await page.mouse.click(q.x, q.y);
+  ps = await partState();
+  check(!ps.pick && ps.sel.join() === roomId, `a plain click selects the whole building again (${JSON.stringify(ps)})`);
+  // A part Delete can't take out says why, and nothing changes: the floor the stair stands on.
+  await page.evaluate((id) => {
+    const ed = window.__editor;
+    ed.setSelection({ tiles: [], entities: [], setPieces: [id] }, true);
+    // (The stair was put on the bay at (-34, -26): map bay (-8, -6).)
+    ed.setPartPick({ placement: id, target: { kind: 'floor', bay: [-8, -6] }, level: 0, style: null });
+  }, roomId);
+  r1 = await rev();
+  const refusalCard = (await partState()).card;
+  await page.keyboard.press('Delete');
+  await settle();
+  const toast = (await page.textContent('#ed-toast')) ?? '';
+  check((await rev()) === r1 && /^Can't delete the floor: /.test(toast) && !!(await partState()).pick, `a refused part: the reason said, nothing changed, no crash ("${toast}"; inspector "${refusalCard}")`);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
   // A Roof over a Floor's terrace.
   await tool('floor');
   await drag([-14, 0, -26], [-10, 0, -22], 'a terrace');
@@ -5995,6 +6094,270 @@ async function editorwallsFlow(browser) {
   card = await cardText();
   check(/Logic names it: Door/.test(card), 'its card names the door logic sees');
   await shot('after-tile-side');
+
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
+/**
+ * MapMaker 2d, Fights on the grid (docs/MAPMAKER_SHELL.md "MapMaker 2d"): View → Fights over a room of parts with a
+ * door, in any workspace and in Plan view: the lines of sight in bays coloured by the three range bands from the weapon
+ * table (the key says them), a spawn's exposure label, the building, wall and spawn cards' fight lines, a half wall's
+ * cover height after an edit (measured again in the background), and everything gone once it is turned off.
+ * Pictures with E2E_SHOTS (`mapmaker-2d-*`).
+ */
+async function editorfightsFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const settle = () => frames(page, 3);
+  const look = async (from, to) => {
+    await page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+    await settle();
+  };
+  const shot = async (name) => {
+    if (!shots) return;
+    await page.mouse.move(800, 120);
+    await frames(page, 4);
+    const h = await page.addStyleTag({ content: '#ed-tip { visibility: hidden !important; }' });
+    await page.screenshot({ path: `${shots}/mapmaker-2d-${name}.png` }).catch(() => {});
+    await h.evaluate((el) => el.remove());
+  };
+  const runs = () => page.evaluate(() => window.__editor.fights.runs);
+  /** Wait for a measurement of the map as it now stands (after its navigation check). */
+  const measured = async (after) => {
+    await page.waitForFunction((n) => {
+      const f = window.__editor.fights;
+      return f.runs > n && f.resultDoc === window.__editor.doc;
+    }, after, { timeout: T(120000), polling: 250 });
+    await settle();
+  };
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96, { start: 'empty' });
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await page.click('#ed-modes [data-ws="build"]');
+  await settle();
+
+  // ---- A room of parts (3 × 3 bays, x 20-32 m, z 4-16 m) with a door in its north wall, and the spawn out in the open.
+  const spawnId = await page.evaluate(() => {
+    const ed = window.__editor;
+    const at = (p) => {
+      ed.hoverPoint = { x: p[0], y: 0, z: p[1] };
+      ed.build.update();
+    };
+    ed.setTool({ kind: 'build', part: 'room', style: 'door', stair: 'straight' });
+    at([22, 6]);
+    ed.build.pointerDown(false);
+    at([30, 14]);
+    ed.build.pointerUp();
+    ed.setTool({ kind: 'build', part: 'opening', style: 'door', stair: 'straight' });
+    at([26, 4.3]);
+    ed.build.pointerDown(false);
+    ed.hoverPoint = null;
+    ed.setTool({ kind: 'select' });
+    return ed.doc.entities.find((e) => e.kind === 'spawn')?.id ?? null;
+  });
+  check(!!spawnId, `the new map has a spawn (${spawnId})`);
+
+  // ---- Off at first: the cards say how to measure.
+  const placement = await page.evaluate(() => window.__editor.doc.setPieces[0].id);
+  await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), placement);
+  await settle();
+  check(/View → Fights measures/.test((await page.textContent('#ed-bld-fight').catch(() => '')) ?? ''), 'with Fights off, the building card says View → Fights measures its lines');
+
+  // ---- View → Fights: measured in the background once the navigation check has its navmesh.
+  const before = await runs();
+  await viewItem(page, 'ed-view-fights');
+  check(await page.evaluate(() => window.__editor.fights.on), 'View → Fights turns the overlay on');
+  await measured(before);
+  const r = await page.evaluate(() => {
+    const f = window.__editor.fights;
+    const x = f.result;
+    const bayRule = (m) => Math.max(1, Math.round(m / 4));
+    const band = (m) => (bayRule(m) <= x.bands.close ? 'close' : bayRule(m) <= x.bands.mid ? 'mid' : 'long');
+    return {
+      bands: x.bands,
+      reused: x.reused,
+      lines: x.lines.length,
+      byBand: ['close', 'mid', 'long'].map((b) => x.lines.filter((l) => l.band === b).length),
+      ruled: x.lines.every((l) => l.bays === bayRule(l.length) && l.band === band(l.length)),
+      spawns: x.spawns.map((s) => s.id),
+      mesh: !!window.__editor.view.scene.getMeshByName('edMapTest_fights'),
+      labels: document.querySelectorAll('.ed-fight-label').length,
+      spawnLabel: !!document.querySelector('.ed-fight-label.spawn'),
+      legend: document.getElementById('ed-fights-legend')?.textContent ?? '',
+    };
+  });
+  check(r.bands.close === 3 && r.bands.mid === 8, `the bands from the weapon table: close up to 3 bays, mid up to 8 (${JSON.stringify(r.bands)})`);
+  check(r.reused, "it measured on the navigation check's own navmesh (none built again)");
+  check(r.lines > 0 && r.ruled && r.byBand[2] > 0, `lines of sight in bays, each in its band, long ones across the open map (${JSON.stringify(r.byBand)})`);
+  check(r.mesh && r.labels > 0 && r.spawnLabel && r.spawns.includes(spawnId), `the lines drawn, their bays and the spawn's exposure labelled (${r.labels} labels)`);
+  check(/close: up to 3 bays, shotguns and SMGs/.test(r.legend) && /mid: 4-8 bays, rifles and carbines/.test(r.legend) && /long: 9 bays and more, rifles and snipers/.test(r.legend), `the key says the bands and their guns (${r.legend.slice(0, 160)})`);
+  await look([26, 40, -30], [26, 0, 10]);
+  await shot('editor-camera');
+
+  // ---- The cards' fight lines: the building's (longest line from inside), the wall's, the spawn's.
+  await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), placement);
+  await settle();
+  const bld = (await page.textContent('#ed-bld-fight').catch(() => '')) ?? '';
+  check(/^longest line inside: \d+ bays? \(close: shotguns and SMGs\) · from inside out: \d+ bays? \((mid|long): /.test(bld), `the building card gives its longest line inside (close, a 3-bay room) and out through its door, in bays and bands (${bld})`);
+  await look([27, 7, -12], [27, 1.5, 8]);
+  const s = await page.evaluate(() => window.__editor.view.projectInView({ x: 30, y: 2, z: 4 }));
+  await page.mouse.move(s.x, s.y);
+  await settle();
+  await page.mouse.click(s.x, s.y);
+  await page.waitForSelector('#ed-wall-card', { timeout: T(5000) });
+  const wall = (await page.textContent('#ed-wall-fight').catch(() => '')) ?? '';
+  check(/^longest line from its two bays: \d+ bays? \(/.test(wall), `the wall card gives the longest line from the bays either side of it (${wall})`);
+  // A half wall there: measured again after the edit, and its cover height found.
+  const n1 = await runs();
+  await page.selectOption('#ed-wall-style', 'half');
+  await settle();
+  await measured(n1);
+  const cover = await page.evaluate(() => window.__editor.fights.result.cover.filter((c) => c.at.z > 3 && c.at.z < 5 && c.at.x > 27.5 && c.at.x < 32.5).map((c) => [c.height, c.hides]));
+  check(cover.length > 0 && cover.every(([h]) => h > 0.5 && h < 1.75), `the half wall is low cover with its height (${JSON.stringify(cover)})`);
+  check(!!(await page.$('.ed-fight-label.cover')), 'cover heights are labelled');
+  await shot('after-half-wall');
+  await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [id] }), spawnId);
+  await settle();
+  const sp = (await page.textContent('#ed-spawn-fight').catch(() => '')) ?? '';
+  check(/% of the map sees it, from \d+ to \d+ bays away|nowhere on the map sees it/.test(sp), `the spawn's card says how much of the map sees it (${sp})`);
+
+  // ---- In any workspace, and in Plan view.
+  await page.click('#ed-modes [data-ws="entities"]');
+  await settle();
+  check(await page.evaluate(() => !!window.__editor.view.scene.getMeshByName('edMapTest_fights')), 'the overlay stays in the Gameplay workspace');
+  await page.click('#ed-modes [data-ws="build"]');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => window.__editor.plan.on === true, null, { timeout: T(5000) });
+  await settle();
+  check(await page.evaluate(() => !!window.__editor.view.scene.getMeshByName('edMapTest_fights')), 'and in Plan view');
+  await shot('top-down');
+  await page.keyboard.press('KeyK');
+  await settle();
+
+  // ---- (Owner, 2026-12-10, "2b") A big map: more than 16 spawns, and their labels and lines hide until the camera
+  // comes close or a spawn is selected; what shows never overlaps (labels, problem pins).
+  const overlaps = () => page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('.ed-fight-label:not([hidden]), #ed-problem-pins:not([hidden]) .ed-problem-pin:not([hidden])')].map((e) => [e.className, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+    const out = [];
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const [ca, a] = boxes[i];
+      const [cb, b] = boxes[j];
+      if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) out.push(`${ca} / ${cb}`);
+    }
+    return { n: boxes.length, out };
+  });
+  const many = await page.evaluate(() => {
+    const ed = window.__editor;
+    const entities = [];
+    for (let i = 0; i < 18; i++) entities.push({ id: `fights_sp${i}`, kind: 'spawn', position: [4 + (i % 6) * 8, 0, 26 + Math.floor(i / 6) * 8], yaw: 0, team: null });
+    ed.run('Place spawns', { kind: 'addEntities', entities });
+    return ed.doc.entities.filter((e) => e.kind === 'spawn').length;
+  });
+  const n2 = await runs();
+  await measured(n2);
+  await look([24, 120, -50], [24, 0, 34]);
+  const far = await page.evaluate(() => window.__editor.fights.shownSpawns());
+  check(many > 16 && far.big && far.labels.length === 0 && far.lines.length === 0, `a big map (${many} spawns): zoomed out, no spawn labels or lines (${JSON.stringify(far)})`);
+  check(/spawns: select one, or come closer/.test((await page.textContent('#ed-fights-legend')) ?? ''), 'the key says how to see a big map spawn');
+  const farOv = await overlaps();
+  check(farOv.out.length === 0, `zoomed out, nothing shown overlaps (${farOv.n} shown: ${farOv.out.slice(0, 4).join('; ')})`);
+  await shot('big-zoomed-out');
+  // (The most exposed of them: one with lines of sight to show.)
+  const pick = await page.evaluate(() => [...window.__editor.fights.result.spawns].filter((x) => x.id.startsWith('fights_sp')).sort((a, b) => b.lines.length - a.lines.length || b.share - a.share)[0].id);
+  await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [id] }), pick);
+  await settle();
+  const picked = await page.evaluate(() => window.__editor.fights.shownSpawns());
+  check(picked.labels.includes(pick) && picked.lines.length === 1 && picked.lines[0] === pick && picked.labels.length === 1, `a selected spawn shows its label and its longest lines, the others still hidden (${JSON.stringify(picked)})`);
+  check(await page.evaluate(() => !!window.__editor.view.scene.getMeshByName('edMapTest_fightsSpawns')), "the selected spawn's lines are drawn");
+  await shot('big-selected');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await look([16, 12, 10], [16, 0, 30]);
+  const near = await page.evaluate(() => window.__editor.fights.shownSpawns());
+  check(near.labels.length > 0 && near.labels.length < many && near.lines.length === 0, `zoomed in, the nearby spawns' labels show (${near.labels.join(', ')}), not the far ones, and no lines until one is selected`);
+  const nearOv = await overlaps();
+  check(nearOv.out.length === 0, `zoomed in, nothing shown overlaps (${nearOv.n} shown: ${nearOv.out.slice(0, 4).join('; ')})`);
+  await shot('big-zoomed-in');
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.run('Remove spawns', { kind: 'removeEntities', entities: ed.doc.entities.filter((e) => e.id.startsWith('fights_sp')) });
+  });
+
+  // ---- Off: the lines, labels and key go; the cards say how to measure again.
+  await viewItem(page, 'ed-view-fights');
+  await settle();
+  const off = await page.evaluate(() => ({ on: window.__editor.fights.on, mesh: !!window.__editor.view.scene.getMeshByName('edMapTest_fights'), labels: document.querySelectorAll('.ed-fight-label').length, legend: !!document.getElementById('ed-fights-legend') }));
+  check(!off.on && !off.mesh && !off.labels && !off.legend, `View → Fights off takes it all away (${JSON.stringify(off)})`);
+
+  // ---- Pictures on real maps (only with E2E_SHOTS and E2E_FIGHTS_MAPS, e.g. "St. Jasper's Military Academy|Rockfall Canyon"):
+  // each opened from File → Open, measured, then from the editor camera and top-down (Plan view).
+  if (shots && process.env.E2E_FIGHTS_MAPS) {
+    await page.evaluate(() => window.__editor.setOwner?.(true));
+    for (const [n, name] of process.env.E2E_FIGHTS_MAPS.split('|').entries()) {
+      await fileItem(page, 'ed-open');
+      const rowSel = `#ed-library li:has-text(${JSON.stringify(name)})`;
+      await page.waitForSelector(rowSel, { timeout: T(60000) });
+      const was = await page.evaluate(() => window.__editor.doc.metadata.id);
+      page.once('dialog', (d) => d.accept());
+      await page.locator(rowSel).first().locator('button').first().click();
+      await page.waitForFunction((b) => window.__editor.doc.metadata.id !== b, was, { timeout: T(300000) });
+      const n0 = await runs();
+      if (!(await page.evaluate(() => window.__editor.fights.on))) await viewItem(page, 'ed-view-fights');
+      await page.waitForFunction((k) => window.__editor.fights.runs > k && window.__editor.fights.resultDoc === window.__editor.doc, n0, { timeout: T(600000), polling: 500 });
+      const slug = n ? 'outdoor' : 'stjaspers';
+      const view = process.env[`E2E_FIGHTS_VIEW_${n}`];
+      if (view) await look(...JSON.parse(view));
+      await shot(`${slug}-editor`);
+      const realOv = await overlaps();
+      check(realOv.out.length === 0, `${name}: nothing shown overlaps (${realOv.n} shown: ${realOv.out.slice(0, 4).join('; ')})`);
+      if (await page.evaluate(() => window.__editor.fights.bigMap())) {
+        // A big map: one spawn selected (the most exposed on the ground) from the same camera, then up close to it.
+        const sp = await page.evaluate(() => {
+          const r = window.__editor.fights.result;
+          // (On the ground storey, so the camera over the map sees it.)
+          const ground = r.spawns.filter((x) => x.pos.y > -2 && x.pos.y < 3 && x.lines.length);
+          const s = [...(ground.length ? ground : r.spawns)].sort((a, b) => b.share - a.share)[0];
+          window.__editor.setSelection({ tiles: [], entities: [s.id] });
+          return s.pos;
+        });
+        await settle();
+        const sel = await page.evaluate(() => window.__editor.fights.shownSpawns());
+        check(sel.labels.length >= 1 && sel.lines.length === 1, `${name}: the selected spawn shows its label and lines (${JSON.stringify(sel)})`);
+        await shot(`${slug}-selected`);
+        await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+        await look([sp.x, sp.y + 16, sp.z - 24], [sp.x, sp.y, sp.z]);
+        const close = await page.evaluate(() => window.__editor.fights.shownSpawns());
+        const closeOv = await overlaps();
+        check(close.labels.length > 0 && closeOv.out.length === 0, `${name}: up close the nearby spawns' labels show (${close.labels.length}), nothing overlapping (${closeOv.out.slice(0, 4).join('; ')})`);
+        await shot(`${slug}-zoomed-in`);
+        if (view) await look(...JSON.parse(view));
+      }
+      await page.evaluate(() => window.__editor.plan.toggle());
+      // (A big map's plan is slow to draw on a software renderer.)
+      await page.waitForFunction(() => window.__editor.plan.on === true, null, { timeout: T(120000), polling: 1000 });
+      await settle();
+      await shot(`${slug}-top`);
+      await page.evaluate(() => window.__editor.plan.toggle());
+      await settle();
+      console.log(`fights on ${name}: ${await page.evaluate(() => { const r = window.__editor.fights.result; return `${r.lines.length} lines, ${r.cover.length} cover, ${r.spawns.length} spawns, ${r.places} places, ${r.ms} ms, reused ${r.reused}`; })}`);
+    }
+  }
 
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
@@ -24020,7 +24383,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
