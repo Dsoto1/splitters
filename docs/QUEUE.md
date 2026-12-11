@@ -80,6 +80,7 @@ Everything else keeps its place below these.
 - `wip/padsetup-flake` (lane B helper, 2026-12-02): the `padsetup` flake root-caused (the test's press held across two slow frames, so the d-pad repeated; docs/FLAKES.md "Root-caused"); checking on `check/padsetup-flake`. Takes padsetup off "Left" in the fix batch below.
 - `wip/ranks-titles` (lane B helper, 2026-12-03): the roster's other titles give way to the rank with ranks on; checking on `check/ranks-titles`.
 - `wip/british-soldier` (lane A: the Royal Engineers officer, ladder clips, indoor swing): claim only.
+- **Ready to land:** `wip/split-screen-1 · 223586ad6 · 48697966839` (lane B's "Splitters FABLE 5.2", 2026-12-11; split screen step 1, seats inside the client: no behaviour change; green on attempt 2, attempt 1's only failure the known `slidepeek` flake "Bob sees Alice slide", docs/FLAKES.md).
 - `wip/mapmaker-floors` (lane A helper, 2026-12-04; plan item 1d Designing a floor): green, Ready to land.
 - `wip/mapmaker-landing` (lane A helper, 2026-12-05; plan item 1d point a, the owner's "Small landing"): a stair brings a small landing floor (no walls or roof), not a copy of the storey; green, Ready to land.
 - `wip/mapmaker-2a` (lane A helper, 2026-12-07; plan item 2a One grid and the shell): bay grid always on with names, new maps of parts, the File menu, the Map card, Test off the workspace bar, problems as pins (docs/MAPMAKER_SHELL.md); green d142ec852 (run 47854730568), Ready to land.
