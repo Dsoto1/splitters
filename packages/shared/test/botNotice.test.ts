@@ -174,3 +174,53 @@ describe('footsteps', () => {
     expect(crouch.looked).toBe(false);
   }, 60_000);
 });
+
+describe('investigate, do not know', () => {
+  it('a bot whose meter on a still rooftop camper is past half steps toward them to look; it fights only once full', () => {
+    const results: string[] = [];
+    let checked = 0;
+    let firedEarly = 0;
+    for (const seed of [1, 2, 3]) {
+      const match = new Match(street(), { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0 }, seed);
+      const me = match.addHuman('roof')! as Combatant;
+      const bot = match.addBot('looker', { ...CORE_BOT_PROFILES[1]!, tags: [] }, BOT_DIFFICULTIES.normal, false)! as Combatant;
+      const brain = bot.bot! as unknown as { yaw: number; pitch: number; notice: NoticeMeter; state: string; heard: unknown; checkHeard: unknown };
+      let seq = 0;
+      let held = true;
+      let closest = Infinity;
+      let start = Infinity;
+      let investigated = false;
+      for (let t = 0; t < 10 * TICK_RATE; t++) {
+        me.move.pos = { x: 13, y: 7, z: 5.6 };
+        me.move.velY = 0;
+        match.queueInputs(me.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: 0, pitch: -0.2, buttons: BUTTON_CROUCH }]);
+        // Held on the street looking up the road toward the house until its meter is past half; then on its own.
+        if (held) {
+          bot.move = { pos: { x: 2, y: 0, z: 13 }, velY: 0, grounded: true };
+          brain.yaw = Math.atan2(13 - 2, 5.6 - 13) - 0.4;
+          brain.pitch = 0;
+        }
+        me.health = bot.health = 100;
+        const events = match.step() as { e: string; s?: number }[];
+        const level = brain.notice.level(me.slot, match.tick, 8);
+        const d = Math.hypot(bot.move.pos.x - 13, bot.move.pos.z - 5.6);
+        if (held && level >= NOTICE.check) {
+          held = false;
+          start = d;
+        }
+        if (level >= 1) break;
+        if (events.some((e) => e.e === 'shot' && e.s === bot.slot)) firedEarly++;
+        if (!held) {
+          closest = Math.min(closest, d);
+          if (brain.state === 'investigate' && brain.heard === brain.checkHeard) investigated = true;
+        }
+      }
+      results.push(`seed ${seed}: from ${start.toFixed(1)} m to ${closest.toFixed(1)} m, investigated ${investigated}`);
+      if (investigated && closest < start - 1.5) checked++;
+      match.destroy();
+    }
+    console.log(`investigate: ${results.join('; ')}`);
+    expect(checked).toBeGreaterThanOrEqual(2);
+    expect(firedEarly).toBe(0);
+  }, 120_000);
+});

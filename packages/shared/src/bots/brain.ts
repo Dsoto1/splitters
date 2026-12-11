@@ -800,7 +800,10 @@ export class BotBrain {
   /** Whether it notices over time (Player Bots; NPCs (campaign, encounters, the horde) see at once, as before). */
   private readonly noticing: boolean;
   /** A partly noticed enemy it glances at ("huh?"): where, and when last seen there. */
-  private glimpse: { pos: Vec3; tick: number } | null = null;
+  private glimpse: { pos: Vec3; tick: number; slot: number; level: number } | null = null;
+  /** A short look at a partly noticed enemy's spot (investigate, notice.ts NOTICE.check): the `heard` it set, and when it may set another. */
+  private checkHeard: { pos: Vec3; tick: number } | null = null;
+  private nextCheck = 0;
   /** A sight line's end for the share shown (scratch). */
   private readonly bodyTo = { x: 0, y: 0, z: 0 };
   /** Its skill tier's choices (reaction spread, decision noise, scan dwell): a stream of its own, so the others stay as they were. */
@@ -3452,11 +3455,34 @@ export class BotBrain {
     const level = m.fill(o.slot, tick, rate, this.difficulty.perceptionIntervalTicks);
     if (level >= 1) return out;
     out.noticed = false;
-    if (level >= NOTICE.glance && (!this.glimpse || this.glimpse.tick !== tick)) this.glimpse = { pos: { x: head.x, y: head.y, z: head.z }, tick };
+    if (level >= NOTICE.glance && (!this.glimpse || this.glimpse.tick !== tick || this.glimpse.level < level)) this.glimpse = { pos: { x: head.x, y: head.y, z: head.z }, tick, slot: o.slot, level };
     return out;
   }
 
   private readonly noticeOut = { noticed: true, rays: 0 };
+
+  /**
+   * Investigate, don't know (notice.ts NOTICE.check): an enemy's meter past half, not yet full, nothing in its sights and
+   * nothing louder to go to: a short check, a point a few metres toward where they showed (CHECK_STEP; a noise to the
+   * scored choices, so an objective, an order or a carrier's run still wins, choices.ts leaveCost), while the look goes
+   * there (glimpsed). At most one every CHECK_EVERY; it fights only once the meter is full.
+   */
+  private considerCheck(view: BotWorldView): void {
+    const tick = view.tick;
+    const g = this.glimpse;
+    if (!g || tick < this.nextCheck || g.level < NOTICE.check || tick - g.tick > this.difficulty.perceptionIntervalTicks) return;
+    if (this.targetSlot !== null || view.orderGoal?.run || view.self.mounted || (this.heard && this.heard !== this.checkHeard && tick - this.heard.tick < TICK_RATE * 6)) return;
+    this.nextCheck = tick + NOTICE.checkEvery * TICK_RATE;
+    const me = view.self.pos;
+    const dx = g.pos.x - me.x;
+    const dz = g.pos.z - me.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 2) return;
+    const k = Math.min(1, NOTICE.checkStep / d);
+    const p = view.nav.closestPoint({ x: me.x + dx * k, y: me.y + 0.5, z: me.z + dz * k }, { x: 2, y: 2, z: 2 });
+    if (!p) return;
+    this.heard = this.checkHeard = { pos: { ...p }, tick };
+  }
 
   /** The last tick of footsteps it took in (hearSteps). */
   private stepsRead = -1;
@@ -3478,7 +3504,7 @@ export class BotBrain {
       if (d >= st.range) continue;
       if (!(hostile ??= slotsOf(view.others)).has(st.by)) continue;
       const level = this.notice.bump(st.by, tick, STEPS.fill * (1 - d / st.range));
-      this.glimpse = { pos: { x: st.pos.x, y: st.pos.y + 1.2, z: st.pos.z }, tick };
+      this.glimpse = { pos: { x: st.pos.x, y: st.pos.y + 1.2, z: st.pos.z }, tick, slot: st.by, level };
       if (level >= 1) this.enemies.note(st.by, st.pos, tick, 'heard');
     }
   }
@@ -3514,7 +3540,7 @@ export class BotBrain {
     if (this.enemies.knows(o.slot, tick, keep) || this.enemies.expected(o.pos, tick, keep)) a = NOTICE.expected;
     const edge = NOTICE.edgeSeconds * TICK_RATE;
     if (this.targetSlot !== null || tick - this.underFireTick <= edge || tick - this.hurtTick <= edge) a = Math.max(a, NOTICE.fighting);
-    if (this.heard && tick - this.heard.tick <= NOTICE.heardSeconds * TICK_RATE) a = Math.max(a, NOTICE.heardShot);
+    if (this.heard && this.heard !== this.checkHeard && tick - this.heard.tick <= NOTICE.heardSeconds * TICK_RATE) a = Math.max(a, NOTICE.heardShot);
     return a;
   }
 
@@ -4701,6 +4727,7 @@ export class BotBrain {
     }
 
     if (this.noticing && view.steps) this.hearSteps(view, view.steps);
+    if (this.noticing && !best) this.considerCheck(view);
     if (best) {
       this.targetSlot = best.o.slot;
       const t = best.o;

@@ -65,6 +65,13 @@ export const NOTICE = {
   decay: 0.3,
   /** A partly noticed enemy past this level draws a glance ("huh?") from a bot that isn't busy. */
   glance: 0.4,
+  /**
+   * Investigate, don't know: a meter past `check` (not full) sends a bot that isn't busy a few metres (`checkStep`)
+   * toward where the enemy showed, to look (at most once every `checkEvery` s; the scored choices decide, so goals win).
+   */
+  check: 0.5,
+  checkStep: 4,
+  checkEvery: 4,
   /** How often (ticks) a filling enemy's share shown is cast again (three rays; between, the last share). */
   shownEvery: 12,
 } as const;
