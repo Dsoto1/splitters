@@ -2485,7 +2485,7 @@ interface Playing {
   phase: number;
   /** Moved by its handle since it last stepped: it steps this frame, wherever it is (a moving ball never lags). */
   moved: boolean;
-  /** An explosion (VfxOptions.blast): every frame while in view, however far (frameGovernor.ts governedStride). */
+  /** An explosion (VfxOptions.blast): in view, every frame through its burst and every second frame after, however far (frameGovernor.ts governedStride). */
   smooth: boolean;
 }
 
@@ -2594,7 +2594,7 @@ function rootMatrix(at: Vector3, place: VfxPlace): Matrix {
 }
 
 /** How often an effect placed by `root` steps (frameGovernor.ts governedStride): by its distance from `eye` and whether any of it is in view. */
-function strideOf(root: Matrix, eye: Vector3, planes: readonly Plane[], level: number, smooth: boolean): number {
+function strideOf(root: Matrix, eye: Vector3, planes: readonly Plane[], level: number, blastAge: number): number {
   const m = root.m;
   const x = m[12]!;
   const y = m[13]!;
@@ -2612,7 +2612,7 @@ function strideOf(root: Matrix, eye: Vector3, planes: readonly Plane[], level: n
   const dz = z - eye.z;
   // Measured to the nearest of its reach, so a big blast's near edge counts as near.
   const d = Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - r);
-  return governedStride(d * d, on, level, smooth);
+  return governedStride(d * d, on, level, blastAge);
 }
 
 /**
@@ -2937,7 +2937,7 @@ export class GodotVfx {
       const p = playing[i]!;
       p.owed += wall;
       if (eye && !p.moved) {
-        const stride = strideOf(p.root, eye, planes!, level, p.smooth);
+        const stride = strideOf(p.root, eye, planes!, level, p.smooth ? p.t : -1);
         if (stride > 1 && (frame + p.phase) % stride !== 0) {
           this.skipped++;
           playing[kept++] = p;

@@ -5,12 +5,13 @@ import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { GodotVfx, seedVfxDraws } from '../src/game/godotVfx.ts';
-import { FAR_BLAST_FROM, FAR_BLAST_GROW, FAR_BLAST_MIN, FAR_BLAST_SHARE, FAR_BLAST_TO, GOVERN_FAR, GOVERN_NEAR, farBlastAmount, farBlastShare, governedStride, governor } from '../src/game/frameGovernor.ts';
+import { FAR_BLAST_BURST_S, FAR_BLAST_FROM, FAR_BLAST_GROW, FAR_BLAST_MIN, FAR_BLAST_SHARE, FAR_BLAST_TO, GOVERN_FAR, GOVERN_NEAR, farBlastAmount, farBlastShare, governedStride, governor } from '../src/game/frameGovernor.ts';
 
 /**
  * Far explosions (owner, 2026-12-11: "explosions seem like they stutter far away"; docs/perf/2026-12-07-big-battles.md,
- * step 6): an explosion in view steps every frame at any distance while the governor cuts, and far off starts with
- * fewer, larger particles (the same area), so it costs about what its skipped frames saved.
+ * step 6): an explosion in view steps every frame through its burst at any distance while the governor cuts, and far off starts with
+ * fewer, a little larger particles, so it costs no more than its skipped frames saved; after its burst it steps every
+ * second frame (its smoke rising slowly).
  */
 
 const realFetch = globalThis.fetch;
@@ -77,21 +78,35 @@ function blast(level: number, at: Vector3, o: { blast?: boolean; farBlast?: bool
 }
 
 describe('far explosions (step 6)', () => {
-  it('an explosion in view steps every frame at any distance; off screen it may still stride', () => {
-    for (const d of [GOVERN_NEAR - 1, GOVERN_NEAR + 1, GOVERN_FAR + 1, 200]) for (const level of [0.25, 0.5, 1]) expect(governedStride(d * d, true, level, true)).toBe(1);
-    expect(governedStride((GOVERN_FAR + 1) ** 2, false, 1, true)).toBe(3);
-    expect(governedStride((GOVERN_FAR + 1) ** 2, true, 1, false)).toBe(3);
+  it('an explosion in view steps every frame through its burst at any distance, every second frame after; off screen it may still stride', () => {
+    for (const d of [GOVERN_NEAR + 1, GOVERN_FAR + 1, 200])
+      for (const level of [0.25, 0.5, 1]) {
+        expect(governedStride(d * d, true, level, 0)).toBe(1);
+        expect(governedStride(d * d, true, level, FAR_BLAST_BURST_S - 0.01)).toBe(1);
+        expect(governedStride(d * d, true, level, FAR_BLAST_BURST_S)).toBe(2);
+        expect(governedStride(d * d, true, level, 2.5)).toBe(2);
+      }
+    // Near, every frame whatever its age; with nothing cut, every frame.
+    expect(governedStride((GOVERN_NEAR - 1) ** 2, true, 1, 2)).toBe(1);
+    expect(governedStride(200 ** 2, true, 0, 2)).toBe(1);
+    expect(governedStride((GOVERN_FAR + 1) ** 2, false, 1, 0)).toBe(3);
+    expect(governedStride((GOVERN_FAR + 1) ** 2, true, 1)).toBe(3);
   });
 
-  it('a marked explosion 55 m off in view is never put off at the full level; unmarked (or perfoff=farblast) it is', () => {
+  it('a marked explosion 55 m off in view is never put off through its burst at the full level; unmarked (or perfoff=farblast) it is', () => {
     const at = new Vector3(0, 0, 55);
-    const marked = blast(1, at);
-    expect(marked.stepped).toBeGreaterThan(30);
-    expect(marked.skipped).toBe(0);
-    expect(blast(1, at, { blast: false }).skipped).toBeGreaterThan(0);
-    expect(blast(1, at, { farBlast: false }).skipped).toBeGreaterThan(0);
+    const burstFrames = Math.floor(FAR_BLAST_BURST_S / 0.033);
+    const burst = blast(1, at, { frames: burstFrames });
+    expect(burst.stepped).toBe(burstFrames);
+    expect(burst.skipped).toBe(0);
+    expect(blast(1, at, { blast: false, frames: burstFrames }).skipped).toBeGreaterThan(burstFrames / 2);
+    expect(blast(1, at, { farBlast: false, frames: burstFrames }).skipped).toBeGreaterThan(burstFrames / 2);
+    // After its burst, every second frame (an unmarked one every third).
+    const whole = blast(1, at, { frames: 60 });
+    const after = 60 - burstFrames;
+    expect(Math.abs(whole.skipped - after / 2)).toBeLessThanOrEqual(1);
     // Behind the camera it strides like any effect.
-    expect(blast(1, new Vector3(0, 0, -55)).skipped).toBeGreaterThan(0);
+    expect(blast(1, new Vector3(0, 0, -55), { frames: burstFrames }).skipped).toBeGreaterThan(burstFrames / 2);
   });
 
   it('the share: all within FAR_BLAST_FROM or with nothing cut, a smooth ramp to FAR_BLAST_SHARE at FAR_BLAST_TO, by the level up to half', () => {

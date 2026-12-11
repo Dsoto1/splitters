@@ -202,15 +202,22 @@ export const GOVERN_FAR = 40;
  * skipped frame's time is summed into the next step, so a far effect keeps its timing (no slow motion, no early or
  * late end); only its pieces move in bigger steps.
  */
-export function governedStride(d2: number, onScreen: boolean, level = governor.level, smooth = false): number {
+export function governedStride(d2: number, onScreen: boolean, level = governor.level, blastAge = -1): number {
   if (level <= 0) return 1;
   if (!onScreen) return level >= 0.5 ? 3 : 2;
-  // An explosion in view (VfxOptions.blast) steps every frame at any distance (owner, 2026-12-11: far blasts
-  // stuttered); farBlastShare pays for it with fewer, larger particles far off.
-  if (smooth) return 1;
   if (d2 < GOVERN_NEAR * GOVERN_NEAR) return 1;
+  // An explosion in view (VfxOptions.blast; `blastAge` its time in seconds) steps every frame at any distance while it
+  // bursts, then every second frame (owner, 2026-12-11: far blasts stuttered); farBlastShare pays for it.
+  if (blastAge >= 0) return blastAge < FAR_BLAST_BURST_S ? 1 : 2;
   return level >= 0.5 && d2 >= GOVERN_FAR * GOVERN_FAR ? 3 : 2;
 }
+
+/**
+ * An explosion's burst (s of its own time): its fireball, flash, rings and shrapnel flying out fast, where a step every
+ * third frame read as a stutter far off. After it, its smoke rises and thins slowly (a far blast's smoke moves under a
+ * pixel a frame), stepped every second frame in view while the governor cuts.
+ */
+export const FAR_BLAST_BURST_S = 0.8;
 
 /** Far explosions' thinning (farBlastShare) starts at this distance (m) ... */
 export const FAR_BLAST_FROM = 25;
