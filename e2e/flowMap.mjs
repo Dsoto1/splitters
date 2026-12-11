@@ -34,6 +34,10 @@ export const FLOWS = [
   'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay',
 ];
 
+/** The runner, and the flow lists its `flows` table spreads by name (tools/ci/runFlows.mjs reads the table). */
+export const RUN_FILE = 'e2e/run.mjs';
+export const FLOW_LISTS = { MAP_FLOWS, CHARACTER_FLOWS, FLASHING_FLOWS, EDITOR_UX_FLOWS };
+
 /** Maps that have a flow of their own, so the tour leaves them out. */
 export const COVERED_MAPS = new Set(['phase0_arena', 'm3_vault', 'm4_outpost', 'sandgate', 'citadel', 'canyon', COVERAGE_MAP, 'test_breakthrough']);
 
@@ -329,8 +333,10 @@ const MAPMAKER_PERF_PATHS = /^packages\/client\/src\/(editor\/|mapMeshes\.ts|bac
  * `tour`: a full run (nightly, v* tags, Run workflow) that takes the browser map tour; otherwise the tour's parts are
  * left out: the flows a rule maps to the tour get the coverage map's flow instead, and a change to a few maps tours
  * just those maps (`maps`, at most MAX_NAMED_MAPS; more run the parts that hold them).
+ * `runFlows`: the flows a change to e2e/run.mjs touches (tools/ci/runFlows.mjs compares the file before and after;
+ * tools/ci/select.mjs passes it). Without it, as before, a change to the runner runs everything.
  */
-export function selectForPaths(paths, mapIds = [], { tour = false } = {}) {
+export function selectForPaths(paths, mapIds = [], { tour = false, runFlows = null } = {}) {
   const changedMaps = [];
   const flows = new Set();
   const unit = new Set();
@@ -380,6 +386,12 @@ export function selectForPaths(paths, mapIds = [], { tour = false } = {}) {
       full = true;
       unitAll = true;
       reasons.push(`${p}: not a map file the tour knows`);
+      continue;
+    }
+    // The runner: the flows whose own code changed (and the tests of CI's tools), when the caller could tell.
+    if (p === RUN_FILE && Array.isArray(runFlows)) {
+      for (const f of runFlows) flows.add(f);
+      unit.add('tools');
       continue;
     }
     if (characterChange && CONTENT_LEDGERS.test(p)) {
