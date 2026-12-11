@@ -7,6 +7,7 @@ import { ASSAULT, CLOSE, JOB_DELAY_S, JobClock, RECON, SUPPORT, carriedJob, clas
 import { CLASS_IDS } from '../src/sim/classes.ts';
 import { VantageBoard } from '../src/bots/vantage.ts';
 import { makeMap } from './helpers.ts';
+import type { BotPlan } from '../src/bots/director.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -154,7 +155,7 @@ describe('jobs in a match', () => {
     const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [4, 4] }, 5);
     new BotFiller(match).rebalance(8);
     for (let i = 0; i < 30; i++) match.step();
-    const plan = (slot: number) => (match as unknown as { director: { planFor(s: number): { arms?: boolean } } }).director.planFor(slot);
+    const plan = (slot: number) => (match as unknown as { director: { planFor(s: number): BotPlan } }).director.planFor(slot);
     const bot = match.combatants().find((c) => c.kind === 'bot' && c.alive && c.bot && fitsRecon(c.bot.profile) && !c.bot.profile.tags.includes('RECKLESS') && c.bot.jobIn(plan(c.slot))?.job !== 'recon' && c.bot.roleIn(plan(c.slot)) === 'squad')!;
     expect(bot).toBeTruthy();
     expect(plan(bot.slot).arms).toBe(true);
@@ -166,7 +167,7 @@ describe('jobs in a match', () => {
     for (let i = 0; i < TICK_RATE * 4; i++) match.step();
     if (bot.alive && bot.weapons.has(weaponCode(def))) {
       expect(bot.bot!.jobIn(plan(bot.slot))).toBe(RECON);
-      expect(bot.bot!.roleIn(plan(bot.slot) as never)).toBe('sniper');
+      expect(bot.bot!.roleIn(plan(bot.slot))).toBe('sniper');
     }
   });
 
@@ -174,7 +175,7 @@ describe('jobs in a match', () => {
     const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], classes: true, teamSizes: [5, 5] }, 3);
     new BotFiller(match).rebalance(10);
     for (let i = 0; i < 20; i++) match.step();
-    const plan = (slot: number) => (match as unknown as { director: { planFor(s: number): { arms?: boolean; cls?: string | null } } }).director.planFor(slot);
+    const plan = (slot: number) => (match as unknown as { director: { planFor(s: number): BotPlan } }).director.planFor(slot);
     const bots = match.combatants().filter((c) => c.kind === 'bot' && c.alive && c.cls);
     expect(bots.length).toBeGreaterThan(5);
     for (const c of bots) {
@@ -191,7 +192,7 @@ describe('jobs in a match', () => {
     new BotFiller(match).rebalance(4);
     match.step();
     for (const c of match.combatants().filter((x) => x.kind === 'bot')) {
-      const plan = (match as unknown as { director: { planFor(s: number): { arms?: boolean } } }).director.planFor(c.slot);
+      const plan = (match as unknown as { director: { planFor(s: number): BotPlan } }).director.planFor(c.slot);
       expect(plan.arms).toBe(false);
       expect(c.bot!.jobIn(plan as never)).toBeNull();
     }
