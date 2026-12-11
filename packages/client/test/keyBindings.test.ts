@@ -135,3 +135,15 @@ describe('labels', () => {
     expect(keyFor('weaponWheel', defaultBindings())).toBe('Tab');
   });
 });
+
+describe('fixed keys', () => {
+  // Pause → Settings → Keys and Options → Controls draw these in a key box beside the label: only keys go in the box
+  // (the "Pick in an open menu" box wrapped onto two lines past its box with its detail in it, 2026-12-11).
+  it('keep their key text short, the detail in the label', () => {
+    for (const [label, keys] of kb.FIXED_KEYS) {
+      expect(keys.length, label).toBeLessThanOrEqual(16);
+      expect(keys, label).not.toMatch(/[()]/);
+    }
+    expect(kb.FIXED_KEYS.find(([l]) => l.startsWith('Pick in an open menu'))?.[1]).toBe('1–9 · 0 - =');
+  });
+});

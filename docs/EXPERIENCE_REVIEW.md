@@ -515,7 +515,8 @@ the same screens):
   (with front-end polish (1), (3), (4)): pause → Settings → Loadout… opens the Armory's Gunsmith panel for the gun in
   hand (gunsmithPanel.ts, shared with the Armory); Profile's Loadout… opens the Armory in its Gunsmith; the guest name
   and clan tag in Profile with a name card, Options linking there; Try it in the range / Try my loadout in the range.
-  Not done: the Armory's tags by flight.*
+  The Armory's tags by flight were already on main (2026-12-07, 463fad97c: Bullet · Pellets · Beam · Instant ·
+  Projectile).*
 - **P4 The match's start and pause** (S): the first-match key card (calm, 8 s, its own setting under HUD); Resume once;
   the keys in pause Settings; performance tools under Settings → Advanced. *Built 2026-12-10 on `wip/menus-p1`.*
 - **P5 After the match and the loop back** (S-M): Play again · Next map · Edit a copy in MapMaker · Menu (online: Ready

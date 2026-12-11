@@ -178,16 +178,17 @@ export class SkyEffects {
    */
   apply(doc: MapDocument, backdrop: Backdrop, sky: SkyDefinition, cycle = false): void {
     this.dispose();
+    this.applied = { doc, backdrop, sky, cycle };
     if (this.quality === 'low') return;
     const mist = backdrop.mist ?? 0;
     this.mist = 0;
     this.mistColor.copyFrom(Color3.FromHexString(sky.horizon));
     if (mist > 0 && sky.id !== 'space') {
       this.mist = mist;
-      if (this.quality === 'high') this.addFog(doc, mist, this.mistColor);
+      if (this.high) this.addFog(doc, mist, this.mistColor);
       else this.foldMist(mist, this.mistColor.clone());
     }
-    if (this.quality === 'high' && sky.id !== 'space' && (cycle || (SUNNY.has(sky.id) && sky.light.elevation < 75))) {
+    if (this.high && sky.id !== 'space' && (cycle || (SUNNY.has(sky.id) && sky.light.elevation < 75))) {
       this.addRays(sky);
       if (cycle) this.retime(sky, true);
     }
@@ -201,7 +202,11 @@ export class SkyEffects {
   retime(sky: SkyDefinition, refold: boolean): void {
     if (this.quality === 'low') return;
     this.mistColor.copyFrom(Color3.FromHexString(sky.horizon));
-    if (this.quality !== 'high' && this.mist > 0 && refold) this.foldMist(this.mist, this.mistColor.clone());
+    if (!this.high && this.mist > 0 && refold) {
+      // (The backdrop set the haze afresh: nothing of ours is left in it.)
+      this.folded = 0;
+      this.foldMist(this.mist, this.mistColor.clone());
+    }
     if (this.rays && this.discMat) {
       const shines = SUNNY.has(sky.id) && sky.light.elevation < 75;
       this.rays.exposure = shines ? 0.2 * Math.min(1, sky.light.sun / 0.6) : 0;
@@ -222,6 +227,7 @@ export class SkyEffects {
     this.fog = this.rays = this.depth = null;
     this.discMat = null;
     this.observer = null;
+    this.folded = 0;
   }
 
   /**
@@ -236,6 +242,35 @@ export class SkyEffects {
       this.scene.fogDensity = 0;
     }
     this.scene.fogDensity += mist * 0.006;
+    this.folded += mist * 0.006;
+  }
+
+  /** High's own passes (the height fog, the sun's shafts) are drawn: on High, for one view. */
+  private get high(): boolean {
+    return this.quality === 'high' && !this.many;
+  }
+
+  /** Split screen: more than one view is drawn (setCameras). */
+  private many = false;
+  /** What apply was last given, to apply again when the number of views changes. */
+  private applied: { doc: MapDocument; backdrop: Backdrop; sky: SkyDefinition; cycle: boolean } | null = null;
+  /** How much mist is folded into the scene's fog now (foldMist), to take out again. */
+  private folded = 0;
+
+  /**
+   * The cameras the world is drawn for (split screen: one a seat). High's height fog and sun shafts are passes made
+   * for one camera, a second draw of the view each: with more than one view the mist is folded into the scene's own
+   * fog, as Medium's is (the same in every view, no pass), and the shafts are left out. One camera again: as before.
+   */
+  setCameras(cameras: readonly Camera[]): void {
+    const many = cameras.length > 1;
+    if (many === this.many) return;
+    this.many = many;
+    if (this.quality !== 'high' || !this.applied) return;
+    if (this.folded > 0) this.scene.fogDensity = Math.max(0, this.scene.fogDensity - this.folded);
+    this.folded = 0;
+    const a = this.applied;
+    this.apply(a.doc, a.backdrop, a.sky, a.cycle);
   }
 
   private addFog(doc: MapDocument, mist: number, color: Color3): void {

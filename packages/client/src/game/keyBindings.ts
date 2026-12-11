@@ -111,7 +111,8 @@ export const BIND_ACTIONS: readonly BindAction[] = [
 /** Keys that keep their job and can't be bound: shown on the page as fixed. */
 export const FIXED_KEYS: readonly [string, string][] = [
   ['Pause · back', 'Esc'],
-  ['Pick in an open menu (quick messages, classes, Roulette)', '1–9 · 0 - = (quick messages)'],
+  // The key box holds only keys (it wrapped to two lines past its box with the detail in it); the detail is the label's.
+  ['Pick in an open menu (0 - = in quick messages)', '1–9 · 0 - ='],
   ['Performance overlay', 'F3'],
   ['Fullscreen', 'F11 · Alt+Enter'],
 ];
