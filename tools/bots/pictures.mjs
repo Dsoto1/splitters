@@ -5,6 +5,7 @@
 //   bot-review-snipers-<map>.jpg  the map's sniper spots by height, the ones bots held, and how long;
 //   bot-review-sync-<map>.jpg     a timeline of every bot's re-routes and re-decisions over 30 s, the director's
 //                                 once-a-second ticks marked, and bot CPU a tick below.
+//                                 (PREFIX=<name> instead of bot-review, e.g. bot-fixes-1: a picture after a change)
 //
 //   node tools/bots/pictures.mjs <dir> <map> <run file stem, e.g. st_johns-tdm-32> [out dir=docs/pictures]
 // CHROMIUM=<path> picks the browser binary (default: Playwright's own, else /usr/bin/google-chrome).
@@ -207,7 +208,7 @@ async function timeline() {
   const head = `<text x="20" y="30" font-size="20" font-weight="700" fill="${C.ink}">${esc(`${run.meta.map}: every bot's new routes and decisions over 30 s (${run.meta.bots} bots, ${run.meta.mode})`)}</text>
 <text x="20" y="52" font-size="13" fill="${C.ink2}">${esc(`A row per bot (side, slot, role). A dot: a new route or a change of state. Grey lines: that side's director/team-brain update (once a second).`)}</text><text x="20" y="68" font-size="13" fill="${C.ink2}">${esc(`Below: bots re-routing per 100 ms (red: 5 or more), and the bots' CPU a tick (Match.lastAiMs).`)}</text>
 <g transform="translate(20,80)">${[['regrouping on its squad leader', C.s1], ['squad goal', C.s5], ['going for a pickup', C.s4], ['in or after a fight', C.s2], ['anything else', '#9c9c9c']].map(([t, c], i) => `<circle cx="${6 + i * 205}" cy="6" r="5" fill="${c}"/><text x="${16 + i * 205}" y="10" font-size="12" fill="${C.ink}">${esc(t)}</text>`).join('')}</g>`;
-  await render(`bot-review-sync-${mapId}-${run.meta.bots}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif">${head}${g}</svg>`, W, H);
+  await render(`${process.env.PREFIX ?? 'bot-review'}-sync-${mapId}-${run.meta.bots}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif">${head}${g}</svg>`, W, H);
   void sides;
 }
 
