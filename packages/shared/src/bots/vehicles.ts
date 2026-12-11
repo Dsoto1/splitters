@@ -161,14 +161,12 @@ const FIT_HULL_SLACK = 0.15;
  * stands as high as its front (Midnight Keel's centre stairs, under a beam at 3 m at their foot: a tank stopped on the
  * first step and was left there, in everyone's way).
  */
-export function routeFits(
-  physics: FitPhysics,
-  path: readonly Vec3[],
-  halfWidth: number,
-  skip = 4,
-  upTo = Infinity,
-  hull?: { height: number; reach: number },
-): boolean {
+export function routeFits(physics: FitPhysics, path: readonly Vec3[], halfWidth: number, skip = 4, upTo = Infinity, hull?: { height: number; reach: number }): boolean {
+  return runFit(routeFitsSteps(physics, path, halfWidth, skip, upTo, hull));
+}
+
+/** routeFits a sample at a time (it yields after each): for a check spread over ticks (FitCheck). */
+export function* routeFitsSteps(physics: FitPhysics, path: readonly Vec3[], halfWidth: number, skip = 4, upTo = Infinity, hull?: { height: number; reach: number }): Generator<void, boolean, void> {
   const down = { x: 0, y: -1, z: 0 };
   // The ground along the route's line (for the hull's reach: the highest ground under it).
   const line: { along: number; ground: number }[] = [];
@@ -187,6 +185,7 @@ export function routeFits(
         // (A ledge too high to drive up is caught below; here only the height the hull is carried at.)
         if (ground <= prev + FIT_STEP_UP) prev = ground;
         line.push({ along: along + d, ground: prev });
+        yield;
       }
       along += len;
     }
@@ -226,13 +225,22 @@ export function routeFits(
         return true;
       });
       if (!fits) return false;
+      yield;
     }
     along += len;
   }
   return true;
 }
 
-type FitPhysics = {
+/** A fit check run to its end at once. */
+function runFit(steps: Generator<void, boolean, void>): boolean {
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+export type FitPhysics = {
   /** `yaw` (hullFits) turns the box about the vertical; absent, it is upright and square to the axes. */
   boxClear(center: Vec3, half: Vec3, skip?: undefined, levelOnly?: boolean, yaw?: number): boolean;
   raycastHit(origin: Vec3, dir: Vec3, max: number): { dist: number } | null;
@@ -258,13 +266,12 @@ const HULL_SHIFTS = [-1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2];
  * long) came at Whiteout Station's 1.6 m hangar doors at a slant (the foot route crosses the hangar on the diagonal and
  * turns hard just past the north door), passed the check and stalled in the doorway, again and again.
  */
-export function hullFits(
-  physics: FitPhysics,
-  path: readonly Vec3[],
-  hull: { half: readonly [number, number, number]; height: number },
-  skip = 4,
-  upTo = Infinity,
-): boolean {
+export function hullFits(physics: FitPhysics, path: readonly Vec3[], hull: { half: readonly [number, number, number]; height: number }, skip = 4, upTo = Infinity): boolean {
+  return runFit(hullFitsSteps(physics, path, hull, skip, upTo));
+}
+
+/** hullFits a footprint at a time (it yields after each): for a check spread over ticks (FitCheck). */
+export function* hullFitsSteps(physics: FitPhysics, path: readonly Vec3[], hull: { half: readonly [number, number, number]; height: number }, skip = 4, upTo = Infinity): Generator<void, boolean, void> {
   const down = { x: 0, y: -1, z: 0 };
   const [hx, , hz] = hull.half;
   const ground = (x: number, y: number, z: number): number => {
@@ -313,6 +320,7 @@ export function hullFits(
       const was = open;
       open = HULL_SHIFTS.map((k, j) => (was[j] || was[j - 1] === true || was[j + 1] === true) && yaws.every((yaw) => fitsAt(x, y, z, yaw, k)));
       if (!open.includes(true)) return false;
+      yield;
     }
     along += len;
   }
@@ -335,13 +343,54 @@ function midAngle(a: number, b: number): number {
  * Hauler followed the foot route into Midnight Keel's 3 m doors, and a Snow Sled into Whiteout Station's hangar doors.
  */
 export function vehicleRouteFits(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half'>, path: readonly Vec3[], upTo = Infinity): boolean {
+  return runFit(vehicleRouteFitsSteps(physics, m, path, upTo));
+}
+
+/** vehicleRouteFits a sample at a time (it yields after each): for a check spread over ticks (FitCheck). */
+export function* vehicleRouteFitsSteps(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half'>, path: readonly Vec3[], upTo = Infinity): Generator<void, boolean, void> {
   if (!m.routeHalfWidth || !m.half) return true;
   const long = Math.max(m.half[0], m.half[2]);
   const wide = Math.min(m.half[0], m.half[2]);
   const skip = long + wide + 0.5;
-  if (!routeFits(physics, path, m.routeHalfWidth, skip, upTo, { height: m.half[1] * 2, reach: long })) return false;
+  if (!(yield* routeFitsSteps(physics, path, m.routeHalfWidth, skip, upTo, { height: m.half[1] * 2, reach: long }))) return false;
   // The footprint at its routeFit share across (as routeHalfWidth), its whole length along.
-  return hullFits(physics, path, { half: [m.routeHalfWidth, m.half[1], long], height: m.half[1] * 2 }, skip, upTo);
+  return yield* hullFitsSteps(physics, path, { half: [m.routeHalfWidth, m.half[1], long], height: m.half[1] * 2 }, skip, upTo);
+}
+
+/**
+ * A vehicle fit check spread over ticks (bot review 2026-12-11, fix 8): vehicleRouteFits over a long route is thousands
+ * of rays and boxes (25-47 ms in one tick for one bot, St. Jasper's at 64 bots). `run` goes on with it until the
+ * allowance of physics calls it is given is spent (counted, not timed: the same on every machine and run), and returns
+ * the answer once there is one, else undefined (more next time).
+ */
+export class FitCheck {
+  /** Physics calls it has made so far. */
+  calls = 0;
+  private readonly steps: Generator<void, boolean, void>;
+
+  constructor(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half'>, path: readonly Vec3[], upTo = Infinity) {
+    const counted: FitPhysics = {
+      boxClear: (center, half, skip, levelOnly, yaw) => {
+        this.calls++;
+        return physics.boxClear(center, half, skip, levelOnly, yaw);
+      },
+      raycastHit: (origin, dir, max) => {
+        this.calls++;
+        return physics.raycastHit(origin, dir, max);
+      },
+    };
+    this.steps = vehicleRouteFitsSteps(counted, m, path, upTo);
+  }
+
+  /** On until `allowance` more physics calls are spent (finishing the sample it is on): the answer, or undefined. */
+  run(allowance: number): boolean | undefined {
+    const stop = this.calls + allowance;
+    for (;;) {
+      const r = this.steps.next();
+      if (r.done) return r.value;
+      if (this.calls >= stop) return undefined;
+    }
+  }
 }
 
 /** The seat a bot is in. */
