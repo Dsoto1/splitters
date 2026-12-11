@@ -188,7 +188,7 @@ export class SetPieceTools {
     const def = this.app.pieceDef(p.piece);
     if (!def) return null;
     const ports = setPiecePortStates(p, def, this.app.mapBoxes()).map((s) => ({ x: s.x, y: s.y, z: s.z, side: s.side, kind: s.kind, closed: s.closed, blocked: !!s.blockedBy }));
-    return { cells: setPieceFootprint(p, def), bays: buildingBays(p, def), ports };
+    return { id: p.id, cells: setPieceFootprint(p, def), bays: buildingBays(p, def), ports };
   }
 
   /** A placement's map bays when it is a building (its outline goes round them), else null. */

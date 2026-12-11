@@ -75,10 +75,15 @@ interface EntityMarker {
 /** A set piece as MapMaker outlines it (placing or selected): the grid cells it claims and its ports. */
 export interface PieceOutline {
   cells: readonly (readonly [number, number, number])[];
+  /** The placement's id (the hover then knows it is selected). */
+  id?: string;
   /** A building's map bays (4 m; footprintOutline.ts buildingBays): its outline goes round them, not its cells. */
   bays?: readonly (readonly [number, number, number])[] | null;
   ports: readonly { x: number; y: number; z: number; side: Side; kind: 'door' | 'opening'; closed: boolean; blocked: boolean }[];
 }
+
+/** A line colour a little brighter (the selected outline under the pointer). */
+const brighten = (hex: string): string => '#' + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.55 + 255 * 0.45)).toString(16).padStart(2, '0')).join('');
 
 /** Port marker colours: a doorway, an opening, one that faces a wall, and one the piece's own wall shuts. */
 const PORT_COLOURS = { door: new Color4(0.31, 0.7, 1, 1), opening: new Color4(0.35, 0.84, 0.55, 1), blocked: new Color4(1, 0.35, 0.31, 1), closed: new Color4(0.55, 0.58, 0.62, 0.7) } as const;
@@ -1328,12 +1333,15 @@ export class EditorView {
    * Tiles get a box per cell; entities a box round their drawn model.
    */
   setPickHighlight(doc: MapDocument, target: { kind: 'tile' | 'entity' | 'setpiece'; id: string } | null, style: 'erase' | 'pick', revision: number, pieceCells: readonly (readonly [number, number, number])[] = []): void {
-    const key = target ? `${target.kind}:${target.id}:${style}:${revision}` : '';
+    // (Over what is selected: its own outline brightens instead of a second, cyan one over it.)
+    const selected = !!target && style === 'pick' && this.selLines.has(`${target.kind}:${target.id}`);
+    const key = target ? `${target.kind}:${target.id}:${style}:${revision}:${selected}` : '';
     if (key === this.pickKey) return;
     this.pickKey = key;
     for (const b of this.pickBoxes) b.dispose();
     this.pickBoxes = [];
-    if (!target) return;
+    this.setHotSelection(selected ? `${target!.kind}:${target!.id}` : null);
+    if (!target || selected) return;
     const add = (min: Vector3, max: Vector3) => {
       const size = max.subtract(min);
       // A wire cage and a see-through fill, so the target reads at any distance.
@@ -1520,6 +1528,21 @@ export class EditorView {
    */
   private footprintLines(name: string, boxes: readonly OutlineBox[], hex: string): Mesh[] {
     if (!boxes.length) return [];
+    const mats = this.lineMatsFor(hex);
+    const world = boxes.map((b) => ({ min: b.min, max: b.max, kind: 'wall', sourceId: '' }) as unknown as WorldBox);
+    return mats.map((mat, i) => {
+      const mesh = new Mesh(name, this.scene);
+      boxVertexData(world).applyToMesh(mesh);
+      mesh.material = mat;
+      mesh.metadata = { hex };
+      mesh.isPickable = false;
+      if (i === 1) mesh.renderingGroupId = 1;
+      return mesh;
+    });
+  }
+
+  /** The solid and faint line materials of a colour (kept). */
+  private lineMatsFor(hex: string): [StandardMaterial, StandardMaterial] {
     let mats = this.lineMats.get(hex);
     if (!mats) {
       const make = (alpha: number) => {
@@ -1534,15 +1557,7 @@ export class EditorView {
       mats = [make(1), make(0.35)];
       this.lineMats.set(hex, mats);
     }
-    const world = boxes.map((b) => ({ min: b.min, max: b.max, kind: 'wall', sourceId: '' }) as unknown as WorldBox);
-    return mats.map((mat, i) => {
-      const mesh = new Mesh(name, this.scene);
-      boxVertexData(world).applyToMesh(mesh);
-      mesh.material = mat;
-      mesh.isPickable = false;
-      if (i === 1) mesh.renderingGroupId = 1;
-      return mesh;
-    });
+    return mats;
   }
 
   /** Outline every cell of the given tiles and set pieces (a piece with its ports), optionally offset (drag preview). */
@@ -1557,11 +1572,16 @@ export class EditorView {
     const hex = bad ? '#ff5a4f' : '#ffb03b';
     // (A building round its bays; the offset is in grid cells.)
     const k = cellSize / BAY;
-    for (const p of pieces) this.outlines.push(...this.footprintLines('outline', p.bays ? bayOutline(p.bays.map(([x, y, z]) => [x + offset[0] * k, y + offset[1] * k, z + offset[2]] as const), levelHeight) : footprintOutline(p.cells.map(shift), cellSize, levelHeight), hex));
+    this.selLines.clear();
+    const lined = (id: string | undefined, meshes: Mesh[]) => {
+      if (id && meshes.length) this.selLines.set(id, meshes);
+      this.outlines.push(...meshes);
+    };
+    for (const p of pieces) lined(p.id && `setpiece:${p.id}`, this.footprintLines('outline', p.bays ? bayOutline(p.bays.map(([x, y, z]) => [x + offset[0] * k, y + offset[1] * k, z + offset[2]] as const), levelHeight) : footprintOutline(p.cells.map(shift), cellSize, levelHeight), hex));
     const single: (readonly [number, number, number])[] = [];
     for (const t of doc.classicStructure.tiles.filter((t) => ids.has(t.id))) {
       const tc = placementCells(t) ?? [];
-      if (tc.length > 1) this.outlines.push(...this.footprintLines('outline', footprintOutline(tc.map(shift), cellSize, levelHeight), hex));
+      if (tc.length > 1) lined(`tile:${t.id}`, this.footprintLines('outline', footprintOutline(tc.map(shift), cellSize, levelHeight), hex));
       else single.push(...tc);
     }
     for (const [x, y, z] of single) {
@@ -1573,6 +1593,28 @@ export class EditorView {
     }
     const ports = pieces.flatMap((p) => p.ports.map((q) => ({ ...q, x: q.x + offset[0], y: q.y + offset[1], z: q.z + offset[2] })));
     if (ports.length) this.outlines.push(this.portMarks(doc, ports, 'selPorts'));
+    // (The one under the pointer stays bright.)
+    const hot = this.hotSel;
+    this.hotSel = null;
+    this.setHotSelection(hot && this.selLines.has(hot) ? hot : null);
+  }
+
+  /** The selection's outlines by `kind:id` (a set piece, a tile of several cells): [solid, faint] line meshes. */
+  private selLines = new Map<string, Mesh[]>();
+  /** The selected outline under the pointer, drawn brighter (and no hover outline over it). */
+  private hotSel: string | null = null;
+  private setHotSelection(id: string | null): void {
+    if (id === this.hotSel) return;
+    const paint = (key: string | null, bright: boolean) => {
+      const meshes = key ? this.selLines.get(key) : undefined;
+      if (!meshes) return;
+      const hex = (meshes[0]!.metadata as { hex?: string } | null)?.hex ?? '#ffb03b';
+      const mats = this.lineMatsFor(bright ? brighten(hex) : hex);
+      meshes.forEach((m, i) => (m.material = mats[i % 2]!));
+    };
+    paint(this.hotSel, false);
+    this.hotSel = id;
+    paint(id, true);
   }
 
   /**
