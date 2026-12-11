@@ -1625,6 +1625,13 @@ export class GameView {
     if (want === this.seats.length) return;
     // Each seat's haze is kept per view from here (or on the scene again): start from the scene's own fog.
     for (const seat of this.seats) this.withSeat(seat, () => this.dryFogNow());
+    if (want < this.seats.length) {
+      // The post effects leave a camera before it goes: disposed with them still on it, it took the passes every view
+      // shares with it (High came back to one view with the picture's colour gone).
+      const keep = this.seats.slice(0, want).map((seat) => seat.camera);
+      this.atmosphere.setCameras(keep);
+      this.skyEffects.setCameras(keep);
+    }
     while (this.seats.length > want) this.dropSeat(this.seats.pop()!);
     while (this.seats.length < want) {
       const seat = this.makeSeat(this.seats.length);
