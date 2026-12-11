@@ -42,6 +42,9 @@
 //      PROF_CPU, the slow machine whose start gate's cap ends the warm-up before every file is in
 //      (docs/perf/2026-12-10-char-warmup.md, "Step 2")
 //
+//   PROF_NODRAW=1  WebGL's draw calls do nothing during the measured seconds (counted): the frame left is script and the
+//      engine's per-draw work, at a frame rate a CPU profile can read (use with PROF_STEPS=split,cpu and PROF_RAW)
+//
 // Software rendering (SwiftShader) here: render times are the CPU drawing pixels, so lean on the script's own parts,
 // allocation, heap and GC time.
 import { execFileSync, spawn } from 'node:child_process';
@@ -391,6 +394,29 @@ async function main() {
   }, GRAPHICS);
   if (POOL > 0) await ctx.addInitScript((n) => (globalThis.__bodyPoolTotal = n), POOL);
   if (STEPS.has('uploads')) await ctx.addInitScript(glUploadsInit);
+  // PROF_NODRAW=1: from the measured seconds on, WebGL's draw calls return at once (counted in self.__noDraw.draws),
+  // so SwiftShader draws nothing and the frame that is left is our script and the engine's own per-draw work: what a
+  // draw costs on the page's thread, which a real card's machine pays too (docs/core-feel/2026-12-11-review.md).
+  if (process.env.PROF_NODRAW)
+    await ctx.addInitScript(() => {
+      const st = (self.__noDraw = { on: false, draws: 0, frames: 0 });
+      const tick = () => {
+        if (st.on) st.frames++;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      for (const P of [self.WebGL2RenderingContext, self.WebGLRenderingContext]) {
+        if (!P) continue;
+        for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawElements']) {
+          const orig = P.prototype[name];
+          if (!orig) continue;
+          P.prototype[name] = function (...a) {
+            if (!st.on) return orig.apply(this, a);
+            st.draws++;
+          };
+        }
+      }
+    });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   page.on('crash', () => {
@@ -526,6 +552,11 @@ async function main() {
   }
   out.players = await page.evaluate(() => window.__match?.combatants().length ?? 0);
   const measureT0 = await page.evaluate(() => performance.now());
+  if (process.env.PROF_NODRAW) {
+    await page.evaluate(() => (self.__noDraw.on = true));
+    await sleep(3000);
+    await page.evaluate(() => ((self.__noDraw.draws = 0), (self.__noDraw.frames = 0), (self.__noDraw.t0 = performance.now())));
+  }
   if (STEPS.has('uploads') && ![...STEPS].some((k) => ['census', 'split', 'cpu', 'alloc', 'gc'].includes(k))) await sleep(SECONDS * 1000);
   const m0 = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
   const t0 = Date.now();
@@ -566,6 +597,10 @@ async function main() {
     out.eventsPerS = { all: per(e1.all ?? 0, e0.all), allBytes: per(e1.allBytes ?? 0, e0.allBytes), explode: per(e1.explode ?? 0, e0.explode), explodeBytes: per(e1.explodeBytes ?? 0, e0.explodeBytes), splashesMerged: per(e1.merged ?? 0, e0.merged) };
   }
   if (STEPS.has('cpu')) out.cpu = await cpu(cdp, SECONDS);
+  if (process.env.PROF_NODRAW) {
+    out.noDraw = await page.evaluate(() => ({ draws: self.__noDraw.draws, frames: self.__noDraw.frames, seconds: (performance.now() - self.__noDraw.t0) / 1000 }));
+    console.log(`  no-draw: ${out.noDraw.frames} frames in ${out.noDraw.seconds.toFixed(1)} s (${(out.noDraw.frames / out.noDraw.seconds).toFixed(1)} fps, ${((out.noDraw.seconds * 1000) / Math.max(1, out.noDraw.frames)).toFixed(2)} ms a frame), ${(out.noDraw.draws / Math.max(1, out.noDraw.frames)).toFixed(0)} draw calls a frame`);
+  }
   if (STEPS.has('alloc')) out.alloc = await alloc(cdp, SECONDS);
   if (STEPS.has('gc')) out.gc = await gc(cdp, SECONDS);
   const m1 = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
