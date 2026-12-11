@@ -19,19 +19,23 @@ section 7: the owner's goal is 60 fps at High with 64 players, by fewer draws, a
   without a graphics card can rank the script work); `tools/perf/mirror-probe.mjs` (frames the mirror is drawn at 8 headings).
 
 ## Measured (headless, no graphics card: counts only, no frame rates)
-perf96, St. Jasper's, 64 players, High:
+perf96, St. Jasper's, 64 players, High, by picture (draw calls a frame). The test's view differs run to run (the main
+picture alone moved between 266 and 434 across three runs of nearly the same code), so only the per-picture figures
+are compared; whole-frame totals from single runs are not a fair before and after.
 
-| | main 6ed87761 | this branch |
+| picture | main 6ed87761 | this branch |
 |---|---|---|
-| spread: draw calls | 586 | 553 |
-| clump: draw calls | 589 | 558 |
-| light shafts' picture (spread / clump) | 85 / 99 | 26 / 31 |
-| water mirror's picture | 43 / 43 | 43 near the pool, 0 away from it or facing away |
+| light shafts' occluders (spread / clump) | 85 / 99 | 26 / 31 in one run, 1 / 1 in another |
+| water mirror | 43 / 43 | 0 away from the pool or facing away; 43 beside it, facing it |
 
-Mirror probe at the spawn used by the tool: drawn at headings 0, 45 and 315 degrees, not at 90 to 270 (before: all 8).
+Mirror probe, 25 m from the pool: drawn at headings 0, 45 and 315 degrees, not at 90 to 270 (before: all 8).
+
+Not yet shown by a picture: shafts still blocked by a tree or wall standing between the eye and the sun (the unit
+test covers the choice of occluders; `tools/perf/shafts-probe.mjs` takes sun-facing pictures at the spawn, where
+nothing stands in the way).
 
 A real frame rate needs the owner's recording after this lands. By the 12-11 recording's model (about 0.031 ms a
-draw), 35 to 75 fewer draws is 1 to 2.3 ms of a 34 ms frame: a first step, not the goal.
+draw), 60 to 140 fewer draws near no water is 2 to 4 ms of a 34 ms frame: a first step, not the goal.
 
 ## Not in this branch
 The materials that pile up in a match (splats, flashes, blasts: lane A's files, after `wip/far-blasts`), characters
