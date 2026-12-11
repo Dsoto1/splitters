@@ -12,7 +12,8 @@ import { hasTag, type BotProfile } from './profile.ts';
  *   takes close quarters.
  *
  * Personality adds flavour on top (`flavoured`): a berserker never lies down on a scope. A picked-up gun changes the job
- * only after a few seconds (`JobClock`), so a bot doesn't dither between jobs as it walks over pickups.
+ * only after a few seconds (`JobClock`), so a bot doesn't dither between jobs as it walks over pickups. With Classes on,
+ * a class bot's job is its class's (`classJob`).
  */
 export type WeaponJob = 'recon' | 'support' | 'assault';
 
@@ -75,6 +76,31 @@ export function flavoured(job: ArmsJob, p: BotProfile): ArmsJob {
   if ((hasTag(p, 'BERSERKER') || hasTag(p, 'RECKLESS')) && job.job !== 'assault') return CLOSE;
   if (hasTag(p, 'LONE_WOLF') && job === ASSAULT) return CLOSE;
   return job;
+}
+
+/**
+ * With Classes on (sim/classes.ts), a class bot plays its class: the Marksman snipes (recon), Defence holds (Breacher,
+ * Bulwark, Mechanic: support), Runner and Shade flank (close), the Medic stays with the push and the other Offence
+ * classes push (assault). Null: not a class this knows (its weapons decide).
+ */
+export function classJob(id: string): ArmsJob | null {
+  switch (id) {
+    case 'marksman':
+      return RECON;
+    case 'breacher':
+    case 'bulwark':
+    case 'mechanic':
+      return SUPPORT;
+    case 'runner':
+    case 'shade':
+      return CLOSE;
+    case 'medic':
+    case 'rocketeer':
+    case 'torch':
+      return ASSAULT;
+    default:
+      return null;
+  }
 }
 
 /**

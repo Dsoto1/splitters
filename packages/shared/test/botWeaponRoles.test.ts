@@ -3,7 +3,8 @@ import { CORE_BOT_PROFILES, DEFAULT_RULES, initPhysics } from '../src/index.ts';
 import { BotFiller, Match, initNavigation } from '../src/match.ts';
 import { TICK_RATE } from '../src/sim/constants.ts';
 import { CORE_WEAPONS, getWeapon, weaponCode } from '../src/sim/weapons.ts';
-import { ASSAULT, CLOSE, JOB_DELAY_S, JobClock, RECON, SUPPORT, carriedJob, flavoured, roleForJob, weaponJob } from '../src/bots/weaponRole.ts';
+import { ASSAULT, CLOSE, JOB_DELAY_S, JobClock, RECON, SUPPORT, carriedJob, classJob, flavoured, roleForJob, weaponJob } from '../src/bots/weaponRole.ts';
+import { CLASS_IDS } from '../src/sim/classes.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -62,6 +63,15 @@ describe('bot jobs by weapon (weaponRole.ts)', () => {
     expect(roleForJob('squad', CLOSE)).toBe('squad');
     expect(roleForJob('camper', RECON)).toBe('camper');
     expect(roleForJob('lone_wolf', RECON)).toBe('lone_wolf');
+  });
+
+  it('class bots play their class', () => {
+    expect(classJob('marksman')).toBe(RECON);
+    for (const id of ['breacher', 'bulwark', 'mechanic']) expect(classJob(id), id).toBe(SUPPORT);
+    for (const id of ['runner', 'shade']) expect(classJob(id), id).toBe(CLOSE);
+    for (const id of ['medic', 'rocketeer', 'torch']) expect(classJob(id), id).toBe(ASSAULT);
+    for (const id of CLASS_IDS) expect(classJob(id), id).not.toBeNull();
+    expect(classJob('nobody')).toBeNull();
   });
 });
 
@@ -137,6 +147,22 @@ describe('jobs in a match', () => {
     if (bot.alive && bot.weapons.has(weaponCode(def))) {
       expect(bot.bot!.jobIn(plan(bot.slot))).toBe(RECON);
       expect(bot.bot!.roleIn(plan(bot.slot) as never)).toBe('sniper');
+    }
+  });
+
+  it('with Classes on, class bots play their class at once (the Marksman snipes, the rest in the squads)', () => {
+    const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], classes: true, teamSizes: [5, 5] }, 3);
+    new BotFiller(match).rebalance(10);
+    for (let i = 0; i < 20; i++) match.step();
+    const plan = (slot: number) => (match as unknown as { director: { planFor(s: number): { arms?: boolean; cls?: string | null } } }).director.planFor(slot);
+    const bots = match.combatants().filter((c) => c.kind === 'bot' && c.alive && c.cls);
+    expect(bots.length).toBeGreaterThan(5);
+    for (const c of bots) {
+      expect(plan(c.slot).cls).toBe(c.cls!.id);
+      expect(c.bot!.jobIn(plan(c.slot) as never), c.cls!.id).toBe(classJob(c.cls!.id));
+      const role = c.bot!.roleIn(plan(c.slot) as never);
+      if (c.cls!.id === 'marksman') expect(role).toBe('sniper');
+      else expect(['squad', 'lone_wolf']).toContain(role);
     }
   });
 

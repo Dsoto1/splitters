@@ -3021,6 +3021,7 @@ export class Match {
     for (const c of bots) {
       const plan = this.director.planFor(c.slot);
       plan.arms = arms;
+      plan.cls = c.cls?.id ?? null;
     }
     // Bots that spawned this tick, before their roles were known: a sniper takes the weapon set's scoped gun now.
     for (const c of bots) this.rearmForRole(c);
@@ -8022,6 +8023,8 @@ export class Match {
     c.bumpedAt = -1e9;
     // Classes: the class's loadout, health and speed replace all that.
     this.classes?.onSpawn(c);
+    // (A class bot plays its class: bots/weaponRole.ts classJob.)
+    if (c.kind === 'bot' && this.director) this.director.planFor(c.slot).cls = c.cls?.id ?? null;
     if (c.hand) this.give(c, c.hand);
     // Roulette: the character's signature weapon in hand, a jackpot's armour, a tiny body, spawn protection.
     const rl = this.roulette && !c.cls && c.kind !== 'npc' ? this.roulette : null;

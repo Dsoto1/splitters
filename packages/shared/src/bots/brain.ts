@@ -27,7 +27,7 @@ import type { BotPlan, BotRole, ClusterView } from './director.ts';
 import type { PricedTrip } from './teamBrain.ts';
 import { GUN_WEIGHT, OPT_CHASE, OPT_COVER, OPT_FIGHT, OPT_NOISE, OPT_PICKUP, OPT_POST, OPT_RETREAT, OPTIONS, POST_WEIGHT, SCOPE_WEIGHT, bestChoice, scoreChoices, type ChoiceInput } from './choices.ts';
 import { goodShot, relocatePrefer, shotsPerSpot } from './sniper.ts';
-import { JobClock, carriedJob, flavoured, roleForJob, type ArmsJob } from './weaponRole.ts';
+import { JobClock, carriedJob, classJob, flavoured, roleForJob, type ArmsJob } from './weaponRole.ts';
 import type { VantageBoard, VantageKind } from './vantage.ts';
 import { simProfile } from '../sim/profile.ts';
 import { hasTag, type BotDifficulty, type BotProfile } from './profile.ts';
@@ -1682,13 +1682,16 @@ export class BotBrain {
   }
 
   /**
-   * Its job now (weaponRole.ts), where the match hands out jobs: what it carries, with personality on top, a new life's at once and a picked-up gun's after the bot's delay (JobClock).
+   * Its job now (weaponRole.ts), where the match hands out jobs: a class bot its class's, at once; otherwise what it
+   * carries, with personality on top, a new life's at once and a picked-up gun's after the bot's delay (JobClock).
    */
   private updateJob(view: BotWorldView): void {
     const plan = view.plan;
     if (!plan?.arms) return;
-    const carried = flavoured(carriedJob(view.inventory), this.profile);
-    if (this.jobFresh) {
+    const cls = plan.cls ? classJob(plan.cls) : null;
+    // (A class is played as it is: no personality on top.)
+    const carried = cls ?? flavoured(carriedJob(view.inventory), this.profile);
+    if (this.jobFresh || cls) {
       this.jobFresh = false;
       this.jobs.reset(carried);
     } else this.jobs.update(carried, view.tick);
@@ -1705,7 +1708,11 @@ export class BotBrain {
    */
   roleIn(plan: BotPlan | null | undefined): BotRole | undefined {
     if (!plan) return undefined;
-    return plan.arms ? roleForJob(plan.role, this.jobs.job) : plan.role;
+    if (!plan.arms) return plan.role;
+    // A class bot plays its class (the Marksman snipes; the rest in the squads, a flanking lone wolf staying one), not
+    // the personality role it was dealt.
+    if (plan.cls && classJob(plan.cls)) return this.jobs.job.job === 'recon' ? 'sniper' : plan.role === 'lone_wolf' && this.jobs.job.close ? 'lone_wolf' : 'squad';
+    return roleForJob(plan.role, this.jobs.job);
   }
 
   /** A scoped gun with rounds in it. */

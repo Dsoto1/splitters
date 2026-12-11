@@ -60,9 +60,10 @@ export interface BotPlan {
   hints?: SideHints | null;
   /**
    * Jobs by weapon (weaponRole.ts) in play: the match hands out roles (ROLE_MIN_BOTS bots or more, not Fireteams), so a
-   * bot's job follows what it carries.
+   * bot's job follows what it carries. `cls`: its class with Classes on (its job is the class's).
    */
   arms?: boolean;
+  cls?: string | null;
 }
 
 /** One member as the match reports it to the director. */
