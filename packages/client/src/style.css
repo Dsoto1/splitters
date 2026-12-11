@@ -693,13 +693,16 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
 .setup-num .mode-pick { grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 6px; }
 .setup-num .mode-chip { flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 74px; padding: 7px 3px 6px; text-align: center; }
 .setup-num .mode-chip .mode-icon { width: 26px; height: 26px; margin-bottom: 1px; }
-.setup-num .mode-chip b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 700 15px/1.1 var(--font-display); letter-spacing: 0.03em; }
+.setup-num .mode-chip { container-type: inline-size; }
+/* The tag fits its tile (the tile is its size container) rather than end in an ellipsis: up to 15 px, less where its
+   letters (`--chars`, frontEnd.ts) need it, about 0.68 em a capital. Roulette on a 1280 × 720 screen. */
+.setup-num .mode-chip b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 700 min(15px, calc(100cqi / (var(--chars, 4) * 0.68)))/1.1 var(--font-display); letter-spacing: 0.03em; }
 .setup-num .mode-chip small { max-width: 100%; color: var(--muted); font: 500 11.5px/1.1 var(--font-body); letter-spacing: 0; text-transform: none; text-wrap: balance; }
 .setup-num .mode-chip.on small { color: var(--text); }
 /* More than six modes: two even rows, a little shorter. */
 .setup-num .mode-pick.rows2 .mode-chip { min-height: 54px; padding: 4px 3px 3px; gap: 1px; }
 .setup-num .mode-pick.rows2 .mode-chip .mode-icon { width: 21px; height: 21px; margin: 0; }
-.setup-num .mode-pick.rows2 .mode-chip b { font-size: 14px; }
+.setup-num .mode-pick.rows2 .mode-chip b { font-size: min(14px, calc(100cqi / (var(--chars, 4) * 0.68))); }
 /* 2 Match settings: score and time side by side, then the mode's own. */
 .win-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-width: 0; }
 .win-row .field-grid { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 8px 20px; }
@@ -880,7 +883,11 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
   .setup-num .mode-pick, html.touch .setup-num .mode-pick { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; }
   .setup-num .mode-pick .mode-chip, .setup-num .mode-pick.rows2 .mode-chip { flex-direction: row; justify-content: flex-start; gap: 6px; min-height: 32px; padding: 3px 7px; text-align: left; }
   .setup-num .mode-pick .mode-chip .mode-icon, .setup-num .mode-pick.rows2 .mode-chip .mode-icon { width: 16px; height: 16px; margin: 0; }
-  .setup-num .mode-pick .mode-chip b, .setup-num .mode-pick.rows2 .mode-chip b { font-size: 12px; letter-spacing: 0.02em; }
+  .setup-num .mode-pick .mode-chip b, .setup-num .mode-pick.rows2 .mode-chip b { font-size: min(12px, calc((100cqi - 22px) / (var(--chars, 4) * 0.66))); letter-spacing: 0.02em; }
+  /* A long tag beside its icon (Roulette, Zombies): its tile a little tighter, so on a phone held sideways it keeps
+     touch's 12 px. */
+  .setup-num .mode-pick .mode-chip:has(> b.long) { gap: 4px; padding-inline: 4px; }
+  .setup-num .mode-pick .mode-chip b.long, .setup-num .mode-pick.rows2 .mode-chip b.long { font-size: min(12px, calc((100cqi - 20px) / (var(--chars, 4) * 0.63))); letter-spacing: 0; }
   .setup-num .mode-chip small { display: none; }
   .setup-title > small, .setup-title > h3, .setup-title > .inspired, .setup-title > .setup-blurb, .setup-title > .setup-community { margin-right: 0; }
   /* What wins: a name beside its stepper, a row each. */
@@ -963,6 +970,16 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 .prof-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .prof-name b { font: 700 20px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; overflow-wrap: anywhere; }
 .prof-name #sign-out { margin-left: auto; padding: 6px 12px; font-size: 12px; }
+/* The name card (P3): you as players see you; the guest name and clan tag under it. */
+.prof-namecard { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--cyan); border-radius: 4px; background: rgba(0, 0, 0, 0.25); }
+.prof-namecard img { width: 44px; height: 44px; border-radius: 4px; object-fit: cover; background: rgba(255, 255, 255, 0.04); }
+.prof-namecard .nc-text { display: grid; gap: 2px; min-width: 0; }
+.prof-namecard .nc-name { display: flex; align-items: center; gap: 8px; }
+.prof-namecard .nc-name b { font: 700 18px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+.prof-namecard small { color: var(--muted); font-size: 12px; }
+.prof-name-fields { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; }
+.prof-name-fields input { width: 100%; }
+.opt-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .profile-panel p { margin: 0; }
 .profile-panel .hint { color: var(--muted); font-size: 13px; }
 .profile-panel label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font: 600 12px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
@@ -986,8 +1003,9 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 .prof-stat { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 3px; }
 .prof-stat b { font: 700 20px/1.1 var(--font-display); color: var(--text); }
 .prof-stat small { color: var(--muted); font: 600 10px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
-.prof-fav-weapon { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
-.prof-fav-weapon b { color: var(--text); }
+.prof-stat.prof-fav-weapon { position: relative; }
+.prof-stat.prof-fav-weapon .wicon { position: absolute; right: 8px; top: 8px; width: 34px; height: 18px; opacity: 0.8; }
+.prof-stat.prof-fav-weapon b { font-size: 15px; padding-right: 40px; overflow-wrap: anywhere; }
 .prof-tabs { display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 .prof-tabs button { padding: 5px 12px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: 700 12px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
 .prof-tabs button:hover { color: var(--text); }
@@ -1026,6 +1044,16 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 .char-jump { flex: none; display: flex; align-items: center; gap: 6px; width: var(--char-w, min(900px, 64vw)); margin-top: 16px; padding: 6px 8px; background: var(--glass); border: 1px solid var(--line); border-bottom: 0; border-radius: 4px 4px 0 0; }
 .char-jump-chips { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 .char-jump-chips::-webkit-scrollbar { display: none; }
+/* Scroll arrows on a strip with more past its end (stripArrows.ts): a soft fade and a ‹ or › there. */
+.strip-arrows { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+.strip-arrows > :not(.strip-arrow) { flex: 1; min-width: 0; }
+.strip-arrows.more-after > :not(.strip-arrow) { mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+.strip-arrows.more-before > :not(.strip-arrow) { mask-image: linear-gradient(90deg, transparent, #000 36px); }
+.strip-arrows.more-before.more-after > :not(.strip-arrow) { mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+.strip-arrow { position: absolute; top: 50%; z-index: 1; transform: translateY(-50%); width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: rgba(8, 12, 20, 0.9); color: var(--text); font: 700 16px/1 var(--font-display); cursor: pointer; }
+.strip-arrow.prev { left: 0; }
+.strip-arrow.next { right: 0; }
+.strip-arrow[hidden] { display: none; }
 .char-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 5px; font: 600 12px var(--font-display); letter-spacing: 0.02em; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 3px; }
 .char-chip:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); border-color: var(--line); }
 .char-chip.on { color: var(--text); background: rgba(0, 209, 255, 0.14); border-color: rgba(0, 209, 255, 0.6); }
@@ -1131,6 +1159,14 @@ html.touch .char-spin .spin-label kbd { display: none; }
 #pause .pause-row > :nth-child(2):last-child { grid-column: 2 / -1; justify-self: start; }
 #pause .pause-row > input[type='range'] { width: 100%; min-width: 0; justify-self: stretch; }
 #pause .pause-row output { min-width: 44px; text-align: right; }
+/* Settings → Loadout… (the player's menus P3): the Armory's Gunsmith panel for the gun in your hands (gunsmithPanel.ts/.css). */
+#pause .pause-row.open { display: none; }
+#pause .pause-gunsmith { display: grid; gap: 8px; margin: 4px 0 8px; padding: 10px; border: 1px solid var(--line); border-radius: 4px; background: rgba(0, 0, 0, 0.25); }
+#pause .pause-gunsmith[hidden] { display: none; }
+#pause .pause-gunsmith-head { display: flex; align-items: center; gap: 12px; }
+#pause .pause-gunsmith-head .pause-h { margin: 0; }
+#pause .pause-gunsmith .gunsmith-slots { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+#pause .pause-gunsmith .gunsmith-choices { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 #pause .pause-scores { font-size: 13px; }
 #pause .pause-scores:empty { display: none; }
 #pause .pause-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
@@ -1698,6 +1734,9 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .opt-nav button { text-align: left; background: transparent; border: 1px solid transparent; color: var(--muted); font-size: 15px; padding: 11px 14px; }
 .opt-nav button:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
 .opt-nav button.on { color: var(--text); background: rgba(0, 209, 255, 0.14); border-color: rgba(0, 209, 255, 0.6); }
+/* Options' tabs with scroll arrows (stripArrows.ts) where they run sideways (phones); a column elsewhere. */
+.opt-layout > .strip-arrows { display: contents; }
+.opt-layout > .strip-arrows > .strip-arrow { display: none; }
 .opt-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 28px 24px; }
 .opt-title { margin: 0 0 4px; font: italic 700 22px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); }
 .opt-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 360px); gap: 28px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
@@ -1725,6 +1764,8 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
   .opt-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .opt-nav { flex-direction: row; min-height: 0; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .opt-nav button { flex: none; }
+  .opt-layout > .strip-arrows { display: flex; }
+  .opt-layout > .strip-arrows > .strip-arrow:not([hidden]) { display: block; }
   .opt-body { padding: 12px 16px 18px; }
   .opt-row { grid-template-columns: 1fr; gap: 8px; }
   .opt-control, .opt-stack { justify-content: flex-start; align-items: flex-start; }
@@ -1737,6 +1778,8 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
   html.touch #menu .screen.options { padding: 8px 12px 10px; }
   html.touch .screen.options .screen-head h2 { font-size: 20px; }
   html.touch .opt-layout { flex: 1 1 auto; margin-top: 8px; width: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  html.touch .opt-layout > .strip-arrows { display: flex; }
+  html.touch .opt-layout > .strip-arrows > .strip-arrow:not([hidden]) { display: block; }
   html.touch .opt-nav { flex-direction: row; gap: 6px; min-height: 0; padding: 6px 10px; overflow-x: auto; scrollbar-width: none; border-right: 0; border-bottom: 1px solid var(--line); }
   html.touch .opt-nav button { flex: none; padding: 0 14px; border-radius: 20px; border-color: var(--line); font-size: 13px; letter-spacing: 0.04em; }
   html.touch .opt-body { padding: 0 14px 12px; }
@@ -2632,7 +2675,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   html.touch .screen.characters .screen-head h2 br { display: none; }
   html.touch .char-grid, html.touch .char-jump { width: 100%; }
   html.touch .char-jump { margin-top: 8px; padding: 4px 6px; flex-wrap: wrap; row-gap: 6px; }
-  html.touch .char-jump-chips { order: 1; flex-basis: calc(100% - 90px); }
+  html.touch .char-jump .strip-arrows { order: 1; flex-basis: calc(100% - 90px); }
   html.touch .char-find { order: 3; flex: 1 1 100%; margin: 0; }
   html.touch .char-find .char-search { flex: 1; width: auto; }
   html.touch .char-jump .bumper-btn:last-of-type { order: 2; }
@@ -2836,3 +2879,27 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .couch-seat span { color: var(--muted); }
 .couch-seat.wants span { color: var(--warn, #f0b34a); }
 #hud.hud-seat #hud-portrait { display: none; }
+/* Front-end polish (1), phones (the player's menus, 2026-12-10). Upright: the tagline on one line, the menu's buttons
+   solid over the character, the featured map in the column under the menu (it was hidden), titles on one line beside
+   Back; on touch the category strip's scroll arrows stand in for the Q / E bumpers. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .logo-sub { font-size: 11px; letter-spacing: 0.2em; white-space: nowrap; }
+  .nav button { background: rgba(11, 15, 26, 0.95); }
+  .home:not(.picking) .nav button.on, .home:not(.picking) .nav button:focus-visible { background: linear-gradient(90deg, var(--cyan), #0a8fb0); }
+  #menu .screen-head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* The Armory's head also holds Try my loadout: the title is just "Armory" here. */
+  #menu .screen.armory .screen-head .title-lead { display: none; }
+  #armory-test-loadout { flex: none; padding: 6px 10px; font-size: 12px; }
+  .home .featured { display: flex; position: static; width: auto; margin: 14px 0 0; }
+  /* (Not while the first visit's line is up: it sits where the card would.) */
+  #menu:has(#setup-note) .home .featured { display: none; }
+  .home .featured .featured-pic { height: 120px; }
+  #menu .screen-head h2 { white-space: nowrap; font-size: clamp(18px, 6.2vw, 26px); }
+  #menu .screen-head h2 br { display: none; }
+  #menu .screen-head { flex-wrap: nowrap; }
+  .armory-test-tail { display: none; }
+  /* Character Select: four across (denser), names a size smaller to fit. */
+  .screen.characters:not(.armory) .char-sec-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .screen.characters:not(.armory) .char-tile span { font-size: 10px; letter-spacing: 0.02em; }
+}
+html.touch .char-jump .bumper-btn { display: none; }

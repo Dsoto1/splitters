@@ -124,6 +124,30 @@ waypoints. Since Phase B a bot heading straight for the enemy's side takes the
 cheapest corridor of its side's trip there instead, and objectives' attackers
 go by their group's (see "Team brain and route variety").
 
+**Ladders (December 2026; docs/bots/2026-12-11-ladders.md).** A ladder is two of those links, foot to top and top
+to foot, each costing about its height. On the rungs, with the route's leg up or down the ladder still ahead, a bot
+doesn't plan again until it is off it (`onLadderLeg`): a route planned there starts at the nearer end, so a regrouping
+bot (its route refreshed every half second) climbed back to that end and dithered there, and the bots behind piled in
+(Iron Maw's pit ladder: one bot for 111 s). A squad's single file doesn't hold at a ladder (spacing never did: bodies
+don't block each other). A bot going for a pickup whose next leg is a ladder with two or more teammates at its end or
+on it leaves that pickup for 20 s (`ladderBusy`). `tools/bots/ladders.ts` measures waits and crowds per ladder.
+
+**High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
+and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
+(`highTaste`): lone wolves, snipers and campers between posts most, tactical bots and natural marksmen and campers
+next, everyone else a little, berserkers and reckless bots not at all. Squads' goals are as before (they push; a
+squad taste for high ground and goals reached only on their level made squads fight less on Capitol Mall, kills a
+minute 26 to 18). The value grows with height and is best 15 to 90 m from the side's
+latest contacts (else the enemy's side): a view over the fight, not a climb in the middle of it or a dead end far
+behind it, and half as much with enemies seen or heard lately. Now and then (0.4 times its taste, never with enemies
+close by) a roaming bot goes straight for the best free high ground within 130 m of trip (`RegionMap.pickPerch`). A climb costs each metre up as two of walking
+(`climbDistance`; vantage spots 1.2, so a 12 m roof no longer counts as 24 m further). A bot that picks high ground
+claims it for its side for 40 s (`RegionMap.perch`; teammates' picks of it lose 1.5) and keeps watch from it for 6 to
+14 s on arrival (less the more aggressive; a fight takes over at once); on the way up only a pickup within 20 m turns
+it aside. A side's sniper and camp spots spread: one within 30 m of a teammate's held spot of the same kind loses up to
+0.6. A perch is reached only on its level (within 2.5 m of its height), not from the street under it. A drive turned down (no route from the vehicle to the goal, or a long detour) isn't searched again for the same
+vehicle and goal for 20 s (`driveMiss`): a far goal up a building had its vehicle route searched every half second.
+
 **Not everyone at one fight.** In big matches a bot doesn't go after gunfire
 four or more of its side are already within 12 m of, unless it's within
 18 m (`perceive`, one grid query).

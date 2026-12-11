@@ -9459,7 +9459,7 @@ async function offlineFlow(browser) {
   const prof = await page.evaluate(() => ({ stats: [...document.querySelectorAll('#profile-career .prof-stat')].map((t) => t.dataset.stat), matches: document.querySelector('#profile-career [data-stat="matches"] b')?.textContent, fav: localStorage.getItem('tiletrigger.favClass'), weapon: document.getElementById('profile-fav-weapon')?.textContent }));
   await page.selectOption('#profile-fav-class', '');
   const favCleared = await page.evaluate(() => localStorage.getItem('tiletrigger.favClass'));
-  check(prof.stats.join() === 'matches,wins,kd,kills,deaths,accuracy,headshots,streak,time' && prof.matches === '0' && prof.fav === '"medic"' && favCleared === null && /Favourite weapon/.test(prof.weapon ?? ''), `Profile shows your career and saves a favourite class (${JSON.stringify({ prof, favCleared })})`);
+  check(prof.stats.join() === 'matches,wins,kd,kills,deaths,accuracy,headshots,streak,time,favweapon' && prof.matches === '0' && prof.fav === '"medic"' && favCleared === null && /Favourite weapon/.test(prof.weapon ?? ''), `Profile shows your career and saves a favourite class (${JSON.stringify({ prof, favCleared })})`);
   // Character Select: whole square tiles row under row, and the grid ends above the info panel (it scrolls).
   await openChars();
   const charFit = await page.evaluate(() => {
@@ -10878,9 +10878,10 @@ async function mobileMenus(browser) {
         const g = document.querySelector('.char-grid').getBoundingClientRect();
         const i = document.querySelector('.char-info').getBoundingClientRect();
         const t = document.querySelector('.char-grid .char-tile').getBoundingClientRect();
-        const arrow = document.querySelector('.bumper-btn .bumper-arrow');
+        // On touch the strip's own ‹ › arrows (stripArrows.ts, shown while there's more past an end) stand in for the Q / E caps.
+        const strip = document.querySelector('.char-jump .strip-arrows .strip-arrow');
         const kbd = document.querySelector('.bumper-btn kbd');
-        return { grid: Math.round(g.height), tile: Math.round(t.height), info: Math.round(i.height), infoBottom: Math.round(i.bottom), gridBottom: Math.round(g.bottom), infoTop: Math.round(i.top), arrows: !!arrow?.offsetParent && (!kbd || !kbd.offsetParent), choose: !!document.getElementById('char-choose')?.offsetParent };
+        return { grid: Math.round(g.height), tile: Math.round(t.height), info: Math.round(i.height), infoBottom: Math.round(i.bottom), gridBottom: Math.round(g.bottom), infoTop: Math.round(i.top), arrows: !!strip && (!kbd || !kbd.offsetParent), choose: !!document.getElementById('char-choose')?.offsetParent };
       });
       check(down.info <= 66 && down.infoBottom <= h && down.gridBottom <= down.infoTop + 1 && down.grid >= down.tile * 1.6 && down.arrows && down.choose, `${label}: Character Select's grid takes the height over a short strip (name, Choose), arrows instead of key caps (${JSON.stringify(down)})`);
       const tiles = await page.$$eval('.char-grid .char-tile[data-look]', (ts) => ts.map((t) => t.dataset.look));
@@ -19961,16 +19962,17 @@ async function gripsInPlay(browser) {
   check(ironsGun.held === 'core.pistol' && !ironsGun.glass && !ironsGun.housing && ironsGun.dot !== '1', `the Pistol aims down its iron sights with no HUD dot (${JSON.stringify(ironsGun)})`);
   const plainGun = await aimWith('core.rockets');
   check(plainGun.held === 'core.rockets' && !plainGun.glass && plainGun.dot === '1' && plainGun.picture === 1, `the Rocket Launcher, with no optic, keeps the HUD's aim dot (${JSON.stringify(plainGun)})`);
-  // Optic choice (GUNPLAY_SPEC §15, "Optic choice"): Settings → Optic puts a 2x optic on the Assault Rifle. It is built
-  // on the gun, the host hears of it (the roster's `op`), and aimed the eye is on its tube at twice the hip view.
+  // Optic choice (GUNPLAY_SPEC §15, "Optic choice"): pause → Settings → Loadout… (the Armory's Gunsmith panel, the
+  // player's menus P3) puts a 2x optic on the Assault Rifle. It is built on the gun, the host hears of it (the roster's
+  // `op`), and aimed the eye is on its tube at twice the hip view.
   await aimWith('core.rifle');
+  await page.evaluate(() => window.__cs.loadout('core.rifle'));
+  await page.waitForSelector('#pause-gunsmith .gunsmith-slot[data-slot="sights"]', { state: 'attached', timeout: T(10000) });
   const pickX2 = await page.evaluate(() => {
-    window.__cs.opticPick();
-    const pick = document.getElementById('optic-pick');
-    const offered = [...pick.options].map((o) => o.value);
-    pick.value = 'x2';
-    pick.dispatchEvent(new Event('change'));
-    return { offered, row: !document.getElementById('optic-row').hidden };
+    document.querySelector('#pause-gunsmith .gunsmith-slot[data-slot="sights"]').click();
+    const offered = [...document.querySelectorAll('#pause-gunsmith .gunsmith-choice')].map((o) => o.dataset.choice);
+    document.querySelector('#pause-gunsmith .gunsmith-choice[data-choice="x2"]')?.click();
+    return { offered, on: document.querySelector('#pause-gunsmith .gunsmith-choice.on')?.dataset.choice };
   });
   await page.waitForFunction(() => window.__cs.roster()?.find((p) => p.slot === window.__cs.slot)?.op?.['core.rifle'] === 'x2' && window.__cs.view.viewmodel?.getChildMeshes().some((m) => m.name === 'opticBody'), null, { timeout: T(20000) }).catch(() => {});
   await page.evaluate(() => (window.__autoInput = { zoom: true }));
@@ -19982,13 +19984,9 @@ async function gripsInPlay(browser) {
     return { held: v.viewWeapon, fov: +v.camera.fov.toFixed(3), housing: !!v.viewmodel?.getChildMeshes().some((m) => m.name === 'opticBody'), glass: !!v.viewmodel?.getChildMeshes().some((m) => m.name === 'opticGlass'), optic: !document.getElementById('optic').hidden, reticle: document.getElementById('optic').dataset.reticle, op: window.__cs.roster()?.find((p) => p.slot === window.__cs.slot)?.op ?? null };
   });
   await page.evaluate(() => (window.__autoInput = { zoom: false }));
-  check(pickX2.row && pickX2.offered.join() === 'irons,reddot,holo,x2' && x2.held === 'core.rifle' && x2.housing && !x2.glass && x2.optic && x2.reticle === 'chevron' && Math.abs(x2.fov - x2Fov) < 0.01 && x2.op?.['core.rifle'] === 'x2', `Settings → Optic puts a 2x optic on the Assault Rifle: built on the gun, on the roster, aimed through at 2x (${JSON.stringify({ ...pickX2, ...x2 })})`);
+  check(pickX2.on === 'x2' && pickX2.offered.join() === 'irons,reddot,holo,x2' && x2.held === 'core.rifle' && x2.housing && !x2.glass && x2.optic && x2.reticle === 'chevron' && Math.abs(x2.fov - x2Fov) < 0.01 && x2.op?.['core.rifle'] === 'x2', `pause → Loadout… (the Gunsmith) puts a 2x optic on the Assault Rifle: built on the gun, on the roster, aimed through at 2x (${JSON.stringify({ ...pickX2, ...x2 })})`);
   // Back to its own iron sights: no optic on it, nothing on the roster.
-  await page.evaluate(() => {
-    const pick = document.getElementById('optic-pick');
-    pick.value = 'irons';
-    pick.dispatchEvent(new Event('change'));
-  });
+  await page.evaluate(() => document.querySelector('#pause-gunsmith .gunsmith-choice[data-choice="irons"]').click());
   await page.waitForFunction(() => !window.__cs.roster()?.find((p) => p.slot === window.__cs.slot)?.op && window.__cs.view.viewmodel && !window.__cs.view.viewmodel.getChildMeshes().some((m) => m.name === 'opticBody'), null, { timeout: T(20000) }).catch(() => {});
   const ironsAgain = await page.evaluate(() => ({ op: window.__cs.roster()?.find((p) => p.slot === window.__cs.slot)?.op ?? null, housing: !!window.__cs.view.viewmodel?.getChildMeshes().some((m) => m.name === 'opticBody') }));
   check(!ironsAgain.op && !ironsAgain.housing, `and back to its iron sights (${JSON.stringify(ironsAgain)})`);
