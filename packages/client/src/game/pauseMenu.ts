@@ -11,6 +11,7 @@
  * Where Back would resume (Match with nothing open, the Host tab), the screen's own Resume button carries the key and
  * the Back button and its hint step aside; elsewhere Back goes back, and a controller's Menu hint resumes.
  */
+import { seatPad } from '../seatPad.ts';
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from '../fullscreen.ts';
 import { PAD, glyphs } from '../inputMode.ts';
 import { BIND_ACTIONS, BIND_GROUPS, FIXED_KEYS, isMenuKey, keyFor, keysFor } from './keyBindings.ts';
@@ -212,7 +213,7 @@ export class PauseMenu {
   /** Once a frame while paused: a controller drives the menu. */
   private lastPadPoll = 0;
   pollPad(): void {
-    const pad = [...(navigator.getGamepads?.() ?? [])].find((g) => g?.connected && g.mapping === 'standard');
+    const pad = seatPad();
     if (!pad) return;
     const down = pad.buttons.map((b) => b.pressed);
     // The first frame after a gap: what is held now (Menu, which opened this menu) is not a new press.
