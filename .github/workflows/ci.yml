@@ -604,6 +604,13 @@ jobs:
         run: tools/ci/stop-on-failure.sh pnpm perf:mass
         env:
           GH_TOKEN: ${{ github.token }}
+      # St. Jasper's draws at High (docs/core-feel/2026-12-11-review.md, S6): 64 players, spread over the map and in one
+      # square; a frame averages at most 650 draw calls (586 and 589 when the gate was set). On the owner's Mac a draw
+      # costs about 0.023 ms of the frame, so the count is what holds the frame rate. Lower it as draws come out.
+      - if: matrix.check == 'stjaspers'
+        run: tools/ci/stop-on-failure.sh pnpm perf:stjaspers
+        env:
+          GH_TOKEN: ${{ github.token }}
       # MapMaker's times on St. Jasper's (MapMaker phase 1, docs/MAPMAKER_BUILD_TOOL.md): a Build tool edit drawn
       # within 200 ms (the median of 5) and Test's match ready within 10 s on this runner, about 2x slower than a dev
       # box (whose target is 100 ms and 5 s); on a runner measured slower than usual (a runner-speed baseline timed in
