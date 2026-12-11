@@ -2787,6 +2787,7 @@ export class GodotVfx {
     const blast = !loop && !!opts.blast && this.farBlast;
     const cam = blast ? this.scene.activeCamera?.globalPosition : undefined;
     const share = cam ? farBlastShare(Vector3.Distance(cam, at)) : 1;
+    if (share < 1) this.farBlasts++;
     const farOf = (node: Json) => farBlastAmount(Math.max(1, Math.min(256, num(node.amount, 8))), share);
     const parentOf = (name: string) => fx.nodes.find((n) => typeof n.sub_emitter === 'string' && n.sub_emitter.replace(/^\.\.\//, '') === name);
     const order = [...fx.nodes].sort((a, b) => Number(subTargets.has(String(b.name))) - Number(subTargets.has(String(a.name))));
@@ -2960,6 +2961,8 @@ export class GodotVfx {
    * (`?perfoff=farblast`: like any other effect, tools/perf/far-blast-cost switches it).
    */
   farBlast = perfOn('farblast');
+  /** Explosions started with fewer, larger particles (far off while the governor cuts), since the page opened (the flicker check's `farblast`). */
+  farBlasts = 0;
   /** Script time in `update` (ms) since the page opened (tools/perf/crowd-cost). */
   updateMs = 0;
   /** The camera's view planes this frame (kept: no garbage a frame). */
