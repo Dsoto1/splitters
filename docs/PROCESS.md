@@ -72,6 +72,34 @@ The e2e lists too (owner, 2026-11-30): nearly every feature branch adds an e2e f
 
 The train's output names every file it resolved. A conflict in any other file (style.css, say) stops it as always. Tested in tools/ci/test/e2eMerge.test.mjs and the scratch-repository train test.
 
+CHANGELOG.md too (owner, 2026-12-11): every branch adds its line at the top of Unreleased, the same pattern, so it is one of the files a train (and Autoland's merge of main's docs) resolves by the notes' rule. One more rule there: a hunk where either side brings a heading is never resolved. That is the case after a version was cut (`## 0.11.0 (date)` now sits under Unreleased): a union would file the branch's line under the released version, so the train stops and the branch's owner merges it by hand (the line goes under Unreleased).
+
+## Versions cut themselves: the Cut version workflow
+
+Owner, 2026-12-11 ("Releases and flakes first"). The weekly rule (CLAUDE.md, "Weekly versions") had no tool, and no version was cut between 0.10.0 (2026-11-17) and that day. `.github/workflows/cut-version.yml` runs on Mondays (14:17 UTC) and from Actions → Cut version → Run workflow (a patch between weeks: choose "patch"; "dry run" only says what it would cut).
+
+```
+node tools/ci/cutVersion.mjs               # the next minor: package.json and CHANGELOG
+node tools/ci/cutVersion.mjs --bump patch
+node tools/ci/cutVersion.mjs --dry-run
+```
+
+**What it does.** From main: `packages/client/package.json` gets the next version, CHANGELOG's Unreleased becomes `## X.Y.Z (date)` under an empty Unreleased, and the menu's picture (`e2e/baselines/menu.png`; the menu shows the version) is made again from that build, the other scenes' pictures left alone. One commit on `wip/release-X.Y.Z`, pushed to `check/release-X.Y.Z` as well, so CI checks it.
+
+**What it never does.** It doesn't touch main, tag or release. The branch lands like any other: on QUEUE's Ready to land list for the next train once its run is green, or alone (`train.mjs --lock --branch check/release-X.Y.Z --holder X`). When main reaches it, CI releases `vX.Y.Z` as for a version cut by hand (tools/ci/client-release.sh). The lead still looks at the menu picture before it lands (CLAUDE.md, "Pictures").
+
+**When it does nothing** (the run's summary says which):
+- main's newest commit has no green CI run (the run fails, so it is seen: run it again once main is green);
+- Unreleased is empty;
+- docs/QUEUE.md has a line starting `Release: hold` (the owner's switch to skip a week; take the line out to release again);
+- `check/release-X.Y.Z` is already there, waiting to land.
+
+**Token.** It pushes the two branches with the `AUTOLAND_TOKEN` secret (below, "Tokens and settings"): a push with `GITHUB_TOKEN` would start no CI run on the check branch. Without the secret it stops before pushing and says so.
+
+A long section is fine for the release page: client-release.sh keeps the first 110,000 characters and links the full list.
+
+Tested in tools/ci/test/cutVersion.test.mjs (the next number, the section, the hold line, a cut of the real files).
+
 ## e2e in parallel worktrees
 
 `e2e/run.mjs` serves and opens everything on `http://127.0.0.1` (the preview with `--host 127.0.0.1`). Off CI, every port it would use (the preview, the game server, each flow's hub, Host Service control and peer ports) is a free one picked at start, unless its variable is set: `E2E_CLIENT_PORT`, `E2E_SERVER_PORT`, `E2E_HUB_PORT`, `E2E_PEER_PORT`, `E2E_PARTY_HUB_PORT`, `E2E_COMMUNITY_HUB_PORT`, `E2E_DEDICATED_HUB_PORT`, `E2E_DEDICATED_CONTROL_PORT`, `E2E_HOSTPAGE_HUB_PORT`, `E2E_HOSTPAGE_CONTROL_PORT`. On CI (`CI` set) the fixed ports stay as they were. `CHROMIUM=/path/to/chrome` (or `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`) launches that browser instead of Playwright's own, so a local run needs no temporary copy.
@@ -98,6 +126,8 @@ It reads recent CI runs through `gh api` and counts each check that failed and t
 - **retry**: an e2e flow failed and passed on its own retry in the same job (`E2E_RETRIES=1`; the shard's `e2e-flaky-<i>` artifact and its log's `FLOW x FLAKY` line);
 - **re-run**: a job failed in one attempt of a run and a later attempt of that run succeeded;
 - **same sha**: a run failed and another run for the same commit succeeded.
+
+**Every night in CI too** (owner, 2026-12-11): the nightly run's `flakes` job runs `node tools/ci/flakes.mjs --out flakes-out/FLAKES.md` and puts the list in the run's summary and its `flakes` artifact (kept 14 days), so the list is never days old (on 2026-12-11 the committed page was three days old, and a third of that week's branch check runs had needed a re-run). It writes nothing to the repository (no notes-only push to main); lane A still commits a fresh docs/FLAKES.md with its fix batch. The job never fails the nightly run.
 
 A failed job is named by its log: its e2e flows (`FLOW x FAIL`), else its unit tests (vitest's `FAIL file > test`), else the job. [docs/FLAKES.md](FLAKES.md) lists them most frequent first, with how they flaked, the last run seen and its first failed check. Lane A runs it each day and works the top of the list in its fix batch.
 
