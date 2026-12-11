@@ -1,4 +1,5 @@
 import type { LookHitbox } from '../sim/hitbox.ts';
+import { HIGH_GROUND } from './height.ts';
 import { botBand, ttkEdge } from './weaponBands.ts';
 import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles, type Vec3, hypot } from '../math.ts';
 import { TALL_SIZE, type NavWorld } from '../nav/index.ts';
@@ -300,6 +301,7 @@ export type BotDoing =
   | 'pickup'
   | 'post'
   | 'postTravel'
+  | 'perch'
   | 'fight'
   | 'cover'
   | 'retreat'
@@ -439,6 +441,18 @@ const FIT_AHEAD = 80;
 const EXIT_GROUND_WAIT = 8;
 /** A pickup a bot got stuck going for is left alone this long (s). */
 const PICKUP_GIVE_UP_SECONDS = 90;
+/** High ground (fix 6): a taste for it from which a bot claims its perch and holds it on arrival, and how long (s, before its aggression). */
+const PERCH_TASTE = 0.5;
+const PERCH_HOLD: readonly [number, number] = [6, 14];
+/** The chance (times its taste) that a roaming bot's next goal is the best free high ground over the fight (RegionMap.pickPerch). */
+const PERCH_CHANCE = 0.4;
+/** On the way up to a perch, a pickup further than this (m) doesn't turn it aside. */
+const PERCH_PICKUP_REACH = 20;
+/** A ladder with this many teammates ahead at its end or on it is busy (ladderBusy); looked for this far from its end (m). */
+const LADDER_BUSY = 2;
+const LADDER_LOOK = 6;
+/** A pickup left for a busy ladder: left alone this long (s), then worth a look again. */
+const LADDER_BUSY_PICKUP_SECONDS = 20;
 /** How far (m) a bot goes to hop into a teammate's vehicle. */
 const RIDE_REACH = 25;
 /** Enemy vehicles: how far (m, plus height) a bot goes for a rocket or grenade launcher once one has been seen lately (VEHICLE_MEMORY s). */
@@ -673,6 +687,10 @@ export class BotBrain {
   pathFailures = 0;
   /** Route searches for where it was going (followPathNow; measuring), found or not. */
   pathSearches = 0;
+  /** Re-plans held back while on a ladder's rungs (finished the climb first: onLadderLeg). */
+  ladderHolds = 0;
+  /** Pickups left because a ladder on the way was busy with teammates (ladderBusy; measuring). */
+  ladderDetours = 0;
   /** The last search that found no way (measuring: the scorecard's failed-search spots): from where, to where. */
   lastNoRoute: { goal: Vec3; from: Vec3 } | null = null;
   /** Route requests for a goal no route reaches, answered with a stand-in as near it as a route gets (measuring). */
@@ -843,6 +861,11 @@ export class BotBrain {
   private readonly lossRng: () => number;
   /** A noise worth checking out. */
   private heard: { pos: Vec3; tick: number } | null = null;
+  /**
+   * High ground it picked to go up to (fix 6: an upper floor or a roof over the fight, RegionMap.perch): once there it
+   * keeps watch from it for a short spell (`hold` ticks) before its next goal; a fight takes over as anywhere.
+   */
+  private perch: { pos: Vec3; arrived: number; hold: number } | null = null;
   /** A gun close enough to fetch before going on (set while deciding). */
   private gunNearby: Vec3 | null = null;
   /** A noise or sighting we couldn't get to: noises near it are ignored for a while. */
@@ -1689,7 +1712,7 @@ export class BotBrain {
     const hold = kind === 'sniper' ? 25 + this.routeRng() * 25 : this.arena ? 10 + this.routeRng() * 8 : this.methodical ? 25 + this.routeRng() * 20 : 18 + this.routeRng() * 17;
     // Getting there gets a generous allowance; the hold starts on arrival.
     this.post = { board, spot: i, kind, arrived: -1, hold: Math.round(TICK_RATE * hold), until: tick + TICK_RATE * 40, shots: 0, moving: false };
-    board.claim(i, this.slot, this.post.until);
+    board.claim(i, this.slot, this.post.until, plan.side);
     this.lastSpot = i;
   }
 
@@ -1712,7 +1735,7 @@ export class BotBrain {
       if (d < 1.2 && Math.abs(me.y - spot.pos.y) < 1.5) {
         p.arrived = tick;
         p.until = tick + p.hold;
-        p.board.claim(p.spot, this.slot, p.until);
+        p.board.claim(p.spot, this.slot, p.until, view.plan?.side);
       } else {
         const moveYaw = this.followPathTo(view, spot.pos, false);
         if (moveYaw === null) {
@@ -2585,17 +2608,39 @@ export class BotBrain {
           this.squadGoal = null;
           this.squadNews = null;
         }
-        if (!this.roamGoal || horizontalDistance(me.pos, this.roamGoal) < 2 || (tick + this.slot) % (TICK_RATE * 2) === 0) {
-          // Re-evaluate pickups now and then; otherwise keep advancing on the current goal.
-          const pick = this.pickupGoal(view);
+        // Up on the high ground it picked: keeps watch over the fight from it for a spell, then on (a fight takes over
+        // before this, as anywhere).
+        const pc = this.perch;
+        if (pc && this.roamGoal !== pc.pos) this.perch = null;
+        else if (pc && horizontalDistance(me.pos, pc.pos) < 2.5 && Math.abs(me.pos.y - pc.pos.y) < 1.5) {
+          if (pc.arrived < 0) pc.arrived = tick;
+          if (tick - pc.arrived < pc.hold) {
+            const w = this.keepWatch(view, { pos: pc.pos, radius: 3, watch: this.lastKnown?.pos ?? nearestOf(view.plan?.towards, me.pos) });
+            moveYaw = w.moveYaw;
+            stance = w.stance;
+            moveScale = w.moveScale;
+            lookDone = true;
+            doing = 'perch';
+            break;
+          }
+          this.perch = null;
+          this.roamGoal = null;
+        }
+        // (Reached: close by; a perch only on its level: under it on the street isn't there, fix 6. Other goals as before:
+        // made level-aware for all, squads fought less on Capitol Mall, kills a minute 26 to 18.)
+        const at = (g: Vec3, r: number) => horizontalDistance(me.pos, g) < r && (g !== this.perch?.pos || Math.abs(me.pos.y - g.y) < 2.5);
+        if (!this.roamGoal || at(this.roamGoal, 2) || (tick + this.slot) % (TICK_RATE * 2) === 0) {
+          // Re-evaluate pickups now and then; otherwise keep advancing on the current goal. (On the way up to a perch,
+          // only one close by: before, the next pickup check, within 2 s, sent it off for an item across the map.)
+          const pick = this.pickupGoal(view, undefined, this.perch ? PERCH_PICKUP_REACH : Infinity);
           if (pick) this.roamGoal = this.pickupAt = pick;
-          else if (this.squadGoal && horizontalDistance(me.pos, this.squadGoal) > 2 && (!this.roamGoal || horizontalDistance(me.pos, this.roamGoal) < 2)) {
+          else if (this.squadGoal && !at(this.squadGoal, 2) && (!this.roamGoal || at(this.roamGoal, 2))) {
             // Back from a detour (a pickup, a goal it reached or couldn't reach): on to the squad's goal again, not one
             // of its own. (Before, a member or the leader that picked something up went off to a goal of its own until
             // the squad picked its next one: the leader one way, the members another, regrouping back and forth.)
             this.roamGoal = { ...this.squadGoal };
             this.via = null;
-          } else if (!this.roamGoal || horizontalDistance(me.pos, this.roamGoal) < 2) this.pickAdvanceGoal(view);
+          } else if (!this.roamGoal || at(this.roamGoal, 2)) this.pickAdvanceGoal(view);
         }
         let goal = this.roamGoal!;
         if (this.via) {
@@ -2615,7 +2660,7 @@ export class BotBrain {
         const regroup = this.regrouping;
         if (regroup) goal = leaderPos!;
         // A member already near the squad's goal waits there for the squad's next one (no crowding onto one spot).
-        const waiting = follower && !regroup && !!this.squadGoal && !!this.roamGoal && horizontalDistance(this.roamGoal, this.squadGoal) < 1 && horizontalDistance(me.pos, this.squadGoal) < 8;
+        const waiting = follower && !regroup && !!this.squadGoal && !!this.roamGoal && horizontalDistance(this.roamGoal, this.squadGoal) < 1 && at(this.squadGoal, 8);
         // (Waiting, it keeps watch round the squad's goal, facing the enemy's side: no standing about.)
         const watching = waiting ? this.keepWatch(view, { pos: this.squadGoal!, radius: 7, watch: nearestOf(view.plan?.towards, me.pos) }) : null;
         // (Regrouping, its own read of the leader is the goal: re-planned when that read moves, not every half second.)
@@ -2637,12 +2682,23 @@ export class BotBrain {
           this.roamGoal = null;
           this.via = null;
         }
+        // Going for a pickup up or down a ladder teammates are already crowding: left to them for a while, and on to
+        // something else (docs/bots/2026-12-11-ladders.md: up to 15 bots of one side on Iron Maw's crusher roof ladder
+        // for the item on its roof).
+        if (moveYaw !== null && !regroup && this.roamGoal && this.roamGoal === this.pickupAt && this.ladderBusy(view)) {
+          this.losePickup(view, this.roamGoal, LADDER_BUSY_PICKUP_SECONDS);
+          this.ladderDetours++;
+          this.roamGoal = null;
+          this.pickupAt = null;
+        }
         moveScale = watching ? watching.moveScale : this.careful() && this.clearing ? 0.7 : 1;
         if (cl && moveYaw !== null && !regroup && !watching) {
           if (follower && cl.goal && fromLeader > cl.spacing * 2 && horizontalDistance(me.pos, cl.goal) < horizontalDistance(leaderPos!, cl.goal) - 5) moveScale = Math.min(moveScale, 0.35);
           else if (!follower && cl.lagging) moveScale = Math.min(moveScale, 0.7);
           // Single file through doorways and onto bridges: a member right behind a teammate going the same way lets it through.
-          if (follower && this.squadmateAhead(view, moveYaw)) {
+          // (Not at a ladder's ends or on it: one teammate standing at its top held every follower there, stepping on and
+          // off the rungs, for up to 13 s on Iron Maw's crusher roof; bodies don't block each other, so they climb on.)
+          if (follower && !me.climbing && !this.atLadder(me.pos) && this.squadmateAhead(view, moveYaw)) {
             moveYaw = null;
             doing = 'singleFile';
           }
@@ -4154,9 +4210,13 @@ export class BotBrain {
     if (v && this.rng() < 0.5) {
       // Drive only along an open route (no long detours).
       // A boat (a vehicle that rides on water) may head straight across instead (see thinkMounted).
+      const miss = this.driveMiss;
+      if (miss && miss.index === v.index && view.tick < miss.until && distance(miss.goal, goal) < 8) return;
       const route = view.nav.findPath(v.pos, goal);
-      if (!route && !v.floats) return;
-      if (route && pathLength(route) > horizontalDistance(v.pos, goal) * 1.5 && !v.floats) return;
+      if ((!route || pathLength(route) > horizontalDistance(v.pos, goal) * 1.5) && !v.floats) {
+        this.driveMiss = { index: v.index, goal: { ...goal }, until: view.tick + TICK_RATE * NO_FIT_SECONDS };
+        return;
+      }
       // Only where it fits: the route is for people, and a vehicle wedges in their passages (or plugs a door). Checked
       // over as many ticks as it takes (fix 8: the tick's share of physics calls; carryOnFit), not all at once.
       if (route) {
@@ -4399,6 +4459,12 @@ export class BotBrain {
   }
 
   private nextMountTick = 0;
+  /**
+   * A drive looked at and turned down (no route from the vehicle, or a long detour): the same vehicle for about the
+   * same goal isn't searched for again until `until`. (Before, a far goal up on a roof or an upper floor, fix 6, had
+   * its vehicle route searched every half second for nothing: the worst ticks.)
+   */
+  private driveMiss: { index: number; goal: Vec3; until: number } | null = null;
   /** When it began waiting to get out until it is over walkable ground (overWater), or -1. */
   private outWaitSince = -1;
 
@@ -4542,10 +4608,34 @@ export class BotBrain {
   }
 
   /** `goal` is a pickup this bot can't get to (stuck on the way, or no way there): leave it alone for a good while. */
-  private losePickup(view: BotWorldView, goal: Vec3): void {
+  private losePickup(view: BotWorldView, goal: Vec3, seconds = PICKUP_GIVE_UP_SECONDS): void {
     if (!view.pickups.some((p) => horizontalDistance(p.pos, goal) < 0.5)) return;
     if (this.lostPickups.length >= 8) this.lostPickups.shift();
-    this.lostPickups.push({ pos: { ...goal }, until: view.tick + TICK_RATE * PICKUP_GIVE_UP_SECONDS });
+    this.lostPickups.push({ pos: { ...goal }, until: view.tick + TICK_RATE * seconds });
+  }
+
+  /**
+   * The route's next leg is a ladder (within LADDER_LOOK m of its near end, not on it yet) with LADDER_BUSY or more
+   * teammates already at that end or on its rungs. Bodies don't block each other, so nobody waits for long; but a
+   * line of bots going up one ladder for one item is a herd, and the item is worth less with them all ahead.
+   */
+  ladderBusy(view: BotWorldView): boolean {
+    if (view.self.climbing || !view.allies?.length) return false;
+    const me = view.self.pos;
+    const i = this.pathIndex;
+    const a = this.path[i];
+    const b = this.path[i + 1];
+    if (!a || !b || horizontalDistance(me, a) > LADDER_LOOK || Math.abs(me.y - a.y) > 1.5) return false;
+    const rise = Math.abs(b.y - a.y);
+    if (rise < 1.5 || rise < horizontalDistance(a, b) * 1.5) return false;
+    let n = 0;
+    for (const o of view.allies) {
+      if (o.slot === view.self.slot || !o.alive) continue;
+      const atEnd = horizontalDistance(o.pos, a) < 2.5 && Math.abs(o.pos.y - a.y) < 1.5 && horizontalDistance(o.pos, a) < horizontalDistance(me, a);
+      const onIt = !!o.climbing && horizontalDistance(o.pos, a) < 2.5 && o.pos.y >= Math.min(a.y, b.y) - 0.5 && o.pos.y <= Math.max(a.y, b.y) + 0.5;
+      if ((atEnd || onIt) && ++n >= LADDER_BUSY) return true;
+    }
+    return false;
   }
 
   /** Within pickup reach of an item still lying at `pos`: the match already offered it and it wasn't taken. */
@@ -4570,6 +4660,18 @@ export class BotBrain {
    * of several routes, so teammates spread out); otherwise the places it
    * hasn't checked lately.
    */
+  /**
+   * How much this bot values reachable high ground in its own goal picks (fix 6, 0..1): lone wolves, snipers and
+   * campers between posts most, tactical bots and natural marksmen and campers next, everyone else a little;
+   * berserkers and reckless bots not at all. A tactically sharper bot values it more.
+   */
+  highTaste(role: string | undefined): number {
+    const p = this.profile;
+    if (hasTag(p, 'BERSERKER') || hasTag(p, 'RECKLESS')) return 0;
+    const base = role === 'lone_wolf' || role === 'sniper' || role === 'camper' ? 1 : hasTag(p, 'TACTICAL') || hasTag(p, 'SNIPER') || hasTag(p, 'CAMPER') ? 0.8 : 0.25;
+    return base * (0.6 + p.tacticalAwareness / 250);
+  }
+
   private pickAdvanceGoal(view: BotWorldView): void {
     // Only somewhere a route gets to from here (a region's spot on a roof, an enemy spawn up a one-way drop: another
     // pick), and a lane waypoint only if a route gets to it too. (Before, such goals were searched for, failed and
@@ -4594,15 +4696,28 @@ export class BotBrain {
       // each bot its own taste (explorers range far, lone wolves keep away from the rest) and its own route.
       const lone = plan.role === 'lone_wolf';
       const explore = this.profile.exploration / 100;
-      const o = { from: me.pos, tick: view.tick, rng: this.routeRng, ideal: 25 + explore * 50 + (lone ? 20 : 0), novelty: hasTag(this.profile, 'EXPLORER') ? 2 : 0.7 + explore, crowd: lone ? 2.5 : hasTag(this.profile, 'GRUNT') ? 0.2 : 0.8, towards: plan.towards, push: lone ? 1 : 1.7 - explore * 0.6, contact: lone ? 0.3 : 1 - explore * 0.4, memory: this.memory };
+      // (High ground over the fight, by taste: lone wolves, snipers and campers between posts, tactical bots; less with
+      // enemies close by.)
+      const high = this.highTaste(plan.role);
+      const recent = (t: { tick: number } | null) => !!t && view.tick - t.tick < TICK_RATE * 5;
+      const o = { from: me.pos, tick: view.tick, rng: this.routeRng, ideal: 25 + explore * 50 + (lone ? 20 : 0), novelty: hasTag(this.profile, 'EXPLORER') ? 2 : 0.7 + explore, crowd: lone ? 2.5 : hasTag(this.profile, 'GRUNT') ? 0.2 : 0.8, towards: plan.towards, push: lone ? 1 : 1.7 - explore * 0.6, contact: lone ? 0.3 : 1 - explore * 0.4, memory: this.memory, high, near: recent(this.lastKnown) || recent(this.heard) };
       // Team modes: often (more often the more aggressive) straight for the enemy's side, as before, by its own route;
       // otherwise somewhere the side hasn't been. Fights keep happening; the map gets used.
       const push = !lone && !!plan.towards?.length && this.routeRng() < 0.3 + this.profile.aggression / 250;
-      let pick = push ? { pos: { ...plan.towards![Math.floor(this.routeRng() * plan.towards!.length)]! }, region: -1 } : plan.regions.pick(o);
+      // Now and then (by taste; not with enemies close by) straight for the best free high ground over the fight.
+      const perchNow = !push && high >= PERCH_TASTE && !o.near && this.routeRng() < PERCH_CHANCE * high;
+      let pick = push ? { pos: { ...plan.towards![Math.floor(this.routeRng() * plan.towards!.length)]! }, region: -1 } : ((perchNow ? plan.regions.pickPerch(o) : null) ?? plan.regions.pick(o));
       const av = this.avoid;
       if (pick && av && view.tick < av.until && horizontalDistance(pick.pos, av.pos) < 6) pick = plan.regions.pick(o);
       if (pick) {
         this.roamGoal = pick.pos;
+        // High ground: the side's other bots leave this perch to it for a while, and it holds it a spell on arrival.
+        if (pick.region >= 0 && high >= PERCH_TASTE && plan.regions.heightOf(pick.region) >= HIGH_GROUND) {
+          plan.regions.perch(pick.region, view.tick + TICK_RATE * 40);
+          const hold = (PERCH_HOLD[0] + this.routeRng() * (PERCH_HOLD[1] - PERCH_HOLD[0])) * (1.2 - this.profile.aggression / 200);
+          this.perch = { pos: pick.pos, arrived: -1, hold: Math.round(TICK_RATE * hold) };
+          return;
+        }
         // Straight for the enemy's side: by the cheapest corridor of the side's trip there now (teammates on it, and
         // deaths and sightings near it, priced in: loose bots spread over the ways by themselves).
         const route = push ? cheapestRoute(plan.trips, pick.pos, this.routeRng) : null;
@@ -5098,6 +5213,15 @@ export class BotBrain {
     return (steep(c, this.path[i + 1]) && horizontalDistance(me, c) < 4) || steep(i > 0 ? this.path[i - 1] : undefined, c);
   }
 
+  /** The route's current leg is a ladder (too steep to walk): the corner it heads for and the one before it, or the next leg's from just short of its foot. */
+  private onLadderLeg(): boolean {
+    const i = this.pathIndex;
+    const c = this.path[i];
+    if (!c) return false;
+    const steep = (a: Vec3 | undefined, b: Vec3 | undefined) => !!a && !!b && Math.abs(b.y - a.y) > 1.5 && Math.abs(b.y - a.y) > horizontalDistance(a, b) * 1.5;
+    return steep(i > 0 ? this.path[i - 1] : undefined, c) || steep(c, this.path[i + 1]);
+  }
+
   // ------------------------------------------------------------------ navigation
 
   /** Follow a navmesh path to `goal`; returns the world yaw to move along, or null when there is nowhere to go. */
@@ -5151,6 +5275,15 @@ export class BotBrain {
     // Over the tick's search budget (big matches): keep to the route it has and plan again next tick (one with no route
     // left, or one cut off by a fallen bridge, always searches).
     if (replan && !exhausted && this.path.length && this.pathIndex < this.path.length && this.goneSeen === view.nav.goneVersion && !view.nav.takeSearch()) replan = false;
+    // On a ladder's rungs with the route's leg up or down it still ahead: the climb is finished first, and the route is
+    // planned again once off it. A route planned on the rungs starts at whichever end is nearer (the navmesh's closest
+    // point), so the bot climbed back to that end and set off again: on Iron Maw, regrouping bots (their leader's
+    // position re-routed every half second) hung near a ladder's ends for seconds, one for over a minute, and the
+    // ones behind piled up there (docs/bots/2026-12-11-ladders.md).
+    if (replan && !exhausted && me.climbing && !navChanged && this.onLadderLeg()) {
+      replan = false;
+      this.ladderHolds++;
+    }
     // A long one (fix 8: ends over LONG_SEARCH m apart, the costly searches) within the tick's few: one with a route to
     // keep to waits a tick if they're spent; one with none searches anyway, and it counts.
     if (replan && horizontalDistance(me.pos, goal) > LONG_SEARCH) {

@@ -15,6 +15,10 @@ import { chromium } from 'playwright';
 const [dir = 'bot-review-out', mapId = 'st_johns', stem = 'st_johns-tdm-32', outDir = 'docs/pictures'] = process.argv.slice(2);
 const nav = JSON.parse(readFileSync(`${dir}/${mapId}-nav.json`, 'utf8'));
 const run = JSON.parse(readFileSync(`${dir}/${stem}.json`, 'utf8'));
+// PREFIX=<name> names the pictures <name>-floors-<map>.jpg and so on (default bot-review); BEFORE=<trace json> adds an
+// earlier run's share of bot time to each floor panel, for a before and after.
+const PREFIX = process.env.PREFIX ?? 'bot-review';
+const before = process.env.BEFORE ? JSON.parse(readFileSync(process.env.BEFORE, 'utf8')) : null;
 
 const C = { bg: '#ffffff', ink: '#191919', ink2: '#666666', grid: '#e6e6e6', ground: '#d9d9d9', reached: '#008a17', unreached: '#ec4647', s1: '#257de0', s2: '#f47230', s3: '#00b894', s4: '#f2a600', s5: '#6a4ce2' };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -84,6 +88,8 @@ async function floors() {
   const pts = [];
   for (const [, rows] of run.samples) for (const r of rows) if (r[1] && !r[11]) pts.push({ x: r[2], z: r[4], b: bandOf({ h: r[5] ?? r[3], y: r[3], sky: r[6] }) });
   const total = pts.length;
+  const was = [];
+  if (before) for (const [, rows] of before.samples) for (const r of rows) if (r[1] && !r[11]) was.push(bandOf({ h: r[5] ?? r[3], y: r[3], sky: r[6] }));
   const area = (b, reached) => nav.polys.filter((p) => bandOf(p) === b && (reached === undefined || !!p.reached === reached)).reduce((a, p) => a + p.area, 0);
   let svg = '';
   let ph = 0;
@@ -97,7 +103,7 @@ async function floors() {
     for (const p of nav.polys) if (bandOf(p) === b) g += P.poly(p, p.reached ? C.reached : C.unreached, 0.85);
     const here = pts.filter((p) => p.b === b);
     for (const p of here) g += `<circle cx="${P.X(p.x)}" cy="${P.Z(p.z)}" r="2.2" fill="${C.s1}" fill-opacity="0.55"/>`;
-    const sub = `walkable ${area(b).toFixed(0)} m², not reached from a spawn ${area(b, false).toFixed(0)} m² · bots here ${((100 * here.length) / total).toFixed(1)}% of the time`;
+    const sub = `walkable ${area(b).toFixed(0)} m², not reached from a spawn ${area(b, false).toFixed(0)} m² · bots here ${((100 * here.length) / total).toFixed(1)}% of the time${before ? ` (before ${((100 * was.filter((x) => x === b).length) / Math.max(1, was.length)).toFixed(1)}%)` : ''}`;
     svg += `<g transform="translate(${ox},${oy})"><text x="0" y="-26" font-size="15" font-weight="600" fill="${C.ink}">${esc(b === 'roof / open high' ? 'Roofs and open ground 2 m+ up' : b === 'floor 2' ? 'Floor 2 (2-6.5 m up, under a roof)' : b === 'floor 3' ? 'Floor 3 (6.5-10.5 m up, under a roof)' : 'Floor 4 and up (10.5 m+, under a roof)')}</text><text x="0" y="-8" font-size="12" fill="${C.ink2}">${esc(sub)}</text><rect x="-1" y="-1" width="${pw + 2}" height="${P.h + 2}" fill="none" stroke="${C.grid}"/>${g}</g>`;
   });
   const W = 20 + cols * (pw + 30);
@@ -107,7 +113,7 @@ async function floors() {
 <text x="20" y="52" font-size="13" fill="${C.ink2}">${esc(`Navmesh polygons by height over the terrain (grey: ground level). Green: a route reaches it from a spawn; red: no route. Blue dots: bots, every 0.5 s, ${run.meta.bots} bots ${run.meta.mode} ${run.meta.seconds} s.`)}</text>
 <text x="20" y="70" font-size="13" fill="${C.ink2}">${esc(`Bots at ground level ${((100 * ground) / total).toFixed(1)}% of their time. North (-z) up.`)}</text>
 <g transform="translate(${W - 330},20)"><rect width="12" height="12" fill="${C.reached}"/><text x="18" y="11" font-size="12" fill="${C.ink}">reached</text><rect x="90" width="12" height="12" fill="${C.unreached}"/><text x="108" y="11" font-size="12" fill="${C.ink}">no route</text><circle cx="196" cy="6" r="4" fill="${C.s1}"/><text x="206" y="11" font-size="12" fill="${C.ink}">a bot (0.5 s)</text></g>`;
-  await render(`bot-review-floors-${mapId}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif">${head}${svg}</svg>`, W, H);
+  await render(`${PREFIX}-floors-${mapId}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif">${head}${svg}</svg>`, W, H);
 }
 
 // 2. Snipers: every sniper spot (by height), the held ones sized by seconds held; posts over time.
@@ -150,7 +156,7 @@ async function snipers() {
 <text x="20" y="52" font-size="13" fill="${C.ink2}">${esc(`Rings: the map's ${run.spots.filter((x) => x.kind === 'sniper').length} sniper spots (vantage.ts), coloured by height over the ground round them.`)}</text><text x="20" y="70" font-size="13" fill="${C.ink2}">${esc(`Filled: spots a sniper held, sized by seconds held in all; label: seconds held, shots fired from it.`)}</text>
 <text x="20" y="88" font-size="13" fill="${C.ink2}">${esc(`${run.bots.filter((b) => b.role === 'sniper').length} sniper-role bots; ${sn.length} holds on ${held.size} spots.`)}</text>
 <g transform="translate(20,98)"><circle cx="6" cy="6" r="5" fill="${C.s4}"/><text x="16" y="10" font-size="12" fill="${C.ink}">under 2 m up</text><circle cx="116" cy="6" r="5" fill="${C.s2}"/><text x="126" y="10" font-size="12" fill="${C.ink}">2-6 m</text><circle cx="186" cy="6" r="5" fill="${C.s5}"/><text x="196" y="10" font-size="12" fill="${C.ink}">6 m and up</text></g>`;
-  await render(`bot-review-snipers-${mapId}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif">${head}<g transform="translate(20,130)">${g}</g></svg>`, W, H);
+  await render(`${PREFIX}-snipers-${mapId}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif">${head}<g transform="translate(20,130)">${g}</g></svg>`, W, H);
 }
 
 // 3. Timeline: 30 s of every bot's re-routes and re-decisions, coloured by what it was doing; director ticks marked.
@@ -208,7 +214,7 @@ async function timeline() {
   const head = `<text x="20" y="30" font-size="20" font-weight="700" fill="${C.ink}">${esc(`${run.meta.map}: every bot's new routes and decisions over 30 s (${run.meta.bots} bots, ${run.meta.mode})`)}</text>
 <text x="20" y="52" font-size="13" fill="${C.ink2}">${esc(`A row per bot (side, slot, role). A dot: a new route or a change of state. Grey lines: that side's director/team-brain update (once a second).`)}</text><text x="20" y="68" font-size="13" fill="${C.ink2}">${esc(`Below: bots re-routing per 100 ms (red: 5 or more), and the bots' CPU a tick (Match.lastAiMs).`)}</text>
 <g transform="translate(20,80)">${[['regrouping on its squad leader', C.s1], ['squad goal', C.s5], ['going for a pickup', C.s4], ['in or after a fight', C.s2], ['anything else', '#9c9c9c']].map(([t, c], i) => `<circle cx="${6 + i * 205}" cy="6" r="5" fill="${c}"/><text x="${16 + i * 205}" y="10" font-size="12" fill="${C.ink}">${esc(t)}</text>`).join('')}</g>`;
-  await render(`${process.env.PREFIX ?? 'bot-review'}-sync-${mapId}-${run.meta.bots}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif">${head}${g}</svg>`, W, H);
+  await render(`${PREFIX}-sync-${mapId}-${run.meta.bots}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif">${head}${g}</svg>`, W, H);
   void sides;
 }
 
