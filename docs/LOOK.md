@@ -770,6 +770,38 @@ The owner approved the unused BinBun effects (docs/BINBUN_AUDIT.md, proposals 1 
   is two places (cloud and area: on Low only the nearest zone gets both) and an area's 16 bubbles, plus the faint dome
   and the rim (two in-house meshes).
 
+## Goo and acid bursts (game/chemBurst.ts; owner, 2026-12-02: "give acid and goo their own burst")
+
+The Goo Gun and the Acid Blaster burst in their own way instead of a lobber's orange explosion: the last piece of the
+Blast pass (owner, 2026-12-05). Their splashes are small splashes (above), so no fireball, shake or blast marks; with
+the stream splashes switched off (`?perfoff=streamfx`) their explosions go the same way (`View.explosion`), and their
+explosion fallback in content/vfx.json `map.explosions` is the poison pack, never the orange blast. All cosmetic on each
+machine; the numbers are content/vfx.json `map.chem`.
+
+- **Goo splats pink and sticks.** Over the goo splash (Poison VFX's area one-shot, untinted: the pack's tint washes its
+  core toward white, so a pink tint read pale), each burst lays a wrapped goo splat (Splats, map.splats `goo`, about
+  1.3 m) on the nearest surface it struck within 1.6 m (the ground, a wall, a prop: rays down, level round it and up),
+  smaller ones (about 0.6 m) on up to four more surfaces round it, and flings 12 pink drops (BloodVisuals `fling`,
+  drawn whether or not blood is on) that land as specks. Goo's splats stay 14 s before drying (map.splats `stay`; other
+  fluids 8 s). A stream held on one spot sticks once: a main splat is left out where an earlier burst's still lies
+  within half its size (`alreadyStuck`, 8 s). The side splats and specks are optional: the splats' budget skips them in
+  a busy frame (Splats.land), so most bursts leave the main splat and a few specks.
+- **Acid bursts green into its gas cloud.** The toxic cloud and its green area swell in from the pop over 0.7 s
+  (`cloudSwell`: a quarter of its reach at once, eased out to full; arsenalVisuals.ts ZoneVisuals) instead of standing
+  there whole, a low ring of green gas rolls out from the pop to about the cloud's reach (PatchFires `drift`, the blast
+  pass's dust ring in green), and 8 drops of acid etch small dark green specks (map.splats `acid`, a matte look that
+  darkens as it dries; one under the pop, optional).
+- **Reduce flashing.** Nothing here is bright: the splats, drops and gas are dull and eased in; the splash is calmed as
+  every small splash is (at most half bright, faded in, one every 0.4 s per shooter). Flicker check: the `chemburst`
+  moment in `flashing3` (goo blobs bursting on a dark wall at night and an acid bubble below them).
+- **Cost.** JS laying a burst (`View.chemBurst.stats`): 9-11 ms on average over four bursts, the first 18-25 ms (its
+  decal's first triangles gathered and materials built), on a software-drawn page beside two others (the blast pass
+  measured 22.5 ms a blast the same way); most of it is the main splat's decal, so a stream held on one spot lays it
+  once. The rest is a ring of 7 gas cards in the blast smoke's one draw, a dozen drops in blood's instanced draw, and
+  the optional splats the splats' budget lets through. No new draw or material per burst beyond the splats'.
+- Pictures: docs/pictures/chem-burst-*.jpg (`node tools/perf/chemburst-shots.mjs`: day and night, Reduce flashing on and
+  off, before and after, the page's clock stepped at 30 frames a second).
+
 ## The Singularity's well (BinBun's Portal VFX; game/arsenalVisuals.ts ZoneVisuals; owner, 2026-12-09)
 
 docs/BINBUN_AUDIT.md proposal 4. Pictures: docs/pictures/binbun-fx-a-singularity.jpg (a low well and one 4.5 m up).
@@ -1005,6 +1037,7 @@ What flickered, and what the setting does to each:
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
 | Blood by character's sparks and wisps (`bloodVisuals.ts`; Binbun's Electric FX off a robot, Hit FX tinted white-grey off a ghost) | at the pack's size and strength (the wisp 0.45 of it, eased in), at most one of each every 60 ms | 0.8 of the size, 0.55 of the strength, eased in over 0.12 s, at most one of each a second (a machine gun on a robot no longer crackles ten times a second); the `flashing` flow's `blood` moment |
 | Small splashes (goo blobs, acid bubbles, plasma bolts: `View.splash`, `splashMerge.ts`) | their own small impact (map.splashes), minor, one per shooter every 120 ms within 1.2 m | at most half bright, faded in, at most one every 0.4 s per shooter; the `flashing4` flow's `goostream` moment |
+| Goo and acid bursts (`chemBurst.ts`) | pink goo splats, drops and specks; green gas rolling out as the toxic cloud swells in | nothing bright to calm (dull splats and gas, the splash calmed as above); the `flashing3` flow's `chemburst` moment |
 | A rank-up's badge (`rankGlow.ts`; Options → Ranks & badges, the kill feed and over the head) | swells to 1.45 × and a soft halo in its colour rises and fades over a second | swells to 1.2 ×, the halo at most 0.3, eased in and out over the second |
 | A level-up on the post-match screen (`progressScreen.ts`, after the match only) | the panel's edge warms to gold, a 22 px glow at 0.28, eased in once over 0.9 s | over 1.6 s, the glow 14 px at 0.16 |
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
@@ -1031,7 +1064,7 @@ the scenes its moments need:
 |---|---|---|
 | `flashing` | arc, fence, blast, cookoff, pairtp | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
-| `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight | |
+| `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight, fireball, binbunfx, chemburst | |
 | `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 | `flashing6` | | clouds, cloudsun, without uniform buffers (a Mac Chrome user agent) |

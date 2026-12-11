@@ -276,9 +276,23 @@ export class Hover {
    */
   pieceFace(placement: string): BoxHit | null {
     const ray = this.app.ray;
+    return ray ? this.nearestBox(ray, this.pieceBoxes(placement)) : null;
+  }
+
+  /**
+   * Every face of a set piece's drawn parts the pointer's ray passes into, nearest first (Alt-click again: the parts
+   * under the one picked). Cut-away levels are skipped, as for pieceFace.
+   */
+  pieceFaces(placement: string): BoxHit[] {
+    const ray = this.app.ray;
+    return ray ? this.boxesAlong(ray, this.pieceBoxes(placement)) : [];
+  }
+
+  /** The drawn boxes of a set piece Alt-click looks at: not barriers, not on a level cut away above the one edited. */
+  private pieceBoxes(placement: string): (b: WorldBox) => boolean {
     const h = this.app.doc.classicStructure.levelHeight;
     const shown = (b: WorldBox) => this.app.showAll || boxLevel(b, h) <= this.app.level;
-    return ray ? this.nearestBox(ray, (b) => b.kind !== 'barrier' && this.app.expansion.partOf.get(b.sourceId ?? '') === placement && shown(b)) : null;
+    return (b) => b.kind !== 'barrier' && this.app.expansion.partOf.get(b.sourceId ?? '') === placement && shown(b);
   }
 
   /**

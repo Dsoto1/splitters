@@ -284,7 +284,7 @@ const RULES = [
   // Hold to use (the ring) and the low-health warning: its check in `arsenal` (holdUseChecks), and its moment in the flicker check.
   [/^packages\/client\/src\/game\/lowHealth\.ts$/, ['arsenal', ...FLASHING_FLOWS], ['client']],
   // A blast seen from inside (its pieces' near fade, the haze): blastview, and the flicker check's `inside`.
-  [/^packages\/client\/src\/game\/(godotVfx|blastHaze|blastMarks)\.ts$/, ['blastview', 'physicsfx', 'beams', 'arsenal', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(godotVfx|blastHaze|blastMarks|chemBurst)\.ts$/, ['blastview', 'physicsfx', 'beams', 'arsenal', ...FLASHING_FLOWS], ['client']],
   // Heat haze over fires, blasts and exhausts (game/heatHaze.ts, one screen pass while heat is in view): blasts in a room
   // (blastview), fires (physicsfx), driven vehicles (vehicles), WebGPU's page, and the flicker check's fires and blasts.
   // Moving clouds and their shadows on every lit material (game/cloudLayer.ts, cloudShadows.ts): the scenery flow's ground

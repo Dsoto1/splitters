@@ -390,6 +390,58 @@ off-screen and middle distance; a moved one never skips), `frameGovernor.test.ts
 `splatsLater.test.ts` (a pool waits once the frame's time is spent, is built in the next frames, a long queue builds
 its oldest at once, a new round drops what waits).
 
+## Step 6: far explosions every frame, fewer, larger particles (`wip/far-blasts`, 2026-12-11)
+
+The owner (2026-12-11): "some of the animations (explosions) seem like they stutter, could that be due to how far away
+I am? looks like the vfx is missing frames ... Are we able to do that without impacting performance?" It was step 5's
+stride: while the governor cuts, an effect in view past GOVERN_NEAR (15 m) stepped every 2nd frame, past GOVERN_FAR
+(40 m) every 3rd, its missed time summed into the next step, so a far blast's fireball and shrapnel jumped in steps of
+three frames. One rule, `game/frameGovernor.ts` (`governedStride`'s `blastAge`, `farBlastShare`, `farBlastAmount`),
+used by `godotVfx.ts` for plays marked `blast` (`view.ts` `blastFx`, the one explosion play: grenades, rockets,
+barrels, vehicles); `?perfoff=farblast` brings back the old way (stride and every particle).
+
+- **The burst every frame.** An explosion in view steps every frame through its burst (`FAR_BLAST_BURST_S`, its first
+  0.8 s: fireball, flash, rings, shrapnel flying out fast), at any distance, then every second frame (its smoke rising
+  and thinning, under a pixel a frame that far off). Off screen it strides like any effect. Within 15 m nothing changed.
+- **Fewer, a little larger particles far off.** As it starts, each of its emitters of 4 or more particles puts out
+  `farBlastShare` of them: all within 25 m (`FAR_BLAST_FROM`), down to half at 60 m (`FAR_BLAST_TO`) and beyond, a smooth
+  ramp between, times the governor's level up to half (with nothing cut, every particle as made). Each is drawn
+  (amount / count)^0.25 larger (`FAR_BLAST_GROW`: 1.19 at half). The area-preserving √2 was tried first: a blast's
+  puffs overlap in a dense cloud, so the larger cards swelled its outline by about a fifth in the pictures; the fourth
+  root keeps the outline. The core, rings and single flashes keep theirs; colours, timing and fades are the pack's; a
+  sub-emitter's particles follow their parent's count and size.
+
+**Measured** (`tools/perf/far-blast-cost.mjs`: a 96 m map made in MapMaker, the governor held at 1, the page's clock
+frozen and stepped at 30 fps, a grenade blast every 5 frames at 30-75 m in a 40-degree cone ahead, 300 frames; the same
+build with and without `?perfoff=farblast`, two runs each way alternating; this container shared with other sessions'
+builds and tests, so only paired numbers mean anything):
+
+| a frame, 9 explosions alive | before (`perfoff=farblast`) | the first try (every frame, √2) | after |
+|---|---|---|---|
+| Effects' own update (script ms, real time) | 1.20 / **1.42** | 1.86 (+55 %) | **1.42** (runs: 1.252 / 1.251, 1.581 / 1.595) |
+| Particles alive (mean, peak) | 1,149, 1,610 | 781, 1,087 | **768, 1,074** (-33 %) |
+| Effect steps taken / put off | 3.86 / 5.23 | 9.23 / 0 | 5.88 / 3.33 |
+| Frame (SwiftShader, GPU waited for) | 772 ms | 754 ms | 741 ms (drawing pixels on the CPU: noise) |
+
+(The first try's column is from an earlier pair of runs, whose "before" was 1.20.) Stepping every far blast every frame
+for its whole life cost 55 % more effects time than the stride saved, as each step has a fixed part (tracks, props,
+buffers: about 0.07 ms) the fewer particles can't pay for; every frame through the burst only, and every second frame
+after, costs the same as before within the runs' spread. A NullEngine bench of the same barrage (600 frames, four
+alternating pairs) agreed: 0.204-0.220 ms before, 0.186-0.193 after.
+
+Pictures (`BLAST_SHOTS=docs/pictures`, a 960x540 view at device scale 2, each frame a square round the blast drawn at
+twice its size): `docs/pictures/far-blast-before-after.jpg`, six frames in a row of a grenade blast 55 m off, 0.4-0.57 s
+in: before, frames 1-3 and 4-6 are the same picture; after, every frame moves. `docs/pictures/far-blast-look.jpg`, one
+frame 0.4 s in, before | after: the same outline and colours with half the smoke puffs.
+
+Flicker check: the night scene's `farblast` moment (three grenade blasts 50 m off in 1 s, the governor held at 1),
+in flow `flashing6`.
+
+Tests: `packages/client/test/farBlast.test.ts` (the stride rule with an age; a marked blast 55 m off never put off through
+its burst at the full level, every second frame after, an unmarked one or with `farblast` off put off; behind the
+camera it strides; the share's ramp; the count and size; a far blast's emitters halved and a little larger, near or
+with nothing cut as made, its core and rings whole, its particles alive about half).
+
 ## Next steps (by expected payoff)
 
 The owner's recording of St. Jasper's CTF, 51 players, build acc4ba4 (M1 Pro, High, no governor yet; `compare.mjs`
