@@ -61,7 +61,7 @@ import {
   type SeatView,
 } from './vehicles.ts';
 import { followGuide, type Guide } from './guides.ts';
-import { NOTICE, NoticeMeter, STEPS, noticeRate } from './notice.ts';
+import { NOTICE, NoticeMeter, STEPS, noticeRate, type NoticeSighting } from './notice.ts';
 import { TurnController, turnSkillFrom } from './turn.ts';
 
 export type { MountView, SeatView } from './vehicles.ts';
@@ -3664,8 +3664,34 @@ export class BotBrain {
       m.full(o.slot, tick);
       return out;
     }
-    // How much of them shows: the head's line is clear (it got here); the chest's and the hips'.
+    const v = m.speed(o.slot, tick, o.pos.x, o.pos.y, o.pos.z);
+    const fx = Math.sin(this.yaw);
+    const fz = Math.cos(this.yaw);
+    const h = Math.hypot(c.dx, c.dz) || 1;
+    const ahead = (c.dx * fx + c.dz * fz) / h;
+    const flat = Math.hypot(head.x - eye.x, head.z - eye.z);
+    const s = this.sighting;
+    s.dist = c.d;
+    s.off = Math.acos(Math.max(-1, Math.min(1, ahead)));
+    s.outOfView = ahead < FOV_COS;
+    s.rise = Math.atan2(head.y - eye.y, Math.max(0.1, flat)) - this.pitch;
+    s.speed = Number.isNaN(v) ? (o.sprinting ? 6 : 1) : v;
+    s.airborne = o.grounded === false && !o.climbing;
+    s.stance = o.stance ?? 0;
+    s.skill = this.difficulty.noticeRate ?? 1;
+    s.alert = this.alertness(view, o);
+    const gap = this.difficulty.perceptionIntervalTicks;
+    // How much of them shows: the head's line is clear (it got here); the chest's and the hips'. (Not cast when even the
+    // head alone fills the meter this look: a crowd close by is noticed without the two more sight lines each. They still
+    // count against its look's sight lines, so who it gets to look at is as if they were cast.)
     let shown = m.shownRecent(o.slot, tick);
+    if (shown === undefined) {
+      s.shown = 1 / (BODY_SHARES.length + 1);
+      if (m.wouldFill(o.slot, tick, noticeRate(s), gap) >= 1) {
+        shown = s.shown;
+        out.rays = BODY_SHARES.length;
+      }
+    }
     if (shown === undefined) {
       const eyeH = head.y - o.pos.y;
       const to = this.bodyTo;
@@ -3680,30 +3706,29 @@ export class BotBrain {
       shown = clear / (BODY_SHARES.length + 1);
       m.setShown(o.slot, tick, shown);
     }
-    const v = m.speed(o.slot, tick, o.pos.x, o.pos.y, o.pos.z);
-    const speed = Number.isNaN(v) ? (o.sprinting ? 6 : 1) : v;
-    const fx = Math.sin(this.yaw);
-    const fz = Math.cos(this.yaw);
-    const h = Math.hypot(c.dx, c.dz) || 1;
-    const ahead = (c.dx * fx + c.dz * fz) / h;
-    const flat = Math.hypot(head.x - eye.x, head.z - eye.z);
-    const rate = noticeRate({
-      dist: c.d,
-      off: Math.acos(Math.max(-1, Math.min(1, ahead))),
-      outOfView: ahead < FOV_COS,
-      rise: Math.atan2(head.y - eye.y, Math.max(0.1, flat)) - this.pitch,
-      shown,
-      speed,
-      airborne: o.grounded === false && !o.climbing,
-      stance: o.stance ?? 0,
-      skill: this.difficulty.noticeRate ?? 1,
-      alert: this.alertness(view, o),
-    });
-    const level = m.fill(o.slot, tick, rate, this.difficulty.perceptionIntervalTicks);
+    s.shown = shown;
+    const level = m.fill(o.slot, tick, noticeRate(s), gap);
     if (level >= 1) return out;
     out.noticed = false;
-    if (level >= NOTICE.glance && (!this.glimpse || this.glimpse.tick !== tick || this.glimpse.level < level)) this.glimpse = { pos: { x: head.x, y: head.y, z: head.z }, tick, slot: o.slot, level };
+    if (level >= NOTICE.glance && (!this.glimpse || this.glimpse.tick !== tick || this.glimpse.level < level)) this.setGlimpse(head.x, head.y, head.z, tick, o.slot, level);
     return out;
+  }
+
+  /** The sighting noticeNow rates (scratch: one per bot, every field set each time). */
+  private readonly sighting: NoticeSighting = { dist: 0, off: 0, outOfView: false, rise: 0, shown: 1, speed: 0, airborne: false, stance: 0, skill: 1, alert: 1 };
+
+  /** A glimpse (the one object it keeps, written in place). */
+  private readonly glimpseBuf = { pos: { x: 0, y: 0, z: 0 }, tick: 0, slot: -1, level: 0 };
+
+  private setGlimpse(x: number, y: number, z: number, tick: number, slot: number, level: number): void {
+    const g = this.glimpseBuf;
+    g.pos.x = x;
+    g.pos.y = y;
+    g.pos.z = z;
+    g.tick = tick;
+    g.slot = slot;
+    g.level = level;
+    this.glimpse = g;
   }
 
   private readonly noticeOut = { noticed: true, rays: 0 };
@@ -3744,13 +3769,24 @@ export class BotBrain {
     const since = this.firedRead;
     this.firedRead = tick;
     const me = view.self.pos;
-    for (const n of noises) {
-      if (!n.shot || n.tick <= since || n.by < 0 || n.by === this.slot) continue;
+    // (In the order they were made: only the new ones. EnemyMemory.note copies the spot, so one scratch serves.)
+    let i = noises.length;
+    while (i > 0 && noises[i - 1]!.tick > since) i--;
+    const at = this.firedAt;
+    for (; i < noises.length; i++) {
+      const n = noises[i]!;
+      if (!n.shot || n.by < 0 || n.by === this.slot) continue;
       if (horizontalDistance(n.pos, me) + Math.abs(n.pos.y - me.y) > n.range) continue;
       if (!this.visibleSince.has(n.by) && !this.notice.knownWithin(n.by, tick, this.memoryTicks)) continue;
-      this.enemies.note(n.by, { x: n.pos.x, y: n.pos.y - PLAYER.eyeHeight, z: n.pos.z }, n.tick, 'fired');
+      at.x = n.pos.x;
+      at.y = n.pos.y - PLAYER.eyeHeight;
+      at.z = n.pos.z;
+      this.enemies.note(n.by, at, n.tick, 'fired');
     }
   }
+
+  /** Where a noise was fired from (noteFiring's scratch). */
+  private readonly firedAt = { x: 0, y: 0, z: 0 };
 
   /** The way round to a remembered firing spot (flankVia): for which goal, the waypoint, and whether it is behind it. */
   private flank: { goal: Vec3; via: Vec3 | null } | null = null;
@@ -3800,13 +3836,17 @@ export class BotBrain {
     this.stepsRead = tick;
     const me = view.self.pos;
     let hostile: Set<number> | undefined;
-    for (const st of steps) {
-      if (st.tick <= since || st.by === this.slot || this.visibleSince.has(st.by)) continue;
+    // (The list is in the order they were made: only the new ones, from the first after the last read.)
+    let i = steps.length;
+    while (i > 0 && steps[i - 1]!.tick > since) i--;
+    for (; i < steps.length; i++) {
+      const st = steps[i]!;
+      if (st.by === this.slot || this.visibleSince.has(st.by)) continue;
       const d = horizontalDistance(st.pos, me) + Math.abs(st.pos.y - me.y) * 2;
       if (d >= st.range) continue;
       if (!(hostile ??= slotsOf(view.others)).has(st.by)) continue;
       const level = this.notice.bump(st.by, tick, STEPS.fill * (1 - d / st.range));
-      this.glimpse = { pos: { x: st.pos.x, y: st.pos.y + 1.2, z: st.pos.z }, tick, slot: st.by, level };
+      this.setGlimpse(st.pos.x, st.pos.y + 1.2, st.pos.z, tick, st.by, level);
       if (level >= 1) this.enemies.note(st.by, st.pos, tick, 'heard');
     }
   }
@@ -3818,10 +3858,13 @@ export class BotBrain {
   private gaveAway(view: BotWorldView, o: CombatantView, head: Vec3): boolean {
     const tick = view.tick;
     const me = view.self.pos;
-    if (view.noises) {
-      for (const n of view.noises) {
-        if (n.by !== o.slot || tick - n.tick > GAVE_AWAY_TICKS) continue;
-        if (horizontalDistance(n.pos, me) + Math.abs(n.pos.y - me.y) <= n.range) return true;
+    const noises = view.noises;
+    if (noises) {
+      // (Newest last: back from the end until they are too old.)
+      for (let i = noises.length - 1; i >= 0; i--) {
+        const n = noises[i]!;
+        if (tick - n.tick > GAVE_AWAY_TICKS) break;
+        if (n.by === o.slot && horizontalDistance(n.pos, me) + Math.abs(n.pos.y - me.y) <= n.range) return true;
       }
     }
     const s = view.shotAt;
@@ -4147,7 +4190,8 @@ export class BotBrain {
     if (!at && !target && this.noticing) {
       const f = this.enemies.freshest('fired', tick, FIRED_GRENADE_TICKS);
       const d = f ? horizontalDistance(me.pos, f.pos) : 0;
-      if (f && d > 7 && d < 24 && !view.physics.lineOfSight(eye, { x: f.pos.x, y: f.pos.y + 1, z: f.pos.z })) at = f.pos;
+      // (Worth one first: no sight line cast for a grenade it would keep.)
+      if (f && d > 7 && d < 24 && grenadeWorthIt(view.throwables ?? 0, false, this.tactical) && !view.physics.lineOfSight(eye, { x: f.pos.x, y: f.pos.y + 1, z: f.pos.z })) at = f.pos;
     }
     if (!at || !grenadeWorthIt(view.throwables ?? 0, !!target, this.tactical)) return;
     const spec = THROWABLE_DEFS[view.throwable].projectile;

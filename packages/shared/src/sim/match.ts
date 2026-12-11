@@ -1024,7 +1024,10 @@ export class Match {
   private noises: NoiseView[] = [];
   /** Recent footsteps (bots/notice.ts STEPS), for bots' noticing; and each mover's last place, time in the air and next step. */
   private steps: StepView[] = [];
-  private readonly stepState = new Map<number, { x: number; z: number; air: number; next: number }>();
+  private readonly stepX = new Float64Array(MAX_PLAYER_SLOTS).fill(NaN);
+  private readonly stepZ = new Float64Array(MAX_PLAYER_SLOTS);
+  private readonly stepAir = new Float64Array(MAX_PLAYER_SLOTS);
+  private readonly stepNext = new Float64Array(MAX_PLAYER_SLOTS);
   /**
    * A stream's small splashes, one sent per shooter (sim/smallSplash.ts; docs/LOOK.md "Small splashes"): a stream's
    * splashes go out as the ones the clients draw. `merged` counts the ones left out (perf tools).
@@ -3302,29 +3305,45 @@ export class Match {
     let n = 0;
     for (const st of keep) if (tick - st.tick < STEPS.keep) keep[n++] = st;
     keep.length = n;
-    const all = this.combatants();
-    if (!all.some((c) => c.kind === 'bot' && c.alive)) return;
-    for (const c of all) {
+    const slots = this.slots;
+    let hearer = false;
+    for (const c of slots) if (c && c.kind === 'bot' && c.alive) {
+      hearer = true;
+      break;
+    }
+    if (!hearer) return;
+    // Each mover's last place, time in the air and next step: plain numbers by slot (no object per mover).
+    const X = this.stepX;
+    const Z = this.stepZ;
+    const air = this.stepAir;
+    const next = this.stepNext;
+    for (const c of slots) {
+      if (!c) continue;
       const p = c.move.pos;
-      let s = this.stepState.get(c.slot);
-      if (!s) this.stepState.set(c.slot, (s = { x: p.x, z: p.z, air: 0, next: tick }));
-      const speed = Math.hypot(p.x - s.x, p.z - s.z) / TICK_DT;
-      s.x = p.x;
-      s.z = p.z;
+      const i = c.slot;
+      if (Number.isNaN(X[i]!)) {
+        X[i] = p.x;
+        Z[i] = p.z;
+        air[i] = 0;
+        next[i] = tick;
+      }
+      const speed = Math.hypot(p.x - X[i]!, p.z - Z[i]!) / TICK_DT;
+      X[i] = p.x;
+      Z[i] = p.z;
       if (!c.alive || c.mount || c.move.zip !== undefined || c.move.climb || c.move.chute) {
-        s.air = 0;
+        air[i] = 0;
         continue;
       }
       if (!c.move.grounded) {
-        s.air++;
+        air[i]!++;
         continue;
       }
       let range = 0;
-      if (s.air >= STEPS.airTicks) range = STEPS.land;
-      else if (tick >= s.next && speed > STEPS.walkSpeed && !stanceOf(c.move)) range = c.move.sprint ? STEPS.sprint : STEPS.walk;
-      s.air = 0;
+      if (air[i]! >= STEPS.airTicks) range = STEPS.land;
+      else if (tick >= next[i]! && speed > STEPS.walkSpeed && !stanceOf(c.move)) range = c.move.sprint ? STEPS.sprint : STEPS.walk;
+      air[i] = 0;
       if (!range) continue;
-      s.next = tick + (c.move.sprint ? STEPS.sprintEvery : STEPS.walkEvery);
+      next[i] = tick + (c.move.sprint ? STEPS.sprintEvery : STEPS.walkEvery);
       keep.push({ pos: { x: p.x, y: p.y, z: p.z }, tick, by: c.slot, range });
     }
   }

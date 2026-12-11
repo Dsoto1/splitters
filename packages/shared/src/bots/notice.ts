@@ -213,6 +213,15 @@ export class NoticeMeter {
     return e.level;
   }
 
+  /** What `fill` would make the level, without filling (nothing written). */
+  wouldFill(slot: number, tick: number, rate: number, gap: number): number {
+    const e = this.m.get(slot);
+    const fresh = !e || (e.level === 0 && e.tick === tick);
+    const level = fresh ? 0 : drained(e, tick, gap);
+    const dt = (fresh ? gap : Math.min(gap, Math.max(0, tick - e.tick))) / TICK_RATE;
+    return Math.min(1, level + rate * dt);
+  }
+
   /** A footstep heard: up by `amount` (drained first), at most to full. Returns the new level. */
   bump(slot: number, tick: number, amount: number): number {
     const e = this.entry(slot, tick);
