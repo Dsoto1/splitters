@@ -16,9 +16,12 @@ export interface NoticedEntry {
 }
 
 const MAX = 2;
-/** How far out from the centre the eyes sit (share of the half-width and half-height). */
+/**
+ * How far out from the centre the eyes sit (share of the half-width and half-height). The height's share keeps an eye
+ * for a bot ahead below the score box at the top, not behind it.
+ */
 const RING_X = 0.42;
-const RING_Y = 0.38;
+const RING_Y = 0.3;
 /** Opacity at an empty and at a nearly full meter (and with Reduce flashing on). */
 const MIN_ALPHA = 0.3;
 const MAX_ALPHA = 0.7;
