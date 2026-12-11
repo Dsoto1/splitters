@@ -178,6 +178,28 @@ export class RegionMap {
    * enemy in team modes, not crowded with teammates, not another squad's
    * goal. A walkable spot, or null.
    */
+  /**
+   * The best high ground for a bot at `o.from` to go up to now (fix 6): over the fight (overlook), higher better, its
+   * climb and walk paid for (an `o.ideal` m trip is free, each 40 m more or less costs as much as a perch's worth),
+   * not a teammate's perch, not crowded, a bit of chance. Null with no free high ground within `reach` m of trip.
+   */
+  pickPerch(o: RegionPick, reach = 130): { pos: Vec3; region: number } | null {
+    let best = -1;
+    let bestS = -Infinity;
+    for (const i of this.layout.high) {
+      if (o.tick < this.perchUntil[i]! || this.count[i]! >= 2) continue;
+      const p = this.layout.spots[i]!;
+      const d = climbDistance(horizontalDistance(p, o.from), o.from, p, 2, 1);
+      if (d < 12 || d > reach) continue;
+      const score = highValue(this.layout.heights[i]!) * this.overlook(p, o.tick, o.towards) - Math.abs(d - o.ideal) / 40 + o.rng() * 0.4;
+      if (score > bestS) {
+        bestS = score;
+        best = i;
+      }
+    }
+    return best < 0 ? null : { pos: { ...this.layout.spots[best]! }, region: best };
+  }
+
   pick(o: RegionPick): { pos: Vec3; region: number } | null {
     const n = this.size;
     if (!n) return null;

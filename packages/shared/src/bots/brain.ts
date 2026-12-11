@@ -439,6 +439,8 @@ const PICKUP_GIVE_UP_SECONDS = 90;
 /** High ground (fix 6): a taste for it from which a bot claims its perch and holds it on arrival, and how long (s, before its aggression). */
 const PERCH_TASTE = 0.5;
 const PERCH_HOLD: readonly [number, number] = [6, 14];
+/** The chance (times its taste) that a roaming bot's next goal is the best free high ground over the fight (RegionMap.pickPerch). */
+const PERCH_CHANCE = 0.4;
 /** On the way up to a perch, a pickup further than this (m) doesn't turn it aside. */
 const PERCH_PICKUP_REACH = 20;
 /** A ladder with this many teammates ahead at its end or on it is busy (ladderBusy); looked for this far from its end (m). */
@@ -4193,9 +4195,13 @@ export class BotBrain {
     if (v && this.rng() < 0.5) {
       // Drive only along an open route (no long detours).
       // A boat (a vehicle that rides on water) may head straight across instead (see thinkMounted).
+      const miss = this.driveMiss;
+      if (miss && miss.index === v.index && view.tick < miss.until && distance(miss.goal, goal) < 8) return;
       const route = view.nav.findPath(v.pos, goal);
-      if (!route && !v.floats) return;
-      if (route && pathLength(route) > horizontalDistance(v.pos, goal) * 1.5 && !v.floats) return;
+      if ((!route || pathLength(route) > horizontalDistance(v.pos, goal) * 1.5) && !v.floats) {
+        this.driveMiss = { index: v.index, goal: { ...goal }, until: view.tick + TICK_RATE * NO_FIT_SECONDS };
+        return;
+      }
       // Only where it fits: the route is for people, and a vehicle wedges in their passages (or plugs a door).
       if (route && !vehicleRouteFits(view.physics, v, route)) {
         // (Not a give-up: another goal may give it a route that fits. Looked at again in NO_FIT_SECONDS.)
@@ -4403,6 +4409,12 @@ export class BotBrain {
   }
 
   private nextMountTick = 0;
+  /**
+   * A drive looked at and turned down (no route from the vehicle, or a long detour): the same vehicle for about the
+   * same goal isn't searched for again until `until`. (Before, a far goal up on a roof or an upper floor, fix 6, had
+   * its vehicle route searched every half second for nothing: the worst ticks.)
+   */
+  private driveMiss: { index: number; goal: Vec3; until: number } | null = null;
   /** When it began waiting to get out until it is over walkable ground (overWater), or -1. */
   private outWaitSince = -1;
 
@@ -4642,7 +4654,9 @@ export class BotBrain {
       // Team modes: often (more often the more aggressive) straight for the enemy's side, as before, by its own route;
       // otherwise somewhere the side hasn't been. Fights keep happening; the map gets used.
       const push = !lone && !!plan.towards?.length && this.routeRng() < 0.3 + this.profile.aggression / 250;
-      let pick = push ? { pos: { ...plan.towards![Math.floor(this.routeRng() * plan.towards!.length)]! }, region: -1 } : plan.regions.pick(o);
+      // Now and then (by taste; not with enemies close by) straight for the best free high ground over the fight.
+      const perchNow = !push && high >= PERCH_TASTE && !o.near && this.routeRng() < PERCH_CHANCE * high;
+      let pick = push ? { pos: { ...plan.towards![Math.floor(this.routeRng() * plan.towards!.length)]! }, region: -1 } : ((perchNow ? plan.regions.pickPerch(o) : null) ?? plan.regions.pick(o));
       const av = this.avoid;
       if (pick && av && view.tick < av.until && horizontalDistance(pick.pos, av.pos) < 6) pick = plan.regions.pick(o);
       if (pick) {

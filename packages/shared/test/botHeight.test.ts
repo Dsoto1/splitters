@@ -83,6 +83,29 @@ describe('region picks with a taste for high ground', () => {
   });
 });
 
+describe('going straight for a perch (RegionMap.pickPerch)', () => {
+  it('picks free high ground over the fight, not the far corner roof, and spreads a side over the perches', () => {
+    const { places, roof } = town();
+    const regions = new RegionMap(regionLayout(places));
+    const towards = [{ x: 190, y: 0, z: 96 }];
+    const from = { x: 90, y: 0, z: 96 };
+    const rng = createRng(5);
+    const o = { from, tick: 100 * TICK_RATE, rng, ideal: 50, novelty: 1, crowd: 0.8, towards, push: 1, high: 1 };
+    const taken = new Set<number>();
+    // (The block's roof is four regions.)
+    for (let k = 0; k < 4; k++) {
+      const p = regions.pickPerch(o)!;
+      expect(p).not.toBeNull();
+      expect(roof(p.pos)).toBe(true);
+      expect(taken.has(p.region)).toBe(false);
+      taken.add(p.region);
+      regions.perch(p.region, 200 * TICK_RATE);
+    }
+    // Out of reach: none.
+    expect(regions.pickPerch({ ...o, from: { x: 0, y: 0, z: 199 } }, 40)).toBeNull();
+  });
+});
+
 describe('a bot\'s taste for high ground', () => {
   const brain = (p = CORE_BOT_PROFILES[0]!) => new BotBrain(0, p, BOT_DIFFICULTIES.hard, 1);
   it('lone wolves, snipers and campers most, tactical bots next, berserkers none', () => {
