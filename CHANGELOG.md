@@ -8,6 +8,12 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Explosions far away play smoothly instead of stuttering under load,** with fewer, larger particles to keep the cost.
+- **Bots no longer pile up at ladders:** a bot on the rungs finishes its climb before changing its route, squads don't hold single file at a ladder, and a bot after a pickup past a ladder its teammates are crowding goes for something else (Iron Maw's pit ladders: no more bots stepping on and off for a minute).
+- **Bots take the high ground when it suits them:** lone wolves, snipers and campers between posts and tactical bots now pick reachable upper floors and roofs that overlook the fight (not dead ends far behind it), spread over them instead of all choosing one, and keep watch from them for a short spell; squads still push.
+- **Both teams get a fair mix of bots:** each side's bot filler deals the same spread of bot kinds, and snipers, campers and the other roles go to both sides evenly instead of mostly to one.
+- **Squads move less like a drill team:** a bot follows its squad leader on its own clock and only re-plans once the leader has moved far enough, so a squad drifts and catches up instead of every member turning at the same moment.
+- **News spreads bot by bot:** a squad's new goal, an alert, a far shot heard or a teammate's callout reaches each bot after a short, uneven moment (quicker for sharp and Hard bots); being shot at still gets an instant answer.
+- **Fewer bot hitches in big matches:** a bot checking whether a vehicle fits its route spreads the check over several moments, and long route searches are shared out per moment, so 64-bot matches lose their worst stalls.
 - **MapMaker: View → Fights.** In any workspace, the map's lines of sight are drawn measured in bays and coloured by the range they suit (close: shotguns and SMGs, mid: rifles and carbines, long: rifles and snipers), with the heights of low cover and how much of the map sees each spawn; a building's, wall's and spawn's cards give their fight lines. On maps with many spawns, a spawn's exposure shows when it is selected or the camera is close, and problem pins no longer cover one another.
 - **MapMaker: Alt-click (Option-click) on a building picks a single floor, ceiling, wall or stair to delete:** marked red and named in the inspector; Delete takes out just that part (one undo step), or says why it can't.
 - **Fewer hitches after a slow load:** on a slow machine, guns', vehicles' and props' pictures that arrive after the match has started reach the graphics card a few at a time, after characters' skins, instead of many in one frame.
@@ -23,6 +29,12 @@ made only on a commit that passed CI on a check branch.
 - **Online opens on hosting:** Host for friends… opens Custom match set to host; joining a server by its address and another community's game list fold away; an empty list says "No games listed right now".
 - **After the match: Play again, Next map, Edit a copy in MapMaker, Menu.** Offline the XP card waits for you with these buttons (a controller picks them with the d-pad and A); online it offers Ready and Vote, the host's rotation as before.
 - **Edit a copy in MapMaker on map cards:** Custom match's map and the featured map open a copy of the map in MapMaker to make your own (your own maps: Edit).
+- **Sights and attachments in one place, the Armory:** Profile's Optics list and the pause menu's attachment rows became a Loadout… button: in the pause menu it opens the Armory's Gunsmith panel for the gun in your hands, mid-match.
+- **Your name in Profile:** a guest's name and clan tag are edited in Profile, with a card showing you as players see you; Options links there.
+- **One range name:** the Armory offers Try it in the range and Try my loadout in the range.
+- **Profile tidied:** one highlighted button, the favourite weapon a tile of its own, and locked titles say how to earn them.
+- **Characters and Armory:** the category strip shows arrows where there are more; brighter gun pictures; George Michael is now Cosmo Peelwright.
+- **Phones:** the tagline on one line, solid menu buttons over the character, the featured map under the menu, titles on one line beside Back, Character Select four across, Options' tabs with arrows.
 - **Fixed:** on a Mac (and some Android phones) a match showed only the sky, with no ground or buildings, since cloud shadows came in.
 - **Fixed:** cloud shadows no longer race over the ground and walls as the day cycle moves the sun or moon (it looked like flicker, worst in the morning, evening and under the moon); they are fainter at night and with the sun low.
 - **Burning oil without the pulsing mound:** the glowing ring and bed under a fire's flames lie low and faint on the ground, so the slick or scorch shows through, and barely move; the flames are as they were.

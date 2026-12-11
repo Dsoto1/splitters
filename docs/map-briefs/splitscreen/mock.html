@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split Screen Mock</title>
+<style>
+:root {
+  --bg: #0b0f1a; --surface-1: #121827; --surface-2: #1e2838; --surface-3: #2a3a55;
+  --text: #e6f0ff; --muted: #8ea2c0; --line: rgba(142,162,192,0.18); --cyan: #00d1ff; --cyan-ink: #00141c;
+  --orange: #ffb347; --pink: #ff5ea8; --success: #2ecc71; --warning: #f1c40f; --error: #e74c3c;
+  --glass: rgba(14,20,33,0.92); --shadow: rgba(0,0,0,0.45);
+  --font-display: 'Chakra Petch', 'Barlow', system-ui, sans-serif;
+  --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #eef2f8; --surface-1: #ffffff; --surface-2: #f2f5fa; --surface-3: #dfe6f0;
+    --text: #142033; --muted: #56677f; --line: rgba(40,60,90,0.16); --cyan: #0089b3; --cyan-ink: #ffffff;
+    --orange: #b86a00; --pink: #c2256f; --success: #1e8a4c; --warning: #9a7a00; --error: #c0392b;
+    --glass: rgba(255,255,255,0.95); --shadow: rgba(0,0,0,0.2);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #eef2f8; --surface-1: #ffffff; --surface-2: #f2f5fa; --surface-3: #dfe6f0;
+  --text: #142033; --muted: #56677f; --line: rgba(40,60,90,0.16); --cyan: #0089b3; --cyan-ink: #ffffff;
+  --orange: #b86a00; --pink: #c2256f; --success: #1e8a4c; --warning: #9a7a00; --error: #c0392b;
+  --glass: rgba(255,255,255,0.95); --shadow: rgba(0,0,0,0.2);
+  color-scheme: light;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.35 var(--font-body); overflow-x: hidden; }
+button, select, input { font: inherit; color: inherit; }
+.display { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .06em; }
+.btn { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--cyan); }
+.btn.primary { background: var(--cyan); color: var(--cyan-ink); border-color: var(--cyan); font-weight: 700; }
+.btn.on { border-color: var(--cyan); color: var(--cyan); }
+.btn:disabled { opacity: .45; cursor: default; border-color: var(--line); }
+.muted { color: var(--muted); }
+.note { color: var(--muted); font-size: 12px; margin: 6px 0; }
+.tag { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 11px; background: color-mix(in srgb, var(--orange) 22%, transparent); color: var(--orange); white-space: nowrap; }
+.tag.new { background: color-mix(in srgb, var(--success) 22%, transparent); color: var(--success); }
+
+#switch { display: flex; gap: 6px; align-items: center; padding: 8px 12px; background: var(--surface-1); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+#switch h1 { font-size: 15px; margin: 0 10px 0 0; }
+#switch .sp { flex: 1; }
+#switch select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+#toast { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); background: var(--surface-3); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-size: 13px; z-index: 60; max-width: calc(100% - 32px); box-shadow: 0 6px 20px var(--shadow); }
+#toast[hidden] { display: none; }
+
+#page { min-height: calc(100vh - 47px); display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
+#screen { padding: 16px 20px 28px; min-width: 0; }
+#side { background: var(--surface-1); border-left: 1px solid var(--line); padding: 14px; overflow-y: auto; font-size: 13px; }
+#side h3 { margin: 14px 0 6px; font-size: 13px; color: var(--cyan); }
+#side h3:first-child { margin-top: 0; }
+#side ul { padding-left: 18px; margin: 6px 0; }
+#side li { margin: 4px 0; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+.bar label { display: inline-flex; gap: 6px; align-items: center; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); cursor: pointer; }
+.bar .lbl { font-size: 12px; color: var(--muted); margin-right: 2px; }
+
+/* The TV. The picture inside keeps the game's own colours in both looks. */
+.tvwrap { max-width: 1040px; }
+.tv { position: relative; aspect-ratio: 16 / 9; background: #05070c; border: 6px solid #000; border-radius: 10px; box-shadow: 0 10px 30px var(--shadow); overflow: hidden; container-type: size; color: #e6f0ff; }
+.views { position: absolute; inset: 0; display: grid; gap: 2px; background: #000; }
+.views.l1 { grid-template: 1fr / 1fr; }
+.views.tb { grid-template: 1fr 1fr / 1fr; }
+.views.sb { grid-template: 1fr / 1fr 1fr; }
+.views.l4 { grid-template: 1fr 1fr / 1fr 1fr; }
+.view { position: relative; overflow: hidden; container-type: size; min-width: 0; min-height: 0; transition: opacity .3s, filter .3s; font-size: clamp(4.5px, 5.2cqh, 17px); }
+.view > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.view .frame { position: absolute; inset: 0; border: max(2px, .5cqh) solid var(--sc); pointer-events: none; opacity: .85; }
+.hud { position: absolute; font-weight: 600; text-shadow: 0 1px 2px #000; }
+.badge { left: 1.4em; top: 1em; background: var(--sc); color: #05121a; border-radius: .3em; padding: .05em .5em; text-shadow: none; font-weight: 700; }
+.badge small { font-weight: 600; opacity: .8; }
+.hp { left: 1.4em; bottom: 1.1em; width: 9em; }
+.hp i { display: block; height: .55em; background: rgba(0,0,0,.5); border-radius: .3em; overflow: hidden; margin-top: .2em; }
+.hp i b { display: block; height: 100%; background: #2ecc71; }
+.ammo { right: 1.4em; bottom: 1em; text-align: right; font-size: 1.25em; }
+.ammo small { font-size: .65em; opacity: .75; }
+.mini { right: 1.2em; top: 1em; width: 4.4em; height: 4.4em; border-radius: .4em; background: rgba(8,14,24,.7); border: 1px solid rgba(255,255,255,.25); }
+.mini i { position: absolute; width: .55em; height: .55em; border-radius: 50%; transform: translate(-50%,-50%); }
+.cross { left: 50%; top: 50%; width: 1.5em; height: 1.5em; transform: translate(-50%,-50%); }
+.cross::before, .cross::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
+.cross::before { left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; clip-path: polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%); }
+.cross::after { top: 50%; left: 0; right: 0; height: 2px; margin-top: -1px; clip-path: polygon(0 0,35% 0,35% 100%,0 100%,65% 0,100% 0,100% 100%,65% 100%); }
+.feed { left: 1.4em; top: 3em; font-size: .8em; font-weight: 500; opacity: .9; }
+.cover { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: rgba(5,8,14,.72); padding: 1em; }
+.cover b { display: block; font-size: 1.3em; }
+.cover .btn { color: #e6f0ff; background: #1e2838; border-color: rgba(255,255,255,.2); font-size: .9em; padding: .3em .7em; margin-top: .5em; }
+.view.dead > svg { filter: grayscale(1) brightness(.6); }
+.chip { position: absolute; left: 50%; transform: translate(-50%,-50%); background: rgba(8,14,24,.88); border: 1px solid rgba(255,255,255,.2); border-radius: 1em; padding: .15em .9em; font-size: clamp(8px, 2.6cqh, 15px); font-weight: 700; white-space: nowrap; z-index: 3; }
+.chip .a { color: #00d1ff; } .chip .b { color: #ff7a6b; }
+.whole { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(5,8,14,.8); text-align: center; font-size: clamp(9px, 3.2cqh, 18px); }
+.whole .btn { color: #e6f0ff; background: #1e2838; border-color: rgba(255,255,255,.2); margin: .6em .2em 0; }
+/* The shared panel (three players) */
+.panel { background: #0e1421; display: grid; grid-template-columns: 1fr 1fr; gap: .8em; padding: 1em; font-size: clamp(4px, 4.4cqh, 15px); position: relative; overflow: hidden; }
+.panel h4 { margin: 0 0 .3em; font-size: .85em; color: #00d1ff; }
+.panel .map { position: relative; background: #1a2436; border-radius: .4em; min-height: 0; }
+.panel .map i { position: absolute; width: .8em; height: .8em; border-radius: 50%; transform: translate(-50%,-50%); }
+.panel .col { display: flex; flex-direction: column; gap: .4em; min-height: 0; overflow: hidden; }
+.qr { background: #fff; padding: 4%; border-radius: 6%; display: block; }
+.code { font-family: var(--font-display); letter-spacing: .18em; font-weight: 700; }
+/* Lobby on the TV */
+.lobby { position: absolute; inset: 0; background: linear-gradient(160deg, #121827, #0b0f1a); padding: 3cqh 3cqw; font-size: clamp(7px, 1.55cqw, 16px); display: grid; grid-template-rows: auto 1fr auto; gap: 1em; }
+.lobby h3 { margin: 0; font-size: 1.3em; }
+.lobby .tabs { display: flex; gap: 1em; color: #8ea2c0; font-size: .9em; margin-top: .3em; }
+.lobby .tabs b { color: #00d1ff; border-bottom: 2px solid #00d1ff; }
+.seats { display: grid; grid-template-columns: repeat(4, 1fr) 1.15fr; gap: .8em; min-height: 0; }
+.seat { background: #1e2838; border: 1px solid rgba(142,162,192,.2); border-top: .35em solid var(--sc); border-radius: .5em; padding: .7em; display: flex; flex-direction: column; gap: .35em; min-width: 0; }
+.seat.free { border-style: dashed; border-top-style: solid; opacity: .75; }
+.seat .who { font-size: 1.15em; font-weight: 700; }
+.seat .face { flex: 1; min-height: 1.5em; border-radius: .4em; background: #2a3a55; display: grid; place-items: center; color: var(--sc); font-size: 1.6em; font-weight: 700; }
+.seat .row { display: flex; gap: .3em; flex-wrap: wrap; }
+.lobby .btn { color: #e6f0ff; background: #2a3a55; border-color: rgba(255,255,255,.15); padding: .25em .6em; font-size: .9em; }
+.lobby .btn.primary { background: #00d1ff; color: #00141c; }
+.lobby .btn.on { color: #2ecc71; border-color: #2ecc71; }
+.joinbox { background: #1e2838; border-radius: .5em; padding: .7em; display: flex; flex-direction: column; align-items: center; gap: .4em; text-align: center; min-width: 0; }
+.joinbox .qr { width: 78%; }
+.lobby .foot { display: flex; gap: .8em; align-items: center; flex-wrap: wrap; }
+.lobby .foot .sp { flex: 1; }
+.lobby .m { color: #8ea2c0; }
+
+table.budget { border-collapse: collapse; width: 100%; max-width: 1040px; font-size: 13px; margin-top: 6px; }
+table.budget td, table.budget th { border-top: 1px solid var(--line); padding: 4px 8px 4px 0; text-align: left; vertical-align: top; }
+table.budget th { color: var(--muted); font-weight: 500; width: 190px; }
+
+/* The phone */
+.phones { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.phone { width: min(100%, 560px); aspect-ratio: 19.5 / 9; background: #0b0f1a; border: 8px solid #000; border-radius: 26px; position: relative; overflow: hidden; color: #e6f0ff; container-type: size; box-shadow: 0 10px 30px var(--shadow); font-size: clamp(8px, 2.5cqw, 15px); }
+.phone .strip { position: absolute; left: 0; right: 0; top: 0; display: flex; gap: 1em; align-items: center; padding: .45em 1.2em; background: #121827; border-bottom: .25em solid var(--sc); }
+.phone .strip .bar2 { flex: 1; height: .6em; background: #2a3a55; border-radius: .3em; overflow: hidden; }
+.phone .strip .bar2 b { display: block; height: 100%; width: 72%; background: #2ecc71; }
+.stick { position: absolute; left: 7%; bottom: 12%; width: 24%; aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.04); }
+.stick::after { content: ''; position: absolute; left: 30%; top: 22%; width: 40%; height: 40%; border-radius: 50%; background: rgba(255,255,255,.3); }
+.look { position: absolute; left: 36%; right: 30%; top: 26%; bottom: 10%; border: 1px dashed rgba(255,255,255,.2); border-radius: 1em; display: grid; place-items: center; color: #8ea2c0; text-align: center; padding: .5em; }
+.pb { position: absolute; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); color: #e6f0ff; display: grid; place-items: center; cursor: pointer; font-size: .8em; padding: 0; aspect-ratio: 1; }
+.pb:active { background: rgba(0,209,255,.35); }
+.pb.fire { background: rgba(231,76,60,.3); border-color: #e74c3c; }
+.pmenu { position: absolute; inset: 0; padding: 1em 1.4em; display: flex; flex-direction: column; gap: .6em; justify-content: center; }
+.pmenu .btn { color: #e6f0ff; background: #1e2838; border-color: rgba(255,255,255,.18); white-space: normal; text-align: left; padding: .6em .9em; }
+.pmenu .btn.primary { background: #00d1ff; color: #00141c; }
+.pmenu .btn small { display: block; font-weight: 400; opacity: .8; }
+.pmenu .grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5em; }
+.minitv { width: min(100%, 300px); }
+
+/* Broadcast */
+.sb-strip { position: absolute; right: 0; top: 0; bottom: 0; width: 22%; background: rgba(8,14,24,.9); padding: 2cqh 1.2cqw; font-size: clamp(6px, 1.35cqw, 14px); }
+.sb-strip h4 { margin: 0 0 .5em; color: #00d1ff; font-size: 1em; }
+.sb-strip .r { display: flex; justify-content: space-between; padding: .2em 0; border-top: 1px solid rgba(255,255,255,.1); }
+.sb-strip .r.lead { color: #ffb347; font-weight: 700; }
+.cam { position: absolute; left: 2cqw; top: 3cqh; background: rgba(8,14,24,.85); border-radius: 1em; padding: .2em .9em; font-size: clamp(7px, 1.6cqw, 15px); font-weight: 700; }
+.cam.rep { background: #ffb347; color: #201000; }
+.bqr { position: absolute; left: 2cqw; bottom: 3cqh; display: flex; gap: .8em; align-items: center; background: rgba(8,14,24,.85); border-radius: .6em; padding: .5em .8em; font-size: clamp(6px, 1.4cqw, 14px); }
+.bqr .qr { width: 7cqw; }
+#bscene { position: absolute; inset: 0; transition: opacity .3s; }
+#bscene svg { width: 100%; height: 100%; display: block; }
+
+/* Questions */
+.q { background: var(--surface-1); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; max-width: 760px; }
+.q b { display: block; margin-bottom: 6px; }
+.q button { display: block; width: 100%; text-align: left; white-space: normal; margin: 4px 0; }
+.q button.on { background: color-mix(in srgb, var(--cyan) 14%, var(--surface-2)); }
+#answers { font-family: ui-monospace, monospace; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; max-width: 760px; word-break: break-word; }
+
+@media (max-width: 900px) {
+  #page { grid-template-columns: minmax(0, 1fr); }
+  #side { border-left: 0; border-top: 1px solid var(--line); }
+  #screen { padding: 12px 12px 24px; }
+  .seats { grid-template-columns: repeat(4, 1fr); }
+  .joinbox { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="switch">
+  <h1 class="display">Tile Trigger: split screen</h1>
+  <button class="btn on" data-tab="tv">The TV</button>
+  <button class="btn" data-tab="phone">A phone</button>
+  <button class="btn" data-tab="cast">Broadcast screen</button>
+  <button class="btn" data-tab="q">Questions</button>
+  <span class="sp"></span>
+  <label class="muted" style="font-size:12px">Look <select id="theme"><option value="">System</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
+</div>
+<div id="page">
+  <section id="screen"></section>
+  <aside id="side"></aside>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+'use strict';
+// A mock of docs/SPLIT_SCREEN.md: pictures and clicks only, no game code. The doc is the source; this shows it.
+const $ = (id) => document.getElementById(id);
+const COL = ['#00d1ff', '#ffb347', '#ff5ea8', '#2ecc71'];
+const NAMES = ['Dani', 'Ana', 'Leo', 'Mia'];
+const DEV = { pad: 'Controller', keys: 'Keyboard and mouse', phone: 'Phone (controller)' };
+const CODE = 'K7M2QP';
+
+const S = {
+  tab: 'tv', screen: 'lobby',
+  seats: [{ dev: 'pad', ready: true }, null, null, null],
+  two: 'tb', fourth: 'panel', online: false, rf: true,
+  lost: -1, dead: -1, pausedBy: -1,
+  phone: 'scan', tilt: true, phoneSound: true,
+  cam: 'overview', auto: true, replay: false,
+  answers: {},
+};
+let autoTimer = 0, toastTimer = 0;
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+}
+const seated = () => S.seats.map((s, i) => (s ? i : -1)).filter((i) => i >= 0);
+
+// ---------- Pictures ----------
+// A fake QR code: the three corner squares and a fixed scatter. It does not scan.
+function qr() {
+  const n = 21; let r = 7, cells = '';
+  const eye = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    r = (r * 1103515245 + 12345) & 0x7fffffff;
+    const corner = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+    if (!corner && (r >> 8) % 100 < 46) cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+  }
+  return `<svg class="qr" viewBox="-1 -1 23 23" fill="#000" role="img" aria-label="QR code (mock)">${cells}${eye(0, 0)}${eye(14, 0)}${eye(0, 14)}</svg>`;
+}
+const person = (x, y, s, fill) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-5" y="-22" width="10" height="16" rx="3" fill="${fill}"/><circle cx="0" cy="-27" r="4.5" fill="${fill}"/><rect x="-5" y="-7" width="4" height="12" fill="${fill}"/><rect x="1" y="-7" width="4" height="12" fill="${fill}"/></g>`;
+// One view of the match: a courtyard, a few characters, the seat's gun (first person) or its character (third).
+function scene(i, third) {
+  const sh = [0, 38, -26, 64][i % 4];
+  const others = seated().filter((k) => k !== i).slice(0, 2).map((k, n) => person(52 + sh / 3 + n * 46, 62, 0.55 + n * 0.25, COL[k])).join('');
+  const gun = third
+    ? person(80, 84, 1.5, COL[i])
+    : `<path d="M112 90 L122 66 L131 64 L136 68 L150 90 Z" fill="#232b38"/><rect x="121" y="58" width="7" height="12" fill="#3a4658"/>`;
+  return `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="sky${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d8fc9"/><stop offset="1" stop-color="#cfe0ee"/></linearGradient></defs>
+    <rect width="160" height="52" fill="url(#sky${i})"/>
+    <rect y="50" width="160" height="40" fill="#b9a983"/>
+    <g fill="#8d7f63"><rect x="${-20 + sh}" y="24" width="46" height="30"/><rect x="${70 + sh / 2}" y="30" width="60" height="24"/><rect x="${-90 + sh}" y="34" width="50" height="20"/><rect x="${150 + sh / 2}" y="20" width="40" height="34"/></g>
+    <g fill="#6f6450"><rect x="${-6 + sh}" y="36" width="10" height="18"/><rect x="${88 + sh / 2}" y="38" width="9" height="16"/></g>
+    <path d="M0 90 L60 54 L100 54 L160 90 Z" fill="#c8b891"/>
+    ${others}${person(118 - sh / 2, 60, 0.5, '#ff7a6b')}${gun}
+  </svg>`;
+}
+function viewHtml(i, feed) {
+  const lost = S.lost === i, dead = S.dead === i;
+  const menu = S.pausedBy === i && S.online;
+  const dots = seated().map((k, n) => `<i style="left:${28 + n * 17}%;top:${60 - n * 13}%;background:${COL[k]}"></i>`).join('') + '<i style="left:70%;top:30%;background:#ff7a6b"></i>';
+  let cover = '';
+  if (lost) cover = `<div class="cover"><div><b>Controller lost</b>A bot takes over in 10 s<br><button class="btn" data-act="lost">Reconnect</button></div></div>`;
+  else if (dead) cover = `<div class="cover" style="background:rgba(5,8,14,.35)"><div><b>Kill cam</b>Back in 3 s<br><button class="btn" data-act="dead">Respawn</button></div></div>`;
+  else if (menu) cover = `<div class="cover"><div><b>${NAMES[i]}'s menu</b>The match goes on<br><button class="btn" data-act="resume">Back</button> <button class="btn" data-mock="Options for this player only: sensitivity, invert, aim assist.">My options</button></div></div>`;
+  return `<div class="view${dead ? ' dead' : ''}" style="--sc:${COL[i]}">
+    ${scene(i, dead)}
+    <div class="frame"></div>
+    <div class="hud badge">P${i + 1} <small>${NAMES[i]}</small></div>
+    ${feed ? `<div class="hud feed">${NAMES[(i + 1) % 2]} ▸ Bot Rook<br>Bot Vex ▸ Bot Tam</div>` : ''}
+    <div class="hud mini">${dots}</div>
+    ${dead ? '' : '<div class="hud cross"></div>'}
+    <div class="hud hp">${dead ? 0 : 72 + i * 7}<i><b style="width:${dead ? 0 : 72 + i * 7}%"></b></i></div>
+    <div class="hud ammo">${24 - i * 3} <small>/ 96</small></div>
+    ${cover}
+  </div>`;
+}
+function sharedPanel() {
+  if (S.fourth === 'cam') {
+    return `<div class="view" style="--sc:#8ea2c0">${scene(3, true)}<div class="frame"></div><div class="hud badge">Director <small>follow the leader</small></div></div>`;
+  }
+  const dots = seated().map((k, n) => `<i style="left:${25 + n * 22}%;top:${65 - n * 20}%;background:${COL[k]}"></i>`).join('');
+  return `<div class="panel">
+    <div class="col"><h4>MAP</h4><div class="map" style="flex:1">${dots}<i style="left:75%;top:30%;background:#ff7a6b"></i></div></div>
+    <div class="col"><h4>KILL FEED</h4><div>Ana ▸ Bot Rook</div><div>Bot Vex ▸ Leo</div><div>Dani ▸ Bot Tam</div>
+      <h4 style="margin-top:.5em">JOIN</h4><div style="display:flex;gap:.6em;align-items:center"><div style="width:32%">${qr()}</div><span class="code">${CODE}</span></div></div>
+  </div>`;
+}
+
+// ---------- The TV ----------
+function tvLobby() {
+  const n = seated().length, hasKeys = S.seats.some((s) => s && s.dev === 'keys');
+  const allReady = seated().every((i) => S.seats[i].ready);
+  const cards = S.seats.map((s, i) => s
+    ? `<div class="seat" style="--sc:${COL[i]}"><div class="who">P${i + 1} · ${NAMES[i]}</div><div class="m">${DEV[s.dev]}${i ? '' : ' · runs the match'}</div>
+        <div class="face">${NAMES[i][0]}</div>
+        <div class="row"><button class="btn${s.ready ? ' on' : ''}" data-ready="${i}">${s.ready ? 'Ready ✓' : 'Hold A: ready'}</button>${i ? `<button class="btn" data-leave="${i}">Leave</button>` : ''}</div></div>`
+    : `<div class="seat free" style="--sc:${COL[i]}"><div class="who">P${i + 1}</div><div class="m">Free</div><div class="face">+</div><div class="m">Press A, press Enter, or scan</div></div>`).join('');
+  return `<div class="lobby">
+    <div><h3 class="display">Match setup</h3><div class="tabs"><span>Match</span><span>Bots</span><span>Rules</span><b>Players</b><span>Presets</span></div></div>
+    <div class="seats">${cards}<div class="joinbox">${qr()}<div class="code" style="font-size:1.5em">${CODE}</div><div class="m">Scan with a phone's camera, or type the code</div></div></div>
+    <div class="foot"><span class="m">${n} of 4 on this screen${S.online ? ' · hosting online: up to ' + (n > 2 ? 4 : n > 1 ? 6 : 10) + ' online guests' : ''}</span><span class="sp"></span>
+      <button class="btn primary" data-act="start" ${allReady ? '' : 'disabled'}>Start${allReady ? '' : ' (waiting for ready)'}</button></div>
+  </div>`;
+}
+function tvMatch() {
+  const ids = seated(), n = ids.length;
+  let cls = 'l1', inner = '', chipTop = '6%';
+  if (n === 1) inner = viewHtml(ids[0], true);
+  else if (n === 2) { cls = S.two; inner = ids.map((i) => viewHtml(i, true)).join(''); chipTop = S.two === 'tb' ? '50%' : '6%'; }
+  else { cls = 'l4'; inner = ids.map((i) => viewHtml(i, false)).join('') + (n === 3 ? sharedPanel() : ''); chipTop = '50%'; }
+  const paused = S.pausedBy >= 0 && !S.online
+    ? `<div class="whole"><div><b class="display" style="font-size:1.5em">Paused</b><br>by P${S.pausedBy + 1} ${NAMES[S.pausedBy]}<br><button class="btn" data-act="resume">Resume</button><button class="btn" data-mock="The Players panel: someone can sit down now. Same panel as in the lobby.">Players…</button><button class="btn" data-mock="Each player's own options open over their own view.">Options</button></div></div>` : '';
+  return `<div class="views ${cls}">${inner}</div>
+    <div class="chip" style="top:${chipTop}"><span class="a">24</span> · 6:12 · <span class="b">21</span>${S.online ? ' · online' : ''}</div>${paused}`;
+}
+const BUDGET = {
+  1: ['the tier you chose', 'High only', 'High only', '64', '10'],
+  2: ['one shadow map shared: half each, no cascades', 'off', 'half strength', '32', '6'],
+  3: ['a quarter of the shadow map each; off under load', 'off', 'off', '16', '4'],
+};
+function renderTv() {
+  const n = seated().length, lobby = S.screen === 'lobby';
+  const hasKeys = S.seats.some((s) => s && s.dev === 'keys'), full = n === 4;
+  const b = BUDGET[Math.min(n, 3)];
+  let bar;
+  if (lobby) {
+    bar = `<span class="lbl">Someone sits down:</span>
+      <button class="btn" data-join="pad" ${full ? 'disabled' : ''}>Press A on a controller</button>
+      <button class="btn" data-join="keys" ${full || hasKeys ? 'disabled' : ''}>Press Enter (keyboard)</button>
+      <button class="btn" data-join="phone" ${full ? 'disabled' : ''}>Scan with a phone</button>
+      <label><input type="checkbox" id="online" ${S.online ? 'checked' : ''}> Host online</label>`;
+  } else {
+    const p2 = seated()[1];
+    bar = `<button class="btn" data-act="lobby">← Lobby</button>
+      ${n === 2 ? `<button class="btn" data-act="two">Layout: ${S.two === 'tb' ? 'top and bottom' : 'side by side'}</button>` : ''}
+      ${n === 3 ? `<button class="btn" data-act="fourth">Fourth quarter: ${S.fourth === 'panel' ? 'shared panel' : 'director camera'}</button>` : ''}
+      ${n < 4 ? '<button class="btn" data-join="pad">A player joins mid-match</button>' : ''}
+      ${n > 1 ? `<button class="btn" data-act="pause">P${p2 + 1} presses pause</button>
+        <button class="btn" data-act="lost">P${p2 + 1}'s controller dies</button>
+        <button class="btn" data-act="dead">P${seated()[n - 1] + 1} is killed</button>
+        <button class="btn" data-leave="${seated()[n - 1]}">P${seated()[n - 1] + 1} leaves</button>` : ''}
+      <label><input type="checkbox" id="online" ${S.online ? 'checked' : ''}> Online match</label>
+      <label><input type="checkbox" id="rf" ${S.rf ? 'checked' : ''}> Reduce flashing (whole screen)</label>`;
+  }
+  $('screen').innerHTML = `<h2 class="display">${lobby ? 'The couch lobby' : n + (n === 1 ? ' player' : ' players') + ' on one screen'} <span class="tag new">new</span></h2>
+    <p class="note">${lobby ? 'Play → Match setup → Players. Use the buttons under the TV to seat people, then Start.' : 'The buttons under the TV are things that happen during a match.'}</p>
+    <div class="tvwrap"><div class="tv">${lobby ? tvLobby() : tvMatch()}</div></div>
+    <div class="bar">${bar}</div>
+    <table class="budget"><tr><th>With ${n} ${n === 1 ? 'view' : 'views'}</th><td class="muted">starting budget, to be measured (doc section 8)</td></tr>
+      <tr><th>Shadows</th><td>${b[0]}</td></tr><tr><th>SSAO</th><td>${b[1]}</td></tr><tr><th>Bloom</th><td>${b[2]}</td></tr>
+      <tr><th>Players in the match</th><td>up to ${b[3]} (people and bots)</td></tr><tr><th>Online guests when hosting</th><td>up to ${b[4]}</td></tr>
+      <tr><th>Never cut</th><td>enemies within 8 m, hits, the crosshair, pickups, objectives</td></tr></table>`;
+  $('side').innerHTML = `<h3>What this shows</h3><ul>
+      <li>1 view full screen; 2 top and bottom (or side by side); 3 and 4 in quarters.</li>
+      <li>With 3, the fourth quarter is a shared panel: map, kill feed, join code.</li>
+      <li>Each view has its own HUD, sized to the view. Timer and scores sit on the seam.</li>
+      <li>Each player has a colour, a number and a fixed corner.</li>
+      <li>Player 1 runs the match; everyone owns their own character, vote and options.</li></ul>
+    <h3>Try</h3><ul>
+      <li>Seat 2, 3, then 4 players and start: watch the split and the budget table change.</li>
+      <li>With 2: switch the layout.</li>
+      <li>Pause in a local match (everyone stops), then tick Online and pause again (only that view's menu).</li>
+      <li>Kill a player; pull a controller.</li>
+      <li>Untick Reduce flashing.</li></ul>
+    <h3>Not in the mock</h3><ul><li>Real controllers. The pictures are drawings, not the game.</li><li>The QR code is a drawing and does not scan.</li></ul>
+    <p class="note">Design: docs/SPLIT_SCREEN.md</p>`;
+}
+
+// ---------- A phone ----------
+function renderPhone() {
+  const i = 1;
+  let body;
+  if (S.phone === 'scan') {
+    body = `<div class="pmenu"><div class="display" style="font-size:1.2em">Join the TV · <span class="code">${CODE}</span></div>
+      <button class="btn primary" data-phone="pad"><b>Use my phone as the controller</b><small>The TV shows my view. Works on any phone.</small></button>
+      <button class="btn" data-phone="own"><b>Play on my phone</b><small>My phone shows my view. For newer phones.</small></button>
+      <button class="btn" data-phone="blocked" style="opacity:.8"><small>Mock: what if this phone can't reach the TV directly?</small></button></div>`;
+  } else if (S.phone === 'blocked') {
+    body = `<div class="pmenu"><div class="display" style="font-size:1.1em">Can't be a controller here</div>
+      <div style="color:#8ea2c0">This phone and the TV aren't on the same home network, so the controls would arrive late.</div>
+      <button class="btn primary" data-phone="own"><b>Play on my phone instead</b></button>
+      <button class="btn" data-phone="scan">Back</button></div>`;
+  } else if (S.phone === 'own') {
+    body = `<div class="view" style="position:absolute;inset:0;--sc:${COL[i]}">${scene(i, false)}<div class="hud badge">${NAMES[i]}</div><div class="hud cross"></div><div class="hud hp">79<i><b style="width:79%"></b></i></div><div class="hud ammo">21 <small>/ 96</small></div></div>
+      <button class="pb" style="left:3%;top:4%;width:auto;aspect-ratio:auto;border-radius:1em;padding:.2em .8em" data-phone="scan">← back</button>`;
+  } else if (S.phone === 'menu') {
+    body = `<div class="strip" style="--sc:${COL[i]}"><b style="color:${COL[i]}">P${i + 1}</b><b>${NAMES[i]}</b><span style="color:#8ea2c0">between matches</span></div>
+      <div class="pmenu" style="top:2.4em"><div class="grid">
+        <button class="btn" data-mock="Name and character, picked on the phone: nobody waits for the TV's menu.">Character<small>Captain Vela</small></button>
+        <button class="btn" data-mock="Class and loadout.">Class<small>Assault</small></button>
+        <button class="btn" data-mock="This player's vote in the map vote.">Map vote<small>Courtyard</small></button>
+        <button class="btn" data-mock="Touch layout, tilt aim, vibration, sound: this phone only.">My options</button></div>
+        <button class="btn primary" data-phone="pad">Ready</button></div>`;
+  } else {
+    body = `<div class="strip" style="--sc:${COL[i]}"><b style="color:${COL[i]}">P${i + 1}</b><b>${NAMES[i]}</b><span class="bar2"><b></b></span><span>79</span><span>21 / 96</span>
+        <button class="pb" style="position:static;width:auto;aspect-ratio:auto;border-radius:1em;padding:.1em .7em" data-phone="menu">menu</button></div>
+      <div class="stick"></div>
+      <div class="look">drag to look${S.tilt ? '<br>tilt to fine-aim while aiming' : ''}</div>
+      <button class="pb fire" style="right:5%;bottom:30%;width:13%" data-mock="Fire. The phone buzzes when you are hit and when you get a kill (Android).">Fire</button>
+      <button class="pb" style="right:20%;bottom:10%;width:10%" data-mock="Jump">Jump</button>
+      <button class="pb" style="right:20%;bottom:46%;width:10%" data-mock="Aim: tilt aim is active while this is held.">Aim</button>
+      <button class="pb" style="right:5%;bottom:62%;width:9%" data-mock="Reload">Rld</button>
+      <button class="pb" style="right:17%;top:17%;width:8%" data-mock="Use">Use</button>
+      <button class="pb" style="right:5%;bottom:8%;width:9%" data-mock="Dodge">Dge</button>`;
+  }
+  const tvSeat = S.phone === 'pad' || S.phone === 'menu';
+  $('screen').innerHTML = `<h2 class="display">A phone joins <span class="tag new">new</span></h2>
+    <p class="note">The phone's camera reads the QR code on the TV and opens the game in its browser. No install, no account.</p>
+    <div class="bar"><span class="lbl">Phone shows:</span>
+      ${[['scan', 'After the scan'], ['pad', 'Controller'], ['menu', 'Between matches'], ['own', 'Its own view'], ['blocked', 'No direct link']].map(([k, t]) => `<button class="btn${S.phone === k ? ' on' : ''}" data-phone="${k}">${t}</button>`).join('')}</div>
+    <div class="phones">
+      <div class="phone" style="--sc:${COL[i]}">${body}</div>
+      <div class="minitv"><div class="tv">${tvSeat ? `<div class="views tb">${[0, 1].map((k) => `<div class="view" style="--sc:${COL[k]}">${scene(k, false)}<div class="frame"></div><div class="hud badge">P${k + 1} <small>${NAMES[k]}${k ? ' · phone' : ''}</small></div><div class="hud cross"></div></div>`).join('')}</div>` : `<div class="whole" style="background:#0e1421"><div>${S.phone === 'own' ? 'The TV has no view for this phone:<br>it plays on its own screen' : 'Waiting for the phone'}</div></div>`}</div>
+        <p class="note">The TV, meanwhile.</p></div>
+    </div>
+    <div class="bar"><label><input type="checkbox" id="tilt" ${S.tilt ? 'checked' : ''}> Tilt aim</label>
+      <label><input type="checkbox" id="psound" ${S.phoneSound ? 'checked' : ''}> My own sounds on the phone</label></div>`;
+  $('side').innerHTML = `<h3>What this shows</h3><ul>
+      <li>Two ways in: the phone as a controller (the TV draws the view), or the phone as its own screen.</li>
+      <li>The controller is today's touch layout without the game picture, plus a strip with the player's colour, health and ammo.</li>
+      <li>Between matches the phone is that player's private menu.</li>
+      <li>The phone talks straight to the TV over home Wi-Fi. The internet is only used to find each other.</li>
+      <li>A controller phone never flashes.</li></ul>
+    <h3>Try</h3><ul><li>After the scan → Controller → menu.</li><li>"No direct link": what a phone on another network sees.</li><li>Tap the buttons.</li></ul>
+    <p class="note">Design: docs/SPLIT_SCREEN.md, section 4</p>`;
+}
+
+// ---------- Broadcast ----------
+const CAMS = { overview: 'Overview', leader: 'Follow the leader: Ana', fight: 'Where the fight is: Leo' };
+function castScene() {
+  if (S.cam === 'overview' && !S.replay) {
+    const dots = [[40, 30, 0], [70, 52, 1], [96, 38, 2], [58, 64, 3], [110, 60, 1], [30, 55, 2]].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${COL[c]}"/>`).join('');
+    return `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><rect width="160" height="90" fill="#b9a983"/><g fill="#8d7f63"><rect x="14" y="10" width="34" height="14"/><rect x="62" y="16" width="26" height="22"/><rect x="100" y="8" width="20" height="18"/><rect x="20" y="66" width="24" height="16"/><rect x="78" y="68" width="38" height="12"/></g><g fill="none" stroke="#6f6450" stroke-width="1.5"><rect x="8" y="5" width="120" height="80"/></g>${dots}</svg>`;
+  }
+  return scene(S.cam === 'fight' ? 2 : 1, true);
+}
+function renderCast() {
+  const rows = [['Ana', 14], ['Leo', 12], ['Dani', 11], ['Mia', 9], ['Bot Rook', 7], ['Bot Vex', 5]];
+  $('screen').innerHTML = `<h2 class="display">The TV as a broadcast screen <span class="tag new">new</span></h2>
+    <p class="note">Nobody plays on the TV. Everyone is on their own phone or laptop; the TV hosts the match and shows it.</p>
+    <div class="tvwrap"><div class="tv">
+      <div id="bscene">${castScene()}</div>
+      <div class="cam${S.replay ? ' rep' : ''}">${S.replay ? 'REPLAY · Leo, triple kill' : CAMS[S.cam]}</div>
+      <div class="bqr"><span>${qr()}</span><span>Join in<br><b class="code">${CODE}</b></span></div>
+      <div class="sb-strip"><h4 class="display">Deathmatch · 6:12</h4>${rows.map(([n, k], i) => `<div class="r${i ? '' : ' lead'}"><span>${n}</span><span>${k}</span></div>`).join('')}</div>
+    </div></div>
+    <div class="bar"><span class="lbl">Camera:</span>
+      ${Object.keys(CAMS).map((k) => `<button class="btn${S.cam === k && !S.replay ? ' on' : ''}" data-cam="${k}">${CAMS[k].split(':')[0]}</button>`).join('')}
+      <button class="btn${S.replay ? ' on' : ''}" data-act="replay">Replay a multi-kill</button>
+      <label><input type="checkbox" id="auto" ${S.auto ? 'checked' : ''}> The director picks (every 4 s)</label></div>`;
+  $('side').innerHTML = `<h3>What this shows</h3><ul>
+      <li>A camera that picks by itself: overview, the leader, or where the fight is.</li>
+      <li>5 s replays of multi-kills and the last kill, with the scores still live.</li>
+      <li>The scoreboard and the join code are always on, so someone can walk in and join.</li>
+      <li>Cuts at most once every 4 s and replays fade: calm enough for Reduce flashing.</li></ul>
+    <h3>Try</h3><ul><li>Leave "The director picks" on and watch.</li><li>Pick a camera by hand.</li><li>Replay a multi-kill.</li></ul>
+    <p class="note">Design: docs/SPLIT_SCREEN.md, section 6</p>`;
+}
+function castAuto() {
+  clearInterval(autoTimer);
+  if (S.tab !== 'cast' || !S.auto) return;
+  autoTimer = setInterval(() => {
+    const keys = Object.keys(CAMS);
+    S.replay = false; S.cam = keys[(keys.indexOf(S.cam) + 1) % keys.length];
+    const el = $('bscene');
+    if (!el) return;
+    el.style.opacity = '0';
+    setTimeout(() => { renderCast(); }, 300);
+  }, 4000);
+}
+
+// ---------- Questions ----------
+// Short forms of the doc's section 12; the first option of each is the recommendation.
+const QS = [
+  ['Two players: how does the screen split?', ['Top and bottom; side by side as an option', 'Side by side', 'Ask each time']],
+  ['Three players: the fourth quarter?', ['Shared panel: map, scores, feed, join code', 'One wide view on top, two below', 'The director camera']],
+  ['Players in a split match?', ['32 with two views, 16 with three or four, then by measurement', '16 always', 'No limit']],
+  ['When four views are too much?', ['Hold 60, drop detail; 30 as the floor', 'Lock split screen to 30', 'The player chooses']],
+  ['Who are players 2 to 4?', ['Guests kept on this machine; only player 1\'s career counts', 'Guests, nothing saved', 'Everyone signs in']],
+  ['A couch group in an online team match?', ['One team by default; player 1 can split it', 'Always one team', 'Wherever balance puts them']],
+  ['Joining mid-match?', ['Any time, takes a bot\'s place', 'Between rounds', 'Only in the lobby']],
+  ['A controller goes away?', ['Stand 10 s, then a bot; take it back on return', 'Stand still until back', 'The seat leaves after 30 s']],
+  ['Pause in a local match?', ['Any player pauses everyone', 'Only player 1', 'No pause']],
+  ['A phone with no direct link to the TV?', ['No controller mode; offer "Play on my phone"', 'Allow through the relay, with a warning']],
+  ['Tilt aim?', ['While aiming down sights; a switch on the phone', 'Always on', 'Off until turned on']],
+  ['What is "the TV" at first?', ['A computer on HDMI or a console browser; smart TVs later, watching only', 'Smart TV browsers from the start']],
+  ['Replays on the broadcast screen?', ['Full screen, 5 s, multi-kills and the last kill', 'In a corner', 'None at first']],
+  ['Sound from a controller phone?', ['The player\'s own sounds, quiet, with a mute', 'None']],
+  ['Build order?', ['Pads, then the couch online, then phones, then broadcast', 'Phones before online', 'Broadcast right after two-player']],
+  ['Split screen in the story campaign?', ['Later, with the campaign', 'Part of this work']],
+];
+function answerLine() {
+  return QS.map((q, i) => (i + 1) + 'abc'[S.answers[i] ?? 0]).join(' ');
+}
+function renderQ() {
+  $('screen').innerHTML = `<h2 class="display">Questions for the owner</h2>
+    <p class="note">★ is the recommendation and is picked already. Tap to change, then send the line at the bottom.</p>
+    ${QS.map(([q, opts], i) => `<div class="q"><b>${i + 1}. ${q}</b>${opts.map((o, k) => `<button class="btn${(S.answers[i] ?? 0) === k ? ' on' : ''}" data-q="${i}" data-k="${k}">${'abc'[k]}. ${k ? '' : '★ '}${o}</button>`).join('')}</div>`).join('')}
+    <h3 style="font-size:14px;margin:16px 0 6px">Your answers</h3><div id="answers">${answerLine()}</div>
+    <div class="bar"><button class="btn primary" data-act="copy">Copy</button></div>`;
+  $('side').innerHTML = `<h3>About these</h3><ul><li>The full wording and reasons are in docs/SPLIT_SCREEN.md, section 12.</li><li>Nothing is built until these are answered and the core-feel pass has landed.</li></ul>`;
+}
+
+// ---------- Wiring ----------
+function render() {
+  document.querySelectorAll('#switch [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
+  ({ tv: renderTv, phone: renderPhone, cast: renderCast, q: renderQ })[S.tab]();
+  castAuto();
+}
+function join(dev) {
+  const i = S.seats.indexOf(null);
+  if (i < 0) return;
+  S.seats[i] = { dev, ready: S.screen === 'match' };
+  toast(S.screen === 'match' ? `${NAMES[i]} takes a bot's place; the screen re-splits with a short slide.` : `${NAMES[i]} takes seat ${i + 1} with a ${DEV[dev].toLowerCase()}.`);
+}
+function clearMoments() { S.lost = -1; S.dead = -1; S.pausedBy = -1; }
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  const d = t.dataset;
+  if (d.tab) { S.tab = d.tab; $('toast').hidden = true; }
+  else if (d.mock) { toast(d.mock); return; }
+  else if (d.join) { join(d.join); }
+  else if (d.ready) { S.seats[+d.ready].ready = !S.seats[+d.ready].ready; }
+  else if (d.leave) { S.seats[+d.leave] = null; clearMoments(); if (S.screen === 'match') toast('A bot takes the place; the screen re-splits.'); }
+  else if (d.phone) { S.phone = d.phone; }
+  else if (d.cam) { S.cam = d.cam; S.replay = false; S.auto = false; }
+  else if (d.q) { S.answers[+d.q] = +d.k; }
+  else if (d.act === 'start') { S.screen = 'match'; clearMoments(); }
+  else if (d.act === 'lobby') { S.screen = 'lobby'; clearMoments(); }
+  else if (d.act === 'two') { S.two = S.two === 'tb' ? 'sb' : 'tb'; }
+  else if (d.act === 'fourth') { S.fourth = S.fourth === 'panel' ? 'cam' : 'panel'; }
+  else if (d.act === 'pause') { const p = seated()[1]; S.pausedBy = S.pausedBy >= 0 ? -1 : p; }
+  else if (d.act === 'resume') { S.pausedBy = -1; }
+  else if (d.act === 'lost') { S.lost = S.lost >= 0 ? -1 : seated()[1]; S.pausedBy = -1; }
+  else if (d.act === 'dead') { S.dead = S.dead >= 0 ? -1 : seated()[seated().length - 1]; }
+  else if (d.act === 'replay') { S.replay = !S.replay; S.auto = false; if (S.replay) S.cam = 'fight'; }
+  else if (d.act === 'copy') {
+    const line = answerLine();
+    (navigator.clipboard ? navigator.clipboard.writeText(line) : Promise.reject()).then(() => toast('Copied: ' + line), () => toast('Select the line and copy it.'));
+    return;
+  } else return;
+  render();
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.id === 'theme') { if (t.value) document.documentElement.dataset.theme = t.value; else delete document.documentElement.dataset.theme; return; }
+  if (t.id === 'online') { S.online = t.checked; S.pausedBy = -1; toast(S.online ? 'Online: no pause; the couch group travels together and guests take bots\' places.' : 'Local match: any player can pause everyone.'); }
+  else if (t.id === 'rf') { S.rf = t.checked; toast(S.rf ? 'On for the whole screen. Any player can turn it on.' : 'Only player 1 can turn it off. With 3 or 4 views, full-view flashes stay calm even so.'); }
+  else if (t.id === 'tilt') { S.tilt = t.checked; }
+  else if (t.id === 'psound') { S.phoneSound = t.checked; toast(S.phoneSound ? 'Own hits, reloads and pickups play quietly on the phone.' : 'All sound from the TV.'); }
+  else if (t.id === 'auto') { S.auto = t.checked; }
+  else return;
+  render();
+});
+render();
+</script>
+</body>
+</html>

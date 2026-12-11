@@ -2807,7 +2807,7 @@ name (the download's label in its manifest's notes).
 | Lucius Gravitas (`core.romanforum`) | Historical, after the gladiators | 1OmaREZpafh1ecaUAsy22MV4rIcy3WtnI | Roman Forum Member: a laurel-wreathed senator in a toga |
 | Lt. Percival Thornbury (`core.royalengineer`) | Historical, after the Zulu warrior (Rorke's Drift) | 1rWtCHzkbZBxAQMtcb0Y0ZWxTOLybmS2D | Royal Engineers Officer: red tunic, white pith helmet |
 | Kix Vantharr (`core.insectoidhunter`) | Outer Space | 1m-XwWKiJoe5aFh0f0l4G9nANv6JGc8oJ | Insectoid Alien Hunter |
-| Lenny Peelington (`core.bananaman`) | Everyday Folk | 1P92OGiIwcKq-wM3wgsDCp1bQBQ3pGkcI | Banana Man: banana suit, top hat, mirror shades |
+| Cosmo Peelwright (`core.bananaman`; was Lenny Peelington, then George Michael, renamed 2026-12-10 to an original name) | Everyday Folk | 1P92OGiIwcKq-wM3wgsDCp1bQBQ3pGkcI | Banana Man: banana suit, top hat, mirror shades |
 | Sprocket Sully (`core.rustyhustler`) | Machines | 1AtcC4aVoiJnvoFXGdA_vcacDkDusellv | Rusty Hustler Bot |
 | Vex Scrapjaw (`core.apexscrapper`) | Outer Space | 1a1qVWOd5eStW9jAnud3Rj_MbqGOa-JFo | Apex Scrapper Bounty Hunter |
 | Orbo Glimmerfin (`core.fishbowlalien`) | Outer Space | 1O6Wr51SeHdm3u1oRqL0Ci9LTJEQQrKBb | Fishbowl Alien Astronaut: three eyes in a glass helmet |
