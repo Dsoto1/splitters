@@ -1756,6 +1756,15 @@ lag compensation with the lean; a leaning shooter's rounds), `packages/client/te
 correction at 100-300 ms), the e2e flow `slidepeek` (a slide and leans in a real match, first and third person,
 another body drawn sliding and leaning, and two players on a dedicated server: one sees the other lean and slide).
 
+### Ladders (2026-12-11, core-feel review M5)
+
+From the ground a ladder takes you only when you walk into it facing it: forward held and the look within 60° of
+straight at it (`LADDER_FACING` 0.5, `sim/movement.ts`), not looking well down. Anything else at its foot is plain
+walking, sliding and dodging included: walking along its wall across it, strafing or backing across it (before, that
+lifted you 1.8 m and cost a quarter of a second). On the rungs nothing changed: forward climbs unless you look well down
+or away, backing off climbs down, jump lets go; from the top you walk off and take the rungs down. Bots face the ladder
+on it and at its ends (docs/BOTS.md, "Ladders"). Tests: `coreFeelMove.test.ts` (M5), `botLadders.test.ts`.
+
 ### Dodge-step and combat roll (owner, 2026-11-18, "a (ensure any of the more substantial moves use stamina too)"; built 2026-11-25)
 
 The second step after slide and peek, on the same footing: `packages/shared/src/sim/moves.ts` (`DODGE`, `ROLL`), stepped

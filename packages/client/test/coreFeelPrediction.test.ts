@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { BUTTON_CROUCH, BUTTON_SPRINT, PhysicsWorld, initPhysics, loadMap, type MapEntity, type PlayerInput, type PlayerSnapshot, type PrivateState } from '@tiletrigger/shared';
+import { BUTTON_CROUCH, BUTTON_SPRINT, PhysicsWorld, initPhysics, loadMap, mapLadders, type MapEntity, type PlayerInput, type PlayerSnapshot, type PrivateState } from '@tiletrigger/shared';
 import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { LocalPlayer } from '../src/game/prediction.ts';
 
@@ -19,6 +19,7 @@ function setup(entities: MapEntity[] = []) {
   const match = new Match(map, undefined, 5);
   const me = match.addHuman('me')!;
   const local = new LocalPlayer(new PhysicsWorld(match.geometry));
+  local.ladders = mapLadders(map.entities);
   match.step();
   me.move = { ...me.move, pos: { x: 16, y: 0, z: 6 }, velY: 0 };
   match.step();
@@ -55,6 +56,30 @@ function play(s: ReturnType<typeof setup>, latencyTicks: number, ticks: number, 
  */
 describe('movement feel is predicted without corrections (no new wire fields)', () => {
   for (const latencyTicks of [3, 6, 9]) {
+    it(`M5: up a ladder, down it and off along its wall, at ${Math.round((latencyTicks * 2000) / 60)} ms round trip`, () => {
+      // A wall across the yard at z 14 with a 4 m ladder on it at x 16, facing the spawn.
+      const s = setup([
+        { id: 'wall', kind: 'block', position: [16, 0, 14.5], size: [12, 6, 1], yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8 } as MapEntity,
+        { id: 'ladder', kind: 'ladder', position: [16, 0, 14], yaw: Math.PI, height: 4, width: 0.9 } as MapEntity,
+      ]);
+      let top = 0;
+      let climbed = 0;
+      let after = 0;
+      // Walk in and climb 2.5 s, back down 2 s (to the ground at its foot), then along the wall 1.5 s.
+      play(s, latencyTicks, 510, (t) => (t < 270 ? { forward: 1, buttons: 0 } : t < 420 ? { forward: -1, buttons: 0 } : { forward: 1, buttons: 0, yaw: Math.PI / 2 }), (t) => {
+        top = Math.max(top, s.me.move.pos.y);
+        if (s.me.move.climb) climbed++;
+        if (t >= 430) after = Math.max(after, s.me.move.pos.y);
+      });
+      expect(top).toBeGreaterThan(2.5);
+      expect(climbed).toBeGreaterThan(150);
+      expect(after).toBeLessThan(0.1);
+      expect(s.me.move.pos.x).toBeGreaterThan(19);
+      expect(Math.hypot(s.local.state.pos.x - s.me.move.pos.x, s.local.state.pos.z - s.me.move.pos.z)).toBeLessThan(1.5);
+      expect(s.local.corrections).toBe(0);
+      s.match.destroy();
+    });
+
     it(`M2: a slide that ends up and sprinting, crouch still held, at ${Math.round((latencyTicks * 2000) / 60)} ms round trip`, () => {
       const s = setup();
       let slid = 0;

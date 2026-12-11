@@ -131,6 +131,11 @@ bot (its route refreshed every half second) climbed back to that end and dithere
 (Iron Maw's pit ladder: one bot for 111 s). A squad's single file doesn't hold at a ladder (spacing never did: bodies
 don't block each other). A bot going for a pickup whose next leg is a ladder with two or more teammates at its end or
 on it leaves that pickup for 20 s (`ladderBusy`). `tools/bots/ladders.ts` measures waits and crowds per ladder.
+On a ladder's rungs, or at its end with the ladder as the leg ahead (`onSteepLeg`), a bot looks straight the way the
+ladder goes: no glances, pre-aims, corner checks or room clearing (2026-12-11). A ladder takes a body from the ground
+only when it walks in facing it (`LADDER_FACING`, within 60°: docs/GUNPLAY_SPEC.md, "Ladders"), and on the rungs a look
+away climbs back down: a bot checking corners at the foot of Iron Maw's pit ladder turned a full circle on its first
+rungs, and with the facing rule got on and off three times. Now it is climbing 1.4 s sooner than before the rule.
 
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it

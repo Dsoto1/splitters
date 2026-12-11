@@ -3,7 +3,7 @@
  * a flat yard. The numbers in the comments are before → after.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_SPRINT, MOVE_CARRY, PLAYER, PhysicsWorld, SLIDE, SPRINT, TICK_RATE, buildMapGeometry, emptyInput, initPhysics, localMoveOf, stepMovement, withLocalMove, type MoveEnv, type MoveState, type PlayerInput, type WorldBox } from '../src/index.ts';
+import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_SPRINT, MOVE_CARRY, PLAYER, PhysicsWorld, SLIDE, SPRINT, TICK_RATE, buildMapGeometry, emptyInput, initPhysics, localMoveOf, mapLadders, stepMovement, withLocalMove, type MoveEnv, type MoveState, type PlayerInput, type WorldBox } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => initPhysics());
@@ -249,5 +249,105 @@ describe('M2: a slide ends up and sprinting with sprint held, and covers a sprin
     const { up: _up, ...wire } = s;
     expect(withLocalMove(wire, localMoveOf(s))).toEqual(s);
     expect(localMoveOf(states[10]!)).toBeUndefined();
+  });
+});
+
+describe('M5: a ladder takes you from the ground only when you walk into it facing it', () => {
+  // A wall along x at z 13, a 5 m ladder on it at x 20 facing -z (out from the wall).
+  const world = () => yard([{ min: [12, 0, 13], max: [40, 6, 14], kind: 'wall', sourceId: 'w' } as WorldBox]);
+  const env: MoveEnv = { ladders: mapLadders([{ kind: 'ladder', position: [20, 0, 13], yaw: Math.PI, height: 5, width: 0.9 }]) };
+  /** Walks 200 ticks from (`x`, 13 - `off`): how high it got, ticks on the ladder, ticks until x passed 24. */
+  const walk = (physics: PhysicsWorld, x: number, off: number, input: In) => {
+    let top = 0;
+    let climbed = 0;
+    let past = -1;
+    const end = sim(physics, { pos: { x, y: 0, z: 13 - off }, velY: 0, grounded: true }, (t) => (t < 200 ? input : null), (s, t) => {
+      top = Math.max(top, s.pos.y);
+      if (s.climb) climbed++;
+      if (past < 0 && s.pos.x > 24) past = t;
+    }, env);
+    return { top, climbed, past, end };
+  };
+
+  it('walking along the wall past it, or strafing or backing across it, is plain walking (it lifted you 1.8 m and cost 15 ticks)', () => {
+    const physics = world();
+    const free = walk(physics, 16, 2, { forward: 1, yaw: Math.PI / 2 }).past;
+    for (const off of [0.45, 0.6, 0.8]) {
+      for (const input of [{ forward: 1, yaw: Math.PI / 2 }, { forward: 1, yaw: Math.PI / 2 - 0.4 }, { right: 1, yaw: 0 }, { forward: -1, yaw: -Math.PI / 2 }, { forward: 1, yaw: Math.PI / 2, buttons: BUTTON_SPRINT }] as In[]) {
+        const w = walk(physics, 16, off, input);
+        expect(w.climbed, JSON.stringify(input)).toBe(0);
+        expect(w.top).toBeLessThan(0.1);
+        // It gets past; walking straight along the wall, in the time the same walk takes well clear of it (a sprint: less).
+        expect(w.past).toBeGreaterThan(0);
+        if (input.yaw === Math.PI / 2) expect(w.past).toBeLessThanOrEqual(free + 2);
+      }
+    }
+  });
+
+  it('walking into it facing it climbs, straight on or up to 60° off; at its foot without moving you stand', () => {
+    const physics = world();
+    expect(walk(physics, 20, 2.5, { forward: 1, yaw: 0 }).top).toBeGreaterThan(4.9);
+    for (const yaw of [0.3, -0.3, 0.9, -0.9]) expect(walk(physics, 20 - Math.sin(yaw) * 0.6, 0.6, { forward: 1, yaw }).top, `yaw ${yaw}`).toBeGreaterThan(1.5);
+    const still = walk(physics, 20, 0.5, { yaw: 0 });
+    expect(still.climbed).toBe(0);
+    expect(still.end.grounded).toBe(true);
+    // Looking well down at its foot: no climb (as before: that is the way down).
+    expect(walk(physics, 20, 0.5, { forward: 1, yaw: 0, pitch: -0.9 }).top).toBeLessThan(0.1);
+  });
+
+  it('on the rungs nothing changed: looking aside still climbs, backing off climbs down, jump lets go', () => {
+    const physics = world();
+    const on = sim(physics, { pos: { x: 20, y: 0, z: 12.5 }, velY: 0, grounded: true }, (t) => (t < 30 ? { forward: 1, yaw: 0 } : null), undefined, env);
+    expect(on.climb).toBe(true);
+    expect(on.pos.y).toBeGreaterThan(1.2);
+    // Looking 80° aside on the rungs: still going up.
+    const aside = sim(physics, on, (t) => (t < 20 ? { forward: 1, yaw: 1.4 } : null), undefined, env);
+    expect(aside.pos.y).toBeGreaterThan(on.pos.y + 0.5);
+    const down = sim(physics, on, (t) => (t < 20 ? { forward: -1, yaw: 0 } : null), undefined, env);
+    expect(down.pos.y).toBeLessThan(on.pos.y - 0.5);
+    const off = sim(physics, on, (t) => (t < 4 ? { buttons: BUTTON_JUMP, yaw: 0 } : null), undefined, env);
+    expect(off.climb).toBeUndefined();
+    expect(off.pos.z).toBeLessThan(on.pos.z);
+  });
+
+  it('down at its foot you are off it by walking on: along the wall is walking again, not a climb back up', () => {
+    const physics = world();
+    const on = sim(physics, { pos: { x: 20, y: 0, z: 12.5 }, velY: 0, grounded: true }, (t) => (t < 30 ? { forward: 1, yaw: 0 } : null), undefined, env);
+    const down = sim(physics, on, (t) => (t < 60 ? { forward: -1, yaw: 0 } : null), undefined, env);
+    expect(down.grounded).toBe(true);
+    expect(down.pos.y).toBeLessThan(0.05);
+    let top = 0;
+    const along = sim(physics, down, (t) => (t < 60 ? { forward: 1, yaw: Math.PI / 2 } : null), (s) => (top = Math.max(top, s.pos.y)), env);
+    expect(top).toBeLessThan(0.1);
+    expect(along.pos.x).toBeGreaterThan(down.pos.x + 4.5);
+    expect(along.climb).toBeUndefined();
+  });
+
+  it('on the rungs it holds a little further out than it takes you from: no dropping off and catching again at the edge of its reach', () => {
+    const physics = world();
+    // On it at the very edge of its reach (0.75 m out), drifting sideways along the rungs and back.
+    const on = sim(physics, { pos: { x: 20, y: 0, z: 12.26 }, velY: 0, grounded: true }, (t) => (t < 20 ? { forward: 1, yaw: 0 } : null), undefined, env);
+    expect(on.climb).toBe(true);
+    let off = 0;
+    sim(physics, { ...on, pos: { ...on.pos, z: 12.2 } }, (t) => (t < 40 ? { forward: 1, right: t < 20 ? 0.6 : -0.6, yaw: 0 } : null), (s) => (off += s.climb ? 0 : 1), env);
+    expect(off).toBe(0);
+    // From the ground it still takes you only within its own reach.
+    expect(sim(physics, { pos: { x: 20, y: 0, z: 12.2 }, velY: 0, grounded: true }, (t) => (t < 1 ? { forward: 0.31, yaw: 0 } : null), undefined, env).climb).toBeUndefined();
+  });
+
+  it('from the top, walking off backwards (or forwards) takes the rungs down as before', () => {
+    // A ledge behind the wall's top: stand on the wall (6 m; the ladder tops out at 5 m, so use a 5 m wall).
+    const physics = yard([{ min: [12, 0, 13], max: [40, 5, 16], kind: 'wall', sourceId: 'w' } as WorldBox]);
+    const start = { pos: { x: 20, y: 5, z: 13.8 }, velY: 0, grounded: true };
+    let onRungs = 0;
+    let fastest = 0;
+    const end = sim(physics, start, (t) => (t < 200 ? { forward: -1, yaw: 0 } : null), (s) => {
+      if (s.climb) onRungs++;
+      fastest = Math.min(fastest, s.velY);
+    }, env);
+    expect(onRungs).toBeGreaterThan(40);
+    expect(end.pos.y).toBeLessThan(0.1);
+    // Climbed down, not fallen.
+    expect(fastest).toBeGreaterThan(-4);
   });
 });

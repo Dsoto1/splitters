@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Ladders don't grab you as you walk past:** a ladder is climbed from the ground only when you walk into it facing it; bots face a ladder to take it and no longer look about on its first rungs.
 - **A slide ends on your feet:** with sprint and forward still held a slide now ends standing and sprinting instead of leaving you crouch-walking, and it carries you a little further than sprinting would (6 m, was 4.6 m).
 - **Slide-jumps are a small bonus, not double speed:** jumping out of a slide (or after a dodge-step) now takes off a little faster than a sprint (up to about 9 m/s) instead of nearly twice as fast, and a roll or dodge-step no longer lurches forward as it ends.
 - **Bots no longer pile up at ladders:** a bot on the rungs finishes its climb before changing its route, squads don't hold single file at a ladder, and a bot after a pickup past a ladder its teammates are crowding goes for something else (Iron Maw's pit ladders: no more bots stepping on and off for a minute).

@@ -37,7 +37,7 @@ export interface MoveState {
   sprint?: boolean;
   /** Ran dry: no sprinting until stamina is back to SPRINT.restart. */
   winded?: boolean;
-  /** On a ladder this tick. */
+  /** On a ladder this tick. (Not in the snapshot; the next tick reads it: LOCAL_MOVE_FIELDS.) */
   climb?: boolean;
   /** Double jumps (MoveEnv.airJumps): jumps made since leaving the ground, and whether jump was held last tick. */
   airJumps?: number;
@@ -170,13 +170,28 @@ export interface Ladder {
 /** Climbing speed on a ladder (m/s). */
 export const CLIMB_SPEED = 3.2;
 
+/**
+ * From the ground a ladder takes you only when you walk into it facing it: the look within 60° of straight at it (this
+ * is the cosine). Walking along its wall past it, or backing or strafing across it, is plain walking (it lifted you
+ * 1.8 m and cost a quarter of a second: core-feel review 2026-12-11, M5). On the rungs the old rule stands: forward
+ * climbs unless you look well down or away.
+ */
+export const LADDER_FACING = 0.5;
+/** On its rungs a ladder holds you this much further out from its face and to its sides than it takes you from (m). */
+export const LADDER_HOLD = 0.12;
+
 /** The ladders of a map (shared by the server and client prediction). */
 export function mapLadders(entities: readonly { kind: string; position: [number, number, number]; yaw?: number; height?: number; width?: number }[]): Ladder[] {
   return entities.filter((e) => e.kind === 'ladder').map((e) => ({ pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, yaw: e.yaw ?? 0, height: e.height ?? 4, width: e.width ?? 0.9 }));
 }
 
-/** The ladder a player standing at `feet` is on (within reach of its face), if any. */
-export function ladderAt(ladders: readonly Ladder[], feet: Vec3): Ladder | null {
+/**
+ * The ladder a player standing at `feet` is on (within reach of its face), if any. `on`: already on a ladder, which
+ * holds a little further out and to the sides (LADDER_HOLD), so a body hanging at the very edge of its reach doesn't
+ * drop off and catch it again as it drifts.
+ */
+export function ladderAt(ladders: readonly Ladder[], feet: Vec3, on = false): Ladder | null {
+  const hold = on ? LADDER_HOLD : 0;
   for (const l of ladders) {
     const fx = Math.sin(l.yaw);
     const fz = Math.cos(l.yaw);
@@ -184,7 +199,7 @@ export function ladderAt(ladders: readonly Ladder[], feet: Vec3): Ladder | null 
     const dz = feet.z - l.pos.z;
     const out = dx * fx + dz * fz;
     const side = dx * fz - dz * fx;
-    if (out < -0.3 || out > 0.75 || Math.abs(side) > l.width / 2 + 0.2) continue;
+    if (out < -0.3 || out > 0.75 + hold || Math.abs(side) > l.width / 2 + 0.2 + hold) continue;
     if (feet.y < l.pos.y - 0.2 || feet.y > l.pos.y + l.height + 0.5) continue;
     return l;
   }
@@ -285,7 +300,14 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   let winded = state.winded ?? false;
   // In liquid: swimming once it's up to your chest, wading before that. On a ladder: climbing.
   const chest = env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + SWIM_DEPTH, z: state.pos.z }) : null;
-  const ladder = !chest && env.ladders?.length ? ladderAt(env.ladders, state.pos) : null;
+  let ladder = !chest && env.ladders?.length ? ladderAt(env.ladders, state.pos, !!state.climb) : null;
+  // Standing on the ground at one, it is only yours by walking into it facing it (LADDER_FACING): otherwise you walk.
+  // (Just off its rungs, a foot on the ground at its foot or its top's lip, you are still on it until you walk on.)
+  if (ladder && state.grounded) {
+    const facing = -(Math.sin(input.yaw) * Math.sin(ladder.yaw) + Math.cos(input.yaw) * Math.cos(ladder.yaw));
+    const climbsUp = input.forward > 0.3 && input.pitch > -0.6 && facing > -0.2;
+    if (climbsUp ? facing <= LADDER_FACING : !state.climb) ladder = null;
+  }
   // The slide (sim/moves.ts): from a sprint, a fresh crouch on the ground starts it, if the stamina is there; it goes
   // on while crouch is held and you stay on the ground, and ends crouched.
   let moveCd = state.moveCd ?? 0;
@@ -623,7 +645,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
  * client prediction keeps its own, as it stood after each input, and puts it back on the state a snapshot gives it
  * before replaying the inputs the host hasn't seen (withLocalMove). So they need nothing on the wire.
  */
-export const LOCAL_MOVE_FIELDS = ['up'] as const;
+export const LOCAL_MOVE_FIELDS = ['up', 'climb'] as const;
 export type LocalMove = Pick<MoveState, (typeof LOCAL_MOVE_FIELDS)[number]>;
 
 /** A state's local fields (LOCAL_MOVE_FIELDS), or undefined when it has none set. */
