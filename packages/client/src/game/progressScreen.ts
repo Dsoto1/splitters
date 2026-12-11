@@ -1,5 +1,6 @@
 import type { LevelInfo, MatchProgress } from '@tiletrigger/shared';
 import { reduceFlashing } from './reduceFlashing.ts';
+import { VotePad } from './votePad.ts';
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const pctOf = (l: LevelInfo) => (l.need ? Math.min(100, (l.into / l.need) * 100) : 100);
@@ -7,6 +8,15 @@ const time = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 
 /** What a new unlock is called on its card ("New character"). */
 const UNLOCK_NOUN: Record<string, string> = { character: 'character', weapon: 'weapon', map: 'map', mode: 'mode', tileset: 'tileset' };
+
+/** A choice on the card's foot (P5): Play again · Next map · Edit a copy in MapMaker · Menu, or Ready / Vote online. */
+export interface AfterAction {
+  id: string;
+  label: string;
+  title?: string;
+  primary?: boolean;
+  act: () => void;
+}
 
 /** How long the bar takes to fill (ms), and the pause at a level-up before it fills on. */
 export const FILL_MS = 1200;
@@ -24,6 +34,11 @@ export class ProgressScreen {
   readonly el: HTMLElement;
   private timers: number[] = [];
   private shownFor: MatchProgress | null = null;
+  /** The choices drawn on the foot (their ids and labels), redrawn only when they change. */
+  private actionsKey = '';
+  private actions: readonly AfterAction[] = [];
+  /** A controller over the choices: d-pad left / right or the left stick move along them, A picks (as over the vote). */
+  private readonly pad = new VotePad();
 
   constructor(host: HTMLElement) {
     this.el = document.createElement('div');
@@ -36,11 +51,16 @@ export class ProgressScreen {
     return !this.el.hidden;
   }
 
-  /** Show a match's progress (again, if hidden for the Tab board: the bar stays where it got to). */
-  show(p: MatchProgress): void {
+  /** Show a match's progress (again, if hidden for the Tab board: the bar stays where it got to), with its choices. */
+  show(p: MatchProgress, actions: readonly AfterAction[] = []): void {
+    const first = this.el.hidden;
     this.el.hidden = false;
     this.el.parentElement?.classList.add('progress-on');
-    if (this.shownFor === p) return;
+    if (this.shownFor === p) {
+      this.drawActions(actions, first);
+      this.pollPad();
+      return;
+    }
     this.shownFor = p;
     this.clearTimers();
     const ups = p.after.level - p.before.level;
@@ -62,7 +82,10 @@ export class ProgressScreen {
       ...(s.waves !== undefined ? [stat('Waves survived', String(s.waves))] : []),
       stat('Time', time(s.seconds)),
     ].join('')}</div>
-<div class="mp-unlocks"><h4>Unlocked</h4>${p.unlocked.length ? p.unlocked.map((u) => `<div class="mp-unlock ${u.kind}" data-key="${escapeHtml(`${u.kind}:${u.id}`)}"><small>New ${UNLOCK_NOUN[u.kind]}</small><b>${escapeHtml(u.name)}</b></div>`).join('') : '<span class="mp-none">Nothing new this match</span>'}</div>`;
+<div class="mp-unlocks"><h4>Unlocked</h4>${p.unlocked.length ? p.unlocked.map((u) => `<div class="mp-unlock ${u.kind}" data-key="${escapeHtml(`${u.kind}:${u.id}`)}"><small>New ${UNLOCK_NOUN[u.kind]}</small><b>${escapeHtml(u.name)}</b></div>`).join('') : '<span class="mp-none">Nothing new this match</span>'}</div>
+<div class="mp-actions" role="group" aria-label="After the match"></div>`;
+    this.actionsKey = '';
+    this.drawActions(actions, true);
     const fill = this.el.querySelector<HTMLElement>('.mp-fill')!;
     const num = this.el.querySelector<HTMLElement>('.mp-num')!;
     const lvl = this.el.querySelector<HTMLElement>('.mp-lvl')!;
@@ -107,6 +130,48 @@ export class ProgressScreen {
         });
       });
     });
+  }
+
+  /** The foot's choices: drawn when they change; `focus`: the first (main) one takes the keyboard as the card shows. */
+  private drawActions(actions: readonly AfterAction[], focus: boolean): void {
+    this.actions = actions;
+    const key = actions.map((a) => `${a.id}:${a.label}:${a.title ?? ''}`).join('|');
+    const box = this.el.querySelector<HTMLElement>('.mp-actions');
+    if (!box) return;
+    if (key !== this.actionsKey) {
+      this.actionsKey = key;
+      box.replaceChildren(
+        ...actions.map((a) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.id = a.id;
+          b.textContent = a.label;
+          if (a.title) b.title = a.title;
+          if (a.primary) b.className = 'primary';
+          // (Looked up by id at the click: the session's latest copy of what it does.)
+          b.addEventListener('click', () => this.actions.find((x) => x.id === a.id)?.act());
+          return b;
+        }),
+      );
+    }
+    box.hidden = !actions.length;
+    if (focus) {
+      this.pad.cursor = 0;
+      // (A button already held as the card comes up, a jump or a shot, doesn't pick: the pad's state now is the start.)
+      const pads = typeof navigator !== 'undefined' ? [...(navigator.getGamepads?.() ?? [])] : [];
+      this.pad.poll(pads.find((g) => g?.connected && g.mapping === 'standard') ?? undefined, 0);
+      box.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+    }
+  }
+
+  /** Once a frame while shown: a controller's move puts the keyboard focus (and its ring) on the next choice; A picks it. */
+  private pollPad(): void {
+    const pads = typeof navigator !== 'undefined' ? [...(navigator.getGamepads?.() ?? [])] : [];
+    const pad = pads.find((g) => g?.connected && g.mapping === 'standard') ?? undefined;
+    const buttons = [...this.el.querySelectorAll<HTMLButtonElement>('.mp-actions button')];
+    const r = this.pad.poll(pad, buttons.length);
+    if (r.moved) buttons[this.pad.cursor]?.focus({ preventScroll: true });
+    if (r.cast !== null) buttons[r.cast]?.click();
   }
 
   /** Hide it (the Tab board, or the intermission over). `forget`: the match is over, so the next show starts afresh. */
