@@ -3497,7 +3497,8 @@ export class GameView {
     const path = this.viewmodelPaths.get(id);
     this.viewmodelPaths.delete(id);
     const def = CORE_WEAPONS[id];
-    if (path && def?.view.held && path !== def.view.model) this.models.release(path);
+    // (The sharper copy's file goes with its last holder: another seat may hold the same gun.)
+    if (path && def?.view.held && path !== def.view.model && !this.seats.some((seat) => !seat.gone && [...seat.viewmodelPaths.values()].includes(path))) this.models.release(path);
   }
 
   /**
