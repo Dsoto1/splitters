@@ -335,6 +335,13 @@ Hit rate and mean hit distance by gun, before → after (bots' rounds):
 **To refresh:** after a weapon change, run `pnpm gun-report --json=docs/gunplay-audit.json --bands` (about 5
 minutes). The run rewrites the audit JSON and the bands' data; then run `pnpm bot-report --check`.
 
+**2026-12-11: the audit JSON is ahead of the bands.** `docs/gunplay-audit.json` was measured again for every shipped
+gun (58; the removed flamethrower is gone) after the tool's repair (appendix D), **without `--bands`**:
+`weaponBands.generated.ts` is still the 2026-11 run's 34 guns. Writing the bands from this run would change how bots
+choose and place themselves (23 of the 34 curves differ, and 24 guns that fight by their hand-set `botRange` today
+would get a measured band), so that is a bot change to make on purpose, with `pnpm bot-report --check`, not a side
+effect of repairing the report.
+
 **Not done:** `botDesirability` (how much a bot wants a gun at all) is still hand-set. Deriving it from the curves,
 for example a gun's TTK against the benchmark median over its band, would be the next step, with the owner's say on
 power weapons.
@@ -562,9 +569,15 @@ a few steps of the spawns. The map description says so. `validate-map`: 0 issues
 
 ## Appendix D: method and caveats
 
-- `pnpm gun-report [--weapons=a,b] [--trials=6] [--json=…] [--svg=…] [--bands]` (about 5 minutes for all 35 guns with
+- `pnpm gun-report [--weapons=a,b] [--trials=6] [--json=…] [--svg=…] [--bands]` (about 4 minutes for all 58 guns with
   the bots' sweep; `--bands` also rewrites the bots' weapon bands' data);
   `--from=docs/gunplay-audit.json --svg=…` redraws the chart.
+- A person's bullets and pellets take their roll in the cone from the input that fired them (`Match.roundDir`,
+  `shotRoll`: 2026-12-05), not from the match's random stream. The tool switches the cone off for `ideal` and reads
+  it for the cone columns there, and in `Match.spreadDir` for launched projectiles. Between 12-05 and 12-11 it only
+  watched `spreadDir`, so `ideal` kept the cone and the cone columns printed "-" (repaired 2026-12-11; test:
+  `packages/server/test/gunReport.test.ts`). The hip and ADS medians therefore vary with the inputs' sequence numbers,
+  not with the trial's seed.
 - The shooter is perfect: it tracks the target's middle (torso or head shape, as measured for its look), counters all
   recoil, holds over for drop and lobs launchers on the low arc. Hip and ADS cells add only the real spread. Real
   players fall between the hip/ADS cells and the uncountered recoil figures; automatics gain most from the perfect

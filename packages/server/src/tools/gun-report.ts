@@ -109,6 +109,7 @@ interface MatchInside {
   zones: unknown[];
   fire(shooter: Combatant, def: { id: string }, viewTick: number): void;
   spreadDir(dir: Vec3, spread: number): Vec3;
+  roundDir(c: Combatant, def: unknown, aim: Vec3, spread: number, pellet: number): Vec3;
   spawn(c: Combatant): void;
 }
 
@@ -145,11 +146,18 @@ class Lab {
       }
       fire(s, d, v);
     };
-    const spreadDir = this.inside.spreadDir.bind(this.match);
-    this.inside.spreadDir = (dir, spread) => {
+    // The cone each round gets, watched and (for `ideal`) switched off. A person's bullets and pellets are rolled in
+    // Match.roundDir (seeded by the input that fired them: shotRoll), not through spreadDir, which only their launched
+    // projectiles still use: both are hooked, or the ideal column keeps its cone and the cone columns stay empty
+    // (2026-12-11; they did from the seeded roll's landing on 12-05 until then).
+    const cone = (spread: number): number => {
       this.cones.push(spread);
-      return spreadDir(dir, this.exact ? (this.def.pellets > 1 ? this.def.spread : 0) : spread);
+      return this.exact ? (this.def.pellets > 1 ? this.def.spread : 0) : spread;
     };
+    const spreadDir = this.inside.spreadDir.bind(this.match);
+    this.inside.spreadDir = (dir, spread) => spreadDir(dir, cone(spread));
+    const roundDir = this.inside.roundDir.bind(this.match);
+    this.inside.roundDir = (c, def, aim, spread, pellet) => (c === this.a ? roundDir(c, def, aim, cone(spread), pellet) : roundDir(c, def, aim, spread, pellet));
   }
 
   /** Both respawned, the shooter at the origin facing +x with `def` up, the target `dist` m away facing it. */
