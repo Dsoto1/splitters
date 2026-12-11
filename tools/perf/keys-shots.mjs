@@ -42,8 +42,12 @@ try {
       for (let n = always.nextElementSibling; n && !n.classList.contains('pause-keys-head'); n = n.nextElementSibling) {
         const k = n.querySelector('kbd') ?? n.lastElementChild;
         const r = k.getBoundingClientRect();
-        const lh = parseFloat(getComputedStyle(k).lineHeight) || 16;
-        rows.push({ text: n.textContent, keyW: Math.round(r.width), keyH: Math.round(r.height), lines: Math.round(r.height / lh) });
+        // Lines of the key text itself (its box can be shorter than its text: the bug this tool was made for).
+        const range = document.createRange();
+        range.selectNodeContents(k);
+        const lines = new Set([...range.getClientRects()].map((q) => Math.round(q.top))).size;
+        const label = n.firstElementChild.getBoundingClientRect();
+        rows.push({ text: n.textContent, keyW: Math.round(r.width), keyH: Math.round(r.height), lines, labelH: Math.round(label.height) });
       }
       return { rows };
     });
