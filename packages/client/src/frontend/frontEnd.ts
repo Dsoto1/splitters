@@ -159,6 +159,8 @@ import { communityMapRow, communityPanel, reportButton } from './communityUi.ts'
 import type { AudioSystem } from '../audio/audio.ts';
 import { mapThumbs, thumbPair, type MapThumbs } from './mapThumbs.ts';
 import type { MapMeta } from '../mapIndex.ts';
+import { couchSeats, seatName, setCouchSeats } from '../couchSeats.ts';
+import { defaultPads, standardPads } from '../seatPad.ts';
 import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, segmented, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, teamEditor, weaponSetSelect, type ChoiceOption } from './setupControls.ts';
 import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from './savedSetups.ts';
 import type { MenuScene } from './menuScene.ts';
@@ -293,8 +295,9 @@ function saveBrowsePrefs(p: MapBrowsePrefs): void {
  * Match setup's tabs (the owner's mock-up of 2026-11-11): the numbered essentials, then what used to be the
  * sections under them (Bots, Advanced rules) and the saved setups with the party presets.
  */
-type SetupTab = 'match' | 'bots' | 'rules' | 'presets';
-const SETUP_TABS: readonly (readonly [SetupTab, string, string])[] = [['match', 'Match setup', GLYPHS.gamepad], ['bots', 'Bots & AI', GLYPHS.bot], ['rules', 'Rules', GLYPHS.rules], ['presets', 'Presets', GLYPHS.layers]];
+type SetupTab = 'match' | 'players' | 'bots' | 'rules' | 'presets';
+/** (Players: who shares this screen, docs/SPLIT_SCREEN.md; chosen before the match, so not in the pause menu's copy.) */
+const SETUP_TABS: readonly (readonly [SetupTab, string, string])[] = [['match', 'Match setup', GLYPHS.gamepad], ['players', 'Players', GLYPHS.people], ['bots', 'Bots & AI', GLYPHS.bot], ['rules', 'Rules', GLYPHS.rules], ['presets', 'Presets', GLYPHS.layers]];
 
 /** The Match Setup tab's rows that stay one line until opened (one open at a time on small screens). */
 const SETUP_ROWS = ['setup-variants-row'] as const;
@@ -963,7 +966,7 @@ export class FrontEnd {
       }
       case PAD.lt:
       case PAD.rt: {
-        const order = SETUP_TABS.map(([t]) => t);
+        const order = SETUP_TABS.map(([t]) => t).filter((t) => !this.pause || t !== 'players');
         const next = order[(order.indexOf(this.setupTab) + (button === PAD.rt ? 1 : order.length - 1)) % order.length]!;
         this.showSetupTab(next);
         if (narrowSetup() && !this.sheetOpen) this.setSheet(true);
@@ -1686,6 +1689,40 @@ export class FrontEnd {
   }
 
   /** Change the setup, remember it and redraw the panel. `stopped`: why the change stopped short of what was asked (a limit). */
+  /**
+   * Match setup's Players tab (docs/SPLIT_SCREEN.md, step 2): how many play on this screen, and what each plays with.
+   * Two for now, top and bottom; a setting of this screen, not of the match (it isn't saved with a setup).
+   */
+  private playersPane(): HTMLElement[] {
+    const n = couchSeats();
+    const pads = standardPads();
+    const devices = defaultPads(n, pads);
+    const padName = (i: number) => `controller ${pads.indexOf(i) + 1}`;
+    const deviceOf = (seat: number): string => {
+      const d = devices[seat]!;
+      if (seat === 0) return d === 'none' || d === 'first' ? (n > 1 || !pads.length ? 'keyboard and mouse' : 'keyboard and mouse, or the controller') : `keyboard and mouse, or ${padName(d)}`;
+      return d === 'none' ? 'needs a controller: connect one and press a button on it' : padName(d as number);
+    };
+    const missing = n > 1 && devices.slice(1).some((d) => d === 'none');
+    return [
+      el('p', { class: 'pane-sum', id: 'setup-players-sum', textContent: n === 1 ? '1 player on this screen' : `${n} players on this screen · top and bottom` }),
+      settingRow(
+        'Players on this screen',
+        'Split screen: two players share this screen, one view above the other, each with their own controls and HUD, on the same team where there are teams. Matches on this machine (offline and Host game). Three and four players come later.',
+        choice([['1', '1'], ['2', '2']], String(n), (v) => {
+          setCouchSeats(Number(v));
+          this.refreshSetup();
+        }, 'arcade-seats'),
+      ),
+      el(
+        'div',
+        { class: 'couch-seats', id: 'setup-couch-seats' },
+        ...Array.from({ length: n }, (_, i) => el('p', { class: `couch-seat${i > 0 && devices[i] === 'none' ? ' wants' : ''}` }, el('b', { textContent: i === 0 ? 'Player 1 (you)' : seatName(i) }), el('span', { textContent: deviceOf(i) }))),
+      ),
+      ...(missing ? [el('p', { class: 'setup-hint', id: 'setup-couch-hint', textContent: 'Player 2 plays with a controller. Without one they stand still; connect it and press any button, then open this tab again.' })] : []),
+    ];
+  }
+
   private change(f: (s: ArcadeSetup) => void, stopped: string | null = null): void {
     f(this.setup);
     // Score and time that follow the size: stored as what they'll play (the setup saves as it reads).
@@ -2631,6 +2668,7 @@ export class FrontEnd {
     // ---- the four tabs: every pane is in the page, the open one showing (ids stay findable; a redraw keeps the keyboard's place)
     const panes: Record<SetupTab, HTMLElement[]> = {
       match: [essentials, settings, teamsSec, variantRow],
+      players: this.pause ? [] : this.playersPane(),
       bots: [
         el('p', { class: 'pane-sum', id: 'setup-bots-sum', textContent: botsSummary }),
         settingRow('Bot skill', 'Easy bots aim slowly and miss often; hard ones react fast, use cover and lead their shots.', choice([['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], s.skill, (v) => this.change((x) => (x.skill = v as ArcadeSetup['skill'])), 'arcade-skill')),
@@ -2660,8 +2698,9 @@ export class FrontEnd {
       rules: [el('p', { class: 'pane-sum', id: 'setup-advanced-sum', textContent: advSummary }), ...advanced],
       presets: [...this.savedList(), el('h4', { class: 'pane-title', textContent: 'Party presets' }), party],
     };
-    const paneIds: Record<SetupTab, string> = { match: 'setup-match', bots: 'setup-bots', rules: 'setup-advanced', presets: 'setup-presets' };
-    const tabBar = el('div', { class: 'setup-tabs', id: 'setup-tabs', role: 'tablist' }, ...SETUP_TABS.map(([t, label, icon]) => {
+    const setupTabs = SETUP_TABS.filter(([t]) => !this.pause || t !== 'players');
+    const paneIds: Record<SetupTab, string> = { match: 'setup-match', players: 'setup-players', bots: 'setup-bots', rules: 'setup-advanced', presets: 'setup-presets' };
+    const tabBar = el('div', { class: 'setup-tabs', id: 'setup-tabs', role: 'tablist' }, ...setupTabs.map(([t, label, icon]) => {
       // Rules: how many are changed from the standard ones, on its tab.
       const n = t === 'rules' ? changed.length : 0;
       const b = el('button', { type: 'button', class: `setup-tab${t === this.setupTab ? ' on' : ''}`, id: `setup-tab-${t}`, role: 'tab' }, glyph(icon), el('span', { textContent: label }), ...(n ? [el('i', { class: 'tab-n', textContent: String(n), title: `${n} changed from the standard rules` })] : []));
@@ -2676,7 +2715,7 @@ export class FrontEnd {
       'div',
       { class: 'setup-body' },
       ...fitBlock,
-      ...SETUP_TABS.map(([t]) => {
+      ...setupTabs.map(([t]) => {
         const pane = el('div', { class: `setup-pane pane-${t}`, id: paneIds[t], role: 'tabpanel', hidden: t !== this.setupTab }, ...panes[t]);
         pane.setAttribute('aria-labelledby', `setup-tab-${t}`);
         return pane;

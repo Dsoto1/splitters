@@ -108,6 +108,7 @@
     "chathost": 200,
     "horde": 120,
     "pingrecap": 150,
-    "oneplay": 120
+    "oneplay": 120,
+    "splitscreen": 150
   }
 }

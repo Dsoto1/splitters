@@ -258,6 +258,11 @@ export class CloudLayer {
     return testMode() ? 0 : (performance.now() - this.start) / 1000;
   }
 
+  /** Split screen, before each view is drawn: the layer over the camera being drawn (weatherVisuals.ts placeForView). */
+  placeForView(): void {
+    if (this.observer) this.frame();
+  }
+
   private frame(): void {
     const cam = this.scene.activeCamera;
     const mat = this.mat;

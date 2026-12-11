@@ -9770,7 +9770,7 @@ async function offlineFlow(browser) {
       foot: ['arcade-where', 'arcade-spectate', 'arcade-start'].every((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom <= innerHeight; }) && !document.querySelector('.setup-foot #setup-saved') && document.getElementById('arcade-offline')?.textContent === 'Here' && document.getElementById('arcade-host')?.textContent === 'Host for friends',
     };
   });
-  check(top.chips && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.numbers === '1234' && top.foot, `picking a mode keeps the mode and what wins in view, with the size presets; Variants is a row, Party presets only in the Presets tab; four tabs and the foot bar: Here / Host for friends beside Spectate and Start, no saved setups there (${JSON.stringify(top)})`);
+  check(top.chips && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,players,bots,rules,presets' && top.numbers === '1234' && top.foot, `picking a mode keeps the mode and what wins in view, with the size presets; Variants is a row, Party presets only in the Presets tab; five tabs (Players second) and the foot bar: Here / Host for friends beside Spectate and Start, no saved setups there (${JSON.stringify(top)})`);
   // A tab stays open across a redraw (a setting changed in it), and the rows open to their chips and cards.
   await setupTab(page, 'bots');
   const skillWas = await page.evaluate(() => {
@@ -20207,6 +20207,100 @@ async function crashreportFlow(browser) {
   await page.context().close();
 }
 
+/**
+ * Split screen, step 2 (docs/SPLIT_SCREEN.md): two players on one screen in a match on this machine. `?seats=2` sits
+ * the second player (the Players tab does in the menus); tests drive it with `window.__autoInput1`.
+ */
+async function splitscreenFlow(browser) {
+  const errors = [];
+  const pics = process.env.SPLIT_PICS;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  // One controller: the second player's (the first plays the keyboard and mouse).
+  await page.addInitScript(() => {
+    const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__pad = pad;
+    navigator.getGamepads = () => [pad, null, null, null];
+  });
+  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&seats=2`);
+  const inPlay = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(180000) }).then(() => true, () => false);
+  check(inPlay, 'a match with ?seats=2 starts');
+  const sat = await page
+    .waitForFunction(() => {
+      const s = window.__couch?.seats?.[0];
+      if (!s || s.seat.slot < 0 || !s.seat.local?.alive) return null;
+      const cs = window.__cs;
+      return { second: s.seat.slot, first: cs.slot, teams: [cs.hud.team(cs.slot)?.id ?? null, cs.hud.team(s.seat.slot)?.id ?? null], names: [cs.hud.name(cs.slot), cs.hud.name(s.seat.slot)] };
+    }, null, { timeout: T(60000) })
+    .then((h) => h.jsonValue(), () => null);
+  check(!!sat && sat.second !== sat.first && sat.teams[0] === sat.teams[1] && sat.names[1] === 'Player 2', `the second player sits down in a place of their own, on the first player's team (${JSON.stringify(sat)})`);
+  // Two HUDs, each in its view's box: the first on top, the second below.
+  const boxes = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => { const r = h.getBoundingClientRect(); return { seat: h.dataset.seat ?? '0', top: Math.round(r.top), height: Math.round(r.height), hidden: h.hidden, health: h.querySelector('#health')?.textContent ?? '' }; }));
+  check(boxes.length === 2 && boxes[0].top === 0 && boxes[0].height === 360 && boxes[1].top === 360 && boxes[1].height === 360 && !boxes[1].hidden && /\d/.test(boxes[1].health), `each player has a HUD in their half of the screen (${JSON.stringify(boxes)})`);
+  check(await page.evaluate(() => window.__cs.view.seatCount === 2), 'the screen is drawn as two views');
+  // The controller is the second player's: its stick walks them, and nobody else.
+  {
+    const devices = await page.evaluate(() => [window.__cs.input.padChoice, window.__couch.seats[0].seat.input.padChoice]);
+    const start = await page.evaluate(() => { const l = window.__couch.seats[0].seat.local; return [l.state.pos.x, l.state.pos.z]; });
+    let stick = false;
+    for (let turn = 0; turn < 4 && !stick; turn++) {
+      await page.evaluate((t) => { window.__couch.seats[0].seat.input.yaw = (t * Math.PI) / 2; window.__pad.axes[1] = -1; }, turn);
+      stick = await page.waitForFunction((f) => { const l = window.__couch.seats[0].seat.local; return Math.hypot(l.state.pos.x - f[0], l.state.pos.z - f[1]) > 1; }, start, { timeout: T(8000) }).then(() => true, () => false);
+    }
+    await page.evaluate(() => (window.__pad.axes[1] = 0));
+    check(devices[0] === 'none' && devices[1] === 0 && stick, `with one controller it is the second player's, and its stick walks them (${JSON.stringify(devices)}, ${stick})`);
+  }
+  // The second player moves by their own input (turned until there is room to walk).
+  const at = () => page.evaluate(() => { const p = (l) => [l.state.pos.x, l.state.pos.z]; return { a: p(window.__cs.local), b: p(window.__couch.seats[0].seat.local), seq: [window.__cs.local.inputSeq, window.__couch.seats[0].seat.local.inputSeq] }; });
+  const from = await at();
+  let walked = false;
+  for (let turn = 0; turn < 4 && !walked; turn++) {
+    await page.evaluate((t) => { window.__couch.seats[0].seat.input.yaw = (t * Math.PI) / 2; window.__autoInput1 = { forward: 1 }; }, turn);
+    walked = await page.waitForFunction((f) => { const l = window.__couch.seats[0].seat.local; return Math.hypot(l.state.pos.x - f[0], l.state.pos.z - f[1]) > 1.5; }, from.b, { timeout: T(8000) }).then(() => true, () => false);
+  }
+  await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
+  const to = await at();
+  check(walked && to.seq[0] > from.seq[0] && to.seq[1] > from.seq[1], `the second player walks on their own input (${JSON.stringify({ from, to })})`);
+  // The host has it too: where the match has the second player is where their screen does.
+  // (Standing still now: the host works through the inputs still on their way, then both say the same place.)
+  let host = null;
+  let shown = null;
+  let agreed = false;
+  for (const until = Date.now() + T(30000); Date.now() < until && !agreed; ) {
+    host = await sim(page, (m, me, slot) => { const c = m.slots[slot]; return c ? [c.move.pos.x, c.move.pos.z] : null; }, sat?.second ?? -1);
+    shown = (await at()).b;
+    agreed = !!host && Math.hypot(host[0] - shown[0], host[1] - shown[1]) < 0.5;
+    if (!agreed) await sleep(200);
+  }
+  check(agreed && !!host && Math.hypot(host[0] - shown[0], host[1] - shown[1]) < 0.5, `the match has the second player where their view does (${JSON.stringify({ host, shown })})`);
+  // Their trigger fires their gun, not the first player's.
+  const mags = () => page.evaluate(() => { const m = (l) => l.inventory.get(l.held)?.[0] ?? -1; return [m(window.__cs.local), m(window.__couch.seats[0].seat.local)]; });
+  const full = await mags();
+  await page.evaluate(() => (window.__autoInput1 = { buttons: 2 }));
+  const fired = await page.waitForFunction((n) => { const l = window.__couch.seats[0].seat.local; return (l.inventory.get(l.held)?.[0] ?? n) < n; }, full[1], { timeout: T(20000) }).then(() => true, () => false);
+  await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
+  const after = await mags();
+  check(fired && after[0] === full[0], `the second player's trigger fires their own gun only (${JSON.stringify({ full, after })})`);
+  const ammo = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => h.querySelector('#ammo')?.textContent?.replace(/\s+/g, ' ').trim() ?? ''));
+  check(ammo.length === 2 && ammo[0] !== ammo[1], `each HUD shows its own player's ammunition (${JSON.stringify(ammo)})`);
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-2.png` });
+  check(errors.length === 0, `no page errors with two players (${errors.slice(0, 3).join(' | ')})`);
+  await context.close();
+  // One seat: the page as it always was.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena`);
+    await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(180000) });
+    const one = await page.evaluate(() => ({ huds: document.querySelectorAll('#hud').length, inset: document.getElementById('hud').style.inset, couch: !!window.__couch, views: window.__cs.view.seatCount }));
+    check(one.huds === 1 && !one.inset && !one.couch && one.views === 1, `with one player nothing is split (${JSON.stringify(one)})`);
+    await context.close();
+  }
+}
+
 async function padsetupFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 1500, height: 844 } })).newPage();
   const errors = [];
@@ -20302,7 +20396,7 @@ async function padsetupFlow(browser) {
   await press(B.rt);
   const tab = await page.evaluate(() => document.querySelector('#setup-tabs .setup-tab.on')?.dataset.tab);
   await press(B.lt);
-  check(cat1 === 'story' && cat2 === 'arenas' && cat0 === 'custom' && tab === 'bots', `RB / LB step the collections (${cat1}, ${cat2}, back to ${cat0}) and RT the settings' tabs (${tab})`);
+  check(cat1 === 'story' && cat2 === 'arenas' && cat0 === 'custom' && tab === 'players', `RB / LB step the collections (${cat1}, ${cat2}, back to ${cat0}) and RT the settings' tabs (${tab})`);
   // Right off the grid's edge into the settings; a stepper takes left and right; left off the settings back to the grid.
   await press(B.down);
   for (let i = 0; i < 6 && !(await focus()).id.startsWith('setup') && !(await page.evaluate(() => !!document.activeElement.closest('#match-setup'))); i++) await press(B.right);
@@ -24422,7 +24516,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
