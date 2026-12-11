@@ -1,6 +1,6 @@
 // The daily flake list (tools/ci/flakes.mjs): reading job logs, counting, the page.
 import { describe, expect, it } from 'vitest';
-import { failedChecks, flakyFlows, keptNotes, renderFlakes, summarize } from '../flakes.mjs';
+import { failedChecks, flakyFlows, keptNotes, outPath, renderFlakes, summarize } from '../flakes.mjs';
 
 const log = (...lines) => lines.map((l) => `2026-11-18T03:02:00.9221546Z ${l}`).join('\n');
 
@@ -43,5 +43,14 @@ describe('the list', () => {
     expect(md.endsWith('|\n\n## Root-caused\n\n- **e2e editor** (2026-11-28): why.\n')).toBe(true);
     expect(keptNotes(md)).toBe(notes);
     expect(renderFlakes([], { generated: 'g', days: 7, runs: 0, notes })).toMatch(/Nothing flaky in this window\.\n\n## Root-caused/);
+  });
+});
+
+describe('--out', () => {
+  it('names the file to write instead of docs/FLAKES.md', () => {
+    expect(outPath(['--days', '7'])).toBeUndefined();
+    expect(outPath(['--out', 'flakes-out/FLAKES.md', '--days', '7'])).toBe('flakes-out/FLAKES.md');
+    expect(outPath(['--out'])).toBeNull();
+    expect(outPath(['--out', '--print'])).toBeNull();
   });
 });

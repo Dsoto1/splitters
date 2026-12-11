@@ -5,6 +5,9 @@
 //   node tools/ci/flakes.mjs                 the last 7 days of CI runs; writes docs/FLAKES.md
 //   node tools/ci/flakes.mjs --days 2        a shorter window
 //   node tools/ci/flakes.mjs --print         print the list, write nothing
+//   node tools/ci/flakes.mjs --out <file>    write the list there instead (CI's nightly flakes job: its run summary
+//                                            and the `flakes` artifact, so the list is never days old; docs/FLAKES.md
+//                                            is left alone, and its Root-caused notes are still carried over)
 //
 // It counts three ways a check can fail and then pass on the same code:
 //   retry     an e2e flow failed and passed on its own retry in the same job (E2E_RETRIES=1: "FLOW x FLAKY")
@@ -15,7 +18,8 @@
 // The page's hand-written "## Root-caused" section (a flake's cause and fix, newest first) is kept as it is when the
 // list is written again. Tested in tools/ci/test/flakes.test.mjs.
 import { execFile, execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { repoSlug } from './train.mjs';
@@ -109,6 +113,14 @@ export function renderFlakes(rows, { generated, days, runs, notes = '' }) {
   ].join('\n');
 }
 
+/** `--out <file>`: the file, undefined without the flag, null when the flag has no file. */
+export function outPath(argv) {
+  const i = argv.indexOf('--out');
+  if (i < 0) return undefined;
+  const f = argv[i + 1];
+  return f && !f.startsWith('--') ? f : null;
+}
+
 async function gh(path, { raw = false } = {}) {
   try {
     const { stdout } = await run('gh', ['api', path], { encoding: 'utf8', maxBuffer: 256 << 20 });
@@ -193,6 +205,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.error('flakes: cannot tell the GitHub repository from origin: set GH_REPO=owner/repo');
     process.exit(1);
   }
+  const out = outPath(argv);
+  if (out === null) {
+    console.error('flakes: --out needs a file');
+    process.exit(1);
+  }
   const { events, runs } = await collect(slug, days);
   if (!runs) {
     console.error('flakes: no CI runs read (is `gh api` working?)');
@@ -207,7 +224,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   }
   const md = renderFlakes(summarize(events), { generated: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', days, runs, notes });
   if (argv.includes('--print')) console.log(md);
-  else {
+  else if (out) {
+    mkdirSync(dirname(resolve(out)), { recursive: true });
+    writeFileSync(out, md);
+    console.log(`${out}: ${summarize(events).length} flaky checks from ${runs} runs (${days} days).`);
+  } else {
     writeFileSync(page, md);
     console.log(`docs/FLAKES.md: ${summarize(events).length} flaky checks from ${runs} runs (${days} days).`);
   }
