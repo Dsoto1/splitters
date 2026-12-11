@@ -221,7 +221,9 @@ import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, 
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
-import { installViewsProbe, measuredViews } from './viewsProbe.ts';
+import { installViewsProbe, measuredViews, viewFov, viewRects } from './viewsProbe.ts';
+import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor } from './viewSeats.ts';
+import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
@@ -260,6 +262,8 @@ const SPLASH_MIN_SCALE = 0.22;
 /** Small splashes, shared projectile looks (`?perfoff=streamfx`: every splash a blast, a mesh and material each, as before). */
 const STREAM_FX = perfOn('streamfx');
 const SPLASH_CALM_GAIN = 0.5;
+/** A seat's camera's view and projection (View.project), reused. */
+const PROJECT_SCRATCH = new Matrix();
 /** A round's move since its last sample (View.updateProjectiles), reused. */
 const MOVED = new Vector3();
 
@@ -300,6 +304,9 @@ const SHIELD_RAISE_RATE = 7;
 const SHIELD_LOWER_RATE = 5;
 
 export const slotColor = (slot: number): string => SLOT_COLORS[slot % SLOT_COLORS.length]!;
+
+/** The depth-only disc on an optic's glass (GameView.setOptic), by name: every seat's draws first in the gun's group. */
+const OPTIC_MASK = 'opticMask';
 
 /** Default vertical FOV (~77°); an options screen will expose it. */
 export const DEFAULT_FOV = 1.35;
@@ -457,6 +464,10 @@ interface Avatar {
   bodyAt?: number;
   /** After a lost WebGL context came back: its body's maps are still being rebuilt, so its capsule stands in (contextRestored). */
   rebuilding?: boolean;
+  /** More than one seat: the layer bit its meshes are on while it is a seat's own character (GameView.maskAvatar). */
+  seatMask?: number;
+  /** More than one seat: the seat whose own character it is this frame (-1: nobody's here, or dead). */
+  ownSeat?: number;
 }
 
 /** How long an NPC takes to climb out of a hatch or burrow (ms), and from how deep. */
@@ -562,6 +573,11 @@ function inView(planes: readonly Plane[], x: number, y: number, z: number, r: nu
   for (const p of planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.d < -r) return false;
   return true;
 }
+/** Whether a sphere touches any of several views' frustums (split screen: in view is in any seat's view). */
+function inAnyView(views: readonly (readonly Plane[])[], x: number, y: number, z: number, r: number): boolean {
+  for (const planes of views) if (inView(planes, x, y, z, r)) return true;
+  return false;
+}
 /** "Fade" setting: seconds a body lies there, then seconds it takes to sink away. */
 const CORPSE_STAY = 30;
 const CORPSE_SINK = 3;
@@ -594,12 +610,668 @@ interface PickupVisual {
   outlineKey?: string;
 }
 
+/**
+ * One local player's own view (a seat: docs/SPLIT_SCREEN.md): its camera, the gun, arms and shield in its hands, its
+ * recoil, shake and haze. GameView keeps one per seat and its "your own" fields read and write the current one's
+ * (GameView.useSeat), so the code that draws one player's view draws any seat's.
+ */
+class SeatView {
+  viewmodel: TransformNode | undefined;
+  viewWeapon: string | undefined;
+  /** Your own character's arms in first person, gripping the viewmodel. */
+  fpArms: { look: string; anim: CharacterAnimator | null; root: TransformNode } | undefined;
+  /**
+   * Dual wielding (pairView.ts; docs/GUNPLAY_SPEC.md "Akimbo / Dual Wield"): the second gun, in the left hand. It
+   * and its arm hang under `pairRoot`, the camera's space seen in a mirror, so the gun is the first one mirrored and
+   * the arm is the same character's right arm made a left one, holding it by the ordinary grip code. All made on
+   * the first pair, never before.
+   */
+  pairRoot: TransformNode | undefined;
+  viewRoot2: TransformNode | undefined;
+  /** Second copies of the first-person guns you have paired, by weapon id (null while one loads), and the model each was made from. */
+  readonly viewmodels2 = new Map<string, { node: TransformNode | null; path: string }>();
+  viewmodel2: TransformNode | undefined;
+  /** The weapon the second gun shown is a copy of. */
+  pairWeapon: string | undefined;
+  /** The second gun's rise: 0 away, 1 up beside the first (pairView.ts stepPairUp). */
+  pairUp = 0;
+  /** The first gun is held in one hand now (the other has the second gun). */
+  pairSolo = false;
+  fpArms2: { look: string; anim: CharacterAnimator | null; root: TransformNode } | undefined;
+  /**
+   * The shield arm (docs/ARSENAL.md, "The shield arm"): a shield worn on your left arm, by itself (the shield in hand:
+   * the right hand is free) or beside a one-handed blade. Drawn as the pair's second gun is, under its own mirror of
+   * the camera's space with your look's arms made a left arm, at the shield's `viewOffset` there (out to the left, its
+   * rim in view, the middle of the screen clear). Made on the first shield, never before.
+   */
+  shieldRoot: TransformNode | undefined;
+  shieldView: TransformNode | undefined;
+  shieldModel: { id: string; node: TransformNode | null } | undefined;
+  shieldUp = 0;
+  /** How far your shield is raised in front (0..1, eased toward the second trigger: shared sim/offhand.ts). */
+  shieldRaise = 0;
+  /** Your shield's health left (whole percent, your snapshot's `sw`; undefined: whole) and the wear stage drawn on it (-1: not yet). */
+  shieldLeft: number | undefined;
+  shieldStage = -1;
+  /** When your shield's bash started (performance.now(); null: none under way). */
+  bashAt: number | null = null;
+  /** A shield is worn now: full-body first person keeps the arms meanwhile (updateAvatars). */
+  shieldWorn = false;
+  fpArms3: { look: string; anim: CharacterAnimator | null; root: TransformNode } | undefined;
+  flashRig2: MuzzleFlashRig | undefined;
+  flash2: Mesh | undefined;
+  kickAmount2 = 0;
+  flashUntil2 = 0;
+  starFlash2 = false;
+  /** Reduce flashing: a pair's two guns share one flash (pairView.ts). */
+  readonly flashGate = new PairFlashGate();
+  /** Your own look (setLocalLook): its arms are built when first person needs them. */
+  localLook: string | undefined;
+  /** First person: your whole character from its eyes, or arms only (Options → Display). */
+  fpMode: FirstPersonMode = loadFirstPersonMode();
+  /** Full-body first person: your own avatar seen from its eyes, while it is (firstPersonBody.ts). */
+  fpBody: { a: Avatar; rig: FirstPersonBodyRig; vel: { x: number; z: number }; last?: { x: number; z: number; t: number } } | undefined;
+  /** The camera is your own eyes this frame (not a vehicle's view, the kill cam or a spectator's): set by the session. */
+  firstPersonEye = false;
+  /** The gun is hidden this frame (scoped, third person, dead): the full body is too. */
+  viewHidden = true;
+  /** The held gun's own lens this frame (gunLens.ts): how much larger it is drawn about the view axis. */
+  gunLensNow = 1;
+  /** The second gun of a pair under its own lens (gunLens.ts), inside the mirror. */
+  pairLens: TransformNode | undefined;
+  /** The depth-only disc on an optic's glass (the gun's rendering group draws it first). */
+  opticMask: Mesh | null = null;
+  /** How far the eye is onto the optic (0..1; opticView.ts). */
+  opticBlend = 0;
+  /** The camera before any shake (the full body stands under the steady eye). */
+  readonly steadyEye = { pos: new Vector3(), yaw: 0, pitch: 0 };
+  viewLoad = 0;
+  /** First-person guns built so far, by weapon ID, with their measurements (see setViewmodel). */
+  readonly viewmodels = new Map<string, { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; edgeY: boolean; optic: CarriedOptic | null; att?: string }>();
+  /** The optic the shown first-person gun carries (your loadout's pick: optics.ts opticFor). */
+  viewOptic: CarriedOptic | null = null;
+  /** The optic choices' version the kept first-person guns were checked at (refreshOptics). */
+  viewOpticsSeen = -1;
+  /** First-person holds of long melee weapons (meleeView.ts firstPersonHold), one object per weapon and length, so a re-grip is a no-op. */
+  readonly fpHolds = new Map<string, WeaponHold>();
+  /** Your own long melee swing in first person: when it started (ms; meleeView.ts), null: none. */
+  swingAt: number | null = null;
+  /** Front of the loaded viewmodel along its forward axis, for the muzzle flash. */
+  muzzleZ = 0.2;
+  /** Barrel height of the loaded viewmodel (the same estimate as remote guns: the bounds include the grip). */
+  muzzleY = 0.02;
+  muzzleX = 0;
+  kickAmount = 0;
+  /** The last kick was a melee weapon's barrel going off (a gun's recoil, heavier), not a swing. */
+  kickShot = false;
+  bobPhase = 0;
+  /** Weapon bob strength (0..1), eased so starting or stopping doesn't pop the gun. */
+  bobAmount = 0;
+  flashUntil = 0;
+  starFlash = false;
+  localCanopy: { node: TransformNode; kind: number } | undefined;
+  /** Your own slot (from updateAvatars): your first-person parachute wears its colours, as others see it. */
+  canopySlot = 0;
+  localTrolley: TransformNode | undefined;
+  /** How far into a liquid's haze the view is (0 dry, 1 under), eased with flashing reduced. */
+  underHaze = 0;
+  underAt = 0;
+  underLook: { color: Color3; density: number } | null = null;
+  underLiquid: Liquid | null = null;
+  dryFog: { mode: number; color: Color3; density: number } | null = null;
+  /** Show the held weapon in first person (undefined hides it, e.g. while dead or scoped). */
+  /** Viewmodel's top (where a sight sits) and rear, in its own space: placing it for aiming down the sights. */
+  sightTop = 0.1;
+  stockZ = -0.3;
+  /** Where the shown viewmodel sits at full aim (sightPose.ts), worked out when first needed after it is shown. */
+  aimAt: GunPlacement | null = null;
+  /** How much larger the shown gun is drawn at full aim (sightPose.ts sightPicture: a glass, a long gun's iron sights), worked out with `aimAt`. */
+  aimPicture = 1;
+  /** The shown gun's sight-window clip (opticHousing.ts CLIP_NAME), found with `aimAt`. */
+  aimClip: AbstractMesh | null = null;
+  /** Which copy of each kept first-person gun is drawn (tests): the model path. */
+  readonly viewmodelPaths = new Map<string, string>();
+  /** Your own throwable in your hands while you line up a throw (setThrowHold). */
+  throwHold: { kind: ThrowableKind; path: string; node: TransformNode | null } | null = null;
+  /** Each throwable's model in your hands, made once and kept (hidden) like the guns you have held. */
+  readonly throwModels = new Map<string, Promise<TransformNode | null>>();
+  throwRoot: TransformNode | null = null;
+  /** Your own quick melee in first person: since when (ms), and a punch or a kick. */
+  strikeMotion: { kind: 'punch' | 'kick'; t0: number } | null = null;
+  /** Your boot, seen for a kick (made on first need). */
+  boot: Mesh | undefined;
+  /** How much the view magnifies now (1 unzoomed), as given to setCharacterLodZoom. */
+  lodZoom = 1;
+  hitKickState: HitKick | null = null;
+  // Camera shake: kicks add up (to 1) and settle over SHAKE_MS (cameraShake.ts).
+  shakeAmount = 0;
+  shakeAt = 0;
+  /** The vehicle you are looking out of in the cockpit view (its inner faces are culled), or null. */
+  cockpit: number | null = null;
+  /** The ridden vehicle's in-house cockpit (content/cockpits.ts), drawn only in your cockpit view. */
+  cockpitInteriorRef: CockpitInterior | null = null;
+  /** How deep in smoke your eye is, eased (0 clear, 1 thick): the fog follows it, so it never jumps. */
+  smokeFog = 0;
+  /** The haze is a blast's (BLAST_FOG), not a smoke grenade's. */
+  smokeBlast = 0;
+  smokeFogAt = 0;
+  smokeDryFog: { mode: number; color: Color3; density: number } | null = null;
+  /** The sky as it was before smoke faded it (updateSmokeFog), and how bright it was then. */
+  smokeSky: { mat: StandardMaterial; level: number; glow: Color3 } | null = null;
+  /** This seat's haze over the scene's own fog while it is drawn (under water, in smoke), with more than one seat (GameView.putFog). */
+  fog: { mode: number; color: Color3; density: number } | null = null;
+  /** How far this seat's view fades the sky into its smoke (0: not), with more than one seat. */
+  skyFade: { grey: number; color: Color3 } | null = null;
+  /** The vehicle whose cockpit this seat looks out of this frame (GameView.updateMounts). */
+  cockpitNow: { m: ClientMount; node: TransformNode } | null = null;
+  /** Gone (GameView.setSeats took it away): work that loads for it is thrown away when it comes in. */
+  gone = false;
+
+  constructor(
+    readonly index: number,
+    readonly camera: FreeCamera,
+    readonly opticRoot: TransformNode,
+    readonly viewRoot: TransformNode,
+    readonly flash: Mesh,
+    readonly flashRig: MuzzleFlashRig,
+  ) {}
+}
+
 /** First-person match scene: map, viewmodel, remote avatars, pickups, projectiles and effects. */
 export class GameView {
   readonly scene: Scene;
+  /** The seats (local players' views), at least one; `seat` is the one the "your own" members act on now (useSeat). */
+  private seats: SeatView[] = [];
+  private seat!: SeatView;
+  // The current seat's own state under the names it has always had here (SeatView).
+  get camera(): SeatView['camera'] {
+    return this.seat.camera;
+  }
+  private get viewRoot(): SeatView['viewRoot'] {
+    return this.seat.viewRoot;
+  }
+  private get opticRoot(): SeatView['opticRoot'] {
+    return this.seat.opticRoot;
+  }
+  private get viewmodel(): SeatView['viewmodel'] {
+    return this.seat.viewmodel;
+  }
+  private set viewmodel(v: SeatView['viewmodel']) {
+    this.seat.viewmodel = v;
+  }
+  private get viewWeapon(): SeatView['viewWeapon'] {
+    return this.seat.viewWeapon;
+  }
+  private set viewWeapon(v: SeatView['viewWeapon']) {
+    this.seat.viewWeapon = v;
+  }
+  private get fpArms(): SeatView['fpArms'] {
+    return this.seat.fpArms;
+  }
+  private set fpArms(v: SeatView['fpArms']) {
+    this.seat.fpArms = v;
+  }
+  private get pairRoot(): SeatView['pairRoot'] {
+    return this.seat.pairRoot;
+  }
+  private set pairRoot(v: SeatView['pairRoot']) {
+    this.seat.pairRoot = v;
+  }
+  private get viewRoot2(): SeatView['viewRoot2'] {
+    return this.seat.viewRoot2;
+  }
+  private set viewRoot2(v: SeatView['viewRoot2']) {
+    this.seat.viewRoot2 = v;
+  }
+  private get viewmodels2(): SeatView['viewmodels2'] {
+    return this.seat.viewmodels2;
+  }
+  private get viewmodel2(): SeatView['viewmodel2'] {
+    return this.seat.viewmodel2;
+  }
+  private set viewmodel2(v: SeatView['viewmodel2']) {
+    this.seat.viewmodel2 = v;
+  }
+  private get pairWeapon(): SeatView['pairWeapon'] {
+    return this.seat.pairWeapon;
+  }
+  private set pairWeapon(v: SeatView['pairWeapon']) {
+    this.seat.pairWeapon = v;
+  }
+  private get pairUp(): SeatView['pairUp'] {
+    return this.seat.pairUp;
+  }
+  private set pairUp(v: SeatView['pairUp']) {
+    this.seat.pairUp = v;
+  }
+  private get pairSolo(): SeatView['pairSolo'] {
+    return this.seat.pairSolo;
+  }
+  private set pairSolo(v: SeatView['pairSolo']) {
+    this.seat.pairSolo = v;
+  }
+  private get fpArms2(): SeatView['fpArms2'] {
+    return this.seat.fpArms2;
+  }
+  private set fpArms2(v: SeatView['fpArms2']) {
+    this.seat.fpArms2 = v;
+  }
+  private get shieldRoot(): SeatView['shieldRoot'] {
+    return this.seat.shieldRoot;
+  }
+  private set shieldRoot(v: SeatView['shieldRoot']) {
+    this.seat.shieldRoot = v;
+  }
+  private get shieldView(): SeatView['shieldView'] {
+    return this.seat.shieldView;
+  }
+  private set shieldView(v: SeatView['shieldView']) {
+    this.seat.shieldView = v;
+  }
+  private get shieldModel(): SeatView['shieldModel'] {
+    return this.seat.shieldModel;
+  }
+  private set shieldModel(v: SeatView['shieldModel']) {
+    this.seat.shieldModel = v;
+  }
+  private get shieldUp(): SeatView['shieldUp'] {
+    return this.seat.shieldUp;
+  }
+  private set shieldUp(v: SeatView['shieldUp']) {
+    this.seat.shieldUp = v;
+  }
+  private get shieldRaise(): SeatView['shieldRaise'] {
+    return this.seat.shieldRaise;
+  }
+  private set shieldRaise(v: SeatView['shieldRaise']) {
+    this.seat.shieldRaise = v;
+  }
+  private get shieldLeft(): SeatView['shieldLeft'] {
+    return this.seat.shieldLeft;
+  }
+  private set shieldLeft(v: SeatView['shieldLeft']) {
+    this.seat.shieldLeft = v;
+  }
+  private get shieldStage(): SeatView['shieldStage'] {
+    return this.seat.shieldStage;
+  }
+  private set shieldStage(v: SeatView['shieldStage']) {
+    this.seat.shieldStage = v;
+  }
+  private get bashAt(): SeatView['bashAt'] {
+    return this.seat.bashAt;
+  }
+  private set bashAt(v: SeatView['bashAt']) {
+    this.seat.bashAt = v;
+  }
+  private get shieldWorn(): SeatView['shieldWorn'] {
+    return this.seat.shieldWorn;
+  }
+  private set shieldWorn(v: SeatView['shieldWorn']) {
+    this.seat.shieldWorn = v;
+  }
+  private get fpArms3(): SeatView['fpArms3'] {
+    return this.seat.fpArms3;
+  }
+  private set fpArms3(v: SeatView['fpArms3']) {
+    this.seat.fpArms3 = v;
+  }
+  private get flashRig2(): SeatView['flashRig2'] {
+    return this.seat.flashRig2;
+  }
+  private set flashRig2(v: SeatView['flashRig2']) {
+    this.seat.flashRig2 = v;
+  }
+  private get flash2(): SeatView['flash2'] {
+    return this.seat.flash2;
+  }
+  private set flash2(v: SeatView['flash2']) {
+    this.seat.flash2 = v;
+  }
+  private get kickAmount2(): SeatView['kickAmount2'] {
+    return this.seat.kickAmount2;
+  }
+  private set kickAmount2(v: SeatView['kickAmount2']) {
+    this.seat.kickAmount2 = v;
+  }
+  private get flashUntil2(): SeatView['flashUntil2'] {
+    return this.seat.flashUntil2;
+  }
+  private set flashUntil2(v: SeatView['flashUntil2']) {
+    this.seat.flashUntil2 = v;
+  }
+  private get starFlash2(): SeatView['starFlash2'] {
+    return this.seat.starFlash2;
+  }
+  private set starFlash2(v: SeatView['starFlash2']) {
+    this.seat.starFlash2 = v;
+  }
+  private get flashGate(): SeatView['flashGate'] {
+    return this.seat.flashGate;
+  }
+  private get localLook(): SeatView['localLook'] {
+    return this.seat.localLook;
+  }
+  private set localLook(v: SeatView['localLook']) {
+    this.seat.localLook = v;
+  }
+  private get fpMode(): SeatView['fpMode'] {
+    return this.seat.fpMode;
+  }
+  private set fpMode(v: SeatView['fpMode']) {
+    this.seat.fpMode = v;
+  }
+  private get fpBody(): SeatView['fpBody'] {
+    return this.seat.fpBody;
+  }
+  private set fpBody(v: SeatView['fpBody']) {
+    this.seat.fpBody = v;
+  }
+  get firstPersonEye(): SeatView['firstPersonEye'] {
+    return this.seat.firstPersonEye;
+  }
+  set firstPersonEye(v: SeatView['firstPersonEye']) {
+    this.seat.firstPersonEye = v;
+  }
+  private get viewHidden(): SeatView['viewHidden'] {
+    return this.seat.viewHidden;
+  }
+  private set viewHidden(v: SeatView['viewHidden']) {
+    this.seat.viewHidden = v;
+  }
+  private get gunLensNow(): SeatView['gunLensNow'] {
+    return this.seat.gunLensNow;
+  }
+  private set gunLensNow(v: SeatView['gunLensNow']) {
+    this.seat.gunLensNow = v;
+  }
+  private get pairLens(): SeatView['pairLens'] {
+    return this.seat.pairLens;
+  }
+  private set pairLens(v: SeatView['pairLens']) {
+    this.seat.pairLens = v;
+  }
+  private get opticMask(): SeatView['opticMask'] {
+    return this.seat.opticMask;
+  }
+  private set opticMask(v: SeatView['opticMask']) {
+    this.seat.opticMask = v;
+  }
+  private get opticBlend(): SeatView['opticBlend'] {
+    return this.seat.opticBlend;
+  }
+  private set opticBlend(v: SeatView['opticBlend']) {
+    this.seat.opticBlend = v;
+  }
+  private get steadyEye(): SeatView['steadyEye'] {
+    return this.seat.steadyEye;
+  }
+  private get viewLoad(): SeatView['viewLoad'] {
+    return this.seat.viewLoad;
+  }
+  private set viewLoad(v: SeatView['viewLoad']) {
+    this.seat.viewLoad = v;
+  }
+  private get viewmodels(): SeatView['viewmodels'] {
+    return this.seat.viewmodels;
+  }
+  private get viewOptic(): SeatView['viewOptic'] {
+    return this.seat.viewOptic;
+  }
+  private set viewOptic(v: SeatView['viewOptic']) {
+    this.seat.viewOptic = v;
+  }
+  private get viewOpticsSeen(): SeatView['viewOpticsSeen'] {
+    return this.seat.viewOpticsSeen;
+  }
+  private set viewOpticsSeen(v: SeatView['viewOpticsSeen']) {
+    this.seat.viewOpticsSeen = v;
+  }
+  private get fpHolds(): SeatView['fpHolds'] {
+    return this.seat.fpHolds;
+  }
+  private get swingAt(): SeatView['swingAt'] {
+    return this.seat.swingAt;
+  }
+  private set swingAt(v: SeatView['swingAt']) {
+    this.seat.swingAt = v;
+  }
+  private get muzzleZ(): SeatView['muzzleZ'] {
+    return this.seat.muzzleZ;
+  }
+  private set muzzleZ(v: SeatView['muzzleZ']) {
+    this.seat.muzzleZ = v;
+  }
+  private get muzzleY(): SeatView['muzzleY'] {
+    return this.seat.muzzleY;
+  }
+  private set muzzleY(v: SeatView['muzzleY']) {
+    this.seat.muzzleY = v;
+  }
+  private get muzzleX(): SeatView['muzzleX'] {
+    return this.seat.muzzleX;
+  }
+  private set muzzleX(v: SeatView['muzzleX']) {
+    this.seat.muzzleX = v;
+  }
+  private get kickAmount(): SeatView['kickAmount'] {
+    return this.seat.kickAmount;
+  }
+  private set kickAmount(v: SeatView['kickAmount']) {
+    this.seat.kickAmount = v;
+  }
+  private get kickShot(): SeatView['kickShot'] {
+    return this.seat.kickShot;
+  }
+  private set kickShot(v: SeatView['kickShot']) {
+    this.seat.kickShot = v;
+  }
+  private get bobPhase(): SeatView['bobPhase'] {
+    return this.seat.bobPhase;
+  }
+  private set bobPhase(v: SeatView['bobPhase']) {
+    this.seat.bobPhase = v;
+  }
+  private get bobAmount(): SeatView['bobAmount'] {
+    return this.seat.bobAmount;
+  }
+  private set bobAmount(v: SeatView['bobAmount']) {
+    this.seat.bobAmount = v;
+  }
+  private get flash(): SeatView['flash'] {
+    return this.seat.flash;
+  }
+  private get flashUntil(): SeatView['flashUntil'] {
+    return this.seat.flashUntil;
+  }
+  private set flashUntil(v: SeatView['flashUntil']) {
+    this.seat.flashUntil = v;
+  }
+  private get flashRig(): SeatView['flashRig'] {
+    return this.seat.flashRig;
+  }
+  private get starFlash(): SeatView['starFlash'] {
+    return this.seat.starFlash;
+  }
+  private set starFlash(v: SeatView['starFlash']) {
+    this.seat.starFlash = v;
+  }
+  private get localCanopy(): SeatView['localCanopy'] {
+    return this.seat.localCanopy;
+  }
+  private set localCanopy(v: SeatView['localCanopy']) {
+    this.seat.localCanopy = v;
+  }
+  private get canopySlot(): SeatView['canopySlot'] {
+    return this.seat.canopySlot;
+  }
+  private set canopySlot(v: SeatView['canopySlot']) {
+    this.seat.canopySlot = v;
+  }
+  private get localTrolley(): SeatView['localTrolley'] {
+    return this.seat.localTrolley;
+  }
+  private set localTrolley(v: SeatView['localTrolley']) {
+    this.seat.localTrolley = v;
+  }
+  private get underHaze(): SeatView['underHaze'] {
+    return this.seat.underHaze;
+  }
+  private set underHaze(v: SeatView['underHaze']) {
+    this.seat.underHaze = v;
+  }
+  private get underAt(): SeatView['underAt'] {
+    return this.seat.underAt;
+  }
+  private set underAt(v: SeatView['underAt']) {
+    this.seat.underAt = v;
+  }
+  private get underLook(): SeatView['underLook'] {
+    return this.seat.underLook;
+  }
+  private set underLook(v: SeatView['underLook']) {
+    this.seat.underLook = v;
+  }
+  private get underLiquid(): SeatView['underLiquid'] {
+    return this.seat.underLiquid;
+  }
+  private set underLiquid(v: SeatView['underLiquid']) {
+    this.seat.underLiquid = v;
+  }
+  private get dryFog(): SeatView['dryFog'] {
+    return this.seat.dryFog;
+  }
+  private set dryFog(v: SeatView['dryFog']) {
+    this.seat.dryFog = v;
+  }
+  private get sightTop(): SeatView['sightTop'] {
+    return this.seat.sightTop;
+  }
+  private set sightTop(v: SeatView['sightTop']) {
+    this.seat.sightTop = v;
+  }
+  private get stockZ(): SeatView['stockZ'] {
+    return this.seat.stockZ;
+  }
+  private set stockZ(v: SeatView['stockZ']) {
+    this.seat.stockZ = v;
+  }
+  private get aimAt(): SeatView['aimAt'] {
+    return this.seat.aimAt;
+  }
+  private set aimAt(v: SeatView['aimAt']) {
+    this.seat.aimAt = v;
+  }
+  private get aimPicture(): SeatView['aimPicture'] {
+    return this.seat.aimPicture;
+  }
+  private set aimPicture(v: SeatView['aimPicture']) {
+    this.seat.aimPicture = v;
+  }
+  private get aimClip(): SeatView['aimClip'] {
+    return this.seat.aimClip;
+  }
+  private set aimClip(v: SeatView['aimClip']) {
+    this.seat.aimClip = v;
+  }
+  get viewmodelPaths(): SeatView['viewmodelPaths'] {
+    return this.seat.viewmodelPaths;
+  }
+  private get throwHold(): SeatView['throwHold'] {
+    return this.seat.throwHold;
+  }
+  private set throwHold(v: SeatView['throwHold']) {
+    this.seat.throwHold = v;
+  }
+  private get throwModels(): SeatView['throwModels'] {
+    return this.seat.throwModels;
+  }
+  private get throwRoot(): SeatView['throwRoot'] {
+    return this.seat.throwRoot;
+  }
+  private set throwRoot(v: SeatView['throwRoot']) {
+    this.seat.throwRoot = v;
+  }
+  private get strikeMotion(): SeatView['strikeMotion'] {
+    return this.seat.strikeMotion;
+  }
+  private set strikeMotion(v: SeatView['strikeMotion']) {
+    this.seat.strikeMotion = v;
+  }
+  private get boot(): SeatView['boot'] {
+    return this.seat.boot;
+  }
+  private set boot(v: SeatView['boot']) {
+    this.seat.boot = v;
+  }
+  private get lodZoom(): SeatView['lodZoom'] {
+    return this.seat.lodZoom;
+  }
+  private set lodZoom(v: SeatView['lodZoom']) {
+    this.seat.lodZoom = v;
+  }
+  private get hitKickState(): SeatView['hitKickState'] {
+    return this.seat.hitKickState;
+  }
+  private set hitKickState(v: SeatView['hitKickState']) {
+    this.seat.hitKickState = v;
+  }
+  private get shakeAmount(): SeatView['shakeAmount'] {
+    return this.seat.shakeAmount;
+  }
+  private set shakeAmount(v: SeatView['shakeAmount']) {
+    this.seat.shakeAmount = v;
+  }
+  private get shakeAt(): SeatView['shakeAt'] {
+    return this.seat.shakeAt;
+  }
+  private set shakeAt(v: SeatView['shakeAt']) {
+    this.seat.shakeAt = v;
+  }
+  private get cockpit(): SeatView['cockpit'] {
+    return this.seat.cockpit;
+  }
+  private set cockpit(v: SeatView['cockpit']) {
+    this.seat.cockpit = v;
+  }
+  private get cockpitInteriorRef(): SeatView['cockpitInteriorRef'] {
+    return this.seat.cockpitInteriorRef;
+  }
+  private set cockpitInteriorRef(v: SeatView['cockpitInteriorRef']) {
+    this.seat.cockpitInteriorRef = v;
+  }
+  private get smokeFog(): SeatView['smokeFog'] {
+    return this.seat.smokeFog;
+  }
+  private set smokeFog(v: SeatView['smokeFog']) {
+    this.seat.smokeFog = v;
+  }
+  private get smokeBlast(): SeatView['smokeBlast'] {
+    return this.seat.smokeBlast;
+  }
+  private set smokeBlast(v: SeatView['smokeBlast']) {
+    this.seat.smokeBlast = v;
+  }
+  private get smokeFogAt(): SeatView['smokeFogAt'] {
+    return this.seat.smokeFogAt;
+  }
+  private set smokeFogAt(v: SeatView['smokeFogAt']) {
+    this.seat.smokeFogAt = v;
+  }
+  private get smokeDryFog(): SeatView['smokeDryFog'] {
+    return this.seat.smokeDryFog;
+  }
+  private set smokeDryFog(v: SeatView['smokeDryFog']) {
+    this.seat.smokeDryFog = v;
+  }
+  private get smokeSky(): SeatView['smokeSky'] {
+    return this.seat.smokeSky;
+  }
+  private set smokeSky(v: SeatView['smokeSky']) {
+    this.seat.smokeSky = v;
+  }
   /** Draw every body's hit shapes over it (Options → Display → Show hitboxes, a dev and test setting). */
   showHitboxes = false;
-  readonly camera: FreeCamera;
   readonly models: ModelLibrary;
   /** City facades and building/street tile models. */
   readonly city: CityVisuals;
@@ -657,89 +1329,19 @@ export class GameView {
   private surfaces: SurfaceMap | null = null;
   private sunLight?: DirectionalLight;
   private zoneVisuals!: ZoneVisuals;
-  private readonly viewRoot: TransformNode;
   private readonly foliage: FoliageVisuals;
   /** The environment renderer (environment/environmentVisuals.ts; off with ?env=0): made with the first map that has species. */
   environment: EnvironmentVisuals | null = null;
-  private viewmodel?: TransformNode;
-  private viewWeapon?: string;
   /** The effects warmed before the start (a lean range's: fxMap.ts rangeEffects); null: every one the map can play. */
   effectsWanted: ReturnType<typeof mappedEffects> | null = null;
   /** The weapon in your hands as drawn (its ID), or null. */
   get heldWeapon(): string | null {
     return this.viewWeapon ?? null;
   }
-  /** Your own character's arms in first person, gripping the viewmodel. */
-  private fpArms?: { look: string; anim: CharacterAnimator | null; root: TransformNode };
-  /**
-   * Dual wielding (pairView.ts; docs/GUNPLAY_SPEC.md "Akimbo / Dual Wield"): the second gun, in the left hand. It
-   * and its arm hang under `pairRoot`, the camera's space seen in a mirror, so the gun is the first one mirrored and
-   * the arm is the same character's right arm made a left one, holding it by the ordinary grip code. All made on
-   * the first pair, never before.
-   */
-  private pairRoot?: TransformNode;
-  private viewRoot2?: TransformNode;
-  /** Second copies of the first-person guns you have paired, by weapon id (null while one loads), and the model each was made from. */
-  private readonly viewmodels2 = new Map<string, { node: TransformNode | null; path: string }>();
-  private viewmodel2?: TransformNode;
-  /** The weapon the second gun shown is a copy of. */
-  private pairWeapon?: string;
-  /** The second gun's rise: 0 away, 1 up beside the first (pairView.ts stepPairUp). */
-  private pairUp = 0;
-  /** The first gun is held in one hand now (the other has the second gun). */
-  private pairSolo = false;
-  private fpArms2?: { look: string; anim: CharacterAnimator | null; root: TransformNode };
-  /**
-   * The shield arm (docs/ARSENAL.md, "The shield arm"): a shield worn on your left arm, by itself (the shield in hand:
-   * the right hand is free) or beside a one-handed blade. Drawn as the pair's second gun is, under its own mirror of
-   * the camera's space with your look's arms made a left arm, at the shield's `viewOffset` there (out to the left, its
-   * rim in view, the middle of the screen clear). Made on the first shield, never before.
-   */
-  private shieldRoot?: TransformNode;
-  private shieldView?: TransformNode;
-  private shieldModel?: { id: string; node: TransformNode | null };
-  private shieldUp = 0;
-  /** How far your shield is raised in front (0..1, eased toward the second trigger: shared sim/offhand.ts). */
-  private shieldRaise = 0;
-  /** Your shield's health left (whole percent, your snapshot's `sw`; undefined: whole) and the wear stage drawn on it (-1: not yet). */
-  private shieldLeft: number | undefined;
-  private shieldStage = -1;
-  /** When your shield's bash started (performance.now(); null: none under way). */
-  private bashAt: number | null = null;
   /** Pictures of the shield arm (the sight sheet's way of trying a place): a place and turn over the shield's own. */
   shieldTune?: { offset?: [number, number, number]; turn?: { yaw?: number; pitch?: number; roll?: number } };
-  /** A shield is worn now: full-body first person keeps the arms meanwhile (updateAvatars). */
-  private shieldWorn = false;
-  private fpArms3?: { look: string; anim: CharacterAnimator | null; root: TransformNode };
-  private flashRig2?: MuzzleFlashRig;
-  private flash2?: Mesh;
-  private kickAmount2 = 0;
-  private flashUntil2 = 0;
-  private starFlash2 = false;
-  /** Reduce flashing: a pair's two guns share one flash (pairView.ts). */
-  private readonly flashGate = new PairFlashGate();
   /** Your own flashes drawn and left out so far, by gun (tests). */
   readonly ownFlashes = { right: 0, left: 0, skipped: 0 };
-  /** Your own look (setLocalLook): its arms are built when first person needs them. */
-  private localLook?: string;
-  /** First person: your whole character from its eyes, or arms only (Options → Display). */
-  private fpMode: FirstPersonMode = loadFirstPersonMode();
-  /** Full-body first person: your own avatar seen from its eyes, while it is (firstPersonBody.ts). */
-  private fpBody?: { a: Avatar; rig: FirstPersonBodyRig; vel: { x: number; z: number }; last?: { x: number; z: number; t: number } };
-  /** The camera is your own eyes this frame (not a vehicle's view, the kill cam or a spectator's): set by the session. */
-  firstPersonEye = false;
-  /** The gun is hidden this frame (scoped, third person, dead): the full body is too. */
-  private viewHidden = true;
-  /** Between the camera and the gun: squashed across the view axis through an optic (setOptic). */
-  private readonly opticRoot: TransformNode;
-  /** The held gun's own lens this frame (gunLens.ts): how much larger it is drawn about the view axis. */
-  private gunLensNow = 1;
-  /** The second gun of a pair under its own lens (gunLens.ts), inside the mirror. */
-  private pairLens?: TransformNode;
-  /** The depth-only disc on an optic's glass (the gun's rendering group draws it first). */
-  private opticMask: Mesh | null = null;
-  /** How far the eye is onto the optic (0..1; opticView.ts). */
-  private opticBlend = 0;
 
   /**
    * Looking through the held gun's optic (opticView.ts): `squash` across the view axis for the gun (the camera's
@@ -755,7 +1357,7 @@ export class GameView {
     // (The gun's own lens is all but gone by the time an eyepiece takes the eye: what is left carries on smoothly.)
     if (on) this.opticRoot.scaling.set(o!.squash * this.gunLensNow, o!.squash * this.gunLensNow, 1);
     if (on && optic && !this.opticMask) {
-      const mask = CreateDisc('opticMask', { radius: 1, tessellation: 48, sideOrientation: MeshClass.DOUBLESIDE }, this.scene);
+      const mask = CreateDisc(OPTIC_MASK, { radius: 1, tessellation: 48, sideOrientation: MeshClass.DOUBLESIDE }, this.scene);
       const mat = new StandardMaterial('opticMaskMat', this.scene);
       mat.disableColorWrite = true;
       mat.disableLighting = true;
@@ -773,39 +1375,10 @@ export class GameView {
       }
     }
   }
-  /** The camera before any shake (the full body stands under the steady eye). */
-  private readonly steadyEye = { pos: new Vector3(), yaw: 0, pitch: 0 };
-  private viewLoad = 0;
-  /** First-person guns built so far, by weapon ID, with their measurements (see setViewmodel). */
-  private readonly viewmodels = new Map<string, { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; edgeY: boolean; optic: CarriedOptic | null; att?: string }>();
-  /** The optic the shown first-person gun carries (your loadout's pick: optics.ts opticFor). */
-  private viewOptic: CarriedOptic | null = null;
-  /** The optic choices' version the kept first-person guns were checked at (refreshOptics). */
-  private viewOpticsSeen = -1;
-  /** First-person holds of long melee weapons (meleeView.ts firstPersonHold), one object per weapon and length, so a re-grip is a no-op. */
-  private readonly fpHolds = new Map<string, WeaponHold>();
-  /** Your own long melee swing in first person: when it started (ms; meleeView.ts), null: none. */
-  private swingAt: number | null = null;
-  /** Front of the loaded viewmodel along its forward axis, for the muzzle flash. */
-  private muzzleZ = 0.2;
-  /** Barrel height of the loaded viewmodel (the same estimate as remote guns: the bounds include the grip). */
-  private muzzleY = 0.02;
-  private muzzleX = 0;
-  private kickAmount = 0;
-  /** The last kick was a melee weapon's barrel going off (a gun's recoil, heavier), not a swing. */
-  private kickShot = false;
   /** Smoke clouds from your own shots so far (tests). */
   readonly smokeClouds = { local: 0, remote: 0 };
-  private bobPhase = 0;
-  /** Weapon bob strength (0..1), eased so starting or stopping doesn't pop the gun. */
-  private bobAmount = 0;
-  private readonly flash: Mesh;
-  private flashUntil = 0;
-  /** Your gun's flash from the pack (muzzleFlash.ts); the star `flash` stays for the railgun and until the pack has loaded. */
-  private readonly flashRig: MuzzleFlashRig;
   /** Remote players' flash rigs alive (at most MAX_REMOTE_RIGS). */
   private remoteRigs = 0;
-  private starFlash = false;
   /** The ambient light (its colour tints the effects). Shots no longer brighten it: that lit every wall on the map, indoors and out. */
   private hemi?: HemisphericLight;
   /** Shadows, tone mapping and post effects (Options → Graphics). */
@@ -844,15 +1417,10 @@ export class GameView {
     }
     this.scene.clearColor = new Color4(0.52, 0.62, 0.72, 1);
     this.scene.skipPointerMovePicking = true;
-    this.camera = createViewCamera('camera', this.scene);
-    // Not too near: the depth buffer has to stretch to the distant scenery (4 km).
-    this.camera.minZ = 0.1;
-    // Far enough for the backdrop's distant scenery.
-    this.camera.maxZ = 4000;
-    this.camera.fov = DEFAULT_FOV;
-    this.camera.inputs.clear();
-    // `?views=N`: the measuring switch for split screen (viewsProbe.ts); nothing without it.
-    installViewsProbe(this.scene, this.camera, measuredViews());
+    this.seat = this.makeSeat(0);
+    this.seats = [this.seat];
+    // `?views=N`: the measuring switch for split screen (viewsProbe.ts); nothing without it (and only with one seat).
+    installViewsProbe(this.scene, this.camera, measuredViews(), () => this.seats.length === 1);
     this.models = new ModelLibrary(this.scene);
     this.city = new CityVisuals(this.models);
     this.scenario = new ScenarioVisuals(this.scene);
@@ -951,18 +1519,13 @@ export class GameView {
     this.sunLight = sun;
     sun.intensity = 0.6;
 
-    // The gun hangs under a node that squashes it across the view axis while looking through an optic (opticView.ts).
-    this.opticRoot = new TransformNode('opticRoot', this.scene);
-    this.opticRoot.parent = this.camera;
-    this.viewRoot = keepSplatsOff(new TransformNode('viewRoot', this.scene));
     // Splats aren't laid on what you hold.
     this.splats.exclude = [this.viewRoot];
-    this.viewRoot.parent = this.opticRoot;
     // The optic's depth-only disc goes first in the gun's rendering group, so the tube behind the glass never draws.
     this.scene.setRenderingOrder(1, (a, b) => {
       // (And a shield window's depth-only copy: shieldView.ts addShieldInside.)
-      const ma = a.getMesh() === this.opticMask || a.getMesh().name === CLIP_NAME || a.getMesh().name === SHIELD_WINDOW_MASK;
-      const mb = b.getMesh() === this.opticMask || b.getMesh().name === CLIP_NAME || b.getMesh().name === SHIELD_WINDOW_MASK;
+      const ma = a.getMesh().name === OPTIC_MASK || a.getMesh().name === CLIP_NAME || a.getMesh().name === SHIELD_WINDOW_MASK;
+      const mb = b.getMesh().name === OPTIC_MASK || b.getMesh().name === CLIP_NAME || b.getMesh().name === SHIELD_WINDOW_MASK;
       return ma === mb ? RenderingGroup.PainterSortCompare(a, b) : ma ? -1 : 1;
     });
     this.atmosphere = new Atmosphere(this.scene, this.camera, sun, this.viewRoot);
@@ -981,11 +1544,6 @@ export class GameView {
     }
     // Rain and snow fade out under a roof: a ray up from the camera against the level's shapes.
     this.weather = new WeatherVisuals(this.scene, this.atmosphere.quality, (at) => !!this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: 1, z: 0 }, 40));
-    this.flash = createStarFlash(this.scene, 'muzzleFlash', 0.32);
-    this.flash.renderingGroupId = 1;
-    // It rides on the gun in camera space and already faces you: billboarding it
-    // made it trail the muzzle by a frame whenever you moved.
-    this.flash.billboardMode = MeshClass.BILLBOARDMODE_NONE;
     void loadMuzzleFlashes();
     installFlashHold();
     this.vfx = new GodotVfx(this.scene);
@@ -1012,14 +1570,305 @@ export class GameView {
     }
     this.scenario.lasting = this.lasting;
     void GodotVfx.preload(...mappedPacks());
-    this.flashRig = new MuzzleFlashRig(this.scene, 'muzzleFlashRig', { renderingGroupId: 1 });
-    this.flashRig.root.parent = this.viewRoot;
     this.brass = new StandardMaterial('brassMat', this.scene);
     this.brass.diffuseColor = new Color3(0.78, 0.6, 0.22);
     this.brass.specularColor = new Color3(0.9, 0.8, 0.5);
     instrumentRender(this.scene);
     // Shader programs stay built once made (prewarm's samples go, the programs stay for the real thing).
     Effect.PersistentMode = true;
+  }
+
+  /**
+   * A seat's camera and the nodes its gun hangs from (seat 0's keep the names they always had). Its star flash rides
+   * on the gun in camera space and already faces you: billboarding it made it trail the muzzle by a frame whenever you
+   * moved.
+   */
+  private makeSeat(i: number): SeatView {
+    const tag = i ? String(i + 1) : '';
+    const camera = createViewCamera(`camera${tag}`, this.scene);
+    // Not too near: the depth buffer has to stretch to the distant scenery (4 km).
+    camera.minZ = 0.1;
+    // Far enough for the backdrop's distant scenery.
+    camera.maxZ = 4000;
+    camera.fov = DEFAULT_FOV;
+    camera.inputs.clear();
+    // The gun hangs under a node that squashes it across the view axis while looking through an optic (opticView.ts).
+    const opticRoot = new TransformNode(`opticRoot${tag}`, this.scene);
+    opticRoot.parent = camera;
+    const viewRoot = keepSplatsOff(new TransformNode(`viewRoot${tag}`, this.scene));
+    viewRoot.parent = opticRoot;
+    const flash = createStarFlash(this.scene, `muzzleFlash${tag}`, 0.32);
+    flash.renderingGroupId = 1;
+    flash.billboardMode = MeshClass.BILLBOARDMODE_NONE;
+    if (i) {
+      // (Seat 0's star keeps the place it always had until its first flash puts it on the gun: updateViewmodel.)
+      flash.parent = viewRoot;
+      flash.setEnabled(false);
+    }
+    const flashRig = new MuzzleFlashRig(this.scene, `muzzleFlashRig${tag}`, { renderingGroupId: 1 });
+    flashRig.root.parent = viewRoot;
+    return new SeatView(i, camera, opticRoot, viewRoot, flash, flashRig);
+  }
+
+  /** How many local views are drawn (1 to 4). */
+  get seatCount(): number {
+    return this.seats.length;
+  }
+
+  /**
+   * How many local views (1 to 4; docs/SPLIT_SCREEN.md, section 2). 1 is the game as it always was: one camera over
+   * the whole canvas, nothing masked, nothing more worked out. More: a camera a seat, laid out top and bottom (two) or
+   * in quarters (three and four), each drawing its own gun and arms and every other seat's character.
+   */
+  setSeats(n: number): void {
+    const want = seatCountFor(n);
+    if (want === this.seats.length) return;
+    // Each seat's haze is kept per view from here (or on the scene again): start from the scene's own fog.
+    for (const seat of this.seats) this.withSeat(seat, () => this.dryFogNow());
+    if (want < this.seats.length) {
+      // The post effects leave a camera before it goes: disposed with them still on it, it took the passes every view
+      // shares with it (High came back to one view with the picture's colour gone).
+      const keep = this.seats.slice(0, want).map((seat) => seat.camera);
+      this.atmosphere.setCameras(keep);
+      this.skyEffects.setCameras(keep);
+    }
+    while (this.seats.length > want) this.dropSeat(this.seats.pop()!);
+    while (this.seats.length < want) {
+      const seat = this.makeSeat(this.seats.length);
+      this.seats.push(seat);
+    }
+    if (this.seat.gone) this.seat = this.seats[0]!;
+    while (this.seatSlots.length < want) this.seatSlots.push(-1);
+    this.seatSlots.length = want;
+    this.laySeats();
+  }
+
+  /**
+   * From now until the next call the "your own" members act on seat `i`: its camera (setCamera, cameraPosition,
+   * project), the gun, arms, pair and shield in its hands, its recoil, shake and hit kick, its cockpit, canopy and
+   * trolley. The session calls it before each seat's part of a frame, and with 0 before the world's updates and at
+   * the end of the frame.
+   */
+  useSeat(i: number): void {
+    this.seat = this.seats[i] ?? this.seats[0]!;
+  }
+
+  /** The seat the "your own" members act on now. */
+  get seatIndex(): number {
+    return this.seat.index;
+  }
+
+  /** Each seat's player slot (-1: none), from setSeatSlots and updateAvatars (seat 0's). */
+  private seatSlots: number[] = [-1];
+
+  /**
+   * Each seat's player slot, by seat (-1: none yet, or its character is drawn for everyone: third person, the chase
+   * view). A seat's own character is not drawn in its own view and is drawn, as anyone's is, in the others'.
+   * updateAvatars' `localSlot` is seat 0's and wins over what is given here for it.
+   */
+  setSeatSlots(slots: readonly number[]): void {
+    for (let i = 0; i < this.seats.length; i++) this.seatSlots[i] = slots[i] ?? -1;
+  }
+
+  /** The seat whose own character `slot` is (-1: nobody's here). */
+  private seatOfSlot(slot: number): number {
+    return slot < 0 ? -1 : this.seatSlots.indexOf(slot);
+  }
+
+  /** `fn` with seat `seat` as the current one, then back to the one it was. */
+  private withSeat<T>(seat: SeatView, fn: () => T): T {
+    const was = this.seat;
+    this.seat = seat;
+    try {
+      return fn();
+    } finally {
+      this.seat = was;
+    }
+  }
+
+  /** `fn` for later (a model coming in), run then with the seat that is current now. */
+  private forSeat<A extends unknown[], R>(fn: (...a: A) => R): (...a: A) => R {
+    const seat = this.seat;
+    return (...a: A) => this.withSeat(seat, () => fn(...a));
+  }
+
+  /** The seats' cameras' places, as the world's work reads them with more than one seat (kept from call to call). */
+  private readonly eyePoints: Vector3[] = [];
+  private eyesNow(): readonly Vector3[] {
+    const eyes = this.eyePoints;
+    eyes.length = this.seats.length;
+    for (let i = 0; i < eyes.length; i++) eyes[i] = this.seats[i]!.camera.globalPosition;
+    return eyes;
+  }
+
+  /**
+   * The eye the world's work measures from for something at `at`: the camera being drawn (one seat: as ever), with
+   * more seats the nearest seat's, so a thing near any player is treated as near.
+   */
+  private worldEye(at?: { x: number; y: number; z: number }): Vector3 | undefined {
+    if (this.seats.length === 1) return this.scene.activeCamera?.globalPosition;
+    return this.nearEye(at);
+  }
+
+  /** The same from the game's own camera (not a photo camera): one seat's, or the nearest seat's to `at`. */
+  private nearEye(at?: { x: number; y: number; z: number }): Vector3 {
+    if (this.seats.length === 1 || !at) return this.seats[0]!.camera.globalPosition;
+    const eyes = this.eyesNow();
+    return eyes[nearestEye(eyes, at.x, at.y, at.z)]!;
+  }
+
+  /** The frustums of the cameras the world is drawn for (worldCameras), one each. */
+  private worldPlanes(): Plane[][] {
+    return this.worldCameras().map((cam) => Frustum.GetPlanes(cam.getTransformationMatrix()));
+  }
+
+  /** The cameras the world is drawn for: the one being drawn with one seat, every seat's with more. */
+  private worldCameras(): readonly Camera[] {
+    if (this.seats.length === 1) return this.scene.activeCamera ? [this.scene.activeCamera] : [];
+    return this.seats.map((seat) => seat.camera);
+  }
+
+  /** Lay the seats' views out on the canvas and tell everything made for one camera about the others. */
+  private laySeats(): void {
+    const n = this.seats.length;
+    const rects = viewRects(n);
+    const cameras = this.seats.map((seat) => seat.camera);
+    this.seats.forEach((seat, i) => {
+      seat.camera.viewport = rects[i]!;
+      seat.camera.layerMask = cameraMask(i, n);
+    });
+    if (n > 1) this.scene.activeCameras = cameras;
+    // (One seat: no list, or the measuring switch's: viewsProbe.ts.)
+    else this.scene.activeCameras = measuredViews() > 1 ? viewRects(measuredViews()).map(() => cameras[0]!) : [];
+    this.scene.activeCamera = cameras[0]!;
+    this.splats.exclude = this.seats.map((seat) => seat.viewRoot);
+    this.atmosphere.setCameras(cameras);
+    this.skyEffects.setCameras(cameras);
+    // Heat haze is a pass over one view: off while the screen is split (docs/SPLIT_SCREEN.md, section 8).
+    if (this.heatHaze) this.heatHaze.hold = n > 1;
+    if (n > 1 && !this.seatHook) {
+      // Each view under its own haze (under water, in smoke) and nothing else's: the scene's fog is put back after it.
+      const before = this.scene.onBeforeCameraRenderObservable.add((cam) => this.beforeSeatDrawn(cam));
+      const after = this.scene.onAfterCameraRenderObservable.add((cam) => this.afterSeatDrawn(cam));
+      this.seatHook = () => {
+        this.scene.onBeforeCameraRenderObservable.remove(before);
+        this.scene.onAfterCameraRenderObservable.remove(after);
+      };
+    } else if (n === 1 && this.seatHook) {
+      this.seatHook();
+      this.seatHook = null;
+      // One view again: everything back on the masks it had.
+      for (const m of this.seat.camera.getChildMeshes(false)) if (m.layerMask !== 0) m.layerMask = DEFAULT_MASK;
+      for (const root of this.ownRoots(this.seat)) for (const m of root.getChildMeshes(false)) if (m.layerMask !== 0) m.layerMask = DEFAULT_MASK;
+      for (const a of this.avatars.values()) this.maskAvatar(a, -1);
+    }
+  }
+
+  /** The per-view hooks while there is more than one seat (laySeats): their removal. */
+  private seatHook: (() => void) | null = null;
+  /** The scene's own fog and sky while a seat's haze is over them for its draw (beforeSeatDrawn). */
+  private fogHeld: { mode: number; color: Color3; density: number } | null = null;
+  private skyHeld: { mat: StandardMaterial; level: number; glow: Color3 } | null = null;
+
+  private beforeSeatDrawn(cam: Camera): void {
+    const seat = this.seats.find((s) => s.camera === cam);
+    if (!seat) return;
+    // What rides with the camera (rain, snow, fog banks, the clouds) round this one.
+    this.weather.placeForView();
+    const fog = seat.fog;
+    if (fog) {
+      this.fogHeld = { mode: this.scene.fogMode, color: this.scene.fogColor, density: this.scene.fogDensity };
+      this.scene.fogMode = fog.mode;
+      this.scene.fogColor = fog.color;
+      this.scene.fogDensity = fog.density;
+    }
+    const fade = seat.skyFade;
+    const sky = fade ? this.scene.getMaterialByName('backdrop_skyMat') : null;
+    if (fade && sky instanceof StandardMaterial && sky.reflectionTexture) {
+      this.skyHeld = { mat: sky, level: sky.reflectionTexture.level, glow: sky.emissiveColor };
+      sky.reflectionTexture.level = this.skyHeld.level * (1 - fade.grey);
+      sky.emissiveColor = Color3.Lerp(this.skyHeld.glow, fade.color, fade.grey);
+    }
+  }
+
+  private afterSeatDrawn(cam: Camera): void {
+    if (!this.seats.some((s) => s.camera === cam)) return;
+    const fog = this.fogHeld;
+    if (fog) {
+      this.fogHeld = null;
+      this.scene.fogMode = fog.mode;
+      this.scene.fogColor = fog.color;
+      this.scene.fogDensity = fog.density;
+    }
+    const sky = this.skyHeld;
+    if (sky) {
+      this.skyHeld = null;
+      if (sky.mat.reflectionTexture) sky.mat.reflectionTexture.level = sky.level;
+      sky.mat.emissiveColor = sky.glow;
+    }
+  }
+
+  /** What a seat's own view alone draws that does not hang from its camera: its canopy, trolley and cockpit interior. */
+  private ownRoots(seat: SeatView): TransformNode[] {
+    const out: TransformNode[] = [];
+    if (seat.localCanopy) out.push(seat.localCanopy.node);
+    if (seat.localTrolley) out.push(seat.localTrolley);
+    const cockpit = seat.cockpitInteriorRef?.root;
+    if (cockpit) out.push(cockpit);
+    return out;
+  }
+
+  /**
+   * More than one seat, every frame before it is drawn: each seat's own things on its own layer bit (viewSeats.ts
+   * ownMask), so only its camera draws them. Every frame, as models come into a seat's hands when they have loaded
+   * (a gun, its sharper copy, an optic's scope, the arms); a mesh on mask 0 (drawn by no camera) is left there.
+   */
+  private maskSeats(): void {
+    for (const seat of this.seats) {
+      const mask = ownMask(seat.index);
+      for (const m of seat.camera.getChildMeshes(false)) if (m.layerMask !== mask && m.layerMask !== 0) m.layerMask = mask;
+      for (const root of this.ownRoots(seat)) for (const m of root.getChildMeshes(false)) if (m.layerMask !== mask && m.layerMask !== 0) m.layerMask = mask;
+    }
+    for (const a of this.avatars.values()) if ((a.ownSeat ?? -1) >= 0 || a.seatMask !== undefined) this.maskAvatar(a, a.ownSeat ?? -1);
+  }
+
+  /**
+   * A character on the layer bit that keeps it out of seat `seat`'s own view and in every other (viewSeats.ts
+   * hideMask), or back on its meshes' own masks (-1): its body, the gun and shield in its hands, its marker, its
+   * canopy. Every frame it is a seat's: what comes into its hands later is masked before it is drawn.
+   */
+  private maskAvatar(a: Avatar, seat: number): void {
+    if (seat < 0 && a.seatMask === undefined) return;
+    const mask = seat < 0 ? 0 : hideMask(seat);
+    const was = a.seatMask ?? 0;
+    a.seatMask = seat < 0 ? undefined : mask;
+    const each = (m: AbstractMesh) => {
+      if (m.layerMask === 0) return;
+      if (seat < 0) {
+        if (m.layerMask === was) m.layerMask = DEFAULT_MASK;
+      } else if (m.layerMask !== mask) m.layerMask = mask;
+    };
+    for (const m of a.root.getChildMeshes(false)) each(m);
+    if (a.canopy) for (const m of a.canopy.node.getChildMeshes(false)) each(m);
+    for (const m of [a.flash, a.pair?.flash]) if (m) each(m);
+    for (const rig of [a.flashRig, a.pair?.flashRig]) if (rig) for (const m of rig.root.getChildMeshes(false)) each(m);
+  }
+
+  /** A seat goes (setSeats): what it held leaves the scene and the card. */
+  private dropSeat(seat: SeatView): void {
+    this.withSeat(seat, () => {
+      if (this.fpBody) this.dropFpBody();
+      for (const id of [...seat.viewmodels.keys()]) this.dropViewmodel(id);
+      for (const arms of [seat.fpArms, seat.fpArms2, seat.fpArms3]) arms?.anim?.dispose();
+      if (seat.localCanopy) releaseCanopy(this.scene, seat.localCanopy.node, seat.localCanopy.kind);
+      seat.localTrolley?.dispose();
+      seat.cockpitInteriorRef?.update(null, null, null);
+      seat.flashRig.dispose();
+      seat.flashRig2?.dispose();
+      // (Its gun, arms, shield and flashes hang from its camera and go with it.)
+      seat.camera.dispose();
+      seat.gone = true;
+    });
   }
 
   /** A free camera made the active one, for map screenshots (tools/content/capture-map-shots.mjs). */
@@ -1550,7 +2399,7 @@ export class GameView {
     const k = Math.min(1, strength / 2);
     anim.flinch(zone, dir, 0.45 + 0.55 * k, reduceFlashing());
     // The hit clip over the flinch only where it shows (as remote shots' recoil, SHOT_OVERLAY_REACH).
-    const eye = this.scene.activeCamera?.globalPosition;
+    const eye = this.worldEye(a.root.position);
     const near = !eye || Math.hypot(a.root.position.x - eye.x, a.root.position.z - eye.z) <= SHOT_OVERLAY_REACH;
     // Heavy hits (stopping power 0.6 and up: the Battle Rifle, revolvers, shotguns, snipers) play the hit clip.
     if (strength >= 1.3 && near) anim.trigger(zone === 1 ? 'hit_head' : 'hit');
@@ -1610,7 +2459,7 @@ export class GameView {
    * into the budget of awake ragdoll bodies: farther ragdolls drop a tier
    * first (ragdollBudget.ts). Every death ends up on the ground.
    */
-  private startRagdoll(slot: number, a: Avatar, planes: readonly Plane[] | null): void {
+  private startRagdoll(slot: number, a: Avatar, planes: readonly (readonly Plane[])[] | null): void {
     const root = a.anim?.skeletonRoot;
     if (!(a.anim instanceof CharacterAnimator) || !root || !this.physics) return;
     const push = this.pushes.get(slot);
@@ -1622,10 +2471,10 @@ export class GameView {
     this.deathPush.set(slot, Math.round(Math.hypot(fresh.x, fresh.y, fresh.z) * 10) / 10);
     const v = { x: a.vel.x * 0.6 + fresh.x, y: 0.5 + fresh.y, z: a.vel.z * 0.6 + fresh.z };
     const p = a.root.position;
-    const cam = this.scene.activeCamera?.globalPosition;
+    const cam = this.worldEye(p);
     const dist = cam ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : 0;
-    const view = planes ?? (this.scene.activeCamera ? Frustum.GetPlanes(this.scene.activeCamera.getTransformationMatrix()) : null);
-    const seen = !view || inView(view, p.x, p.y + 0.9, p.z, CULL_RADIUS);
+    const view = planes ?? this.worldPlanes();
+    const seen = !view.length || inAnyView(view, p.x, p.y + 0.9, p.z, CULL_RADIUS);
     const moving = this.movingRagdolls();
     // Full physics for bodies near or big on screen (a scope makes far ones big), cheap for small ones in view.
     const fov = (this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV;
@@ -1645,13 +2494,13 @@ export class GameView {
   }
 
   /** The fresh deaths that may start their bodies this frame: the nearest RAGDOLL_BUDGET.startsPerFrame. */
-  private deathsToStart(poses: readonly RemotePose[], eye: Vector3 | undefined): Set<number> {
+  private deathsToStart(poses: readonly RemotePose[], flat2: (x: number, z: number) => number): Set<number> {
     const fresh: [number, number][] = [];
     for (const p of poses) {
       if (p.alive) continue;
       const a = this.avatars.get(p.slot);
       if (!a?.wasAlive || !(a.anim instanceof CharacterAnimator) || a.ragdoll) continue;
-      fresh.push([p.slot, eye ? (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 : 0]);
+      fresh.push([p.slot, flat2(p.x, p.z)]);
     }
     if (fresh.length > RAGDOLL_BUDGET.startsPerFrame) fresh.sort((x, y) => x[1] - y[1]);
     return new Set(fresh.slice(0, RAGDOLL_BUDGET.startsPerFrame).map((f) => f[0]));
@@ -1668,12 +2517,14 @@ export class GameView {
 
   /** Ragdolls still simulating, with their distance from the camera. */
   private movingRagdolls(): { a: Avatar; body: Ragdoll; dist: number }[] {
-    const cam = this.scene.activeCamera?.globalPosition;
+    const one = this.scene.activeCamera?.globalPosition;
+    const many = this.seats.length > 1;
     const out: { a: Avatar; body: Ragdoll; dist: number }[] = [];
     const add = (a: Avatar) => {
       const r = a.ragdoll;
       if (!(r instanceof Ragdoll) || r.frozen) return;
       const p = a.root.position;
+      const cam = many ? this.nearEye(p) : one;
       out.push({ a, body: r, dist: cam ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : 0 });
     };
     for (const a of this.avatars.values()) add(a);
@@ -1711,7 +2562,7 @@ export class GameView {
     const root = a.anim?.skeletonRoot;
     if (!(a.anim instanceof CharacterAnimator) || !root || !this.physics) return false;
     const p = a.root.position;
-    const cam = this.scene.activeCamera?.globalPosition;
+    const cam = this.worldEye(p);
     const dist = cam ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : 0;
     const moving = this.movingRagdolls();
     const fit = fitBudget(tierFor(dist, true), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist })));
@@ -1789,6 +2640,7 @@ export class GameView {
   /** The fallen body becomes a corpse that outlives the player's respawn. */
   private toCorpse(slot: number, a: Avatar): void {
     this.avatars.delete(slot);
+    this.maskAvatar(a, -1);
     this.atmosphere.shadowless.delete(a.root);
     this.lyingDead.add(slot);
     a.tag?.node.dispose(false, a.tag.node instanceof MeshClass);
@@ -2067,14 +2919,14 @@ export class GameView {
   /** A minor effect near the camera (an impact's accent): skipped far away and when many effects are playing. */
   private accent(fx: FxRef | null, at: Vec3, up?: Vec3): void {
     if (!fx) return;
-    const cam = this.scene.activeCamera?.globalPosition;
+    const cam = this.worldEye(at);
     if (cam && Math.hypot(cam.x - at.x, cam.y - at.y, cam.z - at.z) > ACCENT_RANGE) return;
     this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, at.y, at.z), { scale: fx.scale, minor: true, ...(up ? { up: new Vector3(up.x, up.y, up.z) } : {}) });
   }
 
   /** `at` moved `by` metres toward the camera (an effect on a body: on its near side, not inside it). */
   towardCamera(at: Vec3, by: number): Vec3 {
-    const cam = this.scene.activeCamera?.globalPosition;
+    const cam = this.worldEye(at);
     if (!cam) return at;
     const d = Math.hypot(cam.x - at.x, cam.y - at.y, cam.z - at.z);
     if (d < by * 2) return at;
@@ -2086,7 +2938,7 @@ export class GameView {
    * A size for a burst at `at` that keeps it as big on screen as it is 3 m off (fxMap.ts farFxSize: 1 nearer, at most 4): a pickup's sparkle or a streak's burst seen across a room reads, and one beside you is no bigger.
    */
   farSize(at: Vec3): number {
-    const cam = this.scene.activeCamera?.globalPosition;
+    const cam = this.worldEye(at);
     if (!cam) return 1;
     return farFxSize(Math.hypot(cam.x - at.x, cam.y - at.y, cam.z - at.z));
   }
@@ -2109,7 +2961,7 @@ export class GameView {
   private bloodFx(key: 'blood.oil' | 'blood.spirit', at: Vec3): void {
     const fx = gameplayFx(key);
     if (!fx) return;
-    const cam = this.scene.activeCamera?.globalPosition;
+    const cam = this.worldEye(at);
     if (cam && Math.hypot(cam.x - at.x, cam.y - at.y, cam.z - at.z) > ACCENT_RANGE) return;
     const calm = reduceFlashing();
     const now = performance.now();
@@ -2128,7 +2980,7 @@ export class GameView {
     if (key === 'portal') return this.scenario.passedPortal(at);
     const fx = gameplayFx(key);
     if (!fx) return false;
-    const cam = this.scene.activeCamera?.globalPosition;
+    const cam = this.worldEye(at);
     if (cam && Math.hypot(cam.x - at.x, cam.y - at.y, cam.z - at.z) > ACCENT_RANGE * 2) return false;
     // A fight's moments (armour breaking, a heavy hit, a streak's burst: `calmable`) count against the full one-shot
     // budget, not the minor one impacts' accents fill in a firefight. Reduce flashing: they play smaller and dimmer,
@@ -2181,7 +3033,7 @@ export class GameView {
     }
     // The pack's flash only near the camera, on a few guns at a time (each rig is a dozen meshes);
     // further off, or in a crowd, the plain star does.
-    const near = Vector3.DistanceSquared(a.root.position, this.camera.globalPosition) < REMOTE_FLASH_RANGE * REMOTE_FLASH_RANGE;
+    const near = Vector3.DistanceSquared(a.root.position, this.nearEye(a.root.position)) < REMOTE_FLASH_RANGE * REMOTE_FLASH_RANGE;
     if (fx && near && MuzzleFlashRig.ready() && (set.flashRig || this.remoteRigs < MAX_REMOTE_RIGS)) {
       if (!set.flashRig) {
         set.flashRig = new MuzzleFlashRig(this.scene, `${a.root.name}_flashRig${set === a ? '' : '2'}`);
@@ -2238,9 +3090,9 @@ export class GameView {
     if (prof) t = perfProbe.add(SYS.flames, t);
     {
       // Effects out of the camera's view are ranked after the fixtures in it (lastingFx.ts).
-      const cam = this.scene.activeCamera;
-      const planes = cam ? Frustum.GetPlanes(cam.getTransformationMatrix()) : null;
-      this.lasting.update(this.camera.globalPosition, planes ? (at, r) => inView(planes, at.x, at.y, at.z, r) : undefined);
+      // (Split screen: in any seat's view; ranked from the first seat's camera.)
+      const planes = this.worldPlanes();
+      this.lasting.update(this.camera.globalPosition, planes.length ? (at, r) => inAnyView(planes, at.x, at.y, at.z, r) : undefined);
     }
     if (prof) t = perfProbe.add(SYS.fx, t);
     this.propFlames.show();
@@ -2263,10 +3115,12 @@ export class GameView {
         if (a.ragdoll.update() && a.anim instanceof CharacterAnimator) a.anim.freezePose();
       };
       for (const a of this.avatars.values()) settle(a);
-      const eye = this.camera.globalPosition;
+      const one = this.camera.globalPosition;
+      const many = this.seats.length > 1;
       this.corpses = this.corpses.filter((c) => {
         settle(c.a);
         // Crowds: bodies past the shadow reach cast none, like the living.
+        const eye = many ? this.nearEye(c.a.root.position) : one;
         if (this.crowd && Math.hypot(c.a.root.position.x - eye.x, c.a.root.position.z - eye.z) > governed(CROWD_SHADOW_REACH, 0.4)) this.atmosphere.shadowless.add(c.a.root);
         else this.atmosphere.shadowless.delete(c.a.root);
         if (this.bodies !== 'fade' || this.keepBodies) return true;
@@ -2320,9 +3174,6 @@ export class GameView {
     a.canopy = undefined;
   }
 
-  private localCanopy?: { node: TransformNode; kind: number };
-  /** Your own slot (from updateAvatars): your first-person parachute wears its colours, as others see it. */
-  private canopySlot = 0;
 
   /** Your own canopy in first person (overhead, where looking up shows it); null packs it away. */
   updateLocalCanopy(pos: Vec3 | null, yaw: number, kind: number): void {
@@ -2338,7 +3189,6 @@ export class GameView {
   /** A jetpack flame (a glowing cone pointing down behind the shoulders). */
   /** The map's ziplines (riders' poses name one by index). */
   private ziplines: Zipline[] = [];
-  private localTrolley?: TransformNode;
 
   /**
    * A zipline trolley: a steel block with two grooved wheels riding the
@@ -2419,27 +3269,42 @@ export class GameView {
     if (!dry || !look) return;
     const k = this.underHaze;
     if (k <= 0) {
-      this.scene.fogMode = dry.mode;
-      this.scene.fogColor = dry.color;
-      this.scene.fogDensity = dry.density;
+      this.putFog(dry.mode, dry.color, dry.density, true);
       return;
     }
-    this.scene.fogMode = 2;
     // Exponential fog from the dry haze's colour and density to the liquid's (the dry fog's own mode may be none:
     // its density then counts from nothing).
     const dryDensity = dry.mode === 2 ? dry.density : 0;
-    this.scene.fogColor = Color3.Lerp(dry.color, look.color, k);
-    this.scene.fogDensity = dryDensity + (look.density - dryDensity) * k;
+    this.putFog(2, Color3.Lerp(dry.color, look.color, k), dryDensity + (look.density - dryDensity) * k);
   }
 
-  /** How far into a liquid's haze the view is (0 dry, 1 under), eased with flashing reduced. */
-  private underHaze = 0;
-  private underAt = 0;
-  private underLook: { color: Color3; density: number } | null = null;
+  /**
+   * The current seat's haze: on the scene's fog with one seat, as ever; with more, kept for the seat and put over the
+   * scene's fog only while its view is drawn (beforeSeatDrawn). `dry`: back to the scene's own fog.
+   */
+  private putFog(mode: number, color: Color3, density: number, dry = false): void {
+    if (this.seats.length === 1) {
+      this.scene.fogMode = mode;
+      this.scene.fogColor = color;
+      this.scene.fogDensity = density;
+    } else this.seat.fog = dry ? null : { mode, color, density };
+  }
+
+  /** The current seat's haze gone at once, the scene's fog as it was without it (the number of seats is changing). */
+  private dryFogNow(): void {
+    const dry = this.smokeDryFog ?? (this.underHaze > 0 || this.underLiquid ? this.dryFog : null);
+    if (dry && this.seats.length === 1) this.putFog(dry.mode, dry.color, dry.density, true);
+    this.smokeSkyBack();
+    this.seat.fog = null;
+    this.seat.skyFade = null;
+    this.smokeDryFog = null;
+    this.smokeFog = 0;
+    this.underHaze = 0;
+    this.underLiquid = null;
+  }
+
 
   private liquids: LiquidBox[] = [];
-  private underLiquid: Liquid | null = null;
-  private dryFog: { mode: number; color: Color3; density: number } | null = null;
 
   /** Place the view. `roll` is only ever set riding a vehicle (its gentle lean); on foot the view is always level. */
   setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0): void {
@@ -2462,29 +3327,30 @@ export class GameView {
       poseCamera(this.camera, yaw + Math.sin(t * 47 + 1.3) * 0.035 * k, pitch - Math.sin(t * 61) * 0.035 * k, roll + Math.sin(t * 53 + 2.1) * 0.025 * k);
       this.camera.position.y += Math.sin(t * 71) * 0.06 * k;
     } else poseCamera(this.camera, yaw, pitch, roll);
-    this.camera.fov = fov;
+    const split = this.seats.length > 1;
+    // (Split screen: a view wider than 21:9 keeps that shape's side-to-side field of view; viewsProbe.ts viewFov.)
+    this.camera.fov = split ? viewFov(fov, this.scene.getEngine().getAspectRatio(this.camera)) : fov;
     // Through a scope characters keep their full detail as far as they look as big as at the switch distance unzoomed.
     this.lodZoom = Math.tan(DEFAULT_FOV / 2) / Math.tan(fov / 2);
-    setCharacterLodZoom(this.lodZoom);
-    this.foliage.update(this.camera.position);
-    this.environment?.update(this.camera.position);
+    // (Split screen: as the seat that magnifies most sees them.)
+    setCharacterLodZoom(split ? Math.max(...this.seats.map((seat) => seat.lodZoom)) : this.lodZoom);
     this.updateUnderwater();
     this.updateSmokeFog();
+    // The world's own work once a frame, with the first seat's camera.
+    if (this.seat !== this.seats[0]) return;
+    if (split) {
+      const eyes = this.seats.map((seat) => seat.camera.position);
+      this.foliage.update(eyes[0]!, eyes);
+      this.environment?.update(eyes[0]!, eyes);
+    } else {
+      this.foliage.update(this.camera.position);
+      this.environment?.update(this.camera.position);
+    }
     this.updateEffects();
   }
 
   // ---------------------------------------------------------------- viewmodel
 
-  /** Show the held weapon in first person (undefined hides it, e.g. while dead or scoped). */
-  /** Viewmodel's top (where a sight sits) and rear, in its own space: placing it for aiming down the sights. */
-  private sightTop = 0.1;
-  private stockZ = -0.3;
-  /** Where the shown viewmodel sits at full aim (sightPose.ts), worked out when first needed after it is shown. */
-  private aimAt: GunPlacement | null = null;
-  /** How much larger the shown gun is drawn at full aim (sightPose.ts sightPicture: a glass, a long gun's iron sights), worked out with `aimAt`. */
-  private aimPicture = 1;
-  /** The shown gun's sight-window clip (opticHousing.ts CLIP_NAME), found with `aimAt`. */
-  private aimClip: AbstractMesh | null = null;
 
   /** The hold the first-person hands take on `def`'s viewmodel: a long melee weapon's two-handed one (meleeView.ts), else its own. */
   private heldHold(def: WeaponDefinition): WeaponHold {
@@ -2523,7 +3389,8 @@ export class GameView {
     if (kept && kept.optic?.id === carried?.id && (kept.att ?? '///') === att) return show(kept);
     // Kept with another optic (you picked another in your loadout): built again with this one.
     if (kept) this.dropViewmodel(def.id);
-    void this.models.instantiate(def.view.model, `view_${def.id}`).then((node) => {
+    void this.models.instantiate(def.view.model, `view_${def.id}`).then(this.forSeat((node) => {
+      if (this.seat.gone) return node.dispose();
       // Measure before parenting, in the model's own space.
       const bounds = node.getHierarchyBoundingVectors(true);
       node.parent = this.viewRoot;
@@ -2546,7 +3413,7 @@ export class GameView {
       // Medium and High: the sharper copy of the same model for your own hands, swapped in once it has loaded.
       const held = heldModel(def, this.heldTier);
       if (held) this.sharpenViewmodel(def, v, held);
-    });
+    }));
   }
 
   /** The copy of a gun for your own hands (docs/ARSENAL.md, "Texture tiers"): High's is Medium's under a device's texture cap (deviceBudget.ts). */
@@ -2554,8 +3421,6 @@ export class GameView {
     return heldQuality(this.atmosphere.quality, currentCap());
   }
 
-  /** Which copy of each kept first-person gun is drawn (tests): the model path. */
-  readonly viewmodelPaths = new Map<string, string>();
 
   /** A scope model of our own for a gun's optic (opticHousing.ts attachOptic: a kind's `scopeModel`). */
   private readonly opticModels: OpticModelLoader = (path) => this.models.instantiate(path, 'opticScope');
@@ -2647,7 +3512,8 @@ export class GameView {
     const path = this.viewmodelPaths.get(id);
     this.viewmodelPaths.delete(id);
     const def = CORE_WEAPONS[id];
-    if (path && def?.view.held && path !== def.view.model) this.models.release(path);
+    // (The sharper copy's file goes with its last holder: another seat may hold the same gun.)
+    if (path && def?.view.held && path !== def.view.model && !this.seats.some((seat) => !seat.gone && [...seat.viewmodelPaths.values()].includes(path))) this.models.release(path);
   }
 
   /**
@@ -2671,11 +3537,6 @@ export class GameView {
 
   // ---------------------------------------------------------------- throw hold
 
-  /** Your own throwable in your hands while you line up a throw (setThrowHold). */
-  private throwHold: { kind: ThrowableKind; path: string; node: TransformNode | null } | null = null;
-  /** Each throwable's model in your hands, made once and kept (hidden) like the guns you have held. */
-  private readonly throwModels = new Map<string, Promise<TransformNode | null>>();
-  private throwRoot: TransformNode | null = null;
 
   /**
    * Lining up a throw (G held) with `kind`, or null when not: the gun goes away and the throwable's model
@@ -2693,14 +3554,14 @@ export class GameView {
     if (!kind || !path) return;
     const hold = { kind, path, node: null as TransformNode | null };
     this.throwHold = hold;
-    void this.throwModel(path).then((node) => {
+    void this.throwModel(path).then(this.forSeat((node) => {
       if (this.throwHold !== hold || !node) return;
       hold.node = node;
       node.setEnabled(true);
       this.viewmodel?.setEnabled(false);
       this.fpArms?.anim?.gripExternal(node, THROW_HOLD);
       if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.gripExternal(node, THROW_HOLD);
-    });
+    }));
   }
 
   /** The model of the throwable in your hands now, or null (tests). */
@@ -2750,8 +3611,8 @@ export class GameView {
    */
   private sharpenViewmodel(def: WeaponDefinition, v: { node: TransformNode }, path: string): void {
     void this.models.instantiate(path, `view_${def.id}_held`).then(
-      (node) => {
-        if (this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
+      this.forSeat((node) => {
+        if (this.seat.gone || this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, (v as { optic?: CarriedOptic | null }).optic ?? null, this.opticModels, this.atmosphere.quality);
         attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
@@ -2771,7 +3632,7 @@ export class GameView {
         // (A second gun made from the old copy is made again from this one, so the two look alike.)
         this.dropSecond(def.id);
         old.dispose();
-      },
+      }),
       () => undefined,
     );
   }
@@ -2828,8 +3689,8 @@ export class GameView {
     root.parent = this.camera;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms = arms;
-    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArmsChar').then((ch) => {
-      if (this.fpArms !== arms) return ch.dispose();
+    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArmsChar').then(this.forSeat((ch) => {
+      if (this.seat.gone || this.fpArms !== arms) return ch.dispose();
       fitFirstPersonArms(ch, root);
       for (const m of ch.meshes) {
         m.renderingGroupId = 1;
@@ -2837,15 +3698,11 @@ export class GameView {
       }
       arms.anim = new CharacterAnimator(this.scene, ch);
       if (this.viewmodel && this.viewWeapon) arms.anim.gripExternal(this.viewmodel, this.heldHold(getWeapon(this.viewWeapon)), this.soloFor(this.viewWeapon));
-    });
+    }));
   }
 
-  /** Your own quick melee in first person: since when (ms), and a punch or a kick. */
-  private strikeMotion: { kind: 'punch' | 'kick'; t0: number } | null = null;
   /** Your own punches and kicks so far (tests). */
   readonly strikes = { punch: 0, kick: 0 };
-  /** Your boot, seen for a kick (made on first need). */
-  private boot?: Mesh;
 
   /**
    * Your own punch or kick (quick melee) in first person: for a punch the
@@ -2947,9 +3804,12 @@ export class GameView {
     else {
       this.ownFlashes[left ? 'left' : 'right']++;
       // Its light (flashLights.ts): first person from your gun's muzzle (third person: remoteFlash's, above).
-      if (!thirdPerson) {
+      // (Split screen: the other seats see it on your character's gun, as they see anyone's; its light is that one's.)
+      const others = this.seats.length > 1 && slot !== undefined && !thirdPerson && this.seatOfSlot(slot) === this.seat.index && !!this.avatars.get(slot)?.muzzle;
+      if (others) this.remoteFlash(slot!, def, alt, !!gun?.off, true);
+      else if (!thirdPerson) {
         const at = this.localMuzzle(left);
-        if (at) this.flashLights.muzzle(left ? 'me2' : 'me', at, Math.min(1, size));
+        if (at) this.flashLights.muzzle(`${left ? 'me2' : 'me'}${this.seat.index || ''}`, at, Math.min(1, size));
       }
       const fx = muzzleEffectFor(def);
       const star = (def.pellets > 1 || def.damage >= 60 ? 1.5 : def.damage < 15 ? 0.7 : 1) * size;
@@ -3090,15 +3950,15 @@ export class GameView {
         this.viewmodels2.set(def.id, made);
         const root = this.viewRoot2;
         void this.models.instantiate(path, `view2_${def.id}`).then(
-          (node) => {
-            if (this.viewmodels2.get(def.id) !== made || this.scene.isDisposed) return node.dispose();
+          this.forSeat((node) => {
+            if (this.seat.gone || this.viewmodels2.get(def.id) !== made || this.scene.isDisposed) return node.dispose();
             node.parent = root;
             for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
             attachOptic(this.scene, node, def, true, this.viewmodels.get(def.id)?.optic ?? opticFor(def), this.opticModels, this.atmosphere.quality);
             node.setEnabled(false);
             made.node = node;
-          },
-          () => void this.viewmodels2.delete(def.id),
+          }),
+          this.forSeat(() => void this.viewmodels2.delete(def.id)),
         );
       }
       if (second.node && this.viewmodel2 !== second.node) {
@@ -3148,8 +4008,8 @@ export class GameView {
     root.parent = this.pairRoot;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms2 = arms;
-    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms2Char').then((ch) => {
-      if (this.fpArms2 !== arms) return ch.dispose();
+    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms2Char').then(this.forSeat((ch) => {
+      if (this.seat.gone || this.fpArms2 !== arms) return ch.dispose();
       fitFirstPersonArms(ch, root);
       for (const m of ch.meshes) {
         m.renderingGroupId = 1;
@@ -3157,7 +4017,7 @@ export class GameView {
       }
       arms.anim = new CharacterAnimator(this.scene, ch);
       if (this.viewmodel2 && this.pairWeapon) arms.anim.gripExternal(this.viewmodel2, getWeapon(this.pairWeapon).view.hold, true);
-    });
+    }));
   }
 
   /**
@@ -3181,8 +4041,8 @@ export class GameView {
       this.shieldUp = 0;
       const view = this.shieldView!;
       void this.models.instantiate(heldModel(sdef, this.heldTier) ?? sdef.view.model, `shield_${sdef.id}`).then(
-        (node) => {
-          if (this.shieldModel !== made || this.scene.isDisposed) return node.dispose();
+        this.forSeat((node) => {
+          if (this.seat.gone || this.shieldModel !== made || this.scene.isDisposed) return node.dispose();
           node.parent = view;
           scaleShieldModel(node, sdef, true);
           // Its inside as an inside (the models are textured alike both sides: the back read as the face, mirrored);
@@ -3192,10 +4052,10 @@ export class GameView {
           made.node = node;
           this.shieldStage = -1;
           this.fpArms3?.anim?.gripExternal(node, shieldHold(sdef.view.hold), true);
-        },
-        () => {
+        }),
+        this.forSeat(() => {
           if (this.shieldModel === made) this.shieldModel = undefined;
-        },
+        }),
       );
     }
     if (sdef) this.buildFpArms3();
@@ -3231,8 +4091,8 @@ export class GameView {
     root.parent = this.shieldRoot;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms3 = arms;
-    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms3Char').then((ch) => {
-      if (this.fpArms3 !== arms) return ch.dispose();
+    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms3Char').then(this.forSeat((ch) => {
+      if (this.seat.gone || this.fpArms3 !== arms) return ch.dispose();
       fitFirstPersonArms(ch, root);
       for (const m of ch.meshes) {
         m.renderingGroupId = 1;
@@ -3241,7 +4101,7 @@ export class GameView {
       arms.anim = new CharacterAnimator(this.scene, ch);
       const node = this.shieldModel?.node;
       if (node && this.shieldModel) arms.anim.gripExternal(node, shieldHold(getWeapon(this.shieldModel.id).view.hold), true);
-    });
+    }));
   }
 
   /** Whether a shield is drawn on your left arm now (tests), and which. */
@@ -3439,7 +4299,10 @@ export class GameView {
    */
   updateAvatars(poses: readonly RemotePose[], localSlot: number, spec: (slot: number) => AvatarSpec, celebrate = false, allyColor: (slot: number) => string | null = () => null, seated: ReadonlySet<number> = new Set(), sitting: ReadonlyMap<number, { yaw: number; legDrop: number; straddle?: number }> = new Map()): void {
     const now = performance.now();
-    this.canopySlot = localSlot;
+    // Split screen: every seat's own character (seat 0's is `localSlot`; the others' from setSeatSlots).
+    const split = this.seats.length > 1;
+    this.seatSlots[0] = localSlot;
+    for (let i = 0; i < this.seats.length; i++) this.seats[i]!.canopySlot = i === 0 || this.seatSlots[i]! >= 0 ? this.seatSlots[i]! : 0;
     this.avatarFrame++;
     // Grass bending round the characters standing in it, yours too (environment/grassBend.ts; cosmetic, this machine only).
     const bend = grassBendIn(this.scene);
@@ -3449,10 +4312,16 @@ export class GameView {
     if (poses.length > this.mostPoses) this.mostPoses = poses.length;
     // Crowds draw characters' low-detail meshes sooner.
     setCharacterLodCrowd(crowd);
-    const planes = crowd && this.scene.activeCamera ? Frustum.GetPlanes(this.scene.activeCamera.getTransformationMatrix()) : null;
-    const fov = (this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV;
+    // In view: in the camera's (split screen: in any seat's).
+    const views = crowd ? this.worldPlanes() : null;
+    const planes = views?.length ? views : null;
+    // (Split screen: as the seat that magnifies most sees them.)
+    const fov = split ? Math.min(...this.seats.map((seat) => seat.camera.fov)) : ((this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV);
     // Shadows: the nearest SHADOW_CHARACTERS live characters in view cast (squared distance of the last that does).
-    const eye = this.scene.activeCamera?.globalPosition;
+    // Distances are from the camera (split screen: from the nearest seat's).
+    const eyes = split ? this.eyesNow() : null;
+    const eye = eyes ? eyes[0] : this.scene.activeCamera?.globalPosition;
+    const flat2 = (x: number, z: number): number => (eyes ? nearestFlat2(eyes, x, z) : eye ? (x - eye.x) ** 2 + (z - eye.z) ** 2 : 0);
     let shadowCut = Infinity;
     // The living characters in view, nearest first (squared distances): the shadow cut and the animation crowd rule's
     // ranks (animLod.ts crowdStep). One array kept from frame to frame.
@@ -3460,9 +4329,9 @@ export class GameView {
     near.length = 0;
     if (eye) {
       for (const p of poses) {
-        if (p.slot === localSlot || !p.alive) continue;
-        if (planes && !inView(planes, p.x, p.y + 0.9, p.z, CULL_RADIUS)) continue;
-        near.push((p.x - eye.x) ** 2 + (p.z - eye.z) ** 2);
+        if ((split ? this.seatOfSlot(p.slot) >= 0 : p.slot === localSlot) || !p.alive) continue;
+        if (planes && !inAnyView(planes, p.x, p.y + 0.9, p.z, CULL_RADIUS)) continue;
+        near.push(flat2(p.x, p.z));
       }
       near.sort(byNumber);
       // (Fewer while the frame governor cuts: 6 at its full level; frameGovernor.ts.)
@@ -3479,11 +4348,25 @@ export class GameView {
     // of work): a blast that kills thirty spreads its starts over a few frames, the ones you see best first.
     // Last frames' going characters first: one back in the pool can be this frame's respawn.
     this.retiring.run();
-    const starting = this.deathsToStart(poses, eye);
+    const starting = this.deathsToStart(poses, flat2);
     // After a lost context came back: every few frames, whose body can be drawn again (contextRestored).
     if (this.restoringSince !== null && this.avatarFrame % 10 === 0) this.checkRebuilt();
     for (const p of poses) {
-      if (p.slot === localSlot) {
+      // Split screen: a seat's own living character is drawn as anyone's is, for the other seats' views, on a layer bit
+      // its own seat's camera leaves out (maskSeats, before the frame is drawn); its own view has the arms and the gun.
+      // (Dead, it lies there for every view, its own included.)
+      const mine = split && p.alive ? this.seatOfSlot(p.slot) : -1;
+      if (split) {
+        const own = this.avatars.get(p.slot);
+        if (own) own.ownSeat = mine;
+        if (mine >= 0) {
+          this.withSeat(this.seats[mine]!, () => {
+            if (this.fpBody) this.dropFpBody();
+            this.buildFpArms();
+          });
+        }
+      }
+      if (!split && p.slot === localSlot) {
         // Your own body in first person: kept loaded but not drawn (and not animated), so switching to
         // third person shows your character at once instead of a capsule while the model loads.
         if (!p.alive) continue;
@@ -3543,6 +4426,7 @@ export class GameView {
         this.avatars.set(p.slot, a);
         if (want.npc && p.alive) this.arrive(a, p, now);
       }
+      if (split) a.ownSeat = mine;
       // Motion from successive interpolated positions.
       const dt = a.last ? (now - a.last.t) / 1000 : 0;
       if (a.last && dt > 0) {
@@ -3561,7 +4445,7 @@ export class GameView {
       } else a.last = { x: p.x, y: p.y, z: p.z, t: now };
       // Shadows from the nearest few living characters (and anyone within SHADOW_ALWAYS); in crowds none past
       // CROWD_SHADOW_REACH, the dead and dying included (a body far off waiting for its ragdoll cast one before).
-      const d2 = eye ? (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 : 0;
+      const d2 = flat2(p.x, p.z);
       if ((crowd && d2 > crowdShadowReach ** 2) || (p.alive && d2 > shadowCut && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
       else this.atmosphere.shadowless.delete(a.root);
       if (a.hiddenSelf) {
@@ -3634,7 +4518,7 @@ export class GameView {
       } else a.hitbox?.hide();
       // Crowds: characters outside the view (with a margin for their shadows) are left out of drawing
       // and the shadow map, and animate only now and then.
-      const out = !!planes && !a.ragdoll && !inView(planes, p.x, p.y + 0.9, p.z, CULL_RADIUS);
+      const out = !!planes && !a.ragdoll && !inAnyView(planes, p.x, p.y + 0.9, p.z, CULL_RADIUS);
       if (out !== !!a.culled) {
         a.culled = out;
         a.root.setEnabled(!out);
@@ -3657,9 +4541,10 @@ export class GameView {
       // (powerupAura.ts).
       const size = a.root.scaling.y || 1;
       const shielded = p.alive && (p.status & FX_PROTECTED) !== 0;
-      if (shielded && !a.culled) this.lasting.want(`shield:${p.slot}`, 'shield.spawn', { x: p.x, y: p.y + 0.03, z: p.z }, { size, level: SHIELD_SHIMMER, ...(reduceFlashing() ? { steady: true } : {}) });
+      // (Split screen: not round a seat's own character: a pack effect is drawn in every view, its own too.)
+      if (shielded && !a.culled && mine < 0) this.lasting.want(`shield:${p.slot}`, 'shield.spawn', { x: p.x, y: p.y + 0.03, z: p.z }, { size, level: SHIELD_SHIMMER, ...(reduceFlashing() ? { steady: true } : {}) });
       // (Not on a Phantom: the aura would give them away.)
-      const aura = p.alive && !a.culled && !(p.status & FX_PHANTOM) ? powerupAuraKey(p.powerups) : null;
+      const aura = p.alive && !a.culled && mine < 0 && !(p.status & FX_PHANTOM) ? powerupAuraKey(p.powerups) : null;
       if (aura) {
         const calm = reduceFlashing();
         this.lasting.want(`aura:${p.slot}`, aura, { x: p.x, y: p.y + 0.95 * size, z: p.z }, { size, level: calm ? POWERUP_AURA.calmLevel : POWERUP_AURA.level, range: STATUS_FX_RANGE, prefill: true, ...(calm ? { slow: POWERUP_AURA.calmSlow } : {}) });
@@ -3688,7 +4573,7 @@ export class GameView {
         const sit = sitting.get(p.slot);
         const speed = seated.has(p.slot) ? 0 : Math.hypot(a.vel.x, a.vel.z);
         // Far characters animate every few frames, with the time saved up (a death always plays at once).
-        const far = eye && p.alive ? Math.hypot(p.x - eye.x, p.z - eye.z) : 0;
+        const far = eye && p.alive ? Math.sqrt(d2) : 0;
         a.animDt = (a.animDt ?? 0) + dt;
         let run: boolean;
         let stepped: boolean;
@@ -3771,7 +4656,7 @@ export class GameView {
         a.lastHp = p.alive ? p.hp : 0;
       }
       const healing = (a.healUntil ?? 0) > now;
-      if ((p.status || healing) && p.alive && !a.culled && eye && !(p.status & (FX_CLOAK | FX_PHANTOM))) this.statusFx.ask(p.slot, p.status, p, a.root.scaling.y || 1, eye, healing);
+      if ((p.status || healing) && p.alive && !a.culled && eye && mine < 0 && !(p.status & (FX_CLOAK | FX_PHANTOM))) this.statusFx.ask(p.slot, p.status, p, a.root.scaling.y || 1, eyes ? this.nearEye(p) : eye, healing);
       if (p.status || a.aura) {
         a.aura ??= createAura(this.scene, a.root);
         setAura(this.scene, a.aura, p.alive ? plainStatus(p.status, this.statusFx.worn(p.slot)) : 0, now);
@@ -3817,10 +4702,11 @@ export class GameView {
       const shown = Math.min(cloaked ? (enemy ? 0.06 : 0.35) : 1, Math.round(ghost * 100) / 100);
       // Behind smoke an enemy's marker isn't drawn either (the cloud hides the body; the marker would give it away).
       const smoked = enemy && !!tag && this.smoke.length > 0 && this.smokeHides({ x: a.root.position.x, y: a.root.position.y + 1.4, z: a.root.position.z });
-      this.setTag(a, (cloaked || phantom || smoked) && enemy ? null : tag, tag ? (this.insigniaOf?.(p.slot) ?? null) : null);
+      // (Split screen: a crowd's markers are one batch every view draws, so a seat's own character has none there.)
+      this.setTag(a, ((cloaked || phantom || smoked) && enemy) || (mine >= 0 && this.crowd) ? null : tag, tag ? (this.insigniaOf?.(p.slot) ?? null) : null);
       // A rank badge keeps a readable size far off: it grows past INSIGNIA_FULL_SIZE_M, up to INSIGNIA_MAX_GROW times.
       if (a.tag?.ins) {
-        const c = this.camera.position, r = a.root.position;
+        const r = a.root.position, c = this.seats.length > 1 ? this.nearEye(r) : this.camera.position;
         // A rank-up (Options → Ranks & badges): the badge swells and glows in its colour, then settles (rankGlow.ts).
         const up = this.rankUps.get(p.slot);
         const g = up === undefined ? null : rankGlow((now - up) / 1000, reduceFlashing());
@@ -3872,13 +4758,12 @@ export class GameView {
   /** Characters' maps by distance (content/characterTextures.ts): the bodies handed to it, reused frame to frame. */
   private readonly charTexBodies: BodyView[] = [];
   private charTexFrame = 0;
-  /** How much the view magnifies now (1 unzoomed), as given to setCharacterLodZoom. */
-  private lodZoom = 1;
 
   /** Every few frames: your own body and the near ones get their sharp maps, the far ones 1024 (characterTextures.ts). */
   private sharpenNear(localSlot: number): void {
     const t = this.charTextures;
     const eye = this.scene.activeCamera?.globalPosition;
+    const split = this.seats.length > 1;
     if (!t || !eye || ++this.charTexFrame % CHAR_TEX_EVERY !== 0) return;
     const list = this.charTexBodies;
     let n = 0;
@@ -3887,7 +4772,7 @@ export class GameView {
       const v = (list[n] ??= { meshes: [], root: a.anim.ch.root, own: false, drawn: false });
       v.meshes = a.anim.ch.meshes;
       v.root = a.anim.ch.root;
-      v.own = a.slot === localSlot;
+      v.own = split ? this.seatOfSlot(a.slot) >= 0 : a.slot === localSlot;
       v.drawn = !a.hiddenSelf && !a.culled && a.root.isEnabled();
       n++;
     }
@@ -4692,6 +5577,7 @@ export class GameView {
    * disposed, and its node tree. A frame that lost several bodies paid for every one (`?perfoff=bodyspread`: so again).
    */
   private retireAvatar(a: Avatar): void {
+    this.maskAvatar(a, -1);
     if (!perfOn('bodyspread') || this.scene.isDisposed) return this.disposeAvatar(a);
     if (this.fpBody?.a === a) this.dropFpBody();
     this.atmosphere.shadowless.delete(a.root);
@@ -4910,7 +5796,7 @@ export class GameView {
       else d.landed ??= now;
       const landed = d.landed === undefined ? null : (now - d.landed) / 1000;
       const level = airGlowLevel(landed, calm);
-      const cam = this.camera.globalPosition;
+      const cam = this.nearEye({ x, y: d.y, z });
       if (level > 0 && !this.holdLootGlows && (x - cam.x) ** 2 + (d.y - cam.y) ** 2 + (z - cam.z) ** 2 < LOOT_GLOW_RANGE ** 2) this.lasting.want(`drop:${id}`, 'loot.air', { x, y: d.y + DROP_LIE_HEIGHT, z }, { level, steady: calm });
     }
     for (const [id, d] of this.drops) {
@@ -5256,7 +6142,7 @@ export class GameView {
    */
   private blastStrength(at: Vec3, radius: number): number {
     if (!reduceFlashing()) return 1;
-    const cam = this.camera.globalPosition;
+    const cam = this.nearEye(at);
     return blastStrength(Math.hypot(cam.x - at.x, cam.y - at.y, cam.z - at.z), radius);
   }
 
@@ -5266,7 +6152,7 @@ export class GameView {
    */
   private blastSize(at: Vec3, radius: number): number {
     if (!reduceFlashing()) return 1;
-    const cam = this.camera.globalPosition;
+    const cam = this.nearEye(at);
     return blastSize(Math.hypot(cam.x - at.x, cam.y - at.y, cam.z - at.z), radius);
   }
 
@@ -5432,7 +6318,6 @@ export class GameView {
     }
   }
 
-  private hitKickState: HitKick | null = null;
 
   /**
    * You were hit (owner, 2026-11-16): the view kicks a little, up and away from the round (`side`: -1 it came from
@@ -5444,9 +6329,6 @@ export class GameView {
     this.hitKickState = addKick(this.hitKickState, performance.now() / 1000, power, side, reduceFlashing(), amount);
   }
 
-  // Camera shake: kicks add up (to 1) and settle over SHAKE_MS (cameraShake.ts).
-  private shakeAmount = 0;
-  private shakeAt = 0;
 
   /** Shake the camera (0..1; explosions and crashes near you, a heavy round leaving the barrel), by the Camera shake setting. */
   shake(amount: number): void {
@@ -5491,7 +6373,7 @@ export class GameView {
   debris(at: Vec3, color: string, size: number, count = 10, speed = 1): void {
     // While the frame governor cuts, a far burst throws fewer chunks that lie a shorter time (frameGovernor.ts
     // governedDebris; near ones as ever). Cosmetic bodies: nothing the game plays by reads them.
-    const share = governedDebris(this.camera.globalPosition, at);
+    const share = governedDebris(this.nearEye(at), at);
     if (share < 1) count = Math.max(2, Math.round(count * share));
     const life = share < 1 ? Math.max(1.5, DEBRIS_LIFE * share) : undefined;
     for (const c of debrisBurst(at, size, count, speed)) {
@@ -5646,6 +6528,14 @@ export class GameView {
     const engine = this.scene.getEngine();
     const w = engine.getRenderWidth();
     const h = engine.getRenderHeight();
+    if (this.seats.length > 1) {
+      // Split screen: in the current seat's own view, from its box's top left corner (its HUD lives in that box).
+      const cam = this.camera;
+      const canvas = engine.getRenderingCanvas();
+      const scale = canvas ? canvas.clientWidth / w : 1;
+      const m = cam.getViewMatrix(true).multiplyToRef(cam.getProjectionMatrix(true), PROJECT_SCRATCH);
+      return projectInView(p, m.m, w * cam.viewport.width * scale, h * cam.viewport.height * scale);
+    }
     const v = Vector3.Project(new Vector3(p.x, p.y, p.z), Matrix.IdentityReadOnly, this.scene.getTransformMatrix(), this.camera.viewport.toGlobal(w, h));
     if (v.z < 0 || v.z > 1) return null;
     const canvas = engine.getRenderingCanvas();
@@ -5662,6 +6552,8 @@ export class GameView {
    */
   updateMounts(mounts: Iterable<ClientMount>, manned: number | null = null): void {
     let cockpit: { m: ClientMount; node: TransformNode } | null = null;
+    const split = this.seats.length > 1;
+    if (split) for (const s of this.seats) s.cockpitNow = null;
     for (const m of mounts) {
       let node = this.mountNodes.get(m.index);
       if (!node) {
@@ -5688,8 +6580,10 @@ export class GameView {
         node.rotation.z = 0.07;
         node.position.y -= 0.15 + (m.wreck ? 0 : Math.min(1, fade) * 0.9);
       }
-      this.cullCockpit(m.index, node, m.index === this.cockpit && m.alive);
+      // (Split screen: every seat's ridden vehicle, each seat's interior in its own view: below.)
+      this.cullCockpit(m.index, node, (split ? this.seats.some((s) => s.cockpit === m.index) : m.index === this.cockpit) && m.alive);
       if (m.index === this.cockpit && m.alive && shown && m.index !== manned) cockpit = { m, node };
+      if (split) for (const s of this.seats) if (s !== this.seat && s.cockpit === m.index && m.alive && shown) s.cockpitNow = { m, node };
       if (m.def.kind !== 'vehicle') {
         const gun = mountGun(node);
         if (gun) {
@@ -5716,6 +6610,13 @@ export class GameView {
       drive = { steer: this.sprung.get(m.index)?.steer ?? 0, speed: m.vel.x * Math.sin(m.shown.yaw) + m.vel.z * Math.cos(m.shown.yaw) };
     }
     this.cockpitInterior.update(cockpit?.m.index ?? null, cockpit?.node ?? null, cockpit?.m.def ?? null, drive);
+    if (!split) return;
+    for (const s of this.seats) {
+      if (s === this.seat || (!s.cockpitNow && !s.cockpitInteriorRef)) continue;
+      const m = s.cockpitNow?.m;
+      const d = m ? { steer: this.sprung.get(m.index)?.steer ?? 0, speed: m.vel.x * Math.sin(m.shown.yaw) + m.vel.z * Math.cos(m.shown.yaw) } : null;
+      this.withSeat(s, () => this.cockpitInterior.update(m?.index ?? null, s.cockpitNow?.node ?? null, m?.def ?? null, d));
+    }
   }
 
   /** A driven vehicle's exhaust shimmers behind it (heatHaze.ts): low at its back, stronger with speed. */
@@ -5848,8 +6749,6 @@ export class GameView {
     return ball ? ball.size : null;
   }
 
-  /** The ridden vehicle's in-house cockpit (content/cockpits.ts), drawn only in your cockpit view. */
-  private cockpitInteriorRef: CockpitInterior | null = null;
   private get cockpitInterior(): CockpitInterior {
     return (this.cockpitInteriorRef ??= new CockpitInterior(this.scene));
   }
@@ -5864,8 +6763,6 @@ export class GameView {
     return this.cockpitInteriorRef?.state() ?? null;
   }
 
-  /** The vehicle you are looking out of in the cockpit view (its inner faces are culled), or null. */
-  private cockpit: number | null = null;
   private readonly culled = new Map<number, { mesh: AbstractMesh; mat: Material | null }[]>();
   private readonly cullMats = new Map<Material, Material>();
 
@@ -6190,12 +7087,6 @@ export class GameView {
 
   /** The smoke clouds drawn now (smoke grenades): enemy markers behind one aren't drawn; inside one, grey fog. */
   private smoke: SmokeCloud[] = [];
-  /** How deep in smoke your eye is, eased (0 clear, 1 thick): the fog follows it, so it never jumps. */
-  private smokeFog = 0;
-  /** The haze is a blast's (BLAST_FOG), not a smoke grenade's. */
-  private smokeBlast = 0;
-  private smokeFogAt = 0;
-  private smokeDryFog: { mode: number; color: Color3; density: number } | null = null;
 
   /**
    * Inside a smoke cloud you see a couple of metres (the match's sight checks let a body SMOKE.opaque m off show):
@@ -6227,22 +7118,25 @@ export class GameView {
     if (this.smokeFog < 0.005) {
       this.smokeFog = 0;
       if (this.smokeDryFog) {
-        this.scene.fogMode = this.smokeDryFog.mode;
-        this.scene.fogColor = this.smokeDryFog.color;
-        this.scene.fogDensity = this.smokeDryFog.density;
+        this.putFog(this.smokeDryFog.mode, this.smokeDryFog.color, this.smokeDryFog.density, true);
         this.smokeDryFog = null;
       }
       this.smokeSkyBack();
+      this.seat.skyFade = null;
       return;
     }
     this.smokeDryFog ??= { mode: this.scene.fogMode, color: this.scene.fogColor.clone(), density: this.scene.fogDensity };
     const dry = this.smokeDryFog;
     const grey = Math.min(1, this.smokeFog * 1.5);
-    this.scene.fogMode = 2;
-    this.scene.fogColor = Color3.Lerp(dry.color, this.smokeBlast ? BLAST_FOG : SMOKE_FOG, grey);
-    this.scene.fogDensity = dry.density + (SMOKE_FOG_DENSITY - dry.density) * this.smokeFog;
+    const fogColor = Color3.Lerp(dry.color, this.smokeBlast ? BLAST_FOG : SMOKE_FOG, grey);
+    this.putFog(2, fogColor, dry.density + (SMOKE_FOG_DENSITY - dry.density) * this.smokeFog);
     // The sky draws without fog (backdrop.ts): it fades to the same grey, or the skyline, and anyone against it,
     // would show through the haze. Its brightness and glow are uniforms: no shader is built for it.
+    if (this.seats.length > 1) {
+      // (Split screen: faded for this seat's view only, while it is drawn: beforeSeatDrawn.)
+      this.seat.skyFade = { grey, color: fogColor };
+      return;
+    }
     const sky = this.scene.getMaterialByName('backdrop_skyMat');
     if (sky instanceof StandardMaterial && sky.reflectionTexture) {
       if (this.smokeSky?.mat !== sky) {
@@ -6250,12 +7144,10 @@ export class GameView {
         this.smokeSky = { mat: sky, level: sky.reflectionTexture.level, glow: sky.emissiveColor.clone() };
       }
       sky.reflectionTexture.level = this.smokeSky.level * (1 - grey);
-      sky.emissiveColor = Color3.Lerp(this.smokeSky.glow, this.scene.fogColor, grey);
+      sky.emissiveColor = Color3.Lerp(this.smokeSky.glow, fogColor, grey);
     }
   }
 
-  /** The sky as it was before smoke faded it (updateSmokeFog), and how bright it was then. */
-  private smokeSky: { mat: StandardMaterial; level: number; glow: Color3 } | null = null;
 
   /** The sky back as it was, out of the smoke. */
   private smokeSkyBack(): void {
@@ -6493,9 +7385,15 @@ export class GameView {
 
   render(): void {
     const now = performance.now();
-    // Prop batches' levels of detail (and small props' near shadows) follow the camera.
+    const split = this.seats.length > 1;
+    // Split screen: each seat's own things in its own view only, and its character in the others' (viewSeats.ts).
+    if (split) this.maskSeats();
+    // Prop batches' levels of detail (and small props' near shadows) follow the camera (split screen: the nearest seat's).
     const cam = this.scene.activeCamera;
-    if (this.propBatches && cam) this.propBatches.update(cam.globalPosition);
+    if (this.propBatches && cam) {
+      if (split) this.propBatches.update(cam.globalPosition, now, this.eyesNow());
+      else this.propBatches.update(cam.globalPosition);
+    }
     // Phones on Low draw no lamp light: rooms get a brighter sky light under a roof instead (indoorFill.ts).
     if (this.scenario.lampsDropped && this.hemi && cam) {
       this.indoorFill ??= new IndoorFill(this.hemi, () => {
@@ -6530,6 +7428,9 @@ export class GameView {
       if (!this.atmosphere.renderFailed(e)) throw e;
       this.scene.getEngine().restoreDefaultFramebuffer();
     }
+    // Split screen: between frames the scene's camera is the first seat's again (it is left on the last one drawn),
+    // so the world's work that asks for "the camera" always gets the same one.
+    if (split && this.scene.activeCamera !== this.seats[0]!.camera) this.scene.activeCamera = this.seats[0]!.camera;
   }
 
   /**
