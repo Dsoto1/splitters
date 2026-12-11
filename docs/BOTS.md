@@ -1151,6 +1151,51 @@ all (the rest is at a post, investigating, at corners, in cover, in single file 
 sim's stamina (0.22 a second out, 0.3 back after 0.8 s) lets even an open road be run a little over half the time. A
 longer sprint (lane B's stamina change) lifts it by itself: the brain reads the sim's numbers.
 
+### Holding a target (B2)
+
+Bots lost and found the same target about twice a second: on Atomic Court a target was held 0.4 s at the median. Sight
+is one line from eye to eye, looked along every few ticks (8 on Normal); one blocked look dropped the target, its
+reaction and, at the next decision, the bot's state. Now:
+
+- **A contact is held through a moment out of sight** (`HOLD_SECONDS`, 0.5 to 0.8 s by the bot's own draw): an enemy
+  it was tracking stays tracked (its sighting and its reaction kept) for that long after the last look that saw them.
+  If it was the target and nobody else is in sight, it stays the target (`BotBrain.holdTarget`), so the state (engage,
+  cover, retreat), the cover and the spacing carry on. Someone else in sight is fought instead, as before. Not from a
+  seat, and not for a target in a vehicle or a machine.
+- **Nothing follows them through a wall.** Held out of sight, the target the brain works with is a copy of them as
+  last seen with its place frozen at the last sighting (`unseen`); nothing after perception reads where they are. The
+  aim model takes in no positions (`aim.track(null)`), the gun stays on where they were, and it **holds its fire**. No
+  cover is searched against a target out of sight (where they show again is what it has to cover).
+- **Back in sight, a beat before it fires again** (`RESIGHT`, 0.75 of its reaction: about 0.3 s on Normal, counted from
+  the look that sees them). Its state and its look are on them at once; only the trigger waits. A break in sight
+  therefore costs about what it did (a new sighting of someone known took the whole reaction), and the first sighting's
+  reaction is not shortened at all.
+- **A second sight line, to the chest** (`CHEST_SHARE`, 0.7 of the eye's height), cast only when the eye's line is
+  blocked and only at an enemy already tracked: a head behind a beam or a branch isn't a person gone. It never makes a
+  contact (that still needs the eye's line and the noticing meter), and it costs a ray only then.
+- Smoke and bushes hide as before: a target a cloud closes over, or who steps into a bush out of tracking range, is
+  held that moment (looked at where they were, not fired at) and let go. Noticing (notice.ts) is untouched: a contact
+  still starts with a full meter.
+
+Before and after (after B1, same seeds). "Refinds": the same target again within 3 s of losing it. "Flips": a state
+left and come back to within a second, all kinds; "out of sight" counts the ones between fighting and
+chasing/holding the objective, which is the flicker. First shot by the real eye-to-eye line, measured from outside
+(`byRealLine`): after a first sight, and after a sight line that broke and came back.
+
+| | hold median | refinds | flips (out of sight) | first shot, first sight | first shot, seen again | hit rate | kills/min |
+|---|---|---|---|---|---|---|---|
+| Atomic Court 4 v 4, seed 3 | 0.40 → 0.82 s | 198 → 74 | 269 → 193 (156 → 68) | 0.30 → 0.30 s | 0.35 → 0.35 s | 29.3 → 31.9 % | 17.0 → 18.0 |
+| Atomic Court 4 v 4, seeds 4-8 | 0.40 → 0.84 s | 173 → 70 | 247 → 159 (130 → 53) | | | 34.6 → 32.9 % | 15.3 → 15.2 |
+| St. Jasper's CTF 32, seed 42 | 0.53 → 0.93 s | 257 → 97 | 858 → 744 (444 → 312) | 0.38 → 0.35 s | 0.52 → 0.40 s | 17.2 → 16.3 % | 49.3 → 50.3 |
+| St. Jasper's TDM 32, seed 7 | 0.40 → 0.93 s | 165 → 34 | 326 → 169 (156 → 55) | 0.35 → 0.38 s | 0.42 → 0.37 s | 22.3 → 22.5 % | 23.7 → 14.7 |
+
+Refinds fell by 60-80 %. Flips fell by less than the half hoped for (13-48 % in all, 30-65 % of the out-of-sight
+ones): what is left is mostly a target really gone for longer than the hold and found again inside a second (454
+fights in the CTF match ended with the target lost; 80 changes of state were a new target not yet reacted to), and
+cover taken and left. With `RESIGHT` at 0.5 the seen-again shot came 25-30 % sooner (0.25 s on Atomic Court); at 0 (the
+reaction simply kept) twice as fast (0.17 s): 0.75 keeps a re-peek about as it was. One seed's Team Deathmatch
+kills swing by a third either way (four seeds before any of this: 10 to 20 a minute).
+
 ## Bot debug view (Bot AI Phase D item 4)
 `?botdebug=1` on the page's address, in a match that runs in this browser (offline, MapMaker TEST, Host game: the
 LocalTransport; not a guest's or a dedicated server's, and not while a friend plays in the hosted match: it shows

@@ -124,6 +124,7 @@ for (const id of ids) {
   const herd = { samples: 0, onPickup: 0, sharing: 0, max: 0 };
   const items = new Map<string, number>();
   const dither = new Map<string, number>();
+  const ditherWay = new Map<string, number>();
   const stHist = new Map<number, { a: string; b: string; tick: number }>();
   let stateChanges = 0;
   let flipflops = 0;
@@ -289,6 +290,9 @@ for (const id of ids) {
             if (h.a === now && tick - h.tick < TICK_RATE) {
               const k = [h.b, now].sort().join('<>');
               dither.set(k, (dither.get(k) ?? 0) + 1);
+              // (Which way: a state left for under a second and come back to, as "there>away>there".)
+              const k2 = `${now}>${h.b}>${now}`;
+              ditherWay.set(k2, (ditherWay.get(k2) ?? 0) + 1);
             }
           }
           h.a = h.b;
@@ -564,7 +568,7 @@ for (const id of ids) {
     travelSpeedByDoing: Object.fromEntries([...travelDoingSpeed].sort((a, b) => b[1][1] - a[1][1]).slice(0, 9).map(([k, v]) => [k, `${(v[0] / v[1]).toFixed(1)} m/s over ${(v[1] / TICK_RATE).toFixed(0)}s`])),
     jam: { botSecondsHeldWith2PlusTeammatesWithin1_6m: r2(jamTicks / TICK_RATE), perBotMin_s: r2(jamTicks / TICK_RATE / botMin) },
     pickupHerd: { meanBotsOnPickup: r2(herd.onPickup / herd.samples), shareSharingWith2PlusTeammates: r2(herd.sharing / Math.max(1, herd.onPickup)), mostOfOneSideOnOnePickup: herd.max, itemsTaken: Object.fromEntries([...items].sort((a, b) => b[1] - a[1]).slice(0, 10)) },
-    stateDither: { stateChangesPerBotMin: r2(stateChanges / botMin), backWithin1s: Object.fromEntries([...dither].sort((a, b) => b[1] - a[1]).slice(0, 8)) },
+    stateDither: { stateChangesPerBotMin: r2(stateChanges / botMin), backWithin1s: Object.fromEntries([...dither].sort((a, b) => b[1] - a[1]).slice(0, 8)), byWay: Object.fromEntries([...ditherWay].sort((a, b) => b[1] - a[1]).slice(0, 10)) },
     targetHold_s: { n: holds.length, median: r2(pct(holds, 50)), p25: r2(pct(holds, 25)), p75: r2(pct(holds, 75)), under0_3: r2(holds.filter((x) => x < 0.3).length / holds.length) },
     lostThenSameTargetAgain_s: { n: gaps.length, median: r2(pct(gaps, 50)), under0_3: gaps.filter((x) => x <= 0.3).length, under0_6: gaps.filter((x) => x <= 0.6).length, medianDist: r2(pct(gapDist, 50)) },
     targetLostWhy: Object.fromEntries([...lossWhy].sort((a, b) => b[1] - a[1]).slice(0, 12)),
