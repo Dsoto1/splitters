@@ -7,7 +7,8 @@
 //   PERF_GRAPHICS=medium,low (each is measured), PERF_SIM=worker|main (where the offline
 //   match runs; default: the game's own choice), PERF_SECONDS=8 per scenario, PERF_PORT=4296,
 //   PERF_GPU=1 (the machine's GPU instead of SwiftShader), PERF_JSON=file (raw results),
-//   PERF_DIST=dir (serve that build instead of packages/client/dist), PERF_MAX_DRAWS=n (exit 1 when a
+//   PERF_DIST=dir (serve that build instead of packages/client/dist), PERF_MAX_SPREAD_DRAWS=n (exit 1 when a spread
+//   frame averages more draw calls than n), PERF_MAX_DRAWS=n (exit 1 when a
 //   clumped frame averages more draw calls than n: a budget check for render changes),
 //   PERF_STALL_S=300 (a page that doesn't answer for this long ends that map's run, reported as stalled),
 //   PERF_MAX_CASTERS=n (exit 1 when a clumped frame averages more shadow casters than n), PERF_MAX_FX_MS=n
@@ -771,6 +772,13 @@ await Promise.race([browser.close(), sleep(10000)]);
 stop();
 const budget = Number(process.env.PERF_MAX_DRAWS ?? 0);
 const over = budget ? results.filter((r) => (r.clump?.scene.draws ?? 0) > budget || (r.fixtures?.scene.draws ?? 0) > budget) : [];
+// PERF_MAX_SPREAD_DRAWS=n: the same budget for the spread scenario (players where the match put them), for a map whose
+// own size is what is being held (St. Jasper's at High: docs/core-feel/2026-12-11-review.md, S6).
+const spreadBudget = Number(process.env.PERF_MAX_SPREAD_DRAWS ?? 0);
+const overSpread = spreadBudget ? results.filter((r) => (r.spread?.scene.draws ?? 0) > spreadBudget) : [];
+for (const r of overSpread) console.log(`OVER BUDGET: ${r.map} ${r.graphics} spread draws ${r.spread.scene.draws} > ${spreadBudget}`);
+const spreadUnmeasured = spreadBudget ? results.filter((r) => !r.stalled && !(r.spread?.scene.frames > 0)).map((r) => `${r.map}/${r.graphics} spread`) : [];
+for (const u of spreadUnmeasured) console.log(`NOT MEASURED: ${u} (no spread frame was drawn)`);
 for (const r of over) console.log(`OVER BUDGET: ${r.map} ${r.graphics} ${(r.clump?.scene.draws ?? 0) > budget ? `clumped draws ${r.clump.scene.draws}` : `fixtures draws ${r.fixtures.scene.draws}`} > ${budget}`);
 // A budget check needs something measured: a map that never started, or no frame drawn in the window, fails it.
 // (Its gate scenario: `clump`, or `fixtures` for a map run for that alone.)
@@ -825,4 +833,5 @@ if (process.env.GITHUB_ACTIONS) {
   for (const r of stalled) console.log(`::error title=perf stalled::${r.map} ${r.graphics}: ${String(r.stalled).slice(0, 300)}`);
   for (const f of fails) console.log(`::error title=perf over budget::${f}`);
 }
-process.exit(over.length || stalled.length || unmeasured.length || fails.length ? 1 : 0);
+if (spreadBudget && !overSpread.length && !spreadUnmeasured.length) console.log(`spread draw budget: within ${spreadBudget} draws (${results.filter((r) => r.spread).map((r) => `${r.map} ${r.graphics} ${r.spread.scene.draws}`).join(', ')})`);
+process.exit(over.length || overSpread.length || spreadUnmeasured.length || stalled.length || unmeasured.length || fails.length ? 1 : 0);
