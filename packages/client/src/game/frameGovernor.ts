@@ -202,11 +202,65 @@ export const GOVERN_FAR = 40;
  * skipped frame's time is summed into the next step, so a far effect keeps its timing (no slow motion, no early or
  * late end); only its pieces move in bigger steps.
  */
-export function governedStride(d2: number, onScreen: boolean, level = governor.level): number {
+export function governedStride(d2: number, onScreen: boolean, level = governor.level, blastAge = -1): number {
   if (level <= 0) return 1;
   if (!onScreen) return level >= 0.5 ? 3 : 2;
   if (d2 < GOVERN_NEAR * GOVERN_NEAR) return 1;
+  // An explosion in view (VfxOptions.blast; `blastAge` its time in seconds) steps every frame at any distance while it
+  // bursts, then every second frame (owner, 2026-12-11: far blasts stuttered); farBlastShare pays for it.
+  if (blastAge >= 0) return blastAge < FAR_BLAST_BURST_S ? 1 : 2;
   return level >= 0.5 && d2 >= GOVERN_FAR * GOVERN_FAR ? 3 : 2;
+}
+
+/**
+ * An explosion's burst (s of its own time): its fireball, flash, rings and shrapnel flying out fast, where a step every
+ * third frame read as a stutter far off. After it, its smoke rises and thins slowly (a far blast's smoke moves under a
+ * pixel a frame), stepped every second frame in view while the governor cuts.
+ */
+export const FAR_BLAST_BURST_S = 0.8;
+
+/** Far explosions' thinning (farBlastShare) starts at this distance (m) ... */
+export const FAR_BLAST_FROM = 25;
+/** ... and is whole from this one (m). */
+export const FAR_BLAST_TO = 60;
+/** The share of an explosion's particles left at FAR_BLAST_TO and beyond, at the governor's half level or more. */
+export const FAR_BLAST_SHARE = 0.5;
+/**
+ * A far explosion's particles are drawn (amount / count) to this power larger (farBlastAmount): half as many, each
+ * 2^0.25 = 1.19 times as large. (√, the same area per particle, swelled a blast's outline by a fifth in the pictures:
+ * its puffs overlap in a dense cloud, so the larger cards grew the cloud rather than filling gaps;
+ * docs/pictures/far-blast-look.jpg.)
+ */
+export const FAR_BLAST_GROW = 0.25;
+/** Emitters of fewer particles than this keep all of them (an explosion's core, its rings, a single flash). */
+export const FAR_BLAST_MIN = 4;
+
+/**
+ * Far explosions, one rule (owner, 2026-12-11: "explosions far away stutter"): an explosion (VfxOptions.blast) in view
+ * steps every frame through its burst at any distance and every second frame after (governedStride's `blastAge`), and
+ * pays for it as it starts with fewer, larger particles far off. The share of each emitter's particles it puts out, seen
+ * `d` m away: all within FAR_BLAST_FROM or with nothing cut; down to FAR_BLAST_SHARE at FAR_BLAST_TO and beyond (a
+ * smooth ramp between), times the governor's level up to half (the level from which far effects stepped every third
+ * frame). Far off, a blast's smoke puffs and sparks are a few pixels each: half as many, each a little larger
+ * (farBlastAmount, FAR_BLAST_GROW), keep its outline and nearly all its cover, so it reads the same at that distance and
+ * costs no more than its skipped frames saved (docs/perf/2026-12-07-big-battles.md, step 6). Colours, timing and fades
+ * are the pack's.
+ */
+export function farBlastShare(d: number, level = governor.level): number {
+  if (level <= 0 || d <= FAR_BLAST_FROM) return 1;
+  const x = Math.min(1, (d - FAR_BLAST_FROM) / (FAR_BLAST_TO - FAR_BLAST_FROM));
+  const ramp = x * x * (3 - 2 * x);
+  return 1 - (1 - FAR_BLAST_SHARE) * ramp * Math.min(1, level * 2);
+}
+
+/**
+ * An explosion emitter's particles at `share` (farBlastShare): its count, at least 2 (one of fewer than FAR_BLAST_MIN
+ * keeps them all), and the size each is drawn at (times the pack's): (amount / count) ** FAR_BLAST_GROW.
+ */
+export function farBlastAmount(amount: number, share: number): { amount: number; size: number } {
+  if (share >= 1 || amount < FAR_BLAST_MIN) return { amount, size: 1 };
+  const n = Math.max(2, Math.round(amount * share));
+  return { amount: n, size: (amount / n) ** FAR_BLAST_GROW };
 }
 
 /**

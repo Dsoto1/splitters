@@ -6164,7 +6164,8 @@ export class GameView {
     // Reduce flashing: dimmed and drawn smaller near the camera, and brought up over a few frames instead of popping in white.
     const calm = reduceFlashing() ? { gain: this.blastStrength(at, radius), fadeIn: BLAST_FADE_IN } : {};
     const scale = Math.max(minScale, radius * fx.scale) * this.blastSize(at, radius);
-    const played = this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, y, at.z), { scale, ...(fx.tint ? { tint: fx.tint } : {}), ...calm });
+    // (`blast`: every frame in view however far, with fewer, larger particles far off: frameGovernor.ts farBlastShare.)
+    const played = this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, y, at.z), { scale, blast: true, ...(fx.tint ? { tint: fx.tint } : {}), ...calm });
     this.heatHaze?.blast({ x: at.x, y, z: at.z }, radius);
     // From inside its smoke the view hazes over a little (updateSmokeFog: a dark grey, eased in and out).
     if (played) this.blastHaze.push({ x: at.x, y: y + scale * 0.6, z: at.z, radius: scale * BLAST_HAZE.reach, born: performance.now() });

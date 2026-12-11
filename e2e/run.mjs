@@ -17531,7 +17531,7 @@ const FLASHING_PARTS = {
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun'], night: ['farblast'] },
 };
 
 /**
@@ -18437,6 +18437,29 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
       look: aim([0, 0, 8], [0, 0.5, 13]),
       bots: [],
       at: { 6: () => blast([-1.2, 0.3, 11.5]), 14: () => blast([1, 0.3, 12.5]), 22: () => blast([0, 0.3, 11]), 30: () => blast([-0.4, 0.3, 13]) },
+    },
+    {
+      // Far explosions (docs/perf/2026-12-07-big-battles.md, step 6): three grenade blasts 50 m off with the frame
+      // governor held at its full level, so each steps every frame in view through its burst and starts with fewer, larger particles
+      // (frameGovernor.ts farBlastShare).
+      name: 'farblast',
+      label: 'three grenade blasts 50 m in front of the camera in 1 s, the frame governor at its full level (fewer, larger particles, every frame through the burst)',
+      weapon: 'core.arc_caster',
+      me: [-40, 0, 40],
+      look: aim([-40, 0, 40], [-4, 1.5, 6]),
+      bots: [],
+      // (The last run's blasts played out first, 3 s on the page's clock: they held places of the far one-shots' cap.)
+      before: async () => {
+        await step(90);
+        await page.evaluate(() => {
+          window.__governor.held = window.__governor.level = window.__governor.target = 1;
+          window.__cs.view.vfx.farBlasts = 0;
+        });
+      },
+      after: () => page.evaluate(() => (window.__governor.held = window.__governor.level = window.__governor.target = 0)),
+      at: { 6: () => blast([-4, 0.3, 6]), 20: () => blast([-1, 0.3, 9]), 34: () => blast([-6, 0.3, 3]) },
+      seen: () => page.evaluate(() => window.__cs.view.vfx.farBlasts),
+      sees: (_on, n) => n === 3,
     },
     {
       // Physics barrels (sim/barrels.ts): one thrown up 5 m in front of you lands, its fuse burns half a second, and it
