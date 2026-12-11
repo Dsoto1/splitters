@@ -3006,7 +3006,7 @@ export class Match {
     // (The main area's places: regions, lanes and vantage spots a route gets to, not roofs and pits.)
     const places = this.nav.mainPlaces();
     // (With the map's bot hints, MapMaker's: extra candidates on top of the computed spots; bots/hints.ts.)
-    this.director ??= new BotDirector(this.seed, regionLayout(places), places, (a, b) => this.physics.lineOfSight(a, b), mapBotHints(this.map));
+    this.director ??= new BotDirector(this.seed, regionLayout(places, this.groundAt), places, (a, b) => this.physics.lineOfSight(a, b), mapBotHints(this.map));
     const roles = assignRoles(
       bots.map((c) => ({ slot: c.slot, profile: c.bot!.profile })),
       this.rules.botStyle ?? 'mixed',

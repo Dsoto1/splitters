@@ -1,4 +1,5 @@
 import type { LookHitbox } from '../sim/hitbox.ts';
+import { HIGH_GROUND } from './height.ts';
 import { botBand, ttkEdge } from './weaponBands.ts';
 import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles, type Vec3, hypot } from '../math.ts';
 import { TALL_SIZE, type NavWorld } from '../nav/index.ts';
@@ -299,6 +300,7 @@ export type BotDoing =
   | 'pickup'
   | 'post'
   | 'postTravel'
+  | 'perch'
   | 'fight'
   | 'cover'
   | 'retreat'
@@ -402,6 +404,11 @@ const FIT_AHEAD = 80;
 const EXIT_GROUND_WAIT = 8;
 /** A pickup a bot got stuck going for is left alone this long (s). */
 const PICKUP_GIVE_UP_SECONDS = 90;
+/** High ground (fix 6): a taste for it from which a bot claims its perch and holds it on arrival, and how long (s, before its aggression). */
+const PERCH_TASTE = 0.5;
+const PERCH_HOLD: readonly [number, number] = [6, 14];
+/** On the way up to a perch, a pickup further than this (m) doesn't turn it aside. */
+const PERCH_PICKUP_REACH = 20;
 /** A ladder with this many teammates ahead at its end or on it is busy (ladderBusy); looked for this far from its end (m). */
 const LADDER_BUSY = 2;
 const LADDER_LOOK = 6;
@@ -815,6 +822,11 @@ export class BotBrain {
   private readonly lossRng: () => number;
   /** A noise worth checking out. */
   private heard: { pos: Vec3; tick: number } | null = null;
+  /**
+   * High ground it picked to go up to (fix 6: an upper floor or a roof over the fight, RegionMap.perch): once there it
+   * keeps watch from it for a short spell (`hold` ticks) before its next goal; a fight takes over as anywhere.
+   */
+  private perch: { pos: Vec3; arrived: number; hold: number } | null = null;
   /** A gun close enough to fetch before going on (set while deciding). */
   private gunNearby: Vec3 | null = null;
   /** A noise or sighting we couldn't get to: noises near it are ignored for a while. */
@@ -1529,7 +1541,7 @@ export class BotBrain {
     const hold = kind === 'sniper' ? 25 + this.routeRng() * 25 : this.arena ? 10 + this.routeRng() * 8 : this.methodical ? 25 + this.routeRng() * 20 : 18 + this.routeRng() * 17;
     // Getting there gets a generous allowance; the hold starts on arrival.
     this.post = { board, spot: i, kind, arrived: -1, hold: Math.round(TICK_RATE * hold), until: tick + TICK_RATE * 40, shots: 0, moving: false };
-    board.claim(i, this.slot, this.post.until);
+    board.claim(i, this.slot, this.post.until, plan.side);
     this.lastSpot = i;
   }
 
@@ -1552,7 +1564,7 @@ export class BotBrain {
       if (d < 1.2 && Math.abs(me.y - spot.pos.y) < 1.5) {
         p.arrived = tick;
         p.until = tick + p.hold;
-        p.board.claim(p.spot, this.slot, p.until);
+        p.board.claim(p.spot, this.slot, p.until, view.plan?.side);
       } else {
         const moveYaw = this.followPathTo(view, spot.pos, false);
         if (moveYaw === null) {
@@ -2416,17 +2428,38 @@ export class BotBrain {
             this.roamRoute = cl.route ? { c: cl.route, goal: { ...cl.goal } } : null;
           } else if (!this.roamGoal) this.roamGoal = { ...cl.goal };
         } else this.squadGoal = null;
-        if (!this.roamGoal || horizontalDistance(me.pos, this.roamGoal) < 2 || (tick + this.slot) % (TICK_RATE * 2) === 0) {
-          // Re-evaluate pickups now and then; otherwise keep advancing on the current goal.
-          const pick = this.pickupGoal(view);
+        // Up on the high ground it picked: keeps watch over the fight from it for a spell, then on (a fight takes over
+        // before this, as anywhere).
+        const pc = this.perch;
+        if (pc && this.roamGoal !== pc.pos) this.perch = null;
+        else if (pc && horizontalDistance(me.pos, pc.pos) < 2.5 && Math.abs(me.pos.y - pc.pos.y) < 1.5) {
+          if (pc.arrived < 0) pc.arrived = tick;
+          if (tick - pc.arrived < pc.hold) {
+            const w = this.keepWatch(view, { pos: pc.pos, radius: 3, watch: this.lastKnown?.pos ?? nearestOf(view.plan?.towards, me.pos) });
+            moveYaw = w.moveYaw;
+            stance = w.stance;
+            moveScale = w.moveScale;
+            lookDone = true;
+            doing = 'perch';
+            break;
+          }
+          this.perch = null;
+          this.roamGoal = null;
+        }
+        // (Reached: close by and on its level. Under a goal on an upper floor or a roof isn't there, fix 6.)
+        const at = (g: Vec3, r: number) => horizontalDistance(me.pos, g) < r && Math.abs(me.pos.y - g.y) < 2.5;
+        if (!this.roamGoal || at(this.roamGoal, 2) || (tick + this.slot) % (TICK_RATE * 2) === 0) {
+          // Re-evaluate pickups now and then; otherwise keep advancing on the current goal. (On the way up to a perch,
+          // only one close by: before, the next pickup check, within 2 s, sent it off for an item across the map.)
+          const pick = this.pickupGoal(view, undefined, this.perch ? PERCH_PICKUP_REACH : Infinity);
           if (pick) this.roamGoal = this.pickupAt = pick;
-          else if (this.squadGoal && horizontalDistance(me.pos, this.squadGoal) > 2 && (!this.roamGoal || horizontalDistance(me.pos, this.roamGoal) < 2)) {
+          else if (this.squadGoal && !at(this.squadGoal, 2) && (!this.roamGoal || at(this.roamGoal, 2))) {
             // Back from a detour (a pickup, a goal it reached or couldn't reach): on to the squad's goal again, not one
             // of its own. (Before, a member or the leader that picked something up went off to a goal of its own until
             // the squad picked its next one: the leader one way, the members another, regrouping back and forth.)
             this.roamGoal = { ...this.squadGoal };
             this.via = null;
-          } else if (!this.roamGoal || horizontalDistance(me.pos, this.roamGoal) < 2) this.pickAdvanceGoal(view);
+          } else if (!this.roamGoal || at(this.roamGoal, 2)) this.pickAdvanceGoal(view);
         }
         let goal = this.roamGoal!;
         if (this.via) {
@@ -2444,7 +2477,7 @@ export class BotBrain {
         const regroup = this.regrouping;
         if (regroup) goal = cl!.leaderPos;
         // A member already near the squad's goal waits there for the squad's next one (no crowding onto one spot).
-        const waiting = follower && !regroup && !!this.squadGoal && !!this.roamGoal && horizontalDistance(this.roamGoal, this.squadGoal) < 1 && horizontalDistance(me.pos, this.squadGoal) < 8;
+        const waiting = follower && !regroup && !!this.squadGoal && !!this.roamGoal && horizontalDistance(this.roamGoal, this.squadGoal) < 1 && at(this.squadGoal, 8);
         // (Waiting, it keeps watch round the squad's goal, facing the enemy's side: no standing about.)
         const watching = waiting ? this.keepWatch(view, { pos: this.squadGoal!, radius: 7, watch: nearestOf(view.plan?.towards, me.pos) }) : null;
         moveYaw = watching ? watching.moveYaw : this.followPathTo(view, goal, regroup);
@@ -4394,6 +4427,18 @@ export class BotBrain {
    * of several routes, so teammates spread out); otherwise the places it
    * hasn't checked lately.
    */
+  /**
+   * How much this bot values reachable high ground in its own goal picks (fix 6, 0..1): lone wolves, snipers and
+   * campers between posts most, tactical bots and natural marksmen and campers next, everyone else a little;
+   * berserkers and reckless bots not at all. A tactically sharper bot values it more.
+   */
+  highTaste(role: string | undefined): number {
+    const p = this.profile;
+    if (hasTag(p, 'BERSERKER') || hasTag(p, 'RECKLESS')) return 0;
+    const base = role === 'lone_wolf' || role === 'sniper' || role === 'camper' ? 1 : hasTag(p, 'TACTICAL') || hasTag(p, 'SNIPER') || hasTag(p, 'CAMPER') ? 0.8 : 0.25;
+    return base * (0.6 + p.tacticalAwareness / 250);
+  }
+
   private pickAdvanceGoal(view: BotWorldView): void {
     // Only somewhere a route gets to from here (a region's spot on a roof, an enemy spawn up a one-way drop: another
     // pick), and a lane waypoint only if a route gets to it too. (Before, such goals were searched for, failed and
@@ -4418,7 +4463,11 @@ export class BotBrain {
       // each bot its own taste (explorers range far, lone wolves keep away from the rest) and its own route.
       const lone = plan.role === 'lone_wolf';
       const explore = this.profile.exploration / 100;
-      const o = { from: me.pos, tick: view.tick, rng: this.routeRng, ideal: 25 + explore * 50 + (lone ? 20 : 0), novelty: hasTag(this.profile, 'EXPLORER') ? 2 : 0.7 + explore, crowd: lone ? 2.5 : hasTag(this.profile, 'GRUNT') ? 0.2 : 0.8, towards: plan.towards, push: lone ? 1 : 1.7 - explore * 0.6, contact: lone ? 0.3 : 1 - explore * 0.4, memory: this.memory };
+      // (High ground over the fight, by taste: lone wolves, snipers and campers between posts, tactical bots; less with
+      // enemies close by.)
+      const high = this.highTaste(plan.role);
+      const recent = (t: { tick: number } | null) => !!t && view.tick - t.tick < TICK_RATE * 5;
+      const o = { from: me.pos, tick: view.tick, rng: this.routeRng, ideal: 25 + explore * 50 + (lone ? 20 : 0), novelty: hasTag(this.profile, 'EXPLORER') ? 2 : 0.7 + explore, crowd: lone ? 2.5 : hasTag(this.profile, 'GRUNT') ? 0.2 : 0.8, towards: plan.towards, push: lone ? 1 : 1.7 - explore * 0.6, contact: lone ? 0.3 : 1 - explore * 0.4, memory: this.memory, high, near: recent(this.lastKnown) || recent(this.heard) };
       // Team modes: often (more often the more aggressive) straight for the enemy's side, as before, by its own route;
       // otherwise somewhere the side hasn't been. Fights keep happening; the map gets used.
       const push = !lone && !!plan.towards?.length && this.routeRng() < 0.3 + this.profile.aggression / 250;
@@ -4427,6 +4476,13 @@ export class BotBrain {
       if (pick && av && view.tick < av.until && horizontalDistance(pick.pos, av.pos) < 6) pick = plan.regions.pick(o);
       if (pick) {
         this.roamGoal = pick.pos;
+        // High ground: the side's other bots leave this perch to it for a while, and it holds it a spell on arrival.
+        if (pick.region >= 0 && high >= PERCH_TASTE && plan.regions.heightOf(pick.region) >= HIGH_GROUND) {
+          plan.regions.perch(pick.region, view.tick + TICK_RATE * 40);
+          const hold = (PERCH_HOLD[0] + this.routeRng() * (PERCH_HOLD[1] - PERCH_HOLD[0])) * (1.2 - this.profile.aggression / 200);
+          this.perch = { pos: pick.pos, arrived: -1, hold: Math.round(TICK_RATE * hold) };
+          return;
+        }
         // Straight for the enemy's side: by the cheapest corridor of the side's trip there now (teammates on it, and
         // deaths and sightings near it, priced in: loose bots spread over the ways by themselves).
         const route = push ? cheapestRoute(plan.trips, pick.pos, this.routeRng) : null;

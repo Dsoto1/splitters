@@ -1,6 +1,7 @@
 import { horizontalDistance, type Vec3, hypot } from '../math.ts';
 import { TICK_RATE } from '../sim/constants.ts';
 import type { MapMemory } from './explore.ts';
+import { HIGH_GROUND, climbDistance, heightOver, highValue } from './height.ts';
 
 /** Region size (m): a few rooms, a street, a stretch of field. */
 export const REGION = 24;
@@ -11,14 +12,24 @@ export interface RegionLayout {
   /** A walkable spot per region (the sample place nearest its centre). */
   readonly spots: readonly Vec3[];
   readonly index: ReadonlyMap<number, number>;
+  /** Each spot's height over the ground round about (m; height.ts): an upper floor, a roof or a raised position. */
+  readonly heights: Float32Array;
+  /** The regions whose spot is high ground (HIGH_GROUND and up): looked at on top of the random samples by picks that value it. */
+  readonly high: readonly number[];
 }
+
+/** High-ground regions looked at per pick that values it (RegionPick.high), on top of its samples. */
+const HIGH_SAMPLES = 6;
 
 const layouts = new WeakMap<readonly Vec3[], RegionLayout>();
 
 const regionKey = (p: Vec3): number => ((Math.floor(p.x / REGION) + 1024) * 2048 + (Math.floor(p.z / REGION) + 1024)) * 128 + (Math.floor(p.y / FLOOR) + 64);
 
-/** The regions over a navmesh's sample places (NavWorld.places()), built once per places list. */
-export function regionLayout(places: readonly Vec3[]): RegionLayout {
+/**
+ * The regions over a navmesh's sample places (NavWorld.places()), built once per places list. `terrain`: the map's
+ * terrain height, for each region's height as high ground (height.ts heightOver).
+ */
+export function regionLayout(places: readonly Vec3[], terrain?: ((x: number, z: number) => number | null) | null): RegionLayout {
   let l = layouts.get(places);
   if (l) return l;
   const best = new Map<number, { p: Vec3; d: number }>();
@@ -33,7 +44,10 @@ export function regionLayout(places: readonly Vec3[]): RegionLayout {
   const keys = [...best.keys()].sort((a, b) => a - b);
   const index = new Map<number, number>();
   keys.forEach((k, i) => index.set(k, i));
-  l = { spots: keys.map((k) => best.get(k)!.p), index };
+  const spots = keys.map((k) => best.get(k)!.p);
+  const over = heightOver(places, terrain);
+  const heights = Float32Array.from(spots, over);
+  l = { spots, index, heights, high: spots.map((_, i) => i).filter((i) => heights[i]! >= HIGH_GROUND) };
   layouts.set(places, l);
   return l;
 }
@@ -59,7 +73,18 @@ export interface RegionPick {
   contact?: number;
   /** Regions sampled (bounded work). */
   samples?: number;
+  /**
+   * How much reachable high ground draws the bot (0: not at all; about 1: lone wolves, snipers and campers between
+   * posts; squads holding an area less): an upper floor or a roof over the fight, not one far behind it. Its climb is
+   * still paid for (each metre up as two of walking); with `high` set, going down costs a metre a metre.
+   */
+  high?: number;
+  /** Enemies close to the bot now (seen or heard lately): climbing away from them is worth half as much. */
+  near?: boolean;
 }
+
+/** Leaving out high ground a teammate went up to lately (RegionMap.perch), so a side's bots spread over the perches. */
+const PERCH_TAKEN = 1.5;
 
 /**
  * One side's knowledge of the map at region level: when someone on the side
@@ -75,6 +100,8 @@ export class RegionMap {
   readonly claimedUntil: Float64Array;
   /** Until when each region counts as where the side last met the enemy. */
   readonly contactUntil: Float64Array;
+  /** Until when each region's high ground is a teammate's perch (RegionMap.perch). */
+  readonly perchUntil: Float64Array;
   /** The regions of the latest contacts (a few, newest last): always among the candidates a pick looks at. */
   private readonly contacts: number[] = [];
 
@@ -84,6 +111,31 @@ export class RegionMap {
     this.count = new Uint16Array(n);
     this.claimedUntil = new Float64Array(n);
     this.contactUntil = new Float64Array(n);
+    this.perchUntil = new Float64Array(n);
+  }
+
+  /** A bot of the side is going up to the high ground of region `i`: the others leave it to it until `until`. */
+  perch(i: number, until: number): void {
+    if (i >= 0) this.perchUntil[i] = until;
+  }
+
+  /** A region's height over the ground round about (m), or 0. */
+  heightOf(i: number): number {
+    return i >= 0 ? (this.layout.heights[i] ?? 0) : 0;
+  }
+
+  /**
+   * How well high ground at `p` overlooks the action, 0.2..1: the side's latest contacts, else the enemy's side. Best
+   * from 15 to 90 m off (a view over the fight); right on top of it less (climbing in the middle of it), and fading
+   * further out (a dead end far from the action).
+   */
+  overlook(p: Vec3, tick: number, towards?: readonly Vec3[] | null): number {
+    let near = Infinity;
+    for (const i of this.contacts) if (tick < this.contactUntil[i]!) near = Math.min(near, horizontalDistance(this.layout.spots[i]!, p));
+    if (near === Infinity && towards?.length) for (const t of towards) near = Math.min(near, horizontalDistance(t, p));
+    if (near === Infinity || near < 15) return 0.6;
+    if (near <= 90) return 1;
+    return Math.max(0.2, 1 - (near - 90) / 60);
   }
 
   /** Someone on the side is fighting an enemy seen at `p`. */
@@ -135,15 +187,23 @@ export class RegionMap {
     let fromTowards = Infinity;
     if (o.towards?.length && o.push) for (const t of o.towards) fromTowards = Math.min(fromTowards, horizontalDistance(t, o.from));
     const extra = o.contact ? this.contacts.length : 0;
-    for (let s = 0; s < samples + extra; s++) {
-      const i = s < samples ? Math.floor(o.rng() * n) : this.contacts[s - samples]!;
+    const highs = this.layout.high;
+    const extraHigh = o.high && highs.length ? Math.min(HIGH_SAMPLES, highs.length) : 0;
+    for (let s = 0; s < samples + extra + extraHigh; s++) {
+      const i = s < samples ? Math.floor(o.rng() * n) : s < samples + extra ? this.contacts[s - samples]! : highs[Math.floor(o.rng() * highs.length)]!;
       const p = this.layout.spots[i]!;
-      const d = horizontalDistance(p, o.from) + Math.abs(p.y - o.from.y) * 2;
+      const d = climbDistance(horizontalDistance(p, o.from), o.from, p, 2, o.high ? 1 : 2);
       if (d < 12) continue;
       const sideAge = Math.min(90, (o.tick - this.lastVisit[i]!) / TICK_RATE) / 90;
       const ownAge = o.memory ? Math.min(90, o.memory.ageSeconds(p, o.tick)) / 90 : 1;
       let score = (sideAge * 0.6 + ownAge * 0.4) * 2 * o.novelty - Math.abs(d - o.ideal) / 40 - Math.min(this.count[i]!, 6) * 0.25 * o.crowd + o.rng() * 0.6;
       if (o.avoidClaimed && o.tick < this.claimedUntil[i]!) score -= 1.5;
+      // High ground over the fight, for the bots that like it (its climb is in `d` above).
+      const h = this.layout.heights[i]!;
+      if (o.high && h >= HIGH_GROUND) {
+        score += o.high * highValue(h) * this.overlook(p, o.tick, o.towards) * (o.near ? 0.5 : 1);
+        if (o.tick < this.perchUntil[i]!) score -= PERCH_TAKEN * o.high;
+      }
       // Where the side is meeting the enemy, unless plenty of the side are there already (not everyone into one fight).
       if (o.contact && o.tick < this.contactUntil[i]! && this.count[i]! < 4) score += o.contact;
       if (o.towards?.length && o.push) {
