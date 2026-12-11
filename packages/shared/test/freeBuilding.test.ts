@@ -13,6 +13,7 @@ import {
   coplanarOverlaps,
   deriveBuilding,
   eraseCommand,
+  isBuildNote,
   invertCommand,
   loadMap,
   migrateMapDocument,
@@ -204,7 +205,7 @@ describe('a Room is floor + walls + ceiling, each changed on its own', () => {
     expect(b.def.building.storeys[0]!.noFloor).toBeUndefined();
   });
 
-  it('Erase ceiling takes out a bay’s ceiling only; Ceiling (or a Room drawn there) puts it back', () => {
+  it('Erase ceiling takes out a bay’s ceiling only; Ceiling puts it back (a Room drawn there changes nothing)', () => {
     let doc = room();
     doc = run(doc, eraseCommand(doc, { kind: 'ceiling', bay: [0, 0] }, 0));
     let k = blocks(only(doc).def.building);
@@ -216,8 +217,8 @@ describe('a Room is floor + walls + ceiling, each changed on its own', () => {
     const back = run(doc, ceilingCommand(doc, { x0: 0, y0: 0, x1: 0, y1: 0 }, 0));
     expect(blocks(only(back).def.building).roofs.map((f) => f.size)).toEqual([[8, 0.5, 4]]);
     expect(only(back).def.building.storeys[0]!.noCeiling).toBeUndefined();
-    const again = run(doc, roomCommand(doc, { x0: 0, y0: 0, x1: 0, y1: 0 }, 0));
-    expect(blocks(only(again).def.building).roofs.map((f) => f.size)).toEqual([[8, 0.5, 4]]);
+    // (Owner, 2026-12-11) a Room inside a building adds nothing where its floor is there: a note, not a ceiling.
+    expect(isBuildNote(roomCommand(doc, { x0: 0, y0: 0, x1: 0, y1: 0 }, 0))).toBe(true);
   });
 
   it('floor, walls and ceiling all taken out: the bay goes, nothing stands there', () => {
