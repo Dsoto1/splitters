@@ -124,3 +124,53 @@ describe('a rooftop over a street', () => {
     for (const r of run) expect(r).toBeLessThan(2.5);
   }, 120_000);
 });
+
+/**
+ * Footsteps: a bot standing in the yard looking away (+z), the player 9-11 m behind it moving across for 3 s, sprinting
+ * or crouch-walking. Returns the bot's meter on them at its fullest, and whether it turned to look.
+ */
+function footsteps(how: 'sprint' | 'crouch' | 'walk', seed = 1): { level: number; looked: boolean } {
+  const match = new Match(street(), { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0 }, seed);
+  const me = match.addHuman('runner')! as Combatant;
+  const bot = match.addBot('listener', { ...CORE_BOT_PROFILES[1]!, tags: [] }, BOT_DIFFICULTIES.normal, false)! as Combatant;
+  const brain = bot.bot! as unknown as { yaw: number; pitch: number; notice: NoticeMeter; glimpse: { tick: number } | null };
+  me.move.pos = { x: -4, y: 0, z: 2 };
+  let seq = 0;
+  let level = 0;
+  let looked = false;
+  // (Half a second to settle on the ground first: the drop onto it from the spawn is a landing.)
+  for (let t = 0; t < TICK_RATE / 2; t++) {
+    match.queueInputs(me.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: Math.PI / 2, pitch: 0, buttons: 0 }]);
+    bot.move = { pos: { x: 0, y: 0, z: 30 }, velY: 0, grounded: true };
+    match.step();
+  }
+  brain.notice.clear();
+  for (let t = 0; t < 3 * TICK_RATE; t++) {
+    const buttons = how === 'sprint' ? BUTTON_SPRINT : how === 'crouch' ? BUTTON_CROUCH : 0;
+    // Across, behind the bot (yaw pi/2: along +x).
+    match.queueInputs(me.slot, [{ seq: ++seq, forward: 1, right: 0, yaw: Math.PI / 2, pitch: 0, buttons }]);
+    bot.move = { pos: { x: 0, y: 0, z: 12 }, velY: 0, grounded: true };
+    brain.yaw = 0;
+    brain.pitch = 0;
+    me.health = bot.health = 100;
+    match.step();
+    level = Math.max(level, brain.notice.level(me.slot, match.tick, 8));
+    if (brain.glimpse && match.tick - brain.glimpse.tick < 2) looked = true;
+  }
+  match.destroy();
+  return { level, looked };
+}
+
+describe('footsteps', () => {
+  it('sprinting behind a bot is heard (its meter fills and it looks), walking less, crouch-walking not at all', () => {
+    const sprint = footsteps('sprint');
+    const walk = footsteps('walk');
+    const crouch = footsteps('crouch');
+    console.log(`footsteps: sprint ${sprint.level.toFixed(2)} (${sprint.looked}), walk ${walk.level.toFixed(2)} (${walk.looked}), crouch ${crouch.level.toFixed(2)} (${crouch.looked})`);
+    expect(sprint.level).toBeGreaterThan(0.3);
+    expect(sprint.looked).toBe(true);
+    expect(walk.level).toBeLessThan(sprint.level);
+    expect(crouch.level).toBe(0);
+    expect(crouch.looked).toBe(false);
+  }, 60_000);
+});

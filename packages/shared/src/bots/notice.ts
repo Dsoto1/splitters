@@ -69,6 +69,27 @@ export const NOTICE = {
   shownEvery: 12,
 } as const;
 
+/**
+ * Footsteps (owner, 2026-12-11; docs/BOTS.md, "Noticing"): how far (m) a step is heard, by how one moves, and how often
+ * a step is made (ticks). Crouch-walking and prone are silent; so is standing. A heard step fills an enemy's meter by
+ * up to `fill` (the closer the more: fill * (1 - d / range)) and turns the bot to look; several close ones can fill
+ * it. Made by the match once per mover per cadence (sim/match.ts noteSteps): no cost per bot but a pass over the list.
+ */
+export const STEPS = {
+  sprint: 15,
+  land: 15,
+  walk: 7,
+  /** Faster than this (m/s) on the ground is walking (a step is heard); slower is creeping (silent). */
+  walkSpeed: 1.2,
+  /** In the air at least this long (ticks) before a landing is heard. */
+  airTicks: 20,
+  sprintEvery: 18,
+  walkEvery: 30,
+  /** A step heard is kept this long (ticks). */
+  keep: TICK_RATE / 2,
+  fill: 0.45,
+} as const;
+
 /** One sighting, as the meter's rate reads it. */
 export interface NoticeSighting {
   /** Distance (m). */
@@ -180,6 +201,15 @@ export class NoticeMeter {
     const level = fresh ? 0 : drained(e, tick, gap);
     const dt = (fresh ? gap : Math.min(gap, Math.max(0, tick - was))) / TICK_RATE;
     e.level = Math.min(1, level + rate * dt);
+    e.tick = tick;
+    if (e.level >= 1) e.seen = tick;
+    return e.level;
+  }
+
+  /** A footstep heard: up by `amount` (drained first), at most to full. Returns the new level. */
+  bump(slot: number, tick: number, amount: number): number {
+    const e = this.entry(slot, tick);
+    e.level = Math.min(1, drained(e, tick, 0) + amount);
     e.tick = tick;
     if (e.level >= 1) e.seen = tick;
     return e.level;

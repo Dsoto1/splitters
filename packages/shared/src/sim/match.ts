@@ -1,7 +1,8 @@
 import { cachedWallSections } from './breakWalls.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { simProfile } from './profile.ts';
-import { BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MountView, type NoiseView, type OrderGoal, type PickupView, type SeatView } from '../bots/brain.ts';
+import { BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MountView, type NoiseView, type OrderGoal, type PickupView, type SeatView, type StepView } from '../bots/brain.ts';
+import { STEPS } from '../bots/notice.ts';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, profileFor, type BotDifficulty, type BotProfile, type BotStyle } from '../bots/profile.ts';
 import { botSetInUse, mapBotSet, type BotEntry, type BotSet } from './botSet.ts';
 import { SightCache } from '../bots/sight.ts';
@@ -1021,6 +1022,9 @@ export class Match {
   private readonly ambient: { mount: number; driver: TrackDriver; stuck: number }[] = [];
   /** Recent gunfire and explosions, for bots' hearing. */
   private noises: NoiseView[] = [];
+  /** Recent footsteps (bots/notice.ts STEPS), for bots' noticing; and each mover's last place, time in the air and next step. */
+  private steps: StepView[] = [];
+  private readonly stepState = new Map<number, { x: number; z: number; air: number; next: number }>();
   /**
    * A stream's small splashes, one sent per shooter (sim/smallSplash.ts; docs/LOOK.md "Small splashes"): a stream's
    * splashes go out as the ones the clients draw. `merged` counts the ones left out (perf tools).
@@ -2588,6 +2592,7 @@ export class Match {
     const events = this.pendingEvents;
     this.pendingEvents = [];
     this.noteCombat(events);
+    this.noteSteps();
     this.noteObjectives(events);
     this.awards.events(
       events,
@@ -2761,6 +2766,7 @@ export class Match {
     const zombies = this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde';
     const mounts = this.mounts.length ? this.mountViews(actors) : undefined;
     const noises = this.noises.length ? this.noises : undefined;
+    const steps = this.steps.length ? this.steps : undefined;
     // Living members of each side (a bot finds itself in its own list and skips it).
     const factionViews = new Map<string, CombatantView[]>();
     for (const o of actors) {
@@ -2868,6 +2874,7 @@ export class Match {
         friendlyFire: (this.rules.friendlyFire ?? 'off') !== 'off' && !c.npc ? true : undefined,
         // Focused bots (flag carriers) also ignore distant gunfire and near misses: they keep running.
         noises: aware < Infinity ? undefined : noises,
+        steps: aware < Infinity ? undefined : steps,
         shotAt: aware < Infinity ? null : (c.shotAt ?? null),
         // Bots that may not take a vehicle right now (carrying the bomb, leading hostages) don't see any to get in.
         mounts: aware < Infinity ? undefined : mounts && !c.mount && this.mode?.blocksVehicle(c) ? mounts.filter((m) => m.kind !== 'vehicle') : mounts,
@@ -3282,6 +3289,44 @@ export class Match {
     const arc = gs !== null && gs !== c.mount!.seat ? (aim.driverArc ?? aim.arc) : aim.arc;
     const ammo = gs === null ? undefined : m.def.seats[gs]!.ammo;
     return { mount: m.index, seat: c.mount!.seat, role: seat.role, ...(seat.role !== 'driver' && !seat.seated && !m.def.airplane ? { ducks: true } : {}), ...(gun ? { weapon: gun.def } : {}), ...(arc !== undefined ? { arc } : {}), ...(aim.facing ? { facing: aim.facing } : {}), heat: gun?.heat ?? 0, overheated: gun?.overheated ?? false, ...(gun?.shells !== undefined && ammo ? { shells: gun.shells, maxShells: ammo.max, ...(ammo.pickups ? { refills: ammo.pickups } : {}) } : {}) };
+  }
+
+  /**
+   * Footsteps (bots/notice.ts STEPS; docs/BOTS.md, "Noticing"): each person and bot on foot makes a step now and then
+   * by how it moves (sprinting heard furthest, walking less, crouch-walking and creeping not at all) and one on landing
+   * from a jump; kept STEPS.keep ticks. Only made while a bot is in the match to hear them.
+   */
+  private noteSteps(): void {
+    const tick = this.tick;
+    const keep = this.steps;
+    let n = 0;
+    for (const st of keep) if (tick - st.tick < STEPS.keep) keep[n++] = st;
+    keep.length = n;
+    const all = this.combatants();
+    if (!all.some((c) => c.kind === 'bot' && c.alive)) return;
+    for (const c of all) {
+      const p = c.move.pos;
+      let s = this.stepState.get(c.slot);
+      if (!s) this.stepState.set(c.slot, (s = { x: p.x, z: p.z, air: 0, next: tick }));
+      const speed = Math.hypot(p.x - s.x, p.z - s.z) / TICK_DT;
+      s.x = p.x;
+      s.z = p.z;
+      if (!c.alive || c.mount || c.move.zip !== undefined || c.move.climb || c.move.chute) {
+        s.air = 0;
+        continue;
+      }
+      if (!c.move.grounded) {
+        s.air++;
+        continue;
+      }
+      let range = 0;
+      if (s.air >= STEPS.airTicks) range = STEPS.land;
+      else if (tick >= s.next && speed > STEPS.walkSpeed && !stanceOf(c.move)) range = c.move.sprint ? STEPS.sprint : STEPS.walk;
+      s.air = 0;
+      if (!range) continue;
+      s.next = tick + (c.move.sprint ? STEPS.sprintEvery : STEPS.walkEvery);
+      keep.push({ pos: { x: p.x, y: p.y, z: p.z }, tick, by: c.slot, range });
+    }
   }
 
   /**

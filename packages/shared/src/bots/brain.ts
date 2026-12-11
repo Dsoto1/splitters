@@ -59,7 +59,7 @@ import {
   type SeatView,
 } from './vehicles.ts';
 import { followGuide, type Guide } from './guides.ts';
-import { NOTICE, NoticeMeter, noticeRate } from './notice.ts';
+import { NOTICE, NoticeMeter, STEPS, noticeRate } from './notice.ts';
 import { TurnController, turnSkillFrom } from './turn.ts';
 
 export type { MountView, SeatView } from './vehicles.ts';
@@ -137,6 +137,14 @@ export interface InventoryView {
   altReady?: boolean;
 }
 
+/** A footstep heard (notice.ts STEPS): where, when, whose, and how far it carries (m). */
+export interface StepView {
+  pos: Vec3;
+  tick: number;
+  by: number;
+  range: number;
+}
+
 /** Something heard: gunfire or an explosion, and who made it (actor ID, -1 for nobody). */
 export interface NoiseView {
   pos: Vec3;
@@ -212,6 +220,8 @@ export interface BotWorldView {
   friendlyFire?: boolean;
   /** Recent gunfire and explosions. */
   noises?: readonly NoiseView[];
+  /** Recent footsteps (notice.ts STEPS): they fill a bot's meter on whoever made them, and turn it to look. */
+  steps?: readonly StepView[];
   /** A shot passed close by (or hit): when, and from where. */
   shotAt?: { tick: number; from: Vec3 } | null;
   /** Turrets and vehicles on the map. */
@@ -3448,6 +3458,31 @@ export class BotBrain {
 
   private readonly noticeOut = { noticed: true, rays: 0 };
 
+  /** The last tick of footsteps it took in (hearSteps). */
+  private stepsRead = -1;
+
+  /**
+   * Footsteps (notice.ts STEPS): an enemy's step within its range of it, not someone it is already tracking, fills
+   * that enemy's meter by up to STEPS.fill (closer, more) and draws a look there. Heard enough, it knows of them (a
+   * memory spot, and seen now they are noticed at once): it still has to see them to fight.
+   */
+  private hearSteps(view: BotWorldView, steps: readonly StepView[]): void {
+    const tick = view.tick;
+    const since = this.stepsRead;
+    this.stepsRead = tick;
+    const me = view.self.pos;
+    let hostile: Set<number> | undefined;
+    for (const st of steps) {
+      if (st.tick <= since || st.by === this.slot || this.visibleSince.has(st.by)) continue;
+      const d = horizontalDistance(st.pos, me) + Math.abs(st.pos.y - me.y) * 2;
+      if (d >= st.range) continue;
+      if (!(hostile ??= slotsOf(view.others)).has(st.by)) continue;
+      const level = this.notice.bump(st.by, tick, STEPS.fill * (1 - d / st.range));
+      this.glimpse = { pos: { x: st.pos.x, y: st.pos.y + 1.2, z: st.pos.z }, tick };
+      if (level >= 1) this.enemies.note(st.by, st.pos, tick, 'heard');
+    }
+  }
+
   /**
    * They gave themselves away: fired within earshot of it lately (a noise of theirs it is within range of), or a round
    * of theirs just passed it or hit it (the shot's origin within a couple of metres of them).
@@ -4665,6 +4700,7 @@ export class BotBrain {
       this.confirmed.delete(slot);
     }
 
+    if (this.noticing && view.steps) this.hearSteps(view, view.steps);
     if (best) {
       this.targetSlot = best.o.slot;
       const t = best.o;
