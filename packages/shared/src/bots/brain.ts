@@ -402,6 +402,11 @@ const FIT_AHEAD = 80;
 const EXIT_GROUND_WAIT = 8;
 /** A pickup a bot got stuck going for is left alone this long (s). */
 const PICKUP_GIVE_UP_SECONDS = 90;
+/** A ladder with this many teammates ahead at its end or on it is busy (ladderBusy); looked for this far from its end (m). */
+const LADDER_BUSY = 2;
+const LADDER_LOOK = 6;
+/** A pickup left for a busy ladder: left alone this long (s), then worth a look again. */
+const LADDER_BUSY_PICKUP_SECONDS = 20;
 /** How far (m) a bot goes to hop into a teammate's vehicle. */
 const RIDE_REACH = 25;
 /** Enemy vehicles: how far (m, plus height) a bot goes for a rocket or grenade launcher once one has been seen lately (VEHICLE_MEMORY s). */
@@ -636,6 +641,10 @@ export class BotBrain {
   pathFailures = 0;
   /** Route searches for where it was going (followPathNow; measuring), found or not. */
   pathSearches = 0;
+  /** Re-plans held back while on a ladder's rungs (finished the climb first: onLadderLeg). */
+  ladderHolds = 0;
+  /** Pickups left because a ladder on the way was busy with teammates (ladderBusy; measuring). */
+  ladderDetours = 0;
   /** The last search that found no way (measuring: the scorecard's failed-search spots): from where, to where. */
   lastNoRoute: { goal: Vec3; from: Vec3 } | null = null;
   /** Route requests for a goal no route reaches, answered with a stand-in as near it as a route gets (measuring). */
@@ -2456,12 +2465,23 @@ export class BotBrain {
           this.roamGoal = null;
           this.via = null;
         }
+        // Going for a pickup up or down a ladder teammates are already crowding: left to them for a while, and on to
+        // something else (docs/bots/2026-12-11-ladders.md: up to 15 bots of one side on Iron Maw's crusher roof ladder
+        // for the item on its roof).
+        if (moveYaw !== null && !regroup && this.roamGoal && this.roamGoal === this.pickupAt && this.ladderBusy(view)) {
+          this.losePickup(view, this.roamGoal, LADDER_BUSY_PICKUP_SECONDS);
+          this.ladderDetours++;
+          this.roamGoal = null;
+          this.pickupAt = null;
+        }
         moveScale = watching ? watching.moveScale : this.careful() && this.clearing ? 0.7 : 1;
         if (cl && moveYaw !== null && !regroup && !watching) {
           if (follower && cl.goal && fromLeader > cl.spacing * 2 && horizontalDistance(me.pos, cl.goal) < horizontalDistance(cl.leaderPos, cl.goal) - 5) moveScale = Math.min(moveScale, 0.35);
           else if (!follower && cl.lagging) moveScale = Math.min(moveScale, 0.7);
           // Single file through doorways and onto bridges: a member right behind a teammate going the same way lets it through.
-          if (follower && this.squadmateAhead(view, moveYaw)) {
+          // (Not at a ladder's ends or on it: one teammate standing at its top held every follower there, stepping on and
+          // off the rungs, for up to 13 s on Iron Maw's crusher roof; bodies don't block each other, so they climb on.)
+          if (follower && !me.climbing && !this.atLadder(me.pos) && this.squadmateAhead(view, moveYaw)) {
             moveYaw = null;
             doing = 'singleFile';
           }
@@ -4322,10 +4342,34 @@ export class BotBrain {
   }
 
   /** `goal` is a pickup this bot can't get to (stuck on the way, or no way there): leave it alone for a good while. */
-  private losePickup(view: BotWorldView, goal: Vec3): void {
+  private losePickup(view: BotWorldView, goal: Vec3, seconds = PICKUP_GIVE_UP_SECONDS): void {
     if (!view.pickups.some((p) => horizontalDistance(p.pos, goal) < 0.5)) return;
     if (this.lostPickups.length >= 8) this.lostPickups.shift();
-    this.lostPickups.push({ pos: { ...goal }, until: view.tick + TICK_RATE * PICKUP_GIVE_UP_SECONDS });
+    this.lostPickups.push({ pos: { ...goal }, until: view.tick + TICK_RATE * seconds });
+  }
+
+  /**
+   * The route's next leg is a ladder (within LADDER_LOOK m of its near end, not on it yet) with LADDER_BUSY or more
+   * teammates already at that end or on its rungs. Bodies don't block each other, so nobody waits for long; but a
+   * line of bots going up one ladder for one item is a herd, and the item is worth less with them all ahead.
+   */
+  ladderBusy(view: BotWorldView): boolean {
+    if (view.self.climbing || !view.allies?.length) return false;
+    const me = view.self.pos;
+    const i = this.pathIndex;
+    const a = this.path[i];
+    const b = this.path[i + 1];
+    if (!a || !b || horizontalDistance(me, a) > LADDER_LOOK || Math.abs(me.y - a.y) > 1.5) return false;
+    const rise = Math.abs(b.y - a.y);
+    if (rise < 1.5 || rise < horizontalDistance(a, b) * 1.5) return false;
+    let n = 0;
+    for (const o of view.allies) {
+      if (o.slot === view.self.slot || !o.alive) continue;
+      const atEnd = horizontalDistance(o.pos, a) < 2.5 && Math.abs(o.pos.y - a.y) < 1.5 && horizontalDistance(o.pos, a) < horizontalDistance(me, a);
+      const onIt = !!o.climbing && horizontalDistance(o.pos, a) < 2.5 && o.pos.y >= Math.min(a.y, b.y) - 0.5 && o.pos.y <= Math.max(a.y, b.y) + 0.5;
+      if ((atEnd || onIt) && ++n >= LADDER_BUSY) return true;
+    }
+    return false;
   }
 
   /** Within pickup reach of an item still lying at `pos`: the match already offered it and it wasn't taken. */
@@ -4871,6 +4915,15 @@ export class BotBrain {
     return (steep(c, this.path[i + 1]) && horizontalDistance(me, c) < 4) || steep(i > 0 ? this.path[i - 1] : undefined, c);
   }
 
+  /** The route's current leg is a ladder (too steep to walk): the corner it heads for and the one before it, or the next leg's from just short of its foot. */
+  private onLadderLeg(): boolean {
+    const i = this.pathIndex;
+    const c = this.path[i];
+    if (!c) return false;
+    const steep = (a: Vec3 | undefined, b: Vec3 | undefined) => !!a && !!b && Math.abs(b.y - a.y) > 1.5 && Math.abs(b.y - a.y) > horizontalDistance(a, b) * 1.5;
+    return steep(i > 0 ? this.path[i - 1] : undefined, c) || steep(c, this.path[i + 1]);
+  }
+
   // ------------------------------------------------------------------ navigation
 
   /** Follow a navmesh path to `goal`; returns the world yaw to move along, or null when there is nowhere to go. */
@@ -4924,6 +4977,15 @@ export class BotBrain {
     // Over the tick's search budget (big matches): keep to the route it has and plan again next tick (one with no route
     // left, or one cut off by a fallen bridge, always searches).
     if (replan && !exhausted && this.path.length && this.pathIndex < this.path.length && this.goneSeen === view.nav.goneVersion && !view.nav.takeSearch()) replan = false;
+    // On a ladder's rungs with the route's leg up or down it still ahead: the climb is finished first, and the route is
+    // planned again once off it. A route planned on the rungs starts at whichever end is nearer (the navmesh's closest
+    // point), so the bot climbed back to that end and set off again: on Iron Maw, regrouping bots (their leader's
+    // position re-routed every half second) hung near a ladder's ends for seconds, one for over a minute, and the
+    // ones behind piled up there (docs/bots/2026-12-11-ladders.md).
+    if (replan && !exhausted && me.climbing && !navChanged && this.onLadderLeg()) {
+      replan = false;
+      this.ladderHolds++;
+    }
     // (On a ladder off the navmesh likewise: it carries on along it and plans again off it. Fernwood Moon's vine ladder
     // made hundreds of failed searches a match from bots on it whose goal changed.)
     if (replan && (me.grounded === false || me.climbing) && !view.nav.closestPoint(me.pos)) {
