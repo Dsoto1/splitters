@@ -5739,7 +5739,8 @@ export class GameView {
       p.root.rotation.y = now * 0.0015 + p.phase;
       p.root.position.y = p.baseY + Math.sin(now * 0.003 + p.phase) * 0.08;
     }
-    this.pickupBatch?.update();
+    // Far pickups' spin and bob are copied into the batch less often (pickupBatch.ts update): every seat's eye counts.
+    this.pickupBatch?.update(this.eyesNow(), this.lodZoom);
   }
 
   /** Whether a pickup's part (its gun: `_gun`) is drawn now, as a mesh of its own or in the pickups' batch (tests). */

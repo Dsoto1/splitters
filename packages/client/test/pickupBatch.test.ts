@@ -95,4 +95,67 @@ describe('PickupBatch', () => {
     batch.dispose();
     expect(mesh.isDisposed()).toBe(true);
   });
+
+  it('copies a far pickup less often, a near one every frame, and a switched one at once', () => {
+    const { scene, pickup, batch } = setup();
+    const near = pickup('pickup_near', 10);
+    const mid = pickup('pickup_mid', 80);
+    const far = pickup('pickup_far', 300);
+    for (const p of [near, mid, far]) batch.adopt(p);
+    const eyes = [{ x: 0, y: 1, z: 0 }];
+    batch.update(eyes);
+    const mesh = scene.meshes.find((m) => m.name.startsWith('pickupBatch_')) as Mesh;
+    const m = (mesh as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array } })._thinInstanceDataStorage.matrixData;
+    const y = (i: number) => +translation(m, i)[1]!.toFixed(3);
+    expect([y(0), y(1), y(2)]).toEqual([1.1, 1.1, 1.1]);
+    // Bobbing for 24 frames: count the frames each one's copy changed.
+    const changed = [0, 0, 0];
+    let last = [y(0), y(1), y(2)];
+    for (let f = 1; f <= 24; f++) {
+      for (const p of [near, mid, far]) p.position.y = 1 + f * 0.01;
+      batch.update(eyes);
+      const now = [y(0), y(1), y(2)];
+      now.forEach((v, i) => v !== last[i] && changed[i]!++);
+      last = now;
+    }
+    expect(changed).toEqual([24, 8, 3]);
+    // A second eye beside the far one (split screen): it is near now.
+    far.position.y = 5;
+    batch.update([...eyes, { x: 300, y: 1, z: 0 }]);
+    expect(y(2)).toBe(5.1);
+    // Taken: gone in the same frame, whatever its distance; back: there at once.
+    far.setEnabled(false);
+    batch.update(eyes);
+    expect(translation(m, 2)).toEqual([0, 0, 0]);
+    expect(m[2 * 16]).toBe(0);
+    far.setEnabled(true);
+    batch.update(eyes);
+    expect(y(2)).toBe(5.1);
+    // Through a scope (4x) the mid one counts as near.
+    let midChanges = 0;
+    let before = y(1);
+    for (let f = 1; f <= 6; f++) {
+      mid.position.y = 3 + f * 0.01;
+      batch.update(eyes, 4);
+      if (y(1) !== before) midChanges++;
+      before = y(1);
+    }
+    expect(midChanges).toBe(6);
+  });
+
+  it('uploads nothing on a frame with no copy made', () => {
+    const { scene, pickup, batch } = setup();
+    batch.adopt(pickup('pickup_far', 500));
+    const eyes = [{ x: 0, y: 1, z: 0 }];
+    batch.update(eyes);
+    const mesh = scene.meshes.find((m) => m.name.startsWith('pickupBatch_')) as Mesh;
+    let uploads = 0;
+    const orig = mesh.thinInstanceBufferUpdated.bind(mesh);
+    mesh.thinInstanceBufferUpdated = (kind: string) => {
+      uploads++;
+      orig(kind);
+    };
+    for (let f = 0; f < 16; f++) batch.update(eyes);
+    expect(uploads).toBe(2);
+  });
 });
