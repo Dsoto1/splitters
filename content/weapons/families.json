@@ -60,7 +60,7 @@
         "perShot": 0.022,
         "tight": 0,
         "max": 0.06,
-        "recovery": 3,
+        "recovery": 2,
         "ads": 0.5,
         "adsTicks": 10
       },

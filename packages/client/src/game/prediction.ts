@@ -2,6 +2,7 @@ import { attachmentMods, bracedMods, fittedWeapon } from '@tiletrigger/shared/at
 import { myOpticsNow } from '../opticPrefs.ts';
 import {
   noScopeSpread,
+  sprayHold,
   triggerBuffer,
   shotRoll,
   shotSpreadDir,
@@ -854,7 +855,7 @@ export class LocalPlayer {
       if (armed && input.buttons & BUTTON_AUTO_RELOAD && autoReloadDue(def, this.box(this.held, ammo), timers, ((input.buttons & BUTTON_SPRINT) !== 0 && input.forward > 0) || (input.buttons & BUTTON_MELEE) !== 0)) this.startReload();
       if (armed && paired && off && input.buttons & BUTTON_AUTO_RELOAD && autoReloadDue(def, this.offBox(off, ammo), { reloadTicks: this.reloadTicks2, fireCooldown: this.fireCooldown2, raiseTicks: this.raiseTicks, burstLeft: 0 }, ((input.buttons & BUTTON_SPRINT) !== 0 && input.forward > 0) || (input.buttons & BUTTON_MELEE) !== 0)) this.startReloadOff();
     }
-    if (!fired) recoilIdle(this.gun, firing.kick, gp.accuracy, firing.interval);
+    if (!fired) recoilIdle(this.gun, firing.kick, gp.accuracy, sprayHold(firing));
     if (bottomless) {
       this.fillHeld(def, ammo, off);
       this.logGun(['fill']);

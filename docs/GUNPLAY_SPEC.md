@@ -839,6 +839,23 @@ Release trigger:
 
 This naturally teaches burst control without a tutorial box.
 
+**Implementation note (owner, 2026-12-11): a semi-automatic's spray recovers from 0.1 s.** `spreadRecovery`
+(`AccuracySpec.recovery`, spray rounds forgotten a second) only began once a whole fire interval had passed without a
+round. That is right for an automatic (anything shorter is the same spray) and wrong for a trigger pulled once a
+round: a Heavy Revolver fired at its own top rate (0.67 s a round) never recovered between rounds, so the second and
+third paced hip shots went into 22.5 and 44.5 mrad cones (42 % and 11 % on a chest at 25 m), with nothing on screen
+to say so. Now a semi-automatic's or a burst trigger's spray starts to recover `SEMI_RECOVERY_DELAY_TICKS` = 6 inputs
+(0.1 s) after a round (`sprayHold` in shared `sim/gunplay.ts`: the match, the prediction and the tuning tool pass it to
+`recoilIdle`); automatics keep their fire interval. The revolver family's recovery is 2 rounds a second (was 3), so
+its cone is back 0.6 s after a shot: the Heavy Revolver's second and third paced hip shots are true (0.5 mrad, 100 %
+and 100 %), a round sooner than that still goes wide (Rapid Fire; a fifth of a second after a shot the cone is 18
+mrad), and the family's quicker guns keep a little of the rhythm (the Hand Cannon and the Flintlock at 0.5 s a round:
+5.6 and 10.8 mrad on the second and third, still on a chest at 25 m). The rhythm the revolver asks for is its kick's
+now (120 mrad, settling in 0.77 s, yours to pull down), which you can see, not a cone you can't. Other semi-automatics
+only gain: the Marksman's follow-up shots at its top rate 1.4 and 1.8 mrad (were 6 and 11), the Pistol's third 2 (was
+5). Bots fire by the same rule. Tests: `packages/shared/test/semiRecovery.test.ts`, `benchmarks.test.ts` (the
+revolver's rhythm).
+
 ---
 
 # 15. Hip Fire vs ADS

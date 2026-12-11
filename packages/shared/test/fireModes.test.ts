@@ -197,9 +197,15 @@ describe('fire modes (spec §36)', () => {
     expect(head[0]!.burst!).toBeLessThan(head[0]!.single!);
     // The second round's kick takes it off a head 30 m away.
     expect(head[1]!.burst!).toBeGreaterThan(head[1]!.single!);
-    // Far off both still get there, slowly.
-    expect(chest[1]!.single).not.toBeNull();
+    // Far off, with no control at all, the burst (it settles between bursts) still gets there, slowly. Single at its
+    // top rate climbs off the target and stays there: since 2026-12-11 a semi-automatic's spray recovers from 0.1 s
+    // (gunplay.ts sprayHold), so its cone no longer opens wide enough to throw rounds back on by chance (before: a
+    // 2033 ms median; now a coin toss whether it kills within 3 s). Pull the kick down and it kills as the damage says.
     expect(chest[1]!.burst).not.toBeNull();
+    expect(chest[1]!.single === null || chest[1]!.single > 1500).toBe(true);
+    const held = ttk(SINGLE, 40, 1.2, 1);
+    expect(held).not.toBeNull();
+    expect(held!).toBeLessThan(900);
   });
 
   it('client prediction reproduces the host in both modes, switches included, input for input', () => {

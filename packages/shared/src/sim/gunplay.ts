@@ -506,11 +506,28 @@ export function counterFrom(g: GunState, dPitch: number, dYaw: number): [number,
 }
 
 /**
+ * Inputs after a round before a semi-automatic's or a burst trigger's spray starts to recover (0.1 s; owner,
+ * 2026-12-11). Each pull of such a trigger is a release of its own, so its bloom needn't wait a whole fire interval as
+ * an automatic's does (where anything shorter is still the same spray): a paced shot is a true one.
+ */
+export const SEMI_RECOVERY_DELAY_TICKS = 6;
+
+/**
+ * How long a trigger's spray is held before it recovers (recoilIdle's `interval`; the match, the prediction and the
+ * tuning tool all pass this): an automatic's fire interval (recovery starts once the trigger has really been let go),
+ * a semi-automatic's or a burst trigger's SEMI_RECOVERY_DELAY_TICKS, or its interval when that is shorter.
+ */
+export function sprayHold(firing: { mode: string; interval: number }): number {
+  return firing.mode === 'auto' ? firing.interval : Math.min(firing.interval, SEMI_RECOVERY_DELAY_TICKS);
+}
+
+/**
  * One applied input with no round fired: after the weapon's delay, aim
  * settles back toward where it was before the spray along a fixed curve
  * (exponential plus a constant rate), and the spray recovers.
- * `interval` is the weapon's fire interval: spray only starts recovering once
- * the trigger has really been let go.
+ * `interval` is how long the spray is held first (sprayHold): an automatic's
+ * fire interval, so spray only starts recovering once the trigger has really
+ * been let go; a semi-automatic's 0.1 s.
  */
 export function recoilIdle(g: GunState, k: KickSpec | null, a: AccuracySpec | null, interval: number, dt: number = TICK_DT): void {
   g.idle++;

@@ -136,7 +136,7 @@ import { castLooks, castVariants, validBotCast } from '../content/botThemes.ts';
 import { NPC_DAMAGE_TO_PLAYERS, NPC_ID_BASE, NPC_ROLE_PROFILES, NPC_ROLE_SPECS, mapFactions, mapTeams, matchTeams, relation, validLookId } from './npc.ts';
 import {
   BULLET_LIFETIME, BULLET_SUBSTEPS, MATERIAL_BALLISTICS, MAX_PENETRATIONS, PENETRATION_MIN_ENERGY, penetrationLoss, MAX_RICOCHETS, NEAR_INSTANT_M,
-  RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, gunplayWith, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, NO_SCOPE_SPREAD, SCOPE_UP_ADS, SHOT_TRIGGER, noScopeSpread, shotCone, shotRoll, shotSpreadDir, spreadOf, stepAds, stepReload, storeOff, surfaceMaterial, triggerBuffer,
+  RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, gunplayWith, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, NO_SCOPE_SPREAD, SCOPE_UP_ADS, SHOT_TRIGGER, noScopeSpread, shotCone, shotRoll, shotSpreadDir, spreadOf, sprayHold, stepAds, stepReload, storeOff, surfaceMaterial, triggerBuffer,
   type AkimboSpec, type BallisticMaterial, type FalloffSpec, type GunState, type Gunplay, type KickSpec, type ReloadRun,
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
@@ -4075,7 +4075,7 @@ export class Match {
       }
       if (!fired && c.bloom > 0) c.bloom = Math.max(0, c.bloom - (def.recoil?.recover ?? 0.002));
       // Aim settles back after the recoil along the weapon's curve; the spray recovers.
-      if (!fired) recoilIdle(c.gun, firing.kick, gp.accuracy, firing.interval);
+      if (!fired) recoilIdle(c.gun, firing.kick, gp.accuracy, sprayHold(firing));
       // Classes: G is the class's ability (sentry, overcharge, cloak) when it has one.
       if (input.buttons & BUTTON_THROW && !frozen && !gun && c.cls && this.classes?.useAbility(c)) {
         // Used.

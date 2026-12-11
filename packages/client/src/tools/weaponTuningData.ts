@@ -11,6 +11,7 @@ import {
   kickOf,
   newGunState,
   recoilIdle,
+  sprayHold,
   recoilShot,
   shotCone,
   spreadOf,
@@ -55,7 +56,7 @@ export function recoilPath(def: WeaponDefinition, mode = 0, rounds = 30): Recoil
           wait = Math.max(1, firing.interval - burst.intervalTicks * (burst.count - 1));
         }
       } else wait = Math.max(1, firing.interval);
-    } else recoilIdle(g, firing.kick, gp.accuracy, firing.interval);
+    } else recoilIdle(g, firing.kick, gp.accuracy, sprayHold(firing));
     wait--;
   }
   return out;

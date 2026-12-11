@@ -382,6 +382,8 @@ power weapons.
   767 ms (Revolver); a 10-round rifle spray climbs 87 mrad uncountered and is back in 350 ms.
 - **The Heavy Revolver delivers its promise:** a head shot kills at any range, two body shots to 150 m, and it punishes
   fanning (hip at full cadence: no kill at 50 m in most seeds; paced or aimed: 0.80 s).
+  (2026-12-11: its paced shots are true now, the cone back 0.6 s after a shot: GUNPLAY_SPEC §14's note. Only a round
+  sooner than its own pace still goes wide.)
 - **Ballistic depth is real:** flight time and drop are in every TTK (Rocket 0.28 s at 10 m → 3.28 s at 100 m; Pistol
   head TTK 0.33 → 0.73 s), falloff differs by family (SMG steep, rifle gradual, precision none).
 - **ADS is optional for the hip-fire guns:** Pistol and Rifle hip TTK equals the ideal out to 25-100 m.
