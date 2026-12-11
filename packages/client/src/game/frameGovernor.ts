@@ -202,11 +202,49 @@ export const GOVERN_FAR = 40;
  * skipped frame's time is summed into the next step, so a far effect keeps its timing (no slow motion, no early or
  * late end); only its pieces move in bigger steps.
  */
-export function governedStride(d2: number, onScreen: boolean, level = governor.level): number {
+export function governedStride(d2: number, onScreen: boolean, level = governor.level, smooth = false): number {
   if (level <= 0) return 1;
   if (!onScreen) return level >= 0.5 ? 3 : 2;
+  // An explosion in view (VfxOptions.blast) steps every frame at any distance (owner, 2026-12-11: far blasts
+  // stuttered); farBlastShare pays for it with fewer, larger particles far off.
+  if (smooth) return 1;
   if (d2 < GOVERN_NEAR * GOVERN_NEAR) return 1;
   return level >= 0.5 && d2 >= GOVERN_FAR * GOVERN_FAR ? 3 : 2;
+}
+
+/** Far explosions' thinning (farBlastShare) starts at this distance (m) ... */
+export const FAR_BLAST_FROM = 25;
+/** ... and is whole from this one (m). */
+export const FAR_BLAST_TO = 60;
+/** The share of an explosion's particles left at FAR_BLAST_TO and beyond, at the governor's half level or more. */
+export const FAR_BLAST_SHARE = 0.5;
+/** Emitters of fewer particles than this keep all of them (an explosion's core, its rings, a single flash). */
+export const FAR_BLAST_MIN = 4;
+
+/**
+ * Far explosions, one rule (owner, 2026-12-11: "explosions far away stutter"): an explosion (VfxOptions.blast) in view
+ * steps every frame at any distance (governedStride's `smooth`), and pays for it as it starts with fewer, larger
+ * particles far off. The share of each emitter's particles it puts out, seen `d` m away: all within FAR_BLAST_FROM or
+ * with nothing cut; down to FAR_BLAST_SHARE at FAR_BLAST_TO and beyond (a smooth ramp between), times the governor's
+ * level up to half (the level from which far effects stepped every third frame). Far off, a blast's smoke puffs and
+ * sparks are a few pixels each: half as many, each √2 times as large (farBlastAmount), cover the same area, so it reads
+ * the same at that distance and costs about what its skipped frames saved. Colours, timing and fades are the pack's.
+ */
+export function farBlastShare(d: number, level = governor.level): number {
+  if (level <= 0 || d <= FAR_BLAST_FROM) return 1;
+  const x = Math.min(1, (d - FAR_BLAST_FROM) / (FAR_BLAST_TO - FAR_BLAST_FROM));
+  const ramp = x * x * (3 - 2 * x);
+  return 1 - (1 - FAR_BLAST_SHARE) * ramp * Math.min(1, level * 2);
+}
+
+/**
+ * An explosion emitter's particles at `share` (farBlastShare): its count, at least 2 (one of fewer than FAR_BLAST_MIN
+ * keeps them all), and the size each is drawn at (times the pack's) so their area is the same: √(amount / count).
+ */
+export function farBlastAmount(amount: number, share: number): { amount: number; size: number } {
+  if (share >= 1 || amount < FAR_BLAST_MIN) return { amount, size: 1 };
+  const n = Math.max(2, Math.round(amount * share));
+  return { amount: n, size: Math.sqrt(amount / n) };
 }
 
 /**

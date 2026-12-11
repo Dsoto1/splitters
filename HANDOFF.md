@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Far explosions smooth, `wip/far-blasts` (helper of lane A's lead, 2026-12-11; owner 2026-12-11: "explosions seem like they stutter far away")
+- **Claim: lane A wip/far-blasts (2026-12-11): far explosions every frame, fewer larger particles far off; files: game/frameGovernor.ts, game/godotVfx.ts, explosion play sites, perfSwitches.ts.** No map format number, no protocol change, no map edits. Also: view.ts blastFx (the one explosion play), tests `packages/client/test/farBlast.test.ts`, e2e `run.mjs` (a flicker check moment `farblast`), tools/perf/far-blast-cost.mjs (new), docs/perf/2026-12-07-big-battles.md, CHANGELOG, pictures docs/pictures/far-blast-*.jpg. Keeps clear of lane B's wip/blast-pass (chemBurst.ts, view.ts splash, vfx.json map.chem).
+
 ## Fix batch 2026-12-11b, `wip/fixes-20261211b` (helper of lane A's lead, 2026-12-11; one commit a fix)
 - **Claim (fix batch 2026-12-11b, lane A): MapMaker Alt-click single part** (owner: deleting one floor or ceiling tile by a stair in a 3-level building only ever selected the whole building). No map format number, no protocol change, no map edits. Files: client `editor/editorInput.ts`, `editor/partPick.ts` (new), `editor/editorApp.ts`, `editor/buildTool.ts`, `editor/hover.ts`, `editor/inspector.ts`, `editor/selectionEdits.ts`; shared `editor/partPick.ts` (new), `index.ts`; tests `packages/shared/test/partPick.test.ts`, `packages/client/test/partPick.test.ts`; e2e `run.mjs` (a MapMaker flow's Alt-click checks); docs/MAPMAKER_BUILD_TOOL.md, CHANGELOG, picture docs/pictures/mapmaker-alt-click-part.jpg.
 
