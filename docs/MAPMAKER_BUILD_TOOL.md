@@ -156,8 +156,10 @@ an offset to `SetPiecePlacement`; nothing new at the top level:
 | Double-click a building | the bay inspector (Tile View's place), its storeys as tabs |
 | Ctrl+K | every part, style and building action by name |
 
-The building is selected as a whole by a click on it with Select; Alt+click (or a second click) picks a part in it, as
-picking things inside others works today.
+The building is selected as a whole by a click on it with Select; **Alt-click (Option-click on a Mac) picks one part of
+it** (section 14), for Delete to take out just that part.
+
+| Alt-click a building (Select) | pick the one part under the pointer: a floor, a ceiling or roof slab, a wall or opening, a stair or a post (section 14) |
 
 ## 6. Open questions for the owner
 
@@ -550,3 +552,38 @@ a storey already there; an older map's whole storey kept), `levelGuides.test.ts`
 rest of Level 1 drawn before designing it). E2E `editorbuild` (the stair's card and its landing floor; the rest of
 Level 1 drawn with Room, joining it; with `E2E_SHOTS`, `editorbuild-landing-*` pictures of a 6 × 4-bay hall: its stair,
 Level 1 with just the landing floor, a room drawn over its arrival bay).
+
+## 14. Alt-click picks one part of a building (fix batch 2026-12-11b)
+
+The owner wanted to delete one floor tile by a stair in a building three storeys high and could only select the whole
+building (a building is a set piece: "selects as one"); Shift+click with the Build tool's part did it, but was hard to
+find. Now, with **Select**:
+
+- **Alt-click (Option-click on a Mac)** on a building picks the **one part under the pointer**: what the pointer's ray
+  hits first of the building's parts as drawn (the levels above the one being edited are cut away, so the ray goes
+  through them; with Show all levels on, everything counts). A slab is the floor of the level it is on where that level
+  has a floor on the bay, else the ceiling (or roof) of the level under it (one slab stands at each level's height, so a
+  ceiling under a floor is that floor); a stair's step or rail is its stair; a wall, opening or door its bay edge; a
+  corner its post. With nothing drawn under the pointer (the plan view), the part at the pointer on the level being
+  edited: the same rule as the Build tool's Erase (a post near a corner, a wall or opening within 0.9 m of a bay edge,
+  the stair on the bay, else the floor; a bay with no floor gives its ceiling). One rule for both, in shared
+  `editor/partPick.ts` (`buildingPartAt`, `slabPartAt`, `edgeStyleAt`, `partTargetName`).
+- The part is **marked red** on the view (the Erase ghost, drawn over everything, and its outline on its level), the
+  move handle and turning ring hide (they act on the whole building), and the inspector names it ("Floor · Level 1 · bay
+  R6 of Building") with **Delete** and the hint "Alt-click (Option-click on a Mac) picks one part; click selects the
+  whole building".
+- **Delete** (the key, Backspace, the tool bar's Delete, the inspector's button, the right-click menu's "Delete floor")
+  runs `eraseCommand` on that part: one undo step; nothing stays selected after, so a second Delete never takes the
+  building. A refusal ("A stair stands here: Erase the stair first", a stairwell, "the ceiling here is … floor on the
+  level above") is shown in the inspector and said in a toast; nothing changes. An opening deleted goes back to wall; an
+  outer wall deleted is left open.
+- **Esc**, a plain click, any other selection or any edit (undo and redo too) let the part go.
+- The status line and the hover card over a building with Select say "Alt-click: pick one part (floor, ceiling, wall,
+  stair)", and the inspector of a selected building says it too.
+
+Code: client `editor/partPick.ts` (the face to part, the inspector section, the delete), `editorInput.ts` (the
+Alt-click, `preventDefault` so Option-click reaches it), `buildTool.ts` (the mark), `editorApp.ts` (`partPick`,
+`setPartPick`). Checks: `packages/shared/test/partPick.test.ts`, `packages/client/test/partPick.test.ts`, and the
+`editorfree` flow (a two-storey room with a stair: the status line and card, a click selecting it whole, Alt-click on
+Level 1's floor, Delete and one undo, the roof picked from Level 2, the right-click menu, Esc and a plain click, a
+refusal). Picture: docs/pictures/mapmaker-alt-click-part.jpg.

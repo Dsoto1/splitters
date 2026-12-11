@@ -53,6 +53,8 @@ const BOT_DEBUG_EVERY = Math.round(TICK_RATE / 4);
 
 /** Messages kept from a friend whose link opened before the match was ready. */
 const MAX_EARLY_MESSAGES = 64;
+/** Offline, the post-match card waits this long (s) for a choice before the match moves on by itself (P5). */
+const HOLD_BETWEEN_SECONDS = 600;
 
 export interface LocalMatchOptions {
   name: string;
@@ -705,6 +707,13 @@ export class MatchHost {
     return this.stopped ? null : (this.control?.state() ?? null);
   }
 
+  /** Between matches, offline: the intermission waits (up to HOLD_BETWEEN_SECONDS) for the post-match card's choice. */
+  holdBetween(): void {
+    const { match } = this;
+    if (!match || this.stopped || match.intermissionEnds === null) return;
+    match.holdIntermission(match.tick + HOLD_BETWEEN_SECONDS * TICK_RATE);
+  }
+
   /**
    * Between matches: the page (which knows our suite) opens the vote on these maps; the scoreboard stays up while
    * everyone votes. Only during the intermission, and only once per match end.
@@ -1243,6 +1252,8 @@ export type ToSimHost =
   | { k: 'upnext'; next: { map: string; mode: GameMode } | null }
   /** Between matches: open the vote on these maps (the page picked them), and this browser's player's vote. */
   | { k: 'voteopen'; options: VoteOption[] }
+  /** Between matches, offline: hold the intermission while the post-match card waits for the player's choice (P5). */
+  | { k: 'hold' }
   | { k: 'vote'; i: number }
   | { k: 'drop'; reason: string }
   | { k: 'notice'; text: string; guestsOnly?: boolean }
@@ -1392,6 +1403,8 @@ export function dispatchToHost(host: MatchHost, m: Exclude<ToSimHost, { k: 'star
       return host.setUpNext(m.next);
     case 'voteopen':
       return host.openVote(m.options);
+    case 'hold':
+      return host.holdBetween();
     case 'vote':
       return host.voteLocal(m.i);
     case 'drop':

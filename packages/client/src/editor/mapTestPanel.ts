@@ -2,6 +2,7 @@ import { EXPOSED_SHARE, botTestLines, matchClock, HEAT_LAYERS, HEAT_LAYER_LABELS
 import type { BotTestResult, ExposureResult } from '@tiletrigger/shared/match';
 import { MapTestOverlay, type MapTestOverlayHost } from './mapTestOverlay.ts';
 import type { FromMapTest, ToMapTest } from './mapTestWorkerCore.ts';
+import { newMapTestWorker } from './newMapTestWorker.ts';
 
 /**
  * MapMaker's Test panel (overhaul Phase 4, items 1 and 2; the top bar's Bot test): a bot test run on the map being
@@ -148,7 +149,7 @@ export class MapTestPanel {
   }
 
   private newWorker(): Worker {
-    return new Worker(new URL('./mapTestWorker.ts', import.meta.url), { type: 'module', name: 'maptest' });
+    return newMapTestWorker('maptest');
   }
 
   runBots(): void {

@@ -554,6 +554,11 @@ export class LocalTransport implements Transport {
     this.toHost({ k: 'chat', x, ...(team ? { tm: 1 as const } : {}) });
   }
 
+  /** Between matches, offline: keep the scoreboard up while the post-match card waits for your choice (P5). */
+  holdBetween(): void {
+    this.toHost({ k: 'hold' });
+  }
+
   /** Between matches: open the vote on these maps (the page picked them from our suite). */
   openVote(options: VoteOption[]): void {
     this.toHost({ k: 'voteopen', options });

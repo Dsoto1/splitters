@@ -29,6 +29,8 @@ export class ProblemPins {
   /** The issues the pins were last placed for (placed again only when they change). */
   private placedFor: readonly ValidationIssue[] | null = null;
   private placedDoc: unknown = null;
+  /** The pins' widths (px), measured once a pin shows after its text changed. */
+  private widths: number[] = [];
   on = readViewPrefs().pins !== false;
 
   constructor(readonly app: EditorApp) {
@@ -96,6 +98,7 @@ export class ProblemPins {
       if (issue.targetId) byTarget.set(issue.targetId, place);
     });
     this.places = places;
+    this.widths = [];
     while (this.pins.length > places.length) this.pins.pop()!.remove();
     places.forEach((p, i) => {
       let b = this.pins[i];
@@ -131,12 +134,24 @@ export class ProblemPins {
     const passive = this.app.tool.kind !== 'select';
     if (this.layer.classList.contains('passive') !== passive) this.layer.classList.toggle('passive', passive);
     const top = (this.app.level + 1) * this.app.doc.classicStructure.levelHeight + PIN_LIFT;
+    // Pins never cover one another: in the list's order, one that would overlap a pin on show hides (the list keeps
+    // it; coming closer spreads them apart). A pin's box: its point at the bottom left (the CSS margin), 24 px high.
+    const shown: { l: number; t: number; r: number; b: number }[] = [];
     this.places.forEach((p, i) => {
       const el = this.pins[i];
       if (!el) return;
       const s = p.at.y <= top ? this.app.view.projectOnView(p.at, 12, 24) : null;
-      el.hidden = !s;
-      if (s) el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px)`;
+      let box = null;
+      if (s) {
+        if (el.hidden) el.hidden = false;
+        const w = (this.widths[i] ||= el.offsetWidth) || 24;
+        box = { l: s.x - 12 - 2, t: s.y - 24 - 2, r: s.x - 12 + w + 2, b: s.y + 2 };
+        if (shown.some((q) => box!.l < q.r && box!.r > q.l && box!.t < q.b && box!.b > q.t)) box = null;
+      }
+      el.hidden = !box;
+      if (!box) return;
+      shown.push(box);
+      el.style.transform = `translate(${Math.round(s!.x)}px, ${Math.round(s!.y)}px)`;
     });
   }
 }

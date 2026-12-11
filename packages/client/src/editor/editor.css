@@ -834,6 +834,37 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 #editor > .ed-exposure-label.exposed b { color: #ff6b5e; }
 #editor > .ed-exposure-label.exposed b::before { content: '! '; }
 .ed-exposure-label[hidden] { display: none; }
+/* View → Fights (MapMaker 2d, fightsOverlay.ts): steady labels and the key; nothing blinks. */
+#editor > .ed-fight-label {
+  position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; white-space: nowrap; padding: 1px 5px; text-align: center;
+  background: rgba(11, 15, 26, 0.85); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 4px; font-size: 10px; color: var(--muted);
+}
+#editor > .ed-fight-label b { font: 700 11px var(--font-display); color: #e8edf5; }
+#editor > .ed-fight-label span { display: block; }
+#editor > .ed-fight-label.band-close { border-color: #40e0b0; }
+#editor > .ed-fight-label.band-close b { color: #6ff0c8; }
+#editor > .ed-fight-label.band-mid { border-color: #ffc740; }
+#editor > .ed-fight-label.band-mid b { color: #ffd46e; }
+#editor > .ed-fight-label.band-long { border-color: #ff6bd6; }
+#editor > .ed-fight-label.band-long b { color: #ff96e2; }
+#editor > .ed-fight-label.cover-crouched { border-color: #61c7ff; }
+#editor > .ed-fight-label.cover-crouched b { color: #8fd8ff; font-size: 10px; }
+#editor > .ed-fight-label.cover-prone { border-color: #baa3ff; }
+#editor > .ed-fight-label.cover-prone b { color: #cdbcff; font-size: 10px; }
+#editor > .ed-fight-label.spawn { border-color: rgba(255, 153, 51, 0.6); }
+#editor > .ed-fight-label.spawn b { color: #ffb36b; font-size: 13px; }
+#editor > .ed-fight-label.spawn.exposed { border-color: #ff5a4d; }
+#editor > .ed-fight-label.spawn.exposed b { color: #ff6b5e; }
+#editor > .ed-fight-label.spawn.exposed b::before { content: '! '; }
+.ed-fight-label[hidden] { display: none; }
+#ed-fights-legend {
+  position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none;
+  background: rgba(11, 15, 26, 0.88); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 6px; padding: 6px 10px;
+  font-size: 11px; color: var(--muted); display: grid; gap: 2px; width: 300px;
+}
+#ed-fights-legend > b { grid-column: 1 / -1; color: #e8edf5; font: 700 12px var(--font-display); }
+#ed-fights-legend .ed-fights-key i { display: inline-block; width: 14px; height: 3px; margin: 0 6px 3px 0; vertical-align: middle; border-radius: 1px; }
+#ed-fights-legend .ed-fights-status { grid-column: 1 / -1; margin-top: 2px; }
 /* Environment brush (envTools.ts): the mix, two-up number pairs, the seed row. */
 .ed-env { padding: 2px 0 6px; }
 .ed-env .ed-row-buttons button.on { background: var(--accent, #3b82f6); color: #fff; }

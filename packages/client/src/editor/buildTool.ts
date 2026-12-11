@@ -6,6 +6,8 @@ import {
   buildMapGeometry,
   buildingAt,
   buildingSize,
+  buildingPartAt,
+  partTargetName,
   buildingsToJoin,
   ceilingCommand,
   eraseCommand,
@@ -209,7 +211,7 @@ export class BuildTool {
         const target = this.eraseTarget(bay, e, this.eraseAs);
         const key = `erase|${level}|${JSON.stringify(target)}|${this.app.history.revision}`;
         const result = this.cached(key, () => eraseCommand(doc, target, level, lib));
-        const what = target.kind === 'edge' ? `${SIDE_NAMES[target.edge.side]} wall` : target.kind === 'stair' ? 'Stair' : target.kind === 'floor' ? 'Floor' : target.kind === 'ceiling' ? 'Ceiling' : target.kind === 'post' ? 'Post' : 'Bay';
+        const what = partTargetName(target);
         const how = target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
         return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : target.kind === 'post' ? { corner: target.corner, bay } : { bay: target.bay }, lines: [where, how] };
       }
@@ -280,15 +282,8 @@ export class BuildTool {
     if (as === 'wall' || as === 'opening') return { kind: 'edge', edge: { bay: e.bay, side: e.side } };
     const p = this.point()!;
     if (as === 'post') return { kind: 'post', corner: mapBayCornerAt(p.x, p.z) };
-    const [cx, cz] = [bay[0] * BAY - BAY / 2, bay[1] * BAY - BAY / 2];
-    // (v63) Near a bay corner with a post: the post.
-    if (Math.abs(p.x - cx) > BAY / 2 - 0.9 && Math.abs(p.z - cz) > BAY / 2 - 0.9) {
-      const [X, Y] = mapBayCornerAt(p.x, p.z);
-      if (this.postHere(`erase|${this.app.level}|${X},${Y}|${this.app.history.revision}`, X, Y, this.app.level)?.look) return { kind: 'post', corner: [X, Y] };
-    }
-    const nearEdge = Math.max(Math.abs(p.x - cx), Math.abs(p.z - cz)) > BAY / 2 - 0.9;
-    if (nearEdge) return { kind: 'edge', edge: { bay: e.bay, side: e.side } };
-    return { kind: 'bay', bay };
+    // (The same rule as Alt-click with Select, editor/partPick.ts: a post near a corner, a wall near an edge, else the bay.)
+    return buildingPartAt(this.app.doc, p.x, p.z, this.app.level, this.app.placeLib, { inner: 'bay', anyEdge: true });
   }
 
   /** The ghost: the changed building as it would be (green), or the bay or edge refused or erased (red). */
@@ -296,6 +291,17 @@ export class BuildTool {
     const a = this.action;
     const marks = this.app.view.levelMarks;
     if (!a || !this.tool) {
+      // (Select) A part of a building picked with Alt-click: marked red, as Erase marks what it takes out, and outlined
+      // on its level (dashed where hidden) as the level view outlines a Build tool part.
+      const pick = this.app.partPick;
+      if (pick) {
+        const t = pick.target;
+        const at: BuildAction['at'] = t.kind === 'edge' ? { edge: t.edge } : t.kind === 'post' ? { corner: t.corner } : { bay: t.bay };
+        const key = `part|${JSON.stringify(pick)}`;
+        const h = this.app.doc.classicStructure.levelHeight;
+        marks.setPreview(key, previewOutline(at), (pick.level + (t.kind === 'ceiling' ? 1 : 0)) * h, false, this.app.view.ground ?? null);
+        return this.app.view.setBuildGhost(key, () => markBoxes(at, pick.level, t.kind === 'ceiling'), false, true);
+      }
       marks.setPreview(null, [], 0, true, null);
       return this.app.view.setBuildGhost(null, () => [], true);
     }
@@ -430,9 +436,9 @@ export function wallRun(from: MapEdge, to: MapEdge): MapEdge[] {
   return out;
 }
 
-/** A red box marking a bay, an edge or a rectangle of bays on a level (a refusal or an erase). */
-function markBoxes(at: BuildAction['at'], level: number): WorldBox[] {
-  const y = level * 4;
+/** A red box marking a bay, an edge or a rectangle of bays on a level (a refusal or an erase); `top`: at the storey's top (a ceiling). */
+export function markBoxes(at: BuildAction['at'], level: number, top = false): WorldBox[] {
+  const y = level * 4 + (top ? 4 - 0.2 : 0);
   const out: WorldBox[] = [];
   const bayBox = (bx: number, by: number, x0: number, x1: number, z0: number, z1: number, h: number) =>
     out.push({ min: [x0, y + 0.02, z0], max: [x1, y + h, z1], kind: 'floor', sourceId: 'buildGhost' } as WorldBox);
