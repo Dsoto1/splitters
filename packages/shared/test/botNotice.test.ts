@@ -76,7 +76,7 @@ type How = 'camp' | 'fire' | 'run';
  * A bot walking the street below (x from -2 at 1.4 m/s, looking the way it walks), the player on the roof's street
  * edge. Returns the seconds until the bot noticed them (its target, or a full meter), or Infinity within `seconds`.
  */
-function rooftop(how: How, seed: number, seconds = 10): number {
+function rooftop(how: How, seed: number, seconds = 10, cue?: number[]): number {
   const match = new Match(street(), { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0 }, seed);
   const me = match.addHuman('roof')! as Combatant;
   const bot = match.addBot('walker', { ...CORE_BOT_PROFILES[1]!, tags: [] }, BOT_DIFFICULTIES.normal, false)! as Combatant;
@@ -103,6 +103,10 @@ function rooftop(how: How, seed: number, seconds = 10): number {
     brain.pitch = 0;
     me.health = bot.health = 100;
     match.step();
+    if (cue) {
+      const nb = match.privateState(me.slot)?.nb;
+      if (nb?.length) cue.push(nb[0]![1]);
+    }
     if (found === Infinity && (brain.target === me.slot || brain.notice.knownWithin(me.slot, match.tick, 1))) found = t / TICK_RATE;
   }
   match.destroy();
@@ -265,4 +269,17 @@ describe('remembered firing spots', () => {
     console.log(`firing spots: ${results.join('; ')}`);
     expect(flanked).toBeGreaterThanOrEqual(2);
   }, 120_000);
+});
+
+describe('the noticed cue on the wire', () => {
+  it("the camper's private state names the bot filling its meter, in tenths rising, until it notices", () => {
+    const cue: number[] = [];
+    const found = rooftop('camp', 1, 10, cue);
+    expect(cue.length).toBeGreaterThan(10);
+    expect(Math.min(...cue)).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...cue)).toBeLessThanOrEqual(9);
+    // Rising while it fills (a tenth at a time at most between snapshots here: one a tick).
+    for (let i = 1; i < cue.length; i++) expect(cue[i]! - cue[i - 1]!).toBeLessThanOrEqual(1);
+    expect(found).toBeLessThan(10);
+  }, 60_000);
 });

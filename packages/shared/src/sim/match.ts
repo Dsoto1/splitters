@@ -9066,7 +9066,26 @@ export class Match {
       ...(this.roulette ? { rp: this.roulette.privateState(c) } : {}),
       ...(c.hold ? { hu: [HOLD_KINDS.indexOf(c.hold.kind), Math.max(0, this.tick - c.hold.start), c.hold.ticks] as [number, number, number] } : {}),
       ...(this.teamMoves.has(slot) ? { tm: this.pendingTeam(slot) } : {}),
+      ...(c.kind === 'human' && c.alive ? this.noticedBy(c) : {}),
     };
+  }
+
+  /**
+   * The noticed cue (PrivateState `nb`; bots/notice.ts): enemy bots whose meter on this player is partly filled (not
+   * yet noticed), in tenths, the fullest two. A pass over the bots per snapshot; nothing sent when none.
+   */
+  private noticedBy(c: Combatant): Pick<PrivateState, 'nb'> {
+    let nb: [number, number][] | undefined;
+    for (const b of this.combatants()) {
+      if (b.kind !== 'bot' || !b.alive || !b.bot || !this.hostile(b, c)) continue;
+      const level = b.bot.noticeOf(c.slot, this.tick);
+      if (level <= 0 || level >= 1) continue;
+      const tenths = Math.max(1, Math.min(9, Math.round(level * 10)));
+      (nb ??= []).push([b.slot, tenths]);
+    }
+    if (!nb) return {};
+    nb.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    return { nb: nb.slice(0, 2) };
   }
 
   /** Compact NPC state for snapshots (see NpcSnapshot). */

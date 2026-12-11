@@ -218,6 +218,8 @@ import { onPadPress } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
+import { noticedCueOn } from './combatReadoutPrefs.ts';
+import { NoticedCue, type NoticedEntry } from './noticedCue.ts';
 import { MountState, type ClientMount } from './mountState.ts';
 import { RiderPlacement } from './riderPlacement.ts';
 import { ownBodyDrawn } from './ownBody.ts';
@@ -497,6 +499,12 @@ export class GameSession {
   private readonly hud = new Hud();
   /** Damage numbers and the spray pattern (combatReadouts.ts; HUD options, off by default). */
   private readonly damageNumbers = new DamageNumbers(document.getElementById('damage-numbers')!);
+  /** The noticed cue (noticedCue.ts): bots whose notice meter on you is filling, from the match's private state `nb`. */
+  private readonly noticedCue = new NoticedCue();
+  private noticedBy: [number, number][] = [];
+  private noticedAt = performance.now();
+  /** The flicker check's `noticed` moment: entries shown instead of the match's (null: the match's). */
+  private noticedTest: NoticedEntry[] | null = null;
   private readonly spray = new SprayReadout(document.getElementById('spray-readout')!);
   private readonly input: InputState;
   /** The weapon wheel by category (hold Q, hold a controller's Y, or the Weapons button on a phone). */
@@ -2769,6 +2777,7 @@ export class GameSession {
     const end: SessionEnd | undefined = this.welcomed && this.welcomeMap && this.rules ? { board: this.hud.boardData(this.scores, this.slot, true), map: this.welcomeMap, rules: this.rules, fill: Math.max(2, this.lastRoster?.length ?? 2) } : undefined;
     this.hostPanel.remove();
     this.captions.dispose();
+    this.noticedCue.dispose();
     this.playerCard?.dispose();
     this.wheel.dispose();
     this.orderWheel.dispose();
@@ -3076,7 +3085,7 @@ export class GameSession {
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
         this.updateOnline();
-        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, opticPick: () => this.drawOpticPick(), attachPick: () => this.drawAttachmentPicks(), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at) };
+        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, opticPick: () => this.drawOpticPick(), attachPick: () => this.drawAttachmentPicks(), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at), noticed: () => this.noticedCue.debug(), noticedTest: (e: NoticedEntry[] | null) => void (this.noticedTest = e), noticedOverlay: () => this.noticedCue.overlay() };
         this.opts.onReady?.();
         if (this.opts.greeting) this.hud.showMessage(this.opts.greeting, 6);
         void this.prepareMatch();
@@ -3243,6 +3252,7 @@ export class GameSession {
           this.toReconcile = [me, msg.ack, msg.me, msg.tick];
           if ((me.alive === 1) !== this.local.alive || this.local.vehicle || !perfOn('reconcileframe')) this.reconcileLocal();
           this.damageNumbers.take(msg.me?.dd, performance.now());
+          this.noticedBy = msg.me?.nb ?? [];
           // A switch the server has made is done: stop asking for it, or every input would take back the server's
           // own switches (a better gun picked up, a thrown spear caught, `__give`).
           // (Only once the host has read an input that asked for it: a snapshot from before then still shows the
@@ -4239,6 +4249,26 @@ export class GameSession {
    * may watch (spectateRule) or the free camera. Returns the pose set, or null when there is nothing to
    * watch (the view stays where you fell).
    */
+  /**
+   * The noticed cue each frame (noticedCue.ts): toward each bot the match says is filling its meter on you, with its
+   * level; nothing while dead, spectating, or with Options → HUD → Noticed cue off.
+   */
+  private updateNoticedCue(local: LocalPlayer, poses: readonly RemotePose[], now: number): void {
+    const dt = Math.min(0.1, (now - this.noticedAt) / 1000);
+    this.noticedAt = now;
+    const entries: NoticedEntry[] = [];
+    if (this.noticedTest) entries.push(...this.noticedTest);
+    else if (local.alive && noticedCueOn()) {
+      const pos = local.state.pos;
+      for (const [slot, tenths] of this.noticedBy) {
+        const p = poses.find((q) => q.slot === slot);
+        if (!p || !p.alive) continue;
+        entries.push({ dir: Math.atan2(p.x - pos.x, p.z - pos.z) - this.input.yaw, level: tenths / 10 });
+      }
+    }
+    this.noticedCue.update(entries, dt);
+  }
+
   private spectatorCamera(now: number, local: LocalPlayer, fov: number, picks: { step: number; toggle: boolean }): CameraPose | null {
     const cast = (o: Vec3, d: Vec3, len: number) => local.physics.raycastWorld(o, d, len);
     const poses = this.interp.sample(now);
@@ -5379,6 +5409,7 @@ export class GameSession {
       if (this.bigMap && !this.bigMap.hidden) this.hud.minimap.drawWhole(this.bigMap, local.eye.x, local.eye.z, this.input.yaw, this.jam > 0 ? [] : blips);
       this.updatePings(local, poses, now);
       this.damageNumbers.update((p) => this.view.project(p), now);
+      this.updateNoticedCue(local, poses, now);
       // On the game's clock (inputs), so a slow frame rate doesn't split a burst or stretch the settle time.
       this.spray.update(local.gun, (local.inputSeq * 1000) / TICK_RATE);
     }

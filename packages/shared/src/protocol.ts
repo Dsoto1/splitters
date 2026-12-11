@@ -354,6 +354,11 @@ export interface PrivateState {
   dp?: [number, number];
   /** Roulette: your next card, tokens, a streak pick on offer, this life's roll (sim/roulette.ts RoulettePrivate). */
   rp?: RoulettePrivate;
+  /**
+   * Noticed cue (bots/notice.ts; docs/BOTS.md "Noticing"): enemy bots whose notice meter on you is filling, as [bot slot,
+   * level in tenths 1-9], the fullest two (absent: none). Older clients ignore it.
+   */
+  nb?: [number, number][];
 }
 
 export const STATUS_BURN = 1;

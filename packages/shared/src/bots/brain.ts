@@ -3609,6 +3609,16 @@ export class BotBrain {
     return a;
   }
 
+  /**
+   * Its meter on that enemy now (notice.ts; the noticed cue, Match.noticedBy): 0..1, 1 while it knows of them (noticed
+   * and seen within its memory). NPCs, which see at once, read 0.
+   */
+  noticeOf(slot: number, tick: number): number {
+    if (!this.noticing) return 0;
+    if (this.visibleSince.has(slot) || this.notice.knownWithin(slot, tick, this.memoryTicks)) return 1;
+    return this.notice.level(slot, tick, this.difficulty.perceptionIntervalTicks);
+  }
+
   /** Where a partly noticed enemy showed in its last look or two (notice.ts NOTICE.glance), or null. */
   private glimpsed(view: BotWorldView): Vec3 | null {
     const g = this.glimpse;
