@@ -90,6 +90,9 @@ import {
   weaponCode,
   distance,
   stepMovement,
+  localMoveOf,
+  withLocalMove,
+  type LocalMove,
   viewDirection,
   type GravityZone,
   type MoveState,
@@ -343,6 +346,17 @@ export class LocalPlayer {
   power: PowerTicks = noPowers();
   /** Whether each input's predicted move ended sprinting (by seq): where a replay starts, for the sprint exit. */
   private readonly sprintAfter = new Map<number, boolean>();
+  /**
+   * The move state's parts no snapshot carries (shared LOCAL_MOVE_FIELDS: a slide's spent crouch), as predicted after
+   * each input (by seq; only where any is set): put back on the host's state at a snapshot, before the replay.
+   */
+  private readonly localMoveAfter = new Map<number, LocalMove>();
+  private keepLocalMove(seq: number): void {
+    const local = this.mounted ? undefined : localMoveOf(this.state);
+    if (local) this.localMoveAfter.set(seq, local);
+    else this.localMoveAfter.delete(seq);
+    this.localMoveAfter.delete(seq - 600);
+  }
   private readonly collider;
   private pending: PlayerInput[] = [];
   private seq = 0;
@@ -544,6 +558,7 @@ export class LocalPlayer {
       if (!this.mounted && this.state.roll) this.raiseTicks = Math.max(this.raiseTicks, rollRaise(this.state, this.handling(this.held).sprintExit));
       this.sprintAfter.set(input.seq, !!this.state.sprint);
       this.sprintAfter.delete(input.seq - 600);
+      this.keepLocalMove(input.seq);
       this.advanceReload();
       if (rapidSteps(rapidLeft, RAPID_RELOAD) && this.reloadTicks > 0) this.advanceReload();
       [shot, shot2] = this.predictFire(applied);
@@ -1067,7 +1082,7 @@ export class LocalPlayer {
     const before = this.state.pos;
     const beforeState = this.state;
     const sta = me?.sta;
-    this.state = {
+    this.state = withLocalMove({
       pos: { x: server.p[0], y: server.p[1], z: server.p[2] },
       velY: server.vy,
       grounded: server.g === 1,
@@ -1086,7 +1101,8 @@ export class LocalPlayer {
       // Double jumps already used and whether jump was held, so a replay doesn't jump again.
       ...(me?.cl && me.cl[4] & 3 ? { airJumps: me.cl[4] & 3 } : {}),
       ...(me?.cl && me.cl[4] & 4 ? { jumpHeld: true } : {}),
-    };
+      // What no snapshot carries (a slide's spent crouch): as this page had it after the same input.
+    }, this.alive && !this.mounted ? this.localMoveAfter.get(ack) : undefined);
     let t = serverTick ?? this.predTick - this.pending.length;
     if (this.alive && !this.mounted) {
       // Replayed as the server will apply them: each input's weapon switch first (its raise), then the move with
@@ -1110,10 +1126,12 @@ export class LocalPlayer {
         if (this.state.roll) raise = Math.max(raise, rollRaise(this.state, this.handling(held).sprintExit));
         sprinted = !!this.state.sprint;
         this.sprintAfter.set(input.seq, sprinted);
+        this.keepLocalMove(input.seq);
       }
       if (me) this.raiseTicks = raise;
     } else t += this.pending.length;
     for (const seq of this.sprintAfter.keys()) if (seq < ack) this.sprintAfter.delete(seq);
+    for (const seq of this.localMoveAfter.keys()) if (seq < ack) this.localMoveAfter.delete(seq);
     this.predTick = t;
     const err = distance(before, this.state.pos);
     // Halted: the step back from where prediction had you to where the host ended you, eased out (not counted as a

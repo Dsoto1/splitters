@@ -1682,7 +1682,11 @@ Two movement moves, shared by the host and client prediction (`packages/shared/s
 
 **Slide.** Sprint, then crouch (Shift held, then C). The slide starts a little faster than the sprint (×1.1, about
 8.6 m/s), keeps that momentum along the way you were running (the legs steer only a quarter of a crouch walk's worth),
-slows at 8 m/s² on the flat and ends crouched at a crouch walk: about 0.75 s on the flat, never more than 1.1 s.
+slows at 3 m/s² on the flat and lasts 0.75 s (less uphill, where it ends once it is slow): 6.0 m, a little more than the
+5.85 m a sprint covers in that time. With sprint and forward still held it **ends up and sprinting**; otherwise it ends
+crouched at a crouch walk. (Owner, 2026-12-11, core-feel review M2. Until then it slowed at 8 m/s² to a crouch walk and
+covered 4.6 m, a metre less than sprinting, and always ended crouched: with crouch a toggle on the keyboard, that left
+you crouch-walking at 2.5 m/s with sprint held until you pressed crouch again.)
 Rules:
 
 | Rule | Value |
@@ -1692,6 +1696,14 @@ Rules:
 | Cooldown | 0.5 s after a slide before another stamina move (no chaining) |
 | Slopes | the grade it slides over adds (downhill) or takes (uphill) half of gravity along it, so a downhill slide lasts a little longer, never faster than it started |
 | Ends early | letting go of crouch or jumping (you stand; the push keeps only what is over the legs' own speed, and legs and push together are at most 1.15 × a sprint, `MOVE_CARRY`, then it fades as a knockback does), a wall in the way, leaving the ground (the momentum carries on through the air) |
+
+Ending up: the crouch that slid is spent (`MoveState.up`), so crouch counts for nothing until it is let go; under
+something too low to stand under you stay crouched and stand once clear. `up` is not in the snapshot: the client keeps
+its own, as predicted after each input, and puts it back on the host's state before replaying
+(`LOCAL_MOVE_FIELDS`, `prediction.ts localMoveAfter`), so there is no new message and nothing new on the wire. Known
+wart, for the input layer (`game/input.ts`, with the hold-to-crouch option, both deferred): the keyboard's crouch
+toggle is still on after such a slide, so the next press of crouch only turns it off; a press of sprint or jump clears
+it as before.
 
 The momentum is the existing push velocity (`MoveState.vx/vz`, which knockback and jump pads use), slowed by the slide
 instead of the ground's quick decay; when the slide ends the push keeps only what is over a crouch walk, so there is no

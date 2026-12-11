@@ -3,7 +3,7 @@
  * a flat yard. The numbers in the comments are before → after.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_JUMP, BUTTON_SPRINT, MOVE_CARRY, PLAYER, PhysicsWorld, SPRINT, TICK_RATE, buildMapGeometry, emptyInput, initPhysics, stepMovement, type MoveEnv, type MoveState, type PlayerInput, type WorldBox } from '../src/index.ts';
+import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_SPRINT, MOVE_CARRY, PLAYER, PhysicsWorld, SLIDE, SPRINT, TICK_RATE, buildMapGeometry, emptyInput, initPhysics, localMoveOf, stepMovement, withLocalMove, type MoveEnv, type MoveState, type PlayerInput, type WorldBox } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => initPhysics());
@@ -55,7 +55,7 @@ describe('M1: a slide or dodge-step into a jump is a small bonus, not a second s
     return { air, peak, dist: landed - from, avg: (landed - from) / (ticks / TICK_RATE) };
   };
 
-  it('slide then jump takes off at no more than 1.15 x a sprint (14.4 → 8.8 m/s; 10.2 m → 6.7 m)', () => {
+  it('slide then jump takes off at no more than 1.15 x a sprint (14.4 → 8.8 m/s; 10.2 m → 6.9 m)', () => {
     const physics = yard();
     const plain = hop(physics, 0, () => SPRINTING);
     expect(plain.air).toBeCloseTo(SPRINT_SPEED, 1);
@@ -74,8 +74,9 @@ describe('M1: a slide or dodge-step into a jump is a small bonus, not a second s
     // The bonus is there for an early jump (a tenth of a second into the slide) and gone later.
     const early = hop(physics, 3, () => SLIDING);
     expect(early.air).toBeGreaterThan(SPRINT_SPEED + 0.5);
-    expect(early.dist).toBeLessThan(7);
-    expect(hop(physics, 20, () => SLIDING).air).toBeCloseTo(SPRINT_SPEED, 1);
+    expect(hop(physics, 6, () => SLIDING).dist).toBeLessThan(7);
+    // (With M2's gentler slide the bonus lasts most of the slide, less the later the jump.)
+    expect(hop(physics, 40, () => SLIDING).air).toBeLessThan(early.air - 0.5);
   });
 
   it('letting go of crouch mid-slide runs on at the slide\'s speed fading to the sprint, not faster than the slide', () => {
@@ -148,5 +149,105 @@ describe('M1: a slide or dodge-step into a jump is a small bonus, not a second s
     );
     expect(slides).toBeGreaterThanOrEqual(2);
     expect((end.pos.z - from) / 5).toBeLessThanOrEqual(SPRINT_SPEED * MOVE_CARRY);
+  });
+});
+
+describe('M2: a slide ends up and sprinting with sprint held, and covers a sprint\'s ground', () => {
+  const run = (physics: PhysicsWorld, after: In, ticks = 120) => {
+    const speeds: number[] = [];
+    let from = 0;
+    let slid = 0;
+    let to = 0;
+    const end = sim(physics, start(), (t) => (t < 30 ? SPRINTING : t < 32 ? SLIDING : t < ticks ? after : null), (s, t, prev) => {
+      speeds.push(speed(prev, s));
+      if (t === 30) from = prev.pos.z;
+      if (t >= 30 && (prev.slide || s.slide)) {
+        slid++;
+        to = s.pos.z;
+      }
+    });
+    return { end, speeds, slid, dist: to - from };
+  };
+
+  it('sprint, crouch and forward held through the slide: it ends standing at a sprint, not in a crouch walk (2.5 m/s → 7.8 m/s)', () => {
+    const physics = yard();
+    const { end, speeds, slid } = run(physics, SLIDING);
+    expect(slid).toBe(Math.round(SLIDE.maxSeconds * TICK_RATE));
+    expect(end.slide).toBeUndefined();
+    expect(end.stance).toBeUndefined();
+    expect(end.sprint).toBe(true);
+    // Every tick after it at the sprint's speed (bar the odd short tick on flat ground, M4): no crouch-walk trap.
+    const after = speeds.slice(30 + slid + 1);
+    expect(after.filter((v) => v > SPRINT_SPEED - 0.05).length).toBeGreaterThan(after.length * 0.9);
+    expect(Math.max(...after)).toBeLessThan(SPRINT_SPEED + 0.05);
+    // No lurch at the hand-over either way: the slide ends a little under the sprint's speed.
+    expect(speeds[30 + slid - 1]!).toBeGreaterThan(SPRINT_SPEED - 1.2);
+    expect(speeds[30 + slid - 1]!).toBeLessThan(SPRINT_SPEED);
+  });
+
+  it('the spent crouch counts for nothing until it is let go; then crouch crouches (or slides) again', () => {
+    const physics = yard();
+    const { end } = run(physics, SLIDING);
+    expect(end.up).toBe(true);
+    // Sprint let go, crouch still on (the keyboard's toggle): still standing.
+    const walking = sim(physics, end, (t) => (t < 20 ? { forward: 1, buttons: BUTTON_CROUCH } : null));
+    expect(walking.stance).toBeUndefined();
+    expect(walking.up).toBe(true);
+    // Crouch let go: the flag is gone; pressed again, it crouches.
+    const released = sim(physics, walking, (t) => (t < 2 ? { forward: 1 } : null));
+    expect(released.up).toBeUndefined();
+    expect(sim(physics, released, (t) => (t < 3 ? { forward: 1, buttons: BUTTON_CROUCH } : null)).stance).toBe(1);
+    // And from the sprint after the slide: let go and press again once the cooldown is over, and it slides again.
+    const again = sim(physics, end, (t) => (t < 40 ? SPRINTING : t < 43 ? SLIDING : null));
+    expect(again.slide).toBeGreaterThan(0);
+    // Prone is never held back by it.
+    expect(sim(physics, end, (t) => (t < 3 ? { buttons: BUTTON_PRONE } : null)).stance).toBe(2);
+  });
+
+  it('without sprint (or without forward) it ends in a crouch as before, with no lurch', () => {
+    const physics = yard();
+    for (const after of [{ forward: 1, buttons: BUTTON_CROUCH }, { forward: 0, buttons: BUTTON_SPRINT | BUTTON_CROUCH }] as In[]) {
+      const { end, speeds, slid } = run(physics, after);
+      expect(end.stance).toBe(1);
+      expect(end.up).toBeUndefined();
+      for (let t = 30 + slid; t < 30 + slid + 20; t++) expect(speeds[t]!).toBeLessThanOrEqual(speeds[30 + slid - 1]! + 0.01);
+    }
+  });
+
+  it('under something too low to stand under it stays crouched, and stands once clear', () => {
+    // A beam 1.3 m over the floor from where the slide ends, 3 m deep.
+    const physics = yard([{ min: [12, 1.3, 11.5], max: [20, 1.8, 14.5], kind: 'wall', sourceId: 'beam' } as WorldBox]);
+    let under = 0;
+    const end = sim(physics, start(), (t) => (t < 30 ? SPRINTING : t < 200 ? SLIDING : null), (s) => {
+      if (s.pos.z > 12 && s.pos.z < 14) {
+        under++;
+        expect(s.stance).toBe(1);
+      }
+    });
+    expect(under).toBeGreaterThan(5);
+    expect(end.pos.z).toBeGreaterThan(15);
+    expect(end.stance).toBeUndefined();
+  });
+
+  it('covers at least a sprint\'s ground over its time (4.6 m → 6.0 m in 0.75 s; a sprint: 5.85 m)', () => {
+    const physics = yard();
+    const { slid, dist } = run(physics, SLIDING);
+    const sprinted = SPRINT_SPEED * (slid / TICK_RATE);
+    expect(dist).toBeGreaterThanOrEqual(sprinted);
+    expect(dist).toBeLessThan(sprinted * 1.1);
+  });
+
+  it('replays the same from any tick, the spent crouch included (prediction)', () => {
+    const physics = yard();
+    const inputs = (t: number): In | null => (t < 30 ? SPRINTING : t < 100 ? SLIDING : t < 110 ? { forward: 1, buttons: BUTTON_CROUCH } : t < 120 ? { forward: 1 } : null);
+    const states: MoveState[] = [];
+    const full = sim(physics, start(), inputs, (s) => states.push(s));
+    for (const from of [40, 74, 75, 76, 90, 105]) expect(sim(physics, states[from]!, (t) => inputs(t + from + 1))).toEqual(full);
+    // The local fields round-trip (what client prediction does at a snapshot: localMoveOf, withLocalMove).
+    const s = states[90]!;
+    expect(localMoveOf(s)).toEqual({ up: true });
+    const { up: _up, ...wire } = s;
+    expect(withLocalMove(wire, localMoveOf(s))).toEqual(s);
+    expect(localMoveOf(states[10]!)).toBeUndefined();
   });
 });

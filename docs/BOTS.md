@@ -1345,7 +1345,7 @@ Bots use the two movement moves (docs/GUNPLAY_SPEC.md section 27, "Slide and pee
 players (`bots/brain.ts` `inCover`):
 
 - **Slide into cover.** Sprinting into cover under fire, a bot with the stamina for it (0.3 of the bar) may slide the
-  last 2.6-5.5 m: one try per cover spot, taken 40-80 % of the time by its tactical sense. It holds crouch for the
+  last 3.4-7 m (2.6-5.5 m until 2026-12-11, when the slide grew from 4.6 m to 6 m): one try per cover spot, taken 40-80 % of the time by its tactical sense. It holds crouch for the
   slide, so it lands crouched behind the cover, where the hide phase wants it. A slide the match refuses (no stamina,
   in the air) is just a crouch.
 - **Peek from cover.** Round tall cover, the peek steps out 0.8 m instead of 1.1 m and leans the rest of the way, to the

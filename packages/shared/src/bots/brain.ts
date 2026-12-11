@@ -3672,7 +3672,7 @@ export class BotBrain {
       const sprint = d > 2.5 && (underFire || this.hurt(view) || this.state === 'retreat');
       // The last few metres of a sprint into cover under fire: a slide (once per spot, if the stamina is there), as a
       // player would; it lands crouched behind the cover, which is where the hide phase wants it.
-      if (sprint && underFire && me.sprinting && me.grounded && d > 2.6 && d < 5.5 && this.slidFor !== c && (me.stamina ?? 1) >= SLIDE.cost + 0.1) {
+      if (sprint && underFire && me.sprinting && me.grounded && d > 3.4 && d < 7 && this.slidFor !== c && (me.stamina ?? 1) >= SLIDE.cost + 0.1) {
         this.slidFor = c;
         if (this.rng() < 0.4 + this.tactical * 0.4) {
           this.slideUntil = tick + Math.round(TICK_RATE * SLIDE.maxSeconds);

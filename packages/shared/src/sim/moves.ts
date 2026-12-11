@@ -19,7 +19,9 @@ export interface StaminaMove {
 
 /**
  * The slide: sprint, then crouch. It starts a little faster than the sprint, keeps that momentum (steering only a
- * little), slows to a crouch walk over about 0.75 s on the flat, and ends crouched.
+ * little), slows a little over its 0.75 s and covers a little more ground than sprinting would (6.0 m against 5.85 m:
+ * owner, 2026-12-11, core-feel review M2; it was 8 m/s² and 4.6 m, a metre less than the sprint). It ends up and
+ * sprinting if sprint and forward are still held, crouched otherwise.
  */
 export const SLIDE = {
   /** Stamina to start: about a second of sprinting (SPRINT.drain 0.22/s). */
@@ -28,8 +30,8 @@ export const SLIDE = {
   cooldown: 0.5,
   /** Starting speed, × the sprint. */
   boost: 1.1,
-  /** Slowing on the flat (m/s²): 8.6 → 2.6 m/s in 0.75 s. */
-  decel: 8,
+  /** Slowing on the flat (m/s²): 8.6 → 6.3 m/s in 0.75 s. */
+  decel: 3,
   /** The share of gravity along a slope that speeds it up (downhill) or slows it (uphill). */
   slope: 0.5,
   /** Steepest grade (rise over run) the slope term takes. */
@@ -37,7 +39,7 @@ export const SLIDE = {
   /** Ends below this speed (× walking pace)... */
   endSpeed: 0.5,
   /** ...or after this many seconds, downhill included. */
-  maxSeconds: 1.1,
+  maxSeconds: 0.75,
   /** How much of the crouch walk's own steering is kept while sliding. */
   control: 0.25,
   /** Moving less than this share of the slide's speed (a wall in the way) ends it. */

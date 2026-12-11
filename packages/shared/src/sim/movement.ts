@@ -67,6 +67,12 @@ export interface MoveState {
    */
   dodge?: number;
   roll?: boolean;
+  /**
+   * A slide ended at a sprint (sprint and forward held): you are up and running, and the crouch that slid is spent, so
+   * crouch counts for nothing until it is let go (crouch is a toggle on the keyboard: it would otherwise leave you
+   * crouch-walking with sprint held). Not in the snapshot: the client keeps its own (LOCAL_MOVE_FIELDS).
+   */
+  up?: boolean;
   /** Leaning (peek): steps, -LEAN.steps (full left) .. LEAN.steps (full right); absent upright (sim/moves.ts). */
   lean?: number;
 }
@@ -243,7 +249,9 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   const radius = PLAYER.radius * k;
   const was = stanceOf(state);
   const loco = env.locomotion;
-  let want: Stance = stanceFor(loco, input.buttons & BUTTON_PRONE ? 2 : input.buttons & BUTTON_CROUCH ? 1 : 0);
+  // (A crouch spent on a slide that ended at a sprint counts for nothing until it is let go: MoveState.up.)
+  let up = !!state.up && (input.buttons & BUTTON_CROUCH) !== 0 && (input.buttons & BUTTON_PRONE) === 0;
+  let want: Stance = stanceFor(loco, input.buttons & BUTTON_PRONE ? 2 : input.buttons & BUTTON_CROUCH && !up ? 1 : 0);
   if (jumpPressed && was > 0) {
     want = 0;
     jumpPressed = false;
@@ -520,9 +528,11 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     if (next <= PLAYER.runSpeed * SLIDE.endSpeed * baseSpeed || slide >= Math.round(SLIDE.maxSeconds / dt) || blocked || !grounded) {
       slide = 0;
       moveCd = Math.round(SLIDE.cooldown / dt);
-      // Into the crouch walk without a lurch: the legs take back their full share of the speed, so the push keeps
-      // only what is over a crouch walk (and none against a wall).
-      const keep = blocked || v < 1e-6 ? 0 : carried(v, legsAfter(1));
+      // With sprint and forward still held it ends up and running (the crouch is spent: MoveState.up); otherwise in a
+      // crouch. Either way without a lurch: the legs take back their full share of the speed, so the push keeps only
+      // what is over theirs (and none against a wall).
+      up = (input.buttons & BUTTON_SPRINT) !== 0 && input.forward > 0.3;
+      const keep = blocked || v < 1e-6 ? 0 : carried(v, legsAfter(up ? 0 : 1));
       vx *= keep;
       vz *= keep;
     } else if (v > 1e-6) {
@@ -578,6 +588,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     moveCd: undefined,
     dodge: undefined,
     roll: undefined,
+    up: undefined,
     lean: undefined,
   };
   if (vx || vz) {
@@ -602,8 +613,29 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     out.dodge = dodge;
     if (roll) out.roll = true;
   }
+  if (up) out.up = true;
   if (lean) out.lean = lean;
   return out;
+}
+
+/**
+ * The parts of a move state a snapshot doesn't carry (short-lived, and only their own player's prediction needs them):
+ * client prediction keeps its own, as it stood after each input, and puts it back on the state a snapshot gives it
+ * before replaying the inputs the host hasn't seen (withLocalMove). So they need nothing on the wire.
+ */
+export const LOCAL_MOVE_FIELDS = ['up'] as const;
+export type LocalMove = Pick<MoveState, (typeof LOCAL_MOVE_FIELDS)[number]>;
+
+/** A state's local fields (LOCAL_MOVE_FIELDS), or undefined when it has none set. */
+export function localMoveOf(s: MoveState): LocalMove | undefined {
+  let out: LocalMove | undefined;
+  for (const k of LOCAL_MOVE_FIELDS) if (s[k]) (out ??= {})[k] = s[k] as never;
+  return out;
+}
+
+/** A state from a snapshot with the local fields the client had after the same input. */
+export function withLocalMove(s: MoveState, local: LocalMove | undefined): MoveState {
+  return local ? { ...s, ...local } : s;
 }
 
 /** Under a canopy, momentum (a jump out of a moving plane) bleeds off faster than in free fall. */
