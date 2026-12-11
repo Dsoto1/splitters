@@ -2626,8 +2626,9 @@ export class BotBrain {
           this.perch = null;
           this.roamGoal = null;
         }
-        // (Reached: close by and on its level. Under a goal on an upper floor or a roof isn't there, fix 6.)
-        const at = (g: Vec3, r: number) => horizontalDistance(me.pos, g) < r && Math.abs(me.pos.y - g.y) < 2.5;
+        // (Reached: close by; a perch only on its level: under it on the street isn't there, fix 6. Other goals as before:
+        // made level-aware for all, squads fought less on Capitol Mall, kills a minute 26 to 18.)
+        const at = (g: Vec3, r: number) => horizontalDistance(me.pos, g) < r && (g !== this.perch?.pos || Math.abs(me.pos.y - g.y) < 2.5);
         if (!this.roamGoal || at(this.roamGoal, 2) || (tick + this.slot) % (TICK_RATE * 2) === 0) {
           // Re-evaluate pickups now and then; otherwise keep advancing on the current goal. (On the way up to a perch,
           // only one close by: before, the next pickup check, within 2 s, sent it off for an item across the map.)

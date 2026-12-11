@@ -135,8 +135,9 @@ on it leaves that pickup for 20 s (`ladderBusy`). `tools/bots/ladders.ts` measur
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
 (`highTaste`): lone wolves, snipers and campers between posts most, tactical bots and natural marksmen and campers
-next, everyone else a little, berserkers and reckless bots not at all; squads holding an area at half (the other half
-of their goals still push for the enemy's spawns). The value grows with height and is best 15 to 90 m from the side's
+next, everyone else a little, berserkers and reckless bots not at all. Squads' goals are as before (they push; a
+squad taste for high ground and goals reached only on their level made squads fight less on Capitol Mall, kills a
+minute 26 to 18). The value grows with height and is best 15 to 90 m from the side's
 latest contacts (else the enemy's side): a view over the fight, not a climb in the middle of it or a dead end far
 behind it, and half as much with enemies seen or heard lately. Now and then (0.4 times its taste, never with enemies
 close by) a roaming bot goes straight for the best free high ground within 130 m of trip (`RegionMap.pickPerch`). A climb costs each metre up as two of walking
@@ -144,8 +145,7 @@ close by) a roaming bot goes straight for the best free high ground within 130 m
 claims it for its side for 40 s (`RegionMap.perch`; teammates' picks of it lose 1.5) and keeps watch from it for 6 to
 14 s on arrival (less the more aggressive; a fight takes over at once); on the way up only a pickup within 20 m turns
 it aside. A side's sniper and camp spots spread: one within 30 m of a teammate's held spot of the same kind loses up to
-0.6. Roam and squad goals are reached on their level (within 2.5 m and 3 m of their height), not from the street under
-them. A drive turned down (no route from the vehicle to the goal, or a long detour) isn't searched again for the same
+0.6. A perch is reached only on its level (within 2.5 m of its height), not from the street under it. A drive turned down (no route from the vehicle to the goal, or a long detour) isn't searched again for the same
 vehicle and goal for 20 s (`driveMiss`): a far goal up a building had its vehicle route searched every half second.
 
 **Not everyone at one fight.** In big matches a bot doesn't go after gunfire

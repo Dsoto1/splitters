@@ -104,15 +104,6 @@ interface Cluster {
 }
 
 /** Share of the Player Bots that may play each role, by match style (campers stay a small minority: GUNPLAY_DIRECTION, fun over mil-sim). */
-/**
- * Squads holding an area (the half of their goals that isn't straight for the enemy's side) value high ground over the
- * fight this much (regions.ts RegionPick.high; fix 6): an upper floor or a roof now and then, not every time. The
- * other half still pushes for the enemy's spawns.
- */
-const SQUAD_HIGH = 0.5;
-/** A squad's goal is reached within this of its height (m), as well as 12 m of it level. */
-const GOAL_LEVEL = 3;
-
 const ROLE_SHARE: Record<BotStyle, Record<Exclude<BotRole, 'squad'>, number>> = {
   mixed: { camper: 0.08, sniper: 0.1, lone_wolf: 0.1 },
   arena: { camper: 0.03, sniper: 0.05, lone_wolf: 0.12 },
@@ -428,14 +419,12 @@ export class BotDirector {
       }
       // There: the leader, or half the squad (members waiting at the goal for a leader held up by a fight or a pickup
       // shouldn't wait out the timer; the next goal keeps the push going).
-      // (Within 12 m and on its level: a goal on an upper floor or a roof isn't reached from the street under it, fix 6.)
-      const at = (p: Vec3) => horizontalDistance(p, v.goal!) < 12 && Math.abs(p.y - v.goal!.y) < GOAL_LEVEL;
-      const arrived = !!v.goal && (at(leader.pos) || c.members.filter((m) => at(free.get(m)!.pos)).length * 2 >= c.members.length);
+      const arrived = !!v.goal && (horizontalDistance(leader.pos, v.goal) < 12 || c.members.filter((m) => horizontalDistance(free.get(m)!.pos, v.goal!) < 12).length * 2 >= c.members.length);
       if (!v.goal || arrived || tick >= c.goalUntil) {
         // Half the time straight for the enemy's side (a spawn point of theirs: fights keep happening), else a
         // region the side hasn't seen lately; either way by a route of the squad's own.
         const toEnemy = !!towards?.length && this.rng() < 0.5;
-        const pick = toEnemy ? this.enemySide(towards!, list, c) : regions.pick({ from: leader.pos, tick, rng: this.rng, ideal: 70, novelty: 1, crowd: 0.6, towards, push: 1.8, avoidClaimed: true, contact: 1.2, samples: 32, high: SQUAD_HIGH });
+        const pick = toEnemy ? this.enemySide(towards!, list, c) : regions.pick({ from: leader.pos, tick, rng: this.rng, ideal: 70, novelty: 1, crowd: 0.6, towards, push: 1.8, avoidClaimed: true, contact: 1.2, samples: 32 });
         if (pick) {
           v.goal = pick.pos;
           c.region = pick.region;
