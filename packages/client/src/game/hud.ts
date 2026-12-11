@@ -29,6 +29,8 @@ import { isTouchDevice } from '../touchDevice.ts';
 import { setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** The root the next `new Hud()` looks its elements up in (Hud.within sets it for one construction). */
+let nextRoot: ParentNode = document;
 
 /** Green when healthy, amber when hurt, red when about to go. */
 const hpColor = (pct: number) => (pct > 55 ? 'var(--success)' : pct > 25 ? '#f0b429' : 'var(--danger)');
@@ -61,34 +63,51 @@ export const deathCause = (id: string): string => {
 };
 
 export class Hud {
-  private readonly root = $('hud');
-  private readonly health = $('health');
-  private readonly timer = $('timer');
-  private readonly countdown = $('countdown');
-  private readonly loading = $('loading-screen');
-  private readonly countdownInfo = $('countdown-info');
+  /** Where this HUD's elements are looked up: the page (one seat), or a seat's own box (`Hud.within`). */
+  private readonly at: ParentNode = nextRoot;
+
+  /** A HUD whose elements are inside `root`: there an element is found by its id, or by `data-hud="<id>"`. */
+  static within(root: ParentNode): Hud {
+    nextRoot = root;
+    try {
+      return new Hud();
+    } finally {
+      nextRoot = document;
+    }
+  }
+
+  private $<T extends HTMLElement>(id: string): T {
+    return (this.at === document ? document.getElementById(id) : this.at.querySelector(`#${id}, [data-hud="${id}"]`)) as T;
+  }
+
+  private readonly root = this.$('hud');
+  private readonly health = this.$('health');
+  private readonly timer = this.$('timer');
+  private readonly countdown = this.$('countdown');
+  private readonly loading = this.$('loading-screen');
+  private readonly countdownInfo = this.$('countdown-info');
   private goUntil = 0;
-  private readonly modeLabel = $('mode-label');
-  private readonly sbLeft = $('sb-left');
-  private readonly sbRight = $('sb-right');
-  private readonly healthBar = $('health-bar');
-  private readonly armorBar = $('armor-bar');
-  private readonly ammoReserve = $('ammo-reserve');
-  private readonly portrait = $<HTMLImageElement>('hud-portrait');
-  private readonly target = $('target');
+  private readonly modeLabel = this.$('mode-label');
+  private readonly sbLeft = this.$('sb-left');
+  private readonly sbRight = this.$('sb-right');
+  private readonly healthBar = this.$('health-bar');
+  private readonly armorBar = this.$('armor-bar');
+  private readonly ammoReserve = this.$('ammo-reserve');
+  private readonly portrait = this.$<HTMLImageElement>('hud-portrait');
+  private readonly target = this.$('target');
   private targetTimer?: number;
-  readonly minimap = new Minimap($<HTMLCanvasElement>('minimap'));
+  readonly minimap = new Minimap(this.$<HTMLCanvasElement>('minimap'));
   /** The two sides in Team Deathmatch; null in other modes. */
   private teams: readonly Faction[] | null = null;
   /** Objective modes: team scores (captures, hill seconds, rounds) in team order, replacing kill totals. */
   private modeScores: readonly number[] | null = null;
-  private readonly modeStatus = $('mode-status');
-  private readonly modeMarkers = $('mode-markers');
+  private readonly modeStatus = this.$('mode-status');
+  private readonly modeMarkers = this.$('mode-markers');
   private lastModeStatus = '';
   private lastTeamScore = '';
-  private readonly feed = $('feed');
-  private readonly banner = $('banner');
-  private readonly scoreboard = $('scoreboard');
+  private readonly feed = this.$('feed');
+  private readonly banner = this.$('banner');
+  private readonly scoreboard = this.$('scoreboard');
   private readonly board = new ScoreBoard(this.scoreboard, { maxWidth: 1240, sizeSelf: true });
   private readonly boardRows = (this.board.onRow = (slot, row) => this.onPlayerCard?.(slot, row));
   private pauseBoard: ScoreBoard | null = null;
@@ -100,24 +119,24 @@ export class Hud {
   private objLabel: string | null = null;
   /** Co-op and Zombies: everyone on one side, one list. */
   private coop = false;
-  private readonly perf = $('perf');
-  private readonly hitmarker = $('hitmarker');
-  private readonly armor = $('armor');
-  private readonly weaponName = $('weapon-name');
-  private readonly ammoCount = $('ammo-count');
-  private readonly altEl = $('ammo-alt');
-  private readonly throwEl = $('throwable');
-  private readonly weaponBar = $('weapon-bar');
+  private readonly perf = this.$('perf');
+  private readonly hitmarker = this.$('hitmarker');
+  private readonly armor = this.$('armor');
+  private readonly weaponName = this.$('weapon-name');
+  private readonly ammoCount = this.$('ammo-count');
+  private readonly altEl = this.$('ammo-alt');
+  private readonly throwEl = this.$('throwable');
+  private readonly weaponBar = this.$('weapon-bar');
   /** The weapon category keys as shown on the weapon bar (Options → Controls). */
   categoryKeys: readonly string[] = ['1', '2', '3', '4', '5', '6', '7', '8'];
-  private readonly powerups = $('powerups');
-  private readonly pickupMsg = $('pickup-msg');
-  private readonly scope = $('scope');
-  private readonly objectives = $('objectives');
-  private readonly message = $('message');
-  private readonly prompt = $('prompt');
-  private readonly scTimers = $('sc-timers');
-  private readonly marker = $('marker');
+  private readonly powerups = this.$('powerups');
+  private readonly pickupMsg = this.$('pickup-msg');
+  private readonly scope = this.$('scope');
+  private readonly objectives = this.$('objectives');
+  private readonly message = this.$('message');
+  private readonly prompt = this.$('prompt');
+  private readonly scTimers = this.$('sc-timers');
+  private readonly marker = this.$('marker');
   private messageTimer?: number;
   private lastObjectives = '';
   private lastPrompt = '';
@@ -513,7 +532,7 @@ export class Hud {
 
   /** The scorebar at the top (score boxes, timer, mode): hidden in the tutorial, where there is no score to play for. */
   showScorebar(on: boolean): void {
-    $('scorebar').style.display = on ? '' : 'none';
+    this.$('scorebar').style.display = on ? '' : 'none';
   }
 
   /**
@@ -551,8 +570,8 @@ export class Hud {
   showTarget(name: string, frac: number, color: string, team = -1): void {
     this.target.hidden = false;
     // Their team's symbol before the name (Colour vision: teamSymbols.ts).
-    $('target-name').innerHTML = `${teamSymbolSvg(team, color)}${escapeHtml(name)}`;
-    const bar = $('target-bar');
+    this.$('target-name').innerHTML = `${teamSymbolSvg(team, color)}${escapeHtml(name)}`;
+    const bar = this.$('target-bar');
     bar.style.width = `${Math.max(0, Math.min(1, frac)) * 100}%`;
     bar.style.background = color;
     clearTimeout(this.targetTimer);
@@ -728,7 +747,7 @@ export class Hud {
   }
 
   /** The held weapon's fire mode readout (U switches), or null for a weapon with one mode. */
-  private readonly fireModeEl = $('fire-mode');
+  private readonly fireModeEl = this.$('fire-mode');
   private lastFireMode = '';
   setFireMode(f: { label: string; mode: string; burst: { count: number } | null } | null, count = 1): void {
     const key = f ? `${f.label}|${count}` : '';
@@ -884,7 +903,7 @@ export class Hud {
     const shown = this.scopeLevel.toFixed(3);
     if (shown !== this.scopeShown) this.scope.style.setProperty('--so', (this.scopeShown = shown));
     if (on) {
-      drawHoldover($('scope-holdover'), marks, 1);
+      drawHoldover(this.$('scope-holdover'), marks, 1);
       if (this.scope.dataset.reticle !== reticle) this.scope.dataset.reticle = reticle;
     }
   }
@@ -958,11 +977,11 @@ export class Hud {
   private scopePicture: HTMLCanvasElement | null = null;
 
   /** A real optic's view (game/opticView.ts): the glass's radius as a share of the half-height, or null. */
-  private readonly optic = $('optic');
+  private readonly optic = this.$('optic');
   private opticKey = '';
   setOptic(o: { lens: number; blend: number; reticle: string; marks?: readonly HoldoverMark[] } | null): void {
     if (o) {
-      drawHoldover($('optic-holdover'), o.marks ?? [], 1.4);
+      drawHoldover(this.$('optic-holdover'), o.marks ?? [], 1.4);
       // Holdover marks take the place of the duplex's two plain hash marks below the centre.
       this.optic.classList.toggle('holdover-on', !!o.marks?.length);
     }
