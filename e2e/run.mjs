@@ -20220,6 +20220,12 @@ async function splitscreenFlow(browser) {
   const page = await context.newPage();
   livePages.add(page);
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  // One controller: the second player's (the first plays the keyboard and mouse).
+  await page.addInitScript(() => {
+    const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__pad = pad;
+    navigator.getGamepads = () => [pad, null, null, null];
+  });
   await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&seats=2`);
   const inPlay = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(180000) }).then(() => true, () => false);
   check(inPlay, 'a match with ?seats=2 starts');
@@ -20236,6 +20242,18 @@ async function splitscreenFlow(browser) {
   const boxes = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => { const r = h.getBoundingClientRect(); return { seat: h.dataset.seat ?? '0', top: Math.round(r.top), height: Math.round(r.height), hidden: h.hidden, health: h.querySelector('#health')?.textContent ?? '' }; }));
   check(boxes.length === 2 && boxes[0].top === 0 && boxes[0].height === 360 && boxes[1].top === 360 && boxes[1].height === 360 && !boxes[1].hidden && /\d/.test(boxes[1].health), `each player has a HUD in their half of the screen (${JSON.stringify(boxes)})`);
   check(await page.evaluate(() => window.__cs.view.seatCount === 2), 'the screen is drawn as two views');
+  // The controller is the second player's: its stick walks them, and nobody else.
+  {
+    const devices = await page.evaluate(() => [window.__cs.input.padChoice, window.__couch.seats[0].seat.input.padChoice]);
+    const start = await page.evaluate(() => { const l = window.__couch.seats[0].seat.local; return [l.state.pos.x, l.state.pos.z]; });
+    let stick = false;
+    for (let turn = 0; turn < 4 && !stick; turn++) {
+      await page.evaluate((t) => { window.__couch.seats[0].seat.input.yaw = (t * Math.PI) / 2; window.__pad.axes[1] = -1; }, turn);
+      stick = await page.waitForFunction((f) => { const l = window.__couch.seats[0].seat.local; return Math.hypot(l.state.pos.x - f[0], l.state.pos.z - f[1]) > 1; }, start, { timeout: T(8000) }).then(() => true, () => false);
+    }
+    await page.evaluate(() => (window.__pad.axes[1] = 0));
+    check(devices[0] === 'none' && devices[1] === 0 && stick, `with one controller it is the second player's, and its stick walks them (${JSON.stringify(devices)}, ${stick})`);
+  }
   // The second player moves by their own input (turned until there is room to walk).
   const at = () => page.evaluate(() => { const p = (l) => [l.state.pos.x, l.state.pos.z]; return { a: p(window.__cs.local), b: p(window.__couch.seats[0].seat.local), seq: [window.__cs.local.inputSeq, window.__couch.seats[0].seat.local.inputSeq] }; });
   const from = await at();
