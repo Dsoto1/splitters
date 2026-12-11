@@ -11,6 +11,11 @@ made only on a commit that passed CI on a check branch.
 - **The keys list fits:** in pause → Settings → Keys and Options → Controls, "Pick in an open menu" shows just its keys (1–9 · 0 - =) in one line, the quick messages' extra keys said in its label.
 - **Goo and acid get their own burst:** goo splats pink and sticks to the ground, walls and props round it, flinging pink drops; an acid bubble bursts green, its gas rolling out as the cloud swells in. No orange explosion for either.
 - **Explosions far away play smoothly instead of stuttering under load,** with fewer, larger particles to keep the cost.
+- **Bots notice a hidden, still player over time instead of at once:** above or below them, partly behind cover or at a window takes longer; shooting gives you away.
+- **Bots hear footsteps:** sprinting and hard landings carry about 15 m, walking about 7 m; crouch-walking is silent. A bot that hears you turns to look but doesn't know where you are yet.
+- **Bots check before they fight:** a bot that half-noticed you walks a few metres toward where it saw something to look, and fights only once it is sure.
+- **Bots remember where shots came from:** they come for that spot the long way round, off your line of fire, or lob a grenade in.
+- **The noticed cue:** a small calm eye at the screen's edge shows a bot that is starting to notice you, and opens as it does; Options → HUD → Noticed cue (on by default).
 - **Bots no longer pile up at ladders:** a bot on the rungs finishes its climb before changing its route, squads don't hold single file at a ladder, and a bot after a pickup past a ladder its teammates are crowding goes for something else (Iron Maw's pit ladders: no more bots stepping on and off for a minute).
 - **Bots take the high ground when it suits them:** lone wolves, snipers and campers between posts and tactical bots now pick reachable upper floors and roofs that overlook the fight (not dead ends far behind it), spread over them instead of all choosing one, and keep watch from them for a short spell; squads still push.
 - **Both teams get a fair mix of bots:** each side's bot filler deals the same spread of bot kinds, and snipers, campers and the other roles go to both sides evenly instead of mostly to one.

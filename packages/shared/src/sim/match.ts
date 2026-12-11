@@ -1,7 +1,8 @@
 import { cachedWallSections } from './breakWalls.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { simProfile } from './profile.ts';
-import { BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MountView, type NoiseView, type OrderGoal, type PickupView, type SeatView } from '../bots/brain.ts';
+import { BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MountView, type NoiseView, type OrderGoal, type PickupView, type SeatView, type StepView } from '../bots/brain.ts';
+import { STEPS } from '../bots/notice.ts';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, ProfileDealer, profileFor, type BotDifficulty, type BotProfile, type BotStyle } from '../bots/profile.ts';
 import { botSetInUse, mapBotSet, type BotEntry, type BotSet } from './botSet.ts';
 import { SightCache } from '../bots/sight.ts';
@@ -1021,6 +1022,12 @@ export class Match {
   private readonly ambient: { mount: number; driver: TrackDriver; stuck: number }[] = [];
   /** Recent gunfire and explosions, for bots' hearing. */
   private noises: NoiseView[] = [];
+  /** Recent footsteps (bots/notice.ts STEPS), for bots' noticing; and each mover's last place, time in the air and next step. */
+  private steps: StepView[] = [];
+  private readonly stepX = new Float64Array(MAX_PLAYER_SLOTS).fill(NaN);
+  private readonly stepZ = new Float64Array(MAX_PLAYER_SLOTS);
+  private readonly stepAir = new Float64Array(MAX_PLAYER_SLOTS);
+  private readonly stepNext = new Float64Array(MAX_PLAYER_SLOTS);
   /**
    * A stream's small splashes, one sent per shooter (sim/smallSplash.ts; docs/LOOK.md "Small splashes"): a stream's
    * splashes go out as the ones the clients draw. `merged` counts the ones left out (perf tools).
@@ -2588,6 +2595,7 @@ export class Match {
     const events = this.pendingEvents;
     this.pendingEvents = [];
     this.noteCombat(events);
+    this.noteSteps();
     this.noteObjectives(events);
     this.awards.events(
       events,
@@ -2761,6 +2769,7 @@ export class Match {
     const zombies = this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde';
     const mounts = this.mounts.length ? this.mountViews(actors) : undefined;
     const noises = this.noises.length ? this.noises : undefined;
+    const steps = this.steps.length ? this.steps : undefined;
     // Living members of each side (a bot finds itself in its own list and skips it).
     const factionViews = new Map<string, CombatantView[]>();
     for (const o of actors) {
@@ -2868,6 +2877,7 @@ export class Match {
         friendlyFire: (this.rules.friendlyFire ?? 'off') !== 'off' && !c.npc ? true : undefined,
         // Focused bots (flag carriers) also ignore distant gunfire and near misses: they keep running.
         noises: aware < Infinity ? undefined : noises,
+        steps: aware < Infinity ? undefined : steps,
         shotAt: aware < Infinity ? null : (c.shotAt ?? null),
         // Bots that may not take a vehicle right now (carrying the bomb, leading hostages) don't see any to get in.
         mounts: aware < Infinity ? undefined : mounts && !c.mount && this.mode?.blocksVehicle(c) ? mounts.filter((m) => m.kind !== 'vehicle') : mounts,
@@ -3285,6 +3295,60 @@ export class Match {
   }
 
   /**
+   * Footsteps (bots/notice.ts STEPS; docs/BOTS.md, "Noticing"): each person and bot on foot makes a step now and then
+   * by how it moves (sprinting heard furthest, walking less, crouch-walking and creeping not at all) and one on landing
+   * from a jump; kept STEPS.keep ticks. Only made while a bot is in the match to hear them.
+   */
+  private noteSteps(): void {
+    const tick = this.tick;
+    const keep = this.steps;
+    let n = 0;
+    for (const st of keep) if (tick - st.tick < STEPS.keep) keep[n++] = st;
+    keep.length = n;
+    const slots = this.slots;
+    let hearer = false;
+    for (const c of slots) if (c && c.kind === 'bot' && c.alive) {
+      hearer = true;
+      break;
+    }
+    if (!hearer) return;
+    // Each mover's last place, time in the air and next step: plain numbers by slot (no object per mover).
+    const X = this.stepX;
+    const Z = this.stepZ;
+    const air = this.stepAir;
+    const next = this.stepNext;
+    for (const c of slots) {
+      if (!c) continue;
+      const p = c.move.pos;
+      const i = c.slot;
+      if (Number.isNaN(X[i]!)) {
+        X[i] = p.x;
+        Z[i] = p.z;
+        air[i] = 0;
+        next[i] = tick;
+      }
+      const speed = Math.hypot(p.x - X[i]!, p.z - Z[i]!) / TICK_DT;
+      X[i] = p.x;
+      Z[i] = p.z;
+      if (!c.alive || c.mount || c.move.zip !== undefined || c.move.climb || c.move.chute) {
+        air[i] = 0;
+        continue;
+      }
+      if (!c.move.grounded) {
+        air[i]!++;
+        continue;
+      }
+      let range = 0;
+      if (air[i]! >= STEPS.airTicks) range = STEPS.land;
+      else if (tick >= next[i]! && speed > STEPS.walkSpeed && !stanceOf(c.move)) range = c.move.sprint ? STEPS.sprint : STEPS.walk;
+      air[i] = 0;
+      if (!range) continue;
+      next[i] = tick + (c.move.sprint ? STEPS.sprintEvery : STEPS.walkEvery);
+      keep.push({ pos: { x: p.x, y: p.y, z: p.z }, tick, by: c.slot, range });
+    }
+  }
+
+  /**
    * What bots hear and feel this tick: gunfire and explosions become noises
    * (kept for a second), and shots passing close to (or hitting) someone mark
    * them as under fire, with where it came from.
@@ -3306,7 +3370,7 @@ export class Match {
       const from = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
       // A suppressed shot is heard over a shorter distance, a muzzle brake's further (content/attachments.json `heard`).
       const heardBy = this.actor(ev.s);
-      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: 45 * (heardBy ? (this.modsFor(heardBy, ev.w).heard ?? 1) : 1) });
+      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: 45 * (heardBy ? (this.modsFor(heardBy, ev.w).heard ?? 1) : 1), shot: true });
       this.lastShot.set(ev.s, this.tick);
       const shooter = this.actor(ev.s);
       const end = ev.to[0];
@@ -9021,7 +9085,26 @@ export class Match {
       ...(this.roulette ? { rp: this.roulette.privateState(c) } : {}),
       ...(c.hold ? { hu: [HOLD_KINDS.indexOf(c.hold.kind), Math.max(0, this.tick - c.hold.start), c.hold.ticks] as [number, number, number] } : {}),
       ...(this.teamMoves.has(slot) ? { tm: this.pendingTeam(slot) } : {}),
+      ...(c.kind === 'human' && c.alive ? this.noticedBy(c) : {}),
     };
+  }
+
+  /**
+   * The noticed cue (PrivateState `nb`; bots/notice.ts): enemy bots whose meter on this player is partly filled (not
+   * yet noticed), in tenths, the fullest two. A pass over the bots per snapshot; nothing sent when none.
+   */
+  private noticedBy(c: Combatant): Pick<PrivateState, 'nb'> {
+    let nb: [number, number][] | undefined;
+    for (const b of this.combatants()) {
+      if (b.kind !== 'bot' || !b.alive || !b.bot || !this.hostile(b, c)) continue;
+      const level = b.bot.noticeOf(c.slot, this.tick);
+      if (level <= 0 || level >= 1) continue;
+      const tenths = Math.max(1, Math.min(9, Math.round(level * 10)));
+      (nb ??= []).push([b.slot, tenths]);
+    }
+    if (!nb) return {};
+    nb.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    return { nb: nb.slice(0, 2) };
   }
 
   /** Compact NPC state for snapshots (see NpcSnapshot). */

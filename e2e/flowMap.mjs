@@ -277,6 +277,8 @@ const RULES = [
   [/^packages\/client\/src\/(weatherVisuals|game\/weatherAudio)\.ts$/, ['editorenv', ...FLASHING_FLOWS], ['client']],
   // The day cycle (game/dayCycleView.ts): MapMaker's Day cycle and its checks in play (editorenv), and the flicker check's dusk.
   [/^packages\/client\/src\/game\/nightSightCue\.ts$/, ['editorenv', 'flashing5'], ['client']],
+  // The noticed cue (docs/BOTS.md "Noticing"): its moment in the flicker check (flashing6's `noticed`).
+  [/^packages\/client\/src\/game\/noticedCue\.ts$/, ['flashing6'], ['client']],
   [/^packages\/client\/src\/game\/dayCycleView\.ts$/, ['editorenv', 'hostcontrols', ...FLASHING_FLOWS], ['client']],
   // Eye adaptation and the grade per sky (game/eyeAdaptation.ts, skyGradeView.ts): the flicker check's `eyeout`, the
   // pictures the grade tints (visual), MapMaker's sky.
