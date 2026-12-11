@@ -217,6 +217,8 @@ import { EventFx, fxBudgetFrom } from './eventFx.ts';
 import { onPadPress } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
+import { Seat } from './seat.ts';
+import { seatPad } from '../seatPad.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { MountState, type ClientMount } from './mountState.ts';
 import { RiderPlacement } from './riderPlacement.ts';
@@ -494,11 +496,21 @@ const $ = (id: string) => document.getElementById(id)!;
  */
 export class GameSession {
   readonly view: GameView;
-  private readonly hud = new Hud();
+  /** The local players on this screen (seat.ts; split screen): one today. */
+  readonly seats: Seat[] = [new Seat(0)];
+  /** Seat 0: the session's own HUD, input, slot and predicted player are its. */
+  private get playerSeat(): Seat {
+    return this.seats[0]!;
+  }
+  private get hud(): Hud {
+    return this.playerSeat.hud;
+  }
   /** Damage numbers and the spray pattern (combatReadouts.ts; HUD options, off by default). */
   private readonly damageNumbers = new DamageNumbers(document.getElementById('damage-numbers')!);
   private readonly spray = new SprayReadout(document.getElementById('spray-readout')!);
-  private readonly input: InputState;
+  private get input(): InputState {
+    return this.playerSeat.input;
+  }
   /** The weapon wheel by category (hold Q, hold a controller's Y, or the Weapons button on a phone). */
   private readonly wheel = new CategoryWheel(document.getElementById('hud')!);
   /** Each weapon category's last pick (the wheel's quick flick and the category keys come back to it). */
@@ -548,8 +560,18 @@ export class GameSession {
   private ambienceDark: boolean | null = null;
   private weatherKey = '';
   private readonly abort = new AbortController();
-  private slot = -1;
-  private local: LocalPlayer | null = null;
+  private get slot(): number {
+    return this.playerSeat.slot;
+  }
+  private set slot(v: number) {
+    this.playerSeat.slot = v;
+  }
+  private get local(): LocalPlayer | null {
+    return this.playerSeat.local;
+  }
+  private set local(v: LocalPlayer | null) {
+    this.playerSeat.local = v;
+  }
   /** Ends bullets' shot shapes for your prediction's physics (game/propShotMeshes.ts). */
   private detachShots: (() => void) | null = null;
   /** This player has had a life in this match (the first one may start looking up or down: Play from here). */
@@ -1086,7 +1108,7 @@ export class GameSession {
       const v = (this.botDebug = new BotDebugView(this.view.scene, () => this.view.scene.activeCamera, (slot) => this.hud.name(slot)));
       opts.transport.botDebug((f) => v.update(f));
     }
-    this.input = new InputState(opts.canvas);
+    this.playerSeat.input = new InputState(opts.canvas);
     this.input.onNotice = (text) => this.hud.showMessage(text, 6);
     this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
     this.sfx = new SessionAudio(opts.audio, () => this.slot);
@@ -3731,7 +3753,7 @@ export class GameSession {
       $('hud').append(el);
       this.fightHint = el;
     }
-    const pad = [...(navigator.getGamepads?.() ?? [])].some((g) => g?.connected && g.mapping === 'standard');
+    const pad = !!seatPad(this.input.padChoice);
     this.fightHint.textContent = this.touch ? 'Tap to fight' : pad ? 'Click or press A to fight' : 'Click to fight';
     this.fightHint.hidden = !on;
   }
@@ -3741,7 +3763,7 @@ export class GameSession {
     if (!this.fightHint || this.fightHint.hidden) return;
     // In play by another way (a test's touch play, a lock no event has told us of yet): the line goes.
     if (this.input.locked) return this.updatePause();
-    const pad = [...(navigator.getGamepads?.() ?? [])].find((g) => g?.connected && g.mapping === 'standard');
+    const pad = seatPad(this.input.padChoice);
     if (!pad) return;
     const down = pad.buttons.map((b) => b.pressed);
     if ((down[0] && !this.fightPad[0]) || (down[9] && !this.fightPad[9])) this.takeMouse?.();
