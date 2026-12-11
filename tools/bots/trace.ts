@@ -285,7 +285,8 @@ function run(id: string, text: string, bots: number): void {
       const open = openPost.get(c.slot);
       if (open && (p !== open.ref || !c.alive)) {
         open.to = tick;
-        open.why = !c.alive ? 'died' : open.ref.moving ? 'relocate' : 'leave';
+        // (Time up: the hold it drew ran out, or 40 s without getting there; flushed: hurt there, or shot at by someone unseen.)
+        open.why = !c.alive ? 'died' : open.ref.moving ? 'relocate' : tick >= open.ref.until ? 'timeUp' : 'flushed';
         open.shots = open.ref.shots;
         delete open.ref;
         posts.push(open);

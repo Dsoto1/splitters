@@ -133,20 +133,32 @@ function sync(d) {
   // Phase against the bot's own side's director tick (once a second): where in the second each re-route falls. Evenly
   // spread, 3 of 60 ticks (5 %) would hold any 3-tick slot.
   const sideOf = new Map(d.bots.map((b) => [b.slot, b.side]));
-  const sideIdx = new Map([...new Set(d.dirTicks.map((x) => x[1]))].map((s, i) => [s, i]));
+  // (Each side's director tick within the second, from the ticks it ran on.)
+  const dirPhase = new Map();
+  for (const [t, s] of d.dirTicks) if (!dirPhase.has(s)) dirPhase.set(s, t % 60);
   const phase = new Array(60).fill(0);
+  const regroupPhase = new Array(60).fill(0);
   let nPh = 0;
+  let nRe = 0;
   for (const e of d.events) {
     if (!(e[2] === 'goal' || e[2] === 'route')) continue;
-    const k = sideIdx.get(sideOf.get(e[1]));
+    const k = dirPhase.get(sideOf.get(e[1]));
     if (k === undefined) continue;
-    phase[(((e[0] + k * 29) % 60) + 60) % 60]++;
+    const ph = (((e[0] - k) % 60) + 60) % 60;
+    phase[ph]++;
     nPh++;
+    if (e[4] === 'regroup') {
+      regroupPhase[ph]++;
+      nRe++;
+    }
   }
+  res.regroupAtDirector = r2((100 * (regroupPhase[0] + regroupPhase[1] + regroupPhase[2])) / Math.max(1, nRe));
+  res.regroupAtHalf = r2((100 * (regroupPhase[30] + regroupPhase[31] + regroupPhase[32])) / Math.max(1, nRe));
+  res.regroupReroutes = nRe;
   res.phase = phase;
   res.atDirector = r2((100 * (phase[0] + phase[1] + phase[2])) / Math.max(1, nPh));
   res.atHalf = r2((100 * (phase[30] + phase[31] + phase[32])) / Math.max(1, nPh));
-  console.log(`re-routes in the 3 ticks from the side's director tick: ${res.atDirector}% (even: 5%); 30-32 ticks after: ${res.atHalf}%`);
+  console.log(`re-routes in the 3 ticks from the side's director tick: ${res.atDirector}% (even: 5%); 30-32 ticks after: ${res.atHalf}%; squad members regrouping on the leader: ${res.regroupReroutes} re-routes, ${res.regroupAtDirector}% on the director tick, ${res.regroupAtHalf}% half a second later`);
   // Squads: goal changes and squad sizes.
   const sizes = d.clusterGoals.map((g) => g[3].length);
   res.squadGoals = { changes: d.clusterGoals.length, perMin: r2((d.clusterGoals.length * 60) / d.meta.seconds), meanSize: r2(mean(sizes)), max: Math.max(0, ...sizes) };
@@ -328,13 +340,64 @@ function herd(d) {
     grid.set(k, (grid.get(k) ?? 0) + 1);
   }
   const stuckTop = [...grid].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  // Pickups: bots of one side doing 'pickup' whose latest route end is the same spot (2 m), each sample.
+  const ends = new Map();
+  for (const e of d.pathEnds) {
+    let a = ends.get(e[1]);
+    if (!a) ends.set(e[1], (a = []));
+    a.push(e);
+  }
+  const lastEnd = (slot, t) => {
+    const a = ends.get(slot);
+    if (!a) return null;
+    let lo = 0;
+    let hi = a.length - 1;
+    let best = null;
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1;
+      if (a[m][0] <= t) {
+        best = a[m];
+        lo = m + 1;
+      } else hi = m - 1;
+    }
+    return best;
+  };
+  let pickN = 0;
+  let pickInThree = 0;
+  let pickMax = 0;
+  let pickMaxAt = null;
+  let pickMaxLate = 0;
+  const pickGroups = [];
+  for (const [t, rows] of d.samples) {
+    const groups = new Map();
+    for (const r of rows) {
+      if (!r[1] || r[7] !== 'pickup') continue;
+      const e = lastEnd(r[0], t);
+      if (!e) continue;
+      pickN++;
+      const k = `${r[10]}|${Math.round(e[2] / 2)},${Math.round(e[3] / 2)},${Math.round(e[4] / 2)}`;
+      groups.set(k, (groups.get(k) ?? 0) + 1);
+    }
+    for (const [k, v] of groups) {
+      pickGroups.push(v);
+      if (v >= 3) pickInThree += v;
+      if (t >= 60 * 60 && v > pickMaxLate) pickMaxLate = v;
+      if (v > pickMax) {
+        pickMax = v;
+        pickMaxAt = { t, at: k };
+      }
+    }
+  }
+  const pickBots = d.samples.map(([, rows]) => rows.filter((r) => r[1] && r[7] === 'pickup').length);
   const r = {
+    pickups: { botsOnPickupMean: r2(mean(pickBots)), inGroupsOf3Plus: r2((100 * pickInThree) / Math.max(1, pickN)), maxSameSideOnOne: pickMax, maxAt: pickMaxAt, maxAfterFirstMinute: pickMaxLate },
     focus: { samples: focus.length, mean: r2(mean(focus)), p95: pct(focus, 0.95), max: Math.max(0, ...focus), fivePlus: focus.filter((x) => x >= 5).length },
     crowd: { mean: r2(mean(crowd)), p95: pct(crowd, 0.95), max: Math.max(0, ...crowd), alone: r2((100 * alone) / Math.max(1, n)), fourPlus: r2((100 * crowd.filter((x) => x >= 4).length) / Math.max(1, n)) },
     stuck: { total: d.stuckAt.length, perBotMin: r2(d.stuckAt.length / d.meta.bots / (d.meta.seconds / 60)), top: stuckTop },
     kills: d.kills.length,
   };
   console.log(`herd: shooters on one target mean ${r.focus.mean} p95 ${r.focus.p95} max ${r.focus.max} (5+ on one: ${r.focus.fivePlus} of ${r.focus.samples}) | teammates within 8 m: mean ${r.crowd.mean} p95 ${r.crowd.p95} max ${r.crowd.max}, alone ${r.crowd.alone}%, 4+ ${r.crowd.fourPlus}% | stuck ${r.stuck.total} (${r.stuck.perBotMin}/bot-min), top spots ${stuckTop.map(([k, v]) => `${k}:${v}`).join(' ')} | kills ${r.kills}`);
+  console.log(`pickups: bots going for one at once mean ${r.pickups.botsOnPickupMean}; of those, ${r.pickups.inGroupsOf3Plus}% share the same one with 2+ teammates; most of one side on one pickup ${r.pickups.maxSameSideOnOne} (${JSON.stringify(r.pickups.maxAt)}), after the first minute ${r.pickups.maxAfterFirstMinute}`);
   return r;
 }
 
