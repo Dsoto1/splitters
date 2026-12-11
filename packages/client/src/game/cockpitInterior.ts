@@ -94,6 +94,11 @@ export class CockpitInterior {
 
   constructor(private readonly scene: Scene) {}
 
+  /** The interior's own node while one is built (split screen puts its meshes in its seat's view only). */
+  get root(): TransformNode | null {
+    return this.shown?.built.root ?? null;
+  }
+
   /** Whether a cockpit is drawn now (for tests). */
   isShown(): boolean {
     return !!this.shown?.built.root.isEnabled();

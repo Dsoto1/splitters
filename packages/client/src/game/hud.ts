@@ -77,6 +77,8 @@ export class Hud {
   }
 
   private $<T extends HTMLElement>(id: string): T {
+    // (A view's box is itself that seat's `hud`.)
+    if (this.at && (this.at as Partial<Element>).id === id) return this.at as unknown as T;
     return (!this.at ? document.getElementById(id) : this.at.querySelector(`#${id}, [data-hud="${id}"]`)) as T;
   }
 
