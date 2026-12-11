@@ -511,7 +511,11 @@ the same screens):
   menu at the row's start, the categories, sort and view inside Filter…; the saved setups in the Presets tab; Online
   leads with Host for friends…, the address form and the hub row folded.*
 - **P3 One place each** (S): sights and attachments only in the Armory (Profile and pause link to its panel); the name
-  in Profile; one range name; the Armory's tags say "Bullet" / "Projectile" by how they fly, not "Hitscan".
+  in Profile; one range name; the Armory's tags say "Bullet" / "Projectile" by how they fly, not "Hitscan". *Built 2026-12-10 on `wip/menus-p3`
+  (with front-end polish (1), (3), (4)): pause → Settings → Loadout… opens the Armory's Gunsmith panel for the gun in
+  hand (gunsmithPanel.ts, shared with the Armory); Profile's Loadout… opens the Armory in its Gunsmith; the guest name
+  and clan tag in Profile with a name card, Options linking there; Try it in the range / Try my loadout in the range.
+  Not done: the Armory's tags by flight.*
 - **P4 The match's start and pause** (S): the first-match key card (calm, 8 s, its own setting under HUD); Resume once;
   the keys in pause Settings; performance tools under Settings → Advanced. *Built 2026-12-10 on `wip/menus-p1`.*
 - **P5 After the match and the loop back** (S-M): Play again · Next map · Edit a copy in MapMaker · Menu (online: Ready

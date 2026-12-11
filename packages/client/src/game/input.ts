@@ -1,3 +1,4 @@
+import { seatPad, type PadChoice } from '../seatPad.ts';
 import { LookFilter, browserLookScale } from './lookFilter.ts';
 import { AimLatch, combatPrefs } from './combatPrefs.ts';
 import { CATEGORY_ACTIONS, bindAction, bindings as loadBindings, onBindingsChange, type Bindings } from './keyBindings.ts';
@@ -59,6 +60,8 @@ export class InputState {
   padSensitivityScale = 1;
   /** Locked-pointer deltas, cleaned and summed until the next frame (see lookFilter.ts). */
   readonly look = new LookFilter(browserLookScale(navigator.userAgent, HAS_COALESCED));
+  /** Which controller this input reads (seatPad.ts): the first one, until seats are bound to their own. */
+  padChoice: PadChoice = 'first';
   /** The player's own look settings (Options / pause menu). */
   mouse: MousePrefs = loadMousePrefs();
   /** Keys and mouse buttons down now, by code (keyBindings.ts: `KeyQ`, `Mouse0`…). */
@@ -774,7 +777,7 @@ export class InputState {
 
   private pollPad(dt: number, scale: number, invert: number): void {
     this.checkPadMapping();
-    const pad = [...(navigator.getGamepads?.() ?? [])].find((g) => g?.connected && g.mapping === 'standard');
+    const pad = seatPad(this.padChoice);
     const p = this.pad;
     if (!pad) {
       p.move = { x: 0, y: 0 };

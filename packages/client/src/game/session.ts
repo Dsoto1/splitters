@@ -217,6 +217,8 @@ import { EventFx, fxBudgetFrom } from './eventFx.ts';
 import { onPadPress } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
+import { Seat } from './seat.ts';
+import { seatPad } from '../seatPad.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { MountState, type ClientMount } from './mountState.ts';
 import { RiderPlacement } from './riderPlacement.ts';
@@ -494,11 +496,21 @@ const $ = (id: string) => document.getElementById(id)!;
  */
 export class GameSession {
   readonly view: GameView;
-  private readonly hud = new Hud();
+  /** The local players on this screen (seat.ts; split screen): one today. */
+  readonly seats: Seat[] = [new Seat(0)];
+  /** Seat 0: the session's own HUD, input, slot and predicted player are its. */
+  private get playerSeat(): Seat {
+    return this.seats[0]!;
+  }
+  private get hud(): Hud {
+    return this.playerSeat.hud;
+  }
   /** Damage numbers and the spray pattern (combatReadouts.ts; HUD options, off by default). */
   private readonly damageNumbers = new DamageNumbers(document.getElementById('damage-numbers')!);
   private readonly spray = new SprayReadout(document.getElementById('spray-readout')!);
-  private readonly input: InputState;
+  private get input(): InputState {
+    return this.playerSeat.input;
+  }
   /** The weapon wheel by category (hold Q, hold a controller's Y, or the Weapons button on a phone). */
   private readonly wheel = new CategoryWheel(document.getElementById('hud')!);
   /** Each weapon category's last pick (the wheel's quick flick and the category keys come back to it). */
@@ -548,8 +560,18 @@ export class GameSession {
   private ambienceDark: boolean | null = null;
   private weatherKey = '';
   private readonly abort = new AbortController();
-  private slot = -1;
-  private local: LocalPlayer | null = null;
+  private get slot(): number {
+    return this.playerSeat.slot;
+  }
+  private set slot(v: number) {
+    this.playerSeat.slot = v;
+  }
+  private get local(): LocalPlayer | null {
+    return this.playerSeat.local;
+  }
+  private set local(v: LocalPlayer | null) {
+    this.playerSeat.local = v;
+  }
   /** Ends bullets' shot shapes for your prediction's physics (game/propShotMeshes.ts). */
   private detachShots: (() => void) | null = null;
   /** This player has had a life in this match (the first one may start looking up or down: Play from here). */
@@ -838,6 +860,8 @@ export class GameSession {
    * rotation's own move-on waits, until Play again, Next map, Edit a copy or Menu.
    */
   private cardHold = false;
+  /** The rotation's next match is loaded and its time came while the post-match card held: it goes when the card does. */
+  private travelWaiting = false;
   /** The post-match card put away (Ready, or Vote: the vote's cards instead), until the next match. */
   private cardAway = false;
   /** The card's choices are on screen (the mouse is free to pick one; Esc asks for the pause menu, as over the vote). */
@@ -1086,7 +1110,7 @@ export class GameSession {
       const v = (this.botDebug = new BotDebugView(this.view.scene, () => this.view.scene.activeCamera, (slot) => this.hud.name(slot)));
       opts.transport.botDebug((f) => v.update(f));
     }
-    this.input = new InputState(opts.canvas);
+    this.playerSeat.input = new InputState(opts.canvas);
     this.input.onNotice = (text) => this.hud.showMessage(text, 6);
     this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
     this.sfx = new SessionAudio(opts.audio, () => this.slot);
@@ -1224,6 +1248,16 @@ export class GameSession {
       { signal },
     );
     $('pause-team').addEventListener('click', () => this.switchTeam(), { signal });
+    // Settings → Loadout…: the Gunsmith for the gun in your hands (drawLoadoutLink). Wired once, with the signal: a
+    // handler set on the page's button each redraw outlived the match and kept its scene in memory.
+    $('pause-loadout').addEventListener(
+      'click',
+      () => {
+        const def = this.local?.alive ? this.local.weapon : undefined;
+        if (def) void this.openLoadout(def.id);
+      },
+      { signal },
+    );
     this.hud.onJoinTeam = (team) => this.switchTeam(team);
     $('exitmatch').textContent = opts.exitLabel;
     this.pauseMenu = new PauseMenu(
@@ -1802,64 +1836,60 @@ export class GameSession {
     }
     ($('pause-class') as HTMLButtonElement).hidden = !this.classesOn;
     this.drawSpectateButton();
-    this.drawOpticPick();
-    this.drawAttachmentPicks();
+    this.drawLoadoutLink();
   }
 
-  /** The gun whose optics the pause menu's Optic row lists now (drawOpticPick). */
-  private opticPickFor: string | null = null;
-  /** The gun the pause menu's attachment picks were built for. */
-  private attachPicksFor: string | null = null;
+  /** The gun the pause menu's Loadout… panel is open on (null: closed). */
+  private loadoutFor: string | null = null;
+  /** The Loadout… panel's open slot, kept between redraws. */
+  private loadoutState: { slot: import('../frontend/gunsmithData.ts').GunsmithSlot['id'] | null } = { slot: null };
 
   /**
-   * Settings → Optic: the optic on the gun in your hands, for a gun that may carry more than one (optics.ts
-   * opticChoices; docs/GUNPLAY_SPEC.md §15, "Optic choice"). A pick is kept for that gun, as the Profile's Optics
-   * list keeps it, drawn at once and sent to the host (the constructor's onOpticsChange).
+   * Settings → Loadout… (the player's menus P3, 2026-12-10: sights and attachments live in the Armory): a row for a gun
+   * in your hands that takes a sight or attachments; Loadout… opens the Armory's Gunsmith panel for that gun right here
+   * (gunsmithPanel.ts, loaded on demand), its picks the Armory's, drawn at once and sent to the host (onOpticsChange).
+   * Back (or another gun in hand) closes it, back to the settings.
    */
-  private drawOpticPick(): void {
-    const row = $('optic-row');
-    const pick = $('optic-pick') as HTMLSelectElement;
+  private drawLoadoutLink(): void {
+    const row = $('pause-loadout-row');
     const def = this.local?.alive ? this.local.weapon : undefined;
-    const choices = def ? opticChoices(def) : [];
-    row.hidden = !choices.length;
-    if (!def || !choices.length) return void (this.opticPickFor = null);
-    if (this.opticPickFor !== def.id) {
-      this.opticPickFor = def.id;
-      pick.replaceChildren(...choices.map((c, i) => Object.assign(document.createElement('option'), { value: c.id, textContent: i === 0 ? `${c.name} (default)` : c.name })));
-      pick.onchange = () => setMyOptic(def.id, pick.value, choices[0]!.id);
-    }
-    pick.value = opticFor(def)?.id ?? choices[0]!.id;
+    const has = !!def && (opticChoices(def).length > 0 || attachmentChoices(def.id).length > 0);
+    row.hidden = !has;
+    // Warm the panel's code as the link shows, so Loadout… opens at once (the first load can take seconds mid-match).
+    if (has) void import('../frontend/gunsmithPanel.ts');
+    if (this.loadoutFor && (!has || this.loadoutFor !== def?.id)) this.closeLoadout();
   }
 
-  /**
-   * Settings → the attachments on the gun in your hands (content/attachments.json; docs/GUNPLAY_SPEC.md §15,
-   * "Attachments"): one pick per slot it has, kept for that gun as the Armory keeps it, drawn at once and sent to the
-   * host with the optic picks (onOpticsChange). At most ATTACHMENTS_PER_GUN on a gun.
-   */
-  private drawAttachmentPicks(): void {
-    const box = $('attach-rows');
+  private async openLoadout(id: string): Promise<void> {
+    const { gunsmithPicks } = await import('../frontend/gunsmithPanel.ts');
+    const panel = $('pause-gunsmith');
     const def = this.local?.alive ? this.local.weapon : undefined;
-    const slots = def ? attachmentChoices(def.id) : [];
-    box.hidden = !slots.length;
-    if (!def || !slots.length) return void (this.attachPicksFor = null);
-    if (this.attachPicksFor !== def.id) {
-      this.attachPicksFor = def.id;
-      box.replaceChildren(
-        ...slots.map(({ slot, kinds }) => {
-          const key = attachmentKey(def.id, slot);
-          const pick = Object.assign(document.createElement('select'), { id: `attach-pick-${slot}` });
-          pick.append(Object.assign(document.createElement('option'), { value: '', textContent: 'None' }), ...kinds.map((k) => Object.assign(document.createElement('option'), { value: k.id, textContent: k.name })));
-          pick.onchange = () => {
-            if (!attachmentRoom(def.id, slot, pick.value, myOptics())) pick.value = myOpticFor(key) ?? '';
-            else setMyOptic(key, pick.value || null);
-          };
-          const row = Object.assign(document.createElement('label'), { className: 'pause-row' });
-          row.append(Object.assign(document.createElement('span'), { textContent: ATTACHMENT_SLOT_NAMES[slot] }), ' ', pick);
-          return row;
-        }),
-      );
-    }
-    for (const { slot } of slots) ($(`attach-pick-${slot}`) as HTMLSelectElement).value = myOpticFor(attachmentKey(def.id, slot)) ?? '';
+    if (!def || def.id !== id || this.closed) return;
+    this.loadoutFor = id;
+    const draw = (focus: { slot?: string; choice?: string } = {}) => {
+      const back = Object.assign(document.createElement('button'), { type: 'button', id: 'pause-gunsmith-back', className: 'back', textContent: '◀ Back' });
+      back.onclick = () => this.closeLoadout();
+      const head = document.createElement('div');
+      head.className = 'pause-gunsmith-head';
+      head.append(back, Object.assign(document.createElement('h4'), { className: 'pause-h', textContent: `Gunsmith · ${def.displayName}` }));
+      const { cards, list, note } = gunsmithPicks(def, this.loadoutState, (f) => draw(f));
+      panel.replaceChildren(head, cards, list, note);
+      panel.querySelector<HTMLElement>(focus.choice ? `.gunsmith-choice[data-choice="${focus.choice}"]` : focus.slot ? '.gunsmith-choice.on' : '.gunsmith-slot.on')?.focus({ preventScroll: true });
+    };
+    draw();
+    panel.hidden = false;
+    $('pause-loadout-row').classList.add('open');
+    panel.scrollIntoView({ block: 'nearest' });
+  }
+
+  private closeLoadout(): void {
+    const was = this.loadoutFor;
+    this.loadoutFor = null;
+    const panel = $('pause-gunsmith');
+    panel.hidden = true;
+    panel.replaceChildren();
+    $('pause-loadout-row').classList.remove('open');
+    if (was) ($('pause-loadout') as HTMLButtonElement).focus({ preventScroll: true });
   }
 
   /** The pause menu's Spectate / Join game button (only where the host supports it), and Respawn (not while spectating). */
@@ -2250,6 +2280,8 @@ export class GameSession {
   private putCardAway(): void {
     this.cardAway = true;
     this.cardHold = false;
+    // The rotation's next match was ready and waiting for the card's choice: it goes now.
+    if (this.travelWaiting && this.travel && !this.closed) this.exit('travel');
   }
 
   /** Play again: this map, this mode, the same rules and players (Host game friends would follow; offline only here). */
@@ -2414,7 +2446,11 @@ export class GameSession {
     this.travel = { host: { map, rules: next.rules, fill: next.fill, skill: s.skill, botSet: s.mapBots ? null : (s.botSet ?? null) } };
     this.showRotation();
     // (Offline, the post-match card's choice moves on instead: Next map goes there.)
-    window.setTimeout(() => !this.closed && !this.cardHold && this.exit('travel'), Math.max(0, wait - (performance.now() - t0)));
+    window.setTimeout(() => {
+      if (this.closed) return;
+      if (this.cardHold) this.travelWaiting = true;
+      else this.exit('travel');
+    }, Math.max(0, wait - (performance.now() - t0)));
   }
 
   /** Change map (or add one to the rotation): the front end's map cards (our suite only on servers, in Host game and for rotations). */
@@ -2768,6 +2804,8 @@ export class GameSession {
     // The standings as they were (before the HUD goes), for a screen after the match (the host left).
     const end: SessionEnd | undefined = this.welcomed && this.welcomeMap && this.rules ? { board: this.hud.boardData(this.scores, this.slot, true), map: this.welcomeMap, rules: this.rules, fill: Math.max(2, this.lastRoster?.length ?? 2) } : undefined;
     this.hostPanel.remove();
+    // The pause menu's Loadout… panel is a page element whose picks' handlers hold this match: emptied as it ends.
+    this.closeLoadout();
     this.captions.dispose();
     this.playerCard?.dispose();
     this.wheel.dispose();
@@ -3076,7 +3114,7 @@ export class GameSession {
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
         this.updateOnline();
-        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, opticPick: () => this.drawOpticPick(), attachPick: () => this.drawAttachmentPicks(), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at) };
+        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, loadout: (id: string) => this.openLoadout(id), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at) };
         this.opts.onReady?.();
         if (this.opts.greeting) this.hud.showMessage(this.opts.greeting, 6);
         void this.prepareMatch();
@@ -3201,7 +3239,7 @@ export class GameSession {
           this.progress = null;
           this.progressScreen?.hide(true);
         }
-        if (msg.phase !== 'intermission') this.cardHold = this.cardAway = false;
+        if (msg.phase !== 'intermission') this.cardHold = this.cardAway = this.travelWaiting = false;
         this.shieldNote(((this.localStatus & FX_PROTECTED) !== 0) && msg.phase === 'playing');
         if (this.rouletteHud) {
           // Lunar's gravity storm: prediction falls as the match does, ragdolls too; the warning's countdown.
@@ -3519,7 +3557,8 @@ export class GameSession {
             if (ev.outcome === 'victory') this.chainOn(ev.next);
             // Nowhere else to go: this browser's rotation moves on after the scoreboard.
             // Or, with the vote on, everyone votes on where it goes (the page picks the maps: openVote).
-            if (!this.travel && !ev.next && !this.openVote()) void this.rotateOn();
+            const voting = !this.travel && !ev.next && this.openVote();
+            if (!this.travel && !ev.next && !voting) void this.rotateOn();
             // Everyone's scoreboard says where the match goes next (a server's or host's rotation).
             this.hud.nextMap = ev.up ? nextMapLine(ev.up.map, ev.up.mode) : '';
             this.winner = ev.team !== undefined ? (this.hud.teamById(ev.team)?.name ?? null) : ev.winner === null ? null : this.hud.name(ev.winner);
@@ -3536,7 +3575,9 @@ export class GameSession {
               // the board up for at least PROGRESS_BOARD_MS first.
               // Offline (this browser's own match, no friends hosted): the card waits for your choice (P5), the
               // scoreboard and its awards up a little longer first.
-              const hold = !!p && !!this.progressScreen && this.offlineOwn();
+              // Not while a vote is on: the vote decides where the match goes and when (a held scoreboard would hold
+              // the vote open as long: owner, 2026-12-11, the countdown stuck at 120 s).
+              const hold = !!p && !!this.progressScreen && this.offlineOwn() && !voting;
               if (p && this.progressScreen) this.progress = { p, at: performance.now() + PROGRESS_BOARD_MS + (hold ? 2000 : 0) };
               if (hold) {
                 this.cardHold = true;
@@ -3731,7 +3772,7 @@ export class GameSession {
       $('hud').append(el);
       this.fightHint = el;
     }
-    const pad = [...(navigator.getGamepads?.() ?? [])].some((g) => g?.connected && g.mapping === 'standard');
+    const pad = !!seatPad(this.input.padChoice);
     this.fightHint.textContent = this.touch ? 'Tap to fight' : pad ? 'Click or press A to fight' : 'Click to fight';
     this.fightHint.hidden = !on;
   }
@@ -3741,7 +3782,7 @@ export class GameSession {
     if (!this.fightHint || this.fightHint.hidden) return;
     // In play by another way (a test's touch play, a lock no event has told us of yet): the line goes.
     if (this.input.locked) return this.updatePause();
-    const pad = [...(navigator.getGamepads?.() ?? [])].find((g) => g?.connected && g.mapping === 'standard');
+    const pad = seatPad(this.input.padChoice);
     if (!pad) return;
     const down = pad.buttons.map((b) => b.pressed);
     if ((down[0] && !this.fightPad[0]) || (down[9] && !this.fightPad[9])) this.takeMouse?.();

@@ -1,5 +1,6 @@
 import { horizontalDistance, type Vec3 } from '../math.ts';
 import { laneCover } from './sniper.ts';
+import { climbDistance, groundNear } from './height.ts';
 
 /**
  * Vantage spots (docs/BOTS.md "Roles"): places worth holding, worked out once
@@ -37,6 +38,8 @@ const FAR = 90;
 const PARKOUR_SPOT = 0.45;
 /** Places only parkour reaches looked at, at most (all of them are, on top of the spread-out samples). */
 const PARKOUR_SAMPLES = 160;
+/** A side's holders of one kind of spot: closer than this (m) to a teammate's spot counts against a spot (VantageBoard.pick). */
+const SIDE_SPREAD = 30;
 
 export type Raycast = (origin: Vec3, dir: Vec3, maxDist: number) => number | null;
 
@@ -46,28 +49,8 @@ export type Raycast = (origin: Vec3, dir: Vec3, maxDist: number) => number | nul
  */
 export function computeVantage(places: readonly Vec3[], raycast: Raycast, parkour: readonly Vec3[] = []): VantageSpot[] {
   if (!places.length) return [];
-  // Height of the ground round about: the lowest of the average heights of nearby 16 m cells.
-  const CELL = 16;
-  const cellY = new Map<number, { sum: number; n: number }>();
-  const ck = (x: number, z: number) => (Math.floor(x / CELL) + 4096) * 8192 + (Math.floor(z / CELL) + 4096);
-  for (const p of places) {
-    const k = ck(p.x, p.z);
-    const c = cellY.get(k);
-    if (c) {
-      c.sum += p.y;
-      c.n++;
-    } else cellY.set(k, { sum: p.y, n: 1 });
-  }
-  const groundNear = (p: Vec3): number => {
-    let low = Infinity;
-    for (let dx = -2; dx <= 2; dx++) {
-      for (let dz = -2; dz <= 2; dz++) {
-        const c = cellY.get(ck(p.x + dx * CELL, p.z + dz * CELL));
-        if (c) low = Math.min(low, c.sum / c.n);
-      }
-    }
-    return Number.isFinite(low) ? low : p.y;
-  };
+  // Height of the ground round about: the lowest of the average heights of nearby 16 m cells (height.ts).
+  const ground = groundNear(places);
   const stride = Math.max(1, places.length / SAMPLES);
   const sniper: VantageSpot[] = [];
   const camp: VantageSpot[] = [];
@@ -96,7 +79,7 @@ export function computeVantage(places: readonly Vec3[], raycast: Raycast, parkou
       if (dist[k]! < 3) walls++;
     }
     const yaw = (bestK / DIRS) * Math.PI * 2;
-    const height = p.y - groundNear(p);
+    const height = p.y - ground(p);
     const backed = dist[(bestK + DIRS / 2) % DIRS]! < 4 ? 1 : 0;
     if (bestOpen >= 40 && walls < DIRS - 2) {
       // High, tucked away (walls close on the sides), a wall behind (Phase B item 5: the owner's "tucked away high
@@ -157,6 +140,8 @@ export class VantageBoard {
   private readonly holder: Int32Array;
   private readonly holdUntil: Float64Array;
   private readonly badUntil: Float64Array;
+  /** The side of the bot holding each spot ('' when none said). */
+  private readonly holderSide: string[];
   /** Each spot's worth for this match on top of its own score (snipers: how well it covers the ways the enemy comes). */
   readonly bonus: Float32Array;
 
@@ -164,6 +149,7 @@ export class VantageBoard {
     this.holder = new Int32Array(spots.length).fill(-1);
     this.holdUntil = new Float64Array(spots.length);
     this.badUntil = new Float64Array(spots.length);
+    this.holderSide = new Array<string>(spots.length).fill('');
     this.bonus = new Float32Array(spots.length);
   }
 
@@ -190,9 +176,19 @@ export class VantageBoard {
     for (let i = 0; i < this.spots.length; i++) {
       const s = this.spots[i]!;
       if (s.kind !== kind || i === skip || (s.team !== undefined && s.team !== side) || tick < this.badUntil[i]! || (this.holder[i]! >= 0 && tick < this.holdUntil[i]!)) continue;
-      const d = horizontalDistance(s.pos, from) + Math.abs(s.pos.y - from.y) * 2;
+      // (The way there: each metre up as 1.2 of walking, down as 0.6: a stair is slower than the street, but a spot up
+      // high is what a sniper or camper is after; it was 2 either way, which kept them off the roofs: fix 6.)
+      const d = climbDistance(horizontalDistance(s.pos, from), from, s.pos, 1.2, 0.6);
       if (d > within) continue;
-      const score = s.score + this.bonus[i]! - d / within + (prefer ? prefer(s.pos) : 0) + rng() * 0.3;
+      let score = s.score + this.bonus[i]! - d / within + (prefer ? prefer(s.pos) : 0) + rng() * 0.3;
+      // A side's holders spread out: a spot near one a teammate holds counts for less (fix 6: not all on one perch).
+      if (side !== undefined) {
+        for (let j = 0; j < this.spots.length; j++) {
+          if (j === i || this.holder[j]! < 0 || tick >= this.holdUntil[j]! || this.holderSide[j] !== side) continue;
+          const o = this.spots[j]!;
+          if (o.kind === kind && horizontalDistance(o.pos, s.pos) < SIDE_SPREAD) score -= 0.6 * (1 - horizontalDistance(o.pos, s.pos) / SIDE_SPREAD);
+        }
+      }
       if (score > bestS) {
         bestS = score;
         best = i;
@@ -201,9 +197,10 @@ export class VantageBoard {
     return best;
   }
 
-  claim(i: number, slot: number, until: number): void {
+  claim(i: number, slot: number, until: number, side = ''): void {
     this.holder[i] = slot;
     this.holdUntil[i] = until;
+    if (side) this.holderSide[i] = side;
   }
 
   release(i: number, slot: number): void {

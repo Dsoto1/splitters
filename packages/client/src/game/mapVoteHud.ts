@@ -1,3 +1,4 @@
+import { seatPad } from '../seatPad.ts';
 import { VotePad } from './votePad.ts';
 import { inputMode } from '../inputMode.ts';
 import { MODE_LABELS, VOTE_RESULT_SECONDS, type VoteState } from '@tiletrigger/shared';
@@ -82,7 +83,7 @@ export class MapVoteHud {
 
   /** A controller while the vote is up (once a frame): left / right and the stick move the highlight, A votes. */
   pollPad(): void {
-    const pad = [...(navigator.getGamepads?.() ?? [])].find((g) => g?.connected && g.mapping === 'standard');
+    const pad = seatPad();
     const mode = inputMode();
     if (mode !== this.drawnMode) {
       this.drawnMode = mode;

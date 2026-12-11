@@ -221,6 +221,7 @@ import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, 
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
+import { installViewsProbe, measuredViews } from './viewsProbe.ts';
 import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
@@ -850,6 +851,8 @@ export class GameView {
     this.camera.maxZ = 4000;
     this.camera.fov = DEFAULT_FOV;
     this.camera.inputs.clear();
+    // `?views=N`: the measuring switch for split screen (viewsProbe.ts); nothing without it.
+    installViewsProbe(this.scene, this.camera, measuredViews());
     this.models = new ModelLibrary(this.scene);
     this.city = new CityVisuals(this.models);
     this.scenario = new ScenarioVisuals(this.scene);
