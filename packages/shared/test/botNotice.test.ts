@@ -103,7 +103,6 @@ function rooftop(how: How, seed: number, seconds = 10): number {
     brain.pitch = 0;
     me.health = bot.health = 100;
     match.step();
-    if (process.env.NOTICE_DEBUG && t % 6 === 0) console.log(how, t, brain.notice.level(me.slot, match.tick, 8).toFixed(2), brain.target, JSON.stringify(me.move.pos), me.move.stance);
     if (found === Infinity && (brain.target === me.slot || brain.notice.knownWithin(me.slot, match.tick, 1))) found = t / TICK_RATE;
   }
   match.destroy();
@@ -222,5 +221,48 @@ describe('investigate, do not know', () => {
     console.log(`investigate: ${results.join('; ')}`);
     expect(checked).toBeGreaterThanOrEqual(2);
     expect(firedEarly).toBe(0);
+  }, 120_000);
+});
+
+describe('remembered firing spots', () => {
+  it('a player who fires from the roof and ducks away: the spot is remembered, and bots come the long way round', () => {
+    const results: string[] = [];
+    let flanked = 0;
+    for (const seed of [1, 2, 3]) {
+      const match = new Match(street(), { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0 }, seed);
+      const me = match.addHuman('roof')! as Combatant;
+      const bot = match.addBot('hunter', { ...CORE_BOT_PROFILES[1]!, tags: [] }, BOT_DIFFICULTIES.normal, false)! as Combatant;
+      const def = getWeapon('core.rifle');
+      me.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: def.reserveMax, alt: 0 });
+      me.current = weaponCode(def);
+      const brain = bot.bot! as unknown as { yaw: number; pitch: number; flanks: number; enemies: { spots: { slot: number; source: string }[] } };
+      bot.move = { pos: { x: 34, y: 0, z: 14 }, velY: 0, grounded: true };
+      brain.yaw = Math.atan2(11 - 34, 5.6 - 14);
+      let seq = 0;
+      let remembered = false;
+      let side = 0;
+      for (let t = 0; t < 12 * TICK_RATE; t++) {
+        // Fires over the street for a second and a half from the roof's corner, then is out of sight (inside the house).
+        const firing = t < 1.5 * TICK_RATE;
+        me.move.pos = firing ? { x: 11, y: 7, z: 5.6 } : { x: 15, y: 3, z: 3 };
+        me.move.velY = 0;
+        match.queueInputs(me.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: Math.PI, pitch: 0.3, buttons: firing && t % 12 === 0 ? BUTTON_FIRE : 0 }]);
+        me.health = bot.health = 100;
+        match.step();
+        if (brain.enemies.spots.some((e) => e.slot === me.slot && e.source === 'fired')) remembered = true;
+        // How far off the straight line from its start to the spot it went.
+        const ax = 34;
+        const az = 14;
+        const ux = 11 - ax;
+        const uz = 5.6 - az;
+        const len = Math.hypot(ux, uz);
+        side = Math.max(side, Math.abs(((bot.move.pos.x - ax) * uz - (bot.move.pos.z - az) * ux) / len));
+      }
+      results.push(`seed ${seed}: remembered ${remembered}, flanks ${brain.flanks}, off the line ${side.toFixed(1)} m`);
+      if (remembered && brain.flanks > 0 && side > 4) flanked++;
+      match.destroy();
+    }
+    console.log(`firing spots: ${results.join('; ')}`);
+    expect(flanked).toBeGreaterThanOrEqual(2);
   }, 120_000);
 });

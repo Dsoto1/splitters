@@ -152,6 +152,8 @@ export interface NoiseView {
   by: number;
   /** Loudness: how far away it can be heard (m). */
   range: number;
+  /** Gunfire (not a blast, an engine or a ping): where `by` fired from (noticing's remembered firing spots). */
+  shot?: boolean;
 }
 
 /** Everything a bot may read. Bots get no more information than this. */
@@ -524,6 +526,11 @@ const BODY_SHARES = [0.7, 0.42] as const;
 const GAVE_AWAY_TICKS = TICK_RATE / 2;
 /** A glance at a partly noticed enemy only this far (rad) off the way it goes (or watches). */
 const GLIMPSE_LOOK_RAD = (100 * Math.PI) / 180;
+/** A remembered firing spot this fresh (ticks) is worth a grenade (considerGrenade). */
+const FIRED_GRENADE_TICKS = TICK_RATE * 10;
+/** A remembered firing spot this far off (m) or more is gone round (flankVia), by up to FLANK_SIDE m to one side. */
+const FLANK_MIN = 15;
+const FLANK_SIDE = 12;
 /**
  * Clear shot (BotBrain.clearShot): a round that would strike the world this
  * close to the aim point (m) is a miss at the target (the ground at their
@@ -2249,8 +2256,10 @@ export class BotBrain {
           break;
         }
         const far = horizontalDistance(me.pos, lk.pos) > 25;
-        moveYaw = this.followPathTo(view, lk.pos, false);
-        if ((moveYaw === null && horizontalDistance(me.pos, lk.pos) > 1.5) || this.stalled(view, lk.pos)) {
+        // (Where they fired from, far off: the way round, not up its line of fire.)
+        const to = this.noticing ? this.flankVia(view, lk.pos) : lk.pos;
+        moveYaw = this.followPathTo(view, to, false);
+        if ((moveYaw === null && horizontalDistance(me.pos, to) > 1.5) || this.stalled(view, to)) {
           this.lastKnown = null;
           this.state = 'advance';
           break;
@@ -2272,7 +2281,8 @@ export class BotBrain {
         break;
       }
       case 'investigate': {
-        const goal = this.heard!.pos;
+        // (A remembered firing spot far off: the way round, not up its line of fire.)
+        const goal = this.noticing ? this.flankVia(view, this.heard!.pos) : this.heard!.pos;
         moveYaw = this.followPathTo(view, goal, false);
         moveScale = this.careful() ? 0.65 : 1;
         // No way there (another floor, a shut door) or no closer for a while: let it go.
@@ -3484,6 +3494,61 @@ export class BotBrain {
     this.heard = this.checkHeard = { pos: { ...p }, tick };
   }
 
+  /** The last tick of gunfire it took in for firing spots (noteFiring). */
+  private firedRead = -1;
+
+  /**
+   * Remembered firing spots (docs/BOTS.md, "Noticing"): gunfire within earshot from an enemy it has noticed (in sight
+   * now or seen within its memory) marks where they fired from (memory.ts `fired`, its memory's time): a camper who
+   * fires gives the spot away, and bots come for it the long way round (flankVia) or lob a grenade in (considerGrenade).
+   */
+  private noteFiring(view: BotWorldView, noises: readonly NoiseView[]): void {
+    const tick = view.tick;
+    const since = this.firedRead;
+    this.firedRead = tick;
+    const me = view.self.pos;
+    for (const n of noises) {
+      if (!n.shot || n.tick <= since || n.by < 0 || n.by === this.slot) continue;
+      if (horizontalDistance(n.pos, me) + Math.abs(n.pos.y - me.y) > n.range) continue;
+      if (!this.visibleSince.has(n.by) && !this.notice.knownWithin(n.by, tick, this.memoryTicks)) continue;
+      this.enemies.note(n.by, { x: n.pos.x, y: n.pos.y - PLAYER.eyeHeight, z: n.pos.z }, n.tick, 'fired');
+    }
+  }
+
+  /** The way round to a remembered firing spot (flankVia): for which goal, the waypoint, and whether it is behind it. */
+  private flank: { goal: Vec3; via: Vec3 | null } | null = null;
+
+  /**
+   * Going to a remembered firing spot FLANK_MIN m or more off (memory.ts `fired`, fresh): not straight up its line of
+   * fire, but by a waypoint halfway there and off to one side (the side by its own draw), then on to it.
+   * Returns where to go now.
+   */
+  private flankVia(view: BotWorldView, goal: Vec3): Vec3 {
+    const tick = view.tick;
+    let f = this.flank;
+    if (!f || f.goal !== goal) {
+      const spot = this.enemies.freshest('fired', tick, this.memoryTicks);
+      const me = view.self.pos;
+      const D = horizontalDistance(me, goal);
+      let via: Vec3 | null = null;
+      if (spot && horizontalDistance(spot.pos, goal) < 8 && D >= FLANK_MIN) {
+        // Halfway there, off to one side (its own draw) by a third of the way (at most FLANK_SIDE m), on the ground.
+        const side = (this.routeRng() < 0.5 ? -1 : 1) * Math.min(D / 3, FLANK_SIDE);
+        const ux = (goal.x - me.x) / D;
+        const uz = (goal.z - me.z) / D;
+        via = view.nav.closestPoint({ x: me.x + (goal.x - me.x) * 0.5 + uz * side, y: me.y + 0.5, z: me.z + (goal.z - me.z) * 0.5 - ux * side }, { x: 4, y: 3, z: 4 });
+        if (via) via = { ...via };
+      }
+      this.flank = f = { goal, via };
+      if (via) this.flanks++;
+    }
+    if (f.via && horizontalDistance(view.self.pos, f.via) < 4) f.via = null;
+    return f.via ?? goal;
+  }
+
+  /** Flanks taken toward remembered firing spots (measuring, tests). */
+  flanks = 0;
+
   /** The last tick of footsteps it took in (hearSteps). */
   private stepsRead = -1;
 
@@ -3826,6 +3891,12 @@ export class BotBrain {
       // Pinned behind cover: lob one at them.
       const d = horizontalDistance(me.pos, target.pos);
       if (d > 9 && d < 22 && this.rng() < 0.15) at = target.pos;
+    }
+    // A remembered firing spot (noticing: memory.ts `fired`), 7-24 m off, out of sight from here: one lobbed in.
+    if (!at && !target && this.noticing) {
+      const f = this.enemies.freshest('fired', tick, FIRED_GRENADE_TICKS);
+      const d = f ? horizontalDistance(me.pos, f.pos) : 0;
+      if (f && d > 7 && d < 24 && !view.physics.lineOfSight(eye, { x: f.pos.x, y: f.pos.y + 1, z: f.pos.z })) at = f.pos;
     }
     if (!at || !grenadeWorthIt(view.throwables ?? 0, !!target, this.tactical)) return;
     const spec = THROWABLE_DEFS[view.throwable].projectile;
@@ -4728,6 +4799,7 @@ export class BotBrain {
 
     if (this.noticing && view.steps) this.hearSteps(view, view.steps);
     if (this.noticing && !best) this.considerCheck(view);
+    if (this.noticing && view.noises) this.noteFiring(view, view.noises);
     if (best) {
       this.targetSlot = best.o.slot;
       const t = best.o;

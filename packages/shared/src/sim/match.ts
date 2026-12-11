@@ -3351,7 +3351,7 @@ export class Match {
       const from = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
       // A suppressed shot is heard over a shorter distance, a muzzle brake's further (content/attachments.json `heard`).
       const heardBy = this.actor(ev.s);
-      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: 45 * (heardBy ? (this.modsFor(heardBy, ev.w).heard ?? 1) : 1) });
+      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: 45 * (heardBy ? (this.modsFor(heardBy, ev.w).heard ?? 1) : 1), shot: true });
       this.lastShot.set(ev.s, this.tick);
       const shooter = this.actor(ev.s);
       const end = ev.to[0];
