@@ -28,8 +28,10 @@ interface Brain {
 const plain: BotProfile = { ...CORE_BOT_PROFILES[1]!, tags: [], aggression: 50, exploration: 90, itemGreed: 0 };
 
 /** A lone bot on the yard for `seconds`: the share of ticks it sprinted, its lowest stamina, whether it was ever out of breath. */
-function roam(profile: BotProfile, seed: number, seconds: number, each?: (brain: Brain, bot: Combatant, tick: number) => void) {
+function roam(profile: BotProfile, seed: number, seconds: number, each?: (brain: Brain, bot: Combatant, tick: number) => void, goal?: object) {
   const match = new Match(yard(), { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0 }, seed);
+  // (An objective to go for, as a mode would give it.)
+  if (goal) (match as unknown as { botGoal: () => object }).botGoal = () => goal;
   const bot = match.addBot('runner', profile, BOT_DIFFICULTIES.normal, false)! as Combatant;
   const brain = bot.bot! as unknown as Brain;
   let sprint = 0;
@@ -81,6 +83,14 @@ describe('running between fights', () => {
     });
     expect(investigated).toBeGreaterThan(TICK_RATE * 6);
     expect(noise.runTicks).toBe(0);
+  }, 60_000);
+
+  it('a bot going for an objective keeps its run for the push: no running between fights on top of it', () => {
+    // (Objective runners that ran like everyone else took Bunker Cross's flags a fifth less often: docs/BOTS.md.)
+    const far = { pos: { x: 86, y: 0, z: 8 }, radius: 0.5, push: true };
+    const r = roam(plain, 3, 20, undefined, far);
+    expect(r.speed).toBeGreaterThan(2);
+    expect(r.runTicks).toBe(0);
   }, 60_000);
 
   it('bots differ: a berserker is keener to run than a methodical sniper, and two of one character differ by their own draw', () => {

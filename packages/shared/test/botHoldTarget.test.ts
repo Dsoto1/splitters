@@ -48,8 +48,10 @@ interface Step {
  * A bot pinned at (0, 12) facing down the yard (+x) and a player put where `where(t)` says each tick. Returns per
  * tick: the bot's target, state, yaw, whether it holds them unseen, and whether it fired.
  */
-function play(blocks: MapEntity[], seed: number, ticks: number, where: (t: number, brain: Brain, match: Match) => Step) {
+function play(blocks: MapEntity[], seed: number, ticks: number, where: (t: number, brain: Brain, match: Match) => Step, goal?: object) {
   const match = new Match(yard(blocks), { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0 }, seed);
+  // (An objective to go for, as a mode would give it.)
+  if (goal) (match as unknown as { botGoal: () => object }).botGoal = () => goal;
   const me = match.addHuman('player')! as Combatant;
   const bot = match.addBot('watcher', { ...CORE_BOT_PROFILES[1]!, tags: [] }, BOT_DIFFICULTIES.normal, false)! as Combatant;
   const brain = bot.bot! as unknown as Brain;
@@ -81,6 +83,20 @@ const yawTo = (p: { x: number; z: number }) => Math.atan2(p.x - 0, p.z - 12);
 const SEEN = TICK_RATE * 3;
 
 describe('holding a target through a moment out of sight', () => {
+  it('a bot going for an objective does not hold: the target gone behind a wall is dropped at its next look, and it carries on', () => {
+    // (Objective runners that held like everyone else took Bunker Cross's flags a fifth less often: docs/BOTS.md.)
+    const push = { pos: { x: 38, y: 0, z: 12 }, radius: 0.5, push: true };
+    for (const seed of [1, 2, 3]) {
+      const r = play(wall(), seed, SEEN + TICK_RATE * 2, (t) => (t < SEEN ? { at: OPEN } : { at: { x: 20 + ((t - SEEN) * 6) / TICK_RATE, z: 4 } }), push);
+      expect(r.rows[SEEN - 1]!.target).toBe(r.slot);
+      const after = r.rows.slice(SEEN);
+      expect(after.some((x) => x.unseen)).toBe(false);
+      expect(r.heldLooks).toBe(0);
+      // Gone within a look or two (8 ticks apart), not after half a second.
+      expect(after.filter((x) => x.target === r.slot).length).toBeLessThanOrEqual(17);
+    }
+  }, 60_000);
+
   it('a target that steps behind a wall stays the target for 0.5-0.8 s, the gun on where they were: nothing follows them, and it holds its fire', () => {
     for (const seed of [1, 2, 3]) {
       // In the open for 3 s, then behind the wall, running along it (6 m/s).

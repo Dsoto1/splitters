@@ -1234,11 +1234,30 @@ Kills a minute held in Team Deathmatch and fell 6 % in Capture the Flag (the lim
 but cost 12 % of Team Deathmatch's kills. Atomic Court has almost no fire past 35 m (3 % of rounds before) and plays
 as it did. Stuck recoveries read a little higher over these seven matches (one seed's count swings by 0.2).
 
-Bunker Cross, Capture the Flag 4 v 4, five minutes, flags taken / captures over seeds 1-13 and 42: 76 / 25 before
-the three fixes (a capture in 12 of 14), 55 / 22 with running and holding (12 of 14), 45 / 18 with long shots as well
-(11 of 14). Flags are taken less often, most on seeds 1-5 and 42 (39 to 14), hardly on seeds 6-13 (37 to 31); the
-cause was not found (kills are level, 53 against 55 on seed 4). modes.test.ts's bot-only capture moved from seed 4
-to seed 8 for it.
+### Going for an objective (after B1, B2 and B4)
+
+A bot going for an objective (`BotOrderGoal.push`: a flag attacker, a carrier, a squad on an order) neither runs
+between fights nor holds a target out of sight: its sprint is the push's own rule, and it carries on as soon as nobody
+is in sight (`BotBrain.onPush`, set at each full thought). With both, objective play fell. Bunker Cross, Capture the
+Flag 4 v 4, five minutes, seeds 1-42, flags taken / captures / matches with a capture:
+
+| Build | taken | captures | with a capture |
+|---|---|---|---|
+| before the fixes (bot-notice) | 195 | 62 | 33 |
+| B1 + B2 + B4, everyone alike | 151 | 54 | 31 |
+| ... running off for everyone / for objective runners only / for the others only | 170 / 163 / 150 | 52 / 58 / 59 | |
+| ... holding off for everyone / for objective runners only / for the others only | 175 / 160 / 152 | 54 / 56 / 51 | |
+| ... long shots off | 155 | 52 | |
+| objective runners neither run nor hold (now) | 195 | 59 | 30 |
+
+(One build's total over 42 matches moves by about 15 by chance.) So it was the runners' running and holding, each for
+about half, not the long shots. Why holding costs them was not pinned down further: letting a holding runner keep
+its sprint toward the goal instead (and hold) gave 159. modes.test.ts's bot-only capture is on seed 4 again.
+
+The price, St. Jasper's Capture the Flag 32, seeds 42-44 (most of its bots are objective runners): targets lost and
+found again 79 a match with everyone holding, 219 now (about 257 before B2 on seed 42), state changes back within a
+second 673 to 778, median hold 0.95 to 0.66 s; stuck 0.65 to 0.50 a bot-minute, kills 46.9 to 47.0 a minute, rounds
+past 35 m 15 % both. Team Deathmatch has no such goals: its matches are tick for tick the same.
 
 ## Bot debug view (Bot AI Phase D item 4)
 `?botdebug=1` on the page's address, in a match that runs in this browser (offline, MapMaker TEST, Host game: the

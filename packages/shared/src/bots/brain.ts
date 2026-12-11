@@ -1473,6 +1473,7 @@ export class BotBrain {
     const me = view.self;
     this.nowTick = view.tick;
     this.steerable = false;
+    this.onPush = !!view.orderGoal?.push;
     if (!me.alive) {
       this.state = 'dead';
       this.doing = 'dead';
@@ -3296,6 +3297,12 @@ export class BotBrain {
     return { forward: sin * this.moveX + cos * this.moveZ, right: cos * this.moveX - sin * this.moveZ, yaw: this.yaw, pitch: this.pitch, fire, zoom: !!(def?.view.zoomFov && !def.alt && sol.dist > 7) };
   }
 
+  /**
+   * Going for an objective at its last full thought (BotOrderGoal.push; a steering tick's view has no goal): it
+   * neither runs between fights (its sprint is the push's own) nor holds a target out of sight (it carries on).
+   */
+  private onPush = false;
+
   /** Scratch for steer()'s aim target. */
   private readonly aimed: AimTarget = { slot: -1, pos: { x: 0, y: 0, z: 0 }, stance: 0, size: 1 };
 
@@ -3538,6 +3545,10 @@ export class BotBrain {
     const tick = view.tick;
     const keen = this.runKeen;
     const wary = 1 - keen;
+    // Going for an objective (a goal to keep to): its sprint is that rule's own (the long stretch there, a carrier's
+    // run). With this one's running on top, Bunker Cross's flags were taken less often (163 against 151 over 42
+    // matches with it off for them; with the hold off for them as well, 195, as before the fixes).
+    if (this.onPush) return false;
     if (me.grounded === false || me.climbing || me.chute || me.winded || this.link || this.pie || this.clearing || tick < this.noRunUntil) return false;
     // Running into something (under a walk's pace for a third of a second): it walks round it, and on for a while.
     this.runSlow = this.running && this.speed < PLAYER.runSpeed * 0.5 ? this.runSlow + 1 : 0;
@@ -5339,7 +5350,10 @@ export class BotBrain {
     // Lost from sight: checked and blocked, or gone from view. Tracked enemies not checked this
     // time (further off than the ones that were) stay tracked while seen in the last half second.
     for (const c of live) if (!c.checked) this.unchecked.set(c.o.slot, tick);
-    const hold = !view.seat && !me.mounted;
+    // Nor going for an objective: it carries on as soon as nobody is in sight (BotOrderGoal.push), rather than keep
+    // its gun on a corner for half a second each time (with the running, 151 flags taken over 42 Bunker Cross matches
+    // against 195 before).
+    const hold = !view.seat && !me.mounted && !this.onPush;
     for (const [slot] of this.visibleSince) {
       const at = this.confirmed.get(slot) ?? -Infinity;
       if (at === tick || (this.unchecked.get(slot) === tick && tick - at <= TRACK_UNCHECKED_TICKS)) continue;
