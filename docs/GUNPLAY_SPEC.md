@@ -1691,11 +1691,19 @@ Rules:
 | Stamina | 0.2 of the bar to start (about a second of sprinting: `SPRINT.drain` is 0.22/s); none comes back while sliding; with less than 0.2, or winded, no slide (a plain crouch) |
 | Cooldown | 0.5 s after a slide before another stamina move (no chaining) |
 | Slopes | the grade it slides over adds (downhill) or takes (uphill) half of gravity along it, so a downhill slide lasts a little longer, never faster than it started |
-| Ends early | letting go of crouch or jumping (you stand, the momentum fades as a knockback does), a wall in the way, leaving the ground (the momentum carries on through the air) |
+| Ends early | letting go of crouch or jumping (you stand; the push keeps only what is over the legs' own speed, and legs and push together are at most 1.15 × a sprint, `MOVE_CARRY`, then it fades as a knockback does), a wall in the way, leaving the ground (the momentum carries on through the air) |
 
 The momentum is the existing push velocity (`MoveState.vx/vz`, which knockback and jump pads use), slowed by the slide
 instead of the ground's quick decay; when the slide ends the push keeps only what is over a crouch walk, so there is no
 lurch. Shooting while sliding is allowed (hip fire's moving spread applies; responsiveness over realism).
+
+**The hand-over** (owner, 2026-12-11, core-feel review M1, "keep a small skill bonus"): whenever a slide, a dodge-step or
+a roll ends and the legs take over, the push keeps only what is over the legs' speed the way it goes, and legs and push
+together are capped at `MOVE_CARRY` (1.15) × a sprint, about 9 m/s. Before, a slide let go of into a jump kept its whole
+push on top of the full sprint: 14.4 m/s at take-off and 10.2 m covered, against a sprint jump's 7.8 m/s and 5.3 m (and
+a dodge-step then a jump 11.8 m/s, 14.4 with sprint pressed; a roll out of a sprint came out at 10.8 m/s). Now a jump in
+the first tenth of a second of a slide takes off at up to 8.8 m/s and covers 6.2–6.7 m from the slide's start; later in
+the slide it is a sprint jump. Tests: `packages/shared/test/coreFeelMove.test.ts` (M1).
 
 **Stamina moves.** `STAMINA_MOVES` is the table the bigger moves take stamina from: a cost to start and one cooldown
 they share (`MoveState.moveCd`, so a slide can't be chained into a dodge). The dodge-step and combat roll are rows of
@@ -1751,12 +1759,12 @@ or toggled) on a controller, the way the d-pad leans while aiming (B without the
 |---|---|---|
 | Starts from | on the ground, standing or walking (not prone, sliding, in the air, swimming, on a ladder or under a canopy) | the same, crouched or sprinting |
 | Way | the move keys' way in the view's frame; none held: straight back | the same; none held: straight ahead |
-| Burst | 1.5 × running pace (a sprint's 7.8 m/s) held 0.15 s, then it fades as a push does: about 2 m in 0.4 s | 1.15 × running pace (6 m/s) held 0.55 s: about 3.3 m, then the push keeps only what is over a crouch walk |
+| Burst | 1.5 × running pace (a sprint's 7.8 m/s) held 0.15 s, then the push keeps only what is over the legs' speed and fades as a push does: about 2 m in 0.4 s | 1.15 × running pace (6 m/s) held 0.55 s: about 3.3 m, then the push keeps only what is over the legs' speed (a crouch walk, a walk or a sprint) |
 | Stamina | 0.15 of the bar (less than a slide's 0.2) | 0.3 |
 | Cooldown (shared with the slide) | 0.4 s | 0.6 s |
 | Body | standing; the legs keep 30 % of their steering | the crouch's height and hit shapes for its time (it goes under what a crouch does); 20 % steering; jump does nothing; ends crouched if crouch is still on, standing otherwise |
 | Gun | stays up: fire and aim as normal (hip fire's moving spread applies) | down: no shot, no aim; it comes up after the roll in the weapon's sprint-exit time (`rollRaise`, on the raise timer, as out of a sprint) |
-| Ends early | a wall in the way (the push stops dead); off the ground (a jump out of it, a ledge) only 0.35 of the push goes on, so a dodge-jump carries no further than a sprint jump | the same |
+| Ends early | a wall in the way (the push stops dead); off the ground (a jump out of it, a ledge) only 0.35 of the push goes on (less where legs and push would pass 1.15 × a sprint), so a dodge-jump carries no further than a sprint jump | the same |
 
 No invulnerability: the docs never asked for i-frames, and responsiveness over realism is served by the speed and the
 lowered profile (a roll's crouch hit shapes), not by ignoring hits. With less stamina than the move costs, or winded, or in

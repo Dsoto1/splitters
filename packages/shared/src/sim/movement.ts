@@ -8,7 +8,7 @@ import { passageLinks } from './passages.ts';
 import { CHUTE_GLIDER, CHUTE_PARACHUTE, chuteVelY, chuteWish, wantsChute, type ChuteKind } from './parachute.ts';
 import { grabZipline, rideZipline, startRide, ziplineLinks, mapZiplines, type Zipline } from './zipline.ts';
 import { hypot } from '../math.ts';
-import { MANTLE, SLIDE, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks, mantleLedge } from './moves.ts';
+import { MANTLE, MOVE_CARRY, SLIDE, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks, mantleLedge } from './moves.ts';
 
 // The buttons, the input and the quick messages live in inputs.ts (the menu reads them without the movement code).
 import { BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, ALL_BUTTONS, type PlayerInput, type PingKind } from './inputs.ts';
@@ -285,7 +285,11 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   let slide = state.slide ?? 0;
   const footing = state.grounded && !chest && !ladder && !state.chute;
   const slideStart = !slide && !!state.sprint && was === 0 && want === 1 && stance === 1 && footing && canStartMove(SLIDE, stamina, winded, moveCd, env.stamina ?? 1);
+  // A slide let go of early (crouch released, a jump, no footing): its momentum is handed over below, once the legs' own
+  // speed this tick is known.
+  let slideCut = false;
   if (slide && !(want === 1 && stance === 1 && footing)) {
+    slideCut = true;
     slide = 0;
     moveCd = Math.round(SLIDE.cooldown / dt);
   } else if (slideStart || slide) slide++;
@@ -337,8 +341,30 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   }
   const feet = chest ?? (env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + 0.1, z: state.pos.z }) : null);
   const wet = chest ? LIQUID_SPECS[chest.liquid].swim : feet ? LIQUID_SPECS[feet.liquid].wade : 1;
+  // The way the legs go (a unit vector at full input) for a move's hand-over (carriedPush).
+  const ux = wx;
+  const uz = wz;
   wx *= PLAYER.runSpeed * speedScale * wet;
   wz *= PLAYER.runSpeed * speedScale * wet;
+  // What the legs will run at once a move is over, in stance `st`, with this input: a sprint if one is asked for and can
+  // be had, else the weapon's pace.
+  const legsAfter = (st: Stance): number => {
+    const sprints = !aiming && (input.buttons & BUTTON_SPRINT) !== 0 && (input.buttons & BUTTON_FIRE) === 0 && input.forward > 0.3 && st === 0 && !winded && stamina > 0;
+    return PLAYER.runSpeed * baseSpeed * STANCES[st].speed * (sprints ? SPRINT.speed : (env.weaponMove ?? 1)) * (aiming ? ADS_SPEED : 1) * wet;
+  };
+  /**
+   * The share of a move's push (`vx`, `vz`, total speed `v`: a slide, a dodge-step, a roll) kept when the legs take over
+   * at `legs` m/s: only what is over the legs' own speed the way the push goes, and never more than brings legs and
+   * push together to MOVE_CARRY x a sprint. So a move never hands over more speed than it had, and a slide (or
+   * dodge-step) into a jump is a little faster than a sprint, not twice as fast (it stacked on the sprint, 2026-12-11).
+   */
+  const carried = (v: number, legs: number): number => {
+    const p = hypot(vx, vz);
+    if (p < 1e-6) return 0;
+    const along = Math.max(0, (ux * vx + uz * vz) / p) * legs;
+    const cap = PLAYER.runSpeed * baseSpeed * SPRINT.speed * MOVE_CARRY * wet;
+    return Math.max(0, Math.min(v, cap) - along) / p;
+  };
 
   // Push velocity. On a slick surface (traction < 1) running feeds momentum instead of moving you directly, so you slide.
   let vx = state.vx ?? 0;
@@ -350,6 +376,12 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     const l = hypot(wx, wz);
     vx += l > 1e-6 ? (wx / l) * slideFrom : sin * slideFrom;
     vz += l > 1e-6 ? (wz / l) * slideFrom : cos * slideFrom;
+  }
+  if (slideCut) {
+    // The slide's speed was its push and its share of the crouch walk's steering.
+    const keep = carried(hypot(vx, vz) + PLAYER.runSpeed * baseSpeed * STANCES[1].speed * SLIDE.control * wet, hypot(wx, wz));
+    vx *= keep;
+    vz *= keep;
   }
   if (slide) {
     wx *= SLIDE.control;
@@ -490,7 +522,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
       moveCd = Math.round(SLIDE.cooldown / dt);
       // Into the crouch walk without a lurch: the legs take back their full share of the speed, so the push keeps
       // only what is over a crouch walk (and none against a wall).
-      const keep = blocked || v < 1e-6 ? 0 : Math.max(0, v - PLAYER.runSpeed * STANCES[1].speed * baseSpeed) / v;
+      const keep = blocked || v < 1e-6 ? 0 : carried(v, legsAfter(1));
       vx *= keep;
       vz *= keep;
     } else if (v > 1e-6) {
@@ -509,7 +541,9 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
       dodge = 0;
       moveCd = Math.round(dodgeMove(kind).cooldown / dt);
       const v = hypot(vx, vz);
-      const keep = blocked || v < 1e-6 ? 0 : !grounded ? dodgeMove(kind).air : roll ? Math.max(0, v - PLAYER.runSpeed * STANCES[1].speed * baseSpeed) / v : 1;
+      // What the legs do next: after a roll, crouched if crouch is still on (or there is no room to stand).
+      const after: Stance = roll ? (want >= 1 ? 1 : 0) : stance;
+      const keep = blocked || v < 1e-6 ? 0 : !grounded ? Math.min(dodgeMove(kind).air, carried(v, legsAfter(after))) : carried(v, legsAfter(after));
       vx *= keep;
       vz *= keep;
     }

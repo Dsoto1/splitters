@@ -83,6 +83,13 @@ export const ROLL = {
   air: 0.35,
 } as const;
 
+/**
+ * The most a stamina move hands on when the legs take over (a slide let go of into a jump, a dodge-step or roll that
+ * ends at a run): legs and what is left of the move's push together are at most this × a sprint (about 9 m/s). A small
+ * bonus for the timing (owner, 2026-12-11), not a second sprint on top of the first: a slide-jump took off at 14.4 m/s.
+ */
+export const MOVE_CARRY = 1.15;
+
 /** Every stamina move. */
 export const STAMINA_MOVES: { readonly slide: StaminaMove; readonly dodge: StaminaMove; readonly roll: StaminaMove } = { slide: SLIDE, dodge: DODGE, roll: ROLL };
 
