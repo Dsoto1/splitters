@@ -20266,9 +20266,16 @@ async function splitscreenFlow(browser) {
   const to = await at();
   check(walked && to.seq[0] > from.seq[0] && to.seq[1] > from.seq[1], `the second player walks on their own input (${JSON.stringify({ from, to })})`);
   // The host has it too: where the match has the second player is where their screen does.
-  const agreed = await page.waitForFunction(() => window.__couch.seats[0].seat.local.pendingCount < 30, null, { timeout: T(20000) }).then(() => true, () => false);
-  const host = await sim(page, (m, me, slot) => { const c = m.slots[slot]; return c ? [c.move.pos.x, c.move.pos.z] : null; }, sat?.second ?? -1);
-  const shown = (await at()).b;
+  // (Standing still now: the host works through the inputs still on their way, then both say the same place.)
+  let host = null;
+  let shown = null;
+  let agreed = false;
+  for (const until = Date.now() + T(30000); Date.now() < until && !agreed; ) {
+    host = await sim(page, (m, me, slot) => { const c = m.slots[slot]; return c ? [c.move.pos.x, c.move.pos.z] : null; }, sat?.second ?? -1);
+    shown = (await at()).b;
+    agreed = !!host && Math.hypot(host[0] - shown[0], host[1] - shown[1]) < 0.5;
+    if (!agreed) await sleep(200);
+  }
   check(agreed && !!host && Math.hypot(host[0] - shown[0], host[1] - shown[1]) < 0.5, `the match has the second player where their view does (${JSON.stringify({ host, shown })})`);
   // Their trigger fires their gun, not the first player's.
   const mags = () => page.evaluate(() => { const m = (l) => l.inventory.get(l.held)?.[0] ?? -1; return [m(window.__cs.local), m(window.__couch.seats[0].seat.local)]; });
