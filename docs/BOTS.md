@@ -1196,6 +1196,39 @@ cover taken and left. With `RESIGHT` at 0.5 the seen-again shot came 25-30 % soo
 reaction simply kept) twice as fast (0.17 s): 0.75 keeps a re-peek about as it was. One seed's Team Deathmatch
 kills swing by a third either way (four seeds before any of this: 10 to 20 a minute).
 
+### Long shots (B4)
+
+On St. Jasper's a quarter to a third of all rounds were fired at 35-60 m, where they hit 6-9 %: only a sniper on its
+spot checked its gun's reach (sniper.ts `goodShot`); everyone else burst-fired at whatever they could see. Now every
+bullet gun has a reach (`weaponBands.ts` `fireReach`, `[reach, far]`), and the trigger (`AimModel.trigger`) keeps to it:
+
+- **Up to its reach**: as before (bursts, taps, sprays up close). The reach is the hand-set `botRange`'s far end, where
+  the gun's fights are meant to happen (rifle 35 m, SMG 18, pistol 25, shotgun 9); a scoped gun's is its measured band's
+  far end when that is further (marksman rifle 137 m, sniper rifle 150).
+- **Past its reach, up to its far end**: single aimed shots. One round when its aim has settled to within 2.5 times
+  the target's half-width (or it has tracked them 1.5 times its settling time: 0.9 s on Normal), then its tier's tap
+  time plus 0.1-0.35 s before the next (`LONG_SHOTS`).
+- **Past its far end** (`FAR_SHOTS.k` 1.75 times the reach, or the measured band's far end if that is further: rifle
+  67 m, SMG 31, pistol 44, shotgun 16): it holds its fire, unless it was shot at or hit in the last 2 s; then it answers with the
+  same single shots.
+- Not for launchers and anything that throws a projectile, melee, spin-up and charge weapons, planted shields, mounted
+  guns, or covering fire at a spot (suppression is sprayed on purpose: `AimSolution.spray`).
+- Closing in and cover were there already and are unchanged: a bot further out than its preferred range (which is
+  inside its reach) closes in, and at range it looks for cover by its tactical sense. (Closing in at full pace past
+  the reach was tried and dropped: no gain measured.)
+
+Before and after (after B1 and B2; St. Jasper's, Team Deathmatch seeds 7-10 and Capture the Flag seeds 42-44):
+
+| | rounds past 35 m | hit rate 35-60 m | hit rate 20-35 m | hit rate, all | rounds a match | kills/min | stuck |
+|---|---|---|---|---|---|---|---|
+| TDM 32, four seeds | 27 % → 13 % | 8.6 → 13.5 % | 18.7 → 16.4 % | 22.4 → 23.2 % | 1824 → 1786 | 21.4 → 21.6 | 0.50 → 0.59 |
+| CTF 32, three seeds | 33 % → 15 % | 8.7 → 13.3 % | 15.1 → 15.6 % | 17.7 → 20.6 % | 5325 → 4273 | 50.0 → 46.9 | 0.55 → 0.65 |
+
+Kills a minute held in Team Deathmatch and fell 6 % in Capture the Flag (the limit asked for was 10 %). A first try
+(shots only once settled to 1.5 half-widths or tracked 2.5 settling times, 0.25-0.6 s apart) cut the long rounds to 7 %
+but cost 12 % of Team Deathmatch's kills. Atomic Court has almost no fire past 35 m (3 % of rounds before) and plays
+as it did. Stuck recoveries read a little higher over these seven matches (one seed's count swings by 0.2).
+
 ## Bot debug view (Bot AI Phase D item 4)
 `?botdebug=1` on the page's address, in a match that runs in this browser (offline, MapMaker TEST, Host game: the
 LocalTransport; not a guest's or a dedicated server's, and not while a friend plays in the hosted match: it shows

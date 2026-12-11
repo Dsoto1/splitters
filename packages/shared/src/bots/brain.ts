@@ -1,6 +1,6 @@
 import type { LookHitbox } from '../sim/hitbox.ts';
 import { HIGH_GROUND } from './height.ts';
-import { botBand, ttkEdge } from './weaponBands.ts';
+import { botBand, fireReach, ttkEdge } from './weaponBands.ts';
 import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles, type Vec3, hypot } from '../math.ts';
 import { TALL_SIZE, type NavWorld } from '../nav/index.ts';
 import type { Corridor } from '../nav/corridors.ts';
@@ -629,6 +629,8 @@ const TRACK_UNCHECKED_TICKS = TICK_RATE / 2;
  * cast only at an enemy it is already tracking whose eye is hidden.
  */
 const HOLD_SECONDS = [0.5, 0.8] as const;
+/** Long shots (weaponBands.ts fireReach): shot at or hit this lately (ticks), it answers fire past its gun's far end. */
+const LONG_PRESSED_TICKS = TICK_RATE * 2;
 const CHEST_SHARE = 0.7;
 /**
  * A contact back in sight after a look or more without them (held, not lost): the share of its reaction it takes
@@ -1681,6 +1683,9 @@ export class BotBrain {
       stance,
       steady: !!(def?.view.zoomFov && !def.alt),
       weapon: def,
+      // Long shots (weaponBands.ts fireReach): past its gun's reach it taps, past its far end only when pressed.
+      reach: def ? fireReach(def) : null,
+      pressed: view.tick - this.underFireTick < LONG_PRESSED_TICKS || view.tick - this.hurtTick < LONG_PRESSED_TICKS,
     };
   }
 
@@ -4173,7 +4178,7 @@ export class BotBrain {
     const want = lookAngles(ctx.eye, aimAt);
     // Spray around the spot rather than at a point.
     const wob = 0.04 * Math.sin(view.tick * 0.21 + this.phase);
-    const sol = { yaw: want.yaw + wob, pitch: want.pitch + wob * 0.3, dist: distance(ctx.eye, aimAt), halfAngle: 0.08 };
+    const sol = { yaw: want.yaw + wob, pitch: want.pitch + wob * 0.3, dist: distance(ctx.eye, aimAt), halfAngle: 0.08, spray: true };
     this.turnToward(sol.yaw, sol.pitch);
     return sol;
   }
@@ -4745,7 +4750,7 @@ export class BotBrain {
     let leave = false;
     // Wants out but brakes first (BAIL_SPEED): `leave` stays true, the use button waits.
     let slowing = false;
-    const gunCtx: AimContext = { ...ctx, weapon: seat.weapon ?? ctx.weapon, steady: !!seat.weapon, speed: 0, stance: 0 };
+    const gunCtx: AimContext = { ...ctx, weapon: seat.weapon ?? ctx.weapon, steady: !!seat.weapon, speed: 0, stance: 0, reach: null };
     const armed = !!seat.weapon || seat.role === 'passenger';
     const inSeatArc = (p: Vec3) => !m || inArc(m, seat, p) || (!seat.weapon && seat.role === 'passenger');
     let fireAt: CombatantView | undefined = target && armed && inSeatArc(target.pos) ? target : undefined;

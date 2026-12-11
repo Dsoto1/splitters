@@ -36,6 +36,12 @@ export interface AimContext {
   /** Looking down a scope (or a mounted gun). */
   steady: boolean;
   weapon: WeaponDefinition | undefined;
+  /**
+   * Long shots (weaponBands.ts fireReach): how far (m) it fires this gun freely, and how far at all. Absent or null:
+   * no limit (mounted guns, launchers, melee). `pressed`: it is being shot at or was just hit (it answers past `far`).
+   */
+  reach?: readonly [number, number] | null;
+  pressed?: boolean;
 }
 
 /** A target as the bot perceives it. */
@@ -67,12 +73,20 @@ export interface AimSolution {
   dist: number;
   /** Angular half-width of the target body at this distance (radians). */
   halfAngle: number;
+  /** Covering fire at a spot (BotBrain.suppress): sprayed whatever the range (no long-shot discipline). */
+  spray?: boolean;
 }
 
 /** History length (ticks) for the tracking-lag model. */
 const HISTORY = 32;
 /** Forget the target's track (and lose the settled aim) after this long without sight. */
 const REACQUIRE_TICKS = Math.round(TICK_RATE * 0.8);
+/**
+ * Long shots (docs/BOTS.md, "Long shots"): past its gun's reach a bot fires single shots, each when its aim has
+ * settled to within `settled` times the target's half-width (or it has tracked them `tracked` times its settling
+ * time), `gap` seconds (plus its tier's tap time) apart.
+ */
+export const LONG_SHOTS = { settled: 2.5, tracked: 1.5, gap: [0.1, 0.35] } as const;
 
 export class AimModel {
   /** Current aim wander (radians). */
@@ -389,7 +403,21 @@ export class AimModel {
     const tol = sol.halfAngle + 0.012;
     const lined = Math.abs(angleDelta(yaw, sol.yaw)) < tol && Math.abs(pitch - sol.pitch) < tol * 1.6;
     let pull = false;
-    if (def && reacted && lined && (def.kind !== 'melee' || sol.dist < def.range + 0.6)) {
+    // Long shots: past the gun's reach single aimed shots, past its far end none unless it is being shot at.
+    const reach = sol.spray ? null : ctx.reach;
+    const long = !!reach && sol.dist > reach[0];
+    if (long && def && reacted && lined) {
+      if ((sol.dist <= reach![1] || ctx.pressed) && !this.held && ctx.tick >= this.nextTap && ctx.tick >= this.pauseUntil) {
+        // Settled on them (its wander within about their width), or tracked a good while: a shot worth taking.
+        const settled = hypot(this.totalYaw, this.totalPitch) < sol.halfAngle * LONG_SHOTS.settled || this.trackedTicks(ctx.tick) > skill.settleSeconds * TICK_RATE * LONG_SHOTS.tracked;
+        if (settled && (!clear || clear())) {
+          pull = true;
+          const [lo, hi] = LONG_SHOTS.gap;
+          this.nextTap = ctx.tick + Math.max(def.fireIntervalTicks + 1, Math.round(TICK_RATE * (skill.tapSeconds + lo + this.rng() * (hi - lo))));
+          this.burstLeft = 0;
+        }
+      }
+    } else if (def && reacted && lined && (def.kind !== 'melee' || sol.dist < def.range + 0.6)) {
       const mode = def.fireMode ?? 'auto';
       if (def.windupTicks) pull = true; // spin-up and charge weapons: keep the trigger down
       else if (def.kind === 'melee') pull = true;
