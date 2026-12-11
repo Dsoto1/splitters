@@ -496,6 +496,15 @@ cells is outlined the same way; a one-cell tile keeps its box. Client `editor/fo
 `packages/client/test/footprintOutline.test.ts`), `editorView.ts` (`setOutlines`, `setPickHighlight`,
 `footprintLines`). Picture: docs/pictures/mapmaker-select-outline.jpg.
 
+**A wall on the level over a building (owner, 2026-12-11: "why when i want to place that wall, it shows some other tile
+with a ceiling being added too? why not just the wall?").** A Wall drawn on Level 1 over a one-storey building joins it
+as a bay of Level 1 with no floor (`noFloor`), no ceiling and no roof: the wall and the posts at its ends are all it adds,
+and the building below (its roof and parapet) stays as it was (`packages/shared/test/freeBuilding.test.ts`, every edge of
+a 3 × 2 building). The ghost shows only what stands on the wall's own bay edges (`wallGhostBoxes`, shared
+`editor/buildTool.ts`): a join that redraws a part of the building elsewhere (a parapet split at a new corner) stays
+out of it. What else shows on Level 1 there is the level view's guides, not part of the wall: the level below's walls
+traced in blue on the roof, and the floor grid round the pointer. Picture: docs/pictures/mapmaker-wall-ghost.jpg.
+
 **Guides between levels** (shared `editor/levelGuides.ts`: `stairLinks`, `stairsArriving`, `stairsLeaving`, `wellAt`,
 `wallTraces`; client `editor/levelGuides.ts`, built again only when the map's boxes or the level change, hidden in a
 map picture):

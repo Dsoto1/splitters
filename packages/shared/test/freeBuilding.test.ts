@@ -27,6 +27,9 @@ import {
   toMap,
   visibleFaces,
   wallCommand,
+  wallGhostBoxes,
+  builtInSetPieces,
+  expandSetPieces,
   type BuildingData,
   type EditCommand,
   type MapDocument,
@@ -252,6 +255,46 @@ describe('a Room is floor + walls + ceiling, each changed on its own', () => {
     expect(b.roof).toBe('flat');
     expect(blocks(b).roofs.map((r) => r.position[0])).toEqual([-2]);
     valid(doc);
+  });
+});
+
+describe('a wall on Level 1 over a one-storey building (owner, 2026-12-11: "why not just the wall?")', () => {
+  const sp = (d: MapDocument) => buildMapGeometry(expandSetPieces(d, builtInSetPieces()).map).filter((b) => b.sourceId.startsWith('sp_'));
+  const key = (b: { min: number[]; max: number[] }) => `${b.min.map((v) => v.toFixed(2))}|${b.max.map((v) => v.toFixed(2))}`;
+
+  it('adds the wall alone: no floor, ceiling or roof; the building below as it was; the ghost is the wall and its posts', () => {
+    const doc = run(blank(), roomCommand(blank(), { x0: 1, y0: 1, x1: 3, y1: 2 }, 0));
+    const before = sp(doc);
+    const was = new Set(before.map(key));
+    for (const bay of [[1, 1], [2, 1], [3, 2]] as const) {
+      for (const side of ['N', 'E', 'S', 'W'] as const) {
+        const next = run(doc, wallCommand(doc, [{ bay, side }], 1));
+        expect(buildingsOn(next)).toHaveLength(1);
+        const st = only(next).def.building.storeys.find((s) => s.z === 1)!;
+        expect(st.bays).toHaveLength(1);
+        // No floor on Level 1 there, no ceiling or roof over it.
+        expect(st.noFloor).toEqual(st.bays);
+        expect(st.ceiling ?? []).toEqual([]);
+        expect(only(next).def.building.storeys[0]).toEqual(only(doc).def.building.storeys[0]);
+        const after = sp(next);
+        const now = new Set(after.map(key));
+        // Nothing of the building below goes or changes (its roof, parapet and walls stay).
+        expect(before.filter((b) => !now.has(key(b)))).toEqual([]);
+        const added = after.filter((b) => !was.has(key(b)));
+        // The wall and its two end posts, standing on Level 1's floor height, and that is what the ghost shows.
+        expect(added).toHaveLength(3);
+        for (const b of added) expect(b.min[1]).toBeGreaterThanOrEqual(4 - 0.01);
+        expect(wallGhostBoxes(added, [{ bay, side }], 1)).toEqual(added);
+      }
+    }
+  });
+
+  it("the ghost leaves out what a wall's join redraws elsewhere (a parapet split at a new corner)", () => {
+    const wall = { min: [0.6, 4, 7.5], max: [3.4, 8, 8] };
+    const post = { min: [0, 4, 7.4], max: [0.6, 8.14, 8] };
+    const parapetElsewhere = { min: [4, 4, 0], max: [7.7, 5, 0.3] };
+    const below = { min: [0.6, 0, 7.5], max: [3.4, 4, 8] };
+    expect(wallGhostBoxes([wall, post, parapetElsewhere, below], [{ bay: [1, 2], side: 'N' }], 1)).toEqual([wall, post]);
   });
 });
 

@@ -28,6 +28,7 @@ import {
   roomCommand,
   roomInside,
   isBuildNote,
+  wallGhostBoxes,
   wellAt,
   stairCommand,
   wallCommand,
@@ -337,7 +338,9 @@ export class BuildTool {
     const touched = new Set(commandPlacements(a.result.command));
     const key = (b: WorldBox) => `${b.min.map((v) => v.toFixed(2))}|${b.max.map((v) => v.toFixed(2))}`;
     const there = new Set(boxesOf(doc, touched).map(key));
-    return now.filter((b) => !there.has(key(b)));
+    const added = now.filter((b) => !there.has(key(b)));
+    // A Wall's ghost is the wall alone (and its posts), on its edges: not the building's parts it redraws elsewhere.
+    return this.tool?.part === 'wall' && a.at.edges?.length ? wallGhostBoxes(added, a.at.edges, this.app.level, doc.classicStructure.levelHeight) : added;
   }
 
   /** A rectangle's size in bays and metres and its bays by name ("4 × 3 bays · 16 × 12 m · C4 to E7"). */

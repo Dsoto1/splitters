@@ -11,6 +11,7 @@ made only on a commit that passed CI on a check branch.
 - **MapMaker: Alt-click (Option-click) on a building picks a single floor, ceiling, wall or stair to delete:** marked red and named in the inspector; Delete takes out just that part (one undo step), or says why it can't.
 - **MapMaker: a Room drawn inside a building no longer adds walls; place them with Wall.** Where its floor is all there it does nothing and says so; where a floor was taken out it puts the floor back.
 - **MapMaker: a selected building is outlined once instead of a box on every cell:** one outline of its footprint on each level.
+- **MapMaker: placing a wall adds just the wall, no floor or ceiling with it:** on Level 1 over a building its ghost is the wall and its end posts alone.
 - **Fewer hitches after a slow load:** on a slow machine, guns', vehicles' and props' pictures that arrive after the match has started reach the graphics card a few at a time, after characters' skins, instead of many in one frame.
 - **Fewer hitches as characters come near in big matches:** a near character's sharper skin now reaches the graphics card one at a time, never several in one frame, and characters' skins load with less work.
 - **Play opens a quick picker:** the main menu's Play offers Again (your last mode and map), then Team Deathmatch, Deathmatch and Capture the Flag (each naming the map it plays, kept steady between visits) and Pick map and rules…; Quick Play is folded into it, Local is now Custom match, and each play entry has a short line under it.

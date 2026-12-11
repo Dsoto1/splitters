@@ -744,6 +744,26 @@ function freeWalls(doc: MapDocument, edges: readonly MapEdge[], level: number, l
 }
 
 /**
+ * What a Wall's ghost shows (owner, 2026-12-11: "why when i want to place that wall, it shows some other tile with a
+ * ceiling being added too? why not just the wall?"): of the boxes a wall command adds, only those standing on its bay
+ * edges (the wall and its posts, within 0.7 m of each edge, from the level's floor up). A wall that joins a building
+ * can redraw parts of it elsewhere (a roof's parapet split at a new corner, cut at another level): those are the same
+ * building as before and stay out of the ghost.
+ */
+export function wallGhostBoxes<B extends { min: readonly number[]; max: readonly number[] }>(added: readonly B[], edges: readonly MapEdge[], level: number, levelHeight = 4): B[] {
+  const reach = 0.7;
+  const bands = edges.map(({ bay, side }) => {
+    const [x0, x1, z0, z1] = [(bay[0] - 1) * BAY, bay[0] * BAY, (bay[1] - 1) * BAY, bay[1] * BAY];
+    if (side === 'N') return [x0 - reach, x1 + reach, z1 - reach, z1 + reach];
+    if (side === 'S') return [x0 - reach, x1 + reach, z0 - reach, z0 + reach];
+    if (side === 'E') return [x1 - reach, x1 + reach, z0 - reach, z1 + reach];
+    return [x0 - reach, x0 + reach, z0 - reach, z1 + reach];
+  });
+  const floor = level * levelHeight - 0.01;
+  return added.filter((b) => b.min[1]! >= floor && bands.some(([x0, x1, z0, z1]) => b.min[0]! >= x0! && b.max[0]! <= x1! && b.min[2]! >= z0! && b.max[2]! <= z1!));
+}
+
+/**
  * Opening (click a wall): the style at the middle of the bay edge, or (corner) centred on the bay corner at the edge's
  * east or north end, spanning it and the next edge along (question 2a). Refused where there is no wall, where a corner
  * opening's wall doesn't go on, or where the style doesn't fit.
