@@ -1756,6 +1756,26 @@ lag compensation with the lean; a leaning shooter's rounds), `packages/client/te
 correction at 100-300 ms), the e2e flow `slidepeek` (a slide and leans in a real match, first and third person,
 another body drawn sliding and leaning, and two players on a dedicated server: one sees the other lean and slide).
 
+### Jump forgiveness (owner, 2026-12-11, core-feel review M6)
+
+`sim/moves.ts JUMP_FEEL`, stepped inside `stepMovement` by the host and client prediction alike.
+
+| | Before | Now |
+|---|---|---|
+| A press just before landing | lost unless it came on a tick that started on the ground | a press made in the air up to 6 ticks (0.1 s) before the landing tick jumps the tick after you land (`buffer`) |
+| A press just after walking off a ledge | nothing from the first tick in the air | for 5 ticks (0.08 s) it jumps as from the ground (`coyote`); one jump, and none after a jump, a mantle, a jump pad's or a blast's launch, a ladder, water or a canopy |
+| Jump held through a mantle or vault | hopped again where it landed, and on (three more take-offs in 2.5 s) | no hop until jump is let go and pressed again; a second ledge ahead is still mantled with it held |
+| Jump held on flat ground | a hop each landing | the same (kept: nothing here conflicts with it) |
+
+A buffered press never hops out of a crouched landing, and a press that a double jump or a jetpack's thrust took is not
+kept. In the grace, jump jumps rather than pulling a parachute's cord. The state is four fields of `MoveState` (`jd` jump
+down last tick, `jb` buffer ticks, `coy` grace ticks, `mh` held since a mantle). **Nothing new on the wire and no
+protocol change:** the snapshot doesn't carry them; the client keeps its own as predicted after each input and puts
+them back on the host's state at a snapshot before replaying (`LOCAL_MOVE_FIELDS`, `localMoveOf`, `withLocalMove`;
+`prediction.ts localMoveAfter`), with a slide's spent crouch and "on a ladder". If the two ever disagree (the host
+stepping a tick without an input from you), it is one ordinary correction, gone within the timers' few ticks.
+Tests: `coreFeelMove.test.ts` (M6), client `coreFeelPrediction.test.ts` (no correction at 100-300 ms).
+
 ### Ladders (2026-12-11, core-feel review M5)
 
 From the ground a ladder takes you only when you walk into it facing it: forward held and the look within 60° of

@@ -3,7 +3,7 @@
  * a flat yard. The numbers in the comments are before → after.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_SPRINT, MOVE_CARRY, PLAYER, PhysicsWorld, SLIDE, SPRINT, TICK_RATE, buildMapGeometry, emptyInput, initPhysics, localMoveOf, mapLadders, stepMovement, withLocalMove, type MoveEnv, type MoveState, type PlayerInput, type WorldBox } from '../src/index.ts';
+import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_SPRINT, JUMP_FEEL, MANTLE, MOVE_CARRY, PLAYER, PhysicsWorld, SLIDE, SPRINT, TICK_RATE, buildMapGeometry, emptyInput, initPhysics, localMoveOf, mapLadders, stepMovement, withLocalMove, type MoveEnv, type MoveState, type PlayerInput, type WorldBox } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => initPhysics());
@@ -349,5 +349,172 @@ describe('M5: a ladder takes you from the ground only when you walk into it faci
     expect(end.pos.y).toBeLessThan(0.1);
     // Climbed down, not fallen.
     expect(fastest).toBeGreaterThan(-4);
+  });
+});
+
+describe('M6: jump forgiveness (a buffer before landing, grace off a ledge, no hop after a mantle)', () => {
+  const JUMP_HEIGHT = (PLAYER.jumpSpeed * PLAYER.jumpSpeed) / (2 * PLAYER.gravity);
+  /** Take-offs (leaving the ground going up) over a run. */
+  const takeoffs = (physics: PhysicsWorld, from: MoveState, input: (t: number, s: MoveState) => In | null, env: MoveEnv = {}) => {
+    let n = 0;
+    let top = -Infinity;
+    const end = sim(physics, from, input, (s, _t, prev) => {
+      if (prev.grounded && !s.grounded && s.velY > 3) n++;
+      top = Math.max(top, s.pos.y);
+    }, env);
+    return { n, top, end };
+  };
+
+  describe('grace off a ledge', () => {
+    // A 1 m deck that ends at z 9.5.
+    const world = () => yard([{ min: [12, 0, 0], max: [20, 1, 9.5], kind: 'wall', sourceId: 'deck' } as WorldBox]);
+    const from = (): MoveState => ({ pos: { x: 16, y: 1, z: 6 }, velY: 0, grounded: true });
+    /** The first tick that starts in the air, walking off the deck. */
+    const leaves = (physics: PhysicsWorld, input: In) => {
+      let at = -1;
+      sim(physics, from(), (t) => (t < 80 ? input : null), (s, t) => {
+        if (at < 0 && !s.grounded) at = t + 1;
+      });
+      return at;
+    };
+
+    it('jump within 5 ticks of walking off still jumps as from the ground (it did nothing from the first tick in the air)', () => {
+      const physics = world();
+      for (const walk of [{ forward: 1 }, SPRINTING] as In[]) {
+        const air = leaves(physics, walk);
+        expect(air).toBeGreaterThan(10);
+        for (let k = 0; k < 9; k++) {
+          const { n, top } = takeoffs(physics, from(), (t) => (t < 100 ? { ...walk, buttons: (walk.buttons ?? 0) | (t === air + k ? BUTTON_JUMP : 0) } : null));
+          if (k < JUMP_FEEL.coyote) {
+            // A full jump, less the few centimetres fallen meanwhile.
+            expect(top, `press ${k} ticks into the air`).toBeGreaterThan(1 + JUMP_HEIGHT - 0.45);
+          } else {
+            expect(top, `press ${k} ticks into the air`).toBeLessThan(1.05);
+            expect(n).toBe(0);
+          }
+        }
+      }
+    });
+
+    it('is one jump: nothing more from the air after it, and none after a jump from the ground', () => {
+      const physics = world();
+      const air = leaves(physics, { forward: 1 });
+      // Off the ledge, a press in the grace, then presses every 4 ticks: one jump's height.
+      const again = takeoffs(physics, from(), (t) => (t < 100 ? { forward: 1, buttons: t === air + 2 || (t > air + 4 && t % 4 === 0) ? BUTTON_JUMP : 0 } : null));
+      expect(again.top).toBeLessThan(1 + JUMP_HEIGHT + 0.01);
+      // A jump from the deck, then a press 2 ticks later: no second kick.
+      const flat = yard();
+      const one = takeoffs(flat, start(), (t) => (t < 60 ? { buttons: t === 5 ? BUTTON_JUMP : 0 } : null));
+      const two = takeoffs(flat, start(), (t) => (t < 60 ? { buttons: t === 5 || t === 7 || t === 9 ? BUTTON_JUMP : 0 } : null));
+      expect(two.top).toBeCloseTo(one.top, 5);
+      expect(one.top).toBeCloseTo(JUMP_HEIGHT, 0);
+    });
+
+    it('a jump pad\'s launch and a ladder leave no grace', () => {
+      const physics = yard();
+      // (A pad is applied after the move: the state it leaves is in the air, going up.)
+      const launched: MoveState = { ...start(), velY: 12, grounded: true };
+      const up = sim(physics, launched, (t) => (t < 1 ? {} : null));
+      expect(up.grounded).toBe(false);
+      expect(up.coy).toBeUndefined();
+      const wall = yard([{ min: [12, 0, 13], max: [40, 6, 14], kind: 'wall', sourceId: 'w' } as WorldBox]);
+      const env: MoveEnv = { ladders: mapLadders([{ kind: 'ladder', position: [20, 0, 13], yaw: Math.PI, height: 5, width: 0.9 }]) };
+      sim(wall, { pos: { x: 20, y: 0, z: 12.5 }, velY: 0, grounded: true }, (t) => (t < 40 ? { forward: 1 } : null), (s) => expect(s.coy).toBeUndefined(), env);
+    });
+  });
+
+  describe('a press just before landing', () => {
+    it('within 6 ticks of landing jumps as you land (it was lost); earlier it is still lost', () => {
+      const physics = yard();
+      let landed = -1;
+      let flying = false;
+      sim(physics, start(), (t) => (t < 80 ? { forward: 1, buttons: t === 5 ? BUTTON_JUMP : 0 } : null), (s, t) => {
+        if (!s.grounded) flying = true;
+        if (flying && s.grounded && landed < 0) landed = t;
+      });
+      expect(landed).toBeGreaterThan(40);
+      for (let k = 0; k < 10; k++) {
+        const { n } = takeoffs(physics, start(), (t) => (t < 120 ? { forward: 1, buttons: t === 5 || t === landed - k ? BUTTON_JUMP : 0 } : null));
+        expect(n, `tap ${k} ticks before the landing tick`).toBe(k < JUMP_FEEL.buffer ? 2 : 1);
+      }
+      // The buffered jump leaves the ground the tick after landing.
+      let second = -1;
+      sim(physics, start(), (t) => (t < 120 ? { forward: 1, buttons: t === 5 || t === landed - 3 ? BUTTON_JUMP : 0 } : null), (s, t, prev) => {
+        if (t > 10 && prev.grounded && !s.grounded && second < 0) second = t;
+      });
+      expect(second).toBe(landed + 1);
+    });
+
+    it('holding jump on flat ground is as it was: a hop each landing (5 take-offs in 3 s)', () => {
+      const physics = yard();
+      expect(takeoffs(physics, start(), (t) => (t < 180 ? { forward: 1, buttons: BUTTON_JUMP } : null)).n).toBe(5);
+    });
+
+    it('a buffered press never hops out of a crouch landing, a double jump or a jetpack', () => {
+      const physics = yard();
+      const air = sim(physics, start(), (t) => (t < 30 ? { buttons: t === 0 ? BUTTON_JUMP : 0 } : null));
+      expect(air.grounded).toBe(false);
+      // A double jump takes the press: nothing is kept for the landing.
+      const dbl = sim(physics, air, (t) => (t < 1 ? { buttons: BUTTON_JUMP } : null), undefined, { airJumps: 1 });
+      expect(dbl.velY).toBeGreaterThan(5);
+      expect(dbl.jb).toBeUndefined();
+      // A jetpack's thrust likewise.
+      expect(sim(physics, air, (t) => (t < 1 ? { buttons: BUTTON_JUMP } : null), undefined, { jet: true, jetpack: true }).jb).toBeUndefined();
+      // Landing crouched (legs tucked): the buffered press is dropped, not turned into a hop.
+      const tucked = takeoffs(physics, air, (t) => (t < 40 ? { buttons: BUTTON_CROUCH | (t === 8 ? BUTTON_JUMP : 0) } : null));
+      expect(tucked.n).toBe(0);
+    });
+  });
+
+  describe('a jump held through a mantle', () => {
+    const wall = (h: number) => yard([{ min: [12, 0, 9.5], max: [20, h, 30], kind: 'wall', sourceId: 'ledge' } as WorldBox]);
+    const at = (): MoveState => ({ pos: { x: 16, y: 0, z: 8.9 }, velY: 0, grounded: true });
+
+    it('gets you up and does not hop again on top (it hopped three more times in 2.5 s); let go and pressed again, it jumps', () => {
+      for (const h of [1.6, 2.0]) {
+        const physics = wall(h);
+        const held = takeoffs(physics, at(), (t) => (t < 150 ? { forward: 1, buttons: BUTTON_JUMP } : null));
+        expect(held.end.pos.y).toBeCloseTo(h, 1);
+        expect(held.end.grounded).toBe(true);
+        expect(held.n, `wall ${h}`).toBe(1);
+        // No higher than the mantle's own lift over the lip.
+        expect(held.top).toBeLessThan(h + MANTLE.clear + 0.2);
+        expect(held.end.mh).toBe(true);
+        // Let go for a tick, press again: a jump.
+        const again = takeoffs(physics, held.end, (t) => (t < 30 ? { forward: 1, buttons: t === 0 ? 0 : BUTTON_JUMP } : null));
+        expect(again.n).toBeGreaterThanOrEqual(1);
+        expect(again.top).toBeGreaterThan(h + 1);
+      }
+    });
+
+    it('still climbs the next ledge with jump held: a mantle is not a hop', () => {
+      // Two 1.6 m steps, the second 3 m on.
+      const physics = yard([
+        { min: [12, 0, 9.5], max: [20, 1.6, 30], kind: 'wall', sourceId: 'a' } as WorldBox,
+        { min: [12, 1.6, 12.5], max: [20, 3.2, 30], kind: 'wall', sourceId: 'b' } as WorldBox,
+      ]);
+      const { end, n } = takeoffs(physics, at(), (t, s) => (s.pos.y < 3.1 || !s.grounded ? { forward: 1, buttons: BUTTON_JUMP } : null));
+      expect(end.pos.y).toBeGreaterThan(3.1);
+      expect(end.pos.y).toBeLessThan(3.2 + MANTLE.clear);
+      expect(end.grounded).toBe(true);
+      expect(n).toBe(2);
+    });
+  });
+
+  it('replays the same from any tick, and its state is the client\'s to keep (not in the snapshot)', () => {
+    const physics = yard([{ min: [12, 0, 9.5], max: [20, 1.6, 14], kind: 'wall', sourceId: 'ledge' } as WorldBox]);
+    // Up the ledge with jump held, across it, off the far side with a press in the grace, a tap before landing.
+    const input = (t: number): In | null => (t < 70 ? { forward: 1, buttons: BUTTON_JUMP } : t < 400 ? { forward: 1, buttons: t % 37 === 0 || t % 53 === 0 ? BUTTON_JUMP : 0 } : null);
+    const states: MoveState[] = [];
+    const full = sim(physics, { pos: { x: 16, y: 0, z: 8.9 }, velY: 0, grounded: true }, input, (s) => states.push(s));
+    const seen = new Set<string>();
+    for (const s of states) for (const k of Object.keys(localMoveOf(s) ?? {})) seen.add(k);
+    expect([...seen].sort()).toEqual(['coy', 'jb', 'jd', 'mh']);
+    for (let from = 0; from < states.length - 1; from += 7) {
+      // As the client does at a snapshot: the wire's fields, and its own local ones put back.
+      const s = states[from]!;
+      const { jd: _jd, jb: _jb, coy: _coy, mh: _mh, up: _up, climb: _climb, ...wire } = s;
+      expect(sim(physics, withLocalMove(wire, localMoveOf(s)), (t) => input(t + from + 1))).toEqual(full);
+    }
   });
 });

@@ -216,6 +216,20 @@ export function stepLean(physics: PhysicsWorld, feet: Vec3, yaw: number, stance:
 }
 
 /**
+ * Jump forgiveness (owner, 2026-12-11, core-feel review M6; docs/GUNPLAY_SPEC.md section 27, "Jump forgiveness"). A
+ * jump pressed up to `buffer` ticks before landing jumps as you land; for `coyote` ticks after walking off a ledge jump
+ * still jumps as from the ground; and a jump held through a mantle or vault doesn't hop again where it lands (holding
+ * jump on flat ground still hops each landing, as it always did). Its state is in MoveState (jd, jb, coy, mh), stepped
+ * by the host and client prediction alike; none of it is on the wire.
+ */
+export const JUMP_FEEL = {
+  /** Ticks a press in the air is kept for the landing (0.1 s). */
+  buffer: 6,
+  /** Ticks after the ground goes from under you in which jump still jumps (0.08 s). */
+  coyote: 5,
+} as const;
+
+/**
  * Mantle and vault (owner's request, 2026-11-29; docs/GUNPLAY_SPEC.md section 27, "Mantle and vault"): jump moving into
  * a wall whose top is within reach and has room to stand, and the move gives you the lift to clear its lip and a push
  * onto it; low cover at a run sails you over it. Nothing is locked: you keep your gun and your aim (GUNPLAY_DIRECTION:

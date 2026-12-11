@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { BUTTON_CROUCH, BUTTON_SPRINT, PhysicsWorld, initPhysics, loadMap, mapLadders, type MapEntity, type PlayerInput, type PlayerSnapshot, type PrivateState } from '@tiletrigger/shared';
+import { BUTTON_CROUCH, BUTTON_JUMP, BUTTON_SPRINT, PhysicsWorld, initPhysics, loadMap, mapLadders, type MapEntity, type PlayerInput, type PlayerSnapshot, type PrivateState } from '@tiletrigger/shared';
 import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { LocalPlayer } from '../src/game/prediction.ts';
 
@@ -76,6 +76,60 @@ describe('movement feel is predicted without corrections (no new wire fields)', 
       expect(after).toBeLessThan(0.1);
       expect(s.me.move.pos.x).toBeGreaterThan(19);
       expect(Math.hypot(s.local.state.pos.x - s.me.move.pos.x, s.local.state.pos.z - s.me.move.pos.z)).toBeLessThan(1.5);
+      expect(s.local.corrections).toBe(0);
+      s.match.destroy();
+    });
+
+    it(`M6: a mantle with jump held, a jump in the grace off its far edge and taps just before landing, at ${Math.round((latencyTicks * 2000) / 60)} ms round trip`, () => {
+      // A 1.6 m ledge across the way, 4 m deep (z 11 to 15).
+      const s = setup([{ id: 'ledge', kind: 'block', position: [16, 0, 13], size: [8, 1.6, 4], yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8 } as MapEntity]);
+      const seen = { mh: 0, coy: 0, jb: 0 };
+      let top = 0;
+      let hops = 0;
+      let wasGrounded = true;
+      let graceJumps = 0;
+      let taps = 0;
+      play(
+        s,
+        latencyTicks,
+        420,
+        () => {
+          // (Decided from the page's own predicted state, as a player's hands are.)
+          const st = s.local.state;
+          let buttons = 0;
+          // Up the ledge with jump held until well on top.
+          if (st.pos.z < 12.5) buttons = BUTTON_JUMP;
+          // Off its far edge (the body rounds the lip and leaves it about 1.2 m up): jump 3 ticks into the air.
+          else if (!st.grounded && st.coy === 3 && st.pos.y > 1) {
+            buttons = BUTTON_JUMP;
+            graceJumps++;
+          }
+          // Coming down past it: a tap a few ticks before each landing (three of them).
+          else if (!st.grounded && st.velY < -3 && st.pos.y < 0.45 && st.pos.z > 15 && !st.jb && taps < 3) {
+            buttons = BUTTON_JUMP;
+            taps++;
+          }
+          return { forward: 1, buttons };
+        },
+        () => {
+          const m = s.me.move;
+          if (m.mh) seen.mh++;
+          if (m.coy) seen.coy++;
+          if (m.jb) seen.jb++;
+          top = Math.max(top, m.pos.y);
+          if (wasGrounded && !m.grounded && m.velY > 3 && m.pos.z > 15) hops++;
+          wasGrounded = m.grounded;
+        },
+      );
+      // The host did all of it: held through the mantle, jumped in the grace (a jump's height over the ledge), and
+      // hopped on each buffered tap.
+      expect(seen.mh).toBeGreaterThan(10);
+      expect(graceJumps).toBe(1);
+      expect(top).toBeGreaterThan(2.2);
+      expect(taps).toBe(3);
+      expect(hops).toBe(3);
+      expect(seen.coy).toBeGreaterThan(0);
+      expect(seen.jb).toBeGreaterThan(0);
       expect(s.local.corrections).toBe(0);
       s.match.destroy();
     });

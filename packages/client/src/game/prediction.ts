@@ -347,7 +347,8 @@ export class LocalPlayer {
   /** Whether each input's predicted move ended sprinting (by seq): where a replay starts, for the sprint exit. */
   private readonly sprintAfter = new Map<number, boolean>();
   /**
-   * The move state's parts no snapshot carries (shared LOCAL_MOVE_FIELDS: a slide's spent crouch), as predicted after
+   * The move state's parts no snapshot carries (shared LOCAL_MOVE_FIELDS: a slide's spent crouch, on a ladder, the
+   * jump's buffer, ledge grace and mantle hold), as predicted after
    * each input (by seq; only where any is set): put back on the host's state at a snapshot, before the replay.
    */
   private readonly localMoveAfter = new Map<number, LocalMove>();
@@ -1101,7 +1102,7 @@ export class LocalPlayer {
       // Double jumps already used and whether jump was held, so a replay doesn't jump again.
       ...(me?.cl && me.cl[4] & 3 ? { airJumps: me.cl[4] & 3 } : {}),
       ...(me?.cl && me.cl[4] & 4 ? { jumpHeld: true } : {}),
-      // What no snapshot carries (a slide's spent crouch): as this page had it after the same input.
+      // What no snapshot carries (LOCAL_MOVE_FIELDS): as this page had it after the same input.
     }, this.alive && !this.mounted ? this.localMoveAfter.get(ack) : undefined);
     let t = serverTick ?? this.predTick - this.pending.length;
     if (this.alive && !this.mounted) {

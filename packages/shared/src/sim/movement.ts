@@ -8,7 +8,7 @@ import { passageLinks } from './passages.ts';
 import { CHUTE_GLIDER, CHUTE_PARACHUTE, chuteVelY, chuteWish, wantsChute, type ChuteKind } from './parachute.ts';
 import { grabZipline, rideZipline, startRide, ziplineLinks, mapZiplines, type Zipline } from './zipline.ts';
 import { hypot } from '../math.ts';
-import { MANTLE, MOVE_CARRY, SLIDE, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks, mantleLedge } from './moves.ts';
+import { JUMP_FEEL, MANTLE, MOVE_CARRY, SLIDE, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks, mantleLedge } from './moves.ts';
 
 // The buttons, the input and the quick messages live in inputs.ts (the menu reads them without the movement code).
 import { BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, ALL_BUTTONS, type PlayerInput, type PingKind } from './inputs.ts';
@@ -73,6 +73,16 @@ export interface MoveState {
    * crouch-walking with sprint held). Not in the snapshot: the client keeps its own (LOCAL_MOVE_FIELDS).
    */
   up?: boolean;
+  /**
+   * Jump forgiveness (sim/moves.ts JUMP_FEEL; none of it in the snapshot: LOCAL_MOVE_FIELDS). `jd`: jump was down last
+   * tick (a press is down now and not then). `jb`: ticks left in which a press made in the air still jumps on landing.
+   * `coy`: ticks of grace left after walking off a ledge, in which jump still jumps. `mh`: jump has been held since a
+   * mantle or vault, so landing with it still down doesn't hop.
+   */
+  jd?: boolean;
+  jb?: number;
+  coy?: number;
+  mh?: boolean;
   /** Leaning (peek): steps, -LEAN.steps (full left) .. LEAN.steps (full right); absent upright (sim/moves.ts). */
   lean?: number;
 }
@@ -256,7 +266,8 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   }
   const baseSpeed = speedScale;
   // Stance: what you ask for, unless there's no room to stand (or crouch) up. Jumping gets you up first.
-  let jumpPressed = (input.buttons & BUTTON_JUMP) !== 0;
+  const jumpDown = (input.buttons & BUTTON_JUMP) !== 0;
+  let jumpPressed = jumpDown;
   // Mid-roll, jump does nothing (the roll runs its course).
   if (state.dodge && state.roll) jumpPressed = false;
   const k = env.scale ?? 1;
@@ -444,13 +455,20 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   // (not with a jetpack, which jump fires) or by itself when the automatic opener is armed.
   // A double jump still in hand takes a fresh press before the cord does.
   const canAirJump = !!env.airJumps && !state.jumpHeld && (state.airJumps ?? 0) < env.airJumps;
+  // Jump forgiveness (JUMP_FEEL): the grace left after walking off a ledge, a press buffered in the air, and a jump
+  // held since a mantle (which doesn't hop again where it lands).
+  const coyote = state.grounded ? 0 : (state.coy ?? 0);
+  const buffer = state.jb ?? 0;
+  const mantleHeld = !!state.mh && jumpDown;
+  let mantled = false;
+  let hopped = false;
   let chute: ChuteKind | undefined = state.chute;
   let drop = !!state.drop;
   if (state.grounded || chest || ladder) {
     chute = undefined;
     drop = false;
   } else if (chute && input.buttons & BUTTON_CROUCH && !env.autoChute) chute = undefined;
-  else if (!chute && wantsChute(physics, state.pos, velY, jump && !env.jet && !env.jetpack && !canAirJump, drop || !!env.autoChute)) chute = env.glider ? CHUTE_GLIDER : CHUTE_PARACHUTE;
+  else if (!chute && wantsChute(physics, state.pos, velY, jump && !env.jet && !env.jetpack && !canAirJump && coyote <= 0, drop || !!env.autoChute)) chute = env.glider ? CHUTE_GLIDER : CHUTE_PARACHUTE;
   if (chute) drop = false;
   if (ladder) {
     // On a ladder: walking into it climbs (looking well down, or backing off, climbs down), no gravity,
@@ -502,8 +520,12 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
         vx = quantize(vx + sin * (push - along));
         vz = quantize(vz + cos * (push - along));
       }
-    } else if (state.grounded && jump) velY = PLAYER.jumpSpeed * (env.jump ?? 1);
-    else if (jump && env.airJumps && !state.grounded && !state.jumpHeld && (state.airJumps ?? 0) < env.airJumps) {
+      mantled = true;
+    } else if ((state.grounded || coyote > 0) && ((jump && !mantleHeld) || (buffer > 0 && state.grounded && stance === 0 && !state.dodge))) {
+      // A jump: from the ground, or within the grace after walking off a ledge; pressed now, or a moment before landing.
+      velY = PLAYER.jumpSpeed * (env.jump ?? 1);
+      hopped = true;
+    } else if (jump && env.airJumps && !state.grounded && !state.jumpHeld && (state.airJumps ?? 0) < env.airJumps) {
       // Double jump: a fresh press in the air kicks you up again.
       velY = PLAYER.jumpSpeed * 0.9 * (env.jump ?? 1);
       airJumped = 1;
@@ -580,6 +602,20 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
       vz *= keep;
     }
   }
+  // Jump forgiveness, for the next tick. The grace starts when the ground goes from under you (not a jump, a mantle, a
+  // launch: those leave it going up) and runs down in the air. A press in the air that did nothing (no double jump, jet,
+  // mantle; not on a ladder, swimming, under a canopy or mid-roll) is kept JUMP_FEEL.buffer ticks.
+  let coy = 0;
+  let jb = 0;
+  if (!ladder && !chest && !chute) {
+    if (!grounded) {
+      if (state.grounded) coy = velY <= 0 && !hopped && !mantled ? JUMP_FEEL.coyote : 0;
+      else coy = hopped || mantled || airJumped ? 0 : Math.max(0, coyote - 1);
+    }
+    // (Kept through the tick that lands; used, or dropped, on the first tick that starts on the ground.)
+    const spare = jumpDown && !state.jd && !state.grounded && !hopped && !mantled && !airJumped && !jet && !(state.dodge && state.roll);
+    jb = spare ? JUMP_FEEL.buffer : hopped || state.grounded ? 0 : Math.max(0, buffer - 1);
+  }
   const decay = slide || dodge ? 1 : grounded ? (traction < 1 ? 0.975 : 0.86) : chute ? CHUTE_PUSH_DECAY : AIR_PUSH_DECAY;
   vx = Math.abs(vx * decay) < 0.02 ? 0 : quantize(vx * decay);
   vz = Math.abs(vz * decay) < 0.02 ? 0 : quantize(vz * decay);
@@ -611,6 +647,10 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     dodge: undefined,
     roll: undefined,
     up: undefined,
+    jd: undefined,
+    jb: undefined,
+    coy: undefined,
+    mh: undefined,
     lean: undefined,
   };
   if (vx || vz) {
@@ -636,6 +676,10 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     if (roll) out.roll = true;
   }
   if (up) out.up = true;
+  if (jumpDown) out.jd = true;
+  if (jb) out.jb = jb;
+  if (coy) out.coy = coy;
+  if (mantled || mantleHeld) out.mh = true;
   if (lean) out.lean = lean;
   return out;
 }
@@ -645,7 +689,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
  * client prediction keeps its own, as it stood after each input, and puts it back on the state a snapshot gives it
  * before replaying the inputs the host hasn't seen (withLocalMove). So they need nothing on the wire.
  */
-export const LOCAL_MOVE_FIELDS = ['up', 'climb'] as const;
+export const LOCAL_MOVE_FIELDS = ['up', 'climb', 'jd', 'jb', 'coy', 'mh'] as const;
 export type LocalMove = Pick<MoveState, (typeof LOCAL_MOVE_FIELDS)[number]>;
 
 /** A state's local fields (LOCAL_MOVE_FIELDS), or undefined when it has none set. */
