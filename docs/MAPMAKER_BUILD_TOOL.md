@@ -486,6 +486,16 @@ doors, a stair, PgUp, build, PgDn), and what it does now:**
   the level above a building ("a storey on Building, over its roof", not "one wall between"), and a room on an upper
   level with no building under it ("no building under it: a storey standing in the air").
 
+**A selected building's outline (owner, 2026-12-11: "what are the yellow lines that outline a tile … seems visually
+noisy").** A selected set piece (a building) was drawn as a wire box on every cell of every level, a grid of yellow boxes
+over the whole building; the hover highlight (cyan, red with Erase) the same with a fill per cell. Now both draw **one
+outline of the footprint per level**: lines along its outer edges at each level's floor and at its top (left out where the
+level above has the same cells), and uprights only at the outline's corners, set just outside the walls, in the same
+colours; the same lines are drawn faint over everything, so the parts behind a wall or roof still read. A tile of several
+cells is outlined the same way; a one-cell tile keeps its box. Client `editor/footprintOutline.ts` (pure; test
+`packages/client/test/footprintOutline.test.ts`), `editorView.ts` (`setOutlines`, `setPickHighlight`,
+`footprintLines`). Picture: docs/pictures/mapmaker-select-outline.jpg.
+
 **Guides between levels** (shared `editor/levelGuides.ts`: `stairLinks`, `stairsArriving`, `stairsLeaving`, `wellAt`,
 `wallTraces`; client `editor/levelGuides.ts`, built again only when the map's boxes or the level change, hidden in a
 map picture):

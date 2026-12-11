@@ -23,6 +23,7 @@ import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
 import { MapStyler, boxVertexData } from '../mapMeshes.ts';
+import { footprintOutline } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
 import { buildGuideLines, buildPathMeshes, disposePathMeshes, pathOfMesh } from '../pathMeshes.ts';
@@ -1343,9 +1344,16 @@ export class EditorView {
     };
     const { cellSize, levelHeight } = doc.classicStructure;
     if (target.kind === 'tile' || target.kind === 'setpiece') {
-      // A tile's cells, or a set piece's whole footprint (it selects as one).
+      // A tile's cells, or a set piece's whole footprint (it selects as one). A set piece, or a tile of several cells:
+      // one outline of the footprint on each level (owner, 2026-12-11: a box per cell was a noisy grid); a one-cell
+      // tile keeps its box.
       const t = target.kind === 'tile' ? doc.classicStructure.tiles.find((x) => x.id === target.id) : undefined;
-      for (const [x, y, z] of target.kind === 'setpiece' ? pieceCells : ((t && placementCells(t)) ?? [])) {
+      const cells = target.kind === 'setpiece' ? pieceCells : ((t && placementCells(t)) ?? []);
+      if (target.kind === 'setpiece' || cells.length > 1) {
+        this.pickBoxes.push(...this.footprintLines('pickHi', cells, cellSize, levelHeight, style === 'erase' ? '#ff4d4d' : '#00d1ff'));
+        return;
+      }
+      for (const [x, y, z] of cells) {
         const c = new Vector3(x * cellSize, z * levelHeight + levelHeight / 2, y * cellSize);
         const h = new Vector3(cellSize / 2 - 0.05, levelHeight / 2 - 0.05, cellSize / 2 - 0.05);
         add(c.subtract(h), c.add(h));
@@ -1496,15 +1504,59 @@ export class EditorView {
     this.area.setBayGrid(on);
   }
 
+  /** Line materials by colour (footprintLines): solid, and faint drawn over everything. */
+  private lineMats = new Map<string, [StandardMaterial, StandardMaterial]>();
+
+  /**
+   * One outline of a footprint per level (editor/footprintOutline.ts) as two meshes: solid lines where they show, and
+   * the same lines faint over everything, so the outline reads where walls or roofs stand in front of it.
+   */
+  private footprintLines(name: string, cells: readonly (readonly [number, number, number])[], cellSize: number, levelHeight: number, hex: string): Mesh[] {
+    const boxes = footprintOutline(cells, cellSize, levelHeight);
+    if (!boxes.length) return [];
+    let mats = this.lineMats.get(hex);
+    if (!mats) {
+      const make = (alpha: number) => {
+        const m = new StandardMaterial(`line${hex}${alpha}`, this.scene);
+        m.diffuseColor = Color3.Black();
+        m.specularColor = Color3.Black();
+        m.emissiveColor = Color3.FromHexString(hex);
+        m.disableLighting = true;
+        m.alpha = alpha;
+        return m;
+      };
+      mats = [make(1), make(0.35)];
+      this.lineMats.set(hex, mats);
+    }
+    const world = boxes.map((b) => ({ min: b.min, max: b.max, kind: 'wall', sourceId: '' }) as unknown as WorldBox);
+    return mats.map((mat, i) => {
+      const mesh = new Mesh(name, this.scene);
+      boxVertexData(world).applyToMesh(mesh);
+      mesh.material = mat;
+      mesh.isPickable = false;
+      if (i === 1) mesh.renderingGroupId = 1;
+      return mesh;
+    });
+  }
+
   /** Outline every cell of the given tiles and set pieces (a piece with its ports), optionally offset (drag preview). */
   setOutlines(doc: MapDocument, tileIds: readonly string[], offset: [number, number, number] = [0, 0, 0], bad = false, pieces: readonly PieceOutline[] = []): void {
     for (const o of this.outlines) o.dispose();
     this.outlines = [];
     const { cellSize, levelHeight } = doc.classicStructure;
     const ids = new Set(tileIds);
-    const cells = doc.classicStructure.tiles.filter((t) => ids.has(t.id)).flatMap((t) => placementCells(t) ?? []);
-    for (const p of pieces) cells.push(...p.cells.map((c) => [c[0], c[1], c[2]] as [number, number, number]));
-    for (const [x, y, z] of cells) {
+    // A set piece (a building), or a tile of several cells: one outline of its footprint on each level (owner,
+    // 2026-12-11: "what are the yellow lines that outline a tile … seems visually noisy"); a one-cell tile keeps its box.
+    const shift = ([x, y, z]: readonly [number, number, number]): [number, number, number] => [x + offset[0], y + offset[1], z + offset[2]];
+    const hex = bad ? '#ff5a4f' : '#ffb03b';
+    for (const p of pieces) this.outlines.push(...this.footprintLines('outline', p.cells.map(shift), cellSize, levelHeight, hex));
+    const single: (readonly [number, number, number])[] = [];
+    for (const t of doc.classicStructure.tiles.filter((t) => ids.has(t.id))) {
+      const tc = placementCells(t) ?? [];
+      if (tc.length > 1) this.outlines.push(...this.footprintLines('outline', tc.map(shift), cellSize, levelHeight, hex));
+      else single.push(...tc);
+    }
+    for (const [x, y, z] of single) {
       const box = CreateBox('outline', { width: cellSize - 0.1, depth: cellSize - 0.1, height: levelHeight - 0.1 }, this.scene);
       box.position.set((x + offset[0]) * cellSize, (z + offset[2]) * levelHeight + levelHeight / 2, (y + offset[1]) * cellSize);
       box.material = bad ? this.mat.outlineBad : this.mat.outline;
