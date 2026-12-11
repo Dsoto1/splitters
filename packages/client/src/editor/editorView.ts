@@ -2007,9 +2007,11 @@ function sameHeights(a: TerrainData, b: TerrainData): boolean {
 
 /** The levels above the one being edited: their faint outlines (a pale blue). */
 const ABOVE_COLOUR = new Color3(0.72, 0.8, 0.95);
-const ABOVE_ALPHA = 0.1;
+// (Vertex alpha, really blended: the old 0.16 was a line system's own alpha, drawn solid. 0.25 by looking: it reads
+// over grass and floors without a cage, under the selection's faint lines (0.35).)
+const ABOVE_ALPHA = 0.25;
 /** The levels higher still, fainter. */
-const ABOVE_ALPHA_HIGHER = 0.06;
+const ABOVE_ALPHA_HIGHER = 0.14;
 
 /** Placement previews refused where they are (ghostWhy.ts): seeThrough tints them red. */
 /** The lowest the camera goes (m): under the lowest build level (-16 levels of 4 m). */

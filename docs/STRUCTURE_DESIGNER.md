@@ -586,8 +586,9 @@ format number (v62 stays the latest).
   selection's `bayOutline`, as lines); anything else (another set piece, a tile, a free block, a prop, and a building's
   pieces on a level it has no bays on, such as a roof parapet) one box round its pieces on that level
   (`editor/footprintOutline.ts` `aboveOutline`, pure; test `packages/client/test/footprintOutline.test.ts`). The level
-  right above at alpha 0.1, higher ones at 0.06, by vertex alpha (a line system's own `alpha` is drawn without
-  blending: the old 0.16 showed solid). One line system, made again only when what stands above changed. Picks skip
+  right above at alpha 0.25, higher ones at 0.14, by vertex alpha (a line system's own `alpha` is drawn without
+  blending: the old 0.16 showed solid, so 0.1 really blended was all but invisible; tuned by looking, under the
+  selection's faint 0.35). One line system, made again only when what stands above changed. Picks skip
   the cut-away levels. **Show all levels** (H) draws them again, ghosted, as before. Pictures:
   `docs/pictures/mapmaker-above-fainter.jpg` (before | after, a three-storey building edited on the Ground).
 - **Below dimmed**: the levels below stay as they were drawn, see-through at 40 % (MapMaker's ghosting). *Choice:* a
