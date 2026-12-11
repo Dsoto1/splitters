@@ -495,8 +495,8 @@ colours (orange: selected; cyan: what a click would pick; red with Erase); the s
 everything, so the parts behind a wall or roof still read. A building goes round its own 4 m bays (`buildingBays`), not
 its 8 m grid cells; other set pieces and a tile of several cells round their cells; a one-cell tile keeps its box. Over
 what is already selected there is no second (cyan) outline: the selected one brightens. The drag preview's outline (moved,
-red where it can't go) is the same outline, offset. (The wire cages of the levels above the one being edited are the
-level view's cut-away outlines, not the selection.) Client `editor/footprintOutline.ts` (pure; test
+red where it can't go) is the same outline, offset. (The faint pale-blue outlines of the levels above the one being edited
+are the level view's cut-away outlines, not the selection: docs/STRUCTURE_DESIGNER.md section 17.) Client `editor/footprintOutline.ts` (pure; test
 `packages/client/test/footprintOutline.test.ts`), `editorView.ts` (`setOutlines`, `setPickHighlight`,
 `footprintLines`, `setHotSelection`), `setPieceTools.ts` (`pieceOutline`, `pieceBays`). Picture: docs/pictures/mapmaker-select-outline.jpg.
 

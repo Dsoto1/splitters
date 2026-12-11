@@ -580,8 +580,16 @@ format number (v62 stays the latest).
 - **Named by the pointer**: a small tag beside the pointer with the level strip's name for the level (Ground, Level 1,
   Basement; in place, the copy's own names), `#ed-level-tag`.
 - **Levels above cut away** (`editor/editorView.ts`): what stands above the level being edited (a building's upper
-  storeys and roofs, tiles on higher levels) is not drawn; each of its boxes is a faint pale-blue outline (one line
-  system, made again only when what stands above changed). **Show all levels** (H) draws them again, ghosted, as before.
+  storeys and roofs, tiles on higher levels) is not drawn, only a faint pale-blue outline (owner, 2026-12-11: "make the
+  upper level cages fainter"; it was every box's twelve edges, a dense cage). Per cut-away level, a building draws one
+  outline of its footprint round its 4 m bays (lines at the level's floor and top, uprights only at the corners: the
+  selection's `bayOutline`, as lines); anything else (another set piece, a tile, a free block, a prop, and a building's
+  pieces on a level it has no bays on, such as a roof parapet) one box round its pieces on that level
+  (`editor/footprintOutline.ts` `aboveOutline`, pure; test `packages/client/test/footprintOutline.test.ts`). The level
+  right above at alpha 0.1, higher ones at 0.06, by vertex alpha (a line system's own `alpha` is drawn without
+  blending: the old 0.16 showed solid). One line system, made again only when what stands above changed. Picks skip
+  the cut-away levels. **Show all levels** (H) draws them again, ghosted, as before. Pictures:
+  `docs/pictures/mapmaker-above-fainter.jpg` (before | after, a three-storey building edited on the Ground).
 - **Below dimmed**: the levels below stay as they were drawn, see-through at 40 % (MapMaker's ghosting). *Choice:* a
   darker opaque look would need a second set of materials for every style; the ghost already reads as dimmer than the
   solid active level, so it stays (the simplest that matches the rest of MapMaker).
