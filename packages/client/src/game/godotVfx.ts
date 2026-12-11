@@ -2551,8 +2551,8 @@ export interface VfxOptions extends VfxPlace {
    */
   anim?: string;
   /**
-   * One-shots: an explosion (view.ts blastFx). In view it steps every frame at any distance, even while the frame
-   * governor cuts, and far off it starts with fewer, larger particles to pay for that (frameGovernor.ts farBlastShare;
+   * One-shots: an explosion (view.ts blastFx). In view it steps every frame through its burst at any distance (every
+   * second frame after), even while the frame governor cuts, and far off it starts with fewer, larger particles to pay for that (frameGovernor.ts farBlastShare;
    * `?perfoff=farblast`: stepped and thrown like any other effect).
    */
   blast?: boolean;
@@ -2957,7 +2957,7 @@ export class GodotVfx {
   /** Far and off-screen effects step less often while the governor cuts (`?perfoff=fxstride`: never; tools/perf/crowd-cost CROWD_STRIDE_AB switches it). */
   stride = perfOn('fxstride');
   /**
-   * Explosions (VfxOptions.blast) step every frame in view and start with fewer, larger particles far off
+   * Explosions (VfxOptions.blast) step every frame in view through their burst and start with fewer, larger particles far off
    * (`?perfoff=farblast`: like any other effect, tools/perf/far-blast-cost switches it).
    */
   farBlast = perfOn('farblast');

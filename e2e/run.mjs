@@ -18383,7 +18383,7 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
     },
     {
       // Far explosions (docs/perf/2026-12-07-big-battles.md, step 6): three grenade blasts 50 m off with the frame
-      // governor held at its full level, so each steps every frame in view and starts with fewer, larger particles
+      // governor held at its full level, so each steps every frame in view through its burst and starts with fewer, larger particles
       // (frameGovernor.ts farBlastShare).
       name: 'farblast',
       label: 'three grenade blasts 50 m in front of the camera in 1 s, the frame governor at its full level (fewer, larger particles, every frame)',

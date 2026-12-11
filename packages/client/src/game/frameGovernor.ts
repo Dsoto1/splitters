@@ -237,12 +237,14 @@ export const FAR_BLAST_MIN = 4;
 
 /**
  * Far explosions, one rule (owner, 2026-12-11: "explosions far away stutter"): an explosion (VfxOptions.blast) in view
- * steps every frame at any distance (governedStride's `smooth`), and pays for it as it starts with fewer, larger
- * particles far off. The share of each emitter's particles it puts out, seen `d` m away: all within FAR_BLAST_FROM or
- * with nothing cut; down to FAR_BLAST_SHARE at FAR_BLAST_TO and beyond (a smooth ramp between), times the governor's
- * level up to half (the level from which far effects stepped every third frame). Far off, a blast's smoke puffs and
- * sparks are a few pixels each: half as many, each √2 times as large (farBlastAmount), cover the same area, so it reads
- * the same at that distance and costs about what its skipped frames saved. Colours, timing and fades are the pack's.
+ * steps every frame through its burst at any distance and every second frame after (governedStride's `blastAge`), and
+ * pays for it as it starts with fewer, larger particles far off. The share of each emitter's particles it puts out, seen
+ * `d` m away: all within FAR_BLAST_FROM or with nothing cut; down to FAR_BLAST_SHARE at FAR_BLAST_TO and beyond (a
+ * smooth ramp between), times the governor's level up to half (the level from which far effects stepped every third
+ * frame). Far off, a blast's smoke puffs and sparks are a few pixels each: half as many, each a little larger
+ * (farBlastAmount, FAR_BLAST_GROW), keep its outline and nearly all its cover, so it reads the same at that distance and
+ * costs no more than its skipped frames saved (docs/perf/2026-12-07-big-battles.md, step 6). Colours, timing and fades
+ * are the pack's.
  */
 export function farBlastShare(d: number, level = governor.level): number {
   if (level <= 0 || d <= FAR_BLAST_FROM) return 1;
