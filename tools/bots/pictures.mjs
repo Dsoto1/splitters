@@ -5,6 +5,7 @@
 //   bot-review-snipers-<map>.jpg  the map's sniper spots by height, the ones bots held, and how long;
 //   bot-review-sync-<map>.jpg     a timeline of every bot's re-routes and re-decisions over 30 s, the director's
 //                                 once-a-second ticks marked, and bot CPU a tick below.
+//                                 (PREFIX=<name> instead of bot-review, e.g. bot-fixes-1: a picture after a change)
 //
 //   node tools/bots/pictures.mjs <dir> <map> <run file stem, e.g. st_johns-tdm-32> [out dir=docs/pictures]
 // CHROMIUM=<path> picks the browser binary (default: Playwright's own, else /usr/bin/google-chrome).
