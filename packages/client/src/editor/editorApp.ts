@@ -487,7 +487,8 @@ export class EditorApp {
     });
     this.ring = new RotateRing(
       {
-        center: () => (this.selCount() ? this.selectionCenter() : null),
+        // (No ring while one part of a building is picked: it is hidden then, and a press there is an Alt-click again.)
+        center: () => (this.selCount() && !this.partPick ? this.selectionCenter() : null),
         radius: () => this.ringRadius(),
         step: (fine) => ringStep(this.doc, this.selection, fine),
         project: (p) => this.view.projectInView(p),

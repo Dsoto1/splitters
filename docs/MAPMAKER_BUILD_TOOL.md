@@ -600,7 +600,8 @@ picked picks the next one, wrapping round to the first (`stepPartCycle`). Moving
 other click (which lets the part go), an edit, or another building starts again from the first hit. The inspector says
 what comes next under the part's name: "Alt-click again: North wall", or "Alt-click again: back to Ceiling" when it
 wraps (no line when only one part is there); the hover hint and the status line add "again for the part under it".
-Delete works on the picked part as before. Checks: `packages/client/test/partPick.test.ts` (a ceiling over a wall's
+Delete works on the picked part as before. (The turning ring, hidden while a part is picked, no longer takes a press
+there either: a second Alt-click on its line went to the ring before, `editorApp.ts`.) Checks: `packages/client/test/partPick.test.ts` (a ceiling over a wall's
 top gives ceiling, wall, floor; the Erase rule's wall without its face; no duplicates; stepping, wrapping and starting
 again) and `editorfree` (from Level 2, the roof's edge picks Level 1's ceiling and names the wall; Alt-click again picks
 the wall; Delete takes out only it; one undo). Picture: docs/pictures/mapmaker-alt-click-again.jpg.
