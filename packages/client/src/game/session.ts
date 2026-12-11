@@ -1224,6 +1224,16 @@ export class GameSession {
       { signal },
     );
     $('pause-team').addEventListener('click', () => this.switchTeam(), { signal });
+    // Settings → Loadout…: the Gunsmith for the gun in your hands (drawLoadoutLink). Wired once, with the signal: a
+    // handler set on the page's button each redraw outlived the match and kept its scene in memory.
+    $('pause-loadout').addEventListener(
+      'click',
+      () => {
+        const def = this.local?.alive ? this.local.weapon : undefined;
+        if (def) void this.openLoadout(def.id);
+      },
+      { signal },
+    );
     this.hud.onJoinTeam = (team) => this.switchTeam(team);
     $('exitmatch').textContent = opts.exitLabel;
     this.pauseMenu = new PauseMenu(
@@ -1823,8 +1833,6 @@ export class GameSession {
     row.hidden = !has;
     // Warm the panel's code as the link shows, so Loadout… opens at once (the first load can take seconds mid-match).
     if (has) void import('../frontend/gunsmithPanel.ts');
-    const btn = $('pause-loadout') as HTMLButtonElement;
-    btn.onclick = () => def && void this.openLoadout(def.id);
     if (this.loadoutFor && (!has || this.loadoutFor !== def?.id)) this.closeLoadout();
   }
 
@@ -1832,7 +1840,7 @@ export class GameSession {
     const { gunsmithPicks } = await import('../frontend/gunsmithPanel.ts');
     const panel = $('pause-gunsmith');
     const def = this.local?.alive ? this.local.weapon : undefined;
-    if (!def || def.id !== id) return;
+    if (!def || def.id !== id || this.closed) return;
     this.loadoutFor = id;
     const draw = (focus: { slot?: string; choice?: string } = {}) => {
       const back = Object.assign(document.createElement('button'), { type: 'button', id: 'pause-gunsmith-back', className: 'back', textContent: '◀ Back' });
@@ -2766,6 +2774,8 @@ export class GameSession {
     // The standings as they were (before the HUD goes), for a screen after the match (the host left).
     const end: SessionEnd | undefined = this.welcomed && this.welcomeMap && this.rules ? { board: this.hud.boardData(this.scores, this.slot, true), map: this.welcomeMap, rules: this.rules, fill: Math.max(2, this.lastRoster?.length ?? 2) } : undefined;
     this.hostPanel.remove();
+    // The pause menu's Loadout… panel is a page element whose picks' handlers hold this match: emptied as it ends.
+    this.closeLoadout();
     this.captions.dispose();
     this.playerCard?.dispose();
     this.wheel.dispose();
