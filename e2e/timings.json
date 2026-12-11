@@ -71,7 +71,7 @@
     "flashing3": 323,
     "flashing4": 366,
     "flashing5": 395,
-    "flashing6": 150,
+    "flashing6": 240,
     "newplayer": 210,
     "story": 90,
     "fireteams": 130,
@@ -108,6 +108,7 @@
     "chathost": 200,
     "horde": 120,
     "pingrecap": 150,
-    "oneplay": 120
+    "oneplay": 120,
+    "splitscreen": 150
   }
 }

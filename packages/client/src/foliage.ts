@@ -1,4 +1,5 @@
 import type { Scene } from '@babylonjs/core/scene';
+import { EyesMoved, nearestFlat2 } from './game/viewSeats.ts';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
@@ -289,16 +290,27 @@ export class FoliageVisuals {
    * distance: all of them (times the setting's density) up to FULL_NEAR of
    * their range, then fewer and fewer to the setting's far share at its end.
    */
-  update(camera: Vector3): void {
-    if ((camera.x - this.lastX) ** 2 + (camera.z - this.lastZ) ** 2 < 1) return;
-    this.lastX = camera.x;
-    this.lastZ = camera.z;
+  private readonly eyesMoved = new EyesMoved();
+
+  update(camera: Vector3, eyes?: readonly Vector3[]): void {
+    // Split screen (`eyes`: every seat's camera): near any of them is near.
+    const many = eyes && eyes.length > 1 ? eyes : null;
+    if (many) {
+      if (!this.eyesMoved.moved(many) && this.lastX !== Infinity) return;
+      this.eyesMoved.take(many);
+      // (NaN: one seat again works everything out afresh, as a moved camera does.)
+      this.lastX = Number.NaN;
+    } else {
+      if ((camera.x - this.lastX) ** 2 + (camera.z - this.lastZ) ** 2 < 1) return;
+      this.lastX = camera.x;
+      this.lastZ = camera.z;
+    }
     const d = this.detail;
     for (const c of this.chunks) {
       const thin = THINNED.has(c.kind);
       const range = RANGE[c.kind] * (thin ? d.range : 1);
       // Distance to the chunk's nearest edge, roughly (its centre less half a diagonal).
-      const dist = Math.max(0, Math.hypot(c.x - camera.x, c.z - camera.z) - CHUNK * 0.71);
+      const dist = Math.max(0, (many ? Math.sqrt(nearestFlat2(many, c.x, c.z)) : Math.hypot(c.x - camera.x, c.z - camera.z)) - CHUNK * 0.71);
       let shown = dist < range ? 1 : 0;
       if (shown && this.fade) {
         // The plants its nearest edge keeps, and those dissolving just past them (each plant fades in the shader by
