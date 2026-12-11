@@ -24,7 +24,7 @@ import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
 import { MapStyler, boxVertexData } from '../mapMeshes.ts';
 import { BAY } from '@tiletrigger/shared';
-import { bayOutline, footprintOutline, type OutlineBox } from './footprintOutline.ts';
+import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
 import { buildGuideLines, buildPathMeshes, disposePathMeshes, pathOfMesh } from '../pathMeshes.ts';
@@ -480,7 +480,7 @@ export class EditorView {
     // The level view (docs/STRUCTURE_DESIGNER.md section 17): the levels above the one being edited are cut away (a
     // building's upper storeys too), drawn only as faint outlines; Show all levels draws them ghosted, as before.
     const cut = (b: WorldBox) => !showAll && levelOf(b) > level;
-    this.outlineAbove(showAll ? [] : all, cut, level);
+    this.outlineAbove(showAll ? [] : all, cut, levelOf, level, levelHeight);
     // The level meshes, only when the boxes (or how they're styled) changed.
     // (Each tile's painted surfaces as text once a tile: tiles are never changed in place.)
     let theme = `${doc.classicStructure.theme}|${level}|${showAll}|${this.seeThroughKey}`;
@@ -719,16 +719,18 @@ export class EditorView {
   private aboveKey = '';
 
   /**
-   * The levels above the one being edited, cut away: each of their boxes as a faint outline (its twelve edges), one
-   * line system, made again only when what stands above changed (a sum over the boxes, cheap next to drawing them).
+   * The levels above the one being edited, cut away, as one faint line system (aboveOutline: a building's one footprint
+   * outline per level, anything else one box per level; owner, 2026-12-11: "make the upper level cages fainter"), the
+   * level right above a little clearer than those higher up. Made again only when what stands above changed (a sum over
+   * the boxes, cheap next to drawing them).
    */
-  private outlineAbove(all: readonly WorldBox[], cut: (b: WorldBox) => boolean, level: number): void {
-    const boxes: { readonly min: readonly number[]; readonly max: readonly number[] }[] = [];
+  private outlineAbove(all: readonly WorldBox[], cut: (b: WorldBox) => boolean, levelOf: (b: WorldBox) => number, level: number, levelHeight: number): void {
+    const boxes: AboveBox[] = [];
     let h = 0;
     for (const b of all) {
       if (b.kind === 'barrier' || !cut(b)) continue;
       const w = worldBoxBounds(b);
-      boxes.push(w);
+      boxes.push({ min: w.min, max: w.max, sourceId: b.sourceId, level: levelOf(b) });
       h = (h * 31 + w.min[0] * 3 + w.min[1] * 5 + w.min[2] * 7 + w.max[0] * 11 + w.max[1] * 13 + w.max[2] * 17) % 1e9;
     }
     const key = `${level}|${boxes.length}|${h}`;
@@ -737,24 +739,27 @@ export class EditorView {
     this.above?.dispose();
     this.above = null;
     if (!boxes.length) return;
-    const positions = new Float32Array(boxes.length * 24);
-    const indices = new Uint32Array(boxes.length * 24);
-    const EDGES = [0, 1, 1, 3, 3, 2, 2, 0, 4, 5, 5, 7, 7, 6, 6, 4, 0, 4, 1, 5, 2, 6, 3, 7];
-    boxes.forEach((b, i) => {
-      for (let c = 0; c < 8; c++) {
-        positions[i * 24 + c * 3] = c & 1 ? b.max[0]! : b.min[0]!;
-        positions[i * 24 + c * 3 + 1] = c & 4 ? b.max[1]! : b.min[1]!;
-        positions[i * 24 + c * 3 + 2] = c & 2 ? b.max[2]! : b.min[2]!;
-      }
-      for (let e = 0; e < 24; e++) indices[i * 24 + e] = i * 8 + EDGES[e]!;
+    const lines = aboveOutline(boxes, level, levelHeight, (id) => this.pieceBays?.(id) ?? null);
+    if (!lines.length) return;
+    const positions = new Float32Array(lines.length * 6);
+    const colors = new Float32Array(lines.length * 8);
+    const indices = new Uint32Array(lines.length * 2);
+    const { r, g, b } = ABOVE_COLOUR;
+    lines.forEach((l, i) => {
+      positions.set(l.a, i * 6);
+      positions.set(l.b, i * 6 + 3);
+      const alpha = l.level <= level + 1 ? ABOVE_ALPHA : ABOVE_ALPHA_HIGHER;
+      colors.set([r, g, b, alpha, r, g, b, alpha], i * 8);
+      indices[i * 2] = i * 2;
+      indices[i * 2 + 1] = i * 2 + 1;
     });
     const vd = new VertexData();
     vd.positions = positions;
+    vd.colors = colors;
     vd.indices = indices;
-    const m = new LinesMesh('edAbove', this.scene);
+    // (Vertex alpha: a line system's own alpha is drawn without blending, so it showed as solid lines.)
+    const m = new LinesMesh('edAbove', this.scene, null, null, undefined, true, true);
     vd.applyToMesh(m);
-    m.color = ABOVE_COLOUR;
-    m.alpha = ABOVE_ALPHA;
     m.isPickable = false;
     this.above = m;
   }
@@ -2002,7 +2007,9 @@ function sameHeights(a: TerrainData, b: TerrainData): boolean {
 
 /** The levels above the one being edited: their faint outlines (a pale blue). */
 const ABOVE_COLOUR = new Color3(0.72, 0.8, 0.95);
-const ABOVE_ALPHA = 0.16;
+const ABOVE_ALPHA = 0.1;
+/** The levels higher still, fainter. */
+const ABOVE_ALPHA_HIGHER = 0.06;
 
 /** Placement previews refused where they are (ghostWhy.ts): seeThrough tints them red. */
 /** The lowest the camera goes (m): under the lowest build level (-16 levels of 4 m). */

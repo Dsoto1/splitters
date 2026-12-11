@@ -5,7 +5,7 @@
 // upright lines only at the outline's corners. Each line is a thin box set just outside the footprint, so a wall
 // standing on the outline doesn't swallow it. A building is outlined round its 4 m bays (buildingBays), other pieces
 // and tiles round their grid cells. Pure: editorView.ts turns the boxes into one mesh.
-import { BAY, toMap, type SetPieceDefinition, type SetPiecePlacement } from '@tiletrigger/shared';
+import { BAY, setPiecePartOf, toMap, type SetPieceDefinition, type SetPiecePlacement } from '@tiletrigger/shared';
 
 /**
  * A building's bays on the map ([bx, by, level]; map bay (bx, by) spans world x (bx-1)·4..bx·4), each storey at its
@@ -26,7 +26,83 @@ export function buildingBays(p: SetPiecePlacement, def: SetPieceDefinition): [nu
 }
 
 /** footprintOutline for map bays (buildingBays). */
-export const bayOutline = (bays: readonly (readonly [number, number, number])[], levelHeight: number): OutlineBox[] => footprintOutline(bays, BAY, levelHeight, { shift: -BAY / 2 });
+export const bayOutline = (bays: readonly (readonly [number, number, number])[], levelHeight: number, opts: { thick?: number; out?: number } = {}): OutlineBox[] => footprintOutline(bays, BAY, levelHeight, { ...opts, shift: -BAY / 2 });
+
+/** A line of the cut-away levels' outline (aboveOutline), and the level it stands on. */
+export interface AboveLine {
+  a: [number, number, number];
+  b: [number, number, number];
+  level: number;
+}
+
+/** A box standing above the level being edited (its world bounds), what made it, and its level. */
+export interface AboveBox {
+  readonly min: readonly number[];
+  readonly max: readonly number[];
+  readonly sourceId: string;
+  readonly level: number;
+}
+
+/**
+ * The levels above the one being edited, cut away, as lines (owner, 2026-12-11: "make the upper level cages fainter"):
+ * not every box's twelve edges but, per level, a building's one footprint outline round its bays on that level
+ * (bayOutline: lines at its floor and top, uprights only at corners), and anything else (another set piece, a tile, a
+ * free block, a prop) one box round all of its pieces on that level. A building's pieces on a level it has no bays on
+ * (a roof's parapet) count as anything else. `baysOf` gives a set piece's map bays when it is a building.
+ */
+export function aboveOutline(boxes: readonly AboveBox[], level: number, levelHeight: number, baysOf: (placement: string) => readonly (readonly [number, number, number])[] | null): AboveLine[] {
+  const lines: AboveLine[] = [];
+  // Pieces grouped by what made them (a set piece's parts by their placement).
+  const groups = new Map<string, { piece: boolean; boxes: AboveBox[] }>();
+  for (const b of boxes) {
+    const part = setPiecePartOf(b.sourceId);
+    const id = part ? part.placement : b.sourceId;
+    let g = groups.get(id);
+    if (!g) groups.set(id, (g = { piece: !!part, boxes: [] }));
+    g.boxes.push(b);
+  }
+  for (const [id, g] of groups) {
+    let rest = g.boxes;
+    const bays = g.piece ? baysOf(id)?.filter((c) => c[2] > level) : null;
+    if (bays?.length) {
+      const onBays = new Set(bays.map((c) => c[2]));
+      for (const o of bayOutline(bays, levelHeight, { thick: 0, out: 0.06 })) lines.push(lineOf(o, levelHeight));
+      rest = rest.filter((b) => !onBays.has(b.level));
+    }
+    // One box round the rest on each level.
+    const byLevel = new Map<number, { min: number[]; max: number[] }>();
+    for (const b of rest) {
+      const u = byLevel.get(b.level);
+      if (!u) byLevel.set(b.level, { min: [...b.min], max: [...b.max] });
+      else
+        for (let i = 0; i < 3; i++) {
+          u.min[i] = Math.min(u.min[i]!, b.min[i]!);
+          u.max[i] = Math.max(u.max[i]!, b.max[i]!);
+        }
+    }
+    for (const [z, u] of byLevel) {
+      const c = (k: number): [number, number, number] => [k & 1 ? u.max[0]! : u.min[0]!, k & 4 ? u.max[1]! : u.min[1]!, k & 2 ? u.max[2]! : u.min[2]!];
+      for (let e = 0; e < BOX_EDGES.length; e += 2) lines.push({ a: c(BOX_EDGES[e]!), b: c(BOX_EDGES[e + 1]!), level: z });
+    }
+  }
+  return lines;
+}
+
+/** A box's twelve edges as corner pairs (corner bits: 1 = max x, 2 = max z, 4 = max y). */
+const BOX_EDGES = [0, 1, 1, 3, 3, 2, 2, 0, 4, 5, 5, 7, 7, 6, 6, 4, 0, 4, 1, 5, 2, 6, 3, 7];
+
+/** A thin outline box as the line down its long axis (footprintOutline with thick 0: two of its sizes are 0). */
+function lineOf(o: OutlineBox, levelHeight: number): AboveLine {
+  const size = [0, 1, 2].map((i) => o.max[i]! - o.min[i]!);
+  const axis = size.indexOf(Math.max(...size));
+  const mid = [0, 1, 2].map((i) => (o.min[i]! + o.max[i]!) / 2) as [number, number, number];
+  const a: [number, number, number] = [...mid];
+  const b: [number, number, number] = [...mid];
+  a[axis] = o.min[axis]!;
+  b[axis] = o.max[axis]!;
+  // (Its level: a floor line sits just above the level's floor, a top line on its top, an upright from its floor.)
+  return { a, b, level: Math.floor((Math.min(a[1], b[1]) - 0.01) / levelHeight) };
+}
 
 /** A line as a box (world min and max). */
 export interface OutlineBox {
