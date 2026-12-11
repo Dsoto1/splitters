@@ -171,9 +171,9 @@ export class CalloutBoard {
     this.posted++;
   }
 
-  /** Callouts after tick `since` (not the reader's own), within `range` m of `from`, each handed to `take`. */
-  read(since: number, from: Vec3, range: number, reader: number, take: (c: Callout) => void): void {
-    for (const c of this.ring) if (c.tick > since && c.by !== reader && horizontalDistance(c.pos, from) <= range) take(c);
+  /** Callouts after tick `since` and up to `upTo` (not the reader's own), within `range` m of `from`, each handed to `take`. */
+  read(since: number, from: Vec3, range: number, reader: number, take: (c: Callout) => void, upTo = Infinity): void {
+    for (const c of this.ring) if (c.tick > since && c.tick <= upTo && c.by !== reader && horizontalDistance(c.pos, from) <= range) take(c);
   }
 
   /** The newest callouts (debug view). */

@@ -7,6 +7,10 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Both teams get a fair mix of bots:** each side's bot filler deals the same spread of bot kinds, and snipers, campers and the other roles go to both sides evenly instead of mostly to one.
+- **Squads move less like a drill team:** a bot follows its squad leader on its own clock and only re-plans once the leader has moved far enough, so a squad drifts and catches up instead of every member turning at the same moment.
+- **News spreads bot by bot:** a squad's new goal, an alert, a far shot heard or a teammate's callout reaches each bot after a short, uneven moment (quicker for sharp and Hard bots); being shot at still gets an instant answer.
+- **Fewer bot hitches in big matches:** a bot checking whether a vehicle fits its route spreads the check over several moments, and long route searches are shared out per moment, so 64-bot matches lose their worst stalls.
 - **MapMaker: View → Fights.** In any workspace, the map's lines of sight are drawn measured in bays and coloured by the range they suit (close: shotguns and SMGs, mid: rifles and carbines, long: rifles and snipers), with the heights of low cover and how much of the map sees each spawn; a building's, wall's and spawn's cards give their fight lines. On maps with many spawns, a spawn's exposure shows when it is selected or the camera is close, and problem pins no longer cover one another.
 - **MapMaker: Alt-click (Option-click) on a building picks a single floor, ceiling, wall or stair to delete:** marked red and named in the inspector; Delete takes out just that part (one undo step), or says why it can't.
 - **Fewer hitches after a slow load:** on a slow machine, guns', vehicles' and props' pictures that arrive after the match has started reach the graphics card a few at a time, after characters' skins, instead of many in one frame.

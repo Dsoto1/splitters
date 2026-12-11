@@ -117,20 +117,56 @@ const ROLE_SHARE: Record<BotStyle, Record<Exclude<BotRole, 'squad'>, number>> = 
  * plays 'squad'. Snipers need SNIPER (or a long range preference); berserkers
  * never camp. Matches under ROLE_MIN_BOTS bots have no roles (duels and small
  * games play as before).
+ *
+ * With sides (`side`), each role's places are dealt between them by their size
+ * (bot review 2026-12-11, fix 1: before, the match-wide pick put every sniper on
+ * the side that had the marksmen): in turns, to the side with the fewest for its
+ * size (ties in a turn order the seed rotates), each its best candidate; a side
+ * with no one suited passes its turn to the others, so the match's count of each
+ * role stays what it was.
  */
-export function assignRoles(bots: readonly { slot: number; profile: BotProfile }[], style: BotStyle, seed: number): Map<number, BotRole> {
+export function assignRoles(bots: readonly { slot: number; profile: BotProfile; side?: string | null }[], style: BotStyle, seed: number): Map<number, BotRole> {
   const out = new Map<number, BotRole>();
   for (const b of bots) out.set(b.slot, 'squad');
   const n = bots.length;
   const share = ROLE_SHARE[style];
   const hash = (slot: number) => createRng((seed * 31 + slot * 977) >>> 0)() * 0.5;
+  // Sides in the order their first bot (by slot) shows up, and how many bots each has.
+  const sideOf = (b: { side?: string | null }) => b.side ?? '';
+  const sizes = new Map<string, number>();
+  for (const b of [...bots].sort((x, y) => x.slot - y.slot)) sizes.set(sideOf(b), (sizes.get(sideOf(b)) ?? 0) + 1);
+  const order = [...sizes.keys()];
+  const rot = order.length ? (seed >>> 0) % order.length : 0;
+  const turn = new Map(order.map((k, i) => [k, (i - rot + order.length) % order.length]));
   const fill = (role: Exclude<BotRole, 'squad'>, suit: (p: BotProfile) => number) => {
     const cap = n < ROLE_MIN_BOTS ? 0 : Math.max(0, Math.floor(n * share[role]));
     const cands = bots
       .filter((b) => out.get(b.slot) === 'squad' && suit(b.profile) > 0)
       .map((b) => ({ b, s: suit(b.profile) + hash(b.slot) }))
       .sort((x, y) => y.s - x.s || x.b.slot - y.b.slot);
-    for (const { b } of cands.slice(0, cap)) out.set(b.slot, role);
+    if (order.length <= 1) {
+      for (const { b } of cands.slice(0, cap)) out.set(b.slot, role);
+      return;
+    }
+    const pools = new Map<string, typeof cands>(order.map((k) => [k, []]));
+    for (const c of cands) pools.get(sideOf(c.b))!.push(c);
+    const given = new Map<string, number>(order.map((k) => [k, 0]));
+    for (let k = 0; k < cap; k++) {
+      let pick: string | null = null;
+      for (const side of order) {
+        if (!pools.get(side)!.length) continue;
+        if (pick === null) {
+          pick = side;
+          continue;
+        }
+        const a = given.get(side)! / sizes.get(side)!;
+        const b = given.get(pick)! / sizes.get(pick)!;
+        if (a < b - 1e-9 || (Math.abs(a - b) <= 1e-9 && turn.get(side)! < turn.get(pick)!)) pick = side;
+      }
+      if (pick === null) break;
+      out.set(pools.get(pick)!.shift()!.b.slot, role);
+      given.set(pick, given.get(pick)! + 1);
+    }
   };
   fill('sniper', (p) => (hasTag(p, 'BERSERKER') ? 0 : hasTag(p, 'SNIPER') ? 2 + p.rangePreference / 100 : p.rangePreference >= 80 ? p.rangePreference / 100 : 0));
   fill('camper', (p) => (hasTag(p, 'BERSERKER') || hasTag(p, 'RECKLESS') ? 0 : hasTag(p, 'CAMPER') ? 3 : (p.selfPreservation + (100 - p.aggression) + p.tacticalAwareness - p.exploration) / 200 - 0.4));
