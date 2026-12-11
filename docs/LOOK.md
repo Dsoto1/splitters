@@ -1035,10 +1035,20 @@ the scenes its moments need:
 | `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 | `flashing6` | | clouds, cloudsun, without uniform buffers (a Mac Chrome user agent) |
+| `flashingSplit` | blast, muzzle, arc, fight, in two views | lowhealth, turns, in two views |
 
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts
 what moved from its first frame to its last instead.
+
+**Split screen (`flashingSplit`; docs/SPLIT_SCREEN.md, "Reduce flashing").** The same scenes with two players on the
+page (`&seats=2`): the second stands 0.9 m beside you, looks where you look, holds what you hold and fires when you do,
+and the limits are measured over the whole screen, both views and each player's own HUD layers in their own box
+(`FLASHING_PARTS`' `splitNight` and `splitDay` lists). `turns` is its own moment: the two players hit in turn, five
+hits a second between them, each view its own red edge and camera kick (calm in each view, taking turns over the
+screen). A new kind of bright moment that a player's own view makes (an overlay, a kick, a flash in the hands) gets
+a place there too. Measured 2026-12-11 (SwiftShader, 480x270, setting on): 0 to 1 transitions a second on every
+moment, against the limit of 6.
 
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's
 list in `FLASHING_PARTS` (a moment in no flow fails the check). All five are mapped wherever the check is

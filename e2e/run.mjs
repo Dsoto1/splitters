@@ -17303,40 +17303,22 @@ function installFrameGrab(size) {
     try {
       ctx.globalAlpha = 1;
       ctx.drawImage(canvas, 0, 0, out.width, out.height);
-      const hurt = window.__cs.hud.hurtOverlay();
-      if (hurt.opacity > 0.002) {
-        ctx.globalAlpha = Math.min(1, hurt.opacity);
-        ctx.drawImage(hurt.image, 0, 0, out.width, out.height);
-        ctx.globalAlpha = 1;
-      }
-      // A heavy hit's darkened edge (HTML too: hud.ts heavyOverlay).
-      const heavy = window.__cs.heavyOverlay?.();
-      if (heavy && heavy.opacity > 0.002) {
-        ctx.globalAlpha = Math.min(1, heavy.opacity);
-        ctx.drawImage(heavy.image, 0, 0, out.width, out.height);
-        ctx.globalAlpha = 1;
-      }
-      // The low-health warning's darkened edge (HTML too: hud.ts lowHealthOverlay).
-      const low = window.__cs.hud.lowHealthOverlay?.();
-      if (low && low.opacity > 0.002) {
-        ctx.globalAlpha = Math.min(1, low.opacity);
-        ctx.drawImage(low.image, 0, 0, out.width, out.height);
-        ctx.globalAlpha = 1;
-      }
-      // Night sight's "eyes adjusting" cue at dusk and dawn (HTML too: hud.ts nightCueOverlay).
-      const night = window.__cs.hud.nightCueOverlay?.();
-      if (night && night.opacity > 0.002) {
-        ctx.globalAlpha = Math.min(1, night.opacity);
-        ctx.drawImage(night.image, 0, 0, out.width, out.height);
-        ctx.globalAlpha = 1;
-      }
-      // A scope's surround and shadow (HTML too: hud.ts scopeOverlay).
-      const scope = window.__cs.hud.scopeOverlay?.();
-      if (scope && scope.opacity > 0.002) {
-        ctx.globalAlpha = Math.min(1, scope.opacity);
-        ctx.drawImage(scope.image, 0, 0, out.width, out.height);
-        ctx.globalAlpha = 1;
-      }
+      // The HUD's own layers over the picture (HTML: the hurt vignette, a heavy hit's and the low-health warning's
+      // darkened edge, night sight's cue, a scope's surround and shadow), each player's over their own view (split
+      // screen: their box).
+      const boxes = [...document.querySelectorAll('.hud-split')];
+      const whole = canvas.getBoundingClientRect();
+      const huds = [window.__cs.hud, ...(boxes.length > 1 ? (window.__couch?.seats ?? []).map((s) => s.seat.hud) : [])];
+      huds.forEach((hud, i) => {
+        const r = boxes.length > 1 ? boxes[i]?.getBoundingClientRect() : null;
+        const at = r ? [((r.left - whole.left) / whole.width) * out.width, ((r.top - whole.top) / whole.height) * out.height, (r.width / whole.width) * out.width, (r.height / whole.height) * out.height] : [0, 0, out.width, out.height];
+        for (const o of [hud.hurtOverlay(), i === 0 ? window.__cs.heavyOverlay?.() : null, hud.lowHealthOverlay?.(), hud.nightCueOverlay?.(), hud.scopeOverlay?.()]) {
+          if (!o || !(o.opacity > 0.002)) continue;
+          ctx.globalAlpha = Math.min(1, o.opacity);
+          ctx.drawImage(o.image, ...at);
+          ctx.globalAlpha = 1;
+        }
+      });
       // Roulette's jackpot glow (HTML too: rouletteHud.ts glowOverlay).
       const glow = window.__cs.rouletteGlow?.();
       if (glow && glow.opacity > 0.002) {
@@ -17456,7 +17438,9 @@ function stillDiff(a, b, rect = [0, 0, a.w, a.h], tol = 10) {
 }
 
 const flashingFlow = (part) => async (browser) => {
-  const { night, day, dayNoUbo } = FLASHING_PARTS[part];
+  const { night, day, dayNoUbo, splitNight, splitDay } = FLASHING_PARTS[part];
+  if (splitNight) await flashingScene(browser, null, splitNight, { seats: 2 });
+  if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { seats: 2 });
   if (night) await flashingScene(browser, null, night);
   if (day) await flashingScene(browser, FLASHING_DAY, day);
   if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { noUbo: true });
@@ -17476,6 +17460,8 @@ const FLASHING_PARTS = {
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
   flashing6: { dayNoUbo: ['clouds', 'cloudsun'] },
+  // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.)
+  flashingSplit: { splitNight: ['blast', 'muzzle', 'arc', 'fight'], splitDay: ['lowhealth', 'turns'] },
 };
 
 /**
@@ -17990,6 +17976,37 @@ const FLASHING_DAY = {
         seen: () => page.evaluate(() => ({ kick: !!window.__cs.view.hitKickState })),
         sees: (_on, s) => s.kick,
       },
+      // Split screen's own risk (docs/SPLIT_SCREEN.md, "Reduce flashing"): things that are calm in each view but take
+      // turns. By day over the white tiles (where the red edge changes the picture most), the two players are hit in
+      // turn, five hits a second between them, each with its hurt vignette and camera kick in its own view. Over the
+      // whole screen it must still be no flash. (With one player on the page: that player's hits alone.)
+      {
+        name: 'turns',
+        label: 'two players hit in turn, five hits a second between them, by day (grass, the white tiles ahead): each view its own red edge and camera kick',
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: -0.3 },
+        bots: [],
+        before: () => step(45),
+        at: Object.fromEntries(
+          Array.from({ length: 10 }, (_, k) => [
+            2 + k * 6,
+            () =>
+              page.evaluate((k) => {
+                const cs = window.__cs;
+                const huds = [cs.hud, ...(window.__couch?.seats ?? []).map((s) => s.seat.hud)];
+                const i = k % huds.length;
+                huds[i].hurt(k % 3 ? (k % 2 ? 1 : -1) : null, 34);
+                cs.view.useSeat(i);
+                cs.view.hitKick(1, k % 2 ? 1 : -1);
+                cs.view.useSeat(0);
+                window.__turnsHit = [...(window.__turnsHit ?? []), i];
+              }, k),
+          ]),
+        ),
+        seen: () => page.evaluate(() => { const hit = window.__turnsHit ?? []; window.__turnsHit = []; return { hits: hit.length, views: new Set(hit).size, huds: 1 + (window.__couch?.seats?.length ?? 0) }; }),
+        sees: (_on, s) => s.hits === 10 && s.views === s.huds,
+      },
       // Dusk under the day cycle (map/dayCycle.ts, game/dayCycleView.ts), the hardest it comes: the clock jumps four
       // hours (17:30 to 21:30, as a tab that slept comes back) and the whole sunset glides by in a second and a half, the
       // sky and light to night, the tunnel's outdoor lamp and lit windows easing on, and night sight easing in (you play
@@ -18184,7 +18201,10 @@ async function lootRingContrast(page, step, ids) {
 }
 
 /** A scene (the night scene, or `scene`) made and the moments of it `names` lists played. */
-async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
+async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 } = {}) {
+  // (`seats`: split screen, that many players on the page (docs/SPLIT_SCREEN.md, "Reduce flashing"): the second stands
+  // beside you, looks where you look, holds what you hold and fires when you do, and the whole picture is measured.)
+  const split = seats > 1;
   const FPS = 30;
   const [W, H] = [160, 90];
   const RECORD = 2 * FPS;
@@ -18199,7 +18219,7 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   // (&akimbo=1: dual wielding in play, for the `pair` moment; nothing else here makes a pair.)
   // (E2E_FLASH_QUERY adds to the page's address: `&perfoff=propfade` for the props' swap before their fades, for pictures.)
-  await page.goto(`${CLIENT}/?mode=editor&test=1&akimbo=1${process.env.E2E_FLASH_QUERY ?? ''}`);
+  await page.goto(`${CLIENT}/?mode=editor&test=1&akimbo=1${split ? `&seats=${seats}` : ''}${process.env.E2E_FLASH_QUERY ?? ''}`);
   await page.waitForFunction(() => window.__editor, null, { timeout: T(30000) });
   page.once('dialog', (d) => d.accept());
   await newMap(page, 96);
@@ -18249,6 +18269,26 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
   check(playing, 'the scene plays (MapMaker TEST)');
   if (!playing) return void (await ctx.close());
   await holdBots(page);
+  // Split screen: the second player has their place in the match and their view.
+  let second = -1;
+  if (split) {
+    second = await page.waitForFunction(() => { const s = window.__couch?.seats?.[0]; return s && s.slot >= 0 && s.seat.local && window.__cs.view.seatCount === window.__couch.count ? s.slot : false; }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => -1);
+    check(second >= 0, `${seats} players on the page: the second has a place in the match and a view (slot ${second})`);
+    if (second < 0) return void (await ctx.close());
+  }
+  /** The second player holds what you hold (the gun in your hands, full). */
+  const sameGun = () =>
+    split
+      ? sim(page, (m, me, second) => {
+          const two = m.slots[second];
+          const w = me.weapons.get(me.current);
+          if (!two || !w) return false;
+          if (!two.weapons.has(me.current)) two.weapons.set(me.current, { def: w.def, mag: w.def.magazine, reserve: w.def.reserveMax, alt: 0 });
+          two.current = me.current;
+          two.raiseTicks = 0;
+          return true;
+        }, second)
+      : true;
   /** Your machine pistol's second gun: made (kept full each tick) or taken away, as the match holds it. */
   const pairOf = (on) =>
     sim(page, (m, me, on) => {
@@ -18337,10 +18377,18 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
           b.health = self.__flashBotHp?.[i] ?? 100000;
           put(b, mo.bots[i] ?? [40 + i * 2, 0, -40]);
         });
+        // (Split screen: the second player 0.9 m to your side, as hard to kill and as low on health as you.)
+        const two = mo.second >= 0 ? m.slots[mo.second] : null;
+        if (two) {
+          put(two, [mo.me[0] + 0.9, mo.me[1], mo.me[2]]);
+          two.maxHealth = me.maxHealth;
+          two.health = me.health;
+          for (const w of two.weapons.values()) if (w.def.magazine) w.mag = w.def.magazine;
+        }
       };
       pin();
       self.__flashPin = setInterval(pin, 1000 / 60);
-    }, { me: mo.me, bots: mo.bots });
+    }, { me: mo.me, bots: mo.bots, second });
   /** Aim from your eye (1.6 m up) at a point. */
   const aim = (from, to) => {
     const d = [to[0] - from[0], to[1] - from[1] - 1.6, to[2] - from[2]];
@@ -18908,16 +18956,23 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
   ]);
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS.)
   const kind = scene ? 'day' : 'night';
-  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name)));
+  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
   check(unplaced.length === 0, `every moment of the ${kind} scene is in a flow of FLASHING_PARTS (not: ${unplaced.map((mo) => mo.name).join(', ')})`);
   const moments = all.filter((mo) => names.includes(mo.name) && (!only || only.includes(mo.name)));
   check(moments.length === names.filter((name) => !only || only.includes(name)).length, `the scene has every moment asked of it (${names.join(', ')})`);
   if (noUbo) for (const mo of moments) mo.label += ', without uniform buffers (as Chrome on a Mac draws it)';
+  if (split) for (const mo of moments) mo.label += `, in ${seats} views on one screen (the whole picture measured)`;
   // The guns these moments hold, in hand once each, so their models are in before the page's clock stops (models load
   // in real time): only theirs (the day scene has no machine gun).
   for (const id of new Set(moments.map((mo) => mo.weapon))) {
     await page.evaluate((w) => window.__give(w), id);
     await page.waitForFunction((w) => window.__cs.view.viewWeapon === w && !!window.__cs.view.viewmodel, id, { timeout: T(30000) }).catch(() => {});
+    if (split) {
+      // (The second player's too, in their own hands.)
+      await sameGun();
+      const theirs = await page.waitForFunction((w) => { const v = window.__cs.view; v.useSeat(1); const ok = v.viewWeapon === w && !!v.viewmodel; v.useSeat(0); return ok; }, id, { timeout: T(30000) }).then(() => true, () => false);
+      check(theirs, `the second player's ${id} is in their hands, in their view`);
+    }
   }
   // The `pair` moment's second gun and its arm too: a pair of machine pistols made and unmade.
   if (moments.some((mo) => mo.name === 'pair')) {
@@ -18938,14 +18993,16 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
     await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     await page.evaluate((w) => window.__give(w), mo.weapon);
     await stage(mo);
-    await page.evaluate((look) => Object.assign(window.__cs.input, look), mo.look);
+    await sameGun();
+    await page.evaluate((look) => { Object.assign(window.__cs.input, look); for (const s of window.__couch?.seats ?? []) Object.assign(s.seat.input, look); }, mo.look);
+    await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
     clockErrors.push(...(await step(15)));
     const runs = {};
     for (const on of [true, false]) {
       await setFlashing(on);
       await mo.before?.();
       // (`fire`: the trigger held; a number names the buttons, both triggers of a pair.)
-      if (mo.fire) await page.evaluate((b) => (window.__autoInput = { buttons: b }), mo.fire === true ? 2 : mo.fire);
+      if (mo.fire) await page.evaluate((b) => (window.__autoInput = window.__autoInput1 = { buttons: b }), mo.fire === true ? 2 : mo.fire);
       // The switch (and the trigger) settle in: a third of a second before the recording.
       clockErrors.push(...(await step(10)));
       await page.evaluate(() => {
@@ -18957,7 +19014,7 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
         clockErrors.push(...(await (mo.stepAt ? mo.stepAt(f) : step(1))));
       }
       await page.evaluate(() => (window.__flick.on = false));
-      if (mo.fire) await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+      if (mo.fire) await page.evaluate(() => (window.__autoInput = window.__autoInput1 = { buttons: 0 }));
       // What the moment must have shown by its end (a moment's own check: `seen` reads the page, `sees` judges it).
       if (mo.seen) {
         const s = await mo.seen();
@@ -18984,7 +19041,7 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
       }
       runs[on ? 'on' : 'off'] = { ...r, activity, drift, frames: frames.length };
       const strip = await frameStrip(frames);
-      if (strip) writeFileSync(`${ARTIFACTS}/flashing-${mo.name}${noUbo ? '-mac' : ''}-${on ? 'on' : 'off'}.png`, strip);
+      if (strip) writeFileSync(`${ARTIFACTS}/flashing-${mo.name}${noUbo ? '-mac' : ''}${split ? '-split' : ''}-${on ? 'on' : 'off'}.png`, strip);
       console.log(`flashing ${mo.name} ${on ? 'on ' : 'off'}: ${flickerSummary(r)}; screen brightness ${Math.min(...r.meanL).toFixed(3)}-${Math.max(...r.meanL).toFixed(3)}`);
     }
     await mo.after?.();
@@ -18998,7 +19055,7 @@ async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
     check(on.frames === RECORD && off.frames === RECORD && (off.activity > 0.003 || (mo.slow && off.drift > 0.003)), `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on${mo.slow ? `; first to last frame ${(off.drift * 100).toFixed(1)} % off, ${(on.drift * 100).toFixed(1)} % on` : ''})`);
     check(on.pass, `${mo.label}, Reduce flashing on: ${flickerSummary(on)}${on.reasons.length ? ` (FAILS: ${on.reasons.join('; ')})` : ''}`);
   }
-  writeFileSync(`${ARTIFACTS}/flashing-${scene ? scene.name : 'night'}${noUbo ? '-mac' : ''}-${names[0]}.json`, JSON.stringify(report));
+  writeFileSync(`${ARTIFACTS}/flashing-${scene ? scene.name : 'night'}${noUbo ? '-mac' : ''}${split ? '-split' : ''}-${names[0]}.json`, JSON.stringify(report));
   check(clockErrors.length === 0 && errors.length === 0, `no page errors while recording (${[...clockErrors, ...errors].slice(0, 4).join(' | ')})`);
   await ctx.close();
 }
@@ -20285,6 +20342,18 @@ async function splitscreenFlow(browser) {
   check(fired && after[0] === full[0], `the second player's trigger fires their own gun only (${JSON.stringify({ full, after })})`);
   const ammo = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => h.querySelector('#ammo')?.textContent?.replace(/\s+/g, ' ').trim() ?? ''));
   check(ammo.length === 2 && ammo[0] !== ammo[1], `each HUD shows its own player's ammunition (${JSON.stringify(ammo)})`);
+  // A hit on the second player reddens the edge of their view, not the first player's; their stamina is on their bar.
+  const stamina = await page.evaluate(() => {
+    const hud = window.__couch.seats[0].seat.hud;
+    hud.hurt(null, 40);
+    hud.setStamina(0.37, false, true, 0);
+    return [...document.querySelectorAll('#hud')].map((h) => h.querySelector('#stamina-bar')?.style.width ?? '');
+  });
+  const edge = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => Number(getComputedStyle(h.querySelector('#hurt')).opacity) > 0.01));
+  await page.waitForFunction(() => Number(getComputedStyle(document.querySelectorAll('#hud')[1].querySelector('#hurt')).opacity) > 0.01, null, { timeout: T(8000) }).catch(() => {});
+  const hurt = await edge();
+  const own = { stamina, hurt };
+  check(hurt.length === 2 && !hurt[0] && hurt[1] && stamina[1] === '37%' && stamina[0] !== '37%', `a hit on the second player shows in their view only, and their stamina on their own bar (${JSON.stringify(own)})`);
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-2.png` });
   check(errors.length === 0, `no page errors with two players (${errors.slice(0, 3).join(' | ')})`);
   await context.close();
