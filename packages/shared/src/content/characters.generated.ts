@@ -230,7 +230,7 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.romanforum', 'Lucius Gravitas', 'male', 'meshy_romanforum', { group: 'historical', nameTheme: 'townsfolk' }),
   w('core.royalengineer', 'Lt. Percival Thornbury', 'male', 'meshy_royalengineer', { group: 'historical', nameTheme: 'soldier' }),
   w('core.insectoidhunter', 'Kix Vantharr', 'male', 'meshy_insectoidhunter', { size: 'large', group: 'space', nameTheme: 'alien' }),
-  w('core.bananaman', 'George Michael', 'male', 'meshy_bananaman', { group: 'folk', nameTheme: 'townsfolk' }),
+  w('core.bananaman', 'Cosmo Peelwright', 'male', 'meshy_bananaman', { group: 'folk', nameTheme: 'townsfolk' }),
   w('core.rustyhustler', 'Sully', 'male', 'meshy_rustyhustler', { group: 'machines', nameTheme: 'robot' }),
   w('core.apexscrapper', 'Vex Scrapjaw', 'male', 'meshy_apexscrapper', { group: 'space', nameTheme: 'robot', seesInDark: true }),
   w('core.fishbowlalien', 'Orbo Glimmerfin', 'male', 'meshy_fishbowlalien', { group: 'space', nameTheme: 'alien' }),

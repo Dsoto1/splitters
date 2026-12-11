@@ -13,10 +13,12 @@ import { ATTACHMENT_SLOT_NAMES, ATTACHMENTS_PER_GUN, attachmentChoices, attachme
 import { PAD, glyphs } from '../inputMode.ts';
 import { myOpticFor, myOptics, setMyOptic } from '../opticPrefs.ts';
 import { armoryModel, armoryRole, armorySections, armoryStats, armoryTags, armoryText, loadArmoryFavs, toggleArmoryFav } from './armoryData.ts';
-import { attachmentEffect, gunsmithPick, gunsmithSlots, gunsmithStats, hasGunsmith, type GunsmithSlot } from './gunsmithData.ts';
+import { attachmentEffect, gunsmithStats, hasGunsmith, type GunsmithSlot } from './gunsmithData.ts';
+import { gunsmithMove, gunsmithPicks } from './gunsmithPanel.ts';
 import type { MenuScene } from './menuScene.ts';
 import { weaponIcon } from './weaponIcons.ts';
 import { lockBadge } from './lockBadge.ts';
+import { withStripArrows } from './stripArrows.ts';
 import './armory.css';
 
 /**
@@ -137,7 +139,7 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
   const favBtn = el('button', { type: 'button', id: 'armory-favs-only', class: `char-favs-only${favsOnly ? ' on' : ''}`, title: 'Favourites only', textContent: '★' });
   favBtn.setAttribute('aria-pressed', String(favsOnly));
   favBtn.setAttribute('aria-label', 'Favourites only');
-  const jump = el('nav', { class: 'char-jump' }, bumper(-1), chips, bumper(1), el('div', { class: 'char-find' }, search, favBtn));
+  const jump = el('nav', { class: 'char-jump' }, bumper(-1), withStripArrows(chips), bumper(1), el('div', { class: 'char-find' }, search, favBtn));
   jump.setAttribute('aria-label', 'Weapon categories');
 
   // ---- the grid: a section per category, a tile per weapon (its picture and name).
@@ -577,60 +579,21 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
 
   // ---- the Gunsmith (gunsmithData.ts): the gun's slots and their picks over the grid's place, its stats with them on.
   let smithing = false;
-  let smithSlot: GunsmithSlot['id'] | null = null;
+  const smithState: { slot: GunsmithSlot['id'] | null } = { slot: null };
   const smith = el('div', { class: 'panel gunsmith', id: 'gunsmith', hidden: true });
   const drawSmith = () => {
     const d = getWeapon(shown);
-    const picks = myOptics();
-    const slots = gunsmithSlots(d);
-    if (!smithSlot || !slots.some((x) => x.id === smithSlot && !x.later)) smithSlot = slots.find((x) => !x.later)?.id ?? null;
     const back = el('button', { type: 'button', class: 'back', id: 'gunsmith-back', title: 'Back to the Armory (Esc)', textContent: '◀ Armory' });
     back.addEventListener('click', () => closeGunsmith());
-    const cards = el('div', { class: 'gunsmith-slots', role: 'tablist' });
-    for (const slot of slots) {
-      const pick = gunsmithPick(d, slot, picks);
-      const now = slot.choices.find((c) => c.id === pick);
-      const card = el('button', { type: 'button', class: `gunsmith-slot${slot.id === smithSlot ? ' on' : ''}${slot.later ? ' later' : ''}`, disabled: !!slot.later, title: slot.later ? `${slot.name}: coming later` : `${slot.name}: ${now?.name ?? 'none'}` }, el('span', { class: 'gunsmith-slot-name', textContent: slot.name }), el('b', { textContent: slot.later ? 'Coming later' : now?.id ? now.name : 'None' }));
-      card.dataset.slot = slot.id;
-      card.setAttribute('role', 'tab');
-      card.setAttribute('aria-selected', String(slot.id === smithSlot));
-      card.addEventListener('click', () => {
-        smithSlot = slot.id;
-        drawSmith();
-        smith.querySelector<HTMLElement>('.gunsmith-choice.on')?.focus({ preventScroll: true });
-      });
-      cards.append(card);
-    }
-    const slot = slots.find((x) => x.id === smithSlot);
-    const list = el('div', { class: 'gunsmith-choices', id: 'gunsmith-choices', role: 'listbox' });
-    const note = el('small', { class: 'hint', id: 'gunsmith-hint', textContent: `Kept for your loadout: everyone sees them on your ${d.displayName}. At most ${ATTACHMENTS_PER_GUN} attachments on a gun.` });
-    if (slot) {
-      const pick = gunsmithPick(d, slot, picks);
-      for (const c of slot.choices) {
-        const b = el('button', { type: 'button', class: `gunsmith-choice${c.id === pick ? ' on' : ''}`, title: `${c.name}: ${c.effect}` }, el('b', { textContent: c.name }), el('span', { textContent: c.effect }));
-        b.dataset.choice = c.id;
-        b.setAttribute('role', 'option');
-        b.setAttribute('aria-selected', String(c.id === pick));
-        b.addEventListener('click', () => {
-          if (slot.id === 'sights') setMyOptic(d.id, c.id, slot.choices[0]!.id);
-          else {
-            const at = slot.id as AttachmentSlot;
-            // At most a few on a gun (content/attachments.json perGun): another is refused until one comes off.
-            if (!attachmentRoom(d.id, at, c.id, myOptics())) {
-              note.textContent = `At most ${ATTACHMENTS_PER_GUN} attachments on a gun: take one off first.`;
-              note.classList.add('warn');
-              return;
-            }
-            setMyOptic(slot.key!, c.id || null);
-          }
-          if (onShow?.id === d.id) dressOptic(onShow, d);
-          drawSmith();
-          fillSmithStats(d);
-          smith.querySelector<HTMLElement>(`.gunsmith-choice[data-choice="${c.id}"]`)?.focus({ preventScroll: true });
-        });
-        list.append(b);
-      }
-    }
+    // The slot cards and choices (gunsmithPanel.ts: the pause menu's Loadout… draws the same).
+    const { cards, list, note } = gunsmithPicks(d, smithState, (focus) => {
+      if (focus.choice && onShow?.id === d.id) dressOptic(onShow, d);
+      drawSmith();
+      if (focus.choice) fillSmithStats(d);
+      smith.querySelector<HTMLElement>(focus.choice ? `.gunsmith-choice[data-choice="${focus.choice}"]` : '.gunsmith-choice.on')?.focus({ preventScroll: true });
+    });
+    list.id = 'gunsmith-choices';
+    note.id = 'gunsmith-hint';
     const tryHere = el('button', { type: 'button', class: 'gunsmith-try', id: 'gunsmith-try', textContent: 'Try it', title: `The Practice range with the ${d.displayName} as you have built it` });
     tryHere.addEventListener('click', () => tryIt());
     smith.replaceChildren(el('div', { class: 'gunsmith-head' }, back, el('h2', { textContent: 'Gunsmith' }), el('span', { class: 'gunsmith-gun', textContent: d.displayName }), tryHere), cards, list, note);
@@ -684,20 +647,7 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
   root.insertBefore(smith, info);
   if (host.gunsmith) openGunsmith();
   /** Arrow keys / d-pad in the Gunsmith: left and right over the slots, up and down over a slot's choices. */
-  const smithMove = (dx: number, dy: number): boolean => {
-    if (dx) {
-      const cards = [...smith.querySelectorAll<HTMLButtonElement>('.gunsmith-slot:not([disabled])')];
-      const i = cards.findIndex((c) => c.classList.contains('on'));
-      cards[(i + dx + cards.length) % cards.length]?.click();
-      return true;
-    }
-    const items = [...smith.querySelectorAll<HTMLElement>('.gunsmith-choice')];
-    if (!items.length) return true;
-    const f = document.activeElement as HTMLElement | null;
-    const i = f ? items.indexOf(f) : -1;
-    items[i < 0 ? 0 : Math.max(0, Math.min(items.length - 1, i + dy))]!.focus({ preventScroll: true });
-    return true;
-  };
+  const smithMove = (dx: number, dy: number): boolean => gunsmithMove(smith, dx, dy);
 
   const tryIt = () => {
     const id = shown;

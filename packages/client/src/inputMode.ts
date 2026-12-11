@@ -5,6 +5,7 @@
  * A controller press also reaches `onPadPress` listeners (the main menu's
  * navigation); the pause menu reads the pad itself each frame.
  */
+import { seatPad } from './seatPad.ts';
 import { DirRepeat, scrollStep, stickDir, type Dir } from './frontend/padNav.ts';
 
 export type InputMode = 'kbm' | 'pad';
@@ -60,7 +61,7 @@ export function onPadPress(f: (button: number) => void): () => void {
 }
 
 function poll(): void {
-  const pad = [...(navigator.getGamepads?.() ?? [])].find((g) => g?.connected && g.mapping === 'standard');
+  const pad = seatPad();
   if (!pad) {
     polling = false;
     prev = [];
