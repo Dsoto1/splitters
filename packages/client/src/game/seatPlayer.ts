@@ -1,5 +1,6 @@
 import { BUTTON_AUTO_RELOAD, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
 import { autoReloadOn } from './combatReadouts.ts';
+import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { Hud } from './hud.ts';
 import { InputState } from './input.ts';
 import { zoomLookScale } from './lookFilter.ts';
@@ -98,6 +99,7 @@ export class SeatPlayer {
     hud.setMapName(map);
     hud.show();
     this.seat.local = slot < 0 ? null : this.host.makeLocal(() => this.seat.slot, hud);
+    this.look = undefined;
     this.states.clear();
     this.bodies.clear();
     this.paired = -1;
@@ -108,7 +110,17 @@ export class SeatPlayer {
 
   roster(players: RosterEntry[]): void {
     this.seat.hud.setRoster(players);
+    // This seat's own arms in its view are its character's.
+    const look = players.find((p) => p.slot === this.slot)?.look;
+    if (look === undefined || look === this.look) return;
+    this.look = look;
+    const { view } = this.host;
+    view.useSeat(this.index);
+    view.setLocalLook(look);
+    view.setFirstPersonMode(loadFirstPersonMode());
+    view.useSeat(0);
   }
+  private look: string | undefined;
 
   /** The host's `seats` message: this seat's part of the snapshot with that tick (either can come first). */
   state(tick: number, s: SeatState): void {

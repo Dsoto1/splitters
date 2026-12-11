@@ -2413,14 +2413,6 @@ export class GameView {
     if (c.globalSaturation !== v) c.globalSaturation = v;
   }
 
-  // Split screen seats: the renderer's side is built on wip/split-screen-2-view; these stand in until it is merged.
-  seatCount = 1;
-  setSeats(n: number): void {
-    this.seatCount = n;
-  }
-  useSeat(_i: number): void {}
-  setSeatSlots(_slots: readonly number[]): void {}
-
   cameraPosition(): Vec3 {
     const p = this.camera.position;
     return { x: p.x, y: p.y, z: p.z };

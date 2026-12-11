@@ -2835,3 +2835,4 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .couch-seat b { min-width: 9em; }
 .couch-seat span { color: var(--muted); }
 .couch-seat.wants span { color: var(--warn, #f0b34a); }
+#hud.hud-seat #hud-portrait { display: none; }
