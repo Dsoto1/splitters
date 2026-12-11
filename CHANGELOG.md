@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Your maps always show in Custom match:** opening Play before your map library had finished loading could leave your own maps (and Community Picks) off the list until you left the screen and came back; the list now updates when they arrive.
 - **Bots no longer pile up at ladders:** a bot on the rungs finishes its climb before changing its route, squads don't hold single file at a ladder, and a bot after a pickup past a ladder its teammates are crowding goes for something else (Iron Maw's pit ladders: no more bots stepping on and off for a minute).
 - **Bots take the high ground when it suits them:** lone wolves, snipers and campers between posts and tactical bots now pick reachable upper floors and roofs that overlook the fight (not dead ends far behind it), spread over them instead of all choosing one, and keep watch from them for a short spell; squads still push.
 - **Both teams get a fair mix of bots:** each side's bot filler deals the same spread of bot kinds, and snipers, campers and the other roles go to both sides evenly instead of mostly to one.
