@@ -2820,3 +2820,11 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .nav button.minor, html.touch .nav button.minor { justify-content: center; font-size: 13px; letter-spacing: 0.02em; padding: 4px 4px; clip-path: none; }
   .nav button.minor::before { display: none; }
 }
+
+/* Split screen (docs/SPLIT_SCREEN.md): each player's HUD lives in their view's box. A further seat's HUD is a copy of
+   the page's; what the screen shows once for everyone (the score bar, the board, loading, the map) stays in the first. */
+#hud.hud-split { overflow: hidden; }
+#hud.hud-seat { border-top: 2px solid #05080a; }
+#hud.hud-seat #loading-screen, #hud.hud-seat #scoreboard, #hud.hud-seat #perf, #hud.hud-seat #bigmap, #hud.hud-seat #minimap,
+#hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner, #hud.hud-seat #scorebar, #hud.hud-seat #mode-status,
+#hud.hud-seat #objectives, #hud.hud-seat #sc-timers, #hud.hud-seat #mode-markers { display: none !important; }
