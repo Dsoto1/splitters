@@ -111,6 +111,7 @@ Everything else keeps its place below these.
 
 
 (Landed today and earlier: see "Done (last week)".)
+- `wip/menus-keys · 6bec913f0 · 48831102468` (lane B: pause → Settings → Keys and Options → Controls, "Pick in an open menu" shows only its keys, one line; owner OK'd the pictures 2026-12-11, `docs/pictures/menus-keys-*.jpg`; green on attempt 2: attempt 1 red only on the listed `hostcontrols` end-of-match flake, a 7.8 s frame gap)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - **St. John's, now lane B's track** (owner, 2026-11-30: "have the other account use an agent to keep working those st. johns needs and eventually the new work such as dekovan and chapel and gym"; earlier handed to the lead by lane F, owner, 2026-11-22: "try and wrap things up here"); the owner's words and answers are in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`, each step through MapMaker with a committed step list:**
