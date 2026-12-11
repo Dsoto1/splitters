@@ -10515,9 +10515,10 @@ async function mobileMenus(browser) {
         const g = document.querySelector('.char-grid').getBoundingClientRect();
         const i = document.querySelector('.char-info').getBoundingClientRect();
         const t = document.querySelector('.char-grid .char-tile').getBoundingClientRect();
-        const arrow = document.querySelector('.bumper-btn .bumper-arrow');
+        // On touch the strip's own ‹ › arrows (stripArrows.ts, shown while there's more past an end) stand in for the Q / E caps.
+        const strip = document.querySelector('.char-jump .strip-arrows .strip-arrow');
         const kbd = document.querySelector('.bumper-btn kbd');
-        return { grid: Math.round(g.height), tile: Math.round(t.height), info: Math.round(i.height), infoBottom: Math.round(i.bottom), gridBottom: Math.round(g.bottom), infoTop: Math.round(i.top), arrows: !!arrow?.offsetParent && (!kbd || !kbd.offsetParent), choose: !!document.getElementById('char-choose')?.offsetParent };
+        return { grid: Math.round(g.height), tile: Math.round(t.height), info: Math.round(i.height), infoBottom: Math.round(i.bottom), gridBottom: Math.round(g.bottom), infoTop: Math.round(i.top), arrows: !!strip && (!kbd || !kbd.offsetParent), choose: !!document.getElementById('char-choose')?.offsetParent };
       });
       check(down.info <= 66 && down.infoBottom <= h && down.gridBottom <= down.infoTop + 1 && down.grid >= down.tile * 1.6 && down.arrows && down.choose, `${label}: Character Select's grid takes the height over a short strip (name, Choose), arrows instead of key caps (${JSON.stringify(down)})`);
       const tiles = await page.$$eval('.char-grid .char-tile[data-look]', (ts) => ts.map((t) => t.dataset.look));
