@@ -10008,10 +10008,9 @@ async function weaponKeysChecks(browser) {
   // The tap's key down and up go in one task, as tapB does in the fireteams flow: Playwright sends the key-up only once
   // the page has handled the key-down, so on a slow page (frames of 270 ms locally) its press is a 270 ms hold by the
   // keys' own timestamps, past WHEEL_HOLD_MS: the wheel, not the board (the check's (false, true)).
-  const tapTab = () => page.evaluate(() => ['keydown', 'keyup'].forEach((type) => window.dispatchEvent(new KeyboardEvent(type, { code: 'Tab', key: 'Tab', bubbles: true }))));
-  await tapTab();
+  await tapTab(page);
   const board = await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.getElementById('weapon-wheel').hidden, null, { timeout: T(4000) }).then(() => true, () => false);
-  await tapTab();
+  await tapTab(page);
   const boardGone = await page.waitForFunction(() => document.getElementById('scoreboard').hidden, null, { timeout: T(4000) }).then(() => true, () => false);
   check(board && boardGone, `a tap of Tab shows the scoreboard, another hides it, and the wheel stays shut (${board}, ${boardGone})`);
   const leanOf = () => page.evaluate(() => window.__cs.local.state.lean ?? 0);
@@ -12745,6 +12744,14 @@ async function glassChecks(browser) {
 }
 
 /**
+ * A tap of Tab (the scoreboard; held, Tab is the weapon wheel): the key's down and up in one task. Playwright's
+ * `keyboard.press` sends the key-up only once the page has handled the key-down, so on a slow page (a frame of 200 ms
+ * or more) the press is a hold past WHEEL_HOLD_MS by the keys' own timestamps: the wheel opens, no board (the flake
+ * "your row is visible on the scoreboard (row 0–0, list 0–0)": the board still hidden).
+ */
+const tapTab = (page) => page.evaluate(() => ['keydown', 'keyup'].forEach((type) => window.dispatchEvent(new KeyboardEvent(type, { code: 'Tab', key: 'Tab', bubbles: true }))));
+
+/**
  * Scoreboard open: is the local player's row on screen, inside its list's
  * visible area (sticky when the list scrolls) and inside the window?
  */
@@ -12812,7 +12819,7 @@ async function colourvisionFlow(browser) {
     // Every teammate on the roster before reading the HUD.
     await page.waitForFunction(() => { const h = window.__cs.hud; return h.teamIndex(window.__cs.slot) >= 0 && [...h.roster.values()].filter((p) => p.team).length >= 8; }, null, { timeout: T(20000), polling: 250 }).catch(() => {});
     // The board (a tap of Tab), and the minimap's next frame with its teammates.
-    await page.keyboard.press('Tab');
+    await tapTab(page);
     await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-row[data-slot]').length >= 6, null, { timeout: T(10500) }).catch(() => {});
     await page.waitForFunction(() => (window.__cs.hud.minimap.last ?? '').split('|').slice(1).some((b) => /,\d+$/.test(b)), null, { timeout: T(10000), polling: 250 }).catch(() => {});
     // Two kill lines (one each way) and a hit on an enemy, through the HUD as the match shows them (the feed's lines
@@ -12879,7 +12886,7 @@ async function teamsFlow(browser) {
   await page.click('#arcade-start');
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
   // Every team's table fills in once the roster for all 24 has arrived.
-  await page.keyboard.press('Tab'); // a tap shows the board (held, Tab is the weapon wheel)
+  await tapTab(page); // a tap shows the board (held, Tab is the weapon wheel)
   await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-group').length >= 7 && document.querySelectorAll('#scoreboard .sb-row[data-slot]').length >= 24, null, { timeout: T(10500) }).catch(() => {});
   const board = await page.evaluate(() => ({
     many: document.getElementById('scoreboard').classList.contains('sb-tn'),
@@ -12887,7 +12894,7 @@ async function teamsFlow(browser) {
     cols: getComputedStyle(document.querySelector('#scoreboard .sb-body')).gridTemplateColumns.split(' ').length,
   }));
   const meSeen = await scoreboardMeVisible(page);
-  await page.keyboard.press('Tab'); // and another hides it
+  await tapTab(page); // and another hides it
   check(board.many && board.tables.length === 7, `the scoreboard shows seven teams (${board.tables.length})`);
   check(board.cols >= 3, `seven teams sit in a grid of columns (${board.cols} across)`);
   check(meSeen.ok, `your row is visible on the scoreboard (${meSeen.why})`);
@@ -12935,7 +12942,7 @@ async function teamsFlow(browser) {
   // key going down and up opens the wheel), so tap again while it stays hidden, but only once the last tap has been
   // let go of: a second tap before the first's key-up was read would pin and unpin it (the flake: "A null").)
   for (let i = 0; i < 3 && !(await page.evaluate(() => window.__cs.input.scoreboardShown)); i++) {
-    await page.keyboard.press('Tab');
+    await tapTab(page);
     await page.waitForFunction(() => !window.__cs.input.wheelKeyAt && !window.__cs.input.wheelOpen, null, { timeout: T(5000) }).catch(() => {});
   }
   const myA = await page.waitForFunction(() => {
@@ -12946,7 +12953,7 @@ async function teamsFlow(browser) {
     return !document.getElementById('scoreboard').hidden && i > 0 && hd[i - 1] === 'K' && hd[i + 1] === 'D' && cells[i] === '1' ? cells[i] : false;
   }, null, { timeout: T(5000) }).then((h) => h.jsonValue(), () => null);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/assists-scoreboard.png` }).catch(() => {});
-  if (await page.evaluate(() => !document.getElementById('scoreboard').hidden)) await page.keyboard.press('Tab');
+  if (await page.evaluate(() => !document.getElementById('scoreboard').hidden)) await tapTab(page);
   check(!!assist && assist.after.a === assist.before.a + 1 && assist.after.mine === assist.before.mine + (assist.sameSide ? 1 : 0), `your hit on an enemy a bot downs is your assist, and the team score counts only the kill (${JSON.stringify(assist)})`);
   check(assistShown && myA === '1', `the assist shows: the feed's assister, a quiet Assist note, the scoreboard's K / A / D (${JSON.stringify(assistSeen)}, A ${myA})`);
   check(sides.clank === 0 && sides.orion === 1 && sides.look === 'core.knight', `the set's bots play on their teams in their looks (${JSON.stringify(sides)})`);
@@ -13248,7 +13255,7 @@ async function botCastFlow(browser) {
   const ranked = bots.bots.filter((b) => /^(Pvt|Pfc|Cpl|Sgt|SSgt|Lt|Capt|Maj|Col)\. [A-Z]/.test(b.name));
   check(bots.bots.length === 15 && !wrong.length, `an Army-only match: every bot an Army soldier (${bots.bots.length} bots; ${wrong.map((b) => `${b.name}/${b.look}`).join(', ') || 'none wrong'})`);
   check(new Set(bots.names).size === bots.names.length && ranked.length >= 1, `soldier bots have names of their own, ranks among them (${bots.bots.map((b) => b.name).join(', ')})`);
-  await page.keyboard.press('Tab'); // a tap shows the board (held, Tab is the weapon wheel)
+  await tapTab(page); // a tap shows the board (held, Tab is the weapon wheel)
   await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-row[data-slot]').length >= 16, null, { timeout: T(10500) }).catch(() => {});
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/bot-cast-scoreboard.png` }).catch(() => {});
   // Ranks & badges (off by default): plain names (an Army bot's rank left off) and no badges.
@@ -13263,7 +13270,7 @@ async function botCastFlow(browser) {
   const armyTitle = badges.filter((b) => /^(Pvt|Pfc|Cpl|Sgt|SSgt|Lt|Capt|Maj|Col)\. [A-Z]/.test(b.name));
   check(badges.length >= 16 && !bare.length && armyTitle.length >= 15, `with Ranks & badges on, the Tab board shows each player's rank badge and title (${badges.slice(0, 4).map((b) => `${b.ins}: ${b.name}`).join(', ')}…; without: ${bare.map((b) => b.name).join(', ') || 'none'})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/bot-cast-scoreboard-ranks.png` }).catch(() => {});
-  await page.keyboard.press('Tab'); // and another hides it
+  await tapTab(page); // and another hides it
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
@@ -13824,7 +13831,7 @@ async function ctfFlow(browser) {
   check(after.ts.some((n) => n === 1) && after.left === '1', `bringing it home scores a capture (${JSON.stringify(after)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/ctf-captured.png`, timeout: T(60000) }).catch(() => {});
   // Tab: the two teams side by side, each its own column, your capture on your row.
-  await page.keyboard.press('Tab'); // a tap shows the board (held, Tab is the weapon wheel)
+  await tapTab(page); // a tap shows the board (held, Tab is the weapon wheel)
   await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-group').length === 2 && document.querySelector('#scoreboard .sb-row.me'), null, { timeout: T(5000) }).catch(() => {});
   const cols = await scoreboardColumns(page);
   const meSeen = await scoreboardMeVisible(page);
@@ -13833,7 +13840,7 @@ async function ctfFlow(browser) {
     const at = [...(hd?.children ?? [])].findIndex((c) => c.textContent === 'Caps');
     return at < 0 ? null : document.querySelector('#scoreboard .sb-row.me')?.children[at]?.textContent;
   });
-  await page.keyboard.press('Tab'); // and another hides it
+  await tapTab(page); // and another hides it
   check(cols.length === 2 && cols[0].top === cols[1].top && cols[1].left >= cols[0].right, `two teams show as two side-by-side columns (${JSON.stringify(cols)})`);
   check(meSeen.ok, `your row is visible on the scoreboard (${meSeen.why})`);
   check(caps === '1', `the scoreboard's Caps column counts your capture (${caps})`);
@@ -14805,11 +14812,11 @@ async function zombiesFlow(browser) {
   const ZOMBIE = /^core\.(groaner|shambler|fearsomeundead|hoodieguy|salaryman|officeworker|karen)$/;
   check(worn.looks.length > 0 && worn.looks.every((l) => ZOMBIE.test(l)) && worn.creatures === 0, `zombies wear the zombie characters (${[...new Set(worn.looks)].join(', ')}; ${worn.creatures} creature bodies)`);
   // Co-op: the scoreboard is one list of the squad.
-  await page.keyboard.press('Tab'); // a tap shows the board (held, Tab is the weapon wheel)
+  await tapTab(page); // a tap shows the board (held, Tab is the weapon wheel)
   await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-row[data-slot]').length === 4, null, { timeout: T(5000) }).catch(() => {});
   const coop = await page.evaluate(() => ({ coop: document.getElementById('scoreboard').classList.contains('sb-coop'), lists: document.querySelectorAll('#scoreboard .sb-group').length, rows: document.querySelectorAll('#scoreboard .sb-row[data-slot]').length }));
   const meSeen = await scoreboardMeVisible(page);
-  await page.keyboard.press('Tab'); // and another hides it
+  await tapTab(page); // and another hides it
   check(coop.coop && coop.lists === 1 && coop.rows === 4, `co-op shows the squad as one list (${JSON.stringify(coop)})`);
   check(meSeen.ok, `your row is visible on the scoreboard (${meSeen.why})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
@@ -14850,11 +14857,11 @@ async function classesFlow(browser) {
   });
   await page.waitForFunction(() => window.__cs.view.scene.transformNodes.some((n) => /^mount_1\d{4}$/.test(n.name)), null, { timeout: T(10000) }).catch(() => {});
   check(await page.evaluate(() => window.__cs.view.scene.transformNodes.some((n) => /^mount_1\d{4}$/.test(n.name))), 'a Mechanic bot builds a sentry and it is drawn');
-  await page.keyboard.press('Tab'); // a tap shows the board (held, Tab is the weapon wheel)
+  await tapTab(page); // a tap shows the board (held, Tab is the weapon wheel)
   // CI's software renderer can take a moment to fill the board.
   await page.waitForFunction(() => /Bulwark/i.test(document.getElementById('scoreboard')?.textContent ?? ''), null, { timeout: T(3000) }).catch(() => {});
   const board = await page.evaluate(() => document.getElementById('scoreboard')?.textContent ?? '');
-  await page.keyboard.press('Tab'); // and another hides it
+  await tapTab(page); // and another hides it
   check(/Bulwark/i.test(board), 'the scoreboard shows classes');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
@@ -16826,7 +16833,15 @@ async function fireteamsFlow(browser) {
   await page.keyboard.down('KeyB');
   const opened = await page.waitForFunction(() => !document.getElementById('order-wheel').hidden && document.querySelectorAll('#order-wheel .ww-item').length === 7, null, { timeout: T(5000) }).then(() => true, () => false);
   const items = await page.$$eval('#order-wheel .ww-item', (is) => is.map((i) => ({ name: i.querySelector('b').textContent, held: i.classList.contains('held'), dim: i.classList.contains('empty') })));
-  check(opened && items.map((i) => i.name).join('|') === 'Follow me|Hold here|Go there|Attack that|Defend the objective|Regroup|Spread out', `holding B opens the order wheel (${items.map((i) => i.name).join(', ')})`);
+  // (Not root-caused, docs/FLAKES.md: on CI the wait above sometimes runs out with the wheel open, seven orders on it,
+  // by the next line. A failure says what the page had then, so a repeat names what kept the wheel shut.)
+  const wheelWhy = opened
+    ? ''
+    : await page.evaluate(() => {
+        const i = window.__cs.input;
+        return `; not open in time: ${JSON.stringify({ hidden: document.getElementById('order-wheel').hidden, items: document.querySelectorAll('#order-wheel .ww-item').length, ordersOn: i.ordersOn, wheelOpen: i.wheelOpen, wheelKind: i.wheelKind, keyAt: Math.round(i.msgKeyAt), now: Math.round(performance.now()), menu: !document.getElementById('msg-menu')?.hidden, locked: i.locked, pause: document.getElementById('pause')?.hidden === false, alive: window.__cs.local.alive })}`;
+      });
+  check(opened && items.map((i) => i.name).join('|') === 'Follow me|Hold here|Go there|Attack that|Defend the objective|Regroup|Spread out', `holding B opens the order wheel (${items.map((i) => i.name).join(', ')}${wheelWhy})`);
   check(items[0]?.held && items[4]?.dim, `the wheel rings your squad's order (Follow me) and dims Defend the objective in Team Deathmatch (${JSON.stringify(items)})`);
   // (The wheel's items go clockwise from the top: item i of n at i / n of a turn.)
   const towards = (i) => [Math.sin((i / 7) * Math.PI * 2), -Math.cos((i / 7) * Math.PI * 2)];
@@ -22471,14 +22486,35 @@ async function communityFlow(browser) {
     localStorage.setItem('cs.maps.index', JSON.stringify([{ id: map.metadata.id, name: map.metadata.name, updatedAt: '2026-11-01T10:00:00.000Z' }]));
     localStorage.setItem(`cs.map.${map.metadata.id}`, JSON.stringify(map));
     localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.deathmatch', bots: 1, skill: 'easy', scoreLimit: 40, minutes: 10 }));
+    // The library's database opens only when the flow says so (`__openLibrary`), after Match setup has drawn its
+    // list: the late case every run. (The flake: on a slow runner Play was pressed before the library had moved in,
+    // and the list, drawn once, never showed the map: {"index":null,"heading":["Experimental maps"]}.)
+    const open = IDBFactory.prototype.open;
+    const held = [];
+    let opened = false;
+    IDBFactory.prototype.open = function (name, ...rest) {
+      const req = open.call(this, name, ...rest);
+      if (name !== 'tiletrigger-maps' || opened) return req;
+      let handler = null;
+      req.addEventListener('success', (e) => (opened ? handler?.call(req, e) : held.push(() => handler?.call(req, e))));
+      Object.defineProperty(req, 'onsuccess', { get: () => handler, set: (fn) => (handler = fn) });
+      return req;
+    };
+    window.__openLibrary = () => {
+      opened = true;
+      held.splice(0).forEach((f) => f());
+    };
   }, own);
   // (No ?test=1 here: a test-mode match is offline only, never hosted or listed; the lobby flow hosts the same way.)
   await host.goto(`${CLIENT}/?${hub}`, { waitUntil: 'domcontentloaded' });
   await host.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await host.evaluate(() => document.getElementById('nav-play').click());
+  await host.waitForFunction(() => document.querySelector('#map-cards .map-card'), null, { timeout: T(30000) }).catch(() => {});
+  const early = await host.evaluate(() => [...document.querySelectorAll('#map-cards .map-card')].some((c) => c.title === 'E2E Dune Run'));
+  await host.evaluate(() => window.__openLibrary());
   const card = await host.waitForFunction(() => [...document.querySelectorAll('#map-cards .map-card')].some((c) => c.title === 'E2E Dune Run'), null, { timeout: T(30000) }).then(() => true, () => false);
   const moved = await host.evaluate(() => ({ index: localStorage.getItem('cs.maps.index'), heading: [...document.querySelectorAll('#map-cards .map-group')].map((h) => h.textContent) }));
-  check(card && moved.index === null && moved.heading.includes('Your maps'), `your saved map moves into IndexedDB and is offered under "Your maps" in Match setup (${JSON.stringify(moved)})`);
+  check(card && !early && moved.index === null && moved.heading.includes('Your maps'), `your saved map moves into IndexedDB and is offered under "Your maps" in Match setup, also when the list was drawn first (${JSON.stringify({ ...moved, early })})`);
   // The hub's Community Picks have their own tab.
   const picksTab = await host.waitForFunction(() => !!document.querySelector('#map-tabs .map-tab.picks'), null, { timeout: T(15000) }).then(() => true, () => false);
   if (picksTab) {
@@ -23826,9 +23862,9 @@ async function hostcontrolsFlow(browser) {
   // Swapped in a bot at a time: the knight takes a random bot's place.
   const knight = await simWait(page, (m) => m.combatants().some((c) => c.kind === 'bot' && c.name === 'Sir Testalot' && c.look === 'core.knight' && c.bot.difficulty.id === 'easy') && m.combatants().length === 6, null, T(10000));
   check(knight, 'Apply brings the named bot into the match with its look and its own skill, the player count kept');
-  await page.keyboard.press('Tab'); // a tap shows the board (held, Tab is the weapon wheel)
+  await tapTab(page); // a tap shows the board (held, Tab is the weapon wheel)
   const listed = await page.waitForFunction(() => /Sir Testalot/.test(document.getElementById('pause-scores')?.textContent ?? '') || /Sir Testalot/.test(document.getElementById('scoreboard')?.textContent ?? ''), null, { timeout: T(10000) }).then(() => true, () => false);
-  await page.keyboard.press('Tab'); // and another hides it
+  await tapTab(page); // and another hides it
   const sum = await page.evaluate(() => document.getElementById('arcade-botset-sum')?.textContent);
   check(listed && /1 bot \+ random/.test(sum ?? ''), `the scoreboard lists the bot, and the panel says the set (${sum})`);
   // A rule that needs a restart is marked so, and the button says it restarts: Restart with these plays with it at once

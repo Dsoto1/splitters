@@ -723,6 +723,18 @@ export class FrontEnd {
   }
 
   /**
+   * Maps joined the list after the menu was built (your library opened, the hub's published maps or Community Picks
+   * arrived): Match Setup, when it is the screen showing, draws again with them (its chips too: Mine, Community
+   * Picks), keeping what had the focus. Any other screen builds from the list when it is opened.
+   */
+  mapsChanged(): void {
+    if (this.root.hidden || this.screen !== 'play') return;
+    const focused = document.activeElement instanceof HTMLElement && this.body.contains(document.activeElement) ? document.activeElement.id : '';
+    this.go('play');
+    if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+  }
+
+  /**
    * MapMaker's File → Play with friends… (MapMaker 2a): Match Setup on that map, set to Host online (the same panel
    * and Start as from the menu: the map's modes, bots, rules all as there). False when the map isn't in the list.
    */
