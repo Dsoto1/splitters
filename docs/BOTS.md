@@ -953,6 +953,8 @@ The eye eases in and out (alpha 0.3 to 0.7, 0.5 with Reduce flashing on), never 
 moment in the flicker check (`noticed`, flow `flashing6`).
 
 **Debug view:** over each bot, up to two partial meters ("? Name ######.... 60%").
+Pictures: `docs/pictures/bots-notice-roof.jpg` (a player crouched on a roof 7 m up, `?botdebug=1`: the bot below is at
+54% and on its way to check), `docs/pictures/bots-notice-eye.jpg` (two bots filling, the eyes toward each).
 
 **Cost:** the extra rays for how much shows count in the sight budget (`SIGHT_SEARCH`/`SIGHT_TRACK`) and are cast every
 12 ticks per filling enemy. Footsteps are one pass a tick over the movers. Decay is worked out when a meter is read.
