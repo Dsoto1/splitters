@@ -3,7 +3,30 @@
 // edges of the union of its cells on each level, not a box round every cell. Lines along the outline at the level's
 // floor and at its top (the top left out where the level above has the same cells: its floor line draws it), and
 // upright lines only at the outline's corners. Each line is a thin box set just outside the footprint, so a wall
-// standing on the outline doesn't swallow it. Pure: editorView.ts turns the boxes into one mesh.
+// standing on the outline doesn't swallow it. A building is outlined round its 4 m bays (buildingBays), other pieces
+// and tiles round their grid cells. Pure: editorView.ts turns the boxes into one mesh.
+import { BAY, toMap, type SetPieceDefinition, type SetPiecePlacement } from '@tiletrigger/shared';
+
+/**
+ * A building's bays on the map ([bx, by, level]; map bay (bx, by) spans world x (bx-1)·4..bx·4), each storey at its
+ * level: what its outline goes round. Null for a piece that isn't a building, or a mirrored one (its grid cells then).
+ */
+export function buildingBays(p: SetPiecePlacement, def: SetPieceDefinition): [number, number, number][] | null {
+  const b = def.building;
+  if (!b || p.mirror) return null;
+  const out: [number, number, number][] = [];
+  for (const st of b.storeys) {
+    for (const k of st.bays) {
+      const [fx, fy] = k.split(',').map(Number) as [number, number];
+      const [bx, by] = toMap(p, fx, fy);
+      out.push([bx, by, p.z + st.z]);
+    }
+  }
+  return out;
+}
+
+/** footprintOutline for map bays (buildingBays). */
+export const bayOutline = (bays: readonly (readonly [number, number, number])[], levelHeight: number): OutlineBox[] => footprintOutline(bays, BAY, levelHeight, { shift: -BAY / 2 });
 
 /** A line as a box (world min and max). */
 export interface OutlineBox {
@@ -14,10 +37,11 @@ export interface OutlineBox {
 const key = (x: number, y: number) => `${x},${y}`;
 
 /**
- * The outline boxes of these cells ([x, y, z]: cell (x, y) on level z, centred at (x·cellSize, ·, y·cellSize)), each
- * line `thick` metres across, set `out` metres outside the footprint.
+ * The outline boxes of these cells ([x, y, z]: cell (x, y) on level z, centred at (x·cellSize + shift, ·,
+ * y·cellSize + shift)), each line `thick` metres across, set `out` metres outside the footprint.
  */
-export function footprintOutline(cells: readonly (readonly [number, number, number])[], cellSize: number, levelHeight: number, thick = 0.14, out = 0.22): OutlineBox[] {
+export function footprintOutline(cells: readonly (readonly [number, number, number])[], cellSize: number, levelHeight: number, opts: { thick?: number; out?: number; shift?: number } = {}): OutlineBox[] {
+  const { thick = 0.14, out = 0.22, shift = 0 } = opts;
   const levels = new Map<number, Set<string>>();
   for (const [x, y, z] of cells) {
     let s = levels.get(z);
@@ -30,7 +54,7 @@ export function footprintOutline(cells: readonly (readonly [number, number, numb
   for (const [z, set] of [...levels].sort((a, b) => a[0] - b[0])) {
     const shape = outlineOf(set);
     // Grid corner (i, j) in world X/Z: the cell (x, y) spans corners x..x+1, y..y+1.
-    const wx = (i: number) => (i - 0.5) * cellSize;
+    const wx = (i: number) => (i - 0.5) * cellSize + shift;
     const floor = z * levelHeight;
     const top = (z + 1) * levelHeight;
     const heights = [floor + h + 0.02];

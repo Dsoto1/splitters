@@ -23,7 +23,8 @@ import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
 import { MapStyler, boxVertexData } from '../mapMeshes.ts';
-import { footprintOutline } from './footprintOutline.ts';
+import { BAY } from '@tiletrigger/shared';
+import { bayOutline, footprintOutline, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
 import { buildGuideLines, buildPathMeshes, disposePathMeshes, pathOfMesh } from '../pathMeshes.ts';
@@ -74,6 +75,8 @@ interface EntityMarker {
 /** A set piece as MapMaker outlines it (placing or selected): the grid cells it claims and its ports. */
 export interface PieceOutline {
   cells: readonly (readonly [number, number, number])[];
+  /** A building's map bays (4 m; footprintOutline.ts buildingBays): its outline goes round them, not its cells. */
+  bays?: readonly (readonly [number, number, number])[] | null;
   ports: readonly { x: number; y: number; z: number; side: Side; kind: 'door' | 'opening'; closed: boolean; blocked: boolean }[];
 }
 
@@ -1350,7 +1353,8 @@ export class EditorView {
       const t = target.kind === 'tile' ? doc.classicStructure.tiles.find((x) => x.id === target.id) : undefined;
       const cells = target.kind === 'setpiece' ? pieceCells : ((t && placementCells(t)) ?? []);
       if (target.kind === 'setpiece' || cells.length > 1) {
-        this.pickBoxes.push(...this.footprintLines('pickHi', cells, cellSize, levelHeight, style === 'erase' ? '#ff4d4d' : '#00d1ff'));
+        const bays = target.kind === 'setpiece' ? this.pieceBays?.(target.id) : null;
+        this.pickBoxes.push(...this.footprintLines('pickHi', bays ? bayOutline(bays, levelHeight) : footprintOutline(cells, cellSize, levelHeight), style === 'erase' ? '#ff4d4d' : '#00d1ff'));
         return;
       }
       for (const [x, y, z] of cells) {
@@ -1504,6 +1508,9 @@ export class EditorView {
     this.area.setBayGrid(on);
   }
 
+  /** A set piece's map bays when it is a building (set by the app: SetPieceTools.pieceBays), for its hover outline. */
+  pieceBays: ((id: string) => readonly (readonly [number, number, number])[] | null) | null = null;
+
   /** Line materials by colour (footprintLines): solid, and faint drawn over everything. */
   private lineMats = new Map<string, [StandardMaterial, StandardMaterial]>();
 
@@ -1511,8 +1518,7 @@ export class EditorView {
    * One outline of a footprint per level (editor/footprintOutline.ts) as two meshes: solid lines where they show, and
    * the same lines faint over everything, so the outline reads where walls or roofs stand in front of it.
    */
-  private footprintLines(name: string, cells: readonly (readonly [number, number, number])[], cellSize: number, levelHeight: number, hex: string): Mesh[] {
-    const boxes = footprintOutline(cells, cellSize, levelHeight);
+  private footprintLines(name: string, boxes: readonly OutlineBox[], hex: string): Mesh[] {
     if (!boxes.length) return [];
     let mats = this.lineMats.get(hex);
     if (!mats) {
@@ -1549,11 +1555,13 @@ export class EditorView {
     // 2026-12-11: "what are the yellow lines that outline a tile … seems visually noisy"); a one-cell tile keeps its box.
     const shift = ([x, y, z]: readonly [number, number, number]): [number, number, number] => [x + offset[0], y + offset[1], z + offset[2]];
     const hex = bad ? '#ff5a4f' : '#ffb03b';
-    for (const p of pieces) this.outlines.push(...this.footprintLines('outline', p.cells.map(shift), cellSize, levelHeight, hex));
+    // (A building round its bays; the offset is in grid cells.)
+    const k = cellSize / BAY;
+    for (const p of pieces) this.outlines.push(...this.footprintLines('outline', p.bays ? bayOutline(p.bays.map(([x, y, z]) => [x + offset[0] * k, y + offset[1] * k, z + offset[2]] as const), levelHeight) : footprintOutline(p.cells.map(shift), cellSize, levelHeight), hex));
     const single: (readonly [number, number, number])[] = [];
     for (const t of doc.classicStructure.tiles.filter((t) => ids.has(t.id))) {
       const tc = placementCells(t) ?? [];
-      if (tc.length > 1) this.outlines.push(...this.footprintLines('outline', tc.map(shift), cellSize, levelHeight, hex));
+      if (tc.length > 1) this.outlines.push(...this.footprintLines('outline', footprintOutline(tc.map(shift), cellSize, levelHeight), hex));
       else single.push(...tc);
     }
     for (const [x, y, z] of single) {
