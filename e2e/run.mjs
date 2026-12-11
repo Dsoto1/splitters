@@ -12587,7 +12587,7 @@ async function destructionChecks(browser) {
     const tough = ents.findIndex((e) => e.kind === 'prop' && e.health === 500);
     window.__container = of(breaks[1]);
     window.__containerIndex = breaks[1];
-    window.__debrisBefore = window.__cs.view.debrisBodies.length;
+    window.__debrisBefore = new Set(window.__cs.view.debrisBodies.map((d) => d.body));
     return { on: !!m.map.metadata.destruction, breakable: !!window.__container, health: window.__container?.health, kept: !!kept && !of(kept[1]), tough: of(tough)?.health, drawn: window.__cs.view.props.get(breaks[1])?.isEnabled() };
   });
   check(state.on && state.breakable && state.health > 100 && state.drawn, `on a map where everything breaks, a shipping container is a breakable with health by its steel and size (${JSON.stringify(state)})`);
@@ -12597,8 +12597,11 @@ async function destructionChecks(browser) {
   const half = await page.evaluate(() => ({ alive: window.__container.alive, drawn: window.__cs.view.props.get(window.__containerIndex)?.isEnabled() }));
   check(half.alive && half.drawn, `half its health gone, the container still stands (${JSON.stringify(half)})`);
   await page.evaluate(() => window.__match.scenario.damageDestructible(window.__container, 1e6, true, null));
-  await page.waitForFunction(() => window.__cs.view.props.get(window.__containerIndex)?.isEnabled() === false, null, { timeout: T(10000) }).catch(() => {});
-  const broken = await page.evaluate(() => ({ alive: window.__container.alive, drawn: window.__cs.view.props.get(window.__containerIndex)?.isEnabled(), debris: window.__cs.view.debrisBodies.length - window.__debrisBefore }));
+  // The prop goes inside the message handler (view.breakProp) and its debris is handed to the frame's effects queue
+  // (game/eventFx.ts), so it is thrown a frame later: wait for both, and count the new bodies (a length would also
+  // fall as older chunks' time runs out).
+  await page.waitForFunction(() => window.__cs.view.props.get(window.__containerIndex)?.isEnabled() === false && window.__cs.view.debrisBodies.some((d) => !window.__debrisBefore.has(d.body)), null, { timeout: T(10000) }).catch(() => {});
+  const broken = await page.evaluate(() => ({ alive: window.__container.alive, drawn: window.__cs.view.props.get(window.__containerIndex)?.isEnabled(), debris: window.__cs.view.debrisBodies.filter((d) => !window.__debrisBefore.has(d.body)).length }));
   check(!broken.alive && broken.drawn === false && broken.debris > 0, `broken, the container is gone from the yard and its debris flies (${JSON.stringify(broken)})`);
   // Breakable props drawn in the prop batches while intact (propBatches.ts): the yard's eight framed crates are copies in
   // a batch of breakables; one broken leaves that batch's buffer at once, the batch kept and its other copies drawn.
@@ -12674,13 +12677,13 @@ async function destructionChecks(browser) {
     const tog = all.find(([e]) => e.health > 0), plain = all.find(([e]) => !(e.health > 0));
     window.__log = tog && of(tog[1]);
     window.__logIndex = tog?.[1];
-    window.__debrisBefore = window.__cs.view.debrisBodies.length;
+    window.__debrisBefore = new Set(window.__cs.view.debrisBodies.map((d) => d.body));
     return { placed: all.length, breakable: !!window.__log, health: window.__log?.health, plain: !!plain && !of(plain[1]), drawn: window.__cs.view.props.get(tog?.[1])?.isEnabled() };
   });
   check(logs.placed === 2 && logs.breakable && logs.health === 60 && logs.drawn && logs.plain, `a log given health in MapMaker is a breakable with that health; a plain log is not, even where everything breaks (${JSON.stringify(logs)})`);
   await page.evaluate(() => window.__match.scenario.damageDestructible(window.__log, 1e6, true, null));
-  await page.waitForFunction(() => window.__cs.view.props.get(window.__logIndex)?.isEnabled() === false, null, { timeout: T(10000) }).catch(() => {});
-  const logBroken = await page.evaluate(() => ({ alive: window.__log.alive, drawn: window.__cs.view.props.get(window.__logIndex)?.isEnabled(), debris: window.__cs.view.debrisBodies.length - window.__debrisBefore }));
+  await page.waitForFunction(() => window.__cs.view.props.get(window.__logIndex)?.isEnabled() === false && window.__cs.view.debrisBodies.some((d) => !window.__debrisBefore.has(d.body)), null, { timeout: T(10000) }).catch(() => {});
+  const logBroken = await page.evaluate(() => ({ alive: window.__log.alive, drawn: window.__cs.view.props.get(window.__logIndex)?.isEnabled(), debris: window.__cs.view.debrisBodies.filter((d) => !window.__debrisBefore.has(d.body)).length }));
   check(!logBroken.alive && logBroken.drawn === false && logBroken.debris > 0, `broken, the log is gone and its debris flies (${JSON.stringify(logBroken)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/destruction-broken.png` });
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
