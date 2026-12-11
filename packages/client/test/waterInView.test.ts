@@ -49,4 +49,20 @@ describe('waterInView (the water mirror is drawn only while its water is in view
     expect(waterInView([pond], [cam, other])).toBe(false);
     expect(waterInView([], [cam, other])).toBe(false);
   });
+
+  it('lets a far pool go: past six of its sides (and 80 m) its mirror is not drawn', () => {
+    const { cam, pond } = setup();
+    // 20 m across: 120 m of reach. Its near edge is 40 m off: drawn.
+    expect(waterInView([pond], [cam])).toBe(true);
+    pond.position.z = 125;
+    pond.computeWorldMatrix(true);
+    expect(waterInView([pond], [cam])).toBe(true);
+    pond.position.z = 140;
+    pond.computeWorldMatrix(true);
+    expect(waterInView([pond], [cam])).toBe(false);
+    // A lake 200 m across at the same place still shows it.
+    pond.scaling.set(10, 1, 10);
+    pond.computeWorldMatrix(true);
+    expect(waterInView([pond], [cam])).toBe(true);
+  });
 });

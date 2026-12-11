@@ -863,16 +863,34 @@ function ringTexture(scene: Scene): RawTexture {
   return RawTexture.CreateRGBATexture(px, n, n, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
 }
 
+/** A body of water shows its mirror out to this many times its longer side from a camera, and at least MIRROR_MIN_REACH. */
+export const MIRROR_REACH_SIDES = 6;
+export const MIRROR_MIN_REACH = 80;
+
 /**
- * Whether any of `meshes` (switched on) is inside one of the cameras' views now. Each camera's view matrix is brought
- * up to date first (this runs before the frame's render, which is what would otherwise do it), so water coming into
- * view counts in the frame it does.
+ * Whether any of `meshes` (switched on) is inside one of the cameras' views now, and near enough for its mirror to
+ * show: within MIRROR_REACH_SIDES of its longer side (St. Jasper's 22 m pool: 132 m; a lake: the whole map). Past
+ * that the water is a few pixels at a grazing angle and keeps the last picture it had. Each camera's view matrix is
+ * brought up to date first (this runs before the frame's render, which is what would otherwise do it), so water
+ * coming into view counts in the frame it does.
  */
 export function waterInView(meshes: readonly AbstractMesh[], cameras: readonly Camera[]): boolean {
   if (!meshes.length) return false;
   for (const cam of cameras) {
     const planes = Frustum.GetPlanes(cam.getViewMatrix().multiply(cam.getProjectionMatrix()));
-    for (const m of meshes) if (!m.isDisposed() && m.isEnabled() && m.getBoundingInfo().isInFrustum(planes)) return true;
+    const eye = cam.globalPosition;
+    for (const m of meshes) {
+      if (m.isDisposed() || !m.isEnabled()) continue;
+      const info = m.getBoundingInfo();
+      if (!info.isInFrustum(planes)) continue;
+      const lo = info.boundingBox.minimumWorld;
+      const hi = info.boundingBox.maximumWorld;
+      const dx = Math.max(lo.x - eye.x, 0, eye.x - hi.x);
+      const dy = Math.max(lo.y - eye.y, 0, eye.y - hi.y);
+      const dz = Math.max(lo.z - eye.z, 0, eye.z - hi.z);
+      const reach = Math.max(MIRROR_MIN_REACH, MIRROR_REACH_SIDES * Math.max(hi.x - lo.x, hi.z - lo.z));
+      if (dx * dx + dy * dy + dz * dz <= reach * reach) return true;
+    }
   }
   return false;
 }
