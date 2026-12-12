@@ -444,7 +444,7 @@ export class BuildAreaVisuals {
   /**
    * A level below ground: the working grid's own lines (cell edges, every 4th a major one, and the bay lines through
    * the cells' middles) flat on the level's floor, across the ground's extent (the build area on a map with no ground).
-   * In pieces of 32 m: a line the length of the map, passing behind the camera, was dropped whole by some drivers.
+   * In pieces a cell long: a line the length of the map, passing behind the camera, was dropped whole by some drivers.
    */
   private underGrid(y: number, lines: Vector3[][], colors: Color4[][]): void {
     const cs = this.cellSize;
@@ -455,7 +455,7 @@ export class BuildAreaVisuals {
       ? [cell(g.origin[0], false), cell(g.origin[1], false), cell(g.origin[0] + (g.cols - 1) * g.spacing, true), cell(g.origin[1] + (g.rows - 1) * g.spacing, true)]
       : [-lim + 1, -lim + 1, lim, lim];
     const yy = y + 0.04;
-    const PIECE = 32;
+    const PIECE = cs;
     const line = (along: boolean, v: number, from: number, to: number, a: number) => {
       const c = new Color4(GRID.r, GRID.g, GRID.b, a);
       for (let p = from; p < to - 1e-6; p += PIECE) {
