@@ -76,7 +76,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/split-screen-2g · 41c8cf898 · 48906807181` (lane B, split screen for two: the pause menu says who paused and takes any seated controller, only Player 1 turns Reduce flashing off; each player's own class screen, picked with the d-pad and A)
+- `wip/split-screen-2h` (contains `wip/split-screen-2g`, green 41c8cf898 · 48906807181; 2h's own check: `check/split-screen-2h`, run 48929116578 on 992736cc7) (lane B, split screen for two: who paused and any seated controller in the pause menu, each player's own class screen; the second player's low-health warning, minimap, objective markers and damage numbers; loading screen over the whole screen, weapon wheel inside its own view; a Split screen entry on the main menu)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - **St. John's, now lane B's track** (owner, 2026-11-30: "have the other account use an agent to keep working those st. johns needs and eventually the new work such as dekovan and chapel and gym"; earlier handed to the lead by lane F, owner, 2026-11-22: "try and wrap things up here"); the owner's words and answers are in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`, each step through MapMaker with a committed step list:**
@@ -251,6 +251,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-12** train check/train-20261212-020730 (e5ccae0a, run 48917233558), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-12** train check/train-20261212-001903 (766f61ff, run 48904853116), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-11** train check/train-20261211-231936 (8ae1f84a, run 48896893133), landed by CI (autoland) for splitters lead.
 - **2026-12-11** train check/train-20261211-211111 (0c5e1444, run 48876596692), landed by CI (autoland) for splitters lead.
