@@ -986,6 +986,8 @@ export const STAIR_EXIT_WORDS: Record<BuildingStair['kind'], string> = { straigh
 /** Where a stair arrives, in words (v67: the other hand when it turns left). */
 export const stairExitWords = (s: Pick<BuildingStair, 'kind' | 'turn'>): string => (s.turn === 'left' && TURNING_STAIRS.has(s.kind) ? STAIR_EXIT_WORDS[s.kind].replace(/right/g, 'left') : STAIR_EXIT_WORDS[s.kind]);
 
+/** (v67) Stair looks in words (the card). */
+export const STAIR_LOOK_LABELS: Record<NonNullable<BuildingStair['look']>, string> = { wood: 'Wood', metal: 'Metal' };
 /** (v67) A stair's options: which hand it turns, three bays long, its look, open treads, handrails. */
 export type StairOptions = Partial<Pick<BuildingStair, 'turn' | 'long' | 'look' | 'open' | 'rails'>>;
 /** Which options a kind takes (the card offers only these). */
