@@ -74,8 +74,9 @@ if (flag('--github')) {
     // The unit-test jobs' matrix: [{ name, args }] (vitest arguments).
     unit_jobs: JSON.stringify(units),
     perf: String(sel.perf),
-    // The perf job's checks: the draw-call budget and mass casualty (render code), MapMaker's times (the editor).
-    perf_checks: JSON.stringify([...(sel.perf ? ['budget', 'mass'] : []), ...(sel.mapmaker ? ['mapmaker'] : [])]),
+    // The perf job's checks: the draw-call budget, mass casualty and St. Jasper's draws at High (render code), MapMaker's
+    // times (the editor).
+    perf_checks: JSON.stringify([...(sel.perf ? ['budget', 'mass', 'stjaspers'] : []), ...(sel.mapmaker ? ['mapmaker'] : [])]),
     // The bot scorecard's quick check (pnpm bot-report --check): a change to the bots, navigation, the sim or its modes.
     bots: String(sel.bots),
     docs_only: String(sel.docsOnly),
