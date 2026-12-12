@@ -2,7 +2,7 @@
 
 QUEUE plan item 3b, phase 5 "Terrain, as the Ground workspace". The owner, 2026-12-12: **"run terrain as a second track"** (docs/MAP_REWORK.md 2.4): terrain no longer waits last in lane A's line, it runs beside the building blocks.
 
-**A spec to read, with the first slice built** (T1's first landing, `wip/terrain-1`, 2026-12-12: section 3, T1). Section 6 has seven questions, each with a recommendation (★); they are still open, and T1's Flatten change waits for the first. What the phase was planned to hold is the owner's decision of 2026-12-02 (docs/MAPMAKER_PARTS.md: "one Ground workspace and brush ring (size, strength, falloff; Alt picks), flatten without the lip, ramp, terrace, erosion, noise stamps, slope clamp, storey plateau; auto-paint rules saved with the map; rivers that carve their bed and lakes to a height"; decision 11, "terrain overhaul without caves").
+**A spec to read, with the first slice built** (T1's first landing, `wip/terrain-1`, 2026-12-12: section 3, T1). Section 6 has seven questions, each with a recommendation (★); the owner answered them on 2026-12-12 ("1c, the rest as recommended": section 6), so T1's Flatten stays as landed, with no one-pass Flatten. What the phase was planned to hold is the owner's decision of 2026-12-02 (docs/MAPMAKER_PARTS.md: "one Ground workspace and brush ring (size, strength, falloff; Alt picks), flatten without the lip, ramp, terrace, erosion, noise stamps, slope clamp, storey plateau; auto-paint rules saved with the map; rivers that carve their bed and lakes to a height"; decision 11, "terrain overhaul without caves").
 
 ## In short
 
@@ -61,7 +61,7 @@ Sizes as QUEUE: S one small landing, M one landing with real design, L several.
 
 **Still open in T1 (a second landing, T1b):**
 
-- **Flatten in one pass with a banked edge** waits for question 1. With this landing a Flatten already ends exactly on its height, and with a hard Falloff it is level right across (the two together may be all "the lip" was: the owner says). What is not built: setting the height in one pass instead of over a second or two of holding, and an edge that banks out like Fit ground (2 m for each metre) instead of the fade or a straight side.
+- **Flatten in one pass with a banked edge: not wanted** (owner, 2026-12-12, answer 1c: the step was the lip; the fix and the hard Falloff are enough).
 - **A stroke on the patch it touches** is measured, not built: section 3a.
 
 ### 3a. What a frame of a stroke costs (measured 2026-12-12, T1)
@@ -138,6 +138,17 @@ Held in HANDOFF by the session that builds the track; one slice a landing, each 
 - **Shared with lane A's building work**: `editorView.ts`, `editorInput.ts`, `index.html`, `mapActions.ts`, `schema.ts`. Edits there stay small and additive; when both lanes touch the same lines, separate trains.
 
 ## 6. Questions for the owner (★ = recommended)
+
+**Answered (owner, 2026-12-12): "1c, the rest as recommended".**
+1. **c)** The step was the lip: T1's fix (Flatten ends exactly on its height) and the hard Falloff are enough. **No one-pass Flatten with a banked edge.**
+2. **a)** Rules repaint only the grounds a rule owns; hand paint stays; Auto-paint has a switch and follows sculpting.
+3. **a)** Rivers are shallow by default (wade, slowed), deep only where the bed is dug deeper (swim).
+4. **a)** No current in the first version.
+5. **a)** The new tools sit in today's Environment → Terrain tab; the Ground workspace is the last slice.
+6. **a)** The order: T1, T2, T3, T4, T5, T6.
+7. **a)** Terrain stays inside today's budget (161 × 161 points at 2 m); bigger terrain in tiles is later engine work.
+
+The questions as asked:
 
 1. **The lip.** Flatten today leaves a shallow dish with a soft rim, and a ditch between two spots. Is that the lip you mean?
    a) ★ Yes: flatten sets the height exactly across its core in one pass, with a banked edge.  b) No, it is something else (say what you see).
