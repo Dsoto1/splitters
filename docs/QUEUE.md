@@ -99,6 +99,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/core-feel-speed-1 · 49b83ac9 · 48904600343` (lane B's core-feel session, 2026-12-12; core-feel pass, speed, first cuts on St. Jasper's: far pickups update less often, the pool's mirror drawn only in view and within reach, the sun shafts' occluders trimmed, the gate `pnpm perf:stjaspers`; green on attempt 1; docs/perf/2026-12-11-stjaspers-speed-1.md; the owner records St. Jasper's again after it lands)
 - `wip/foliage-look · 7bec3af54 · 48468566860` (lane B, Look pass 1's last two items: light through leaves; grass fading at its range and bending round players, bots, wheels and blasts, the blast pass's grass push joined into the same field; green on attempt 1; pictures docs/pictures/foliage-*.jpg OK'd by the owner 2026-12-10 (land as is, judge in game, strength can rise later))
 - `wip/perf-backdrop · d673f59dc · 48322533112` (lane B: backdrop batches switch levels by the instances' distances; pictures OK'd by the owner 2026-12-09; next train)
 - `wip/binbun-fx-b · 0cafb1b6a · 48379332582` (BinBun part B: fire in flight (flamethrower stream, flares, molotovs, fire zone and trap rings), portals' Shape and Look in MapMaker with their own blink, objective areas and MapMaker's Area of Light; pictures looked at by the lead and sent to the owner 2026-12-09; lands in a different train from `wip/binbun-fx-a`, which touches the same generated effect files)
