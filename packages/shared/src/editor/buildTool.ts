@@ -36,6 +36,12 @@ export const BUILD_STAIRS: readonly BuildingStair['kind'][] = ['straight', 'l', 
 /** A Build tool command, and the building placement it writes (gone, for an edit that takes its last bay out). */
 export type Result<T = { command: EditCommand; placement: string }> = T | { error: string };
 
+/**
+ * Not a refusal but nothing to do (said as a note, not in red; a click does nothing): a Room drawn inside a building
+ * where the floor is all there (roomInsideCommand). Its `error` is the note's text.
+ */
+export const isBuildNote = (r: object): boolean => 'note' in r && (r as { note?: unknown }).note === true;
+
 /** A building on the map: its placement and definition. */
 export interface PlacedBuilding {
   placement: SetPiecePlacement;
@@ -339,7 +345,7 @@ export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind
     }
   }
   const building: BuildingData = { roof: 'flat', storeys: [tidyStorey({ z: 0, bays: frameBays, ...(kind === 'floor' ? { edges: sortRecord(open) } : {}) })] };
-  // Drawn wholly inside a building's storey (designing a floor, 1d): a Room is a room inside it, walled round.
+  // Drawn wholly inside a building's storey (designing a floor, 1d): no walls added (owner, 2026-12-11); a floor taken out comes back.
   if (bays.every(([x, y]) => buildingAt(doc, x, y, level, library))) return roomInsideCommand(doc, rect, level, kind, library);
   // (A Room brings its ceiling: one taken out by hand under it comes back. v62.)
   return placePiece(doc, building, minX, minY, bays, level, library, { inPlace: opts.inPlace, clearCeiling: kind === 'room' });
@@ -430,7 +436,7 @@ function freePiece(doc: MapDocument, bays: readonly (readonly [number, number])[
 
 /**
  * The building a rectangle of bays lies wholly inside on a level (every bay one of its bays there), or null: a Room drawn
- * there is a room inside it (roomInsideCommand), not a new building.
+ * there is part of it (roomInsideCommand: no walls added), not a new building.
  */
 export function roomInside(doc: MapDocument, rect: BayRect, level: number, library: SetPieceLibrary = builtInSetPieces()): PlacedBuilding | null {
   let b: PlacedBuilding | null = null;
@@ -443,10 +449,10 @@ export function roomInside(doc: MapDocument, rect: BayRect, level: number, libra
 }
 
 /**
- * A Room drawn inside a building's storey (the owner, 2026-12-04: "add their own wall designs … as if they were just
- * designing that floor"): walls round the rectangle where none stand (an inner wall; a side left open on the outline
- * walled again), the openings and walls already there kept, one undo step. A Floor there has nothing to add. Refused
- * where a wall would cross a stair's flight or there is nothing to wall.
+ * A Room or Floor drawn wholly inside a building's storey. The owner, 2026-12-11: a Room inside a building adds no walls
+ * ("if i added a 'room' tile to a larger 'room' it would be redundant … should be left to the user in how they want
+ * walls placed"): where a floor was taken out it comes back (as Floor does), one undo step, and no wall goes up; where
+ * every bay has its floor it changes nothing and says so (a note: `note` set, not a refusal; nothing to undo).
  */
 function roomInsideCommand(doc: MapDocument, rect: BayRect, level: number, kind: 'room' | 'floor', library: SetPieceLibrary): Result {
   const b = roomInside(doc, rect, level, library);
@@ -454,48 +460,13 @@ function roomInsideCommand(doc: MapDocument, rect: BayRect, level: number, kind:
   const name = b.def.displayName;
   const building = cloneBuilding(b.def.building);
   const st = storeyFor(building, level - b.placement.z);
-  const set = new Set(st.bays);
-  const inRect = new Set(rectBays(rect).map(([x, y]) => bayKey(x, y)));
-  // (v62) A Room or Floor brings back a floor taken out there (a Room its ceiling too): Room = floor + walls + ceiling.
-  const frameRect = new Set([...inRect].map((k) => bayKey(...toFrame(b.placement, ...parseBay(k)))));
+  const frameRect = new Set(rectBays(rect).map(([x, y]) => bayKey(...toFrame(b.placement, x, y))));
   const bareBefore = st.noFloor?.length ?? 0;
-  const openBefore = st.noCeiling?.length ?? 0;
   st.noFloor = (st.noFloor ?? []).filter((k) => !frameRect.has(k));
-  if (kind === 'room') st.noCeiling = (st.noCeiling ?? []).filter((k) => !frameRect.has(k));
-  const restored = bareBefore - st.noFloor.length + (openBefore - (st.noCeiling?.length ?? 0));
-  if (kind === 'floor') return restored ? writeBuilding(doc, b, building, library) : { error: `There is floor here already (${name}): a Room draws walls round part of it` };
-  const edges = { ...(st.edges ?? {}) };
-  // The stairs' flights on this storey: a wall may not cut across one (between its bays).
-  const flights = (st.stairs ?? []).filter((s) => s.kind !== 'ladder').map((s) => new Set(stairBays(s).map(([x, y]) => bayKey(x, y))));
-  let added = 0;
-  for (const k of inRect) {
-    const [x, y] = parseBay(k);
-    for (const side of SIDES) {
-      const [dx, dy] = SIDE_DIRS[side];
-      if (inRect.has(bayKey(x + dx, y + dy))) continue;
-      const [fx, fy] = toFrame(b.placement, x, y);
-      const fs = sideToFrame(b.placement, side);
-      const g = gridEdgeOf(fx, fy, fs);
-      const key = canonicalEdgeKey(set, g);
-      if (!key) continue;
-      if (isOutline(set, g)) {
-        // A side left open on the outline is walled again (an opening there stays).
-        if (edges[key] === 'open') {
-          delete edges[key];
-          added++;
-        }
-        continue;
-      }
-      if (edgeAt(st, set, g).style !== 'none') continue;
-      const [[ax, ay], [bx, by]] = gridEdgeBays(g);
-      if (flights.some((f) => f.has(bayKey(ax, ay)) && f.has(bayKey(bx, by)))) return { error: 'A wall here would cut across the stair: draw the room round the whole flight' };
-      edges[key] = 'wall';
-      added++;
-    }
-  }
-  if (!added && !restored) return { error: `Already a room of ${name}: walls stand all round it (Wall and Erase change them)` };
-  st.edges = sortRecord(edges);
-  return writeBuilding(doc, b, building, library);
+  if (bareBefore !== st.noFloor.length) return writeBuilding(doc, b, building, library);
+  if (kind === 'floor') return { error: 'There is floor here already: draw walls with Wall' };
+  const note = { error: `Already part of ${name}’s room: draw walls with Wall`, note: true };
+  return note;
 }
 
 // ---------------------------------------------------------------- joining buildings
@@ -770,6 +741,26 @@ function freeWalls(doc: MapDocument, edges: readonly MapEdge[], level: number, l
     walls.set(mapEdgeKey(e), 'wall');
   }
   return freePiece(doc, [...bays.values()], level, library, { walls, floor: false, inPlace });
+}
+
+/**
+ * What a Wall's ghost shows (owner, 2026-12-11: "why when i want to place that wall, it shows some other tile with a
+ * ceiling being added too? why not just the wall?"): of the boxes a wall command adds, only those standing on its bay
+ * edges (the wall and its posts, within 0.7 m of each edge, from the level's floor up). A wall that joins a building
+ * can redraw parts of it elsewhere (a roof's parapet split at a new corner, cut at another level): those are the same
+ * building as before and stay out of the ghost.
+ */
+export function wallGhostBoxes<B extends { min: readonly number[]; max: readonly number[] }>(added: readonly B[], edges: readonly MapEdge[], level: number, levelHeight = 4): B[] {
+  const reach = 0.7;
+  const bands = edges.map(({ bay, side }) => {
+    const [x0, x1, z0, z1] = [(bay[0] - 1) * BAY, bay[0] * BAY, (bay[1] - 1) * BAY, bay[1] * BAY];
+    if (side === 'N') return [x0 - reach, x1 + reach, z1 - reach, z1 + reach];
+    if (side === 'S') return [x0 - reach, x1 + reach, z0 - reach, z0 + reach];
+    if (side === 'E') return [x1 - reach, x1 + reach, z0 - reach, z1 + reach];
+    return [x0 - reach, x0 + reach, z0 - reach, z1 + reach];
+  });
+  const floor = level * levelHeight - 0.01;
+  return added.filter((b) => b.min[1]! >= floor && bands.some(([x0, x1, z0, z1]) => b.min[0]! >= x0! && b.max[0]! <= x1! && b.min[2]! >= z0! && b.max[2]! <= z1!));
 }
 
 /**
