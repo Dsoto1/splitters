@@ -581,7 +581,6 @@ function fitAlong(o: { style: BuildingEdgeStyle; at: number; half: number }, a: 
   return 2 * reach <= b - a ? Math.min(Math.max(o.at, a + reach), b - reach) : (a + b) / 2;
 }
 
-<<<<<<< HEAD
 /**
  * Edge styles whose opening is a doorway a door hangs in (a door part is added in it), and the door it has while no
  * kind is chosen on the wall's card ("From the building's look"): the arched doorway its Arched door, the one leaf that
@@ -589,9 +588,6 @@ function fitAlong(o: { style: BuildingEdgeStyle; at: number; half: number }, a: 
  * door, Frontier's saloon doors), given its kind as the piece is placed (map/setPieces.ts setPieceParts).
  */
 const DOOR_LEAF: Partial<Record<BuildingEdgeStyle, NonNullable<DoorPart['style']>>> = { door: { role: 'door' }, door_arched: 'arched' };
-=======
-/** Edge styles whose opening is a doorway a door hangs in (a door part is added in it). */
-const DOOR_LEAF: Partial<Record<BuildingEdgeStyle, 'arched' | undefined>> = { door: undefined, door_arched: 'arched' };
 /** (v68) Porch steps under a raised ground floor: riser and tread (m), and how far the base and steps go into the ground. */
 export const PLINTH_RISE = 0.25;
 export const PLINTH_TREAD = 0.5;
@@ -599,7 +595,6 @@ const PLINTH_FOOT = 0.25;
 /** The plinth heights the card offers (m). */
 export const PLINTH_HEIGHTS = [0.25, 0.5, 0.75, 1, 1.25, 1.5] as const;
 
->>>>>>> 8d84f0076
 /** Openings a body passes through: the building's ports (`door` for doorways, `opening` for the rest). */
 const PORT_KIND: Partial<Record<BuildingEdgeStyle | 'none', 'door' | 'opening'>> = {
   door: 'door',
