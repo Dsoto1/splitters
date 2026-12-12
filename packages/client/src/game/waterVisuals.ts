@@ -15,6 +15,7 @@ import { MirrorTexture } from '@babylonjs/core/Materials/Textures/mirrorTexture'
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
+import { Frustum } from '@babylonjs/core/Maths/math.frustum';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
@@ -221,6 +222,8 @@ export class WaterVisuals {
   private readonly materials: ShaderMaterial[] = [];
   private mirror: MirrorTexture | null = null;
   private mirrorY = 0;
+  /** The liquid materials that show the mirror (their bodies in view keep it drawn: mirrorFor). */
+  private readonly mirrorMaterials = new WeakSet<ShaderMaterial>();
   private depth: DepthRenderer | null = null;
   /** The bodies drawn with the scene depth, and how far round each the depth matters (m). */
   private readonly bodies: { mesh: Mesh; below: number; above: number; side: number }[] = [];
@@ -341,6 +344,7 @@ export class WaterVisuals {
       defines,
       needAlphaBlending: look.alpha < 1 || !emissive,
     });
+    if (mirror) this.mirrorMaterials.add(m);
     m.backFaceCulling = false;
     const base = Color3.FromHexString(color);
     // Shallow: the liquid's own colour, lifted; deep: much darker and a little bluer (water) or browner (swamp).
@@ -421,6 +425,17 @@ export class WaterVisuals {
         if (!dirty) return;
         dirty = false;
         mirror.renderList = this.scene.meshes.filter((x) => mirrorable(x));
+      }) as Observer<unknown>,
+    );
+    // Drawn only while water that shows it is in a camera's view (`mirrorview`): out of view nothing reads it, and it
+    // was 43 draws of every High frame on St. Jasper's wherever you stood (docs/core-feel/2026-12-11-review.md). Back in
+    // view it is drawn again in that same frame, before the cameras.
+    this.observers.push(
+      this.scene.onBeforeRenderObservable.add(() => {
+        const cams = this.scene.activeCameras?.length ? this.scene.activeCameras : this.scene.activeCamera ? [this.scene.activeCamera] : [];
+        const users = this.bodies.filter((b) => this.mirrorMaterials.has(b.mesh.material as ShaderMaterial)).map((b) => b.mesh);
+        const want = waterInView(users, cams) ? 1 : 0;
+        if (mirror.refreshRate !== want) mirror.refreshRate = want;
       }) as Observer<unknown>,
     );
     return mirror;
@@ -846,4 +861,36 @@ function ringTexture(scene: Scene): RawTexture {
     }
   }
   return RawTexture.CreateRGBATexture(px, n, n, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+}
+
+/** A body of water shows its mirror out to this many times its longer side from a camera, and at least MIRROR_MIN_REACH. */
+export const MIRROR_REACH_SIDES = 6;
+export const MIRROR_MIN_REACH = 80;
+
+/**
+ * Whether any of `meshes` (switched on) is inside one of the cameras' views now, and near enough for its mirror to
+ * show: within MIRROR_REACH_SIDES of its longer side (St. Jasper's 22 m pool: 132 m; a lake: the whole map). Past
+ * that the water is a few pixels at a grazing angle and keeps the last picture it had. Each camera's view matrix is
+ * brought up to date first (this runs before the frame's render, which is what would otherwise do it), so water
+ * coming into view counts in the frame it does.
+ */
+export function waterInView(meshes: readonly AbstractMesh[], cameras: readonly Camera[]): boolean {
+  if (!meshes.length) return false;
+  for (const cam of cameras) {
+    const planes = Frustum.GetPlanes(cam.getViewMatrix().multiply(cam.getProjectionMatrix()));
+    const eye = cam.globalPosition;
+    for (const m of meshes) {
+      if (m.isDisposed() || !m.isEnabled()) continue;
+      const info = m.getBoundingInfo();
+      if (!info.isInFrustum(planes)) continue;
+      const lo = info.boundingBox.minimumWorld;
+      const hi = info.boundingBox.maximumWorld;
+      const dx = Math.max(lo.x - eye.x, 0, eye.x - hi.x);
+      const dy = Math.max(lo.y - eye.y, 0, eye.y - hi.y);
+      const dz = Math.max(lo.z - eye.z, 0, eye.z - hi.z);
+      const reach = Math.max(MIRROR_MIN_REACH, MIRROR_REACH_SIDES * Math.max(hi.x - lo.x, hi.z - lo.z));
+      if (dx * dx + dy * dy + dz * dz <= reach * reach) return true;
+    }
+  }
+  return false;
 }
