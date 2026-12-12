@@ -214,7 +214,6 @@ describe('fitted stairs', () => {
     const chosen = run(doc, stairCommand(doc, 4, 3, 0));
     expect(buildingChecks(only(chosen).def.building)).toEqual([]);
   });
-  it('a kind that can’t arrive where its shape leads is refused, with the reason', () => {
   it('the command says a flight has nothing behind its first step (for the hover’s warning), and not when it has', () => {
     const doc = hall();
     // Against the south wall, and from the hall's corner bay with no direction given (no way on any way round).
@@ -234,6 +233,7 @@ describe('fitted stairs', () => {
     // Open ground both sides: as given.
     expect(ownEdge(doc, { bay: [9, 9], side: 'N' }, 0)).toEqual({ bay: [9, 9], side: 'N' });
   });
+  it('a kind that can’t arrive where its shape leads is refused, with the reason', () => {
     const doc = hall();
     // An L by the hall's east wall would arrive outside it; a U on its north row has no room for its socket.
     expect(stairCommand(doc, 4, 3, 0, 'l', 'N')).toMatchObject({ error: expect.stringContaining('right of its top bay') });

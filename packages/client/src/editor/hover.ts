@@ -321,15 +321,16 @@ export class Hover {
         const off = acrossX ? z - d.position[2] : x - d.position[0];
         if (Math.abs(off) < 1.8 && y >= d.position[1] && y <= d.position[1] + 3) best = { t, at: d.position };
       }
-      const wall = best && this.nearestBox(ray, (b) => b.kind !== 'barrier' && this.app.expansion.partOf.get(b.sourceId ?? '') === hit.id);
+      const wall = best && this.nearestBox(ray, this.pieceBoxes(hit.id));
       if (best && (!wall || wall.distance > best.t - 0.3)) {
         const e = mapBayEdgeAt(best.at[0], best.at[2]);
         const level = Math.floor((best.at[1] + 0.01) / doc.classicStructure.levelHeight);
         return { kind: 'building', placement: hit.id, level, edge: { bay: e.bay, side: e.side } };
       }
     }
-    const mine = hit.kind === 'tile' ? (b: WorldBox) => b.sourceId === hit.id : (b: WorldBox) => this.app.expansion.partOf.get(b.sourceId ?? '') === hit.id;
-    const face = this.nearestBox(ray, (b) => b.kind !== 'barrier' && mine(b));
+    // A building's levels cut away above the one edited aren't in the way (as for Alt-click): a wall seen through the
+    // ceiling that isn't drawn is the wall clicked.
+    const face = this.nearestBox(ray, hit.kind === 'tile' ? (b) => b.kind !== 'barrier' && b.sourceId === hit.id : this.pieceBoxes(hit.id));
     if (!face || Math.abs(face.normal[1]) > 0.5) return null;
     const p: [number, number, number] = [ray.origin.x + ray.dir.x * face.distance, ray.origin.y + ray.dir.y * face.distance, ray.origin.z + ray.dir.z * face.distance];
     if (hit.kind === 'tile') {
@@ -345,7 +346,6 @@ export class Hover {
     return { kind: 'building', placement: hit.id, level, edge: { bay: e.bay, side: e.side } };
   }
 
-  /** Every drawn box the ray hits that `wanted` takes, nearest first, one hit a box (as nearestBox, without stopping at the first). */
   /**
    * For the Build tool's openings: a point just inside the building wall (or opening) whose face the pointer is on, on
    * the level being edited, so a click on a wall as seen puts the opening in that wall (the pointer's point on the
@@ -364,6 +364,7 @@ export class Hover {
     return { x: ray.origin.x + ray.dir.x * face.distance - face.normal[0] * 0.1, z: ray.origin.z + ray.dir.z * face.distance - face.normal[2] * 0.1 };
   }
 
+  /** Every drawn box the ray hits that `wanted` takes, nearest first, one hit a box (as nearestBox, without stopping at the first). */
   private boxesAlong(ray: { origin: Vec3; dir: Vec3 }, wanted: (b: WorldBox) => boolean): BoxHit[] {
     const boxes = this.app.visibleBoxes;
     const out: BoxHit[] = [];

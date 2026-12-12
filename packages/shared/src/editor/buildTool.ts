@@ -869,6 +869,10 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   const frameDir = dir ? sideToFrame(b.placement, dir) : kind === 'ladder' ? ladderWall(storey, set, fx, fy) : awayFromWall(storey, set, fx, fy, kind);
   if (!frameDir) return { error: kind === 'spiral' ? 'No room for a spiral here: it arrives over the bay beside it, which must be in the building' : 'No room for a stair here: a flight needs this bay and the next one in the building' };
   const stair: BuildingStair = { kind, bay: bayKey(fx, fy), dir: frameDir, storeys: 1 };
+  // Nothing behind its first tread to step on from (a wall, or the building's edge): built as asked, and said (the
+  // hover's warning; the building card's Walkable check says it too).
+  const way = stairApproach(stair);
+  const blocked = !!way.side && !(set.has(bayKey(way.bay[0], way.bay[1])) && passable(edgeAt(storey, set, gridEdgeOf(fx, fy, way.side)).style));
   const taken = new Set((storey.stairs ?? []).flatMap((s) => stairBays(s).map(([x, y]) => bayKey(x, y))));
   // (The stairwell of a stair from below is open: no floor to stand a stair on.)
   const well = stairwells(b.def.building).get(storey.z) ?? new Set<string>();
@@ -880,10 +884,6 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   const building = cloneBuilding(b.def.building);
   const st = storeyFor(building, storey.z);
   st.stairs = [...(st.stairs ?? []), stair];
-  // Nothing behind its first tread to step on from (a wall, or the building's edge): built as asked, and said (the
-  // hover's warning; the building card's Walkable check says it too).
-  const way = stairApproach(stair);
-  const blocked = !!way.side && !(set.has(bayKey(way.bay[0], way.bay[1])) && passable(edgeAt(storey, set, gridEdgeOf(fx, fy, way.side)).style));
   const up = storeyFor(building, storey.z + 1);
   const landing = stairLanding(storey, stair, stairwells(building).get(storey.z + 1) ?? new Set<string>());
   // (MapMaker 2b) An L, U, spiral or ramp arrives only where its shape leads: that bay must be over this storey.
