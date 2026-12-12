@@ -75,6 +75,8 @@ interface Drop {
   age: number;
   /** The splat its landing leaves (its kind's look and colour); null: none (bone chips). */
   splats: SplatKind | null;
+  /** A flung drop's speck (m across, always laid: goo and acid, `fling`); 0: blood's (small, now and then). */
+  speck: number;
 }
 
 interface Puff {
@@ -252,13 +254,32 @@ export class BloodVisuals {
     if (ground) this.splat(new Vector3(at.x, at.y - ground.dist, at.z), ground.normal, this.amount === 'heavy' ? 0.9 : 0.55, this.splatOf(style, kind), null, true);
   }
 
-  private drop(pos: Vector3, vel: Vector3, color: Color3, splats: SplatKind | null): void {
+  /**
+   * Drops of another fluid flung out all round from a burst (chemBurst.ts: the Goo Gun's goo, the Acid Blaster's acid),
+   * drawn whether or not blood is (they are the weapon's, not a body's): `n` drops at up to `speed` m/s, mostly outward
+   * and up, each landing as a speck of `look` about `speck` m across (optional: a busy frame skips some, Splats.land).
+   * `rnd`: their spread (seeded, so a burst looks the same each time).
+   */
+  fling(at: Vec3, color: string, look: SplatLook, n: number, speed: number, speck: number, rnd: () => number = Math.random): number {
+    const c = this.colorOf({ color } as BloodStyle);
+    let flung = 0;
+    for (let i = 0; i < n && this.drops.length < MAX_DROPS; i++) {
+      const a = rnd() * Math.PI * 2;
+      const s = speed * (0.45 + 0.55 * rnd());
+      const up = 0.25 + rnd() * 0.85;
+      this.drop(new Vector3(at.x, at.y, at.z), new Vector3(Math.sin(a) * s, up * s, Math.cos(a) * s), c, { look, color }, speck, 0.05 + rnd() * 0.05);
+      flung++;
+    }
+    return flung;
+  }
+
+  private drop(pos: Vector3, vel: Vector3, color: Color3, splats: SplatKind | null, speck = 0, size = 0.03 + Math.random() * 0.05): void {
     if (this.drops.length >= MAX_DROPS) return;
     const mesh = this.dropPool.take();
-    mesh.scaling.setAll(0.03 + Math.random() * 0.05);
+    mesh.scaling.setAll(size);
     mesh.position.copyFrom(pos);
     ((mesh as unknown as InstancedMesh).instancedBuffers.color as Color4).set(color.r, color.g, color.b, 1);
-    this.drops.push({ mesh, pos, vel, age: 0, splats });
+    this.drops.push({ mesh, pos, vel, age: 0, splats, speck });
   }
 
   /**
@@ -296,7 +317,7 @@ export class BloodVisuals {
         hit = physics.raycast(d.pos, dropDir, len);
       }
       if (hit || d.age > DROP_LIFE) {
-        if (hit && d.splats && Math.random() < 0.6) this.splat(d.pos.add(step.scale(hit.dist / len)), hit.normal, 0.05 + Math.random() * 0.09, d.splats, step.clone());
+        if (hit && d.splats && (d.speck > 0 || Math.random() < 0.6)) this.splat(d.pos.add(step.scale(hit.dist / len)), hit.normal, d.speck > 0 ? (d.speck / 2.6) * (0.7 + 0.6 * Math.random()) : 0.05 + Math.random() * 0.09, d.splats, step.clone());
         this.dropPool.give(d.mesh);
         continue;
       }

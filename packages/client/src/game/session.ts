@@ -218,7 +218,10 @@ import { onPadPress } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
-import { seatPad } from '../seatPad.ts';
+import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
+import { SeatPlayer } from './seatPlayer.ts';
+import { splitHud } from './couch.ts';
+import { couchSeats, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { MountState, type ClientMount } from './mountState.ts';
 import { RiderPlacement } from './riderPlacement.ts';
@@ -2826,6 +2829,7 @@ export class GameSession {
     this.opts.transport.close();
     this.abort.abort();
     this.input.dispose();
+    this.dropCouch();
     this.activeSound.stop();
     this.engineSound.stop();
     this.ambience?.stop();
@@ -3078,6 +3082,7 @@ export class GameSession {
         this.sfx.joined();
         const physics = new PhysicsWorld(geometry, mapTerrainMesh(loaded.map), environmentShapes(loaded.map));
         this.local = new LocalPlayer(physics);
+        this.dropCouch();
         // Your shots' prediction tests props by their real shape as the host does, model by model as they load
         // (game/propShotMeshes.ts); the last map's go.
         this.detachShots?.();
@@ -3110,6 +3115,8 @@ export class GameSession {
         this.scenario.apply(msg.sc);
         this.hud.show();
         this.hud.npcName = (id) => this.npcLook(id)?.label;
+        this.couchInfo = { teams, mode: MODE_LABELS[msg.rules.mode] ?? '', map: loaded.map.metadata.name };
+        this.sitCouch();
         this.updatePause();
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
@@ -3127,6 +3134,7 @@ export class GameSession {
       case 'roster':
         this.hud.setRoster(msg.players);
         this.lastRoster = msg.players;
+        for (const o of this.others) o.roster(msg.players);
         this.hostPanel.setPeople(this.peopleIn(msg.players), this.teamPeople(msg.players));
         if (this.peerHost) {
           // Hosting from the start: the listing waited for your name (updateListing).
@@ -3202,6 +3210,8 @@ export class GameSession {
         for (const ev of msg.ev ?? []) if (ev.e === 'ice' && !ev.on && ev.x) this.ice?.shatter(ev.s);
         this.ice?.apply(msg.ic);
         if (this.local) this.local.iced = !!this.ice?.heldSlots().has(this.slot);
+        // (After the doors, crates and barrels above: every seat's prediction replays against the same world.)
+        for (const o of this.others) o.snapshot(msg);
         this.ammoBoxes?.apply(msg.ab);
         this.seat = msg.me?.mo ?? null;
         this.uav = msg.me?.uv ?? 0;
@@ -3324,6 +3334,7 @@ export class GameSession {
           if (document.hidden && VISUAL_EVENTS.has(ev.e)) continue;
           if (!document.hidden) this.sfx.event(ev, posesNow, performance.now(), simMs);
           this.modeHud?.event(ev);
+          for (const o of this.others) o.event(ev);
           if (ev.e === 'hurt') this.hurtMoment(ev);
           if (ev.e === 'shot') {
             const def = CORE_WEAPONS[ev.w];
@@ -3714,6 +3725,20 @@ export class GameSession {
       case 'notice':
         this.hud.note(msg.text);
         this.hud.showMessage(msg.text, 4);
+        for (const o of this.others) o.seat.hud.note(msg.text);
+        break;
+      case 'seat': {
+        // Split screen: the host's answer to a seat sitting down (its place in the match) or leaving.
+        const o = this.others.find((x) => x.index === msg.i);
+        if (!o) break;
+        if (msg.slot === null && msg.reason) this.hud.note(`${seatName(msg.i)} can't join: ${msg.reason}`);
+        o.seated(msg.slot ?? -1, this.couchInfo?.teams ?? null, this.couchInfo?.mode ?? '', this.couchInfo?.map ?? '');
+        if (this.lastRoster) o.roster(this.lastRoster);
+        this.view.setSeatSlots([this.slot, ...this.others.map((x) => x.slot)]);
+        break;
+      }
+      case 'seats':
+        for (const s of msg.s) this.others.find((x) => x.index === s.i)?.state(msg.tick, s);
         break;
       case 'vote':
         this.voteMessage(msg.v === null ? null : parseVoteState(msg.v));
@@ -4078,6 +4103,78 @@ export class GameSession {
   /** Your favourite class's index in CLASS_IDS (the class screen marks it ★), or -1. */
   private favClassIndex(): number {
     return CLASS_IDS.indexOf(this.opts.career?.favClass() as (typeof CLASS_IDS)[number]);
+  }
+
+  /**
+   * Split screen (docs/SPLIT_SCREEN.md, step 2): the screen's players after the first (seatPlayer.ts). The first is
+   * this session's own player, as ever; a match with one seat has none here and runs as it always did.
+   */
+  private others: SeatPlayer[] = [];
+  private couchInfo: { teams: Parameters<Hud['setTeams']>[0]; mode: string; map: string } | null = null;
+  private undoSplit: (() => void) | null = null;
+
+  /** The match is loaded and the first player is in: the screen's other players sit down (a match on this machine only). */
+  private sitCouch(): void {
+    const transport = this.opts.transport;
+    const n = transport.addSeat ? couchSeats() : 1;
+    if (n <= 1) return;
+    const pads = defaultPads(n, standardPads());
+    this.input.padChoice = pads[0]!;
+    const { boxes, undo } = splitHud(n);
+    this.undoSplit = undo;
+    this.view.setSeats(n);
+    const host = {
+      view: this.view,
+      transport,
+      canvas: this.opts.canvas,
+      phase: () => this.phase,
+      timeLeft: () => this.timeLeft,
+      winner: () => this.winner,
+      rules: () => this.rules,
+      scores: () => this.scores,
+      allied: () => this.allied,
+      playing: () => !this.closed && !this.loadingUp && $('pause').hidden,
+      makeLocal: (slot: () => number, hud: Hud) => this.makeLocal(slot, hud),
+    };
+    this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
+    for (const o of this.others) transport.addSeat!(o.index, seatName(o.index));
+    (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
+  }
+
+  /** The screen's other players leave with the match (or before the next one is set up). */
+  private dropCouch(): void {
+    if (!this.others.length && !this.undoSplit) return;
+    for (const o of this.others) o.dispose();
+    this.others = [];
+    this.undoSplit?.();
+    this.undoSplit = null;
+    this.input.padChoice = 'first';
+    this.view.setSeats(1);
+    delete (window as unknown as { __couch?: unknown }).__couch;
+  }
+
+  /** A further seat's local player: the same world, map and rules as the first's (the welcome's setup). */
+  private makeLocal(slot: () => number, hud: Hud): LocalPlayer | null {
+    const first = this.local;
+    const rules = this.rules;
+    if (!first || !rules) return null;
+    const local = new LocalPlayer(first.physics);
+    local.pads = first.pads;
+    local.ladders = first.ladders;
+    local.ziplines = first.ziplines;
+    local.team = () => hud.team(slot())?.id ?? (rules.mode === 'core.coop' ? 'players' : null);
+    local.look = () => this.looks.get(slot());
+    local.scale = this.sizeOf(slot());
+    local.gravity = first.gravity;
+    local.rules = first.rules;
+    local.combat = first.combat;
+    local.liquids = first.liquids;
+    local.gravityZones = first.gravityZones;
+    local.portals = first.portals;
+    if (first.platforms) local.platforms = first.platforms;
+    if (first.portalOn) local.portalOn = first.portalOn;
+    local.zones = first.zones;
+    return local;
   }
 
   /** Everyone on one side against NPCs (co-op missions and Zombies). */
@@ -5249,6 +5346,12 @@ export class GameSession {
       this.updateScenarioHud(local, now);
       this.coachFrame(local, now, dt, ride, !!ride && seatDef?.role === 'driver' && ride.def.kind === 'vehicle');
       this.keyCardFrame(local, dt);
+    }
+    // Split screen: the screen's other players, each with their own controller, prediction, view and HUD.
+    if (this.others.length) {
+      const tick = Math.round(this.interp.renderTick(now));
+      for (const o of this.others) o.frame(dt, now, tick);
+      this.view.useSeat(0);
     }
     if (this.scenario) {
       this.view.scenario.apply(this.scenario.entities);

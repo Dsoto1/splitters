@@ -12,7 +12,7 @@ import { Matrix, Quaternion, Vector2, Vector3, Vector4 } from '@babylonjs/core/M
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { versioned } from '../assetUrl.ts';
 import { sampleCurve } from './muzzleFlash.ts';
-import { GOVERN_NEAR, governed, governedStride, governor } from './frameGovernor.ts';
+import { GOVERN_NEAR, farBlastAmount, farBlastShare, governed, governedStride, governor } from './frameGovernor.ts';
 import { Frustum } from '@babylonjs/core/Maths/math.frustum';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
 import { perfOn } from './perfSwitches.ts';
@@ -2134,6 +2134,12 @@ class Emitter {
 
   /** Starts as if it had been running (VfxOptions.prefill): most of its particles out already, at every age. */
   prefill = false;
+  /** Its particles drawn this many times the pack's size (a far explosion's fewer, larger ones: frameGovernor.ts farBlastAmount). */
+  size = 1;
+  /** Particles alive now (tools/perf: a far blast's count). */
+  get live(): number {
+    return this.parts.length;
+  }
 
   /** Emitting from `t` (seconds since the effect began) until `until`. */
   start(t: number, until: number): void {
@@ -2186,7 +2192,7 @@ class Emitter {
     else spawnPosition(pr, p.pos);
     spawnVelocity(pr, p.vel);
     if (carry) p.vel.addInPlace(carry);
-    p.scale = rnd(pr.scale[0], pr.scale[1]);
+    p.scale = rnd(pr.scale[0], pr.scale[1]) * this.size;
     p.angle = rnd(pr.angle[0], pr.angle[1]) * DEG;
     p.damp = rnd(pr.damp[0], pr.damp[1]);
     p.radial = rnd(pr.radial[0], pr.radial[1]);
@@ -2479,6 +2485,8 @@ interface Playing {
   phase: number;
   /** Moved by its handle since it last stepped: it steps this frame, wherever it is (a moving ball never lags). */
   moved: boolean;
+  /** An explosion (VfxOptions.blast): in view, every frame through its burst and every second frame after, however far (frameGovernor.ts governedStride). */
+  smooth: boolean;
 }
 
 /** An effect's reach (m) round its place at scale 1, for whether any of it is on screen (an explosion's smoke and debris). */
@@ -2542,6 +2550,12 @@ export interface VfxOptions extends VfxPlace {
    * in two seconds) in place of `main` (a one-shot) or `open` (a lasting effect); unknown names fall back.
    */
   anim?: string;
+  /**
+   * One-shots: an explosion (view.ts blastFx). In view it steps every frame through its burst at any distance (every
+   * second frame after), even while the frame governor cuts, and far off it starts with fewer, larger particles to pay for that (frameGovernor.ts farBlastShare;
+   * `?perfoff=farblast`: stepped and thrown like any other effect).
+   */
+  blast?: boolean;
 }
 
 /** A lasting effect playing (GodotVfx.start): move it, fade it, stop it. */
@@ -2580,7 +2594,7 @@ function rootMatrix(at: Vector3, place: VfxPlace): Matrix {
 }
 
 /** How often an effect placed by `root` steps (frameGovernor.ts governedStride): by its distance from `eye` and whether any of it is in view. */
-function strideOf(root: Matrix, eye: Vector3, planes: readonly Plane[], level: number): number {
+function strideOf(root: Matrix, eye: Vector3, planes: readonly Plane[], level: number, blastAge: number): number {
   const m = root.m;
   const x = m[12]!;
   const y = m[13]!;
@@ -2598,7 +2612,7 @@ function strideOf(root: Matrix, eye: Vector3, planes: readonly Plane[], level: n
   const dz = z - eye.z;
   // Measured to the nearest of its reach, so a big blast's near edge counts as near.
   const d = Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - r);
-  return governedStride(d * d, on, level);
+  return governedStride(d * d, on, level, blastAge);
 }
 
 /**
@@ -2768,6 +2782,14 @@ export class GodotVfx {
     };
     // Sub-emitter targets first, so their parents can find them.
     const subTargets = new Set(fx.nodes.map((n) => n.sub_emitter).filter((s): s is string => typeof s === 'string').map((s) => s.replace(/^\.\.\//, '')));
+    // A far explosion's particles: fewer and larger (frameGovernor.ts farBlastShare), decided as it starts. A sub-emitter's
+    // particles follow their parent's count, so they are only drawn larger, as their parent's are.
+    const blast = !loop && !!opts.blast && this.farBlast;
+    const cam = blast ? this.scene.activeCamera?.globalPosition : undefined;
+    const share = cam ? farBlastShare(Vector3.Distance(cam, at)) : 1;
+    if (share < 1) this.farBlasts++;
+    const farOf = (node: Json) => farBlastAmount(Math.max(1, Math.min(256, num(node.amount, 8))), share);
+    const parentOf = (name: string) => fx.nodes.find((n) => typeof n.sub_emitter === 'string' && n.sub_emitter.replace(/^\.\.\//, '') === name);
     const order = [...fx.nodes].sort((a, b) => Number(subTargets.has(String(b.name))) - Number(subTargets.has(String(a.name))));
     for (const node of order) {
       const name = String(node.name);
@@ -2793,7 +2815,11 @@ export class GodotVfx {
         const pm = (node.process_material ?? {}) as Json;
         // Godot's sub-emitter modes: 1 constant (`freq` a second), 4 at each particle's start (Fire VFX's smoke).
         const sub: SubEmit | undefined = target ? { emitter: target, freq, mode: num(pm.sub_emitter_mode, 1) === 4 ? 4 : 1, atStart: Math.max(1, Math.min(4, num(pm.sub_emitter_amount_at_start, 1))), keep: bool(pm.sub_emitter_keep_velocity, false) } : undefined;
-        const e = new Emitter(mesh, { ...(subTargets.has(name) ? { ...node, __subTarget: true } : node), ...thin }, placeOf(node), material, sub);
+        const sub2 = subTargets.has(name);
+        const far = share < 1 ? farOf(sub2 ? (parentOf(name) ?? node) : node) : null;
+        const fewer = far && !sub2 && far.amount < num(node.amount, 8) ? { amount: far.amount } : {};
+        const e = new Emitter(mesh, { ...(sub2 ? { ...node, __subTarget: true } : node), ...thin, ...fewer }, placeOf(node), material, sub);
+        if (far) e.size = far.size;
         const pass2 = num(node.draw_passes, 1) > 1 ? (node.draw_pass_2 as Json | undefined) : undefined;
         if (opts.trail) e.leaveTrail(root);
         if (opts.prefill && loop) e.prefill = true;
@@ -2836,7 +2862,7 @@ export class GodotVfx {
     }
     const level = loop ? 0 : 1;
     const gain = dim ? Math.max(0, Math.min(1, opts.gain ?? 1)) : 1;
-    const p: Playing = { t: 0, length: anim?.length ?? 1, root, emitters, props, tracks, started, speed: (opts.speed ?? 1) * slow, slowed: slow < 1, loop, stopAt: null, level, want: 1, minor: !!opts.minor, gain, fadeIn: dim ? Math.max(0, opts.fadeIn ?? 0) : 0, age: 0, step: GAIN_STEPS, pieces, owed: 0, phase: id % 6, moved: false };
+    const p: Playing = { t: 0, length: anim?.length ?? 1, root, emitters, props, tracks, started, speed: (opts.speed ?? 1) * slow, slowed: slow < 1, loop, stopAt: null, level, want: 1, minor: !!opts.minor, gain, fadeIn: dim ? Math.max(0, opts.fadeIn ?? 0) : 0, age: 0, step: GAIN_STEPS, pieces, owed: 0, phase: id % 6, moved: false, smooth: blast };
     if (dim) this.applyGain(p);
     this.playing.push(p);
     return p;
@@ -2911,7 +2937,7 @@ export class GodotVfx {
       const p = playing[i]!;
       p.owed += wall;
       if (eye && !p.moved) {
-        const stride = strideOf(p.root, eye, planes!, level);
+        const stride = strideOf(p.root, eye, planes!, level, p.smooth ? p.t : -1);
         if (stride > 1 && (frame + p.phase) % stride !== 0) {
           this.skipped++;
           playing[kept++] = p;
@@ -2930,6 +2956,13 @@ export class GodotVfx {
   private frameNo = 0;
   /** Far and off-screen effects step less often while the governor cuts (`?perfoff=fxstride`: never; tools/perf/crowd-cost CROWD_STRIDE_AB switches it). */
   stride = perfOn('fxstride');
+  /**
+   * Explosions (VfxOptions.blast) step every frame in view through their burst and start with fewer, larger particles far off
+   * (`?perfoff=farblast`: like any other effect, tools/perf/far-blast-cost switches it).
+   */
+  farBlast = perfOn('farblast');
+  /** Explosions started with fewer, larger particles (far off while the governor cuts), since the page opened (the flicker check's `farblast`). */
+  farBlasts = 0;
   /** Script time in `update` (ms) since the page opened (tools/perf/crowd-cost). */
   updateMs = 0;
   /** The camera's view planes this frame (kept: no garbage a frame). */
@@ -3040,6 +3073,13 @@ export class GodotVfx {
   /** How many effects are playing (tests). */
   get count(): number {
     return this.playing.length;
+  }
+
+  /** Particles alive in every playing effect (tools/perf/far-blast-cost). */
+  get particles(): number {
+    let n = 0;
+    for (const p of this.playing) for (const e of p.emitters.values()) n += e.live;
+    return n;
   }
 
   dispose(): void {
