@@ -6181,7 +6181,7 @@ async function editoradaptFlow(browser) {
   await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
 
   // ---- A ladder dragged up (the ladder tool, step 1): pressed on open ground and dragged up two steps, it climbs
-  // three storeys in one run, its landing on Level 3 on supports; one undo step.
+  // three storeys in one run, its landing on Level 3 on supports (Levels 1 and 2 hold its bay alone, as its shaft); one undo step.
   const tall = await page.evaluate(() => {
     const ed = window.__editor;
     ed.setLevel(0, true);
@@ -6205,7 +6205,7 @@ async function editoradaptFlow(browser) {
     const steps = ed.history.revision - r0;
     return { one, three, pressed, steps, storeys: d.building.storeys.map((s) => s.z), stair: d.building.storeys[0].stairs?.[0], ladders: d.parts.filter((q) => q.kind === 'ladder').map((q) => q.height), id: p.id };
   });
-  check(tall.pressed && tall.steps === 1 && /to Level 1/.test(tall.one) && /to Level 3 \(3 storeys, 12 m/.test(tall.three) && tall.stair?.kind === 'ladder' && tall.stair.storeys === 3 && tall.ladders.join() === '12' && tall.storeys.join() === '0,3', `a ladder pressed and dragged up climbs three storeys in one run: one 12 m ladder, its landing on Level 3 (${JSON.stringify(tall)})`);
+  check(tall.pressed && tall.steps === 1 && /to Level 1/.test(tall.one) && /to Level 3 \(3 storeys, 12 m/.test(tall.three) && tall.stair?.kind === 'ladder' && tall.stair.storeys === 3 && tall.ladders.join() === '12' && tall.storeys.join() === '0,1,2,3', `a ladder pressed and dragged up climbs three storeys in one run: one 12 m ladder, its landing on Level 3 (${JSON.stringify(tall)})`);
   await look([-70, 9, -24], [-58, 5, -8]);
   await shot('ladder-3-storeys');
   await page.keyboard.press('Control+z');
