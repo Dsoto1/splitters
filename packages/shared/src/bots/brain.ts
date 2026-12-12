@@ -6599,9 +6599,10 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * Switches for measuring with and without (tests; bot-report's and tools/bots/trace.ts's BOT_OFF=sideCorridors,hulls):
  * side lanes by a corridor of the side's trip (sideCorridor; off: laneWaypoint, as before), walking round still hulls
  * (pastHulls), Fireteams' CTF squad roles (squadDefend: the smallest of 4+ squads defends; off: Part 2's
- * fit-in-the-defenders rule), and the 2026-12-11 review's fixes 4 (pickupClaims: claims and reach), 5 (sniperStay: staying while it pays), 9 (engageKeep) and 10 (fightRead: bots read the fight).
+ * fit-in-the-defenders rule), and the 2026-12-11 review's fixes 4 (pickupClaims: claims and reach), 5 (sniperStay: staying while it pays), 9 (engageKeep) and 10 (fightRead: bots read the fight), and fix 4's follow-up
+ * (quietHunt: a squad on the enemy's side with no contact there looks for them elsewhere, director.ts ENEMY_SIDE_NEAR).
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,

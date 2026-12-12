@@ -1,7 +1,7 @@
 import { createRng, horizontalDistance, type Vec3 } from '../math.ts';
 import { TICK_RATE } from '../sim/constants.ts';
 import type { Corridor, Trip } from '../nav/corridors.ts';
-import type { OrderGoal } from './brain.ts';
+import { BOT_SWITCHES, type OrderGoal } from './brain.ts';
 import { laneWaypoint } from './explore.ts';
 import { hasTag, type BotProfile, type BotStyle } from './profile.ts';
 import { RegionMap, type RegionLayout } from './regions.ts';
@@ -103,6 +103,14 @@ const JOIN_RADIUS = 30;
 const GATHER_RADIUS = 25;
 /** A squad still this much closer (m) to its goal when its time there is up keeps the goal. */
 const GOAL_PROGRESS = 15;
+/**
+ * A squad already on the enemy's side (its leader within ENEMY_SIDE_NEAR m of one of their spawns) with no contact of the
+ * side's there (the last 20 s, RegionMap.contact) looks for them elsewhere: no goal at their spawn, no push toward it,
+ * regions the side hasn't seen lately. (Bot review fix 4's follow-up: with pickups no longer pulling bots across the
+ * map, St. Jasper's two sides passed each other and each sat in the other's spawn half, 2 kills a minute from minute 6
+ * of 15 on.)
+ */
+const ENEMY_SIDE_NEAR = 60;
 /** Roles (other than tag-driven sniping) only for matches with this many Player Bots. */
 export const ROLE_MIN_BOTS = 6;
 
@@ -245,6 +253,9 @@ export class BotDirector {
   }
 
   /** A side's pickup claims (made on first use). */
+  /** How many squad goals were picked away from the enemy's spawns, the squad there and quiet (ENEMY_SIDE_NEAR; trace). */
+  quietPicks = 0;
+
   claimsFor(side: string): PickupClaims {
     let b = this.claims.get(side);
     if (!b) this.claims.set(side, (b = new PickupClaims()));
@@ -445,8 +456,11 @@ export class BotDirector {
       if (!v.goal || arrived || tick >= c.goalUntil) {
         // Half the time straight for the enemy's side (a spawn point of theirs: fights keep happening), else a
         // region the side hasn't seen lately; either way by a route of the squad's own.
-        const toEnemy = !!towards?.length && this.rng() < 0.5;
-        const pick = toEnemy ? this.enemySide(towards!, list, c) : regions.pick({ from: leader.pos, tick, rng: this.rng, ideal: 70, novelty: 1, crowd: 0.6, towards, push: 1.8, avoidClaimed: true, contact: 1.2, samples: 32 });
+        // (On the enemy's side already, and quiet there: they aren't there. Regions not seen lately instead, ENEMY_SIDE_NEAR.)
+        const there = BOT_SWITCHES.quietHunt && !!towards?.some((t) => horizontalDistance(t, leader.pos) < ENEMY_SIDE_NEAR) && !regions.contactWithin(leader.pos, ENEMY_SIDE_NEAR, tick);
+        const toEnemy = !there && !!towards?.length && this.rng() < 0.5;
+        const pick = toEnemy ? this.enemySide(towards!, list, c) : regions.pick({ from: leader.pos, tick, rng: this.rng, ideal: 70, novelty: 1, crowd: 0.6, towards, push: there ? 0 : 1.8, avoidClaimed: true, contact: 1.2, samples: 32 });
+        if (there) this.quietPicks++;
         if (pick) {
           v.goal = pick.pos;
           c.region = pick.region;

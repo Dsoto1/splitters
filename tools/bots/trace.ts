@@ -368,6 +368,7 @@ function run(id: string, text: string, bots: number): void {
     const cl = m.director?.claims?.get?.(t.id);
     if (cl) counters.claimSkips = (counters.claimSkips ?? 0) + cl.skipped;
   }
+  if (typeof m.director?.quietPicks === 'number') counters.quietPicks = m.director.quietPicks;
   const file = `${out}/${id}-${mode.replace('core.', '')}-${bots}${seed !== 42 ? `-s${seed}` : ''}.json`;
   writeFileSync(file, JSON.stringify({ meta: { map: id, mode, bots, seconds, seed, asCharacter: !flags.includes('--raw-profiles'), tickRate: TICK_RATE, wallSeconds: +wall.toFixed(1), terrain: !!terrain, off, counters }, bots: botsInfo, ticks, events, clusterGoals, dirTicks, waves, kills, samples, posts, spots, pathEnds, stuckAt, fireAt, slow }));
   console.log(`${id} ${mode} ${bots} bots ${seconds}s: ${wall.toFixed(1)} s wall, ${events.length} events → ${file}`);
