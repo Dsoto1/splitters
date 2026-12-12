@@ -110,6 +110,7 @@
     "horde": 120,
     "pingrecap": 150,
     "oneplay": 120,
-    "splitscreen": 480
+    "splitscreen": 170,
+    "splitscreen2": 330
   }
 }
