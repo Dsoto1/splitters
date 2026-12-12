@@ -69,7 +69,7 @@ Everything else keeps its place below these.
 - Split screen step 2 (`wip/split-screen-2`, `wip/split-screen-2-view`).
 - `wip/blast-pass` (goo and acid get their own burst, the Blast pass's last piece): green 947023478, next train.
 **Owner's project thread**
-- S · **CI: shorter re-checks** (`claude/project-thread-8cboex`, 2026-12-11; no pull request, owner 2026-12-12): a change to `e2e/run.mjs` runs the flows it touches; a push after a red check run keeps the flows that passed; the plan job starts 40 s sooner. Goes to `check/ci-rechecks` once fewer than 4 check runs are in flight. HANDOFF, "CI: shorter re-checks"; docs/PROCESS.md.
+- S · **CI: shorter re-checks** (`claude/project-thread-8cboex`, 2026-12-11; no pull request, owner 2026-12-12): a change to `e2e/run.mjs` runs the flows it touches; a push after a red check run keeps the flows that passed; the plan job starts 40 s sooner. Checking on `check/ci-rechecks` (run 48944687151). HANDOFF, "CI: shorter re-checks"; docs/PROCESS.md.
 
 **Next (lane A)**
 - The house walkthrough in MapMaker (owner OK, 2026-12-11), to "Splitters FABLE 5.2" after the MapMaker batches land: a helper builds a small two-storey house from scratch with the mouse as the owner does, notes every surprise, extra click and confusing message.
