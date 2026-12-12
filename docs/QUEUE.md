@@ -68,6 +68,7 @@ Everything else keeps its place below these.
 - `wip/mode-review`: the mode review (owner, 2026-12-12), measuring bot matches of every mode; a report and a ranked fix list, no gameplay changes.
 - `wip/stairs-join` (the split-screen session's wide staircase, on top of `wip/mapmaker-stairs`): green 154f48088, run 48963897859, next train.
 - `wip/core-feel-review` (lane B's core-feel session).
+- `wip/mode-fixes-2-ctf` (mode review fix 3: CTF run groups and a fresh group after a minute without the flag; takes 9.2 → 12.5 a match, first take 170 → 106 s, draws 6 → 4, captures flat): built, to check (docs/bots/2026-12-12-mode-fixes2-ctf.md).
 - `wip/mapmaker-porch` (open branch).
 - `wip/mode-fixes-1` (mode review fixes 1 and 2: Bomb/Hostage first to 4 rounds with the time by size, Elimination's big-map rounds; KOTH bots hold the hill): built, to check (docs/bots/2026-12-12-mode-fixes1.md).
 - M · B · **Core-feel pass, the builds** (owner, 2026-12-11: "All recs good with me" on docs/core-feel/2026-12-11-review.md's 12 decisions): `wip/core-feel-guns` (no dropped clicks, spread recovery, a crosshair that shows spread, armour-break and kill feedback, the gun report repaired), `wip/core-feel-move` (slides, ladders, jump forgiveness, the roll, 8 s of sprint, a small slide-jump bonus), `wip/core-feel-bots` (sprint between fights, targets held through a blink, no spraying past range; after `wip/bot-notice`), then speed and the gun tuning. HANDOFF has the claims.
