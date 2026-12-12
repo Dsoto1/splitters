@@ -1543,7 +1543,15 @@ export class GameSession {
     // First person: full body or arms only (Options → Display), applied at once.
     window.addEventListener('tiletrigger:first-person', () => this.view.setFirstPersonMode(loadFirstPersonMode()), { signal });
     bindFullscreenButton($('pause-fullscreen') as HTMLButtonElement, signal);
-    document.addEventListener('pointerlockchange', () => this.updatePause(), { signal });
+    document.addEventListener(
+      'pointerlockchange',
+      () => {
+        // The mouse taken again: a Menu press from before it (split screen, pauseAsk) is spent.
+        if (document.pointerLockElement) this.pauseAsk = null;
+        this.updatePause();
+      },
+      { signal },
+    );
     // Esc: in the game, the browser's own Esc releases the mouse and the menu opens (in fullscreen with
     // Keyboard Lock the page holds Esc, so the press releases the mouse here). In the menu, each press goes
     // back one level (dialog, then tab, then resume). A press the browser used (leaving fullscreen in Safari,
@@ -1839,7 +1847,8 @@ export class GameSession {
     this.showFightHint(!this.input.locked && !!this.local && !this.closed && !this.engaged && !this.pauseAsked && !this.loadingUp && !vote && !this.picker?.isOpen);
     if (was && !$('pause').hidden) {
       // Split screen: the menu says who paused (the seat whose controller pressed Menu; Esc is the first player's).
-      this.pausedBy = this.pauseAsk && performance.now() - this.pauseAsk.at < 1500 ? this.pauseAsk.seat : 0;
+      // (Not by the clock: on a slow page the mouse can come back seconds after the press, and it was still theirs.)
+      this.pausedBy = this.pauseAsk?.seat ?? 0;
       this.pauseAsk = null;
       $('pause-heading').textContent = this.others.length ? `Paused by ${seatName(this.pausedBy)}` : 'Paused';
       for (const n of document.querySelectorAll('#pause .pause-refused')) n.remove();
@@ -3848,8 +3857,11 @@ export class GameSession {
   private stagedAt = 0;
   /** Esc was pressed while the pause menu waited (loading, the countdown): it shows from then on. */
   private pauseAsked = false;
-  /** Split screen: the seat whose controller last pressed Menu (null: nobody since the menu last opened), and who paused. */
-  private pauseAsk: { seat: number; at: number } | null = null;
+  /**
+   * Split screen: the seat whose controller pressed Menu in play (the mouse held; null: nobody since the menu last
+   * opened or the mouse was last taken), and who paused.
+   */
+  private pauseAsk: { seat: number } | null = null;
   private pausedBy = 0;
   private boardUntil = 0;
 
@@ -4179,8 +4191,12 @@ export class GameSession {
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
     if (this.minimapMap) for (const o of this.others) o.seat.hud.minimap.setMap(this.minimapMap);
     for (const o of this.others) transport.addSeat!(o.index, seatName(o.index));
-    this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now() });
-    for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now() });
+    // A press counts in play only (the mouse held): it lets the mouse go, and the pause that follows is that seat's.
+    const ask = (seat: number) => () => {
+      if (this.input.locked) this.pauseAsk = { seat };
+    };
+    this.input.onMenu = ask(0);
+    for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = ask(o.index);
     (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
   }
 

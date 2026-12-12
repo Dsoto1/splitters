@@ -20567,6 +20567,22 @@ async function crashreportFlow(browser) {
 }
 
 /**
+ * Split screen: the first player in play (the mouse held, the pause menu away) before a controller's Menu is pressed.
+ * A slow page can still have the menu up from before (Resume, with a real click) or take the mouse late (another
+ * click on the view): a Menu press then lands on a pause that is already the first player's.
+ */
+async function splitInPlay(page) {
+  const playing = (ms) => page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: ms }).then(() => true, () => false);
+  if (await playing(T(1000))) return true;
+  for (const until = Date.now() + T(30000); Date.now() < until; ) {
+    if (await page.evaluate(() => !document.getElementById('pause').hidden)) await page.click('#resume', { timeout: T(5000) }).catch(() => {});
+    else await page.mouse.click(640, 180);
+    if (await playing(T(5000))) return true;
+  }
+  return false;
+}
+
+/**
  * Split screen, step 2 (docs/SPLIT_SCREEN.md): two players on one screen in a match on this machine. `?seats=2` sits
  * the second player (the Players tab does in the menus); tests drive it with `window.__autoInput1`.
  */
@@ -20696,8 +20712,7 @@ async function splitscreenFlow(browser) {
   // controller drives it, but only the first player turns Reduce flashing off; their Menu resumes.
   {
     const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
-    await page.mouse.click(640, 180);
-    const held = await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
+    const held = await splitInPlay(page);
     await tap(9);
     const paused = await page.waitForFunction(() => !document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
     const heading = await page.evaluate(() => document.getElementById('pause-heading').textContent);
@@ -20743,14 +20758,13 @@ async function splitscreenFlow(browser) {
     // Mid-life: the second player pauses, and Change class (named for them) opens their class screen, not the first's.
     await page.evaluate(() => document.querySelectorAll('#hud')[0].querySelector(':scope > #class-menu button')?.click());
     await page.waitForFunction(() => document.querySelectorAll('#hud')[0].querySelector(':scope > #class-menu')?.hidden === true, null, { timeout: T(10000) }).catch(() => {});
-    await page.mouse.click(640, 180);
-    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    const held = await splitInPlay(page);
     await tap(9);
     await page.waitForFunction(() => !document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
     const label = await page.evaluate(() => { const b = document.getElementById('pause-class'); const t = b.hidden ? '(hidden)' : b.textContent; b.click(); return t; });
     await page.waitForFunction(() => document.querySelectorAll('#hud')[1]?.querySelector(':scope > #class-menu')?.hidden === false, null, { timeout: T(10000) }).catch(() => {});
     const again = (await menus()).map((m) => m?.open ?? null);
-    check(label === 'Change class (Player 2)' && again[0] === false && again[1] === true && errs.length === 0, `paused by the second player, Change class is theirs and opens their class screen only (${JSON.stringify({ label, again, errs })})`);
+    check(held && label === 'Change class (Player 2)' && again[0] === false && again[1] === true && errs.length === 0, `paused by the second player, Change class is theirs and opens their class screen only (${JSON.stringify({ held, label, again, errs })})`);
     await context.close();
   }
   // The second player's own low-health warning, minimap, objective markers and damage numbers (Capture the Flag).
@@ -20785,8 +20799,17 @@ async function splitscreenFlow(browser) {
       foe.move = { ...foe.move, pos: { x: c.move.pos.x + Math.sin(a.yaw) * 1.6, y: c.move.pos.y, z: c.move.pos.z + Math.cos(a.yaw) * 1.6 }, velY: 0, grounded: true };
       foe.maxHealth = foe.health = 100000;
       foe.speedMul = 0;
-    }, { slot: second, yaw: await page.evaluate(() => { const i = window.__couch.seats[0].seat.input; i.pitch = 0; return i.yaw; }) }).catch(() => {});
-    await stage();
+      return { slot: foe.slot, at: { x: foe.move.pos.x, z: foe.move.pos.z }, tick: m.tick };
+    }, { slot: second, yaw: await page.evaluate(() => { const i = window.__couch.seats[0].seat.input; i.pitch = 0; return i.yaw; }) }).catch(() => null);
+    // The bots held (none walks into the line of fire), and each shot fired once this page draws the enemy where it
+    // was put: shots are lag compensated (seenAt), so on a slow page a shot fired sooner is judged against where the
+    // screen still had everyone, and its number floats over wherever the body it hit is now.
+    const staged = async () => {
+      const st = await stage();
+      if (st) await seenAt(page, st.slot, st.at, T(10000), st.tick);
+    };
+    await holdBots(page);
+    await staged();
     const warned = await page.waitForFunction(() => Number(getComputedStyle(document.querySelectorAll('#hud')[1].querySelector(':scope > #low-health') ?? document.body).opacity) > 0.1 && document.querySelectorAll('#hud')[1].querySelector(':scope > #low-health'), null, { timeout: T(15000) }).then(() => true, () => false);
     // Every number noted as it is first placed (it lives under a second: a later look can miss it).
     await page.evaluate(() => {
@@ -20797,14 +20820,14 @@ async function splitscreenFlow(browser) {
           el.dataset.noted = '1';
           const r = el.getBoundingClientRect();
           const box = h.getBoundingClientRect();
-          window.__dmg2[i].push({ text: el.textContent, inside: r.width > 0 && r.top >= box.top && r.bottom <= box.bottom && r.left >= box.left && r.right <= box.right });
+          window.__dmg2[i].push({ text: el.textContent, inside: r.width > 0 && r.top >= box.top && r.bottom <= box.bottom && r.left >= box.left && r.right <= box.right, at: [r.left - box.left, r.top - box.top, r.width, r.height].map(Math.round) });
         };
         new MutationObserver((changes) => { for (const c of changes) note(c.target); }).observe(h.querySelector('#damage-numbers'), { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
       });
     });
     let numbered = [];
     for (let i = 0; i < 24 && !numbered.length; i++) {
-      if (i % 2 === 0) await stage();
+      if (i % 2 === 0) await staged();
       await page.evaluate((on) => (window.__autoInput1 = { buttons: on ? 2 : 0 }), i % 2 === 0);
       await page.waitForFunction(() => window.__dmg2[1].length > 0, null, { timeout: T(2500) }).catch(() => {});
       numbered = await page.evaluate(() => window.__dmg2[1]);
