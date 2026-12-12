@@ -896,7 +896,7 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
     up.edges = landing.edges;
   } else {
     // The top of the flight must land on a floor: the stairwell and the arrival bay join the storey above.
-    up.bays = [...new Set([...up.bays, ...landing.bays])];
+    joinLanding(up, landing.bays);
   }
   const r = writeBuilding(doc, b, building, library);
   return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir), landing: fresh ? 'new' : 'joins', ...(blocked ? { blocked: true } : {}) };
@@ -921,6 +921,34 @@ function freeStair(doc: MapDocument, bx: number, by: number, level: number, kind
     return s;
   });
   return 'error' in r ? r : { ...r, ...out, free: true };
+}
+
+/**
+ * A stair's landing joining a storey that is there already (an outside stair up a wall to an upper floor; a stair up
+ * to a floor smaller than the one below): the storey's bays stay as they were built. A wall that was its outline and
+ * now stands between it and the landing stays a wall (a Doorway through it is the user's to add); the landing's own
+ * outer sides are open, as a fresh landing's (owner, 2026-12-05: no walls round a landing unless the user adds them).
+ */
+function joinLanding(up: BuildingStorey, bays: readonly string[]): void {
+  const before = new Set(up.bays);
+  const added = bays.filter((k) => !before.has(k));
+  if (!added.length) return;
+  const after = new Set([...up.bays, ...added]);
+  const edges = rekeyEdges(after, up.edges);
+  for (const k of added) {
+    const [x, y] = parseBay(k);
+    for (const s of SIDES) {
+      const g = gridEdgeOf(x, y, s);
+      const n = bayKey(x + SIDE_DIRS[s][0], y + SIDE_DIRS[s][1]);
+      const key = canonicalEdgeKey(after, g)!;
+      if (before.has(n)) {
+        const was = edgeAt(up, before, g);
+        if (!was.stored && was.style === 'wall') edges[key] = 'wall';
+      } else if (!after.has(n) && edges[key] === undefined) edges[key] = 'open';
+    }
+  }
+  up.bays = [...after];
+  up.edges = sortRecord(edges);
 }
 
 /**

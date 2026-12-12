@@ -80,7 +80,15 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    stair goes straight on (choosing a side to step off to makes it single again).
    Not built, and why: a short steep stair in one bay. A storey is 4 m; in one bay the treads would be 0.24 m, and the
    navmesh reads treads under about 0.4 m as a ledge, so no bot could climb it (a Ladder is the one-bay way up).
-   Still to come: outside stairs.
+   **Outside stairs** (step 4, first part): a Stair placed on open ground against a building joins it and stands on
+   its own small floor, as before; two things were wrong and are fixed. The Walkable check took its first step, at the
+   building's edge, for one against a wall: on the ground storey a stair is now stepped onto from the open ground behind
+   it (through an open side), and where it arrives counts as reached. And its landing joining a floor already built
+   above took that floor's wall beside it away (the wall became an inside edge with nothing on it) and walled the
+   landing in: the wall now stays a wall (a Doorway through it is the user's to add) and the landing's outer sides are
+   open (`joinLanding`, buildTool.ts). So: a metal stair with open treads and handrails up a wall to a door upstairs
+   is a Stair outside, its look on its card, and a Doorway on the upper wall.
+   Still to come: porch steps (a few steps to a raised floor), a fire escape over several storeys, a stair to a roof.
 10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns
     on by itself). A basement's outer walls are retaining walls, no windows offered.
 11. **Style for the whole building.** With a building selected, the inspector's first row is **Style** (Collegiate

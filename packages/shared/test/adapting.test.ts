@@ -294,6 +294,36 @@ describe('fitted stairs', () => {
     expect([...only(mid).def.building.storeys[1]!.bays].sort()).toEqual(['1,1', '1,2', '1,3', '1,4', '2,1', '2,2', '2,3', '2,4']);
     expect(buildingChecks(only(mid).def.building)).toEqual([]);
   });
+  it('an outside stair up a wall to a door on the floor above: the upper wall stays, the landing is open, the checks pass, bots climb it into the room', () => {
+    // A house four bays square, two storeys; a metal stair outside its east wall, a door from its landing on Level 1.
+    let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 5 }, 0));
+    doc = run(doc, openingCommand(doc, { bay: [3, 2], side: 'S' }, 0, 'door'));
+    doc = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 5, y1: 5 }, 1));
+    doc = run(doc, stairCommand(doc, 6, 2, 0, 'straight', 'N', undefined, { options: { look: 'metal', open: true, rails: true } }));
+    expect(buildingsOn(doc)).toHaveLength(1);
+    // Before a door: the room upstairs is still walled off from the landing (its wall did not go with the join).
+    const up = () => only(doc).def.building.storeys.find((q) => q.z === 1)!;
+    expect(up().edges).toMatchObject({ '3,0:E': 'wall', '3,1:E': 'wall', '3,2:E': 'wall', '4,2:E': 'open', '4,2:N': 'open' });
+    expect(buildingChecks(only(doc).def.building).map((c) => c.message)).toEqual([expect.stringContaining('Level 1: 16 bays can’t be walked to')]);
+    doc = run(doc, openingCommand(doc, { bay: [5, 4], side: 'E' }, 1, 'door'));
+    const b = only(doc);
+    expect(up().edges).toMatchObject({ '3,0:E': 'wall', '3,1:E': 'wall', '3,2:E': 'door' });
+    expect(buildingChecks(b.def.building)).toEqual([]);
+    expect(checkSetPieceDefinition(b.def)).toEqual([]);
+    const map = played(doc);
+    const geo = buildMapGeometry(map);
+    const physics = new PhysicsWorld(geo, mapTerrainMesh(map));
+    const nav = NavWorld.build(geo, mapTerrainMesh(map), navLinks(map.entities, physics));
+    // From the stair's foot (its first treads, at the building's edge) to the middle of the room upstairs, and back.
+    const [fx, fz] = mapBayCentre(6, 2);
+    const [tx, tz] = mapBayCentre(4, 4);
+    const from: Vec3 = { x: fx, y: 2 * (STOREY / 16), z: fz - 1.2 };
+    const to: Vec3 = { x: tx, y: STOREY, z: tz };
+    const path = nav.findPath(from, to);
+    expect(path?.length).toBeGreaterThan(0);
+    const last = path!.at(-1)!;
+    expect(Math.hypot(last.x - to.x, last.y - to.y, last.z - to.z)).toBeLessThan(0.5);
+  });
   it('(v67) a stair’s options change on its card: the look in place, the hand and the length move its socket (refused where it won’t fit), one undo step', () => {
     // A hall five bays wide (2..6 × 2..5), so an L from its middle column fits either hand.
     let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 6, y1: 5 }, 0));
