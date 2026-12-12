@@ -718,7 +718,8 @@ export class Hover {
         return;
       }
       if (this.app.tool.kind === 'erase' || this.app.input.drag || this.app.looking || this.app.input.marquee) this.app.ring.hover(null);
-      const target = this.app.input.drag || this.app.looking || this.app.input.marquee ? null : this.pick();
+      // (Off the view, over a panel or out of the window, nothing is under the pointer: no outline stays lit where it left.)
+      const target = this.app.input.drag || this.app.looking || this.app.input.marquee || !this.app.pointerAt ? null : this.pick();
       this.hoveredPiece = target?.kind === 'setpiece' ? target.id : null;
       const cells = target?.kind === 'setpiece' ? (this.app.expansion.footprints.get(target.id) ?? []) : [];
       this.app.view.setPickHighlight(this.app.doc, target, this.app.tool.kind === 'erase' ? 'erase' : 'pick', this.app.history.revision, cells);
