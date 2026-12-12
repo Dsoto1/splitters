@@ -4395,6 +4395,7 @@ export class FrontEnd {
       ['Sprint / ping', 'L3 / D-pad up'],
       ['Pause menu (Menu again, or B, resumes)', 'Menu'],
       ['Scoreboard (while held)', 'View'],
+      ['Whole map (a quick tap)', 'View'],
       ['Third person / vehicle camera', 'R3'],
     ];
     const bindingList = (rows: [string, string][]) => el('div', { class: 'controls' }, ...rows.map(([a, k]) => el('div', {}, el('span', { textContent: a }), kbd(k))));

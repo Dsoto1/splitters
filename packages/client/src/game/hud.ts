@@ -1028,7 +1028,7 @@ export class Hud {
   }
 
   /** The kill cam's banner: who killed you, with what, and the health they have left (null hides it). */
-  setKillCam(k: { name: string; color: string; weapon: string; hp: number | null; team?: number } | null): void {
+  setKillCam(k: { name: string; color: string; weapon: string; hp: number | null; team?: number; skip?: string } | null): void {
     let el = this.$('killcam');
     if (!el) {
       if (!k) return;
@@ -1038,10 +1038,10 @@ export class Hud {
     }
     el.hidden = !k;
     if (!k) return;
-    const key = `${k.name}|${k.color}|${k.weapon}|${k.hp}|${k.team ?? -1}`;
+    const key = `${k.name}|${k.color}|${k.weapon}|${k.hp}|${k.team ?? -1}|${k.skip ?? ''}`;
     if (el.dataset.key === key) return;
     el.dataset.key = key;
-    el.innerHTML = `<small>Killed by</small> <b style="color:${escapeHtml(k.color)}">${teamSymbolSvg(k.team ?? -1)}${escapeHtml(k.name)}</b> <span class="kc-w"></span>${k.hp === null ? '' : ` <span class="kc-hp">${k.hp > 0 ? `${k.hp} HP left` : 'down'}</span>`}<em>Click or Space: skip</em>`;
+    el.innerHTML = `<small>Killed by</small> <b style="color:${escapeHtml(k.color)}">${teamSymbolSvg(k.team ?? -1)}${escapeHtml(k.name)}</b> <span class="kc-w"></span>${k.hp === null ? '' : ` <span class="kc-hp">${k.hp > 0 ? `${k.hp} HP left` : 'down'}</span>`}<em>${escapeHtml(k.skip ?? 'Click or Space: skip')}</em>`;
     const icon = weaponIcon(k.weapon);
     const slot = el.querySelector('.kc-w')!;
     slot.textContent = weaponLabel(k.weapon);

@@ -17,6 +17,8 @@ import { STICK_DEADZONE, loadMousePrefs, type MousePrefs } from './mousePrefs.ts
 export { keyLabel } from './keyBindings.ts';
 /** Held this long, the wheel key (or a controller's Y) opens the wheel; a shorter press is a tap. */
 export const WHEEL_HOLD_MS = 180;
+/** A controller's View / Back button let go within this is a tap (the whole map); held longer it is the scoreboard. */
+export const PAD_TAP_MS = 200;
 
 /**
  * When a key event happened, on performance.now()'s clock: its own timestamp, not when the page got to it. A tap of
@@ -191,6 +193,8 @@ export class InputState {
   private dpad = { l: { at: 0, lean: false, aimed: false }, r: { at: 0, lean: false, aimed: false } };
   /** When B went down (0: not held), and whether the hold already made prone (a tap is the crouch). */
   private padBAt = 0;
+  /** When View / Back went down on the controller (0: not down): a tap is the whole map, held it is the scoreboard. */
+  private padBackAt = 0;
   private padBProne = false;
   /** A controller has been used since the page loaded (its sticks and triggers count). */
   padActive = false;
@@ -821,7 +825,13 @@ export class InputState {
     p.fire = !!down[PAD.rt];
     p.zoom = !!down[PAD.lt];
     // View / Back shows the scoreboard while held; Menu opens the pause menu (the page lets the mouse go).
-    p.back = !this.rangePicker && !!down[PAD.back];
+    // (A quick tap of View is the whole map instead: the board waits out a tap's length.)
+    if (pressed(PAD.back)) this.padBackAt = performance.now();
+    p.back = !this.rangePicker && !!down[PAD.back] && performance.now() - this.padBackAt >= PAD_TAP_MS;
+    if (!down[PAD.back] && p.prev[PAD.back]) {
+      if (!this.rangePicker && this.padBackAt && performance.now() - this.padBackAt < PAD_TAP_MS) this.onAction.get('bigMap')?.();
+      this.padBackAt = 0;
+    }
     if (this.rangePicker && pressed(PAD.back)) this.onAction.get('rangePicker')?.();
     if (pressed(PAD.start)) {
       this.onMenu?.();
@@ -847,6 +857,7 @@ export class InputState {
       if (pressed(PAD.rb)) this.specStep++;
       if (pressed(PAD.lb)) this.specStep--;
       if (pressed(PAD.y)) this.specToggle = true;
+      p.sprint = !!down[PAD.l3];
       if (down.some(Boolean) || lx || ly || rx || ry) this.specUsed = true;
       p.leanL = p.leanR = false;
       this.dpad.l.at = this.dpad.r.at = this.padBAt = 0;
@@ -985,9 +996,9 @@ export class InputState {
     return (this.active('freeUp') || this.pad.fire ? 1 : 0) - (this.active('freeDown') || this.pad.zoom ? 1 : 0);
   }
 
-  /** The free camera's faster key (Shift) held. */
+  /** The free camera's faster key (Shift; the left stick pressed on a controller) held. */
   get freeFast(): boolean {
-    return this.active('freeFast');
+    return this.active('freeFast') || (this.spectating && this.pad.sprint);
   }
 
   /** Consume a pending fire mode switch (its key: U). */

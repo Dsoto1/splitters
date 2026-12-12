@@ -267,6 +267,7 @@ Everything else keeps its place below these.
 ## Done (last week)
 - **2026-12-12** fix batch `wip/fixes-20261212` (lane A, checking): goo puddle bubbles fewer (10, not 24) and fading out under half as high (content/vfx.json `tune`; docs/LOOK.md "Goo and acid zones"; pictures docs/pictures/fix-goo-bubbles-{before,after}.jpg).
 - **2026-12-12** fix batch `wip/fixes-20261212` (lane A, checking): Split screen hidden on phones and tablets (the menu entry and Match setup's Players tab) unless a controller is connected; it comes and goes with the pad (docs/SPLIT_SCREEN.md).
+- **2026-12-12** train check/train-20261212-174833 (dcf07cf2, run 49006068485), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-12** train check/train-20261212-124612 (c9c67855, run 48975922731), landed by CI (autoland) for lane B core-feel session.
 - **2026-12-12** train check/train-20261212-084909 (a9e4a7b8, run 48954313064), landed by CI (autoland) for splitters lead.
 - **2026-12-12** train check/train-20261212-070240 (663f6277, run 48945021773), landed by CI (autoland) for splitters22 (lane B).
