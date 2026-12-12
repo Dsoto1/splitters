@@ -2814,11 +2814,17 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .nav button.minor.on, .nav button.minor:focus-visible { background: linear-gradient(90deg, var(--cyan), rgba(0, 209, 255, 0.55)); }
 /* A short window (521-760 px, a laptop browser): the groups closer together, so Collect stays above the footer bar. */
 @media (max-height: 760px) and (min-height: 521px) {
-  .nav { margin-top: 16px; gap: 10px; }
+  .nav { margin-top: 10px; gap: 8px; }
   .nav-group { gap: 4px; }
   .nav-items { gap: 5px; }
-  .nav button { padding-top: 7px; padding-bottom: 7px; }
+  .nav button { padding-top: 5px; padding-bottom: 5px; }
   .nav button.minor { padding-top: 5px; padding-bottom: 5px; }
+}
+/* (Five ways to play since Split screen, 2026-12-12: Characters and Armory share a row, so the first visit's line
+   still fits under the menu.) */
+@media (max-height: 760px) and (min-height: 621px) {
+  .nav-collect .nav-items { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .nav-collect .nav-items button.minor { font-size: 13px; letter-spacing: 0.03em; padding-left: 10px; padding-right: 6px; white-space: nowrap; }
 }
 @media (max-height: 620px) and (min-height: 521px) {
   .nav { margin-top: 8px; gap: 6px; }
