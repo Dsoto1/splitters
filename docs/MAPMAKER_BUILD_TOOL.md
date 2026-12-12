@@ -88,7 +88,14 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    landing in: the wall now stays a wall (a Doorway through it is the user's to add) and the landing's outer sides are
    open (`joinLanding`, buildTool.ts). So: a metal stair with open treads and handrails up a wall to a door upstairs
    is a Stair outside, its look on its card, and a Doorway on the upper wall.
-   Still to come: porch steps (a few steps to a raised floor), a fire escape over several storeys, a stair to a roof.
+   **Stair towers** (step 4, second part): a U or spiral stair placed over the same stair on the storey below (the
+   same bottom bay, way up and hand) carries it on up, where before the stairwell refused any stair ("no floor here").
+   Each arrives where the next is stepped onto (a U: the bay beside its arrival, which joins the storey as open deck;
+   a spiral: the fourth bay of its socket). Standing over a stairwell, nothing of it reaches down to the floor line
+   (`stairLayout`'s `hang`: slab flights, a deck landing, board treads), so the flight under it keeps its headroom, and
+   the stairwell's rail leaves its first step open. Outside a building, in metal with open treads and handrails, that
+   is a fire escape. Other kinds are still refused there, saying which kinds carry on.
+   Still to come: porch steps (a few steps to a raised floor), a stair to a roof.
 10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns
     on by itself). A basement's outer walls are retaining walls, no windows offered.
 11. **Style for the whole building.** With a building selected, the inspector's first row is **Style** (Collegiate

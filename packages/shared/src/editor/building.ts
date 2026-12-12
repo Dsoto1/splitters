@@ -19,7 +19,7 @@
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
 import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
-import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairExits, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
+import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
 
 export { BAY, BUILD_SLAB, BUILD_WALL, STAIR, STOREY } from './buildingShapes.ts';
 // ---------------------------------------------------------------- posts and capped wall tops (v63)
@@ -494,7 +494,7 @@ export const passable = (style: BuildingEdgeStyle | 'none'): boolean => !!PORT_K
 // ---------------------------------------------------------------- derive
 
 /** A stair's bays on its bottom storey (its socket, buildingShapes.ts socketBays): the bottom bay first. */
-export function stairBays(s: { kind: string; bay: string; dir: Side; turn?: 'left'; long?: true }): [number, number][] {
+export function stairBays(s: { kind: string; bay: string; dir: Side; turn?: 'left'; long?: true; wide?: true }): [number, number][] {
   return socketBays(s as Parameters<typeof socketBays>[0]);
 }
 
@@ -904,7 +904,9 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       }
     }
     // Stairs from this storey (MapMaker 2b: fitted in their sockets, buildingShapes.ts).
-    for (const s of st.stairs ?? []) add('stair', ...stairLayout(s, y0).parts);
+    // (A stair over the stairwell of the one below, a tower's next flight: nothing of it reaches down into the well.)
+    const wellHere = stairwells(b).get(st.z);
+    for (const s of st.stairs ?? []) add('stair', ...stairLayout(s, y0, !!wellHere && stairBays(s).some(([x, y]) => wellHere.has(bayKey(x, y)))).parts);
     // (MapMaker 2b) Rails round the stairwells on this storey's floor, but where the stair arrives.
     if (ruleOn(b, 'rails')) add('rail', ...wellRails(b, st, bays, y0, (k) => slabOver(k)));
   }
@@ -1103,6 +1105,14 @@ function wellRails(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string
       const w = wideExit(s);
       if (w) arrivals.add(gridEdgeKey(gridEdgeOf(w[0] - SIDE_DIRS[s.dir][0], w[1] - SIDE_DIRS[s.dir][1], s.dir)));
     }
+  // Where a stair on this storey, standing over the well (a tower's next flight), is stepped onto: no rail across its first step.
+  for (const s of st.stairs ?? []) {
+    const w = stairApproach(s);
+    const [x, y] = parseBay(s.bay);
+    // (A spiral is stepped onto from the fourth bay of its socket, beside its own.)
+    const side = w.side ?? SIDES.find((q) => x + SIDE_DIRS[q][0] === w.bay[0] && y + SIDE_DIRS[q][1] === w.bay[1]);
+    if (side) arrivals.add(gridEdgeKey(gridEdgeOf(x, y, side)));
+  }
   const seen = new Set<string>();
   for (const k of [...well].sort()) {
     const [x, y] = parseBay(k);

@@ -324,6 +324,38 @@ describe('fitted stairs', () => {
     const last = path!.at(-1)!;
     expect(Math.hypot(last.x - to.x, last.y - to.y, last.z - to.z)).toBeLessThan(0.5);
   });
+  for (const kind of ['u', 'spiral'] as const) {
+    it(`(v67) a ${kind === 'u' ? 'U' : 'spiral'} stair over the same stair below carries it on up (a stair tower): no checks, bots climb two storeys and come down`, () => {
+      let doc = hall();
+      doc = run(doc, stairCommand(doc, 3, 3, 0, kind, 'N'));
+      // A straight stair can't stand in the stairwell; the same stair, from the same bay, can.
+      expect(stairCommand(doc, 3, 3, 1, 'straight', 'N')).toMatchObject({ error: expect.stringContaining('carries the one below on up') });
+      doc = run(doc, stairCommand(doc, 3, 3, 1, kind, 'N'));
+      const b = only(doc);
+      expect(b.def.building.storeys.map((q) => q.stairs?.length ?? 0)).toEqual([1, 1, 0]);
+      expect(buildingChecks(b.def.building)).toEqual([]);
+      expect(checkSetPieceDefinition(b.def)).toEqual([]);
+      const map = played(doc);
+      expect(fighting(map)).toEqual([]);
+      const geo = buildMapGeometry(map);
+      const physics = new PhysicsWorld(geo, mapTerrainMesh(map));
+      const nav = NavWorld.build(geo, mapTerrainMesh(map), navLinks(map.entities, physics));
+      const top = stairArrival(b.def.building, 1, b.def.building.storeys[1]!.stairs![0]!)!.split(',').map(Number) as [number, number];
+      // (The building's own bays start at the hall's corner, map bay (2, 2).)
+      const [tx, tz] = mapBayCentre(top[0] + 2, top[1] + 2);
+      const up: Vec3 = { x: tx, y: 2 * STOREY, z: tz };
+      const door: Vec3 = { x: 10, y: 0, z: 6 };
+      for (const [from, to] of [
+        [door, up],
+        [up, door],
+      ] as const) {
+        const path = nav.findPath(from, to);
+        expect(path?.length, `${kind} tower route`).toBeGreaterThan(0);
+        const last = path!.at(-1)!;
+        expect(Math.hypot(last.x - to.x, last.y - to.y, last.z - to.z), `${kind} tower reaches`).toBeLessThan(0.5);
+      }
+    });
+  }
   it('(v67) a stair’s options change on its card: the look in place, the hand and the length move its socket (refused where it won’t fit), one undo step', () => {
     // A hall five bays wide (2..6 × 2..5), so an L from its middle column fits either hand.
     let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 6, y1: 5 }, 0));

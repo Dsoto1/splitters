@@ -339,8 +339,15 @@ export function sameExitKinds(kind: BuildingStair['kind']): BuildingStair['kind'
   return [kind];
 }
 
-/** A stair's parts on a storey whose floor is at y0 (frame), and its top step (what you step off onto the floor above from). */
-export function stairLayout(s: StairShape, y0: number): { parts: SetPiecePart[]; top: { min: [number, number, number]; max: [number, number, number] } } {
+/** (v67) Kinds that can stand over the same stair on the storey below (a stair tower, a fire escape): each arrives where the next one is stepped onto. */
+export const STACKING_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['u', 'spiral']);
+
+/**
+ * A stair's parts on a storey whose floor is at y0 (frame), and its top step (what you step off onto the floor above from).
+ * `hang`: it stands over the stairwell of a stair below, so nothing of it reaches down to the floor line (its flights are
+ * slabs, its landing a deck, a spiral's treads boards): the flight under it keeps its headroom.
+ */
+export function stairLayout(s: StairShape, y0: number, hang = false): { parts: SetPiecePart[]; top: { min: [number, number, number]; max: [number, number, number] } } {
   const [bx, by] = s.bay.split(',').map(Number) as [number, number];
   const [cx, cz] = [bx * BAY - BAY / 2, by * BAY - BAY / 2];
   const [dx, dz] = SIDE_DIRS[s.dir];
@@ -372,6 +379,7 @@ export function stairLayout(s: StairShape, y0: number): { parts: SetPiecePart[];
   };
   /** (v67) A landing: solid to the floor, or (open treads) a deck on four posts. */
   const landing = (u0: number, u1: number, v0: number, v1: number, h: number) => {
+    if (hang) return void lbox(u0, u1, v0, v1, h - 0.2, h);
     if (!open) return void lbox(u0, u1, v0, v1, 0, h);
     for (const [u, v] of [[u0 + 0.1, v0 + 0.1], [u0 + 0.1, v1 - 0.1], [u1 - 0.1, v0 + 0.1], [u1 - 0.1, v1 - 0.1]] as const) lbox(u - 0.08, u + 0.08, v - 0.08, v + 0.08, 0, h - 0.2);
     lbox(u0, u1, v0, v1, h - 0.2, h);
@@ -382,7 +390,7 @@ export function stairLayout(s: StairShape, y0: number): { parts: SetPiecePart[];
     for (let i = 0; i < n; i++) {
       const h = h0 + i * RISE;
       // (v67 open treads: a 0.12 m board each, the flight's stringers under them.)
-      const bottom = open ? h - 0.12 : slab(i) ? h - 0.4 : 0;
+      const bottom = open ? h - 0.12 : slab(i) || hang ? h - 0.4 : 0;
       // (v67, a long flight's last tread: its near line on a 2 mm grid, so its middle and size are whole millimetres
       // and its far face stays on the bay line, which may be the building's edge. Other treads as before v67.)
       const a = i === n - 1 && s.long ? Math.round((uFrom + i * du) * 500) / 500 : uFrom + i * du;
@@ -430,6 +438,8 @@ export function stairLayout(s: StairShape, y0: number): { parts: SetPiecePart[];
     case 'u': {
       // Eight treads up its bay, a landing across the far end of both columns (3 m deep), seven back down the bay to
       // its right, the last a slab over the back wall's line, onto the floor behind.
+      // (Over the stairwell of the one below there is no floor before its first tread: a strip of deck from the bay line.)
+      if (hang) lbox(0, W, -1.5, 1.5, -0.2, 0);
       flight(8, W, 0.5, -1.5, 1.5, RISE);
       landing(W + 4, 2 * BAY - W, -1.5, BAY + 1.5, 9 * RISE);
       flight(7, W + 4, -(W + 4) / 7, BAY - 1.5, BAY + 1.5, 10 * RISE, (i) => i === 6, false, 0);
@@ -458,7 +468,7 @@ export function stairLayout(s: StairShape, y0: number): { parts: SetPiecePart[];
           const rb = r0 + ((r1 - r0) * (i + 1)) / 3;
           const len = 2 * rb * Math.sin(d / 2) + 0.04;
           const rm = (ra + rb) / 2;
-          parts.push(block(ccx + rm * ex, open ? y0 + h - 0.12 : y0, ccz + rm * ez, len, open ? 0.12 : h, rb - ra + 0.02, ROLE, { yaw: r3(-(a + Math.PI / 2)) }));
+          parts.push(block(ccx + rm * ex, open || hang ? y0 + h - 0.12 : y0, ccz + rm * ez, len, open || hang ? 0.12 : h, rb - ra + 0.02, ROLE, { yaw: r3(-(a + Math.PI / 2)) }));
         }
         if (k === STAIR.steps) {
           const rm = (r0 + r1) / 2;

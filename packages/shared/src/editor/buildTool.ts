@@ -15,7 +15,7 @@ import { SET_PIECE_GRID, piecesFor, setPieceDoorId, type SetPieceLibrary } from 
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { ADAPT_RULES, type AdaptRule, type BuildingData, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
-import { LONG_STAIRS, SIDE_EXIT_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
+import { LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { BAY, OPPOSITE, bayKey, passable, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, deriveBuilding, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
@@ -877,14 +877,19 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   const taken = new Set((storey.stairs ?? []).flatMap((s) => stairBays(s).map(([x, y]) => bayKey(x, y))));
   // (The stairwell of a stair from below is open: no floor to stand a stair on.)
   const well = stairwells(b.def.building).get(storey.z) ?? new Set<string>();
+  // (v67) A U or spiral over the same stair on the storey below carries it on up (a stair tower, a fire escape).
+  const under = b.def.building.storeys.find((q) => q.z === storey.z - 1)?.stairs?.find((q) => q.kind === kind && q.bay === stair.bay && q.dir === stair.dir && q.turn === stair.turn);
+  const carriesOn = STACKING_STAIRS.has(kind) && !!under;
   for (const [x, y] of stairBays(stair)) {
     if (!set.has(bayKey(x, y))) return { error: `${STAIR_KIND_LABELS[kind]} needs this bay and the next ${options.long ? 'two' : 'one'}${options.wide ? ', and the bays to their right,' : ''} in the building (R turns it)` };
     if (taken.has(bayKey(x, y))) return { error: 'There is a stair here already' };
-    if (well.has(bayKey(x, y))) return { error: 'This is the stairwell of the stair from below: no floor here to stand a stair on' };
+    if (well.has(bayKey(x, y)) && !carriesOn) return { error: `This is the stairwell of the stair from below: no floor here to stand a stair on${STACKING_STAIRS.has(kind) ? ' (the same stair, from its bottom bay and turned the same way, carries it on up)' : ' (a U or spiral stair from the same bay carries the one below on up)'}` };
   }
   const building = cloneBuilding(b.def.building);
   const st = storeyFor(building, storey.z);
   st.stairs = [...(st.stairs ?? []), stair];
+  // (Carrying on up: the bay it is stepped onto from joins this storey, an open deck beside where the stair below arrives.)
+  if (carriesOn && way.side) joinLanding(st, [bayKey(way.bay[0], way.bay[1])]);
   const up = storeyFor(building, storey.z + 1);
   const landing = stairLanding(storey, stair, stairwells(building).get(storey.z + 1) ?? new Set<string>());
   // (MapMaker 2b) An L, U, spiral or ramp arrives only where its shape leads: that bay must be over this storey.

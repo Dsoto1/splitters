@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **MapMaker, more stair options:** an L, U or spiral stair can turn left (M while placing); a straight stair or ramp can run three bays or be two bays wide, and a long stair can step off to the left or right from a top landing; any stair can be wood or metal, have open treads and handrails. On the building's card, a row per stair.
+- **MapMaker, stair towers:** a U or spiral stair placed over the same stair on the floor below carries it on up, storey after storey (inside, a stairwell; outside in metal with open treads, a fire escape).
 - **MapMaker, outside stairs:** a stair built against the outside of a building, up to a floor already there, no longer removes that floor's wall or walls its own landing in, and the building's checks no longer call it blocked.
 - **MapMaker, building a house:** a door or window goes in the wall you point at (not the ground behind it); a stair says when it starts against a wall; walls are named from the house's own side; Erase says what it takes out; a wall under the hidden ceiling opens its card.
 - **Split screen for two, a first cut:** Match setup → Players → 2 puts a second player on the screen in matches on this machine (offline and Host game), one view above the other, each with their own controls and HUD, on the same team. The second player plays a controller and on foot for now (no vehicle views, wheels, kill cam or minimap of their own yet: docs/SPLIT_SCREEN.md section 11).
