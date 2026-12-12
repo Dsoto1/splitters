@@ -59,6 +59,17 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
 9. **Stair: click a bay.** The stair fills its socket (1 × 1 or 1 × 2 bays, one storey per flight; R turns, the ghost
    shows the live headroom from phase 0), the floor above cuts its own stairwell with railings, and a stair placed on the
    lowest storey of a building that has a basement can go down. Removing the stair refills the floor.
+   **Stair options** (owner, 2026-12-12: "Need more stair options"; map format v67; step 1 of four, HANDOFF): a stair
+   stores, all optional, `turn: 'left'` (an L, U or spiral the other hand: its socket and where it arrives mirrored),
+   `long` (a straight stair or ramp over three bays, shallower), `look` (`wood`, `metal`; absent: stone), `open` (boards
+   on two stringers, a landing a deck on four posts, a spiral boards round its newel) and `rails` (a handrail 0.95 m
+   over the treads down each side of every flight; not a spiral or ladder). Placing: **M** turns an L, U or spiral in
+   hand the other hand (R still turns it round). Afterwards: the Building card has a row per stair with its look, Open
+   treads, Handrails, Turns left and Long (3 bays); a look changes in place, the hand and the length move its socket
+   (`stairOptionsCommand`: the new socket must be in the building, clear of other stairs and stairwells, and arrive on
+   a floor; a landing nothing was drawn on moves with it; refused with the reason otherwise). A stair with no options
+   is stored and drawn exactly as before v67. Still to come: where it starts and ends (the side you step off, a top
+   landing), width and a short steep stair, outside stairs.
 10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns
     on by itself). A basement's outer walls are retaining walls, no windows offered.
 11. **Style for the whole building.** With a building selected, the inspector's first row is **Style** (Collegiate
