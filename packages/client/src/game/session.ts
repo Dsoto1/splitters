@@ -49,7 +49,6 @@ import {
   builtInLook,
   viewDirection,
   thirdPersonCamera,
-  thirdPersonAim,
   angleDelta,
   type ZoneSnapshot,
   BUTTON_FIRE,
@@ -212,7 +211,7 @@ import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { MountState, type ClientMount } from './mountState.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
-import { ownBodyDrawn } from './ownBody.ts';
+import { ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
 import { BotDebugView, botDebugWanted } from './botDebugView.ts';
 import { SYS, netProbe, perfProbe } from './perfProbe.ts';
@@ -789,19 +788,6 @@ export class GameSession {
       for (const d of this.carriedDefsOf.defs) if (d.deploy) this.covers?.warm(d.deploy.model);
     }
     return this.carriedDefsOf.defs;
-  }
-
-  /**
-   * Your own pair in third person (dual wielding): how far into its reload dip each gun is (the gun you held, the
-   * second), as first person dips them: one hand reloads at a time, so only the gun whose turn it is goes down.
-   */
-  private ownPairDip(local: LocalPlayer): readonly [number, number] | undefined {
-    const weapon = local.weapon;
-    if (!local.paired || !weapon) return undefined;
-    const [turn1, turn2] = local.pairReloading();
-    const first = turn1 ? reloadDipAmount(local.reloadTicks, local.reload?.total ?? weapon.reloadTicks) : 0;
-    const second = turn2 ? reloadDipAmount(local.reloadTicks2, local.reload2?.total ?? weapon.reloadTicks) : 0;
-    return first || second ? [first, second] : undefined;
   }
 
   /** A remote player's next punch: jab and cross in turn. */
@@ -5419,37 +5405,36 @@ export class GameSession {
     this.view.scenario.liquids.fx.track(poses, shells);
     this.modeHud?.frame(poses, local?.alive ? local.eye : null, this.input.yaw, now);
     this.forts?.frame(local?.alive ? local.eye : null, this.input.yaw, this.input.pitch, !!local?.alive && building, poses.filter((p) => p.slot !== this.slot), local?.alive ? local.state.pos : null);
-    // Your own character drawn where prediction has you (not the delayed server copy): in third person, and in
-    // full-body first person (under the camera).
-    const mine = local?.alive && !this.seat ? poses.find((p) => p.slot === this.slot) : undefined;
-    if (mine && local) Object.assign(mine, { x: this.drawnPos.x, y: this.drawnPos.y, z: this.drawnPos.z, yaw: this.input.yaw, pitch: this.input.pitch, stance: local.state.stance ?? 0, grounded: local.state.grounded, weapon: local.held, chute: local.state.chute ?? 0, sprinting: !!local.state.sprint, sliding: !!local.state.slide, dodge: local.state.dodge ? (local.state.roll ? 2 : 1) : undefined, dodgeTicks: local.state.dodge, lean: local.state.lean ?? 0, zip: local.state.zip, zipSpeed: Math.abs(local.state.zv ?? 0), pair: local.paired, pairDip: this.ownPairDip(local), shield: local.alive && !this.seat ? (sideShield(local.weapon ?? undefined, this.carriedDefs(local.inventory)) ?? undefined) : undefined, shieldUp: local.alive && !this.seat && local.shieldUp });
     // Drawn as others see you: on foot in third person, and in a seat in the chase view (ownBody.ts).
     const bodyDrawn = ownBodyDrawn({ alive: !!local?.alive, seated: !!this.seat, rideView: this.rideView, thirdPerson: this.thirdPerson, tpClose: this.tpClose });
+    // Your own character drawn where prediction has you (not the delayed server copy): in third person, and in
+    // full-body first person (under the camera).
+    // Split screen: only while you watch it yourself (third person). In first person the screen's other players see
+    // your character where the match's delayed copy has it, as they see everyone's: their rounds are judged against
+    // what they were shown (lag compensation), and a body drawn ahead of that could not be hit where it was drawn.
+    const mine = local?.alive && !this.seat ? poses.find((p) => p.slot === this.slot) : undefined;
+    if (mine && local && (bodyDrawn || !this.others.length)) Object.assign(mine, ownPose(local, this.drawnPos, this.input.yaw, this.input.pitch), { shield: local.alive && !this.seat ? (sideShield(local.weapon ?? undefined, this.carriedDefs(local.inventory)) ?? undefined) : undefined, shieldUp: local.alive && !this.seat && local.shieldUp });
     const self = bodyDrawn ? mine : undefined;
     // In a seat: the pose riderPlacement put on your seat of the vehicle as drawn (seated and holding as every rider
     // is), turned where you look now rather than where the server last had you.
     const rider = bodyDrawn && this.seat ? poses.find((p) => p.slot === this.slot && p.alive) : undefined;
     if (rider) Object.assign(rider, { yaw: this.input.yaw, pitch: this.input.pitch });
     if (self && local) {
-      // The gun points where your rounds go: at what the crosshair is on (the host aims them from the same camera),
-      // not along the view, beside it: aiming down the sights magnified that miss.
-      const aim = thirdPersonAim((o, d, max) => local.physics.raycastWorld(o, d, max), local.eye, this.input.yaw, this.input.pitch);
+      // The gun points where your rounds go: at what the crosshair is on (ownBody.ts ownAim).
+      const aim = ownAim(local, this.input.yaw, this.input.pitch);
       self.pitch = aim.pitch;
-      self.aimYaw = angleDelta(this.input.yaw, aim.yaw);
-      this.tpAim = { yaw: self.aimYaw, pitch: aim.pitch };
+      self.aimYaw = aim.aimYaw;
+      this.tpAim = { yaw: aim.aimYaw, pitch: aim.pitch };
     }
     // Your own canopy in first person (third person draws it over your character).
     this.view.updateLocalCanopy(local?.alive && !self && !this.seat && local.state.chute ? this.drawnPos : null, this.input.yaw, local?.state.chute ?? 0);
     this.view.updateLocalTrolley(local?.alive && !self && !this.seat && local.state.zip !== undefined ? this.drawnPos : null, local?.state.zip, local?.scale ?? 1);
-    // Split screen: another player riding with the chase camera sees their own character too (drawn for every view:
-    // GameView.setSeatSlots), on its seat and turned where they look now.
+    // Split screen: another player in third person, or riding with the chase camera, sees their own character too
+    // (drawn for every view: GameView.setSeatSlots): on foot where their prediction has them, in a seat turned where
+    // they look now (seatPlayer.ts poseBody).
     if (this.others.length) {
       this.view.setSeatSlots([this.slot, ...this.others.map((o) => (o.bodyDrawn ? -1 : o.slot))]);
-      for (const o of this.others) {
-        const look = o.bodyDrawn ? o.seat.input : null;
-        const body = look ? poses.find((p) => p.slot === o.slot && p.alive) : undefined;
-        if (look && body) Object.assign(body, { yaw: look.yaw, pitch: look.pitch });
-      }
+      for (const o of this.others) o.poseBody(poses);
     }
     // Hostage Rescue: the hostages walk about like everyone else.
     const hostages = this.modeHud?.hostagePoses() ?? [];

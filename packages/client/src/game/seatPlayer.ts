@@ -1,4 +1,4 @@
-import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, CLASS_IDS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera } from '@tiletrigger/shared';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { LowHealthWarning } from './lowHealth.ts';
@@ -30,7 +30,8 @@ import type { PadChoice } from '../seatPad.ts';
 import { PAD_HINTS } from './keyBindings.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
 import type { ClientMount } from './mountState.ts';
-import { ownBodyDrawn, type RideView } from './ownBody.ts';
+import { ownAim, ownBodyDrawn, ownPose, type RideView } from './ownBody.ts';
+import type { RemotePose } from './interpolation.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
 import { VehicleCamera } from './vehicleCamera.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
@@ -97,9 +98,10 @@ const KEPT = 12;
  * come back. Since then: the class screen, the low-health warning, the minimap, the mode's status and markers, damage
  * numbers, the weapon wheel, spectating, the kill cam and free camera, pings and the squad panel, the chat log and
  * whole map, the order, quick-chat and ping wheels, the Use prompt, and a seat in a turret or vehicle (their own
- * camera, the seat's gun, their driving predicted), and their own ears (their gun, steps and hits centred; the world
- * placed from whichever local player is nearest). Not yet here (the first seat's code in session.ts still has them
- * only for itself): third person, and their own rounds drawn at once.
+ * camera, the seat's gun, their driving predicted), their own ears (their gun, steps and hits centred; the world
+ * placed from whichever local player is nearest), and third person on foot (R3: their own camera over the shoulder,
+ * their character where their prediction has them). Not yet here (the first seat's code in session.ts still has it
+ * only for itself): their own rounds drawn at once.
  */
 export class SeatPlayer {
   readonly seat: Seat;
@@ -153,6 +155,13 @@ export class SeatPlayer {
    */
   private readonly vehicleCam = new VehicleCamera({ remember: false });
   private rideView: RideView = null;
+  /**
+   * Third person on foot (R3, theirs alone; kept while they sit in this seat), its camera squeezed in against a wall
+   * (their own body would fill their view: not drawn there), and their gun's last turn onto the crosshair point.
+   */
+  private thirdPerson = false;
+  private tpClose = false;
+  private tpAim: { yaw: number; pitch: number } | null = null;
   /** What a toggled aim lets go on: the weapon held and whether they sit (as the first player's: session.ts aimState). */
   private aimState = '';
   /** A hold to use in progress (sim/holdUse.ts): its ring runs on between snapshots by the clock. */
@@ -215,6 +224,14 @@ export class SeatPlayer {
         this.seat.hud.pickup(view === 'chase' ? `Chase camera (${k} for the cockpit)` : `Cockpit view (${k} for the chase camera)`);
       } else this.seat.hud.pickup('Riders look out from their seat (the driver can use the chase camera)');
     });
+    // R3 on foot (and on a turret or in a plane, for when they are back on foot): first and third person, theirs
+    // alone (as the first player's H: session.ts).
+    input.onAction.set('thirdPerson', () => {
+      const r = this.seat.local?.alive ? this.rideMount() : undefined;
+      if (r && r.def.kind === 'vehicle' && !r.def.airplane) return;
+      this.thirdPerson = !this.thirdPerson;
+      this.seat.hud.pickup(this.thirdPerson ? `Third-person view (${padKey('thirdPerson')} to go back)` : 'First-person view');
+    });
   }
 
   /** The turret or vehicle they sit in, as this browser has it; undefined on foot. */
@@ -257,6 +274,8 @@ export class SeatPlayer {
     this.holdUse = null;
     this.vehicleCam.reset();
     this.rideView = null;
+    this.tpClose = false;
+    this.tpAim = null;
     // (A wheel left open by the player who sat here goes with them.)
     this.seat.input?.closeWheel(false);
     for (const w of [this.wheel, this.orderWheel, this.chatWheel, this.pingWheel]) w.hide();
@@ -392,11 +411,35 @@ export class SeatPlayer {
   }
 
   /**
-   * Their own character is drawn as everyone sees it, in their own view too (ownBody.ts): in a seat with the chase
-   * camera. (Third person on foot is not theirs yet.)
+   * Their own character is drawn as everyone sees it, in their own view too (ownBody.ts): on foot in third person,
+   * and in a seat with the chase camera.
    */
   get bodyDrawn(): boolean {
-    return ownBodyDrawn({ alive: !!this.seat.local?.alive, seated: !!this.ride, rideView: this.rideView, thirdPerson: false, tpClose: false });
+    return ownBodyDrawn({ alive: !!this.seat.local?.alive, seated: !!this.ride, rideView: this.rideView, thirdPerson: this.thirdPerson, tpClose: this.tpClose });
+  }
+
+  /**
+   * Their own character as their view draws it, laid over their entry in the frame's poses (the session calls it
+   * before the characters are posed; as the first player's: session.ts). On foot in third person: where their
+   * prediction has them, not the snapshots' delayed copy (their camera follows the prediction), the gun turned onto
+   * what their crosshair is on. In a seat's chase view: turned where they look now. In first person their entry stays
+   * the match's delayed copy: the screen's other players see them where their rounds are judged.
+   */
+  poseBody(poses: readonly RemotePose[]): void {
+    const local = this.seat.local;
+    const body = local && this.bodyDrawn ? poses.find((p) => p.slot === this.slot && p.alive) : undefined;
+    this.tpAim = null;
+    if (!local || !body) return;
+    const input = this.seat.input;
+    if (this.ride) return void Object.assign(body, { yaw: input.yaw, pitch: input.pitch });
+    const aim = ownAim(local, input.yaw, input.pitch);
+    Object.assign(body, ownPose(local, this.drawnPos, input.yaw, aim.pitch), { aimYaw: aim.aimYaw });
+    this.tpAim = { yaw: aim.aimYaw, pitch: aim.pitch };
+  }
+
+  /** For checks: their view on foot (third person, its camera squeezed in, their body drawn, their gun's turn onto the crosshair point). */
+  viewState(): { thirdPerson: boolean; close: boolean; body: boolean; aim: { yaw: number; pitch: number } | null } {
+    return { thirdPerson: this.thirdPerson, close: this.tpClose, body: this.bodyDrawn, aim: this.tpAim };
   }
 
   /** The vehicle they ride (its engine is round them, as the first player's: loopAudio.ts), or -1. */
@@ -628,6 +671,8 @@ export class SeatPlayer {
       }
       // Look-to-steer (Options): the driver's vehicle steers toward where they look.
       if (rode && this.vehicleCam.steersByLook(rode.def, this.ride![1]!)) sample.buttons |= BUTTON_STEER_LOOK;
+      // Third person on foot: the host sends their rounds from the eye toward what their crosshair is on.
+      if (this.thirdPerson && !this.ride && local.alive) sample.buttons |= BUTTON_THIRD_PERSON;
       if (local.alive && autoReloadOn()) sample.buttons |= BUTTON_AUTO_RELOAD;
       // (On foot only: a seat's gun fires as its trigger is pulled.)
       if (local.alive && !this.ride) sample.buttons = this.triggerLatch.apply(sample.buttons, local.raiseTicks > 0, !!local.state.sprint, local.weapon?.fireIntervalTicks ?? 0, local.paired);
@@ -706,7 +751,14 @@ export class SeatPlayer {
       this.drawnSpeed += ((v > 20 ? 0 : v) - this.drawnSpeed) * Math.min(1, dt * 10);
       this.drawnPos = drawn;
       const head = { x: drawn.x, y: drawn.y + this.eyeOffset, z: drawn.z };
-      if (local.alive) {
+      if (local.alive && this.thirdPerson) {
+        // Over the right shoulder, pulled in where a wall is in the way (shared/sim/thirdPerson.ts: the host aims
+        // their rounds from the same camera).
+        const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, input.yaw, input.pitch);
+        // Squeezed in against a wall: their own body would fill their view, so it isn't drawn there.
+        this.tpClose = cam.dist < 1.6;
+        view.setCamera(cam.pos, input.yaw, input.pitch, fov);
+      } else if (local.alive) {
         const aimed = local.aimAngles(input.yaw, input.pitch);
         view.setCamera(head, aimed.yaw, aimed.pitch, fov);
         view.firstPersonEye = true;
@@ -738,7 +790,7 @@ export class SeatPlayer {
       moving,
       raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0,
       reload: reloadFrac,
-      hidden: zoomed || !local.alive || this.rideView === 'chase',
+      hidden: zoomed || !local.alive || (this.thirdPerson && !ride) || this.rideView === 'chase',
       ads: this.adsAmount,
       speed: this.drawnSpeed,
       pair: pairView,
@@ -749,7 +801,7 @@ export class SeatPlayer {
     });
 
     hud.setScope(zoomed, [], 'fine');
-    hud.setAds(this.adsAmount, !!weapon);
+    hud.setAds(this.thirdPerson ? 0 : this.adsAmount, !!weapon);
     hud.setHealth(local.health, local.armor, local.alive);
     const lost = this.lastHealth + this.lastArmor - local.health - local.armor;
     if (local.alive && lost > 0) {

@@ -3780,7 +3780,8 @@ export class GameView {
     const thirdPerson = slot !== undefined && !this.viewRoot.isEnabled(false);
     // Your own swing in third person plays its clip on your character, as others see it (the melee event's
     // avatarAction; your own event is left out there): it never did, with or without a shield worn.
-    if (thirdPerson && def.kind === 'melee' && !barrel) this.avatars.get(slot)?.anim?.trigger('melee');
+    // (Split screen: a further player's swing comes with the match's word, as their punches do; here it would play twice.)
+    if (thirdPerson && def.kind === 'melee' && !barrel && this.seat.index === 0) this.avatars.get(slot)?.anim?.trigger('melee');
     if (thirdPerson && (def.kind !== 'melee' || alt) && !def.view.beam) {
       const a = this.avatars.get(slot);
       if (a?.muzzle && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);

@@ -21571,6 +21571,8 @@ async function splitRide(browser, map) {
       const mask = view.camera.layerMask;
       const interior = view.cockpitInteriorShown();
       const held = view.viewWeapon ?? null;
+      // (Their gun and arms hang under this: off in third person, scoped in, dead, and in the chase view.)
+      const arms = view.viewRoot.isEnabled();
       view.useSeat(0);
       const dist = (p) => (p ? +Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z).toFixed(2) : null);
       const m = [...cs.mounts.mounts.values()].find((x) => x.alive && x.seats.includes(slot)) ?? null;
@@ -21579,11 +21581,11 @@ async function splitRide(browser, map) {
       const a = view.avatars.get(slot);
       // Their own character as their own camera draws it: any of its meshes on a layer their camera takes.
       const body = !!a && a.root.isEnabled() && a.root.getChildMeshes(false).some((x) => x.isEnabled() && x.isVisible && (x.layerMask & mask) !== 0);
-      return { fromCockpit: m?.def.cockpitEye ? dist(world(m.def.cockpitEye)) : null, fromSeat: seat ? dist(world([seat.offset[0], seat.offset[1] + 1.6, seat.offset[2]])) : null, fromMiddle: m ? dist({ x: m.shown.pos.x, y: m.shown.pos.y + m.def.half[1], z: m.shown.pos.z }) : null, fromEyes: dist(local.eye), camY: +cam.y.toFixed(2), interior, held, body, rideYaw: m ? m.shown.yaw : null, drawnOff: m ? +Math.hypot(m.shown.pos.x - m.pos.x, m.shown.pos.z - m.pos.z).toFixed(2) : null };
+      return { fromCockpit: m?.def.cockpitEye ? dist(world(m.def.cockpitEye)) : null, fromSeat: seat ? dist(world([seat.offset[0], seat.offset[1] + 1.6, seat.offset[2]])) : null, fromMiddle: m ? dist({ x: m.shown.pos.x, y: m.shown.pos.y + m.def.half[1], z: m.shown.pos.z }) : null, fromEyes: dist(local.eye), camY: +cam.y.toFixed(2), cam, eye: { x: local.eye.x, y: local.eye.y, z: local.eye.z }, interior, held, arms, body, rideYaw: m ? m.shown.yaw : null, drawnOff: m ? +Math.hypot(m.shown.pos.x - m.pos.x, m.shown.pos.z - m.pos.z).toFixed(2) : null };
     };
     return {
-      first: { view: cs.rideView(), ...of(0, cs.local, cs.slot), hud: hud(huds[0]) },
-      second: { ...o.rideState(), yaw: o.seat.input.yaw, crouchOn: o.seat.input.crouchOn, ...of(1, o.seat.local, o.slot), hud: hud(huds[1]) },
+      first: { view: cs.rideView(), third: cs.thirdPerson(), ...of(0, cs.local, cs.slot), hud: hud(huds[0]) },
+      second: { ...o.rideState(), tp: o.viewState(), yaw: o.seat.input.yaw, crouchOn: o.seat.input.crouchOn, ...of(1, o.seat.local, o.slot), hud: hud(huds[1]) },
       saved: localStorage.getItem('tiletrigger.vehicleCamera'),
     };
   });
@@ -21997,6 +21999,200 @@ async function splitscreen8Flow(browser) {
   const behind = await loopPlace();
   await page.evaluate(() => window.__loop?.stop(0));
   check(leftOk && behindOk && errs.length === 0, `it stays put for them as they turn: to the listener's left when it is to theirs, behind the listener when they turn their back on it (${JSON.stringify({ left, behind, errs })})`);
+  await context.close();
+}
+
+/**
+ * Split screen, the second player's third person on foot (docs/SPLIT_SCREEN.md, step 2q), on Iron Compound. R3 puts
+ * their camera over their right shoulder, in their view alone: their own character is drawn there too, their gun and
+ * arms are put away, and the match aims their rounds at the crosshair's point. As they run their character is where
+ * their prediction has them (their camera follows it), while a local player in first person, the first too, is drawn
+ * as the match's delayed copy: where the other player's rounds are judged. With a wall close behind, their camera
+ * comes in and their body is left out of their own view only. R3 again gives their own eyes back. The first player's
+ * view is their own throughout.
+ */
+async function splitscreen9Flow(browser) {
+  const pics = process.env.SPLIT_PICS;
+  const { context, page, errs, second, tap, put, look, noted, state } = await splitRide(browser, 'iron_compound');
+  // Open, level ground from the level as the second player's prediction has it (their camera's rays are cast in it):
+  // lanes with 16 m clear ahead and room behind for the camera, and places with a wall about a metre behind.
+  const ground = await page.evaluate(() => {
+    const ph = window.__couch.seats[0].seat.local.physics;
+    const ray = (o, d, max) => ph.raycastWorld(o, d, max);
+    const floor = (x, z, y0) => { const d = ray({ x, y: y0 + 3, z }, { x: 0, y: -1, z: 0 }, 6); return d === null ? null : y0 + 3 - d; };
+    const lanes = [];
+    const walls = [];
+    for (let x = -12; x <= 76; x += 4) {
+      for (let z = -36; z <= 76; z += 4) {
+        const g = floor(x, z, 0.5);
+        if (g === null || Math.abs(g) > 0.4) continue;
+        for (let k = 0; k < 8; k++) {
+          const yaw = (k / 8) * Math.PI * 2;
+          const s = Math.sin(yaw);
+          const c = Math.cos(yaw);
+          const ahead = Math.min(ray({ x, y: g + 0.5, z }, { x: s, y: 0, z: c }, 20) ?? 20, ray({ x, y: g + 1.6, z }, { x: s, y: 0, z: c }, 20) ?? 20);
+          const back = Math.min(ray({ x, y: g + 1.5, z }, { x: -s, y: 0, z: -c }, 6) ?? 6, ray({ x, y: g + 2.1, z }, { x: -s, y: 0.1, z: -c }, 6) ?? 6);
+          const side = Math.min(ray({ x, y: g + 1.5, z }, { x: c, y: 0, z: -s }, 4) ?? 4, ray({ x, y: g + 1.5, z }, { x: -c, y: 0, z: s }, 4) ?? 4);
+          let level = true;
+          for (let r = 1; level && r <= 14; r++) { const f = floor(x + s * r, z + c * r, g); level = f !== null && Math.abs(f - g) < 0.25; }
+          if (ahead >= 16 && back >= 5 && side >= 2 && level) lanes.push({ at: [x, g + 0.2, z], yaw });
+          // (A wall their camera's own ray meets: from their eyes back over the right shoulder, 3 m, 0.6 m and 0.35 m.)
+          const o = { x: -s * 3 + c * 0.6, y: 0.35, z: -c * 3 - s * 0.6 };
+          const len = Math.hypot(o.x, o.y, o.z);
+          const met = ray({ x, y: g + 1.9, z }, { x: o.x / len, y: o.y / len, z: o.z / len }, len);
+          if (ahead >= 6 && back >= 0.9 && met !== null && met >= 0.9 && met <= 1.5) walls.push({ at: [x, g + 0.2, z], yaw, met: +met.toFixed(2) });
+        }
+      }
+    }
+    return { lanes, walls };
+  });
+  // The second player's lane in the yard, the first player's well away from it (neither in the other's way).
+  const lane2 = ground.lanes.find((l) => Math.hypot(l.at[0] - 32, l.at[2]) < 3) ?? ground.lanes[0];
+  const lane1 = lane2 && ground.lanes.find((l) => Math.hypot(l.at[0] - lane2.at[0], l.at[2] - lane2.at[2]) > 30);
+  const wall = ground.walls[0];
+  check(!!lane1 && !!lane2 && !!wall, `Iron Compound has open ground for both players to run on and a wall to stand against (${JSON.stringify({ lanes: ground.lanes.length, walls: ground.walls.length, lane1, lane2, wall })})`);
+  if (!lane1 || !lane2 || !wall) return void (await context.close());
+  /** Both players at the start of their lanes, standing, looking down them. */
+  const lineUp = async () => {
+    await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; });
+    await sim(page, (m) => { for (const c of m.combatants()) if (c.mount) m.leaveMount(c, true); });
+    await put(null, lane1.at);
+    await put(second, lane2.at);
+    await look(0, lane1.yaw, 0);
+    await look(1, lane2.yaw, 0);
+    return page.waitForFunction(([a, b]) => {
+      const near = (l, at) => Math.hypot(l.state.pos.x - at[0], l.state.pos.z - at[2]) < 0.3 && l.state.grounded;
+      const v = window.__cs.view;
+      const drawn = (slot, at) => { const r = v.avatars.get(slot)?.root.position; return !!r && Math.hypot(r.x - at[0], r.z - at[2]) < 0.3; };
+      // (And their characters as drawn have come to stand there: the delayed copy has caught up.)
+      return near(window.__cs.local, a) && near(window.__couch.seats[0].seat.local, b) && drawn(window.__cs.slot, a) && drawn(window.__couch.seats[0].slot, b);
+    }, [lane1.at, lane2.at], { timeout: T(30000) }).then(() => true, () => false);
+  };
+  /**
+   * Both players run down their lanes until each has gone `far` metres: how far each one's character, as drawn, is
+   * from where their prediction has them at that moment ([the first's, the second's], metres).
+   */
+  const run = (far) => page.evaluate((far) => new Promise((resolve) => {
+    const cs = window.__cs;
+    const o = window.__couch.seats[0];
+    const who = [{ local: cs.local, slot: cs.slot, key: '__autoInput' }, { local: o.seat.local, slot: o.slot, key: '__autoInput1' }];
+    const start = who.map((w) => ({ ...w.local.state.pos }));
+    const off = [null, null];
+    for (const w of who) window[w.key] = { forward: 1 };
+    let n = 0;
+    const frame = () => {
+      who.forEach((w, i) => {
+        const p = w.local.state.pos;
+        const a = cs.view.avatars.get(w.slot);
+        if (off[i] !== null || !a || Math.hypot(p.x - start[i].x, p.z - start[i].z) < far) return;
+        off[i] = +Math.hypot(a.root.position.x - p.x, a.root.position.z - p.z).toFixed(3);
+        window[w.key] = { forward: 0 };
+      });
+      if (off.every((x) => x !== null) || ++n > 1200) {
+        for (const w of who) window[w.key] = { forward: 0 };
+        resolve(off);
+      } else requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }), far);
+  /** The second player's R3 until their view is (or is no longer) third person; a slow frame may swallow a tap. */
+  const r3 = async (on) => {
+    for (let i = 0; i < 4; i++) {
+      if ((await page.evaluate(() => window.__couch.seats[0].viewState().thirdPerson)) === on) return true;
+      await tap(11);
+      if (await page.waitForFunction((on) => window.__couch.seats[0].viewState().thirdPerson === on, on, { timeout: T(5000) }).then(() => true, () => false)) return true;
+    }
+    return false;
+  };
+  /** Where a camera stands from its player's eyes: metres behind them, to their right and above (along their view's yaw). */
+  const behind = (s, yaw) => {
+    const d = { x: s.cam.x - s.eye.x, y: s.cam.y - s.eye.y, z: s.cam.z - s.eye.z };
+    return { back: +(-(d.x * Math.sin(yaw) + d.z * Math.cos(yaw))).toFixed(2), side: +(d.x * Math.cos(yaw) - d.z * Math.sin(yaw)).toFixed(2), up: +d.y.toFixed(2) };
+  };
+  /** Both players' views as the page has them (each camera with its player's eyes, read in one frame). */
+  const views = state;
+  /** Whether the match has each player in third person (their inputs say so: it aims their rounds at the crosshair's point). */
+  const aimed = (first, both) => simWait(page, (m, me, [who, first, both]) => !!me.thirdPerson === first && !!m.slots[who].thirdPerson === both, [second, first, both], T(10000));
+  /** The second player's character as the first player's camera draws it. */
+  const seenByFirst = () => page.evaluate(() => { const v = window.__cs.view; v.useSeat(0); const mask = v.camera.layerMask; const a = v.avatars.get(window.__couch.seats[0].slot); return !!a && a.root.isEnabled() && a.root.getChildMeshes(false).some((x) => x.isEnabled() && x.isVisible && (x.layerMask & mask) !== 0); });
+
+  // First person, both running: each one's character is the match's delayed copy, a step behind their prediction.
+  const lined = await lineUp();
+  const fp = await run(1.2);
+  let v = await views();
+  check(
+    lined && fp[0] > 0.3 && fp[1] > 0.3 && !v.first.third && !v.second.tp.thirdPerson && v.first.arms && v.second.arms && !v.first.body && !v.second.body && (await aimed(false, false)),
+    `in first person both players' characters are drawn as the match's delayed copy (a step behind their prediction as they run: where the other player's rounds are judged), each with their gun in hand and their own body left out of their own view (${JSON.stringify({ lined, behind: fp, first: { third: v.first.third, arms: v.first.arms, body: v.first.body }, second: { tp: v.second.tp, arms: v.second.arms, body: v.second.body } })})`,
+  );
+
+  // R3: third person, theirs alone. Their camera is over their right shoulder, their character is drawn in their own
+  // view too, their gun and arms are put away, and the match aims their rounds at the crosshair's point.
+  await lineUp();
+  const on = await r3(true);
+  const told = await noted(1, 'Third-person view (R3 to go back)');
+  await page.waitForFunction(() => { const o = window.__couch.seats[0]; return o.viewState().body && !!o.viewState().aim; }, null, { timeout: T(15000) }).catch(() => {});
+  v = await views();
+  const cam2 = behind(v.second, lane2.yaw);
+  const hostAims = await aimed(false, true);
+  check(
+    on && told && v.second.tp.body && !v.second.tp.close && Math.abs(cam2.back - 3) < 0.1 && Math.abs(cam2.side - 0.6) < 0.1 && Math.abs(cam2.up - 0.35) < 0.1 && v.second.body && !v.second.arms && hostAims,
+    `R3 gives the second player third person: their camera 3 m behind their eyes, over their right shoulder, their own character drawn in their own view, their gun and arms put away, and the match aiming their rounds at the crosshair's point (${JSON.stringify({ on, told, tp: v.second.tp, cam: cam2, body: v.second.body, arms: v.second.arms, hostAims })})`,
+  );
+  check(
+    !v.first.third && v.first.fromEyes < 0.3 && v.first.arms && !v.first.body && (await seenByFirst()),
+    `the first player's view stays their own (their eyes, their gun, their body left out), with the second player's character in it as ever (${JSON.stringify({ third: v.first.third, fromEyes: v.first.fromEyes, arms: v.first.arms, body: v.first.body })})`,
+  );
+  // (In the open the gun's turn onto the crosshair's point is small, to the right: the camera is over that shoulder.)
+  check(!!v.second.tp.aim && v.second.tp.aim.yaw > 0 && v.second.tp.aim.yaw < 0.06 && Math.abs(v.second.tp.aim.pitch) < 0.06, `their character's gun is turned onto what their crosshair is on (${JSON.stringify(v.second.tp.aim)})`);
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-third.png` });
+
+  // Running in third person: their character is where their prediction has them (their camera follows it); the first
+  // player, still in first person, stays the delayed copy.
+  const tpRun = await run(1.2);
+  check(tpRun[1] < 0.25 && tpRun[0] > 0.3, `as they run in third person their character keeps to their prediction, the first player's (first person) to the match's delayed copy (${JSON.stringify({ behind: tpRun })})`);
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-third-run.png` });
+
+  // The first player's H: third person for them alone, as ever, their character at their prediction too.
+  await lineUp();
+  await page.keyboard.press('KeyH');
+  const third1 = await page.waitForFunction(() => window.__cs.thirdPerson(), null, { timeout: T(30000) }).then(() => true, () => false);
+  await page.waitForFunction(() => { const cs = window.__cs; const v = cs.view; v.useSeat(0); const mask = v.camera.layerMask; const a = v.avatars.get(cs.slot); return !!a && a.root.isEnabled() && a.root.getChildMeshes(false).some((x) => x.isEnabled() && x.isVisible && (x.layerMask & mask) !== 0); }, null, { timeout: T(15000) }).catch(() => {});
+  const bothAimed = await aimed(true, true);
+  const bothRun = await run(1.2);
+  v = await views();
+  const cam1 = behind(v.first, lane1.yaw);
+  check(
+    third1 && bothAimed && bothRun[0] < 0.25 && bothRun[1] < 0.25 && v.first.body && !v.first.arms && Math.abs(cam1.back - 3) < 0.3 && v.second.body && !v.second.arms,
+    `with both in third person each sees their own character from behind, both at their prediction as they run (${JSON.stringify({ third1, bothAimed, behind: bothRun, first: { body: v.first.body, arms: v.first.arms, cam: cam1 }, second: { body: v.second.body, arms: v.second.arms } })})`,
+  );
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-third-both.png` });
+  await page.keyboard.press('KeyH');
+  const first1 = await page.waitForFunction(() => !window.__cs.thirdPerson(), null, { timeout: T(30000) }).then(() => true, () => false);
+
+  // A wall close behind them: their camera comes in, and their body, which would fill their view, is left out of it
+  // (the first player still sees them).
+  await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; });
+  await put(second, wall.at);
+  await look(1, wall.yaw, 0);
+  const squeezed = await page.waitForFunction(([at]) => { const o = window.__couch.seats[0]; const p = o.seat.local.state.pos; return Math.hypot(p.x - at[0], p.z - at[2]) < 0.3 && o.seat.local.state.grounded && o.viewState().close && !o.viewState().body; }, [wall.at], { timeout: T(30000) }).then(() => true, () => false);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  v = await views();
+  check(
+    squeezed && first1 && !v.first.third && v.second.tp.thirdPerson && v.second.fromEyes < 1.6 && !v.second.body && !v.second.arms && (await seenByFirst()),
+    `with a wall close behind, their camera comes in and their own body is left out of their view (the first player, back in first person, still sees them) (${JSON.stringify({ squeezed, first1, tp: v.second.tp, fromEyes: v.second.fromEyes, body: v.second.body, arms: v.second.arms, wall })})`,
+  );
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-third-wall.png` });
+
+  // R3 again: their own eyes, their gun in hand, and the match aims along their view once more.
+  await lineUp();
+  const offAgain = await r3(false);
+  const toldBack = await noted(1, 'First-person view');
+  await page.waitForFunction(() => { const v = window.__cs.view; v.useSeat(1); const ok = v.viewRoot.isEnabled(); v.useSeat(0); return ok; }, null, { timeout: T(15000) }).catch(() => {});
+  v = await views();
+  check(
+    offAgain && toldBack && !v.second.tp.thirdPerson && v.second.fromEyes < 0.3 && v.second.arms && !v.second.body && (await aimed(false, false)) && errs.length === 0,
+    `R3 again gives them their own eyes back, their gun in hand, and nothing went wrong on the page (${JSON.stringify({ offAgain, toldBack, tp: v.second.tp, fromEyes: v.second.fromEyes, arms: v.second.arms, body: v.second.body, errs })})`,
+  );
   await context.close();
 }
 
@@ -26247,7 +26443,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitscreen9: splitscreen9Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
