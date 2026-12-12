@@ -1295,7 +1295,9 @@ export class GameSession {
     $('pause-class').addEventListener(
       'click',
       () => {
-        this.input.classMenu = true;
+        // Split screen: the class screen of the player who paused.
+        const by = this.others.find((o) => o.index === this.pausedBy)?.seat.input;
+        (by ?? this.input).classMenu = true;
         lock();
       },
       { signal },
@@ -1858,6 +1860,7 @@ export class GameSession {
       this.hud.renderPauseScores($('pause-scores'), this.scores, this.slot, this.phase === 'intermission');
     }
     ($('pause-class') as HTMLButtonElement).hidden = !this.classesOn;
+    $('pause-class').textContent = this.others.length ? `Change class (${seatName(this.pausedBy)})` : 'Change class';
     this.drawSpectateButton();
     this.drawLoadoutLink();
   }

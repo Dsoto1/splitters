@@ -20516,6 +20516,17 @@ async function splitscreenFlow(browser) {
       after = await classOf();
     }
     check(before.menus.length === 2 && before.menus.every((m) => m?.open && m.inside) && before.menus[0].cur === -1 && before.menus[1].cur === 0 && moved[1]?.cur === 2 && picked && after[1] !== before.classes[1] && after[0] === before.classes[0] && errs.length === 0, `Classes with two players: a class screen in each view, inside it; the second player's d-pad moves over the classes and A picks one, theirs alone (${JSON.stringify({ before, moved, picked, after, errs: errs.slice(0, 2) })})`);
+    // Mid-life: the second player pauses, and Change class (named for them) opens their class screen, not the first's.
+    await page.evaluate(() => document.querySelectorAll('#hud')[0].querySelector(':scope > #class-menu button')?.click());
+    await page.waitForFunction(() => document.querySelectorAll('#hud')[0].querySelector(':scope > #class-menu')?.hidden === true, null, { timeout: T(10000) }).catch(() => {});
+    await page.mouse.click(640, 180);
+    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    await tap(9);
+    await page.waitForFunction(() => !document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    const label = await page.evaluate(() => { const b = document.getElementById('pause-class'); const t = b.hidden ? '(hidden)' : b.textContent; b.click(); return t; });
+    await page.waitForFunction(() => document.querySelectorAll('#hud')[1]?.querySelector(':scope > #class-menu')?.hidden === false, null, { timeout: T(10000) }).catch(() => {});
+    const again = (await menus()).map((m) => m?.open ?? null);
+    check(label === 'Change class (Player 2)' && again[0] === false && again[1] === true && errs.length === 0, `paused by the second player, Change class is theirs and opens their class screen only (${JSON.stringify({ label, again, errs })})`);
     await context.close();
   }
   // One seat: the page as it always was.
