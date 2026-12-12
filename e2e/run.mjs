@@ -18557,6 +18557,12 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
   });
   if (scene) check(scene.made(made), `MapMaker makes ${scene.what} (${JSON.stringify(made)})`);
   else check(made.ok && made.sky === 'night', `MapMaker makes the check's night scene: two dark rooms (one with a red alarm light blinking 4 times a second), an Arc Turret, an electric fence, six pickups, two pairs of portals (one white), two areas of light, a light-gravity zone, a jump pad and three physics barrels (${JSON.stringify(made)})`);
+  // Three bots, chosen (Play test's Auto gives none on a map with one spawn point, and the moments need them: playTestBots.ts).
+  await page.evaluate(() => {
+    const sel = document.getElementById('ed-bots');
+    sel.value = '3';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   await page.keyboard.press('F5');
   const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false);
   check(playing, 'the scene plays (MapMaker TEST)');
