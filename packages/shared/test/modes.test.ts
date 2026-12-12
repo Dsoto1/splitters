@@ -231,7 +231,7 @@ describe('Capture the Flag', () => {
 });
 
 describe('Capture the Flag with bots', () => {
-  it('bot-only 4v4s on Bunker Cross: the flag is taken in every match, and most score a capture within five minutes', () => {
+  it('bot-only 4v4s on Bunker Cross: the flag is taken in at least 10 of 12 matches, and most score a capture within five minutes', () => {
     const loaded = loadMap(readFileSync(new URL('../../../maps/bunker_cross.json', import.meta.url), 'utf8'));
     if (!loaded.ok) throw new Error('bunker_cross failed to load');
     expect(playableModes(loaded.map)).toContain('core.ctf');
@@ -239,8 +239,14 @@ describe('Capture the Flag with bots', () => {
     // so one seed was a coin toss for any change to the map's shapes, the bots or movement (it sat on seed 4, moved there
     // from 42 and others). Measured on main 4e69d1dbc: a capture in 10 of 12 matches (19 captures, 55 takes); with the
     // core-feel movement pass 9 of 12 (24 captures, 58 takes), seed 4 among the three without. The fault this guards
-    // against is bots that can't bring a flag home: at least 7 of 12, and a take in every match.
+    // against is bots that can't reach a flag or bring it home: a capture in at least 7 of the 12, and a take in at
+    // least 10. (Not a take in every match, as it first stood: a five-minute 4v4 with no take at all is an ordinary
+    // tail, one match in about 30 on any tree (measured 2026-12-12 over 24 seeds each: 1 with lane A's noticing, 1 with
+    // the engage hysteresis (fix 9) off, none on two others), so twelve of them failed about one time in three whenever
+    // anything reshuffled the matches, with flag play unchanged: noticing has 59 takes over these twelve seeds played
+    // out in full, to main's 55. Owner, 2026-12-12: "ok, a take in 10 of 12 is fine".)
     let captured = 0;
+    let taken = 0;
     for (let seed = 1; seed <= 12; seed++) {
       const match = new Match(loaded.map, { ...rulesForMode(loaded.map, 'core.ctf'), scoreLimit: 0, timeLimitSeconds: 0 }, seed);
       // Every bot in one look (Cal): a new body anywhere in the roster's rotation reshuffles a match this long (2026-11-26).
@@ -248,9 +254,10 @@ describe('Capture the Flag with bots', () => {
       const seen = new Set<string>();
       for (let t = 0; t < 5 * 60 * TICK_RATE && !seen.has('capture'); t++) for (const e of match.step()) if (e.e === 'flag') seen.add(e.a);
       match.destroy();
-      expect([...seen].sort()).toContain('take');
+      if (seen.has('take')) taken++;
       if (seen.has('capture')) captured++;
     }
+    expect(taken).toBeGreaterThanOrEqual(10);
     expect(captured).toBeGreaterThanOrEqual(7);
   }, 600_000);
 });
