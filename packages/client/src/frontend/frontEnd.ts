@@ -3039,9 +3039,13 @@ export class FrontEnd {
   private followSkill(): void {
     if (!this.skillFollows) return;
     const skill = quickSkill(loadQuickPrefs());
+    const changed = this.setup.skill !== skill;
     this.setup.skill = skill;
     // Past the first matches: normal, and the setup is the player's own from here on.
     if (skill !== 'easy') this.ownSkill();
+    // (A setup already saved with the skill it had: saved again, so the next visit reads this one. Nothing saved yet
+    // stays unsaved.)
+    if (changed && storage('cs.arcade') !== null) this.saveSetup();
   }
 
   /** The player's own choice of bot skill from here on (they picked one, loaded a saved setup, or are past the first matches). */

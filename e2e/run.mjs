@@ -17410,7 +17410,7 @@ async function newplayerFlow(browser) {
   await page.click('#screen-back');
   await page.waitForSelector('#nav-go', { timeout: T(10000) });
   check(remembered.sub === 'A match against bots, on a map picked for you. Your first three are against Easy bots.' && later === 'A match against bots, on a map picked for you.', `the picker says a new player's first three matches are against Easy bots, and no longer after the third (${JSON.stringify({ second: remembered.sub, later })})`);
-  check(customNew.skill === 'easy' && customSaved.saved === 'easy' && customSaved.follows === '1' && customLater.skill === 'normal' && customLater.follows === '0', `Custom match's Bot skill follows a new player's first matches: Easy, still following once the setup is saved, Normal after the third (${JSON.stringify({ customNew, customSaved, customLater })})`);
+  check(customNew.skill === 'easy' && customSaved.saved === 'easy' && customSaved.follows === '1' && customLater.skill === 'normal' && customLater.saved === 'normal' && customLater.follows === '0', `Custom match's Bot skill follows a new player's first matches: Easy, still following once the setup is saved, Normal (shown and saved) after the third (${JSON.stringify({ customNew, customSaved, customLater })})`);
   // The key card has its own setting under Options → HUD.
   await page.click('#nav-options');
   await page.click('.opt-nav button[data-tab="hud"]');
