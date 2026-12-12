@@ -2170,6 +2170,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     falloff: { start: 15, end: 45, min: 0.5, curve: 'smooth' },
     kick: { pitch: [0.013, 0.012], yaw: [0, 0.002, 0.003, 0.002, 0, -0.002, -0.003, -0.002] },
     handling: { move: 1, sprintExit: 5 },
+    heard: 0.45,
     botDesirability: 0.66,
     botRange: [3, 26],
     pellets: 1,

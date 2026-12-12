@@ -1,8 +1,9 @@
 import { cachedWallSections } from './breakWalls.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { simProfile } from './profile.ts';
-import { BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MountView, type NoiseView, type OrderGoal, type PickupView, type SeatView, type StepView } from '../bots/brain.ts';
-import { STEPS } from '../bots/notice.ts';
+import { BOT_SWITCHES, BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MountView, type NoiseView, type OrderGoal, type PickupView, type SeatView, type StepView } from '../bots/brain.ts';
+import { STEPS, SHOT_HEARD, gunLoudness } from '../bots/notice.ts';
+import { LightField } from '../bots/light.ts';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, ProfileDealer, profileFor, type BotDifficulty, type BotProfile, type BotStyle } from '../bots/profile.ts';
 import { botSetInUse, mapBotSet, type BotEntry, type BotSet } from './botSet.ts';
 import { SightCache } from '../bots/sight.ts';
@@ -2877,6 +2878,7 @@ export class Match {
         friendlyFire: (this.rules.friendlyFire ?? 'off') !== 'off' && !c.npc ? true : undefined,
         // Focused bots (flag carriers) also ignore distant gunfire and near misses: they keep running.
         noises: aware < Infinity ? undefined : noises,
+        light: this.botLight(),
         steps: aware < Infinity ? undefined : steps,
         shotAt: aware < Infinity ? null : (c.shotAt ?? null),
         // Bots that may not take a vehicle right now (carrying the bomb, leading hostages) don't see any to get in.
@@ -3383,9 +3385,11 @@ export class Match {
       }
       if (ev.e !== 'shot' || ev.s < 0) continue;
       const from = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
-      // A suppressed shot is heard over a shorter distance, a muzzle brake's further (content/attachments.json `heard`).
+      // A suppressed shot is heard over a shorter distance, a muzzle brake's further (content/attachments.json `heard`);
+      // and by the gun's own loudness (bots/notice.ts LOUD: a machine gun's or a shotgun's further, a pistol's less far).
       const heardBy = this.actor(ev.s);
-      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: 45 * (heardBy ? (this.modsFor(heardBy, ev.w).heard ?? 1) : 1), shot: true });
+      const loud = (BOT_SWITCHES.quietGuns ? gunLoudness(CORE_WEAPONS[ev.w]) : 1) * (heardBy ? (this.modsFor(heardBy, ev.w).heard ?? 1) : 1);
+      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: SHOT_HEARD * loud, shot: true, loud });
       this.lastShot.set(ev.s, this.tick);
       const shooter = this.actor(ev.s);
       const end = ev.to[0];
@@ -4368,6 +4372,13 @@ export class Match {
   }
 
   /** A person's attachments on `weapon` (sim/attachments.ts; their loadout's picks): bots carry none. */
+  /** How dark spots are, for bots' noticing (bots/light.ts): built the first time a bot looks, kept for the match. */
+  private lightField: LightField | null = null;
+
+  private botLight(): LightField {
+    return (this.lightField ??= new LightField(this.map, this.geometry, this.rules));
+  }
+
   private modsFor(c: Combatant, weapon: string): AttachmentMods {
     return c.kind === 'human' && c.optics ? attachmentMods(weapon, c.optics) : NO_MODS;
   }
