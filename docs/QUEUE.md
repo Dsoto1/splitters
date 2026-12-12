@@ -65,7 +65,7 @@ Everything else keeps its place below these.
 - `wip/bot-notice`: bots notice hidden players over time (notice meter, footsteps, investigate, remembered firing spots, noticed cue). **Dropped from train check/train-20261211-223930 (run 48891044044): clumpPerf 1.44 against 1.35** (its check runs: 1.354 red, then green after the trim); main has never failed it on CI, so the branch is costlier there than local runs show. Lane A root-causes before it lands; the limit stays.
 - `wip/british-soldier` (the Royal Engineers officer, ladder clips, indoor swing): claim only.
 **Lane B**
-- Split screen step 2, the second player's missing pieces: 2i to 2l are on main (`wip/split-screen-2l`, landed 2026-12-12); now `wip/split-screen-2m` (their order, chat and ping wheels). Left after it: a vehicle seat's own camera, third person, their own rounds drawn at once, their own ears.
+- Split screen step 2, the second player's missing pieces: 2i to 2l are on main (`wip/split-screen-2l`, landed 2026-12-12); `wip/split-screen-2m` (their order, chat and ping wheels) is on its check; now `wip/split-screen-2n` on top of it (their Use prompt and hold ring; the first player's key hints no longer follow another player's controller; `splitscreen2` and `flashingSplit` cut into shorter flows). Left after it: a vehicle seat's own camera and hands, their own ears, third person, their own rounds drawn at once.
 - `wip/mode-review`: the mode review (owner, 2026-12-12), measuring bot matches of every mode; a report and a ranked fix list, no gameplay changes.
 - `wip/stairs-join` (the split-screen session's wide staircase, on top of `wip/mapmaker-stairs`): green 154f48088, run 48963897859, next train.
 - `wip/core-feel-review` (lane B's core-feel session).
