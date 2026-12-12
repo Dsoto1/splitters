@@ -33,7 +33,7 @@ import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splat
  * oldest fades out). The look (colour, rim, gloss, sheen, life) is shared data: content/vfx.json map.splats.
  */
 
-export type SplatLook = 'oil' | 'goo' | 'blood' | 'scorch';
+export type SplatLook = 'oil' | 'goo' | 'blood' | 'scorch' | 'acid';
 
 interface LookData {
   color: string | null;
@@ -46,6 +46,8 @@ interface LookData {
   darken: number;
   /** Blood: its share of the bleeder's colour (a pool reads a little darker than the drops). */
   shade?: number;
+  /** Seconds it stays before drying, in place of map.splats life.stay (goo sticks longer: chemBurst.ts). */
+  stay?: number;
 }
 
 interface SplatsData {
@@ -333,8 +335,10 @@ export class Splats {
 
   private refresh(): void {
     const now = performance.now();
-    const life: SplatLife = { spread: SPLATS.spread, ...SPLATS.life };
+    const base: SplatLife = { spread: SPLATS.spread, ...SPLATS.life };
     this.list = this.list.filter((s) => {
+      // (A look that stays longer, goo: its own life.)
+      const life = s.data.stay ? { ...base, stay: s.data.stay } : base;
       const age = (now - s.born) / 1000;
       const out = s.outAt === null ? null : (now - s.outAt) / 1000;
       if (splatGone(age, life, s.pinned, out)) {

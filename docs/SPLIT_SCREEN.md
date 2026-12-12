@@ -6,6 +6,15 @@ Design for QUEUE's plan item 4, "4-player split screen and online couch co-op" (
 
 Step 0 measured what a view costs (section 8, "What step 0 measured", 2026-12-11): draw calls, triangles and the page's own work per view are measured; time on a real graphics card is not, because the build machines have none. The budgets in section 8 that the measurements don't cover are still starting numbers, and say so.
 
+## The limits (owner, 2026-12-11)
+
+Decided after step 0's numbers; where a section below says otherwise, this wins.
+
+- **Two players on a screen: every map, and online.** The game is built and tuned around two (co-op and split screen); a screen with two players can host friends or join a server.
+- **Three or four on a screen: local only, never online.** They can't join a server, and a match with three or four on its screen isn't hosted for friends (Host game is refused, or closed to joining, while more than two are seated): "more than two on a screen is local" is the whole rule.
+- **With three or four on a screen the match holds 16 players at most:** the players on the screen plus at most 12 bots (8v8, 4v12 and so on), whatever the map's own cap.
+- Still open: what three and four views give up on big maps (a reduced view or 30 fps), decided after the owner's `?views=4` run on their Mac (section 8).
+
 ## 1. What it is
 
 One machine, one screen, up to four players. Each player has a **seat**: a view on the screen, a controller, a character in the match. Around that:
@@ -346,7 +355,7 @@ Split screen also creates a risk a single view doesn't have: four views each wit
 
 - **The limits apply to the whole screen.** Brightness caps, the eased-in rise and the "at most once a second" blink rule are counted across all views. With Reduce flashing on, a bright moment starting in one view while another is already bright is held to the steady glow.
 - **Even with Reduce flashing off**, three and four views use the calm versions of full-view effects (a flashbang's white-out, lightning, a big blast's bloom): no view-wide flash is ever drawn in a quarter view next to three others.
-- **The flicker check gets a split flow** (`flashingSplit`): the existing bright moments staged in four views at once, checked on the whole picture (WCAG 2.3.1). A new kind of bright moment gets a moment there as well as in `flashing`–`flashing5`.
+- **The flicker check gets a split flow** (`flashingSplit`; built for two views 2026-12-11, docs/LOOK.md "The flicker check": blasts, two machine guns, an arc fight, a firefight, low health and the two players hit in turn all measure 0 to 1 transitions a second over the whole screen with the setting on, limit 6; four views come with step 3): the existing bright moments staged in four views at once, checked on the whole picture (WCAG 2.3.1). A new kind of bright moment gets a moment there as well as in `flashing`–`flashing5`.
 - **The broadcast screen**: camera cuts at most once every 4 s, replays fade in and out over 0.3 s, no white or red transition frames.
 - **Layout changes** (a seat joins or leaves) slide; nothing blinks.
 - **A controller phone** shows no flashing at all. Vibration can be turned off on the phone.
@@ -386,8 +395,11 @@ Each step is playable and lands by itself. Question 15 asks whether this order i
 0. **Measure** (S): the same match drawn 2–4 times; the numbers for section 8.
 1. **Seats inside the client** (M): the session, HUD and input split per seat, still one seat. Nothing a player notices.
 2. **Two players, local** (L): protocol v6, two pads or pad and keyboard, top and bottom, two HUDs, the Players tab, pause.
-3. **Three and four** (M): quarters, the shared panel, the view budget, the sound rules, `flashingSplit`.
-4. **The couch online** (M): hosting and joining as a group, the limits, guest tags.
+   - **Built 2026-12-11 (first cut), `wip/split-screen-2`.** How: a screen's other players are players of the match held by the page's own host (`MatchHost.seatJoin`: a bot's place, the first player's team); their inputs go with a seat number and their acks and private state come back in a `seats` message after each snapshot. **No protocol version bump:** the two new server messages (`seat`, `seats`) are additive, as the repo's other additions are, and only a match on this machine uses them; the bump to v6 waits for step 4, when an online host must tell an old client it can't seat a couch. On the page, `game/seatPlayer.ts` is a seat after the first: its own controller-only input, prediction, view (`GameView.useSeat`) and HUD in its view's box (a copy of the page's HUD). Match setup → Players sets how many (1 or 2); `?seats=2` for tests; e2e flow `splitscreen`.
+   - **What the second player has:** move, look, jump, crouch, sprint, fire, aim (sights and scopes), reload, switch weapons, throw, health and ammunition, hit markers, where a hit came from, the kill feed, team score, dying and coming back. Either player's Start opens the pause menu, which stops both.
+   - **What the second player does not have yet** (the first seat's code in `session.ts` has these only for itself; each moves into the seat as it is done): a vehicle seat's own camera, the weapon, order, chat and ping wheels, the kill cam and spectating, the class menu, text chat, a pause menu of their own, the minimap, objective markers, damage numbers, their own rounds drawn at once (they see them as the match reports them, a moment later), third person, and their own ears (sound is heard from the first player). The second player plays a controller only; two keyboards-and-mice is not a thing.
+3. **Three and four** (M): quarters, the shared panel, the view budget, the sound rules, `flashingSplit`. Local only, 16 players at most with at most 12 bots ("The limits", above).
+4. **The couch online** (M): hosting and joining as a group, the limits, guest tags. Two players per screen at most ("The limits", above); protocol v6 here.
 5. **Phones scan to join on their own screen** (S): the QR code and the landing page. Small, and useful by itself.
 6. **Controller phones** (L): the controller page, the input link, motion aim, the private menu.
 7. **The broadcast screen** (L): the director, replays, the scoreboard strip.

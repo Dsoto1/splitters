@@ -736,6 +736,17 @@ export const BOMB_PLANTED = 2;
 export const BOMB_DEFUSED = 3;
 export const BOMB_EXPLODED = 4;
 
+/** One more local player's own part of a snapshot (ServerMessage `seats`). */
+export interface SeatState {
+  /** The seat on its screen (1 to 3). */
+  i: number;
+  slot: number;
+  /** Last input sequence the host applied for this seat. */
+  ack: number;
+  /** Absent while the seat's player is not in the match. */
+  me?: PrivateState;
+}
+
 export type ServerMessage =
   | {
       t: 'welcome';
@@ -763,6 +774,17 @@ export type ServerMessage =
       ch?: 1;
     }
   | { t: 'reject'; reason: string }
+  /**
+   * Split screen (docs/SPLIT_SCREEN.md): the answer to a seat asking to join or leave. `i`: the seat on that
+   * screen (1 to 3; seat 0 is the welcome's own slot). `slot`: its player's slot in the match, or null (it left, or
+   * could not join: `reason`). Older clients ignore it.
+   */
+  | { t: 'seat'; i: number; slot: number | null; reason?: string }
+  /**
+   * Split screen: after each snapshot, what the snapshot's `ack` and `me` are for seat 0, for the screen's other
+   * seats (`tick`: the snapshot's). Sent only while the screen has more than one seat. Older clients ignore it.
+   */
+  | { t: 'seats'; tick: number; s: SeatState[] }
   | { t: 'roster'; players: RosterEntry[] }
   | {
       t: 'snapshot';

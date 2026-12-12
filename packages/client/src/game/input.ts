@@ -221,11 +221,23 @@ export class InputState {
   private readonly touchLook = { dx: 0, dy: 0 };
   private readonly abort = new AbortController();
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  /**
+   * A seat that plays with a controller only (split screen: seats after the first). It has no keys, mouse or pointer
+   * lock: it is "locked" (in play) while `padEngaged`, which the session sets.
+   */
+  readonly padOnly: boolean;
+  padEngaged = false;
+  /** The window property tests drive this input by (`__autoInput`; seat i after the first: `__autoInput<i>`). */
+  private readonly autoKey: string;
+
+  constructor(private readonly canvas: HTMLCanvasElement, seat: { padOnly?: boolean; index?: number } = {}) {
     const opts = { signal: this.abort.signal };
+    this.padOnly = !!seat.padOnly;
+    this.autoKey = seat.index ? `__autoInput${seat.index}` : '__autoInput';
     this.setBindings(this.b);
     const off = onBindingsChange((b) => this.setBindings(b));
     this.abort.signal.addEventListener?.('abort', off);
+    if (this.padOnly) return;
     window.addEventListener('gamepadconnected', () => this.checkPadMapping(), opts);
     window.addEventListener(
       'keydown',
@@ -676,6 +688,7 @@ export class InputState {
 
   /** In play: the mouse is captured, or (phones and tablets) touch play is on. */
   get locked(): boolean {
+    if (this.padOnly) return !this.blocked && this.padEngaged;
     return !this.blocked && (document.pointerLockElement === this.canvas || this.touchEngaged);
   }
 
@@ -683,7 +696,7 @@ export class InputState {
     // (A pair in hand has no aim: the button is the second gun's trigger.)
     if (this.pairTrigger) return false;
     // Tests can hold the aim with window.__autoInput = { zoom: true }.
-    return (this.locked && !this.wheelOpen && this.aiming()) || !!(window as unknown as { __autoInput?: { zoom?: boolean } }).__autoInput?.zoom;
+    return (this.locked && !this.wheelOpen && this.aiming()) || !!(window as unknown as Record<string, { zoom?: boolean } | undefined>)[this.autoKey]?.zoom;
   }
 
   /**
@@ -947,7 +960,7 @@ export class InputState {
 
   /** The free camera's climb: its up key (E; or the right trigger), its down key (Q or Ctrl; or the left trigger). Free camera only. */
   spectateVertical(): number {
-    const auto = (window as unknown as { __autoInput?: { up?: number } }).__autoInput;
+    const auto = (window as unknown as Record<string, { up?: number } | undefined>)[this.autoKey];
     if (auto?.up) return auto.up;
     return (this.active('freeUp') || this.pad.fire ? 1 : 0) - (this.active('freeDown') || this.pad.zoom ? 1 : 0);
   }
@@ -1020,7 +1033,7 @@ export class InputState {
 
   sample(): { forward: number; right: number; buttons: number; say?: number } {
     // Automation hook for browser tests and screenshots (no pointer lock in headless browsers).
-    const auto = (window as unknown as { __autoInput?: { forward?: number; right?: number; buttons?: number; once?: number } }).__autoInput;
+    const auto = (window as unknown as Record<string, { forward?: number; right?: number; buttons?: number; once?: number } | undefined>)[this.autoKey];
     if (auto) {
       // `once`: buttons for a single tick (like a key press of E).
       const once = auto.once ?? 0;

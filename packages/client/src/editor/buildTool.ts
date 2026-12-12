@@ -27,6 +27,8 @@ import {
   bayRangeName,
   roomCommand,
   roomInside,
+  isBuildNote,
+  wallGhostBoxes,
   wellAt,
   stairCommand,
   wallCommand,
@@ -126,12 +128,16 @@ export class BuildTool {
         const inPlace = this.app.inPlace ?? undefined;
         const result = this.cached(key, () => roomCommand(doc, rect, level, t.part as 'room' | 'floor', lib, { inPlace }));
         // What it joins: every building it touches or is drawn over becomes one, one wall on each shared edge.
-        const joins = 'error' in result ? [] : this.joinsFor(key, rect, level);
+        const note = isBuildNote(result);
+        const joins = 'error' in result && !note ? [] : this.joinsFor(key, rect, level);
         const over = joins.some((j) => j.overlaps);
-        // Drawn inside a building's storey: a room inside it, walls round it (designing a floor, 1d).
-        const inside = !('error' in result) && t.part === 'room' && joins.length ? this.insideFor(key, rect, level) : null;
-        const join = inside
-          ? ` · a room inside ${inside} (walls round it)`
+        // Drawn inside a building's storey: part of its room, no walls added (owner, 2026-12-11); a floor taken out
+        // there comes back. (Where the floor is all there, the result is a note and says so: no line of its own here.)
+        const inside = (note || !('error' in result)) && t.part === 'room' && joins.length ? this.insideFor(key, rect, level) : null;
+        const join = note
+          ? ''
+          : inside
+          ? ` · inside ${inside}: puts its floor back, no walls (draw them with Wall)`
           : joins.length === 1 && joins[0]!.onTop
             ? ` · a storey on ${joins[0]!.b.def.displayName}, over its roof`
             : !joins.length && level > 0 && !('error' in result)
@@ -305,9 +311,11 @@ export class BuildTool {
       marks.setPreview(null, [], 0, true, null);
       return this.app.view.setBuildGhost(null, () => [], true);
     }
-    const ok = !('error' in a.result) && this.tool.part !== 'erase';
+    // (A note, nothing to do: the rectangle marked as for a part that goes, not in red.)
+    const note = isBuildNote(a.result);
+    const ok = (note || !('error' in a.result)) && this.tool.part !== 'erase';
     const level = this.app.level;
-    this.app.view.setBuildGhost(a.key + ok, () => (ok ? this.previewBoxes(a) : markBoxes(a.at, level)), ok);
+    this.app.view.setBuildGhost(a.key + ok, () => (ok && !note ? this.previewBoxes(a) : markBoxes(a.at, level)), ok);
     // The level view (docs/STRUCTURE_DESIGNER.md section 17): its outline on the active floor, hidden parts dashed, and
     // a drop line to the ground from an upper level.
     marks.setPreview(`${a.key}|${ok}`, previewOutline(a.at), level * this.app.doc.classicStructure.levelHeight, ok, this.app.view.ground ?? null);
@@ -330,7 +338,9 @@ export class BuildTool {
     const touched = new Set(commandPlacements(a.result.command));
     const key = (b: WorldBox) => `${b.min.map((v) => v.toFixed(2))}|${b.max.map((v) => v.toFixed(2))}`;
     const there = new Set(boxesOf(doc, touched).map(key));
-    return now.filter((b) => !there.has(key(b)));
+    const added = now.filter((b) => !there.has(key(b)));
+    // A Wall's ghost is the wall alone (and its posts), on its edges: not the building's parts it redraws elsewhere.
+    return this.tool?.part === 'wall' && a.at.edges?.length ? wallGhostBoxes(added, a.at.edges, this.app.level, doc.classicStructure.levelHeight) : added;
   }
 
   /** A rectangle's size in bays and metres and its bays by name ("4 × 3 bays · 16 × 12 m · C4 to E7"). */
@@ -343,6 +353,8 @@ export class BuildTool {
   card(): { title: string; lines: string[]; bad: string | null; tone: string } | null {
     const a = this.action;
     if (!a) return null;
+    // A note (nothing to do here, not a refusal): an ℹ line in the card's own tone, not in red.
+    if (isBuildNote(a.result) && 'error' in a.result) return { title: a.label, lines: [...a.lines.slice(0, -1), `ℹ ${a.result.error}`], bad: null, tone: 'place' };
     const bad = 'error' in a.result ? a.result.error : null;
     return { title: a.label, lines: a.lines, bad, tone: bad ? 'bad' : this.tool?.part === 'erase' ? 'erase' : 'place' };
   }
@@ -392,6 +404,8 @@ export class BuildTool {
   private commit(): void {
     const a = this.action;
     if (!a) return;
+    // A note (a Room inside a building where the floor is all there): the click does nothing, no undo step.
+    if (isBuildNote(a.result)) return;
     if (this.app.run(a.label, 'error' in a.result ? a.result : a.result.command)) {
       // The new building selected? No: the Build tool stays in hand, the next part goes on.
       this.app.hover.updateHover();
