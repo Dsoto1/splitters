@@ -76,6 +76,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/fix-pooled-body · c68b90a58 · 48919197924` (lane B, a live bug: a bot that took your pooled first-person body was drawn without it, only its gun, attachments and marker showing; your shadow-only masks are restored before a body is pooled; e2e `firstperson` checks it; pictures docs/pictures/fix-pooled-body-*.jpg, OK'd by the owner 2026-12-12)
 - `wip/split-screen-2f · 1ecc66475 · 48898696302` (lane B, split screen: **fixes a bug that is on main since step 2**, the second player's HUD drew its hurt edge, stamina bar, stance, crosshair, frost and status tint on the first player's HUD; and the flicker check over two views, the new flow `flashingSplit`, measured over the whole screen; origin/main 5a17febc merged; every job green on attempt 1)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
