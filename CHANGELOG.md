@@ -7,6 +7,10 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Bots don't all run for the same pickup:** at most two of a team go for one item, and a bot only crosses the map for something it really needs (health when badly hurt, a real gun, rounds for an empty one); squad members stay with their squad.
+- **Snipers pick better spots and stay while it pays:** no more lying at the map's edge on the ground, snipers of a team keep further apart, and a sniper stays on a spot while it sees enemies and moves on sooner when it sees nothing.
+- **CTF defenders and attackers stop jittering:** a bot that loses sight of its enemy for a moment stays in the fight instead of flicking back to its post and out again.
+- **Bots read the fight:** outnumbered, a careful bot falls back to a teammate; a hurt bot with teammates around fights on; some squad members slip round the side when their leader is in a fight.
 - **Bots play the gun they carry:** with a sniper's or marksman's rifle a bot takes high spots and calls out what it sees, with a machine gun or launcher it holds lanes where the enemy was seen and keeps firing on them, with a rifle it leads the push, and with an SMG or shotgun it flanks; a picked-up gun changes its job after a few seconds. With Classes on, class bots play their class (the Marksman snipes, Defence holds, Runner and Shade flank, the Medic stays with the push).
 - **Split screen for two, a first cut:** Match setup → Players → 2 puts a second player on the screen in matches on this machine (offline and Host game), one view above the other, each with their own controls and HUD, on the same team. The second player plays a controller and on foot for now (no vehicle views, wheels, kill cam or minimap of their own yet: docs/SPLIT_SCREEN.md section 11).
 - **The keys list fits:** in pause → Settings → Keys and Options → Controls, "Pick in an open menu" shows just its keys (1–9 · 0 - =) in one line, the quick messages' extra keys said in its label.
