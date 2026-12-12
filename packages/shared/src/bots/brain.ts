@@ -26,7 +26,7 @@ import { hullDetour, insideHull, type HullPass } from './hulls.ts';
 import type { BotPlan, BotRole, ClusterView } from './director.ts';
 import { CLAIMS_PER_PICKUP } from './pickupClaims.ts';
 import type { PricedTrip } from './teamBrain.ts';
-import { GUN_WEIGHT, OPT_CHASE, OPT_COVER, OPT_FIGHT, OPT_NOISE, OPT_PICKUP, OPT_POST, OPT_RETREAT, OPTIONS, POST_WEIGHT, SCOPE_WEIGHT, bestChoice, scoreChoices, type ChoiceInput } from './choices.ts';
+import { BACKOFF_WEIGHT, FIGHT_WEIGHT, GUN_WEIGHT, HURT_WEIGHT, KEEP_AWAY_WEIGHT, KEPT_WEIGHT, LAUNCHER_WEIGHT, MOUNT_WEIGHT, OPT_BACKOFF, OPT_CHASE, OPT_COVER, OPT_FIGHT, OPT_MOUNT, OPT_NOISE, OPT_PICKUP, OPT_POST, OPT_REGROUP, OPT_RETREAT, OPTIONS, REGROUP_WEIGHT, POST_WEIGHT, SCOPE_WEIGHT, bestChoice, scoreChoices, type ChoiceInput } from './choices.ts';
 import { goodShot, relocatePrefer, shotsPerSpot } from './sniper.ts';
 import { NPC_ID_BASE } from '../sim/npc.ts';
 import { JobClock, carriedJob, classJob, flavoured, roleForJob, type ArmsJob } from './weaponRole.ts';
@@ -585,6 +585,8 @@ function arrivePace(d: number): number {
 
 /** Tactical decisions (cover, grenades, mounts) run at about 10 Hz, staggered. */
 const DECIDE_TICKS = 6;
+/** The gun to hold is weighed in full this often (ticks) while nothing it depends on but the distance changes (chooseWeapon). */
+const GUN_WEIGH_TICKS = 4;
 /** Visibility of crouched and prone targets at range (they are harder to spot). */
 const STANCE_SIGHT = [1, 0.8, 0.55] as const;
 /**
@@ -716,7 +718,7 @@ interface ThrowPlan {
  * aim (aim.ts) with reaction time and trigger discipline.
  */
 /** The scored choices' names (choices.ts OPT_*), for the debug view. */
-export const OPTION_NAMES = ['goal', 'roam', 'cover', 'retreat', 'pickup', 'chase', 'noise', 'fight', 'post'] as const;
+export const OPTION_NAMES = ['goal', 'roam', 'cover', 'retreat', 'pickup', 'chase', 'noise', 'fight', 'post', 'backOff', 'mount', 'regroup'] as const;
 
 /** A bot as the debug view shows it (BotBrain.debugInfo). */
 export interface BotDebugInfo {
@@ -2294,31 +2296,8 @@ export class BotBrain {
 
     // Its read of the fight (fix 10): how many it faces, with how many teammates near.
     const read = this.readFight(view, target, underFire);
-    // A lift from a teammate is worth taking even when hurt or with someone about.
-    if (this.mountPlan && (this.mountPlan.ride || (!hurt && (!target || horizontalDistance(me.pos, target.pos) > 10)))) this.state = 'mount';
-    // Hurt: away, unless teammates near make it a fight it is winning (fix 10).
-    else if (target && hurt && !this.berserker && !goal?.run && !this.backedUp(view, read)) this.state = 'retreat';
-    // Outnumbered: back to a teammate (fix 10).
-    else if (target && this.backOff(view, read, target, goal)) this.state = 'retreat';
-    // An enemy in Overdrive close by: nothing hurts them and a touch knocks you flying, so get away (even berserkers).
-    else if (target?.overdrive && horizontalDistance(me.pos, target.pos) < OVERDRIVE_KEEP_AWAY) this.state = 'retreat';
-    else if (!underFire && !armedForVehicles && this.fetchLauncher(view, target)) {
-      // An enemy vehicle about and nothing that hurts it: a launcher close by first.
-      this.state = 'advance';
-    } else if (target) {
-      this.state = this.cover ? 'cover' : 'engage';
-      this.option = OPT_FIGHT;
-      this.fallback = null;
-    } else if (this.keepEngaged(goal, tick)) {
-      // Its target just slipped out of view on station: still in the fight a moment, holding the angle (fix 9).
-      this.engageKept++;
-    } else if (this.fallback && tick < this.fallback.until && !underFire) {
-      // After a kill: holding its own sector, or regrouping on a teammate, for a while (act).
-      this.state = 'advance';
-    } else {
-      this.fallback = null;
-      this.choose(view, hurt, underFire);
-    }
+    // What it does now: every option in one table (pick).
+    this.pick(view, target, goal ?? null, hurt, underFire, read, armedForVehicles);
 
     // Cover-to-cover advance (Phase B item 6): on the way to an objective, in a fight at range, by style.
     this.bound = this.boundPhase(view, target, goal);
@@ -2384,6 +2363,72 @@ export class BotBrain {
   }
 
   // ------------------------------------------------------------------ scored choices
+
+  /**
+   * What the bot does now, in a fight or out of one: one table of options (choices.ts), the best wins (docs/BOTS.md,
+   * "One table"). The settled rules come first, as weights far above the rest and in their old order (a lift worth
+   * taking even when hurt or with someone about; hurt in a fight: away, unless teammates near make it one it is
+   * winning; outnumbered: back to a teammate; an enemy in Overdrive close by: away, even berserkers; an enemy vehicle
+   * about and nothing that hurts it: a launcher close by; the fight; its target a moment out of view on station; the
+   * while after a kill). An option is only worked out while nothing already outranks the most it could score, so
+   * adding options costs nothing in the common case (one rule settles it). With no rule settled, the weighed options
+   * decide (choose).
+   */
+  private pick(view: BotWorldView, target: CombatantView | undefined, goal: OrderGoal | null, hurt: boolean, underFire: boolean, read: BotBrain['fightRead'] | null, armedForVehicles: boolean): void {
+    const sc = this.scores;
+    sc.fill(-Infinity);
+    const tick = view.tick;
+    const dist = target ? horizontalDistance(view.self.pos, target.pos) : Infinity;
+    let top = -Infinity;
+    let best = -1;
+    const put = (option: number, score: number): void => {
+      if (score > sc[option]!) sc[option] = score;
+      if (score > top) {
+        top = score;
+        best = option;
+      }
+    };
+    if (this.mountPlan && (this.mountPlan.ride || (!hurt && dist > 10))) put(OPT_MOUNT, MOUNT_WEIGHT);
+    if (top < HURT_WEIGHT && target && hurt && !this.berserker && !goal?.run && !this.backedUp(view, read)) put(OPT_RETREAT, HURT_WEIGHT);
+    if (top < BACKOFF_WEIGHT && target && this.backOff(view, read, target, goal)) put(OPT_BACKOFF, BACKOFF_WEIGHT);
+    if (top < KEEP_AWAY_WEIGHT && target?.overdrive && dist < OVERDRIVE_KEEP_AWAY) put(OPT_RETREAT, KEEP_AWAY_WEIGHT);
+    if (top < LAUNCHER_WEIGHT && !underFire && !armedForVehicles && this.fetchLauncher(view, target)) put(OPT_PICKUP, LAUNCHER_WEIGHT);
+    if (top < FIGHT_WEIGHT) {
+      if (target) put(OPT_FIGHT, FIGHT_WEIGHT);
+      else if (this.keepEngaged(goal, tick)) put(OPT_FIGHT, KEPT_WEIGHT);
+      else if (this.fallback && tick < this.fallback.until && !underFire) put(OPT_REGROUP, REGROUP_WEIGHT);
+    }
+    switch (best) {
+      case OPT_MOUNT:
+        this.state = 'mount';
+        break;
+      case OPT_RETREAT:
+      case OPT_BACKOFF:
+        this.state = 'retreat';
+        break;
+      case OPT_PICKUP:
+        // (The launcher: fetchLauncher set where.)
+        this.state = 'advance';
+        break;
+      case OPT_FIGHT:
+        if (target) {
+          this.state = this.cover ? 'cover' : 'engage';
+          this.option = OPT_FIGHT;
+          this.fallback = null;
+        } else {
+          // Its target just slipped out of view on station: still in the fight a moment, holding the angle (fix 9).
+          this.engageKept++;
+        }
+        break;
+      case OPT_REGROUP:
+        // After a kill: holding its own sector, or regrouping on a teammate, for a while (act).
+        this.state = 'advance';
+        break;
+      default:
+        this.fallback = null;
+        this.choose(view, hurt, underFire);
+    }
+  }
 
   /** The option it chose last (scored choices: OPT_*), and the scores it weighed (debug and tests). */
   private option = -1;
@@ -4901,11 +4946,42 @@ export class BotBrain {
     return { weapon: code, buttons: view.held === code && tick % 4 === 0 ? BUTTON_RELOAD : 0 };
   }
 
+  /** The last weapon choice and what it was made from (chooseWeapon: weighed again only when one of these changes). */
+  private gunPick = { tick: -Infinity, held: -1, mag: -1, guns: -1, target: -2, vehicle: false, best: 0 };
+  /** Weapon choices weighed in full, and ones answered from the last (measuring). */
+  gunWeighs = 0;
+  gunKept = 0;
+
+  /**
+   * The gun to hold, asked every tick. Weighing every gun it owns is the costliest thing a bot did each tick (a tenth
+   * of its thinking, as much as all its decisions), and the answer only moves with the distance, so it is weighed again
+   * every GUN_WEIGH_TICKS, and at once when what it holds, its magazine (a shot, a reload), its
+   * guns, its target or a vehicle to fight changes.
+   */
   private chooseWeapon(view: BotWorldView, target: CombatantView | undefined): number {
+    const g = this.gunPick;
+    const tick = view.tick;
+    const mag = this.heldWeapon(view)?.mag ?? -1;
+    const slot = target ? target.slot : -1;
+    const vehicle = target ? this.targetMount?.kind === 'vehicle' : this.armourAbout(tick);
+    if (BOT_SWITCHES.gunCache && g.held === view.held && g.mag === mag && g.guns === view.inventory.length && g.target === slot && g.vehicle === vehicle && tick - g.tick < GUN_WEIGH_TICKS) {
+      this.gunKept++;
+      return g.best;
+    }
+    g.tick = tick;
+    g.held = view.held;
+    g.mag = mag;
+    g.guns = view.inventory.length;
+    g.target = slot;
+    g.vehicle = vehicle;
+    this.gunWeighs++;
+    return (g.best = this.weighWeapons(view, target, vehicle));
+  }
+
+  private weighWeapons(view: BotWorldView, target: CombatantView | undefined, vehicle: boolean): number {
     const dist = target ? distance(view.self.pos, target.pos) : this.lastKnown ? Math.min(30, distance(view.self.pos, this.lastKnown.pos)) : 15;
     const others = view.inventory.filter((w) => w.def.magazine === 0 || w.mag > 0).length;
-    // Fighting someone in a vehicle, or nobody in sight with an enemy tank about: a launcher in hand.
-    const vehicle = target ? this.targetMount?.kind === 'vehicle' : this.armourAbout(view.tick);
+    // (`vehicle`: fighting someone in a vehicle, or nobody in sight with an enemy tank about: a launcher in hand.)
     let best = view.held;
     let bestScore = -Infinity;
     for (const w of view.inventory) {
@@ -6375,26 +6451,48 @@ export class BotBrain {
         if (leg) return { min: { x: leg.face.x - 0.5, y: leg.face.y, z: leg.face.z - 0.5 }, max: { x: leg.face.x + 0.5, y: leg.face.y + 3, z: leg.face.z + 0.5 } };
       }
     }
-    if (!view.blockers?.length) return null;
+    const boxes = view.blockers;
+    if (!boxes?.length) return null;
+    // (Most legs are nowhere near a shut door: a bounds check first, then the exact test; nothing allocated per leg.)
+    const a = this.legA;
+    const b = this.legB;
+    const corner = this.legCorner;
     let prev = view.self.pos;
     for (const c of this.path) {
-      const a = { x: prev.x, y: prev.y + 1, z: prev.z };
-      const b = { x: c.x, y: c.y + 1, z: c.z };
-      const rise = b.y - a.y;
-      let hit: Aabb | undefined;
-      if (Math.abs(rise) > 1.5 && Math.abs(rise) > horizontalDistance(a, b) * 1.5) {
-        // Too steep to walk: a ladder (or a drop or a jump link). The bot climbs straight up or down at the low end and
-        // steps across at the top. The straight line between the two ends would cut through the wall the ladder is on
-        // (and its windows, which made every ladder-top roof look shut off), so check the way it actually goes.
-        const low = rise > 0 ? a : b;
-        const corner = { x: low.x, y: Math.max(a.y, b.y), z: low.z };
-        hit = view.blockers.find((box) => segmentHitsAabb(a, corner, box) || segmentHitsAabb(corner, b, box));
-      } else hit = view.blockers.find((box) => segmentHitsAabb(a, b, box));
-      if (hit) return hit;
+      a.x = prev.x;
+      a.y = prev.y + 1;
+      a.z = prev.z;
+      b.x = c.x;
+      b.y = c.y + 1;
+      b.z = c.z;
       prev = c;
+      const rise = b.y - a.y;
+      // Too steep to walk: a ladder (or a drop or a jump link). The bot climbs straight up or down at the low end and
+      // steps across at the top. The straight line between the two ends would cut through the wall the ladder is on
+      // (and its windows, which made every ladder-top roof look shut off), so check the way it actually goes.
+      const steep = Math.abs(rise) > 1.5 && Math.abs(rise) > horizontalDistance(a, b) * 1.5;
+      if (steep) {
+        const low = rise > 0 ? a : b;
+        corner.x = low.x;
+        corner.y = Math.max(a.y, b.y);
+        corner.z = low.z;
+      }
+      const x0 = Math.min(a.x, b.x);
+      const x1 = Math.max(a.x, b.x);
+      const y0 = Math.min(a.y, b.y);
+      const y1 = Math.max(a.y, b.y);
+      const z0 = Math.min(a.z, b.z);
+      const z1 = Math.max(a.z, b.z);
+      for (const box of boxes) {
+        if (box.min.x > x1 || box.max.x < x0 || box.min.z > z1 || box.max.z < z0 || box.min.y > y1 || box.max.y < y0) continue;
+        if (steep ? segmentHitsAabb(a, corner, box) || segmentHitsAabb(corner, b, box) : segmentHitsAabb(a, b, box)) return box;
+      }
     }
     return null;
   }
+  private readonly legA = { x: 0, y: 0, z: 0 };
+  private readonly legB = { x: 0, y: 0, z: 0 };
+  private readonly legCorner = { x: 0, y: 0, z: 0 };
 
   /** Would the next couple of metres along `moveYaw` enter an active trap we are not already standing in? */
   private hazardAhead(view: BotWorldView, moveYaw: number): boolean {
@@ -6610,7 +6708,7 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * fit-in-the-defenders rule), and the 2026-12-11 review's fixes 4 (pickupClaims: claims and reach), 5 (sniperStay: staying while it pays), 9 (engageKeep) and 10 (fightRead: bots read the fight), and fix 4's follow-up
  * (quietHunt: a squad on the enemy's side with no contact there looks for them elsewhere, director.ts ENEMY_SIDE_NEAR).
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,

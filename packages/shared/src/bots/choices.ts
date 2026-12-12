@@ -25,7 +25,29 @@ export const OPT_CHASE = 5;
 export const OPT_NOISE = 6;
 export const OPT_FIGHT = 7;
 export const OPT_POST = 8;
-export const OPTIONS = 9;
+/** Outnumbered: back to a teammate (fix 10). */
+export const OPT_BACKOFF = 9;
+/** A lift from a teammate, or a vehicle or gun it set off for. */
+export const OPT_MOUNT = 10;
+/** After a kill: holding its own sector, or back to a teammate, for a while. */
+export const OPT_REGROUP = 11;
+export const OPTIONS = 12;
+
+/**
+ * The settled rules, as weights in the same table (BotBrain.pick): each is far above the weighed options below it, and
+ * 1 apart, so neither MARGIN nor an easy bot's noise reorders them. From the top: a lift worth taking, hurt in a fight
+ * (away), outnumbered (back to a teammate), an enemy in Overdrive close by (away), an enemy vehicle and nothing that
+ * hurts it (a launcher close by), an enemy in sight (the fight), a target out of view a moment on station (still the
+ * fight), the moment after a kill. With none of these the weighed options (scoreChoices) decide.
+ */
+export const MOUNT_WEIGHT = 17;
+export const HURT_WEIGHT = 16;
+export const BACKOFF_WEIGHT = 15;
+export const KEEP_AWAY_WEIGHT = 14;
+export const LAUNCHER_WEIGHT = 13;
+export const FIGHT_WEIGHT = 10;
+export const KEPT_WEIGHT = 9;
+export const REGROUP_WEIGHT = 8;
 
 /** How much more the option chosen last counts (no dithering between two close ones). */
 export const MARGIN = 0.25;
