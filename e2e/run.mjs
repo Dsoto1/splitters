@@ -114,6 +114,39 @@ async function holdBots(page) {
 }
 
 /**
+ * Split screen: the second player's order, quick-chat and ping wheels as the page has them: which one the input has
+ * open and which are shown, the one shown inside their view and their HUD's own, its entries and pick and the words in
+ * its middle; any wheel of the first player's that is up; both players' squads and their panels' order lines.
+ */
+const seatWheels = (page) =>
+  page.evaluate(() => {
+    const seat = window.__couch.seats[0];
+    const w = seat.wheels();
+    const huds = [...document.querySelectorAll('#hud')];
+    const box = huds[1].getBoundingClientRect();
+    const inside = (el) => { const r = el.getBoundingClientRect(); return r.height > 40 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1; };
+    const shown = ['order', 'chat', 'ping'].filter((k) => w[k].shown);
+    const one = shown.length === 1 ? w[shown[0]] : null;
+    const ring = one?.el.querySelector('.ww-ring');
+    return {
+      open: w.open,
+      shown,
+      on: w.on,
+      inside: !!ring && inside(ring),
+      mine: !!one && one.el.parentElement === huds[1],
+      entries: one ? [...one.el.querySelectorAll('.ww-item')].map((it) => `${it.querySelector('b').textContent}${it.classList.contains('empty') ? ' (dimmed)' : ''}${it.classList.contains('held') ? ' (now)' : ''}`) : [],
+      picked: one?.picked ?? null,
+      centre: one?.el.querySelector('.ww-centre')?.innerText.replace(/\s+/g, ' ').trim() ?? '',
+      first: ['weapon-wheel', 'order-wheel', 'chat-wheel', 'ping-wheel'].filter((id) => huds[0].querySelector(`:scope > #${id}`)?.hidden === false),
+      squads: [window.__cs.squad().hud, seat.squadHud.current].map((q) => q && { leader: q.leader, order: q.order }),
+      orders: huds.map((h) => h.querySelector(':scope > #squad-hud #squad-order b')?.textContent ?? ''),
+    };
+  });
+/** The test controller's right stick at entry `i` of a wheel's `n` (clockwise from the top; n 0: let go), and its d-pad up held or let go. */
+const padStick = (page, i, n) => page.evaluate(([i, n]) => { const a = n ? (i / n) * Math.PI * 2 : 0; window.__pad.axes[2] = n ? Math.sin(a) : 0; window.__pad.axes[3] = n ? -Math.cos(a) : 0; }, [i, n]);
+const padUp = (page, on) => page.evaluate((on) => { const b = window.__pad.buttons[12]; b.pressed = on; b.value = on ? 1 : 0; }, on);
+
+/**
  * After a flow moves an actor in the match: wait until this page draws it there. Shots and blows are lag
  * compensated (the match rewinds targets to the tick your screen showed when you fired, up to 300 ms), so a
  * swing sent before your screen caught up with the move is aimed at where the actor was: on a slow page it
@@ -20882,6 +20915,8 @@ async function splitscreen2Flow(browser) {
     await page.waitForSelector('#arcade-start', { timeout: T(30000) });
     await page.click('#arcade-start');
     const up = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.seat.local?.alive && document.querySelectorAll('#hud > #squad-hud:not([hidden])').length === 2, null, { timeout: T(180000) }).then(() => true, () => false);
+    // (The second player can be shot, and a dead player's d-pad isn't read: nobody fires while they ping and order.)
+    await holdBots(page);
     const panels = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h, i) => {
       const box = h.getBoundingClientRect();
       const el = h.querySelector(':scope > #squad-hud');
@@ -20892,33 +20927,76 @@ async function splitscreen2Flow(browser) {
     }));
     check(up && panels.length === 2 && panels.every((p) => p.shown && p.inside && p.order && p.mates > 0 && !p.self) && panels[0].me !== panels[1].me, `Fireteams with two players: each has their own squad panel inside their view, with their squadmates and not themselves (${JSON.stringify(panels)})`);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-squads.png` });
-    // Pings: the second player's (d-pad up) is a marker in their view, and in the first player's only if they are teammates; then the first player's.
-    const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
+    // Pings: the second player's (a tap of d-pad up) is a marker in their view, and in the first player's only if they are teammates; then the first player's.
     await page.mouse.click(640, 180);
     await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
     const mates = await page.evaluate(() => window.__cs.hud.team(window.__cs.slot)?.id === window.__cs.hud.team(window.__couch.seats[0].slot)?.id);
-    // (A ping lasts six seconds and a frame here can take one: each ping's markers are read in the page, the frame they are up.)
-    const pinged = (from, ms) => page.evaluate(([from, mates, ms]) => new Promise((done) => {
+    // (A ping lasts six seconds and a frame here can take one: each ping's markers are read in the page, the frame they are up.
+    // `tap`: a controller button tapped for it. A tap is told from a hold by the clock, and a frame here can outlast a
+    // tap: the controller's own clock (`padClock`) goes 30 ms a frame from the press until the ping has been read. The
+    // page's clock is left alone: the game paces work spread over frames by it.)
+    const pinged = (from, ms, tap = null) => page.evaluate(([from, mates, ms, tap]) => new Promise((done) => {
       const until = Date.now() + ms;
+      const input = window.__couch.seats[0].seat.input;
+      const real = input.padClock;
+      const at = performance.now();
+      let frames = 0;
+      const button = tap === null ? null : window.__pad.buttons[tap];
+      if (button) {
+        input.padClock = () => at + frames * 30;
+        button.pressed = true;
+        button.value = 1;
+      }
       const look = () => {
+        frames++;
+        if (button && frames === 3) {
+          button.pressed = false;
+          button.value = 0;
+        }
         const lists = [window.__cs.pings(), window.__couch.seats[0].pings.list].map((l) => l.filter((p) => p.from === from).length);
         const slots = [window.__cs.slot, window.__couch.seats[0].slot];
         const marks = [...document.querySelectorAll('#hud')].map((h) => { const box = h.getBoundingClientRect(); return [...h.querySelectorAll('#ping-markers .mode-marker')].map((m) => { const r = m.getBoundingClientRect(); return { text: m.textContent.trim(), inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1 }; }); });
         const hears = slots.map((sl) => sl === from || mates);
         const ok = hears.every((h, i) => (h ? lists[i] === 1 && marks[i].length >= 1 && marks[i].every((m) => m.inside) : lists[i] === 0));
-        if (ok || Date.now() > until) return done({ ok, lists, marks, hears });
+        if ((ok && (!button || frames >= 3)) || Date.now() > until) {
+          if (button) {
+            button.pressed = false;
+            button.value = 0;
+            input.padClock = real;
+          }
+          return done({ ok, lists, marks, hears, alive: [!!window.__cs.local?.alive, !!window.__couch.seats[0].seat.local?.alive], wheel: window.__couch.seats[0].wheels().open });
+        }
         requestAnimationFrame(look);
       };
-      look();
-    }), [from, mates, ms]);
+      requestAnimationFrame(look);
+    }), [from, mates, ms, tap]);
     const slots = await page.evaluate(() => [window.__cs.slot, window.__couch.seats[0].slot]);
-    await tap(12);
-    const theirs = await pinged(slots[1], T(15000));
+    const theirs = await pinged(slots[1], T(15000), 12);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-ping.png` });
     // (Down and up in one step: on a slow frame a pressed key counts as held, which opens the ping wheel instead.)
     await page.evaluate(() => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyT', key: 't', bubbles: true })); });
     const ours = await pinged(slots[0], T(15000));
-    check(theirs.ok && ours.ok && errs.length === 0, `pings with two players (${mates ? 'teammates' : 'on opposite teams'}): each player's ping is a marker in their own view, and in the other's only for a teammate; every marker inside its view (${JSON.stringify({ theirs, ours, errs })})`);
+    check(theirs.ok && theirs.wheel === null && ours.ok && errs.length === 0, `pings with two players (${mates ? 'teammates' : 'on opposite teams'}): each player's ping is a marker in their own view, and in the other's only for a teammate; every marker inside its view; the second player's tap of d-pad up opens no wheel (${JSON.stringify({ theirs, ours, errs })})`);
+    // The order wheel: the second player leads their own fireteam. D-pad up held opens the wheel in their view (the
+    // first player's stays shut), the right stick points at Hold here, letting go gives the order: their squad's
+    // panel says so, and the first player's squad keeps its own.
+    const before = await seatWheels(page);
+    await padUp(page, true);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().order.shown, null, { timeout: T(15000) }).catch(() => {});
+    const opened = await seatWheels(page);
+    await padStick(page, 1, opened.entries.length || 7);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().order.picked === 2, null, { timeout: T(15000) }).catch(() => {});
+    const pointed = await seatWheels(page);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-orderwheel.png` });
+    await padStick(page, 0, 0);
+    await padUp(page, false);
+    await page.waitForFunction(() => window.__couch.seats[0].squadHud.current?.order === 'hold' && !window.__couch.seats[0].wheels().order.shown && /hold here/i.test(document.querySelectorAll('#hud')[1].querySelector(':scope > #squad-hud #squad-order b')?.textContent ?? ''), null, { timeout: T(20000) }).catch(() => {});
+    const given = await seatWheels(page);
+    check(
+      before.on.order && before.squads[1]?.leader === slots[1] && before.squads[1].order === 'follow' && opened.open === 'order' && opened.shown.join() === 'order' && opened.inside && opened.mine && opened.entries.length === 7 && opened.entries[0] === 'Follow me (now)' && opened.entries[4] === 'Defend the objective (dimmed)' && opened.first.length === 0 && pointed.picked === 2 && /hold here/i.test(pointed.centre) && given.shown.length === 0 && given.squads[1]?.order === 'hold' && /hold here/i.test(given.orders[1]) && given.squads[0]?.order === before.squads[0]?.order && errs.length === 0,
+      `the second player's order wheel (they lead their own fireteam): d-pad up held opens it inside their view, the first player's stays shut; the stick points at Hold here and letting go gives the order, their squad's only (${JSON.stringify({ before: { on: before.on, squads: before.squads }, opened, pointed: { picked: pointed.picked, centre: pointed.centre }, given: { shown: given.shown, squads: given.squads, orders: given.orders }, errs })})`,
+    );
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-ordered.png` });
     await context.close();
   }
   // The second player's own low-health warning, minimap, objective markers and damage numbers (Capture the Flag).
@@ -21060,18 +21138,39 @@ async function splitscreen3Flow(browser) {
     const has = (i, t) => chat.logs[i].some((l) => l.includes(t));
     check(has(0, 'hello couch') && has(1, 'hello couch') && has(0, 'team only') && has(1, 'team only') === mates && chat.inside.every(Boolean) && !chat.bars.some(Boolean), `text chat with two players (${mates ? 'teammates' : 'on opposite teams'}): a line to everyone is in both logs, a team line only in a teammate's; each log inside its own view (${JSON.stringify(chat)})`);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-chat.png` });
+    // (How long each step of the whole-map check took, in its line: on CI it has run to minutes.)
+    const laps = [];
+    let lapAt = Date.now();
+    const lap = (name) => { laps.push(`${name} ${Date.now() - lapAt}`); lapAt = Date.now(); };
     await page.mouse.click(640, 180);
     await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    lap('lock');
     // The whole map: each player's own, inside their own view (the second player's with a tap of View; held, View is the scoreboard).
-    const maps = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => { const box = h.getBoundingClientRect(); const el = h.querySelector(':scope > #bigmap'); const r = el.getBoundingClientRect(); return { shown: !el.hidden && r.height > 40, inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1, drawn: !el.hidden && (() => { const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return true; return false; })() }; }));
+    // (Drawn: its middle row of pixels has something in it. One row, read a few times in all: reading a whole canvas back
+    // every frame is slow where the browser draws in software.)
+    const maps = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => { const box = h.getBoundingClientRect(); const el = h.querySelector(':scope > #bigmap'); const r = el.getBoundingClientRect(); return { shown: !el.hidden && r.height > 40, inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1, drawn: !el.hidden && el.getContext('2d').getImageData(0, el.height >> 1, el.width, 1).data.some((v, i) => i % 4 === 3 && v > 0) }; }));
+    const frames = (n) => page.evaluate((n) => new Promise((r) => { const f = () => (--n > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); }), n);
+    /** The maps once player `i`'s has been drawn (it is drawn the frame after it is shown). */
+    const mapsDrawn = async (i) => {
+      let m = [];
+      for (let n = 0; n < 6; n++) {
+        await frames(2);
+        m = await maps();
+        if (m[i].drawn) break;
+      }
+      return m;
+    };
     // (A tap is told from a hold by the clock, and a frame here can outlast a tap.)
     const tapView = async (want) => {
       await page.evaluate(() => new Promise((r) => {
-        // (The page's clock goes 30 ms a frame while the button is down, however long the frames really are.)
-        const real = performance.now;
-        const at = real.call(performance);
+        // (The controller's clock goes 30 ms a frame while the button is down, however long the frames really are.
+        // Its own clock, `padClock`: with the page's stepped instead, the game's work spread over frames, paced by
+        // the page's clock, all ran in those frames, minutes of it on CI.)
+        const input = window.__couch.seats[0].seat.input;
+        const real = input.padClock;
+        const at = performance.now();
         let frames = 0;
-        performance.now = () => at + frames * 30;
+        input.padClock = () => at + frames * 30;
         const b = window.__pad.buttons[8];
         b.pressed = true;
         b.value = 1;
@@ -21079,7 +21178,7 @@ async function splitscreen3Flow(browser) {
           frames++;
           if (frames === 3) { b.pressed = false; b.value = 0; }
           if (frames < 6) return requestAnimationFrame(step);
-          performance.now = real;
+          input.padClock = real;
           r();
         };
         requestAnimationFrame(step);
@@ -21087,17 +21186,96 @@ async function splitscreen3Flow(browser) {
       return page.waitForFunction((w) => !window.__couch.seats[0].bigMap.hidden === w, want, { timeout: T(10000) }).then(() => true, () => false);
     };
     const opened = await tapView(true);
-    await page.waitForFunction(() => { const el = window.__couch.seats[0].bigMap; const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return true; return false; }, null, { timeout: T(10000) }).catch(() => {});
-    const m1 = await maps();
+    lap('tap');
+    const m1 = await mapsDrawn(1);
+    lap('drawn');
     await page.keyboard.press('KeyM');
     await page.waitForFunction(() => !document.getElementById('bigmap').hidden, null, { timeout: T(10000) }).catch(() => {});
-    await page.waitForFunction(() => { const el = document.getElementById('bigmap'); const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return true; return false; }, null, { timeout: T(10000) }).catch(() => {});
-    const m2 = await maps();
+    lap('M');
+    const m2 = await mapsDrawn(0);
+    lap('drawn');
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-maps.png` });
     const shut = await tapView(false);
+    lap('tap');
     await page.keyboard.press('KeyM');
     const m3 = await maps();
-    check(opened && m1[1].shown && m1[1].inside && m1[1].drawn && !m1[0].shown && m2[0].shown && m2[0].inside && m2[0].drawn && m2[1].shown && shut && !m3[0].shown && !m3[1].shown, `the whole map with two players: a tap of View opens the second player's in their view, M the first player's in theirs, and each puts their own away (${JSON.stringify({ opened, m1, m2, shut, m3 })})`);
+    lap('M');
+    check(opened && m1[1].shown && m1[1].inside && m1[1].drawn && !m1[0].shown && m2[0].shown && m2[0].inside && m2[0].drawn && m2[1].shown && shut && !m3[0].shown && !m3[1].shown, `the whole map with two players: a tap of View opens the second player's in their view, M the first player's in theirs, and each puts their own away (${JSON.stringify({ opened, m1, m2, shut, m3 })}; ms: ${laps.join(', ')})`);
+    // The second player's ping wheel and quick messages (no fireteam here: d-pad up held is the ping wheel). The stick
+    // points at Go here and letting go marks it; the last slice opens the quick messages, which stay up with nothing
+    // held (the middle says how), and A sends the one pointed at, with no jump.
+    await padUp(page, true);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().ping.shown, null, { timeout: T(15000) }).catch(() => {});
+    const pw = await seatWheels(page);
+    await padStick(page, 2, pw.entries.length || 7);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().ping.picked === 103, null, { timeout: T(15000) }).catch(() => {});
+    const pwPointed = await seatWheels(page);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-pingwheel.png` });
+    await padStick(page, 0, 0);
+    // (The ping is read in the page, the frame it is up: it lasts six seconds and a frame here can take one.)
+    const went = await page.evaluate(([slot, ms]) => new Promise((done) => {
+      const until = Date.now() + ms;
+      const b = window.__pad.buttons[12];
+      b.pressed = false;
+      b.value = 0;
+      const look = () => {
+        const mine = window.__couch.seats[0].pings.list.filter((p) => p.from === slot);
+        const hud = document.querySelectorAll('#hud')[1];
+        const box = hud.getBoundingClientRect();
+        const marks = [...hud.querySelectorAll('#ping-markers .mode-marker')].map((m) => { const r = m.getBoundingClientRect(); return { text: m.textContent.trim(), inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1 }; });
+        if ((mine.length && marks.length) || Date.now() > until) return done({ kinds: mine.map((p) => p.kind ?? 'mark'), marks, shown: window.__couch.seats[0].wheels().ping.shown });
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }), [seatSlot, T(15000)]);
+    check(
+      pw.open === 'ping' && pw.shown.join() === 'ping' && pw.inside && pw.mine && pw.entries.length === 7 && pw.entries[0] === 'Mark' && pw.entries[6] === 'Quick chat…' && pw.first.length === 0 && pwPointed.picked === 103 && /go/i.test(pwPointed.centre) && went.kinds.join() === 'go' && !went.shown && went.marks.length >= 1 && went.marks.every((m) => m.inside),
+      `the second player's ping wheel: d-pad up held opens it inside their view, the first player's stays shut; the stick points at Go here and letting go marks it in their view (${JSON.stringify({ pw, pointed: { picked: pwPointed.picked, centre: pwPointed.centre }, went })})`,
+    );
+    await padUp(page, true);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().ping.shown, null, { timeout: T(15000) }).catch(() => {});
+    await padStick(page, 6, 7);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().ping.picked === 99, null, { timeout: T(15000) }).catch(() => {});
+    await padStick(page, 0, 0);
+    await padUp(page, false);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().chat.shown, null, { timeout: T(15000) }).catch(() => {});
+    const cw = await seatWheels(page);
+    await padStick(page, 2, cw.entries.length || 12);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().chat.picked === 3, null, { timeout: T(15000) }).catch(() => {});
+    const cwPointed = await seatWheels(page);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-chatwheel.png` });
+    await padStick(page, 0, 0);
+    // A sends it; their height over the next frames says whether they jumped.
+    const sent = await page.evaluate((ms) => new Promise((done) => {
+      const seat = window.__couch.seats[0];
+      const until = Date.now() + ms;
+      const y0 = seat.seat.local.state.pos.y;
+      let top = y0;
+      let frames = 0;
+      const b = window.__pad.buttons[0];
+      b.pressed = true;
+      b.value = 1;
+      const look = () => {
+        frames++;
+        if (frames === 3) {
+          b.pressed = false;
+          b.value = 0;
+        }
+        top = Math.max(top, seat.seat.local.state.pos.y);
+        const said = seat.chatBox.lines().some((l) => l.text.includes('Enemy spotted!'));
+        if ((said && frames >= 12) || Date.now() > until) {
+          b.pressed = false;
+          b.value = 0;
+          return done({ said, rose: +(top - y0).toFixed(3), shown: seat.wheels().chat.shown, logs: [window.__cs.chatBox.lines().map((l) => l.text), seat.chatBox.lines().map((l) => l.text)] });
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }), T(15000));
+    check(
+      cw.open === 'chat' && cw.shown.join() === 'chat' && cw.inside && cw.mine && cw.entries.length === 12 && /A: send/.test(cw.centre) && /D-pad up: close/.test(cw.centre) && cw.first.length === 0 && cwPointed.picked === 3 && sent.said && !sent.shown && Math.abs(sent.rose) < 0.05 && sent.logs[0].some((l) => l.includes('Enemy spotted!')) === mates,
+      `the second player's quick messages: the ping wheel's last slice opens them inside their view, staying up with nothing held (the middle says how); A sends the one pointed at to their team's logs, and they don't jump (${JSON.stringify({ cw, pointed: { picked: cwPointed.picked, centre: cwPointed.centre }, sent, mates })})`,
+    );
     // A bot kills the second player; their respawn waits a minute, so there is time to watch.
     const killer = await sim(page, (m, me, slot) => {
       const seat = m.combatants().find((c) => c.slot === slot);
