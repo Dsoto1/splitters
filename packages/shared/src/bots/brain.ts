@@ -468,6 +468,12 @@ const PERCH_PICKUP_REACH = 20;
 const PICKUP_REACH = 55;
 const PICKUP_REACH_LEADER = 30;
 const PICKUP_REACH_SQUAD = 18;
+/**
+ * With no enemy in its sights for this long (s) in this life, the reach lapses: it roams for items at any distance again
+ * (claims still apply). With the reach always on, St. Jasper's 32 bots in 15 minutes: the sides passed each other, sat in
+ * each other's spawn half and fought 2 kills a minute from minute 6 on (the items had kept them crossing the map).
+ */
+const PICKUP_REACH_QUIET = 30;
 /** A pickup teammates already go for (pickupClaims.ts) that a bot in real need still takes when this close (m). */
 const CLAIMED_CLOSE = 12;
 /** Each teammate already going for a pickup makes it worth this much less to the next (claims under the cap). */
@@ -779,6 +785,8 @@ export class BotBrain {
   private pickupAt: Vec3 | null = null;
   /** Its side's claim on the pickup it goes for (fix 4): the pickup's id and the goal object it was made for. */
   private claimed: { id: string; at: Vec3 } | null = null;
+  /** The tick it was first alive in this life (-1: dead); with lastTargetTick, how long it has been quiet (PICKUP_REACH_QUIET). */
+  private lifeTick = -1;
   /** Keeping watch on station (keepWatch): the place it stands, until when, and the way it faces. */
   private watch: WatchPlan | null = null;
   /** In a seat at the last think (the transport plane, a flyer), and out of one in the air with no canopy yet. */
@@ -1473,6 +1481,7 @@ export class BotBrain {
     this.steerable = false;
     if (!me.alive) {
       if (this.claimed) this.keepClaim(view, false);
+      this.lifeTick = -1;
       this.state = 'dead';
       this.doing = 'dead';
       this.meantToMove = false;
@@ -4983,6 +4992,8 @@ export class BotBrain {
   /** How far (m, bestPickup's measure) a roaming bot goes for a pickup it merely wants (fix 4): less in a squad; any distance in Arena style (it times the items). */
   private pickupReach(view: BotWorldView): number {
     if (this.arena || !BOT_SWITCHES.pickupClaims) return Infinity;
+    if (this.lifeTick < 0) this.lifeTick = view.tick;
+    if (view.tick - Math.max(this.lastTargetTick, this.lifeTick) > PICKUP_REACH_QUIET * TICK_RATE) return Infinity;
     const cl = view.plan?.cluster;
     if (!cl) return PICKUP_REACH;
     return cl.leader === view.self.slot ? PICKUP_REACH_LEADER : PICKUP_REACH_SQUAD;

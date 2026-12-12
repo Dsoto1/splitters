@@ -104,6 +104,21 @@ describe('pickup claims (fix 4)', () => {
     expect(brain(1).pickupGoal(leader, undefined, Infinity, undefined, brain(1).pickupReach(leader))).not.toBeNull();
   });
 
+  it('the reach lapses after 30 s in this life with no enemy in its sights, and comes back with one', () => {
+    const far = [pickup('far', armour, at(70, 0))];
+    const b = brain(1);
+    const v = (tick: number) => view(1, tick, far, new PickupClaims());
+    expect(b.pickupReach(v(100))).toBe(55);
+    expect(b.pickupReach(v(100 + 29 * TICK_RATE))).toBe(55);
+    expect(b.pickupReach(v(100 + 31 * TICK_RATE))).toBe(Infinity);
+    expect(b.pickupGoal(v(100 + 31 * TICK_RATE), undefined, Infinity, undefined, b.pickupReach(v(100 + 31 * TICK_RATE)))).not.toBeNull();
+    b.lastTargetTick = 100 + 40 * TICK_RATE;
+    expect(b.pickupReach(v(100 + 41 * TICK_RATE))).toBe(55);
+    // A new life starts its own count.
+    b.think({ ...v(100 + 80 * TICK_RATE), self: { slot: 1, pos: at(0, 0), alive: false, health: 0, armor: 0 } });
+    expect(b.pickupReach(v(100 + 90 * TICK_RATE))).toBe(55);
+  });
+
   it('a pickup teammates have claimed full is still taken close by when it is really needed', () => {
     const claims = new PickupClaims();
     claims.claim('med', 5, 0);
