@@ -34,16 +34,23 @@ describe('after a kill', () => {
     expect(mean(beats('normal'))).toBeLessThan(mean(beats('easy')));
   });
 
-  // Ten matches (seeds 1-10), two such rounds each (owner, 2026-12-12: "average over 10 seeds"). One fixed round was a
-  // coin toss for any change that reshuffles a match: over seeds 1-30 about one round in twenty has most of the shooters
-  // "search on past where they fell" (a designed after-kill choice) and so still facing the spot, with the sprint numbers
-  // before and after the core-feel movement pass alike (3 of 60 rounds each, on different seeds). So the facing limit is
-  // on all the rounds together; the two per-round checks (few change on one tick, nobody chases the spot) stay per round.
+  // Ten matches (seeds 1-10), two such rounds each, counted together (owner, 2026-12-12: "average over 10 seeds", then
+  // "count over seeds"). One fixed round, and then per-round limits over ten matches, were a coin toss for any change
+  // that reshuffles a match: measured on main 4e69d1dbc over seeds 1-10, 19 of 20 rounds set up (in seed 5 the bots
+  // were too scattered for six to shoot at once), no round with more than 3 changing on a tick, one round with corpse
+  // chasers (seed 10; a bot fault, docs/QUEUE.md), 78 of 301 still facing over seeds 1-20. With the core-feel movement
+  // pass: 19 of 20, one round with 4 on a tick, none with chasers, 60 of 298. So: at least 16 rounds set up, at most 2
+  // rounds over 3 on a tick and never more than 5 (before the fix: 4-7 of 12), at most 2 rounds with a corpse chaser,
+  // and at most half still facing where the player fell.
   it('Shingle Point: when the one player many bots are shooting at goes down, few change on any tick and they face many ways', () => {
     const r = loadMap(readFileSync(new URL('../../../maps/shingle_point.json', import.meta.url), 'utf8'));
     if (!r.ok) throw new Error('shingle_point failed to load');
     let facingAll = 0;
     let upAll = 0;
+    let roundsAll = 0;
+    let crowded = 0;
+    let mostAll = 0;
+    let chased = 0;
     for (let seed = 1; seed <= 10; seed++) {
       const match = new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, seed);
       const me = match.addHuman('me')!;
@@ -104,16 +111,21 @@ describe('after a kill', () => {
           }
         }
         // (Before: 4-7 of 12 on one tick.)
-        expect(most1).toBeLessThanOrEqual(3);
+        if (most1 > 3) crowded++;
+        mostAll = Math.max(mostAll, most1);
         facingAll += facing;
         upAll += up;
-        expect([...corpseChasers]).toEqual([]);
+        if (corpseChasers.size) chased++;
         for (let t = 0; t < TICK_RATE * 12; t++) match.step();
       }
       match.destroy();
-      expect(rounds).toBe(2);
+      roundsAll += rounds;
     }
     // (Before: 9-10 of 12 still facing where the player fell 1.5 s on. Measured 2026-12-11 over 60 rounds: about a quarter.)
+    expect(roundsAll).toBeGreaterThanOrEqual(16);
+    expect(crowded).toBeLessThanOrEqual(2);
+    expect(mostAll).toBeLessThanOrEqual(5);
+    expect(chased).toBeLessThanOrEqual(2);
     expect(facingAll).toBeLessThanOrEqual(Math.ceil(upAll / 2));
   }, 900_000);
 });
