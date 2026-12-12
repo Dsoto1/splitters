@@ -77,6 +77,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/mode-fixes-1 · 1576d7e93 · 48996109363` (lane B, mode review fixes 1 and 2, owner 2026-12-12: Bomb and Hostage first to 4 rounds with the time by match size, Elimination's big-map rounds 150 s; King of the Hill bots hold the hill (empty 69% → 31%); docs/bots/2026-12-12-mode-fixes1.md)
 - `wip/stairs-join · 154f48088 · 48963897859` (lane B, MapMaker: straight stairs or ramps placed side by side, climbing the same way, join into one wide staircase, handrails only down the outer sides; derived, no format number; on top of the stair options already on main)
 - `wip/mode-review · 3a1e2ff68 · 48974031652` (lane B: the mode review, owner 2026-12-12; a report, docs/bots/2026-12-12-mode-review.md, and the measuring tools tools/bots/modes.ts and modeTables.mjs; no gameplay change)
 - `check/pipeline-releases · 15469bddf · 48866033694` (the owner's "Pipeline improvements and efficiency" project session; owner 2026-12-12: "Ok" to landing it through the normal train. Tools and workflows only, no game code: the weekly Cut version workflow (`tools/ci/cutVersion.mjs`, `.github/workflows/cut-version.yml`), CHANGELOG.md merged by trains (never a hunk with a heading), the flake list every night in CI (`flakes.mjs --out`). Its notes on QUEUE.md conflict with main as added lines only. After it lands: Actions → Cut version → Run workflow cuts v0.11.0. Detail: its HANDOFF section "Releases and flakes first".)
