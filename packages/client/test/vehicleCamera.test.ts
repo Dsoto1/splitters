@@ -188,6 +188,20 @@ describe('preferences', () => {
     expect(vehicleClass(MOUNT_DEFS.gun_jeep)).toBe('ground');
   });
 
+  it("split screen: another player's switch is theirs alone, and leaves the saved choice", () => {
+    new VehicleCamera().toggle(MOUNT_DEFS.dropship);
+    const saved = store.get('tiletrigger.vehicleCamera');
+    // (They start from the saved choice, the first player's.)
+    const theirs = new VehicleCamera({ remember: false });
+    expect(theirs.viewFor(MOUNT_DEFS.dropship)).toBe('chase');
+    expect(theirs.toggle(MOUNT_DEFS.gun_jeep)).toBe('chase');
+    expect(theirs.viewFor(MOUNT_DEFS.gun_jeep)).toBe('chase');
+    expect(theirs.toggle(MOUNT_DEFS.gun_jeep)).toBe('cockpit');
+    expect(theirs.toggle(MOUNT_DEFS.dropship)).toBe('cockpit');
+    expect(store.get('tiletrigger.vehicleCamera')).toBe(saved);
+    expect(new VehicleCamera().viewFor(MOUNT_DEFS.dropship)).toBe('chase');
+  });
+
   it('fall back to the defaults when storage is blocked', () => {
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,

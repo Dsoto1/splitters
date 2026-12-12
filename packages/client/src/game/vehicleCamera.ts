@@ -131,6 +131,11 @@ const ease = (dt: number, rate: number) => Math.min(1, dt * rate);
 
 export class VehicleCamera {
   views: VehicleViews = loadVehicleViews();
+  /**
+   * `remember: false` (split screen: a player after the first): their switch between cockpit and chase lasts while they
+   * play and leaves the saved choice, the first player's, alone.
+   */
+  constructor(private readonly opts: { remember?: boolean } = {}) {}
   /** The ride (index and seat) the state below belongs to. */
   private key: string | null = null;
   private lastYaw = 0;
@@ -162,7 +167,7 @@ export class VehicleCamera {
   toggle(def: MountDef): VehicleView {
     const cls = vehicleClass(def);
     this.views = { ...this.views, [cls]: this.views[cls] === 'cockpit' ? 'chase' : 'cockpit' };
-    saveVehicleViews(this.views);
+    if (this.opts.remember !== false) saveVehicleViews(this.views);
     this.reach = null;
     return this.views[cls];
   }

@@ -6564,8 +6564,10 @@ export class GameView {
    * Turrets, sentries and vehicles at their smoothed poses; turret guns follow the aim. `manned` (the turret you are
    * gunning) is drawn too: you stand behind it and look along its gun, which turns with your own view (not the
    * smoothed aim the match sends back, which would trail your crosshair); ducked below its top it is left out.
+   * `mannedBy` (split screen): the turrets the other seats' players gun, by mount index, each with its seat; theirs
+   * turn with their own views the same way.
    */
-  updateMounts(mounts: Iterable<ClientMount>, manned: number | null = null): void {
+  updateMounts(mounts: Iterable<ClientMount>, manned: number | null = null, mannedBy?: ReadonlyMap<number, number>): void {
     let cockpit: { m: ClientMount; node: TransformNode } | null = null;
     const split = this.seats.length > 1;
     if (split) for (const s of this.seats) s.cockpitNow = null;
@@ -6580,7 +6582,9 @@ export class GameView {
       const shown = m.alive || m.wreck || fade < 1;
       // Your own turret is left out while your eye is below its top (ducked behind it, crouch in a standing place):
       // you would be looking into the back of the gun. Standing, you look over it.
-      const ducked = m.index === manned && this.steadyEye.pos.y - m.shown.pos.y < m.def.half[1] * 2 + 0.03;
+      // (Whose own turret it is, if a player's on this screen: the seat in use, or another seat.)
+      const gunner = m.index === manned ? this.seat : mannedBy ? this.seats[mannedBy.get(m.index) ?? -1] : undefined;
+      const ducked = !!gunner && gunner.steadyEye.pos.y - m.shown.pos.y < m.def.half[1] * 2 + 0.03;
       node.setEnabled(shown && !ducked);
       node.position.set(m.shown.pos.x, m.shown.pos.y, m.shown.pos.z);
       this.charMount(m.index, node, !m.alive && shown, m.alive ? 1 : m.wreck ? 1 : Math.max(0, 1 - fade));
@@ -6603,11 +6607,11 @@ export class GameView {
         const gun = mountGun(node);
         if (gun) {
           let rel = m.shown.aimYaw - m.shown.yaw;
-          const seat = m.index === manned && m.alive ? m.def.seats[0] : undefined;
-          if (seat) {
+          const seat = gunner && m.alive ? m.def.seats[0] : undefined;
+          if (seat && gunner) {
             // Your own: with your view, held within the seat's arc as the match holds the aim.
             const arc = seat.arc ?? Math.PI;
-            const own = this.steadyEye.yaw - m.shown.yaw;
+            const own = gunner.steadyEye.yaw - m.shown.yaw;
             rel = Math.max(-arc, Math.min(arc, Math.atan2(Math.sin(own), Math.cos(own))));
           }
           gun.rotation.y = rel;

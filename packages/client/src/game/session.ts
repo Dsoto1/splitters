@@ -47,9 +47,6 @@ import {
   type GameEvent,
   rouletteOn,
   builtInLook,
-  cockpitEye,
-  mountToWorld,
-  firingSeat,
   viewDirection,
   thirdPersonCamera,
   thirdPersonAim,
@@ -303,7 +300,8 @@ import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.
 import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
 import { currentFrameCap, loadFirstPersonMode } from './graphicsSettings.ts';
 import { bothGunsFired, gunPan, reloadDipAmount, shotGun } from './pairView.ts';
-import { VehicleCamera, rayBoxExit } from './vehicleCamera.ts';
+import { VehicleCamera } from './vehicleCamera.ts';
+import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
 import { matchGoal } from './matchGoal.ts';
 import { TAB_SLOWING_TEXT, TabToll } from './tabToll.ts';
 import { KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
@@ -4166,6 +4164,7 @@ export class GameSession {
       portraitOf: (look) => this.opts.portraitOf?.(look) ?? Promise.reject(new Error('no portraits')),
       objectivePoint: () => this.objectivePoint,
       useWorld: () => this.useWorld(),
+      mounts: () => this.mounts?.mounts ?? null,
       freeBounds: () => this.freeBounds,
       muted: (slot) => this.mutes.has(this.hud.rosterOf(slot)?.name),
       health: (slot) => this.hp.get(slot),
@@ -4557,6 +4556,16 @@ export class GameSession {
   private mannedTurret(): number | null {
     const m = this.seat ? this.mounts?.mounts.get(this.seat[0]) : undefined;
     return m?.def.kind === 'turret' ? m.index : null;
+  }
+
+  /** Split screen: the turrets the screen's other players gun, each with its player's seat (none: undefined). */
+  private seatTurrets(): ReadonlyMap<number, number> | undefined {
+    let out: Map<number, number> | undefined;
+    for (const o of this.others) {
+      const t = o.mannedTurret();
+      if (t !== null) (out ??= new Map()).set(t, o.index);
+    }
+    return out;
   }
 
   /**
@@ -5150,17 +5159,17 @@ export class GameSession {
       // Seated: the camera rides the vehicle (cockpit or chase, see VehicleCamera); seat guns replace your own weapon.
       this.mounts?.smooth(dt);
       this.drawPredictedVehicle(dt);
+      // (Split screen: each other player's own predicted vehicle too.)
+      for (const o of this.others) o.drawVehicle(dt);
       // Vehicles are posed before the camera, so a cockpit view rides the model drawn this frame (no lag, no jitter).
-      if (this.mounts) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret());
+      if (this.mounts) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret(), this.seatTurrets());
       const ride = local.alive && this.seat ? this.mounts?.mounts.get(this.seat[0]) : undefined;
       const seatDef = ride?.def.seats[this.seat?.[1] ?? 0];
       // The gun this seat fires: its own, or (the driver) an empty gunner seat's marked driverFires (the Tank's cannon).
-      const gunSeat = ride && this.seat ? firingSeat(ride.def, this.seat[1], (i) => (ride.seats[i] ?? -1) >= 0 && ride.seats[i] !== this.slot) : null;
-      const gunWeapon = gunSeat === null ? undefined : ride!.def.seats[gunSeat]?.weapon;
-      const seatGun = gunWeapon ? CORE_WEAPONS[gunWeapon] : undefined;
-      const handsBusy = !!seatDef && (seatDef.role === 'driver' || !!seatDef.weapon || !!ride?.def.airplane);
+      // (rideSeat.ts: the same rule for every player on the screen.)
+      const { gunSeat, seatGun, handsBusy, unarmed } = seatHands(ride, this.seat?.[1] ?? 0, this.slot);
       local.seatGun = seatGun ?? null;
-      local.unarmed = (seatDef?.role === 'driver' && !seatGun) || !!ride?.def.airplane;
+      local.unarmed = unarmed;
       const weapon = local.alive && !handsBusy ? local.weapon : undefined;
       const ready = local.raiseTicks === 0 && local.reloadTicks === 0;
       const zoomed = !!weapon?.view.zoomFov && this.input.zooming && ready;
@@ -5192,45 +5201,8 @@ export class GameSession {
       // Full-body first person stands your character under the camera only while the camera is your own eyes.
       this.view.firstPersonEye = false;
       if (ride && seatDef) {
-        const seatIndex = this.seat![1];
-        const feet = mountToWorld(ride.shown.pos, ride.shown.yaw, seatDef.offset);
-        const body = ride.body.handle;
-        // The chase camera's ray ignores the ride's own box (it starts above it, but you can look up from under it).
-        const cast = (from: Vec3, dir: Vec3, len: number): number | null => {
-          let start = 0;
-          for (let i = 0; i < 4; i++) {
-            const o = { x: from.x + dir.x * start, y: from.y + dir.y * start, z: from.z + dir.z * start };
-            const hit = local.physics.raycastHit(o, dir, len - start);
-            if (!hit) return null;
-            if (hit.handle !== body) return start + hit.dist;
-            const exit = rayBoxExit(o, dir, { x: ride.pos.x, y: ride.pos.y + ride.def.half[1], z: ride.pos.z }, ride.def.half, ride.yaw);
-            start += Math.max(hit.dist, exit ?? 0) + 0.05;
-            if (start >= len) return null;
-          }
-          return null;
-        };
-        const pose = this.vehicleCam.update(
-          dt,
-          {
-            def: ride.def,
-            index: ride.index,
-            seat: seatIndex,
-            pos: ride.shown.pos,
-            yaw: ride.shown.yaw,
-            vel: ride.vel,
-            tilt: this.view.mountTilt(ride.index),
-            cockpitEye: this.view.mountPoint(ride.index, cockpitEye(ride.def, seatIndex)) ?? mountToWorld(ride.shown.pos, ride.shown.yaw, cockpitEye(ride.def, seatIndex)),
-            levelEye: mountToWorld(ride.shown.pos, ride.shown.yaw, cockpitEye(ride.def, seatIndex)),
-            // A real seat: a seated head height over the cushion (the sim's crouching eye); otherwise standing, or
-            // ducked down where you stand (crouch in a standing place that isn't the wheel: Match's rideCrouch).
-            seatEye: seatDef.seated
-              ? mountToWorld(ride.shown.pos, ride.shown.yaw, cockpitEye(ride.def, seatIndex))
-              : { x: feet.x, y: feet.y + (this.input.crouchOn && seatDef.role !== 'driver' && !ride.def.airplane ? STANCES[1].eye : PLAYER.eyeHeight), z: feet.z },
-          },
-          this.input,
-          cast,
-          fov,
-        );
+        // (rideSeat.ts: the ride as the camera reads it, and a ray that passes through the ride's own box.)
+        const pose = this.vehicleCam.update(dt, rideFrame(ride, this.seat![1]!, this.view, this.input.crouchOn), this.input, rideCast((o, d, len) => local.physics.raycastHit(o, d, len), ride), fov);
         this.rideView = pose.mode;
         this.view.setCockpit(pose.mode === 'cockpit' ? ride.index : null);
         this.view.setCamera(pose.pos, pose.yaw, pose.pitch, pose.fov, pose.roll);
@@ -5401,22 +5373,14 @@ export class GameSession {
     if (this.mounts) {
       const manned = this.seat ? this.mounts.mounts.get(this.seat[0]) : undefined;
       this.hud.setVehicle(manned?.alive ? { name: manned.def.displayName, pct: manned.health, burning: manned.def.kind === 'vehicle' && mountDamageState(manned.health / 100, manned.burning) === 'burning' } : null);
-      // Health bars over damaged vehicles and turrets in sight.
+      // Health bars over damaged vehicles and turrets in sight (rideSeat.ts: every player's own, in their own view).
       const cam = this.view.cameraPosition();
-      const bars: { id: number; x: number; y: number; pct: number }[] = [];
-      for (const m of this.mounts.mounts.values()) {
-        if (!m.alive || m.health >= 100 || m === manned) continue;
-        const top = { x: m.shown.pos.x, y: m.shown.pos.y + m.def.half[1] * 2 + 0.6, z: m.shown.pos.z };
-        if (Math.hypot(top.x - cam.x, top.y - cam.y, top.z - cam.z) > 50) continue;
-        const at = this.view.project(top);
-        if (at) bars.push({ id: m.index, x: at.x, y: at.y, pct: m.health });
-      }
-      this.hud.setVehicleBars(bars);
+      this.hud.setVehicleBars(vehicleBars(this.mounts.mounts.values(), manned, cam, (p) => this.view.project(p)));
       // Engines run while anyone rides: yours unpositioned, the nearest others' from where they are.
       if (!document.hidden) this.engineSound.update(this.mounts.mounts.values(), manned?.alive ? manned.index : null, cam, performance.now());
       else this.engineSound.stop();
       if (!document.hidden) this.weatherSound.update(this.view.weather.current, this.view.weather.stats.shelter, performance.now());
-      if (!local) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret());
+      if (!local) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret(), this.seatTurrets());
     }
     this.hud.setStatusTint(statusColor(this.local?.alive ? this.localStatus : 0));
     this.hud.setFrost(!!this.local?.alive && !!this.local.iced, reduceFlashing());
@@ -5452,6 +5416,16 @@ export class GameSession {
     // Your own canopy in first person (third person draws it over your character).
     this.view.updateLocalCanopy(local?.alive && !self && !this.seat && local.state.chute ? this.drawnPos : null, this.input.yaw, local?.state.chute ?? 0);
     this.view.updateLocalTrolley(local?.alive && !self && !this.seat && local.state.zip !== undefined ? this.drawnPos : null, local?.state.zip, local?.scale ?? 1);
+    // Split screen: another player riding with the chase camera sees their own character too (drawn for every view:
+    // GameView.setSeatSlots), on its seat and turned where they look now.
+    if (this.others.length) {
+      this.view.setSeatSlots([this.slot, ...this.others.map((o) => (o.bodyDrawn ? -1 : o.slot))]);
+      for (const o of this.others) {
+        const look = o.bodyDrawn ? o.seat.input : null;
+        const body = look ? poses.find((p) => p.slot === o.slot && p.alive) : undefined;
+        if (look && body) Object.assign(body, { yaw: look.yaw, pitch: look.pitch });
+      }
+    }
     // Hostage Rescue: the hostages walk about like everyone else.
     const hostages = this.modeHud?.hostagePoses() ?? [];
     const tAvatars = perfProbe.on ? performance.now() : 0;
