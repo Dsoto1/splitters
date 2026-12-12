@@ -6,14 +6,23 @@
 // the candidate's side, plus the lines the branch added, when the branch only added lines there (the base's lines
 // are all still in its side, in order). Lines the branch added that the candidate already has are not repeated.
 // A hunk where the branch changed or removed a base line isn't a simple union: the whole file is left unresolved
-// and the train stops and names the branch as before. Tested in tools/ci/test/docMerge.test.mjs.
+// and the train stops and names the branch as before.
+//
+// CHANGELOG.md too (owner, 2026-12-11): every branch adds its lines at the top of "Unreleased", the same pattern.
+// One more rule there: a hunk where either side brings a heading ("## 0.11.0 (date)": a version was cut) is never
+// resolved, since a union would file the branch's lines under the wrong version. HEADING_GUARD names such files.
+// Tested in tools/ci/test/docMerge.test.mjs.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 /** The files a train may resolve by itself. */
-export const DOC_FILES = ['HANDOFF.md', 'docs/QUEUE.md'];
+export const DOC_FILES = ['HANDOFF.md', 'docs/QUEUE.md', 'CHANGELOG.md'];
+
+/** Of those, the files whose headings place the lines under them: a hunk that touches a heading is never resolved. */
+export const HEADING_GUARD = ['CHANGELOG.md'];
+const isHeading = (l) => /^#{1,6} /.test(l);
 
 const M = 13; // conflict marker size: longer than anything the notes contain
 const OPEN = '<'.repeat(M);
@@ -40,8 +49,9 @@ function addedLines(base, seq) {
 }
 
 /** One hunk resolved: the candidate's lines and the branch's additions, or null when it isn't a simple union. */
-export function resolveHunk({ ours, base, theirs }) {
+export function resolveHunk({ ours, base, theirs }, { guardHeadings = false } = {}) {
   if (!isSubsequence(base, theirs)) return null;
+  if (guardHeadings && [...ours, ...base, ...theirs].some(isHeading)) return null;
   const have = new Set(ours);
   const extra = addedLines(base, theirs).filter((l) => l.trim() === '' || !have.has(l));
   return [...ours, ...extra];
@@ -49,9 +59,10 @@ export function resolveHunk({ ours, base, theirs }) {
 
 /**
  * A diff3-style merge result (markers of M characters, as `git merge-file --diff3 --marker-size=13` writes) with
- * every hunk resolved, or null when one can't be. Text outside the hunks is kept as is.
+ * every hunk resolved, or null when one can't be. Text outside the hunks is kept as is. `opts.guardHeadings`: see
+ * HEADING_GUARD.
  */
-export function resolveMerged(text) {
+export function resolveMerged(text, opts = {}) {
   const lines = text.split('\n');
   const out = [];
   for (let i = 0; i < lines.length; i++) {
@@ -73,7 +84,7 @@ export function resolveMerged(text) {
       else part[where].push(l);
     }
     if (!closed) return null;
-    const r = resolveHunk(part);
+    const r = resolveHunk(part, opts);
     if (!r) return null;
     out.push(...r);
   }
@@ -81,13 +92,13 @@ export function resolveMerged(text) {
 }
 
 /** Three versions of a file (base may be '' for none) merged and resolved by the rule, or null when it can't be. */
-export function mergeDoc({ ours, base, theirs }) {
+export function mergeDoc({ ours, base, theirs }, opts = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'docmerge-'));
   try {
     const f = (n, t) => (writeFileSync(join(dir, n), t), join(dir, n));
     const r = spawnSync('git', ['merge-file', '-p', '--diff3', `--marker-size=${M}`, '-L', 'candidate', '-L', 'base', '-L', 'branch', f('ours', ours), f('base', base), f('theirs', theirs)], { encoding: 'utf8', maxBuffer: 64 << 20 });
     if (r.status < 0 || r.status === null || r.status > 127) return null;
-    return r.status === 0 ? r.stdout : resolveMerged(r.stdout);
+    return r.status === 0 ? r.stdout : resolveMerged(r.stdout, opts);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -108,7 +119,7 @@ export function resolveDocConflict(cwd, file) {
   const theirs = show(cwd, `:3:${file}`);
   if (ours === null || theirs === null) return false; // deleted on one side: not ours to decide
   const base = show(cwd, `:1:${file}`) ?? '';
-  const merged = mergeDoc({ ours, base, theirs });
+  const merged = mergeDoc({ ours, base, theirs }, { guardHeadings: HEADING_GUARD.includes(file) });
   if (merged === null) return false;
   writeFileSync(join(cwd, file), merged);
   execFileSync('git', ['add', '--', file], { cwd, stdio: 'ignore' });

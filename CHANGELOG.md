@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
 - Split screen for two: the second player has their own kill cam, and while out of play follows other players or flies the free camera (Y) in their own view.
@@ -24,6 +25,7 @@ made only on a commit that passed CI on a check branch.
 - **MapMaker, stair towers:** a U or spiral stair placed over the same stair on the floor below carries it on up, storey after storey (inside, a stairwell; outside in metal with open treads, a fire escape).
 - **MapMaker, outside stairs:** a stair built against the outside of a building, up to a floor already there, no longer removes that floor's wall or walls its own landing in, and the building's checks no longer call it blocked.
 - **MapMaker, building a house:** a door or window goes in the wall you point at (not the ground behind it); a stair says when it starts against a wall; walls are named from the house's own side; Erase says what it takes out; a wall under the hidden ceiling opens its card.
+- **Your maps always show in Custom match:** opening Play before your map library had finished loading could leave your own maps (and Community Picks) off the list until you left the screen and came back; the list now updates when they arrive.
 - **Bots play the gun they carry:** with a sniper's or marksman's rifle a bot takes high spots and calls out what it sees, with a machine gun or launcher it holds lanes where the enemy was seen and keeps firing on them, with a rifle it leads the push, and with an SMG or shotgun it flanks; a picked-up gun changes its job after a few seconds. With Classes on, class bots play their class (the Marksman snipes, Defence holds, Runner and Shade flank, the Medic stays with the push).
 - **MapMaker, building a house:** a door or window goes in the wall you point at (not the ground behind it); a stair says when it starts against a wall; walls are named from the house's own side; Erase says what it takes out; a wall under the hidden ceiling opens its card.
 - **Fixed: a bot drawn without its body** (only its gun, rail light and marker floating) after it took the body you left when you died with shadows on.
