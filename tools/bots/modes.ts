@@ -170,6 +170,7 @@ function play(id: string, text: string, seed: number): Any {
             endLife(e.victim, tick, true);
           }
           if (e.killer !== null && e.killer < m.slots.length) contact(e.killer, tick);
+          if (e.victim >= m.slots.length) obj.npcKills = (obj.npcKills ?? 0) + 1;
           break;
         }
         case 'round_end':
@@ -313,6 +314,8 @@ function play(id: string, text: string, seed: number): Any {
 /** Once a second: where the bots are against the mode's objectives. */
 function sampleObjective(match: Match, teams: string[], obj: Any, add: (k: string, n?: number) => void, carries: Map<number, { team: string; esc: number[] }>, reached: (r: boolean) => void): void {
   const mode = (match as Any).mode;
+  const zs = (match as Any).zombies;
+  if (zs) obj.wave = Math.max(obj.wave ?? 0, zs.best ?? 0, zs.wave ?? 0);
   if (!mode) return;
   const all = match.combatants().filter((c) => c.alive && c.faction);
   obj.samples++;
@@ -394,6 +397,6 @@ function sampleObjective(match: Match, teams: string[], obj: Any, add: (k: strin
       if (live.some((o: Any) => o.presence === 3)) add('btContested');
     }
   }
-  if (snap?.zb) obj.wave = Math.max(obj.wave ?? 0, snap.zb[0]);
+
   if (snap?.fo) obj.forts = snap.fo;
 }

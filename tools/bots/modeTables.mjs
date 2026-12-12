@@ -75,7 +75,8 @@ function block(title, rs) {
   L.push('');
   L.push(`- Matches: ${rs.length} (${[...new Set(rs.map((r) => r.players))].join('/')} bots); limits ${lims}`);
   L.push(`- Length: median ${f1(med(rs.map((r) => r.seconds / 60)))} min (${f1(Math.min(...rs.map((r) => r.seconds / 60)))}–${f1(Math.max(...rs.map((r) => r.seconds / 60)))}); ended by ${Object.entries(ends).map(([k, v]) => `${k} ${v}`).join(', ')}`);
-  L.push(`- Comebacks: lead changes median ${f1(med(cb.map((c) => c.changes)))} (max ${Math.max(...cb.map((c) => c.changes))}); winner's largest deficit median ${f1(med(cb.map((c) => c.deficit)))} (max ${Math.max(...cb.map((c) => c.deficit))}, ${pct(cb.filter((c) => c.deficitShare >= 0.1).length, rs.length)} of matches won from ≥10 % of the limit behind); final margin median ${pct(med(cb.map((c) => c.margin)) * 100, 100)} of the winner's score; draws ${cb.filter((c) => c.draw).length}`);
+  const ffa = rs.every((r) => !r.scoreline.length);
+  L.push(`- Comebacks: lead changes median ${f1(med(cb.map((c) => c.changes)))} (max ${Math.max(...cb.map((c) => c.changes))}); ${ffa ? '(free-for-all: the leader only) ' : ''}winner's largest deficit median ${f1(med(cb.map((c) => c.deficit)))} (max ${Math.max(...cb.map((c) => c.deficit))}, ${pct(cb.filter((c) => c.deficitShare >= 0.1).length, rs.length)} of matches won from ≥10 % of the limit behind); final margin median ${pct(med(cb.map((c) => c.margin)) * 100, 100)} of the winner's score; draws ${cb.filter((c) => c.draw).length}`);
   L.push(`- Pace: ${f1(mean(pc.map((p) => p.kpm)))} kills/min (${f1(mean(pc.map((p) => p.kpmPer)))} per player); median gap between kills ${f1(med(pc.map((p) => p.gap)))} s, longest kill drought median ${f1(med(pc.map((p) => p.drought)))} s`);
   L.push(`- Spawn kills: ${pct(sum(rs.map((r) => r.spawnKills)), deaths)} of deaths within 3 s of spawning (${pct(sum(rs.map((r) => r.spawnKillsWide)), deaths)} within 5 s; ${sum(rs.map((r) => r.spawnKillsNoContact))} before the victim fired or was hurt first); team kills ${sum(rs.map((r) => r.teamKills))}`);
   L.push(`- Walk to first contact: median ${f1(med(walks))} s (p75 ${f1(q(walks, 0.75))}, p90 ${f1(q(walks, 0.9))}); lives with no contact at all ${pct(sum(rs.map((r) => r.lifeLens.length)) - walks.length, sum(rs.map((r) => r.lifeLens.length)))}; median life ${f1(med(rs.flatMap((r) => r.lifeLens)))} s`);
@@ -119,7 +120,7 @@ function block(title, rs) {
     L.push(`- Sectors taken ${f1(cnt('sector') / rs.length)} a match (median ${f1(med(sectors))} s each); captures ${cnt('capture')}, plants ${cnt('plant')}, defuses ${cnt('defuse')}, destroyed ${cnt('destroy')}; round results ${rs.map((r) => (r.obj.bt ?? []).filter((e) => e[1] === 'round').map((e) => e[3]).join('/')).join(', ')}`);
     L.push(`- Attackers within 25 m of a live objective ${pct(o('btAttNear'), o('btAttAlive'))} of their time, defenders ${pct(o('btDefNear'), o('btDefAlive'))}; an attacker in a zone ${pct(o('btAttInZone'), o('btSamples'))} of the time, contested ${pct(o('btContested'), o('btSamples'))}`);
   }
-  if (mode === 'core.zombies') L.push(`- Waves reached: ${rs.map((r) => r.obj.wave ?? 0).join(', ')}`);
+  if (mode === 'core.zombies') L.push(`- Best wave reached: ${rs.map((r) => r.obj.wave ?? 0).join(', ')}; zombies downed a match: ${rs.map((r) => r.obj.npcKills ?? 0).join(', ')}`);
   if (mode === 'core.coop') L.push(`- Outcomes: ${rs.map((r) => r.end?.outcome ?? r.endedBy).join(', ')}`);
   L.push('');
   return L.join('\n');
