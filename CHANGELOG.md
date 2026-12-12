@@ -15,6 +15,11 @@ made only on a commit that passed CI on a check branch.
 - **Quieter guns are harder to place:** a suppressed gun is heard about half as far as a rifle and only gives you away at once up close; machine guns, shotguns and launchers carry further.
 - **Glass slows a bot's eye:** someone behind a window is noticed about half as fast, and shots and steps carry less far through glass and walls.
 - **The noticed cue:** a small calm eye at the screen's edge shows a bot that is starting to notice you, and opens as it does; Options → HUD → Noticed cue (on by default).
+- Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
+- Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
+- Split screen for two: the second player has their own kill cam, and while out of play follows other players or flies the free camera (Y) in their own view.
+- Split screen for two: the second player sees their team's pings as markers in their own view (and pings with d-pad up), and has their own squad panel in Fireteams.
+- Split screen for two: the second player has their own weapon wheel (hold Y), and the pause menu's Respawn, Switch team and Spectate act for whoever paused.
 - Split screen: its own entry on the main menu; the loading screen covers the whole screen until everyone is in; the weapon wheel opens in its player's own view.
 - Split screen for two: the second player has their own minimap, objective markers, low-health warning and damage numbers.
 - Split screen for two: the pause menu says who paused and any player's controller works in it; in Classes each player picks their class in their own view (d-pad and A on a controller).

@@ -186,10 +186,31 @@ describe('controller: Menu pauses, View shows the scores, the stick has its own 
     tick(input, 9);
     expect(exit).toHaveBeenCalledTimes(1);
     expect(input.scoreboardShown).toBe(false);
+    // Held past a tap's length (PAD_TAP_MS), View is the scoreboard, and the whole map stays shut.
+    const map = vi.fn();
+    input.onAction.set('bigMap', map);
     tick(input, 8);
+    expect(input.scoreboardShown).toBe(false);
+    for (let i = 0; i < 14; i++) tick(input, 8);
     expect(input.scoreboardShown).toBe(true);
     tick(input);
     expect(input.scoreboardShown).toBe(false);
+    expect(map).not.toHaveBeenCalled();
+    input.dispose();
+  });
+
+  it('a quick tap of View opens the whole map (and again puts it away), without the scoreboard', async () => {
+    const input = await make();
+    const map = vi.fn();
+    input.onAction.set('bigMap', map);
+    tick(input);
+    for (let n = 1; n <= 2; n++) {
+      tick(input, 8);
+      tick(input, 8);
+      expect(input.scoreboardShown).toBe(false);
+      tick(input);
+      expect(map).toHaveBeenCalledTimes(n);
+    }
     input.dispose();
   });
 
