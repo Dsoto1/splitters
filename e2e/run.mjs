@@ -10365,14 +10365,17 @@ async function mobileSplitScreen(page) {
   check(!(await shown()).tab, "a phone without a controller has no Players tab in Match setup");
   await page.evaluate(() => {
     const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__splitPad = pad;
     navigator.getGamepads = () => [pad, null, null, null];
     dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: pad }));
   });
   const came = await page.waitForSelector('#setup-tab-players', { state: 'attached', timeout: T(5000) }).then(() => true, () => false);
   check(came, 'a controller connecting while Match setup is open brings its Players tab');
   await page.evaluate(() => {
+    // (The event carries the pad, as a browser's does: Babylon's gamepad manager reads it.)
+    const pad = Object.assign(window.__splitPad, { connected: false });
     navigator.getGamepads = () => [null, null, null, null];
-    dispatchEvent(new Event('gamepaddisconnected'));
+    dispatchEvent(Object.assign(new Event('gamepaddisconnected'), { gamepad: pad }));
   });
   const went = await page.waitForSelector('#setup-tab-players', { state: 'detached', timeout: T(5000) }).then(() => true, () => false);
   check(went, "the controller gone, the Players tab goes too");
@@ -11042,8 +11045,9 @@ async function mobileMenus(browser) {
       await page.goto(`${CLIENT}/?test=1`);
       await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
       const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-      // Every main menu button can be tapped (none under the news bar or the featured map).
-      const covered = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => {
+      // Every main menu button can be tapped (none under the news bar or the featured map). (Split screen is hidden on a
+      // phone without a controller.)
+      const covered = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => !b.hidden).filter((b) => {
         const r = b.getBoundingClientRect();
         const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return !top || !b.contains(top);
