@@ -1810,7 +1810,7 @@ export class BotBrain {
       steady: !!(def?.view.zoomFov && !def.alt),
       weapon: def,
       // Long shots (weaponBands.ts fireReach): past its gun's reach it taps, past its far end only when pressed.
-      reach: def ? fireReach(def) : null,
+      reach: def && BOT_SWITCHES.longShots ? fireReach(def) : null,
       pressed: view.tick - this.underFireTick < LONG_PRESSED_TICKS || view.tick - this.hurtTick < LONG_PRESSED_TICKS,
     };
   }
@@ -3927,7 +3927,7 @@ export class BotBrain {
     // Going for an objective (a goal to keep to): its sprint is that rule's own (the long stretch there, a carrier's
     // run). With this one's running on top, Bunker Cross's flags were taken less often (163 against 151 over 42
     // matches with it off for them; with the hold off for them as well, 195, as before the fixes).
-    if (this.onPush) return false;
+    if (this.onPush || !BOT_SWITCHES.travelRun) return false;
     if (me.grounded === false || me.climbing || me.chute || me.winded || this.link || this.pie || this.clearing || tick < this.noRunUntil) return false;
     // Running into something (under a walk's pace for a third of a second): it walks round it, and on for a while.
     this.runSlow = this.running && this.speed < PLAYER.runSpeed * 0.5 ? this.runSlow + 1 : 0;
@@ -5798,7 +5798,7 @@ export class BotBrain {
         clear = view.sight ? view.sight.lineOfSight(tick, me.slot, myEye, o.slot, theirEye) : view.physics.lineOfSight(myEye, theirEye);
         // Their eye hidden, someone it is tracking: a second line, to the chest (a head behind a beam or a branch
         // isn't a person gone). Only then: a contact still has to start with the eye's line, and it costs a ray.
-        if (!clear && !o.mounted && this.visibleSince.has(o.slot)) {
+        if (!clear && BOT_SWITCHES.holdTarget && !o.mounted && this.visibleSince.has(o.slot)) {
           theirEye.x = o.pos.x;
           theirEye.y = o.pos.y + (theirEye.y - o.pos.y) * CHEST_SHARE;
           theirEye.z = o.pos.z;
@@ -5841,7 +5841,7 @@ export class BotBrain {
     // Nor going for an objective: it carries on as soon as nobody is in sight (BotOrderGoal.push), rather than keep
     // its gun on a corner for half a second each time (with the running, 151 flags taken over 42 Bunker Cross matches
     // against 195 before).
-    const hold = !view.seat && !me.mounted && !this.onPush;
+    const hold = BOT_SWITCHES.holdTarget && !view.seat && !me.mounted && !this.onPush;
     for (const [slot] of this.visibleSince) {
       const at = this.confirmed.get(slot) ?? -Infinity;
       if (at === tick || (this.unchecked.get(slot) === tick && tick - at <= TRACK_UNCHECKED_TICKS)) continue;
@@ -7207,9 +7207,11 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * side lanes by a corridor of the side's trip (sideCorridor; off: laneWaypoint, as before), walking round still hulls
  * (pastHulls), Fireteams' CTF squad roles (squadDefend: the smallest of 4+ squads defends; off: Part 2's
  * fit-in-the-defenders rule), and the 2026-12-11 review's fixes 4 (pickupClaims: claims and reach), 5 (sniperStay: staying while it pays), 9 (engageKeep) and 10 (fightRead: bots read the fight), and fix 4's follow-up
- * (quietHunt: a squad on the enemy's side with no contact there looks for them elsewhere, director.ts ENEMY_SIDE_NEAR).
+ * (quietHunt: a squad on the enemy's side with no contact there looks for them elsewhere, director.ts ENEMY_SIDE_NEAR);
+ * and the core-feel pass's three (docs/BOTS.md, "How bots feel"): travelRun (running between fights), holdTarget (a
+ * contact kept through a moment out of sight, and the chest ray) and longShots (taps past the gun's reach).
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, travelRun: true, holdTarget: true, longShots: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,

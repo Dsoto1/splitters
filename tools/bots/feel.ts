@@ -6,6 +6,7 @@
  *
  *   packages/server/node_modules/.bin/tsx tools/bots/feel.ts <map id...> [--bots=16] [--seconds=150] [--seed=1]
  *     [--skill=normal] [--mode=core.tdm] [--out=dir]
+ *   BOT_OFF=travelRun,holdTarget,longShots (or any of brain.ts BOT_SWITCHES) plays with those switched off.
  *
  * Prints a summary line per map and writes <out>/feel-<map>-<mode>-<bots>-<skill>-s<seed>.json (everything).
  */
@@ -13,9 +14,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BOT_DIFFICULTIES, ProfileDealer, TICK_RATE, initPhysics, loadMap, rulesForMode, getWeapon, type GameMode } from '../../packages/shared/src/index.ts';
-import { Match, initNavigation, simProfile } from '../../packages/shared/src/match.ts';
+import { BOT_SWITCHES, Match, initNavigation, simProfile } from '../../packages/shared/src/match.ts';
 import { readPropMesh } from '../../packages/server/src/propMeshes.ts';
 
+// Ablations, as bot-report: BOT_OFF=holdTarget,engageKeep plays with those bot changes off (brain.ts BOT_SWITCHES).
+for (const k of (process.env.BOT_OFF ?? '').split(',')) if (k in BOT_SWITCHES) (BOT_SWITCHES as Record<string, boolean>)[k] = false;
 const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
 const ids = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const opt = (k: string, d: string) => flags.find((f) => f.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
