@@ -339,6 +339,37 @@ export function sameExitKinds(kind: BuildingStair['kind']): BuildingStair['kind'
   return [kind];
 }
 
+/** A flight widened to the bay line on a side, where another flight is beside it (stairJoins). */
+export type StairJoin = { left: boolean; right: boolean };
+/**
+ * Which of a storey's stairs join into one wide flight (owner, 2026-12-12: stairs side by side "would just join into a
+ * wider staircase"): a straight flight or a ramp with another of the same kind, climbing the same way and as long, with
+ * the same treads (open or solid), in the bay beside it, left or right of the way it climbs (a two-bay-wide one counts
+ * both its bays). One that steps off to a side stays apart. Each widens to the bay line on that side and has no handrail
+ * there, so they read as one staircase; each stays its own stair (pick, turn or erase one and the rest narrow again).
+ * Keyed by the stair's bay. Derived, nothing stored.
+ */
+export function stairJoins(stairs: readonly StairShape[]): Map<string, StairJoin> {
+  const out = new Map<string, StairJoin>();
+  const can = stairs.filter((s) => (s.kind === 'straight' || s.kind === 'ramp') && !sideExit(s));
+  // Every bottom bay a flight covers (a wide one two), to its stair.
+  const at = new Map<string, StairShape>();
+  const col = (s: StairShape, k: number): string => {
+    const f = frame({ bay: s.bay, dir: s.dir });
+    return `${f.x + f.rx * k},${f.y + f.ry * k}`;
+  };
+  for (const s of can) for (let k = 0; k < (isWide(s) ? 2 : 1); k++) at.set(col(s, k), s);
+  for (const s of can) {
+    const beside = (k: number): boolean => {
+      const n = at.get(col(s, k));
+      return !!n && n !== s && n.kind === s.kind && n.dir === s.dir && !!n.long === !!s.long && !!n.open === !!s.open;
+    };
+    const j = { left: beside(-1), right: beside(isWide(s) ? 2 : 1) };
+    if (j.left || j.right) out.set(s.bay, j);
+  }
+  return out;
+}
+
 /** (v67) Kinds that can stand over the same stair on the storey below (a stair tower, a fire escape): each arrives where the next one is stepped onto. */
 export const STACKING_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['u', 'spiral']);
 
@@ -346,8 +377,9 @@ export const STACKING_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['u',
  * A stair's parts on a storey whose floor is at y0 (frame), and its top step (what you step off onto the floor above from).
  * `hang`: it stands over the stairwell of a stair below, so nothing of it reaches down to the floor line (its flights are
  * slabs, its landing a deck, a spiral's treads boards): the flight under it keeps its headroom.
+ * `join`: a straight flight or ramp widened to the bay line on a side, with no handrail there (stairJoins).
  */
-export function stairLayout(s: StairShape, y0: number, hang = false): { parts: SetPiecePart[]; top: { min: [number, number, number]; max: [number, number, number] } } {
+export function stairLayout(s: StairShape, y0: number, hang = false, join?: StairJoin): { parts: SetPiecePart[]; top: { min: [number, number, number]; max: [number, number, number] } } {
   const [bx, by] = s.bay.split(',').map(Number) as [number, number];
   const [cx, cz] = [bx * BAY - BAY / 2, by * BAY - BAY / 2];
   const [dx, dz] = SIDE_DIRS[s.dir];
@@ -404,7 +436,7 @@ export function stairLayout(s: StairShape, y0: number, hang = false): { parts: S
     if (open && n > 1) for (const v of [v0 + 0.2, v1 - 0.2]) sloped(uFrom + du, h0 - 0.12, uEnd, h0 + (n - 1) * RISE - 0.12, v, 0.12, 0.22, across, ROLE);
     // (v67) Handrails: a rail 0.95 m over the treads down each side, a post at each end.
     if (s.rails)
-      for (const v of [v0 + 0.06, v1 - 0.06]) {
+      for (const v of [...(join?.left && !across ? [] : [v0 + 0.06]), ...(join?.right && !across ? [] : [v1 - 0.06])]) {
         sloped(uFrom, h0 - RISE / 2 + RAIL.h, uEnd, h0 + (n - 0.5) * RISE + RAIL.h, v, RAIL.t, RAIL.t, across, RAIL_ROLE);
         const post = (u: number, base: number, upTo: number) => (across ? lbox(v - RAIL.t / 2, v + RAIL.t / 2, u - RAIL.t / 2, u + RAIL.t / 2, base, upTo, RAIL_ROLE) : lbox(u - RAIL.t / 2, u + RAIL.t / 2, v - RAIL.t / 2, v + RAIL.t / 2, base, upTo, RAIL_ROLE));
         const inset = Math.sign(du) * 0.1;
@@ -415,7 +447,8 @@ export function stairLayout(s: StairShape, y0: number, hang = false): { parts: S
   };
   const W = BUILD_WALL;
   // (v67) Across a flight: 3 m in its bay, or (two bays wide) on to 1.5 m short of the far side of the bay to its right.
-  const [V0, V1] = [-STAIR.width / 2, isWide(s) ? BAY + STAIR.width / 2 : STAIR.width / 2];
+  // (Joined to a flight beside it: on to the bay line on that side.)
+  const [V0, V1] = [join?.left ? -BAY / 2 : -STAIR.width / 2, (isWide(s) ? BAY : 0) + (join?.right ? BAY / 2 : STAIR.width / 2)];
   switch (s.kind) {
     case 'ladder': {
       // Against the bay's far side, facing back into the bay (you climb toward `dir`).
@@ -489,7 +522,7 @@ export function stairLayout(s: StairShape, y0: number, hang = false): { parts: S
       const [ax, az] = P(W, vm);
       const [bx2, bz2] = P(far, vm);
       parts.push(slopeSlab([ax, y0, az], [bx2, y0 + STOREY, bz2], V1 - V0, SKIN, dx !== 0 ? 'x' : 'z', ROLE));
-      if (s.rails) for (const v of [V0 + 0.06, V1 - 0.06]) sloped(W, RAIL.h, far, STOREY + RAIL.h, v, RAIL.t, RAIL.t, false, RAIL_ROLE);
+      if (s.rails) for (const v of [...(join?.left ? [] : [V0 + 0.06]), ...(join?.right ? [] : [V1 - 0.06])]) sloped(W, RAIL.h, far, STOREY + RAIL.h, v, RAIL.t, RAIL.t, false, RAIL_ROLE);
       const [tx, tz] = P(far - 0.25, vm);
       const [hw, hd] = dx !== 0 ? [0.25, (V1 - V0) / 2] : [(V1 - V0) / 2, 0.25];
       top = { min: [r3(tx - hw), r3(y0 + STOREY - RISE), r3(tz - hd)], max: [r3(tx + hw), r3(y0 + STOREY), r3(tz + hd)] };

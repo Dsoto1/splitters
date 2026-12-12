@@ -131,6 +131,11 @@ bot (its route refreshed every half second) climbed back to that end and dithere
 (Iron Maw's pit ladder: one bot for 111 s). A squad's single file doesn't hold at a ladder (spacing never did: bodies
 don't block each other). A bot going for a pickup whose next leg is a ladder with two or more teammates at its end or
 on it leaves that pickup for 20 s (`ladderBusy`). `tools/bots/ladders.ts` measures waits and crowds per ladder.
+On a ladder's rungs, or at its end with the ladder as the leg ahead (`onSteepLeg`), a bot looks straight the way the
+ladder goes: no glances, pre-aims, corner checks or room clearing (2026-12-11). A ladder takes a body from the ground
+only when it walks in facing it (`LADDER_FACING`, within 60°: docs/GUNPLAY_SPEC.md, "Ladders"), and on the rungs a look
+away climbs back down: a bot checking corners at the foot of Iron Maw's pit ladder turned a full circle on its first
+rungs, and with the facing rule got on and off three times. Now it is climbing 1.4 s sooner than before the rule.
 
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
@@ -872,7 +877,12 @@ applies the choice).
   way to a goal takes the health, armour or ammo it needs within its detour (8-20 m by how much it cares for
   objectives).
 - King of the Hill's goal is one to hold (it was pushed, in an earlier try): bots on the hill look into what happens
-  near it, not gunfire across the map, and keep taking cover when shot at.
+  near it, not gunfire across the map, and keep taking cover when shot at. **Since mode fixes 1 (2026-12-12)** the
+  hill has keepers (`KothMode.hillKeepers`): half of a side holding it (at least 2, by slot), all of a side that
+  doesn't. A keeper's goal is pushed and stood on (`OrderGoal.stand`): in a fight it makes for the hill whatever the
+  range and fights from on it (no closing in, backing off or cover off it), and leaves it only for what happens on it
+  or within 1.5 m of its edge (`STAND_NOTICE`). The rest hold round it as before. The hill went from empty 69 % of the
+  time to the numbers in docs/bots/2026-12-12-mode-fixes1.md.
 
 ### Hurt bots retreat (measured, Phase C item 0)
 A bot under its self-preservation share of its health (`BotBrain.hurt`: selfPreservation × 0.6 of full health, 0.8 for
@@ -1420,7 +1430,7 @@ Bots use the two movement moves (docs/GUNPLAY_SPEC.md section 27, "Slide and pee
 players (`bots/brain.ts` `inCover`):
 
 - **Slide into cover.** Sprinting into cover under fire, a bot with the stamina for it (0.3 of the bar) may slide the
-  last 2.6-5.5 m: one try per cover spot, taken 40-80 % of the time by its tactical sense. It holds crouch for the
+  last 3.4-7 m (2.6-5.5 m until 2026-12-11, when the slide grew from 4.6 m to 6 m): one try per cover spot, taken 40-80 % of the time by its tactical sense. It holds crouch for the
   slide, so it lands crouched behind the cover, where the hide phase wants it. A slide the match refuses (no stamina,
   in the air) is just a crouch.
 - **Peek from cover.** Round tall cover, the peek steps out 0.8 m instead of 1.1 m and leans the rest of the way, to the
@@ -1586,9 +1596,12 @@ owner's anchors (2026-11-06): Team Deathmatch 4v4 about 40 points in 10 minutes,
   50 for 16, 70 for 32, 80 for 48. The leader's kill rate grows about as √players.
 - **Capture the Flag:** 3 captures as before (the leading team takes 0.1–0.5 a minute), the time by team size as in
   Team Deathmatch.
-- **King of the Hill:** 12 hill seconds a minute of the time: 120 in 10 minutes as before, 180 in 15, 240 in 20 (the
-  leading team holds the hill 5–21 s a minute on the shipped maps: Diamond Park 5–8, St. John's 9–21).
-- Rounds modes (Elimination, Bomb, Hostage Rescue), co-op, Zombies, Fort Wars and Disc Arena keep their own.
+- **King of the Hill:** 20 hill seconds a minute of the time: 200 in 10 minutes, 300 in 15, 400 in 20 (12 a minute
+  until 2026-12-12, when the leading team held the hill 5–21 s a minute; with bots keeping to the hill, mode fixes 1:
+  docs/bots/2026-12-12-mode-fixes1.md, 180 came in 6–8 minutes of a 15-minute match).
+- **Bomb and Hostage Rescue:** first to 4 rounds, the time by team size as in Team Deathmatch; **Elimination:** its 5
+  rounds, the time by team size, rounds of 150 s from 12 a side (mode fixes 1).
+- Co-op, Zombies, Fort Wars and Disc Arena keep their own.
 
 **Measuring.** `pnpm bot-report` prints each match's team scores and its top bot's kills (the `scores:` line, with
 the leading team's points a minute; `teams` and `top` in `--json` rows). It plays with no score limit or time, so a
