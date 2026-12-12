@@ -1275,7 +1275,7 @@ export class EditorApp {
   test(startAt?: TestRequest['startAt']): void {
     const errors = this.checks.allIssues().filter((i) => i.severity === 'error');
     if (errors.length) {
-      this.toast(`Fix ${errors.length} error${errors.length > 1 ? 's' : ''} before testing: ${errors[0]!.message}`, true);
+      this.toast(`Fix ${errors.length} error${errors.length > 1 ? 's' : ''} before testing: ${this.checks.say(errors[0]!)}`, true);
       return;
     }
     const botCount = playTestBots($<HTMLSelectElement>('ed-bots').value, this.doc.entities.filter((e) => e.kind === 'spawn').length);
