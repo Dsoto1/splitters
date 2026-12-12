@@ -5129,6 +5129,37 @@ async function editorlevelsFlow(browser) {
   await page.evaluate(() => window.__editor.setShowAll(false, true));
   await settle();
 
+  // ---- Below ground (owner, 2026-12-12: "hard to build in basement and below when unable to see ground floor
+  // structures or the grid itself"): the whole grid on the Basement's own floor, the building above washed and traced on it.
+  const under = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const s = ed.view.scene;
+      const grid = s.meshes.find((m) => m.name === 'grid');
+      const fill = s.meshes.find((m) => m.name === 'edAboveFill');
+      const pos = grid?.getVerticesData('position') ?? [];
+      let [lo, hi] = [Infinity, -Infinity];
+      for (let i = 1; i < pos.length; i += 3) [lo, hi] = [Math.min(lo, pos[i]), Math.max(hi, pos[i])];
+      fill?.refreshBoundingInfo();
+      const bb = fill?.getBoundingInfo().boundingBox;
+      return { level: ed.level, full: ed.view.area.gridState().full, lines: pos.length / 6, y: [lo, hi], fill: fill && fill.isEnabled() ? { quads: fill.getTotalVertices() / 4, min: [bb.minimumWorld.x, bb.minimumWorld.y, bb.minimumWorld.z], max: [bb.maximumWorld.x, bb.maximumWorld.y, bb.maximumWorld.z] } : null };
+    });
+  await page.evaluate(() => window.__editor.setLevel(-1, true));
+  await settle();
+  await page.mouse.move(1590, 130);
+  await page.waitForFunction(() => window.__editor.view.area.gridState().full && window.__editor.view.scene.meshes.some((m) => m.name === 'edAboveFill'), null, { timeout: T(5000) }).catch(() => {});
+  let u = await under();
+  check(u.full && u.lines > 40 && u.y[0] > -4.2 && u.y[1] < -3.8, `on the Basement the whole grid is drawn, on its own floor, with the pointer off the view (${JSON.stringify({ full: u.full, lines: u.lines, y: u.y })})`);
+  check(u.fill && u.fill.quads === 6 && Math.abs(u.fill.min[0]) < 0.01 && Math.abs(u.fill.max[0] - 12) < 0.01 && Math.abs(u.fill.min[2]) < 0.01 && Math.abs(u.fill.max[2] - 8) < 0.01 && u.fill.max[1] < -3.8, `the building above is washed on the Basement's floor, bay for bay (${JSON.stringify(u.fill)})`);
+  await look([-14, 22, -16], [6, -2, 6]);
+  await hover([4, -4, -6]);
+  await shot('b3-below-ground');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await settle();
+  await page.waitForFunction(() => !window.__editor.view.area.gridState().full && !window.__editor.view.scene.meshes.some((m) => m.name === 'edAboveFill'), null, { timeout: T(5000) }).catch(() => {});
+  u = await under();
+  check(!u.full && !u.fill, `back on the Ground: the grid round the pointer again, no wash (${JSON.stringify({ full: u.full, fill: u.fill })})`);
+
   // ---- The preview on an upper level: its outline on the floor, hidden parts dashed, a drop line to the ground.
   await page.evaluate(() => window.__editor.setLevel(1, true));
   await look([30, 30, -14], [24, 2, 12]);
