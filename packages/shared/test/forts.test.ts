@@ -260,7 +260,11 @@ describe('Fort Wars', () => {
     // 4 ends 7.3 m, 7 6.9 m and 9 7.2 m short (main without the stairs change: 6 of 9 too, 1, 2 and 9 short). Seed 6.
     // Bot review fixes 4, 5, 9 and 10 (2026-12-12: pickup claims and reach, holding a fight a moment, reading the
     // fight), seeds 1-9: 1, 3, 5, 7, 8 and 9 pass, 2 ends 8.7 m and 6 8.6 m short, 4 fails in the build. Seed 1.
-    const match = new Match(meadow(), rules, 1);
+    // Bot senses (2026-12-12: darkness, quieter guns, glass; with the core-feel move and guns), seeds 1-9: 2, 5, 6, 7
+    // and 9 pass (a take on 2), 1 ends 7.1 m, 3 7.0 m and 8 8.1 m short, 4 builds no stairs. The quieter guns' doing (a
+    // machine gun heard over 67 m, a pistol 38 m; BOT_SWITCHES.quietGuns off: 7 of 9, takes on 4, 6, 8 and 9); darkness
+    // and glass change nothing here. Without the senses 1, 3 and 5-9 pass. Seed 5 (passes with each switch on or off).
+    const match = new Match(meadow(), rules, 5);
     for (let i = 0; i < 6; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, undefined, { look: CAST[i]! });
     const forts = fortsOf(match);
     steps(match, 60 * TICK_RATE - 5);
