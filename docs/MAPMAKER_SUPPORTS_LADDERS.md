@@ -2,7 +2,9 @@
 
 Two owner requests of 2026-12-12, queued after Dress 3.1. The owner answered "recs" to every choice below
 (2026-12-12, relayed by the lead), so each line is the decision. Part A is built on `wip/mapmaker-supports-bays`
-(map format v70; the area drag of item 1 is not: the bay's card has a whole-floor button instead). Part B is not built yet.
+(map format v70; the area drag of item 1 is not: the bay's card has a whole-floor button instead). Part B, step 1, is built on
+`wip/mapmaker-ladders` as a ladder in one run to the floor it reaches (the floors it passes are an open shaft); see
+"Built so far" at the end.
 
 ## A. Supports per bay (S–M, map format v70)
 
@@ -44,3 +46,13 @@ and verticality for structures)". Today the Build tool's Ladder is one storey in
    which is decided when building. A stored field takes **v71**.
 
 Steps: (1) inside, several storeys, hatches; (2) outside ladders; (3) the free piece's drag.
+
+## Built so far (part B)
+
+- **Step 1, the run** (`wip/mapmaker-ladders`): Build → Ladder, press and drag up, 1 to 6 storeys; one tall ladder, the
+  floors it passes open over its bay (with the stairwell's rails), the landing on the level it reaches. No new map
+  field: the stair's `storeys` holds it, so **v71 is not taken**.
+- **Open, for the owner: stops at every floor** (item 2). In the game a ladder is left at its top, or by a jump that
+  throws you back off it; bots have one link, foot to top. Stepping off at a floor on the way needs (a) movement:
+  leaving the ladder toward the floor at a hatch, and (b) a bot link per floor. Both are game changes, not MapMaker's.
+  Until then a floor on the way is reached by a ladder of its own, started on that floor.

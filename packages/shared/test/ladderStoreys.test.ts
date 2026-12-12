@@ -2,15 +2,25 @@
 // Ladder dragged up climbs up to 6 storeys in one run: one tall ladder, the floors it passes open over its bay (a
 // shaft), its landing on the level it reaches; the bots' link runs from its foot to that floor. No new map field: a
 // stair's `storeys` (there since stairs were) is what it climbs.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   applyCommand,
   buildingChecks,
   buildingsOn,
+  buildMapGeometry,
+  emptyInput,
+  initPhysics,
+  PhysicsWorld,
+  stepMovement,
   builtInSetPieces,
   eraseCommand,
   expandSetPieces,
   ladderLinks,
+  loadMap,
+  mapBayCentre,
+  mapTerrainMesh,
+  navLinks,
+  serializeMap,
   mapLadders,
   MapDocument as MapSchema,
   newMapDocument,
@@ -20,7 +30,12 @@ import {
   stairwells,
   type EditCommand,
   type MapDocument,
+  type MoveEnv,
+  type MoveState,
 } from '../src/index.ts';
+import { NavWorld, initNavigation } from '../src/match.ts';
+
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
 const lib = builtInSetPieces();
 const ok = <T,>(r: T | { error: string }): T => {
@@ -118,5 +133,57 @@ describe('a ladder through several storeys', () => {
     const doc = tower(3);
     const r = ok(stairCommand(doc, 2, 2, 0, 'straight', 'N', lib, { storeys: 2 }));
     expect(r.storeys).toBeUndefined();
+  });
+
+  it('in play: walking into it climbs the whole 12 m and steps off on the floor it reaches', () => {
+    const doc = tower(4);
+    const after = run(doc, stairCommand(doc, 2, 2, 0, 'ladder', 'E', lib, { storeys: 3 }));
+    const map = expandSetPieces(after, lib).map;
+    const physics = new PhysicsWorld(buildMapGeometry(map));
+    const [l] = ladders(after);
+    const env: MoveEnv = { ladders: [l!] };
+    const c = physics.createPlayerCollider();
+    // A step in front of its foot, facing it.
+    const [fx, fz] = [Math.sin(l!.yaw), Math.cos(l!.yaw)];
+    const yaw = Math.atan2(-fx, -fz);
+    let s: MoveState = { pos: { x: l!.pos.x + fx * 1.2, y: l!.pos.y, z: l!.pos.z + fz * 1.2 }, velY: 0, grounded: true };
+    let climbed = 0;
+    let maxY = 0;
+    for (let t = 0; t < 420; t++) {
+      s = stepMovement(physics, c, s, { ...emptyInput(t), forward: 1, yaw }, 1, undefined, 1, env);
+      if (s.climb) climbed++;
+      maxY = Math.max(maxY, s.pos.y);
+    }
+    for (let t = 420; t < 480; t++) s = stepMovement(physics, c, s, { ...emptyInput(t), yaw }, 1, undefined, 1, env);
+    physics.removeCollider(c);
+    expect(climbed).toBeGreaterThan(150);
+    expect(maxY).toBeGreaterThan(11.9);
+    // Standing on Level 3's floor, past the ladder (in the bay it arrives in).
+    expect(s.grounded).toBe(true);
+    expect(s.pos.y).toBeGreaterThan(11.8);
+    expect(s.pos.y).toBeLessThan(12.4);
+    expect((s.pos.x - l!.pos.x) * -fx + (s.pos.z - l!.pos.z) * -fz).toBeGreaterThan(0.3);
+  });
+
+  it('bots: a route from the ground floor to the floor it reaches, and back down', () => {
+    const doc = tower(4);
+    const after = run(doc, stairCommand(doc, 2, 2, 0, 'ladder', 'E', lib, { storeys: 3 }));
+    const r = loadMap(serializeMap(after));
+    if (!r.ok) throw new Error(r.issues.map((e) => e.message).join('; '));
+    const map = r.map;
+    const geo = buildMapGeometry(map);
+    const physics = new PhysicsWorld(geo, mapTerrainMesh(map));
+    const nav = NavWorld.build(geo, mapTerrainMesh(map), navLinks(map.entities, physics));
+    // From the bay beside the ladder's on the ground floor to the bay it arrives in on Level 3 (east of its own).
+    const [gx, gz] = mapBayCentre(2, 3);
+    const [tx, tz] = mapBayCentre(3, 2);
+    const ground = { x: gx, y: 0, z: gz };
+    const top = { x: tx, y: 12, z: tz };
+    for (const [from, to] of [[ground, top], [top, ground]] as const) {
+      const path = nav.findPath(from, to);
+      expect(path?.length).toBeGreaterThan(0);
+      const last = path!.at(-1)!;
+      expect(Math.hypot(last.x - to.x, last.y - to.y, last.z - to.z)).toBeLessThan(0.6);
+    }
   });
 });

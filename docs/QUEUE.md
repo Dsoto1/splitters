@@ -66,6 +66,7 @@ Everything else keeps its place below these.
 - `wip/british-soldier` (the Royal Engineers officer, ladder clips, indoor swing): claim only.
 - `wip/mapmaker-dress-31` (MapMaker 3.1, **map format v69**; on top of 3.0 and the porch fixes): a building keeps its style, Materials and paint (paint by the part's address), the designer's Save keeps the look, posts follow the style, one file a style in `content/styles/`. Built and checked locally (unit, editoradapt and editorstructure, pictures); waits for v68 (the porch) to land, then merge main, prepush, check.
 - `wip/mapmaker-supports-bays` (supports per bay, **map format v70**; on top of 3.1): the bay inspector's "Supports here" and Erase on a support post; docs/MAPMAKER_SUPPORTS_LADDERS.md part A. Built; lands after 3.1.
+- `wip/mapmaker-ladders` (the ladder tool, step 1; no format number; on top of supports per bay): a ladder dragged up through 1–6 storeys in one run. Built and checked locally. Open for the owner: stepping off at floors on the way (needs a movement and bot change).
 - `wip/mapmaker-dress-30` (MapMaker 3.0, for the next fix batch): a door with no kind takes the look's door; gable and lean-to ends are wall. Built, tests and pictures in HANDOFF.
 **Lane B**
 - `wip/mode-review`: the mode review (owner, 2026-12-12), measuring bot matches of every mode; a report and a ranked fix list, no gameplay changes.
