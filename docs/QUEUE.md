@@ -65,11 +65,13 @@ Everything else keeps its place below these.
 - `wip/bot-notice`: bots notice hidden players over time (notice meter, footsteps, investigate, remembered firing spots, noticed cue). **Dropped from train check/train-20261211-223930 (run 48891044044): clumpPerf 1.44 against 1.35** (its check runs: 1.354 red, then green after the trim); main has never failed it on CI, so the branch is costlier there than local runs show. Lane A root-causes before it lands; the limit stays.
 - `wip/british-soldier` (the Royal Engineers officer, ladder clips, indoor swing): claim only.
 **Lane B**
-- `wip/mode-review`: the mode review (owner, 2026-12-12), measuring bot matches of every mode; a report and a ranked fix list, no gameplay changes.
-- `wip/stairs-join` (the split-screen session's wide staircase, on top of `wip/mapmaker-stairs`): green 154f48088, run 48963897859, next train.
+- `wip/split-screen-2m` (the second player's wheels): **dropped from train check/train-20261212-211008 (run 49026681606)**: e2e shard 4 hung in `splitscreen3` right after its text-chat check, in the whole-map and wheel steps 2m added, until the job's time ran out (45 min). Back to the split-screen session to root-cause; likely the pointer-lock flood (`wip/ci-pointerlock`), which those steps meet after their click takes the mouse.
+- `wip/stj-pool-chapel` (St. Jasper's: bots out of the pool by its ladder; the ground meets the chapel's roof): checking, run 49026621893.
+- `wip/mode-fixes-2-ctf` (CTF run groups; owner "ok"): prepush OK, check goes up when the lock is free.
+- `wip/mode-fixes-3-carrier` (CTF: the carrier's way home): in work.
+- `wip/ci-pointerlock` (CI: full Chromium headless, not chrome-headless-shell, for the pointer-lock mousemove flood): in work.
 - `wip/core-feel-review` (lane B's core-feel session).
 - `wip/mapmaker-porch` (open branch).
-- `wip/mode-fixes-1` (mode review fixes 1 and 2: Bomb/Hostage first to 4 rounds with the time by size, Elimination's big-map rounds; KOTH bots hold the hill): built, to check (docs/bots/2026-12-12-mode-fixes1.md).
 - M · B · **Core-feel pass, the builds** (owner, 2026-12-11: "All recs good with me" on docs/core-feel/2026-12-11-review.md's 12 decisions): `wip/core-feel-guns` (no dropped clicks, spread recovery, a crosshair that shows spread, armour-break and kill feedback, the gun report repaired), `wip/core-feel-move` (slides, ladders, jump forgiveness, the roll, 8 s of sprint, a small slide-jump bonus), `wip/core-feel-bots` (sprint between fights, targets held through a blink, no spraying past range; after `wip/bot-notice`), then speed and the gun tuning. HANDOFF has the claims.
 
 **Next (lane A)**
@@ -78,7 +80,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/split-screen-2m` · 5ce1f0313 · 49012471606 (the split-screen session: the second player's ping wheel, quick messages and order wheel)
 - `wip/core-feel-flag-count` · 8efc50ff5 · 49020904962 (lane B's core-feel session, decision 15: the Bunker Cross flag test wants a take in at least 10 of 12 matches, owner 2026-12-12)
 - `claude/project-thread-8cboex` · abbb5cecf · 48944687151 (the owner's "Pipeline improvements and efficiency" project thread; owner 2026-12-12: "Ok" to a check branch and the trains, no pull request. CI: shorter re-checks: a change to `e2e/run.mjs` runs the flows it touches; a push after a red check run keeps the e2e flows that passed there; the plan job's light checkout, 12 s instead of 51 s. Green on `check/ci-rechecks`, attempt 1, every job, the full suite; after it only docs on the branch. Claims `.github/workflows/ci.yml` (plan job), `tools/ci/select.mjs`, `e2e/flowMap.mjs` (one option, two exports); its HANDOFF section "CI: shorter re-checks" and docs/PROCESS.md come with it)
 
