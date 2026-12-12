@@ -24,7 +24,7 @@ import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
 import { MapStyler, boxVertexData } from '../mapMeshes.ts';
 import { BAY } from '@tiletrigger/shared';
-import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type OutlineBox } from './footprintOutline.ts';
+import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type AboveLine, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
 import { buildGuideLines, buildPathMeshes, disposePathMeshes, pathOfMesh } from '../pathMeshes.ts';
@@ -716,6 +716,9 @@ export class EditorView {
 
   /** The faint outlines of what stands above the level being edited, and what they were drawn for. */
   private above: LinesMesh | null = null;
+  /** Below ground: a faint wash on the floor being edited, under what stands on the level over it and on Ground. */
+  private aboveFill: Mesh | null = null;
+  private aboveFillMat?: StandardMaterial;
   private aboveKey = '';
 
   /**
@@ -738,9 +741,24 @@ export class EditorView {
     this.aboveKey = key;
     this.above?.dispose();
     this.above = null;
+    this.aboveFill?.dispose();
+    this.aboveFill = null;
     if (!boxes.length) return;
     const lines = aboveOutline(boxes, level, levelHeight, (id) => this.pieceBays?.(id) ?? null);
     if (!lines.length) return;
+    // Below ground (owner, 2026-12-12: "hard to build in basement and below when unable to see ground floor structures
+    // or the grid itself"): what stands on the level over this one and on Ground reads clearly, and its outline at
+    // its floor is traced on the floor being edited too, so a room below can be lined up under it.
+    const under = level < 0;
+    const near = (l: AboveLine) => l.level === level + 1 || (under && l.level === 0);
+    if (under) {
+      this.fillUnder(boxes.filter((b) => b.level === level + 1 || b.level === 0), level * levelHeight + 0.05);
+      const y = level * levelHeight + 0.06;
+      for (const l of [...lines]) {
+        if (!near(l) || l.a[1] !== l.b[1] || l.a[1] - l.level * levelHeight > levelHeight / 2) continue;
+        lines.push({ a: [l.a[0], y, l.a[2]], b: [l.b[0], y, l.b[2]], level: l.level });
+      }
+    }
     const positions = new Float32Array(lines.length * 6);
     const colors = new Float32Array(lines.length * 8);
     const indices = new Uint32Array(lines.length * 2);
@@ -748,7 +766,7 @@ export class EditorView {
     lines.forEach((l, i) => {
       positions.set(l.a, i * 6);
       positions.set(l.b, i * 6 + 3);
-      const alpha = l.level <= level + 1 ? ABOVE_ALPHA : ABOVE_ALPHA_HIGHER;
+      const alpha = under ? (near(l) ? ABOVE_ALPHA_UNDER : ABOVE_ALPHA) : l.level <= level + 1 ? ABOVE_ALPHA : ABOVE_ALPHA_HIGHER;
       colors.set([r, g, b, alpha, r, g, b, alpha], i * 8);
       indices[i * 2] = i * 2;
       indices[i * 2 + 1] = i * 2 + 1;
@@ -762,6 +780,47 @@ export class EditorView {
     vd.applyToMesh(m);
     m.isPickable = false;
     this.above = m;
+  }
+
+  /** The bays (4 m) under these boxes, washed a faint pale blue at height y: where the structures above stand. */
+  private fillUnder(boxes: readonly AboveBox[], y: number): void {
+    const bays = new Set<string>();
+    // (A box counts for the bays it really covers: a wall on a bay line doesn't wash the bay outside it.)
+    const IN = 0.35;
+    for (const b of boxes) {
+      const [x0, x1] = [Math.floor((b.min[0]! + IN) / BAY), Math.floor((b.max[0]! - IN) / BAY)];
+      const [z0, z1] = [Math.floor((b.min[2]! + IN) / BAY), Math.floor((b.max[2]! - IN) / BAY)];
+      if ((x1 - x0 + 1) * (z1 - z0 + 1) > 4096) continue;
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) bays.add(`${x},${z}`);
+    }
+    if (!bays.size) return;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (const k of bays) {
+      const [x, z] = k.split(',').map(Number) as [number, number];
+      const i = positions.length / 3;
+      positions.push(x * BAY, y, z * BAY, (x + 1) * BAY, y, z * BAY, (x + 1) * BAY, y, (z + 1) * BAY, x * BAY, y, (z + 1) * BAY);
+      indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
+    }
+    const vd = new VertexData();
+    vd.positions = positions;
+    vd.indices = indices;
+    const m = new Mesh('edAboveFill', this.scene);
+    vd.applyToMesh(m);
+    if (!this.aboveFillMat) {
+      const mat = new StandardMaterial('edAboveFillMat', this.scene);
+      mat.diffuseColor = Color3.Black();
+      mat.emissiveColor = ABOVE_COLOUR;
+      mat.specularColor = Color3.Black();
+      mat.disableLighting = true;
+      mat.alpha = ABOVE_FILL_ALPHA;
+      mat.backFaceCulling = false;
+      mat.disableDepthWrite = true;
+      this.aboveFillMat = mat;
+    }
+    m.material = this.aboveFillMat;
+    m.isPickable = false;
+    this.aboveFill = m;
   }
 
   /** The ground as drawn (paths laid in, kept under floors), or null on a map with no terrain. */
@@ -867,7 +926,7 @@ export class EditorView {
     this.photoOn = on;
     this.breakMarks.setHidden(on || this.hiddenLayers.has('tile'));
     if (!on) return;
-    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.levelMarks.root, this.above ?? undefined, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
+    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.levelMarks.root, this.above ?? undefined, this.aboveFill ?? undefined, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
     for (const m of this.markers.values()) aids.push(m.ring, m.key === 'spawn' ? m.node : undefined);
     for (const n of aids) {
       if (!n || !n.isEnabled(false)) continue;
@@ -2010,6 +2069,10 @@ const ABOVE_COLOUR = new Color3(0.72, 0.8, 0.95);
 // (Vertex alpha, really blended: the old 0.16 was a line system's own alpha, drawn solid. 0.25 by looking: it reads
 // over grass and floors without a cage, under the selection's faint lines (0.35).)
 const ABOVE_ALPHA = 0.25;
+/** Editing below ground: the level over the one edited, and Ground (they are what a basement is lined up under). */
+const ABOVE_ALPHA_UNDER = 0.85;
+/** And the wash under them on the floor being edited (steady, faint: the grid and the pieces read through it). */
+const ABOVE_FILL_ALPHA = 0.16;
 /** The levels higher still, fainter. */
 const ABOVE_ALPHA_HIGHER = 0.14;
 

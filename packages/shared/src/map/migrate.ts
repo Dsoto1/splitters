@@ -212,6 +212,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // data is valid as is (a doorway's door as derived; door entities stay where they stand); the bump is so an older
   // build refuses a map rather than drop a door's lock or kind when it saves it.
   [65, (doc) => ({ ...doc })],
+  // v66 -> v67: stair options (docs/MAPMAKER_BUILD_TOOL.md "Stair options"): a building stair's optional `turn`
+  // (left), `long` (three bays), `look` (wood, metal), `open` treads and `rails`. v66 data is valid as is (every stair
+  // as before); the bump is so an older build refuses a map whose stairs it would draw in the wrong bays.
+  [66, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

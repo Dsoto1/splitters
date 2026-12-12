@@ -2879,11 +2879,15 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
    the page's; what the screen shows once for everyone (the score bar, the board, loading, the map) stays in the first. */
 #hud.hud-split { overflow: hidden; }
 #hud.hud-seat { border-top: 2px solid #05080a; }
-#hud.hud-seat #loading-screen, #hud.hud-seat #scoreboard, #hud.hud-seat #perf, #hud.hud-seat #bigmap,
+#hud.hud-seat #loading-screen, #hud.hud-seat #scoreboard, #hud.hud-seat #perf,
 #hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner, #hud.hud-seat #scorebar,
 #hud.hud-seat #objectives, #hud.hud-seat #sc-timers { display: none !important; }
 /* A view's minimap is smaller: the view is half the screen's height or less. */
 #hud.hud-split #minimap { left: 10px; top: 8px; width: 116px; height: 116px; }
+/* Each player's whole map fits their own view, and their chat log is short (a few lines above their health). */
+#hud.hud-split #bigmap { top: 56%; height: 76%; width: auto; aspect-ratio: 4 / 3; max-width: 92%; }
+#hud.hud-split #chat { left: 10px; width: min(360px, 60%); font-size: 13px; }
+#hud.hud-split #chat-log { max-height: 84px; justify-content: flex-end; }
 /* What is the whole screen's, not one view's (the loading screen and its board, the scoreboard, the countdown, the
    match's banner), stays over the whole screen, centred on it; the other views' HUDs wait under the loading screen. */
 #hud.hud-split:not(.hud-seat) :is(#loading-screen, #scoreboard, #countdown, #countdown-info, #banner) { position: fixed; }

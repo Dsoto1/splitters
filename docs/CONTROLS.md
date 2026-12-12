@@ -62,6 +62,7 @@ from it, and **Options → Controls** rebinds them.
 | Third person / vehicle camera | R3 |
 | **Pause menu** (Menu again, or B, resumes) | **Menu (Start)** |
 | **Scoreboard** (while held) | **View (Back)** |
+| **Whole map** (a quick tap; again to put it away) | **View (Back)** |
 | **Next-map vote** (end of a match): move the highlight / vote (vote again to change it) | **D-pad or left stick left / right** / **A** |
 | Spectating | RB / LB next / previous player, Y camera (the d-pad is as before) |
 
