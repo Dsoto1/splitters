@@ -560,6 +560,7 @@ export class Hover {
         title = card.title;
         tone = card.tone;
         lines.push(...card.lines);
+        if (card.warn) marks.set(lines.push(`⚠ ${card.warn}`) - 1, 'warn');
         if (card.bad) marks.set(lines.push(`✗ ${card.bad}`) - 1, 'bad');
       } else if (this.app.buildUpHover) {
         // Build up (editor/buildUp.ts): a storey over the piece below, its walls and windows copied.
