@@ -5780,6 +5780,62 @@ async function editoradaptFlow(browser) {
   house = (await buildings()).find((b) => b.id === house.id);
   // (MapMaker 3.0: the wedge's courses show at the gable ends, so they are wall: the walls' material, under skins in the roof's.)
   check(house.building.roof === 'gable' && house.overRoof > 4 && house.roles.roof >= 3 && house.tilted >= 2, `Gable: a solid wedge over the house, courses in the walls' material under tilted skins in the roof's (${JSON.stringify(house.roles)}, ${house.overRoof} courses, ${house.tilted} tilted)`);
+  // (MapMaker 3.1, map format v69) The building keeps its look: the Look row dresses the building itself (its style, so
+  // every copy wears it and the designer's Save keeps it), the posts follow the style, Materials are the building's.
+  const dressOf = () =>
+    page.evaluate((id) => {
+      const ed = window.__editor;
+      const p = ed.doc.setPieces.find((q) => q.id === id);
+      const d = ed.pieceDef(p.piece);
+      return {
+        style: d.building.style ?? null,
+        stone: d.building.roles?.stone?.material ?? null,
+        pack: p.pack ?? null,
+        own: !!p.overrides,
+        posts: document.querySelector('#ed-bld-posts option')?.textContent ?? '',
+        look: document.getElementById('ed-sp-insp-look')?.value ?? null,
+        format: ed.doc.formatVersion ?? ed.doc.version ?? null,
+      };
+    }, house.id);
+  await select(house.id);
+  await page.waitForSelector('#ed-sp-insp-look', { timeout: T(5000) });
+  await page.selectOption('#ed-sp-insp-look', 'medieval');
+  await settle();
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-posts', { timeout: T(5000) });
+  let dress = await dressOf();
+  check(dress.style === 'medieval' && dress.pack === null && dress.look === 'medieval' && /timber/.test(dress.posts), `the Look row dresses the building itself: its style, and its posts follow it (${JSON.stringify(dress)})`);
+  await houseView();
+  await shot('dress-style');
+  await page.selectOption('select[data-role="stone"]', 'core.pbr_brick_red');
+  await settle();
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+  dress = await dressOf();
+  check(dress.stone === 'core.pbr_brick_red' && !dress.own && dress.style === 'medieval', `Materials are the building's own, over its style (${JSON.stringify(dress)})`);
+  // A Build-tool edit keeps both (the roof to Hip and back).
+  await page.selectOption('#ed-bld-roof', 'hip');
+  await settle();
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+  await page.selectOption('#ed-bld-roof', 'gable');
+  await settle();
+  dress = await dressOf();
+  check(dress.stone === 'core.pbr_brick_red' && dress.style === 'medieval', `an edit keeps the building's style and Materials (${JSON.stringify(dress)})`);
+  // Back to the map theme's, for the checks below.
+  await select(house.id);
+  await page.waitForSelector('select[data-role="stone"]', { timeout: T(5000) });
+  await page.selectOption('select[data-role="stone"]', '');
+  await settle();
+  await select(house.id);
+  await page.waitForSelector('#ed-sp-insp-look', { timeout: T(5000) });
+  await page.selectOption('#ed-sp-insp-look', '');
+  await settle();
+  dress = await dressOf();
+  check(dress.style === null && dress.stone === null && dress.pack === null, `the map theme's look again: nothing kept on the building (${JSON.stringify(dress)})`);
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+  house = (await buildings()).find((b) => b.id === house.id);
   await select(null);
   await houseView();
   await shot('after-roof');

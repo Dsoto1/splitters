@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a building keeps its look. Its style, Materials and paint are the building's own, so every copy wears them and a structure saved in the designer keeps them; paint on one wall or floor bay stays on it through any later edit; corner posts follow the style (map format v69; docs/MAPMAKER_DRESS.md).
 - MapMaker: a building's door with no kind chosen is the door of the look the building wears (oak in Medieval Village, a blast door in Military Compound, saloon doors in Frontier Dust), as its wall card says.
 - MapMaker: the ends of a Gable or Lean-to roof are wall: they wear the building's wall material instead of its roof's.
 - MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
