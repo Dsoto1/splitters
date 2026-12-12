@@ -21,6 +21,8 @@ import {
   postCommand,
   openingBuildsWall,
   openingCommand,
+  ownEdge,
+  stairOn,
   previewOutline,
   rectSize,
   bayName,
@@ -110,7 +112,9 @@ export class BuildTool {
   }
 
   private compute(t: BuildToolState): BuildAction | null {
-    const p = this.point();
+    // An opening goes in the wall the pointer is on, where it is on one (else, as every part, at the pointer's point
+    // on the level's floor).
+    const p = (t.part === 'opening' && !this.drag ? this.app.hover.wallPointUnderPointer() : null) ?? this.point();
     if (!p) return null;
     const doc = this.app.doc;
     const lib = this.app.placeLib;
@@ -182,20 +186,24 @@ export class BuildTool {
         const result = this.cached(key, () => openingCommand(doc, at, level, t.style, corner, lib, { inPlace }));
         // Inside a room where no wall stands, or on open ground, the opening brings its wall (one step): said in one line.
         const withWall = !('error' in result) && openingBuildsWall(doc, at, level, lib);
+        // (Named from the building's own bay: a house's south wall is its bay's south wall, whichever side the pointer is.)
+        const own = ownEdge(doc, at, level, lib);
         const alone = withWall && !this.onBuilding(at, level) ? [this.freeLine(key, [at.bay], level, 'Its wall stands on open ground with it')] : withWall ? ['No wall here yet: the click builds the wall with the opening in it'] : [];
-        return { key, label: EDGE_STYLE_LABELS[t.style], result, at: { edge: at }, lines: [`${SIDE_NAMES[e.side]} wall · ${corner ? 'on the bay corner (two bays)' : 'the bay’s middle'} · ${where}`, ...alone, 'Click to build'] };
+        return { key, label: EDGE_STYLE_LABELS[t.style], result, at: { edge: at }, lines: [`${SIDE_NAMES[own.side]} wall · ${corner ? 'on the bay corner (two bays)' : 'the bay’s middle'} · ${levelName(level)} · bay ${bayName(this.app.doc, own.bay[0], own.bay[1]) ?? `${own.bay[0]}, ${own.bay[1]} (outside the map)`}`, ...alone, 'Click to build'] };
       }
       case 'stair': {
         const inPlace = this.app.inPlace ?? undefined;
         const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${this.app.history.revision}|${inPlace}`;
         const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib, { inPlace }));
-        const done = 'error' in result ? null : (result as unknown as { dir: Side; landing: 'new' | 'joins'; free?: boolean });
+        const done = 'error' in result ? null : (result as unknown as { dir: Side; landing: 'new' | 'joins'; free?: boolean; blocked?: boolean });
+        // Its first step against a wall or the building's edge: said before the click, not only in the building's checks.
+        const stuck = done?.blocked ? ['⚠ Nothing behind its first step to step on from (a wall, or the building’s edge): turn it (R) or start it a bay further in'] : [];
         const dir = done ? done.dir : this.stairDir;
         // What it brings above (owner, 2026-12-05 "Small landing"): a landing floor, or the storey already there.
         const above = !done ? [] : done.landing === 'new' ? [`A landing floor on ${levelName(level + 1)} (no walls or roof): draw the rest with Room or Floor`] : [`Arrives on ${levelName(level + 1)}’s floor (its stairwell opened)`];
         // (Free building) on open ground it stands on a small floor of its own.
         const alone = done?.free ? ['On open ground: it stands on a small floor of its own'] : [];
-        return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...alone, ...above, 'Click to build · R turns it'] };
+        return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...alone, ...above, ...stuck, 'Click to build · R turns it'] };
       }
       case 'post': {
         // (v63) On the bay corner nearest the pointer; on open ground in the bay the pointer is in.
@@ -217,8 +225,10 @@ export class BuildTool {
         const target = this.eraseTarget(bay, e, this.eraseAs);
         const key = `erase|${level}|${JSON.stringify(target)}|${this.app.history.revision}`;
         const result = this.cached(key, () => eraseCommand(doc, target, level, lib));
-        const what = partTargetName(target);
-        const how = target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
+        // (A bay with a stair on it: the click takes out the stair, and is named so.)
+        const stair = target.kind === 'bay' && stairOn(doc, target.bay[0], target.bay[1], level, lib);
+        const what = stair ? 'Stair' : partTargetName(target);
+        const how = stair ? 'Click takes out the stair (its stairwell above is floored again)' : target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
         return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : target.kind === 'post' ? { corner: target.corner, bay } : { bay: target.bay }, lines: [where, how] };
       }
     }
