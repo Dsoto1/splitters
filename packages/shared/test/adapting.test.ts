@@ -213,6 +213,24 @@ describe('fitted stairs', () => {
     const chosen = run(doc, stairCommand(doc, 4, 3, 0));
     expect(buildingChecks(only(chosen).def.building)).toEqual([]);
   });
+  it('more stairs beside the first: every landing is a floor only, no walls, ceiling or parapet of its own', () => {
+    // (Owner, 2026-12-12: two pairs of stairs in one room; the second stair of each pair walled its landing in.)
+    let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 7, y1: 5 }, 0));
+    doc = run(doc, openingCommand(doc, { bay: [5, 2], side: 'S' }, 0, 'door'));
+    const before = deriveBuilding(only(doc).def.building);
+    const parapets = before.rules.filter((r) => r === 'parapet').length;
+    for (const [x, y] of [[3, 3], [4, 3], [6, 3], [7, 3]] as const) doc = run(doc, stairCommand(doc, x, y, 0, 'straight', 'N'));
+    const b = only(doc).def.building;
+    const d = deriveBuilding(b);
+    const above = (rule: string) => d.parts.filter((p, i) => d.rules[i] === rule && (p as { position: number[] }).position[1]! >= STOREY - 0.6).length;
+    expect(b.storeys.find((s) => s.z === 1)!.bays).toHaveLength(12);
+    expect(above('wall')).toBe(0);
+    expect(above('corner')).toBe(0);
+    // Nothing two storeys up, and the roof's parapet only where it was (less where the landings sit).
+    expect(d.parts.filter((p) => (p as { position: number[] }).position[1]! >= 2 * STOREY - 0.6)).toHaveLength(0);
+    expect(d.rules.filter((r) => r === 'parapet').length).toBeLessThanOrEqual(parapets + 4);
+    expect(buildingChecks(b)).toEqual([]);
+  });
   it('a kind that can’t arrive where its shape leads is refused, with the reason', () => {
     const doc = hall();
     // An L by the hall's east wall would arrive outside it; a U on its north row has no room for its socket.

@@ -880,7 +880,22 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
     up.edges = landing.edges;
   } else {
     // The top of the flight must land on a floor: the stairwell and the arrival bay join the storey above.
+    // The bays it adds are a landing's too: their sides on the outline are left open (no walls, so no ceiling or
+    // parapet either), as the first stair's are. (They got walls: a second stair beside the first, owner 2026-12-12.)
+    const had = new Set(up.bays);
     up.bays = [...new Set([...up.bays, ...landing.bays])];
+    const all = new Set(up.bays);
+    const edges: Record<string, BuildingEdge> = { ...(up.edges ?? {}) };
+    for (const k of landing.bays) {
+      if (had.has(k)) continue;
+      const [x, y] = parseBay(k);
+      for (const s of SIDES) {
+        const g = gridEdgeOf(x, y, s);
+        const key = isOutline(all, g) ? canonicalEdgeKey(all, g) : null;
+        if (key && edges[key] === undefined) edges[key] = 'open';
+      }
+    }
+    if (Object.keys(edges).length) up.edges = sortRecord(edges);
   }
   const r = writeBuilding(doc, b, building, library);
   return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir), landing: fresh ? 'new' : 'joins' };
