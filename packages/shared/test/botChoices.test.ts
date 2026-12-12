@@ -20,6 +20,16 @@ const carrier: OrderGoal = { pos: at(60, 0), radius: 0.6, push: true, detour: 0,
 const order: OrderGoal = { pos: at(0, 0), radius: 3, order: true };
 
 describe('scored choices', () => {
+  it('a hill keeper (stand) leaves the hill only for what happens on it or just past its edge (mode review fix 2)', () => {
+    const keeper: OrderGoal = { pos: at(0, 0), radius: 2, push: true, stand: true };
+    const me = at(0.5, 0);
+    expect(choice({ me, goal: keeper, lost: { pos: at(3, 0), age: 1 } }, OPT_GOAL)).toBe(OPT_CHASE);
+    // 7 m off: a pusher would chase it (within 12 m); a keeper stays on the hill.
+    expect(choice({ me, goal: { ...keeper, stand: false }, lost: { pos: at(7, 0), age: 1 } }, OPT_GOAL)).toBe(OPT_CHASE);
+    expect(choice({ me, goal: keeper, lost: { pos: at(7, 0), age: 1 } }, OPT_GOAL)).toBe(OPT_GOAL);
+    expect(choice({ me, goal: keeper, noise: { pos: at(6, 0), age: 1 } }, OPT_GOAL)).toBe(OPT_GOAL);
+  });
+
   it('an attacker on its way to the flag turns aside only for what happens close by, then back to the flag', () => {
     expect(choice({ goal: attack, lost: { pos: at(8, 0), age: 1 } }, OPT_GOAL)).toBe(OPT_CHASE);
     expect(choice({ goal: attack, lost: { pos: at(20, 0), age: 1 } }, OPT_GOAL)).toBe(OPT_GOAL);
