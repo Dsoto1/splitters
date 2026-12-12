@@ -994,6 +994,76 @@ each was last seen, where shots at it came from, what it heard, and teammates' c
   way it goes (not a flag carrier); a camper or sniper on its spot watches one within its view; and someone showing
   where it expected them is reacted to faster (see "Skill tiers").
 
+## Noticing (December 2026)
+The owner (2026-12-11): "if I go up stairs to a roof, the bots on the ground know I'm up there before I take any
+shots." Before this, one clear ray to an enemy made the sighting (after the tier's reaction delay). Now each bot keeps
+a **notice meter** per enemy (`bots/notice.ts` `NoticeMeter`, `BotBrain.notice`). The meter fills while that enemy is in
+sight, and only a full meter makes the sighting count: becoming the bot's target, the reaction delay after that,
+callouts and the squad's word. Out of sight it drains slowly. Every number is in `NOTICE` and `STEPS` (notice.ts) and
+in each tier's `noticeRate` (profile.ts); tune there, not in the brain.
+
+**How fast it fills** (a second): `NOTICE.base` times one factor for each of:
+
+| Factor | Rule (NOTICE) |
+|---|---|
+| Distance | `closeBoost` 4 up to `close` 12 m, then (12 / d) ^ 1.5 |
+| Sideways in view | 1 straight ahead, down to `edge` 0.35 at `halfView` 55°; out of view only heard (close by): `heard` 0.5 |
+| Up or down | 1 within `levelBand` 10°, falling to `steep` 0.1 at `steepAt` 30° and beyond |
+| How much shows | rays to head, chest and hips (one cast every `shownEvery` 12 ticks per filling enemy): share ^ 1.5, at least `shownMin` 0.15 |
+| Movement | still (under 0.3 m/s) `still` 0.2; moving 1 + 0.25 a m/s up to `fastest` 1.8; in the air `air` 1.8 |
+| Stance | standing 1, crouched 0.6, prone 0.35 |
+| Skill tier | `noticeRate`: easy 0.7, normal 1, hard 1.4 |
+| Alertness | calm 1; expected there (memory says so) `expected` 2.5; fighting, under fire or hurt within 3 s `fighting` 2; heard a shot within 5 s `heardShot` 1.5 (the highest counts) |
+
+`base` is 3. The rooftop sim (`packages/shared/test/botNotice.test.ts`, "a rooftop over a street", seeds 1 to 3) puts
+a player crouched at the street edge of a roof 7 m up, with a normal bot walking the street below it, looking the way
+it walks. A still camper is noticed after 4.23, 4.23 and 5.97 s. One who starts firing at 1 s is noticed at 1.3 s on
+every seed, and so is one who starts running along the edge at 1 s. That second number was about 0.3 s after the
+action began. Before this work, any of the three was seen as soon as one ray reached them (then the tier's reaction time).
+
+**At once:** within `instant` 4 m; an enemy who fired within earshot (their shot's noise within its range, the last
+0.5 s) or whose shot hit or passed within 2.5 m of the bot (`gaveAway`); a vehicle, turret or machine; anyone it noticed
+and has seen within its memory (`memorySeconds`). The meter drains at `decay` 0.3 a second out of sight. NPCs
+(campaign, encounters, horde) keep seeing at once.
+
+**"Huh?":** a meter past `glance` 0.4 draws a look toward where the enemy showed from a bot that isn't busy (within
+100° of its way, `lookAlongPath` and the watch).
+
+**Investigate, don't know:** a meter past `check` 0.5, not yet full, with nothing in its sights and nothing louder to go
+to: the bot goes a few metres (`checkStep` 4) toward where they showed, as a noise to the scored choices. So an
+objective, an order or a carrier's run still wins (`leaveCost`). It does this at most once every `checkEvery` 4 s, and
+it fights only once the meter is full.
+
+**Footsteps** (`STEPS`, made by the match: `sim/match.ts` `noteSteps`, one pass over the movers, only with a living bot
+in the match): sprinting and a landing after 20 ticks in the air are heard at 15 m, walking (over 1.2 m/s) at 7 m.
+Crouch-walking, prone and standing are silent. A heard step turns the bot to look and fills that enemy's meter by up to
+`fill` 0.45 (closer is more). It never counts as knowing.
+
+**Where shots came from:** a noticed enemy's shot noise goes into memory as `fired` (memory weight 1.5, the spot kept
+for its memory's time; a fired note upgrades a same-enemy entry within 4 m). A bot going for that spot from 15 m or more
+goes the long way round, through a waypoint halfway along and 12 m off to one side (`flankVia`), off the line of
+fire. A bot with a grenade lobs one at a fresh fired spot 7 to 24 m away that is out of its sight
+(`considerGrenade`).
+
+**The noticed cue** (client, `game/noticedCue.ts`; Options → HUD → Noticed cue, on by default): a small calm eye at the
+screen's edge toward the one or two hostile bots whose meter on you is filling. The eye opens as the meter fills. The
+host sends them only in the player's own private state (`me.nb`, in tenths, at most two; docs/MULTIPLAYER_PROTOCOL.md).
+The eye eases in and out (alpha 0.3 to 0.7, 0.5 with Reduce flashing on), never blinks and has no flash. It has a
+moment in the flicker check (`noticed`, flow `flashing6`).
+
+**Debug view:** over each bot, up to two partial meters ("? Name ######.... 60%").
+Pictures: `docs/pictures/bots-notice-roof.jpg` (a player crouched on a roof 7 m up, `?botdebug=1`: the bot below is at
+54% and on its way to check), `docs/pictures/bots-notice-eye.jpg` (two bots filling, the eyes toward each).
+
+**Cost:** the extra rays for how much shows count in the sight budget (`SIGHT_SEARCH`/`SIGHT_TRACK`) and are cast every
+12 ticks per filling enemy. Footsteps are one pass a tick over the movers. Decay is worked out when a meter is read.
+
+**What else gives bots positions without sight** (unchanged, mode logic): Elimination's hunt after
+`HUNT_AFTER_SECONDS` (sim/modes/elim.ts); co-op and Zombies/Horde goals (`coopGoal`, `holdOutGoal`, `nearestGoal`)
+that head for the nearest hostile's true position. A ping's noise is credited to the pinged enemy, so the pinger's
+bot teammates notice them at once, as a callout. Fireteam alerts and the director's `enemyAt` come from targets, so
+noticing gates them already.
+
 ## After a kill (November 2026)
 The owner (Shingle Point, Team Deathmatch, the only player among 63 bots): "I saw them all pause, crouch and look in the
 same direction after I was shot down." The cause: a bot dropped a dead target on the tick it fell (`think`: not among

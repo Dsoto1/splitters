@@ -7,6 +7,11 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Bots notice a hidden, still player over time instead of at once:** above or below them, partly behind cover or at a window takes longer; shooting gives you away.
+- **Bots hear footsteps:** sprinting and hard landings carry about 15 m, walking about 7 m; crouch-walking is silent. A bot that hears you turns to look but doesn't know where you are yet.
+- **Bots check before they fight:** a bot that half-noticed you walks a few metres toward where it saw something to look, and fights only once it is sure.
+- **Bots remember where shots came from:** they come for that spot the long way round, off your line of fire, or lob a grenade in.
+- **The noticed cue:** a small calm eye at the screen's edge shows a bot that is starting to notice you, and opens as it does; Options → HUD → Noticed cue (on by default).
 - Split screen: its own entry on the main menu; the loading screen covers the whole screen until everyone is in; the weapon wheel opens in its player's own view.
 - Split screen for two: the second player has their own minimap, objective markers, low-health warning and damage numbers.
 - Split screen for two: the pause menu says who paused and any player's controller works in it; in Classes each player picks their class in their own view (d-pad and A on a controller).

@@ -1011,3 +1011,12 @@ docs/PHYSICS_FX.md, "Physics barrels". **`PROTOCOL_VERSION` stays 5**: an option
 The host decides every barrel; receivers buffer the last few rows of each and draw them at the render tick, and move
 their prediction collider to the newest. An older client draws barrels where they were placed (their explosions still
 arrive as events, in the right place).
+
+## The noticed cue (December 2026)
+
+| Field | Where | |
+|---|---|---|
+| `nb: [slot, tenths][]` | `PrivateState` (`me`) | Hostile bots whose notice meter on this player is filling but not full (docs/BOTS.md, "Noticing"): each bot's slot and its level in tenths (1 to 9), the fullest first, at most two. Absent when none. Built by `Match.noticedBy` for human players only |
+
+The client's noticed cue (`game/noticedCue.ts`) draws an eye toward each of them. **An older client** ignores the field,
+and a new client on an older host shows no eye.

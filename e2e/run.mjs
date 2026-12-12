@@ -17499,7 +17499,8 @@ function installFrameGrab(size) {
       ctx.globalAlpha = 1;
       ctx.drawImage(canvas, 0, 0, out.width, out.height);
       // The HUD's own layers over the picture (HTML: the hurt vignette, a heavy hit's and the low-health warning's
-      // darkened edge, night sight's cue, a scope's surround and shadow), each player's over their own view (split
+      // darkened edge, the noticed cue's eyes at the screen's edge (noticedCue.ts), night sight's cue, a scope's
+      // surround and shadow), each player's over their own view (split
       // screen: their box).
       const boxes = [...document.querySelectorAll('.hud-split')];
       const whole = canvas.getBoundingClientRect();
@@ -17507,7 +17508,7 @@ function installFrameGrab(size) {
       huds.forEach((hud, i) => {
         const r = boxes.length > 1 ? boxes[i]?.getBoundingClientRect() : null;
         const at = r ? [((r.left - whole.left) / whole.width) * out.width, ((r.top - whole.top) / whole.height) * out.height, (r.width / whole.width) * out.width, (r.height / whole.height) * out.height] : [0, 0, out.width, out.height];
-        for (const o of [hud.hurtOverlay(), i === 0 ? window.__cs.heavyOverlay?.() : null, hud.lowHealthOverlay?.(), hud.nightCueOverlay?.(), hud.scopeOverlay?.()]) {
+        for (const o of [hud.hurtOverlay(), i === 0 ? window.__cs.heavyOverlay?.() : null, hud.lowHealthOverlay?.(), i === 0 ? window.__cs.noticedOverlay?.() : null, hud.nightCueOverlay?.(), hud.scopeOverlay?.()]) {
           if (!o || !(o.opacity > 0.002)) continue;
           ctx.globalAlpha = Math.min(1, o.opacity);
           ctx.drawImage(o.image, ...at);
@@ -17654,7 +17655,7 @@ const FLASHING_PARTS = {
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun'], night: ['farblast'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.)
   flashingSplit: { splitNight: ['blast', 'muzzle', 'arc', 'fight'], splitDay: ['lowhealth', 'turns'] },
 };
@@ -18272,6 +18273,29 @@ const FLASHING_DAY = {
             window.__cs.view.weather.clouds.fastForward = null;
             window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 0, fog: 0 });
           }),
+      },
+      // The noticed cue (game/noticedCue.ts; docs/BOTS.md "Noticing"): two bots' meters on you filling, one ahead-right
+      // and one behind-left, by day over the white tiles: the eyes fade in, open with the meters, then go as one bot
+      // notices you and the other loses you. Calm: never a blink, low contrast, eased.
+      {
+        name: 'noticed',
+        label: 'the noticed cue: two eyes at the edge filling with two bots\' meters by day over white tiles, then going',
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: -0.3 },
+        bots: [],
+        before: () => page.evaluate(() => window.__cs.noticedTest([])).then(() => step(45)),
+        at: {
+          // (Frames, at 30 a second: in at once, filling, nearly full, then gone with half a second left to fade.)
+          1: () => page.evaluate(() => window.__cs.noticedTest([{ dir: 0.7, level: 0.2 }, { dir: -2.4, level: 0.1 }])),
+          15: () => page.evaluate(() => window.__cs.noticedTest([{ dir: 0.7, level: 0.6 }, { dir: -2.4, level: 0.4 }])),
+          30: () => page.evaluate(() => window.__cs.noticedTest([{ dir: 0.7, level: 0.9 }, { dir: -2.4, level: 0.3 }])),
+          44: () => page.evaluate(() => window.__cs.noticedTest([])),
+        },
+        seen: () => page.evaluate(() => ({ eyes: window.__cs.noticed() })),
+        // (Both eyes were shown, opened with their meters: the fuller one further.)
+        sees: (_on, s) => s.eyes.length === 2 && s.eyes[0].shown > 0.5 && s.eyes[1].shown > 0.15 && s.eyes[0].shown > s.eyes[1].shown,
+        after: () => page.evaluate(() => window.__cs.noticedTest(null)),
       },
       {
         name: 'dusk',
@@ -19206,9 +19230,10 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
       sees: (_on, s) => s.goo >= 1 && s.acid >= 1,
     },
   ]);
-  // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS.)
+  // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS. The day
+  // scene without uniform buffers, `dayNoUbo`, is the day scene too.)
   const kind = scene ? 'day' : 'night';
-  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
+  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && p.dayNoUbo?.includes(mo.name)) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
   check(unplaced.length === 0, `every moment of the ${kind} scene is in a flow of FLASHING_PARTS (not: ${unplaced.map((mo) => mo.name).join(', ')})`);
   const moments = all.filter((mo) => names.includes(mo.name) && (!only || only.includes(mo.name)));
   check(moments.length === names.filter((name) => !only || only.includes(name)).length, `the scene has every moment asked of it (${names.join(', ')})`);

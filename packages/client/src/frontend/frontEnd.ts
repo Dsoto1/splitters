@@ -166,7 +166,7 @@ import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from '.
 import type { MenuScene } from './menuScene.ts';
 import type { ArmoryPage } from './armory.ts';
 import { weaponIcon } from './weaponIcons.ts';
-import { autoReloadOn, damageNumbersOn, saveAutoReload, saveDamageNumbers, saveSprayReadout, sprayReadoutOn } from '../game/combatReadoutPrefs.ts';
+import { autoReloadOn, damageNumbersOn, noticedCueOn, saveAutoReload, saveDamageNumbers, saveNoticedCue, saveSprayReadout, sprayReadoutOn } from '../game/combatReadoutPrefs.ts';
 import { ALLY_MARKER_COLOURS, CROSSHAIR_COLOURS, CROSSHAIR_STYLES, HITMARKER_STYLES, markerSetting, saveMarkers, crosshairSetting, hitmarkerSetting, saveCrosshair, saveHitmarker, type HitmarkerStyle } from '../game/crosshair.ts';
 import type { PortraitRenderer } from './portraits.ts';
 import { SHIPPED_PORTRAITS } from './portraitIndex.ts';
@@ -4285,6 +4285,9 @@ export class FrontEnd {
     const dmgNumbers = el('input', { type: 'checkbox', checked: damageNumbersOn() });
     dmgNumbers.id = 'opt-damage-numbers';
     dmgNumbers.addEventListener('change', () => saveDamageNumbers(dmgNumbers.checked));
+    const noticedCue = el('input', { type: 'checkbox', checked: noticedCueOn() });
+    noticedCue.id = 'opt-noticed-cue';
+    noticedCue.addEventListener('change', () => saveNoticedCue(noticedCue.checked));
     const sprayOn = el('input', { type: 'checkbox', checked: sprayReadoutOn() });
     sprayOn.id = 'opt-spray-readout';
     sprayOn.addEventListener('change', () => saveSprayReadout(sprayOn.checked));
@@ -4460,6 +4463,7 @@ export class FrontEnd {
         row('Enemy marker', enemySel, 'Off: only teammates are marked.'),
         row('Ranks & badges', toggle(ranksBox), 'Off by default: plain names and the arrows over heads. On: every player and bot wears a rank, its title before their name and a badge in their group\'s style (Army ranks, the Agency ring, a skull, a star, a gear, a crown, a paw, a chevron), in the kill feed, on the scoreboards and over heads. Ranks rise quietly with points and kills and carry from match to match; yours is kept with your career. Just for show. Also in the pause menu.'),
         row('Damage numbers', toggle(dmgNumbers), 'What each of your hits did, floating up from the target for a moment: gold for a head hit, cyan where armour took part, bolder for the kill. On the Training Range\'s boards it shows what that round would do to a body there.'),
+        row('Noticed cue', toggle(noticedCue), 'A small eye at the edge of the screen toward a bot that is starting to notice you, opening as it does; gone once it has seen you (a fight) or lost you. Calm: it never blinks.'),
         row('Spray pattern', toggle(sprayOn), 'A small panel plots where your last burst went, round by round, against a ring the width of a body at 25 m, and how long your aim took to settle. Handy on the Training Range\'s recoil wall.'),
         row('First-time tips', toggle(tipsOn), 'A short hint the first time something happens in a match: low ammo, a vehicle in reach, a pickup, armour, spawn protection, your first death. Each shows once.'),
         row('Show tips again', tipsReset, 'Every tip shows once more.'),
