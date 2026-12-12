@@ -15181,6 +15181,9 @@ async function holdUseChecks(browser) {
   // (After the countdown: the match takes no Use before it plays.)
   const live = await simWait(page, (m) => m.phase === 'playing', null, T(30000));
   const pressed = await press();
+  // The hold held at 60 % while the page is looked at (a slow page's polls can miss a 1.5 s hold whole: CI saw it
+  // done, "Resupplied", before the ring's first look), then given back its own length below.
+  if (pressed) await sim(page, (m, me) => me.hold && Object.assign(me.hold, { start: m.tick - 6000, ticks: 10000 }));
   const ring = await page.waitForFunction(() => {
     const el = document.getElementById('hold-ring');
     return !!el && !el.hidden && /Resupplying/.test(el.textContent ?? '') && Number(el.querySelector('circle.fill')?.getAttribute('stroke-dashoffset')) < 150;
@@ -15188,12 +15191,11 @@ async function holdUseChecks(browser) {
   const midway = { live, pressed, ...(await sim(page, (m, me) => ({ phase: m.phase, tick: m.tick, at: [+me.move.pos.x.toFixed(2), +me.move.pos.y.toFixed(2), +me.move.pos.z.toFixed(2)], boxes: m.ammoBoxes().map((b) => [+b.pos.x.toFixed(2), +b.pos.y.toFixed(2), +b.pos.z.toFixed(2), b.uses]), seq: me.lastSeq, hold: me.hold?.kind ?? null, empty: [...me.weapons.values()].some((w) => w.def.reserveMax > 0 && w.reserve === 0) }))), notes: await page.evaluate(() => window.__notes) };
   check(ring && midway.hold === 'resupply' && midway.empty, `held, a ring round the crosshair fills ("Resupplying") and nothing is given yet (${JSON.stringify(midway)})`);
   if (shots) {
-    // (The picture: the hold held at 60 % while the slow page takes it, then given back its own length.)
-    await sim(page, (m, me) => me.hold && Object.assign(me.hold, { start: m.tick - 600, ticks: 1000 }));
-    await page.waitForFunction(() => window.__cs.lowHealth().hold?.total === 1000, null, { timeout: T(5000) }).catch(() => {});
+    // (The picture: the hold at 60 %, as held above.)
+    await page.waitForFunction(() => window.__cs.lowHealth().hold?.total === 10000, null, { timeout: T(5000) }).catch(() => {});
     await page.screenshot({ path: `${shots}/hold-ring.png` });
-    await sim(page, (m, me) => me.hold && Object.assign(me.hold, { start: m.tick - 30, ticks: 90 }));
   }
+  await sim(page, (m, me) => me.hold && Object.assign(me.hold, { start: m.tick - 30, ticks: 90 }));
   const filled = await meWait(page, (m, me) => !me.hold && [...me.weapons.values()].filter((w) => w.def.reserveMax > 0).every((w) => w.reserve === w.def.reserveMax), null, 4, T(30000));
   const gone = await page.waitForFunction(() => document.getElementById('hold-ring')?.hidden !== false, null, { timeout: T(10000) }).then(() => true, () => false);
   check(filled && gone, `once the hold has run you are resupplied and the ring goes (filled ${filled}, ring gone ${gone})`);
