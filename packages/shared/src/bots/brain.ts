@@ -2308,14 +2308,15 @@ export class BotBrain {
     this.bound = this.boundPhase(view, target, goal);
     // (A squad's covering half: its enemy ducking out of sight, it keeps their heads down while the others move.)
     if (this.bound === 'cover' && goal?.half !== undefined) this.coverFireUntil = tick + Math.round(TICK_RATE * COVER_FIRE_SECONDS);
-    // Cover: under fire, fighting at range, reloading or hurt, for bots that play tactically.
-    const threat = target?.pos ?? (underFire ? this.threatFrom : null);
+    // Cover: under fire, fighting at range, reloading or hurt, for bots that play tactically. (Pressing its target, it
+    // seeks none: pick took it out of its cover to close in.)
+    const threat = target && this.option === OPT_PRESS ? null : (target?.pos ?? (underFire ? this.threatFrom : null));
     // Better bots take cover far more often; arena bots mostly keep moving instead.
     // An enemy shut in a vehicle (sealed: the Tank) it has nothing to hurt with: cover (any bot that thinks at all). An
     // open vehicle's riders are exposed (Match.openHull): bullets reach them, so it fights them as anyone else.
     const outgunned = !!target && this.targetMount?.kind === 'vehicle' && !!target.sheltered && !armedForVehicles;
     const coverChance = Math.max(this.arena ? this.tactical * 0.4 : 0.15 + this.tactical * 1.7 + (this.methodical ? 0.3 : 0), outgunned ? 0.4 + this.tactical * 0.6 : 0);
-    if (threat && !this.berserker && !holding && !goal?.run && !(target && this.option === OPT_PRESS) && (this.bound !== null || this.rng() < coverChance)) {
+    if (threat && !this.berserker && !holding && !goal?.run && (this.bound !== null || this.rng() < coverChance)) {
       const dist = horizontalDistance(me.pos, threat);
       const held = this.heldWeapon(view);
       const lowAmmo = !!held && held.def.magazine > 0 && held.mag <= Math.ceil(held.def.magazine * 0.25);
