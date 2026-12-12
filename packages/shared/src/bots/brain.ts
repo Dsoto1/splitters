@@ -24,6 +24,7 @@ import { EnemyMemory, type EnemySpot } from './memory.ts';
 import { chokesNear } from './hints.ts';
 import { hullDetour, insideHull, type HullPass } from './hulls.ts';
 import type { BotPlan, BotRole, ClusterView } from './director.ts';
+import { CLAIMS_PER_PICKUP } from './pickupClaims.ts';
 import type { PricedTrip } from './teamBrain.ts';
 import { GUN_WEIGHT, OPT_CHASE, OPT_COVER, OPT_FIGHT, OPT_NOISE, OPT_PICKUP, OPT_POST, OPT_RETREAT, OPTIONS, POST_WEIGHT, SCOPE_WEIGHT, bestChoice, scoreChoices, type ChoiceInput } from './choices.ts';
 import { goodShot, relocatePrefer, shotsPerSpot } from './sniper.ts';
@@ -449,6 +450,19 @@ const PERCH_HOLD: readonly [number, number] = [6, 14];
 const PERCH_CHANCE = 0.4;
 /** On the way up to a perch, a pickup further than this (m) doesn't turn it aside. */
 const PERCH_PICKUP_REACH = 20;
+/**
+ * Pickups' reach (fix 4; m, height counted double as bestPickup counts it): a roaming bot goes this far for what it
+ * merely wants, a squad's leader PICKUP_REACH_LEADER, a squad member PICKUP_REACH_SQUAD (it keeps with its squad); what
+ * it really needs (pickupUrgent: health at half or less, a real gun with only a sidearm, rounds for an empty gun) at
+ * any distance. Before, the roam check every 2 s had no limit: a third to half of bot time was walking to pickups.
+ */
+const PICKUP_REACH = 55;
+const PICKUP_REACH_LEADER = 30;
+const PICKUP_REACH_SQUAD = 18;
+/** A pickup teammates already go for (pickupClaims.ts) that a bot in real need still takes when this close (m). */
+const CLAIMED_CLOSE = 12;
+/** Each teammate already going for a pickup makes it worth this much less to the next (claims under the cap). */
+const CLAIMED_WORTH = 0.55;
 /** A ladder with this many teammates ahead at its end or on it is busy (ladderBusy); looked for this far from its end (m). */
 const LADDER_BUSY = 2;
 const LADDER_LOOK = 6;
@@ -718,6 +732,8 @@ export class BotBrain {
   private pathMiss = false;
   /** The pickup it last set out for (the same object as roamGoal while it still goes for it). */
   private pickupAt: Vec3 | null = null;
+  /** Its side's claim on the pickup it goes for (fix 4): the pickup's id and the goal object it was made for. */
+  private claimed: { id: string; at: Vec3 } | null = null;
   /** Keeping watch on station (keepWatch): the place it stands, until when, and the way it faces. */
   private watch: WatchPlan | null = null;
   /** In a seat at the last think (the transport plane, a flyer), and out of one in the air with no canopy yet. */
@@ -1391,6 +1407,7 @@ export class BotBrain {
     this.nowTick = view.tick;
     this.steerable = false;
     if (!me.alive) {
+      if (this.claimed) this.keepClaim(view, false);
       this.state = 'dead';
       this.doing = 'dead';
       this.meantToMove = false;
@@ -2016,6 +2033,8 @@ export class BotBrain {
     const me = view.self;
     const tick = view.tick;
     this.updateJob(view);
+    // Its side's claim on the pickup it goes for, renewed while it still does (fix 4).
+    this.keepClaim(view, !!this.pickupAt && this.roamGoal === this.pickupAt);
     const hurt = this.hurt(view);
     const underFire = tick - this.underFireTick < TICK_RATE * 1.5 || tick - this.hurtTick < TICK_RATE * 1.5;
     if (target && !this.takenIn(view, target, underFire || hurt)) target = undefined;
@@ -2707,7 +2726,8 @@ export class BotBrain {
         if (!this.roamGoal || at(this.roamGoal, 2) || (tick + this.slot) % (TICK_RATE * 2) === 0) {
           // Re-evaluate pickups now and then; otherwise keep advancing on the current goal. (On the way up to a perch,
           // only one close by: before, the next pickup check, within 2 s, sent it off for an item across the map.)
-          const pick = this.pickupGoal(view, undefined, this.perch ? PERCH_PICKUP_REACH : Infinity);
+          // (Fix 4: within its reach, PICKUP_REACH, less in a squad; what it really needs, any distance.)
+          const pick = this.pickupGoal(view, undefined, this.perch ? PERCH_PICKUP_REACH : Infinity, undefined, this.pickupReach(view));
           if (pick) this.roamGoal = this.pickupAt = pick;
           else if (this.squadGoal && !at(this.squadGoal, 2) && (!this.roamGoal || at(this.roamGoal, 2))) {
             // Back from a detour (a pickup, a goal it reached or couldn't reach): on to the squad's goal again, not one
@@ -4623,9 +4643,9 @@ export class BotBrain {
    * depends on need (health/armor missing, weapon not owned, ammo low) and the
    * bot's item greed, discounted by distance.
    */
-  private pickupGoal(view: BotWorldView, only?: 'health' | 'weapon', within = Infinity, weapons?: (def: WeaponDefinition) => boolean): Vec3 | null {
+  private pickupGoal(view: BotWorldView, only?: 'health' | 'weapon', within = Infinity, weapons?: (def: WeaponDefinition) => boolean, reach = Infinity): Vec3 | null {
     for (let tries = 0; tries < 3; tries++) {
-      const pick = this.bestPickup(view, only, within, weapons);
+      const pick = this.bestPickup(view, only, within, weapons, reach);
       // One no route gets within reach of (on a crate, on a ledge): left alone for a good while, and the next best.
       if (!pick || this.collectable(view, pick.pos)) return pick?.pos ?? null;
       this.losePickup(view, pick.pos);
@@ -4645,9 +4665,15 @@ export class BotBrain {
     return !si || si.exact || (horizontalDistance(si.pos, pos) < STEP_OFF && Math.abs(si.pos.y - pos.y) < 1.4);
   }
 
-  private bestPickup(view: BotWorldView, only?: 'health' | 'weapon', within = Infinity, weapons?: (def: WeaponDefinition) => boolean): { pos: Vec3; score: number } | null {
+  /**
+   * The best pickup worth its trip: within `within` m (height counted double), and past `reach` m only one it really
+   * needs (pickupUrgent; fix 4). One CLAIMS_PER_PICKUP teammates already go for is left to them (unless it really needs
+   * it and is within CLAIMED_CLOSE), and each teammate going for one makes it worth less (CLAIMED_WORTH).
+   */
+  private bestPickup(view: BotWorldView, only?: 'health' | 'weapon', within = Infinity, weapons?: (def: WeaponDefinition) => boolean, reach = Infinity): { pos: Vec3; score: number } | null {
     const me = view.self;
     let best: { pos: Vec3; score: number } | null = null;
+    const claims = BOT_SWITCHES.pickupClaims ? (view.plan?.claims ?? null) : null;
     const owned = new Map(view.inventory.map((w) => [w.def.id, w]));
     const bestOwned = bestLoadedDesirability(view.inventory);
     let armour: boolean | undefined;
@@ -4659,8 +4685,9 @@ export class BotBrain {
       const e = p.item.effect;
       if (only && e.kind !== only) continue;
       if (weapons && (e.kind !== 'weapon' || !weapons(getWeapon(e.weapon)))) continue;
-      let need = pickupNeed(e, me, view.inventory, owned, view.throwables ?? 0, view.throwable ?? null);
-      if (need <= 0) continue;
+      const raw = pickupNeed(e, me, view.inventory, owned, view.throwables ?? 0, view.throwable ?? null);
+      if (raw <= 0) continue;
+      let need = raw;
       // A new gun is worth what it adds: a rifle to a bot holding a pistol, far more than a second SMG.
       if (e.kind === 'weapon' && !owned.has(e.weapon)) need *= clamp(1 + (getWeapon(e.weapon).botDesirability - bestOwned) * 2.5, 0.4, 2);
       // An enemy tank about and nothing that hurts it: a launcher (or rounds for an empty one) is worth far more.
@@ -4668,7 +4695,15 @@ export class BotBrain {
       const greed = 0.3 + (this.profile.itemGreed / 100) * 1.2;
       const d = horizontalDistance(me.pos, p.pos) + Math.abs(me.pos.y - p.pos.y) * 2;
       if (d > within) continue;
-      const score = (p.item.botValue * need * greed) / (1 + d / 20);
+      const urgent = pickupUrgent(e, raw, me, bestOwned);
+      if (d > reach && !urgent) continue;
+      // Teammates already on their way to it (its own claim aside): left to them, or worth less.
+      const taken = claims ? claims.others(p.id, me.slot, view.tick) : 0;
+      if (taken >= CLAIMS_PER_PICKUP && !(urgent && d <= CLAIMED_CLOSE)) {
+        claims!.skipped++;
+        continue;
+      }
+      const score = ((p.item.botValue * need * greed) / (1 + d / 20)) * (taken ? CLAIMED_WORTH ** taken : 1);
       if (score > 0.12 && (!best || score > best.score)) best = { pos: p.pos, score };
     }
     return best ? { pos: { ...best.pos }, score: best.score } : null;
@@ -4680,6 +4715,45 @@ export class BotBrain {
     if (e.kind !== 'ammo') return false;
     for (const w of inventory) if (antiVehicle(w.def) && w.def.magazine > 0 && w.mag + w.reserve <= 0 && (e.ammo === undefined || e.ammo === w.def.ammo)) return true;
     return false;
+  }
+
+  /** How far (m, bestPickup's measure) a roaming bot goes for a pickup it merely wants (fix 4): less in a squad; any distance in Arena style (it times the items). */
+  private pickupReach(view: BotWorldView): number {
+    if (this.arena || !BOT_SWITCHES.pickupClaims) return Infinity;
+    const cl = view.plan?.cluster;
+    if (!cl) return PICKUP_REACH;
+    return cl.leader === view.self.slot ? PICKUP_REACH_LEADER : PICKUP_REACH_SQUAD;
+  }
+
+  /**
+   * Its side's claim on the pickup it goes for (fix 4; pickupClaims.ts): `going`, renewed (made when it set out for a
+   * new one, the old one dropped); otherwise dropped. Bots without a side (no plan, free-for-all) claim nothing.
+   */
+  private keepClaim(view: BotWorldView, going: boolean): void {
+    const claims = view.plan?.claims;
+    const c = this.claimed;
+    if (!claims) {
+      this.claimed = null;
+      return;
+    }
+    const at = going ? this.pickupAt : null;
+    if (c && c.at !== at) {
+      claims.release(c.id, view.self.slot);
+      this.claimed = null;
+    }
+    if (!at) return;
+    if (!this.claimed) {
+      let id: string | null = null;
+      for (const p of view.pickups) {
+        if (horizontalDistance(p.pos, at) < 0.5 && Math.abs(p.pos.y - at.y) < 1.5) {
+          id = p.id;
+          break;
+        }
+      }
+      if (!id) return;
+      this.claimed = { id, at };
+    }
+    claims.claim(this.claimed.id, view.self.slot, view.tick);
   }
 
   /** `goal` is a pickup this bot can't get to (stuck on the way, or no way there): leave it alone for a good while. */
@@ -6175,6 +6249,19 @@ export function weaponScore(w: InventoryView, c: WeaponChoiceContext): number {
 }
 
 /**
+ * A pickup the bot really needs (fix 4: worth a trip past its reach, and one teammates already go for when close):
+ * health at half or less, a real gun when it has only a sidearm (or nothing loaded), rounds or a fresh gun for a weapon
+ * gone dry (pickupNeed 0.9 and up), a power-up. `need` is pickupNeed's; `bestOwned` its best loaded gun's desirability.
+ */
+export function pickupUrgent(e: ItemEffect, need: number, me: CombatantView, bestOwned: number): boolean {
+  if (need <= 0) return false;
+  if (e.kind === 'health') return me.health <= PLAYER.maxHealth * 0.5;
+  if (e.kind === 'weapon') return bestOwned <= SIDEARM || need >= 1.2;
+  if (e.kind === 'powerup') return true;
+  return e.kind === 'ammo' && need >= 0.9;
+}
+
+/**
  * How badly a bot needs a pickup (0: not at all): health and armor by what's
  * missing, a weapon it lacks or has run dry, ammo only when it fits a weapon
  * running low (a box fits all), grenades when it has few.
@@ -6235,11 +6322,12 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * ×1.3): null when no trip ends there.
  */
 /**
- * Switches for measuring with and without (tests; bot-report's BOT_OFF=sideCorridors,hulls): side lanes by a corridor
- * of the side's trip (sideCorridor; off: laneWaypoint, as before), walking round still hulls (pastHulls), and
- * Fireteams' CTF squad roles (squadDefend: the smallest of 4+ squads defends; off: Part 2's fit-in-the-defenders rule).
+ * Switches for measuring with and without (tests; bot-report's and tools/bots/trace.ts's BOT_OFF=sideCorridors,hulls):
+ * side lanes by a corridor of the side's trip (sideCorridor; off: laneWaypoint, as before), walking round still hulls
+ * (pastHulls), Fireteams' CTF squad roles (squadDefend: the smallest of 4+ squads defends; off: Part 2's
+ * fit-in-the-defenders rule), and the 2026-12-11 review's fix 4 (pickupClaims: claims and reach).
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,

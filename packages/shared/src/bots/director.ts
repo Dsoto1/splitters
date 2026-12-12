@@ -8,6 +8,7 @@ import { RegionMap, type RegionLayout } from './regions.ts';
 import { TeamBrain, type PricedTrip, type PushStats, type SideBrief, type TeamJob } from './teamBrain.ts';
 import type { VantageBoard } from './vantage.ts';
 import { CalloutBoard } from './memory.ts';
+import { PickupClaims } from './pickupClaims.ts';
 import { sideHints, type SideHints } from './hints.ts';
 import type { BotHint } from '../map/schema.ts';
 import type { ArmsJob } from './weaponRole.ts';
@@ -58,6 +59,8 @@ export interface BotPlan {
   side?: string;
   callouts?: CalloutBoard | null;
   hints?: SideHints | null;
+  /** The side's pickup claims (pickupClaims.ts, fix 4): teammates leave a pickup two of them already go for. */
+  claims?: PickupClaims | null;
   /**
    * Jobs by weapon (weaponRole.ts) in play: the match hands out roles (ROLE_MIN_BOTS bots or more, not Fireteams), so a
    * bot's job follows what it carries. `cls`: its class with Classes on (its job is the class's).
@@ -203,6 +206,8 @@ export class BotDirector {
   vantage: VantageBoard | null = null;
   /** Each side's callouts (memory.ts: a teammate's sighting reaches the others). */
   private readonly callouts = new Map<string, CalloutBoard>();
+  /** Each side's pickup claims (pickupClaims.ts). */
+  private readonly claims = new Map<string, PickupClaims>();
   /** The map's bot hints by side (hints.ts). */
   private readonly sideHints = new Map<string, SideHints>();
 
@@ -236,6 +241,13 @@ export class BotDirector {
   calloutsFor(side: string): CalloutBoard {
     let b = this.callouts.get(side);
     if (!b) this.callouts.set(side, (b = new CalloutBoard()));
+    return b;
+  }
+
+  /** A side's pickup claims (made on first use). */
+  claimsFor(side: string): PickupClaims {
+    let b = this.claims.get(side);
+    if (!b) this.claims.set(side, (b = new PickupClaims()));
     return b;
   }
 
@@ -305,6 +317,7 @@ export class BotDirector {
       plan.trips = brain.trips;
       plan.side = side;
       plan.callouts = this.calloutsFor(side);
+      plan.claims = this.claimsFor(side);
       plan.hints = this.hintsFor(side);
     }
     let list = this.clusters.get(side);
