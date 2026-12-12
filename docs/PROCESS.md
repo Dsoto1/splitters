@@ -61,6 +61,30 @@ Tested in tools/ci/test/autoland.test.mjs (the decision for every case; QUEUE's 
 - **Exception:** an urgent claim or decision the other lane must see at once may go to main alone (say why in the commit).
 - Not a count of items (the owner's first idea was 10): the other lane reads claims and decisions on main, and hours late is fine where a day late isn't.
 
+## Trains first (owner, 2026-12-12)
+
+"How do we start landing these safely and efficiently?" On 2026-12-12 main went three hours without a landing while ten
+branches waited. Three things cost the time:
+
+- **Trains waited for runners.** Every check run shares the account's runners. Lane B's train (run 48988548270, attempt 1)
+  had jobs waiting 21–56 min to start while 3–4 other check runs ran; a whole run with the runners to itself took 54 min
+  (run 48981077716).
+- **Trains stopped on conflicts.** Each landing changed the same game files (`session.ts`, the split-screen flows), and the
+  other lane's next train stopped on a conflict, twice that day.
+- **One flaky check sank a whole run** (the split-screen pause, a real timing bug: four trains and checks).
+
+So (owner, "recs"):
+
+1. **While a train holds the landing lock, no new check runs start**, in either lane. Checks go between trains; the
+   4-in-flight limit still holds then.
+2. **The lanes take turns with the lock**: one lane's train, then the other's.
+3. **Merged before the turn.** Before its turn a lane merges `origin/main` into each of its branches and runs
+   `pnpm prepush` (and may trial-merge them onto the running train's candidate, which is about to be main), so its train
+   never stops on a conflict.
+4. **The fast lane.** A branch whose green check commit already holds the latest main lands in minutes: the train's code
+   equals the green commit, so CI skips it (lane B's split-screen fix landed this way in 9 minutes). Use it when one
+   branch is ready alone; batch the rest into one train.
+
 ## Trains resolve notes-only conflicts
 
 When a branch's merge into the train's candidate conflicts only in HANDOFF.md and docs/QUEUE.md, the train resolves it (tools/ci/docMerge.mjs): for each conflicting hunk it keeps the candidate's side and adds the lines the branch added there, unless the candidate already has them. That holds when the branch only added lines in that hunk. If the branch changed or removed a line there, it isn't a simple union: the train stops as before, naming the branch and the files, and says the notes need a hand merge. Tested in tools/ci/test/docMerge.test.mjs and the scratch-repository train test.
