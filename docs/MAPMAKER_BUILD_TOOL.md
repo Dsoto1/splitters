@@ -95,7 +95,18 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    (`stairLayout`'s `hang`: slab flights, a deck landing, board treads), so the flight under it keeps its headroom, and
    the stairwell's rail leaves its first step open. Outside a building, in metal with open treads and handrails, that
    is a fire escape. Other kinds are still refused there, saying which kinds carry on.
-   Still to come: porch steps (a few steps to a raised floor), a stair to a roof.
+   Still to come: a stair to a roof (bots on a flat roof are untested).
+
+   **Plinth and porch steps (map format v68).** The building card's **Plinth** (None, or 0.25 to 1.5 m in 0.25 m
+   steps) raises the whole building: a solid base under the ground floor, and steps (0.25 m risers, 0.5 m treads)
+   from every ground-floor door (3 m wide), arch and open side (the whole 4 m edge) down to the ground. Every copy
+   rises by the plinth, so the ground outside stays where it is; Snap seats a copy with its floor a plinth over the
+   ground, and Fit levels the ground under the base, not the floor. The steps come down in the bay outside the wall,
+   so that bay belongs to the building (another piece there is refused, with the reason). A drawn building on a
+   plinth is still the map's own: rooms drawn against it join it. Not with a basement: digging one under a plinth, or
+   a plinth over one, is refused with the reason. Stored as `building.plinth`; `plinthCommand` (shared
+   editor/buildTool.ts), `porchSteps` in `deriveBuilding`. Tests: packages/shared/test/plinth.test.ts (bots walk up
+   the steps and in at the door).
 10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns
     on by itself). A basement's outer walls are retaining walls, no windows offered.
 11. **Style for the whole building.** With a building selected, the inspector's first row is **Style** (Collegiate
