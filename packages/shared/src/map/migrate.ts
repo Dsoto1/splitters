@@ -225,6 +225,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // is (a copy's own look, materials and paint by part number are read as before); the bump is so an older build
   // refuses a map whose buildings it would draw in the wrong look.
   [68, (doc) => ({ ...doc })],
+  // v69 -> v70: supports per bay (docs/MAPMAKER_SUPPORTS_LADDERS.md part A): a building storey's optional `noSupports`
+  // bay list. v69 data is valid as is (absent: every hanging bay carried); the bump is so an older build refuses a
+  // map with a bay left hanging rather than stand posts under it.
+  [69, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

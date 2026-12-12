@@ -18,6 +18,7 @@ import {
   mapBayEdgeAt,
   POST_LOOK_LABELS,
   postAt,
+  supportAt,
   postCommand,
   openingBuildsWall,
   openingCommand,
@@ -232,8 +233,8 @@ export class BuildTool {
         // (A bay with a stair on it: the click takes out the stair, and is named so.)
         const stair = target.kind === 'bay' && stairOn(doc, target.bay[0], target.bay[1], level, lib);
         const what = stair ? 'Stair' : partTargetName(target);
-        const how = stair ? 'Click takes out the stair (its stairwell above is floored again)' : target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
-        return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : target.kind === 'post' ? { corner: target.corner, bay } : { bay: target.bay }, lines: [where, how] };
+        const how = stair ? 'Click takes out the stair (its stairwell above is floored again)' : target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : target.kind === 'support' ? 'Click turns supports off for the bays this post carries (a post another bay still needs stays) · the bay’s card turns them on again' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
+        return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : target.kind === 'post' || target.kind === 'support' ? { corner: target.corner, bay } : { bay: target.bay }, lines: [where, how] };
       }
     }
   }
@@ -302,6 +303,10 @@ export class BuildTool {
     if (as === 'wall' || as === 'opening') return { kind: 'edge', edge: { bay: e.bay, side: e.side } };
     const p = this.point()!;
     if (as === 'post') return { kind: 'post', corner: mapBayCornerAt(p.x, p.z) };
+    // (v70) A support post under a floor that hangs over this level: within a step of its corner, where no post of
+    // this level's own stands.
+    const [cx, cy] = mapBayCornerAt(p.x, p.z);
+    if (Math.hypot(p.x - (cx - 1) * BAY, p.z - (cy - 1) * BAY) < 1 && !postAt(this.app.doc, cx, cy, this.app.level, this.app.placeLib) && supportAt(this.app.doc, cx, cy, this.app.level, this.app.placeLib)) return { kind: 'support', corner: [cx, cy] };
     // (The same rule as Alt-click with Select, editor/partPick.ts: a post near a corner, a wall near an edge, else the bay.)
     return buildingPartAt(this.app.doc, p.x, p.z, this.app.level, this.app.placeLib, { inner: 'bay', anyEdge: true });
   }
@@ -316,7 +321,7 @@ export class BuildTool {
       const pick = this.app.partPick;
       if (pick) {
         const t = pick.target;
-        const at: BuildAction['at'] = t.kind === 'edge' ? { edge: t.edge } : t.kind === 'post' ? { corner: t.corner } : { bay: t.bay };
+        const at: BuildAction['at'] = t.kind === 'edge' ? { edge: t.edge } : t.kind === 'post' || t.kind === 'support' ? { corner: t.corner } : { bay: t.bay };
         const key = `part|${JSON.stringify(pick)}`;
         const h = this.app.doc.classicStructure.levelHeight;
         marks.setPreview(key, previewOutline(at), (pick.level + (t.kind === 'ceiling' ? 1 : 0)) * h, false, this.app.view.ground ?? null);

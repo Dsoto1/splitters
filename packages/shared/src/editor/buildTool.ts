@@ -19,7 +19,7 @@ import { LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_ST
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
-import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayKey, passable, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, deriveBuilding, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
+import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayKey, passable, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout } from './operations.ts';
 
@@ -378,6 +378,7 @@ function tidyStorey(s: BuildingStorey): BuildingStorey {
   const noFloor = list(s.noFloor);
   const ceiling = list(s.ceiling);
   const noCeiling = list(s.noCeiling);
+  const noSupports = list(s.noSupports);
   // (v63) Posts on corners of its bays, in corner order.
   const posts = Object.fromEntries(
     Object.entries(s.posts ?? {})
@@ -392,6 +393,7 @@ function tidyStorey(s: BuildingStorey): BuildingStorey {
     ...(noFloor.length ? { noFloor } : {}),
     ...(ceiling.length ? { ceiling } : {}),
     ...(noCeiling.length ? { noCeiling } : {}),
+    ...(noSupports.length ? { noSupports } : {}),
     ...(Object.keys(posts).length ? { posts } : {}),
     ...(s.style ? { style: s.style } : {}),
   };
@@ -662,11 +664,13 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     floored: Set<string>;
     ceiling: Set<string>;
     noCeiling: Set<string>;
+    /** (v70) Bays whose supports are off. */
+    noSupports: Set<string>;
     /** (v63) Posts by corner. */
     posts: Map<string, PostLook | 'none'>;
   }
   const storeys = new Map<number, Work>();
-  const work = (z: number): Work => storeys.get(z) ?? storeys.set(z, { bays: new Set(), edges: new Map(), stairs: [], from: new Map(), floored: new Set(), ceiling: new Set(), noCeiling: new Set(), posts: new Map() }).get(z)!;
+  const work = (z: number): Work => storeys.get(z) ?? storeys.set(z, { bays: new Set(), edges: new Map(), stairs: [], from: new Map(), floored: new Set(), ceiling: new Set(), noCeiling: new Set(), noSupports: new Set(), posts: new Map() }).get(z)!;
   // (A bay keeps its floor where any of the merged buildings has one there: a Room or Floor drawn over a bay whose
   // floor was taken out brings it back.)
   const lists = (w: Work, s: BuildingStorey, map: (k: string) => string) => {
@@ -674,6 +678,7 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     for (const k of s.bays) if (!bare.has(k)) w.floored.add(map(k));
     for (const k of s.ceiling ?? []) w.ceiling.add(map(k));
     for (const k of s.noCeiling ?? []) w.noCeiling.add(map(k));
+    for (const k of s.noSupports ?? []) w.noSupports.add(map(k));
     // (A corner's key is the bay it is the south-west corner of: turned, the corner of the four bays round it.)
     for (const [k, v] of Object.entries(s.posts ?? {})) {
       const quads = cornerBays(...parseBay(k)).map((q) => parseBay(map(q)));
@@ -822,7 +827,7 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
         edges[key] = v;
       }
       const style = target.def.building.storeys.find((q) => q.z === z)?.style;
-      return { z, bays: [...w.bays], edges, stairs: w.stairs, noFloor: [...w.bays].filter((k) => !w.floored.has(k)), ceiling: [...w.ceiling], noCeiling: [...w.noCeiling], posts: Object.fromEntries(w.posts), ...(style ? { style } : {}) };
+      return { z, bays: [...w.bays], edges, stairs: w.stairs, noFloor: [...w.bays].filter((k) => !w.floored.has(k)), ceiling: [...w.ceiling], noCeiling: [...w.noCeiling], noSupports: [...w.noSupports], posts: Object.fromEntries(w.posts), ...(style ? { style } : {}) };
     }),
   };
   return writeMerged(doc, target, building, sources.filter((s) => s.placement.id), library);
@@ -1378,17 +1383,93 @@ export function digBasementCommand(doc: MapDocument, placementId: string, librar
   return 'error' in r ? r : { command: r.command, placement: r.placement, level: b.placement.z + low - 1, stair: !!stair };
 }
 
+// ---------------------------------------------------------------- Supports per bay (v70)
+
+/**
+ * The support post at a map grid corner on a level (docs/MAPMAKER_SUPPORTS_LADDERS.md part A): the building it
+ * belongs to, the storey it holds up and that storey's hanging bays round the corner whose supports are on (the bays
+ * the post carries). A post passes every level from its foot to the floor it carries.
+ */
+export function supportAt(doc: MapDocument, X: number, Y: number, level: number, library: SetPieceLibrary = builtInSetPieces()): { b: PlacedBuilding; z: number; bays: string[] } | null {
+  for (const b of buildingsOn(doc, library)) {
+    const data = b.def.building;
+    if (!ruleOn(data, 'supports')) continue;
+    const rel = level - b.placement.z;
+    const quad = cornerBays(...cornerToFrame(b.placement, X, Y));
+    for (const st of [...data.storeys].sort((p, q) => p.z - q.z)) {
+      if (st.z <= rel) continue;
+      // (A storey of the building round the corner between here and there: the post, if any, stands on it, above.)
+      if (data.storeys.some((s) => s.z > rel && s.z < st.z && quad.some((q) => s.bays.includes(q)))) break;
+      const bare = new Set(st.noSupports ?? []);
+      const hang = new Set(hangingBays(data, st.z));
+      const bays = quad.filter((q) => hang.has(q) && !bare.has(q));
+      if (!bays.length) continue;
+      // (A corner inside the carried floor, or one the storey below carries, has no post.)
+      const below = new Set(data.storeys.find((s) => s.z === st.z - 1)?.bays ?? []);
+      if (bays.length === 4 || quad.some((q) => below.has(q))) continue;
+      return { b, z: st.z, bays };
+    }
+  }
+  return null;
+}
+
+/** Whether a map bay of a level hangs (Supports can carry it), and whether its supports are on. */
+export function supportsHere(doc: MapDocument, bx: number, by: number, level: number, library: SetPieceLibrary = builtInSetPieces()): { hangs: boolean; on: boolean; rule: boolean } | null {
+  const hit = buildingAt(doc, bx, by, level, library);
+  if (!hit) return null;
+  const k = bayKey(hit.bay[0], hit.bay[1]);
+  return { hangs: hangingBays(hit.b.def.building, hit.storey.z).includes(k), on: !hit.storey.noSupports?.includes(k), rule: ruleOn(hit.b.def.building, 'supports') };
+}
+
+/**
+ * Supports here (v70): on or off for map bays of a level, those of them that hang in one building (the first bay's).
+ * One undo step. The choice is kept under the building's Supports switch (off: none stand; on again: these come back
+ * as they were).
+ */
+export function supportsHereCommand(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, on: boolean, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string; changed: number }> {
+  let b: PlacedBuilding | null = null;
+  let z = 0;
+  const keys: string[] = [];
+  for (const [bx, by] of bays) {
+    const hit = buildingAt(doc, bx, by, level, library);
+    if (!hit || (b && hit.b.placement.id !== b.placement.id)) continue;
+    b = hit.b;
+    z = hit.storey.z;
+    keys.push(bayKey(hit.bay[0], hit.bay[1]));
+  }
+  if (!b) return { error: 'No building here' };
+  const building = cloneBuilding(b.def.building);
+  const st = storeyFor(building, z);
+  const hang = new Set(hangingBays(building, z));
+  const bare = new Set(st.noSupports ?? []);
+  const change = keys.filter((k) => hang.has(k) && bare.has(k) === on);
+  if (!change.length) return { error: keys.some((k) => hang.has(k)) ? (on ? 'Supports are on here already' : 'Supports are off here already') : 'Nothing hangs here: the storey below, or the ground, carries this floor' };
+  for (const k of change) (on ? bare.delete(k) : bare.add(k));
+  st.noSupports = [...bare];
+  const r = writeBuilding(doc, b, building, library);
+  return 'error' in r ? r : { ...r, changed: change.length };
+}
+
 // ---------------------------------------------------------------- Erase
 
 /**
  * What the Erase part (and Shift with a part) takes out at a spot: a stair, an opening or inner wall, or a bay; (free
  * building, v62) a bay's floor or its ceiling alone (Shift with Floor, Ceiling or Roof), the rest of it kept.
  */
-export type EraseTarget = { kind: 'bay'; bay: readonly [number, number] } | { kind: 'edge'; edge: MapEdge } | { kind: 'stair'; bay: readonly [number, number] } | { kind: 'floor'; bay: readonly [number, number] } | { kind: 'ceiling'; bay: readonly [number, number] } | { kind: 'post'; corner: readonly [number, number] };
+export type EraseTarget = { kind: 'bay'; bay: readonly [number, number] } | { kind: 'edge'; edge: MapEdge } | { kind: 'stair'; bay: readonly [number, number] } | { kind: 'floor'; bay: readonly [number, number] } | { kind: 'ceiling'; bay: readonly [number, number] } | { kind: 'post'; corner: readonly [number, number] } | { kind: 'support'; corner: readonly [number, number] };
 
 export function eraseCommand(doc: MapDocument, target: EraseTarget, level: number, library: SetPieceLibrary = builtInSetPieces()): Result {
   // (v63) A post: a joint's turned off, one put by hand taken out.
   if (target.kind === 'post') return postCommand(doc, target.corner[0], target.corner[1], level, 'none', library);
+  // (v70) A support post: supports off for the hanging bays it carries.
+  if (target.kind === 'support') {
+    const hit = supportAt(doc, target.corner[0], target.corner[1], level, library);
+    if (!hit) return { error: 'No support post here' };
+    const building = cloneBuilding(hit.b.def.building);
+    const st = storeyFor(building, hit.z);
+    st.noSupports = [...(st.noSupports ?? []), ...hit.bays];
+    return writeBuilding(doc, hit.b, building, library);
+  }
   if (target.kind === 'edge') {
     const hit = edgeOn(doc, target.edge, level, library);
     if (!hit) return { error: 'No building wall here' };

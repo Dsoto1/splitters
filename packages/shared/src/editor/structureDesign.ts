@@ -64,6 +64,7 @@ export function shiftBuilding(b: BuildingData, dx: number, dy: number, dz = 0): 
       ...(s.noFloor ? { noFloor: s.noFloor.map(bay) } : {}),
       ...(s.ceiling ? { ceiling: s.ceiling.map(bay) } : {}),
       ...(s.noCeiling ? { noCeiling: s.noCeiling.map(bay) } : {}),
+      ...(s.noSupports ? { noSupports: s.noSupports.map(bay) } : {}),
       // (v63) posts by corner (a corner's key is the bay it is the south-west corner of).
       ...(s.posts ? { posts: Object.fromEntries(Object.entries(s.posts).map(([k, v]) => [bay(k), v])) } : {}),
     };

@@ -1492,6 +1492,12 @@ export const BuildingStorey = z.object({
   /** (Format v62) bays whose derived ceiling (a room's, or the roof over it) is taken out. */
   noCeiling: z.array(BayKey).max(1024).optional(),
   /**
+   * (Format v70, supports per bay: docs/MAPMAKER_SUPPORTS_LADDERS.md part A) bays of this storey whose supports are
+   * off: where such a bay hangs (no storey of the building under it) no post or beam is made for it; a post on a
+   * corner it shares with a hanging bay whose supports are on stays. Kept under the building's Supports switch.
+   */
+  noSupports: z.array(BayKey).max(1024).optional(),
+  /**
    * (Format v63, posts: docs/STRUCTURE_DESIGNER.md section 18) posts by bay corner ("bx,by": the south-west corner of
    * bay bx,by): where walls meet a post comes by itself in the building's look; a look here changes that one post,
    * `none` takes it off; on a corner where no walls meet, a look stands a post there (the Post part).

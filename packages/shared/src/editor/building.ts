@@ -1308,6 +1308,18 @@ function wellRails(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string
  * edge only, so the navmesh under the overhang stays open. Timber for a timber building, else stone. `low`: the lowest
  * foot (the footprint's levels reach it).
  */
+/**
+ * A storey's hanging bays (building frame): floored, with no storey of the building under them, so Supports carries
+ * them unless they are in the storey's `noSupports` (v70).
+ */
+export function hangingBays(b: BuildingData, z: number): string[] {
+  const st = b.storeys.find((s) => s.z === z);
+  if (!st || z < 1) return [];
+  const below = new Set(b.storeys.find((s) => s.z === z - 1)?.bays ?? []);
+  const wells = stairwells(b).get(z);
+  return st.bays.filter((k) => !below.has(k) && flooredOn(st, wells, k));
+}
+
 function supportParts(b: BuildingData): { parts: BlockPart[]; low: number } {
   const out: BlockPart[] = [];
   let low = Infinity;
@@ -1320,7 +1332,9 @@ function supportParts(b: BuildingData): { parts: BlockPart[]; low: number } {
   for (const st of [...b.storeys].sort((p, q) => p.z - q.z)) {
     if (st.z < 1 || !st.bays.length) continue;
     const below = new Set(byZ.get(st.z - 1)?.bays ?? []);
-    const hanging = new Set(st.bays.filter((k) => !below.has(k) && flooredOn(st, wells.get(st.z), k)));
+    // (v70) A bay whose supports are off is carried by nothing: the posts and beams follow the outline of the rest.
+    const bare = new Set(st.noSupports ?? []);
+    const hanging = new Set(st.bays.filter((k) => !bare.has(k) && !below.has(k) && flooredOn(st, wells.get(st.z), k)));
     if (!hanging.size) continue;
     const under = st.z * STOREY - BUILD_SLAB;
     const corners = new Map<string, [number, number]>();
