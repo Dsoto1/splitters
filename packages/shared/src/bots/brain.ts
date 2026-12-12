@@ -23,10 +23,11 @@ import { MapMemory, laneWaypoint, pickExploreGoal } from './explore.ts';
 import { EnemyMemory, type EnemySpot } from './memory.ts';
 import { chokesNear } from './hints.ts';
 import { hullDetour, insideHull, type HullPass } from './hulls.ts';
-import type { BotPlan, ClusterView } from './director.ts';
+import type { BotPlan, BotRole, ClusterView } from './director.ts';
 import type { PricedTrip } from './teamBrain.ts';
 import { GUN_WEIGHT, OPT_CHASE, OPT_COVER, OPT_FIGHT, OPT_NOISE, OPT_PICKUP, OPT_POST, OPT_RETREAT, OPTIONS, POST_WEIGHT, SCOPE_WEIGHT, bestChoice, scoreChoices, type ChoiceInput } from './choices.ts';
 import { goodShot, relocatePrefer, shotsPerSpot } from './sniper.ts';
+import { JobClock, carriedJob, classJob, flavoured, roleForJob, type ArmsJob } from './weaponRole.ts';
 import type { VantageBoard, VantageKind } from './vantage.ts';
 import { simProfile } from '../sim/profile.ts';
 import { hasTag, type BotDifficulty, type BotProfile } from './profile.ts';
@@ -581,6 +582,19 @@ const ALLY_LINE_SPREAD = 0.02;
 const ALLY_BLAST_PAD = 0.8;
 /** Suppression: fire at the spot an enemy went out of sight for this long (s), only while the rounds reach it. */
 const SUPPRESS_SECONDS = 1.5;
+/** Support (weaponRole.ts): keeps firing on where an enemy went out of sight this long (s), its lane held. */
+const SUPPORT_SUPPRESS_SECONDS = 2.5;
+/** Support out of a squad: the chance it takes a covered spot when it could (else it looks again in 10 s), its hold there and its rest after (s). */
+const SUPPORT_POST_CHANCE = 0.5;
+/**
+ * A roaming bot's chance of heading straight for the enemy's side, times this by job: recon half as often (it looks for
+ * high ground; never, as first built, cut fighting), assault a little more.
+ */
+const JOB_PUSH: Record<'recon' | 'support' | 'assault', number> = { recon: 0.5, support: 1, assault: 1.15 };
+const SUPPORT_HOLD: readonly [number, number] = [8, 16];
+const SUPPORT_REST: readonly [number, number] = [30, 50];
+/** Recon by its gun, not a sniper by nature: its hold on a sniper's spot (s). */
+const RECON_HOLD: readonly [number, number] = [15, 30];
 /** A tracked enemy perception had no ray to spare for stays tracked this long after it was last confirmed. */
 const TRACK_UNCHECKED_TICKS = TICK_RATE / 2;
 
@@ -1023,7 +1037,7 @@ export class BotBrain {
    * Holding a vantage spot (camper and sniper roles, director.ts): which spot,
    * when it got there (-1: on the way), how long it holds once there, until when.
    */
-  private post: { board: VantageBoard; spot: number; kind: VantageKind; arrived: number; hold: number; until: number; shots: number; moving: boolean } | null = null;
+  private post: { board: VantageBoard; spot: number; kind: VantageKind; arrived: number; hold: number; until: number; shots: number; moving: boolean; support?: boolean } | null = null;
   /**
    * How much its routes keep out of open ground (NavWorld.findPath `open`; Phase B item 6): Tactical bots the most,
    * Arena bots not at all, the rest a little.
@@ -1078,6 +1092,12 @@ export class BotBrain {
   private refreshAfter = PATH_REFRESH_TICKS;
   /** Catching up with its squad's leader. */
   private regrouping = false;
+  /**
+   * Its job by what it carries (weaponRole.ts: recon, support, assault), where the match hands out jobs (BotPlan.arms):
+   * a picked-up gun changes it after the bot's own delay. `jobFresh`: a new life, its loadout's job taken at once.
+   */
+  readonly jobs: JobClock;
+  private jobFresh = true;
 
   /** The personality it plays now (playAs: Roulette's body each life), and the one it was made with. */
   profile: BotProfile;
@@ -1098,6 +1118,8 @@ export class BotBrain {
     this.moveRng = createRng((seed * 2750159 + slot * 92821 + 307) >>> 0);
     this.newsRng = createRng((seed * 433494437 + slot * 2654435761 + 503) >>> 0);
     this.newsBias = this.newsRng();
+    // (Its own draw, so every other stream stays as it was.)
+    this.jobs = new JobClock(createRng((seed * 160481183 + slot * 40503 + 709) >>> 0)());
     this.turner = new TurnController(turnSkillFrom(difficulty.turn, difficulty.turnRateRadPerSec), this.moveRng);
     this.ownPace = 0.95 + this.moveRng() * 0.05;
     this.phase = Math.floor(this.moveRng() * TICK_RATE * 60);
@@ -1246,6 +1268,7 @@ export class BotBrain {
 
   onSpawn(yaw: number): void {
     this.yaw = yaw;
+    this.jobFresh = true;
     this.pitch = 0;
     this.turner.reset(yaw, 0);
     this.roundAt = null;
@@ -1615,6 +1638,7 @@ export class BotBrain {
   /** How long a camper or sniper rests between spots (s): campers roam a good while (fun over camping), snipers relocate. */
   private postCooldown(kind: VantageKind): number {
     if (kind === 'sniper') return 4 + this.routeRng() * 6;
+    if (this.post?.support) return SUPPORT_REST[0] + this.routeRng() * (SUPPORT_REST[1] - SUPPORT_REST[0]);
     return (this.arena ? 60 : this.methodical ? 35 : 45) + this.routeRng() * 30;
   }
 
@@ -1662,6 +1686,40 @@ export class BotBrain {
     this.relocations++;
   }
 
+  /**
+   * Its job now (weaponRole.ts), where the match hands out jobs: a class bot its class's, at once; otherwise what it
+   * carries, with personality on top, a new life's at once and a picked-up gun's after the bot's delay (JobClock).
+   */
+  private updateJob(view: BotWorldView): void {
+    const plan = view.plan;
+    if (!plan?.arms) return;
+    const cls = plan.cls ? classJob(plan.cls) : null;
+    // (A class is played as it is: no personality on top.)
+    const carried = cls ?? flavoured(carriedJob(view.inventory), this.profile);
+    if (this.jobFresh || cls) {
+      this.jobFresh = false;
+      this.jobs.reset(carried);
+    } else this.jobs.update(carried, view.tick);
+  }
+
+  /** Its job (null where the match hands out none: small matches, Fireteams, NPCs). */
+  jobIn(plan: BotPlan | null | undefined): ArmsJob | null {
+    return plan?.arms ? this.jobs.job : null;
+  }
+
+  /**
+   * The role it plays (director.ts BotRole): the plan's, and where the match hands out jobs, as its job has it
+   * (weaponRole.ts roleForJob: a recon gun plays the sniper's part; a sniper by nature without one its gun's job).
+   */
+  roleIn(plan: BotPlan | null | undefined): BotRole | undefined {
+    if (!plan) return undefined;
+    if (!plan.arms) return plan.role;
+    // A class bot plays its class (the Marksman snipes; the rest in the squads, a flanking lone wolf staying one), not
+    // the personality role it was dealt.
+    if (plan.cls && classJob(plan.cls)) return this.jobs.job.job === 'recon' ? 'sniper' : plan.role === 'lone_wolf' && this.jobs.job.close ? 'lone_wolf' : 'squad';
+    return roleForJob(plan.role, this.jobs.job);
+  }
+
   /** A scoped gun with rounds in it. */
   private hasScope(view: BotWorldView): boolean {
     for (const w of view.inventory) if (w.def.view.zoomFov && !w.def.alt && (w.def.magazine === 0 || w.mag + w.reserve > 0)) return true;
@@ -1680,10 +1738,18 @@ export class BotBrain {
     const tick = view.tick;
     const g = view.orderGoal ?? null;
     if (!board || this.post || tick < this.nextPost) return;
-    if (plan.role !== 'camper' && plan.role !== 'sniper') return;
-    const kind: VantageKind = plan.role === 'camper' ? 'camp' : 'sniper';
-    // (A goal: only a sniper's, and only one to hold, a CTF defender's flag or a hill: its spot looks over it.)
-    if (g && (kind !== 'sniper' || !holdsPost(g))) return;
+    const role = this.roleIn(plan);
+    // Support (a machine gun or a launcher, weaponRole.ts) out of a squad: now and then a covered spot over the lanes
+    // where the side met the enemy lately, or over a goal it holds, for a short spell.
+    const support = role === 'squad' && !plan.cluster && this.jobIn(plan)?.job === 'support';
+    if (role !== 'camper' && role !== 'sniper' && !support) return;
+    const kind: VantageKind = role === 'sniper' ? 'sniper' : 'camp';
+    // (A goal: only a sniper's or support's, and only one to hold, a CTF defender's flag or a hill: its spot looks over it.)
+    if (g && ((kind !== 'sniper' && !support) || !holdsPost(g))) return;
+    if (support && this.routeRng() >= SUPPORT_POST_CHANCE) {
+      this.nextPost = tick + TICK_RATE * 10;
+      return;
+    }
     if (kind === 'sniper' && !this.hasScope(view)) {
       this.nextPost = tick + TICK_RATE * 5;
       return;
@@ -1702,6 +1768,10 @@ export class BotBrain {
         for (const t of towards) near = Math.min(near, horizontalDistance(t, p));
         v += near < 35 ? -2 : near < 130 ? 0.4 : 0;
       }
+      // Support, and recon by its gun: over the side's latest contacts (where the enemy keeps coming: support's lane to
+      // fire on, recon's to watch), not a spot at the map's edge far from them (spaced 30 m from a teammate's, later
+      // recon took those: docs/bots/2026-12-11-roles.md).
+      if ((support || (kind === 'sniper' && plan.arms)) && plan.regions) v += (plan.regions.overlook(p, tick, towards) - 0.6) * 1.5;
       return v;
     };
     const i = board.pick(kind, view.self.pos, tick, kind === 'sniper' ? 110 : 75, this.routeRng, prefer, this.lastSpot, plan.side);
@@ -1709,9 +1779,10 @@ export class BotBrain {
       this.nextPost = tick + TICK_RATE * 8;
       return;
     }
-    const hold = kind === 'sniper' ? 25 + this.routeRng() * 25 : this.arena ? 10 + this.routeRng() * 8 : this.methodical ? 25 + this.routeRng() * 20 : 18 + this.routeRng() * 17;
+    // (Recon that isn't a sniper by nature, a bot that picked up the rifle, holds shorter and keeps moving.)
+    const hold = kind === 'sniper' ? (plan.role === 'sniper' || !plan.arms ? 25 + this.routeRng() * 25 : RECON_HOLD[0] + this.routeRng() * (RECON_HOLD[1] - RECON_HOLD[0])) : support ? SUPPORT_HOLD[0] + this.routeRng() * (SUPPORT_HOLD[1] - SUPPORT_HOLD[0]) : this.arena ? 10 + this.routeRng() * 8 : this.methodical ? 25 + this.routeRng() * 20 : 18 + this.routeRng() * 17;
     // Getting there gets a generous allowance; the hold starts on arrival.
-    this.post = { board, spot: i, kind, arrived: -1, hold: Math.round(TICK_RATE * hold), until: tick + TICK_RATE * 40, shots: 0, moving: false };
+    this.post = { board, spot: i, kind, arrived: -1, hold: Math.round(TICK_RATE * hold), until: tick + TICK_RATE * 40, shots: 0, moving: false, ...(support ? { support: true } : {}) };
     board.claim(i, this.slot, this.post.until, plan.side);
     this.lastSpot = i;
   }
@@ -1944,6 +2015,7 @@ export class BotBrain {
   private decideNow(view: BotWorldView, target: CombatantView | undefined): void {
     const me = view.self;
     const tick = view.tick;
+    this.updateJob(view);
     const hurt = this.hurt(view);
     const underFire = tick - this.underFireTick < TICK_RATE * 1.5 || tick - this.hurtTick < TICK_RATE * 1.5;
     if (target && !this.takenIn(view, target, underFire || hurt)) target = undefined;
@@ -2147,7 +2219,7 @@ export class BotBrain {
    * to hold (its spot looks over it), holding a spot or able to take one now. -Infinity otherwise.
    */
   private postScore(view: BotWorldView, g: OrderGoal | null): number {
-    if (view.plan?.role !== 'sniper' || (g && !holdsPost(g))) return -Infinity;
+    if (this.roleIn(view.plan) !== 'sniper' || (g && !holdsPost(g))) return -Infinity;
     if (!this.post) this.considerPost(view);
     return this.post ? POST_WEIGHT : -Infinity;
   }
@@ -2416,7 +2488,10 @@ export class BotBrain {
         else moveScale = this.careful() ? 0.7 : 1;
         // Suppressors keep firing at where the enemy went into cover.
         // Brief and deliberate: only while the rounds would reach the spot (clearShot), not into a wall on the way.
-        if (hasTag(this.profile, 'SUPPRESSOR') && tick - lk.tick < TICK_RATE * SUPPRESS_SECONDS && horizontalDistance(me.pos, lk.pos) > 6) {
+        // Support (a machine gun or a launcher: weaponRole.ts) holds the lane a while longer.
+        // (Not with a launcher in hand: its few rounds are for people it sees.)
+        const suppressFor = this.jobIn(view.plan)?.job === 'support' && this.heldDef(view)?.category !== 'explosive' ? SUPPORT_SUPPRESS_SECONDS : hasTag(this.profile, 'SUPPRESSOR') ? SUPPRESS_SECONDS : 0;
+        if (suppressFor > 0 && tick - lk.tick < TICK_RATE * suppressFor && horizontalDistance(me.pos, lk.pos) > 6) {
           moveYaw = null;
           const sup = this.suppress(view, lk.pos, ctx);
           if (sup) {
@@ -4665,10 +4740,10 @@ export class BotBrain {
    * campers between posts most, tactical bots and natural marksmen and campers next, everyone else a little;
    * berserkers and reckless bots not at all. A tactically sharper bot values it more.
    */
-  highTaste(role: string | undefined): number {
+  highTaste(role: string | undefined, job: ArmsJob | null = null): number {
     const p = this.profile;
     if (hasTag(p, 'BERSERKER') || hasTag(p, 'RECKLESS')) return 0;
-    const base = role === 'lone_wolf' || role === 'sniper' || role === 'camper' ? 1 : hasTag(p, 'TACTICAL') || hasTag(p, 'SNIPER') || hasTag(p, 'CAMPER') ? 0.8 : 0.25;
+    const base = role === 'lone_wolf' || role === 'sniper' || role === 'camper' || job?.job === 'recon' ? 1 : hasTag(p, 'TACTICAL') || hasTag(p, 'SNIPER') || hasTag(p, 'CAMPER') ? 0.8 : job?.job === 'support' ? 0.4 : 0.25;
     return base * (0.6 + p.tacticalAwareness / 250);
   }
 
@@ -4694,16 +4769,19 @@ export class BotBrain {
     if (plan?.regions && !view.orderGoal) {
       // The side's knowledge: regions nobody has been to lately, toward the enemy, not crowded with teammates;
       // each bot its own taste (explorers range far, lone wolves keep away from the rest) and its own route.
-      const lone = plan.role === 'lone_wolf';
+      const role = this.roleIn(plan);
+      const lone = role === 'lone_wolf';
       const explore = this.profile.exploration / 100;
-      // (High ground over the fight, by taste: lone wolves, snipers and campers between posts, tactical bots; less with
-      // enemies close by.)
-      const high = this.highTaste(plan.role);
+      // Its job (weaponRole.ts): recon after high ground, assault pushing (close quarters by the flanks), support less.
+      const job = this.jobIn(plan);
+      // (High ground over the fight, by taste: lone wolves, snipers and campers between posts, recon, tactical bots;
+      // less with enemies close by.)
+      const high = this.highTaste(role, job);
       const recent = (t: { tick: number } | null) => !!t && view.tick - t.tick < TICK_RATE * 5;
       const o = { from: me.pos, tick: view.tick, rng: this.routeRng, ideal: 25 + explore * 50 + (lone ? 20 : 0), novelty: hasTag(this.profile, 'EXPLORER') ? 2 : 0.7 + explore, crowd: lone ? 2.5 : hasTag(this.profile, 'GRUNT') ? 0.2 : 0.8, towards: plan.towards, push: lone ? 1 : 1.7 - explore * 0.6, contact: lone ? 0.3 : 1 - explore * 0.4, memory: this.memory, high, near: recent(this.lastKnown) || recent(this.heard) };
       // Team modes: often (more often the more aggressive) straight for the enemy's side, as before, by its own route;
       // otherwise somewhere the side hasn't been. Fights keep happening; the map gets used.
-      const push = !lone && !!plan.towards?.length && this.routeRng() < 0.3 + this.profile.aggression / 250;
+      const push = !lone && !!plan.towards?.length && this.routeRng() < (0.3 + this.profile.aggression / 250) * (job ? JOB_PUSH[job.job] : 1);
       // Now and then (by taste; not with enemies close by) straight for the best free high ground over the fight.
       const perchNow = !push && high >= PERCH_TASTE && !o.near && this.routeRng() < PERCH_CHANCE * high;
       let pick = push ? { pos: { ...plan.towards![Math.floor(this.routeRng() * plan.towards!.length)]! }, region: -1 } : ((perchNow ? plan.regions.pickPerch(o) : null) ?? plan.regions.pick(o));
@@ -4720,14 +4798,16 @@ export class BotBrain {
         }
         // Straight for the enemy's side: by the cheapest corridor of the side's trip there now (teammates on it, and
         // deaths and sightings near it, priced in: loose bots spread over the ways by themselves).
-        const route = push ? cheapestRoute(plan.trips, pick.pos, this.routeRng) : null;
+        // (Close quarters, an SMG or a shotgun: the cheapest way but the main one, a flank, where the trip has one.)
+        const route = push ? cheapestRoute(plan.trips, pick.pos, this.routeRng, !!job?.close) : null;
         if (route) {
           this.roamRoute = { c: route, goal: { ...pick.pos } };
           return;
         }
         const r = this.routeRng();
-        // Lone wolves flank wide; the rest take the left, the right or the straight way.
-        const lane = lone ? (r < 0.5 ? -1.6 : 1.6) : r < 0.35 ? -1 : r < 0.7 ? 1 : 0;
+        // Lone wolves flank wide; close-quarters assault takes the left or the right (a wide flank, as lone wolves', cut
+        // St. Jasper's kills a minute at 64 bots: docs/bots/2026-12-11-roles.md); the rest the left, the right or straight.
+        const lane = lone ? (r < 0.5 ? -1.6 : 1.6) : job?.close ? (r < 0.5 ? -1 : 1) : r < 0.35 ? -1 : r < 0.7 ? 1 : 0;
         if (lane !== 0) this.via = laneWaypoint(places, me.pos, pick.pos, lane);
         return;
       }
@@ -4771,6 +4851,7 @@ export class BotBrain {
     live.length = 0;
     const held = this.post?.kind === 'sniper' ? this.heldDef(view) : undefined;
     const sight = held && this.sniping(view, held) ? Math.max(SIGHT_RANGE, Math.min(SCOPE_SIGHT, botBand(held)[1])) : SIGHT_RANGE;
+    const spotter = !!held && !!view.plan?.callouts && this.jobIn(view.plan)?.job === 'recon' && this.posted(me.pos);
     let armedVsTanks: boolean | undefined;
     // Not whoever shares its vehicle (in a free-for-all a crewmate is nobody's ally): a tank's driver turned to face
     // its own gunner and stood there.
@@ -4839,6 +4920,9 @@ export class BotBrain {
       }
       this.confirmed.set(o.slot, tick);
       this.enemies.note(o.slot, o.pos, tick, 'seen');
+      // Recon on its spot spots for the team: everyone it sees is called out, not only whom it aims at (the board
+      // keeps one call per enemy every 2 s).
+      if (spotter && best) view.plan!.callouts!.post(this.slot, o.slot, o.pos, tick);
       if (!best) best = c;
     }
     // Lost from sight: checked and blocked, or gone from view. Tracked enemies not checked this
@@ -5682,7 +5766,7 @@ export class BotBrain {
 
   private agile(view: BotWorldView): boolean {
     const plan = view.plan;
-    return this.arena || plan?.role === 'sniper' || plan?.job?.group === 'flank' || plan?.job?.group === 'recon';
+    return this.arena || this.roleIn(plan) === 'sniper' || plan?.job?.group === 'flank' || plan?.job?.group === 'recon';
   }
 
   /**
@@ -6197,7 +6281,7 @@ export function sideCorridor(trips: readonly PricedTrip[] | undefined, me: Vec3,
   return pick;
 }
 
-function cheapestRoute(trips: readonly PricedTrip[], goal: Vec3, rng: () => number): Corridor | null {
+function cheapestRoute(trips: readonly PricedTrip[], goal: Vec3, rng: () => number, flank = false): Corridor | null {
   let best: PricedTrip | null = null;
   let bestD = 40;
   for (const t of trips) {
@@ -6210,9 +6294,21 @@ function cheapestRoute(trips: readonly PricedTrip[], goal: Vec3, rng: () => numb
   if (!best) return null;
   let pick: Corridor | null = null;
   let low = Infinity;
+  // (A flanker: the main way, the cheapest by price alone, left out where there is another within twice its price.)
+  let main = -1;
+  if (flank && best.trip.corridors.length > 1) {
+    let m = Infinity;
+    best.cost.forEach((c, k) => {
+      if (c < m) {
+        m = c;
+        main = k;
+      }
+    });
+    if (!best.cost.some((c, k) => k !== main && c <= m * 2)) main = -1;
+  }
   best.trip.corridors.forEach((c, k) => {
     const cost = best!.cost[k]! * (1 + rng() * 0.3);
-    if (cost < low) {
+    if (k !== main && cost < low) {
       low = cost;
       pick = c;
     }

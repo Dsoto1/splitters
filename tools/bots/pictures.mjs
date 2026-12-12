@@ -5,6 +5,7 @@
 //   bot-review-snipers-<map>.jpg  the map's sniper spots by height, the ones bots held, and how long;
 //   bot-review-sync-<map>.jpg     a timeline of every bot's re-routes and re-decisions over 30 s, the director's
 //                                 once-a-second ticks marked, and bot CPU a tick below.
+//   <prefix>-jobs-<map>.jpg       (ONLY=jobs) bots' positions coloured by the job their weapon gives, before and after.
 //                                 (PREFIX=<name> instead of bot-review, e.g. bot-fixes-1: a picture after a change)
 //
 //   node tools/bots/pictures.mjs <dir> <map> <run file stem, e.g. st_johns-tdm-32> [out dir=docs/pictures]
@@ -218,7 +219,47 @@ async function timeline() {
   void sides;
 }
 
+// 4. Jobs (ONLY=jobs; docs/bots/2026-12-11-roles.md): where bots stood, a dot every 0.5 s coloured by the job their
+// weapons give (trace column 12), off the ground drawn bigger; recon's held sniper spots ringed. With BEFORE, the earlier
+// run beside it.
+async function jobs() {
+  const COL = { recon: C.s5, support: C.s2, assault: C.s1, close: C.s3 };
+  const pw = 560;
+  const one = (r, title) => {
+    const P = panel(pw, '', '');
+    let g = '';
+    for (const p of nav.polys) g += P.poly(p, C.ground, bandOf(p).startsWith('ground') ? 0.45 : 0.9);
+    const n = { recon: 0, support: 0, assault: 0, close: 0 };
+    const hi = { recon: 0, support: 0, assault: 0, close: 0 };
+    for (const [, rows] of r.samples)
+      for (const x of rows) {
+        if (!x[1] || x[11]) continue;
+        const j = x[13] ?? x[12] ?? 'assault';
+        if (!(j in n)) continue;
+        n[j]++;
+        const high = x[5] !== null && x[5] >= 2;
+        if (high) hi[j]++;
+        g += `<circle cx="${P.X(x[2])}" cy="${P.Z(x[4])}" r="${high ? 2.6 : 1.4}" fill="${COL[j]}" fill-opacity="${high ? 0.75 : 0.28}"/>`;
+      }
+    for (const p of r.posts.filter((q) => q.kind === 'sniper')) g += `<circle cx="${P.X(p.x)}" cy="${P.Z(p.z)}" r="${(4 + Math.sqrt((p.to - p.from) / r.meta.tickRate)).toFixed(1)}" fill="none" stroke="${C.ink}" stroke-width="1.6"/>`;
+    const tot = Object.values(n).reduce((a, b) => a + b, 0);
+    const sub = Object.keys(n).map((j) => `${j} ${((100 * n[j]) / Math.max(1, tot)).toFixed(0)}% (${((100 * hi[j]) / Math.max(1, n[j])).toFixed(0)}% up)`).join(' · ');
+    return { P, svg: `<text x="0" y="-26" font-size="15" font-weight="600" fill="${C.ink}">${esc(title)}</text><text x="0" y="-8" font-size="12" fill="${C.ink2}">${esc(sub)}</text><rect x="-1" y="-1" width="${pw + 2}" height="${P.h + 2}" fill="none" stroke="${C.grid}"/>${g}` };
+  };
+  const panels = before ? [one(before, 'Before: jobs by weapon not played'), one(run, 'After: bots play the job their weapon gives')] : [one(run, 'Bots by the job their weapon gives')];
+  const ph = panels[0].P.h;
+  const W = 20 + panels.length * (pw + 30);
+  const H = 150 + ph + 30;
+  let svg = '';
+  panels.forEach((q, i) => (svg += `<g transform="translate(${20 + i * (pw + 30)},140)">${q.svg}</g>`));
+  const head = `<text x="20" y="30" font-size="20" font-weight="700" fill="${C.ink}">${esc(`${run.meta.map}: where bots stood by the job their weapon gives (${run.meta.bots} bots, ${run.meta.mode}, ${run.meta.seconds} s)`)}</text>
+<text x="20" y="52" font-size="13" fill="${C.ink2}">${esc('A dot every 0.5 s per bot; big dots 2 m or more above the ground (upper floors, roofs). Black rings: sniper spots recon held, sized by time held. North (-z) up.')}</text>
+<g transform="translate(20,70)">${Object.entries(COL).map(([t, c], i) => `<circle cx="${6 + i * 230}" cy="6" r="5" fill="${c}"/><text x="${16 + i * 230}" y="10" font-size="12" fill="${C.ink}">${esc({ recon: 'recon (sniper, marksman)', support: 'support (machine gun, launcher)', assault: 'assault (rifle)', close: 'close quarters (SMG, shotgun)' }[t])}</text>`).join('')}</g>`;
+  await render(`${PREFIX}-jobs-${mapId}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif">${head}${svg}</svg>`, W, H);
+}
+
 const which = (process.env.ONLY ?? 'floors,snipers,timeline').split(',');
+if (which.includes('jobs')) await jobs();
 if (which.includes('floors')) await floors();
 if (which.includes('snipers')) await snipers();
 if (which.includes('timeline')) await timeline();
