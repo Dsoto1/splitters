@@ -1250,7 +1250,7 @@ export type GlassSettings = z.infer<typeof GlassSettings>;
 
 /**
  * The material roles a set piece's parts name instead of fixed materials, so the piece re-themes: a role pack
- * (content/setpieces/roles.json) maps each to a library material, else the map's theme paints it (stone: walls,
+ * (content/styles/<id>.json) maps each to a library material, else the map's theme paints it (stone: walls,
  * trim: trim, floor and paving: floor, roof: roof, wood and metal: solids).
  */
 export const SET_PIECE_MATERIAL_ROLES = ['stone', 'trim', 'floor', 'paving', 'roof', 'wood', 'metal'] as const;
@@ -1568,7 +1568,7 @@ export const SetPieceDefinition = z.object({
   /** Palette group in MapMaker's Set pieces tab. */
   category: z.string().min(1).max(40),
   blurb: z.string().max(240).optional(),
-  /** The role packs it suits (content/setpieces/roles.json): MapMaker offers it with these. */
+  /** The role packs it suits (content/styles/<id>.json): MapMaker offers it with these. */
   packs: z.array(z.string().regex(/^[a-z0-9_]{2,32}$/)).max(32).default([]),
   /** What it claims on the grid: these cells (dx, dy) on every level from levels[0] to levels[1] (dz). */
   footprint: z.object({
@@ -1624,7 +1624,7 @@ export const SetPiecePlacement = z.object({
    * terrain: `fit` a pad eased into the hill, `cut` only lowered under it, `none` (absent) the terrain left as made.
    */
   ground: z.enum(['fit', 'cut', 'none']).optional(),
-  /** The role pack that themes it (content/setpieces/roles.json); absent: the one for the map's theme, if any. */
+  /** The role pack that themes it (content/styles/<id>.json); absent: the one for the map's theme, if any. */
   pack: z.string().regex(/^[a-z0-9_]{2,32}$/).optional(),
   /**
    * (Format v44) the material family its tunnel parts are drawn in (the tunnel kit: `brick`, `mine`…), as a placed

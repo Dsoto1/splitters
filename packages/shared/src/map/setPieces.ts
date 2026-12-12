@@ -49,7 +49,7 @@ import type { StructureGroundCuts } from './terrainCuts.ts';
 
 export type { SetPieceDefinition, SetPiecePlacement };
 
-/** A role pack, or style (content/styles/<id>.json; before v69 content/setpieces/roles.json): what each role is in one look, and the themes it is the default for. */
+/** A role pack, or style (content/styles/<id>.json): what each role is in one look, and the themes it is the default for. */
 export interface SetPieceRolePack {
   id: string;
   displayName: string;

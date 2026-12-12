@@ -364,7 +364,7 @@ export class PaletteBuilder {
   filterPalette(): void {
     const pack = this.stylePack;
     const pieceSuits = (tool: string, p: StylePack) => {
-      // Set pieces go with a pack when one of the looks they suit is the pack's (roles.json); the rest by stylePackHas.
+      // Set pieces go with a pack when one of the looks they suit is the pack's (content/styles); the rest by stylePackHas.
       const def = this.app.pieceDef(tool.slice('setpiece:'.length));
       return !def || setPieceSuitsStylePack(def, p.id, this.app.setPieceLib.packs);
     };
