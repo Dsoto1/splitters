@@ -3073,11 +3073,11 @@ export class FrontEnd {
     // What fits here: this device's limit (a setup saved on a bigger computer plays smaller on a phone).
     const { rules, fill } = rulesFromSetup(this.setup, m.map, playerCap(this.setup.mode, m.map, deviceMaxPlayers()).max);
     const playlist = this.setup.mode === 'core.coop' && !!this.setup.playlist && PLAYLISTS.some((p) => p.id === this.setup.playlist);
+    // On TDM, DM or CTF it becomes the Play picker's Again (that mode on this map, against bots); on any mode, a co-op
+    // playlist too, it is one of a new player's first matches (quickPlay.ts quickPlays).
+    if (!o.spectate) saveQuickPrefs(QUICK_MODES.includes(this.setup.mode as QuickMode) ? playedQuick(loadQuickPrefs(), this.setup.mode as QuickMode, m.key) : countedPlay(loadQuickPrefs()));
     // A co-op playlist starts on its own first map; the chain carries on from there (played, offline).
     if (playlist) return o.spectate ? undefined : this.hooks.playPlaylist(this.setup.playlist!, fill, this.setup.skill, this.setup.botSet ?? null);
-    // On TDM, DM or CTF it becomes the Play picker's Again (that mode on this map, against bots); on any mode it is
-    // one of a new player's first matches (quickPlay.ts quickPlays).
-    if (!o.spectate) saveQuickPrefs(QUICK_MODES.includes(this.setup.mode as QuickMode) ? playedQuick(loadQuickPrefs(), this.setup.mode as QuickMode, m.key) : countedPlay(loadQuickPrefs()));
     // Team modes: bots fill every team to its size and you take a place on one; otherwise the bot filler counts you too.
     this.hooks.playLocal(m.map, rules, fill, this.setup.skill, this.hostOnline, this.setup.botSet ?? null, !!o.spectate);
   }
