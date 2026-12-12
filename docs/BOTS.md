@@ -877,7 +877,11 @@ applies the choice).
   doesn't. A keeper's goal is pushed and stood on (`OrderGoal.stand`): in a fight it makes for the hill whatever the
   range and fights from on it (no closing in, backing off or cover off it), and leaves it only for what happens on it
   or within 1.5 m of its edge (`STAND_NOTICE`). The rest hold round it as before. The hill went from empty 69 % of the
-  time to the numbers in docs/bots/2026-12-12-mode-fixes1.md.
+  time to the numbers in docs/bots/2026-12-12-mode-fixes1.md. A berserker keeper too (2026-12-12: its charge-in fight
+  had been left out, so it strafed and charged off the hill; on it now it stands and shoots, never sprints), and a
+  keeper on its goal neither steps off to check a half-noticed enemy nor flanks to where shots came from (noticing,
+  below). Lane B's test (modes.test, the keeper on the hill over 0.9 of a 6 s fight) read 0.73-1.00 over seeds 1-12
+  before; 1.00 on every seed and profile since.
 
 ### Hurt bots retreat (measured, Phase C item 0)
 A bot under its self-preservation share of its health (`BotBrain.hurt`: selfPreservation × 0.6 of full health, 0.8 for
@@ -1037,7 +1041,8 @@ and has seen within its memory (`memorySeconds`). The meter drains at `decay` 0.
 **Investigate, don't know:** a meter past `check` 0.5, not yet full, with nothing in its sights and nothing louder to go
 to: the bot goes a few metres (`checkStep` 4) toward where they showed, as a noise to the scored choices. So an
 objective, an order or a carrier's run still wins (`leaveCost`). It does this at most once every `checkEvery` 4 s, and
-it fights only once the meter is full.
+it fights only once the meter is full. A hill keeper on its goal (`OrderGoal.stand`) doesn't: it watches from there,
+the glance turning its look.
 
 **Footsteps** (`STEPS`, made by the match: `sim/match.ts` `noteSteps`, one pass over the movers, only with a living bot
 in the match): sprinting and a landing after 20 ticks in the air are heard at 15 m, walking (over 1.2 m/s) at 7 m.
@@ -1047,7 +1052,7 @@ Crouch-walking, prone and standing are silent. A heard step turns the bot to loo
 **Where shots came from:** a noticed enemy's shot noise goes into memory as `fired` (memory weight 1.5, the spot kept
 for its memory's time; a fired note upgrades a same-enemy entry within 4 m). A bot going for that spot from 15 m or more
 goes the long way round, through a waypoint halfway along and 12 m off to one side (`flankVia`), off the line of
-fire. A bot with a grenade lobs one at a fresh fired spot 7 to 24 m away that is out of its sight
+fire (not a hill keeper: it keeps to its goal). A bot with a grenade lobs one at a fresh fired spot 7 to 24 m away that is out of its sight
 (`considerGrenade`).
 
 **The noticed cue** (client, `game/noticedCue.ts`; Options → HUD → Noticed cue, on by default): a small calm eye at the

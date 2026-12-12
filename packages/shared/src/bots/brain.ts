@@ -2797,22 +2797,27 @@ export class BotBrain {
               if (g.run && dist > 12) sprint = true;
             }
           }
-          // Standing on it (a hill keeper): onto it whatever the range, then fight from it.
-          if (g?.stand && this.bound !== 'cover' && !reach) {
-            if (horizontalDistance(me.pos, g.pos) > g.radius + 0.5 || Math.abs(me.pos.y - g.pos.y) > 2) {
-              const go = this.followPathTo(view, this.orderTarget(view, g), false);
-              if (go !== null) {
-                moveYaw = go;
-                moveScale = 0.85;
-                backOff = false;
-                strafe = false;
-                stance = 0;
-              }
-            } else if (this.spacing !== 'hold' || moveYaw !== null) {
-              moveYaw = null;
+        }
+        // Standing on it (a hill keeper), a berserker too (it charged in past 7 m and strafed under 10 off the hill: the
+        // keeper's fight had left it out): onto it whatever the range, then fight from it.
+        const keep = view.orderGoal;
+        if (keep?.stand && this.bound !== 'cover' && def?.kind !== 'melee') {
+          if (horizontalDistance(me.pos, keep.pos) > keep.radius + 0.5 || Math.abs(me.pos.y - keep.pos.y) > 2) {
+            const go = this.followPathTo(view, this.orderTarget(view, keep), false);
+            if (go !== null) {
+              moveYaw = go;
+              moveScale = 0.85;
               backOff = false;
-              strafe = true;
+              strafe = false;
+              sprint = false;
+              stance = 0;
             }
+          } else if (this.spacing !== 'hold' || moveYaw !== null || sprint) {
+            // (A berserker's sprint in from past 18 m too: on the hill it stands and shoots.)
+            moveYaw = null;
+            backOff = false;
+            strafe = true;
+            sprint = false;
           }
         }
         if (!sprint) aimAtTarget(t);
@@ -2842,8 +2847,9 @@ export class BotBrain {
           if (fl.via && (horizontalDistance(me.pos, fl.via) < 6 || horizontalDistance(me.pos, lk.pos) < horizontalDistance(fl.via, lk.pos))) fl.via = null;
           if (fl.via) to = fl.via;
         }
-        // (Where they fired from, far off, and no lane to flank by: the way round, not up its line of fire.)
-        if (to === lk.pos && this.noticing) to = this.flankVia(view, lk.pos);
+        // (Where they fired from, far off, and no lane to flank by: the way round, not up its line of fire. Not a hill
+        // keeper's: it keeps to its goal.)
+        if (to === lk.pos && this.noticing && !view.orderGoal?.stand) to = this.flankVia(view, lk.pos);
         moveYaw = this.followPathTo(view, to, false);
         // (No way by the lane, or no headway on it: straight for the spot after all.)
         if (to !== lk.pos && (moveYaw === null || this.stalled(view, to))) {
@@ -4146,7 +4152,8 @@ export class BotBrain {
     const tick = view.tick;
     const g = this.glimpse;
     if (!g || tick < this.nextCheck || g.level < NOTICE.check || tick - g.tick > this.difficulty.perceptionIntervalTicks) return;
-    if (this.targetSlot !== null || view.orderGoal?.run || view.self.mounted || (this.heard && this.heard !== this.checkHeard && tick - this.heard.tick < TICK_RATE * 6)) return;
+    // (Not a hill keeper standing on its goal, OrderGoal.stand: it watches from there, the glance turning its look.)
+    if (this.targetSlot !== null || view.orderGoal?.run || view.orderGoal?.stand || view.self.mounted || (this.heard && this.heard !== this.checkHeard && tick - this.heard.tick < TICK_RATE * 6)) return;
     this.nextCheck = tick + NOTICE.checkEvery * TICK_RATE;
     const me = view.self.pos;
     const dx = g.pos.x - me.x;
