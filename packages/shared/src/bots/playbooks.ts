@@ -20,6 +20,12 @@ export interface CtfRoles {
   carrierAwareness: number;
   /** A carrier this close to its base while its own flag is away keeps watch round the base until it's back (m). */
   carrierWait: number;
+  /**
+   * Run groups (mode review fix 3; sim/modes/ctfBots.ts): `size` attackers go on a run for the enemy flag (`bigSize` on
+   * a team of `bigFrom` or more), noticing only enemies within `aware` (m); a fresh group goes when the team hasn't had
+   * the enemy flag for `resend` seconds.
+   */
+  run: { size: number; bigSize: number; bigFrom: number; aware: number; resend: number };
 }
 
 /**
@@ -61,6 +67,7 @@ const CTF_ROLES: CtfRoles = {
   defendRadius: 9,
   carrierAwareness: 15,
   carrierWait: 8,
+  run: { size: 3, bigSize: 4, bigFrom: 12, aware: 20, resend: 60 },
 };
 
 /**

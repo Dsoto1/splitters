@@ -37,7 +37,7 @@ import { BOT_SWITCHES } from '../../bots/brain.ts';
  * times a second (CtfBotPlan.update), not per bot: a bot's goal is a few
  * comparisons.
  */
-export type CtfRole = 'attack' | 'defend' | 'escort';
+export type CtfRole = 'attack' | 'defend' | 'escort' | 'run';
 
 /** CTF's playbook (bots/playbooks.ts): defenders by team size, escorts, response and threat ranges, and so on. */
 const ROLES = playbookFor('core.ctf').ctf!;
@@ -48,6 +48,16 @@ const DEFEND_RADIUS = ROLES.defendRadius;
 /** Carriers run for home and only notice enemies this close (they shoot back at them on the run). */
 export const CARRIER_AWARENESS = ROLES.carrierAwareness;
 const CARRIER_WAIT = ROLES.carrierWait;
+/** Run groups (mode review fix 3): how many go on a run, by team size; how often a fresh one goes; what it notices. */
+const RUN = ROLES.run;
+
+/** How many of a team's attackers go on a run (CtfRoles.run.size): 3, 4 on a team of 12 or more; never more than the attackers. */
+export function ctfRunSize(teamSize: number, attackers: number): number {
+  return Math.min(attackers, teamSize >= RUN.bigFrom ? RUN.bigSize : RUN.size);
+}
+
+/** Run groups on (tests and measuring can turn them off: the attack as before the mode review's fix 3). */
+export const CTF_RUN_SWITCH = { on: true, push: false, detour: 0, aware: 0 };
 
 /** How many of a team's Player Bots defend: 3 on a team of 12 or more players, 2 on a smaller one (1 on a team of two or three). */
 export function ctfDefenders(teamSize: number): number {
@@ -100,6 +110,9 @@ function fitRoles(sizes: readonly number[], n: number): SquadRole[] {
   });
 }
 
+/** Campers and snipers go on a run last: as if this much (m) further from the enemy flag. */
+const RUN_SLOW = 200;
+
 /** How well a bot suits defending: campers and snipers first, then the careful and unaggressive; rushers and roamers last. */
 function defendScore(c: Combatant): number {
   const p = c.bot!.profile;
@@ -129,6 +142,15 @@ export class CtfBotPlan {
   squadOf: SquadOf | null = null;
   /** Fireteams follow-ups: each squad's role (by squad id), worked out with the bots' roles. */
   readonly squadRoleOf = new Map<number, SquadRole>();
+  /**
+   * Run groups (mode review fix 3), per team: the attackers on a run for the enemy flag now (slots), and when the group
+   * was sent (tick). A member leaves it when it dies or its role changes; the group ends when the team takes the flag.
+   */
+  readonly runs = new Map<string, { members: Set<number>; sentAt: number }>();
+  /** Per team: the last tick it had the enemy flag (taken, carried); a fresh run group goes RUN.resend seconds after. */
+  readonly lastTake = new Map<string, number>();
+  /** Run groups sent so far, per team (measuring). */
+  readonly runsSent = new Map<string, number>();
 
   update(tick: number, everyone: readonly Combatant[], flags: readonly FlagRt[]): void {
     // Roles: when the line-up changes, else every few seconds (they only change with it).
@@ -188,6 +210,60 @@ export class CtfBotPlan {
         if (at) this.threat.set(f.team, { ...at });
       }
     }
+    if (CTF_RUN_SWITCH.on) this.updateRuns(tick, everyone, flags);
+    else this.runs.clear();
+  }
+
+  /**
+   * Run groups (mode review fix 3; owner, 2026-12-12: "start the CTF flag attack fix next"). Measured before: attackers
+   * kept to their way (`push`) but fought every fight on it, so the midfield fight held them (3 % of bot time by the
+   * enemy flag, first take at 170 s, 650 s on Capitol Mall). Per team, a group of RUN.size attackers (RUN.bigSize on a
+   * team of RUN.bigFrom or more) is sent for the enemy flag: the attackers nearest it, campers and snipers last. They
+   * run for it (ctfBotGoal: `run`, as a carrier runs home) and notice only enemies within RUN.aware of them
+   * (ctfBotAwareness): what is in their way or at the flag, not the fights off it. The group ends when the team has the
+   * flag (its members escort, as any attacker); a member that dies leaves it (back to an attacker once respawned). A
+   * fresh group goes when the team hasn't had the enemy flag for RUN.resend seconds, since the last group was sent or
+   * the last carry ended, whichever is later: at the match's start, then after a failed run or a carry.
+   */
+  private updateRuns(tick: number, everyone: readonly Combatant[], flags: readonly FlagRt[]): void {
+    const resend = Math.round(RUN.resend * TICK_RATE);
+    const teams = new Set<string>();
+    for (const c of everyone) if (c.faction && c.kind !== 'npc') teams.add(c.faction);
+    for (const team of teams) {
+      const enemy = flags.find((f) => f.team !== team);
+      if (!enemy) continue;
+      const carrier = enemy.state === FLAG_CARRIED && enemy.carrier !== null ? everyone.find((c) => c.slot === enemy.carrier) : undefined;
+      if (carrier && carrier.faction === team) {
+        // Ours now: no run needed while it's carried home.
+        this.lastTake.set(team, tick);
+        this.runs.delete(team);
+        continue;
+      }
+      let run = this.runs.get(team);
+      if (run) {
+        for (const slot of run.members) {
+          const c = everyone.find((x) => x.slot === slot);
+          if (!c || !c.alive || c.faction !== team || this.roles.get(slot) !== 'attack') run.members.delete(slot);
+        }
+      }
+      const since = Math.max(this.lastTake.get(team) ?? -Infinity, run?.sentAt ?? -Infinity);
+      if (tick - since < resend) continue;
+      // A fresh group: the attackers nearest the enemy flag (campers and snipers last), so it gets there soonest.
+      const members = everyone.filter((c) => c.faction === team && c.kind !== 'npc');
+      const attackers = members.filter((c) => c.alive && c.kind === 'bot' && c.bot && this.roles.get(c.slot) === 'attack' && !this.escorts.has(c.slot));
+      const n = ctfRunSize(members.length, attackers.length);
+      if (n <= 0) continue;
+      const cost = (c: Combatant) => horizontalDistance(c.move.pos, enemy.pos) + (hasTag(c.bot!.profile, 'CAMPER') || hasTag(c.bot!.profile, 'SNIPER') ? RUN_SLOW : 0);
+      attackers.sort((a, b) => cost(a) - cost(b) || a.slot - b.slot);
+      run = { members: new Set(attackers.slice(0, n).map((c) => c.slot)), sentAt: tick };
+      this.runs.set(team, run);
+      this.runsSent.set(team, (this.runsSent.get(team) ?? 0) + 1);
+    }
+  }
+
+  /** Whether a bot is on its team's run for the enemy flag now (a run group's member). */
+  onRun(c: Combatant): boolean {
+    return !!c.faction && !!this.runs.get(c.faction)?.members.has(c.slot);
   }
 
   /**
@@ -252,9 +328,9 @@ export class CtfBotPlan {
     return this.squadRoleOf.get(id) ?? null;
   }
 
-  /** A bot's role now (escort while it escorts a carrier). */
+  /** A bot's role now (escort while it escorts a carrier, run while on a run group). */
   role(c: Combatant): CtfRole {
-    return this.escorts.has(c.slot) ? 'escort' : (this.roles.get(c.slot) ?? 'attack');
+    return this.escorts.has(c.slot) ? 'escort' : this.onRun(c) ? 'run' : (this.roles.get(c.slot) ?? 'attack');
   }
 }
 
@@ -263,8 +339,10 @@ export function ctfBotTookFlag(c: Combatant): void {
   c.bot?.onSpawn(c.yaw);
 }
 
-export function ctfBotAwareness(c: Combatant, flags: readonly FlagRt[]): number {
-  return flags.some((f) => f.carrier === c.slot) ? CARRIER_AWARENESS : Infinity;
+export function ctfBotAwareness(c: Combatant, flags: readonly FlagRt[], plan?: CtfBotPlan): number {
+  if (flags.some((f) => f.carrier === c.slot)) return CARRIER_AWARENESS;
+  // On a run: only what is in its way (or at the flag when it gets there).
+  return plan?.onRun(c) ? CTF_RUN_SWITCH.aware || RUN.aware : Infinity;
 }
 
 export function ctfBotGoal(c: Combatant, flags: readonly FlagRt[], plan: CtfBotPlan): BotGoal | null {
@@ -294,6 +372,8 @@ export function ctfBotGoal(c: Combatant, flags: readonly FlagRt[], plan: CtfBotP
   if (role === 'defend') return { pos: own.base, radius: DEFEND_RADIUS, watch: enemy.base };
   // A teammate has their flag: escort the carrier home, a few close by and the rest further back, watching behind for chasers.
   if (enemy.state === FLAG_CARRIED) return { pos: enemy.pos, radius: plan.escorts.has(c.slot) ? 4 : 10, push: true, watch: enemy.base };
+  // On a run (mode review fix 3): for the flag, nothing on the way worth stopping for, shooting what's in its way.
+  if (plan.onRun(c)) return CTF_RUN_SWITCH.push ? { pos: enemy.pos, radius: 0.5, push: true, detour: CTF_RUN_SWITCH.detour } : { pos: enemy.pos, radius: 0.5, push: true, detour: CTF_RUN_SWITCH.detour, run: true };
   return { pos: enemy.pos, radius: 0.5, push: true };
 }
 

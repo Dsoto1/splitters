@@ -162,7 +162,7 @@ export class CtfMode implements ModeLogic {
   }
 
   botAwareness(c: Combatant): number {
-    return ctfBotAwareness(c, this.flags);
+    return ctfBotAwareness(c, this.flags, this.botPlan);
   }
 
   botGoal(c: Combatant): BotGoal | null {
