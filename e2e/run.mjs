@@ -9051,7 +9051,10 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
     window.__editor.setLevel(1);
   });
   await settle();
-  const off = await at(32, 4, -16);
+  // A spot in the view, over open ground. (This was (32, 4, -16), which lies outside the window with this camera: the
+  // pointer left the window and the card went on describing where it had been. Out of the window there is no card
+  // now: checked below.)
+  const off = await at(2, 4, -20);
   await page.mouse.move(off.x, off.y);
   await settle();
   // A ghost's meshes (a prop's model loads in after its node is made) and whether they're all tinted red.
@@ -9074,9 +9077,9 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
     await frames(page, 3);
     return page.evaluate(read, name);
   };
-  const spawnWhy = await page.evaluate(() => ({ cls: document.getElementById('ed-tip').className, text: document.getElementById('ed-tip').textContent, shown: !document.getElementById('ed-tip').hidden, onTerrain: window.__editor.hoverOnTerrain, status: document.getElementById('ed-target').textContent }));
+  const spawnWhy = await page.evaluate((p) => ({ under: document.elementFromPoint(p.x, p.y)?.id, cls: document.getElementById('ed-tip').className, text: document.getElementById('ed-tip').textContent, shown: !document.getElementById('ed-tip').hidden, onTerrain: window.__editor.hoverOnTerrain, status: document.getElementById('ed-target').textContent }), off);
   const spawnGhost = await ghostState('spawn_ghost', true);
-  check(!spawnWhy.onTerrain && spawnWhy.shown && /tone-bad/.test(spawnWhy.cls) && spawnWhy.text.includes('✗ No floor under it') && spawnWhy.text.includes("Can't be placed here") && /^Spawn point can't be placed here: no floor under it/.test(spawnWhy.status) && spawnGhost.shown && spawnGhost.red, `a spawn over nothing is refused: a red ghost, "No floor under it" beside the pointer and on the status line (${JSON.stringify(spawnWhy)}; ghost ${JSON.stringify(spawnGhost)})`);
+  check(spawnWhy.under === 'view' && !spawnWhy.onTerrain && spawnWhy.shown && /tone-bad/.test(spawnWhy.cls) && spawnWhy.text.includes('✗ No floor under it') && spawnWhy.text.includes("Can't be placed here") && /^Spawn point can't be placed here: no floor under it/.test(spawnWhy.status) && spawnGhost.shown && spawnGhost.red, `a spawn over nothing is refused: a red ghost, "No floor under it" beside the pointer and on the status line (${JSON.stringify(spawnWhy)}; ghost ${JSON.stringify(spawnGhost)})`);
   await shot('spawn-why');
   const spawnsBefore = (await doc()).entities.filter((e) => e.kind === 'spawn').length;
   const revBefore = await page.evaluate(() => window.__editor.history.revision);
@@ -9084,13 +9087,23 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
   await settle();
   const spawnsAfter = (await doc()).entities.filter((e) => e.kind === 'spawn').length;
   check(spawnsAfter === spawnsBefore && (await page.evaluate(() => window.__editor.history.revision)) === revBefore, `the click over nothing places no spawn (${spawnsBefore} → ${spawnsAfter})`);
+  // The pointer out of the window (past its right edge): its card goes with it (the house walkthrough, 2026-12-12: it
+  // stayed, describing where the pointer had been) and comes back with the pointer.
+  const cardState = () => page.evaluate(() => ({ shown: !document.getElementById('ed-tip').hidden, at: window.__editor.pointerAt }));
+  await page.mouse.move(page.viewportSize().width + 200, off.y);
+  await settle();
+  const cardOut = await cardState();
+  await page.mouse.move(off.x, off.y);
+  await settle();
+  const cardBack = await cardState();
+  check(!cardOut.shown && cardOut.at === null && cardBack.shown && !!cardBack.at, `the pointer out of the window takes its card with it, and back in the view the card is back (${JSON.stringify(cardOut)}, ${JSON.stringify(cardBack)})`);
   // A prop over nothing the same way; over the ground on Ground its ghost is its own colour again.
   await page.evaluate(() => {
     window.__editor.setTool({ kind: 'prop', model: 'kit.drum.steel' });
     window.__editor.setLevel(1);
   });
   await settle();
-  // Nearer the middle of the view (the spawn's spot can be under the right-hand panel).
+  // Another spot in the view (the pointer moves there from the spawn's).
   const offProp = await at(6, 4, -20);
   await page.mouse.move(off.x, off.y);
   await settle();
@@ -9112,6 +9125,29 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
   const okGhost = await ghostState('propGhost');
   check(okGhost.shown && !okGhost.red, `over a floor the ghost is its own colour again (${JSON.stringify(okGhost)})`);
   await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  // Select lights the piece under the pointer, and nothing once the pointer is over a panel or out of the window (the
+  // house walkthrough, 2026-12-12: a frame stayed lit where the pointer had left the map).
+  const lit = () => page.evaluate(() => window.__editor.view.scene.meshes.filter((m) => m.name.startsWith('pickHi') && m.isEnabled()).length);
+  const onPiece = await at(-4, 0.2, -12);
+  await page.mouse.move(onPiece.x - 2, onPiece.y);
+  await page.mouse.move(onPiece.x, onPiece.y);
+  await settle();
+  const litOn = await lit();
+  const dock = await page.evaluate(() => {
+    const r = document.getElementById('ed-right').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.move(dock.x, dock.y);
+  await settle();
+  const litPanel = await lit();
+  await page.mouse.move(onPiece.x, onPiece.y);
+  await settle();
+  const litBack = await lit();
+  await page.mouse.move(page.viewportSize().width + 200, onPiece.y);
+  await settle();
+  const litOut = await lit();
+  check(litOn > 0 && litPanel === 0 && litBack > 0 && litOut === 0, `Select lights the piece under the pointer, and nothing over a panel or out of the window (lit: ${litOn}, over the dock ${litPanel}, back ${litBack}, out of the window ${litOut})`);
+  await page.mouse.move(onFloor.x, onFloor.y);
 
   // The live budget bar: Props goes up by one with a prop and back with undo.
   const bar = () =>
