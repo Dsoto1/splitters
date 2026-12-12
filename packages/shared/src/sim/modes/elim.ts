@@ -8,6 +8,14 @@ import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic
 export const ELIM_BREAK_SECONDS = 3;
 /** A round that runs this long goes to the team with more players standing. */
 export const ELIM_ROUND_SECONDS = 120;
+/**
+ * From this many players a side (the largest team) a round runs ELIM_ROUND_SECONDS_BIG: on St. Jasper's 12v12, 77 % of
+ * rounds ran to the 120 s clock, the walk to first contact alone 37 s (mode review, 2026-12-12, fix 1).
+ */
+export const ELIM_BIG_TEAM = 12;
+export const ELIM_ROUND_SECONDS_BIG = 150;
+/** A round's clock for teams of up to `perTeam` players. */
+export const elimRoundSeconds = (perTeam: number): number => (perTeam >= ELIM_BIG_TEAM ? ELIM_ROUND_SECONDS_BIG : ELIM_ROUND_SECONDS);
 /** After this long, bots stop roaming and hunt down whoever is left. */
 const HUNT_AFTER_SECONDS = 30;
 
@@ -36,6 +44,12 @@ export class ElimMode implements ModeLogic {
     this.roundStart = this.host.tick;
   }
 
+  /** This round's clock (s), by the largest team's players (elimRoundSeconds). */
+  roundSeconds(): number {
+    const all = this.host.combatants();
+    return elimRoundSeconds(Math.max(0, ...this.host.teams.map((t) => all.filter((c) => c.faction === t.id).length)));
+  }
+
   /** Living players per team, in team order. */
   alive(): number[] {
     const all = this.host.combatants();
@@ -58,7 +72,7 @@ export class ElimMode implements ModeLogic {
     }
     const alive = this.alive();
     const standing = host.teams.filter((_, i) => alive[i]! > 0);
-    const timeUp = host.tick - this.roundStart >= ELIM_ROUND_SECONDS * TICK_RATE;
+    const timeUp = host.tick - this.roundStart >= this.roundSeconds() * TICK_RATE;
     if (standing.length > 1 && !timeUp) return;
     let winner: string | null = standing.length === 1 ? standing[0]!.id : null;
     if (timeUp && standing.length > 1) {

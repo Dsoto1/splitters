@@ -14,6 +14,7 @@ import {
   PLAYER,
   TICK_RATE,
   falloffAt,
+  firingOf,
   flightTo,
   getWeapon,
   gunplayOf,
@@ -26,6 +27,7 @@ import {
   recoilShot,
   shotCone,
   spreadOf,
+  sprayHold,
   waterSpan,
   weaponCode,
   type GameEvent,
@@ -109,23 +111,29 @@ describe('benchmark personalities', () => {
     expect(target.alive).toBe(false);
   });
 
-  it('the revolver punishes misses: savage kick, five rounds, and fanning it throws the next round wide', () => {
+  it('the revolver punishes misses: savage kick, five rounds, and a round sooner than its rhythm goes wide', () => {
     const def = getWeapon(BENCH.revolver);
     const gp = gunplayOf(def);
+    const hold = sprayHold(firingOf(def));
     expect(def.magazine).toBeLessThanOrEqual(5);
     expect(def.fireIntervalTicks).toBeGreaterThanOrEqual(36);
     expect(kickOf(gp.kick!, 0).pitch).toBeGreaterThan(kickOf(gunplayOf(getWeapon(BENCH.rifle)).kick!, 0).pitch * 10);
-    // Rhythm: fire again as soon as the hammer is back and the round goes ~40 times wider than a settled one.
+    // Rhythm (owner, 2026-12-11: a paced shot is a true one). The cone opens with the shot and is back about 0.6 s
+    // later, just inside the gun's own pace: a round any sooner (Rapid Fire; the same family's quicker Hand Cannon)
+    // goes wide, a third of a second after the shot still some 30 times a settled one's cone.
     const g = newGunState();
     const first = spreadOf(gp.accuracy!, g, still);
     recoilShot(g, gp.kick);
-    for (let i = 0; i < def.fireIntervalTicks; i++) recoilIdle(g, gp.kick, gp.accuracy, def.fireIntervalTicks);
-    const fanned = spreadOf(gp.accuracy!, g, still);
-    expect(fanned).toBeGreaterThan(first * 20);
-    expect(fanned * 25).toBeGreaterThan(PLAYER.radius); // a coin toss on a body at 25 m
-    // Wait out the rhythm (about a second between shots) and it is dead on again.
-    for (let i = 0; i < TICK_RATE - def.fireIntervalTicks; i++) recoilIdle(g, gp.kick, gp.accuracy, def.fireIntervalTicks);
+    expect(spreadOf(gp.accuracy!, g, still)).toBeGreaterThan(first * 40);
+    expect(spreadOf(gp.accuracy!, g, still) * 25).toBeGreaterThan(PLAYER.radius); // a coin toss on a body at 25 m
+    for (let i = 0; i < 20; i++) recoilIdle(g, gp.kick, gp.accuracy, hold);
+    expect(spreadOf(gp.accuracy!, g, still)).toBeGreaterThan(first * 20);
+    // At its own pace (before 2026-12-11 the second round of a paced string was still 45 times wider: the spray only
+    // began to recover after a whole cycle, about a second between true shots)...
+    for (let i = 20; i < def.fireIntervalTicks; i++) recoilIdle(g, gp.kick, gp.accuracy, hold);
     expect(spreadOf(gp.accuracy!, g, still)).toBe(first);
+    // ...while the kick is still there to be pulled down: the rhythm is the recoil's now, not a hidden cone's.
+    expect(g.rp).toBeGreaterThan(0);
   });
 
   it('the SMG is steady for its first rounds, then increasingly wild while the trigger stays down', () => {

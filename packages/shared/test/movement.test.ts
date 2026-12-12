@@ -68,8 +68,9 @@ describe('player movement', () => {
     expect(sprint.stamina!).toBeLessThan(1);
     const shooting = run(physics, start, { forward: 1, buttons: BUTTON_SPRINT | BUTTON_FIRE }, 15);
     expect(shooting.pos.z).toBeCloseTo(walk.pos.z, 3);
-    // Sprint on the spot until empty: winded, then it comes back after a rest.
-    let s = run(physics, start, { forward: 1, right: 0, yaw: Math.PI / 2, buttons: BUTTON_SPRINT }, Math.ceil(60 / SPRINT.drain) + 10);
+    // Sprint on the spot until empty: winded, then it comes back after a rest. (A little over 1 / drain seconds: the bar
+    // moves in thousandths, so a tick's drain of 0.00208 is 0.002.)
+    let s = run(physics, start, { forward: 1, right: 0, yaw: Math.PI / 2, buttons: BUTTON_SPRINT }, Math.ceil((60 / SPRINT.drain) * 1.05) + 10);
     expect(s.winded).toBe(true);
     expect(s.sprint).toBeUndefined();
     s = run(physics, s, {}, Math.ceil(60 * (SPRINT.rest + SPRINT.restart / SPRINT.regen)) + 5);
