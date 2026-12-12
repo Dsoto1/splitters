@@ -137,7 +137,7 @@ The plan says the rework "starts after MapMaker 2a-2d and split screen" (owner, 
 
 Asked by the owner on 2026-12-12 ("how do we fast track the mapmaker work 3, g, 4, 5, and terrain?"; 5 is the terrain phase). A proposal: the order in QUEUE's plan stays the owner's until they move it. Today the four phases are queued one after the other on lane A, behind the building feel, and "MapMaker 3 onward waits" for the core-feel pass (owner, 2026-12-07). Five ways to shorten that, cheapest first. The first four cost no extra usage.
 
-**Decided (owner, 2026-12-12): "run terrain as a second track".** Step 5 is the owner's; steps 1 to 4 are still proposals. The track starts with its spec: what the terrain tools do today, the slices, the files claimed, the questions.
+**Decided (owner, 2026-12-12): "run terrain as a second track".** Step 5 is the owner's; steps 1 to 4 are still proposals. The track's spec is **docs/MAPMAKER_TERRAIN.md**: what the terrain tools do today, six slices (brushes, ramps and plateaus, auto-paint rules, lakes, rivers, the Ground workspace), the files claimed, seven questions.
 
 1. **Lift the wait.** The rule dates from when lane A had the core-feel pass too; it has been lane B's since 2026-12-11. Lane A could start phase 3 onward the day the building-feel branches land.
 2. **One design batch, one set of answers.** Each phase so far stopped for a spec, a mock and the owner's answers. Write the four specs together (docs only, it can start now), with one list of questions. Much is written already: prop groups and room fit-outs have their briefs (QUEUE Features), linked copies their split (docs/STRUCTURE_DESIGNER.md), terrain its list (docs/EXPERIENCE_REVIEW.md section 8).
