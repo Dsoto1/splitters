@@ -46,6 +46,10 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
 6. **Opening: click a wall.** The opening goes where the pointer is, snapped to the bay edge's middle or to a bay corner
    (so an 8 m wall's centred door, as the old tiles have, is one click). The ghost shows the opening in the wall before
    the click; a door adds its leaf as doors do today. Openings on the outline become the building's ports.
+   **The wall you point at** (the house walkthrough, 2026-12-12): the opening goes in the first wall the pointer's ray
+   crosses on its way down to the level's floor (`hover.wallPointUnderPointer`: followed in plan from the walls' height,
+   so furniture in front and a window's hole don't send it to the ground behind); with no wall on the way it is the
+   ground point as before (a bay edge on open ground). Walls are named from the building's own bay (`ownEdge`).
 7. **Corners adapt.** An L or T where walls meet gets the right corner piece (square, posts, columns, chamfered, rounded:
    the corners option, per building), never two wall ends overlapping. An opening never sits in a corner: it moves to
    the nearest place it fits and says so.

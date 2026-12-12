@@ -48,6 +48,33 @@ for (const id of ids) {
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
+/**
+ * The job a bot's weapons give (as bots/weaponRole.ts carriedJob has it, worked out here from the combatant's weapons so
+ * the same column comes out of code from before jobs existed): its newest main gun (slot 3+) with rounds that says one.
+ * 'recon', 'support', 'assault' or 'close' (assault with an SMG or a shotgun).
+ */
+function carriedJob(c: Any): string {
+  const ws = [...c.weapons.values()];
+  for (let i = ws.length - 1; i >= 0; i--) {
+    const d = ws[i].def;
+    if (d.slot < 3 || d.kind === 'melee' || (d.magazine > 0 && ws[i].mag + ws[i].reserve <= 0)) continue;
+    const cat = d.category;
+    const fam = d.family;
+    if (cat === 'sniper' || fam === 'marksman' || fam === 'precision') return 'recon';
+    if (fam === 'lmg' || cat === 'explosive') return 'support';
+    if (cat === 'shotgun' || cat === 'smg' || fam === 'smg' || fam === 'machine_pistol') return 'close';
+    if (cat === 'rifle') return 'assault';
+  }
+  return 'assault';
+}
+
+/** The job the bot plays (BotBrain.jobs, after its delay), or null on code without jobs or where none are in play. */
+function playedJob(b: Any, plan: Any): string | null {
+  if (!b?.jobs || !plan?.arms) return null;
+  const j = b.jobs.job;
+  return j.close ? 'close' : j.job;
+}
+
 function makeMatch(text: string, bots: number): Match {
   const loaded = loadMap(text);
   if (!loaded.ok) throw new Error('map failed validation');
@@ -168,7 +195,11 @@ function run(id: string, text: string, bots: number): void {
     const spawned = new Set<number>();
     for (const e of evs) {
       if (e.e === 'spawn') spawned.add(e.s);
-      if (e.e === 'kill') kills.push([tick, e.killer, e.victim]);
+      if (e.e === 'kill') {
+        const k = e.killer === null ? null : match.combatants().find((c) => c.slot === e.killer);
+        const v = match.combatants().find((c) => c.slot === e.victim);
+        kills.push([tick, e.killer, e.victim, k && k.kind === 'bot' ? carriedJob(k) : null, v && v.kind === 'bot' ? carriedJob(v) : null]);
+      }
     }
     // Squads' goals (director.ts ClusterView, shared by the members) and the team brain's waves.
     const director = m.director;
@@ -296,13 +327,14 @@ function run(id: string, text: string, bots: number): void {
       }
       if (p && p.arrived >= 0 && !openPost.has(c.slot) && c.alive) {
         const sp = p.board.spots[p.spot];
-        openPost.set(c.slot, { ref: p, slot: c.slot, kind: p.kind, spot: p.spot, side: c.faction, from: p.arrived, x: +sp.pos.x.toFixed(1), y: +sp.pos.y.toFixed(1), z: +sp.pos.z.toFixed(1), height: +sp.height.toFixed(1), reach: +sp.reach.toFixed(0) });
+        openPost.set(c.slot, { ref: p, slot: c.slot, kind: p.support ? 'support' : p.kind, job: carriedJob(c), spot: p.spot, side: c.faction, from: p.arrived, x: +sp.pos.x.toFixed(1), y: +sp.pos.y.toFixed(1), z: +sp.pos.z.toFixed(1), height: +sp.height.toFixed(1), reach: +sp.reach.toFixed(0) });
       }
       if (b.targetSlot !== null && c.alive) fireAt.push([tick, c.slot, b.targetSlot]);
       if (sample) {
         const pos = c.move.pos;
         const g = ground(pos.x, pos.z);
-        rows.push([c.slot, c.alive ? 1 : 0, +pos.x.toFixed(1), +pos.y.toFixed(1), +pos.z.toFixed(1), g === null ? null : +(pos.y - g).toFixed(1), c.alive && sky(pos) ? 1 : 0, b.doing, b.state, b.targetSlot, c.faction, c.mount ? 1 : 0]);
+        // (12-14: the job its weapons give, the job it plays, and the role it plays: jobs by weapon, 2026-12-11.)
+        rows.push([c.slot, c.alive ? 1 : 0, +pos.x.toFixed(1), +pos.y.toFixed(1), +pos.z.toFixed(1), g === null ? null : +(pos.y - g).toFixed(1), c.alive && sky(pos) ? 1 : 0, b.doing, b.state, b.targetSlot, c.faction, c.mount ? 1 : 0, carriedJob(c), playedJob(b, plan), typeof b.roleIn === 'function' ? (b.roleIn(plan) ?? null) : (plan?.role ?? null)]);
       }
     }
     ticks.searches.push(searches);
