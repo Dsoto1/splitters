@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: Play test's bots default to Auto (you walk a map with one spawn point alone; three bots once it has two); Validation names things as the outliner does ("Spawn 1", not its id); a building's door has one name in rules and on its wall's card; the Roof part says where the roof shapes are; clearer refusals for an opening at a bay corner.
 - MapMaker: a Room dragged over an upper level walls the sides its stair landing had left open; the building card shows the building's own choices (roof, plinth, stairs, checks) first; a building's hover card gives its size in bays and storeys.
 - MapMaker: each stair on the building card is one tidy box (Type, Made of, Steps off, then its ticks) headed with the stair's name and bay.
 - **MapMaker: plinth and porch steps:** the building card's Plinth raises a building up to 1.5 m on a solid base, with steps down to the ground from every ground-floor door, arch and open side (map format v68).

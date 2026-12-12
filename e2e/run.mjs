@@ -5327,6 +5327,20 @@ async function editorshellFlow(browser) {
   // ---- Play test's ▾ menu: the bots and their skill; Esc closes it.
   await page.click('#ed-play-more');
   const play = await page.evaluate(() => ({ open: !document.getElementById('ed-play-menu').hidden, bots: !!document.getElementById('ed-bots')?.offsetParent, skill: !!document.getElementById('ed-skill')?.offsetParent }));
+  // Bots: Auto by default (alone while the map has one spawn point, three bots once it has two); a number is used as it is.
+  const auto = await page.evaluate(() => {
+    const spawns = window.__editor.doc.entities.filter((e) => e.kind === 'spawn').length;
+    const sel = document.getElementById('ed-bots');
+    const line = () => document.getElementById('ed-play-line').textContent;
+    const first = { value: sel.value, line: line() };
+    sel.value = '2';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    const two = line();
+    sel.value = 'auto';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return { spawns, first, two, back: line() };
+  });
+  check(auto.first.value === 'auto' && (auto.spawns >= 2 ? /you and 3 bots \(Auto\)/ : /you alone \(Auto: the map has/).test(auto.first.line) && /you and 2 bots, skill/.test(auto.two) && auto.back === auto.first.line, `Play test's bots are on Auto, saying who plays; a number is used as it is (${JSON.stringify(auto)})`);
   await page.keyboard.press('Escape');
   const playClosed = await page.evaluate(() => document.getElementById('ed-play-menu').hidden);
   check(play.open && play.bots && play.skill && playClosed, `Play test's ▾ holds the bots and their skill, Esc closes it (${JSON.stringify(play)}, closed ${playClosed})`);

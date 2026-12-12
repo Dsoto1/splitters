@@ -1,4 +1,4 @@
-import { AUTO_BOTS, playTestWho } from './playTestBots.ts';
+import { AUTO_BOTS, playTestBots, playTestWho } from './playTestBots.ts';
 import { keepViewPref, readViewPrefs } from './viewPrefs.ts';
 import {
   coreThemes,
@@ -147,9 +147,10 @@ export class TopBar {
     const line = () => {
       const bots = $<HTMLSelectElement>('ed-bots');
       const skill = $<HTMLSelectElement>('ed-skill');
-      const who = playTestWho(bots.value, this.app.doc.entities.filter((e) => e.kind === 'spawn').length);
+      const spawns = this.app.doc.entities.filter((e) => e.kind === 'spawn').length;
+      const who = playTestWho(bots.value, spawns);
       const level = (skill.selectedOptions[0]?.textContent ?? '').replace('Skill: ', '').toLowerCase();
-      $('ed-play-line').textContent = `▶ Play test (F5): ${who}${/ bots?\b/.test(who) ? `, skill ${level}` : ''}`;
+      $('ed-play-line').textContent = `▶ Play test (F5): ${who}${playTestBots(bots.value, spawns) ? `, skill ${level}` : ''}`;
       btn.title = `Play test's bots: ${bots.selectedOptions[0]?.textContent ?? ''}, ${skill.selectedOptions[0]?.textContent ?? ''}`;
     };
     const outside = (e: PointerEvent) => {
