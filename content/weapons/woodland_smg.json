@@ -16,7 +16,7 @@
   "reloadTicks": 84,
   "reload": { "type": "magazine", "tactical": 66, "empty": 84, "out": 0.3, "in": 0.7 },
   "ammo": "light",
-  "kick": { "pitch": [0.009, 0.011, 0.013, 0.015], "yaw": [0.002, 0.004, -0.003, -0.005] },
+  "kick": { "pitch": [0.009, 0.011, 0.013, 0.015], "yaw": [0.002, 0.004, -0.003, -0.005], "delay": 5 },
   "botDesirability": 0.6,
   "botRange": [2, 20],
   "view": {
@@ -32,6 +32,7 @@
   "notes": {
     "description": "The heavy SMG: slower and harder-hitting, each round kicking higher. Pull it down and it wins.",
     "design": "The heavy SMG: slow (514 rpm) and hard-hitting (22 a round, five to a body, 0.47 s), each round kicking higher than the last. Pull it down and it wins close fights; spray and it climbs off the target.",
-    "model": "The Meshy community Wooden SMG Design (CC0), held by its rear grip with the top of the receiver at the shoulder; the kit SMG is the fallback."
+    "model": "The Meshy community Wooden SMG Design (CC0), held by its rear grip with the top of the receiver at the shoulder; the kit SMG is the fallback.",
+    "kick": "`delay` 5 (2026-12-12, docs/core-feel/2026-12-12-gun-tuning.md): it fires every 7 ticks, and on the family's 3-tick delay each round settled fully before the next, so the pattern never got past its first round (9 mrad, then back to nothing). With one settling tick between rounds the pattern builds as it was written: 42 mrad up after 10 rounds, levelling off near 48."
   }
 }

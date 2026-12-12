@@ -2266,6 +2266,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   // description: The heavy SMG: slower and harder-hitting, each round kicking higher. Pull it down and it wins.
   // design: The heavy SMG: slow (514 rpm) and hard-hitting (22 a round, five to a body, 0.47 s), each round kicking higher than the last. Pull it down and it wins close fights; spray and it climbs off the target.
   // model: The Meshy community Wooden SMG Design (CC0), held by its rear grip with the top of the receiver at the shoulder; the kit SMG is the fallback.
+  // kick: `delay` 5 (2026-12-12, docs/core-feel/2026-12-12-gun-tuning.md): it fires every 7 ticks, and on the family's 3-tick delay each round settled fully before the next, so the pattern never got past its first round (9 mrad, then back to nothing). With one settling tick between rounds the pattern builds as it was written: 42 mrad up after 10 rounds, levelling off near 48.
   'core.woodland_smg': {
     id: 'core.woodland_smg',
     displayName: 'Woodland SMG',
@@ -2283,7 +2284,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     reloadTicks: 84,
     reload: { type: 'magazine', tactical: 66, empty: 84, out: 0.3, in: 0.7 },
     ammo: 'light',
-    kick: { pitch: [0.009, 0.011, 0.013, 0.015], yaw: [0.002, 0.004, -0.003, -0.005] },
+    kick: { pitch: [0.009, 0.011, 0.013, 0.015], yaw: [0.002, 0.004, -0.003, -0.005], delay: 5 },
     botDesirability: 0.6,
     botRange: [2, 20],
     pellets: 1,
@@ -2607,7 +2608,8 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     },
   },
   // description: A sidearm that never reloads: instant laser shots until it overheats.
-  // design: A sidearm that never reloads: blue laser shots (20, five to a body, 0.53 s), instant, but every shot heats it; nine quick shots overheat it and it locks until it cools. Pace your trigger and it never runs dry.
+  // design: A sidearm that never reloads: blue laser shots (20, five to a body, 0.53 s), instant, but every shot heats it; nine quick shots overheat it and it locks until it cools. Pace your trigger and it never runs dry. It loses damage with distance like the Pulse Pistol (owner, 2026-12-12, docs/core-feel/2026-12-12-gun-tuning.md); it used to hit for 20 at every range.
+  // range: Best within 15 m: full damage, 5 body shots. Down to 30 % (17 shots) by 45 m; reaches 80 m. Hitscan: by distance.
   // model: The owner's Laser Blaster Pistol (Meshy, owned; content/guns.json, 2026-11-29): 0.27 m, held copies a 40,000-triangle cut, its copper coils lit (glow). The kit pulse pistol is the fallback.
   'core.laser_blaster': {
     id: 'core.laser_blaster',
@@ -2620,6 +2622,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0.002,
     fireIntervalTicks: 8,
     range: 80,
+    falloff: { start: 15, end: 45, min: 0.3, curve: 'linear' },
     magazine: 0,
     reserveMax: 0,
     pickupAmmo: 0,
@@ -3301,6 +3304,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   // description: A steadier SMG: a little slower, a little harder-hitting, easy to keep on target.
   // model: The owner's own B&T APC9 SMG (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the smg's kit model is the fallback.
   // design: Owner, 2026-11-27: a new gun on the smg family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Submachine Gun's.
+  // kick: Its own small pattern (2026-12-12, docs/core-feel/2026-12-12-gun-tuning.md). On the family's kick it had no recoil at all: it fires every 5 ticks and the family's recoil starts settling after 3, so each round was gone before the next. `delay` 4 holds the recoil between rounds, and the pattern is gentle and tapers: 3 mrad a round for six rounds, then less, 1 a round from the thirteenth (27 mrad up after 10 rounds, 48 after its 30; the Submachine Gun is 61 and 281 after as many).
   'core.apc9': {
     id: 'core.apc9',
     displayName: 'APC9',
@@ -3319,6 +3323,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     reload: { type: 'magazine', tactical: 54, empty: 72, out: 0.3, in: 0.65 },
     raiseTicks: 12,
     ammo: 'light',
+    kick: { pitch: [0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.0025, 0.0025, 0.002, 0.002, 0.0015, 0.0015, 0.001], delay: 4 },
     botDesirability: 0.6,
     botRange: [0, 18],
     pellets: 1,
@@ -3370,7 +3375,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: An eight-round semi-automatic rifle: hard-hitting, and it reloads only when empty.
   // model: The owner's own WW2 M1 Garand (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the battle rifle's kit model is the fallback.
-  // design: Owner, 2026-11-27: a new gun on the battle_rifle family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Battle Rifle's.
+  // design: Owner, 2026-11-27: a new gun on the battle_rifle family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Battle Rifle's. Slower between shots (owner, 2026-12-12, docs/core-feel/2026-12-12-gun-tuning.md): a round every 15 ticks (0.25 s) instead of 10, so its three body rounds take 0.50 s instead of 0.33, beside the Battle Rifle's and the Marksman's 0.60.
   'core.m1_garand': {
     id: 'core.m1_garand',
     displayName: 'M1 Garand',
@@ -3381,7 +3386,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     fireMode: 'semi',
     damage: 34,
     spread: 0.001,
-    fireIntervalTicks: 10,
+    fireIntervalTicks: 15,
     range: 600,
     magazine: 8,
     reserveMax: 80,
@@ -3416,7 +3421,8 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: A WW2 squad automatic rifle: heavy rounds at a steady rate, twenty to a magazine, a bipod under the barrel.
   // model: The owner's own WW2 Squad Automatic Rifle (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the rifle's kit model is the fallback.
-  // design: Owner, 2026-11-27: a new gun on the rifle family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Assault Rifle's.
+  // design: Owner, 2026-11-27: a new gun on the rifle family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Assault Rifle's. Damage 26 -> 24 (owner, 2026-12-12, docs/core-feel/2026-12-12-gun-tuning.md): five rounds to a body instead of four, 0.47 s up close against the Assault Rifle's 0.50.
+  // kick: The rifle family's pattern as it was before 2026-12-12, kept as its own so this gun's climb did not change when the family's began to taper: it fires every 7 ticks, settles a little between rounds and already levels off (42 mrad up after 10 rounds, 54 after its 20, never past 59); on the tapered pattern its recoil would sink back while firing.
   'core.squad_rifle': {
     id: 'core.squad_rifle',
     displayName: 'Squad Rifle',
@@ -3424,7 +3430,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     kind: 'hitscan',
     slot: 3,
     family: 'rifle',
-    damage: 26,
+    damage: 24,
     spread: 0.0015,
     fireIntervalTicks: 7,
     range: 500,
@@ -3434,6 +3440,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     reloadTicks: 108,
     reload: { type: 'magazine', tactical: 84, empty: 108, out: 0.3, in: 0.7 },
     ammo: 'rifle',
+    kick: { pitch: [0.01, 0.0085] },
     botDesirability: 0.7,
     botRange: [4, 35],
     pellets: 1,
