@@ -1,8 +1,9 @@
 # MapMaker step 3: Styles, as the Dress workspace (plan, 2026-12-12)
 
-**Plan only: nothing here is built.** It answers three things the lead asked for (what Dress holds; how a style applies
-to a building, a set piece and the whole map; whether it needs a map format number) and ends with questions for the
-owner. It grows from the owner's plan (docs/QUEUE.md, "3 Styles, as the Dress workspace"), the four workspaces of
+**Plan only: nothing here is built yet. The owner answered section 10 on 2026-12-12: "recs", every recommendation
+taken, so the steps of section 7 go ahead in that order.** It answers three things the lead asked for (what Dress
+holds; how a style applies to a building, a set piece and the whole map; whether it needs a map format number) and
+ends with the questions the owner answered. It grows from the owner's plan (docs/QUEUE.md, "3 Styles, as the Dress workspace"), the four workspaces of
 docs/EXPERIENCE_REVIEW.md, "Styles as data" in docs/MAPMAKER_PARTS.md, the three paint layers of
 docs/MAPMAKER_PAINTING_PLAN.md, and docs/STRUCTURE_DESIGNER.md section 10 (one-copy styles are phase 4's). The rule
 holds: build on the systems we have; nothing new beside an old one left derelict.
@@ -207,6 +208,13 @@ Each is its own branch, check and pictures. Sizes as in QUEUE.
 ## 10. Questions for the owner
 
 Numbered, multiple choice; ✓ marks the recommendation. "Recs ok" takes every ✓.
+
+**Owner, 2026-12-12: "recs": recs ok, every ✓ taken (1a, 2a, 3a, 4a, 5a, 6a, 7a; relayed by the lead).** So: the
+words are Theme, Style and Paint; a building's look lives with the building; a style also brings corner posts, doors
+with no kind, a stair's material and gable ends; storey styles come in 3.3, and a style may give its upper storeys
+their own rule; a theme keeps its slots for loose tiles until the Tiles tab retires; the order is 3.0, 3.1, 3.2, 3.3,
+then the Trim pass; 3.0 goes into a daily fix batch and 3.1 lands on its own, ahead of the rest of step 3. Map format
+v69 is taken when 3.1 starts (its claim goes in HANDOFF on that branch).
 
 1. **The words:**
    a. Theme (the map), Style (a structure; today's "Look" and "My looks"), Paint (by hand) ✓ · b. keep "Look" ·
