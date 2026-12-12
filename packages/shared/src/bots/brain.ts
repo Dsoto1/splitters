@@ -3664,14 +3664,6 @@ export class BotBrain {
       m.full(o.slot, tick);
       return out;
     }
-    const alert = this.alertness(view, o);
-    // A big match (crowded), already fighting: anyone within NOTICE.close is noticed at once (in a brawl it scans
-    // everyone near; its meter would fill within a look or two anyway). A crowd fights as before noticing, and costs no
-    // more a tick for the meters, the share-shown sight lines and the half-noticed looks round.
-    if (view.crowded && alert >= NOTICE.fighting && c.d <= NOTICE.close) {
-      m.full(o.slot, tick);
-      return out;
-    }
     const v = m.speed(o.slot, tick, o.pos.x, o.pos.y, o.pos.z);
     const fx = Math.sin(this.yaw);
     const fz = Math.cos(this.yaw);
@@ -3687,7 +3679,7 @@ export class BotBrain {
     s.airborne = o.grounded === false && !o.climbing;
     s.stance = o.stance ?? 0;
     s.skill = this.difficulty.noticeRate ?? 1;
-    s.alert = alert;
+    s.alert = this.alertness(view, o);
     const gap = this.difficulty.perceptionIntervalTicks;
     // How much of them shows: the head's line is clear (it got here); the chest's and the hips'. (Not cast when even the
     // head alone fills the meter this look: a crowd close by is noticed without the two more sight lines each. They still
