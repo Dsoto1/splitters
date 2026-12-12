@@ -131,6 +131,35 @@ describe('chase camera', () => {
     expect(off.y).toBeGreaterThan(MOUNT_DEFS.troop_buggy.half[1] * 2);
   });
 
+  it('split screen: stands further back in a wide view, by how much nearer the view draws things, so the vehicle keeps its place in the frame', () => {
+    const def = MOUNT_DEFS.troop_buggy;
+    const r = ride(def, { pos: { x: 5, y: 2, z: 5 } });
+    const pivot = { x: r.pos.x, y: r.pos.y + def.half[1] * 2 + 0.5, z: r.pos.z };
+    // (A camera each, none of them saving its switch: each starts from the cockpit and is switched once.)
+    const fresh = () => {
+      const cam = new VehicleCamera({ remember: false });
+      cam.toggle(def);
+      return cam;
+    };
+    const reach = (zoom?: number) => {
+      const pose = fresh().update(1 / 60, r, { yaw: 0, pitch: 0 }, noWalls, FOV, zoom);
+      expect(pose.mode).toBe('chase');
+      const off = sub(pose.pos, pivot);
+      return { dist: Math.hypot(off.x, off.y, off.z), pose };
+    };
+    const whole = reach();
+    const half = reach(32 / 21);
+    expect(reach(1).dist).toBeCloseTo(whole.dist, 10);
+    expect(half.dist / whole.dist).toBeCloseTo(32 / 21, 6);
+    // (The same way round it, looking the same way: only the distance changes.)
+    expect(half.pose.yaw).toBe(whole.pose.yaw);
+    expect(half.pose.pitch).toBe(whole.pose.pitch);
+    // A wall behind still pulls it in.
+    const walled = fresh().update(1 / 60, r, { yaw: 0, pitch: 0 }, () => 3, FOV, 32 / 21);
+    const off = sub(walled.pos, pivot);
+    expect(Math.hypot(off.x, off.y, off.z)).toBeLessThan(3);
+  });
+
   it('pulls in when a wall is in the way', () => {
     const cam = chase(MOUNT_DEFS.troop_buggy);
     const look = { yaw: 0, pitch: 0 };

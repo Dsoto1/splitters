@@ -5202,7 +5202,7 @@ export class GameSession {
       this.view.firstPersonEye = false;
       if (ride && seatDef) {
         // (rideSeat.ts: the ride as the camera reads it, and a ray that passes through the ride's own box.)
-        const pose = this.vehicleCam.update(dt, rideFrame(ride, this.seat![1]!, this.view, this.input.crouchOn), this.input, rideCast((o, d, len) => local.physics.raycastHit(o, d, len), ride), fov);
+        const pose = this.vehicleCam.update(dt, rideFrame(ride, this.seat![1]!, this.view, this.input.crouchOn), this.input, rideCast((o, d, len) => local.physics.raycastHit(o, d, len), ride), fov, this.view.viewZoom);
         this.rideView = pose.mode;
         this.view.setCockpit(pose.mode === 'cockpit' ? ride.index : null);
         this.view.setCamera(pose.pos, pose.yaw, pose.pitch, pose.fov, pose.roll);

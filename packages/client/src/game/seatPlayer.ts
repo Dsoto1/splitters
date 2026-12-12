@@ -652,7 +652,7 @@ export class SeatPlayer {
     view.firstPersonEye = false;
     if (ride && ride.def.seats[seatIndex]) {
       // Their camera rides the vehicle: the cockpit or the chase view at the wheel, the seat's own view otherwise.
-      const pose = this.vehicleCam.update(dt, rideFrame(ride, seatIndex, view, input.crouchOn), input, rideCast((o, d, len) => local.physics.raycastHit(o, d, len), ride), fov);
+      const pose = this.vehicleCam.update(dt, rideFrame(ride, seatIndex, view, input.crouchOn), input, rideCast((o, d, len) => local.physics.raycastHit(o, d, len), ride), fov, view.viewZoom);
       this.rideView = pose.mode;
       view.setCockpit(pose.mode === 'cockpit' ? ride.index : null);
       view.setCamera(pose.pos, pose.yaw, pose.pitch, pose.fov, pose.roll);
