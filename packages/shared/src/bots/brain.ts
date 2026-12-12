@@ -1549,6 +1549,10 @@ export class BotBrain {
     const tick = view.tick;
     this.enemies.forget(ak.slot);
     this.enemies.forgetNear(ak.pos, 6);
+    // (And news of that spot still on its way: a squadmate's alert or a shot heard there, sent before they fell, would
+    // otherwise send it after the dead player a moment later.)
+    if (this.alertNews && horizontalDistance(this.alertNews.pos, ak.pos) < 6) this.alertNews = null;
+    if (this.heardNews && horizontalDistance(this.heardNews.pos, ak.pos) < 6) this.heardNews = null;
     if (this.lastKnownSlot === ak.slot) this.lastKnown = null;
     if (this.threatFrom && horizontalDistance(this.threatFrom, ak.pos) < 6) {
       this.threatFrom = null;
