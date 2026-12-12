@@ -349,6 +349,41 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
+  # The flake list, every night (owner, 2026-12-11): which checks failed and then passed on the same code in the last
+  # 7 days (tools/ci/flakes.mjs), in this run's summary and as the `flakes` artifact, so the list is never days old.
+  # It reads runs and job logs only and writes nothing to the repository; a failure here never fails the nightly run.
+  flakes:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/ci/
+            /docs/FLAKES.md
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Never a failed job: the other nightly steps stop when any job fails (tools/ci/stop-on-failure.sh).
+          if node tools/ci/flakes.mjs --out flakes-out/FLAKES.md; then
+            cat flakes-out/FLAKES.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::the flake list could not be made (tools/ci/flakes.mjs)"
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flakes
+          path: flakes-out
+          retention-days: 14
+          if-no-files-found: ignore
+
   bots-scorecard:
     needs: [plan, bots-nightly]
     if: always() && needs.bots-nightly.result != 'skipped' && needs.bots-nightly.result != 'cancelled'
