@@ -67,8 +67,9 @@ Everything else keeps its place below these.
 **Lane B**
 - `wip/mode-review`: the mode review (owner, 2026-12-12), measuring bot matches of every mode; a report and a ranked fix list, no gameplay changes.
 - `wip/stairs-join` (the split-screen session's wide staircase, on top of `wip/mapmaker-stairs`): green 154f48088, run 48963897859, next train.
-- `wip/core-feel-review`, `wip/core-feel-speed-2` (lane B's core-feel session).
+- `wip/core-feel-review` (lane B's core-feel session).
 - `wip/mapmaker-porch` (open branch).
+- M · B · **Core-feel pass, the builds** (owner, 2026-12-11: "All recs good with me" on docs/core-feel/2026-12-11-review.md's 12 decisions): `wip/core-feel-guns` (no dropped clicks, spread recovery, a crosshair that shows spread, armour-break and kill feedback, the gun report repaired), `wip/core-feel-move` (slides, ladders, jump forgiveness, the roll, 8 s of sprint, a small slide-jump bonus), `wip/core-feel-bots` (sprint between fights, targets held through a blink, no spraying past range; after `wip/bot-notice`), then speed and the gun tuning. HANDOFF has the claims.
 
 **Next (lane A)**
 - Goo bubbles fewer and fading lower (owner, 2026-12-11); `wip/blast-pass` has landed, so it can start.
@@ -228,6 +229,7 @@ Everything else keeps its place below these.
 - S · A · **Blast and fire polish (owner, 2026-12-06: "land both and queue the polish")**: after the Blast pass and burning patches landed, the lead's look at the pictures: scorch decals are flat black discs with hard round edges (want soft, faded, uneven edges); debris reads as white cubes (want chunks in the struck surface's colour and shape); the burning patch is hard-edged and glossy red. Also spread a blast's marks over idle frames (44–58 ms of JS a blast, 118–215 ms for the first).
 
 ## Waiting on the owner
+- **Core-feel pass, speed: a recording after each speed landing** (owner, 2026-12-11: "1, go for all three": 60 fps at High on St. Jasper's is the goal; today's recording: 29.5 fps with 50 players, unchanged from 12-08; docs/core-feel/2026-12-11-review.md section 7).
 - Owner 2026-11-28 ("recs on all the questions"), still to build: a heat-seeking RPG as a new launcher (the Swarm Launcher's homing, the RPG model) in a later weapons batch; the plain ammo cache tinted per ammo type replaces the code-made typed ammo boxes (with "Pickups from the owner's 2026-11-28 uploads"); other players keep the grapple's loaded look. If the speeder death happens again, ask where and how fast.
 - Owner: the Shingle Point landing craft's community link (to compare with our model; provenance says "pending"); monetisation (skin packs, storage: ROADMAP_V1, "later") whenever the owner wants it (found in the notes, 2026-11-18).
 - Owner to decide (non-map, found 2026-11-16): a longer lag-compensation window past ~120 ms ping (GUNPLAY_AUDIT G3); official servers in the game browser (running cost); moderation and rules before launch (OPEN_QUESTIONS); Character Lab, an owner-only rigging tool; Machine Pistol balance.
@@ -248,6 +250,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-12** train check/train-20261212-124612 (c9c67855, run 48975922731), landed by CI (autoland) for lane B core-feel session.
 - **2026-12-12** `wip/mapmaker-walkthrough` (the house walkthrough in MapMaker: its small fixes landed; the bigger issues are in Bugs, "Lane A, from the house walkthrough"), `wip/mapmaker-below-ground` (MapMaker below ground: the whole grid on the level's floor, the structures above washed and traced), `wip/mapmaker-stairs` (more stair options, steps 1-3 and stair towers; Features keeps what's left), `wip/bot-roles-weapon` (bot roles by weapon in normal modes; class bots play their class), `wip/split-screen-2f`, `-2g`, `-2h` (split screen step 2's flicker check over two views, pause and class screens for two players, the second player's HUD).
 - **2026-12-11** `wip/split-screen-2` with `wip/split-screen-2-view` (split screen step 2, two players on one screen), `wip/blast-pass` (goo splats pink and sticks, acid bursts green into its gas cloud), `wip/far-blasts` (far explosions smooth).
 - **2026-12-12** train check/train-20261212-084909 (a9e4a7b8, run 48954313064), landed by CI (autoland) for splitters lead.
