@@ -529,12 +529,12 @@ export class LocalTransport implements Transport {
     this.toHost({ k: 'ready' });
   }
 
-  sendSpectate(on: boolean): void {
-    this.toHost({ k: 'spectate', on });
+  sendSpectate(on: boolean, seat = 0): void {
+    this.toHost(seat ? { k: 'spectate', on, seat } : { k: 'spectate', on });
   }
 
-  sendTeam(i?: number): void {
-    this.toHost({ k: 'team', ...(i === undefined ? {} : { i }) });
+  sendTeam(i?: number, seat = 0): void {
+    this.toHost({ k: 'team', ...(i === undefined ? {} : { i }), ...(seat ? { seat } : {}) });
   }
 
   sendVote(i: number): void {

@@ -1236,7 +1236,8 @@ export class GameSession {
     $('respawn-now').addEventListener(
       'click',
       () => {
-        this.input.respawnQueued = true;
+        // Split screen: the player who paused.
+        (this.pauser()?.seat.input ?? this.input).respawnQueued = true;
         lock();
       },
       { signal },
@@ -1245,12 +1246,23 @@ export class GameSession {
     $('pause-spectate').addEventListener(
       'click',
       () => {
-        this.setSpectating(!this.spectator);
+        const by = this.pauser();
+        if (by) this.opts.transport.sendSpectate?.(!by.spectator, by.index);
+        else this.setSpectating(!this.spectator);
         lock();
       },
       { signal },
     );
-    $('pause-team').addEventListener('click', () => this.switchTeam(), { signal });
+    $('pause-team').addEventListener(
+      'click',
+      () => {
+        const by = this.pauser();
+        if (!by) return this.switchTeam();
+        // Split screen, the player who paused: to the next team, or (a switch waiting) stay.
+        if (this.teamSwitchOpen(by)) this.opts.transport.sendTeam!(by.teamPending >= 0 ? -1 : undefined, by.index);
+      },
+      { signal },
+    );
     // Settings → Loadout…: the Gunsmith for the gun in your hands (drawLoadoutLink). Wired once, with the signal: a
     // handler set on the page's button each redraw outlived the match and kept its scene in memory.
     $('pause-loadout').addEventListener(
@@ -1296,8 +1308,7 @@ export class GameSession {
       'click',
       () => {
         // Split screen: the class screen of the player who paused.
-        const by = this.others.find((o) => o.index === this.pausedBy)?.seat.input;
-        (by ?? this.input).classMenu = true;
+        (this.pauser()?.seat.input ?? this.input).classMenu = true;
         lock();
       },
       { signal },
@@ -1921,16 +1932,24 @@ export class GameSession {
   /** The pause menu's Spectate / Join game button (only where the host supports it), and Respawn (not while spectating). */
   private drawSpectateButton(): void {
     const btn = $('pause-spectate') as HTMLButtonElement;
+    // Split screen: the Match tab acts for the player who paused (the buttons say what it does for them).
+    const by = this.pauser();
+    const watching = by ? by.spectator : this.spectator;
     btn.hidden = !this.canSpectate || !this.opts.transport.sendSpectate;
-    btn.textContent = this.spectator ? 'Join game' : 'Spectate';
+    btn.textContent = watching ? 'Join game' : 'Spectate';
     this.drawTeamButton();
-    btn.title = this.spectator ? `Back into the match (${hintKey('joinGame')})` : 'Leave play and watch: follow players or fly a free camera. A bot plays in your place until you join again';
-    ($('respawn-now') as HTMLButtonElement).hidden = this.spectator;
+    btn.title = watching ? (by ? 'Back into the match' : `Back into the match (${hintKey('joinGame')})`) : by ? 'Leave play and watch the other players. A bot plays in your place until you join again' : 'Leave play and watch: follow players or fly a free camera. A bot plays in your place until you join again';
+    ($('respawn-now') as HTMLButtonElement).hidden = watching;
   }
 
-  /** Whether you may switch team now: the host supports it, a team mode, playing (not spectating, not between matches). */
-  private teamSwitchOpen(): boolean {
-    return this.canSwitchTeam && !this.spectator && this.phase !== 'intermission' && !!this.opts.transport.sendTeam;
+  /** Split screen: the player after the first who paused (null: the first player, or one player). */
+  private pauser(): SeatPlayer | null {
+    return this.others.find((o) => o.index === this.pausedBy) ?? null;
+  }
+
+  /** Whether you (or, split screen, `by`) may switch team now: the host supports it, a team mode, playing (not spectating, not between matches). */
+  private teamSwitchOpen(by: SeatPlayer | null = null): boolean {
+    return this.canSwitchTeam && !(by ? by.spectator : this.spectator) && this.phase !== 'intermission' && !!this.opts.transport.sendTeam;
   }
 
   /**
@@ -1946,12 +1965,13 @@ export class GameSession {
   /** The pause menu's Switch team button: shown in team modes on hosts that support it; "Stay on …" while a switch waits. */
   private drawTeamButton(): void {
     const btn = $('pause-team') as HTMLButtonElement;
-    const open = this.teamSwitchOpen();
-    this.hud.switchTeam.can = open;
+    this.hud.switchTeam.can = this.teamSwitchOpen();
+    const by = this.pauser();
+    const open = this.teamSwitchOpen(by);
     btn.hidden = !open;
     if (!open) return;
-    const waiting = this.hud.switchTeam.pending;
-    const mine = this.hud.rosterTeam(this.slot);
+    const waiting = by ? by.teamPending : this.hud.switchTeam.pending;
+    const mine = this.hud.rosterTeam(by ? by.slot : this.slot);
     const label = waiting >= 0 ? `Stay on ${mine?.name ?? 'your team'}` : 'Switch team';
     if (btn.textContent !== label) btn.textContent = label;
     btn.title = waiting >= 0 ? `Call off your switch: stay on your team (${hintKey('switchTeam')})` : `Move to the other team at your next respawn; it is refused if it would leave the teams uneven (${hintKey('switchTeam')})`;
@@ -4175,6 +4195,10 @@ export class GameSession {
       poses: () => this.interp.sample(performance.now()),
       minimapBlips: (slot, hud, poses, uav) => this.minimapBlips(slot, hud, poses, uav),
       objectivePoint: () => this.objectivePoint,
+      spectateRule: (pureSpectator) => {
+        const local = this.opts.transport instanceof LocalTransport;
+        return spectateRule({ teamMode: !!this.rules && isTeamMode(this.rules.mode), pureSpectator, offline: local, runsMatch: local || this.hostState !== null });
+      },
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
     if (this.minimapMap) for (const o of this.others) o.seat.hud.minimap.setMap(this.minimapMap);

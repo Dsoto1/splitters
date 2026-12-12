@@ -1,4 +1,4 @@
-import { BUTTON_AUTO_RELOAD, CLASS_IDS, PLAYER, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, CLASS_IDS, NPC_ID_BASE, PLAYER, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { LowHealthWarning } from './lowHealth.ts';
@@ -16,7 +16,9 @@ import type { Transport } from './transport.ts';
 import { TriggerLatch } from './triggerLatch.ts';
 import { DEFAULT_FOV, type GameView } from './view.ts';
 import { WeaponRequest } from './weaponRequest.ts';
-import { CategoryPicks, categoryKeyPick, categoryOrder } from './wheelCategories.ts';
+import { CategoryPicks, WHEEL_CATEGORIES, type WheelCategory, byCategory, categoryKeyPick, categoryOrder } from './wheelCategories.ts';
+import { CategoryWheel, wheelEntries } from './weaponWheel.ts';
+import { SpectatorCam, followable, type SpectateRule } from './spectatorCam.ts';
 import type { PadChoice } from '../seatPad.ts';
 
 type Snapshot = Extract<ServerMessage, { t: 'snapshot' }>;
@@ -43,6 +45,8 @@ export interface SeatHost {
   poses(): readonly { slot: number; x: number; y: number; z: number; alive: boolean; yaw: number; pitch: number }[];
   minimapBlips(slot: number, hud: Hud, poses: readonly { slot: number; x: number; y: number; z: number; alive: boolean }[], uav: boolean): MinimapBlip[];
   objectivePoint(): Vec3 | null;
+  /** Whom someone out of play may watch (teammates only in a team match that others play in…). */
+  spectateRule(pureSpectator: boolean): SpectateRule;
 }
 
 /** How many ticks' halves (the host's `seats` word, the snapshot's own entry) wait for the other. */
@@ -92,6 +96,13 @@ export class SeatPlayer {
   private uav = 0;
   private jam = 0;
   private modeHud: ModeHud | null = null;
+  /** Their own weapon wheel, in their view's HUD (Y held, the right stick points, letting go picks). */
+  private readonly wheel: CategoryWheel;
+  /** Spectating by choice (the roster's word; the pause menu's Spectate / Join game for whoever paused), and whom they watch. */
+  spectator = false;
+  private readonly specCam = new SpectatorCam();
+  /** The team their switch waits for (-1: none), for the pause menu's button. */
+  teamPending = -1;
 
   constructor(
     readonly index: number,
@@ -104,6 +115,7 @@ export class SeatPlayer {
     input.padChoice = pad;
     this.seat.input = input;
     this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
+    this.wheel = new CategoryWheel(this.seat.hud.box);
   }
 
   /** The mode's HUD for this seat (the session makes it when the mode has one and the seat is in the match). */
@@ -146,7 +158,18 @@ export class SeatPlayer {
   roster(players: RosterEntry[]): void {
     this.seat.hud.setRoster(players);
     // This seat's own arms in its view are its character's.
-    const look = players.find((p) => p.slot === this.slot)?.look;
+    const mine = players.find((p) => p.slot === this.slot);
+    const watching = mine?.sp === 1;
+    if (watching !== this.spectator) {
+      this.spectator = watching;
+      this.specCam.reset();
+      const hud = this.seat.hud;
+      hud.setSpectating(null);
+      hud.setWatching(watching);
+      hud.showMessage(watching ? 'Spectating · Menu, then Join game, to play again' : 'Back in the game', 3);
+      if (watching && this.seat.local) this.seat.local.alive = false;
+    }
+    const look = mine?.look;
     if (look === undefined || look === this.look) return;
     this.look = look;
     const { view } = this.host;
@@ -183,6 +206,9 @@ export class SeatPlayer {
     for (const m of [this.states, this.bodies]) for (const k of m.keys()) if (k < tick - KEPT * 4 || (s && me && k <= tick)) m.delete(k);
     if (!local || !s || !me || s.slot !== this.slot || tick <= this.paired) return;
     this.paired = tick;
+    this.teamPending = s.me?.tm ?? -1;
+    // Spectating: a bot plays in their place, and its body is not theirs to follow.
+    if (this.spectator || !s.me) return;
     const input = this.seat.input;
     if (me.alive && !local.alive) {
       input.yaw = me.yaw;
@@ -250,11 +276,14 @@ export class SeatPlayer {
       const next = owned[(((i + wheel) % owned.length) + owned.length) % owned.length];
       if (next) this.ask(next);
     }
+    this.updateWheel(local, current);
 
-    const out = !local.alive && phase === 'playing';
+    if (this.spectator) local.alive = false;
+    const out = this.spectator || (!local.alive && phase === 'playing');
     input.padEngaged = host.playing();
-    input.spectating = false;
-    hud.setWatching(false);
+    input.spectating = this.spectator;
+    hud.setWatching(this.spectator);
+    const picks = this.spectator ? input.takeSpectate() : null;
     input.frame(dt);
     this.acc = Math.min(this.acc + dt, 0.25);
     let moving = false;
@@ -311,6 +340,20 @@ export class SeatPlayer {
       const aimed = local.aimAngles(input.yaw, input.pitch);
       view.setCamera(head, aimed.yaw, aimed.pitch, fov);
       view.firstPersonEye = true;
+    } else if (this.spectator) {
+      // Spectating: behind a player (the shoulder buttons pick the next one), as the first seat's follow camera.
+      view.firstPersonEye = false;
+      const list = followable(host.poses(), this.slot, host.spectateRule(true), (sl) => hud.team(sl)?.id, NPC_ID_BASE);
+      this.specCam.cycle(picks?.step ?? 0, list);
+      const watch = this.specCam.target(list);
+      if (watch) {
+        const pose = this.specCam.followPose(watch, (o, d, len) => local.physics.raycastWorld(o, d, len));
+        view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
+        hud.setSpectating(`Watching ${hud.name(watch.slot)}`, list.length > 1 ? 'LB / RB: next player' : '');
+      } else {
+        view.setCamera(head, input.yaw, input.pitch, fov);
+        hud.setSpectating('Nobody to watch', '');
+      }
     } else {
       // Down: the view stays where you fell until you are back.
       view.setCamera(head, input.yaw, input.pitch, fov);
@@ -382,6 +425,33 @@ export class SeatPlayer {
     view.useSeat(0);
   }
 
+  /**
+   * Their weapon wheel, once a frame (as the first seat's, Session.updateWheel): open while their controller holds it
+   * (alive, playing), showing what they carry in their own view; closed with a pick, they switch to it.
+   */
+  private updateWheel(local: LocalPlayer, current: number): void {
+    const input = this.seat.input;
+    input.canOpenWheel = local.alive && !this.spectator && local.inventory.size > 0;
+    if (input.wheelOpen && input.wheelKind === 'weapon' && !input.canOpenWheel) input.closeWheel(false);
+    if (input.wheelOpen && input.wheelKind === 'weapon') {
+      const owned = local.ownedCodes();
+      const groups = byCategory(owned);
+      const picks = new Map<WheelCategory, number>();
+      for (const cat of WHEEL_CATEGORIES) {
+        const p = this.categoryPicks.pick(cat, groups.get(cat)!);
+        if (p !== null) picks.set(cat, p);
+      }
+      // (A controller has no category keys: no key labels on their wheel.)
+      this.wheel.keyLabels = WHEEL_CATEGORIES.map(() => '');
+      this.wheel.show(wheelEntries(owned, local.inventory, current), picks);
+      this.wheel.aim(input.wheelAim.x, input.wheelAim.y);
+    }
+    const closed = input.takeWheelClose();
+    if (closed === null && ((input.wheelOpen && input.wheelKind === 'weapon') || !this.wheel.shown)) return;
+    const pick = this.wheel.hide();
+    if (closed && pick && local.inventory.has(pick) && pick !== current) this.ask(pick);
+  }
+
   private ask(code: number): void {
     this.seat.input.cancelThrow();
     this.weaponAsk.ask(code);
@@ -389,6 +459,8 @@ export class SeatPlayer {
 
   dispose(): void {
     this.seat.input.dispose();
+    this.wheel.hide();
+    this.wheel.el.remove();
     this.seat.hud.hide();
   }
 }
