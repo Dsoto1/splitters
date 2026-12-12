@@ -93,6 +93,12 @@ export interface GroundSeal {
  * (a hill the basement is dug into) stays, its cut a pit as before.
  */
 export const SEAL_LIP = 0.6;
+/**
+ * How far under a sky piece's top the sealed ground lies: 1 cm. The cut clips the ground exactly at the piece's edge,
+ * so no ground lies under the roof to fight with it, and the usual 5 cm (UNDER_FLOOR) left the roof's light side
+ * showing as a kerb all round.
+ */
+const SEAL_GAP = 0.01;
 
 export interface GroundBores {
   cuts: GroundCut[];
@@ -460,7 +466,7 @@ export function shapeGroundAtBores(t: TerrainData, bores: Pick<GroundBores, 'ope
   // edge hanging over the roof, open underneath: a light sliver along it (St. Jasper's basement roof by the chapel).
   for (const seal of bores.seals ?? []) {
     const q = touched(seal.x0, seal.z0, seal.x1, seal.z1);
-    const under = cmDown(seal.y - UNDER_FLOOR);
+    const under = cmDown(seal.y - SEAL_GAP);
     const lip = cmDown(seal.y + SEAL_LIP);
     for (let r = Math.max(0, q.r0); r <= Math.min(t.rows - 1, q.r1); r++) {
       for (let c = Math.max(0, q.c0); c <= Math.min(t.cols - 1, q.c1); c++) {

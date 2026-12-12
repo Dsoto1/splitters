@@ -501,7 +501,7 @@ describe("a basement open to the sky: the ground comes to its roof's edge (St. J
   it('ground a little over the roof comes down to just under its edge (before: it hung over the roof, open underneath)', () => {
     for (const y of [0.1, 0.3, 0.55]) {
       for (const h of [...round(basementIn(y), 0.02), ...round(basementIn(y), 0.6)]) {
-        expect(h, `ground ${y}`).toBeGreaterThan(-0.08);
+        expect(h, `ground ${y}`).toBeGreaterThan(-0.025);
         expect(h, `ground ${y}`).toBeLessThan(0);
       }
       // Further out, the ground as made.
