@@ -966,6 +966,9 @@ async function editoruxFlow(browser) {
   await page.hover('[data-tool="scenario:pad"]');
   const tip = await page.evaluate(() => ({ text: document.getElementById('ed-pal-tip')?.textContent ?? '', shown: !document.getElementById('ed-pal-tip')?.hidden }));
   check(tip.text.includes('Jump Pad') && tip.shown, `hovering a piece shows its name (${JSON.stringify(tip)})`);
+  // One box, not two: the menu's tooltip (it shows every data-tip on the page) keeps off a card that has its own.
+  const menuTip = await page.evaluate(() => [...document.querySelectorAll('.tip-card')].filter((c) => !c.hidden).map((c) => c.textContent.slice(0, 40)));
+  check(menuTip.length === 0, `and only the palette's own card shows over it (${JSON.stringify(menuTip)})`);
   // Fits at 1280×720 without sideways scrolling.
   await page.setViewportSize({ width: 1280, height: 720 });
   await frames(page, 3);

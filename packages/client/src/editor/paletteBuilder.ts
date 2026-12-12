@@ -304,7 +304,7 @@ export class PaletteBuilder {
       themeBtn.textContent = pack ? `Use theme (${coreThemes.get(pack.themes[0]!)?.displayName ?? pack.themes[0]})` : 'Use theme';
       // Gameplay pieces say what they are for in this pack.
       for (const b of document.querySelectorAll<HTMLElement>('#ed-palette .tile-btn[data-tool^="scenario:"]')) {
-        if (b.dataset.baseTip === undefined) b.dataset.baseTip = b.dataset.tip ?? '';
+        if (b.dataset.baseTip === undefined) b.dataset.baseTip = this.app.palette.tipOf(b);
         const why = pack?.gameplayNotes?.[b.dataset.tool!.slice('scenario:'.length) as ScenarioPaletteKey];
         this.app.palette.setTip(b, why ?? b.dataset.baseTip);
       }
