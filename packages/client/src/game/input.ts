@@ -137,6 +137,8 @@ export class InputState {
   /** Classes: how many classes there are (0: the match has none), and whether the class screen is open (L or ,): digits pick a class. */
   classCount = 0;
   classMenu = false;
+  /** The class the controller's d-pad is on, on the class screen. */
+  classCursor = 0;
   proneOn = false;
   /** Set by the session: right mouse fires the held weapon's second trigger instead of aiming (melee heavy swings). */
   altTrigger = false;
@@ -686,6 +688,9 @@ export class InputState {
     this.abort.abort();
   }
 
+  /** This seat's controller pressed Menu (split screen: the pause menu says who paused). */
+  onMenu: (() => void) | null = null;
+
   /** In play: the mouse is captured, or (phones and tablets) touch play is on. */
   get locked(): boolean {
     if (this.padOnly) return !this.blocked && this.padEngaged;
@@ -818,7 +823,22 @@ export class InputState {
     // View / Back shows the scoreboard while held; Menu opens the pause menu (the page lets the mouse go).
     p.back = !this.rangePicker && !!down[PAD.back];
     if (this.rangePicker && pressed(PAD.back)) this.onAction.get('rangePicker')?.();
-    if (pressed(PAD.start)) document.exitPointerLock?.();
+    if (pressed(PAD.start)) {
+      this.onMenu?.();
+      document.exitPointerLock?.();
+    }
+    // The class screen up (Classes): the d-pad moves over the classes, A picks, B puts it away; nothing else of the
+    // buttons plays meanwhile (the sticks still move and look).
+    if (this.classMenu && this.classCount) {
+      const n = this.classCount;
+      if (pressed(PAD.left) || pressed(PAD.up)) this.classCursor = (this.classCursor - 1 + n) % n;
+      if (pressed(PAD.right) || pressed(PAD.down)) this.classCursor = (this.classCursor + 1) % n;
+      if (pressed(PAD.a)) this.chooseClass(this.classCursor);
+      else if (pressed(PAD.b)) this.classMenu = false;
+      p.jump = p.use = p.leanL = p.leanR = false;
+      p.prev = down;
+      return;
+    }
     if (pressed(PAD.lt) && !this.spectating) this.aimLatch.press();
     p.jump = !!down[PAD.a];
     p.use = !!down[PAD.rb];

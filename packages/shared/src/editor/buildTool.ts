@@ -678,6 +678,17 @@ export interface MapEdge {
   side: Side;
 }
 
+/**
+ * A map bay edge named from the building's own bay: where only the bay across it is in a building on the level, that
+ * bay and its side (a house's south wall is the south side of its own bay, not the north side of the bay outside).
+ */
+export function ownEdge(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary = builtInSetPieces()): MapEdge {
+  if (buildingAt(doc, e.bay[0], e.bay[1], level, library)) return e;
+  const [dx, dy] = e.side === 'N' ? [0, 1] : e.side === 'S' ? [0, -1] : e.side === 'E' ? [1, 0] : [-1, 0];
+  const across: [number, number] = [e.bay[0] + dx, e.bay[1] + dy];
+  return buildingAt(doc, across[0], across[1], level, library) ? { bay: across, side: OPPOSITE[e.side] } : e;
+}
+
 /** The building an edge is on (one of its two bays is the building's on that level), and the edge in its frame. */
 function edgeOn(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary): { b: PlacedBuilding; st: BuildingStorey; bay: [number, number]; side: Side } | null {
   const [dx, dy] = SIDE_DIRS[e.side];
@@ -847,7 +858,7 @@ export function openingBuildsWall(doc: MapDocument, e: MapEdge, level: number, l
  * stairwell and the bay it arrives in, no walls, no roof; the rest of that level is drawn with Room or Floor, which
  * joins it. Where the storey above is there already, the stairwell and the arrival bay join it.
  */
-export function stairCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'] = 'straight', dir?: Side, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins'; free?: boolean }> {
+export function stairCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'] = 'straight', dir?: Side, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins'; free?: boolean; blocked?: boolean }> {
   const hit = buildingAt(doc, bx, by, level, library);
   if (!hit) return freeStair(doc, bx, by, level, kind, dir ?? 'N', library, opts.inPlace);
   const { b, storey } = hit;
@@ -858,6 +869,10 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   const frameDir = dir ? sideToFrame(b.placement, dir) : kind === 'ladder' ? ladderWall(storey, set, fx, fy) : awayFromWall(storey, set, fx, fy, kind);
   if (!frameDir) return { error: kind === 'spiral' ? 'No room for a spiral here: it arrives over the bay beside it, which must be in the building' : 'No room for a stair here: a flight needs this bay and the next one in the building' };
   const stair: BuildingStair = { kind, bay: bayKey(fx, fy), dir: frameDir, storeys: 1 };
+  // Nothing behind its first tread to step on from (a wall, or the building's edge): built as asked, and said (the
+  // hover's warning; the building card's Walkable check says it too).
+  const way = stairApproach(stair);
+  const blocked = !!way.side && !(set.has(bayKey(way.bay[0], way.bay[1])) && passable(edgeAt(storey, set, gridEdgeOf(fx, fy, way.side)).style));
   const taken = new Set((storey.stairs ?? []).flatMap((s) => stairBays(s).map(([x, y]) => bayKey(x, y))));
   // (The stairwell of a stair from below is open: no floor to stand a stair on.)
   const well = stairwells(b.def.building).get(storey.z) ?? new Set<string>();
@@ -883,7 +898,7 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
     up.bays = [...new Set([...up.bays, ...landing.bays])];
   }
   const r = writeBuilding(doc, b, building, library);
-  return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir), landing: fresh ? 'new' : 'joins' };
+  return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir), landing: fresh ? 'new' : 'joins', ...(blocked ? { blocked: true } : {}) };
 }
 
 /**

@@ -3035,6 +3035,8 @@ export class Match {
       // (Its side from the start, not from the director's first pass a second in: the first spots taken at spawn kept no
       // spacing from teammates', and two of a side's snipers held spots 18 m apart for half a minute.)
       if (this.teams && c.faction) plan.side ??= c.faction;
+      // (Its side's pickup claims from the start too: the first rush for the items is when a side's bots herd most.)
+      if (plan.side) plan.claims ??= this.director.claimsFor(plan.side);
     }
     // Bots that spawned this tick, before their roles were known: a sniper takes the weapon set's scoped gun now.
     for (const c of bots) this.rearmForRole(c);

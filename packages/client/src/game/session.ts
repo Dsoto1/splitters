@@ -219,7 +219,7 @@ import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
 import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
-import { SeatPlayer } from './seatPlayer.ts';
+import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { splitHud } from './couch.ts';
 import { couchSeats, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
@@ -1280,6 +1280,20 @@ export class GameSession {
         },
         overlay: () => document.getElementById('bm-pick-wrap') ?? document.getElementById('bot-manager') ?? document.getElementById('leave-confirm') ?? document.getElementById('online-confirm') ?? this.mapPicker,
         opened: () => this.drawPause(true),
+        // Split screen: every seated player's controller drives the menu; the one who paused, or the first, resumes
+        // with Menu; only the first turns Reduce flashing off (docs/SPLIT_SCREEN.md, "Reduce flashing").
+        pads: () => {
+          const out: { seat: number; pad: Gamepad }[] = [];
+          const first = seatPad(this.input.padChoice);
+          if (first) out.push({ seat: 0, pad: first });
+          for (const o of this.others) {
+            const pad = seatPad(o.seat.input?.padChoice ?? 'none');
+            if (pad) out.push({ seat: o.index, pad });
+          }
+          return out;
+        },
+        pausedBy: () => this.pausedBy,
+        guarded: (seat, el) => (seat > 0 && el?.id === 'reduce-flashing' && (el as HTMLInputElement).checked ? `Only ${seatName(0)} can turn this off` : null),
         // MapMaker TEST: back from the top goes back to MapMaker.
         ...(opts.exitOnF5 ? { top: { label: 'MapMaker', act: () => this.exit() } } : opts.range ? { top: { label: opts.rangeBack ?? 'Armory', act: () => this.exit() } } : {}),
       },
@@ -1289,7 +1303,9 @@ export class GameSession {
     $('pause-class').addEventListener(
       'click',
       () => {
-        this.input.classMenu = true;
+        // Split screen: the class screen of the player who paused.
+        const by = this.others.find((o) => o.index === this.pausedBy)?.seat.input;
+        (by ?? this.input).classMenu = true;
         lock();
       },
       { signal },
@@ -1830,6 +1846,12 @@ export class GameSession {
     $('pause').hidden = this.input.locked || !this.local || this.closed || ((this.loadingUp || this.phase === 'countdown' || !this.engaged) && !this.pauseAsked) || vote || !!this.picker?.isOpen;
     this.showFightHint(!this.input.locked && !!this.local && !this.closed && !this.engaged && !this.pauseAsked && !this.loadingUp && !vote && !this.picker?.isOpen);
     if (was && !$('pause').hidden) {
+      // Split screen: the menu says who paused (the seat whose controller pressed Menu; Esc is the first player's).
+      this.pausedBy = this.pauseAsk && performance.now() - this.pauseAsk.at < 1500 ? this.pauseAsk.seat : 0;
+      this.pauseAsk = null;
+      $('pause-heading').textContent = this.others.length ? `Paused by ${seatName(this.pausedBy)}` : 'Paused';
+      for (const n of document.querySelectorAll('#pause .pause-refused')) n.remove();
+      this.pauseMenu.opening();
       this.drawPause(true);
       ($('resume') as HTMLButtonElement).focus({ preventScroll: true });
     }
@@ -1846,6 +1868,7 @@ export class GameSession {
       this.hud.renderPauseScores($('pause-scores'), this.scores, this.slot, this.phase === 'intermission');
     }
     ($('pause-class') as HTMLButtonElement).hidden = !this.classesOn;
+    $('pause-class').textContent = this.others.length ? `Change class (${seatName(this.pausedBy)})` : 'Change class';
     this.drawSpectateButton();
     this.drawLoadoutLink();
   }
@@ -2844,6 +2867,7 @@ export class GameSession {
     this.ambience?.stop();
     this.opts.audio.roomEcho = null;
     this.opts.audio.stopAll();
+    for (const o of this.others) o.setModeHud(null);
     this.modeHud?.dispose();
     this.forts?.dispose();
     this.rouletteHud?.dispose();
@@ -2978,6 +3002,8 @@ export class GameSession {
         this.sfx.topScorer = () => topScorer(this.scores, this.slot);
         this.sfx.bombAttackers = () => (msg.rules.mode === 'core.bomb' ? (this.teamIds?.[0] ?? null) : null);
         this.hud.minimap.setMap(loaded.map);
+        this.minimapMap = loaded.map;
+        for (const o of this.others) o.seat.hud.minimap.setMap(loaded.map);
         void this.opts.portrait?.then((src) => this.portraitLook === null && this.hud.setPortrait(src), () => undefined);
         const geometry = buildMapGeometry(loaded.map);
         // Breakable walls from the geometry just built (sim/breakWalls.ts: the view, the prediction bodies and the effects read them).
@@ -3041,6 +3067,7 @@ export class GameSession {
           this.matchFinds = [];
         }
         if (teams && (msg.rules.mode === 'core.ctf' || msg.rules.mode === 'core.forts' || msg.rules.mode === 'core.koth' || msg.rules.mode === 'core.elim' || msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.hostage' || msg.rules.mode === 'core.breakthrough')) this.modeHud = new ModeHud(this.hud, this.view, loaded.map, teams, msg.rules.mode, () => this.slot);
+        for (const o of this.others) o.setModeHud(this.modeHud?.forSeat(o.seat.hud, () => o.slot) ?? null);
         // The end-of-match awards and the revenge and nemesis callouts (every mode: awardsHud.ts).
         this.awardsHud?.dispose();
         this.awardsHud = new AwardsHud(this.hud, () => this.slot, () => this.squadHud.current?.id ?? null);
@@ -3744,6 +3771,7 @@ export class GameSession {
         if (msg.slot === null && msg.reason) this.hud.note(`${seatName(msg.i)} can't join: ${msg.reason}`);
         o.seated(msg.slot ?? -1, this.couchInfo?.teams ?? null, this.couchInfo?.mode ?? '', this.couchInfo?.map ?? '');
         if (this.lastRoster) o.roster(this.lastRoster);
+        o.setModeHud(msg.slot !== null && msg.slot !== undefined && this.modeHud ? this.modeHud.forSeat(o.seat.hud, () => o.slot) : null);
         this.view.setSeatSlots([this.slot, ...this.others.map((x) => x.slot)]);
         break;
       }
@@ -3830,6 +3858,9 @@ export class GameSession {
   private stagedAt = 0;
   /** Esc was pressed while the pause menu waited (loading, the countdown): it shows from then on. */
   private pauseAsked = false;
+  /** Split screen: the seat whose controller last pressed Menu (null: nobody since the menu last opened), and who paused. */
+  private pauseAsk: { seat: number; at: number } | null = null;
+  private pausedBy = 0;
   private boardUntil = 0;
 
   /** The match's goal and the Tab board join the loading screen (once). */
@@ -4120,6 +4151,10 @@ export class GameSession {
    * this session's own player, as ever; a match with one seat has none here and runs as it always did.
    */
   private others: SeatPlayer[] = [];
+  /** The scenario's marked objective (the first active one that points at something), for every seat's marker. */
+  private objectivePoint: Vec3 | null = null;
+  /** The map the minimaps draw (a seat that sits down later gets it too). */
+  private minimapMap: MapDocument | null = null;
   private couchInfo: { teams: Parameters<Hud['setTeams']>[0]; mode: string; map: string } | null = null;
   private undoSplit: (() => void) | null = null;
 
@@ -4133,7 +4168,7 @@ export class GameSession {
     const { boxes, undo } = splitHud(n);
     this.undoSplit = undo;
     this.view.setSeats(n);
-    const host = {
+    const host: SeatHost = {
       view: this.view,
       transport,
       canvas: this.opts.canvas,
@@ -4144,10 +4179,18 @@ export class GameSession {
       scores: () => this.scores,
       allied: () => this.allied,
       playing: () => !this.closed && !this.loadingUp && $('pause').hidden,
+      classesOn: () => this.classesOn,
+      classesFull: (slot: number, current: number | null) => this.classesFull(slot, current),
       makeLocal: (slot: () => number, hud: Hud) => this.makeLocal(slot, hud),
+      poses: () => this.interp.sample(performance.now()),
+      minimapBlips: (slot, hud, poses, uav) => this.minimapBlips(slot, hud, poses, uav),
+      objectivePoint: () => this.objectivePoint,
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
+    if (this.minimapMap) for (const o of this.others) o.seat.hud.minimap.setMap(this.minimapMap);
     for (const o of this.others) transport.addSeat!(o.index, seatName(o.index));
+    this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now() });
+    for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now() });
     (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
   }
 
@@ -4159,6 +4202,8 @@ export class GameSession {
     this.undoSplit?.();
     this.undoSplit = null;
     this.input.padChoice = 'first';
+    this.input.onMenu = null;
+    this.pauseAsk = null;
     this.view.setSeats(1);
     delete (window as unknown as { __couch?: unknown }).__couch;
   }
@@ -4231,13 +4276,13 @@ export class GameSession {
   }
 
   /** Classes: which classes are at the limit on your side (the server refuses them). */
-  private classesFull(): boolean[] {
+  private classesFull(self = this.slot, current: number | null = this.myClass?.[0] ?? null): boolean[] {
     const limit = this.rules?.classLimit ?? 0;
-    const mine = this.hud.team(this.slot)?.id;
+    const mine = this.hud.team(self)?.id;
     return CLASS_IDS.map((_, i) => {
-      if (!limit || this.myClass?.[0] === i) return false;
+      if (!limit || current === i) return false;
       let n = 0;
-      for (const [slot, cl] of this.classOf) if (slot !== this.slot && cl === i && (!mine || this.hud.team(slot)?.id === mine)) n++;
+      for (const [slot, cl] of this.classOf) if (slot !== self && cl === i && (!mine || this.hud.team(slot)?.id === mine)) n++;
       return n >= limit;
     });
   }
@@ -4360,8 +4405,9 @@ export class GameSession {
     // Marker for the first active objective that points at something.
     const marked = map.logic.objectives.find((o, i) => o.marker && OBJECTIVE_STATES[sc.objectives[i] ?? 0] === 'active');
     const markerEntity = marked ? map.entities.find((m) => m.id === marked.marker) : undefined;
+    this.objectivePoint = markerEntity ? { x: markerEntity.position[0], y: markerEntity.position[1] + 1.6, z: markerEntity.position[2] } : null;
     if (markerEntity && local.alive) {
-      const p = { x: markerEntity.position[0], y: markerEntity.position[1] + 1.6, z: markerEntity.position[2] };
+      const p = this.objectivePoint!;
       const screen = this.view.project(p);
       const eye = local.eye;
       this.hud.setMarker(screen && { ...screen, dist: Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) });
@@ -4532,6 +4578,40 @@ export class GameSession {
     }
   }
   private hintShown = false;
+
+  /**
+   * The minimap's dots for the player in `slot` (the first seat, or a split screen seat with its own HUD): teammates,
+   * the squad's (first seat only), the mode's objectives, their team's pings, and every enemy during their UAV sweep.
+   */
+  private minimapBlips(slot: number, hud: Hud, poses: readonly { slot: number; x: number; y: number; z: number; alive: boolean }[], uav: boolean): MinimapBlip[] {
+    const own = slot === this.slot;
+    // Teammates on the minimap (co-op: every player is one).
+    const mine = hud.team(slot);
+    const coop = this.allied;
+    const shown = poses.filter((p) => p.slot !== slot && p.slot < NPC_ID_BASE && p.alive && (coop || (mine && hud.team(p.slot)?.id === mine.id)));
+    const visible = shown.map((p) => p.slot);
+    // Teammates wear their team's symbol (Colour vision: teamSymbols.ts).
+    const blips: MinimapBlip[] = shown.map((p) => ({ x: p.x, z: p.z, color: coop ? '#2ecc71' : mine!.color, ...(coop ? {} : { sym: hud.teamIndex(p.slot) }) }));
+    // Fireteams: your squadmates in the squad's colour (ringed), and its order's place (Part 2).
+    if (own && this.squadHud.current) {
+      const mates = new Map(poses.map((p) => [p.slot, p] as const));
+      for (let i = blips.length - 1; i >= 0; i--) if (this.squadHud.isMate(visible[i]!, slot)) blips.splice(i, 1);
+      blips.push(...this.squadHud.blips(slot, (slot) => mates.get(slot) ?? null));
+    }
+    // The mode's objectives (Breakthrough's in play), pinned to the rim when out of range.
+    blips.push(...(this.modeHud?.minimapBlips() ?? []));
+    // Pings show on the minimap too.
+    if (own || coop || (mine && this.hud.team(this.slot)?.id === mine.id)) for (const p of this.pings) blips.push({ x: p.at.x, z: p.at.z, color: pingStyle(p.kind ?? (p.target !== undefined ? 'enemy' : undefined)).color });
+    // A UAV sweep puts every enemy (and hostile NPC) on the map too.
+    if (uav) {
+      for (const p of poses) {
+        if (p.slot === slot || !p.alive || blips.length > 64) continue;
+        const ally = p.slot < NPC_ID_BASE && (coop || (mine && hud.team(p.slot)?.id === mine.id));
+        if (!ally) blips.push({ x: p.x, z: p.z, color: '#ff3b3b', ...(p.slot < NPC_ID_BASE && hud.teamIndex(p.slot) >= 0 ? { sym: hud.teamIndex(p.slot) } : {}) });
+      }
+    }
+    return blips;
+  }
 
   /** Team pings as screen markers (or edge arrows), following a pinged enemy while they're seen. */
   private updatePings(local: LocalPlayer, poses: readonly { slot: number; x: number; y: number; z: number; alive: boolean }[], now: number): void {
@@ -5367,7 +5447,7 @@ export class GameSession {
       // A scope or optic in hand: Shift holds your breath through it, so it doesn't let a toggled aim go.
       this.input.breathScope = !!local.weapon?.view.zoomFov || !!local.weapon?.view.optic;
       this.hud.setMessageMenu(this.input.msgMenu && this.rules?.emotes !== false, QUICK_MESSAGES);
-      this.hud.setClassMenu(this.classesOn && this.input.classMenu, this.classesOn ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: this.classesFull(), fav: this.favClassIndex(), pick: (i) => this.input.chooseClass(i) } : null);
+      this.hud.setClassMenu(this.classesOn && this.input.classMenu, this.classesOn ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: this.classesFull(), fav: this.favClassIndex(), ...(seatPad(this.input.padChoice) ? { cursor: this.input.classCursor } : {}), pick: (i) => this.input.chooseClass(i) } : null);
       this.hud.setStatusLines(this.classStatusLines());
       this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, this.streakLabel(), local.power);
       // A spectator isn't waiting to respawn: no "Respawning…".
@@ -5522,31 +5602,7 @@ export class GameSession {
     this.hud.renderScoreboard(!progressUp && (this.input.scoreboardShown || this.phase === 'intermission' || (this.stagedAt > 0 && (this.loadingUp || performance.now() < this.boardUntil))), this.scores, this.slot, this.phase === 'intermission');
     this.hud.setTeamScore(this.scores, this.slot, this.rules?.scoreLimit ?? 0, this.allied);
     if (local) {
-      // Teammates on the minimap (co-op: every player is one).
-      const mine = this.hud.team(this.slot);
-      const coop = this.allied;
-      const shown = poses.filter((p) => p.slot !== this.slot && p.slot < NPC_ID_BASE && p.alive && (coop || (mine && this.hud.team(p.slot)?.id === mine.id)));
-      const visible = shown.map((p) => p.slot);
-      // Teammates wear their team's symbol (Colour vision: teamSymbols.ts).
-      const blips: MinimapBlip[] = shown.map((p) => ({ x: p.x, z: p.z, color: coop ? '#2ecc71' : mine!.color, ...(coop ? {} : { sym: this.hud.teamIndex(p.slot) }) }));
-      // Fireteams: your squadmates in the squad's colour (ringed), and its order's place (Part 2).
-      if (this.squadHud.current) {
-        const mates = new Map(poses.map((p) => [p.slot, p] as const));
-        for (let i = blips.length - 1; i >= 0; i--) if (this.squadHud.isMate(visible[i]!, this.slot)) blips.splice(i, 1);
-        blips.push(...this.squadHud.blips(this.slot, (slot) => mates.get(slot) ?? null));
-      }
-      // The mode's objectives (Breakthrough's in play), pinned to the rim when out of range.
-      blips.push(...(this.modeHud?.minimapBlips() ?? []));
-      // Pings show on the minimap too.
-      for (const p of this.pings) blips.push({ x: p.at.x, z: p.at.z, color: pingStyle(p.kind ?? (p.target !== undefined ? 'enemy' : undefined)).color });
-      // A UAV sweep puts every enemy (and hostile NPC) on the map too.
-      if (this.uav > 0) {
-        for (const p of poses) {
-          if (p.slot === this.slot || !p.alive || blips.length > 64) continue;
-          const ally = p.slot < NPC_ID_BASE && (coop || (mine && this.hud.team(p.slot)?.id === mine.id));
-          if (!ally) blips.push({ x: p.x, z: p.z, color: '#ff3b3b', ...(p.slot < NPC_ID_BASE && this.hud.teamIndex(p.slot) >= 0 ? { sym: this.hud.teamIndex(p.slot) } : {}) });
-        }
-      }
+      const blips = this.minimapBlips(this.slot, this.hud, poses, this.uav > 0);
       // Jammed by an enemy Counter-UAV: no blips at all.
       this.hud.minimap.update(local.eye.x, local.eye.z, this.input.yaw, this.jam > 0 ? [] : blips);
       // The whole map (M): the same dots, the map entire, north up.

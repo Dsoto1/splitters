@@ -83,6 +83,17 @@ export class Hud {
   }
 
   private readonly root = this.$('hud');
+  /** This HUD's box (the whole page, or a split screen view's part of it) and its size in CSS px. */
+  get box(): HTMLElement {
+    return this.root;
+  }
+  size(): { w: number; h: number } {
+    return { w: this.root.clientWidth || innerWidth, h: this.root.clientHeight || innerHeight };
+  }
+  /** An element of this HUD by id (a split screen view's HUD is a copy: ids repeat across them). */
+  part<T extends HTMLElement>(id: string): T {
+    return this.$<T>(id);
+  }
   private readonly health = this.$('health');
   private readonly timer = this.$('timer');
   private readonly countdown = this.$('countdown');
@@ -267,14 +278,15 @@ export class Hud {
    * does; your class and the one you asked for marked, full ones dimmed.
    * Clicking one picks it (when the pointer is free); so does its number key.
    */
-  setClassMenu(open: boolean, menu: { current: number | null; next: number | null; full: readonly boolean[]; /** Your favourite class (Profile), marked ★; -1 for none. */ fav?: number; pick: (index: number) => void } | null): void {
-    let el = document.getElementById('class-menu');
+  setClassMenu(open: boolean, menu: { current: number | null; next: number | null; full: readonly boolean[]; /** Your favourite class (Profile), marked ★; -1 for none. */ fav?: number; /** The class a controller's d-pad is on (A picks it); none without a controller. */ cursor?: number; pick: (index: number) => void } | null): void {
+    // (Each player's own, in their own box: split screen.)
+    let el = this.root.querySelector<HTMLElement>(':scope > #class-menu');
     if (!open || !menu) {
       if (el) el.hidden = true;
       this.lastClassMenu = '';
       return;
     }
-    const key = `${menu.current}|${menu.next}|${menu.fav ?? -1}|${menu.full.join()}`;
+    const key = `${menu.current}|${menu.next}|${menu.fav ?? -1}|${menu.cursor ?? -1}|${menu.full.join()}`;
     if (!el) {
       el = document.createElement('div');
       el.id = 'class-menu';
@@ -288,7 +300,7 @@ export class Hud {
     CLASS_IDS.forEach((id, i) => {
       const def = CLASS_DEFS[id];
       const b = document.createElement('button');
-      b.className = [i === menu.current ? 'on' : '', i === menu.next && menu.next !== menu.current ? 'next' : '', menu.full[i] ? 'full' : ''].filter(Boolean).join(' ');
+      b.className = [i === menu.current ? 'on' : '', i === menu.next && menu.next !== menu.current ? 'next' : '', menu.full[i] ? 'full' : '', i === menu.cursor ? 'cur' : ''].filter(Boolean).join(' ');
       b.innerHTML = `<kbd>${i + 1}</kbd><b>${escapeHtml(def.name)}</b>${i === menu.fav ? ' <span class="fav" title="Your favourite class (Profile)">★</span>' : ''} · ${def.role} · ${def.health} HP${i === menu.current ? ' · <em>playing</em>' : i === menu.next ? ' · <em>next</em>' : menu.full[i] ? ' · full' : ''}<small>${escapeHtml(def.blurb)}</small>`;
       b.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -296,7 +308,7 @@ export class Hud {
       });
       grid.append(b);
     });
-    el.replaceChildren(Object.assign(document.createElement('b'), { textContent: 'Choose your class' }), grid, Object.assign(document.createElement('small'), { textContent: 'Number keys or click · L or , opens and closes this · a new class starts at your next spawn (straight away if you have only just spawned)' }));
+    el.replaceChildren(Object.assign(document.createElement('b'), { textContent: 'Choose your class' }), grid, Object.assign(document.createElement('small'), { textContent: `${menu.cursor === undefined ? 'Number keys or click · L or , opens and closes this' : 'D-pad and A pick · B closes this'} · a new class starts at your next spawn (straight away if you have only just spawned)` }));
   }
 
   /** Your own slot (the session sets it at the welcome): free-for-all parties' names (ffaParty.ts). */
