@@ -20529,6 +20529,66 @@ async function splitscreenFlow(browser) {
     check(label === 'Change class (Player 2)' && again[0] === false && again[1] === true && errs.length === 0, `paused by the second player, Change class is theirs and opens their class screen only (${JSON.stringify({ label, again, errs })})`);
     await context.close();
   }
+  // The second player's own low-health warning, minimap, objective markers and damage numbers (Capture the Flag).
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.addInitScript(() => localStorage.setItem('tiletrigger.damageNumbers', '1'));
+    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=fort_meadow&gamemode=core.ctf&seats=2`);
+    await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(240000) }).catch(() => {});
+    const second = await page.evaluate(() => window.__couch?.seats?.[0]?.slot ?? -1);
+    // Each view: its own minimap, the flags' state, and a marker on the flag to take, all inside the view.
+    const views = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => {
+      const box = h.getBoundingClientRect();
+      const inside = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1; };
+      const low = h.querySelector(':scope > #low-health');
+      return { minimap: inside(h.querySelector('#minimap')), status: h.querySelector('#mode-status')?.textContent ?? '', markers: [...h.querySelectorAll('#mode-markers > *')].map((m) => [m.textContent.trim(), inside(m)]), low: low ? Number(getComputedStyle(low).opacity) : 0, nums: [...h.querySelectorAll('.dmg-num')].filter((n) => n.style.visibility !== 'hidden' && inside(n)).map((n) => n.textContent) };
+    }));
+    await page.waitForFunction(() => [...document.querySelectorAll('#hud')].every((h) => h.querySelector('#mode-markers > *') && h.querySelector('#mode-status')?.textContent), null, { timeout: T(20000) }).catch(() => {});
+    const hud = await views();
+    check(hud.length === 2 && hud.every((v) => v.minimap && /flag/i.test(v.status) && v.markers.length > 0 && v.markers.every((m) => /\d+ m/.test(m[0]) && m[1])) && errs.length === 0, `Capture the Flag with two players: each view has its own minimap, the flags' state and markers inside it (${JSON.stringify({ hud, errs })})`);
+    // Hurt badly, the second player gets the warning at the edge of their view; the first, unhurt, does not.
+    // An enemy right in front of them: their hit floats its damage in their view only.
+    await sim(page, (m, me, a) => {
+      const c = m.slots[a.slot];
+      const foe = m.slots.find((s) => s && s !== c && s.faction !== c.faction);
+      c.yaw = a.yaw;
+      c.health = 15;
+      foe.move = { ...foe.move, pos: { x: c.move.pos.x + Math.sin(a.yaw) * 1.6, y: c.move.pos.y, z: c.move.pos.z + Math.cos(a.yaw) * 1.6 }, velY: 0, grounded: true };
+      foe.maxHealth = foe.health = 100000;
+      foe.speedMul = 0;
+    }, { slot: second, yaw: await page.evaluate(() => { const i = window.__couch.seats[0].seat.input; i.pitch = 0; return i.yaw; }) }).catch(() => {});
+    const warned = await page.waitForFunction(() => Number(getComputedStyle(document.querySelectorAll('#hud')[1].querySelector(':scope > #low-health') ?? document.body).opacity) > 0.1 && document.querySelectorAll('#hud')[1].querySelector(':scope > #low-health'), null, { timeout: T(15000) }).then(() => true, () => false);
+    // Every number noted as it is first placed (it lives under a second: a later look can miss it).
+    await page.evaluate(() => {
+      window.__dmg2 = [[], []];
+      [...document.querySelectorAll('#hud')].forEach((h, i) => {
+        const note = (el) => {
+          if (!el.classList?.contains('dmg-num') || el.style.visibility === 'hidden' || el.dataset.noted) return;
+          el.dataset.noted = '1';
+          const r = el.getBoundingClientRect();
+          const box = h.getBoundingClientRect();
+          window.__dmg2[i].push({ text: el.textContent, inside: r.width > 0 && r.top >= box.top && r.bottom <= box.bottom && r.left >= box.left && r.right <= box.right });
+        };
+        new MutationObserver((changes) => { for (const c of changes) note(c.target); }).observe(h.querySelector('#damage-numbers'), { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+      });
+    });
+    let numbered = [];
+    for (let i = 0; i < 16 && !numbered.length; i++) {
+      await page.evaluate((on) => (window.__autoInput1 = { buttons: on ? 2 : 0 }), i % 2 === 0);
+      await page.waitForFunction(() => window.__dmg2[1].length > 0, null, { timeout: T(2500) }).catch(() => {});
+      numbered = await page.evaluate(() => window.__dmg2[1]);
+    }
+    const other = await page.evaluate(() => window.__dmg2[0]);
+    await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
+    const low = (await views()).map((v) => v.low);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-ctf.png` });
+    check(warned && low[0] === 0 && low[1] > 0.1 && numbered.length > 0 && numbered.every((n) => n.inside && Number(n.text) > 0) && other.length === 0 && errs.length === 0, `the second player's low-health warning and damage numbers show in their view only (${JSON.stringify({ warned, low, numbered, other, errs })})`);
+    await context.close();
+  }
   // One seat: the page as it always was.
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });

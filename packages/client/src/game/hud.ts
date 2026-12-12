@@ -83,6 +83,17 @@ export class Hud {
   }
 
   private readonly root = this.$('hud');
+  /** This HUD's box (the whole page, or a split screen view's part of it) and its size in CSS px. */
+  get box(): HTMLElement {
+    return this.root;
+  }
+  size(): { w: number; h: number } {
+    return { w: this.root.clientWidth || innerWidth, h: this.root.clientHeight || innerHeight };
+  }
+  /** An element of this HUD by id (a split screen view's HUD is a copy: ids repeat across them). */
+  part<T extends HTMLElement>(id: string): T {
+    return this.$<T>(id);
+  }
   private readonly health = this.$('health');
   private readonly timer = this.$('timer');
   private readonly countdown = this.$('countdown');

@@ -2873,9 +2873,13 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
    the page's; what the screen shows once for everyone (the score bar, the board, loading, the map) stays in the first. */
 #hud.hud-split { overflow: hidden; }
 #hud.hud-seat { border-top: 2px solid #05080a; }
-#hud.hud-seat #loading-screen, #hud.hud-seat #scoreboard, #hud.hud-seat #perf, #hud.hud-seat #bigmap, #hud.hud-seat #minimap,
-#hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner, #hud.hud-seat #scorebar, #hud.hud-seat #mode-status,
-#hud.hud-seat #objectives, #hud.hud-seat #sc-timers, #hud.hud-seat #mode-markers { display: none !important; }
+#hud.hud-seat #loading-screen, #hud.hud-seat #scoreboard, #hud.hud-seat #perf, #hud.hud-seat #bigmap,
+#hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner, #hud.hud-seat #scorebar,
+#hud.hud-seat #objectives, #hud.hud-seat #sc-timers { display: none !important; }
+/* A view's minimap is smaller: the view is half the screen's height or less. */
+#hud.hud-split #minimap { left: 10px; top: 8px; width: 116px; height: 116px; }
+/* The message line sits under the mode's status strip (20% of a half-height view is on top of it). */
+#hud.hud-split #message { top: 104px; }
 
 /* Match setup → Players: who plays on this screen and with what. */
 .couch-seats { display: grid; gap: 6px; margin: 4px 0; }

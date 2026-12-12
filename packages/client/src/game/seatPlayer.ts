@@ -1,5 +1,9 @@
-import { BUTTON_AUTO_RELOAD, CLASS_IDS, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
-import { autoReloadOn } from './combatReadouts.ts';
+import { BUTTON_AUTO_RELOAD, CLASS_IDS, PLAYER, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
+import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
+import { reduceFlashing } from './reduceFlashing.ts';
+import { LowHealthWarning } from './lowHealth.ts';
+import type { MinimapBlip } from './minimap.ts';
+import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { Hud } from './hud.ts';
 import { InputState } from './input.ts';
@@ -35,6 +39,10 @@ export interface SeatHost {
   classesFull(slot: number, current: number | null): boolean[];
   /** A local player for this map, set up as the first seat's is (its pads, ladders, rules…). */
   makeLocal(slot: () => number, hud: Hud): LocalPlayer | null;
+  /** Everyone as drawn this frame, the minimap's dots for a player, and the scenario's marked objective. */
+  poses(): readonly { slot: number; x: number; y: number; z: number; alive: boolean; yaw: number; pitch: number }[];
+  minimapBlips(slot: number, hud: Hud, poses: readonly { slot: number; x: number; y: number; z: number; alive: boolean }[], uav: boolean): MinimapBlip[];
+  objectivePoint(): Vec3 | null;
 }
 
 /** How many ticks' halves (the host's `seats` word, the snapshot's own entry) wait for the other. */
@@ -48,7 +56,8 @@ const KEPT = 12;
  * The first cut plays on foot: move, look, jump, crouch, sprint, fire, aim, reload, switch weapons, throw, die and
  * come back. Not yet here (the first seat's code in session.ts still has them only for itself): vehicle seats' own
  * cameras, the weapon and order wheels, the kill cam and spectating, the class menu, chat, its own pause menu, and
- * its own ears (sound is heard from the first seat).
+ * its own ears (sound is heard from the first seat). Since then: the class screen, the low-health warning, the minimap, the
+ * mode's status and markers and damage numbers are here.
  */
 export class SeatPlayer {
   readonly seat: Seat;
@@ -77,6 +86,12 @@ export class SeatPlayer {
   private shieldLeft: number | undefined;
   /** This seat's class as the host has it (current, next, ability…), Classes only. */
   private myClass: readonly number[] | null = null;
+  /** Their own low-health warning, damage numbers, UAV and jam seconds, and the mode's HUD (objectives, markers). */
+  private readonly lowHealth = new LowHealthWarning();
+  private readonly damageNumbers: DamageNumbers;
+  private uav = 0;
+  private jam = 0;
+  private modeHud: ModeHud | null = null;
 
   constructor(
     readonly index: number,
@@ -88,6 +103,13 @@ export class SeatPlayer {
     const input = new InputState(host.canvas, { padOnly: true, index });
     input.padChoice = pad;
     this.seat.input = input;
+    this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
+  }
+
+  /** The mode's HUD for this seat (the session makes it when the mode has one and the seat is in the match). */
+  setModeHud(m: ModeHud | null): void {
+    this.modeHud?.dispose();
+    this.modeHud = m;
   }
 
   get slot(): number {
@@ -111,6 +133,7 @@ export class SeatPlayer {
     this.toReconcile = null;
     this.livedBefore = false;
     this.weaponAsk.clear();
+    this.damageNumbers.reset();
     // Classes: the class screen comes up as they sit down, and each time they die.
     const input = this.seat.input;
     this.myClass = null;
@@ -145,6 +168,7 @@ export class SeatPlayer {
     const hud = this.seat.hud;
     hud.setLife(msg.players);
     hud.updateRanks(msg.score, this.slot);
+    this.modeHud?.snapshot(msg.md);
     const me = msg.players.find((p) => p.s === this.slot);
     if (!me) return;
     this.bodies.set(msg.tick, me);
@@ -168,6 +192,9 @@ export class SeatPlayer {
     }
     this.shieldLeft = me.sw;
     this.myClass = s.me?.cl ?? null;
+    this.uav = s.me?.uv ?? 0;
+    this.jam = s.me?.jm ?? 0;
+    this.damageNumbers.take(s.me?.dd, performance.now());
     if (!me.alive && local.alive && this.host.classesOn()) input.classMenu = true;
     this.toReconcile = [me, s.ack, s.me, tick];
     if ((me.alive === 1) !== local.alive) this.reconcile();
@@ -185,6 +212,7 @@ export class SeatPlayer {
   event(ev: GameEvent): void {
     const hud = this.seat.hud;
     const me = this.slot;
+    this.modeHud?.event(ev);
     if (ev.e === 'kill') hud.kill(ev.killer, ev.victim, ev.weapon, me, !!ev.hs, !!ev.tk, ev.as);
     else if (ev.e === 'shot') {
       const hits = ev.hit;
@@ -338,7 +366,19 @@ export class SeatPlayer {
     const classes = host.classesOn();
     hud.setClassMenu(classes && input.classMenu, classes ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: host.classesFull(this.slot, this.myClass?.[0] ?? null), cursor: input.classCursor, pick: (i) => input.chooseClass(i) } : null);
     hud.tickHeavy();
-    void now;
+    // Their own low-health warning (the red edge and its slow beat; the sound and the greying are the first seat's).
+    const clock = performance.now();
+    const w = this.lowHealth.update(clock, local.health / PLAYER.maxHealth, local.alive, reduceFlashing());
+    hud.setLowHealth(w.edge, w.pulse);
+    // Their own minimap, the mode's objectives and markers, the scenario's marker and their damage numbers, all
+    // placed in their own view (GameView.project works in the seat in use).
+    const poses = host.poses();
+    hud.minimap.update(eye.x, eye.z, input.yaw, this.jam > 0 ? [] : host.minimapBlips(this.slot, hud, poses, this.uav > 0));
+    this.modeHud?.frame(poses as Parameters<ModeHud['frame']>[0], local.alive ? eye : null, input.yaw, now);
+    const goal = local.alive ? host.objectivePoint() : null;
+    const at = goal ? view.project(goal) : null;
+    hud.setMarker(goal && at ? { ...at, dist: Math.hypot(goal.x - eye.x, goal.y - eye.y, goal.z - eye.z) } : null);
+    this.damageNumbers.update((p) => view.project(p), clock);
     view.useSeat(0);
   }
 

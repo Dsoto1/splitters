@@ -58,17 +58,24 @@ export class ModeHud {
     private readonly teams: readonly Faction[],
     readonly mode: string,
     private readonly slot: () => number,
+    /** Split screen: another seat's mode HUD, whose world visuals (drawn once for everyone) this one reads. */
+    private readonly first: ModeHud | null = null,
   ) {
-    this.visuals = new ModeVisuals(view.scene, map, teams, mode);
-    this.visuals.lasting = view.scenario.lasting;
+    this.visuals = first?.visuals ?? new ModeVisuals(view.scene, map, teams, mode);
+    if (!first) this.visuals.lasting = view.scenario.lasting;
     hud.waitLabel = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' ? 'Out until the next round' : 'Respawning…';
     this.sectors = mode === 'core.breakthrough' ? breakthroughSectors(map) : [];
     if (mode === 'core.breakthrough') {
       this.warning = document.createElement('div');
       this.warning.id = 'bt-warning';
       this.warning.hidden = true;
-      (document.getElementById('hud') ?? document.body).append(this.warning);
+      hud.box.append(this.warning);
     }
+  }
+
+  /** Split screen: the mode's HUD for another seat on this screen (same match, same world visuals). */
+  forSeat(hud: Hud, slot: () => number): ModeHud {
+    return new ModeHud(hud, this.view, this.map, this.teams, this.mode, slot, this);
   }
 
   /** Breakthrough: is my team attacking this round? */
@@ -242,7 +249,7 @@ export class ModeHud {
   /** Per frame: world visuals, the status line and objective markers. */
   frame(poses: readonly RemotePose[], eye: Vec3 | null, yaw: number, now: number): void {
     const md = this.md;
-    this.visuals.update(md, poses, this.slot(), eye ? { x: eye.x, y: eye.y - 1.6, z: eye.z } : null, now);
+    if (!this.first) this.visuals.update(md, poses, this.slot(), eye ? { x: eye.x, y: eye.y - 1.6, z: eye.z } : null, now);
     if (!md) return;
     const mine = this.myTeam?.id;
     const parts: string[] = [];
@@ -252,8 +259,7 @@ export class ModeHud {
       const dist = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
       const text = `${label}${label ? ' · ' : ''}${Math.round(dist)} m`;
       const screen = this.view.project({ x: p.x, y: p.y + 2.9, z: p.z });
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const { w, h } = this.hud.size();
       if (screen && screen.x > 30 && screen.x < w - 30 && screen.y > 60 && screen.y < h - 30) {
         markers.push({ id, x: screen.x, y: screen.y, color, icon, label: text });
         return;
@@ -393,7 +399,7 @@ export class ModeHud {
   }
 
   dispose(): void {
-    this.visuals.dispose();
+    if (!this.first) this.visuals.dispose();
     this.warning?.remove();
     this.hud.setModeScores(null);
     this.hud.setModeStatus('');
