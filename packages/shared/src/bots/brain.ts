@@ -4363,11 +4363,12 @@ export class BotBrain {
       }
       // Noticing: meters drained empty go (and the dead's: a respawn is someone new to notice).
       this.notice.sweep(tick, this.memoryTicks);
-      // Lost sight of someone who has died since (someone else's kill): nothing there to go after (as for its own
-      // kills, not with an objective to keep to).
-      const lk = this.lastKnownSlot;
-      if (this.lastKnown && lk >= 0 && !this.afterKill && !view.orderGoal && (view.fallen ? view.fallen(lk) : !view.others.some((o) => o.slot === lk && o.alive))) this.lastKnown = null;
     }
+    // Lost sight of someone who has died since (someone else's kill, or its own while it only steered, a big match's
+    // between-thinks, so no After a kill): nothing there to go after (as for its own kills, not with an objective to
+    // keep to). At every look, not once a second: a second late, a bot went on chasing where its target fell.
+    const lk = this.lastKnownSlot;
+    if (this.lastKnown && lk >= 0 && !this.afterKill && !view.orderGoal && (view.fallen ? view.fallen(lk) : !view.others.some((o) => o.slot === lk && o.alive))) this.lastKnown = null;
     const board = view.plan?.callouts;
     if (board) {
       // A teammate's sighting reaches it after its own news delay (fix 3): the callouts up to that long ago.
