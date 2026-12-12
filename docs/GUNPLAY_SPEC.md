@@ -608,6 +608,17 @@ Tactical by about 0.72.
 
 The long guns did not move: at Standard damage by impact speed gives exactly the old distances (§37).
 
+**The newer guns beside the benchmark guns (owner, 2026-12-12; docs/core-feel/2026-12-12-gun-tuning.md).** Three guns
+from the later intakes killed quicker than the benchmark guns they sit beside (the Squad Rifle a third quicker than
+the Assault Rifle, the M1 Garand nearly twice as quick as the Battle Rifle and the Marksman Rifle, the Laser Blaster
+the same at every range). Same measure as the table above, before → after:
+
+| Gun | Change | 10 m | 25 m | 50 m | 100 m |
+|---|---|---|---|---|---|
+| Squad Rifle | damage 26 → 24 | .35 (4) → **.47 (5)** | .37 (4) → **.48 (5)** | .52 (5) → **.63 (6)** | .80 (7) |
+| M1 Garand | a round every 10 → 15 ticks (0.25 s) | .33 (3) → **.50 (3)** | .35 (3) → **.52 (3)** | .37 (3) → **.53 (3)** | .60 (4) → **.85 (4)** |
+| Laser Blaster | the Pulse Pistol's falloff (§37) | .53 (5) | .53 (5) → **.80 (7)** | .53 (5) → **2.13 (17)** | – (reach 80 m) |
+
 Arms as their own zone (2026-11-17, §11) moved one cell: the SMG at 100 m, 20 → 22 rounds (1.53 → 1.67 s), its spread
 there putting some rounds on an arm. Every other ideal body cell is unchanged (the report aims at the chest's middle);
 hip-fire, ADS and tracking cells, which spray, take about one round more in places. Arcade and Tactical scale as before.
@@ -691,6 +702,31 @@ Avoid random or inconsistent recentering.
 Players must be able to counter vertical recoil through input.
 
 Do not completely negate their input with animation.
+
+**Implementation note (owner, 2026-12-12): climb that tapers.** A kick's `pitch` is a list, one value a round, the
+last repeating (`KickSpec`, `kickOf` in shared `sim/gunplay.ts`). The rifle family's was one kick and then 8.5 mrad a
+round with no end: held without pulling down, the Assault Rifle was 86 mrad up after 10 rounds and 257 after its
+magazine (a chest at 25 m is about 24 tall). It now tapers: 10, 8.5, 8.5, 7, 6, 5, 4.5, 4, 3.5, then 3 a round, which
+is 60 mrad after 10 rounds and 120 after 30. The first three rounds are unchanged, so a tap and the Burst Rifle's
+burst feel as they did; the Jungle Carbine shares the pattern (90 mrad over its 20 rounds, was 171). What it changes
+is how much there is to pull down, and how far out a light pull keeps a spray on the target (pulling a tenth of the
+recoil each input, a kill at 75 m takes 1.2 s and 12 rounds; it took 2.5 s and 25). A spray nobody pulls down at all
+is the same for its first four rounds, so it is no better at 25 m: aimed at the middle of the chest, the fourth round
+already passes over the head and the rest of the magazine follows it (4.9 s, before and after). Data only: the list
+already expressed it, and the sim was not changed.
+
+A gun that fires slower than its recoil's `delay` (the inputs before the aim starts to settle) settles between its own
+rounds. Two SMGs on the family's 3-tick delay settled fully every round, so their pattern never got past its first
+value and there was nothing to pull down: the APC9 (a round every 5 ticks: 3 mrad, then back to nothing) and the
+Woodland SMG (every 7: 9 mrad). The APC9 now has `delay` 4 and a small pattern of its own (3 mrad a round for six
+rounds, tapering to 1 from the thirteenth: 27 mrad after 10 rounds, 48 over its 30; the Submachine Gun is 61 and 281
+after as many). The Woodland SMG has `delay` 5, which leaves one settling tick between rounds, so its own pattern (9,
+11, 13, 15) builds as it was written and levels off near 48 mrad (42 after 10 rounds). The Squad Rifle (every 7 ticks
+on the rifle's 5-tick delay) already levelled off that way (42 mrad after 10 rounds, 54 after its 20, never past 59);
+it keeps the old rifle pattern as its own, because on the tapered one its recoil would sink back while the trigger is
+held. Not touched, and still climbing without an end: the 900 rpm SMGs past their fifth round (281 mrad over 30
+rounds), the Desert Carbine (361 over its magazine) and the Spin Gun (600 over 120 rounds). Tests:
+`packages/shared/test/gunTuning.test.ts`, `recoil.test.ts`.
 
 ---
 
@@ -855,6 +891,23 @@ now (120 mrad, settling in 0.77 s, yours to pull down), which you can see, not a
 only gain: the Marksman's follow-up shots at its top rate 1.4 and 1.8 mrad (were 6 and 11), the Pistol's third 2 (was
 5). Bots fire by the same rule. Tests: `packages/shared/test/semiRecovery.test.ts`, `benchmarks.test.ts` (the
 revolver's rhythm).
+
+**Implementation note (owner, 2026-12-12): the SMG family's cone.** The family's sustained-fire spread (`perShot` 6.5
+mrad a round from the seventh round on, `max` 90 mrad, reached on the nineteenth) made the Submachine Gun need its
+whole magazine at 25 m: over 100 fights with real spread (the gun report's lab, from the hip, recoil pulled down), 3.4
+s and 33 rounds at the median against an ideal 0.83 s and 13, and only two fights in five ended inside the 32 rounds.
+Now `perShot` is 5 and `max` 50 (reached on the fifteenth round): 1.2 s and 18 rounds at 25 m from the hip, 0.97 s and
+15 aimed, every fight inside the magazine. 10 to 20 m did not move (0.40 s and 7 rounds at 10 m). At 30 m it still
+takes more than a magazine (3.5 s), and the Assault Rifle (0.52 s at 25 and at 30 m) keeps the middle distance. All of
+this is with the recoil pulled down, as the report measures: with no pull at all the family's climb (61 mrad after 10
+rounds, not changed) still carries a held spray over a target from 20 m out (3.7 s at 25 m, before and after). The
+SMGs without spread numbers of their own move with it: the APC9 (1.4 s and 17 rounds at 25 m, was 2.2 s and 27), the
+P90 (1.6 s and 25 of its 50, was 4.9 s and 51), the Scorpion EVO (1.4 s and 22, was 3.3 s and 32) and the Woodland SMG
+(25 m as before, 0.97 s; 30 m 2.0 s and 18 rounds, was 4.4 s and 26). The Compact Carbine (`perShot` 5, `max` 70) and
+the Amarillo (4, 110) keep their own numbers. The example above still holds: tight for the first rounds (six leave in
+the settled cone), rapidly wider to the fifteenth, steady again a moment after letting go. Tests:
+`packages/shared/test/gunTuning.test.ts`, `benchmarks.test.ts`. docs/core-feel/2026-12-12-gun-tuning.md has the tables
+and what was tried.
 
 ---
 
@@ -2287,6 +2340,7 @@ against the data and the sim (the stated body shots at the best range, at Standa
 | SMG | 15 m | 7 | 35 % (35 m), was 55 % | 100 m (200) |
 | Machine Pistol | 8 m | 15 | 35 % (25 m), was 50 % | 60 m (60: already short) |
 | Pulse Pistol | 15 m | 5 | 30 % (45 m), was 45 % | 90 m (110) |
+| Laser Blaster (since 2026-12-12: the Pulse Pistol's falloff) | 15 m | 5 | 30 % (45 m), was full damage at every range | 80 m (80) |
 | Hand Cannon | 20 m | 2 | 40 % (55 m), was 70 % from 60 m | 110 m (140) |
 | Heavy Revolver | 25 m | 2 (to about 50 m; a head shot kills to about 45 m) | 40 % (65 m), was 70 % from 60 m | 110 m (300; owner, 2026-11-16: "short range yes") |
 | Assault Rifle | 25 m | 6 | 60 % (70 m) | 500 m |

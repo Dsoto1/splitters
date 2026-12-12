@@ -33,10 +33,10 @@ its family's rules, its numbers a step off its family's gun (no pairs: dual wiel
 | Scorpion EVO (75) | CZ Scorpion EVO 3, 0.62 m | smg: 14 damage, 30 rounds | a red dot (its flip-ups didn't fit: blocked), holo and 2x offered |
 | Micro Uzi (76) | Micro Uzi, 0.58 m | machine pistol: 32 rounds | a red dot (its rear sight sits over the stock hinge) |
 | P90 (77) | FN P90, 0.5 m | smg: 13 damage, 50 rounds, a slower reload | a red dot (a bullpup: the rail's rear is over the stock), holo and 2x offered |
-| APC9 (78) | B&T APC9, 0.62 m | smg: 16 damage, a little slower | its own irons (fitted), red dot, holo and 2x offered |
+| APC9 (78) | B&T APC9, 0.62 m | smg: 16 damage, a little slower, its own small climb (since 2026-12-12; on the family's pattern it had none) | its own irons (fitted), red dot, holo and 2x offered |
 | Jungle Carbine (79) | Vietnam Jungle Carbine, 0.99 m | rifle: 20 rounds | a red dot (its carry-handle sight blocked the fit), holo and 2x offered |
-| M1 Garand (80) | WW2 M1 Garand, 1.1 m | battle rifle, semi only: 34 damage, 8 rounds, reloads only empty | its own irons (fitted), red dot, holo and 2x offered |
-| Squad Rifle (81) | WW2 Squad Automatic Rifle, 1.2 m | rifle: 26 damage, slower, 20 rounds | its own irons (fitted), red dot, holo and 2x offered |
+| M1 Garand (80) | WW2 M1 Garand, 1.1 m | battle rifle, semi only: 34 damage, 8 rounds, a round every 0.25 s (0.17 s before 2026-12-12), reloads only empty | its own irons (fitted), red dot, holo and 2x offered |
+| Squad Rifle (81) | WW2 Squad Automatic Rifle, 1.2 m | rifle: 24 damage (26 before 2026-12-12), slower, 20 rounds | its own irons (fitted), red dot, holo and 2x offered |
 
 Hold points read off a side view on a 1 cm grid (gridview): the grip in the pistol grip's middle (the rifle wrist for
 the Garand and the Squad Rifle), the support under the handguard, the butt in the shoulder; the pistols' grips moved
@@ -515,7 +515,7 @@ before); the other thirteen are new weapons, each with a reason to pick it up.
 | Ornate Flintlock Pistol | **Flintlock Pistol** (`core.flintlock_pistol`) | 2 · Medieval | One slow lead ball (210 m/s, falls fast): a body kill inside 8 m, always to the head, a shove; then 1.6 s to reload |
 | Break-Action Crossbow | **Crossbow** (`core.crossbow`) | 5 · Medieval | A bolt you watch fly (75 m/s, drops): 100 on a hit, no flash or tracer line; a 2.3x scope |
 | Blaster X-42 | **Blaster X-42** (`core.blaster_x42`) | 9 · Sci-fi | Orange bolts at 600 rpm (5 to a body, 0.4 s), fast (110 m/s) but not instant, no splash |
-| Laser Blaster Gun | **Laser Blaster** (`core.laser_blaster`) | 2 · Sci-fi | A sidearm that never reloads: instant blue shots, 5 to a body; nine quick ones overheat it |
+| Laser Blaster Gun | **Laser Blaster** (`core.laser_blaster`) | 2 · Sci-fi | A sidearm that never reloads: instant blue shots, 5 to a body within 15 m, fading to 30 % by 45 m like the Pulse Pistol (since 2026-12-12); nine quick ones overheat it |
 | Hornet Carbine | **Hornet** (`core.hornet`) | 2 · Chaos | Stingers that turn toward the nearest enemy ahead (22 m): easy hits, a short poison, slow kills |
 | Neon Pulse Rifle | the Laser Rifle's model; its beam cyan to match (was red) | 3 | — |
 | Arcstorm Carbine | the Arc Caster's model | 9 | — |

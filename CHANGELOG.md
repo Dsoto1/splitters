@@ -7,6 +7,12 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **The SMGs reach 25 m:** the Submachine Gun, APC9, P90, Scorpion EVO and Woodland SMG spray tighter when the trigger stays down, so a kill at 25 m takes the Submachine Gun about 18 rounds and 1.2 s instead of the whole magazine; up close nothing changes, and from 25 m out the Assault Rifle is still far quicker.
+- **The Assault Rifle's climb tapers:** held down without pulling against it, the muzzle rises less than half as far over a magazine: each round kicks a little less than the last instead of the same for ever (the first three rounds are as they were); the Jungle Carbine climbs the same way.
+- **The APC9 and the Woodland SMG kick:** neither had any recoil to pull down (each round settled before the next); the APC9 now climbs gently, a little each round, and the Woodland SMG's rounds each kick harder than the last before levelling off.
+- **The Squad Rifle hits a little softer:** 24 a round (was 26), so a body kill takes five rounds and 0.47 s instead of four and 0.35 s; up close it is still a touch quicker than the Assault Rifle.
+- **The M1 Garand fires slower:** a round every 0.25 s (was 0.17 s), so its three body rounds take 0.50 s instead of 0.33 s; it is still quicker than the Battle Rifle and the Marksman Rifle.
+- **The Laser Blaster fades with distance:** like the Pulse Pistol it does full damage to 15 m and less beyond (five shots to a body up close, seven at 25 m, seventeen from 45 m); it used to take five at every range.
 - MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.

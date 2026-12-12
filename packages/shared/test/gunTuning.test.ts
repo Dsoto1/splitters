@@ -133,7 +133,7 @@ function fights(id: string, dist: number, trials: number): { inMagazine: number;
 describe('G3: the SMG family\'s cone', () => {
   const SHARED = ['core.smg', 'core.apc9', 'core.p90', 'core.scorpion_evo', 'core.woodland_smg'];
 
-  it('opens after five rounds and stops at 50 mrad by the fifteenth (it was 90 by the nineteenth)', () => {
+  it('is steady for six rounds, then opens and stops at 50 mrad on the fifteenth (it was 90 on the nineteenth)', () => {
     const a = FAMILY_DEFAULTS.smg.accuracy;
     expect(a.max).toBeCloseTo(0.05, 10);
     expect(a.perShot).toBeCloseTo(0.005, 10);
