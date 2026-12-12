@@ -67,7 +67,6 @@ Everything else keeps its place below these.
 - `wip/british-soldier` (the Royal Engineers officer, ladder clips, indoor swing): claim only.
 **Lane B**
 - Split screen step 2 (`wip/split-screen-2`, `wip/split-screen-2-view`).
-- `wip/bot-roles-weapon` (lane B helper, 2026-12-11; jobs by weapon): clumpPerf now totals five seeds, 1.35 unchanged (owner, 2026-12-11); re-checking after merging main.
 - `wip/blast-pass` (goo and acid get their own burst, the Blast pass's last piece): green 947023478, next train.
 
 **Next (lane A)**
@@ -77,6 +76,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/bot-roles-weapon · 22943e5d2 · 48901818307` (lane B: bots play a job by the gun they carry: recon, support, assault, close quarters; with Classes on, class bots play their class; clumpPerf totals five seeds, 1.35 unchanged (owner, 2026-12-11); docs/bots/2026-12-11-roles.md)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - **St. John's, now lane B's track** (owner, 2026-11-30: "have the other account use an agent to keep working those st. johns needs and eventually the new work such as dekovan and chapel and gym"; earlier handed to the lead by lane F, owner, 2026-11-22: "try and wrap things up here"); the owner's words and answers are in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`, each step through MapMaker with a committed step list:**
