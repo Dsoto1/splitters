@@ -206,7 +206,7 @@ export const STAIR = { steps: 16, width: 3 } as const;
 const RISE = STOREY / STAIR.steps;
 
 /** What a stair's socket, exits and parts are worked out from: its kind, bottom bay and way up, and (v67) its options. */
-export type StairShape = Pick<BuildingStair, 'kind' | 'bay' | 'dir'> & Partial<Pick<BuildingStair, 'turn' | 'long' | 'exit' | 'look' | 'open' | 'rails'>>;
+export type StairShape = Pick<BuildingStair, 'kind' | 'bay' | 'dir'> & Partial<Pick<BuildingStair, 'turn' | 'long' | 'exit' | 'wide' | 'look' | 'open' | 'rails'>>;
 /** (v67) Kinds that turn (so can turn left), and kinds that can run over three bays. */
 export const TURNING_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['l', 'u', 'spiral']);
 export const LONG_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['straight', 'ramp']);
@@ -218,8 +218,12 @@ export const SIDE_EXIT_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['st
  * squeezed to make room in two bays had treads under 0.4 m, which the navmesh reads as a ledge: no bot climbed it).
  */
 const SIDE_LANDING = BAY;
-/** Whether a stair steps off to a side: a long straight one with `exit` set. */
-export const sideExit = (s: StairShape): 'left' | 'right' | null => (s.kind === 'straight' && s.long && s.exit ? s.exit : null);
+/** (v67) Kinds that can be two bays wide (the bay and the one to the right of `dir`, one flight across both). */
+export const WIDE_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['straight', 'ramp']);
+/** Whether a stair is two bays wide. */
+export const isWide = (s: StairShape): boolean => !!s.wide && WIDE_STAIRS.has(s.kind);
+/** Whether a stair steps off to a side: a long straight one with `exit` set (a wide one goes straight on). */
+export const sideExit = (s: StairShape): 'left' | 'right' | null => (s.kind === 'straight' && s.long && s.exit && !s.wide ? s.exit : null);
 const runBays = (s: StairShape): number => (s.long && LONG_STAIRS.has(s.kind) ? 3 : 2);
 /** −1 when it turns left (v67), else 1: the hand `rx, ry` point to. */
 const hand = (s: Pick<StairShape, 'turn'> & { kind?: BuildingStair['kind'] }): 1 | -1 => (s.turn === 'left' && (!s.kind || TURNING_STAIRS.has(s.kind)) ? -1 : 1);
@@ -250,8 +254,11 @@ export function socketBays(s: StairShape): [number, number][] {
     case 'u':
     case 'spiral':
       return [[x, y], [x + dx, y + dy], [x + dx + rx, y + dy + ry], [x + rx, y + ry]];
-    default:
-      return runBays(s) === 3 ? [[x, y], [x + dx, y + dy], [x + 2 * dx, y + 2 * dy]] : [[x, y], [x + dx, y + dy]];
+    default: {
+      const col: [number, number][] = runBays(s) === 3 ? [[x, y], [x + dx, y + dy], [x + 2 * dx, y + 2 * dy]] : [[x, y], [x + dx, y + dy]];
+      // (v67) Two bays wide: its own column first, then the one to its right.
+      return isWide(s) ? [...col, ...col.map(([a, c]): [number, number] => [a + rx, c + ry])] : col;
+    }
   }
 }
 
@@ -266,6 +273,7 @@ export function stairTopBay(s: StairShape): [number, number] {
   const bays = socketBays(s);
   if (s.kind === 'u') return bays[3]!;
   if (s.kind === 'spiral') return bays[2]!;
+  if (isWide(s)) return bays[runBays(s) - 1]!;
   return bays[bays.length - 1]!;
 }
 
@@ -315,6 +323,14 @@ export function stairExits(s: StairShape): [number, number][] {
       ];
     }
   }
+}
+
+/** (v67) The second bay a two-bay-wide stair steps off into at its top: past the top of its right column. Null: not wide. */
+export function wideExit(s: StairShape): [number, number] | null {
+  if (!isWide(s)) return null;
+  const { dx, dy, rx, ry } = frame(s);
+  const [tx, ty] = stairTopBay(s);
+  return [tx + dx + rx, ty + dy + ry];
 }
 
 /** Kinds a stair can change to keeping its socket and where it arrives ("Change stair type offers only kinds with the same exits"). */
@@ -390,6 +406,8 @@ export function stairLayout(s: StairShape, y0: number): { parts: SetPiecePart[];
     top = kept;
   };
   const W = BUILD_WALL;
+  // (v67) Across a flight: 3 m in its bay, or (two bays wide) on to 1.5 m short of the far side of the bay to its right.
+  const [V0, V1] = [-STAIR.width / 2, isWide(s) ? BAY + STAIR.width / 2 : STAIR.width / 2];
   switch (s.kind) {
     case 'ladder': {
       // Against the bay's far side, facing back into the bay (you climb toward `dir`).
@@ -456,13 +474,14 @@ export function stairLayout(s: StairShape, y0: number): { parts: SetPiecePart[];
       const far = runBays(s) * BAY;
       const run = far - W;
       const tread = run / STAIR.steps;
-      if (!open) for (let i = 1; i < STAIR.steps; i++) lbox(W + i * tread, W + (i + 1) * tread, -STAIR.width / 2, STAIR.width / 2, 0, i * RISE - 0.04);
-      const [ax, az] = P(W, 0);
-      const [bx2, bz2] = P(far, 0);
-      parts.push(slopeSlab([ax, y0, az], [bx2, y0 + STOREY, bz2], STAIR.width, SKIN, dx !== 0 ? 'x' : 'z', ROLE));
-      if (s.rails) for (const v of [-STAIR.width / 2 + 0.06, STAIR.width / 2 - 0.06]) sloped(W, RAIL.h, far, STOREY + RAIL.h, v, RAIL.t, RAIL.t, false, RAIL_ROLE);
-      const [tx, tz] = P(far - 0.25, 0);
-      const [hw, hd] = dx !== 0 ? [0.25, STAIR.width / 2] : [STAIR.width / 2, 0.25];
+      if (!open) for (let i = 1; i < STAIR.steps; i++) lbox(W + i * tread, W + (i + 1) * tread, V0, V1, 0, i * RISE - 0.04);
+      const vm = (V0 + V1) / 2;
+      const [ax, az] = P(W, vm);
+      const [bx2, bz2] = P(far, vm);
+      parts.push(slopeSlab([ax, y0, az], [bx2, y0 + STOREY, bz2], V1 - V0, SKIN, dx !== 0 ? 'x' : 'z', ROLE));
+      if (s.rails) for (const v of [V0 + 0.06, V1 - 0.06]) sloped(W, RAIL.h, far, STOREY + RAIL.h, v, RAIL.t, RAIL.t, false, RAIL_ROLE);
+      const [tx, tz] = P(far - 0.25, vm);
+      const [hw, hd] = dx !== 0 ? [0.25, (V1 - V0) / 2] : [(V1 - V0) / 2, 0.25];
       top = { min: [r3(tx - hw), r3(y0 + STOREY - RISE), r3(tz - hd)], max: [r3(tx + hw), r3(y0 + STOREY), r3(tz + hd)] };
       break;
     }
@@ -482,7 +501,7 @@ export function stairLayout(s: StairShape, y0: number): { parts: SetPiecePart[];
         lbox(end, far, v0, v1, STOREY - 0.4, STOREY);
         break;
       }
-      flight(STAIR.steps, W, (far - W) / STAIR.steps, -STAIR.width / 2, STAIR.width / 2, RISE, undefined, false, s.long ? far : undefined);
+      flight(STAIR.steps, W, (far - W) / STAIR.steps, V0, V1, RISE, undefined, false, s.long ? far : undefined);
     }
   }
   return { parts, top: top! };

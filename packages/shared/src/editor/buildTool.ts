@@ -15,7 +15,7 @@ import { SET_PIECE_GRID, piecesFor, setPieceDoorId, type SetPieceLibrary } from 
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { ADAPT_RULES, type AdaptRule, type BuildingData, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
-import { LONG_STAIRS, SIDE_EXIT_STAIRS, TURNING_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf } from './buildingShapes.ts';
+import { LONG_STAIRS, SIDE_EXIT_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { BAY, OPPOSITE, bayKey, passable, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, deriveBuilding, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
@@ -878,7 +878,7 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   // (The stairwell of a stair from below is open: no floor to stand a stair on.)
   const well = stairwells(b.def.building).get(storey.z) ?? new Set<string>();
   for (const [x, y] of stairBays(stair)) {
-    if (!set.has(bayKey(x, y))) return { error: `${STAIR_KIND_LABELS[kind]} needs this bay and the next ${options.long ? 'two' : 'one'} in the building (R turns it)` };
+    if (!set.has(bayKey(x, y))) return { error: `${STAIR_KIND_LABELS[kind]} needs this bay and the next ${options.long ? 'two' : 'one'}${options.wide ? ', and the bays to their right,' : ''} in the building (R turns it)` };
     if (taken.has(bayKey(x, y))) return { error: 'There is a stair here already' };
     if (well.has(bayKey(x, y))) return { error: 'This is the stairwell of the stair from below: no floor here to stand a stair on' };
   }
@@ -938,7 +938,9 @@ export function stairLanding(below: Pick<BuildingStorey, 'bays'>, stair: Buildin
   // Where it arrives (buildingShapes.ts stairExits): a straight flight straight on past the top, else beside the top
   // (either hand), else beside the bottom; an L, U, spiral or ramp only where its shape leads.
   const arrival = stairExits(stair).find(([x, y]) => free(x, y));
-  const bays = [...wellKeys, ...(arrival ? [bayKey(arrival[0], arrival[1])] : [])];
+  // (v67) Two bays wide: the bay past the top of its right column too, where there is one to step off onto.
+  const second = wideExit(stair);
+  const bays = [...new Set([...wellKeys, ...(arrival ? [bayKey(arrival[0], arrival[1])] : []), ...(second && free(second[0], second[1]) ? [bayKey(second[0], second[1])] : [])])];
   const set = new Set(bays);
   const edges: Record<string, BuildingEdge> = {};
   for (const k of bays) {
@@ -989,12 +991,13 @@ export const stairExitWords = (s: Pick<BuildingStair, 'kind' | 'turn'>): string 
 /** (v67) Stair looks in words (the card). */
 export const STAIR_LOOK_LABELS: Record<NonNullable<BuildingStair['look']>, string> = { wood: 'Wood', metal: 'Metal' };
 /** (v67) A stair's options: which hand it turns, three bays long, its look, open treads, handrails. */
-export type StairOptions = Partial<Pick<BuildingStair, 'turn' | 'long' | 'exit' | 'look' | 'open' | 'rails'>>;
+export type StairOptions = Partial<Pick<BuildingStair, 'turn' | 'long' | 'exit' | 'wide' | 'look' | 'open' | 'rails'>>;
 /** Which options a kind takes (the card offers only these). */
-export const stairOptionKinds = (kind: BuildingStair['kind']): { turn: boolean; long: boolean; exit: boolean; look: boolean; open: boolean; rails: boolean } => ({
+export const stairOptionKinds = (kind: BuildingStair['kind']): { turn: boolean; long: boolean; exit: boolean; wide: boolean; look: boolean; open: boolean; rails: boolean } => ({
   turn: TURNING_STAIRS.has(kind),
   long: LONG_STAIRS.has(kind),
   exit: SIDE_EXIT_STAIRS.has(kind),
+  wide: WIDE_STAIRS.has(kind),
   look: kind !== 'ladder',
   open: kind !== 'ladder',
   rails: kind !== 'ladder' && kind !== 'spiral',
@@ -1006,7 +1009,9 @@ export function stairOptionsFor(kind: BuildingStair['kind'], o: StairOptions | u
     ...(can.turn && o?.turn ? { turn: 'left' as const } : {}),
     ...(can.long && o?.long ? { long: true as const } : {}),
     // (Stepping off to a side takes the long stair's third bay as its landing.)
-    ...(can.exit && o?.exit && o.long ? { exit: o.exit } : {}),
+    // (A wide stair goes straight on: its landing would block half its own top.)
+    ...(can.exit && o?.exit && o.long && !o.wide ? { exit: o.exit } : {}),
+    ...(can.wide && o?.wide ? { wide: true as const } : {}),
     ...(can.look && o?.look ? { look: o.look } : {}),
     ...(can.open && o?.open ? { open: true as const } : {}),
     ...(can.rails && o?.rails ? { rails: true as const } : {}),
@@ -1025,20 +1030,20 @@ export function stairOptionsCommand(doc: MapDocument, bx: number, by: number, le
   const i = (hit.storey.stairs ?? []).findIndex((s) => stairBays(s).some(([x, y]) => bayKey(x, y) === k));
   if (i < 0) return { error: 'No stair here' };
   const old = hit.storey.stairs![i]!;
-  const { turn, long, exit, look, open, rails, ...base } = old;
-  const merged: StairOptions = { turn, long, exit, look, open, rails };
+  const { turn, long, exit, wide, look, open, rails, ...base } = old;
+  const merged: StairOptions = { turn, long, exit, wide, look, open, rails };
   for (const [key, v] of Object.entries(patch) as [keyof StairOptions, unknown][]) (merged as Record<string, unknown>)[key] = v ?? undefined;
   const next: BuildingStair = { ...base, ...stairOptionsFor(old.kind, merged) };
   if (JSON.stringify(next) === JSON.stringify(old)) return { error: 'The stair is like that already' };
   const building = cloneBuilding(hit.b.def.building);
   const st = storeyFor(building, hit.storey.z);
   st.stairs = st.stairs!.map((q, j) => (j === i ? next : q));
-  if (next.turn !== old.turn || next.long !== old.long || next.exit !== old.exit) {
+  if (next.turn !== old.turn || next.long !== old.long || next.exit !== old.exit || next.wide !== old.wide) {
     const set = new Set(hit.storey.bays);
     const taken = new Set(hit.storey.stairs!.filter((_, j) => j !== i).flatMap((s) => stairBays(s).map(([x, y]) => bayKey(x, y))));
     const well = stairwells(hit.b.def.building).get(hit.storey.z) ?? new Set<string>();
     for (const [x, y] of stairBays(next)) {
-      if (!set.has(bayKey(x, y))) return { error: `${STAIR_KIND_LABELS[next.kind]} ${next.long ? 'over three bays' : next.turn ? 'turning left' : 'turning right'} needs all its bays in the building` };
+      if (!set.has(bayKey(x, y))) return { error: `${STAIR_KIND_LABELS[next.kind]} ${next.wide && !old.wide ? 'two bays wide' : next.long ? 'over three bays' : next.turn ? 'turning left' : 'turning right'} needs all its bays in the building` };
       if (taken.has(bayKey(x, y))) return { error: 'Another stair is in the way' };
       if (well.has(bayKey(x, y))) return { error: 'The stairwell of the stair from below is in the way' };
     }

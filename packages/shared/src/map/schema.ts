@@ -1454,6 +1454,8 @@ export const BuildingStair = z.object({
   long: z.literal(true).optional(),
   /** (v67) A straight stair steps off to this side at its top, from a landing in its top bay (absent: straight on). */
   exit: z.enum(['left', 'right']).optional(),
+  /** (v67) A straight stair or ramp two bays wide: its flight also takes the column of bays to the right of `dir`. */
+  wide: z.literal(true).optional(),
   /** (v67) What it is made of (absent: stone). */
   look: z.enum(STAIR_LOOKS).optional(),
   /** (v67) Open treads on two stringers instead of a solid block to the floor (flights only). */

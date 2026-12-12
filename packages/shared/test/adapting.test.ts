@@ -216,6 +216,10 @@ describe('fitted stairs', () => {
     // (A side to step off to: a long stair, two bays of flight and a landing in its third, (4, 5); off into (3, 5) or (5, 5).)
     { name: 'a long stair stepping off to the left', kind: 'straight', bay: [4, 3], options: { long: true, exit: 'left' }, socket: 3, exit: [3, 5], deep: true },
     { name: 'a long open wooden stair with handrails stepping off to the right', kind: 'straight', bay: [4, 3], options: { long: true, exit: 'right', open: true, rails: true, look: 'wood' }, socket: 3, exit: [5, 5], deep: true },
+    // (Two bays wide: columns 3 and 4, so it steps off into (3, 5) and (4, 5); the long one over three bays into (3, 6).)
+    { name: 'a wide straight stair', kind: 'straight', bay: [3, 3], options: { wide: true }, socket: 4, exit: [4, 5] },
+    { name: 'a wide long open wooden stair with handrails', kind: 'straight', bay: [3, 3], options: { wide: true, long: true, open: true, rails: true, look: 'wood' }, socket: 6, exit: [4, 6], deep: true },
+    { name: 'a wide ramp', kind: 'ramp', bay: [3, 3], options: { wide: true }, socket: 4, exit: [4, 5] },
     { name: 'an open metal U with handrails', kind: 'u', bay: [3, 3], options: { open: true, rails: true, look: 'metal' }, socket: 4, exit: [4, 2] },
   ] as const;
   for (const c of optionCases) {
@@ -270,6 +274,25 @@ describe('fitted stairs', () => {
     doc = run(doc, stairOptionsCommand(doc, 5, 3, 0, { long: null }));
     expect(stair().exit).toBeUndefined();
     expect(stair().long).toBeUndefined();
+  });
+  it('(v67) a stair made two bays wide takes the column to its right and both bays past its top; refused without them; a wide stair goes straight on', () => {
+    let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 7 }, 0));
+    doc = run(doc, openingCommand(doc, { bay: [3, 2], side: 'S' }, 0, 'door'));
+    doc = run(doc, stairCommand(doc, 5, 3, 0, 'straight', 'N'));
+    // Column 5 is against the east wall: nothing to its right.
+    expect(stairOptionsCommand(doc, 5, 3, 0, { wide: true })).toMatchObject({ error: expect.stringContaining('two bays wide needs all its bays') });
+    let mid = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 7 }, 0));
+    mid = run(mid, openingCommand(mid, { bay: [3, 2], side: 'S' }, 0, 'door'));
+    mid = run(mid, stairCommand(mid, 3, 3, 0, 'straight', 'N'));
+    mid = run(mid, stairOptionsCommand(mid, 3, 3, 0, { long: true, exit: 'left' }));
+    mid = run(mid, stairOptionsCommand(mid, 3, 3, 0, { wide: true }));
+    const s = only(mid).def.building.storeys[0]!.stairs![0]!;
+    expect(s).toMatchObject({ wide: true, long: true });
+    expect(s.exit).toBeUndefined();
+    expect(stairLinks(mid)[0]!.bays.map(([x, y]) => `${x},${y}`)).toEqual(['3,3', '3,4', '3,5', '4,3', '4,4', '4,5']);
+    // The floor above (the building's own bays, from its corner): its six stairwell bays and the two it steps off into.
+    expect([...only(mid).def.building.storeys[1]!.bays].sort()).toEqual(['1,1', '1,2', '1,3', '1,4', '2,1', '2,2', '2,3', '2,4']);
+    expect(buildingChecks(only(mid).def.building)).toEqual([]);
   });
   it('(v67) a stair’s options change on its card: the look in place, the hand and the length move its socket (refused where it won’t fit), one undo step', () => {
     // A hall five bays wide (2..6 × 2..5), so an L from its middle column fits either hand.

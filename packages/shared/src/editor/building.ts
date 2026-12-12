@@ -19,7 +19,7 @@
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
 import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
-import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairExits, stairLayout, stairRail, stairTopBay, wellBays, type BlockPart } from './buildingShapes.ts';
+import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairExits, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
 
 export { BAY, BUILD_SLAB, BUILD_WALL, STAIR, STOREY } from './buildingShapes.ts';
 // ---------------------------------------------------------------- posts and capped wall tops (v63)
@@ -1099,6 +1099,9 @@ function wellRails(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string
         arrivals.add(gridEdgeKey(gridEdgeOf(x, y, side)));
         break;
       }
+      // (v67) Two bays wide: its right column's top leads onto the floor too (no rail across half its top).
+      const w = wideExit(s);
+      if (w) arrivals.add(gridEdgeKey(gridEdgeOf(w[0] - SIDE_DIRS[s.dir][0], w[1] - SIDE_DIRS[s.dir][1], s.dir)));
     }
   const seen = new Set<string>();
   for (const k of [...well].sort()) {

@@ -1478,7 +1478,7 @@ export class SetPieceTools {
           for (const k of STAIR_LOOKS) look.append(new Option(STAIR_LOOK_LABELS[k], k, false, s.look === k));
           look.addEventListener('change', () => set({ look: (look.value || null) as (typeof STAIR_LOOKS)[number] | null }));
           box.append(look);
-          const tick = (opt: 'open' | 'rails' | 'turn' | 'long', label: string, on: boolean, title: string) => {
+          const tick = (opt: 'open' | 'rails' | 'turn' | 'long' | 'wide', label: string, on: boolean, title: string) => {
             const l = document.createElement('label');
             const c = document.createElement('input');
             c.type = 'checkbox';
@@ -1497,6 +1497,7 @@ export class SetPieceTools {
           if (can.rails) tick('rails', 'Handrails', !!s.rails, 'A handrail down each side of its flights');
           if (can.turn) tick('turn', 'Turns left', s.turn === 'left', 'The other hand: its socket and where it arrives are mirrored (needs those bays in the building)');
           if (can.long) tick('long', 'Long (3 bays)', !!s.long, 'A shallower stair over three bays instead of two (needs the third bay in the building)');
+          if (can.wide) tick('wide', 'Wide (2 bays)', !!s.wide, 'One flight across this bay and the one to its right, 7 m wide (needs those bays in the building; a wide stair goes straight on at the top)');
           if (can.exit) {
             // (v67) Where it steps off at the top: straight on, or to a side from a landing in a long stair's third bay.
             const l = document.createElement('label');
@@ -1506,7 +1507,7 @@ export class SetPieceTools {
             const now = s.long && s.exit ? s.exit : '';
             for (const [v, t] of [['', 'straight on'], ['left', 'to the left'], ['right', 'to the right']] as const) off.append(new Option(t, v, false, now === v));
             off.addEventListener('change', () => {
-              const r = set(off.value ? { long: true, exit: off.value as 'left' | 'right' } : { exit: null });
+              const r = set(off.value ? { long: true, wide: null, exit: off.value as 'left' | 'right' } : { exit: null });
               if (r === false) off.value = now;
             });
             l.append('Steps off ', off);
