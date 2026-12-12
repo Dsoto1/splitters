@@ -137,6 +137,8 @@ export class InputState {
   /** Classes: how many classes there are (0: the match has none), and whether the class screen is open (L or ,): digits pick a class. */
   classCount = 0;
   classMenu = false;
+  /** The class the controller's d-pad is on, on the class screen. */
+  classCursor = 0;
   proneOn = false;
   /** Set by the session: right mouse fires the held weapon's second trigger instead of aiming (melee heavy swings). */
   altTrigger = false;
@@ -824,6 +826,18 @@ export class InputState {
     if (pressed(PAD.start)) {
       this.onMenu?.();
       document.exitPointerLock?.();
+    }
+    // The class screen up (Classes): the d-pad moves over the classes, A picks, B puts it away; nothing else of the
+    // buttons plays meanwhile (the sticks still move and look).
+    if (this.classMenu && this.classCount) {
+      const n = this.classCount;
+      if (pressed(PAD.left) || pressed(PAD.up)) this.classCursor = (this.classCursor - 1 + n) % n;
+      if (pressed(PAD.right) || pressed(PAD.down)) this.classCursor = (this.classCursor + 1) % n;
+      if (pressed(PAD.a)) this.chooseClass(this.classCursor);
+      else if (pressed(PAD.b)) this.classMenu = false;
+      p.jump = p.use = p.leanL = p.leanR = false;
+      p.prev = down;
+      return;
     }
     if (pressed(PAD.lt) && !this.spectating) this.aimLatch.press();
     p.jump = !!down[PAD.a];

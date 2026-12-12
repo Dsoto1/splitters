@@ -1,4 +1,4 @@
-import { BUTTON_AUTO_RELOAD, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, CLASS_IDS, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
 import { autoReloadOn } from './combatReadouts.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { Hud } from './hud.ts';
@@ -30,6 +30,9 @@ export interface SeatHost {
   allied(): boolean;
   /** The pause menu is up, the match is loading, or the first player has not started: nobody plays. */
   playing(): boolean;
+  /** Classes are in play, and which are full for the player in `slot` (their own class, `current`, never is). */
+  classesOn(): boolean;
+  classesFull(slot: number, current: number | null): boolean[];
   /** A local player for this map, set up as the first seat's is (its pads, ladders, rules…). */
   makeLocal(slot: () => number, hud: Hud): LocalPlayer | null;
 }
@@ -72,6 +75,8 @@ export class SeatPlayer {
   private toReconcile: Parameters<LocalPlayer['reconcile']> | null = null;
   /** What this seat's player holds on the shield arm, from its own snapshot entry. */
   private shieldLeft: number | undefined;
+  /** This seat's class as the host has it (current, next, ability…), Classes only. */
+  private myClass: readonly number[] | null = null;
 
   constructor(
     readonly index: number,
@@ -106,6 +111,13 @@ export class SeatPlayer {
     this.toReconcile = null;
     this.livedBefore = false;
     this.weaponAsk.clear();
+    // Classes: the class screen comes up as they sit down, and each time they die.
+    const input = this.seat.input;
+    this.myClass = null;
+    if (input) {
+      input.classCount = slot >= 0 && this.host.classesOn() ? CLASS_IDS.length : 0;
+      input.classMenu = input.classCount > 0;
+    }
   }
 
   roster(players: RosterEntry[]): void {
@@ -155,6 +167,8 @@ export class SeatPlayer {
       this.weaponAsk.clear();
     }
     this.shieldLeft = me.sw;
+    this.myClass = s.me?.cl ?? null;
+    if (!me.alive && local.alive && this.host.classesOn()) input.classMenu = true;
     this.toReconcile = [me, s.ack, s.me, tick];
     if ((me.alive === 1) !== local.alive) this.reconcile();
     this.weaponAsk.snapshot(me.w, s.ack);
@@ -321,6 +335,8 @@ export class SeatPlayer {
     hud.setStatus(phase, host.timeLeft(), local.alive, host.winner(), null);
     hud.setTeamScore(host.scores(), this.slot, host.rules()?.scoreLimit ?? 0, host.allied());
     hud.tickHurt();
+    const classes = host.classesOn();
+    hud.setClassMenu(classes && input.classMenu, classes ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: host.classesFull(this.slot, this.myClass?.[0] ?? null), cursor: input.classCursor, pick: (i) => input.chooseClass(i) } : null);
     hud.tickHeavy();
     void now;
     view.useSeat(0);

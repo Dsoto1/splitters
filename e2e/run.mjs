@@ -20487,6 +20487,37 @@ async function splitscreenFlow(browser) {
   }
   check(errors.length === 0, `no page errors with two players (${errors.slice(0, 3).join(' | ')})`);
   await context.close();
+  // Classes with two players: each has the class screen in their own view; the second picks with the d-pad and A.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.addInitScript(() => {
+      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      window.__pad = pad;
+      navigator.getGamepads = () => [pad, null, null, null];
+    });
+    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&classes=1&seats=2`);
+    await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0 && document.querySelectorAll('#hud > #class-menu').length === 2, null, { timeout: T(180000) }).catch(() => {});
+    const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
+    const menus = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => { const m = h.querySelector(':scope > #class-menu'); const r = m?.getBoundingClientRect(); const box = h.getBoundingClientRect(); return m ? { open: !m.hidden, cur: [...m.querySelectorAll('button')].findIndex((x) => x.classList.contains('cur')), inside: m.hidden || (r.top >= box.top - 1 && r.bottom <= box.bottom + 1) } : null; }));
+    const classOf = () => sim(page, (m, me, slot) => [me.cls?.id ?? null, m.slots[slot]?.cls?.id ?? null], -1).then(async ([a]) => [a, (await sim(page, (m, me, slot) => m.slots[slot]?.cls?.id ?? null, await page.evaluate(() => window.__couch.seats[0].slot)))]);
+    const before = { menus: await menus(), classes: await classOf() };
+    await tap(15);
+    await tap(15);
+    const moved = await menus();
+    await tap(0);
+    const picked = await page.waitForFunction(() => document.querySelectorAll('#hud')[1]?.querySelector(':scope > #class-menu')?.hidden === true, null, { timeout: T(10000) }).then(() => true, () => false);
+    let after = await classOf();
+    for (const until = Date.now() + T(15000); Date.now() < until && after[1] === before.classes[1]; ) {
+      await sleep(200);
+      after = await classOf();
+    }
+    check(before.menus.length === 2 && before.menus.every((m) => m?.open && m.inside) && before.menus[0].cur === -1 && before.menus[1].cur === 0 && moved[1]?.cur === 2 && picked && after[1] !== before.classes[1] && after[0] === before.classes[0] && errs.length === 0, `Classes with two players: a class screen in each view, inside it; the second player's d-pad moves over the classes and A picks one, theirs alone (${JSON.stringify({ before, moved, picked, after, errs: errs.slice(0, 2) })})`);
+    await context.close();
+  }
   // One seat: the page as it always was.
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen for two: the pause menu says who paused and any player's controller works in it; in Classes each player picks their class in their own view (d-pad and A on a controller).
 - **Split screen for two, a first cut:** Match setup → Players → 2 puts a second player on the screen in matches on this machine (offline and Host game), one view above the other, each with their own controls and HUD, on the same team. The second player plays a controller and on foot for now (no vehicle views, wheels, kill cam or minimap of their own yet: docs/SPLIT_SCREEN.md section 11).
 - **The keys list fits:** in pause → Settings → Keys and Options → Controls, "Pick in an open menu" shows just its keys (1–9 · 0 - =) in one line, the quick messages' extra keys said in its label.
 - **Goo and acid get their own burst:** goo splats pink and sticks to the ground, walls and props round it, flinging pink drops; an acid bubble bursts green, its gas rolling out as the cloud swells in. No orange explosion for either.

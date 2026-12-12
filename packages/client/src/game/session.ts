@@ -4157,6 +4157,8 @@ export class GameSession {
       scores: () => this.scores,
       allied: () => this.allied,
       playing: () => !this.closed && !this.loadingUp && $('pause').hidden,
+      classesOn: () => this.classesOn,
+      classesFull: (slot: number, current: number | null) => this.classesFull(slot, current),
       makeLocal: (slot: () => number, hud: Hud) => this.makeLocal(slot, hud),
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
@@ -4248,13 +4250,13 @@ export class GameSession {
   }
 
   /** Classes: which classes are at the limit on your side (the server refuses them). */
-  private classesFull(): boolean[] {
+  private classesFull(self = this.slot, current: number | null = this.myClass?.[0] ?? null): boolean[] {
     const limit = this.rules?.classLimit ?? 0;
-    const mine = this.hud.team(this.slot)?.id;
+    const mine = this.hud.team(self)?.id;
     return CLASS_IDS.map((_, i) => {
-      if (!limit || this.myClass?.[0] === i) return false;
+      if (!limit || current === i) return false;
       let n = 0;
-      for (const [slot, cl] of this.classOf) if (slot !== this.slot && cl === i && (!mine || this.hud.team(slot)?.id === mine)) n++;
+      for (const [slot, cl] of this.classOf) if (slot !== self && cl === i && (!mine || this.hud.team(slot)?.id === mine)) n++;
       return n >= limit;
     });
   }
@@ -5364,7 +5366,7 @@ export class GameSession {
       // A scope or optic in hand: Shift holds your breath through it, so it doesn't let a toggled aim go.
       this.input.breathScope = !!local.weapon?.view.zoomFov || !!local.weapon?.view.optic;
       this.hud.setMessageMenu(this.input.msgMenu && this.rules?.emotes !== false, QUICK_MESSAGES);
-      this.hud.setClassMenu(this.classesOn && this.input.classMenu, this.classesOn ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: this.classesFull(), fav: this.favClassIndex(), pick: (i) => this.input.chooseClass(i) } : null);
+      this.hud.setClassMenu(this.classesOn && this.input.classMenu, this.classesOn ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: this.classesFull(), fav: this.favClassIndex(), ...(seatPad(this.input.padChoice) ? { cursor: this.input.classCursor } : {}), pick: (i) => this.input.chooseClass(i) } : null);
       this.hud.setStatusLines(this.classStatusLines());
       this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, this.streakLabel(), local.power);
       // A spectator isn't waiting to respawn: no "Respawning…".
