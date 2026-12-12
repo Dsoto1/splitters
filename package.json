@@ -27,6 +27,7 @@
     "e2e:baselines": "E2E_UPDATE_BASELINES=1 E2E_ONLY=visual node e2e/run.mjs",
     "ci:plan": "node tools/ci/select.mjs",
     "perf:budget": "PERF_GRAPHICS=medium,low PERF_SECONDS=4 PERF_MAX_DRAWS=900 PERF_MAX_CASTERS=600 PERF_MAX_FX_MS=40 PERF_STALL_S=240 node tools/perf/perf96.mjs frost_basin pantry_raid:fixtures:1",
+    "perf:stjaspers": "PERF_GRAPHICS=high PERF_BOTS=64 PERF_SCENARIOS=spread,clump PERF_SECONDS=6 PERF_SIZE=480x270 PERF_MIN_FRAMES=4 PERF_MAX_DRAWS=650 PERF_MAX_SPREAD_DRAWS=650 PERF_STALL_S=420 node tools/perf/perf96.mjs st_johns",
     "perf:mass": "PERF_GRAPHICS=medium PERF_BOTS=48 PERF_SCENARIOS=mass PERF_MASS_KILLS=20 PERF_MAX_MASS_MS=120 PERF_MAX_MASS_BODIES=300 PERF_STALL_S=240 node tools/perf/perf96.mjs frost_basin",
     "perf:mapmaker": "TIMES_ROUNDS=5 TIMES_MAX_EDIT_MS=200 TIMES_MAX_TEST_MS=10000 TIMES_MAX_STRUCT_MS=600 TIMES_MAX_GROUND_MS=40 TIMES_MAX_DESIGN_OPEN_MS=600 TIMES_MAX_DESIGN_EDIT_MS=200 TIMES_MAX_DESIGN_SAVE_MS=600 TIMES_USUAL_BENCH_MS=1800 node tools/perf/mapmaker-times.mjs",
     "perf:host96": "PERF_SECONDS=6 HOST96_SCENARIOS=clump HOST96_MAX_KBPS=30 HOST96_MAX_SEND_MS=15 node tools/perf/host96.mjs frost_basin",

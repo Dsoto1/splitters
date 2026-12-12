@@ -1,4 +1,5 @@
 import type { Scene } from '@babylonjs/core/scene';
+import { EyesMoved, nearestDist } from './viewSeats.ts';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -406,18 +407,34 @@ export class PropBatches {
    * Each frame (cheap unless the camera moved a metre): every copy's level of detail from the camera, the batches
    * whose copies changed level rebuilt, and the small copies near the camera into the shadow-only batches.
    */
-  update(camera: Vector3, now = performance.now()): void {
+  private readonly eyesMoved = new EyesMoved();
+  private readonly eyesJumped = new EyesMoved();
+
+  update(camera: Vector3, now = performance.now(), eyes?: readonly Vector3[]): void {
     if (this.fadingGroups.size) this.stepFades(now);
-    // A jump since the last frame (a respawn, a teleport, the first update): levels swap at once, as before.
-    const jumped = (camera.x - this.prevX) ** 2 + (camera.y - this.prevY) ** 2 + (camera.z - this.prevZ) ** 2 > JUMP * JUMP;
-    this.prevX = camera.x;
-    this.prevY = camera.y;
-    this.prevZ = camera.z;
-    const moved = (camera.x - this.lastX) ** 2 + (camera.y - this.lastY) ** 2 + (camera.z - this.lastZ) ** 2;
-    if (moved < 1) return;
-    this.lastX = camera.x;
-    this.lastY = camera.y;
-    this.lastZ = camera.z;
+    // Split screen (`eyes`: every seat's camera): a copy's level, and a small one's shadow, by the nearest of them.
+    const many = eyes && eyes.length > 1 ? eyes : null;
+    let jumped: boolean;
+    if (many) {
+      jumped = this.eyesJumped.moved(many, JUMP);
+      this.eyesJumped.take(many);
+      // (NaN: one seat again works everything out afresh, as a moved camera does.)
+      const stale = Number.isFinite(this.lastX) || this.lastX === Infinity;
+      if (!this.eyesMoved.moved(many) && !stale) return;
+      this.eyesMoved.take(many);
+      this.lastX = Number.NaN;
+    } else {
+      // A jump since the last frame (a respawn, a teleport, the first update): levels swap at once, as before.
+      jumped = (camera.x - this.prevX) ** 2 + (camera.y - this.prevY) ** 2 + (camera.z - this.prevZ) ** 2 > JUMP * JUMP;
+      this.prevX = camera.x;
+      this.prevY = camera.y;
+      this.prevZ = camera.z;
+      const moved = (camera.x - this.lastX) ** 2 + (camera.y - this.lastY) ** 2 + (camera.z - this.lastZ) ** 2;
+      if (moved < 1) return;
+      this.lastX = camera.x;
+      this.lastY = camera.y;
+      this.lastZ = camera.z;
+    }
     for (const g of this.groups.values()) {
       if (g.stale) {
         // Copies joined (the props load in a burst): the group's batches are made again at their new size.
@@ -447,7 +464,7 @@ export class PropBatches {
         if (g.fades) for (const f of g.fades) this.fillFade(f, g, now);
       }
       for (const c of g.copies) {
-        const d = Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z);
+        const d = many ? nearestDist(many, c.x, c.y, c.z) : Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z);
         const level = pickPropLevel(d, c.edges, c.level);
         if (level === c.level) continue;
         // Fades: between two levels it has drawn at, or in from nothing the first time a late copy draws (a merged
@@ -475,6 +492,7 @@ export class PropBatches {
       else if (cell.levels && !cell.stale) this.showLevels(cell);
     }
     for (const g of this.fadingGroups) for (const f of g.fades!) this.fillFade(f, g, now);
+    this.eyes = many ? many.map((e) => e.clone()) : null;
     for (const n of this.near.values()) this.fillNear(n, camera);
   }
 
@@ -586,7 +604,7 @@ export class PropBatches {
     // Batches still to be made (copies joined since the last update) are filled from the roots when they are.
     if (g.stale || copy.level < 0 || copy.merged) return;
     this.fill(this.batch(g, copy.level, copy));
-    const near = copy.small && !copy.indoor && Number.isFinite(this.lastX) ? this.near.get(g.model.path) : undefined;
+    const near = copy.small && !copy.indoor && (Number.isFinite(this.lastX) || this.eyes) ? this.near.get(g.model.path) : undefined;
     if (near) this.fillNear(near, new Vector3(this.lastX, this.lastY, this.lastZ));
   }
 
@@ -840,7 +858,11 @@ export class PropBatches {
     return n;
   }
 
+  /** Split screen: the seats' cameras at the last update (fillNear measures from the nearest); null with one. */
+  private eyes: Vector3[] | null = null;
+
   private fillNear(n: NearCasters, camera: Vector3): void {
+    const many = this.eyes;
     if (n.matrices.length < n.copies.length * 16) {
       n.matrices = new Float32Array(n.copies.length * 16);
       for (const m of n.meshes) m.thinInstanceSetBuffer('matrix', n.matrices, 16, false);
@@ -848,7 +870,7 @@ export class PropBatches {
     }
     let count = 0;
     for (const c of n.copies) {
-      const d = Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z) - c.r;
+      const d = (many ? nearestDist(many, c.x, c.y, c.z) : Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z)) - c.r;
       // With `shadowSets`, in within 20 m and out past 24 m (shadowCasters.ts smallCasts); before, a hard line.
       c.nearIn = this.shadowSets ? smallCasts(d, c.nearIn) : d <= this.smallReach;
       if (!c.nearIn || !c.root.isEnabled(false)) continue;

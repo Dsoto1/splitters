@@ -46,6 +46,10 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
 6. **Opening: click a wall.** The opening goes where the pointer is, snapped to the bay edge's middle or to a bay corner
    (so an 8 m wall's centred door, as the old tiles have, is one click). The ghost shows the opening in the wall before
    the click; a door adds its leaf as doors do today. Openings on the outline become the building's ports.
+   **The wall you point at** (the house walkthrough, 2026-12-12): the opening goes in the first wall the pointer's ray
+   crosses on its way down to the level's floor (`hover.wallPointUnderPointer`: followed in plan from the walls' height,
+   so furniture in front and a window's hole don't send it to the ground behind); with no wall on the way it is the
+   ground point as before (a bay edge on open ground). Walls are named from the building's own bay (`ownEdge`).
 7. **Corners adapt.** An L or T where walls meet gets the right corner piece (square, posts, columns, chamfered, rounded:
    the corners option, per building), never two wall ends overlapping. An opening never sits in a corner: it moves to
    the nearest place it fits and says so.
@@ -55,6 +59,43 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
 9. **Stair: click a bay.** The stair fills its socket (1 × 1 or 1 × 2 bays, one storey per flight; R turns, the ghost
    shows the live headroom from phase 0), the floor above cuts its own stairwell with railings, and a stair placed on the
    lowest storey of a building that has a basement can go down. Removing the stair refills the floor.
+   **Stair options** (owner, 2026-12-12: "Need more stair options"; map format v67; step 1 of four, HANDOFF): a stair
+   stores, all optional, `turn: 'left'` (an L, U or spiral the other hand: its socket and where it arrives mirrored),
+   `long` (a straight stair or ramp over three bays, shallower), `look` (`wood`, `metal`; absent: stone), `open` (boards
+   on two stringers, a landing a deck on four posts, a spiral boards round its newel) and `rails` (a handrail 0.95 m
+   over the treads down each side of every flight; not a spiral or ladder). Placing: **M** turns an L, U or spiral in
+   hand the other hand (R still turns it round). Afterwards: the Building card has a row per stair with its look, Open
+   treads, Handrails, Turns left and Long (3 bays); a look changes in place, the hand and the length move its socket
+   (`stairOptionsCommand`: the new socket must be in the building, clear of other stairs and stairwells, and arrive on
+   a floor; a landing nothing was drawn on moves with it; refused with the reason otherwise). A stair with no options
+   is stored and drawn exactly as before v67.
+   **Stepping off to a side** (step 2): a long straight stair's `exit: 'left' | 'right'`. Two bays of flight (the usual
+   0.5 m treads) to a landing at the floor above's height filling its third bay, and a slab from the landing over that
+   side's wall line onto the floor beside it; the bay beside the landing must be in the building. The card's stair row:
+   Steps off straight on / to the left / to the right (a side sets Long too; a short stair has no side: squeezed into
+   two bays with a landing its treads were under 0.4 m, which the navmesh reads as a ledge, and no bot climbed it).
+   **Two bays wide** (step 3): a straight stair's or ramp's `wide: true`. One flight 7 m across, over its bay and the
+   one to the right of the way it climbs (R turns it); its socket and stairwell take both columns, and on the floor
+   above it steps off into both bays past its top (no rail across either). The card's stair row: Wide (2 bays). A wide
+   stair goes straight on (choosing a side to step off to makes it single again).
+   Not built, and why: a short steep stair in one bay. A storey is 4 m; in one bay the treads would be 0.24 m, and the
+   navmesh reads treads under about 0.4 m as a ledge, so no bot could climb it (a Ladder is the one-bay way up).
+   **Outside stairs** (step 4, first part): a Stair placed on open ground against a building joins it and stands on
+   its own small floor, as before; two things were wrong and are fixed. The Walkable check took its first step, at the
+   building's edge, for one against a wall: on the ground storey a stair is now stepped onto from the open ground behind
+   it (through an open side), and where it arrives counts as reached. And its landing joining a floor already built
+   above took that floor's wall beside it away (the wall became an inside edge with nothing on it) and walled the
+   landing in: the wall now stays a wall (a Doorway through it is the user's to add) and the landing's outer sides are
+   open (`joinLanding`, buildTool.ts). So: a metal stair with open treads and handrails up a wall to a door upstairs
+   is a Stair outside, its look on its card, and a Doorway on the upper wall.
+   **Stair towers** (step 4, second part): a U or spiral stair placed over the same stair on the storey below (the
+   same bottom bay, way up and hand) carries it on up, where before the stairwell refused any stair ("no floor here").
+   Each arrives where the next is stepped onto (a U: the bay beside its arrival, which joins the storey as open deck;
+   a spiral: the fourth bay of its socket). Standing over a stairwell, nothing of it reaches down to the floor line
+   (`stairLayout`'s `hang`: slab flights, a deck landing, board treads), so the flight under it keeps its headroom, and
+   the stairwell's rail leaves its first step open. Outside a building, in metal with open treads and handrails, that
+   is a fire escape. Other kinds are still refused there, saying which kinds carry on.
+   Still to come: porch steps (a few steps to a raised floor), a stair to a roof.
 10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns
     on by itself). A basement's outer walls are retaining walls, no windows offered.
 11. **Style for the whole building.** With a building selected, the inspector's first row is **Style** (Collegiate
@@ -462,12 +503,19 @@ floor etc."
 **What refused or surprised on the edited level (found by the owner's flow in a browser: two rooms, a third over both,
 doors, a stair, PgUp, build, PgDn), and what it does now:**
 - **A Room drawn inside a storey was refused** ("Already part of …: drag past its walls"), and the storey a stair
-  brings covers the whole building, so on Level 1 every Room was refused. Now a Room drawn wholly inside a building's
-  storey is a **room inside it**: walls round the rectangle where none stand (a side left open on the outline is walled
-  again), the openings and walls already there kept, one undo step (`roomInside`, `roomInsideCommand` in shared
-  `editor/buildTool.ts`). The hover card says "a room inside Building (walls round it)". Drawn again: "Already a room
-  … (Wall and Erase change them)"; a wall that would cut across a flight is refused; a Floor there says there is floor
-  already.
+  brings covers the whole building, so on Level 1 every Room was refused. From 2026-12-04 a Room drawn wholly inside a
+  building's storey walled a room round the rectangle. **The owner, 2026-12-11: a Room inside a building adds no walls;
+  the user places them** ("if i added a 'room' tile to a larger 'room' it would be redundant … should be left to the
+  user in how they want walls placed"; a Room bay clicked inside a large room had put inner walls round that bay, with
+  no corner posts). Now (`roomInside`, `roomInsideCommand` in shared `editor/buildTool.ts`): where every bay of the
+  rectangle has its floor, nothing changes and the hover card says so as a note, not in red ("ℹ Already part of
+  Building's room: draw walls with Wall"; `isBuildNote`); the click does nothing, no undo step. Where some bays inside
+  the outline have had their floor taken out, a Room puts the floor back on them (as Floor does), one undo step, and no
+  walls; the card says "inside Building: puts its floor back, no walls (draw them with Wall)". A Floor where there is
+  floor already: "There is floor here already: draw walls with Wall". A Room on open ground, or joining or extending a
+  building past its outline (sections 11 and 13), is unchanged: a new building's outline is walled. Presets and set
+  pieces are unchanged. A Room over a terrace drawn with Floor (its outline open) is inside it too: its walls are drawn
+  with Wall.
 - **Props landed on the roof**: on a building's storey a prop went onto the storey above or its roof (drawn
   see-through, but still in what props land on), or off a parapet to the ground outside. What props land on now leaves
   out a set piece's parts on the levels above the one being edited, as the tiles there are left out
@@ -478,6 +526,29 @@ doors, a stair, PgUp, build, PgDn), and what it does now:**
 - **The hover card** names a stairwell ("Stairwell: the stair from Ground arrives here (open, no floor)"), a room on
   the level above a building ("a storey on Building, over its roof", not "one wall between"), and a room on an upper
   level with no building under it ("no building under it: a storey standing in the air").
+
+**A selected building's outline (owner, 2026-12-11: "what are the yellow lines that outline a tile … seems visually
+noisy").** A selected set piece (a building) was drawn as a wire box on every cell of every level, a grid of yellow boxes
+over the whole building; the hover highlight (cyan, red with Erase) the same with a fill per cell. Now both draw **one
+outline of the footprint per level**: lines along its outer edges at each level's floor and at its top (left out where the
+level above has the same cells), and uprights only at the outline's corners, set just outside the walls, in the same
+colours (orange: selected; cyan: what a click would pick; red with Erase); the same lines are drawn faint over
+everything, so the parts behind a wall or roof still read. A building goes round its own 4 m bays (`buildingBays`), not
+its 8 m grid cells; other set pieces and a tile of several cells round their cells; a one-cell tile keeps its box. Over
+what is already selected there is no second (cyan) outline: the selected one brightens. The drag preview's outline (moved,
+red where it can't go) is the same outline, offset. (The faint pale-blue outlines of the levels above the one being edited
+are the level view's cut-away outlines, not the selection: docs/STRUCTURE_DESIGNER.md section 17.) Client `editor/footprintOutline.ts` (pure; test
+`packages/client/test/footprintOutline.test.ts`), `editorView.ts` (`setOutlines`, `setPickHighlight`,
+`footprintLines`, `setHotSelection`), `setPieceTools.ts` (`pieceOutline`, `pieceBays`). Picture: docs/pictures/mapmaker-select-outline.jpg.
+
+**A wall on the level over a building (owner, 2026-12-11: "why when i want to place that wall, it shows some other tile
+with a ceiling being added too? why not just the wall?").** A Wall drawn on Level 1 over a one-storey building joins it
+as a bay of Level 1 with no floor (`noFloor`), no ceiling and no roof: the wall and the posts at its ends are all it adds,
+and the building below (its roof and parapet) stays as it was (`packages/shared/test/freeBuilding.test.ts`, every edge of
+a 3 × 2 building). The ghost shows only what stands on the wall's own bay edges (`wallGhostBoxes`, shared
+`editor/buildTool.ts`): a join that redraws a part of the building elsewhere (a parapet split at a new corner) stays
+out of it. What else shows on Level 1 there is the level view's guides, not part of the wall: the level below's walls
+traced in blue on the roof, and the floor grid round the pointer. Picture: docs/pictures/mapmaker-wall-ghost.jpg.
 
 **Guides between levels** (shared `editor/levelGuides.ts`: `stairLinks`, `stairsArriving`, `stairsLeaving`, `wellAt`,
 `wallTraces`; client `editor/levelGuides.ts`, built again only when the map's boxes or the level change, hidden in a
@@ -494,11 +565,11 @@ Nothing is stored: no map format change; maps stay data. **For 1.5 (the Structur
 their own with the floors above and below ghosted" are these guides and these rules; nothing here is tied to the map's
 level strip beyond the level number.
 
-**Checks.** `packages/shared/test/levelGuides.test.ts` (a room inside a storey and its undo, on the storey a stair
-brought, across a flight refused, a terrace walled in; no stair in a stairwell; a stair's links, well and top step
+**Checks.** `packages/shared/test/levelGuides.test.ts` (a Room inside a storey: a note where the floor is all there,
+a floor taken out put back with no walls and its undo, on the storey a stair brought, over a terrace; no stair in a stairwell; a stair's links, well and top step
 against the drawn top tread, turned; the traces), `packages/client/test/surfaceBoxes.test.ts` (a prop dropped on Ground,
 Level 1, every level shown). E2E `editorbuild` ("Designing a floor": the guides on Level 1 and on the ground floor, the
-stairwell card, a room inside Level 1, a drum on Level 1's floor, undone). `pnpm perf:mapmaker` green.
+stairwell card, a Room inside Level 1: a note, nothing changed, a drum on Level 1's floor, undone). `pnpm perf:mapmaker` green.
 
 **Left (QUEUE):** ~~the storey a stair brings still copies the whole storey below (walls round all of it and its roof)~~
 (section 13); a room standing in the air has no supports until phase 2; ~~old tiles' stairs get no guides (buildings only); a prop
@@ -531,7 +602,7 @@ the level above; walls, a roof and the rest of that level are the user's to add 
 
 **Drawing the rest of the level.** A Room drawn on that level beside the landing joins it (section 11: one building; the
 room's side on the shared edge stays a wall, as any Room against a Floor); drawn over the arrival bay, it takes the
-landing in as one room, no wall across; drawn inside the joined storey, a room inside it (section 12). Walls drawn round
+landing in as one room, no wall across; drawn inside the joined storey, it adds no walls (section 12; owner, 2026-12-11). Walls drawn round
 the landing with Wall make it a room, and then it is roofed like any room.
 
 **The hover card** over a bay with Stair in hand: "Climbs east to Level 1 · …", then "A landing floor on Level 1 (no
@@ -587,3 +658,21 @@ Alt-click, `preventDefault` so Option-click reaches it), `buildTool.ts` (the mar
 `editorfree` flow (a two-storey room with a stair: the status line and card, a click selecting it whole, Alt-click on
 Level 1's floor, Delete and one undo, the roof picked from Level 2, the right-click menu, Esc and a plain click, a
 refusal). Picture: docs/pictures/mapmaker-alt-click-part.jpg.
+
+**Alt-click again (fix batch 2026-12-11c).** From MapMaker's angled view the ray over a room's edge meets its ceiling
+slab (which sits on the walls) before the wall's face, so the owner had to delete the ceiling to pick the wall under it.
+Now an Alt-click lists **every part of the building the ray passes through**, nearest first, with the same cut-away
+levels skipped (`Hover.pieceFaces`, client `partsFromHits`): each face hit names its part as above (a slab's side face,
+as the ray meets a ceiling's edge, is that slab too, and a roof's parapet the slab it stands on), and right after the first hit comes the part the Build tool's
+Erase rule gives at that point on that part's level when it is a wall, an opening or a post (so a wall within 0.9 m of
+the bay edge under a ceiling's edge is listed though the ray never touches its face). Each part once. The first is
+picked; each **further Alt-click on about the same spot** (within `PART_AGAIN_PX`, 6 screen pixels) with that part still
+picked picks the next one, wrapping round to the first (`stepPartCycle`). Moving the pointer away from the spot, any
+other click (which lets the part go), an edit, or another building starts again from the first hit. The inspector says
+what comes next under the part's name: "Alt-click again: North wall", or "Alt-click again: back to Ceiling" when it
+wraps (no line when only one part is there); the hover hint and the status line add "again for the part under it".
+Delete works on the picked part as before. (The turning ring, hidden while a part is picked, no longer takes a press
+there either: a second Alt-click on its line went to the ring before, `editorApp.ts`.) Checks: `packages/client/test/partPick.test.ts` (a ceiling over a wall's
+top gives ceiling, wall, floor; the Erase rule's wall without its face; no duplicates; stepping, wrapping and starting
+again) and `editorfree` (from Level 2, the roof's edge picks Level 1's ceiling and names the wall; Alt-click again picks
+the wall; Delete takes out only it; one undo). Picture: docs/pictures/mapmaker-alt-click-again.jpg.

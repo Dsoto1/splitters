@@ -11,13 +11,20 @@ export interface Transport {
   rttMs: number;
   bytesIn: number;
   start(onMessage: (m: ServerMessage) => void, onClose: (reason: string) => void): void;
-  sendInputs(inputs: PlayerInput[]): void;
+  /** `seat`: which local player's (split screen; absent: seat 0). Only transports with `addSeat` take another. */
+  sendInputs(inputs: PlayerInput[], seat?: number): void;
+  /**
+   * Split screen (docs/SPLIT_SCREEN.md): one more local player sits down at seat `i` (1 to 3). The answer is a
+   * `seat` message; while seated, `seats` follows each snapshot. Absent: this transport plays one player.
+   */
+  addSeat?(i: number, name: string, look?: string): void;
+  dropSeat?(i: number): void;
   /** Everything for the match has loaded (the start countdown waits for it). */
   sendReady(): void;
-  /** Spectate by choice (on) or join play again: only when the welcome said the host supports it (`spectate`). */
-  sendSpectate?(on: boolean): void;
+  /** (`seat`: split screen, another of this screen's players; local matches only so far.) Spectate by choice (on) or join play again: only when the welcome said the host supports it (`spectate`). */
+  sendSpectate?(on: boolean, seat?: number): void;
   /** Switch team at your next spawn (team `i`; absent: the next; -1: stay): only when the welcome said the host supports it (`ts`). */
-  sendTeam?(i?: number): void;
+  sendTeam?(i?: number, seat?: number): void;
   /** Between matches: vote for the next map (option `i` of the open vote; hosts that don't know it ignore it). */
   sendVote?(i: number): void;
   /** Your optic choices changed mid-match (opticPrefs.ts): the whole list (hosts that don't know it ignore it). */

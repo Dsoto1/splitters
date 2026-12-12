@@ -18,9 +18,11 @@ import type { EditorApp } from './editorApp.ts';
 import { button, h2, small, text } from './editorDom.ts';
 
 /** The hover card's and inspector's line on a building with Select. */
-export const PART_PICK_HINT = 'Alt-click: pick one part (floor, ceiling, wall, stair)';
+export const PART_PICK_HINT = 'Alt-click: pick one part (floor, ceiling, wall, stair); again for the part under it';
 /** The inspector's hint under a picked part. */
-export const PART_PICK_HELP = 'Alt-click (Option-click on a Mac) picks one part; click selects the whole building.';
+export const PART_PICK_HELP = 'Alt-click (Option-click on a Mac) picks one part, Alt-click again on the same spot the part under it; click selects the whole building.';
+/** How far (screen pixels) the pointer may be from the last Alt-click for an Alt-click to step to the next part there. */
+export const PART_AGAIN_PX = 6;
 
 /**
  * One part of a building picked with Alt-click (Select): the building's placement, the part (an Erase target, so
@@ -32,6 +34,8 @@ export interface PartPick {
   level: number;
   /** What stands on a picked edge ('wall' or an opening's style). */
   style: string | null;
+  /** The inspector's line on what Alt-click again picks ("Alt-click again: North wall"); none with one part there. */
+  again?: string | null;
 }
 
 /** What a face the pointer's ray hit is part of, from what drew it (the building's part rule) and which way it faces. */
@@ -66,27 +70,118 @@ export function partFromHit(doc: MapDocument, placement: string, face: FaceHit |
     return pick({ kind: 'edge', edge: { bay: e.bay, side: e.side } }, Math.floor((py + 0.01) / h));
   }
   if (face.rule === 'corner') return pick({ kind: 'post', corner: mapBayCornerAt(qx, qz) }, Math.floor((py + 0.01) / h));
-  if (flat && face.rule !== 'parapet') {
+  // A roof's parapet (the rim along its edge, as an angled view meets it first): the slab it stands on.
+  if (face.rule === 'parapet') {
+    const s = slabPartAt(doc, qx, Math.floor((py + 0.01) / h) * h, qz, library);
+    return pick(s.target, s.level);
+  }
+  if (flat) {
     const s = slabPartAt(doc, px, py, pz, library);
+    return pick(s.target, s.level);
+  }
+  // A slab's edge (its side, as an angled view meets a ceiling over a wall): that slab, as from above or below.
+  if ((face.rule === 'floor' || face.rule === 'ceiling' || face.rule === 'roof') && Math.abs(py - Math.round(py / h) * h) < 0.5) {
+    const s = slabPartAt(doc, qx, py, qz, library);
     return pick(s.target, s.level);
   }
   const at = Math.floor((py + 0.01) / h);
   return pick(buildingPartAt(doc, qx, qz, at, library), at);
 }
 
+/** A key for a part (what it is and the level it is on), for leaving out the same part twice. */
+export function partKey(p: Pick<PartPick, 'target' | 'level'>): string {
+  const t = p.target;
+  const at = t.kind === 'post' ? t.corner.join(',') : t.kind === 'edge' ? `${t.edge.bay.join(',')},${t.edge.side}` : t.bay.join(',');
+  return `${t.kind}:${p.level}:${at}`;
+}
+
+/**
+ * Every part of a building the pointer's ray passes through, nearest first (Alt-click, then Alt-click again on the same
+ * spot): the part each face hit names, in ray order, and after the first hit the part the Build tool's Erase rule gives
+ * at that point on its level where that is a wall, an opening or a post (a wall just under a ceiling's edge, though the
+ * ray never touches its face). Each part once. No face (the plan view): the part at `fallback`, as now.
+ */
+export function partsFromHits(doc: MapDocument, placement: string, faces: readonly FaceHit[], fallback: { x: number; z: number } | null, level: number, library: SetPieceLibrary): PartPick[] {
+  const out: PartPick[] = [];
+  const seen = new Set<string>();
+  const add = (p: PartPick | null) => {
+    if (!p || seen.has(partKey(p))) return;
+    seen.add(partKey(p));
+    out.push(p);
+  };
+  if (!faces.length) {
+    add(partFromHit(doc, placement, null, fallback, level, library));
+    return out;
+  }
+  faces.forEach((face, i) => {
+    const p = partFromHit(doc, placement, face, null, level, library);
+    add(p);
+    if (i > 0 || !p) return;
+    const t = buildingPartAt(doc, face.point[0], face.point[2], p.level, library);
+    if (t.kind === 'edge' || t.kind === 'post') add({ placement, target: t, level: p.level, style: t.kind === 'edge' ? edgeStyleAt(doc, t.edge, p.level, library) : null });
+  });
+  return out;
+}
+
+/** The faces of a building (its placement) the pointer's ray passes into, nearest first. */
+function facesUnderPointer(app: EditorApp, placement: string): FaceHit[] {
+  const ray = app.ray;
+  if (!ray) return [];
+  return app.hover.pieceFaces(placement).map((hit) => ({
+    point: [ray.origin.x + ray.dir.x * hit.distance, ray.origin.y + ray.dir.y * hit.distance, ray.origin.z + ray.dir.z * hit.distance] as const,
+    normal: hit.normal as [number, number, number],
+    rule: partRuleOf(app.doc, hit.box.sourceId ?? '', app.placeLib)?.rule ?? null,
+  }));
+}
+
+/** The parts of a building (its placement) under the pointer, nearest first (partsFromHits). */
+export function partsUnderPointer(app: EditorApp, placement: string): PartPick[] {
+  return partsFromHits(app.doc, placement, facesUnderPointer(app, placement), app.hoverPoint, app.level, app.placeLib);
+}
+
 /** The part of a building (its placement) under the pointer: what the pointer's ray hits first of its drawn parts. */
 export function partUnderPointer(app: EditorApp, placement: string): PartPick | null {
-  const ray = app.ray;
-  const hit = app.hover.pieceFace(placement);
-  const face: FaceHit | null =
-    hit && ray
-      ? {
-          point: [ray.origin.x + ray.dir.x * hit.distance, ray.origin.y + ray.dir.y * hit.distance, ray.origin.z + ray.dir.z * hit.distance],
-          normal: hit.normal as [number, number, number],
-          rule: partRuleOf(app.doc, hit.box.sourceId ?? '', app.placeLib)?.rule ?? null,
-        }
-      : null;
-  return partFromHit(app.doc, placement, face, app.hoverPoint, app.level, app.placeLib);
+  return partsUnderPointer(app, placement)[0] ?? null;
+}
+
+/**
+ * Alt-click again (owner, 2026-12-11): the last Alt-click's spot on the screen, the building, the parts under the
+ * pointer there (nearest first) and the one picked.
+ */
+export interface PartCycle {
+  x: number;
+  y: number;
+  placement: string;
+  parts: readonly PartPick[];
+  index: number;
+}
+
+/**
+ * An Alt-click at a screen spot on a building: at (about) the spot of the last one, on the same building, with what it
+ * picked still picked (any other click or an edit lets it go), the next part there, wrapping round; else the parts
+ * there afresh (`fresh`), the first picked. Null when there is no part there.
+ */
+export function stepPartCycle(prev: PartCycle | null, picked: PartPick | null, at: { x: number; y: number; placement: string }, fresh: () => PartPick[]): PartCycle | null {
+  const current = prev?.parts[prev.index];
+  if (prev && current && picked && prev.placement === at.placement && Math.hypot(prev.x - at.x, prev.y - at.y) <= PART_AGAIN_PX && partKey(current) === partKey(picked) && current.placement === picked.placement) {
+    return { ...prev, index: (prev.index + 1) % prev.parts.length };
+  }
+  const parts = fresh();
+  return parts.length ? { x: at.x, y: at.y, placement: at.placement, parts, index: 0 } : null;
+}
+
+/** The inspector's line on what Alt-click again picks: "Alt-click again: North wall" ("… back to Ceiling" round); none with one part. */
+export function partAgainLine(c: PartCycle): string | null {
+  if (c.parts.length < 2) return null;
+  const n = (c.index + 1) % c.parts.length;
+  const next = c.parts[n]!;
+  const name = partTargetName(next.target, next.style);
+  return n === 0 ? `Alt-click again: back to ${name}` : `Alt-click again: ${name}`;
+}
+
+/** The part a cycle picks, with its "Alt-click again" line. */
+export function cyclePick(c: PartCycle): PartPick {
+  return { ...c.parts[c.index]!, again: partAgainLine(c) };
 }
 
 /** A picked part's name: "Floor · Level 1 · bay R25 of House". */
@@ -127,6 +222,14 @@ export function partSection(app: EditorApp, p: PartPick): HTMLElement {
   const placement = app.placementOf(p.placement);
   const def = placement && app.pieceDef(placement.piece);
   el.append(h2(partTitle(app.doc, p, def?.displayName ?? 'the building')));
+  // (Alt-click again on the same spot: the part under this one.)
+  if (p.again) {
+    // (A line of its own, under the name.)
+    const again = document.createElement('div');
+    again.id = 'ed-part-again';
+    again.append(small(p.again));
+    el.append(again);
+  }
   const r = partDeleteResult(app.doc, p, app.placeLib);
   if ('error' in r) {
     const why = text(`✗ ${r.error}`);

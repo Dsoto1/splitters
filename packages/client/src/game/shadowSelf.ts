@@ -8,7 +8,8 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
  * layer mask 0: no camera draws it (the scene and every render target without its own list test the mask), and the
  * shadow map, which draws its own list of casters without the mask, still does. Full body's head ball
  * (firstPersonBody.ts) is the same idea on one mesh. A gun or shield put in its hands later is masked the frame it
- * appears (`shadowOnly` runs every frame).
+ * appears (`shadowOnly` runs every frame). A body put away (you die, your look changes) gets its masks back before it
+ * goes into the body pool (view.ts retireAvatar, disposeAvatar, keepBody): a bot that took it was drawn without it.
  */
 
 /** Babylon's default layer mask (what a mesh has unless something set it). */

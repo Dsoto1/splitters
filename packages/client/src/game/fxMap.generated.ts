@@ -329,6 +329,16 @@ export const FX_MAP = {
       "scale": 0.3,
       "tint": "#b07aff"
     },
+    "goo": {
+      "pack": "poison_fx",
+      "effect": "poison_area_vfx_03",
+      "scale": 0.4
+    },
+    "bubble": {
+      "pack": "poison_fx",
+      "effect": "poison_area_vfx_01",
+      "scale": 0.4
+    },
     "default": {
       "pack": "explosion_fx",
       "effect": "vfx_ground_explosion_01",
@@ -860,7 +870,18 @@ export const FX_MAP = {
         "reflect": 0.25,
         "alpha": 0.78,
         "glow": 0.2,
-        "darken": 0.1
+        "darken": 0.1,
+        "stay": 14
+      },
+      "acid": {
+        "color": "#5f8f1c",
+        "rim": 0.35,
+        "gloss": 0.35,
+        "sheen": 0,
+        "reflect": 0.1,
+        "alpha": 0.8,
+        "glow": 0.08,
+        "darken": 0.55
       },
       "blood": {
         "color": null,
@@ -1045,6 +1066,35 @@ export const FX_MAP = {
     "grass": {
       "reach": 2.4,
       "strength": 0.45
+    }
+  },
+  "chem": {
+    "goo": {
+      "color": "#ff4fbf",
+      "reach": 1.6,
+      "size": 1.3,
+      "sides": 4,
+      "side": 0.6,
+      "drops": 12,
+      "speed": 3.2,
+      "speck": 0.22
+    },
+    "acid": {
+      "color": "#8fdc3a",
+      "puffs": 7,
+      "size": [
+        0.6,
+        1.6
+      ],
+      "life": [
+        0.9,
+        1.6
+      ],
+      "alpha": 0.42,
+      "swell": 0.7,
+      "drops": 8,
+      "speed": 2.6,
+      "speck": 0.2
     }
   }
 } as const;

@@ -629,7 +629,7 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
 .fact-caps { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2Z M9 4v14 M15 6v14'/%3E%3C/svg%3E"); }
 .setup-facts > span:first-child { padding-left: 0; border-left: 0; }
 /* The tabs: Match setup, Bots & AI, Rules, Presets (the one open in cyan; Rules counts what's changed). */
-.setup-tabs { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 9px 14px 0; }
+.setup-tabs { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 9px 14px 0; }
 .setup-tab { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 9px 6px; background: var(--surface-1); font: 700 13px var(--font-display); letter-spacing: 0.05em; white-space: nowrap; }
 .setup-tab.on { background: var(--cyan); border-color: var(--cyan); color: #04121a; }
 .setup-tab:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
@@ -1818,6 +1818,11 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 #class-menu button:hover, #class-menu button.next { border-color: var(--cyan, #00d1ff); }
 #class-menu .fav { color: var(--orange, #ffb347); }
 #class-menu button.on { background: #24304a; }
+#class-menu button.cur { outline: 2px solid var(--cyan, #00d1ff); outline-offset: 1px; }
+/* Split screen: a player's class screen stays inside their view. */
+#hud.hud-split > #class-menu { width: min(760px, calc(100% - 16px)); max-height: calc(100% - 12px); padding: 8px 12px; font-size: 12px; }
+#hud.hud-split > #class-menu button { padding: 4px 8px; }
+#hud.hud-split > #class-menu button small { font-size: 11px; margin-top: 2px; }
 #class-menu button.full { opacity: 0.45; }
 #class-menu button kbd { display: inline-block; min-width: 18px; text-align: center; margin-right: 6px; background: #2a3142; border-radius: 3px; }
 #class-menu button small { display: block; margin-top: 4px; opacity: 0.75; font-size: 12px; }
@@ -2809,11 +2814,17 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .nav button.minor.on, .nav button.minor:focus-visible { background: linear-gradient(90deg, var(--cyan), rgba(0, 209, 255, 0.55)); }
 /* A short window (521-760 px, a laptop browser): the groups closer together, so Collect stays above the footer bar. */
 @media (max-height: 760px) and (min-height: 521px) {
-  .nav { margin-top: 16px; gap: 10px; }
+  .nav { margin-top: 10px; gap: 8px; }
   .nav-group { gap: 4px; }
   .nav-items { gap: 5px; }
-  .nav button { padding-top: 7px; padding-bottom: 7px; }
+  .nav button { padding-top: 5px; padding-bottom: 5px; }
   .nav button.minor { padding-top: 5px; padding-bottom: 5px; }
+}
+/* (Five ways to play since Split screen, 2026-12-12: Characters and Armory share a row, so the first visit's line
+   still fits under the menu.) */
+@media (max-height: 760px) and (min-height: 621px) {
+  .nav-collect .nav-items { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .nav-collect .nav-items button.minor { font-size: 13px; letter-spacing: 0.03em; padding-left: 10px; padding-right: 6px; white-space: nowrap; }
 }
 @media (max-height: 620px) and (min-height: 521px) {
   .nav { margin-top: 8px; gap: 6px; }
@@ -2864,6 +2875,41 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .nav button.minor::before { display: none; }
 }
 
+/* Split screen (docs/SPLIT_SCREEN.md): each player's HUD lives in their view's box. A further seat's HUD is a copy of
+   the page's; what the screen shows once for everyone (the score bar, the board, loading, the map) stays in the first. */
+#hud.hud-split { overflow: hidden; }
+#hud.hud-seat { border-top: 2px solid #05080a; }
+#hud.hud-seat #loading-screen, #hud.hud-seat #scoreboard, #hud.hud-seat #perf,
+#hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner, #hud.hud-seat #scorebar,
+#hud.hud-seat #objectives, #hud.hud-seat #sc-timers { display: none !important; }
+/* A view's minimap is smaller: the view is half the screen's height or less. */
+#hud.hud-split #minimap { left: 10px; top: 8px; width: 116px; height: 116px; }
+/* Each player's whole map fits their own view, and their chat log is short (a few lines above their health). */
+#hud.hud-split #bigmap { top: 56%; height: 76%; width: auto; aspect-ratio: 4 / 3; max-width: 92%; }
+#hud.hud-split #chat { left: 10px; width: min(360px, 60%); font-size: 13px; }
+#hud.hud-split #chat-log { max-height: 84px; justify-content: flex-end; }
+/* What is the whole screen's, not one view's (the loading screen and its board, the scoreboard, the countdown, the
+   match's banner), stays over the whole screen, centred on it; the other views' HUDs wait under the loading screen. */
+#hud.hud-split:not(.hud-seat) :is(#loading-screen, #scoreboard, #countdown, #countdown-info, #banner) { position: fixed; }
+#hud:has(#loading-screen:not([hidden])) ~ #hud.hud-seat { visibility: hidden; }
+/* A player's wheels open in their own view, sized to it. */
+#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { position: absolute; }
+#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-split > #weapon-wheel .ww-ring.ww-cats { width: auto; height: min(98%, 480px); }
+#hud.hud-split > #weapon-wheel .ww-slice-tag b { font-size: 9px; letter-spacing: 0; }
+#hud.hud-split > #weapon-wheel .ww-slice-tag small { font-size: 8px; }
+#hud.hud-split > #weapon-wheel .ww-slice-tag .ww-icon { height: 16px; }
+#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre b { font-size: 12px; }
+#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre small { font-size: 10px; }
+/* The message line sits under the mode's status strip (20% of a half-height view is on top of it). */
+#hud.hud-split #message { top: 104px; }
+
+/* Match setup → Players: who plays on this screen and with what. */
+.couch-seats { display: grid; gap: 6px; margin: 4px 0; }
+.couch-seat { margin: 0; display: flex; gap: 10px; align-items: baseline; padding: 8px 10px; border: 1px solid var(--line, rgba(255, 255, 255, 0.12)); border-radius: 6px; }
+.couch-seat b { min-width: 9em; }
+.couch-seat span { color: var(--muted); }
+.couch-seat.wants span { color: var(--warn, #f0b34a); }
+#hud.hud-seat #hud-portrait { display: none; }
 /* Front-end polish (1), phones (the player's menus, 2026-12-10). Upright: the tagline on one line, the menu's buttons
    solid over the character, the featured map in the column under the menu (it was hidden), titles on one line beside
    Back; on touch the category strip's scroll arrows stand in for the Q / E bumpers. */

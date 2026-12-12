@@ -313,6 +313,15 @@ export class WeatherVisuals {
     return [w * 9, w * 4];
   }
 
+  /**
+   * Split screen, before each view is drawn: the fall, the fog banks and the clouds placed round the camera being
+   * drawn (they ride with the camera; the frame's own pass placed them for one, with the last view's matrices).
+   */
+  placeForView(): void {
+    if (this.observer) this.frame();
+    this.clouds.placeForView();
+  }
+
   private frame(): void {
     const cam = this.scene.activeCamera;
     if (!cam) return;

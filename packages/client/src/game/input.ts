@@ -17,6 +17,8 @@ import { STICK_DEADZONE, loadMousePrefs, type MousePrefs } from './mousePrefs.ts
 export { keyLabel } from './keyBindings.ts';
 /** Held this long, the wheel key (or a controller's Y) opens the wheel; a shorter press is a tap. */
 export const WHEEL_HOLD_MS = 180;
+/** A controller's View / Back button let go within this is a tap (the whole map); held longer it is the scoreboard. */
+export const PAD_TAP_MS = 200;
 
 /**
  * When a key event happened, on performance.now()'s clock: its own timestamp, not when the page got to it. A tap of
@@ -137,6 +139,8 @@ export class InputState {
   /** Classes: how many classes there are (0: the match has none), and whether the class screen is open (L or ,): digits pick a class. */
   classCount = 0;
   classMenu = false;
+  /** The class the controller's d-pad is on, on the class screen. */
+  classCursor = 0;
   proneOn = false;
   /** Set by the session: right mouse fires the held weapon's second trigger instead of aiming (melee heavy swings). */
   altTrigger = false;
@@ -189,6 +193,8 @@ export class InputState {
   private dpad = { l: { at: 0, lean: false, aimed: false }, r: { at: 0, lean: false, aimed: false } };
   /** When B went down (0: not held), and whether the hold already made prone (a tap is the crouch). */
   private padBAt = 0;
+  /** When View / Back went down on the controller (0: not down): a tap is the whole map, held it is the scoreboard. */
+  private padBackAt = 0;
   private padBProne = false;
   /** A controller has been used since the page loaded (its sticks and triggers count). */
   padActive = false;
@@ -221,11 +227,23 @@ export class InputState {
   private readonly touchLook = { dx: 0, dy: 0 };
   private readonly abort = new AbortController();
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  /**
+   * A seat that plays with a controller only (split screen: seats after the first). It has no keys, mouse or pointer
+   * lock: it is "locked" (in play) while `padEngaged`, which the session sets.
+   */
+  readonly padOnly: boolean;
+  padEngaged = false;
+  /** The window property tests drive this input by (`__autoInput`; seat i after the first: `__autoInput<i>`). */
+  private readonly autoKey: string;
+
+  constructor(private readonly canvas: HTMLCanvasElement, seat: { padOnly?: boolean; index?: number } = {}) {
     const opts = { signal: this.abort.signal };
+    this.padOnly = !!seat.padOnly;
+    this.autoKey = seat.index ? `__autoInput${seat.index}` : '__autoInput';
     this.setBindings(this.b);
     const off = onBindingsChange((b) => this.setBindings(b));
     this.abort.signal.addEventListener?.('abort', off);
+    if (this.padOnly) return;
     window.addEventListener('gamepadconnected', () => this.checkPadMapping(), opts);
     window.addEventListener(
       'keydown',
@@ -674,8 +692,12 @@ export class InputState {
     this.abort.abort();
   }
 
+  /** This seat's controller pressed Menu (split screen: the pause menu says who paused). */
+  onMenu: (() => void) | null = null;
+
   /** In play: the mouse is captured, or (phones and tablets) touch play is on. */
   get locked(): boolean {
+    if (this.padOnly) return !this.blocked && this.padEngaged;
     return !this.blocked && (document.pointerLockElement === this.canvas || this.touchEngaged);
   }
 
@@ -683,7 +705,7 @@ export class InputState {
     // (A pair in hand has no aim: the button is the second gun's trigger.)
     if (this.pairTrigger) return false;
     // Tests can hold the aim with window.__autoInput = { zoom: true }.
-    return (this.locked && !this.wheelOpen && this.aiming()) || !!(window as unknown as { __autoInput?: { zoom?: boolean } }).__autoInput?.zoom;
+    return (this.locked && !this.wheelOpen && this.aiming()) || !!(window as unknown as Record<string, { zoom?: boolean } | undefined>)[this.autoKey]?.zoom;
   }
 
   /**
@@ -803,9 +825,30 @@ export class InputState {
     p.fire = !!down[PAD.rt];
     p.zoom = !!down[PAD.lt];
     // View / Back shows the scoreboard while held; Menu opens the pause menu (the page lets the mouse go).
-    p.back = !this.rangePicker && !!down[PAD.back];
+    // (A quick tap of View is the whole map instead: the board waits out a tap's length.)
+    if (pressed(PAD.back)) this.padBackAt = performance.now();
+    p.back = !this.rangePicker && !!down[PAD.back] && performance.now() - this.padBackAt >= PAD_TAP_MS;
+    if (!down[PAD.back] && p.prev[PAD.back]) {
+      if (!this.rangePicker && this.padBackAt && performance.now() - this.padBackAt < PAD_TAP_MS) this.onAction.get('bigMap')?.();
+      this.padBackAt = 0;
+    }
     if (this.rangePicker && pressed(PAD.back)) this.onAction.get('rangePicker')?.();
-    if (pressed(PAD.start)) document.exitPointerLock?.();
+    if (pressed(PAD.start)) {
+      this.onMenu?.();
+      document.exitPointerLock?.();
+    }
+    // The class screen up (Classes): the d-pad moves over the classes, A picks, B puts it away; nothing else of the
+    // buttons plays meanwhile (the sticks still move and look).
+    if (this.classMenu && this.classCount) {
+      const n = this.classCount;
+      if (pressed(PAD.left) || pressed(PAD.up)) this.classCursor = (this.classCursor - 1 + n) % n;
+      if (pressed(PAD.right) || pressed(PAD.down)) this.classCursor = (this.classCursor + 1) % n;
+      if (pressed(PAD.a)) this.chooseClass(this.classCursor);
+      else if (pressed(PAD.b)) this.classMenu = false;
+      p.jump = p.use = p.leanL = p.leanR = false;
+      p.prev = down;
+      return;
+    }
     if (pressed(PAD.lt) && !this.spectating) this.aimLatch.press();
     p.jump = !!down[PAD.a];
     p.use = !!down[PAD.rb];
@@ -814,6 +857,7 @@ export class InputState {
       if (pressed(PAD.rb)) this.specStep++;
       if (pressed(PAD.lb)) this.specStep--;
       if (pressed(PAD.y)) this.specToggle = true;
+      p.sprint = !!down[PAD.l3];
       if (down.some(Boolean) || lx || ly || rx || ry) this.specUsed = true;
       p.leanL = p.leanR = false;
       this.dpad.l.at = this.dpad.r.at = this.padBAt = 0;
@@ -947,14 +991,14 @@ export class InputState {
 
   /** The free camera's climb: its up key (E; or the right trigger), its down key (Q or Ctrl; or the left trigger). Free camera only. */
   spectateVertical(): number {
-    const auto = (window as unknown as { __autoInput?: { up?: number } }).__autoInput;
+    const auto = (window as unknown as Record<string, { up?: number } | undefined>)[this.autoKey];
     if (auto?.up) return auto.up;
     return (this.active('freeUp') || this.pad.fire ? 1 : 0) - (this.active('freeDown') || this.pad.zoom ? 1 : 0);
   }
 
-  /** The free camera's faster key (Shift) held. */
+  /** The free camera's faster key (Shift; the left stick pressed on a controller) held. */
   get freeFast(): boolean {
-    return this.active('freeFast');
+    return this.active('freeFast') || (this.spectating && this.pad.sprint);
   }
 
   /** Consume a pending fire mode switch (its key: U). */
@@ -1020,7 +1064,7 @@ export class InputState {
 
   sample(): { forward: number; right: number; buttons: number; say?: number } {
     // Automation hook for browser tests and screenshots (no pointer lock in headless browsers).
-    const auto = (window as unknown as { __autoInput?: { forward?: number; right?: number; buttons?: number; once?: number } }).__autoInput;
+    const auto = (window as unknown as Record<string, { forward?: number; right?: number; buttons?: number; once?: number } | undefined>)[this.autoKey];
     if (auto) {
       // `once`: buttons for a single tick (like a key press of E).
       const once = auto.once ?? 0;
