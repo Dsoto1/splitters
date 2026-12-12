@@ -8,6 +8,8 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
+- Goo Gun puddles bubble less: fewer bubbles, and they fade out much lower.
+- Split screen is hidden on phones and tablets (the menu entry and Match setup's Players tab) unless a controller is connected; it appears when one connects.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
 - Split screen for two: the second player has their own kill cam, and while out of play follows other players or flies the free camera (Y) in their own view.

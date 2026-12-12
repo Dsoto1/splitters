@@ -10396,6 +10396,37 @@ async function spectateChecks(browser) {
 }
 
 /**
+ * Split screen on a phone (owner, 2026-12-11; docs/SPLIT_SCREEN.md): it's for a TV or computer with controllers, so a
+ * phone without a controller has no Split screen on the menu and no Players tab in Match setup; a controller that
+ * connects while Match setup is open brings the tab, and its going takes it away again. Back on the menu after.
+ */
+async function mobileSplitScreen(page) {
+  const shown = () => page.evaluate(() => ({ nav: document.getElementById('nav-split')?.hidden === false, tab: !!document.getElementById('setup-tab-players') }));
+  check(!(await shown()).nav, 'a phone without a controller has no Split screen on the main menu');
+  await page.tap('#nav-play');
+  await page.waitForSelector('#setup-tab-match', { state: 'attached', timeout: T(30000) });
+  check(!(await shown()).tab, "a phone without a controller has no Players tab in Match setup");
+  await page.evaluate(() => {
+    const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__splitPad = pad;
+    navigator.getGamepads = () => [pad, null, null, null];
+    dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: pad }));
+  });
+  const came = await page.waitForSelector('#setup-tab-players', { state: 'attached', timeout: T(5000) }).then(() => true, () => false);
+  check(came, 'a controller connecting while Match setup is open brings its Players tab');
+  await page.evaluate(() => {
+    // (The event carries the pad, as a browser's does: Babylon's gamepad manager reads it.)
+    const pad = Object.assign(window.__splitPad, { connected: false });
+    navigator.getGamepads = () => [null, null, null, null];
+    dispatchEvent(Object.assign(new Event('gamepaddisconnected'), { gamepad: pad }));
+  });
+  const went = await page.waitForSelector('#setup-tab-players', { state: 'detached', timeout: T(5000) }).then(() => true, () => false);
+  check(went, "the controller gone, the Players tab goes too");
+  await page.goto(CLIENT);
+  await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+}
+
+/**
  * A phone held sideways (Pixel 7, landscape, touch): the on-screen controls appear only there, and moving,
  * looking, firing, jumping, crouching, the weapon wheel, pausing and the turn-sideways prompt work by touch
  * (CDP touch events, so the browser makes real touch pointers).
@@ -10424,6 +10455,7 @@ async function mobileFlow(browser) {
   await page.goto(CLIENT);
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   check(await page.evaluate(() => document.documentElement.classList.contains('touch')), 'a phone is detected as a touch device (html.touch)');
+  await mobileSplitScreen(page);
   // Lighter defaults on a phone: Low graphics, 75% render scale.
   await page.tap('#nav-options');
   await page.waitForSelector('.opt-nav');
@@ -11056,8 +11088,9 @@ async function mobileMenus(browser) {
       await page.goto(`${CLIENT}/?test=1`);
       await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
       const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-      // Every main menu button can be tapped (none under the news bar or the featured map).
-      const covered = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => {
+      // Every main menu button can be tapped (none under the news bar or the featured map). (Split screen is hidden on a
+      // phone without a controller.)
+      const covered = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => !b.hidden).filter((b) => {
         const r = b.getBoundingClientRect();
         const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return !top || !b.contains(top);
