@@ -19,7 +19,7 @@
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
 import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
-import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
+import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairJoins, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
 
 export { BAY, BUILD_SLAB, BUILD_WALL, STAIR, STOREY } from './buildingShapes.ts';
 // ---------------------------------------------------------------- posts and capped wall tops (v63)
@@ -906,7 +906,9 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     // Stairs from this storey (MapMaker 2b: fitted in their sockets, buildingShapes.ts).
     // (A stair over the stairwell of the one below, a tower's next flight: nothing of it reaches down into the well.)
     const wellHere = stairwells(b).get(st.z);
-    for (const s of st.stairs ?? []) add('stair', ...stairLayout(s, y0, !!wellHere && stairBays(s).some(([x, y]) => wellHere.has(bayKey(x, y)))).parts);
+    // (Straight flights and ramps side by side, the same way up, join into one wide flight: stairJoins.)
+    const joins = stairJoins(st.stairs ?? []);
+    for (const s of st.stairs ?? []) add('stair', ...stairLayout(s, y0, !!wellHere && stairBays(s).some(([x, y]) => wellHere.has(bayKey(x, y))), joins.get(s.bay)).parts);
     // (MapMaker 2b) Rails round the stairwells on this storey's floor, but where the stair arrives.
     if (ruleOn(b, 'rails')) add('rail', ...wellRails(b, st, bays, y0, (k) => slabOver(k)));
   }

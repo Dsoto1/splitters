@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
 - **MapMaker, more stair options:** an L, U or spiral stair can turn left (M while placing); a straight stair or ramp can run three bays or be two bays wide, and a long stair can step off to the left or right from a top landing; any stair can be wood or metal, have open treads and handrails. On the building's card, a row per stair.
 - **MapMaker, stair towers:** a U or spiral stair placed over the same stair on the floor below carries it on up, storey after storey (inside, a stairwell; outside in metal with open treads, a fire escape).
 - **MapMaker, outside stairs:** a stair built against the outside of a building, up to a floor already there, no longer removes that floor's wall or walls its own landing in, and the building's checks no longer call it blocked.
