@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen for two: the second player hears their own game: their gun, reloads, steps and hits play as the first player's do, and sounds in the world come from the side they are on for whichever player is nearest.
 - Split screen for two: in a vehicle or at a turret the second player has their own seat view (the cockpit, or the chase camera on R3, with their character at the wheel), their hands off their weapon at the wheel, a mounted gun's reticle and heat, and driving that answers at once.
 - Split screen: a turret's gun sits in front of its own gunner only (the other player on the screen sees it on its tripod); the chase camera stands further back so the whole vehicle is in a half-height view, and a ride's health panel sits at the side of each view.
 - Split screen for two: the second player has the Use prompt under their own crosshair (a vehicle's seats, doors, buttons, ziplines, ammo boxes) with their controller's button in it, and the ring of a hold to resupply.

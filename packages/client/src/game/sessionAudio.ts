@@ -167,6 +167,8 @@ export class SessionAudio {
   /** The first player's own sounds' memory, and each further local player's (split screen: seat()). */
   private readonly mine: OwnSounds;
   private readonly seats: OwnSounds[] = [];
+  /** The last further player's zipline trolley key (theirs count down from the first player's -1). */
+  private seatKey = -1;
   private fences: ShockLine[] = [];
   private humAt = 0;
   /** Force fields (block index and the run of its long side) and when one last hummed. */
@@ -468,7 +470,7 @@ export class SessionAudio {
    * `head`: where their head is.
    */
   seat(slot: () => number, head: () => Vec3 | undefined): SeatSounds {
-    const who = new OwnSounds(slot, head, -2 - this.seats.length);
+    const who = new OwnSounds(slot, head, --this.seatKey);
     this.seats.push(who);
     return {
       shot: (def, alt, delay, pan) => this.localShot(def, alt, delay, pan, who),
