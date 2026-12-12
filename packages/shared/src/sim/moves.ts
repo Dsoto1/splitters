@@ -19,17 +19,19 @@ export interface StaminaMove {
 
 /**
  * The slide: sprint, then crouch. It starts a little faster than the sprint, keeps that momentum (steering only a
- * little), slows to a crouch walk over about 0.75 s on the flat, and ends crouched.
+ * little), slows a little over its 0.75 s and covers a little more ground than sprinting would (6.0 m against 5.85 m:
+ * owner, 2026-12-11, core-feel review M2; it was 8 m/s² and 4.6 m, a metre less than the sprint). It ends up and
+ * sprinting if sprint and forward are still held, crouched otherwise.
  */
 export const SLIDE = {
-  /** Stamina to start: about a second of sprinting (SPRINT.drain 0.22/s). */
+  /** Stamina to start: 1.6 s of sprinting (SPRINT.drain 0.125/s). */
   cost: 0.2,
   /** Seconds after a slide before another stamina move. */
   cooldown: 0.5,
   /** Starting speed, × the sprint. */
   boost: 1.1,
-  /** Slowing on the flat (m/s²): 8.6 → 2.6 m/s in 0.75 s. */
-  decel: 8,
+  /** Slowing on the flat (m/s²): 8.6 → 6.3 m/s in 0.75 s. */
+  decel: 3,
   /** The share of gravity along a slope that speeds it up (downhill) or slows it (uphill). */
   slope: 0.5,
   /** Steepest grade (rise over run) the slope term takes. */
@@ -37,7 +39,7 @@ export const SLIDE = {
   /** Ends below this speed (× walking pace)... */
   endSpeed: 0.5,
   /** ...or after this many seconds, downhill included. */
-  maxSeconds: 1.1,
+  maxSeconds: 0.75,
   /** How much of the crouch walk's own steering is kept while sliding. */
   control: 0.25,
   /** Moving less than this share of the slide's speed (a wall in the way) ends it. */
@@ -68,20 +70,31 @@ export const DODGE = {
 
 /**
  * The combat roll: a press of Dodge while crouched or sprinting. A tucked roll the way you are moving (forward with no
- * direction held), about 3.3 m in 0.55 s at crouch height (the crouch's hit shapes; it passes under what a crouch does).
+ * direction held), about 3.3 m in 0.4 s at crouch height (the crouch's hit shapes; it passes under what a crouch does).
  * The gun is lowered for it and comes up after it in the weapon's sprint-exit time. It ends crouched if crouch is still
  * on, standing otherwise. No invulnerability.
+ *
+ * Faster and shorter since 2026-12-11 (owner, core-feel review M8): it was 1.15 × running pace for 0.55 s, 6.5 m/s
+ * with its steering, so out of a sprint (7.8 m/s) it lost ground: 3.4 m where sprinting on covered 4.3 m. Now it is a
+ * sprint's pace and a little more for 0.4 s: 3.3 m where sprinting on covers 3.1 m, and the gun is down a quarter less.
  */
 export const ROLL = {
   cost: 0.3,
   cooldown: 0.6,
-  /** × running pace (6 m/s). */
-  speed: 1.15,
-  seconds: 0.55,
+  /** × running pace (a sprint's 7.8 m/s; with its steering 8.3 m/s). */
+  speed: 1.5,
+  seconds: 0.4,
   control: 0.2,
   blocked: 0.35,
   air: 0.35,
 } as const;
+
+/**
+ * The most a stamina move hands on when the legs take over (a slide let go of into a jump, a dodge-step or roll that
+ * ends at a run): legs and what is left of the move's push together are at most this × a sprint (about 9 m/s). A small
+ * bonus for the timing (owner, 2026-12-11), not a second sprint on top of the first: a slide-jump took off at 14.4 m/s.
+ */
+export const MOVE_CARRY = 1.15;
 
 /** Every stamina move. */
 export const STAMINA_MOVES: { readonly slide: StaminaMove; readonly dodge: StaminaMove; readonly roll: StaminaMove } = { slide: SLIDE, dodge: DODGE, roll: ROLL };
@@ -205,6 +218,20 @@ export function stepLean(physics: PhysicsWorld, feet: Vec3, yaw: number, stance:
   if (Math.sign(lean) === side && Math.abs(lean) > reach) return side * reach;
   return lean + Math.sign(target - lean);
 }
+
+/**
+ * Jump forgiveness (owner, 2026-12-11, core-feel review M6; docs/GUNPLAY_SPEC.md section 27, "Jump forgiveness"). A
+ * jump pressed up to `buffer` ticks before landing jumps as you land; for `coyote` ticks after walking off a ledge jump
+ * still jumps as from the ground; and a jump held through a mantle or vault doesn't hop again where it lands (holding
+ * jump on flat ground still hops each landing, as it always did). Its state is in MoveState (jd, jb, coy, mh), stepped
+ * by the host and client prediction alike; none of it is on the wire.
+ */
+export const JUMP_FEEL = {
+  /** Ticks a press in the air is kept for the landing (0.1 s). */
+  buffer: 6,
+  /** Ticks after the ground goes from under you in which jump still jumps (0.08 s). */
+  coyote: 5,
+} as const;
 
 /**
  * Mantle and vault (owner's request, 2026-11-29; docs/GUNPLAY_SPEC.md section 27, "Mantle and vault"): jump moving into
