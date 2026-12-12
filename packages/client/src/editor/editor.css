@@ -1187,8 +1187,13 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 .ed-bld-checks { font-size: 12px; line-height: 1.35; }
 .ed-bld-checks.bad { color: #f0b85a; }
 /* (v67) A stair's options on the Building card: its look, then its ticks, wrapping. */
-.ed-bld-stair-opts { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 12px; }
-.ed-bld-stair-opts label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ed-bld-stair-card { margin: 8px 0; padding: 6px 8px; border: 1px solid rgba(120, 160, 200, 0.25); border-radius: 4px; }
+.ed-bld-stair-head { font-weight: 600; margin-bottom: 6px; }
+.ed-bld-stair-opts { display: grid; gap: 5px; font-size: 13px; }
+.ed-bld-stair-field { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 8px; }
+.ed-bld-stair-field select { width: 100%; min-width: 0; }
+.ed-bld-stair-ticks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin-top: 2px; }
+.ed-bld-stair-ticks label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .ed-bld-why { margin: 4px 0 8px; padding: 6px 8px; border-left: 2px solid rgba(120, 190, 255, 0.5); background: rgba(255, 255, 255, 0.03); }
 .ed-bld-why .ed-bld-rule { margin: 0 0 6px; }
 .ed-bld-why .ed-bld-rule b { font-weight: 600; }

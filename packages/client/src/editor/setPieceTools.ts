@@ -1458,40 +1458,65 @@ export class SetPieceTools {
     // (MapMaker 2b) Its stairs' kinds: only those with the same socket and way out (a straight flight and a ramp).
     const placement = this.app.doc.setPieces?.find((q) => q.id === id);
     if (placement) {
+      // (v67; one card per stair since the stair-card tidy) Each stair: its type (kinds with the same socket and way
+      // out), what it is made of, where it steps off, and its ticks, under one heading naming the stair.
       for (const st of b.storeys)
         (st.stairs ?? []).forEach((s, i) => {
           const kinds = sameExitKinds(s.kind);
-          if (kinds.length < 2) return;
-          const [fx, fy] = parseBay(s.bay);
-          const [mx, my] = toMap(placement, fx, fy);
-          const level = placement.z + st.z;
-          const sel = document.createElement('select');
-          sel.id = `ed-bld-stair-${st.z}-${i}`;
-          sel.className = 'ed-bld-stair';
-          for (const k of kinds) sel.append(new Option(STAIR_KIND_LABELS[k].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), k, false, s.kind === k));
-          sel.title = 'Change stair type: kinds with the same socket and way out';
-          sel.addEventListener('change', () => this.app.run('Stair type', cmdOf(stairKindCommand(this.app.doc, mx, my, level, sel.value as BuildingStair['kind'], this.app.placeLib))));
-          el.append(row(`Stair (${levelName(level)}, ${bayName(this.app.doc, mx, my) ?? `${mx},${my}`})`, sel));
-        });
-      // (v67) Each stair's options: its look, open treads, handrails, the hand it turns, three bays long.
-      for (const st of b.storeys)
-        (st.stairs ?? []).forEach((s, i) => {
           const can = stairOptionKinds(s.kind);
-          if (!can.look) return;
+          if (kinds.length < 2 && !can.look) return;
           const [fx, fy] = parseBay(s.bay);
           const [mx, my] = toMap(placement, fx, fy);
           const level = placement.z + st.z;
           const set = (patch: Parameters<typeof stairOptionsCommand>[4]) => this.app.run('Change the stair', cmdOf(stairOptionsCommand(this.app.doc, mx, my, level, patch, this.app.placeLib)));
+          const card = document.createElement('div');
+          card.className = 'ed-bld-stair-card';
+          const head = document.createElement('div');
+          head.className = 'ed-bld-stair-head';
+          head.textContent = `${STAIR_KIND_LABELS[s.kind].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase())} · ${levelName(level)}, ${bayName(this.app.doc, mx, my) ?? `${mx},${my}`}`;
           const box = document.createElement('div');
           box.className = 'ed-bld-stair-opts';
           box.id = `ed-bld-stair-opts-${st.z}-${i}`;
-          const look = document.createElement('select');
-          look.dataset.opt = 'look';
-          look.title = 'What the stair is made of';
-          look.append(new Option('Stone', '', false, !s.look));
-          for (const k of STAIR_LOOKS) look.append(new Option(STAIR_LOOK_LABELS[k], k, false, s.look === k));
-          look.addEventListener('change', () => set({ look: (look.value || null) as (typeof STAIR_LOOKS)[number] | null }));
-          box.append(look);
+          card.append(head, box);
+          const field = (label: string, control: HTMLElement, title: string) => {
+            const l = document.createElement('label');
+            l.className = 'ed-bld-stair-field';
+            l.title = title;
+            const name = document.createElement('span');
+            name.textContent = label;
+            l.append(name, control);
+            box.append(l);
+          };
+          if (kinds.length >= 2) {
+            const sel = document.createElement('select');
+            sel.id = `ed-bld-stair-${st.z}-${i}`;
+            sel.className = 'ed-bld-stair';
+            for (const k of kinds) sel.append(new Option(STAIR_KIND_LABELS[k].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), k, false, s.kind === k));
+            sel.addEventListener('change', () => this.app.run('Stair type', cmdOf(stairKindCommand(this.app.doc, mx, my, level, sel.value as BuildingStair['kind'], this.app.placeLib))));
+            field('Type', sel, 'Change stair type: kinds with the same socket and way out');
+          }
+          if (can.look) {
+            const look = document.createElement('select');
+            look.dataset.opt = 'look';
+            look.append(new Option('Stone', '', false, !s.look));
+            for (const k of STAIR_LOOKS) look.append(new Option(STAIR_LOOK_LABELS[k], k, false, s.look === k));
+            look.addEventListener('change', () => set({ look: (look.value || null) as (typeof STAIR_LOOKS)[number] | null }));
+            field('Made of', look, 'What the stair is made of');
+          }
+          if (can.exit) {
+            // (v67) Where it steps off at the top: straight on, or to a side from a landing in a long stair's third bay.
+            const off = document.createElement('select');
+            off.dataset.opt = 'exit';
+            const now = s.long && s.exit ? s.exit : '';
+            for (const [v, t] of [['', 'Straight on'], ['left', 'To the left'], ['right', 'To the right']] as const) off.append(new Option(t, v, false, now === v));
+            off.addEventListener('change', () => {
+              const r = set(off.value ? { long: true, wide: null, exit: off.value as 'left' | 'right' } : { exit: null });
+              if (r === false) off.value = now;
+            });
+            field('Steps off', off, 'Where you step off at the top. To a side, the stair is three bays long: two of flight and a landing in the third (needs that bay, and the one beside it, in the building)');
+          }
+          const ticks = document.createElement('div');
+          ticks.className = 'ed-bld-stair-ticks';
           const tick = (opt: 'open' | 'rails' | 'turn' | 'long' | 'wide', label: string, on: boolean, title: string) => {
             const l = document.createElement('label');
             const c = document.createElement('input');
@@ -1505,29 +1530,15 @@ export class SetPieceTools {
               if (r === false) c.checked = on;
             });
             l.append(c, ` ${label}`);
-            box.append(l);
+            ticks.append(l);
           };
           if (can.open) tick('open', 'Open treads', !!s.open, 'Boards on two stringers instead of a solid block to the floor');
           if (can.rails) tick('rails', 'Handrails', !!s.rails, 'A handrail down each side of its flights');
           if (can.turn) tick('turn', 'Turns left', s.turn === 'left', 'The other hand: its socket and where it arrives are mirrored (needs those bays in the building)');
           if (can.long) tick('long', 'Long (3 bays)', !!s.long, 'A shallower stair over three bays instead of two (needs the third bay in the building)');
           if (can.wide) tick('wide', 'Wide (2 bays)', !!s.wide, 'One flight across this bay and the one to its right, 7 m wide (needs those bays in the building; a wide stair goes straight on at the top)');
-          if (can.exit) {
-            // (v67) Where it steps off at the top: straight on, or to a side from a landing in a long stair's third bay.
-            const l = document.createElement('label');
-            l.title = 'Where you step off at the top. To a side, the stair is three bays long: two of flight and a landing in the third (needs that bay, and the one beside it, in the building)';
-            const off = document.createElement('select');
-            off.dataset.opt = 'exit';
-            const now = s.long && s.exit ? s.exit : '';
-            for (const [v, t] of [['', 'straight on'], ['left', 'to the left'], ['right', 'to the right']] as const) off.append(new Option(t, v, false, now === v));
-            off.addEventListener('change', () => {
-              const r = set(off.value ? { long: true, wide: null, exit: off.value as 'left' | 'right' } : { exit: null });
-              if (r === false) off.value = now;
-            });
-            l.append('Steps off ', off);
-            box.append(l);
-          }
-          el.append(row(`${STAIR_KIND_LABELS[s.kind].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase())} (${levelName(level)}, ${bayName(this.app.doc, mx, my) ?? `${mx},${my}`})`, box));
+          if (ticks.childElementCount) box.append(ticks);
+          el.append(card);
         });
       // The Walkable and headroom checks (MapMaker 2b).
       const found = placedChecks(this.app.doc, { placement, def });
