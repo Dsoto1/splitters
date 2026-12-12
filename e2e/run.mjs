@@ -5327,6 +5327,20 @@ async function editorshellFlow(browser) {
   // ---- Play test's ▾ menu: the bots and their skill; Esc closes it.
   await page.click('#ed-play-more');
   const play = await page.evaluate(() => ({ open: !document.getElementById('ed-play-menu').hidden, bots: !!document.getElementById('ed-bots')?.offsetParent, skill: !!document.getElementById('ed-skill')?.offsetParent }));
+  // Bots: Auto by default (alone while the map has one spawn point, three bots once it has two); a number is used as it is.
+  const auto = await page.evaluate(() => {
+    const spawns = window.__editor.doc.entities.filter((e) => e.kind === 'spawn').length;
+    const sel = document.getElementById('ed-bots');
+    const line = () => document.getElementById('ed-play-line').textContent;
+    const first = { value: sel.value, line: line() };
+    sel.value = '2';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    const two = line();
+    sel.value = 'auto';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return { spawns, first, two, back: line() };
+  });
+  check(auto.first.value === 'auto' && (auto.spawns >= 2 ? /you and 3 bots \(Auto\)/ : /you alone \(Auto: the map has/).test(auto.first.line) && /you and 2 bots, skill/.test(auto.two) && auto.back === auto.first.line, `Play test's bots are on Auto, saying who plays; a number is used as it is (${JSON.stringify(auto)})`);
   await page.keyboard.press('Escape');
   const playClosed = await page.evaluate(() => document.getElementById('ed-play-menu').hidden);
   check(play.open && play.bots && play.skill && playClosed, `Play test's ▾ holds the bots and their skill, Esc closes it (${JSON.stringify(play)}, closed ${playClosed})`);
@@ -6009,6 +6023,36 @@ async function editoradaptFlow(browser) {
   await shot('after-stair-tower');
   for (let i = 0; i < 2; i++) await page.keyboard.press('Control+z');
   await page.evaluate(() => window.__editor.setLevel(0, true));
+
+  // (v68) Plinth: the building card raises a building on a base, steps at its ways out; None brings it down again.
+  const plinthId = await page.evaluate(() => {
+    const ed = window.__editor;
+    const pc = (ed.doc.setPieces ?? []).filter((p) => ed.pieceDef(p.piece)?.building).at(-1);
+    ed.setSelection({ tiles: [], entities: [], setPieces: [pc.id] });
+    return pc.id;
+  });
+  const plinthOf = () =>
+    page.evaluate((id) => {
+      const ed = window.__editor;
+      const pc = ed.doc.setPieces.find((p) => p.id === id);
+      const def = ed.pieceDef(pc.piece);
+      return { plinth: def.building.plinth ?? 0, lift: pc.lift ?? 0, low: def.footprint.levels[0], checks: document.getElementById('ed-bld-checks')?.textContent ?? '' };
+    }, plinthId);
+  await page.waitForSelector('#ed-bld-plinth');
+  const plinth0 = await plinthOf();
+  await page.selectOption('#ed-bld-plinth', '0.5');
+  await page.waitForFunction((id) => window.__editor.pieceDef(window.__editor.doc.setPieces.find((p) => p.id === id).piece).building.plinth === 0.5, plinthId);
+  await page.waitForSelector('#ed-bld-plinth');
+  const plinth1 = await plinthOf();
+  check(plinth0.plinth === 0 && plinth1.plinth === 0.5 && Math.abs(plinth1.lift - plinth0.lift - 0.5) < 1e-6 && plinth1.low === -1 && /Walkable/.test(plinth1.checks), `the card's Plinth raises the building half a metre on its base, still walkable (${JSON.stringify({ plinth0, plinth1 })})`);
+  await look([70, 6, 44], [58, 1, 60]);
+  await shot('after-plinth');
+  await page.selectOption('#ed-bld-plinth', '');
+  await page.waitForFunction((id) => !window.__editor.pieceDef(window.__editor.doc.setPieces.find((p) => p.id === id).piece).building.plinth, plinthId);
+  const plinth2 = await plinthOf();
+  check(plinth2.plinth === 0 && Math.abs(plinth2.lift - plinth0.lift) < 1e-6, `Plinth: None puts it back on the ground (${JSON.stringify(plinth2)})`);
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Control+z');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
 
   // ---- Supports: a room drawn on Level 1 over open ground (x 40.. no: x -40..-28, z -12..-4) stands on posts.
   refused = await build([{ part: 'room', level: 1, from: [-38, -10], to: [-30, -6] }]);
