@@ -891,7 +891,8 @@ the ambush left King of the Hill's hill empty 12-23 % more (docs/bots/2026-12-12
   and armour or less), busy (healing, resupplying, frozen) or outnumbered 2 to 1. Scores 9.7 + aggression × 0.5 −
   selfPreservation × 0.2, + 0.3 nearly down, + 0.3 busy, + 0.2 for each point of odds over 1 (0.4 at most), against the
   fight's 10.25 (the one it is doing counts the margin). Needs a third of a magazine and half its health. Not for
-  berserkers, bots on a vantage spot, recon guns, launchers, or against vehicles.
+  berserkers, bots on a vantage spot, recon guns, launchers, or against vehicles. It ends the moment any other rule
+  takes over (hurt: away, to cover, as any bot) and with the bot's life (`packages/shared/test/botPress.test.ts`).
 - **Ambush** (an enemy slipped away): wait low, watching the place, from cover within 5 m when there is some, for
   2.5 s + 4 s × caution. Scores 1.85 + caution × 1.2 − pursuitPersistence × 0.4 (+ 0.3 short of ammo), against the
   chase's 1.6-2.4. Only with the place in view (looked up only when the ambush would win), 6-45 m off, not on a
