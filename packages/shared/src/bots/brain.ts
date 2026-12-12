@@ -389,6 +389,15 @@ const BOUND_FROM = 12;
 const BOUND_MIXED = 18;
 /** Covering fire (a fireteam's covering half): at most this long (s) after its turn to cover, at an enemy seen this lately. */
 const COVER_FIRE_SECONDS = 2.5;
+/**
+ * Hold/engage hysteresis (review fix 9): a bot with an objective (a CTF defender's flag, an attacker's way to the enemy
+ * flag; not a carrier's run) that loses sight of its target stays in the fight this long (s, more for tactical bots: up
+ * to ENGAGE_KEEP + ENGAGE_KEEP_TACTICAL): a defender holds the angle where they were, an attacker carries on toward its
+ * goal looking that way. Before, a target slipping in and out of view flipped it hold → engage → hold within a second
+ * 761 times in 5 minutes on St. Jasper's CTF (most of them attackers on their way), each flip a fresh decision and route.
+ */
+const ENGAGE_KEEP = 1.1;
+const ENGAGE_KEEP_TACTICAL = 0.6;
 /** How far a sniper-role bot goes for a scoped gun (m, plus height). */
 const SCOPE_DETOUR = 70;
 /** A sniper whose target looks straight at it (this or more: within about 25°) a moment is spotted: it moves on. */
@@ -1629,6 +1638,18 @@ export class BotBrain {
     return hasTag(this.profile, 'COWARD');
   }
 
+  /** Decisions it stayed in a fight for after losing sight of its target on station (fix 9; measuring). */
+  engageKept = 0;
+
+  /**
+   * Hold/engage hysteresis (fix 9): fighting (engage or cover) with an order goal (not a carrier's run), its target out
+   * of view for less than its ENGAGE_KEEP: it stays in the fight (act: an attacker keeps going for its goal meanwhile).
+   */
+  private keepEngaged(goal: OrderGoal | null | undefined, tick: number): boolean {
+    if ((this.state !== 'engage' && this.state !== 'cover') || !goal || goal.run || !BOT_SWITCHES.engageKeep) return false;
+    return tick - this.lastTargetTick < TICK_RATE * (ENGAGE_KEEP + ENGAGE_KEEP_TACTICAL * this.tactical);
+  }
+
   /** A coward who has been hurt and can see three or more enemies backs off (shooting). */
   private outnumbered(): boolean {
     return this.coward && this.visibleSince.size >= 3 && this.lastHealth < PLAYER.maxHealth * 0.85;
@@ -2065,6 +2086,9 @@ export class BotBrain {
       this.state = this.cover ? 'cover' : 'engage';
       this.option = OPT_FIGHT;
       this.fallback = null;
+    } else if (this.keepEngaged(goal, tick)) {
+      // Its target just slipped out of view on station: still in the fight a moment, holding the angle (fix 9).
+      this.engageKept++;
     } else if (this.fallback && tick < this.fallback.until && !underFire) {
       // After a kill: holding its own sector, or regrouping on a teammate, for a while (act).
       this.state = 'advance';
@@ -2363,7 +2387,22 @@ export class BotBrain {
               lookDone = true;
               break;
             }
-          } else if (!this.cover && this.strafing && (tick - this.lastTargetTick < TICK_RATE * 0.6 || this.afterKill)) {
+          }
+          // Out of sight a moment on its way to an objective (fix 9: it stays in the fight a moment): on toward the goal
+          // as it would with them in sight, looking where they were, rather than standing (CTF attackers "hang out").
+          const og = view.orderGoal;
+          if (this.state === 'engage' && !this.cover && og?.push && !og.run && (horizontalDistance(me.pos, og.pos) > og.radius + 0.5 || Math.abs(me.pos.y - og.pos.y) > 2)) {
+            const go = this.followPathTo(view, this.orderTarget(view, og), false);
+            if (go !== null) {
+              moveYaw = go;
+              moveScale = 0.85;
+              if (threat) this.lookAt(view, threat, 1.2);
+              else this.turnToward(go, 0);
+              lookDone = true;
+              break;
+            }
+          }
+          if (!(this.state === 'retreat' && this.retreatGoal) && !this.cover && this.strafing && (tick - this.lastTargetTick < TICK_RATE * 0.6 || this.afterKill)) {
             // Out of sight for a moment mid-fight (or its target just fell, and it hasn't taken that in yet): carry on
             // with the strafe rather than freezing.
             strafe = true;
@@ -6325,9 +6364,9 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * Switches for measuring with and without (tests; bot-report's and tools/bots/trace.ts's BOT_OFF=sideCorridors,hulls):
  * side lanes by a corridor of the side's trip (sideCorridor; off: laneWaypoint, as before), walking round still hulls
  * (pastHulls), Fireteams' CTF squad roles (squadDefend: the smallest of 4+ squads defends; off: Part 2's
- * fit-in-the-defenders rule), and the 2026-12-11 review's fix 4 (pickupClaims: claims and reach).
+ * fit-in-the-defenders rule), and the 2026-12-11 review's fixes 4 (pickupClaims: claims and reach) and 9 (engageKeep).
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,
