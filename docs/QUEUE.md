@@ -72,7 +72,6 @@ Everything else keeps its place below these.
 
 **Next (lane A)**
 - The house walkthrough in MapMaker (owner OK, 2026-12-11), to "Splitters FABLE 5.2" after the MapMaker batches land: a helper builds a small two-storey house from scratch with the mouse as the owner does, notes every surprise, extra click and confusing message.
-- Goo bubbles fewer and fading lower (owner, 2026-12-11), after `wip/blast-pass` lands.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
@@ -266,6 +265,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-12** fix batch `wip/fixes-20261212` (lane A, checking): goo puddle bubbles fewer (10, not 24) and fading out under half as high (content/vfx.json `tune`; docs/LOOK.md "Goo and acid zones"; pictures docs/pictures/fix-goo-bubbles-{before,after}.jpg).
 - **2026-12-12** fix batch `wip/fixes-20261212` (lane A, checking): Split screen hidden on phones and tablets (the menu entry and Match setup's Players tab) unless a controller is connected; it comes and goes with the pad (docs/SPLIT_SCREEN.md).
 - **2026-12-12** train check/train-20261212-124612 (c9c67855, run 48975922731), landed by CI (autoland) for lane B core-feel session.
 - **2026-12-12** train check/train-20261212-084909 (a9e4a7b8, run 48954313064), landed by CI (autoland) for splitters lead.
