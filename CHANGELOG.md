@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker terrain: the sculpt brushes have a Falloff (soft to hard: a hard brush is at full strength right out to its edge), the brush ring shows it, and Alt-click takes the height, the ground or the plants under the pointer.
+- MapMaker terrain: Flatten now ends exactly on its height (it stopped a few centimetres short, more on fast screens), and a low Strength still moves the ground.
 - MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.

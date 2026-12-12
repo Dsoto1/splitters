@@ -7,11 +7,13 @@ QUEUE plan item 3b, phase 5 "Terrain, as the Ground workspace". The owner, 2026-
 ## In short
 
 - **Six slices, one landing each**, in the order the maps need them: T1 the brush ring and brushes that do what they show, T2 ramps and plateaus, T3 auto-paint rules, T4 lakes to a height, T5 rivers along a path, T6 the Ground workspace. Terraces, erosion, noise stamps and the slope clamp come after.
-- **T1 and T2 need no map format number** and touch almost none of lane A's files, so they can start at once. T3 to T5 each add a little to the map format (numbers claimed in HANDOFF first).
+- **T1 and T2 need no map format number** and touch almost none of lane A's files, so they can start at once. **T1's first landing is built** (`wip/terrain-1`, 2026-12-12): Falloff, the ring that shows the brush, Alt picks, every brush without the browser, and a Flatten that ends exactly on its height. T3 to T5 each add a little to the map format (numbers claimed in HANDOFF first).
 - **Everything grows a tool we have**: the sculpt brushes (`applyBrush`), Fit ground, the Paths tool that already lays roads into the ground, the water entity. Nothing new stands beside an old tool left derelict.
 - **T6 is the only slice that meets lane A's files** (the workspace bar). It goes last, or with the other workspace moves if the owner takes that step of the fast track.
 
 ## 1. What exists today
+
+(As it stood on 2026-12-12 before T1. T1's first landing changes four of these lines: the fixed falloff, the creeping Flatten's shortfall, the ring, and Flatten being the only brush without the browser: section 3, T1.)
 
 - **One height grid a map**: up to 321 × 321 points in the format, 161 × 161 at 2 m (320 m) in the budget (docs/MAP_BUDGETS.md); heights in whole centimetres; one ground per cell out of at most 16 a map; a plant level per cell. No chunks, no levels of detail, no blend layers (`packages/shared/src/map/schema.ts` `Terrain`, `map/terrain.ts`). Map format 67 today.
 - **Seven brushes**: raise, lower, smooth, flatten, roughen, ground paint, plants (`terrain.ts` `applyBrush`). Size 2 to 40 m, strength 5 to 100 %. The falloff is fixed: full strength only at the very centre, fading to nothing at the edge.
@@ -22,7 +24,7 @@ QUEUE plan item 3b, phase 5 "Terrain, as the Ground workspace". The owner, 2026-
 - **Roads shape the ground already.** A path with a road look is laid into the terrain at load: levelled across its width, shoulders blended, its ground painted, plants cleared (`map/paths.ts` `layPathsIntoTerrain`). Never stored.
 - **Water is a box**: an axis-aligned volume of water, lava, acid or swamp that the mapper sinks into a pit by hand (25 map files place them). Swimming, floating and deadly liquids work on boxes (`sim/liquids.ts`, `sim/movement.ts`). No river, no lake that follows the shore.
 - **Without the browser** only Flatten can be run (`shared/editor/mapActions.ts`); the other brushes, ground paint, plants, Fit ground and water have no action.
-- **A stroke copies the whole height grid every frame**, and undo keeps whole grids (`applyBrush`, the `setTerrain` command).
+- **A stroke redraws the whole terrain every frame** (measured 2026-12-12, section 3a: the redraw is 85 to 96 % of the frame; copying the height grid is under a millisecond), and undo keeps whole grids (`buildTerrain`, `applyBrush`, the `setTerrain` command).
 - **Where it lives**: the Environment workspace's Terrain tab, beside Paint, Nature and Sky; roads in their own Paths workspace. Plants can be placed from four places, ground paint from three (docs/EXPERIENCE_REVIEW.md 3.6).
 
 ## 2. What the maps need from it
@@ -53,13 +55,29 @@ Sizes as QUEUE: S one small landing, M one landing with real design, L several.
 - **The ring shows the brush.** Its edge is where the brush reaches and the tick its middle (as before). A sculpt brush adds a dashed circle where its strength is half (at half the size for a soft brush, where the old inner circle was) and, once it is harder, a solid circle round the full-strength core. Ground paint, plants and the scatter brush show the edge alone: the old half-size circle meant nothing for them. The status line adds "falloff 50%" or "falloff hard".
 - **Alt picks.** Alt-click with a sculpt brush takes the height under the pointer into "Flatten to" (to the centimetre, no stroke, nothing to undo); with Ground paint it takes the ground there (the base where nothing is painted; a road's ground on a road, since it reads the ground as shown); with Plants the cover. The hint, the Flatten to tooltip and Ground paint's card say so.
 - **Every brush without the browser.** `MapActions.brush(brush, x, z, { radius, holdMs, strength, falloff, y, ground, level, seed })` presses, holds and lets go as MapMaker steps a held brush (the per-frame strength is now one shared function, `brushStepStrength`, that MapMaker calls too); `flatten` is that brush with its height typed, with the same numbers as before. Step ops `raise`, `lower`, `smooth`, `roughen`, `groundpaint` and `plants` beside `flatten` (docs/MAPMAKER_BUILD_TOOL.md section 10). It refuses as the tab does: no terrain, a ground that is no ground, no room for a seventeenth ground.
+- **Flatten reaches the height it is given** (a defect found while building; the rounding only, not question 1's change). Heights are whole centimetres and a held brush moves the ground a little each frame, so a frame's step under half a centimetre was rounded away. Flatten therefore stopped short: at the default Strength (50 %) on a 60 Hz screen 7 cm short in the middle and 14 cm short half way out (3 and 7 cm at 30 frames a second, 14 and 29 cm at 120), so a pad flattened from below and ground flattened from above to "the same height" met at a step. A low Strength did little or nothing on a fast screen (at 5 % and 120 frames a second Raise and Lower moved no ground at all). A stroke now keeps each point's fraction from frame to frame (`BrushStroke.carry`), in MapMaker and without the browser: Flatten held long enough ends exactly on its height (about a second and a half at the default Strength), every Strength moves the ground at its rate, and the brush keeps its shape out to its edge. One application of a brush without the fractions is unchanged.
 - **No empty undo steps.** A sculpt stroke that moved nothing (off the terrain's edge, smoothing flat ground) used to leave an undo step that did nothing; now it leaves none.
-- Checks: `packages/shared/test/terrain.test.ts` (soft equals the old brush exactly; hard and half; the ring's marks; what Alt takes) and `mapActions.test.ts` (each brush held, its history labels, the refusals, the step ops); the `canyon` flow's sculpt check (the ring by falloff, Alt-click takes the height with no stroke, a hard Raise lifts everything inside it alike and nothing outside, Alt-click takes the ground). Pictures looked at: the ring soft, half and hard from the usual view and from above, on flat ground and draped over a hill and a mesa.
+- Checks: `packages/shared/test/terrain.test.ts` (soft equals the old brush exactly; hard and half; the ring's marks; what Alt takes; Flatten's shortfall before and its exact height after, at 30, 60 and 120 frames a second) and `mapActions.test.ts` (each brush held, its history labels, the refusals, the step ops; the nine step lists replayed against the maps the browser made still match); the `canyon` flow's sculpt check (the ring by falloff, Alt-click takes the height with no stroke, a hard Raise lifts everything inside it alike and nothing outside, Alt-click takes the ground). Pictures looked at: the ring soft, half and hard from the usual view and from above, on flat ground and draped over a hill and a mesa.
 
 **Still open in T1 (a second landing, T1b):**
 
-- **Flatten reaches its height** waits for question 1. Found while building, and part of the answer: Flatten not only fades toward its edge, it **stops short of its height**. Each frame it moves the ground a share of the way and rounds to whole centimetres, so once the step is under half a centimetre nothing moves: at full strength it can stop up to 2 cm short in the middle (4 cm at half strength, 37 cm at 5 %), and further out from the middle the shortfall grows with the fade. A hard Falloff takes the fade away (level right across, in about a second of holding) but not the shortfall; setting the height outright in one pass takes both.
+- **Flatten in one pass with a banked edge** waits for question 1. With this landing a Flatten already ends exactly on its height, and with a hard Falloff it is level right across (the two together may be all "the lip" was: the owner says). What is not built: setting the height in one pass instead of over a second or two of holding, and an edge that banks out like Fit ground (2 m for each metre) instead of the fade or a straight side.
 - **A stroke on the patch it touches** is measured, not built: section 3a.
+
+### 3a. What a frame of a stroke costs (measured 2026-12-12, T1)
+
+A held Raise stepped 41 times in MapMaker on the built game, in the cloud container (software drawing, so the times are long; the shares are what counts). Milliseconds a frame:
+
+| Map | Grid | Whole frame | Redrawing the terrain | Ground under floors | The brush itself | Hover and ring |
+|---|---|---|---|---|---|---|
+| New map, 320 m | 161 × 161 at 2 m | 6.9 to 10.7 | 6.3 to 9.3 | 0.1 to 0.4 | 0.1 to 0.6 | 0.3 to 0.5 |
+| Sandfall Colosseum | 161 × 161 at 2 m | 27 to 34 | 24 to 30 | 2.5 to 3.3 | 0.1 | 0.4 to 0.5 |
+| Iron Coast (the largest in the suite) | 305 × 257 at 1.25 m | 53 to 62 | 50 to 60 | 1.3 to 1.7 | 0.2 to 0.3 | 0.5 |
+
+- **The redraw is the cost, not the brush.** 85 to 96 % of a stroke's frame is `buildTerrain` (`packages/client/src/mapMeshes.ts`) throwing every terrain mesh away and making them all again, whatever the brush's size (2 m or 40 m: the same). Copying the height grid, which section 1 names, is under a millisecond even on Iron Coast.
+- **It grows with the map, not the stroke:** three times the points, six to eight times the redraw; Sandfall costs three times a bare map of the same grid (more grounds, so more meshes and borders).
+- **Undo** keeps one new height grid a stroke: about 26,000 numbers on a 161 × 161 terrain, 78,000 on Iron Coast, up to 500 steps deep.
+- **So T1b's patch work is the redraw first:** draw the terrain in tiles and remake only the tiles a stroke touched (and their neighbours' edges, for the normals), then undo by patch. It is the same step the roadmap's terrain in tiles needs (docs/TECH_ROADMAP.md), in the file the game draws its ground with, so it gets its own landing with the perf flows and pictures at every level of detail; the brushes' own code needs no change for it.
 
 ### T2 Ramps and plateaus (M, no format number)
 
@@ -123,6 +141,7 @@ Held in HANDOFF by the session that builds the track; one slice a landing, each 
 
 1. **The lip.** Flatten today leaves a shallow dish with a soft rim, and a ditch between two spots. Is that the lip you mean?
    a) ★ Yes: flatten sets the height exactly across its core in one pass, with a banked edge.  b) No, it is something else (say what you see).
+   **New with T1 (2026-12-12):** Flatten also stopped centimetres short of its height (7 cm in the middle at the default Strength on a 60 Hz screen, more toward the edge), so two pads flattened "to the same height" met at a step. That is fixed, and with Falloff set to Hard a Flatten is level right across. So a third answer:  c) That step was the lip: the fix and the hard Falloff are enough, no one-pass Flatten.
 2. **Hand paint and the rules.**
    a) ★ Rules repaint only the grounds a rule owns; anything else you painted stays. Auto-paint has a switch and follows sculpting.  b) Rules run only when you press Repaint.  c) A "keep" brush that locks cells (more data in every map).
 3. **How deep a river is.**
