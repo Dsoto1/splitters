@@ -1,3 +1,4 @@
+import { playTestBots } from './playTestBots.ts';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import {
   bayNameAt,
@@ -1277,7 +1278,7 @@ export class EditorApp {
       this.toast(`Fix ${errors.length} error${errors.length > 1 ? 's' : ''} before testing: ${errors[0]!.message}`, true);
       return;
     }
-    const botCount = Number($<HTMLSelectElement>('ed-bots').value);
+    const botCount = playTestBots($<HTMLSelectElement>('ed-bots').value, this.doc.entities.filter((e) => e.kind === 'spawn').length);
     const difficulty = $<HTMLSelectElement>('ed-skill').value as TestRequest['difficulty'];
     // Team maps fill every team to its size; otherwise the bots chosen in the top bar.
     const main = this.doc.metadata.supportedModes[0] ?? '';
