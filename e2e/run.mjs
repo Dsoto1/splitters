@@ -5961,12 +5961,12 @@ async function editoradaptFlow(browser) {
       const b = all.at(-1);
       return (b?.storeys ?? []).map((st) => [st.z, (st.stairs ?? []).map((q) => q.kind).join('+')]);
     }, towerAt);
-  const t0 = await placeStair('u', 0);
-  const refused = await placeStair('straight', 1);
-  const t1 = await placeStair('u', 1);
+  const tower0 = await placeStair('u', 0);
+  const towerRefused = await placeStair('straight', 1);
+  const tower1 = await placeStair('u', 1);
   const tower = await towerOf();
-  check(t0.built && t1.built && JSON.stringify(tower) === JSON.stringify([[0, 'u'], [1, 'u'], [2, '']]), `a U stair over the same U carries it on up: a stair on Ground and on Level 1, a landing on Level 2 (${JSON.stringify({ t0, t1, tower })})`);
-  check(!refused.built && /carries the one below on up/.test(refused.bad ?? ''), `a straight stair in its stairwell is refused, saying which stairs carry on (${JSON.stringify(refused)})`);
+  check(tower0.built && tower1.built && JSON.stringify(tower) === JSON.stringify([[0, 'u'], [1, 'u'], [2, '']]), `a U stair over the same U carries it on up: a stair on Ground and on Level 1, a landing on Level 2 (${JSON.stringify({ tower0, tower1, tower })})`);
+  check(!towerRefused.built && /carries the one below on up/.test(towerRefused.bad ?? ''), `a straight stair in its stairwell is refused, saying which stairs carry on (${JSON.stringify(towerRefused)})`);
   await page.evaluate(() => {
     const ed = window.__editor;
     ed.build.stairDir = undefined;
