@@ -68,6 +68,7 @@ Everything else keeps its place below these.
 **Lane B**
 - Split screen step 2 (`wip/split-screen-2`, `wip/split-screen-2-view`).
 - `wip/blast-pass` (goo and acid get their own burst, the Blast pass's last piece): green 947023478, next train.
+- `wip/mode-fixes-1` (mode review fixes 1 and 2: Bomb/Hostage first to 4 rounds with the time by size, Elimination's big-map rounds; KOTH bots hold the hill): built, to check (docs/bots/2026-12-12-mode-fixes1.md).
 
 **Next (lane A)**
 - The house walkthrough in MapMaker (owner OK, 2026-12-11), to "Splitters FABLE 5.2" after the MapMaker batches land: a helper builds a small two-storey house from scratch with the mouse as the owner does, notes every surprise, extra click and confusing message.
@@ -247,6 +248,7 @@ Everything else keeps its place below these.
 - Owner: the Shingle Point landing craft's community link (to compare with our model; provenance says "pending"); monetisation (skin packs, storage: ROADMAP_V1, "later") whenever the owner wants it (found in the notes, 2026-11-18).
 - Owner to decide (non-map, found 2026-11-16): a longer lag-compensation window past ~120 ms ping (GUNPLAY_AUDIT G3); official servers in the game browser (running cost); moderation and rules before launch (OPEN_QUESTIONS); Character Lab, an owner-only rigging tool; Machine Pistol balance.
 - A MapMaker memory check (owner, 2026-11-24: "Ill do 15 real one", instead of the hour): 15 minutes of normal MapMaker work on the M1 with `?memory=1` and a few Tests, a screenshot of the memory readout at the start and the end (or a short recording of the last Test, then reload and the same Test again), ad blocker off for the site. The memory readout is in (fix 3a, F3 and the recording; MapMaker's status bar with `?memory=1`): the recording now shows whether memory still climbs. The next St. John's match recording after the main-scene work.
+- From mode fixes 1 (2026-12-12; docs/bots/2026-12-12-mode-fixes1.md): queue **sides swap at half in Bomb and Hostage** (M: roles are tied to the team order in the sim, snapshot, HUD, sounds and spawns)? **Express Lobby's hills** in MapMaker (on the lift tower's mezzanines, 58 % empty with bots: a hill lower down, bigger hills or a longer hill time)? St. Jasper's Elimination still ends on the clock (bots don't find each other: a hunt fix)?
 - Lane B: Tileset 11's gable ceiling (owner: later) and a demo map for pack 14 (owner: not yet).
 
 ## Known issues and loose ends (found in HANDOFF, 2026-11-15)
