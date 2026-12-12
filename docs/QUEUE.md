@@ -76,7 +76,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/split-screen-2f · 1ecc66475 · 48898696302` (lane B, split screen: **fixes a bug that is on main since step 2**, the second player's HUD drew its hurt edge, stamina bar, stance, crosshair, frost and status tint on the first player's HUD; and the flicker check over two views, the new flow `flashingSplit`, measured over the whole screen; origin/main 5a17febc merged; every job green on attempt 1)
+- `wip/split-screen-2g · 41c8cf898 · 48906807181` (lane B, split screen for two: the pause menu says who paused and takes any seated controller, only Player 1 turns Reduce flashing off; each player's own class screen, picked with the d-pad and A)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - **St. John's, now lane B's track** (owner, 2026-11-30: "have the other account use an agent to keep working those st. johns needs and eventually the new work such as dekovan and chapel and gym"; earlier handed to the lead by lane F, owner, 2026-11-22: "try and wrap things up here"); the owner's words and answers are in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`, each step through MapMaker with a committed step list:**
