@@ -3,10 +3,13 @@
 // Usage: pnpm build && pnpm e2e   (pnpm e2e:changed: the flows e2e/flowMap.mjs maps your changes to)
 //   E2E_ONLY=a,b (those flows), E2E_SHARD=i/n (one of n shards balanced by e2e/timings.json),
 //   E2E_RETRIES=1 (a failed flow runs again; passing then it's FLAKY, not a failure), E2E_TIMINGS_OUT=file
-//   (per-flow seconds), E2E_UPDATE_BASELINES=1 (visual flow: new pictures).
+//   (per-flow seconds), E2E_UPDATE_BASELINES=1 (visual flow: new pictures), E2E_FLOW_LIMIT=seconds (one attempt of a
+//   flow may run that long, 0 for ever; by default three times its time in e2e/timings.json, eight minutes at least),
+//   E2E_THROTTLE=2 (every page's CPU slowed that many times: a flow as a slow CI runner has it).
 // Flows that need determinism open pages with ?test=1 (fixed sim seed, seeded MapMaker ids; &god=1 an
 // invulnerable player): see packages/client/src/testMode.ts. Wait on conditions, not fixed sleeps
 // (tools/ci/lint-e2e-waits.mjs).
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -16,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium, devices } from 'playwright';
 import { CHARACTER_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS } from './flowMap.mjs';
-import { assignShards, loadTimings } from './shards.mjs';
+import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
 import { FLICKER_LIMITS, analyseFrames, frameStats, summary as flickerSummary } from './flicker.mjs';
 
@@ -48,6 +51,8 @@ const launchOpts = (opts) => (CHROMIUM ? { ...opts, executablePath: CHROMIUM } :
 const procs = [];
 /** CI renders in software on a shared runner, several times slower than a desk: every wait stretches there. */
 const SLOW = process.env.CI ? 3 : 1;
+/** E2E_THROTTLE=n: every page's CPU slowed n times by the browser (Chromium's own throttle), to see a flow as a slow CI runner has it. */
+const THROTTLE = Number(process.env.E2E_THROTTLE) || 0;
 const T = (ms) => ms * SLOW;
 let failures = 0;
 /**
@@ -202,6 +207,7 @@ async function until(pred, ms) {
 }
 
 function start(cmd, args, env = {}) {
+  if (leftBehind()) throw new Error(GIVEN_UP);
   // Own process group, so stopping it also stops pnpm's children (vite, tsx).
   const p = spawn(cmd, args, { env: { ...process.env, ...env }, stdio: 'ignore', detached: true });
   procs.push(p);
@@ -217,7 +223,21 @@ let currentFlow = 'setup';
 /** The failed checks of the flow attempt running now (for the flaky report). */
 let attemptFails = [];
 
+/**
+ * The flow attempt the running code belongs to, and the one the run is on now. They differ for an attempt given up on
+ * (runBounded: past its limit and still not ended with its browser closed), whose last steps may run on beside the
+ * next flow: its checks count for nothing there, and it starts nothing new.
+ */
+const attemptOf = new AsyncLocalStorage();
+let attemptLive = null;
+const leftBehind = () => {
+  const mine = attemptOf.getStore();
+  return !!mine && mine !== attemptLive;
+};
+const GIVEN_UP = 'this attempt of the flow was given up on (past its limit)';
+
 function check(cond, message) {
+  if (leftBehind()) return console.log(`LATE ${cond ? 'PASS' : 'FAIL'} (${attemptOf.getStore().name}, given up on) ${message}`);
   console.log(`${cond ? 'PASS' : 'FAIL'} ${message}`);
   if (cond) return;
   failures++;
@@ -246,6 +266,19 @@ async function playWithoutMouse(page) {
     if (document.pointerLockElement) document.exitPointerLock();
     window.__cs.input.setTouchEngaged(true);
   });
+}
+
+/**
+ * The split screen flows' way into play: touch play (playWithoutMouse), then the page in play with its menu away; true
+ * once it is. Not a click: a click takes the mouse, and a page of two views holding it is the flood above at its
+ * worst. On a slow runner `splitscreen3` stopped answering right after its click and sat until its job ran out of time
+ * (train run 49026681606, shard 4, 2026-12-12), and where the click's lock never came the first player was not in
+ * play and their ping was never sent ("pings with two players", red on several branches that day). Only a step that
+ * checks the pause itself takes the real mouse, for that step: a controller's Menu pauses by letting the mouse go.
+ */
+async function splitPlay(page) {
+  await playWithoutMouse(page);
+  return page.waitForFunction(() => window.__cs.input.locked && document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
 }
 
 async function fight(page, tap = false) {
@@ -21008,8 +21041,7 @@ async function splitscreen3Flow(browser) {
     await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&seats=2`);
     await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
     await holdBots(page);
-    await page.mouse.click(640, 180);
-    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    await splitPlay(page);
     const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
     const seatSlot = await page.evaluate(() => window.__couch.seats[0].slot);
     const state = () => page.evaluate(() => {
@@ -21042,8 +21074,7 @@ async function splitscreen3Flow(browser) {
     const laps = [];
     let lapAt = Date.now();
     const lap = (name) => { laps.push(`${name} ${Date.now() - lapAt}`); lapAt = Date.now(); };
-    await page.mouse.click(640, 180);
-    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    await splitPlay(page);
     lap('lock');
     // The whole map: each player's own, inside their own view (the second player's with a tap of View; held, View is the scoreboard).
     // (Drawn: its middle row of pixels has something in it. One row, read a few times in all: reading a whole canvas back
@@ -21254,8 +21285,7 @@ async function splitscreen4Flow(browser) {
     check(up && panels.length === 2 && panels.every((p) => p.shown && p.inside && p.order && p.mates > 0 && !p.self) && panels[0].me !== panels[1].me, `Fireteams with two players: each has their own squad panel inside their view, with their squadmates and not themselves (${JSON.stringify(panels)})`);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-squads.png` });
     // Pings: the second player's (a tap of d-pad up) is a marker in their view, and in the first player's only if they are teammates; then the first player's.
-    await page.mouse.click(640, 180);
-    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    await splitPlay(page);
     const mates = await page.evaluate(() => window.__cs.hud.team(window.__cs.slot)?.id === window.__cs.hud.team(window.__couch.seats[0].slot)?.id);
     // (A ping lasts six seconds and a frame here can take one: each ping's markers are read in the page, the frame they are up.
     // `tap`: a controller button tapped for it. A tap is told from a hold by the clock, and a frame here can outlast a
@@ -21348,8 +21378,7 @@ async function splitscreen5Flow(browser) {
   await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=iron_compound&gamemode=core.tdm&seats=2`);
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
   await holdBots(page);
-  await page.mouse.click(640, 180);
-  await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+  await splitPlay(page);
   const second = await page.evaluate(() => window.__couch.seats[0].slot);
   const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
   const hold = (i, down) => page.evaluate(([i, down]) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = down; b.value = down ? 1 : 0; requestAnimationFrame(() => requestAnimationFrame(r)); }), [i, down]);
@@ -21530,8 +21559,7 @@ async function splitRide(browser, map) {
   await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=core.tdm&seats=2`);
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
   await holdBots(page);
-  await page.mouse.click(640, 180);
-  await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+  await splitPlay(page);
   const second = await page.evaluate(() => window.__couch.seats[0].slot);
   const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
   const hold = (i, down) => page.evaluate(([i, down]) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = down; b.value = down ? 1 : 0; requestAnimationFrame(() => requestAnimationFrame(r)); }), [i, down]);
@@ -26031,12 +26059,15 @@ function instrumentBrowser(browser) {
   const newContext = browser.newContext.bind(browser);
   const open = new Set();
   browser.newContext = async (...a) => {
+    if (leftBehind()) throw new Error(GIVEN_UP);
     const ctx = await newContext(...a);
     open.add(ctx);
     ctx.on('close', () => open.delete(ctx));
     ctx.on('page', (page) => {
       livePages.add(page);
       page.on('close', () => livePages.delete(page));
+      // E2E_THROTTLE: the page as a slow runner has it (how `splitscreen3`'s stall was seen here, at 2).
+      if (THROTTLE > 1) ctx.newCDPSession(page).then((c) => c.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE })).catch(() => {});
     });
     // Low graphics unless a flow asks otherwise: software rendering on CI can't afford shadows and
     // post effects, and no check looks at them (the WebGPU flow uses its own browser).
@@ -26059,6 +26090,61 @@ function instrumentBrowser(browser) {
     return ctx;
   };
   return open;
+}
+
+/** Every browser the run has launched and not closed: the run's own, and a flow's own (webgpu, the handoff's). */
+const browsers = new Set();
+const launchBrowser = chromium.launch.bind(chromium);
+chromium.launch = async (...a) => {
+  const b = await launchBrowser(...a);
+  browsers.add(b);
+  b.on('disconnected', () => browsers.delete(b));
+  return b;
+};
+
+/**
+ * How long one attempt of a flow may run, in seconds (E2E_FLOW_LIMIT sets it for every flow; 0: for ever): three times
+ * what CI last measured for the flow (e2e/timings.json; a slow runner takes about twice that, and waits that time out
+ * add to it), eight minutes at least. A page that stops answering leaves page.evaluate and a click waiting for ever
+ * (they have no limit of their own): `splitscreen3` sat like that from its tenth minute until the job's 45 ran out,
+ * and the shard's whole result went with it (train run 49026681606, shard 4, 2026-12-12).
+ */
+function flowLimit(name, timings) {
+  const set = process.env.E2E_FLOW_LIMIT;
+  if (set !== undefined && set !== '') return Math.max(0, Number(set) || 0);
+  return Math.max(480, 3 * durationOf(timings, name));
+}
+
+/**
+ * One attempt of a flow, under its limit (`tag`: the attempt, for attemptOf). In time, this is `await flow(browser)`,
+ * its throw included. Past the limit every browser is closed, which fails whatever the flow waits on: it gets half a
+ * minute to end by that (its own throw then says where it was), and is otherwise given up on, to run its last steps
+ * beside the next flow with nothing to act on (check, start and newContext refuse it). Either way this throws,
+ * naming the limit; the caller launches the run's browser again.
+ */
+async function runBounded(flow, browser, limit, tag) {
+  const run = attemptOf.run(tag, () => flow(browser));
+  if (!limit) return run;
+  const LATE = Symbol('late');
+  let timer;
+  const late = new Promise((r) => (timer = setTimeout(r, limit * 1000, LATE)));
+  try {
+    if ((await Promise.race([run, late])) !== LATE) return;
+  } finally {
+    clearTimeout(timer);
+  }
+  console.log(`LIMIT ${tag.name}: past its ${limit} s, closing the browser to end it`);
+  // (A browser that will not close is left to Playwright, which kills it; the run goes on.)
+  await Promise.race([Promise.all([...browsers].map((b) => b.close().catch(() => {}))), sleep(45000)]);
+  const ended = await Promise.race([run.then(() => 'ended', (e) => e), sleep(30000).then(() => null)]);
+  run.catch(() => {});
+  if (ended === null) attemptLive = null;
+  const how = ended === null ? 'it did not end with its browser closed, and was given up on' : ended === 'ended' ? 'its browser was closed to end it' : `its browser was closed to end it, where it waited on: ${String(ended.message).split('\n')[0]}`;
+  const e = new Error(`ran past its limit of ${limit} s (${how})`);
+  // Where it was: the frames of what it waited on.
+  if (ended instanceof Error && ended.stack) e.stack = `${e.message}\n${ended.stack.split('\n').slice(1).join('\n')}`;
+  e.pastLimit = true;
+  throw e;
 }
 
 /** Each flow's outcome: { flow, status PASS | FLAKY | FAIL, seconds, attempts, fails (failed checks per failed attempt) }. */
@@ -26107,9 +26193,10 @@ try {
   start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(SERVER_PORT), BOT_FILL: '3', QUIET_STATS: '1', MAP_VOTE: '0' });
   await waitForHttp(CLIENT);
   await sleep(1500);
-  const browser = await chromium.launch(launchOpts({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }));
+  const launch = () => chromium.launch(launchOpts({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }));
+  let browser = await launch();
   // The contexts it opened (the run closes those a flow left open).
-  const open = instrumentBrowser(browser);
+  let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
   const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
@@ -26129,6 +26216,7 @@ try {
   mkdirSync(ARTIFACTS, { recursive: true });
   // E2E_RETRIES=1 (CI): a failed flow runs once more; passing then, it is reported as flaky and doesn't fail the run.
   const retries = Number(process.env.E2E_RETRIES ?? 0);
+  const timings = loadTimings();
   for (const [name, flow] of Object.entries(flows)) {
     if (only && !only.includes(name)) continue;
     currentFlow = name;
@@ -26140,9 +26228,12 @@ try {
       failures = before;
       const procsBefore = procs.length;
       if (attempt) console.log(`RETRY ${name} (attempt ${attempt + 1}) after: ${tries.at(-1).join(' | ')}`);
+      attemptLive = { name, attempt };
+      let pastLimit = false;
       try {
-        await flow(browser);
+        await runBounded(flow, browser, flowLimit(name, timings), attemptLive);
       } catch (e) {
+        pastLimit = !!e.pastLimit;
         // A flow that throws fails as a whole (where in it: the run.mjs frames); the run goes on to the next flow.
         console.log(`FAIL ${name}: ${e.message}`);
         console.log((e.stack ?? '').split('\n').filter((l) => l.includes('run.mjs')).join('\n'));
@@ -26152,6 +26243,11 @@ try {
       await Promise.all(shots.splice(0));
       // Pages a flow left open (a running match keeps rendering) would slow every flow after it.
       for (const ctx of [...open]) await ctx.close().catch(() => {});
+      // Past its limit, the browser went with it (runBounded): a new one for what comes next.
+      if (pastLimit) {
+        browser = await launch();
+        open = instrumentBrowser(browser);
+      }
       tries.push(attemptFails);
       if (failures === before) break;
       // Before a retry, stop what this attempt started (a hub, a Host Service): left running, it keeps its port and the
