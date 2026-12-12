@@ -23,8 +23,8 @@ export interface CtfRoles {
   /**
    * Run groups (mode review fix 3; sim/modes/ctfBots.ts): `size` attackers go on a run for the enemy flag (`bigSize` on
    * a team of `bigFrom` or more), noticing only enemies within `aware` (m); a fresh group goes when the team hasn't had
-   * the enemy flag for `resend` seconds. A member more than `gap` (m) nearer the flag than the group's rearmost waits
-   * for the rest, unless within `rush` (m) of the flag. With the flags `pushFrom` (m) or more apart the group fights its
+   * the enemy flag for `resend` seconds. A member more than `gap` (m) nearer the flag than the group's rearmost drops back
+   * to it, unless within `rush` (m) of the flag. With the flags `pushFrom` (m) or more apart the group fights its
    * way there instead (on the move, noticing enemies within `pushAware`), by the straight way, without waiting.
    */
   run: { size: number; bigSize: number; bigFrom: number; aware: number; resend: number; gap: number; rush: number; pushFrom: number; pushAware: number };

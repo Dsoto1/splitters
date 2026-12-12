@@ -126,19 +126,19 @@ describe('CTF run groups', () => {
     expect(plan.runsSent.get('red')).toBe(2);
   });
 
-  it('each group takes a lane, left then right; a member far ahead of the rest waits for them, but not near the flag', () => {
+  it('each group takes a lane, left then right; a member far ahead of the rest drops back to them, but not near the flag', () => {
     const { everyone, flags } = sides(8);
     const plan = new CtfBotPlan();
     plan.update(0, everyone, flags);
     expect(plan.runs.get('red')!.lane).toBe(-1);
     plan.update(60 * TICK_RATE, everyone, flags);
     expect(plan.runs.get('red')!.lane).toBe(1);
-    // Red's group spread over 16 m (x 45, 53, 61): its leader, 16 m ahead of the rearmost, holds where it is.
+    // Red's group spread over 16 m (x 45, 53, 61): its leader, 16 m ahead of the rearmost, heads back to it.
     const members = everyone.filter((c) => plan.runs.get('red')!.members.has(c.slot)).sort((a, b) => b.move.pos.x - a.move.pos.x);
     expect(members.map((c) => c.move.pos.x)).toEqual([61, 53, 45]);
     plan.update(60 * TICK_RATE + 6, everyone, flags);
     const lead = members[0]!;
-    expect(ctfBotGoal(lead, flags, plan)).toMatchObject({ pos: { x: 61 }, radius: 3 });
+    expect(ctfBotGoal(lead, flags, plan)).toMatchObject({ pos: { x: 45 }, radius: 6, push: true });
     expect(ctfBotGoal(members[1]!, flags, plan)!.run).toBe(true);
     // The rest catch up: it goes on.
     for (const c of members.slice(1)) c.move.pos.x = 56;
@@ -164,5 +164,18 @@ describe('CTF run groups', () => {
     expect(ctfBotAwareness(member, flags, plan)).toBe(35);
     // Nobody waits for the rest on a long trip.
     expect(plan.runs.get('red')!.waiting.size).toBe(0);
+  });
+
+  it('a side with no more attackers than a group has none (they attack as before)', () => {
+    const { everyone, flags } = sides(4);
+    const plan = new CtfBotPlan();
+    plan.update(0, everyone, flags);
+    // 4 a side: 2 defend, 2 attack.
+    expect(everyone.filter((c) => c.faction === 'red' && plan.roles.get(c.slot) === 'attack')).toHaveLength(2);
+    expect(plan.runs.size).toBe(0);
+    const { everyone: e5, flags: f5 } = sides(6);
+    const p5 = new CtfBotPlan();
+    p5.update(0, e5, f5);
+    expect(p5.runs.get('red')!.members.size).toBe(3);
   });
 });

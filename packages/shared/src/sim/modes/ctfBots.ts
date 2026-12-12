@@ -114,8 +114,10 @@ function fitRoles(sizes: readonly number[], n: number): SquadRole[] {
 const RUN_SLOW = 200;
 /** A run group member this far (m) behind the rest (past the gap) isn't waited for. */
 const RUN_STRAGGLE = 40;
+/** A member too far ahead heads back to within this (m) of the rearmost. */
+const RUN_REJOIN = 6;
 
-/** A team's run group: its members, when it was sent, and the members waiting for the rest to catch up (where). */
+/** A team's run group: its members, when it was sent, and the members too far ahead (each with where the rearmost is). */
 export interface RunGroup {
   members: Set<number>;
   sentAt: number;
@@ -237,7 +239,8 @@ export class CtfBotPlan {
    * close on the move) by a lane of the group's own (`lane`: left or right of the straight way, alternating from group
    * to group, so it doesn't meet the enemy's attack head-on in the middle), and notice only enemies within RUN.aware of
    * them (ctfBotAwareness): what is in their way or at the flag, not the fights off it. A member more than RUN.gap
-   * ahead of the rest waits for them (`pace`), unless it is within RUN.rush of the flag. The group ends when the team has the
+   * ahead of the rest drops back to the rearmost (`pace`), unless it is within RUN.rush of the flag. A side with no more
+   * attackers than a group has none. The group ends when the team has the
    * flag (its members escort, as any attacker); a member that dies leaves it (back to an attacker once respawned). A
    * fresh group goes when the team hasn't had the enemy flag for RUN.resend seconds, since the last group was sent or
    * the last carry ended, whichever is later: at the match's start, then after a failed run or a carry.
@@ -272,7 +275,8 @@ export class CtfBotPlan {
       const members = everyone.filter((c) => c.faction === team && c.kind !== 'npc');
       const attackers = members.filter((c) => c.alive && c.kind === 'bot' && c.bot && this.roles.get(c.slot) === 'attack' && !this.escorts.has(c.slot));
       const n = ctfRunSize(members.length, attackers.length);
-      if (n <= 0) continue;
+      // (A side with only a group's worth of attackers or fewer keeps them all attacking as before: the run is a share.)
+      if (n <= 0 || attackers.length <= n) continue;
       const cost = (c: Combatant) => horizontalDistance(c.move.pos, enemy.pos) + (hasTag(c.bot!.profile, 'CAMPER') || hasTag(c.bot!.profile, 'SNIPER') ? RUN_SLOW : 0);
       attackers.sort((a, b) => cost(a) - cost(b) || a.slot - b.slot);
       run = { members: new Set(attackers.slice(0, n).map((c) => c.slot)), sentAt: tick, waiting: new Map(), lane: (this.runsSent.get(team) ?? 0) % 2 ? 1 : -1 };
@@ -282,10 +286,9 @@ export class CtfBotPlan {
     }
   }
 
-  /** Keeping together: a member further ahead of the group's rearmost than the gap waits where it is (not near the flag). */
+  /** Keeping together: a member further ahead of the group's rearmost than the gap drops back to it (not near the flag). */
   private pace(run: RunGroup, everyone: readonly Combatant[], enemy: FlagRt): void {
     const gap = this.long ? 0 : RUN.gap;
-    for (const slot of run.waiting.keys()) if (!run.members.has(slot)) run.waiting.delete(slot);
     const d = new Map<number, number>();
     for (const slot of run.members) {
       const c = everyone.find((x) => x.slot === slot);
@@ -293,15 +296,13 @@ export class CtfBotPlan {
     }
     const lead = Math.min(...d.values());
     // (A straggler far behind isn't waited for.)
-    const rear = Math.max(...[...d.values()].filter((v) => v - lead < gap + RUN_STRAGGLE));
-    for (const [slot, v] of d) {
-      const wait = gap > 0 && d.size > 1 && v > RUN.rush && v < rear - gap;
-      if (!wait) run.waiting.delete(slot);
-      else if (!run.waiting.has(slot)) {
-        const c = everyone.find((x) => x.slot === slot)!;
-        run.waiting.set(slot, { ...c.move.pos });
-      }
-    }
+    let rear = -Infinity;
+    let rearSlot = -1;
+    for (const [slot, v] of d) if (v - lead < gap + RUN_STRAGGLE && v > rear) (rear = v), (rearSlot = slot);
+    const back = everyone.find((x) => x.slot === rearSlot);
+    run.waiting.clear();
+    // (It drops back to the rearmost rather than standing: the two meet, and it goes on with them.)
+    for (const [slot, v] of d) if (back && gap > 0 && d.size > 1 && v > RUN.rush && v < rear - gap) run.waiting.set(slot, { ...back.move.pos });
   }
 
   /** A long trip (the flags RUN.pushFrom apart or more): the run group fights its way there rather than running. */
@@ -422,7 +423,7 @@ export function ctfBotGoal(c: Combatant, flags: readonly FlagRt[], plan: CtfBotP
   if (enemy.state === FLAG_CARRIED) return { pos: enemy.pos, radius: plan.escorts.has(c.slot) ? 4 : 10, push: true, watch: enemy.base };
   // On a run (mode review fix 3): for the flag, nothing on the way worth stopping for, shooting what's in its way.
   const wait = plan.onRun(c) ? plan.runs.get(c.faction!)!.waiting.get(c.slot) : undefined;
-  if (wait) return { pos: wait, radius: 3, watch: enemy.pos };
+  if (wait) return { pos: wait, radius: RUN_REJOIN, push: true };
   // (A long trip: fighting on the move by the straight way; a group that ran it without shooting back, or by a lane, was
   // shot down on the way on Capitol Mall.)
   if (plan.onRun(c) && plan.long) return { pos: enemy.pos, radius: 0.5, push: true, detour: 0 };
