@@ -104,7 +104,9 @@ describe('a ladder through several storeys', () => {
     const r = ok(stairCommand(blank(), 5, 5, 0, 'ladder', 'N', lib, { storeys: 2 }));
     const after = applyCommand(blank(), r.command);
     const b = only(after).def.building;
-    expect(b.storeys.map((s) => s.z).sort()).toEqual([0, 2]);
+    // (Level 1 holds its bay alone, as its shaft: nothing is drawn there.)
+    expect(b.storeys.map((s) => s.z).sort()).toEqual([0, 1, 2]);
+    expect(b.storeys.find((s) => s.z === 1)!.bays).toHaveLength(1);
     expect(ladders(after)[0]!.height).toBe(8);
     expect(buildingChecks(b).filter((c) => c.check === 'air')).toEqual([]);
   });
@@ -185,5 +187,63 @@ describe('a ladder through several storeys', () => {
       const last = path!.at(-1)!;
       expect(Math.hypot(last.x - to.x, last.y - to.y, last.z - to.z)).toBeLessThan(0.6);
     }
+  });
+
+  describe('up the outside of a wall (step 2)', () => {
+    /** A 2 × 2-bay, two-storey house (map bays 2..3 × 2..3), flat roof. */
+    const house = (): MapDocument => tower(2);
+
+    it('against an outer wall, dragged to the roof: one building, the ladder outside, arriving on the roof', () => {
+      const doc = house();
+      const r = ok(stairCommand(doc, 4, 2, 0, 'ladder', 'W', lib, { storeys: 2 }));
+      const after = applyCommand(doc, r.command);
+      expect(MapSchema.safeParse(after).success).toBe(true);
+      expect(buildingsOn(after)).toHaveLength(1);
+      const b = only(after).def.building;
+      const [l] = ladders(after);
+      expect(l!.height).toBe(8);
+      // Outside the house: east of its east wall (x = 12), within a metre of it.
+      expect(l!.pos.x).toBeGreaterThan(12);
+      expect(l!.pos.x).toBeLessThan(13);
+      // No headroom complaint, and the roof level can be walked to.
+      const checks = buildingChecks(b);
+      expect(checks.filter((c) => c.check === 'headroom')).toEqual([]);
+      expect(checks.filter((c) => c.check === 'walkable').flatMap((c) => c.bays.map((q) => q.z))).not.toContain(2);
+    });
+
+    it('in play: climbs the wall and steps off onto the roof', () => {
+      const doc = house();
+      const after = run(doc, stairCommand(doc, 4, 2, 0, 'ladder', 'W', lib, { storeys: 2 }));
+      const map = expandSetPieces(after, lib).map;
+      const physics = new PhysicsWorld(buildMapGeometry(map));
+      const [l] = ladders(after);
+      const env: MoveEnv = { ladders: [l!] };
+      const c = physics.createPlayerCollider();
+      const [fx, fz] = [Math.sin(l!.yaw), Math.cos(l!.yaw)];
+      const yaw = Math.atan2(-fx, -fz);
+      let s: MoveState = { pos: { x: l!.pos.x + fx * 1.2, y: l!.pos.y + 0.3, z: l!.pos.z + fz * 1.2 }, velY: 0, grounded: false };
+      for (let t = 0; t < 360; t++) s = stepMovement(physics, c, s, { ...emptyInput(t), forward: 1, yaw }, 1, undefined, 1, env);
+      for (let t = 360; t < 420; t++) s = stepMovement(physics, c, s, { ...emptyInput(t), yaw }, 1, undefined, 1, env);
+      physics.removeCollider(c);
+      expect(s.grounded).toBe(true);
+      expect(s.pos.y).toBeGreaterThan(7.8);
+      // On the roof, west of the wall line.
+      expect(s.pos.x).toBeLessThan(12);
+    });
+
+    it('refused at a wall it would arrive at, and where a window or door is in its way', () => {
+      const doc = house();
+      expect(stairCommand(doc, 4, 2, 0, 'ladder', 'W', lib, { storeys: 1 })).toMatchObject({ error: expect.stringMatching(/arrive at a wall on Level 1/) });
+      const win = run(doc, openingCommand(doc, { bay: [3, 2], side: 'E' }, 1, 'window'));
+      expect(stairCommand(win, 4, 2, 0, 'ladder', 'W', lib, { storeys: 2 })).toMatchObject({ error: expect.stringMatching(/Level 1’s side .* has a window/i) });
+      const door = run(doc, openingCommand(doc, { bay: [3, 2], side: 'E' }, 0, 'door'));
+      expect(stairCommand(door, 4, 2, 0, 'ladder', 'W', lib, { storeys: 2 })).toMatchObject({ error: expect.stringMatching(/This side .* has a door/i) });
+    });
+
+    it('a ladder facing away from the house still stands by itself', () => {
+      const doc = house();
+      const r = ok(stairCommand(doc, 6, 2, 0, 'ladder', 'E', lib, { storeys: 1 }));
+      expect(buildingsOn(applyCommand(doc, r.command))).toHaveLength(2);
+    });
   });
 });

@@ -21,7 +21,8 @@ import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
 import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayKey, passable, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
-import { checkLayout } from './operations.ts';
+import { checkLayout, levelName } from './operations.ts';
+import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
 
 const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
 
@@ -1106,6 +1107,17 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   st.stairs = [...(st.stairs ?? []), stair];
   // (Carrying on up: the bay it is stepped onto from joins this storey, an open deck beside where the stair below arrives.)
   if (carriesOn && way.side) joinLanding(st, [bayKey(way.bay[0], way.bay[1])]);
+  // (A ladder through several storeys: its bay is its shaft on every storey it passes, there or not before, so
+  // nothing caps it: up an outside wall, or past a storey smaller than the one below.)
+  for (let k = 1; k < rise; k++) {
+    const mid = storeyFor(building, storey.z + k);
+    if (mid.bays.includes(stair.bay)) continue;
+    if (mid.bays.length) joinLanding(mid, [stair.bay]);
+    else {
+      mid.bays = [stair.bay];
+      mid.edges = Object.fromEntries(SIDES.map((sd) => [canonicalEdgeKey(new Set([stair.bay]), gridEdgeOf(fx, fy, sd))!, 'open' as BuildingEdge]));
+    }
+  }
   const up = storeyFor(building, storey.z + rise);
   const landing = stairLanding(storey, stair, stairwells(building).get(storey.z + rise) ?? new Set<string>());
   // (MapMaker 2b) An L, U, spiral or ramp arrives only where its shape leads: that bay must be over this storey.
@@ -1132,9 +1144,13 @@ function freeStair(doc: MapDocument, bx: number, by: number, level: number, kind
   // Its socket and the bay it steps off at the top (MapMaker 2b: where its kind arrives).
   const probe = { kind, bay: bayKey(bx, by), dir, ...options };
   const bays: [number, number][] = [...new Map([...stairBays(probe), stairExits(probe)[0]!].map((p) => [bayKey(p[0], p[1]), p] as const)).values()];
-  if (bays.some(([x, y]) => buildingAt(doc, x, y, level, library))) return { error: 'A building is in the way: turn it (R), or put the stair in the building' };
-  const inner = kind === 'ladder' ? new Set([mapEdgeKey({ bay: [bx, by], side: dir })]) : undefined;
-  const base = freePiece(doc, bays, level, library, { inner, inPlace });
+  // (The ladder tool, step 2) A ladder on open ground against a building's outer wall goes up that wall: it stands on
+  // a pad of its own that joins the building, and arrives over the wall on the floor or roof it reaches.
+  const outside = kind === 'ladder' && !buildingAt(doc, bx, by, level, library) ? outsideLadder(doc, bx, by, level, dir, storeys, library) : null;
+  if (outside && 'error' in outside) return outside;
+  if (!outside && bays.some(([x, y]) => buildingAt(doc, x, y, level, library))) return { error: 'A building is in the way: turn it (R), or put the stair in the building' };
+  const inner = kind === 'ladder' && !outside ? new Set([mapEdgeKey({ bay: [bx, by], side: dir })]) : undefined;
+  const base = freePiece(doc, outside ? [[bx, by]] : bays, level, library, { inner, inPlace });
   let out: { dir: Side; landing: 'new' | 'joins'; storeys?: number } = { dir, landing: 'new' };
   const r = chain(doc, base, (after) => {
     const s = stairCommand(after, bx, by, level, kind, dir, library, { options, storeys });
@@ -1142,6 +1158,28 @@ function freeStair(doc: MapDocument, bx: number, by: number, level: number, kind
     return s;
   });
   return 'error' in r ? r : { ...r, ...out, free: true };
+}
+
+/**
+ * (The ladder tool, step 2) A ladder at map bay (bx, by), on open ground, climbing toward `dir`: the building whose
+ * outer wall it would go up, if the bay on that side is a building's. Refused, with the reason, where a door, window
+ * or open side is in its way on a storey it climbs past, or where it would arrive at a wall (it steps off over the
+ * wall's line: onto a roof, a balcony or an open deck). Null: no building on that side (a ladder standing by itself).
+ */
+function outsideLadder(doc: MapDocument, bx: number, by: number, level: number, dir: Side, storeys: number, library: SetPieceLibrary): { ok: true } | { error: string } | null {
+  const [nx, ny] = [bx + SIDE_DIRS[dir][0], by + SIDE_DIRS[dir][1]];
+  const foot = buildingAt(doc, nx, ny, level, library);
+  if (!foot) return null;
+  const back = OPPOSITE[dir];
+  for (let k = 0; k <= storeys; k++) {
+    const hit = buildingAt(doc, nx, ny, level + k, library);
+    if (!hit || hit.b.placement.id !== foot.b.placement.id) continue;
+    const frameSide = sideToFrame(hit.b.placement, back);
+    const style = edgeAt(hit.storey, new Set(hit.storey.bays), gridEdgeOf(hit.bay[0], hit.bay[1], frameSide)).style;
+    if (k < storeys && style !== 'wall') return { error: `${k === 0 ? 'This side' : `${levelName(level + k)}’s side`} of ${foot.b.def.displayName} has ${style === 'none' || style === 'open' ? 'no wall' : `a ${EDGE_STYLE_LABELS[style as BuildingEdgeStyle].toLowerCase()}`} where the ladder would go up: a ladder needs wall behind it` };
+    if (k === storeys && style === 'wall') return { error: `It would arrive at a wall on ${levelName(level + k)}: drag it up to the roof, or open that side there first (a ladder steps off onto a roof, a balcony or an open deck)` };
+  }
+  return { ok: true };
 }
 
 /**
