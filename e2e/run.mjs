@@ -21660,7 +21660,8 @@ async function armoryFlow(browser) {
     await page.goto(`${CLIENT}/?test=1&name=Tester`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
     await snap(page, 'armory-phone-home');
-    const navFits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight; }));
+    // (Split screen is hidden on a phone without a controller: frontEnd.ts splitScreenHere.)
+    const navFits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => !b.hidden).every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight; }));
     check(navFits, 'phone sideways: the main menu, Armory added, still fits every entry on screen');
     await page.tap('#nav-armory');
     await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
@@ -22407,7 +22408,8 @@ async function oneplayFlow(browser) {
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
     await page.goto(`${CLIENT}/?test=1&name=Tester`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
-    const fits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight && r.right <= innerWidth; }) && document.documentElement.scrollWidth <= innerWidth);
+    // (Split screen is hidden on a phone without a controller: frontEnd.ts splitScreenHere.)
+    const fits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => !b.hidden).every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight && r.right <= innerWidth; }) && document.documentElement.scrollWidth <= innerWidth);
     check(fits, 'phone sideways: the main menu, Play added, still fits every entry on screen');
     if (pics) await page.screenshot({ path: `${pics}/oneplay-menu-phone.png` });
     await context.close();
