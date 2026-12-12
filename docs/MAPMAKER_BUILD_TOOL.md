@@ -46,6 +46,10 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
 6. **Opening: click a wall.** The opening goes where the pointer is, snapped to the bay edge's middle or to a bay corner
    (so an 8 m wall's centred door, as the old tiles have, is one click). The ghost shows the opening in the wall before
    the click; a door adds its leaf as doors do today. Openings on the outline become the building's ports.
+   **The wall you point at** (the house walkthrough, 2026-12-12): the opening goes in the first wall the pointer's ray
+   crosses on its way down to the level's floor (`hover.wallPointUnderPointer`: followed in plan from the walls' height,
+   so furniture in front and a window's hole don't send it to the ground behind); with no wall on the way it is the
+   ground point as before (a bay edge on open ground). Walls are named from the building's own bay (`ownEdge`).
 7. **Corners adapt.** An L or T where walls meet gets the right corner piece (square, posts, columns, chamfered, rounded:
    the corners option, per building), never two wall ends overlapping. An opening never sits in a corner: it moves to
    the nearest place it fits and says so.
@@ -55,6 +59,43 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
 9. **Stair: click a bay.** The stair fills its socket (1 × 1 or 1 × 2 bays, one storey per flight; R turns, the ghost
    shows the live headroom from phase 0), the floor above cuts its own stairwell with railings, and a stair placed on the
    lowest storey of a building that has a basement can go down. Removing the stair refills the floor.
+   **Stair options** (owner, 2026-12-12: "Need more stair options"; map format v67; step 1 of four, HANDOFF): a stair
+   stores, all optional, `turn: 'left'` (an L, U or spiral the other hand: its socket and where it arrives mirrored),
+   `long` (a straight stair or ramp over three bays, shallower), `look` (`wood`, `metal`; absent: stone), `open` (boards
+   on two stringers, a landing a deck on four posts, a spiral boards round its newel) and `rails` (a handrail 0.95 m
+   over the treads down each side of every flight; not a spiral or ladder). Placing: **M** turns an L, U or spiral in
+   hand the other hand (R still turns it round). Afterwards: the Building card has a row per stair with its look, Open
+   treads, Handrails, Turns left and Long (3 bays); a look changes in place, the hand and the length move its socket
+   (`stairOptionsCommand`: the new socket must be in the building, clear of other stairs and stairwells, and arrive on
+   a floor; a landing nothing was drawn on moves with it; refused with the reason otherwise). A stair with no options
+   is stored and drawn exactly as before v67.
+   **Stepping off to a side** (step 2): a long straight stair's `exit: 'left' | 'right'`. Two bays of flight (the usual
+   0.5 m treads) to a landing at the floor above's height filling its third bay, and a slab from the landing over that
+   side's wall line onto the floor beside it; the bay beside the landing must be in the building. The card's stair row:
+   Steps off straight on / to the left / to the right (a side sets Long too; a short stair has no side: squeezed into
+   two bays with a landing its treads were under 0.4 m, which the navmesh reads as a ledge, and no bot climbed it).
+   **Two bays wide** (step 3): a straight stair's or ramp's `wide: true`. One flight 7 m across, over its bay and the
+   one to the right of the way it climbs (R turns it); its socket and stairwell take both columns, and on the floor
+   above it steps off into both bays past its top (no rail across either). The card's stair row: Wide (2 bays). A wide
+   stair goes straight on (choosing a side to step off to makes it single again).
+   Not built, and why: a short steep stair in one bay. A storey is 4 m; in one bay the treads would be 0.24 m, and the
+   navmesh reads treads under about 0.4 m as a ledge, so no bot could climb it (a Ladder is the one-bay way up).
+   **Outside stairs** (step 4, first part): a Stair placed on open ground against a building joins it and stands on
+   its own small floor, as before; two things were wrong and are fixed. The Walkable check took its first step, at the
+   building's edge, for one against a wall: on the ground storey a stair is now stepped onto from the open ground behind
+   it (through an open side), and where it arrives counts as reached. And its landing joining a floor already built
+   above took that floor's wall beside it away (the wall became an inside edge with nothing on it) and walled the
+   landing in: the wall now stays a wall (a Doorway through it is the user's to add) and the landing's outer sides are
+   open (`joinLanding`, buildTool.ts). So: a metal stair with open treads and handrails up a wall to a door upstairs
+   is a Stair outside, its look on its card, and a Doorway on the upper wall.
+   **Stair towers** (step 4, second part): a U or spiral stair placed over the same stair on the storey below (the
+   same bottom bay, way up and hand) carries it on up, where before the stairwell refused any stair ("no floor here").
+   Each arrives where the next is stepped onto (a U: the bay beside its arrival, which joins the storey as open deck;
+   a spiral: the fourth bay of its socket). Standing over a stairwell, nothing of it reaches down to the floor line
+   (`stairLayout`'s `hang`: slab flights, a deck landing, board treads), so the flight under it keeps its headroom, and
+   the stairwell's rail leaves its first step open. Outside a building, in metal with open treads and handrails, that
+   is a fire escape. Other kinds are still refused there, saying which kinds carry on.
+   Still to come: porch steps (a few steps to a raised floor), a stair to a roof.
 10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns
     on by itself). A basement's outer walls are retaining walls, no windows offered.
 11. **Style for the whole building.** With a building selected, the inspector's first row is **Style** (Collegiate

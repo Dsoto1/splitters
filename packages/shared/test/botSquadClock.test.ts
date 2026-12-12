@@ -93,7 +93,8 @@ describe('squad members read their leader on their own clocks (fix 2)', () => {
     expect(Math.min(...periods)).toBeGreaterThanOrEqual(TICK_RATE / 2 - 6);
     expect(Math.max(...periods)).toBeLessThanOrEqual(TICK_RATE / 2 + 6);
     expect(periods.size).toBeGreaterThan(8);
-    expect(refresh.length).toBeGreaterThan(20);
+    // (Fewer since jobs by weapon, 2026-12-11: bots carrying a sniper's rifle play recon, out of the squads.)
+    expect(refresh.length).toBeGreaterThan(12);
     // Evenly spread, the 3 ticks from the director's would hold 5 %; before the fix 40-48 % did, and as many half a second on.
     const onTick = refresh.filter((p) => p <= 2).length / refresh.length;
     const half = refresh.filter((p) => p >= 30 && p <= 32).length / refresh.length;

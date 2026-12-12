@@ -14,7 +14,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, ProfileDealer, TICK_RATE, initPhysics, isGameMode, loadMap, mapCanRun, rulesForMode, terrainHeightAt, type GameMode, type Vec3 } from '../../packages/shared/src/index.ts';
-import { Match, initNavigation, simProfile } from '../../packages/shared/src/match.ts';
+import { BOT_SWITCHES, Match, initNavigation, simProfile } from '../../packages/shared/src/match.ts';
 import { readPropMesh } from '../../packages/server/src/propMeshes.ts';
 
 const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
@@ -39,6 +39,9 @@ const TURN_TICKS = 12;
 const NEW_GOAL = 4;
 
 await Promise.all([initPhysics(), initNavigation()]);
+// Ablations, as bot-report: BOT_OFF=pickupClaims,engageKeep plays with those bot changes off (brain.ts BOT_SWITCHES).
+const off = (process.env.BOT_OFF ?? '').split(',').filter(Boolean);
+for (const k of off) if (k in BOT_SWITCHES) (BOT_SWITCHES as Record<string, boolean>)[k] = false;
 
 for (const id of ids) {
   const text = readFileSync(`${root}maps/${id}.json`, 'utf8');
@@ -47,6 +50,33 @@ for (const id of ids) {
 }
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/**
+ * The job a bot's weapons give (as bots/weaponRole.ts carriedJob has it, worked out here from the combatant's weapons so
+ * the same column comes out of code from before jobs existed): its newest main gun (slot 3+) with rounds that says one.
+ * 'recon', 'support', 'assault' or 'close' (assault with an SMG or a shotgun).
+ */
+function carriedJob(c: Any): string {
+  const ws = [...c.weapons.values()];
+  for (let i = ws.length - 1; i >= 0; i--) {
+    const d = ws[i].def;
+    if (d.slot < 3 || d.kind === 'melee' || (d.magazine > 0 && ws[i].mag + ws[i].reserve <= 0)) continue;
+    const cat = d.category;
+    const fam = d.family;
+    if (cat === 'sniper' || fam === 'marksman' || fam === 'precision') return 'recon';
+    if (fam === 'lmg' || cat === 'explosive') return 'support';
+    if (cat === 'shotgun' || cat === 'smg' || fam === 'smg' || fam === 'machine_pistol') return 'close';
+    if (cat === 'rifle') return 'assault';
+  }
+  return 'assault';
+}
+
+/** The job the bot plays (BotBrain.jobs, after its delay), or null on code without jobs or where none are in play. */
+function playedJob(b: Any, plan: Any): string | null {
+  if (!b?.jobs || !plan?.arms) return null;
+  const j = b.jobs.job;
+  return j.close ? 'close' : j.job;
+}
 
 function makeMatch(text: string, bots: number): Match {
   const loaded = loadMap(text);
@@ -168,7 +198,11 @@ function run(id: string, text: string, bots: number): void {
     const spawned = new Set<number>();
     for (const e of evs) {
       if (e.e === 'spawn') spawned.add(e.s);
-      if (e.e === 'kill') kills.push([tick, e.killer, e.victim]);
+      if (e.e === 'kill') {
+        const k = e.killer === null ? null : match.combatants().find((c) => c.slot === e.killer);
+        const v = match.combatants().find((c) => c.slot === e.victim);
+        kills.push([tick, e.killer, e.victim, k && k.kind === 'bot' ? carriedJob(k) : null, v && v.kind === 'bot' ? carriedJob(v) : null]);
+      }
     }
     // Squads' goals (director.ts ClusterView, shared by the members) and the team brain's waves.
     const director = m.director;
@@ -296,13 +330,14 @@ function run(id: string, text: string, bots: number): void {
       }
       if (p && p.arrived >= 0 && !openPost.has(c.slot) && c.alive) {
         const sp = p.board.spots[p.spot];
-        openPost.set(c.slot, { ref: p, slot: c.slot, kind: p.kind, spot: p.spot, side: c.faction, from: p.arrived, x: +sp.pos.x.toFixed(1), y: +sp.pos.y.toFixed(1), z: +sp.pos.z.toFixed(1), height: +sp.height.toFixed(1), reach: +sp.reach.toFixed(0) });
+        openPost.set(c.slot, { ref: p, slot: c.slot, kind: p.support ? 'support' : p.kind, job: carriedJob(c), spot: p.spot, side: c.faction, from: p.arrived, x: +sp.pos.x.toFixed(1), y: +sp.pos.y.toFixed(1), z: +sp.pos.z.toFixed(1), height: +sp.height.toFixed(1), reach: +sp.reach.toFixed(0) });
       }
       if (b.targetSlot !== null && c.alive) fireAt.push([tick, c.slot, b.targetSlot]);
       if (sample) {
         const pos = c.move.pos;
         const g = ground(pos.x, pos.z);
-        rows.push([c.slot, c.alive ? 1 : 0, +pos.x.toFixed(1), +pos.y.toFixed(1), +pos.z.toFixed(1), g === null ? null : +(pos.y - g).toFixed(1), c.alive && sky(pos) ? 1 : 0, b.doing, b.state, b.targetSlot, c.faction, c.mount ? 1 : 0]);
+        // (12-14: the job its weapons give, the job it plays, and the role it plays: jobs by weapon, 2026-12-11.)
+        rows.push([c.slot, c.alive ? 1 : 0, +pos.x.toFixed(1), +pos.y.toFixed(1), +pos.z.toFixed(1), g === null ? null : +(pos.y - g).toFixed(1), c.alive && sky(pos) ? 1 : 0, b.doing, b.state, b.targetSlot, c.faction, c.mount ? 1 : 0, carriedJob(c), playedJob(b, plan), typeof b.roleIn === 'function' ? (b.roleIn(plan) ?? null) : (plan?.role ?? null)]);
       }
     }
     ticks.searches.push(searches);
@@ -321,8 +356,21 @@ function run(id: string, text: string, bots: number): void {
   const vantage = m.director?.vantage;
   const spots = vantage ? vantage.spots.map((s: Any, i: number) => ({ i, kind: s.kind, x: +s.pos.x.toFixed(1), y: +s.pos.y.toFixed(1), z: +s.pos.z.toFixed(1), height: +s.height.toFixed(1), reach: +s.reach.toFixed(0), score: +s.score.toFixed(2), bonus: +vantage.bonus[i].toFixed(2), parkour: !!s.parkour, hint: s.hint ?? null })) : [];
   const botsInfo = match.combatants().filter((c) => c.kind === 'bot').map((c) => ({ slot: c.slot, side: c.faction, role: roles.get(c.slot) ?? null, name: (c.bot as Any).profile.id, aggression: (c.bot as Any).profile.aggression, selfPreservation: (c.bot as Any).profile.selfPreservation, teamLoyalty: (c.bot as Any).profile.teamLoyalty, tags: (c.bot as Any).profile.tags ?? [] }));
+  // The bot fixes' own counters (each bot's numeric field by name; absent on code from before them), summed over bots,
+  // and the sides' pickup claims passed over (fix 4).
+  const counters: Record<string, number> = {};
+  for (const c of match.combatants()) {
+    const b = c.bot as Any;
+    if (!b || c.kind !== 'bot') continue;
+    for (const k of ['engageKept', 'fightReads', 'fightBackOffs', 'fightStands', 'fightPeels', 'postKept', 'relocations']) if (typeof b[k] === 'number') counters[k] = (counters[k] ?? 0) + b[k];
+  }
+  for (const t of teams) {
+    const cl = m.director?.claims?.get?.(t.id);
+    if (cl) counters.claimSkips = (counters.claimSkips ?? 0) + cl.skipped;
+  }
+  if (typeof m.director?.quietPicks === 'number') counters.quietPicks = m.director.quietPicks;
   const file = `${out}/${id}-${mode.replace('core.', '')}-${bots}${seed !== 42 ? `-s${seed}` : ''}.json`;
-  writeFileSync(file, JSON.stringify({ meta: { map: id, mode, bots, seconds, seed, asCharacter: !flags.includes('--raw-profiles'), tickRate: TICK_RATE, wallSeconds: +wall.toFixed(1), terrain: !!terrain }, bots: botsInfo, ticks, events, clusterGoals, dirTicks, waves, kills, samples, posts, spots, pathEnds, stuckAt, fireAt, slow }));
+  writeFileSync(file, JSON.stringify({ meta: { map: id, mode, bots, seconds, seed, asCharacter: !flags.includes('--raw-profiles'), tickRate: TICK_RATE, wallSeconds: +wall.toFixed(1), terrain: !!terrain, off, counters }, bots: botsInfo, ticks, events, clusterGoals, dirTicks, waves, kills, samples, posts, spots, pathEnds, stuckAt, fireAt, slow }));
   console.log(`${id} ${mode} ${bots} bots ${seconds}s: ${wall.toFixed(1)} s wall, ${events.length} events → ${file}`);
 }
 
