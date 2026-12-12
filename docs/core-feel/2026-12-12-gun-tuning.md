@@ -303,9 +303,11 @@ Seconds (rounds), ideal. Real spread from the hip is the same in every cell but 
 - **Compact Carbine.** Its own cone cap (0.07) is now wider than the family's (0.05). It was left alone because it has
   its own numbers. Measured for whoever decides: taking the family's numbers makes its 40 m kill 1.55 s (24 rounds)
   instead of 2.3 s (35); `perShot` 0.004 and `max` 0.04 make it 1.22 s (19).
-- **Guns whose climb still never levels off** (not in this work): the 900 rpm SMGs past their fifth round (281 mrad
-  over 30 rounds), the Desert Carbine (361 over its magazine, now three times the Assault Rifle's) and the Spin Gun
-  (600 over 120 rounds).
+- **Guns whose climb still never levels off** (not in this work; the review's fix named the rifle): the 900 rpm SMGs
+  past their fifth round (over a magazine: Submachine Gun 303 mrad, Scorpion EVO 281, Compact Carbine 391, P90 501),
+  the Desert Carbine (361, now three times the Assault Rifle's), the Spin Gun (600 over 120 rounds), the Machine
+  Pistol (144) and the Micro Uzi (192). No other automatic gun has the no-recoil problem the APC9 and the Woodland
+  SMG had.
 - **No pull-down at all** gains nothing from this branch at 25 m (parts 1 and 2). That is recoil, not spread.
 - **The Laser Blaster's text** says "nine quick shots overheat it". Clicked as fast as it cycles it takes 36 shots
   (4.7 s) in the sim, so heat does not limit even the 17-shot kill at 45 m and beyond. The text and the heat numbers

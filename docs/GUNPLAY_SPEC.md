@@ -725,7 +725,8 @@ after as many). The Woodland SMG has `delay` 5, which leaves one settling tick b
 on the rifle's 5-tick delay) already levelled off that way (42 mrad after 10 rounds, 54 after its 20, never past 59);
 it keeps the old rifle pattern as its own, because on the tapered one its recoil would sink back while the trigger is
 held. Not touched, and still climbing without an end: the 900 rpm SMGs past their fifth round (281 mrad over 30
-rounds), the Desert Carbine (361 over its magazine) and the Spin Gun (600 over 120 rounds). Tests:
+rounds), the Desert Carbine (361 over its magazine), the Spin Gun (600 over 120 rounds) and the two machine pistols
+(144 and 192 over a magazine). No other automatic gun settles fully between its rounds. Tests:
 `packages/shared/test/gunTuning.test.ts`, `recoil.test.ts`.
 
 ---
