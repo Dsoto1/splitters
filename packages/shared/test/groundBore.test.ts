@@ -475,3 +475,42 @@ describe('the tunnel kit: one shell a shape, a family applied to it', () => {
     physics.free();
   });
 });
+
+describe("a basement open to the sky: the ground comes to its roof's edge (St. Jasper's, by the chapel, 2026-12-12)", () => {
+  /** One basement room (core.room_basement, a level down: its roof is at 0) in open ground `y` m up, a 2.5 m grid whose vertices miss the room's edges (±4 m). */
+  function basementIn(y: number): MapDocument {
+    const doc = newMapDocument('Basement');
+    const t = newTerrain(60, 2.5);
+    t.heights.fill(Math.round(y * 100));
+    return { ...doc, terrain: t, classicStructure: { ...doc.classicStructure, tiles: [{ id: 'cellar', tile: 'core.room_basement', x: 0, y: 0, z: -1, rotation: 0 }] } };
+  }
+  /** The ground as played `d` m outside each edge of the room, along it. */
+  function round(doc: MapDocument, d: number): number[] {
+    const t = withGroundAsPlayed(doc).terrain!;
+    const out: number[] = [];
+    for (let a = -3.5; a <= 3.5; a += 1) out.push(terrainHeightAt(t, -4 - d, a)!, terrainHeightAt(t, 4 + d, a)!, terrainHeightAt(t, a, -4 - d)!, terrainHeightAt(t, a, 4 + d)!);
+    return out;
+  }
+
+  it('is a sky piece whose roof is at the ground (the cut takes the surface over it)', () => {
+    const doc = basementIn(0.3);
+    expect(coreCatalog.get('core.room_basement')?.bore?.sky).toBe(true);
+    expect(mapGroundBores(doc).seals).toEqual([{ x0: -4, z0: -4, x1: 4, z1: 4, y: 0 }]);
+  });
+
+  it('ground a little over the roof comes down to just under its edge (before: it hung over the roof, open underneath)', () => {
+    for (const y of [0.1, 0.3, 0.55]) {
+      for (const h of [...round(basementIn(y), 0.02), ...round(basementIn(y), 0.6)]) {
+        expect(h, `ground ${y}`).toBeGreaterThan(-0.08);
+        expect(h, `ground ${y}`).toBeLessThan(0);
+      }
+      // Further out, the ground as made.
+      expect(terrainHeightAt(withGroundAsPlayed(basementIn(y)).terrain!, 15, 15)).toBeCloseTo(y, 5);
+    }
+  });
+
+  it('ground well over it (a hill the room is dug into) and ground under it stay as made', () => {
+    for (const h of round(basementIn(1.5), 0.02)) expect(h).toBeCloseTo(1.5, 5);
+    for (const h of round(basementIn(-0.2), 0.02)) expect(h).toBeCloseTo(-0.2, 5);
+  });
+});

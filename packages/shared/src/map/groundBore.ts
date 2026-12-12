@@ -74,11 +74,33 @@ export interface GroundCover {
   floor: number;
 }
 
+/**
+ * A seal: the edge of a piece open to the sky (`bore.sky`: a basement room or stairwell whose roof is at the ground)
+ * the ground is brought down to. Ground a little over its top (up to SEAL_LIP), on the grid squares its rectangle
+ * touches, goes to just under the top, so the cut ground meets the roof's edge instead of hanging over it.
+ */
+export interface GroundSeal {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  /** The piece's top (its roof's, a level over its floor for a one-level piece). */
+  y: number;
+}
+
+/**
+ * How far over a sky piece's top the ground by its edge may lie and still come down to it (GroundSeal). Higher ground
+ * (a hill the basement is dug into) stays, its cut a pit as before.
+ */
+export const SEAL_LIP = 0.6;
+
 export interface GroundBores {
   cuts: GroundCut[];
   openings: GroundOpening[];
   rims: GroundRim[];
   covers: GroundCover[];
+  /** Sky pieces' edges (GroundSeal); none on older callers. */
+  seals?: GroundSeal[];
   /** The placements that bore (their floors don't pull the ground down: settle.ts terrainUnderFloors). */
   tiles: Set<string>;
 }
@@ -143,7 +165,7 @@ function toDaylight(t: TerrainData, o: GroundOpening): GroundOpening {
   return { ...o, x0: dx < 0 ? o.x0 - run : o.x0, x1: dx > 0 ? o.x1 + run : o.x1, z0: dz < 0 ? o.z0 - run : o.z0, z1: dz > 0 ? o.z1 + run : o.z1 };
 }
 
-const NONE: GroundBores = { cuts: [], openings: [], rims: [], covers: [], tiles: new Set() };
+const NONE: GroundBores = { cuts: [], openings: [], rims: [], covers: [], seals: [], tiles: new Set() };
 const cache = new WeakMap<readonly unknown[], { catalog: TileCatalog; cellSize: number; levelHeight: number; basements: readonly GroundCut[] | undefined; bores: GroundBores }>();
 
 /**
@@ -157,11 +179,12 @@ export function mapGroundBores(map: Pick<MapDocument, 'classicStructure'> & Stru
   if (hit && hit.catalog === catalog && hit.cellSize === cellSize && hit.levelHeight === levelHeight && hit.basements === basements) return hit.bores;
   let bores = NONE;
   // (v61) Structures' basements: the cuts the ground step made when the set pieces were expanded (map/structureGround.ts).
-  if (basements?.length) bores = { cuts: [...basements], openings: [], rims: [], covers: [], tiles: new Set() };
+  if (basements?.length) bores = { cuts: [...basements], openings: [], rims: [], covers: [], seals: [], tiles: new Set() };
   for (const p of tiles) {
-    const bore = catalog.get(p.tile)?.bore;
+    const def = catalog.get(p.tile);
+    const bore = def?.bore;
     if (!bore) continue;
-    if (bores === NONE) bores = { cuts: [], openings: [], rims: [], covers: [], tiles: new Set() };
+    if (bores === NONE) bores = { cuts: [], openings: [], rims: [], covers: [], seals: [], tiles: new Set() };
     bores.tiles.add(p.id);
     const cx = p.x * cellSize;
     const cz = p.y * cellSize;
@@ -171,9 +194,12 @@ export function mapGroundBores(map: Pick<MapDocument, 'classicStructure'> & Stru
       const [bx, bz] = rotateXZ(b[3]!, b[5]!, p.rotation);
       return { x0: cx + Math.min(ax, bx), x1: cx + Math.max(ax, bx), z0: cz + Math.min(az, bz), z1: cz + Math.max(az, bz), y0: baseY + b[1]!, y1: baseY + b[4]! };
     };
+    // A piece open to the sky: its top, a level over its highest cell's floor.
+    const skyTop = bore.sky ? baseY + (Math.max(0, ...def!.cells.map((c) => c[2])) + 1) * levelHeight : null;
     for (const b of bore.cut ?? []) {
       const w = world(b);
       bores.cuts.push({ min: [w.x0, w.y0, w.z0], max: [w.x1, w.y1, w.z1] });
+      if (skyTop !== null) (bores.seals ??= []).push({ x0: w.x0, z0: w.z0, x1: w.x1, z1: w.z1, y: skyTop });
     }
     for (const b of bore.open ?? []) {
       const w = world(b);
@@ -357,8 +383,8 @@ export function nearGroundCut(cuts: readonly GroundCut[], x: number, z: number, 
  * rim, then raising over lowering. Worked out per vertex
  * as bounds on the ground as it is, so doing it twice gives the same ground. The same terrain when nothing changed.
  */
-export function shapeGroundAtBores(t: TerrainData, bores: Pick<GroundBores, 'openings' | 'rims' | 'covers'>): TerrainData {
-  if (!bores.openings.length && !bores.rims.length && !bores.covers.length) return t;
+export function shapeGroundAtBores(t: TerrainData, bores: Pick<GroundBores, 'openings' | 'rims' | 'covers' | 'seals'>): TerrainData {
+  if (!bores.openings.length && !bores.rims.length && !bores.covers.length && !bores.seals?.length) return t;
   const s = t.spacing;
   let top = -Infinity;
   let bottom = Infinity;
@@ -425,6 +451,21 @@ export function shapeGroundAtBores(t: TerrainData, bores: Pick<GroundBores, 'ope
         const way = floor + mouthRamp(out);
         if (d <= 1e-9) atMost(flat, i, cmDown(way));
         else atMost(hi, i, cmDown(way + MOUTH_BANK * d));
+      }
+    }
+  }
+
+  // Sky pieces' edges (GroundSeal): the vertices of the squares a seal's rectangle touches (one past its edge each
+  // way), lying a little over its top, go to just under it. Before, the ground there stayed up and the cut left its
+  // edge hanging over the roof, open underneath: a light sliver along it (St. Jasper's basement roof by the chapel).
+  for (const seal of bores.seals ?? []) {
+    const q = touched(seal.x0, seal.z0, seal.x1, seal.z1);
+    const under = cmDown(seal.y - UNDER_FLOOR);
+    const lip = cmDown(seal.y + SEAL_LIP);
+    for (let r = Math.max(0, q.r0); r <= Math.min(t.rows - 1, q.r1); r++) {
+      for (let c = Math.max(0, q.c0); c <= Math.min(t.cols - 1, q.c1); c++) {
+        const i = r * t.cols + c;
+        if (t.heights[i]! > under && t.heights[i]! <= lip) atMost(hi, i, under);
       }
     }
   }
