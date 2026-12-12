@@ -156,6 +156,32 @@ describe('player movement', () => {
     physics.removeCollider(c);
   });
 
+  it('climbs a ladder out of chest-deep water (a pool ladder): swimming no longer takes the ladder away', () => {
+    const map = makeMap([{ id: 'room', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
+    const physics = new PhysicsWorld(buildMapGeometry(map));
+    // Water 1.4 m deep over the whole room, a ladder 1.5 m tall up its north wall (St. Jasper's pool).
+    const env: MoveEnv = {
+      ladders: mapLadders([{ kind: 'ladder', position: [0, 0, 3.5], yaw: Math.PI, height: 1.5, width: 0.9 }]),
+      liquids: [{ min: { x: -4, y: 0, z: -4 }, max: { x: 4, y: 1.4, z: 4 }, liquid: 'water' }],
+    };
+    const c = physics.createPlayerCollider();
+    let s: MoveState = { pos: { x: 0, y: 0, z: 2.4 }, velY: 0, grounded: true };
+    let climbed = false;
+    let maxY = 0;
+    for (let t = 0; t < 150; t++) {
+      s = stepMovement(physics, c, s, { ...emptyInput(t), forward: 1 }, 1, undefined, 1, env);
+      climbed ||= !!s.climb;
+      maxY = Math.max(maxY, s.pos.y);
+    }
+    expect(climbed).toBe(true);
+    expect(maxY).toBeGreaterThan(1.4);
+    // Away from the ladder it is still swimming.
+    let w: MoveState = { pos: { x: -2, y: 0, z: 0 }, velY: 0, grounded: true };
+    w = stepMovement(physics, c, w, { ...emptyInput(0), forward: 1 }, 1, undefined, 1, env);
+    expect(w.swim).toBe(true);
+    physics.removeCollider(c);
+  });
+
   it('walks slower and cannot sprint while aiming down the sights', () => {
     const physics = singleRoom();
     const start: MoveState = { pos: { x: 0.3, y: 0, z: -3 }, velY: 0, grounded: true };

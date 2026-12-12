@@ -275,9 +275,11 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   let stamina = state.stamina ?? 1;
   let rest = state.rest ?? 0;
   let winded = state.winded ?? false;
-  // In liquid: swimming once it's up to your chest, wading before that. On a ladder: climbing.
-  const chest = env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + SWIM_DEPTH, z: state.pos.z }) : null;
-  const ladder = !chest && env.ladders?.length ? ladderAt(env.ladders, state.pos) : null;
+  // In liquid: swimming once it's up to your chest, wading before that. On a ladder: climbing, in deep water too (a
+  // pool's ladder stands on the pool's floor: swimming took it away, so a body at its foot, bots above all, stayed in
+  // the water; St. Jasper's pool, 2026-12-12).
+  const ladder = env.ladders?.length ? ladderAt(env.ladders, state.pos) : null;
+  const chest = !ladder && env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + SWIM_DEPTH, z: state.pos.z }) : null;
   // The slide (sim/moves.ts): from a sprint, a fresh crouch on the ground starts it, if the stamina is there; it goes
   // on while crouch is held and you stay on the ground, and ends crouched.
   let moveCd = state.moveCd ?? 0;
