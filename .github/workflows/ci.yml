@@ -27,6 +27,8 @@ on:
 permissions:
   contents: read
   actions: read
+  # The flakes job reads perf jobs' "perf passed on retry" warnings from check runs (tools/ci/flakes.mjs).
+  checks: read
 
 # One run per branch: a new push to a check/ branch cancels the older run there (it is pointless now). Nothing else is
 # cancelled: every main commit must finish and publish main-latest (a fast-forward followed seconds later by a
