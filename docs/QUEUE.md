@@ -114,6 +114,7 @@ Everything else keeps its place below these.
 
 
 (Landed today and earlier: see "Done (last week)".)
+- `wip/core-feel-guns · 167c9898 · 48986551664` (lane B's core-feel session, 2026-12-12; core-feel pass, gunplay, with the bot tests that count over seeds (owner, decision 14: `wip/core-feel-bot-tests`, merged in): the gun report repaired, no dropped clicks on semi and burst triggers, paced shots accurate, armour-break sound and marker, the kill pulse on the crosshair, the revolver's text; green on attempt 1, on main 4e69d1db, before the speed cuts landed)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - **St. John's, now lane B's track** (owner, 2026-11-30: "have the other account use an agent to keep working those st. johns needs and eventually the new work such as dekovan and chapel and gym"; earlier handed to the lead by lane F, owner, 2026-11-22: "try and wrap things up here"); the owner's words and answers are in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`, each step through MapMaker with a committed step list:**
