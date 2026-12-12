@@ -263,6 +263,11 @@ export interface OrderGoal {
    * once on it, fights from it (no closing in or backing off past its edge, no cover off it), so it is there to count.
    */
   stand?: boolean;
+  /**
+   * The lane to take to a far goal (-1 left, +1 right of the straight way; CTF's run groups, all of a group the same),
+   * instead of one picked by the bot's own route stream; kept to with `detour: 0` too.
+   */
+  lane?: -1 | 1;
   /** Holding it (CTF defenders): where the enemy comes from, to watch while it moves between spots round it. */
   watch?: Vec3 | null;
   /** A person's order ("Follow me!", "Hold here!", a Fireteams order): it wins over pickups, noises and chases (bots still fight what they see). */
@@ -839,7 +844,7 @@ export class BotBrain {
   /** The hop across (planEscape) is up a ledge higher than a jump clears: the legs tuck up in the air till it lands. */
   private tuckHop = false;
   /** The way it takes to a far objective (orderTarget): the goal it was picked for and the waypoint (null: straight). */
-  private lane: { goal: Vec3; via: Vec3 | null; c?: Corridor } | null = null;
+  private lane: { goal: Vec3; via: Vec3 | null; c?: Corridor; side?: number } | null = null;
   /** Side-lane trips that took a corridor of the side's trip by its vias (orderTarget; bot-report). */
   laneCorridors = 0;
   /**
@@ -2203,24 +2208,24 @@ export class BotBrain {
     }
     let lane = this.lane;
     // (Only for a spot to get to, a flag: not for following someone, nor for a carrier running home the short way.)
-    if (!g.push || g.detour === 0 || g.radius >= 1) return g.pos;
-    if (!lane || horizontalDistance(lane.goal, g.pos) > 8) {
+    if (!g.push || (g.detour === 0 && !g.lane) || g.radius >= 1) return g.pos;
+    if (!lane || horizontalDistance(lane.goal, g.pos) > 8 || (g.lane && lane.side !== g.lane)) {
       const far = horizontalDistance(me, g.pos) > LANE_FROM;
       const r = this.routeRng();
-      const side = r < 0.35 ? -1 : r < 0.7 ? 1 : 0;
+      const side = g.lane ?? (r < 0.35 ? -1 : r < 0.7 ? 1 : 0);
       // Route spread: a corridor of the side's trip there, on that side of the way, by its vias (where it is furthest
       // from the trip's other corridors), rather than a sampled place to the side, which re-joined the main way by the
       // trip's middle (CTF's busiest way about 60 %).
       const c = far && side && BOT_SWITCHES.sideCorridors ? sideCorridor(view.plan?.trips, me, g.pos, side) : null;
       if (c && c.vias.every((v) => view.nav.reachable(me, v)) && view.nav.reachable(c.vias[c.vias.length - 1]!, g.pos)) {
         this.laneCorridors++;
-        lane = this.lane = { goal: { ...g.pos }, via: null, c };
+        lane = this.lane = { goal: { ...g.pos }, via: null, c, side };
       } else {
         let via = far && side ? laneWaypoint(view.nav.mainPlaces(), me, g.pos, side) : null;
         // Only a waypoint routes get to from here and on from to the goal (the samples cover roofs and pools a route
         // never reaches: a bot sent by one of those stood where it was, Capitol Mall).
         if (via && (!view.nav.reachable(me, via) || !view.nav.reachable(via, g.pos))) via = null;
-        lane = this.lane = { goal: { ...g.pos }, via };
+        lane = this.lane = { goal: { ...g.pos }, via, side };
       }
     }
     if (lane.c) {

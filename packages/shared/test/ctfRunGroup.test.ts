@@ -76,7 +76,7 @@ describe('CTF run groups', () => {
     const member = everyone.find((c) => run.members.has(c.slot))!;
     const other = everyone.find((c) => c.faction === 'red' && plan.roles.get(c.slot) === 'attack' && !run.members.has(c.slot))!;
     expect(plan.role(member)).toBe('run');
-    expect(ctfBotGoal(member, flags, plan)).toMatchObject({ pos: { x: 200 }, run: true, push: true, detour: 0 });
+    expect(ctfBotGoal(member, flags, plan)).toMatchObject({ pos: { x: 200 }, run: true, push: true, detour: 0, lane: -1 });
     expect(ctfBotAwareness(member, flags, plan)).toBe(20);
     expect(plan.role(other)).toBe('attack');
     expect(ctfBotGoal(other, flags, plan)!.run).toBeUndefined();
@@ -124,5 +124,30 @@ describe('CTF run groups', () => {
     plan.update(110 * TICK_RATE, everyone, flags);
     expect(plan.runs.get('red')!.members.size).toBe(3);
     expect(plan.runsSent.get('red')).toBe(2);
+  });
+
+  it('each group takes a lane, left then right; a member far ahead of the rest waits for them, but not near the flag', () => {
+    const { everyone, flags } = sides(8);
+    const plan = new CtfBotPlan();
+    plan.update(0, everyone, flags);
+    expect(plan.runs.get('red')!.lane).toBe(-1);
+    plan.update(60 * TICK_RATE, everyone, flags);
+    expect(plan.runs.get('red')!.lane).toBe(1);
+    // Red's group spread over 20 m (x 55, 65, 75): its leader, 20 m ahead of the rearmost, holds where it is.
+    const members = everyone.filter((c) => plan.runs.get('red')!.members.has(c.slot)).sort((a, b) => b.move.pos.x - a.move.pos.x);
+    expect(members.map((c) => c.move.pos.x)).toEqual([75, 65, 55]);
+    plan.update(60 * TICK_RATE + 6, everyone, flags);
+    const lead = members[0]!;
+    expect(ctfBotGoal(lead, flags, plan)).toMatchObject({ pos: { x: 75 }, radius: 3 });
+    expect(ctfBotGoal(members[1]!, flags, plan)!.run).toBe(true);
+    // The rest catch up: it goes on.
+    for (const c of members.slice(1)) c.move.pos.x = 70;
+    plan.update(60 * TICK_RATE + 12, everyone, flags);
+    expect(ctfBotGoal(lead, flags, plan)!.run).toBe(true);
+    // Within 25 m of the flag nobody waits.
+    lead.move.pos.x = 180;
+    for (const c of members.slice(1)) c.move.pos.x = 100;
+    plan.update(60 * TICK_RATE + 18, everyone, flags);
+    expect(ctfBotGoal(lead, flags, plan)!.run).toBe(true);
   });
 });
