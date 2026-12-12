@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_PRONE } from '@tiletrigger/shared';
+import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_JUMP, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_PRONE, PING } from '@tiletrigger/shared';
 
 beforeAll(() => {
   const g = globalThis as unknown as Record<string, unknown>;
@@ -211,6 +211,73 @@ describe('controller: Menu pauses, View shows the scores, the stick has its own 
       tick(input);
       expect(map).toHaveBeenCalledTimes(n);
     }
+    input.dispose();
+  });
+
+  it('d-pad up: with no wheel to hold for it marks at once; with the ping wheel on a tap marks and a hold opens the wheel', async () => {
+    const UP = 12;
+    const input = await make();
+    tick(input);
+    tick(input, UP);
+    expect(input.sample().say).toBe(PING);
+    tick(input);
+    expect(input.sample().say).toBeUndefined();
+    // The ping wheel may open: the mark waits for the button to come up (it may be a hold).
+    input.pingOn = true;
+    tick(input, UP);
+    expect(input.sample().say).toBeUndefined();
+    tick(input);
+    expect(input.sample().say).toBe(PING);
+    expect(input.wheelOpen).toBe(false);
+    // Held past a tap: the ping wheel, by the controller; letting go takes its pick and marks nothing by itself.
+    for (let i = 0; i < 13; i++) tick(input, UP);
+    expect(input.wheelOpen).toBe(true);
+    expect(input.wheelKind).toBe('ping');
+    expect(input.wheelOpener).toBe('pad');
+    expect(input.wheelLatched).toBe(false);
+    tick(input);
+    expect(input.wheelOpen).toBe(false);
+    expect(input.takePingClose()).toBe(true);
+    expect(input.sample().say).toBeUndefined();
+    // Leading a fireteam, the hold is the order wheel instead.
+    input.ordersOn = true;
+    for (let i = 0; i < 13; i++) tick(input, UP);
+    expect(input.wheelKind).toBe('order');
+    tick(input);
+    expect(input.takeOrderClose()).toBe(true);
+    input.dispose();
+  });
+
+  it("a wheel opened from another stays up with no button held: A takes its pick without a jump, d-pad up lets it go", async () => {
+    const UP = 12;
+    const input = await make();
+    input.chatOn = true;
+    tick(input);
+    expect(input.openWheelFrom('pad', 'chat')).toBe(true);
+    expect(input.wheelLatched).toBe(true);
+    for (let i = 0; i < 20; i++) tick(input);
+    expect(input.wheelOpen).toBe(true);
+    // A picks; held on for a few frames, it still isn't a jump.
+    tick(input, A);
+    expect(input.wheelOpen).toBe(false);
+    expect(input.takeChatClose()).toBe(true);
+    expect(input.sample().buttons & BUTTON_JUMP).toBe(0);
+    tick(input, A);
+    expect(input.sample().buttons & BUTTON_JUMP).toBe(0);
+    // Let go and pressed again, A jumps as ever.
+    tick(input);
+    tick(input, A);
+    expect(input.sample().buttons & BUTTON_JUMP).toBe(BUTTON_JUMP);
+    tick(input);
+    input.sample();
+    // D-pad up lets the wheel go with no pick, and marks nothing.
+    expect(input.openWheelFrom('pad', 'chat')).toBe(true);
+    tick(input);
+    tick(input, UP);
+    expect(input.wheelOpen).toBe(false);
+    expect(input.takeChatClose()).toBe(false);
+    tick(input);
+    expect(input.sample().say).toBeUndefined();
     input.dispose();
   });
 

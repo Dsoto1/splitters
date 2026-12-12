@@ -117,6 +117,8 @@ export class InputState {
   pingOn = false;
   /** A controller wheel opened from another wheel (no button held for it): A picks, d-pad up lets go. */
   private padLatched = false;
+  /** A took such a wheel's pick and is still down: no jump comes of it. */
+  private padPicked = false;
 
   /** Open a wheel from another one's slice (the ping wheel's Quick chat…): by the controller, it stays until A or d-pad up. */
   openWheelFrom(by: 'key' | 'pad' | 'touch' | null, kind: 'chat'): boolean {
@@ -128,6 +130,10 @@ export class InputState {
   /** Who opened the wheel that is open (key, controller, touch), or null. */
   get wheelOpener(): 'key' | 'pad' | 'touch' | null {
     return this.wheelBy;
+  }
+  /** The open wheel stays up with no controller button held (opened from another wheel): A picks, d-pad up lets go. */
+  get wheelLatched(): boolean {
+    return this.padLatched && this.wheelOpen && this.wheelBy === 'pad';
   }
   /**
    * Typing in the chat box (chatBox.ts): the keyboard is the box's, not the game's (keys held went up when it
@@ -850,7 +856,10 @@ export class InputState {
       return;
     }
     if (pressed(PAD.lt) && !this.spectating) this.aimLatch.press();
-    p.jump = !!down[PAD.a];
+    // (A wheel opened from another stays up with no button held: A is its pick, not a jump, until A is let go.)
+    const latched = this.wheelLatched;
+    if (!down[PAD.a]) this.padPicked = false;
+    p.jump = !latched && !this.padPicked && !!down[PAD.a];
     p.use = !!down[PAD.rb];
     if (this.spectating) {
       // Watching: the shoulder buttons pick the next or previous player, Y switches the camera (follow / free).
@@ -869,7 +878,7 @@ export class InputState {
       if (p.sprint) this.sprintPressed();
     }
     if (!lx && !ly) p.sprint = false;
-    if (pressed(PAD.a)) {
+    if (pressed(PAD.a) && !latched) {
       this.jumpQueued = true;
       this.crouchOn = this.proneOn = false;
     }
@@ -938,9 +947,11 @@ export class InputState {
     if (r.switched) this.wheelSteps += 1;
     if (l.switched) this.wheelSteps -= 1;
     // A wheel opened from another (the ping wheel's Quick chat…): A takes what it points at, d-pad up again lets it go.
-    if (this.padLatched && this.wheelOpen && this.wheelBy === 'pad') {
-      if (pressed(PAD.a)) this.closeWheel(true);
-      else if (pressed(PAD.up)) this.closeWheel(false);
+    if (latched) {
+      if (pressed(PAD.a)) {
+        this.closeWheel(true);
+        this.padPicked = true;
+      } else if (pressed(PAD.up)) this.closeWheel(false);
       p.prev = down;
       return;
     }

@@ -21045,8 +21045,13 @@ async function splitscreen3Flow(browser) {
     const has = (i, t) => chat.logs[i].some((l) => l.includes(t));
     check(has(0, 'hello couch') && has(1, 'hello couch') && has(0, 'team only') && has(1, 'team only') === mates && chat.inside.every(Boolean) && !chat.bars.some(Boolean), `text chat with two players (${mates ? 'teammates' : 'on opposite teams'}): a line to everyone is in both logs, a team line only in a teammate's; each log inside its own view (${JSON.stringify(chat)})`);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-chat.png` });
+    // (How long each step of the whole-map check took, in its line: on CI it has run to minutes.)
+    const laps = [];
+    let lapAt = Date.now();
+    const lap = (name) => { laps.push(`${name} ${Date.now() - lapAt}`); lapAt = Date.now(); };
     await page.mouse.click(640, 180);
     await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    lap('lock');
     // The whole map: each player's own, inside their own view (the second player's with a tap of View; held, View is the scoreboard).
     const maps = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => { const box = h.getBoundingClientRect(); const el = h.querySelector(':scope > #bigmap'); const r = el.getBoundingClientRect(); return { shown: !el.hidden && r.height > 40, inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1, drawn: !el.hidden && (() => { const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return true; return false; })() }; }));
     // (A tap is told from a hold by the clock, and a frame here can outlast a tap.)
@@ -21072,17 +21077,25 @@ async function splitscreen3Flow(browser) {
       return page.waitForFunction((w) => !window.__couch.seats[0].bigMap.hidden === w, want, { timeout: T(10000) }).then(() => true, () => false);
     };
     const opened = await tapView(true);
+    lap('tap');
     await page.waitForFunction(() => { const el = window.__couch.seats[0].bigMap; const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return true; return false; }, null, { timeout: T(10000) }).catch(() => {});
+    lap('drawn');
     const m1 = await maps();
+    lap('read');
     await page.keyboard.press('KeyM');
     await page.waitForFunction(() => !document.getElementById('bigmap').hidden, null, { timeout: T(10000) }).catch(() => {});
+    lap('M');
     await page.waitForFunction(() => { const el = document.getElementById('bigmap'); const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return true; return false; }, null, { timeout: T(10000) }).catch(() => {});
+    lap('drawn');
     const m2 = await maps();
+    lap('read');
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-maps.png` });
     const shut = await tapView(false);
+    lap('tap');
     await page.keyboard.press('KeyM');
     const m3 = await maps();
-    check(opened && m1[1].shown && m1[1].inside && m1[1].drawn && !m1[0].shown && m2[0].shown && m2[0].inside && m2[0].drawn && m2[1].shown && shut && !m3[0].shown && !m3[1].shown, `the whole map with two players: a tap of View opens the second player's in their view, M the first player's in theirs, and each puts their own away (${JSON.stringify({ opened, m1, m2, shut, m3 })})`);
+    lap('M');
+    check(opened && m1[1].shown && m1[1].inside && m1[1].drawn && !m1[0].shown && m2[0].shown && m2[0].inside && m2[0].drawn && m2[1].shown && shut && !m3[0].shown && !m3[1].shown, `the whole map with two players: a tap of View opens the second player's in their view, M the first player's in theirs, and each puts their own away (${JSON.stringify({ opened, m1, m2, shut, m3 })}; ms: ${laps.join(', ')})`);
     // A bot kills the second player; their respawn waits a minute, so there is time to watch.
     const killer = await sim(page, (m, me, slot) => {
       const seat = m.combatants().find((c) => c.slot === slot);

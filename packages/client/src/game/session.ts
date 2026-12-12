@@ -15,22 +15,11 @@ import {
   classesInPlay,
   QUICK_MESSAGES,
   RECAP_SECONDS,
-  PING,
   PING_KINDS,
-  PING_KIND_BASE,
-  type PingKind,
-  SAY_FOLLOW,
-  SAY_HOLD,
-  ORDER_ACKS,
   ORDER_KINDS,
-  ORDER_LABELS,
   REFUSALS,
   REFUSAL_TEXT,
-  SPACING_ACKS,
-  SQUAD_SPACINGS,
-  nextSpacing,
   orderSay,
-  spacingLabel,
   type OrderKind,
   withTrackVehicles,
   CHUTE,
@@ -243,7 +232,8 @@ import { loadRelay, relayParams } from './relay.ts';
 import { ROTATION_PRESETS, inSuite } from '../playlists.ts';
 import { PauseMenu } from './pauseMenu.ts';
 import type { ScreenMarker } from './hud.ts';
-import { PingBoard, pingStyle } from './pings.ts';
+import { PingBoard } from './pings.ts';
+import { CHAT_WHEEL_TYPE, LATCHED_HINT, chatEntries, orderEntries, orderOfPick, pingEntries, squadCallout } from './sayWheels.ts';
 import type { BoardData } from './scoreBoard.ts';
 import { CoverState } from './coverState.ts';
 import { IceBlocks } from './iceBlocks.ts';
@@ -322,8 +312,6 @@ const STREAM_FX = perfOn('streamfx');
 const weaponDef = (id: string) => CORE_WEAPONS[id];
 
 
-/** The quick-chat wheel's last slice on touch: open the chat box to type a line. */
-const CHAT_WHEEL_TYPE = 99;
 
 /** The four move keys as a hint reads them ("WASD"). */
 const moveKeys = (): string => {
@@ -4636,18 +4624,13 @@ export class GameSession {
     input.ordersOn = this.squadLed !== null && local.alive && !this.seat && !this.spectator;
     if (input.wheelOpen && input.wheelKind === 'order' && !input.ordersOn) input.closeWheel(false);
     if (input.wheelOpen && input.wheelKind === 'order') {
-      const noObjective = this.rules?.mode === 'core.tdm';
       // (Spread out / Stay tight: one entry, named for what it does now; Part 2.)
-      const spacing = this.squadHud.current?.spacing ?? 'normal';
-      const spaceName = (k: OrderKind) => (k === 'spacing' ? spacingLabel(spacing) : ORDER_LABELS[k]);
-      const spaceHint = (k: OrderKind) => (k === 'spacing' ? (nextSpacing(spacing) === 'spread' ? 'Further apart' : 'Closer together') : ORDER_HINTS[k]);
-      this.orderWheel.show(ORDER_KINDS.map((k, i) => ({ code: i + 1, name: spaceName(k), ammo: spaceHint(k), empty: k === 'defend' && noObjective, held: k === this.squadOrder, weaponId: '' })));
+      this.orderWheel.show(orderEntries(this.squadHud.current?.spacing ?? 'normal', this.squadOrder, this.rules?.mode === 'core.tdm'));
       this.orderWheel.aim(input.wheelAim.x, input.wheelAim.y);
     }
     const closed = input.takeOrderClose();
     if (closed === null && ((input.wheelOpen && input.wheelKind === 'order') || !this.orderWheel.shown)) return;
-    const pick = this.orderWheel.hide();
-    const kind = pick ? ORDER_KINDS[pick - 1] : undefined;
+    const kind = orderOfPick(this.orderWheel.hide());
     if (closed && kind) input.queueSay(orderSay(kind));
   }
 
@@ -4663,9 +4646,8 @@ export class GameSession {
     if (input.wheelOpen && input.wheelKind === 'chat' && !input.chatOn) input.closeWheel(false);
     const typeHere = this.chatHost && input.touchEngaged;
     if (input.wheelOpen && input.wheelKind === 'chat') {
-      const entries = QUICK_MESSAGES.map((m, i) => ({ code: i + 1, name: m as string, ammo: i + 1 === SAY_FOLLOW || i + 1 === SAY_HOLD ? 'Orders bots too' : '', empty: false, held: false, weaponId: '' }));
-      if (typeHere) entries.push({ code: CHAT_WHEEL_TYPE, name: 'Type…', ammo: 'A line of text', empty: false, held: false, weaponId: '' });
-      this.chatWheel.show(entries);
+      this.chatWheel.hint = input.wheelLatched ? LATCHED_HINT : '';
+      this.chatWheel.show(chatEntries(typeHere));
       this.chatWheel.aim(input.wheelAim.x, input.wheelAim.y);
     }
     const closed = input.takeChatClose();
@@ -4688,9 +4670,7 @@ export class GameSession {
     if (input.wheelOpen && input.wheelKind === 'ping' && !input.pingOn) input.closeWheel(false);
     const byPad = input.wheelOpener === 'pad';
     if (input.wheelOpen && input.wheelKind === 'ping') {
-      const entries = [{ code: PING, name: 'Mark', ammo: 'What you aim at', empty: false, held: false, weaponId: '' }, ...PING_KINDS.map((k, i) => ({ code: PING_KIND_BASE + i, name: pingStyle(k).name, ammo: pingStyle(k).hint, empty: false, held: false, weaponId: '' }))];
-      if (byPad && input.chatOn) entries.push({ code: CHAT_WHEEL_TYPE, name: 'Quick chat…', ammo: 'The quick messages', empty: false, held: false, weaponId: '' });
-      this.pingWheel.show(entries);
+      this.pingWheel.show(pingEntries(byPad && input.chatOn));
       this.pingWheel.aim(input.wheelAim.x, input.wheelAim.y);
       this.pingWheelBy = input.wheelOpener;
     }
@@ -4767,11 +4747,13 @@ export class GameSession {
         this.squadLed = ev.sq ?? this.squadLed;
         this.squadOrder = kind;
       }
-      // (The match's own orders, as a squad forms up or an order ends, aren't called out.)
-      const said = kind === 'spacing' ? spacingLabel(SQUAD_SPACINGS[ev.n ?? 0] === 'spread' ? 'normal' : 'spread') : ORDER_LABELS[kind];
-      if (!ev.auto && ev.s !== this.slot) this.hud.say(ev.s, `${said}!`);
-    } else if (ev.a === 'ack' && kind) this.hud.say(ev.s, kind === 'spacing' ? SPACING_ACKS[SQUAD_SPACINGS[ev.n ?? 0] ?? 'spread'] : ORDER_ACKS[kind]);
-    else if (ev.a === 'deny' && ev.s === this.slot) this.hud.showMessage(REFUSAL_TEXT[REFUSALS[ev.n ?? 0] ?? 'notLeader'], 2.5);
+      // (The match's own orders, as a squad forms up or an order ends, aren't called out; nor is your own.)
+      const said = ev.s !== this.slot ? squadCallout(ev) : null;
+      if (said) this.hud.say(said.slot, said.text);
+    } else if (ev.a === 'ack' && kind) {
+      const said = squadCallout(ev);
+      if (said) this.hud.say(said.slot, said.text);
+    } else if (ev.a === 'deny' && ev.s === this.slot) this.hud.showMessage(REFUSAL_TEXT[REFUSALS[ev.n ?? 0] ?? 'notLeader'], 2.5);
   }
 
   /**
@@ -5633,5 +5615,3 @@ function phoneHost(): boolean {
   }
 }
 
-/** The order wheel's second line for each order: what it goes by. */
-const ORDER_HINTS: Readonly<Record<OrderKind, string>> = { follow: 'On you', hold: 'Where you stand', go: 'Where you aim or ping', attack: 'The enemy you aim at or ping', defend: "The mode's objective", regroup: 'To you, now', spacing: 'Further apart' };
