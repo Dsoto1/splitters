@@ -214,6 +214,25 @@ describe('fitted stairs', () => {
     expect(buildingChecks(only(chosen).def.building)).toEqual([]);
   });
   it('a kind that can’t arrive where its shape leads is refused, with the reason', () => {
+  it('the command says a flight has nothing behind its first step (for the hover’s warning), and not when it has', () => {
+    const doc = hall();
+    // Against the south wall, and from the hall's corner bay with no direction given (no way on any way round).
+    expect(stairCommand(doc, 4, 2, 0, 'straight', 'N')).toMatchObject({ blocked: true });
+    expect(stairCommand(doc, 5, 2, 0)).toMatchObject({ blocked: true });
+    const inside = stairCommand(doc, 4, 3, 0);
+    expect('error' in inside).toBe(false);
+    expect((inside as { blocked?: boolean }).blocked).toBeUndefined();
+  });
+  it('an edge is named from the building’s own bay (ownEdge): its south wall from the bay inside, an inner edge as given', () => {
+    const doc = hall();
+    // The hall is bays (2..5, 2..5): the north side of bay (3, 1), outside, is the south side of (3, 2).
+    expect(ownEdge(doc, { bay: [3, 1], side: 'N' }, 0)).toEqual({ bay: [3, 2], side: 'S' });
+    expect(ownEdge(doc, { bay: [6, 3], side: 'W' }, 0)).toEqual({ bay: [5, 3], side: 'E' });
+    expect(ownEdge(doc, { bay: [3, 2], side: 'S' }, 0)).toEqual({ bay: [3, 2], side: 'S' });
+    expect(ownEdge(doc, { bay: [3, 3], side: 'E' }, 0)).toEqual({ bay: [3, 3], side: 'E' });
+    // Open ground both sides: as given.
+    expect(ownEdge(doc, { bay: [9, 9], side: 'N' }, 0)).toEqual({ bay: [9, 9], side: 'N' });
+  });
     const doc = hall();
     // An L by the hall's east wall would arrive outside it; a U on its north row has no room for its socket.
     expect(stairCommand(doc, 4, 3, 0, 'l', 'N')).toMatchObject({ error: expect.stringContaining('right of its top bay') });

@@ -847,7 +847,7 @@ export function openingBuildsWall(doc: MapDocument, e: MapEdge, level: number, l
  * stairwell and the bay it arrives in, no walls, no roof; the rest of that level is drawn with Room or Floor, which
  * joins it. Where the storey above is there already, the stairwell and the arrival bay join it.
  */
-export function stairCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'] = 'straight', dir?: Side, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins'; free?: boolean }> {
+export function stairCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'] = 'straight', dir?: Side, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins'; free?: boolean; blocked?: boolean }> {
   const hit = buildingAt(doc, bx, by, level, library);
   if (!hit) return freeStair(doc, bx, by, level, kind, dir ?? 'N', library, opts.inPlace);
   const { b, storey } = hit;
@@ -869,6 +869,10 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   const building = cloneBuilding(b.def.building);
   const st = storeyFor(building, storey.z);
   st.stairs = [...(st.stairs ?? []), stair];
+  // Nothing behind its first tread to step on from (a wall, or the building's edge): built as asked, and said (the
+  // hover's warning; the building card's Walkable check says it too).
+  const way = stairApproach(stair);
+  const blocked = !!way.side && !(set.has(bayKey(way.bay[0], way.bay[1])) && passable(edgeAt(storey, set, gridEdgeOf(fx, fy, way.side)).style));
   const up = storeyFor(building, storey.z + 1);
   const landing = stairLanding(storey, stair, stairwells(building).get(storey.z + 1) ?? new Set<string>());
   // (MapMaker 2b) An L, U, spiral or ramp arrives only where its shape leads: that bay must be over this storey.
@@ -883,7 +887,7 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
     up.bays = [...new Set([...up.bays, ...landing.bays])];
   }
   const r = writeBuilding(doc, b, building, library);
-  return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir), landing: fresh ? 'new' : 'joins' };
+  return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir), landing: fresh ? 'new' : 'joins', ...(blocked ? { blocked: true } : {}) };
 }
 
 /**
