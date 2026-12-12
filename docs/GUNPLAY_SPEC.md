@@ -839,6 +839,23 @@ Release trigger:
 
 This naturally teaches burst control without a tutorial box.
 
+**Implementation note (owner, 2026-12-11): a semi-automatic's spray recovers from 0.1 s.** `spreadRecovery`
+(`AccuracySpec.recovery`, spray rounds forgotten a second) only began once a whole fire interval had passed without a
+round. That is right for an automatic (anything shorter is the same spray) and wrong for a trigger pulled once a
+round: a Heavy Revolver fired at its own top rate (0.67 s a round) never recovered between rounds, so the second and
+third paced hip shots went into 22.5 and 44.5 mrad cones (42 % and 11 % on a chest at 25 m), with nothing on screen
+to say so. Now a semi-automatic's or a burst trigger's spray starts to recover `SEMI_RECOVERY_DELAY_TICKS` = 6 inputs
+(0.1 s) after a round (`sprayHold` in shared `sim/gunplay.ts`: the match, the prediction and the tuning tool pass it to
+`recoilIdle`); automatics keep their fire interval. The revolver family's recovery is 2 rounds a second (was 3), so
+its cone is back 0.6 s after a shot: the Heavy Revolver's second and third paced hip shots are true (0.5 mrad, 100 %
+and 100 %), a round sooner than that still goes wide (Rapid Fire; a fifth of a second after a shot the cone is 18
+mrad), and the family's quicker guns keep a little of the rhythm (the Hand Cannon and the Flintlock at 0.5 s a round:
+5.6 and 10.8 mrad on the second and third, still on a chest at 25 m). The rhythm the revolver asks for is its kick's
+now (120 mrad, settling in 0.77 s, yours to pull down), which you can see, not a cone you can't. Other semi-automatics
+only gain: the Marksman's follow-up shots at its top rate 1.4 and 1.8 mrad (were 6 and 11), the Pistol's third 2 (was
+5). Bots fire by the same rule. Tests: `packages/shared/test/semiRecovery.test.ts`, `benchmarks.test.ts` (the
+revolver's rhythm).
+
 ---
 
 # 15. Hip Fire vs ADS
@@ -1466,6 +1483,17 @@ damage): a pale gold ring, round where every other marker is angular, and a high
 up and softer). The client knows from the snapshot's `FX_PROTECTED` bit; no new event. **Critical / weak point**: the
 game has no weak points yet (no shielded enemies or vehicles with a weak spot), so there is no marker for it.
 
+As built (owner, 2026-12-11): **armour break.** The round of yours that takes the last of someone's armour has a sound
+and a marker of its own: the armour clank an octave down and louder with a dry crack over it (two in-house synthesised
+sounds already shipped, `ui.hit.armor` and `glass.crack`: no new audio), and four armour-blue corner pieces that come
+apart from the crosshair and fade in 0.42 s, over the armour hit's own square (`#armor-break`,
+`crosshair.ts` `showArmorBreak`; with Reduce flashing on they stay put and ease in and out, dimmer; hit markers off
+hides them). The match already said whose armour broke (the `hurt` event's `a: 'armor'`, for the sparks on them) and
+which of your rounds met armour (`ar`), not who broke it: the page pairs the two within a message
+(`game/armorBreak.ts`, called from `SessionAudio.event`), so no protocol change. Not told: a break by your blast or
+burn alone, and when two players' rounds land on the same armour in one tick both hear it. Tests:
+`packages/client/test/armorBreak.test.ts`.
+
 ---
 
 # 22. Crunchy Kill Confirmation
@@ -1490,6 +1518,12 @@ It should be short enough that rapid multikills produce a satisfying rhythm rath
 Consecutive kills can subtly escalate the confirmation sound or UI treatment.
 
 Do not cover the screen in medals.
+
+As built (owner, 2026-12-11): **the brief visual pulse** is the crosshair's own. While the kill marker punches in, the
+18 px crosshair swells to 1.4 times and brightens a little for a third of a second (CSS only, from the kill marker's
+class: `xh-kill` in style.css); nothing else on screen changes, and nothing flashes. With Reduce flashing on it swells
+to 1.15 times over half a second and doesn't brighten. Not on a gunner's reticle, not through a scope (the crosshair is
+hidden there), and none with hit markers off.
 
 ---
 
@@ -2099,6 +2133,22 @@ the mode wanted travels in every input (`PlayerInput.fireMode`), so the host app
 it like the rest of the input; bots choose by range (`bots/fireModePick.ts`). Every trigger reads through the same
 code, so weapons without a list keep theirs exactly. First user: the Battle Rifle's Single and 3-round Burst
 (docs/ARSENAL.md, "The Battle Rifle: fire modes").
+
+**Implementation note (owner, 2026-12-11): a press kept while the gun cycles (no dropped clicks).** A semi-automatic
+or burst trigger fired on a held trigger only: a click that came and went inside the gun's cooldown was forgotten, so
+mashing a Pistol faster than it cycles fired fewer rounds than clicking in time (modelled at 60 ticks a second, 8
+clicks a second of 50 ms each: 41 rounds in 10 s of the gun's 60; now all 60). Now a fresh press of such a trigger
+while the gun cycles (its cooldown, or a burst still running) is kept for `TRIGGER_BUFFER_TICKS` = 8 inputs (133 ms)
+and fires the moment the gun is ready, held or not: `triggerBuffer` in shared `sim/gunplay.ts`, one step run by the
+match (`Combatant.fireBuffer`) and by your prediction (`LocalPlayer.fireBuffer`) on the same inputs, so both fire on
+the same one. One press is one round: the kept press is spent with the round, and a held semi-automatic still fires
+once. A press earlier than 133 ms before ready is still dropped (a stray click doesn't fire half a second later), a
+gun that isn't up (a switch, a sprint's exit, where the page's own trigger latch already keeps the pull) forgets it,
+and it doesn't interrupt a reload. People only, on foot, one gun in hand: automatics, spin-up and charge triggers,
+seat guns, pairs and bots are as before. No protocol change (the trigger's state was never on the wire). Still
+open: a click shorter than a frame that falls between two input samples never reaches the sim (the page reads the
+trigger as held or not once a tick); that needs the page's click queue. Tests:
+`packages/client/test/triggerBuffer.test.ts`.
 
 ---
 
