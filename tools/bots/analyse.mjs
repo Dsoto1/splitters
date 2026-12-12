@@ -19,7 +19,7 @@ for (const f of files) {
   const d = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'));
   const key = f.replace(/\.json$/, '');
   console.log(`\n==== ${key} (${d.meta.bots} bots, ${d.meta.seconds} s, ${d.meta.wallSeconds} s wall)`);
-  summary[key] = { meta: d.meta, sync: sync(d), cpu: cpu(d), height: heights(d, key), snipers: snipers(d), herd: herd(d), group: group(d), fight: fight(d) };
+  summary[key] = { meta: d.meta, sync: sync(d), cpu: cpu(d), height: heights(d, key), snipers: snipers(d), herd: herd(d), group: group(d), fight: fight(d), dither: dither(d) };
 }
 const out = `${dir}/summary.json`;
 let all = {};
@@ -473,5 +473,40 @@ function fight(d) {
     snipersBySide: sides,
   };
   console.log(`fight: kills ${r.killsPerMin}/min | first engagement ${r.firstEngageS} s | per life, spawn to first target mean ${r.lifeToTargetS.mean} s (median ${r.lifeToTargetS.p50}, ${r.lifeToTargetS.lives} lives) | snipers by side ${JSON.stringify(sides)}`);
+  return r;
+}
+
+/**
+ * Hold/engage dither (review fix 9, CTF): a bot switching hold → engage → hold, or engage → hold → engage, within a
+ * second (counted at the second switch), per bot-minute and in all; and route searches a minute for each minute a bot
+ * spends fighting (the review's "150 a minute each while fighting").
+ */
+function dither(d) {
+  const T = d.meta.tickRate;
+  const last = new Map();
+  let flips = 0;
+  for (const e of d.events) {
+    if (!e[2].startsWith('state:')) continue;
+    const [from, to] = e[2].slice(6).split('>');
+    const prev = last.get(e[1]);
+    if (prev && e[0] - prev.t <= T && ((prev.from === 'hold' && prev.to === 'engage' && to === 'hold') || (prev.from === 'engage' && prev.to === 'hold' && to === 'engage'))) flips++;
+    last.set(e[1], { t: e[0], from, to });
+  }
+  let fightSamples = 0;
+  let aliveSamples = 0;
+  for (const [, rows] of d.samples) for (const r of rows) if (r[1]) {
+    aliveSamples++;
+    if (r[7] === 'fight') fightSamples++;
+  }
+  const fightMin = fightSamples / 2 / 60;
+  let fightRoutes = 0;
+  let fightGoals = 0;
+  for (const e of d.events) {
+    if ((e[2] === 'goal' || e[2] === 'route') && e[4] === 'fight') fightRoutes++;
+    if (e[2] === 'goal' && e[4] === 'fight') fightGoals++;
+  }
+  const botMin = aliveSamples / 2 / 60;
+  const r = { flips, flipsPerBotMin: r2(flips / Math.max(botMin, 1e-9)), fightRoutesPerFightMin: r2(fightRoutes / Math.max(fightMin, 1e-9)), fightGoalsPerFightMin: r2(fightGoals / Math.max(fightMin, 1e-9)), fightShare: r2((100 * fightSamples) / Math.max(1, aliveSamples)) };
+  console.log(`dither: hold/engage flips within 1 s ${flips} (${r.flipsPerBotMin}/bot-min) | route searches a fighting minute ${r.fightRoutesPerFightMin} (new goals ${r.fightGoalsPerFightMin}) | fighting ${r.fightShare}% of alive time`);
   return r;
 }

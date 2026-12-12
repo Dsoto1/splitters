@@ -82,6 +82,26 @@ describe('your hidden body casts its shadow (shadowSelf)', () => {
     expect(proxy.layerMask).toBe(0);
   });
 
+  it('a body put away shadow-only (into the body pool, by its character root) is drawn again by the next avatar that takes it', () => {
+    // view.ts keepBody gets the character's own root, under the avatar's: a bot that took your pooled body was drawn
+    // without it (only its gun, rail light and marker), its meshes still on mask 0 (2026-12-12).
+    const { scene, root, body, hat } = world();
+    const ch = new TransformNode('char_0', scene);
+    ch.parent = root;
+    body.parent = ch;
+    shadowOnly(root);
+    shadowOnlyEnd(ch);
+    ch.parent = null;
+    const bot = new TransformNode('avatar_1', scene);
+    ch.parent = bot;
+    shadowOnlyEnd(ch);
+    expect(body.layerMask).toBe(0x0fffffff);
+    expect(hat.layerMask).toBe(0x2);
+    scene.render();
+    const active = scene.getActiveMeshes();
+    expect(active.data.slice(0, active.length)).toContain(body);
+  });
+
   it('only when the world has shadows and the switch is on (Low: hidden as before)', () => {
     expect(wantsShadowSelf({ shadows: true, switchOn: true })).toBe(true);
     expect(wantsShadowSelf({ shadows: false, switchOn: true })).toBe(false);

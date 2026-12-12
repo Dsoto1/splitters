@@ -23,6 +23,8 @@ import {
   openerFields,
   openerLogicCommand,
   openingCommand,
+  ownEdge,
+  bayName,
   sideWords,
   styleFits,
   tileSideDoor,
@@ -179,7 +181,10 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
   if (!w) return false;
   const [mx, mz] = edgeMiddle(w.edge);
   const copies = w.copies > 1 ? ` · a change goes to all ${w.copies} copies` : '';
-  box.append(...head(`${sideWords(doc, mx, mz, w.edge.side)}${w.span ? ' (on the bay corner, two bays)' : ''} · ${levelName(pick.level)} · ${w.building}${copies}`, coverWords(w.style)));
+  // (Named from the building's own bay: its south wall is the south side of its bay, not the north side of the bay outside.)
+  const own = ownEdge(doc, w.edge, pick.level, lib);
+  const side = `${{ N: 'north', E: 'east', S: 'south', W: 'west' }[own.side]} side of ${bayName(doc, own.bay[0], own.bay[1]) ?? sideWords(doc, mx, mz, w.edge.side).replace(/^\w+ side of /, '')}`;
+  box.append(...head(`${side}${w.span ? ' (on the bay corner, two bays)' : ''} · ${levelName(pick.level)} · ${w.building}${copies}`, coverWords(w.style)));
   // (MapMaker 2d) Its fight line: the longest line of sight from the bays either side of it.
   {
     const [ax, az, bx, bz] = mapEdgeSegment(w.edge);

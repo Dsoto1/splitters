@@ -1163,10 +1163,13 @@ export class FrontEnd {
   private readonly navItems: { id: string; label: string; line?: string; act: () => void; group: NavGroup }[] = [
     // Play: the quick picker (Again, TDM, DM, CTF, Pick map and rules…); Quick Play merged into it (P1). Again's match is
     // preloaded while the menu sits idle (preloadPlay), so it starts at once.
-    { id: 'nav-go', label: 'Play', line: 'A quick match against bots', act: () => this.openQuickPlay(), group: 'play' },
-    { id: 'nav-story', label: 'Story', line: 'The campaign, map by map', act: () => this.openStory(), group: 'play' },
+    { id: 'nav-go', label: 'Play', line: 'A quick match against bots', act: () => (setCouchSeats(1), this.openQuickPlay()), group: 'play' },
+    { id: 'nav-story', label: 'Story', line: 'The campaign, map by map', act: () => (setCouchSeats(1), this.openStory()), group: 'play' },
     // (Was Local; its screen's rework is P2.)
     { id: 'nav-play', label: 'Custom match', line: 'Your map, mode, bots and rules', act: () => this.go('play'), group: 'play' },
+    // Split screen (owner, 2026-12-12: its own entry, not hidden in Match setup's Players tab): Custom match with two
+    // players on this screen, opened on who plays with what. (Two on a screen online goes in Online, with step 4.)
+    { id: 'nav-split', label: 'Split screen', line: 'Two players on this screen', act: () => this.openSplit(), group: 'play' },
     { id: 'nav-online', label: 'Online', line: 'Join a game or play with friends', act: () => this.go('online'), group: 'play' },
     { id: 'nav-mapmaker', label: 'MapMaker', act: () => this.hooks.openEditor(), group: 'make' },
     { id: 'nav-characters', label: 'Characters', act: () => this.go('characters'), group: 'collect' },
@@ -1392,6 +1395,13 @@ export class FrontEnd {
       parts.push(close);
     }
     return [el('div', { class: `setup-note${offer ? ' with-offer' : ''}`, id: 'setup-note', role: 'region', ariaLabel: s ? 'Set up for this device' : 'New here?' }, ...parts)];
+  }
+
+  /** The menu's Split screen: Match setup for two players on this screen, on its Players tab. */
+  private openSplit(): void {
+    setCouchSeats(2);
+    this.setupTab = 'players';
+    this.go('play');
   }
 
   private openQuickPlay(): void {
