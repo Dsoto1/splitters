@@ -51,6 +51,37 @@ Owner, 2026-12-01 ("1 and 2 sound good"; a green train once sat an hour holding 
 
 Tested in tools/ci/test/autoland.test.mjs (the decision for every case; QUEUE's move; whole landings against scratch repositories: unmoved main, docs-only main with notes merged, red, code on main, an opt-out, a docs conflict) and tools/ci/test/landingLock.test.mjs (the opt-out and note lines).
 
+## Trains start themselves: the Train timer workflow
+
+Owner, 2026-12-12 ("Ok" to the bottleneck report's fix: a green branch waited 5 hours at the 75th percentile and 9 at the 90th for a session to start a train). `.github/workflows/train-timer.yml` runs `tools/ci/trainTimer.mjs` every 30 minutes (and from Actions → Train timer → Run workflow, where "dry run" only says what it would do). Sessions still run trains by hand whenever they like; the timer only acts when nobody else holds the landing lock.
+
+```
+node tools/ci/trainTimer.mjs --dry-run    # what the timer would do now, and the candidate it would build
+node tools/ci/trainTimer.mjs              # one look, as the workflow does it
+```
+
+**One look.**
+- `docs/QUEUE.md` on main has a line starting `Trains: hold`: nothing. That is the switch (the owner's or the lead's) for a release day or a broken main; take the line out to start again.
+- The lock is held by a session: nothing. Theirs goes first.
+- The lock is free: it reads the Ready to land entries from main's QUEUE and from the notes branches (`wip/notes-*`, where Ready to land lines wait until a train carries them to main), confirms each from GitHub as `train.mjs --ready` does, and starts a train when **2 or more are landable, or one has been green for 2 hours** (CLAUDE.md, "Landing", step 3). The train is an ordinary one, held by `train timer`: the landable branches in list order, then the notes branches that hold only docs. Autoland lands it when green.
+- A branch that conflicts with the candidate is **left out** and the others go on (a train by hand stops there). The run's summary names it and its files; its owner merges main and re-checks, as after any conflict.
+
+**Its own train, red.** Autoland writes why it didn't land a train into the lock; on its next look the timer acts on that:
+- red on the first attempt: the failed jobs run once more (the one re-run a known flake gets); a passing re-run lands by Autoland as usual;
+- red twice: the lock is freed and that Train timer run fails, which is the signal (Actions shows it red, with the train's run linked). The free commit records the set (`Timer set: branch@sha …`), and the timer doesn't start that same set again: it waits until a branch is fixed, leaves the list, or a new one is ready. A session drops or fixes the failing branch as for any red train (CLAUDE.md, "A red train");
+- main moved with code under it: the lock is freed and a new train starts in the same look;
+- anything else (a docs conflict, a failed push, Autoland not set up): freed, and the run fails.
+
+**What makes an entry landable** (two fixes of 2026-12-12, found setting this up: `--ready` read none of main's eight entries):
+- an entry reads with the backticks around the branch (`` `wip/a` · sha · run ``) or around the whole entry (`` `wip/a · sha · run` ``, as the list's heading shows it);
+- `claude/…` branches may ride a train, beside `wip/…` and `check/…` (the owner's project sessions work on them);
+- a newer run on the check branch doesn't unseat the green one when it is green too and only docs were added since (the Ready to land line itself, pushed to the check branch).
+A session's own branch still goes on the list only when it should land: the timer takes the list at its word.
+
+**Token.** It pushes the lock and the `check/train-*` branch with `AUTOLAND_TOKEN` (above, "Tokens and settings"): a push with `GITHUB_TOKEN` would start no CI run on the train. Without the secret it stops and says so. It never pushes main; Autoland does.
+
+Tested in tools/ci/test/trainTimer.test.mjs (the decision for every case; whole looks on scratch repositories: waiting, the hold line, a session's lock, a conflict left out, red then re-run then given up, the same set not tried again, a changed set starting a new train).
+
 ## Notes ride the next landing (owner, 2026-12-02)
 
 "Wouldn't it be smarter to collect the notes and make one big batch update?" On 2026-12-02, 14 of main's 28 commits were notes only: landing bookkeeping and standalone notes (blueprint notes, decisions, a Ready to land line). They cost no CI (docs run nothing), but each one moved main: a hand `--land` refuses once main moved, every branch merges main again, and each push starts the Prune branches workflow. So:
