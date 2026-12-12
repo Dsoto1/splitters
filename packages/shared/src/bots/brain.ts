@@ -398,6 +398,12 @@ const COVER_FIRE_SECONDS = 2.5;
  */
 const ENGAGE_KEEP = 1.1;
 const ENGAGE_KEEP_TACTICAL = 0.6;
+/**
+ * An attacker on its way (a push goal) keeps it shorter, half as long, and only out in the open (not in cover), at its
+ * full pace: kept as long as a defender, St. Jasper's and Diamond Park CTF (32 bots, 3 seeds) captured 2 flags in 6
+ * matches against 6 with fix 9 off.
+ */
+const ENGAGE_KEEP_PUSH = 0.5;
 /** How far a sniper-role bot goes for a scoped gun (m, plus height). */
 const SCOPE_DETOUR = 70;
 /** A sniper whose target looks straight at it (this or more: within about 25°) a moment is spotted: it moves on. */
@@ -1816,7 +1822,8 @@ export class BotBrain {
    */
   private keepEngaged(goal: OrderGoal | null | undefined, tick: number): boolean {
     if ((this.state !== 'engage' && this.state !== 'cover') || !goal || goal.run || !BOT_SWITCHES.engageKeep) return false;
-    return tick - this.lastTargetTick < TICK_RATE * (ENGAGE_KEEP + ENGAGE_KEEP_TACTICAL * this.tactical);
+    if (goal.push && this.state === 'cover') return false;
+    return tick - this.lastTargetTick < TICK_RATE * (ENGAGE_KEEP + ENGAGE_KEEP_TACTICAL * this.tactical) * (goal.push ? ENGAGE_KEEP_PUSH : 1);
   }
 
   /** A coward who has been hurt and can see three or more enemies backs off (shooting). */
@@ -2609,7 +2616,6 @@ export class BotBrain {
             const go = this.followPathTo(view, this.orderTarget(view, og), false);
             if (go !== null) {
               moveYaw = go;
-              moveScale = 0.85;
               if (threat) this.lookAt(view, threat, 1.2);
               else this.turnToward(go, 0);
               lookDone = true;

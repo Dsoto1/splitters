@@ -384,7 +384,7 @@ handed out (6 Player Bots or more, not Fireteams: `BotPlan.arms`).
 
 The bot review's fixes 4, 5, 9 and 10 (docs/bots/2026-12-11-review.md section 2; built and measured in
 docs/bots/2026-12-11-fixes3.md). Each can be switched off for measuring (`BOT_SWITCHES`, `BOT_OFF=` in bot-report and
-`tools/bots/trace.ts`): `pickupClaims`, `sniperStay`, `engageKeep`, `fightRead`.
+`tools/bots/trace.ts`): `pickupClaims`, `sniperStay`, `engageKeep`, `fightRead`, `quietHunt`.
 
 - **Pickups claimed per side, with a reach** (fix 4; `bots/pickupClaims.ts`): a bot going for a pickup claims it on
   its side's board (one per side on the plan, `BotPlan.claims`, set when roles are handed out). At most two of a side
@@ -393,7 +393,14 @@ docs/bots/2026-12-11-fixes3.md). Each can be switched off for measuring (`BOT_SW
   something else. The roam check every 2 s has a reach: 55 m (height counted double), a squad leader 30 m, a member
   18 m; Arena-style bots none (they time the items). What a bot really needs (`pickupUrgent`: health at half or
   less, a real gun with only a sidearm, rounds for an empty gun, a power-up) has no reach, and is taken even if
-  claimed full when within 12 m.
+  claimed full when within 12 m. A bot with no enemy in its sights for 30 s of its life has no reach either
+  (`PICKUP_REACH_QUIET`; claims still apply).
+- **A quiet squad on the enemy's side looks elsewhere** (fix 4's follow-up, `quietHunt`; director.ts
+  `ENEMY_SIDE_NEAR`): a squad whose leader is within 60 m of an enemy spawn, with no contact of its side within 60 m
+  of it in the last 20 s, picks its next goal among regions the side hasn't seen lately, with no push toward the
+  enemy's spawns and none of them as the goal. Without it, once pickups no longer pulled bots across the map, two sides
+  could pass each other and each sit in the other's spawn half (St. Jasper's, 15 minutes: 2 kills a minute from
+  minute 6 on).
 - **Snipers** (fix 5): route coverage (`VantageBoard.lanes`, × 0.8) and height (up to 0.8) were already in the spot
   score (see "Snipers"). New: ground-level spots at the map's edge are dropped (`offTheEdge`: under 3.5 m over the
   ground round about, within 8 % of the walkable area's shorter side of its bounds, 6–20 m; a map keeps 8 at least);
@@ -403,7 +410,8 @@ docs/bots/2026-12-11-fixes3.md). Each can be switched off for measuring (`BOT_SW
   by its gun 50 s). Shots and kills move it on as before.
 - **Hold/engage hysteresis** (fix 9): a bot with an order goal (a CTF defender, an attacker on its way; not a carrier)
   that loses sight of its target stays in the fight 1.1 s plus up to 0.6 s by how tactical it is (`keepEngaged`): a
-  defender holds the angle where they were, an attacker carries on toward its goal looking that way. Before, a target
+  defender holds the angle where they were; an attacker, half as long and only out of cover, carries on toward its
+  goal at its full pace looking that way. Before, a target
   slipping in and out of view flipped bots hold → engage → hold within a second about 800 times in a 5-minute CTF.
 - **Reading the fight** (fix 10; design in docs/bots/2026-12-11-fixes3.md section 1): in a fight (a target, or one in
   the last 3 s) a bot counts at its decisions the enemies in sight, teammates within 20 m, teammates lost near it in

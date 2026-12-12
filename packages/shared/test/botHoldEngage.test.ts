@@ -39,6 +39,12 @@ describe('hold/engage hysteresis (fix 9)', () => {
     const b = fighting();
     const t = 1000 + TICK_RATE / 2;
     expect(b.keepEngaged(attack, t)).toBe(true);
+    // Half as long as a defender, and not from cover (it would hold up the push).
+    expect(b.keepEngaged(attack, 1000 + TICK_RATE)).toBe(false);
+    expect(b.keepEngaged(defend, 1000 + TICK_RATE)).toBe(true);
+    b.state = 'cover';
+    expect(b.keepEngaged(attack, t)).toBe(false);
+    b.state = 'engage';
     expect(b.keepEngaged({ ...attack, run: true, push: false }, t)).toBe(false);
     expect(b.keepEngaged(null, t)).toBe(false);
     b.state = 'hold';
