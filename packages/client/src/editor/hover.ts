@@ -346,6 +346,24 @@ export class Hover {
   }
 
   /** Every drawn box the ray hits that `wanted` takes, nearest first, one hit a box (as nearestBox, without stopping at the first). */
+  /**
+   * For the Build tool's openings: a point just inside the building wall (or opening) whose face the pointer is on, on
+   * the level being edited, so a click on a wall as seen puts the opening in that wall (the pointer's point on the
+   * level's floor lies behind a wall pointed at above its foot). Null where the nearest thing drawn isn't such a wall.
+   */
+  wallPointUnderPointer(): { x: number; z: number } | null {
+    const ray = this.app.ray;
+    if (!ray) return null;
+    const h = this.app.doc.classicStructure.levelHeight;
+    const face = this.nearestBox(ray, (b) => b.kind !== 'barrier' && (this.app.showAll || boxLevel(b, h) <= this.app.level));
+    if (!face || Math.abs(face.normal[1]) > 0.5 || !this.app.expansion.partOf.get(face.box.sourceId ?? '')) return null;
+    const rule = partRuleOf(this.app.doc, face.box.sourceId ?? '', this.app.placeLib)?.rule;
+    if (rule !== 'wall' && rule !== 'opening' && rule !== 'door') return null;
+    const y = ray.origin.y + ray.dir.y * face.distance;
+    if (Math.floor((y + 0.01) / h) !== this.app.level) return null;
+    return { x: ray.origin.x + ray.dir.x * face.distance - face.normal[0] * 0.1, z: ray.origin.z + ray.dir.z * face.distance - face.normal[2] * 0.1 };
+  }
+
   private boxesAlong(ray: { origin: Vec3; dir: Vec3 }, wanted: (b: WorldBox) => boolean): BoxHit[] {
     const boxes = this.app.visibleBoxes;
     const out: BoxHit[] = [];

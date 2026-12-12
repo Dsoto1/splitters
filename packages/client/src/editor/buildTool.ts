@@ -110,7 +110,9 @@ export class BuildTool {
   }
 
   private compute(t: BuildToolState): BuildAction | null {
-    const p = this.point();
+    // An opening goes in the wall the pointer is on, where it is on one (else, as every part, at the pointer's point
+    // on the level's floor).
+    const p = (t.part === 'opening' && !this.drag ? this.app.hover.wallPointUnderPointer() : null) ?? this.point();
     if (!p) return null;
     const doc = this.app.doc;
     const lib = this.app.placeLib;
