@@ -33,6 +33,9 @@ HANDOFF.md keeps the detail and the history (Landed notes, claims, lock lines). 
 - Claims live in HANDOFF; the landing lock is the branch `landing-lock`, run by `tools/ci/train.mjs` (`--lock-status` says who holds it; CLAUDE.md, "Landing"). This file only lists.
 - **Landing (owner, 2026-11-16):** every finished branch runs its own check at once. Green ones wait under "Ready to land" and go in together in a train (CLAUDE.md, "Landing").
 
+## Catch-up first (owner, 2026-11-30: "feel like we need to get caught up before we add more new work")
+Until the backlog is landed, no new feature work starts in either lane: land what's built (Ready to land, the branches waiting to merge main and re-check), fix batches for bugs, and the flaky tests that slow every landing. New owner notes are still queued, in order, but not started. The lead says when the backlog is clear.
+
 ## The plan (owner, 2026-11-25): one numbered order
 **Rule:** a new idea goes to the bottom of its list unless the owner says "now"; nothing moves unless the owner moves it.
 1. ~~Finish what's running: sharper characters~~ landed 2026-11-25. ~~**The whole-experience review**~~ done 2026-12-07 (docs/EXPERIENCE_REVIEW.md, docs/DIRECTION.md, the mock docs/map-briefs/experience/mock.html); **owner's answers 2026-12-07: "all recs ok"** (every ✓ in section 9: DIRECTION as written; four workspaces Build · Dress · Gameplay · Ground; the bay grid always on; Test leaves the bar; Fights with range bands; placed "objectives" vs Logic's "mission steps"; a door is the opening's option; 2a first; Tiles retire in phase 4; Play · Story · Custom match · Online; the tutorial offered once; the Armory the one place for attachments; no grid in play for now).
@@ -62,10 +65,13 @@ Everything else keeps its place below these.
 - `wip/bot-notice`: bots notice hidden players over time (notice meter, footsteps, investigate, remembered firing spots, noticed cue). **Dropped from train check/train-20261211-223930 (run 48891044044): clumpPerf 1.44 against 1.35** (its check runs: 1.354 red, then green after the trim); main has never failed it on CI, so the branch is costlier there than local runs show. Lane A root-causes before it lands; the limit stays.
 - `wip/british-soldier` (the Royal Engineers officer, ladder clips, indoor swing): claim only.
 **Lane B**
-- (none listed)
+- `wip/mode-review`: the mode review (owner, 2026-12-12), measuring bot matches of every mode; a report and a ranked fix list, no gameplay changes.
+- `wip/stairs-join` (the split-screen session's wide staircase, on top of `wip/mapmaker-stairs`): green 154f48088, run 48963897859, next train.
+- `wip/core-feel-review`, `wip/core-feel-speed-2` (lane B's core-feel session).
+- `wip/mapmaker-porch` (open branch).
 
 **Next (lane A)**
-- Goo bubbles fewer and fading lower (owner, 2026-12-11), after `wip/blast-pass` lands.
+- Goo bubbles fewer and fading lower (owner, 2026-12-11); `wip/blast-pass` has landed, so it can start.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
