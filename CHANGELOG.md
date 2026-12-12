@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- **Bots don't all run for the same pickup:** at most two of a team go for one item, and a bot only crosses the map for something it really needs (health when badly hurt, a real gun, rounds for an empty one); squad members stay with their squad.
+- **Bots don't all run for the same pickup:** at most two of a team go for one item, and a bot only crosses the map for something it really needs (health when badly hurt, a real gun, rounds for an empty one) or when it has met nobody for a while; squad members stay with their squad, and a squad that finds the enemy's side empty goes looking elsewhere.
 - **Snipers pick better spots and stay while it pays:** no more lying at the map's edge on the ground, snipers of a team keep further apart, and a sniper stays on a spot while it sees enemies and moves on sooner when it sees nothing.
 - **CTF defenders and attackers stop jittering:** a bot that loses sight of its enemy for a moment stays in the fight instead of flicking back to its post and out again.
 - **Bots read the fight:** outnumbered, a careful bot falls back to a teammate; a hurt bot with teammates around fights on; some squad members slip round the side when their leader is in a fight.
