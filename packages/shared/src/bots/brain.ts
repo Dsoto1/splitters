@@ -618,6 +618,18 @@ const SUPPORT_HOLD: readonly [number, number] = [8, 16];
 const SUPPORT_REST: readonly [number, number] = [30, 50];
 /** Recon by its gun, not a sniper by nature: its hold on a sniper's spot (s). */
 const RECON_HOLD: readonly [number, number] = [15, 30];
+/**
+ * A sniper stays on its spot while it pays (review fix 5): its hold (the 25-50 s drawn, recon by its gun's 15-30 s) is
+ * how long it waits with nothing seen, times 0.6 to 1 by how well the spot looks down the enemy's ways (its lanes share),
+ * and every enemy it sees from there (in sight, or a fresh sighting or callout in its view) starts that wait again, up to
+ * SNIPER_STAY_MAX s on the spot (recon by its gun RECON_STAY_MAX). Shots and kills still move it on (sniper.ts). Before,
+ * it left when a fixed 25-50 s ran out, whatever it saw: 27 of 42 holds in the long St. Jasper's match.
+ */
+const SNIPER_STAY_MAX = 90;
+const RECON_STAY_MAX = 50;
+/** What counts as an enemy in a sniper spot's view (fix 5): within this angle (rad) of the way it faces, this fresh (s). */
+const SNIPER_VIEW = 0.7;
+const SNIPER_SEEN_FRESH = 3;
 /** A tracked enemy perception had no ray to spare for stays tracked this long after it was last confirmed. */
 const TRACK_UNCHECKED_TICKS = TICK_RATE / 2;
 
@@ -1062,7 +1074,22 @@ export class BotBrain {
    * Holding a vantage spot (camper and sniper roles, director.ts): which spot,
    * when it got there (-1: on the way), how long it holds once there, until when.
    */
-  private post: { board: VantageBoard; spot: number; kind: VantageKind; arrived: number; hold: number; until: number; shots: number; moving: boolean; support?: boolean } | null = null;
+  private post: {
+    board: VantageBoard;
+    spot: number;
+    kind: VantageKind;
+    arrived: number;
+    hold: number;
+    until: number;
+    shots: number;
+    moving: boolean;
+    support?: boolean;
+    /** A sniper's (fix 5): when it last saw an enemy from the spot, its wait with nothing seen and its most on it (ticks); done after a kill. */
+    seen?: number;
+    quiet?: number;
+    most?: number;
+    done?: boolean;
+  } | null = null;
   /**
    * How much its routes keep out of open ground (NavWorld.findPath `open`; Phase B item 6): Tactical bots the most,
    * Arena bots not at all, the rest a little.
@@ -1370,7 +1397,10 @@ export class BotBrain {
   /** It killed someone: a sniper moves on to another spot soon after (they know where the shot came from). */
   onKill(tick: number): void {
     const p = this.post;
-    if (p?.kind === 'sniper' && p.arrived >= 0) p.until = Math.min(p.until, tick + Math.round(TICK_RATE * (0.6 + this.routeRng() * 0.8)));
+    if (p?.kind === 'sniper' && p.arrived >= 0) {
+      p.until = Math.min(p.until, tick + Math.round(TICK_RATE * (0.6 + this.routeRng() * 0.8)));
+      p.done = true;
+    }
   }
 
   /**
@@ -1702,6 +1732,37 @@ export class BotBrain {
     return (Math.floor(view.tick / period) + this.slot) % 2 === 0 ? 'move' : 'cover';
   }
 
+  /**
+   * A sniper on its spot (fix 5): an enemy in sight, or a fresh sighting or callout in the spot's view and reach, starts
+   * its wait with nothing seen again; it leaves when that wait runs out, or when its most on the spot is up.
+   */
+  private sniperStay(view: BotWorldView, p: NonNullable<BotBrain['post']>, target: boolean): void {
+    const tick = view.tick;
+    let sees = target || this.visibleSince.size > 0;
+    if (!sees) {
+      const spot = p.board.spots[p.spot]!;
+      for (const e of this.enemies.spots) {
+        if (e.source === 'heard' || tick - e.tick > TICK_RATE * SNIPER_SEEN_FRESH) continue;
+        const d = horizontalDistance(e.pos, spot.pos);
+        if (d < 4 || d > spot.reach) continue;
+        if (Math.abs(angleDelta(spot.yaw, Math.atan2(e.pos.x - spot.pos.x, e.pos.z - spot.pos.z))) < SNIPER_VIEW) {
+          sees = true;
+          break;
+        }
+      }
+    }
+    if (sees) p.seen = tick;
+    const until = Math.min(p.arrived + p.most!, p.seen! + p.quiet!);
+    if (until !== p.until) {
+      if (until > p.until) this.postKept++;
+      p.until = until;
+      p.board.claim(p.spot, this.slot, until, view.plan?.side);
+    }
+  }
+
+  /** Times a sniper's stay on its spot was made longer by what it saw (fix 5; measuring). */
+  postKept = 0;
+
   /** On its sniper spot with its scoped gun in hand. */
   private sniping(view: BotWorldView, def: WeaponDefinition | undefined): boolean {
     const p = this.post;
@@ -1844,6 +1905,13 @@ export class BotBrain {
       if (d < 1.2 && Math.abs(me.y - spot.pos.y) < 1.5) {
         p.arrived = tick;
         p.until = tick + p.hold;
+        // A sniper's wait with nothing seen, longer on a spot that looks down the enemy's ways (fix 5).
+        if (p.kind === 'sniper' && BOT_SWITCHES.sniperStay) {
+          p.quiet = Math.round(p.hold * (0.6 + 0.4 * p.board.laneShare(p.spot)));
+          p.most = TICK_RATE * (view.plan?.role === 'sniper' || !view.plan?.arms ? SNIPER_STAY_MAX : RECON_STAY_MAX);
+          p.seen = tick;
+          p.until = tick + p.quiet;
+        }
         p.board.claim(p.spot, this.slot, p.until, view.plan?.side);
       } else {
         const moveYaw = this.followPathTo(view, spot.pos, false);
@@ -2062,6 +2130,8 @@ export class BotBrain {
     // Flushed off a vantage spot: hurt there, or shot at by someone it can't see. Or its time there is up (mid-fight too:
     // a sniper moves on after a kill).
     const post = this.post;
+    // A sniper on its spot stays while it sees enemies or their ways (fix 5).
+    if (post?.quiet !== undefined && post.arrived >= 0 && !post.moving && !post.done) this.sniperStay(view, post, !!target);
     if (post && ((post.arrived >= 0 && (this.hurtTick > post.arrived || (underFire && !target))) || tick >= post.until)) this.leavePost(tick, post.moving ? 1 + this.routeRng() * 2 : this.postCooldown(post.kind));
     // Holding a spot (or on the way to one): an enemy who slipped out of view, or a noise, isn't worth leaving it for, unless close.
     // Going for an objective (a goal to keep to): the same, unless it is on the way.
@@ -6364,9 +6434,9 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * Switches for measuring with and without (tests; bot-report's and tools/bots/trace.ts's BOT_OFF=sideCorridors,hulls):
  * side lanes by a corridor of the side's trip (sideCorridor; off: laneWaypoint, as before), walking round still hulls
  * (pastHulls), Fireteams' CTF squad roles (squadDefend: the smallest of 4+ squads defends; off: Part 2's
- * fit-in-the-defenders rule), and the 2026-12-11 review's fixes 4 (pickupClaims: claims and reach) and 9 (engageKeep).
+ * fit-in-the-defenders rule), and the 2026-12-11 review's fixes 4 (pickupClaims: claims and reach), 5 (sniperStay: staying while it pays) and 9 (engageKeep).
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,
