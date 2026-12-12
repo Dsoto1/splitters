@@ -4,6 +4,7 @@ import { TICK_RATE } from '../sim/constants.ts';
 import { placeOn, type Corridor, type Trip } from '../nav/corridors.ts';
 import type { OrderGoal } from './brain.ts';
 import { hasTag, type BotProfile } from './profile.ts';
+import type { ArmsJob } from './weaponRole.ts';
 
 /**
  * The team brain (docs/BOTS.md, "Team brain"; BOT_AI_PLAN.md Phase B items 2 and 4): once a second per side, from what
@@ -78,6 +79,8 @@ export interface BrainMember {
   mounted: boolean;
   /** Where it last saw an enemy, within the last second or so (null: nobody). */
   seen: Vec3 | null;
+  /** Its job by weapon (weaponRole.ts; null: none in play): recon guns for the recon pair, close quarters for the flank. */
+  arms?: ArmsJob | null;
 }
 
 /**
@@ -365,13 +368,14 @@ export class TeamBrain {
     const loose: BrainMember[] = [];
     for (const m of [...attackers].sort((a, b) => a.slot - b.slot)) {
       const g = this.groupOf.get(m.slot);
-      if (g && have[g].length < want[g]) have[g].push(m);
+      // (A member whose gun no longer fits its group, a recon pair's with a machine gun, goes back to be dealt again.)
+      if (g && have[g].length < want[g] && !misfit(m, g)) have[g].push(m);
       else loose.push(m);
     }
     for (const kind of ['recon', 'flank', 'main'] as const) {
       const short = want[kind] - have[kind].length;
       if (short <= 0) continue;
-      loose.sort((a, b) => suits(b.profile, kind) - suits(a.profile, kind) || a.slot - b.slot);
+      loose.sort((a, b) => suits(b, kind) - suits(a, kind) || a.slot - b.slot);
       have[kind].push(...loose.splice(0, short));
     }
     have.main.push(...loose);
@@ -633,8 +637,27 @@ function meanLeft(ms: readonly BrainMember[], c: Corridor): number {
 }
 
 /** How well a bot suits a group: recon explorers and lone wolves, flankers the aggressive and the quick. */
-function suits(p: BotProfile, kind: GroupKind): number {
-  if (kind === 'recon') return p.exploration + (hasTag(p, 'EXPLORER') ? 60 : 0) + (hasTag(p, 'LONE_WOLF') ? 50 : 0) + (hasTag(p, 'ARENA') ? 15 : 0) - (hasTag(p, 'BERSERKER') ? 40 : 0);
-  if (kind === 'flank') return p.aggression * 0.6 + p.exploration * 0.4 + (hasTag(p, 'LONE_WOLF') ? 30 : 0);
+/**
+ * How well a member suits a group: the recon pair from the explorers and lone wolves, the flankers from the aggressive;
+ * with jobs by weapon in play (weaponRole.ts), recon guns first for the recon pair and close-quarters guns (SMGs,
+ * shotguns) first for the flank, support guns kept with the main push.
+ */
+function suits(m: Pick<BrainMember, 'profile' | 'arms'>, kind: GroupKind): number {
+  const p = m.profile;
+  const job = m.arms;
+  if (kind === 'recon') return p.exploration + (hasTag(p, 'EXPLORER') ? 60 : 0) + (hasTag(p, 'LONE_WOLF') ? 50 : 0) + (hasTag(p, 'ARENA') ? 15 : 0) - (hasTag(p, 'BERSERKER') ? 40 : 0) + (job ? JOB_SUITS.recon[job.close ? 'close' : job.job] : 0);
+  if (kind === 'flank') return p.aggression * 0.6 + p.exploration * 0.4 + (hasTag(p, 'LONE_WOLF') ? 30 : 0) + (job ? JOB_SUITS.flank[job.close ? 'close' : job.job] : 0);
   return 0;
 }
+
+/** A member whose job (weaponRole.ts) is plainly wrong for its group: support in the recon pair, recon or support on the flank. */
+function misfit(m: Pick<BrainMember, 'arms'>, kind: GroupKind): boolean {
+  const job = m.arms;
+  return !!job && kind !== 'main' && JOB_SUITS[kind][job.close ? 'close' : job.job] <= -50;
+}
+
+/** What a job adds to a member's suit for the recon pair and the flank (the profile's part runs about 0-200). */
+const JOB_SUITS: Record<'recon' | 'flank', Record<'recon' | 'support' | 'assault' | 'close', number>> = {
+  recon: { recon: 150, support: -80, assault: 0, close: -20 },
+  flank: { recon: -60, support: -80, assault: 0, close: 90 },
+};

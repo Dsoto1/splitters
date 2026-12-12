@@ -19,6 +19,8 @@ import {
   levelName,
   partRuleOf,
   mapBayEdgeAt,
+  mapBayAt,
+  edgeStyleAt,
   mapFactions,
   MOUNT_DEFS,
   NPC_PALETTE,
@@ -321,15 +323,16 @@ export class Hover {
         const off = acrossX ? z - d.position[2] : x - d.position[0];
         if (Math.abs(off) < 1.8 && y >= d.position[1] && y <= d.position[1] + 3) best = { t, at: d.position };
       }
-      const wall = best && this.nearestBox(ray, (b) => b.kind !== 'barrier' && this.app.expansion.partOf.get(b.sourceId ?? '') === hit.id);
+      const wall = best && this.nearestBox(ray, this.pieceBoxes(hit.id));
       if (best && (!wall || wall.distance > best.t - 0.3)) {
         const e = mapBayEdgeAt(best.at[0], best.at[2]);
         const level = Math.floor((best.at[1] + 0.01) / doc.classicStructure.levelHeight);
         return { kind: 'building', placement: hit.id, level, edge: { bay: e.bay, side: e.side } };
       }
     }
-    const mine = hit.kind === 'tile' ? (b: WorldBox) => b.sourceId === hit.id : (b: WorldBox) => this.app.expansion.partOf.get(b.sourceId ?? '') === hit.id;
-    const face = this.nearestBox(ray, (b) => b.kind !== 'barrier' && mine(b));
+    // A building's levels cut away above the one edited aren't in the way (as for Alt-click): a wall seen through the
+    // ceiling that isn't drawn is the wall clicked.
+    const face = this.nearestBox(ray, hit.kind === 'tile' ? (b) => b.kind !== 'barrier' && b.sourceId === hit.id : this.pieceBoxes(hit.id));
     if (!face || Math.abs(face.normal[1]) > 0.5) return null;
     const p: [number, number, number] = [ray.origin.x + ray.dir.x * face.distance, ray.origin.y + ray.dir.y * face.distance, ray.origin.z + ray.dir.z * face.distance];
     if (hit.kind === 'tile') {
@@ -343,6 +346,43 @@ export class Hover {
     const e = mapBayEdgeAt(q[0], q[1]);
     const level = Math.floor((p[1] + 0.01) / doc.classicStructure.levelHeight);
     return { kind: 'building', placement: hit.id, level, edge: { bay: e.bay, side: e.side } };
+  }
+
+  /**
+   * For the Build tool's openings: a point by the building wall (or opening) the pointer is on, on the level being
+   * edited, so a click on a wall as seen puts the opening in that wall (the pointer's point on the level's floor lies
+   * behind a wall pointed at above its foot). The pointer's ray is followed in plan from where it comes down to the
+   * walls' height to where it meets the level's floor: the first bay edge it crosses with a wall or an opening on it is
+   * the wall (so a window's hole, or a sofa in front, changes nothing). Null where it crosses none.
+   */
+  wallPointUnderPointer(): { x: number; z: number } | null {
+    const ray = this.app.ray;
+    if (!ray || ray.dir.y > -1e-3) return null;
+    const h = this.app.doc.classicStructure.levelHeight;
+    const floor = this.app.level * h;
+    const t0 = Math.max(0, (floor + h - 0.5 - ray.origin.y) / ray.dir.y);
+    const t1 = (floor - ray.origin.y) / ray.dir.y;
+    const run = (t1 - t0) * Math.hypot(ray.dir.x, ray.dir.z);
+    if (t1 <= t0 || run > 60) return null;
+    const steps = Math.max(1, Math.ceil(run / 0.1));
+    let at = { x: ray.origin.x + ray.dir.x * t0, z: ray.origin.z + ray.dir.z * t0 };
+    let bay = mapBayAt(at.x, at.z);
+    for (let i = 1; i <= steps; i++) {
+      const t = t0 + ((t1 - t0) * i) / steps;
+      const next = { x: ray.origin.x + ray.dir.x * t, z: ray.origin.z + ray.dir.z * t };
+      const nb = mapBayAt(next.x, next.z);
+      const sides: ('N' | 'E' | 'S' | 'W')[] = [];
+      if (nb[0] !== bay[0]) sides.push(nb[0] > bay[0] ? 'E' : 'W');
+      if (nb[1] !== bay[1]) sides.push(nb[1] > bay[1] ? 'N' : 'S');
+      for (const side of sides) {
+        const style = edgeStyleAt(this.app.doc, { bay, side }, this.app.level, this.app.placeLib);
+        // (The point just before the line, in the bay the ray leaves: its nearest edge is this one.)
+        if (style && style !== 'open') return at;
+      }
+      at = next;
+      bay = nb;
+    }
+    return null;
   }
 
   /** Every drawn box the ray hits that `wanted` takes, nearest first, one hit a box (as nearestBox, without stopping at the first). */
@@ -696,7 +736,7 @@ export class Hover {
       const card = this.app.build.card();
       // Editing a structure in place (docs/STRUCTURE_DESIGNER.md section 5): the status line says so first.
       const inPlace = this.app.inPlaceHint();
-      $('ed-target').textContent = `${inPlace ? `${inPlace} — ` : ''}${card ? `${card.title}: ${card.bad ? `can't build here: ${card.bad}` : card.lines.join(' · ')}` : ''}`;
+      $('ed-target').textContent = `${inPlace ? `${inPlace} — ` : ''}${card ? `${card.title}: ${card.bad ? `${card.title.startsWith('Erase') ? 'nothing to erase here' : "can't build here"}: ${card.bad}` : card.lines.join(' · ')}` : ''}`;
       this.app.view.setFaceHighlight(null, null);
       this.app.view.setHoverCell(this.app.doc, null);
       this.app.view.setGhost(this.app.doc, null, null, 0, true);

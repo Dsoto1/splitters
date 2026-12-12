@@ -6066,11 +6066,12 @@ async function editorwallsFlow(browser) {
   check(built === 1, `a room of parts with a door (${built} building)`);
   await look([27, 7, -12], [27, 1.5, 8]);
 
-  // ---- The wall's card: click a plain wall (the room's north wall, seen from outside), then put a Door in it with the quick button.
+  // ---- The wall's card: click a plain wall (the room's wall at z 4, seen from outside: the south side of its own bay,
+  // which the card names since the house walkthrough), then put a Door in it with the quick button.
   const pick = await clickWall([30, 2, 4]);
   await page.waitForSelector('#ed-wall-card', { timeout: T(5000) });
   let card = await cardText();
-  check(pick?.kind === 'building' && /north side of/.test(card) && /full: bullets stop/.test(card), `Select on a wall shows the wall's card first: where, as cover (${JSON.stringify(pick)}; ${card.slice(0, 120)})`);
+  check(pick?.kind === 'building' && /south side of K20/.test(card) && /full: bullets stop/.test(card), `Select on a wall shows the wall's card first: where, as cover (${JSON.stringify(pick)}; ${card.slice(0, 120)})`);
   check((await page.inputValue('#ed-wall-style')) === 'wall', 'its card says it is a wall');
   await page.click('#ed-wall-quick [data-opening="window"]');
   await settle();

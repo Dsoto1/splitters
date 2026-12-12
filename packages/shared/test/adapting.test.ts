@@ -39,6 +39,7 @@ import {
   setRuleCommand,
   slopeSlab,
   stairCommand,
+  ownEdge,
   stairKindCommand,
   stairLinks,
   whyThisShape,
@@ -212,6 +213,25 @@ describe('fitted stairs', () => {
     // Left to choose, it climbs with the bay behind it open (here east, from (3, 2)... or north from (4, 2)'s inside).
     const chosen = run(doc, stairCommand(doc, 4, 3, 0));
     expect(buildingChecks(only(chosen).def.building)).toEqual([]);
+  });
+  it('the command says a flight has nothing behind its first step (for the hover’s warning), and not when it has', () => {
+    const doc = hall();
+    // Against the south wall, and from the hall's corner bay with no direction given (no way on any way round).
+    expect(stairCommand(doc, 4, 2, 0, 'straight', 'N')).toMatchObject({ blocked: true });
+    expect(stairCommand(doc, 5, 2, 0)).toMatchObject({ blocked: true });
+    const inside = stairCommand(doc, 4, 3, 0);
+    expect('error' in inside).toBe(false);
+    expect((inside as { blocked?: boolean }).blocked).toBeUndefined();
+  });
+  it('an edge is named from the building’s own bay (ownEdge): its south wall from the bay inside, an inner edge as given', () => {
+    const doc = hall();
+    // The hall is bays (2..5, 2..5): the north side of bay (3, 1), outside, is the south side of (3, 2).
+    expect(ownEdge(doc, { bay: [3, 1], side: 'N' }, 0)).toEqual({ bay: [3, 2], side: 'S' });
+    expect(ownEdge(doc, { bay: [6, 3], side: 'W' }, 0)).toEqual({ bay: [5, 3], side: 'E' });
+    expect(ownEdge(doc, { bay: [3, 2], side: 'S' }, 0)).toEqual({ bay: [3, 2], side: 'S' });
+    expect(ownEdge(doc, { bay: [3, 3], side: 'E' }, 0)).toEqual({ bay: [3, 3], side: 'E' });
+    // Open ground both sides: as given.
+    expect(ownEdge(doc, { bay: [9, 9], side: 'N' }, 0)).toEqual({ bay: [9, 9], side: 'N' });
   });
   it('a kind that can’t arrive where its shape leads is refused, with the reason', () => {
     const doc = hall();
