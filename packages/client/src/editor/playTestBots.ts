@@ -13,10 +13,10 @@ export function playTestBots(choice: string, spawns: number): number {
   return spawns >= 2 ? AUTO_BOT_COUNT : 0;
 }
 
-/** Who a Play test starts with, in words: "you alone (one spawn point: add another, or pick bots here)". */
+/** Who a Play test starts with, in words: "you alone (Auto: the map has one spawn point; pick a number for bots)". */
 export function playTestWho(choice: string, spawns: number): string {
   const n = playTestBots(choice, spawns);
   const who = n === 0 ? 'you alone' : `you and ${n} bot${n === 1 ? '' : 's'}`;
   if (choice !== AUTO_BOTS) return who;
-  return n === 0 ? `${who} (Auto: the map has ${spawns === 1 ? 'one spawn point' : 'no spawn point'}, so no bots yet; pick a number to fight anyway)` : `${who} (Auto)`;
+  return n === 0 ? `${who} (Auto: the map has ${spawns === 1 ? 'one spawn point' : 'no spawn point'}; pick a number for bots)` : `${who} (Auto)`;
 }

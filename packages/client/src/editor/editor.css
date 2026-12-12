@@ -1200,3 +1200,7 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 .ed-bld-why .ed-bld-switch { float: right; font-size: 12px; cursor: pointer; }
 .ed-bld-why .ed-bld-rulewhy { font-size: 12px; opacity: 0.75; line-height: 1.35; }
 button#ed-bld-why.on { border-color: rgba(120, 190, 255, 0.9); }
+
+/* Play test's ▾ menu: its line wraps instead of stretching the menu. */
+.ed-play-menu { max-width: 340px; }
+.ed-play-menu #ed-play-line { white-space: normal; }
