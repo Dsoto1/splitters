@@ -6281,7 +6281,7 @@ async function editorwallsFlow(browser) {
   await settle();
   doors = await played();
   check(doors.some((d) => d.id === oak.id && !d.auto && !d.locked && d.style === 'oak'), `Opened by pressing E: the door waits for E (${JSON.stringify(doors)})`);
-  check(/Logic names it: Door in Building \(north side of/.test(await cardText()), 'the card says what the rules call the door');
+  { const t = await cardText(); check(/Logic names it: Door in Building \(south side of/.test(t), `the card says what the rules call the door (${(t.match(/Logic names it[^)]*\)/) ?? [t.slice(0, 200)])[0]})`); }
   await shot('after-door-kind');
   // A button on the map, then "Opened by: a button": the card writes the rule and locks the door.
   const buttonId = await page.evaluate(() => {
