@@ -64,7 +64,7 @@ import {
   type SeatView,
 } from './vehicles.ts';
 import { followGuide, type Guide } from './guides.ts';
-import { GLASS, LOUD, NOTICE, NoticeMeter, STEPS, noticeRate, type NoticeSighting } from './notice.ts';
+import { LOUD, NOTICE, NoticeMeter, STEPS, THROUGH_GLASS, noticeRate, type NoticeSighting } from './notice.ts';
 import type { LightField } from './light.ts';
 import { TurnController, turnSkillFrom } from './turn.ts';
 
@@ -4242,8 +4242,8 @@ export class BotBrain {
       const d = horizontalDistance(st.pos, me) + Math.abs(st.pos.y - me.y) * 2;
       if (d >= st.range) continue;
       if (!(hostile ??= slotsOf(view.others)).has(st.by)) continue;
-      // Through a wall or glass, less far (GLASS: a ray only for a step past GLASS.wall of its range).
-      if (BOT_SWITCHES.glass && d > st.range * GLASS.wall && !this.hearsThrough(view, st.pos, d, st.range, 1.2)) continue;
+      // Through a wall or glass, less far (THROUGH_GLASS: a ray only for a step past THROUGH_GLASS.wall of its range).
+      if (BOT_SWITCHES.glass && d > st.range * THROUGH_GLASS.wall && !this.hearsThrough(view, st.pos, d, st.range, 1.2)) continue;
       const level = this.notice.bump(st.by, tick, STEPS.fill * (1 - d / st.range));
       this.setGlimpse(st.pos.x, st.pos.y + 1.2, st.pos.z, tick, st.by, level);
       if (level >= 1) this.enemies.note(st.by, st.pos, tick, 'heard');
@@ -4254,7 +4254,7 @@ export class BotBrain {
    * They gave themselves away: fired within earshot of it lately (a noise of theirs it is within range of), or a round
    * of theirs just passed it or hit it (the shot's origin within a couple of metres of them): GAVE_AWAY. A quiet shot
    * (notice.ts LOUD: a suppressed gun) gives them away at once only within LOUD.quietInstant of its range; further, in
-   * range, GAVE_HEARD (the meter fills fast). Heard through glass (the last cast), its range is GLASS.hear of it.
+   * range, GAVE_HEARD (the meter fills fast). Heard through glass (the last cast), its range is THROUGH_GLASS.hear of it.
    */
   private gaveAway(view: BotWorldView, o: CombatantView, head: Vec3): number {
     const tick = view.tick;
@@ -4262,7 +4262,7 @@ export class BotBrain {
     const noises = view.noises;
     let heard = GAVE_NONE;
     if (noises) {
-      const glass = BOT_SWITCHES.glass && this.notice.glassOf(o.slot) ? GLASS.hear : 1;
+      const glass = BOT_SWITCHES.glass && this.notice.glassOf(o.slot) ? THROUGH_GLASS.hear : 1;
       // (Newest last: back from the end until they are too old.)
       for (let i = noises.length - 1; i >= 0; i--) {
         const n = noises[i]!;
@@ -4287,8 +4287,8 @@ export class BotBrain {
 
   /**
    * A sound `d` m off (its range `range`; `lift` m over `at`: a step's feet to its chest, a shot's eye 0) heard past
-   * GLASS.wall of its range: heard if the line from its ear to it is
-   * clear (glass on it: within GLASS.hear of the range), not through a wall. One or two rays.
+   * THROUGH_GLASS.wall of its range: heard if the line from its ear to it is
+   * clear (glass on it: within THROUGH_GLASS.hear of the range), not through a wall. One or two rays.
    */
   private hearsThrough(view: BotWorldView, at: Vec3, d: number, range: number, lift: number): boolean {
     const me = view.self.pos;
@@ -4301,7 +4301,7 @@ export class BotBrain {
     to.y = at.y + lift;
     to.z = at.z;
     if (!view.physics.lineOfSight(ear, to)) return false;
-    return d <= range * GLASS.hear || !view.physics.glassPanes || !view.physics.glassBetween(ear, to);
+    return d <= range * THROUGH_GLASS.hear || !view.physics.glassPanes || !view.physics.glassBetween(ear, to);
   }
 
   private readonly earAt = { x: 0, y: 0, z: 0 };
@@ -5699,7 +5699,7 @@ export class BotBrain {
     if (view.noises?.length && !best) {
       const hostile = slotsOf(view.others);
       let loud: { pos: Vec3; tick: number; d: number } | null = null;
-      // Through a wall or glass a sound carries less far (notice.ts GLASS): one heard only past GLASS.wall of its range
+      // Through a wall or glass a sound carries less far (notice.ts THROUGH_GLASS): one heard only past THROUGH_GLASS.wall of its range
       // (the nearest such, when nothing nearer is heard plainly) is checked with a ray from its ear, once a look.
       const walls = BOT_SWITCHES.glass;
       let far: NoiseView | null = null;
@@ -5709,7 +5709,7 @@ export class BotBrain {
         const d = horizontalDistance(n.pos, me.pos) + Math.abs(n.pos.y - me.pos.y) * 2;
         if (d > n.range || d < 3) continue;
         if (this.unreachable && view.tick < this.unreachable.until && horizontalDistance(n.pos, this.unreachable.pos) < 8) continue;
-        if (walls && d > n.range * GLASS.wall) {
+        if (walls && d > n.range * THROUGH_GLASS.wall) {
           if (d < farD) {
             far = n;
             farD = d;
@@ -7024,7 +7024,7 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * (pastHulls), Fireteams' CTF squad roles (squadDefend: the smallest of 4+ squads defends; off: Part 2's
  * fit-in-the-defenders rule), and the 2026-12-11 review's fixes 4 (pickupClaims: claims and reach), 5 (sniperStay: staying while it pays), 9 (engageKeep) and 10 (fightRead: bots read the fight), and fix 4's follow-up
  * (quietHunt: a squad on the enemy's side with no contact there looks for them elsewhere, director.ts ENEMY_SIDE_NEAR),
- * and the senses (2026-12-12, notice.ts): darkness (light.ts), quietGuns (LOUD) and glass (GLASS, sight and hearing).
+ * and the senses (2026-12-12, notice.ts): darkness (light.ts), quietGuns (LOUD) and glass (THROUGH_GLASS, sight and hearing).
  */
 export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, darkness: true, quietGuns: true, glass: true };
 

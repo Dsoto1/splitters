@@ -1051,6 +1051,23 @@ host sends them only in the player's own private state (`me.nb`, in tenths, at m
 The eye eases in and out (alpha 0.3 to 0.7, 0.5 with Reduce flashing on), never blinks and has no flash. It has a
 moment in the flicker check (`noticed`, flow `flashing6`).
 
+**Darkness, quieter guns and glass** (2026-12-12; QUEUE "Later, bot perception"; switches `BOT_SWITCHES.darkness`,
+`quietGuns`, `glass` in brain.ts; tests `packages/shared/test/botSenses.test.ts`):
+
+| Sense | Rule |
+|---|---|
+| Darkness (`bots/light.ts` `DARK`) | how dark the spot the enemy stands on is, 0 lit to 1 black: outdoors the hour's darkness (the match's day cycle on the match tick, as the client's clock: `darkAt`, 0 by day, 1 at night); under cover (a ceiling, roof or floor above: `underCover`) at least `indoor` 0.45; less what the map's lights light (full within `lampFull` half their range, fading to their edge, times their intensity up to 1; a light that starts off stays off). The meter fills at 1 - 0.7 x darkness (`rate` 0.3 at full dark), and past `reach` 30 m / darkness (30 m at full dark, 67 m in an unlit room by day) not at all by sight. |
+| Quieter guns (`notice.ts` `LOUD`, `SHOT_HEARD` 45 m) | a shot is heard over 45 m x the gun's loudness x its attachments' `heard`: the weapon's own `heard` (the Desert Carbine, suppressed, 0.45), else its gunplay family's (machine gun 1.5, precision 1.4, shotgun 1.3, marksman 1.25, battle rifle 1.2, revolver 1.15, rifle 1, SMG and machine pistol 0.9, pistol 0.85), else its category's (launchers 1.6, snipers and shotguns 1.3, special 0.8, melee 0.3). A shot of at least `loudEnough` 0.8 gives the shooter away at once anywhere it is heard, as before; a quieter one (any suppressed gun) only within `quietInstant` 0.35 of its range, and past that, still within it, the meter fills `quietFill` 5 times as fast. |
+| Glass (`notice.ts` `THROUGH_GLASS`, `PhysicsWorld.glassBetween`) | someone seen through a pane (a window, a glass block; one ray, cast with the share shown and only on maps with panes) fills the meter at `sight` 0.5. A sound (a shot, a step) heard past `wall` 0.6 of its range is checked with a ray from the bot's ear: through a wall not heard, through glass heard within `hear` 0.8 of its range. |
+
+Measured (the test's open yard, a normal bot looking straight at a crouched, still player 20 m off): by day 1.3 s, at
+night 4.9 s, at night under a lamp 1.3 s, at night 40 m off never (firing still at once). Standing, through a pane
+1.7 s against 0.77 s in the open. A rifle fired behind a bot 30 m off is heard, the suppressed carbine not; a rifle
+40 m off behind a pane not. In sight 25 m off, firing the rifle gives the player away at 1.3 s, the carbine (heard
+over 20 m) not (as if not firing); 15 m off at night, the carbine fills the meter in 0.6 s of the first shot against
+3.2 s not firing. Not modelled: weapon lights and muzzle flash (the sim doesn't know whether a beam is on; firing gives
+the shooter away anyway), lights switched by logic, night-sight characters (the client's look only).
+
 **Debug view:** over each bot, up to two partial meters ("? Name ######.... 60%").
 Pictures: `docs/pictures/bots-notice-roof.jpg` (a player crouched on a roof 7 m up, `?botdebug=1`: the bot below is at
 54% and on its way to check), `docs/pictures/bots-notice-eye.jpg` (two bots filling, the eyes toward each).

@@ -14,7 +14,7 @@ import { darkFactor } from './light.ts';
  * miss from them, a vehicle or a machine, and anyone it noticed and saw within its memory.
  *
  * Three senses on top (2026-12-12; docs/BOTS.md, "Noticing"): someone in the dark is noticed more slowly and from
- * less far (light.ts DARK), someone behind glass more slowly (GLASS), and how far a shot is heard, and whether it gives
+ * less far (light.ts DARK), someone behind glass more slowly (THROUGH_GLASS), and how far a shot is heard, and whether it gives
  * the shooter away at once, goes by the gun's loudness (LOUD). Each has a switch (brain.ts BOT_SWITCHES darkness,
  * quietGuns, glass).
  *
@@ -109,7 +109,7 @@ export const STEPS = {
  * through a wall (no clear line from the bot to the sound) `wall` of it (a wall's ray is cast only for a sound past
  * that share of its range: nearer it is heard either way).
  */
-export const GLASS = {
+export const THROUGH_GLASS = {
   sight: 0.5,
   hear: 0.8,
   wall: 0.6,
@@ -225,7 +225,7 @@ export function noticeRate(s: NoticeSighting): number {
     s.skill *
     Math.max(1, s.alert) *
     (s.dark ? darkFactor(s.dark, s.dist) : 1) *
-    (s.glass ? GLASS.sight : 1)
+    (s.glass ? THROUGH_GLASS.sight : 1)
   );
 }
 

@@ -11,6 +11,9 @@ made only on a commit that passed CI on a check branch.
 - **Bots hear footsteps:** sprinting and hard landings carry about 15 m, walking about 7 m; crouch-walking is silent. A bot that hears you turns to look but doesn't know where you are yet.
 - **Bots check before they fight:** a bot that half-noticed you walks a few metres toward where it saw something to look, and fights only once it is sure.
 - **Bots remember where shots came from:** they come for that spot the long way round, off your line of fire, or lob a grenade in.
+- **Bots see less in the dark:** at night or in an unlit room a bot takes longer to notice you and doesn't spot you far off at all; under a lamp you're as plain as by day. Firing still gives you away.
+- **Quieter guns are harder to place:** a suppressed gun is heard about half as far as a rifle and only gives you away at once up close; machine guns, shotguns and launchers carry further.
+- **Glass slows a bot's eye:** someone behind a window is noticed about half as fast, and shots and steps carry less far through glass and walls.
 - **The noticed cue:** a small calm eye at the screen's edge shows a bot that is starting to notice you, and opens as it does; Options → HUD → Noticed cue (on by default).
 - Split screen: its own entry on the main menu; the loading screen covers the whole screen until everyone is in; the weapon wheel opens in its player's own view.
 - Split screen for two: the second player has their own minimap, objective markers, low-health warning and damage numbers.
