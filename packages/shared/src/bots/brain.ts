@@ -1499,6 +1499,8 @@ export class BotBrain {
       this.state = 'dead';
       this.doing = 'dead';
       this.meantToMove = false;
+      // (Fallen while pressing: its next life has nothing to press yet.)
+      if (this.option === OPT_PRESS) this.option = OPT_FIGHT;
       return { seq, forward: 0, right: 0, yaw: this.yaw, pitch: this.pitch, buttons: 0 };
     }
     // Own movement and pain.
@@ -2436,6 +2438,9 @@ export class BotBrain {
       } else if (this.keepEngaged(goal, tick)) put(OPT_FIGHT, KEPT_WEIGHT);
       else if (this.fallback && tick < this.fallback.until && !underFire) put(OPT_REGROUP, REGROUP_WEIGHT);
     }
+    // Pressing ends when anything else is chosen (and with its life: think): the mark is the fight's again, so a bot
+    // that pressed and is then hurt looks for cover as any other (decideNow), and has to earn the next press anew.
+    if (best !== OPT_PRESS && this.option === OPT_PRESS) this.option = OPT_FIGHT;
     switch (best) {
       case OPT_MOUNT:
         this.state = 'mount';
