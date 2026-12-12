@@ -3,6 +3,8 @@ import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import type { MinimapBlip } from './minimap.ts';
+import { PingBoard } from './pings.ts';
+import { SquadHud, type SquadMate } from './squadHud.ts';
 import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { Hud } from './hud.ts';
@@ -43,7 +45,10 @@ export interface SeatHost {
   makeLocal(slot: () => number, hud: Hud): LocalPlayer | null;
   /** Everyone as drawn this frame, the minimap's dots for a player, and the scenario's marked objective. */
   poses(): readonly { slot: number; x: number; y: number; z: number; alive: boolean; yaw: number; pitch: number }[];
-  minimapBlips(slot: number, hud: Hud, poses: readonly { slot: number; x: number; y: number; z: number; alive: boolean }[], uav: boolean): MinimapBlip[];
+  minimapBlips(slot: number, hud: Hud, poses: readonly { slot: number; x: number; y: number; z: number; alive: boolean }[], uav: boolean, pings: PingBoard, squad: SquadHud): MinimapBlip[];
+  /** A squadmate's card (name, character, health, alive), and a character's portrait. */
+  squadMate(slot: number, hud: Hud): SquadMate;
+  portraitOf(look: string): Promise<string>;
   objectivePoint(): Vec3 | null;
   /** Whom someone out of play may watch (teammates only in a team match that others play in…). */
   spectateRule(pureSpectator: boolean): SpectateRule;
@@ -103,6 +108,9 @@ export class SeatPlayer {
   private readonly specCam = new SpectatorCam();
   /** The team their switch waits for (-1: none), for the pause menu's button. */
   teamPending = -1;
+  /** Their team's pings (markers in their view, dots on their minimap) and, Fireteams, their own squad's panel. */
+  private readonly pings = new PingBoard();
+  private readonly squadHud: SquadHud;
 
   constructor(
     readonly index: number,
@@ -116,6 +124,7 @@ export class SeatPlayer {
     this.seat.input = input;
     this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
     this.wheel = new CategoryWheel(this.seat.hud.box);
+    this.squadHud = new SquadHud(this.seat.hud.box, (look) => host.portraitOf(look));
   }
 
   /** The mode's HUD for this seat (the session makes it when the mode has one and the seat is in the match). */
@@ -146,6 +155,7 @@ export class SeatPlayer {
     this.livedBefore = false;
     this.weaponAsk.clear();
     this.damageNumbers.reset();
+    this.pings.clear();
     // Classes: the class screen comes up as they sit down, and each time they die.
     const input = this.seat.input;
     this.myClass = null;
@@ -192,6 +202,12 @@ export class SeatPlayer {
     hud.setLife(msg.players);
     hud.updateRanks(msg.score, this.slot);
     this.modeHud?.snapshot(msg.md);
+    // Fireteams: their own squad (its order line, their squadmates' cards), and the board's squads.
+    if (msg.fs || this.squadHud.current) {
+      this.squadHud.read(this.slot < 0 ? undefined : msg.fs, this.slot);
+      this.squadHud.update(this.slot, (slot) => this.host.squadMate(slot, hud));
+    }
+    hud.setSquads(msg.fs ?? null);
     const me = msg.players.find((p) => p.s === this.slot);
     if (!me) return;
     this.bodies.set(msg.tick, me);
@@ -239,7 +255,8 @@ export class SeatPlayer {
     const hud = this.seat.hud;
     const me = this.slot;
     this.modeHud?.event(ev);
-    if (ev.e === 'kill') hud.kill(ev.killer, ev.victim, ev.weapon, me, !!ev.hs, !!ev.tk, ev.as);
+    if (ev.e === 'ping') this.pings.event(ev, me, hud);
+    else if (ev.e === 'kill') hud.kill(ev.killer, ev.victim, ev.weapon, me, !!ev.hs, !!ev.tk, ev.as);
     else if (ev.e === 'shot') {
       const hits = ev.hit;
       if (ev.s === me) {
@@ -416,7 +433,8 @@ export class SeatPlayer {
     // Their own minimap, the mode's objectives and markers, the scenario's marker and their damage numbers, all
     // placed in their own view (GameView.project works in the seat in use).
     const poses = host.poses();
-    hud.minimap.update(eye.x, eye.z, input.yaw, this.jam > 0 ? [] : host.minimapBlips(this.slot, hud, poses, this.uav > 0));
+    hud.minimap.update(eye.x, eye.z, input.yaw, this.jam > 0 ? [] : host.minimapBlips(this.slot, hud, poses, this.uav > 0, this.pings, this.squadHud));
+    hud.setPingMarkers(this.pings.markers({ me: this.slot, hud, eye, yaw: input.yaw, poses, project: (p) => view.project(p), now: clock }));
     this.modeHud?.frame(poses as Parameters<ModeHud['frame']>[0], local.alive ? eye : null, input.yaw, now);
     const goal = local.alive ? host.objectivePoint() : null;
     const at = goal ? view.project(goal) : null;
