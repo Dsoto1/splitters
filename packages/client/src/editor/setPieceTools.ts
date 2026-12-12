@@ -21,6 +21,8 @@ import {
   buildingDefinition,
   renameBuildingCommand,
   setRoofCommand,
+  plinthCommand,
+  PLINTH_HEIGHTS,
   setRuleCommand,
   digBasementCommand,
   stairKindCommand,
@@ -1431,6 +1433,18 @@ export class SetPieceTools {
     roof.title = 'Its roof from the footprint (MapMaker 2b): flat with a parapet, none, or a solid wedge over each rectangle of its top rooms (gable, hip, lean-to) or a stepped dome';
     roof.addEventListener('change', () => this.app.run('Building roof', cmdOf(setRoofCommand(this.app.doc, id, roof.value as BuildingData['roof'], this.app.placeLib))));
     el.append(row('Roof', roof));
+    // (v68) Its plinth: the ground floor raised on a base, porch steps at every way out (docs/MAPMAKER_BUILD_TOOL.md).
+    const plinth = document.createElement('select');
+    plinth.id = 'ed-bld-plinth';
+    plinth.append(new Option('None (floor on the ground)', '', false, !b.plinth));
+    for (const h of PLINTH_HEIGHTS) plinth.append(new Option(`${h} m · ${Math.round(h / 0.25)} step${h === 0.25 ? '' : 's'}`, String(h), false, b.plinth === h));
+    plinth.title = 'Raises the building on a solid base, with steps from every ground-floor door, arch and open side down to the ground. Not with a basement';
+    plinth.addEventListener('change', () => {
+      const r = this.app.run('Building plinth', cmdOf(plinthCommand(this.app.doc, id, plinth.value ? Number(plinth.value) : null, this.app.placeLib)));
+      // A refusal (a basement, something in the steps' way) leaves the choice as the building is.
+      if (r === false) plinth.value = b.plinth ? String(b.plinth) : '';
+    });
+    el.append(row('Plinth', plinth));
     // (v63) Its posts where walls meet: from its style (the default), a look, or none (docs/STRUCTURE_DESIGNER.md section 18).
     const posts = document.createElement('select');
     posts.id = 'ed-bld-posts';
