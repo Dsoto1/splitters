@@ -872,7 +872,12 @@ applies the choice).
   way to a goal takes the health, armour or ammo it needs within its detour (8-20 m by how much it cares for
   objectives).
 - King of the Hill's goal is one to hold (it was pushed, in an earlier try): bots on the hill look into what happens
-  near it, not gunfire across the map, and keep taking cover when shot at.
+  near it, not gunfire across the map, and keep taking cover when shot at. **Since mode fixes 1 (2026-12-12)** the
+  hill has keepers (`KothMode.hillKeepers`): half of a side holding it (at least 2, by slot), all of a side that
+  doesn't. A keeper's goal is pushed and stood on (`OrderGoal.stand`): in a fight it makes for the hill whatever the
+  range and fights from on it (no closing in, backing off or cover off it), and leaves it only for what happens on it
+  or within 1.5 m of its edge (`STAND_NOTICE`). The rest hold round it as before. The hill went from empty 69 % of the
+  time to the numbers in docs/bots/2026-12-12-mode-fixes1.md.
 
 ### Hurt bots retreat (measured, Phase C item 0)
 A bot under its self-preservation share of its health (`BotBrain.hurt`: selfPreservation × 0.6 of full health, 0.8 for
@@ -1656,9 +1661,12 @@ owner's anchors (2026-11-06): Team Deathmatch 4v4 about 40 points in 10 minutes,
   50 for 16, 70 for 32, 80 for 48. The leader's kill rate grows about as √players.
 - **Capture the Flag:** 3 captures as before (the leading team takes 0.1–0.5 a minute), the time by team size as in
   Team Deathmatch.
-- **King of the Hill:** 12 hill seconds a minute of the time: 120 in 10 minutes as before, 180 in 15, 240 in 20 (the
-  leading team holds the hill 5–21 s a minute on the shipped maps: Diamond Park 5–8, St. John's 9–21).
-- Rounds modes (Elimination, Bomb, Hostage Rescue), co-op, Zombies, Fort Wars and Disc Arena keep their own.
+- **King of the Hill:** 20 hill seconds a minute of the time: 200 in 10 minutes, 300 in 15, 400 in 20 (12 a minute
+  until 2026-12-12, when the leading team held the hill 5–21 s a minute; with bots keeping to the hill, mode fixes 1:
+  docs/bots/2026-12-12-mode-fixes1.md, 180 came in 6–8 minutes of a 15-minute match).
+- **Bomb and Hostage Rescue:** first to 4 rounds, the time by team size as in Team Deathmatch; **Elimination:** its 5
+  rounds, the time by team size, rounds of 150 s from 12 a side (mode fixes 1).
+- Co-op, Zombies, Fort Wars and Disc Arena keep their own.
 
 **Measuring.** `pnpm bot-report` prints each match's team scores and its top bot's kills (the `scores:` line, with
 the leading team's points a minute; `teams` and `top` in `--json` rows). It plays with no score limit or time, so a

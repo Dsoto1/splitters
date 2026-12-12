@@ -21,7 +21,7 @@ import {
   type GameEvent,
   type MapDocument,
 } from '../src/index.ts';
-import { CtfMode, ElimMode, KothMode, Match, initNavigation, type Combatant } from '../src/match.ts';
+import { CtfMode, ElimMode, KothMode, Match, elimRoundSeconds, initNavigation, onHill, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -277,6 +277,54 @@ describe('King of the Hill', () => {
     expect(match.snapshot([]).md!.hl![0]).toBe(match.map.entities.findIndex((e) => e.id === 'hill_2'));
   });
 
+  it('bots keep to the hill: a share of the side holding it, all of a side that does not (mode review fix 2)', () => {
+    const match = new Match(modeMap('core.koth', hills), { ...DEFAULT_KOTH_RULES, scoreLimit: 0 });
+    for (let i = 0; i < 8; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, false, { look: 'core.dale' });
+    const koth = match.mode as KothMode;
+    const side = (t: Faction) => match.combatants().filter((c) => c.faction === t.id).sort((a, b) => a.slot - b.slot);
+    const [as, bs] = [side(A), side(B)];
+    expect(as.length).toBe(4);
+    expect(bs.length).toBe(4);
+    // Nobody on it: everyone keeps to it, on it (push and stand), within the hill.
+    for (const c of [...as, ...bs]) {
+      const g = koth.botGoal(c)!;
+      expect(g).toMatchObject({ pos: koth.hill.pos, push: true, stand: true });
+      expect(g.radius).toBeLessThanOrEqual(koth.hill.radius);
+    }
+    // A holds it: half of A (at least two, the same ones while they live) keep to it, the rest hold round it; all of B
+    // keep to it, to step on and contest it.
+    for (const c of as) place(c, 8, 0);
+    for (const c of bs) place(c, 16, 0);
+    steps(match, 1);
+    expect(koth.holder).toBe(A.id);
+    expect(as.map((c) => !!koth.botGoal(c)!.stand)).toEqual([true, true, false, false]);
+    expect(koth.botGoal(as[3]!)).toEqual({ pos: koth.hill.pos, radius: expect.any(Number) });
+    expect(bs.every((c) => koth.botGoal(c)!.stand)).toBe(true);
+    // A keeper down: the next one keeps to it.
+    kill(match, as[0]!);
+    steps(match, 1);
+    expect(as.slice(1).map((c) => !!koth.botGoal(c)!.stand)).toEqual([true, true, false]);
+  });
+
+  it('a hill keeper in a fight stays on the hill and fights from it (mode review fix 2)', () => {
+    const match = new Match(modeMap('core.koth', hills), { ...DEFAULT_KOTH_RULES, scoreLimit: 0, hillSeconds: 600 });
+    const bot = match.addBot('keeper', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, false, { look: 'core.dale' })!;
+    const foe = match.addHuman('foe')!;
+    const koth = match.mode as KothMode;
+    expect(bot.faction).not.toBe(foe.faction);
+    place(bot, 8, 0);
+    let on = 0;
+    const ticks = 6 * TICK_RATE;
+    for (let i = 0; i < ticks; i++) {
+      if (foe.alive) place(foe, 15, 1.5);
+      foe.health = Math.max(foe.health, 50);
+      match.step();
+      if (bot.alive && onHill(koth.hill, bot.move.pos)) on++;
+    }
+    expect((bot.bot as unknown as { lastTargetTick: number }).lastTargetTick).toBeGreaterThan(0);
+    expect(on / ticks).toBeGreaterThan(0.9);
+  });
+
   it('ends the round at the score limit and needs a hill to be offered', () => {
     const match = new Match(modeMap('core.koth', hills), { ...DEFAULT_KOTH_RULES, scoreLimit: 2 });
     const a = match.addHuman('a')!;
@@ -315,6 +363,23 @@ describe('Elimination', () => {
     kill(match, b2);
     ev = steps(match, 1);
     expect(ev).toContainEqual({ e: 'round_end', winner: null, team: A.id });
+  });
+
+  it('runs a round 120 s, 150 s from 12 a side (mode review fix 1: big maps ran their rounds to the clock)', () => {
+    expect([2, 8, 11, 12, 24].map(elimRoundSeconds)).toEqual([120, 120, 120, 150, 150]);
+    const match = new Match(modeMap('core.elim'), DEFAULT_ELIM_RULES);
+    match.addHuman('a');
+    match.addHuman('b');
+    const elim = match.mode as ElimMode;
+    expect(elim.roundSeconds()).toBe(120);
+    // The round ends on its clock with both still standing: a drawn round, then the next one.
+    let ev = steps(match, 120 * TICK_RATE - 3);
+    expect(ev.some((e) => e.e === 'elim' && e.a === 'win')).toBe(false);
+    ev = steps(match, 5);
+    expect(ev).toContainEqual({ e: 'elim', a: 'win', round: 1, team: null });
+    const big = new Match(modeMap('core.elim'), DEFAULT_ELIM_RULES);
+    for (let i = 0; i < 24; i++) big.addHuman(`p${i}`);
+    expect((big.mode as ElimMode).roundSeconds()).toBe(150);
   });
 
   it('respawns as normal while only one team has players (warm-up)', () => {
