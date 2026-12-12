@@ -160,6 +160,8 @@ export class CtfBotPlan {
   readonly runs = new Map<string, RunGroup>();
   /** Per team: the last tick it had the enemy flag (taken, carried); a fresh run group goes RUN.resend seconds after. */
   readonly lastTake = new Map<string, number>();
+  /** The flags are RUN.pushFrom or more apart: run groups fight their way (ctfBotGoal). */
+  long = false;
   /** Run groups sent so far, per team (measuring). */
   readonly runsSent = new Map<string, number>();
 
@@ -221,6 +223,7 @@ export class CtfBotPlan {
         if (at) this.threat.set(f.team, { ...at });
       }
     }
+    this.long = CtfBotPlan.longTrip(flags);
     if (CTF_RUN_SWITCH.on) this.updateRuns(tick, everyone, flags);
     else this.runs.clear();
   }
@@ -281,7 +284,7 @@ export class CtfBotPlan {
 
   /** Keeping together: a member further ahead of the group's rearmost than the gap waits where it is (not near the flag). */
   private pace(run: RunGroup, everyone: readonly Combatant[], enemy: FlagRt): void {
-    const gap = RUN.gap;
+    const gap = this.long ? 0 : RUN.gap;
     for (const slot of run.waiting.keys()) if (!run.members.has(slot)) run.waiting.delete(slot);
     const d = new Map<number, number>();
     for (const slot of run.members) {
@@ -299,6 +302,11 @@ export class CtfBotPlan {
         run.waiting.set(slot, { ...c.move.pos });
       }
     }
+  }
+
+  /** A long trip (the flags RUN.pushFrom apart or more): the run group fights its way there rather than running. */
+  static longTrip(flags: readonly FlagRt[]): boolean {
+    return flags.length >= 2 && horizontalDistance(flags[0]!.base, flags[1]!.base) >= RUN.pushFrom;
   }
 
   /** Whether a bot is on its team's run for the enemy flag now (a run group's member). */
@@ -382,7 +390,7 @@ export function ctfBotTookFlag(c: Combatant): void {
 export function ctfBotAwareness(c: Combatant, flags: readonly FlagRt[], plan?: CtfBotPlan): number {
   if (flags.some((f) => f.carrier === c.slot)) return CARRIER_AWARENESS;
   // On a run: only what is in its way (or at the flag when it gets there).
-  return plan?.onRun(c) ? RUN.aware : Infinity;
+  return plan?.onRun(c) ? (plan.long ? RUN.pushAware : RUN.aware) : Infinity;
 }
 
 export function ctfBotGoal(c: Combatant, flags: readonly FlagRt[], plan: CtfBotPlan): BotGoal | null {
@@ -415,6 +423,9 @@ export function ctfBotGoal(c: Combatant, flags: readonly FlagRt[], plan: CtfBotP
   // On a run (mode review fix 3): for the flag, nothing on the way worth stopping for, shooting what's in its way.
   const wait = plan.onRun(c) ? plan.runs.get(c.faction!)!.waiting.get(c.slot) : undefined;
   if (wait) return { pos: wait, radius: 3, watch: enemy.pos };
+  // (A long trip: fighting on the move by the straight way; a group that ran it without shooting back, or by a lane, was
+  // shot down on the way on Capitol Mall.)
+  if (plan.onRun(c) && plan.long) return { pos: enemy.pos, radius: 0.5, push: true, detour: 0 };
   if (plan.onRun(c)) return { pos: enemy.pos, radius: 0.5, push: true, detour: 0, run: true, lane: plan.runs.get(c.faction!)!.lane };
   return { pos: enemy.pos, radius: 0.5, push: true };
 }
