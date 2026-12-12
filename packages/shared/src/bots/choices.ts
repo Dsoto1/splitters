@@ -53,6 +53,8 @@ export const POST_WEIGHT = 1.35;
 export const SCOPE_WEIGHT = 2.8;
 /** On the way to an objective (OrderGoal.push): noises and enemies that slipped away only this close are worth turning aside for (m). */
 export const PUSH_NOTICE = 12;
+/** A bot standing on its goal (OrderGoal.stand: a hill keeper) leaves it only for something this close to its edge (m). */
+export const STAND_NOTICE = 1.5;
 /** Holding a place (a defender, a guard): what happens this close to it (m, past its radius) is worth going to look at. */
 export const HOLD_NOTICE = 12;
 /** Under a person's order: only what happens this close (m) draws the bot off it. */
@@ -110,13 +112,15 @@ export function goalWeight(g: OrderGoal, p: BotProfile): number {
  * way, a bot under a person's orders only for something within ORDER_NOTICE, one keeping to its way (OrderGoal.push)
  * only for something within PUSH_NOTICE (measured: attackers allowed anything on their way spent 29 % of their time
  * going to noises 20-50 m off, and none got to the flag); one holding a place nothing for what happens close to the
- * place it holds, more the further from it (a CTF defender doesn't leave its flag for a fight 30 m off).
+ * place it holds, more the further from it (a CTF defender doesn't leave its flag for a fight 30 m off); one standing
+ * on it (OrderGoal.stand: a hill keeper) only for something on it or within STAND_NOTICE of its edge.
  */
 export function leaveCost(g: OrderGoal | null, d: number, at: Vec3): number {
   if (!g) return 0;
   if (g.run) return Infinity;
   if (g.order) return d > ORDER_NOTICE ? Infinity : 0;
   if (g.squad) return d > SQUAD_NOTICE ? Infinity : 0;
+  if (g.stand) return horizontalDistance(g.pos, at) - g.radius > STAND_NOTICE ? Infinity : 0;
   if (g.push) return d > PUSH_NOTICE ? Infinity : 0;
   const off = horizontalDistance(g.pos, at) - g.radius;
   return Math.min(1.6, Math.max(0, (off - HOLD_NOTICE) / 12));

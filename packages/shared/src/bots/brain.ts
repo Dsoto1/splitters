@@ -276,6 +276,11 @@ export interface OrderGoal {
   detour?: number;
   /** Run for it (a flag carrier): sprint there and never stop, not for cover, a retreat or a fight (it shoots only at enemies right on it). */
   run?: boolean;
+  /**
+   * Stand on it (King of the Hill's hill keepers, with `push`): in a fight it makes for the goal whatever the range and,
+   * once on it, fights from it (no closing in or backing off past its edge, no cover off it), so it is there to count.
+   */
+  stand?: boolean;
   /** Holding it (CTF defenders): where the enemy comes from, to watch while it moves between spots round it. */
   watch?: Vec3 | null;
   /** A person's order ("Follow me!", "Hold here!", a Fireteams order): it wins over pickups, noises and chases (bots still fight what they see). */
@@ -2388,7 +2393,9 @@ export class BotBrain {
     // open vehicle's riders are exposed (Match.openHull): bullets reach them, so it fights them as anyone else.
     const outgunned = !!target && this.targetMount?.kind === 'vehicle' && !!target.sheltered && !armedForVehicles;
     const coverChance = Math.max(this.arena ? this.tactical * 0.4 : 0.15 + this.tactical * 1.7 + (this.methodical ? 0.3 : 0), outgunned ? 0.4 + this.tactical * 0.6 : 0);
-    if (threat && !this.berserker && !holding && !goal?.run && (this.bound !== null || this.rng() < coverChance)) {
+    // (Standing on a goal: no cover off it.)
+    if (goal?.stand) this.cover = null;
+    else if (threat && !this.berserker && !holding && !goal?.run && (this.bound !== null || this.rng() < coverChance)) {
       const dist = horizontalDistance(me.pos, threat);
       const held = this.heldWeapon(view);
       const lowAmmo = !!held && held.def.magazine > 0 && held.mag <= Math.ceil(held.def.magazine * 0.25);
@@ -2800,6 +2807,28 @@ export class BotBrain {
             }
           }
         }
+        // Standing on it (a hill keeper), a berserker too (it charged in past 7 m and strafed under 10 off the hill: the
+        // keeper's fight had left it out): onto it whatever the range, then fight from it.
+        const keep = view.orderGoal;
+        if (keep?.stand && this.bound !== 'cover' && def?.kind !== 'melee') {
+          if (horizontalDistance(me.pos, keep.pos) > keep.radius + 0.5 || Math.abs(me.pos.y - keep.pos.y) > 2) {
+            const go = this.followPathTo(view, this.orderTarget(view, keep), false);
+            if (go !== null) {
+              moveYaw = go;
+              moveScale = 0.85;
+              backOff = false;
+              strafe = false;
+              sprint = false;
+              stance = 0;
+            }
+          } else if (this.spacing !== 'hold' || moveYaw !== null || sprint) {
+            // (A berserker's sprint in from past 18 m too: on the hill it stands and shoots.)
+            moveYaw = null;
+            backOff = false;
+            strafe = true;
+            sprint = false;
+          }
+        }
         if (!sprint) aimAtTarget(t);
         break;
       }
@@ -2827,8 +2856,9 @@ export class BotBrain {
           if (fl.via && (horizontalDistance(me.pos, fl.via) < 6 || horizontalDistance(me.pos, lk.pos) < horizontalDistance(fl.via, lk.pos))) fl.via = null;
           if (fl.via) to = fl.via;
         }
-        // (Where they fired from, far off, and no lane to flank by: the way round, not up its line of fire.)
-        if (to === lk.pos && this.noticing) to = this.flankVia(view, lk.pos);
+        // (Where they fired from, far off, and no lane to flank by: the way round, not up its line of fire. Not a hill
+        // keeper's: it keeps to its goal.)
+        if (to === lk.pos && this.noticing && !view.orderGoal?.stand) to = this.flankVia(view, lk.pos);
         moveYaw = this.followPathTo(view, to, false);
         // (No way by the lane, or no headway on it: straight for the spot after all.)
         if (to !== lk.pos && (moveYaw === null || this.stalled(view, to))) {
@@ -4140,7 +4170,8 @@ export class BotBrain {
     const tick = view.tick;
     const g = this.glimpse;
     if (!g || tick < this.nextCheck || g.level < NOTICE.check || tick - g.tick > this.difficulty.perceptionIntervalTicks) return;
-    if (this.targetSlot !== null || view.orderGoal?.run || view.self.mounted || (this.heard && this.heard !== this.checkHeard && tick - this.heard.tick < TICK_RATE * 6)) return;
+    // (Not a hill keeper standing on its goal, OrderGoal.stand: it watches from there, the glance turning its look.)
+    if (this.targetSlot !== null || view.orderGoal?.run || view.orderGoal?.stand || view.self.mounted || (this.heard && this.heard !== this.checkHeard && tick - this.heard.tick < TICK_RATE * 6)) return;
     this.nextCheck = tick + NOTICE.checkEvery * TICK_RATE;
     const me = view.self.pos;
     const dx = g.pos.x - me.x;
