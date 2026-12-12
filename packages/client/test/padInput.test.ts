@@ -214,6 +214,29 @@ describe('controller: Menu pauses, View shows the scores, the stick has its own 
     input.dispose();
   });
 
+  it("taps and holds go by the controller's own clock where it is given one, whatever the page's says", async () => {
+    const input = await make();
+    const map = vi.fn();
+    input.onAction.set('bigMap', map);
+    // Its own clock goes 30 ms a poll; the page's a second a frame (by the page's, every press would be a hold).
+    let at = 5000;
+    input.padClock = () => (at += 30);
+    const slow = (...down: number[]) => {
+      now += 1000;
+      held.clear();
+      for (const d of down) held.add(d);
+      input.frame(0.1);
+    };
+    slow();
+    slow(8);
+    slow(8);
+    expect(input.scoreboardShown).toBe(false);
+    slow();
+    expect(map).toHaveBeenCalledTimes(1);
+    expect(input.scoreboardShown).toBe(false);
+    input.dispose();
+  });
+
   it('d-pad up: with no wheel to hold for it marks at once; with the ping wheel on a tap marks and a hold opens the wheel', async () => {
     const UP = 12;
     const input = await make();

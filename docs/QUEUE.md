@@ -66,7 +66,7 @@ Everything else keeps its place below these.
 - `wip/bot-notice`: bots notice hidden players over time (notice meter, footsteps, investigate, remembered firing spots, noticed cue). **Dropped from train check/train-20261211-223930 (run 48891044044): clumpPerf 1.44 against 1.35** (its check runs: 1.354 red, then green after the trim); main has never failed it on CI, so the branch is costlier there than local runs show. Lane A root-causes before it lands; the limit stays.
 - `wip/british-soldier` (the Royal Engineers officer, ladder clips, indoor swing): claim only.
 **Lane B**
-- Split screen step 2 (`wip/split-screen-2`, `wip/split-screen-2-view`).
+- Split screen step 2, the second player's missing pieces: `wip/split-screen-2l` is on Ready to land (2i to 2l); now `wip/split-screen-2m` (their order, chat and ping wheels). Left after it: a vehicle seat's own camera, third person, their own rounds drawn at once, their own ears.
 - `wip/blast-pass` (goo and acid get their own burst, the Blast pass's last piece): green 947023478, next train.
 - M · B · **Core-feel pass, the builds** (owner, 2026-12-11: "All recs good with me" on docs/core-feel/2026-12-11-review.md's 12 decisions): `wip/core-feel-guns` (no dropped clicks, spread recovery, a crosshair that shows spread, armour-break and kill feedback, the gun report repaired), `wip/core-feel-move` (slides, ladders, jump forgiveness, the roll, 8 s of sprint, a small slide-jump bonus), `wip/core-feel-bots` (sprint between fights, targets held through a blink, no spraying past range; after `wip/bot-notice`), then speed and the gun tuning. HANDOFF has the claims.
 

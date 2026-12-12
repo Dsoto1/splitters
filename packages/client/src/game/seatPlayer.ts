@@ -193,6 +193,9 @@ export class SeatPlayer {
     this.damageNumbers.reset();
     this.pings.clear();
     this.squadLed = null;
+    // (A wheel left open by the player who sat here goes with them.)
+    this.seat.input?.closeWheel(false);
+    for (const w of [this.wheel, this.orderWheel, this.chatWheel, this.pingWheel]) w.hide();
     // Classes: the class screen comes up as they sit down, and each time they die.
     const input = this.seat.input;
     this.myClass = null;

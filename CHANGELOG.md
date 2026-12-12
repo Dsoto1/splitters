@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen for two: the second player has their own ping wheel and quick messages (hold d-pad up), and their own order wheel when they lead a fireteam.
+- Controllers: A no longer makes you jump when it sends a quick message from the wheel, and that wheel now says how to use it.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
 - Split screen for two: the second player has their own kill cam, and while out of play follows other players or flies the free camera (Y) in their own view.

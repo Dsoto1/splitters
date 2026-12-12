@@ -57,7 +57,7 @@ from it, and **Options → Controls** rebinds them.
 | Use, get in or out (hold: resupply) | RB |
 | Throw (hold to aim) | LB |
 | Sprint | L3 |
-| Ping; held: the quick-chat wheel (Fireteams lead: the order wheel) | D-pad up |
+| Ping (a tap); held: the ping wheel, whose last slice opens the quick messages (A sends, D-pad up closes); leading a fireteam, held is the order wheel | D-pad up |
 | Respawn / class screen | D-pad down |
 | Third person / vehicle camera | R3 |
 | **Pause menu** (Menu again, or B, resumes) | **Menu (Start)** |
