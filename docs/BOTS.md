@@ -349,6 +349,37 @@ went into cover (as before); GRUNT keeps tight squad spacing and doesn't mind
 crowded regions; EXPLORER weighs unseen regions double; SNIPER and CAMPER
 above.
 
+## Jobs by weapon (December 2026)
+
+Outside the Team Fortress-style Classes setting there are no classes, so a bot's job follows what it carries (owner,
+2026-12-11; `bots/weaponRole.ts`; measured in docs/bots/2026-12-11-roles.md). Jobs are in play wherever roles are
+handed out (6 Player Bots or more, not Fireteams: `BotPlan.arms`).
+
+| Job | Guns (by category and family, never by id) | What it does |
+| --- | --- | --- |
+| Recon | sniper category; marksman and precision families | plays the sniper's part ("Roles"): high ground first (`highTaste` 1), the sniper's posts, picked for their view over the latest contacts and never within 30 m of a teammate's held spot; holds 15–30 s (a sniper by personality 25–50 s); on its spot it calls out every enemy it sees, not only its target; moves on after shots and kills as snipers do; pushes straight for the enemy's side half as often |
+| Support | the lmg family; explosive category | in a fight, keeps firing on where an enemy went out of sight for 2.5 s (not with a launcher in hand); out of a squad, with nowhere to go or a goal to hold, now and then (half the times it could) a covered camp spot over the side's latest contacts for 8–16 s, then 30–50 s before the next; pushes a little less |
+| Assault | rifle category | the main push: a little more often (1.15×) straight for the enemy's side |
+| Assault, close quarters | shotgun category; smg family and category; machine pistols | flanks: the left or right lane rather than the middle, and on a push not the cheapest corridor where another is within twice its price |
+
+- **What it carries:** its newest main gun (slot 3 and up) that names a job and still has rounds; a pickup is added
+  after what it had, so a picked-up gun is the one that counts. Only a sidearm: assault.
+- **The pickup delay:** a fresh life takes its loadout's job at once; after that a different job takes over once the
+  bot has carried it for its own delay, 2.5–5 s (a share fixed per bot: `JobClock`). Walking over guns one after
+  another doesn't flip it.
+- **Personality on top** (`flavoured`): berserkers and the reckless never hold back (recon and support play close
+  quarters); a lone wolf with a rifle flanks; only a patient sort plays recon (`fitsRecon`: a sniper, camper or
+  tactical tag, or a taste for range, and not aggressive), the rest play a scoped gun as assault. Recon for every
+  carrier cut fighting by about a sixth at 32 bots, so it was narrowed (docs/bots/2026-12-11-roles.md). Personality roles stay: a camper camps and a lone wolf roams whatever it
+  carries; a sniper by personality without a recon gun plays its gun's job in the squads (and still goes for a scoped
+  gun nearby first). Recon bots aren't squad members (`roleForJob`).
+- **The team brain** (objective modes' groups) deals its recon pair from recon guns first and its flankers from close
+  quarters first; support stays with the main push, and a member whose gun plainly no longer fits its group (support
+  in the recon pair, recon or support on the flank) is dealt again.
+- **Classes on:** a class bot plays its class (`classJob`), at spawn, without the delay or personality: the Marksman
+  snipes (recon), Defence holds (Breacher, Bulwark, Mechanic: support), Runner and Shade flank (close quarters), the
+  Medic stays with the push (its patient goal, `classes.ts`) and the other Offence classes push (assault).
+
 ## Shooting along a clear line
 
 Every shot starts at the shooter's eye (`Match.fireNow`: hitscan, bullets and
