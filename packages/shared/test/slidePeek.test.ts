@@ -56,14 +56,16 @@ const SLIDING = { forward: 1, buttons: BUTTON_SPRINT | BUTTON_CROUCH };
 const start = (): MoveState => ({ pos: { x: 16, y: 0, z: 2 }, velY: 0, grounded: true });
 
 describe('slide', () => {
-  it('keeps the sprint\'s momentum, slows over about 0.6-0.9 s and ends in a crouch', () => {
+  it('keeps the sprint\'s momentum, slows over about 0.6-0.9 s and ends in a crouch once sprint is let go', () => {
     const physics = yard();
     const ran = play(physics, start(), repeat(SPRINTING, 30));
     expect(ran.sprint).toBe(true);
     const speeds: number[] = [];
     let prev = ran.pos;
     let endedAt = -1;
-    const after = play(physics, ran, repeat(SLIDING, 90), (s, i) => {
+    // (Sprint let go once it is under way: with sprint and forward still held it ends up and sprinting, core-feel M2,
+    // coreFeelMove.test.ts.)
+    const after = play(physics, ran, [...repeat(SLIDING, 2), ...repeat({ forward: 1, buttons: BUTTON_CROUCH }, 88)], (s, i) => {
       speeds.push(Math.hypot(s.pos.x - prev.x, s.pos.z - prev.z) * TICK_RATE);
       prev = s.pos;
       if (endedAt < 0 && i > 0 && !s.slide) endedAt = i;
@@ -73,7 +75,8 @@ describe('slide', () => {
     expect(speeds[0]).toBeGreaterThan(sprintSpeed);
     expect(speeds[0]).toBeLessThan(sprintSpeed * SLIDE.boost * 1.1);
     // Slows all the way down.
-    for (let i = 2; i < 30; i++) expect(speeds[i]).toBeLessThanOrEqual(speeds[i - 1]! + 1e-6);
+    // (Against the faster of the two ticks before: a tick now and then settles short on flat ground, core-feel M4.)
+    for (let i = 2; i < 30; i++) expect(speeds[i]).toBeLessThanOrEqual(Math.max(speeds[i - 1]!, speeds[i - 2]!) + 1e-6);
     const seconds = endedAt / TICK_RATE;
     expect(seconds).toBeGreaterThan(0.6);
     expect(seconds).toBeLessThan(0.9);
