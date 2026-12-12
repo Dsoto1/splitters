@@ -23,7 +23,7 @@ import type { TerrainBrush, TerrainData } from '../map/terrain.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { expandSetPieces, piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
-import { applyBrush, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
+import { applyBrush, brushCarry, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
 import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
@@ -328,7 +328,9 @@ export class MapActions {
     }
     // Flatten levels to the height typed, else to the ground's own height where the stroke starts.
     const target = o.y ?? terrainHeightAt(t, x, z) ?? t.baseY;
-    const step = (now: TerrainData, dt: number) => applyBrush(now, { brush, x, z, radius, strength: brushStepStrength(brush, rate, dt), target, ground, level, seed: o.seed ?? 1, falloff: o.falloff });
+    // (The stroke's fractions, as MapMaker's stroke keeps them: what rounding to whole centimetres takes each frame.)
+    const carry = brushCarry(t);
+    const step = (now: TerrainData, dt: number) => applyBrush(now, { brush, x, z, radius, strength: brushStepStrength(brush, rate, dt), target, ground, level, seed: o.seed ?? 1, falloff: o.falloff, carry });
     // The first frame at 1/30 s as the stroke starts (TerrainTools.startStroke), then one a frame while it is held.
     let now = step(t, 1 / 30);
     const dt = 1 / this.brushFps;

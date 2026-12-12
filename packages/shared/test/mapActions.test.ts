@@ -108,6 +108,14 @@ describe('MapActions', () => {
     m.brush('flatten', 4, 0, { radius: 4, holdMs: 2000, falloff: 0 });
     expect(terrainHeightAt(m.doc.terrain!, 4, 0)).toBeCloseTo(top, 1);
     expect(terrainHeightAt(m.doc.terrain!, 2, 0)).toBeCloseTo(top, 1);
+    // A Flatten held long enough reaches its height exactly (the stroke keeps the fractions rounding takes), level
+    // right across with a hard Falloff, whatever the frame rate and Strength.
+    for (const [fps, strength] of [[30, 1], [60, 0.5], [120, 0.25]] as const) {
+      const pad = onGround(m.doc.terrain!);
+      pad.brushFps = fps;
+      pad.brush('flatten', 4, 0, { y: 2.5, radius: 6, holdMs: 20000, strength, falloff: 0 });
+      for (const [x, z] of [[4, 0], [8, 0], [0, 0], [4, 4]] as const) expect(terrainHeightAt(pad.doc.terrain!, x, z)).toBe(2.5);
+    }
     // The Flatten action is that brush with its height typed.
     const a = onGround(m.doc.terrain!);
     const b = onGround(m.doc.terrain!);

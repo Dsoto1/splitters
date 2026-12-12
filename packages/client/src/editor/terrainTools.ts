@@ -2,6 +2,7 @@ import {
   applyBrush,
   blockBox,
   boxFootprint,
+  brushCarry,
   brushStepStrength,
   coreMaterials,
   FOLIAGE_LEVELS,
@@ -53,7 +54,7 @@ export class TerrainTools {
    * Live sculpt: the document's ground before the stroke and as it is now (committed as one undo step on release),
    * and that ground kept under the floors (what the view shows and the pointer meets while the brush is dragged).
    */
-  stroke: { before: TerrainData; now: TerrainData; shown: TerrainData; target: number; seed: number } | null = null;
+  stroke: { before: TerrainData; now: TerrainData; shown: TerrainData; target: number; seed: number; carry: Float64Array } | null = null;
 
   // ---------------------------------------------------------------- terrain
 
@@ -132,7 +133,8 @@ export class TerrainTools {
     // Flatten to the height typed in the Terrain tab, else to the height where the stroke starts.
     const typed = $<HTMLInputElement>('ed-tr-flatten-y').value.trim();
     const target = typed !== '' && Number.isFinite(Number(typed)) ? Number(typed) : this.terrainHover.y;
-    this.stroke = { before: t, now: t, shown: this.app.view.ground ?? t, target, seed: (Math.random() * 1e9) | 0 };
+    // (`carry`: the fractions rounding to whole centimetres takes each frame, so the brush still reaches its height.)
+    this.stroke = { before: t, now: t, shown: this.app.view.ground ?? t, target, seed: (Math.random() * 1e9) | 0, carry: brushCarry(t) };
     this.strokeStep(1 / 30);
   }
 
@@ -142,7 +144,7 @@ export class TerrainTools {
     const h = this.terrainHover;
     if (!h) return;
     const strength = brushStepStrength(this.terrainBrush, this.brushStrength, dt);
-    s.now = applyBrush(s.now, { brush: this.terrainBrush, x: h.x, z: h.z, radius: this.brushRadius, strength, target: s.target, ground: this.strokeBase ? null : this.terrainMaterial, level: this.foliageLevel, seed: s.seed, falloff: this.brushFalloff });
+    s.now = applyBrush(s.now, { brush: this.terrainBrush, x: h.x, z: h.z, radius: this.brushRadius, strength, target: s.target, ground: this.strokeBase ? null : this.terrainMaterial, level: this.foliageLevel, seed: s.seed, falloff: this.brushFalloff, carry: s.carry });
     // Shown kept under the floors as it is sculpted (the paths are laid in again on release).
     s.shown = this.app.groundShownFor(s.now, false);
     this.app.view.previewTerrain({ ...this.app.viewDoc, terrain: s.shown });

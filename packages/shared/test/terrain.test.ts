@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { NavWorld, initNavigation } from '../src/nav/index.ts';
-import { EditHistory, PhysicsWorld, applyBrush, brushRingMarks, brushStepStrength, brushWeight, buildMapGeometry, initPhysics, loadMap, mapTerrainMesh, newTerrain, paintSlopes, serializeMap, smoothGrid, smoothTerrain, stepMovement, terrainCellAt, terrainHoldMask, terrainHeightAt, terrainPickAt, terrainRaycast, terrainSpacingFor, validateMap, TERRAIN_SURFACES, type MapDocument } from '../src/index.ts';
+import { EditHistory, PhysicsWorld, applyBrush, brushCarry, brushRingMarks, brushStepStrength, brushWeight, buildMapGeometry, initPhysics, loadMap, mapTerrainMesh, newTerrain, paintSlopes, serializeMap, smoothGrid, smoothTerrain, stepMovement, terrainCellAt, terrainHoldMask, terrainHeightAt, terrainPickAt, terrainRaycast, terrainSpacingFor, validateMap, TERRAIN_SURFACES, type MapDocument } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -148,6 +148,44 @@ describe('terrain', () => {
     const picked = terrainPickAt(slope, 7.3, 2.1)!.height;
     expect(picked).toBeCloseTo(terrainHeightAt(slope, 7.3, 2.1)!, 2);
     expect(Math.round(picked * 100)).toBeCloseTo(picked * 100, 6);
+  });
+
+  it('a held brush keeps the fractions rounding takes, so it reaches its height on any screen', () => {
+    // Heights are whole centimetres. Flatten moves the ground a share of the way each frame, so near its height a
+    // frame's step rounds to nothing: held for 10 s at 60 frames a second and the default Strength (50%) it stopped
+    // 7 cm short in the middle and further short toward the edge.
+    const held = (brush: 'flatten' | 'lower' | 'raise', rate: number, fps: number, seconds: number, keep: boolean) => {
+      let t = newTerrain(64, 2);
+      const carry = keep ? brushCarry(t) : undefined;
+      for (let i = 0; i < fps * seconds; i++) t = applyBrush(t, { brush, x: 0, z: 0, radius: 10, strength: brushStepStrength(brush, rate, 1 / fps), target: 3, carry });
+      return t;
+    };
+    const lost = held('flatten', 0.5, 60, 10, false);
+    expect(terrainHeightAt(lost, 0, 0)).toBeCloseTo(2.93, 5);
+    expect(terrainHeightAt(lost, 4, 0)!).toBeLessThan(2.9);
+    // With the stroke's fractions carried from frame to frame it reaches the height, exactly, well out from the middle.
+    const kept = held('flatten', 0.5, 60, 10, true);
+    for (const [x, z] of [[0, 0], [2, 0], [4, 0], [0, -4], [4, 4]] as const) expect(terrainHeightAt(kept, x, z)).toBe(3);
+    // The same at any frame rate and Strength: only how long it takes differs.
+    for (const [rate, fps] of [[1, 30], [1, 120], [0.25, 60], [0.05, 30]] as const) expect(terrainHeightAt(held('flatten', rate, fps, 60, true), 0, 0)).toBe(3);
+    // A low Strength on a fast screen: at 5% and 120 frames a second Raise and Lower did nothing at all (each frame's
+    // quarter centimetre rounded away); they now move the ground at their rate, 0.3 m a second.
+    expect(held('lower', 0.05, 120, 2, false).heights.every((h) => h === 0)).toBe(true);
+    expect(held('raise', 0.05, 120, 2, false).heights.every((h) => h === 0)).toBe(true);
+    expect(terrainHeightAt(held('lower', 0.05, 120, 2, true), 0, 0)).toBeCloseTo(-0.6, 2);
+    expect(terrainHeightAt(held('lower', 0.05, 60, 2, true), 0, 0)).toBeCloseTo(-0.6, 2);
+    expect(terrainHeightAt(held('raise', 0.05, 120, 2, true), 0, 0)).toBeCloseTo(0.6, 2);
+    // The brush's shape holds right out to its edge (the outer ground no longer stays behind).
+    const hill = held('raise', 0.05, 120, 2, true);
+    expect(terrainHeightAt(hill, 8, 0)!).toBeCloseTo(0.6 * (0.5 + 0.5 * Math.cos(Math.PI * 0.8)), 2);
+    // Without the fractions (one application, as the whole-map tools and old callers make) nothing changes.
+    const once = { brush: 'raise', x: 0, z: 0, radius: 10, strength: 0.137 } as const;
+    expect(applyBrush(newTerrain(64, 2), { ...once, carry: brushCarry(newTerrain(64, 2)) }).heights).toEqual(applyBrush(newTerrain(64, 2), once).heights);
+    // The limits still hold, and nothing is owed past them.
+    const carry = brushCarry(newTerrain(64, 2));
+    const top = applyBrush(newTerrain(64, 2), { brush: 'raise', x: 0, z: 0, radius: 10, strength: 500, falloff: 0, carry });
+    expect(Math.max(...top.heights)).toBe(20000);
+    expect(Math.max(...carry.map(Math.abs))).toBe(0);
   });
 
   it('a held brush moves the ground at a steady rate, whatever the frames', () => {

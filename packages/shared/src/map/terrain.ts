@@ -468,7 +468,17 @@ export interface BrushStroke {
    * their whole radius whatever it is.
    */
   falloff?: number;
+  /**
+   * A held stroke's fractions, one per height, all zero as the stroke starts (`brushCarry`): what rounding to whole
+   * centimetres took from each point on the frames before, given back on this one. With it a brush moves the ground
+   * by what it should however short the frames; without it a frame's step under half a centimetre is lost (Flatten
+   * stops short of its height, a low Strength does nothing on a fast screen). Changed in place: it is the stroke's.
+   */
+  carry?: Float64Array;
 }
+
+/** A stroke's fractions for `BrushStroke.carry`: one per height, zero. */
+export const brushCarry = (t: Pick<TerrainData, 'heights'>): Float64Array => new Float64Array(t.heights.length);
 
 /** A sculpt brush's strength (0..1) at `d` of its radius from the centre (0 the centre, 1 the edge), for a falloff (BrushStroke.falloff). */
 export function brushWeight(d: number, falloff = 1): number {
@@ -530,7 +540,8 @@ export function applyBrush(t: TerrainData, s: BrushStroke): TerrainData {
   const r0 = Math.max(0, Math.floor((s.z - s.radius - t.origin[1]) / t.spacing));
   const r1 = Math.min(t.rows - 1, Math.ceil((s.z + s.radius - t.origin[1]) / t.spacing));
   const weight = (x: number, z: number) => brushWeight(hypot(x - s.x, z - s.z) / s.radius, s.falloff);
-  const clampCm = (v: number) => Math.round(Math.max(-5000, Math.min(20000, v)));
+  const clamp = (v: number) => Math.max(-5000, Math.min(20000, v));
+  const clampCm = (v: number) => Math.round(clamp(v));
   if (s.brush === 'paint') {
     if (s.ground && !isGroundMaterial(s.ground)) return t;
     const slot = groundIndex(t, s.ground ?? null);
@@ -574,16 +585,19 @@ export function applyBrush(t: TerrainData, s: BrushStroke): TerrainData {
       if (w <= 0) continue;
       const i = r * t.cols + c;
       const h = t.heights[i]!;
+      // The height the brush works from: the stored centimetres, with the fraction a held stroke still owes this point.
+      const from = s.carry ? h + s.carry[i]! : h;
+      let to = from;
       switch (s.brush) {
         case 'raise':
-          heights[i] = clampCm(h + s.strength * 100 * w);
+          to = from + s.strength * 100 * w;
           break;
         case 'lower':
-          heights[i] = clampCm(h - s.strength * 100 * w);
+          to = from - s.strength * 100 * w;
           break;
         case 'flatten': {
           const target = ((s.target ?? t.baseY) - t.baseY) * 100;
-          heights[i] = clampCm(h + (target - h) * Math.min(1, s.strength) * w);
+          to = from + (target - from) * Math.min(1, s.strength) * w;
           break;
         }
         case 'smooth': {
@@ -598,7 +612,7 @@ export function applyBrush(t: TerrainData, s: BrushStroke): TerrainData {
               n++;
             }
           }
-          heights[i] = clampCm(h + (sum / n - h) * Math.min(1, s.strength) * w);
+          to = from + (sum / n - from) * Math.min(1, s.strength) * w;
           break;
         }
         case 'roughen': {
@@ -606,10 +620,12 @@ export function applyBrush(t: TerrainData, s: BrushStroke): TerrainData {
           let k = (Math.imul(c, 73856093) ^ Math.imul(r, 19349663) ^ Math.imul(s.seed ?? 1, 83492791)) >>> 0;
           k = Math.imul(k ^ (k >>> 13), 0x5bd1e995) >>> 0;
           const n = ((k ^ (k >>> 15)) >>> 0) / 4294967296 - 0.5;
-          heights[i] = clampCm(h + n * 2 * s.strength * 100 * w);
+          to = from + n * 2 * s.strength * 100 * w;
           break;
         }
       }
+      heights[i] = clampCm(to);
+      if (s.carry) s.carry[i] = clamp(to) - heights[i]!;
       if (heights[i] !== h) moved = true;
     }
   }

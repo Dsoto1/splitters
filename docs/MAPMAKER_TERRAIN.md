@@ -2,7 +2,7 @@
 
 QUEUE plan item 3b, phase 5 "Terrain, as the Ground workspace". The owner, 2026-12-12: **"run terrain as a second track"** (docs/MAP_REWORK.md 2.4): terrain no longer waits last in lane A's line, it runs beside the building blocks.
 
-**A spec to read. Nothing is built yet.** Section 6 has seven questions, each with a recommendation (★); the first slice can start on "all recs". What the phase was planned to hold is the owner's decision of 2026-12-02 (docs/MAPMAKER_PARTS.md: "one Ground workspace and brush ring (size, strength, falloff; Alt picks), flatten without the lip, ramp, terrace, erosion, noise stamps, slope clamp, storey plateau; auto-paint rules saved with the map; rivers that carve their bed and lakes to a height"; decision 11, "terrain overhaul without caves").
+**A spec to read, with the first slice built** (T1's first landing, `wip/terrain-1`, 2026-12-12: section 3, T1). Section 6 has seven questions, each with a recommendation (★); they are still open, and T1's Flatten change waits for the first. What the phase was planned to hold is the owner's decision of 2026-12-02 (docs/MAPMAKER_PARTS.md: "one Ground workspace and brush ring (size, strength, falloff; Alt picks), flatten without the lip, ramp, terrace, erosion, noise stamps, slope clamp, storey plateau; auto-paint rules saved with the map; rivers that carve their bed and lakes to a height"; decision 11, "terrain overhaul without caves").
 
 ## In short
 
@@ -45,7 +45,21 @@ Sizes as QUEUE: S one small landing, M one landing with real design, L several.
 - **Alt picks**: Alt-click takes the height under the pointer into "Flatten to", and the ground under it for Paint.
 - **Every brush runs without the browser** (raise, lower, smooth, roughen, paint, plants beside flatten), so tests and agents can shape ground.
 - **A stroke works on the patch it touches**, for the frame step and for undo, measured on the largest terrain before and after. It also keeps the brushes ready for terrain in tiles (docs/TECH_ROADMAP.md).
-- Checks: fully soft equals today's output; a hard flatten is exact across its core; two adjacent spots leave no ditch; the actions' tests; the sculpt check in the `editorux` flow; pictures of the ring.
+- Checks: fully soft equals today's output; a hard flatten is exact across its core; two adjacent spots leave no ditch; the actions' tests; the sculpt check in the `canyon` flow; pictures of the ring.
+
+**Built: T1's first landing (`wip/terrain-1`, 2026-12-12; no format number, no map file touched).** It holds what needs no answer from the owner:
+
+- **Falloff.** The Terrain tab has a Falloff slider under Strength, Soft (100 %) to Hard (0 %), for the five sculpt brushes. Soft is the brush as it was, to the last bit (`brushWeight` in `map/terrain.ts`; a test pins it), so nothing sculpts differently until the slider is moved. Hard is full strength right out to the edge: a Raise makes a mesa, a Lower a pit with straight sides. Between, a full-strength core of (1 - falloff) x the size with the fade round it. Ground paint and plants cover their whole size as before.
+- **The ring shows the brush.** Its edge is where the brush reaches and the tick its middle (as before). A sculpt brush adds a dashed circle where its strength is half (at half the size for a soft brush, where the old inner circle was) and, once it is harder, a solid circle round the full-strength core. Ground paint, plants and the scatter brush show the edge alone: the old half-size circle meant nothing for them. The status line adds "falloff 50%" or "falloff hard".
+- **Alt picks.** Alt-click with a sculpt brush takes the height under the pointer into "Flatten to" (to the centimetre, no stroke, nothing to undo); with Ground paint it takes the ground there (the base where nothing is painted; a road's ground on a road, since it reads the ground as shown); with Plants the cover. The hint, the Flatten to tooltip and Ground paint's card say so.
+- **Every brush without the browser.** `MapActions.brush(brush, x, z, { radius, holdMs, strength, falloff, y, ground, level, seed })` presses, holds and lets go as MapMaker steps a held brush (the per-frame strength is now one shared function, `brushStepStrength`, that MapMaker calls too); `flatten` is that brush with its height typed, with the same numbers as before. Step ops `raise`, `lower`, `smooth`, `roughen`, `groundpaint` and `plants` beside `flatten` (docs/MAPMAKER_BUILD_TOOL.md section 10). It refuses as the tab does: no terrain, a ground that is no ground, no room for a seventeenth ground.
+- **No empty undo steps.** A sculpt stroke that moved nothing (off the terrain's edge, smoothing flat ground) used to leave an undo step that did nothing; now it leaves none.
+- Checks: `packages/shared/test/terrain.test.ts` (soft equals the old brush exactly; hard and half; the ring's marks; what Alt takes) and `mapActions.test.ts` (each brush held, its history labels, the refusals, the step ops); the `canyon` flow's sculpt check (the ring by falloff, Alt-click takes the height with no stroke, a hard Raise lifts everything inside it alike and nothing outside, Alt-click takes the ground). Pictures looked at: the ring soft, half and hard from the usual view and from above, on flat ground and draped over a hill and a mesa.
+
+**Still open in T1 (a second landing, T1b):**
+
+- **Flatten reaches its height** waits for question 1. Found while building, and part of the answer: Flatten not only fades toward its edge, it **stops short of its height**. Each frame it moves the ground a share of the way and rounds to whole centimetres, so once the step is under half a centimetre nothing moves: at full strength it can stop up to 2 cm short in the middle (4 cm at half strength, 37 cm at 5 %), and further out from the middle the shortfall grows with the fade. A hard Falloff takes the fade away (level right across, in about a second of holding) but not the shortfall; setting the height outright in one pass takes both.
+- **A stroke on the patch it touches** is measured, not built: section 3a.
 
 ### T2 Ramps and plateaus (M, no format number)
 
