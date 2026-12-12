@@ -76,9 +76,9 @@ describe('the suggested score and time per mode (fitted to bot-report scoring ra
     for (const n of [2, 12, 48]) expect(suggestedLimits('core.deathmatch', n).minutes).toBe(10);
   });
 
-  it('Capture the Flag keeps its 3 captures and King of the Hill 12 hill seconds a minute; their time grows with the teams', () => {
+  it('Capture the Flag keeps its 3 captures and King of the Hill 20 hill seconds a minute; their time grows with the teams', () => {
     expect([4, 8, 16, 24].map((n) => suggestedLimits('core.ctf', 2 * n, [n, n]))).toEqual([3, 3, 3, 3].map((s, i) => ({ scoreLimit: s, minutes: [10, 15, 15, 20][i] })));
-    expect([4, 8, 16, 24].map((n) => suggestedLimits('core.koth', 2 * n, [n, n]))).toEqual([{ scoreLimit: 120, minutes: 10 }, { scoreLimit: 180, minutes: 15 }, { scoreLimit: 180, minutes: 15 }, { scoreLimit: 240, minutes: 20 }]);
+    expect([4, 8, 16, 24].map((n) => suggestedLimits('core.koth', 2 * n, [n, n]))).toEqual([{ scoreLimit: 200, minutes: 10 }, { scoreLimit: 300, minutes: 15 }, { scoreLimit: 300, minutes: 15 }, { scoreLimit: 400, minutes: 20 }]);
   });
 
   it('missions, Fort Wars and Disc Arena keep their own score and the usual 10 minutes', () => {

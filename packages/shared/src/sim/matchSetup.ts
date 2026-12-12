@@ -695,8 +695,12 @@ export const ROULETTE_SCORE_SHARE = 1.2;
 /** Roulette's Teams variant: the setup's players (a free-for-all count) split into two sides, the larger first. */
 export const rouletteSides = (players: number): number[] => [Math.ceil(Math.max(2, players) / 2), Math.floor(Math.max(2, players) / 2)];
 
-/** King of the Hill: hill seconds to win per minute of the match (120 in 10 minutes, as before). */
-export const HILL_SECONDS_PER_MINUTE = 12;
+/**
+ * King of the Hill: hill seconds to win per minute of the match (200 in 10 minutes). It was 12 (120 in 10 minutes)
+ * while bots left the hill empty 69 % of the time; with bots keeping to it (mode review fix 2, 2026-12-12) a side
+ * reached 180 in 15 minutes in about 6 to 8, so the score is due nearer the time limit again.
+ */
+export const HILL_SECONDS_PER_MINUTE = 20;
 
 /**
  * The score limit and time a match suggests for its size: `players` in all (you and bots), and in team modes the
@@ -707,7 +711,7 @@ export const HILL_SECONDS_PER_MINUTE = 12;
  *   1v1 10, 4v4 40, 6v6 60 (10 min); 8v8 120, 12v12 180, 16v16 240 (15 min); 24v24 500, 48v48 950 (20 min).
  * - Deathmatch: the leader's kills, gently up with the players (12 × √players), 10 minutes.
  * - Capture the Flag: the mode's captures (3), the time with the teams' size.
- * - King of the Hill: the time with the teams' size, hill seconds with the time (12 a minute).
+ * - King of the Hill: the time with the teams' size, hill seconds with the time (20 a minute).
  * - Bomb and Hostage Rescue: first to 4 rounds (OBJECTIVE_ROUNDS_TO_WIN), the time with the teams' size; Elimination:
  *   its own 5 rounds, the time with the teams' size (its rounds run longer from 12 a side: modes/elim.ts).
  * - Everything else: the mode's own score, 10 minutes (as a setup always started).
