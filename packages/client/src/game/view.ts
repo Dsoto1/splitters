@@ -229,7 +229,7 @@ import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
-import { freezeStaticMaterials, selectLiveCandidates } from './meshSelection.ts';
+import { freezeStaticMaterials, neverChangesMaterial, selectLiveCandidates } from './meshSelection.ts';
 import { fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
@@ -1409,12 +1409,7 @@ export class GameView {
     if (perfOn('meshsel')) {
       selectLiveCandidates(this.scene, perfOn('parkedsel'));
       // The level's and the props' materials frozen once settled (they never change in a match).
-      freezeStaticMaterials(this.scene, (m) => {
-        if (!m.isWorldMatrixFrozen || m.skeleton) return false;
-        let root: { name: string; parent: unknown } = m;
-        while (root.parent) root = root.parent as typeof root;
-        return /^(map_|prop_|static_)/.test(root.name);
-      });
+      freezeStaticMaterials(this.scene, neverChangesMaterial);
     }
     this.scene.clearColor = new Color4(0.52, 0.62, 0.72, 1);
     this.scene.skipPointerMovePicking = true;
