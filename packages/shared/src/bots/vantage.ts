@@ -186,7 +186,14 @@ export class VantageBoard {
         for (let j = 0; j < this.spots.length; j++) {
           if (j === i || this.holder[j]! < 0 || tick >= this.holdUntil[j]! || this.holderSide[j] !== side) continue;
           const o = this.spots[j]!;
-          if (o.kind === kind && horizontalDistance(o.pos, s.pos) < SIDE_SPREAD) score -= 0.6 * (1 - horizontalDistance(o.pos, s.pos) / SIDE_SPREAD);
+          if (o.kind !== kind || horizontalDistance(o.pos, s.pos) >= SIDE_SPREAD) continue;
+          // (Snipers never within it of a teammate's: with jobs by weapon more bots snipe, and a soft price let two
+          // share a CTF flag's overwatch 26 m apart; docs/bots/2026-12-11-roles.md.)
+          if (kind === 'sniper') {
+            score = -Infinity;
+            break;
+          }
+          score -= 0.6 * (1 - horizontalDistance(o.pos, s.pos) / SIDE_SPREAD);
         }
       }
       if (score > bestS) {
