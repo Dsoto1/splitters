@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- **Capture the Flag: bots make runs for the flag:** a few attackers of each side go for the enemy flag together by a lane of their own, without stopping for fights off their way, and a fresh group goes when no flag has been taken for a minute, so flags are taken sooner and more often (first take after about 1.8 minutes instead of nearly 3).
+- **Capture the Flag: bots make runs for the flag:** a few attackers of each side go for the enemy flag together by a lane of their own, without stopping for fights off their way, and a fresh group goes when no flag has been taken for a minute, so flags are taken sooner and more often (the first take after about a minute and a half instead of nearly three).
 - MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
