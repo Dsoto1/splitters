@@ -40,3 +40,11 @@ html.touch #pause .key-cap { display: none !important; }
 @media (max-height: 620px) {
   #pause .pause-keys-list { max-height: 200px; }
 }
+
+/* Split screen: why a press did nothing (only Player 1 turns Reduce flashing off). Steady text. */
+.pause-refused {
+  display: block;
+  margin-top: 4px;
+  color: var(--warn, #f0b429);
+  font-size: 0.82em;
+}

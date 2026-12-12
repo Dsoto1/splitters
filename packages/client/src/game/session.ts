@@ -1272,6 +1272,20 @@ export class GameSession {
         },
         overlay: () => document.getElementById('bm-pick-wrap') ?? document.getElementById('bot-manager') ?? document.getElementById('leave-confirm') ?? document.getElementById('online-confirm') ?? this.mapPicker,
         opened: () => this.drawPause(true),
+        // Split screen: every seated player's controller drives the menu; the one who paused, or the first, resumes
+        // with Menu; only the first turns Reduce flashing off (docs/SPLIT_SCREEN.md, "Reduce flashing").
+        pads: () => {
+          const out: { seat: number; pad: Gamepad }[] = [];
+          const first = seatPad(this.input.padChoice);
+          if (first) out.push({ seat: 0, pad: first });
+          for (const o of this.others) {
+            const pad = seatPad(o.seat.input?.padChoice ?? 'none');
+            if (pad) out.push({ seat: o.index, pad });
+          }
+          return out;
+        },
+        pausedBy: () => this.pausedBy,
+        guarded: (seat, el) => (seat > 0 && el?.id === 'reduce-flashing' && (el as HTMLInputElement).checked ? `Only ${seatName(0)} can turn this off` : null),
         // MapMaker TEST: back from the top goes back to MapMaker.
         ...(opts.exitOnF5 ? { top: { label: 'MapMaker', act: () => this.exit() } } : opts.range ? { top: { label: opts.rangeBack ?? 'Armory', act: () => this.exit() } } : {}),
       },
@@ -1822,6 +1836,12 @@ export class GameSession {
     $('pause').hidden = this.input.locked || !this.local || this.closed || ((this.loadingUp || this.phase === 'countdown' || !this.engaged) && !this.pauseAsked) || vote || !!this.picker?.isOpen;
     this.showFightHint(!this.input.locked && !!this.local && !this.closed && !this.engaged && !this.pauseAsked && !this.loadingUp && !vote && !this.picker?.isOpen);
     if (was && !$('pause').hidden) {
+      // Split screen: the menu says who paused (the seat whose controller pressed Menu; Esc is the first player's).
+      this.pausedBy = this.pauseAsk && performance.now() - this.pauseAsk.at < 1500 ? this.pauseAsk.seat : 0;
+      this.pauseAsk = null;
+      $('pause-heading').textContent = this.others.length ? `Paused by ${seatName(this.pausedBy)}` : 'Paused';
+      for (const n of document.querySelectorAll('#pause .pause-refused')) n.remove();
+      this.pauseMenu.opening();
       this.drawPause(true);
       ($('resume') as HTMLButtonElement).focus({ preventScroll: true });
     }
@@ -3820,6 +3840,9 @@ export class GameSession {
   private stagedAt = 0;
   /** Esc was pressed while the pause menu waited (loading, the countdown): it shows from then on. */
   private pauseAsked = false;
+  /** Split screen: the seat whose controller last pressed Menu (null: nobody since the menu last opened), and who paused. */
+  private pauseAsk: { seat: number; at: number } | null = null;
+  private pausedBy = 0;
   private boardUntil = 0;
 
   /** The match's goal and the Tab board join the loading screen (once). */
@@ -4138,6 +4161,8 @@ export class GameSession {
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
     for (const o of this.others) transport.addSeat!(o.index, seatName(o.index));
+    this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now() });
+    for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now() });
     (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
   }
 
@@ -4149,6 +4174,8 @@ export class GameSession {
     this.undoSplit?.();
     this.undoSplit = null;
     this.input.padChoice = 'first';
+    this.input.onMenu = null;
+    this.pauseAsk = null;
     this.view.setSeats(1);
     delete (window as unknown as { __couch?: unknown }).__couch;
   }

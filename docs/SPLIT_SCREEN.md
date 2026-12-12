@@ -348,7 +348,7 @@ Graphics tier, render scale, frame cap, sound volumes, colour vision, text size,
 
 Reduce flashing is a seizure-safety setting, on by default. Everyone on the couch sees every view, so it belongs to the **screen**, not to a seat:
 
-- One switch for the screen, in Options → Accessibility and in every seat's pause menu. **Any seat can turn it on at any time; only seat 1 can turn it off.** A controller phone's menu has the switch too.
+- One switch for the screen, in Options → Accessibility and in every seat's pause menu. **Any seat can turn it on at any time; only seat 1 can turn it off.** (Built for two players, 2026-12-12: the pause menu is one menu for the screen; a press from another seat's controller on the switch while it is on does nothing and a line under it says "Only Player 1 can turn this off". The mouse and keyboard are Player 1's.) A controller phone's menu has the switch too.
 - A broadcast screen and a screen with guests on it start with it on, whatever was saved.
 
 Split screen also creates a risk a single view doesn't have: four views each within the limits can add up to a screen that is not. Four guns firing in four quarters can pass three flashes a second across the screen, and together cover more than a quarter of it. So:

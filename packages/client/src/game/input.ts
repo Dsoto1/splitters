@@ -686,6 +686,9 @@ export class InputState {
     this.abort.abort();
   }
 
+  /** This seat's controller pressed Menu (split screen: the pause menu says who paused). */
+  onMenu: (() => void) | null = null;
+
   /** In play: the mouse is captured, or (phones and tablets) touch play is on. */
   get locked(): boolean {
     if (this.padOnly) return !this.blocked && this.padEngaged;
@@ -818,7 +821,10 @@ export class InputState {
     // View / Back shows the scoreboard while held; Menu opens the pause menu (the page lets the mouse go).
     p.back = !this.rangePicker && !!down[PAD.back];
     if (this.rangePicker && pressed(PAD.back)) this.onAction.get('rangePicker')?.();
-    if (pressed(PAD.start)) document.exitPointerLock?.();
+    if (pressed(PAD.start)) {
+      this.onMenu?.();
+      document.exitPointerLock?.();
+    }
     if (pressed(PAD.lt) && !this.spectating) this.aimLatch.press();
     p.jump = !!down[PAD.a];
     p.use = !!down[PAD.rb];

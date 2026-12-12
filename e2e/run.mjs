@@ -20468,6 +20468,23 @@ async function splitscreenFlow(browser) {
   const own = { stamina, hurt };
   check(hurt.length === 2 && !hurt[0] && hurt[1] && stamina[1] === '37%' && stamina[0] !== '37%', `a hit on the second player shows in their view only, and their stamina on their own bar (${JSON.stringify(own)})`);
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-2.png` });
+  // Pause (docs/SPLIT_SCREEN.md, section 2): the second player's Menu pauses everyone and the menu says who; their
+  // controller drives it, but only the first player turns Reduce flashing off; their Menu resumes.
+  {
+    const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
+    await page.mouse.click(640, 180);
+    const held = await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
+    await tap(9);
+    const paused = await page.waitForFunction(() => !document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
+    const heading = await page.evaluate(() => document.getElementById('pause-heading').textContent);
+    // Their A on the Reduce flashing switch (on) is refused, with a line saying why.
+    await page.evaluate(() => { document.querySelector('#pause .tab[data-tab="settings"]').click(); document.getElementById('reduce-flashing').focus(); });
+    await tap(0);
+    const guard = await page.evaluate(() => ({ on: document.getElementById('reduce-flashing').checked, note: document.querySelector('#pause .pause-refused')?.textContent ?? '' }));
+    await tap(9);
+    const resumed = await page.waitForFunction(() => document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
+    check(held && paused && heading === 'Paused by Player 2' && guard.on && /Player 1/.test(guard.note) && resumed, `the second player's Menu pauses for both and the menu says so; their press can't turn Reduce flashing off; their Menu resumes (${JSON.stringify({ held, paused, heading, guard, resumed })})`);
+  }
   check(errors.length === 0, `no page errors with two players (${errors.slice(0, 3).join(' | ')})`);
   await context.close();
   // One seat: the page as it always was.
