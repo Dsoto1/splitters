@@ -131,7 +131,9 @@ lifts a spray over the target from 20 m out, before and after.
 - The review's start, `max` 0.05 and `perShot` 0.004: 1.0 s and 15 to 16 rounds at 25 m. The fast edge of the 1.0 to
   1.4 s aim, a quarter of the fights within a round of ideal, and the eleventh round's cone falls under five times
   the steady one, which the benchmark test holds as the SMG's character.
-- `perShot` 0.0045: 1.10 to 1.17 s, 17 to 18 rounds. Fine too; 0.005 sits in the middle of the aim.
+- `perShot` 0.0045 (with `max` 0.05): 1.17 s and 18 rounds, the same as 0.005 within the noise. 0.005 was kept
+  because it is the smallest growth whose eleventh round's cone (31 mrad) stays over five times the steady one
+  (30), which the benchmark test holds as the SMG's character; 0.0045 gives 28.5.
 - `max` 0.025 to 0.04: 0.83 to 1.03 s at 25 m (at or near the ideal) and kills inside the magazine at 30 m in 1.3 to
   2.1 s. That crowds the Assault Rifle's distance.
 - `max` 0.06 and 0.07 with `perShot` 0.005: 1.30 s with 92 of 100 inside the magazine, and 1.50 s with 83.
@@ -300,10 +302,26 @@ Seconds (rounds), ideal. Real spread from the hip is the same in every cell but 
   guns did not move, except the three pellet guns' (Sawed-Off, Auto Shotgun, Runebreaker), whose pellets are rolled
   there too. `docs/gunplay-ttk.svg` came out unchanged.
 
+## Checked again by the lead
+
+The session that asked for this work ran the same fights and climbs itself on main and on this branch, with the
+test file's own fight (one magazine a fight, from the hip, recoil pulled down in full, 100 fights):
+
+- **Climbs:** the same to the mrad as the table in part 2 (Assault Rifle 86 → 60 and 257 → 120, Jungle Carbine
+  171 → 90 over its magazine, APC9 3 → 27 and 48, Woodland SMG 9 → 42 and 48; Squad Rifle and Submachine Gun
+  unchanged).
+- **Kills inside one magazine** (before → after): Submachine Gun at 25 m 30 → 98 of 100, APC9 51 → 98, P90
+  27 → 100, Scorpion EVO 15 → 86, Woodland SMG at 30 m 28 → 81. The Submachine Gun's middle fight after: 1.30 s
+  and 20 rounds. The shares differ from part 1's by the dice (other fights); the picture is the same, and the
+  Submachine Gun's headline sits between 1.2 and 1.3 s from run to run.
+- **Pictures:** the weapon page (`?mode=weapons`) for the Submachine Gun, Assault Rifle and APC9, the Woodland SMG,
+  Jungle Carbine and Burst Rifle, and the three newer guns, before and after, looked at and sent to the owner.
+
 ## Open points
 
 - **The Garand reading** (part 3).
-- **Compact Carbine.** Its own cone cap (0.07) is now wider than the family's (0.05). It was left alone because it has
+- **Compact Carbine** (with the owner as decision 19, docs/QUEUE.md). Its own cone cap (0.07) is now wider than the
+  family's (0.05), though it is "the SMG that reaches". It was left alone because it has
   its own numbers. Measured for whoever decides: taking the family's numbers makes its 40 m kill 1.55 s (24 rounds)
   instead of 2.3 s (35); `perShot` 0.004 and `max` 0.04 make it 1.22 s (19).
 - **Guns whose climb still never levels off** (not in this work; the review's fix named the rifle): the 900 rpm SMGs
@@ -314,9 +332,12 @@ Seconds (rounds), ideal. Real spread from the hip is the same in every cell but 
 - **No pull-down at all** gains nothing from this branch at 25 m (parts 1 and 2). That is recoil, not spread.
 - **The Laser Blaster's text** says "nine quick shots overheat it". Clicked as fast as it cycles it takes 36 shots
   (4.7 s) in the sim, so heat does not limit even the 17-shot kill at 45 m and beyond. The text and the heat numbers
-  were not touched; if the heat was meant to bite, that is a separate change.
-- **`docs/ARSENAL.md`** was updated in four cells (APC9, M1 Garand, Squad Rifle, Laser Blaster) because it states
-  these numbers.
+  were not touched; if the heat was meant to bite, that is a separate change. (The arithmetic: a shot adds 0.11 and
+  the gun cools 0.012 on each of the seven ticks between shots, so a shot at its full rate nets 0.026. Heat of 0.19
+  a shot would make it nine shots, leave a five-shot kill alone and never overheat at a shot every 0.27 s. With
+  the owner as decision 18, docs/QUEUE.md.)
+- **`docs/ARSENAL.md`** was updated in six cells (APC9, M1 Garand, Squad Rifle, Laser Blaster, and the benchmark
+  table's rifle kick and SMG spread) because it states these numbers.
 
 ## How to try it
 
