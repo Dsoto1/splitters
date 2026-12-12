@@ -1,0 +1,602 @@
+import { BUTTON_AUTO_RELOAD, CLASS_IDS, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
+import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
+import { reduceFlashing } from './reduceFlashing.ts';
+import { LowHealthWarning } from './lowHealth.ts';
+import type { MinimapBlip } from './minimap.ts';
+import { PingBoard } from './pings.ts';
+import { ChatBox } from './chatBox.ts';
+import { chatHears } from '@tiletrigger/shared/chat';
+import { SquadHud, type SquadMate } from './squadHud.ts';
+import type { ModeHud } from './modeHud.ts';
+import { loadFirstPersonMode } from './graphicsSettings.ts';
+import type { Hud } from './hud.ts';
+import { InputState } from './input.ts';
+import { zoomLookScale } from './lookFilter.ts';
+import { reloadDipAmount } from './pairView.ts';
+import type { LocalPlayer } from './prediction.ts';
+import { Seat } from './seat.ts';
+import { ADS_FOV } from './sightPose.ts';
+import type { Transport } from './transport.ts';
+import { TriggerLatch } from './triggerLatch.ts';
+import { DEFAULT_FOV, slotColor, type GameView } from './view.ts';
+import { WeaponRequest } from './weaponRequest.ts';
+import { CategoryPicks, WHEEL_CATEGORIES, type WheelCategory, byCategory, categoryKeyPick, categoryOrder } from './wheelCategories.ts';
+import { CategoryWheel, wheelEntries } from './weaponWheel.ts';
+import { KILL_CAM_SECONDS, SpectatorCam, followable, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
+import type { PadChoice } from '../seatPad.ts';
+
+type Snapshot = Extract<ServerMessage, { t: 'snapshot' }>;
+
+/** What a seat after the first needs of the session it plays in (session.ts). */
+export interface SeatHost {
+  readonly view: GameView;
+  readonly transport: Transport;
+  readonly canvas: HTMLCanvasElement;
+  phase(): MatchPhase;
+  timeLeft(): number;
+  winner(): string | null;
+  rules(): MatchRules | null;
+  scores(): ScoreEntry[];
+  allied(): boolean;
+  /** The pause menu is up, the match is loading, or the first player has not started: nobody plays. */
+  playing(): boolean;
+  /** Classes are in play, and which are full for the player in `slot` (their own class, `current`, never is). */
+  classesOn(): boolean;
+  classesFull(slot: number, current: number | null): boolean[];
+  /** A local player for this map, set up as the first seat's is (its pads, ladders, rules…). */
+  makeLocal(slot: () => number, hud: Hud): LocalPlayer | null;
+  /** Everyone as drawn this frame, the minimap's dots for a player, and the scenario's marked objective. */
+  poses(): readonly { slot: number; x: number; y: number; z: number; alive: boolean; yaw: number; pitch: number }[];
+  minimapBlips(slot: number, hud: Hud, poses: readonly { slot: number; x: number; y: number; z: number; alive: boolean }[], uav: boolean, pings: PingBoard, squad: SquadHud): MinimapBlip[];
+  /** A squadmate's card (name, character, health, alive), and a character's portrait. */
+  squadMate(slot: number, hud: Hud): SquadMate;
+  portraitOf(look: string): Promise<string>;
+  objectivePoint(): Vec3 | null;
+  /** Whom someone out of play may watch (teammates only in a team match that others play in…). */
+  spectateRule(pureSpectator: boolean): SpectateRule;
+  /** Where the free camera may fly, and someone's health (0 to 1) as last heard. */
+  freeBounds(): FreeBounds | null;
+  /** Muted on this device (their chat and quick messages are not shown). */
+  muted(slot: number): boolean;
+  health(slot: number): number | undefined;
+}
+
+/** How many ticks' halves (the host's `seats` word, the snapshot's own entry) wait for the other. */
+const KEPT = 12;
+
+/**
+ * Split screen (docs/SPLIT_SCREEN.md, step 2): a local player after the first. It has its own controller, its own
+ * prediction, its own view (the renderer's seat) and its own HUD in its view's box; the match, the world and
+ * everything drawn in it are the session's, once for everyone.
+ *
+ * The first cut plays on foot: move, look, jump, crouch, sprint, fire, aim, reload, switch weapons, throw, die and
+ * come back. Not yet here (the first seat's code in session.ts still has them only for itself): vehicle seats' own
+ * cameras, the weapon and order wheels, the kill cam and spectating, the class menu, chat, its own pause menu, and
+ * its own ears (sound is heard from the first seat). Since then: the class screen, the low-health warning, the minimap, the
+ * mode's status and markers and damage numbers are here.
+ */
+export class SeatPlayer {
+  readonly seat: Seat;
+  private readonly weaponAsk = new WeaponRequest();
+  private readonly triggerLatch = new TriggerLatch();
+  private readonly categoryPicks = new CategoryPicks();
+  private notedHeld = 0;
+  private readonly outbox: PlayerInput[] = [];
+  private acc = 0;
+  private fov = DEFAULT_FOV;
+  private adsAmount = 0;
+  private eyeOffset: number | null = null;
+  private drawnPos: Vec3 = { x: 0, y: 0, z: 0 };
+  private drawnSpeed = 0;
+  private livedBefore = false;
+  private lastHealth = 0;
+  private lastArmor = 0;
+  private hurtFrom: { x: number; z: number; at: number } | null = null;
+  /** The host's word on this seat by snapshot tick (`seats`), until the snapshot itself is read. */
+  private readonly states = new Map<number, SeatState>();
+  /** This seat's player in the snapshots read, by tick, until the host's word for that tick is here. */
+  private readonly bodies = new Map<number, PlayerSnapshot>();
+  private paired = -1;
+  private toReconcile: Parameters<LocalPlayer['reconcile']> | null = null;
+  /** What this seat's player holds on the shield arm, from its own snapshot entry. */
+  private shieldLeft: number | undefined;
+  /** This seat's class as the host has it (current, next, ability…), Classes only. */
+  private myClass: readonly number[] | null = null;
+  /** Their own low-health warning, damage numbers, UAV and jam seconds, and the mode's HUD (objectives, markers). */
+  private readonly lowHealth = new LowHealthWarning();
+  private readonly damageNumbers: DamageNumbers;
+  private uav = 0;
+  private jam = 0;
+  private modeHud: ModeHud | null = null;
+  /** Their own weapon wheel, in their view's HUD (Y held, the right stick points, letting go picks). */
+  private readonly wheel: CategoryWheel;
+  /** Spectating by choice (the roster's word; the pause menu's Spectate / Join game for whoever paused), and whom they watch. */
+  spectator = false;
+  private readonly specCam = new SpectatorCam();
+  /** Out of play last frame (dead while the match runs, or spectating), and the latest shot that hit them (the kill cam looks there when the killer is out of view). */
+  private outOfPlay = false;
+  private lastHitBy: { slot: number; from: Vec3; at: number } | null = null;
+  /** The team their switch waits for (-1: none), for the pause menu's button. */
+  teamPending = -1;
+  /** Their team's pings (markers in their view, dots on their minimap) and, Fireteams, their own squad's panel. */
+  private readonly pings = new PingBoard();
+  /** Their own chat log, in their view (text chat they may hear and quick messages; a controller has no way to type). */
+  readonly chatBox: ChatBox;
+  /** Their own whole map (a tap of View), in their view. */
+  readonly bigMap: HTMLCanvasElement | null;
+  private readonly squadHud: SquadHud;
+
+  constructor(
+    readonly index: number,
+    private readonly host: SeatHost,
+    hudBox: HTMLElement,
+    pad: PadChoice,
+  ) {
+    this.seat = new Seat(index, hudBox);
+    const input = new InputState(host.canvas, { padOnly: true, index });
+    input.padChoice = pad;
+    this.seat.input = input;
+    this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
+    this.wheel = new CategoryWheel(this.seat.hud.box);
+    this.squadHud = new SquadHud(this.seat.hud.box, (look) => host.portraitOf(look));
+    this.chatBox = new ChatBox(this.seat.hud.box);
+    this.bigMap = this.seat.hud.part('bigmap') as HTMLCanvasElement | null;
+    if (this.bigMap) this.bigMap.hidden = true;
+    input.onAction.set('bigMap', () => {
+      if (!this.bigMap) return;
+      this.bigMap.hidden = !this.bigMap.hidden;
+      if (!this.bigMap.hidden) this.seat.hud.pickup('Map (tap View to put it away)');
+    });
+  }
+
+  /** The mode's HUD for this seat (the session makes it when the mode has one and the seat is in the match). */
+  setModeHud(m: ModeHud | null): void {
+    this.modeHud?.dispose();
+    this.modeHud = m;
+  }
+
+  get slot(): number {
+    return this.seat.slot;
+  }
+
+  /** The host gave this seat its place in the match (or took it back: -1). */
+  seated(slot: number, teams: Parameters<Hud['setTeams']>[0], mode: string, map: string): void {
+    this.seat.slot = slot;
+    const hud = this.seat.hud;
+    hud.self = slot;
+    hud.setTeams(teams);
+    hud.setModeLabel(mode);
+    hud.setMapName(map);
+    hud.show();
+    this.seat.local = slot < 0 ? null : this.host.makeLocal(() => this.seat.slot, hud);
+    this.look = undefined;
+    this.states.clear();
+    this.bodies.clear();
+    this.paired = -1;
+    this.toReconcile = null;
+    this.livedBefore = false;
+    this.weaponAsk.clear();
+    this.damageNumbers.reset();
+    this.pings.clear();
+    // Classes: the class screen comes up as they sit down, and each time they die.
+    const input = this.seat.input;
+    this.myClass = null;
+    if (input) {
+      input.classCount = slot >= 0 && this.host.classesOn() ? CLASS_IDS.length : 0;
+      input.classMenu = input.classCount > 0;
+    }
+  }
+
+  roster(players: RosterEntry[]): void {
+    this.seat.hud.setRoster(players);
+    // This seat's own arms in its view are its character's.
+    const mine = players.find((p) => p.slot === this.slot);
+    const watching = mine?.sp === 1;
+    if (watching !== this.spectator) {
+      this.spectator = watching;
+      this.specCam.reset();
+      const hud = this.seat.hud;
+      hud.setSpectating(null);
+      hud.setWatching(watching);
+      hud.showMessage(watching ? 'Spectating · Menu, then Join game, to play again' : 'Back in the game', 3);
+      if (watching && this.seat.local) this.seat.local.alive = false;
+    }
+    const look = mine?.look;
+    if (look === undefined || look === this.look) return;
+    this.look = look;
+    const { view } = this.host;
+    view.useSeat(this.index);
+    view.setLocalLook(look);
+    view.setFirstPersonMode(loadFirstPersonMode());
+    view.useSeat(0);
+  }
+  private look: string | undefined;
+
+  /** The host's `seats` message: this seat's part of the snapshot with that tick (either can come first). */
+  state(tick: number, s: SeatState): void {
+    this.states.set(tick, s);
+    this.pair(tick);
+  }
+
+  /** A snapshot the session has read: this seat's own player in it. */
+  snapshot(msg: Snapshot): void {
+    const hud = this.seat.hud;
+    hud.setLife(msg.players);
+    hud.updateRanks(msg.score, this.slot);
+    this.modeHud?.snapshot(msg.md);
+    // Fireteams: their own squad (its order line, their squadmates' cards), and the board's squads.
+    if (msg.fs || this.squadHud.current) {
+      this.squadHud.read(this.slot < 0 ? undefined : msg.fs, this.slot);
+      this.squadHud.update(this.slot, (slot) => this.host.squadMate(slot, hud));
+    }
+    hud.setSquads(msg.fs ?? null);
+    const me = msg.players.find((p) => p.s === this.slot);
+    if (!me) return;
+    this.bodies.set(msg.tick, me);
+    this.pair(msg.tick);
+  }
+
+  /** Both halves of a tick are here: the seat's player lives, dies and is reconciled by them. */
+  private pair(tick: number): void {
+    const local = this.seat.local;
+    const s = this.states.get(tick);
+    const me = this.bodies.get(tick);
+    for (const m of [this.states, this.bodies]) for (const k of m.keys()) if (k < tick - KEPT * 4 || (s && me && k <= tick)) m.delete(k);
+    if (!local || !s || !me || s.slot !== this.slot || tick <= this.paired) return;
+    this.paired = tick;
+    this.teamPending = s.me?.tm ?? -1;
+    // Spectating: a bot plays in their place, and its body is not theirs to follow.
+    if (this.spectator || !s.me) return;
+    const input = this.seat.input;
+    if (me.alive && !local.alive) {
+      input.yaw = me.yaw;
+      input.pitch = this.livedBefore ? 0 : me.pitch;
+      this.livedBefore = true;
+      this.weaponAsk.clear();
+    }
+    this.shieldLeft = me.sw;
+    this.myClass = s.me?.cl ?? null;
+    this.uav = s.me?.uv ?? 0;
+    this.jam = s.me?.jm ?? 0;
+    this.damageNumbers.take(s.me?.dd, performance.now());
+    if (!me.alive && local.alive && this.host.classesOn()) input.classMenu = true;
+    this.toReconcile = [me, s.ack, s.me, tick];
+    if ((me.alive === 1) !== local.alive) this.reconcile();
+    this.weaponAsk.snapshot(me.w, s.ack);
+  }
+
+  private reconcile(): void {
+    const r = this.toReconcile;
+    if (!r) return;
+    this.toReconcile = null;
+    this.seat.local?.reconcile(...r);
+  }
+
+  /** Something happened in the match: what of it is this seat's (its hits, where it was hurt from, the feed). */
+  event(ev: GameEvent): void {
+    const hud = this.seat.hud;
+    const me = this.slot;
+    this.modeHud?.event(ev);
+    if (ev.e === 'ping') this.pings.event(ev, me, hud);
+    else if (ev.e === 'say') {
+      // A quick message: team modes, only their own team hears it.
+      const mine = hud.team(me)?.id;
+      const text = QUICK_MESSAGES[ev.m - 1];
+      if (text && (!ev.team || !mine || ev.team === mine) && (ev.s === me || !this.host.muted(ev.s))) this.chatBox.add({ from: ev.s, name: hud.name(ev.s), color: hud.nameColor(ev.s), text, team: !!ev.team && !!mine, quick: true });
+    }
+    else if (ev.e === 'kill') {
+      hud.kill(ev.killer, ev.victim, ev.weapon, me, !!ev.hs, !!ev.tk, ev.as);
+      if (ev.victim === me && ev.killer !== null && ev.killer !== me && this.seat.local && !this.spectator && this.host.phase() === 'playing') this.startKillCam(ev.killer, ev.weapon);
+    }
+    else if (ev.e === 'shot') {
+      const hits = ev.hit;
+      if (ev.s === me) {
+        const any = hits.some((h) => h !== null && h !== undefined);
+        if (any) hud.hit(ev.z?.some((zone, i) => zone === 1 && hits[i] !== null && hits[i] !== undefined) ? 'head' : (ev as { ar?: unknown }).ar ? 'armor' : 'body');
+      } else if (hits.includes(me)) {
+        this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
+        this.lastHitBy = { slot: ev.s, from: { x: ev.from[0], y: ev.from[1], z: ev.from[2] }, at: performance.now() };
+      }
+    }
+  }
+
+  /** A line of text chat this browser got (not from someone muted): in their log when they may hear it. */
+  chat(from: number, text: string, team: boolean): void {
+    const hud = this.seat.hud;
+    if (this.slot < 0 || !chatHears(team, hud.team(from)?.id, hud.team(this.slot)?.id)) return;
+    this.chatBox.add({ from, name: hud.name(from), color: hud.nameColor(from), text, team });
+  }
+
+  /** For checks: what this seat watches while out of play. */
+  spec(): { spectator: boolean; out: boolean; killCam: number | null; killCamEnd: 'skipped' | 'over' | null; following: number; free: boolean; camera: Vec3 | null } {
+    return { spectator: this.spectator, out: this.outOfPlay, killCam: this.specCam.killCam()?.killer ?? null, killCamEnd: this.specCam.killCamEnd, following: this.specCam.following, free: this.specCam.free, camera: this.specCam.freeAt };
+  }
+
+  /** They died to `killer`: the kill cam turns to them from by the body (as the first player's: session.ts startKillCam). */
+  private startKillCam(killer: number, weapon: string): void {
+    const input = this.seat.input;
+    const now = performance.now();
+    const hit = this.lastHitBy && this.lastHitBy.slot === killer && now - this.lastHitBy.at < 3000 ? this.lastHitBy.from : null;
+    const delay = (this.host.rules()?.respawnDelayTicks ?? 0) / TICK_RATE;
+    const seconds = Math.max(KILL_CAM_SECONDS, delay > 0 && delay <= KILL_CAM_SECONDS + 1 ? delay + 0.5 : 0);
+    this.specCam.startKillCam({ killer, weapon, body: this.drawnPos, from: hit, yaw: input.yaw, pitch: input.pitch, seconds });
+  }
+
+  /**
+   * The camera while out of play, in this seat's view (as the first player's: session.ts spectatorCamera): the kill cam
+   * (any watching button skips it), then following someone they may watch (LB / RB: next player) or the free camera
+   * (Y switches; the sticks fly, the triggers climb and sink, the left stick pressed goes faster). Returns the pose
+   * set, or null when there is nobody to watch.
+   */
+  private watchCamera(now: number, local: LocalPlayer, fov: number, picks: { step: number; toggle: boolean }): CameraPose | null {
+    const { host } = this;
+    const { view } = host;
+    const input = this.seat.input;
+    const hud = this.seat.hud;
+    const cast = (o: Vec3, d: Vec3, len: number) => local.physics.raycastWorld(o, d, len);
+    const poses = host.poses();
+    const rule = host.spectateRule(this.spectator);
+    const kc = this.spectator ? null : this.specCam.killCam();
+    if (kc) {
+      if (picks.step || picks.toggle) {
+        this.specCam.endKillCam();
+        picks = { step: 0, toggle: false };
+      } else {
+        const k = poses.find((p) => p.slot === kc.killer);
+        const pose = this.specCam.killCamPose(now, k ? { x: k.x, y: k.y + 1.3, z: k.z } : null, cast)!;
+        view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
+        const hp = host.health(kc.killer);
+        const npc = kc.killer >= NPC_ID_BASE;
+        hud.setKillCam({ name: hud.name(kc.killer), color: npc ? '#e74c3c' : (hud.team(kc.killer)?.color ?? slotColor(kc.killer)), weapon: kc.weapon, hp: k?.alive === false ? 0 : hp === undefined ? null : Math.round(hp * PLAYER.maxHealth), team: npc ? -1 : hud.teamIndex(kc.killer), skip: 'LB / RB: skip' });
+        hud.setSpectating(null);
+        return pose;
+      }
+    }
+    hud.setKillCam(null);
+    const list = followable(poses, this.slot, rule, (sl) => hud.team(sl)?.id, NPC_ID_BASE);
+    const hint = (free: boolean) => [free ? 'Sticks fly · RT / LT up and down · L3 faster' : list.length > 1 ? 'LB / RB: next player' : '', rule.freeCam ? `Y: ${free ? 'follow players' : 'free camera'}` : '', this.spectator ? 'Menu, then Join game, to play' : ''].filter(Boolean).join(' · ');
+    if (picks.toggle && rule.freeCam) {
+      const from = view.cameraPosition();
+      if (!this.specCam.free) {
+        // The free camera starts where the view is, looking the same way.
+        input.yaw = view.camera.rotation.y;
+        input.pitch = -view.camera.rotation.x;
+      }
+      this.specCam.setFree(!this.specCam.free, from);
+    }
+    // Nobody to follow: a spectator flies instead.
+    if (!list.length && rule.freeCam && !this.specCam.free) this.specCam.setFree(true, view.cameraPosition());
+    if (!rule.freeCam && this.specCam.free) this.specCam.setFree(false, view.cameraPosition());
+    const at = this.specCam.freeAt;
+    if (this.specCam.free && at) {
+      view.setCamera(at, input.yaw, input.pitch, fov);
+      hud.setSpectating('Free camera', hint(true));
+      return { pos: at, yaw: input.yaw, pitch: input.pitch };
+    }
+    this.specCam.cycle(picks.step, list);
+    const watch = this.specCam.target(list);
+    if (!watch) {
+      hud.setSpectating(rule.teamOnly ? 'No teammates left to watch' : 'Nobody to watch', this.spectator ? 'Menu, then Join game, to play' : '');
+      return null;
+    }
+    const pose = this.specCam.followPose(watch, cast);
+    view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
+    hud.setSpectating(`Watching ${hud.name(watch.slot)}`, hint(false));
+    return pose;
+  }
+
+  /** This seat's part of a frame: its controller, its prediction, its camera and gun, its HUD. */
+  frame(dt: number, now: number, viewTick: number): void {
+    const { host } = this;
+    const { view } = host;
+    const input = this.seat.input;
+    const hud = this.seat.hud;
+    const local = this.seat.local;
+    if (!local || this.slot < 0) return;
+    this.reconcile();
+    view.useSeat(this.index);
+    const phase = host.phase();
+
+    if (local.held && local.held !== this.notedHeld && local.inventory.has(local.held)) this.categoryPicks.note((this.notedHeld = local.held));
+    const current = this.weaponAsk.current(local.held, (c) => local.inventory.has(c));
+    const key = input.takeSlotRequest();
+    if (key) {
+      const next = categoryKeyPick(key, local.ownedCodes(), current, this.categoryPicks);
+      if (next) this.ask(next);
+    }
+    if (input.takeFireModeSwitch() && local.alive) local.cycleFireMode();
+    const wheel = input.takeWheel();
+    if (wheel) {
+      const owned = categoryOrder(local.ownedCodes());
+      const i = owned.indexOf(current);
+      const next = owned[(((i + wheel) % owned.length) + owned.length) % owned.length];
+      if (next) this.ask(next);
+    }
+    this.updateWheel(local, current);
+
+    if (this.spectator) local.alive = false;
+    const out = this.spectator || (!local.alive && phase === 'playing');
+    input.padEngaged = host.playing();
+    // Out of play: the controls watch instead of play (the kill cam, following someone, the free camera).
+    if (!out && this.outOfPlay) {
+      this.specCam.reset();
+      hud.setKillCam(null);
+      hud.setSpectating(null);
+    }
+    this.outOfPlay = out;
+    input.spectating = out;
+    input.spectatingFree = out && this.specCam.free;
+    hud.setWatching(out);
+    const picks = out ? input.takeSpectate() : null;
+    input.frame(dt);
+    this.acc = Math.min(this.acc + dt, 0.25);
+    let moving = false;
+    while (this.acc >= TICK_DT) {
+      this.acc -= TICK_DT;
+      const sample = input.sample();
+      // Watching: the sticks fly the free camera (if it's up), and nothing goes to the body they don't have.
+      if (out) this.specCam.moveFree(TICK_DT, sample.forward, sample.right, input.spectateVertical(), input.yaw, input.pitch, input.freeFast, host.freeBounds());
+      if (phase === 'waiting' || phase === 'countdown' || phase === 'intermission' || out) {
+        sample.forward = 0;
+        sample.right = 0;
+        sample.buttons = 0;
+      }
+      if (local.alive && autoReloadOn()) sample.buttons |= BUTTON_AUTO_RELOAD;
+      if (local.alive) sample.buttons = this.triggerLatch.apply(sample.buttons, local.raiseTicks > 0, !!local.state.sprint, local.weapon?.fireIntervalTicks ?? 0, local.paired);
+      else this.triggerLatch.reset();
+      moving ||= sample.forward !== 0 || sample.right !== 0;
+      const { input: cmd, shot: shot1, shot2, absorbed } = local.tick(sample, input.yaw, input.pitch, this.weaponAsk.want, viewTick);
+      this.weaponAsk.sent(cmd.seq);
+      if (local.portalTurn) {
+        input.yaw += local.portalTurn;
+        local.portalTurn = 0;
+      }
+      if (absorbed) {
+        input.pitch += absorbed[0];
+        input.yaw += absorbed[1];
+      }
+      this.outbox.push(cmd);
+      // The gun in this seat's hands kicks with its own rounds; the round itself, its flash, its sound and where it
+      // lands are drawn from the match's word, as every other player's are (not predicted yet for this seat).
+      for (const shot of shot2 ? [shot1, shot2] : [shot1]) if (shot) view.kick(shot.def, shot.alt, this.slot, { off: !!shot.off, tick: cmd.seq, paired: local.paired || !!shot.off, together: !!shot1 && !!shot2 });
+    }
+    host.transport.sendInputs(this.outbox.splice(0), this.index);
+
+    const weapon = local.alive ? local.weapon : undefined;
+    const ready = local.raiseTicks === 0 && local.reloadTicks === 0;
+    const zoomed = !!weapon?.view.zoomFov && input.zooming && ready;
+    const ads = !!weapon && !weapon.view.zoomFov && weapon.kind !== 'melee' && input.zooming && ready;
+    const wantFov = zoomed ? weapon!.view.zoomFov! : ads ? DEFAULT_FOV * ADS_FOV : DEFAULT_FOV;
+    this.fov = zoomed ? wantFov : this.fov + (wantFov - this.fov) * Math.min(1, dt * 14);
+    this.adsAmount += ((ads ? 1 : 0) - this.adsAmount) * Math.min(1, dt * 14);
+    const fov = this.fov;
+    input.sensitivityScale = zoomLookScale(fov, DEFAULT_FOV, DEFAULT_FOV * ADS_FOV, input.mouse.zoomSensitivity);
+    input.padSensitivityScale = zoomLookScale(fov, DEFAULT_FOV, DEFAULT_FOV * ADS_FOV, input.mouse.padZoom);
+
+    const eye = local.eye;
+    const offset = eye.y - local.state.pos.y;
+    this.eyeOffset = this.eyeOffset === null || !local.alive ? offset : this.eyeOffset + (offset - this.eyeOffset) * Math.min(1, dt * 12);
+    const drawn = local.renderPos(this.acc / TICK_DT);
+    const v = dt > 0 ? Math.hypot(drawn.x - this.drawnPos.x, drawn.z - this.drawnPos.z) / dt : 0;
+    this.drawnSpeed += ((v > 20 ? 0 : v) - this.drawnSpeed) * Math.min(1, dt * 10);
+    this.drawnPos = drawn;
+    const head = { x: drawn.x, y: drawn.y + this.eyeOffset, z: drawn.z };
+    view.setCockpit(null);
+    if (local.alive) {
+      const aimed = local.aimAngles(input.yaw, input.pitch);
+      view.setCamera(head, aimed.yaw, aimed.pitch, fov);
+      view.firstPersonEye = true;
+    } else {
+      // Out of play: the kill cam, then following someone or the free camera; nobody to watch (or the match is not
+      // running), the view stays where they fell.
+      view.firstPersonEye = false;
+      if (!out || !this.watchCamera(now, local, fov, picks ?? { step: 0, toggle: false })) view.setCamera(head, input.yaw, input.pitch, fov);
+    }
+    input.pairTrigger = local.alive && local.paired;
+    input.altTrigger = input.pairTrigger || (!!local.weapon?.alt && local.weapon.kind === 'melee');
+    input.swapTriggers = !input.pairTrigger && !!local.weapon?.alt?.first;
+
+    view.setViewmodel(weapon);
+    view.refreshOptics();
+    const pairSpec = weapon && local.paired ? akimboOf(weapon) : null;
+    const [turn1, turn2] = pairSpec ? local.pairReloading() : [true, false];
+    const reloadFrac = weapon && local.reloadTicks > 0 && turn1 ? Math.min(1, local.reloadTicks / 10, ((local.reload?.total ?? weapon.reloadTicks) - local.reloadTicks) / 10) : 0;
+    const pairView = weapon && pairSpec ? { raise: akimboRaise(weapon, pairSpec) / TICK_RATE, reload: turn2 ? reloadDipAmount(local.reloadTicks2, local.reload2?.total ?? weapon.reloadTicks) : 0 } : null;
+    view.updateViewmodel(dt, {
+      moving,
+      raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0,
+      reload: reloadFrac,
+      hidden: zoomed || !local.alive,
+      ads: this.adsAmount,
+      speed: this.drawnSpeed,
+      pair: pairView,
+      braced: (local.state.stance ?? 0) > 0,
+      shield: null,
+      shieldUp: false,
+      shieldLeft: this.shieldLeft,
+    });
+
+    hud.setScope(zoomed, [], 'fine');
+    hud.setAds(this.adsAmount, !!weapon);
+    hud.setHealth(local.health, local.armor, local.alive);
+    const lost = this.lastHealth + this.lastArmor - local.health - local.armor;
+    if (local.alive && lost > 0) {
+      const from = this.hurtFrom && performance.now() - this.hurtFrom.at < 400 ? this.hurtFrom : null;
+      const pos = local.state.pos;
+      hud.hurt(from && Math.hypot(from.x - pos.x, from.z - pos.z) > 0.5 ? Math.atan2(from.x - pos.x, from.z - pos.z) - input.yaw : null, lost);
+    }
+    this.lastHealth = local.health;
+    this.lastArmor = local.armor;
+    hud.setStamina(local.state.stamina ?? 1, !!local.state.winded, local.alive, local.state.stance ?? 0);
+    hud.setGunnerReticle(null);
+    const second = local.paired ? local.offs.get(local.held) : undefined;
+    const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
+    hud.setWeapons(local.inventory, local.held, busy, local.alive, false, second ? { mag: second.mag, reloading: busy2 } : null);
+    const pairMode = local.pairMode();
+    const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
+    hud.setFireMode(local.alive ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
+    hud.setThrowable(local.throwable, local.alive);
+    hud.setStatus(phase, host.timeLeft(), local.alive, host.winner(), null);
+    hud.setTeamScore(host.scores(), this.slot, host.rules()?.scoreLimit ?? 0, host.allied());
+    hud.tickHurt();
+    const classes = host.classesOn();
+    hud.setClassMenu(classes && input.classMenu, classes ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: host.classesFull(this.slot, this.myClass?.[0] ?? null), cursor: input.classCursor, pick: (i) => input.chooseClass(i) } : null);
+    hud.tickHeavy();
+    // Their own low-health warning (the red edge and its slow beat; the sound and the greying are the first seat's).
+    const clock = performance.now();
+    const w = this.lowHealth.update(clock, local.health / PLAYER.maxHealth, local.alive, reduceFlashing());
+    hud.setLowHealth(w.edge, w.pulse);
+    // Their own minimap, the mode's objectives and markers, the scenario's marker and their damage numbers, all
+    // placed in their own view (GameView.project works in the seat in use).
+    const poses = host.poses();
+    const blips = this.jam > 0 ? [] : host.minimapBlips(this.slot, hud, poses, this.uav > 0, this.pings, this.squadHud);
+    hud.minimap.update(eye.x, eye.z, input.yaw, blips);
+    if (this.bigMap && !this.bigMap.hidden) hud.minimap.drawWhole(this.bigMap, eye.x, eye.z, input.yaw, blips);
+    hud.setPingMarkers(this.pings.markers({ me: this.slot, hud, eye, yaw: input.yaw, poses, project: (p) => view.project(p), now: clock }));
+    this.modeHud?.frame(poses as Parameters<ModeHud['frame']>[0], local.alive ? eye : null, input.yaw, now);
+    const goal = local.alive ? host.objectivePoint() : null;
+    const at = goal ? view.project(goal) : null;
+    hud.setMarker(goal && at ? { ...at, dist: Math.hypot(goal.x - eye.x, goal.y - eye.y, goal.z - eye.z) } : null);
+    this.damageNumbers.update((p) => view.project(p), clock);
+    view.useSeat(0);
+  }
+
+  /**
+   * Their weapon wheel, once a frame (as the first seat's, Session.updateWheel): open while their controller holds it
+   * (alive, playing), showing what they carry in their own view; closed with a pick, they switch to it.
+   */
+  private updateWheel(local: LocalPlayer, current: number): void {
+    const input = this.seat.input;
+    input.canOpenWheel = local.alive && !this.spectator && local.inventory.size > 0;
+    if (input.wheelOpen && input.wheelKind === 'weapon' && !input.canOpenWheel) input.closeWheel(false);
+    if (input.wheelOpen && input.wheelKind === 'weapon') {
+      const owned = local.ownedCodes();
+      const groups = byCategory(owned);
+      const picks = new Map<WheelCategory, number>();
+      for (const cat of WHEEL_CATEGORIES) {
+        const p = this.categoryPicks.pick(cat, groups.get(cat)!);
+        if (p !== null) picks.set(cat, p);
+      }
+      // (A controller has no category keys: no key labels on their wheel.)
+      this.wheel.keyLabels = WHEEL_CATEGORIES.map(() => '');
+      this.wheel.show(wheelEntries(owned, local.inventory, current), picks);
+      this.wheel.aim(input.wheelAim.x, input.wheelAim.y);
+    }
+    const closed = input.takeWheelClose();
+    if (closed === null && ((input.wheelOpen && input.wheelKind === 'weapon') || !this.wheel.shown)) return;
+    const pick = this.wheel.hide();
+    if (closed && pick && local.inventory.has(pick) && pick !== current) this.ask(pick);
+  }
+
+  private ask(code: number): void {
+    this.seat.input.cancelThrow();
+    this.weaponAsk.ask(code);
+  }
+
+  dispose(): void {
+    this.seat.input.dispose();
+    this.wheel.hide();
+    this.wheel.el.remove();
+    this.seat.hud.hide();
+  }
+}

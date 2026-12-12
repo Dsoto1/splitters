@@ -7,7 +7,7 @@ import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, ProfileDealer, profileFor, type Bo
 import { botSetInUse, mapBotSet, type BotEntry, type BotSet } from './botSet.ts';
 import { SightCache } from '../bots/sight.ts';
 import { ViewGrid } from '../bots/grid.ts';
-import { BotDirector, CLUSTER_MIN_PLAYERS, assignRoles, leadAbility, type DirectorMember } from '../bots/director.ts';
+import { BotDirector, CLUSTER_MIN_PLAYERS, ROLE_MIN_BOTS, assignRoles, leadAbility, type DirectorMember } from '../bots/director.ts';
 import { Fireteams, REFUSALS, SQUAD_SPACINGS, checkOrder, squadHalf, squadSnapshot, fireteamMode, memberGoal, orderFromSay, ORDER_KINDS, type SquadNote, type OrderKind } from './fireteams.ts';
 import type { TeamBrain } from '../bots/teamBrain.ts';
 import { regionLayout } from '../bots/regions.ts';
@@ -1024,7 +1024,10 @@ export class Match {
   private noises: NoiseView[] = [];
   /** Recent footsteps (bots/notice.ts STEPS), for bots' noticing; and each mover's last place, time in the air and next step. */
   private steps: StepView[] = [];
-  private readonly stepState = new Map<number, { x: number; z: number; air: number; next: number }>();
+  private readonly stepX = new Float64Array(MAX_PLAYER_SLOTS).fill(NaN);
+  private readonly stepZ = new Float64Array(MAX_PLAYER_SLOTS);
+  private readonly stepAir = new Float64Array(MAX_PLAYER_SLOTS);
+  private readonly stepNext = new Float64Array(MAX_PLAYER_SLOTS);
   /**
    * A stream's small splashes, one sent per shooter (sim/smallSplash.ts; docs/LOOK.md "Small splashes"): a stream's
    * splashes go out as the ones the clients draw. `merged` counts the ones left out (perf tools).
@@ -3022,11 +3025,25 @@ export class Match {
     // Fireteams: every bot plays in its squad (no lone campers or snipers wandering off from it).
     if (this.fireteams) for (const k of roles.keys()) roles.set(k, 'squad');
     for (const [slot, role] of roles) this.director.setRole(slot, role);
+    // Jobs by weapon (bots/weaponRole.ts: recon, support, assault) wherever roles are handed out (not Fireteams: its
+    // squads play as one).
+    const arms = bots.length >= ROLE_MIN_BOTS && !this.fireteams;
+    for (const c of bots) {
+      const plan = this.director.planFor(c.slot);
+      plan.arms = arms;
+      plan.cls = c.cls?.id ?? null;
+      // (Its side from the start, not from the director's first pass a second in: the first spots taken at spawn kept no
+      // spacing from teammates', and two of a side's snipers held spots 18 m apart for half a minute.)
+      if (this.teams && c.faction) plan.side ??= c.faction;
+      // (Its side's pickup claims from the start too: the first rush for the items is when a side's bots herd most.)
+      if (plan.side) plan.claims ??= this.director.claimsFor(plan.side);
+    }
     // Bots that spawned this tick, before their roles were known: a sniper takes the weapon set's scoped gun now.
     for (const c of bots) this.rearmForRole(c);
     // The common trips' corridors, here at setup rather than in a tick (a few ms each).
     this.botTrips();
-    if (!this.director.vantage && [...roles.values()].some((r) => r === 'camper' || r === 'sniper')) {
+    // (Spots for recon too: a bot that picks up a sniper's rifle takes one.)
+    if (!this.director.vantage && (arms || [...roles.values()].some((r) => r === 'camper' || r === 'sniper'))) {
       // (With the roofs and ledges only parkour reaches, nav/parkour.ts: snipers' spots others don't go to.)
       const ray = (o: Vec3, d: Vec3, max: number) => this.physics.raycastWorld(o, d, max);
       this.director.vantage = new VantageBoard(withHintSpots(vantageFor(places, ray, this.nav.parkourPlaces()), hintSpots(this.director.hints, ray)));
@@ -3073,7 +3090,7 @@ export class Match {
           pos: c.move.pos,
           fighting,
           enemyAt: fighting && seen ? seen.pos : null,
-          free: !team && !c.mount && !c.order && !c.botSet?.squad && d.planFor(c.slot).role === 'squad',
+          free: !team && !c.mount && !c.order && !c.botSet?.squad && c.bot.roleIn(d.planFor(c.slot)) === 'squad',
           teamLeader: this.isLeader(c),
           profile: c.bot.profile,
           // (The mode's goal only when the mode briefs the side: the team brain's groups are made of its attackers.)
@@ -3084,6 +3101,7 @@ export class Match {
           seen: seen && this.tick - seen.tick < TICK_RATE * 1.5 ? seen.pos : null,
           // (Fireteams: a bot-led squad's member plays its leader's play: the same group, corridor and staging.)
           ...(follower && team && !team.human && team.leader !== null ? { unit: team.leader } : {}),
+          arms: c.bot.jobIn(d.planFor(c.slot)),
         });
       }
       const towards = this.spawnPoints.filter((s) => s.team !== null && s.team !== t.id && !s.generated).map((s) => s.pos);
@@ -3302,29 +3320,45 @@ export class Match {
     let n = 0;
     for (const st of keep) if (tick - st.tick < STEPS.keep) keep[n++] = st;
     keep.length = n;
-    const all = this.combatants();
-    if (!all.some((c) => c.kind === 'bot' && c.alive)) return;
-    for (const c of all) {
+    const slots = this.slots;
+    let hearer = false;
+    for (const c of slots) if (c && c.kind === 'bot' && c.alive) {
+      hearer = true;
+      break;
+    }
+    if (!hearer) return;
+    // Each mover's last place, time in the air and next step: plain numbers by slot (no object per mover).
+    const X = this.stepX;
+    const Z = this.stepZ;
+    const air = this.stepAir;
+    const next = this.stepNext;
+    for (const c of slots) {
+      if (!c) continue;
       const p = c.move.pos;
-      let s = this.stepState.get(c.slot);
-      if (!s) this.stepState.set(c.slot, (s = { x: p.x, z: p.z, air: 0, next: tick }));
-      const speed = Math.hypot(p.x - s.x, p.z - s.z) / TICK_DT;
-      s.x = p.x;
-      s.z = p.z;
+      const i = c.slot;
+      if (Number.isNaN(X[i]!)) {
+        X[i] = p.x;
+        Z[i] = p.z;
+        air[i] = 0;
+        next[i] = tick;
+      }
+      const speed = Math.hypot(p.x - X[i]!, p.z - Z[i]!) / TICK_DT;
+      X[i] = p.x;
+      Z[i] = p.z;
       if (!c.alive || c.mount || c.move.zip !== undefined || c.move.climb || c.move.chute) {
-        s.air = 0;
+        air[i] = 0;
         continue;
       }
       if (!c.move.grounded) {
-        s.air++;
+        air[i]!++;
         continue;
       }
       let range = 0;
-      if (s.air >= STEPS.airTicks) range = STEPS.land;
-      else if (tick >= s.next && speed > STEPS.walkSpeed && !stanceOf(c.move)) range = c.move.sprint ? STEPS.sprint : STEPS.walk;
-      s.air = 0;
+      if (air[i]! >= STEPS.airTicks) range = STEPS.land;
+      else if (tick >= next[i]! && speed > STEPS.walkSpeed && !stanceOf(c.move)) range = c.move.sprint ? STEPS.sprint : STEPS.walk;
+      air[i] = 0;
       if (!range) continue;
-      s.next = tick + (c.move.sprint ? STEPS.sprintEvery : STEPS.walkEvery);
+      next[i] = tick + (c.move.sprint ? STEPS.sprintEvery : STEPS.walkEvery);
       keep.push({ pos: { x: p.x, y: p.y, z: p.z }, tick, by: c.slot, range });
     }
   }
@@ -8058,6 +8092,8 @@ export class Match {
     c.bumpedAt = -1e9;
     // Classes: the class's loadout, health and speed replace all that.
     this.classes?.onSpawn(c);
+    // (A class bot plays its class: bots/weaponRole.ts classJob.)
+    if (c.kind === 'bot' && this.director) this.director.planFor(c.slot).cls = c.cls?.id ?? null;
     if (c.hand) this.give(c, c.hand);
     // Roulette: the character's signature weapon in hand, a jackpot's armour, a tiny body, spawn protection.
     const rl = this.roulette && !c.cls && c.kind !== 'npc' ? this.roulette : null;

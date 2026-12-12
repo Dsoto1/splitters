@@ -22,6 +22,7 @@ import { perfOn } from './perfSwitches.ts';
 import { highEffects, isRenderTargetFailure, thisDevice, type HighEffects } from './deviceBudget.ts';
 import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
 import { SMALL_REACH_IN, castsAtDepth, castsInLayer, shadowReach, smallCasts } from './shadowCasters.ts';
+import { EyesMoved, nearestDist, sharedShadowBox } from './viewSeats.ts';
 
 export * from './graphicsSettings.ts';
 
@@ -29,6 +30,15 @@ export * from './graphicsSettings.ts';
 const BOX = 45;
 /** The medium box sits this much of its half-size ahead of the camera, where shadows are seen, not behind it. */
 const AHEAD = 0.4;
+/**
+ * Split screen (Medium's one map shared by the seats' views; docs/SPLIT_SCREEN.md, section 8): the box grows to hold
+ * every seat's own box, in steps of BOX_STEP, up to this half-size (its texels grow with it: 4.4 cm at 45 m, 13 cm
+ * here); seats further apart than that leave the box with the first seat.
+ */
+const BOX_SHARED_MAX = 135;
+const BOX_STEP = 10;
+/** Split screen: bloom at this share of its strength (section 8's two-view column). */
+const SPLIT_BLOOM = 0.5;
 /** A caster smaller across than this many texels of its shadow map is left out of that map. */
 const MIN_TEXELS = 6;
 
@@ -138,6 +148,9 @@ export class Atmosphere {
     }
     const stillList = perfOn('casterlist');
     const split = { list: null as readonly AbstractMesh[] | null, length: -1, frame: -1, still: [] as AbstractMesh[], moving: [] as AbstractMesh[], at: new Vector3(Number.NaN, 0, 0), near: [] as AbstractMesh[], nearMoving: [] as AbstractMesh[] };
+    // Split screen: the seats' cameras' places (a caster's distance is to the nearest), and whether any moved.
+    const eyes: Vector3[] = [];
+    const eyesMoved = new EyesMoved();
     // `casterbounds`: the cascades' depth range from the casters' box, the still casters' part kept (shadowCasters.ts).
     if (csm && perfOn('casterbounds')) keepStillCasterBounds(csm, scene);
     // `cascadedepth` (Performance round 5): the camera's place and direction and the light's height, once a frame.
@@ -153,6 +166,11 @@ export class Atmosphere {
         near.length = 0;
         nearMoving.length = 0;
         const c = this.camera.globalPosition;
+        const many = this.cameras.length > 1;
+        if (many) {
+          eyes.length = this.cameras.length;
+          this.cameras.forEach((cam, i) => (eyes[i] = cam.globalPosition));
+        }
         const off = this.shadowless;
         // `casterlist`: casters that never move (shadowBounds.ts stillCaster, not small clutter) are sorted out of the
         // list once (again when it changes, and every STILL_LIST_FRAMES frames) and tested again only when the camera has
@@ -172,14 +190,16 @@ export class Atmosphere {
               else split.moving.push(m);
             }
             split.at.set(Number.NaN, 0, 0);
+            eyesMoved.reset();
           }
-          if (!(Vector3.DistanceSquared(split.at, c) < STILL_LIST_SLACK * STILL_LIST_SLACK)) {
-            split.at.copyFrom(c);
+          if (many ? eyesMoved.moved(eyes, STILL_LIST_SLACK) : !(Vector3.DistanceSquared(split.at, c) < STILL_LIST_SLACK * STILL_LIST_SLACK)) {
+            if (many) split.at.set(Number.NaN, 0, 0);
+            else split.at.copyFrom(c);
             split.near.length = 0;
             split.nearMoving.length = 0;
             for (const m of split.still) {
               const b = m.getBoundingInfo().boundingSphere;
-              if (Vector3.Distance(b.centerWorld, c) - b.radiusWorld > reach + STILL_LIST_SLACK) continue;
+              if ((many ? nearestDist(eyes, b.centerWorld.x, b.centerWorld.y, b.centerWorld.z) : Vector3.Distance(b.centerWorld, c)) - b.radiusWorld > reach + STILL_LIST_SLACK) continue;
               const mask = (m.metadata as { shadowLayers?: number } | null)?.shadowLayers;
               if (mask !== undefined && !(mask & layers)) continue;
               split.near.push(m);
@@ -194,7 +214,7 @@ export class Atmosphere {
         for (let i = 0; i < to; i++) {
           const m = order[i]!;
           const b = m.getBoundingInfo().boundingSphere;
-          const d = Vector3.Distance(b.centerWorld, c) - b.radiusWorld;
+          const d = (many ? nearestDist(eyes, b.centerWorld.x, b.centerWorld.y, b.centerWorld.z) : Vector3.Distance(b.centerWorld, c)) - b.radiusWorld;
           if (d > reach) continue;
           const mask = (m.metadata as { shadowLayers?: number } | null)?.shadowLayers;
           if (mask !== undefined && !(mask & layers)) continue;
@@ -240,8 +260,8 @@ export class Atmosphere {
           const hi = csm ? csm.getCascadeMaxExtents(layer) : null;
           square.ok = !csm || (!!lo && !!hi && hi.x > lo.x && hi.y > lo.y);
           // The map's square is -1..1 across; a metre is this much of it.
-          square.kx = csm && square.ok ? 2 / (hi!.x - lo!.x) : 1 / BOX;
-          square.ky = csm && square.ok ? 2 / (hi!.y - lo!.y) : 1 / BOX;
+          square.kx = csm && square.ok ? 2 / (hi!.x - lo!.x) : 1 / this.boxHalf;
+          square.ky = csm && square.ok ? 2 / (hi!.y - lo!.y) : 1 / this.boxHalf;
           // Casters smaller than a few of the map's texels cast a speck: the far cascade's texel is a quarter
           // metre. The square is 2 / kx metres across and the map that many texels: MIN_TEXELS of them across.
           square.minRadius = MIN_TEXELS / (square.kx * map.getSize().width);
@@ -328,6 +348,56 @@ export class Atmosphere {
       }
     }
   }
+
+  /** The cameras the world is drawn for: the one it was made with, or every seat's (setCameras). */
+  private cameras: Camera[] = [];
+  /** Medium: the shadow box's half-size now (BOX; larger while it holds several seats' views). */
+  private boxHalf = BOX;
+  /** High's anti-aliasing and bloom as made for one view (setCameras gives a split screen less). */
+  private oneView: { samples: number; fxaa: boolean; bloom: number } | null = null;
+
+  /**
+   * The cameras the world is drawn for (split screen: one a seat; the first is the one this was made with). With more
+   * than one, every view gets the tone mapping and post effects, at the view budget (docs/SPLIT_SCREEN.md, section 8:
+   * no ambient occlusion, bloom at half strength, FXAA for multisampling), and Medium's one shadow map covers every
+   * seat's view (follow). High's cascades stay fitted to the first seat's view. One camera again: as made.
+   */
+  setCameras(cameras: readonly Camera[]): void {
+    const was = this.cameras.length ? this.cameras : [this.camera];
+    const next = cameras.length ? [...cameras] : [this.camera];
+    this.cameras = next;
+    this.boxAt = null;
+    const many = next.length > 1;
+    const p = this.pipeline;
+    if (p) {
+      for (const cam of was) if (!next.includes(cam)) p.removeCamera(cam);
+      for (const cam of next) if (!was.includes(cam)) p.addCamera(cam);
+      this.oneView ??= { samples: p.samples, fxaa: p.fxaaEnabled, bloom: p.bloomWeight };
+      p.bloomWeight = this.oneView.bloom * (many ? SPLIT_BLOOM : 1);
+      const samples = many ? 1 : this.oneView.samples;
+      const fxaa = many ? true : this.oneView.fxaa;
+      if (p.samples !== samples) p.samples = samples;
+      if (p.fxaaEnabled !== fxaa) p.fxaaEnabled = fxaa;
+    }
+    if (this.ssao) {
+      // Ambient occlusion is one view's (its pre-pass draws for one camera's size): off while the screen is split.
+      const manager = this.scene.postProcessRenderPipelineManager;
+      try {
+        if (many && !this.aoParked) {
+          manager.detachCamerasFromRenderPipeline('atmosAO', [this.camera]);
+          this.aoParked = true;
+        } else if (!many && this.aoParked) {
+          manager.attachCamerasToRenderPipeline('atmosAO', [this.camera]);
+          this.aoParked = false;
+        }
+      } catch (e) {
+        this.dropAmbientOcclusion(e);
+      }
+    }
+  }
+
+  /** Ambient occlusion is detached while the screen is split (setCameras). */
+  private aoParked = false;
 
   /** What High draws on this device (null below High): tests and the perf tools read it. */
   highEffects: HighEffects | null = null;
@@ -497,18 +567,36 @@ export class Atmosphere {
   /** Medium: keep the shadow box centred on the camera, snapped to its texels so edges don't shimmer. */
   private follow(): void {
     const dir = (this.shadowDir ?? this.sun.direction).normalizeToNew();
-    const step = (BOX * 2) / 2048;
-    const fwd = this.camera.getDirection(Vector3.Forward());
-    const flat = Math.hypot(fwd.x, fwd.z) || 1;
-    const c = this.camera.globalPosition;
-    const cx = c.x + (fwd.x / flat) * BOX * AHEAD;
-    const cz = c.z + (fwd.z / flat) * BOX * AHEAD;
+    const own = (camera: Camera) => {
+      const fwd = camera.getDirection(Vector3.Forward());
+      const flat = Math.hypot(fwd.x, fwd.z) || 1;
+      const c = camera.globalPosition;
+      return { x: c.x + (fwd.x / flat) * BOX * AHEAD, y: c.y, z: c.z + (fwd.z / flat) * BOX * AHEAD };
+    };
+    let centre = own(this.camera);
+    let half = BOX;
+    if (this.cameras.length > 1) {
+      // Split screen: one box over every seat's own (viewSeats.ts sharedShadowBox), its size in steps so it changes
+      // now and then, not every frame the seats move apart.
+      const all = sharedShadowBox(this.cameras.map(own), BOX, BOX_SHARED_MAX);
+      centre = all;
+      half = Math.min(BOX_SHARED_MAX, BOX + Math.ceil((all.half - BOX) / BOX_STEP) * BOX_STEP);
+    }
+    const resized = half !== this.boxHalf;
+    if (resized) {
+      this.boxHalf = half;
+      this.sun.orthoLeft = -half;
+      this.sun.orthoRight = half;
+      this.sun.orthoTop = half;
+      this.sun.orthoBottom = -half;
+    }
+    const step = (half * 2) / 2048;
     // On the light's own texel grid (shadowCache.ts snapAcrossLight): a box that moves under the same light lands its
     // texels on the same spots.
-    const p = snapAcrossLight({ x: cx, y: c.y, z: cz }, dir, step);
+    const p = snapAcrossLight(centre, dir, step);
     const at = new Vector3(p.x, p.y, p.z);
     // With the static cache the box stays put until the camera's box is BOX_SLACK away (its static casters drawn again then).
-    if (this.cache && this.boxAt && Vector3.Distance(at, this.boxAt) < BOX_SLACK) return;
+    if (this.cache && this.boxAt && !resized && Vector3.Distance(at, this.boxAt) < BOX_SLACK) return;
     this.boxAt = at;
     this.cache?.moved();
     this.sun.position = at.subtract(dir.scale(200));

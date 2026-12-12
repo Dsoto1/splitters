@@ -1,4 +1,5 @@
 import type { Scene } from '@babylonjs/core/scene';
+import { EyesMoved, nearestDist } from '../game/viewSeats.ts';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
@@ -285,11 +286,21 @@ export class EnvironmentVisuals {
   }
 
   /** Pick each copy's level from the camera. Cheap when the camera hasn't moved a metre. */
-  update(camera: Vector3): void {
-    if ((camera.x - this.lastX) ** 2 + (camera.y - this.lastY) ** 2 + (camera.z - this.lastZ) ** 2 < 1) return;
-    this.lastX = camera.x;
-    this.lastY = camera.y;
-    this.lastZ = camera.z;
+  private readonly eyesMoved = new EyesMoved();
+
+  update(camera: Vector3, eyes?: readonly Vector3[]): void {
+    // Split screen (`eyes`: every seat's camera): a copy's level is by the nearest of them.
+    const many = eyes && eyes.length > 1 ? eyes : null;
+    if (many) {
+      if (!this.eyesMoved.moved(many) && this.lastX !== Infinity) return;
+      this.eyesMoved.take(many);
+      this.lastX = Number.NaN;
+    } else {
+      if ((camera.x - this.lastX) ** 2 + (camera.y - this.lastY) ** 2 + (camera.z - this.lastZ) ** 2 < 1) return;
+      this.lastX = camera.x;
+      this.lastY = camera.y;
+      this.lastZ = camera.z;
+    }
     const scale = this.tier.lodScale;
     for (const g of this.groups) {
       const m = this.loaded.get(g.file)!;
@@ -298,7 +309,7 @@ export class EnvironmentVisuals {
         let level: number;
         if (this.forced !== null) level = Math.min(n - 1, this.forced);
         else {
-          const d = Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z) / scale;
+          const d = (many ? nearestDist(many, c.x, c.y, c.z) : Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z)) / scale;
           level = 0;
           for (let i = 1; i < n; i++) if (d >= m.levels[i]!.distance) level = i;
           // Hysteresis: stay at the old level until clearly past the boundary between them.

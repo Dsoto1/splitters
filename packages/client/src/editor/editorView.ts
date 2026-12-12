@@ -23,6 +23,8 @@ import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
 import { MapStyler, boxVertexData } from '../mapMeshes.ts';
+import { BAY } from '@tiletrigger/shared';
+import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type AboveLine, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
 import { buildGuideLines, buildPathMeshes, disposePathMeshes, pathOfMesh } from '../pathMeshes.ts';
@@ -73,8 +75,15 @@ interface EntityMarker {
 /** A set piece as MapMaker outlines it (placing or selected): the grid cells it claims and its ports. */
 export interface PieceOutline {
   cells: readonly (readonly [number, number, number])[];
+  /** The placement's id (the hover then knows it is selected). */
+  id?: string;
+  /** A building's map bays (4 m; footprintOutline.ts buildingBays): its outline goes round them, not its cells. */
+  bays?: readonly (readonly [number, number, number])[] | null;
   ports: readonly { x: number; y: number; z: number; side: Side; kind: 'door' | 'opening'; closed: boolean; blocked: boolean }[];
 }
+
+/** A line colour a little brighter (the selected outline under the pointer). */
+const brighten = (hex: string): string => '#' + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.55 + 255 * 0.45)).toString(16).padStart(2, '0')).join('');
 
 /** Port marker colours: a doorway, an opening, one that faces a wall, and one the piece's own wall shuts. */
 const PORT_COLOURS = { door: new Color4(0.31, 0.7, 1, 1), opening: new Color4(0.35, 0.84, 0.55, 1), blocked: new Color4(1, 0.35, 0.31, 1), closed: new Color4(0.55, 0.58, 0.62, 0.7) } as const;
@@ -471,7 +480,7 @@ export class EditorView {
     // The level view (docs/STRUCTURE_DESIGNER.md section 17): the levels above the one being edited are cut away (a
     // building's upper storeys too), drawn only as faint outlines; Show all levels draws them ghosted, as before.
     const cut = (b: WorldBox) => !showAll && levelOf(b) > level;
-    this.outlineAbove(showAll ? [] : all, cut, level);
+    this.outlineAbove(showAll ? [] : all, cut, levelOf, level, levelHeight);
     // The level meshes, only when the boxes (or how they're styled) changed.
     // (Each tile's painted surfaces as text once a tile: tiles are never changed in place.)
     let theme = `${doc.classicStructure.theme}|${level}|${showAll}|${this.seeThroughKey}`;
@@ -707,19 +716,24 @@ export class EditorView {
 
   /** The faint outlines of what stands above the level being edited, and what they were drawn for. */
   private above: LinesMesh | null = null;
+  /** Below ground: a faint wash on the floor being edited, under what stands on the level over it and on Ground. */
+  private aboveFill: Mesh | null = null;
+  private aboveFillMat?: StandardMaterial;
   private aboveKey = '';
 
   /**
-   * The levels above the one being edited, cut away: each of their boxes as a faint outline (its twelve edges), one
-   * line system, made again only when what stands above changed (a sum over the boxes, cheap next to drawing them).
+   * The levels above the one being edited, cut away, as one faint line system (aboveOutline: a building's one footprint
+   * outline per level, anything else one box per level; owner, 2026-12-11: "make the upper level cages fainter"), the
+   * level right above a little clearer than those higher up. Made again only when what stands above changed (a sum over
+   * the boxes, cheap next to drawing them).
    */
-  private outlineAbove(all: readonly WorldBox[], cut: (b: WorldBox) => boolean, level: number): void {
-    const boxes: { readonly min: readonly number[]; readonly max: readonly number[] }[] = [];
+  private outlineAbove(all: readonly WorldBox[], cut: (b: WorldBox) => boolean, levelOf: (b: WorldBox) => number, level: number, levelHeight: number): void {
+    const boxes: AboveBox[] = [];
     let h = 0;
     for (const b of all) {
       if (b.kind === 'barrier' || !cut(b)) continue;
       const w = worldBoxBounds(b);
-      boxes.push(w);
+      boxes.push({ min: w.min, max: w.max, sourceId: b.sourceId, level: levelOf(b) });
       h = (h * 31 + w.min[0] * 3 + w.min[1] * 5 + w.min[2] * 7 + w.max[0] * 11 + w.max[1] * 13 + w.max[2] * 17) % 1e9;
     }
     const key = `${level}|${boxes.length}|${h}`;
@@ -727,27 +741,86 @@ export class EditorView {
     this.aboveKey = key;
     this.above?.dispose();
     this.above = null;
+    this.aboveFill?.dispose();
+    this.aboveFill = null;
     if (!boxes.length) return;
-    const positions = new Float32Array(boxes.length * 24);
-    const indices = new Uint32Array(boxes.length * 24);
-    const EDGES = [0, 1, 1, 3, 3, 2, 2, 0, 4, 5, 5, 7, 7, 6, 6, 4, 0, 4, 1, 5, 2, 6, 3, 7];
-    boxes.forEach((b, i) => {
-      for (let c = 0; c < 8; c++) {
-        positions[i * 24 + c * 3] = c & 1 ? b.max[0]! : b.min[0]!;
-        positions[i * 24 + c * 3 + 1] = c & 4 ? b.max[1]! : b.min[1]!;
-        positions[i * 24 + c * 3 + 2] = c & 2 ? b.max[2]! : b.min[2]!;
+    const lines = aboveOutline(boxes, level, levelHeight, (id) => this.pieceBays?.(id) ?? null);
+    if (!lines.length) return;
+    // Below ground (owner, 2026-12-12: "hard to build in basement and below when unable to see ground floor structures
+    // or the grid itself"): what stands on the level over this one and on Ground reads clearly, and its outline at
+    // its floor is traced on the floor being edited too, so a room below can be lined up under it.
+    const under = level < 0;
+    const near = (l: AboveLine) => l.level === level + 1 || (under && l.level === 0);
+    if (under) {
+      this.fillUnder(boxes.filter((b) => b.level === level + 1 || b.level === 0), level * levelHeight + 0.05);
+      const y = level * levelHeight + 0.06;
+      for (const l of [...lines]) {
+        if (!near(l) || l.a[1] !== l.b[1] || l.a[1] - l.level * levelHeight > levelHeight / 2) continue;
+        lines.push({ a: [l.a[0], y, l.a[2]], b: [l.b[0], y, l.b[2]], level: l.level });
       }
-      for (let e = 0; e < 24; e++) indices[i * 24 + e] = i * 8 + EDGES[e]!;
+    }
+    const positions = new Float32Array(lines.length * 6);
+    const colors = new Float32Array(lines.length * 8);
+    const indices = new Uint32Array(lines.length * 2);
+    const { r, g, b } = ABOVE_COLOUR;
+    lines.forEach((l, i) => {
+      positions.set(l.a, i * 6);
+      positions.set(l.b, i * 6 + 3);
+      const alpha = under ? (near(l) ? ABOVE_ALPHA_UNDER : ABOVE_ALPHA) : l.level <= level + 1 ? ABOVE_ALPHA : ABOVE_ALPHA_HIGHER;
+      colors.set([r, g, b, alpha, r, g, b, alpha], i * 8);
+      indices[i * 2] = i * 2;
+      indices[i * 2 + 1] = i * 2 + 1;
     });
     const vd = new VertexData();
     vd.positions = positions;
+    vd.colors = colors;
     vd.indices = indices;
-    const m = new LinesMesh('edAbove', this.scene);
+    // (Vertex alpha: a line system's own alpha is drawn without blending, so it showed as solid lines.)
+    const m = new LinesMesh('edAbove', this.scene, null, null, undefined, true, true);
     vd.applyToMesh(m);
-    m.color = ABOVE_COLOUR;
-    m.alpha = ABOVE_ALPHA;
     m.isPickable = false;
     this.above = m;
+  }
+
+  /** The bays (4 m) under these boxes, washed a faint pale blue at height y: where the structures above stand. */
+  private fillUnder(boxes: readonly AboveBox[], y: number): void {
+    const bays = new Set<string>();
+    // (A box counts for the bays it really covers: a wall on a bay line doesn't wash the bay outside it.)
+    const IN = 0.35;
+    for (const b of boxes) {
+      const [x0, x1] = [Math.floor((b.min[0]! + IN) / BAY), Math.floor((b.max[0]! - IN) / BAY)];
+      const [z0, z1] = [Math.floor((b.min[2]! + IN) / BAY), Math.floor((b.max[2]! - IN) / BAY)];
+      if ((x1 - x0 + 1) * (z1 - z0 + 1) > 4096) continue;
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) bays.add(`${x},${z}`);
+    }
+    if (!bays.size) return;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (const k of bays) {
+      const [x, z] = k.split(',').map(Number) as [number, number];
+      const i = positions.length / 3;
+      positions.push(x * BAY, y, z * BAY, (x + 1) * BAY, y, z * BAY, (x + 1) * BAY, y, (z + 1) * BAY, x * BAY, y, (z + 1) * BAY);
+      indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
+    }
+    const vd = new VertexData();
+    vd.positions = positions;
+    vd.indices = indices;
+    const m = new Mesh('edAboveFill', this.scene);
+    vd.applyToMesh(m);
+    if (!this.aboveFillMat) {
+      const mat = new StandardMaterial('edAboveFillMat', this.scene);
+      mat.diffuseColor = Color3.Black();
+      mat.emissiveColor = ABOVE_COLOUR;
+      mat.specularColor = Color3.Black();
+      mat.disableLighting = true;
+      mat.alpha = ABOVE_FILL_ALPHA;
+      mat.backFaceCulling = false;
+      mat.disableDepthWrite = true;
+      this.aboveFillMat = mat;
+    }
+    m.material = this.aboveFillMat;
+    m.isPickable = false;
+    this.aboveFill = m;
   }
 
   /** The ground as drawn (paths laid in, kept under floors), or null on a map with no terrain. */
@@ -853,7 +926,7 @@ export class EditorView {
     this.photoOn = on;
     this.breakMarks.setHidden(on || this.hiddenLayers.has('tile'));
     if (!on) return;
-    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.levelMarks.root, this.above ?? undefined, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
+    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.levelMarks.root, this.above ?? undefined, this.aboveFill ?? undefined, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
     for (const m of this.markers.values()) aids.push(m.ring, m.key === 'spawn' ? m.node : undefined);
     for (const n of aids) {
       if (!n || !n.isEnabled(false)) continue;
@@ -1324,12 +1397,15 @@ export class EditorView {
    * Tiles get a box per cell; entities a box round their drawn model.
    */
   setPickHighlight(doc: MapDocument, target: { kind: 'tile' | 'entity' | 'setpiece'; id: string } | null, style: 'erase' | 'pick', revision: number, pieceCells: readonly (readonly [number, number, number])[] = []): void {
-    const key = target ? `${target.kind}:${target.id}:${style}:${revision}` : '';
+    // (Over what is selected: its own outline brightens instead of a second, cyan one over it.)
+    const selected = !!target && style === 'pick' && this.selLines.has(`${target.kind}:${target.id}`);
+    const key = target ? `${target.kind}:${target.id}:${style}:${revision}:${selected}` : '';
     if (key === this.pickKey) return;
     this.pickKey = key;
     for (const b of this.pickBoxes) b.dispose();
     this.pickBoxes = [];
-    if (!target) return;
+    this.setHotSelection(selected ? `${target!.kind}:${target!.id}` : null);
+    if (!target || selected) return;
     const add = (min: Vector3, max: Vector3) => {
       const size = max.subtract(min);
       // A wire cage and a see-through fill, so the target reads at any distance.
@@ -1343,9 +1419,17 @@ export class EditorView {
     };
     const { cellSize, levelHeight } = doc.classicStructure;
     if (target.kind === 'tile' || target.kind === 'setpiece') {
-      // A tile's cells, or a set piece's whole footprint (it selects as one).
+      // A tile's cells, or a set piece's whole footprint (it selects as one). A set piece, or a tile of several cells:
+      // one outline of the footprint on each level (owner, 2026-12-11: a box per cell was a noisy grid); a one-cell
+      // tile keeps its box.
       const t = target.kind === 'tile' ? doc.classicStructure.tiles.find((x) => x.id === target.id) : undefined;
-      for (const [x, y, z] of target.kind === 'setpiece' ? pieceCells : ((t && placementCells(t)) ?? [])) {
+      const cells = target.kind === 'setpiece' ? pieceCells : ((t && placementCells(t)) ?? []);
+      if (target.kind === 'setpiece' || cells.length > 1) {
+        const bays = target.kind === 'setpiece' ? this.pieceBays?.(target.id) : null;
+        this.pickBoxes.push(...this.footprintLines('pickHi', bays ? bayOutline(bays, levelHeight) : footprintOutline(cells, cellSize, levelHeight), style === 'erase' ? '#ff4d4d' : '#00d1ff'));
+        return;
+      }
+      for (const [x, y, z] of cells) {
         const c = new Vector3(x * cellSize, z * levelHeight + levelHeight / 2, y * cellSize);
         const h = new Vector3(cellSize / 2 - 0.05, levelHeight / 2 - 0.05, cellSize / 2 - 0.05);
         add(c.subtract(h), c.add(h));
@@ -1496,15 +1580,75 @@ export class EditorView {
     this.area.setBayGrid(on);
   }
 
+  /** A set piece's map bays when it is a building (set by the app: SetPieceTools.pieceBays), for its hover outline. */
+  pieceBays: ((id: string) => readonly (readonly [number, number, number])[] | null) | null = null;
+
+  /** Line materials by colour (footprintLines): solid, and faint drawn over everything. */
+  private lineMats = new Map<string, [StandardMaterial, StandardMaterial]>();
+
+  /**
+   * One outline of a footprint per level (editor/footprintOutline.ts) as two meshes: solid lines where they show, and
+   * the same lines faint over everything, so the outline reads where walls or roofs stand in front of it.
+   */
+  private footprintLines(name: string, boxes: readonly OutlineBox[], hex: string): Mesh[] {
+    if (!boxes.length) return [];
+    const mats = this.lineMatsFor(hex);
+    const world = boxes.map((b) => ({ min: b.min, max: b.max, kind: 'wall', sourceId: '' }) as unknown as WorldBox);
+    return mats.map((mat, i) => {
+      const mesh = new Mesh(name, this.scene);
+      boxVertexData(world).applyToMesh(mesh);
+      mesh.material = mat;
+      mesh.metadata = { hex };
+      mesh.isPickable = false;
+      if (i === 1) mesh.renderingGroupId = 1;
+      return mesh;
+    });
+  }
+
+  /** The solid and faint line materials of a colour (kept). */
+  private lineMatsFor(hex: string): [StandardMaterial, StandardMaterial] {
+    let mats = this.lineMats.get(hex);
+    if (!mats) {
+      const make = (alpha: number) => {
+        const m = new StandardMaterial(`line${hex}${alpha}`, this.scene);
+        m.diffuseColor = Color3.Black();
+        m.specularColor = Color3.Black();
+        m.emissiveColor = Color3.FromHexString(hex);
+        m.disableLighting = true;
+        m.alpha = alpha;
+        return m;
+      };
+      mats = [make(1), make(0.35)];
+      this.lineMats.set(hex, mats);
+    }
+    return mats;
+  }
+
   /** Outline every cell of the given tiles and set pieces (a piece with its ports), optionally offset (drag preview). */
   setOutlines(doc: MapDocument, tileIds: readonly string[], offset: [number, number, number] = [0, 0, 0], bad = false, pieces: readonly PieceOutline[] = []): void {
     for (const o of this.outlines) o.dispose();
     this.outlines = [];
     const { cellSize, levelHeight } = doc.classicStructure;
     const ids = new Set(tileIds);
-    const cells = doc.classicStructure.tiles.filter((t) => ids.has(t.id)).flatMap((t) => placementCells(t) ?? []);
-    for (const p of pieces) cells.push(...p.cells.map((c) => [c[0], c[1], c[2]] as [number, number, number]));
-    for (const [x, y, z] of cells) {
+    // A set piece (a building), or a tile of several cells: one outline of its footprint on each level (owner,
+    // 2026-12-11: "what are the yellow lines that outline a tile … seems visually noisy"); a one-cell tile keeps its box.
+    const shift = ([x, y, z]: readonly [number, number, number]): [number, number, number] => [x + offset[0], y + offset[1], z + offset[2]];
+    const hex = bad ? '#ff5a4f' : '#ffb03b';
+    // (A building round its bays; the offset is in grid cells.)
+    const k = cellSize / BAY;
+    this.selLines.clear();
+    const lined = (id: string | undefined, meshes: Mesh[]) => {
+      if (id && meshes.length) this.selLines.set(id, meshes);
+      this.outlines.push(...meshes);
+    };
+    for (const p of pieces) lined(p.id && `setpiece:${p.id}`, this.footprintLines('outline', p.bays ? bayOutline(p.bays.map(([x, y, z]) => [x + offset[0] * k, y + offset[1] * k, z + offset[2]] as const), levelHeight) : footprintOutline(p.cells.map(shift), cellSize, levelHeight), hex));
+    const single: (readonly [number, number, number])[] = [];
+    for (const t of doc.classicStructure.tiles.filter((t) => ids.has(t.id))) {
+      const tc = placementCells(t) ?? [];
+      if (tc.length > 1) lined(`tile:${t.id}`, this.footprintLines('outline', footprintOutline(tc.map(shift), cellSize, levelHeight), hex));
+      else single.push(...tc);
+    }
+    for (const [x, y, z] of single) {
       const box = CreateBox('outline', { width: cellSize - 0.1, depth: cellSize - 0.1, height: levelHeight - 0.1 }, this.scene);
       box.position.set((x + offset[0]) * cellSize, (z + offset[2]) * levelHeight + levelHeight / 2, (y + offset[1]) * cellSize);
       box.material = bad ? this.mat.outlineBad : this.mat.outline;
@@ -1513,6 +1657,28 @@ export class EditorView {
     }
     const ports = pieces.flatMap((p) => p.ports.map((q) => ({ ...q, x: q.x + offset[0], y: q.y + offset[1], z: q.z + offset[2] })));
     if (ports.length) this.outlines.push(this.portMarks(doc, ports, 'selPorts'));
+    // (The one under the pointer stays bright.)
+    const hot = this.hotSel;
+    this.hotSel = null;
+    this.setHotSelection(hot && this.selLines.has(hot) ? hot : null);
+  }
+
+  /** The selection's outlines by `kind:id` (a set piece, a tile of several cells): [solid, faint] line meshes. */
+  private selLines = new Map<string, Mesh[]>();
+  /** The selected outline under the pointer, drawn brighter (and no hover outline over it). */
+  private hotSel: string | null = null;
+  private setHotSelection(id: string | null): void {
+    if (id === this.hotSel) return;
+    const paint = (key: string | null, bright: boolean) => {
+      const meshes = key ? this.selLines.get(key) : undefined;
+      if (!meshes) return;
+      const hex = (meshes[0]!.metadata as { hex?: string } | null)?.hex ?? '#ffb03b';
+      const mats = this.lineMatsFor(bright ? brighten(hex) : hex);
+      meshes.forEach((m, i) => (m.material = mats[i % 2]!));
+    };
+    paint(this.hotSel, false);
+    this.hotSel = id;
+    paint(id, true);
   }
 
   /**
@@ -1900,7 +2066,15 @@ function sameHeights(a: TerrainData, b: TerrainData): boolean {
 
 /** The levels above the one being edited: their faint outlines (a pale blue). */
 const ABOVE_COLOUR = new Color3(0.72, 0.8, 0.95);
-const ABOVE_ALPHA = 0.16;
+// (Vertex alpha, really blended: the old 0.16 was a line system's own alpha, drawn solid. 0.25 by looking: it reads
+// over grass and floors without a cage, under the selection's faint lines (0.35).)
+const ABOVE_ALPHA = 0.25;
+/** Editing below ground: the level over the one edited, and Ground (they are what a basement is lined up under). */
+const ABOVE_ALPHA_UNDER = 0.85;
+/** And the wash under them on the floor being edited (steady, faint: the grid and the pieces read through it). */
+const ABOVE_FILL_ALPHA = 0.16;
+/** The levels higher still, fainter. */
+const ABOVE_ALPHA_HIGHER = 0.14;
 
 /** Placement previews refused where they are (ghostWhy.ts): seeThrough tints them red. */
 /** The lowest the camera goes (m): under the lowest build level (-16 levels of 4 m). */

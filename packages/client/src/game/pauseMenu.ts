@@ -23,7 +23,6 @@ const $ = (id: string) => document.getElementById(id)!;
 
 export class PauseMenu {
   tab: PauseTab = 'match';
-  private prevPad: boolean[] = [];
   private readonly backLabels: HTMLElement[] = [];
   /** The footer's Back and Resume hints (Back steps aside where it would resume; Resume is the controller's Menu). */
   private backHint: HTMLElement | null = null;
@@ -38,6 +37,16 @@ export class PauseMenu {
       overlay: () => HTMLElement | null;
       /** Called when a tab opens (to refresh what it shows). */
       opened?: (tab: PauseTab) => void;
+      /**
+       * Split screen: every seated player's controller, by seat (0 the first). Any of them drives the menu; Menu
+       * resumes from the seat that paused or the first; only the first turns Reduce flashing off (`guarded`).
+       * Without it: the first connected controller, as seat 0.
+       */
+      pads?: () => { seat: number; pad: Gamepad }[];
+      /** The seat that paused (split screen). */
+      pausedBy?: () => number;
+      /** A press by `seat` on the focused control was refused: what to tell them (null: allowed). */
+      guarded?: (seat: number, el: HTMLElement | null) => string | null;
       /** Back from the top (Match, nothing open) goes here instead of resuming (MapMaker TEST: back to MapMaker). */
       top?: { label: string; act: () => void };
     },
@@ -210,25 +219,54 @@ export class PauseMenu {
     return false;
   }
 
-  /** Once a frame while paused: a controller drives the menu. */
-  private lastPadPoll = 0;
+  /**
+   * The menu has just opened: what the controllers hold now (Menu, which opened it) is not a new press. (By the
+   * session's word, not by a gap in time: at a few frames a second every poll came after a gap and no press counted.)
+   */
+  opening(): void {
+    this.fresh = true;
+  }
+  private fresh = true;
+  private readonly prevPads = new Map<number, boolean[]>();
+  /** Once a frame while paused: a controller drives the menu (split screen: any seated player's). */
   pollPad(): void {
-    const pad = seatPad();
-    if (!pad) return;
-    const down = pad.buttons.map((b) => b.pressed);
-    // The first frame after a gap: what is held now (Menu, which opened this menu) is not a new press.
-    const now = performance.now();
-    if (now - this.lastPadPoll > 250) this.prevPad = down;
-    this.lastPadPoll = now;
-    const pressed = (i: number) => !!down[i] && !this.prevPad[i];
-    if (pressed(PAD.up)) this.moveFocus(-1);
-    if (pressed(PAD.down)) this.moveFocus(1);
-    if (pressed(PAD.lb)) this.cycle(-1);
-    if (pressed(PAD.rb)) this.cycle(1);
-    if (pressed(PAD.a)) (document.activeElement as HTMLElement | null)?.click();
-    if (pressed(PAD.b)) this.back();
-    if (pressed(PAD.start)) this.hooks.resume();
-    this.prevPad = down;
+    const one = this.hooks.pads ? null : seatPad();
+    const pads = this.hooks.pads?.() ?? (one ? [{ seat: 0, pad: one }] : []);
+    const fresh = this.fresh;
+    if (!pads.length) return;
+    this.fresh = false;
+    for (const { seat, pad } of pads) {
+      const down = pad.buttons.map((b) => b.pressed);
+      const prev = fresh ? down : (this.prevPads.get(seat) ?? down);
+      this.prevPads.set(seat, down);
+      const pressed = (i: number) => !!down[i] && !prev[i];
+      if (pressed(PAD.up)) this.moveFocus(-1);
+      if (pressed(PAD.down)) this.moveFocus(1);
+      if (pressed(PAD.lb)) this.cycle(-1);
+      if (pressed(PAD.rb)) this.cycle(1);
+      if (pressed(PAD.a)) {
+        const el = document.activeElement as HTMLElement | null;
+        const no = this.hooks.guarded?.(seat, el) ?? null;
+        if (no === null) el?.click();
+        else this.say(el, no);
+      }
+      if (pressed(PAD.b)) this.back();
+      if (pressed(PAD.start) && (seat === 0 || seat === (this.hooks.pausedBy?.() ?? seat))) this.hooks.resume();
+    }
+  }
+
+  /** A steady line under a control saying why a press did nothing (it goes when the menu is drawn again). */
+  private say(el: HTMLElement | null, text: string): void {
+    const row = el?.closest<HTMLElement>('.pause-row') ?? el?.parentElement;
+    if (!row) return;
+    let note = row.querySelector<HTMLElement>('.pause-refused');
+    if (!note) {
+      note = document.createElement('small');
+      note.className = 'pause-refused';
+      note.setAttribute('role', 'status');
+      row.append(note);
+    }
+    note.textContent = text;
   }
 }
 

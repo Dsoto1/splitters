@@ -42,6 +42,9 @@ pieces, Convert to parts on request · 5 braces collide only below 2.2 m · 6 bu
 first · 8 St. Jasper's: finish step 15, pause the shells step until phase 4 · 9 stair sockets · 10 automatic underground
 view with manual override · 11 terrain overhaul without caves · 12 quick wins in phase 0.
 
+Later decisions: owner, 2026-12-11: a Room inside a building adds no walls; the user places them (with Wall;
+docs/MAPMAKER_BUILD_TOOL.md section 12).
+
 ## Phases, each growing an existing system
 | Phase | Size | Builds on |
 | --- | --- | --- |
