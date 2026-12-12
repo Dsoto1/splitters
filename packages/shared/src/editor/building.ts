@@ -16,6 +16,7 @@
  * parapet (decision 4a; every other roof kind is drawn flat until phase 2), open stairwells and straight flights (L, U,
  * spiral and ramp drawn straight until phase 2's fitted stairs), and windows unglazed.
  */
+import { SET_PIECE_PACKS } from '../content/setPieces.generated.ts';
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
 import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPieceMaterialRole, SurfaceStyle, SetPiecePart, SetPiecePort } from '../map/schema.ts';
@@ -136,13 +137,13 @@ function storeyJoints(bays: ReadonlySet<string>, runs: readonly Run[], inside: (
   return out;
 }
 
-/** The look of a building's automatic posts: its own choice, else from its style (phase 3's), else square. */
+const STYLE_POSTS: ReadonlyMap<string, PostLook> = new Map(SET_PIECE_PACKS.flatMap((p) => (p.building?.posts ? [[p.id, p.building.posts] as const] : [])));
+
+/** The look of a building's automatic posts: its own choice, else its style's, else square. */
 export function buildingPostLook(b: Pick<BuildingData, 'posts' | 'style'>): PostLook | 'none' {
   if (b.posts) return b.posts;
-  const s = b.style ?? '';
-  if (/timber|wood|log/.test(s)) return 'timber';
-  if (/brick|gothic|stone|ashlar|collegiate/.test(s)) return 'quoin';
-  return 'square';
+  // (v69) The style names its post look (content/styles/<id>.json `building.posts`): no more guessing from its name.
+  return (b.style ? STYLE_POSTS.get(b.style) : undefined) ?? 'square';
 }
 
 /** A rectangle in plan (metres, the building's frame). */
@@ -1052,6 +1053,16 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     rules,
     addresses,
   };
+}
+
+/** (v69) A part's address with its bay or bay side moved by whole bays and its storey by dz (a building re-based on a new origin). */
+export function shiftAddress(at: string, dx: number, dy: number, dz = 0): string {
+  const m = /^(-?\d+):([a-z]+):([hv]?)(-?\d+),(-?\d+)(#\d+)?$/.exec(at);
+  if (!m) {
+    const i = at.indexOf(':');
+    return `${Number(at.slice(0, i)) + dz}${at.slice(i)}`;
+  }
+  return `${Number(m[1]) + dz}:${m[2]}:${m[3]}${Number(m[4]) + dx},${Number(m[5]) + dy}${m[6] ?? ''}`;
 }
 
 /** (v69) What a building part's look comes from: its addresses, the paint on it (by hand), and the role under that paint. */

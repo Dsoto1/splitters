@@ -39,6 +39,7 @@ import {
   type SetPieceRoleValues,
   type SetPieceRoleValuesInput,
   type SurfaceStyle,
+  type PostLook,
 } from './schema.ts';
 import { RESOURCE_BUDGETS } from './budgets.ts';
 import { DEFAULT_METAL, coreThemes } from './materials.ts';
@@ -48,7 +49,7 @@ import type { StructureGroundCuts } from './terrainCuts.ts';
 
 export type { SetPieceDefinition, SetPiecePlacement };
 
-/** A role pack (content/setpieces/roles.json): what each role is in one look, and the themes it is the default for. */
+/** A role pack, or style (content/styles/<id>.json; before v69 content/setpieces/roles.json): what each role is in one look, and the themes it is the default for. */
 export interface SetPieceRolePack {
   id: string;
   displayName: string;
@@ -57,6 +58,8 @@ export interface SetPieceRolePack {
   /** Maps in these themes use it for a placement that names no pack. */
   themes: readonly string[];
   roles: SetPieceRoleValues;
+  /** (v69; docs/MAPMAKER_DRESS.md section 5) What a Build-tool building in this style takes besides materials, look only: its posts' look. */
+  building?: { posts?: PostLook };
 }
 /** A role pack as the data gives it (tints may be left out). */
 export type SetPieceRolePackInput = Omit<SetPieceRolePack, 'roles'> & { roles: SetPieceRoleValuesInput };

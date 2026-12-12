@@ -7,15 +7,22 @@ import {
   applyCommand,
   applyLookCommand,
   buildingPartDress,
+  buildingPostLook,
   buildingsOn,
   builtInSetPieces,
   deriveBuilding,
+  designedBuilding,
+  designedStructure,
+  designerMap,
   dressBuildingCommand,
   expandSetPieces,
   MapDocument as MapSchema,
   newMapDocument,
   openingCommand,
   piecePaintPlacement,
+  placeStructureCommand,
+  saveStructureCommand,
+  withDesignJoined,
   roomCommand,
   setPiecePartId,
   setPostsCommand,
@@ -312,5 +319,100 @@ describe('the ladder: paint, Materials, the style, the theme', () => {
     // With no storey style the parts name no storey: a building without one derives as it always did.
     const plain = deriveBuilding(only(hall()).def.building);
     expect(JSON.stringify(plain.parts)).not.toContain('"storey"');
+  });
+});
+
+describe('Save in the Structure Designer keeps the look (the Dress plan’s bug 5)', () => {
+  const design = (doc: MapDocument, r: EditCommand | { command: EditCommand } | { error: string }): MapDocument => {
+    const v = ok(r);
+    return applyCommand(doc, withDesignJoined(doc, 'command' in v ? v.command : v, lib));
+  };
+  /** A 2 × 2-bay room designed, given Medieval Village, a floor material and one painted wall. */
+  const dressed = () => {
+    let { doc } = designerMap(null);
+    doc = design(doc, roomCommand(doc, { x0: 0, y0: 0, x1: 1, y1: 1 }, 0, 'room', lib));
+    const id = designedBuilding(doc, lib)!.placement.id;
+    doc = design(doc, ok(applyLookCommand(doc, [id], 'medieval', { library: lib })));
+    doc = design(doc, dressBuildingCommand(doc, id, { roles: { floor: { material: 'core.pbr_floorboards', tint: '#aa8866' } } }, lib));
+    const b = designedBuilding(doc, lib)!;
+    const d = deriveBuilding(b.def.building);
+    const wall = d.rules.findIndex((r) => r === 'wall');
+    doc = design(doc, structurePaintCommand(doc, { kind: 'part', placement: b.placement, def: b.def, index: wall, slot: null, drawn: blocks(doc)[0]! }, { material: 'core.pbr_brick_red', tint: '#445566' }, 'surface', 'part'));
+    return doc;
+  };
+  const town = (): MapDocument => {
+    const d = newMapDocument('Town');
+    return { ...d, classicStructure: { ...d.classicStructure, tiles: [], theme: 'core.frontier' }, entities: [], terrain: null };
+  };
+
+  it('style, Materials and paint are saved with the structure; a copy placed on a map in another theme stands in them', () => {
+    const s = saveStructureCommand(town(), designedStructure(dressed(), lib)!, { id: 'local.cottage', displayName: 'Cottage', prev: null, moved: [0, 0] });
+    expect(s.def.building.style).toBe('medieval');
+    expect(s.def.building.roles?.floor).toEqual({ material: 'core.pbr_floorboards', tint: '#aa8866' });
+    expect(Object.values(s.def.building.paint ?? {})).toEqual([{ material: 'core.pbr_brick_red', tint: '#445566' }]);
+    let map = applyCommand(town(), s.command);
+    map = applyCommand(map, ok(placeStructureCommand(map, s.def, { x: 0, y: 0, rotation: 1, seat: { mode: 'free' }, ground: 'none', datum: 0 }, lib)).command);
+    const drawn = blocks(map);
+    const stone = lib.packs.get('medieval')!.roles.stone!.material;
+    expect(drawn.filter((e) => e.material === stone).length).toBeGreaterThanOrEqual(7);
+    expect(drawn.filter((e) => e.tint === '#445566')).toHaveLength(1);
+    expect(drawn.filter((e) => e.tint === '#aa8866').length).toBeGreaterThanOrEqual(1);
+    expect(map.setPieces![0]!.pack).toBeUndefined();
+    expect(() => MapSchema.parse(map)).not.toThrow();
+  });
+
+  it('a structure that grows west and south: its paint moves with its bays', () => {
+    const first = saveStructureCommand(town(), designedStructure(dressed(), lib)!, { id: 'local.cottage', displayName: 'Cottage', prev: null, moved: [0, 0] });
+    const d0 = deriveBuilding(first.def.building);
+    const at0 = Object.keys(first.def.building.paint!)[0]!;
+    const part0 = d0.parts[d0.addresses.findIndex((a) => a[0] === at0)] as { position: number[]; size: number[] };
+    // Opened again, a room added west of it and one south: the origin moves, every bay is renumbered.
+    const { doc: start } = designerMap(first.def as never);
+    const p = start.setPieces![0]!;
+    const [ax, ay] = [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
+    let doc = design(start, roomCommand(start, { x0: ax - 2, y0: ay, x1: ax - 1, y1: ay + 1 }, 0, 'room', lib));
+    doc = design(doc, roomCommand(doc, { x0: ax, y0: ay - 1, x1: ax + 1, y1: ay - 1 }, 0, 'room', lib));
+    const again = saveStructureCommand(town(), designedStructure(doc, lib)!, { id: 'local.cottage', displayName: 'Cottage', prev: first.def as never, moved: [-2, -1] });
+    const d1 = deriveBuilding(again.def.building);
+    const keys = Object.keys(again.def.building.paint!);
+    expect(keys).toHaveLength(1);
+    expect(keys[0]).not.toBe(at0);
+    const i = d1.addresses.findIndex((a) => a[0] === keys[0]);
+    expect(['wall', 'opening']).toContain(d1.rules[i]);
+    const part1 = d1.parts[i] as { position: number[]; size: number[]; tint?: string | null };
+    expect(part1.tint).toBe('#445566');
+    // The same wall: 2 bays east and 1 north of where it was in the old frame, the same way round.
+    // (Within a wall's thickness: it may now stand between two rooms, centred on the line it stood inside of.)
+    expect(Math.abs(part1.position[0]! - part0.position[0]! - 8)).toBeLessThan(0.3);
+    expect(Math.abs(part1.position[2]! - part0.position[2]! - 4)).toBeLessThan(0.3);
+    expect(again.def.building.style).toBe('medieval');
+  });
+
+  it('a look changed in the designer is the one saved', () => {
+    const first = saveStructureCommand(town(), designedStructure(dressed(), lib)!, { id: 'local.cottage', displayName: 'Cottage', prev: null, moved: [0, 0] });
+    let { doc } = designerMap(first.def as never);
+    doc = design(doc, ok(applyLookCommand(doc, [designedBuilding(doc, lib)!.placement.id], 'military', { library: lib })));
+    const again = saveStructureCommand(town(), designedStructure(doc, lib)!, { id: 'local.cottage', displayName: 'Cottage', prev: first.def as never, moved: [0, 0] });
+    expect(again.def.building.style).toBe('military');
+  });
+});
+
+describe('the corner posts follow the style (the Dress plan’s fault 2)', () => {
+  it('the style names its post look; the card’s Posts row still wins; a building with no style has square posts', () => {
+    let doc = hall();
+    const id = only(doc).placement.id;
+    expect(buildingPostLook(only(doc).def.building)).toBe('square');
+    for (const [style, posts] of [['medieval', 'timber'], ['frontier', 'timber'], ['collegiate', 'quoin'], ['military', 'square']] as const) {
+      doc = run(doc, dressBuildingCommand(doc, id, { style }));
+      expect(buildingPostLook(only(doc).def.building), style).toBe(posts);
+      expect(new Set(deriveBuilding(only(doc).def.building).posts.filter((q) => q.auto).map((q) => q.look)), style).toEqual(new Set([posts]));
+    }
+    doc = run(doc, dressBuildingCommand(doc, id, { style: 'medieval' }));
+    const timber = JSON.stringify(only(doc).def.parts);
+    doc = run(doc, setPostsCommand(doc, id, 'round'));
+    expect(buildingPostLook(only(doc).def.building)).toBe('round');
+    expect(JSON.stringify(only(doc).def.parts)).not.toBe(timber);
+    // Every shipped style's post look is one the game has.
+    for (const pack of lib.packs.values()) expect(['square', 'round', 'quoin', 'timber', 'pillar', undefined]).toContain(pack.building?.posts);
   });
 });

@@ -1,0 +1,39 @@
+{
+  "order": 11,
+  "id": "desert",
+  "displayName": "Desert City",
+  "stylePack": "desert",
+  "themes": [
+    "core.desert_city",
+    "core.egypt",
+    "core.desert"
+  ],
+  "roles": {
+    "stone": {
+      "material": "core.ashlar"
+    },
+    "trim": {
+      "material": "core.sandstone_tiles",
+      "tint": "#e8d8b8"
+    },
+    "floor": {
+      "material": "core.sandstone_tiles"
+    },
+    "paving": {
+      "material": "core.worn_paving"
+    },
+    "roof": {
+      "material": "core.stucco",
+      "tint": "#f2e6cc"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "desert_ashlar",
+    "door": "oak",
+    "glass": "none"
+  }
+}

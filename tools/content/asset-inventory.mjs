@@ -385,7 +385,7 @@ for (const p of library.packs.values()) {
     kind: 'set piece role pack',
     id: p.id,
     name: p.displayName,
-    source: { file: 'content/setpieces/roles.json', licence: 'owned (data)' },
+    source: { file: `content/styles/${p.id}.json`, licence: 'owned (data)' },
     themes: [...p.themes],
     stylePack: p.stylePack ?? (shared.STYLE_PACKS.some((sp) => sp.id === p.id) ? p.id : null),
     roles: Object.fromEntries(Object.entries(p.roles).map(([k, v]) => [k, typeof v === 'string' ? v : v.tint ? `${v.material} ${v.tint}` : v.material])),
