@@ -200,6 +200,12 @@ posed and characters animated a frame (counted from Babylon's own state, so they
 without these tools), characters in view by distance band, active meshes by kind, and the shader programs
 built after the loading gate.
 
+`pnpm perf:stjaspers` is the same tool on St. Jasper's at High with 64 players: a frame averages at most 650
+draw calls, both with players spread over the map and in one square (586 and 589 when the gate was set,
+2026-12-11; Medium draws 322). On the owner's Mac a draw costs about 0.023 ms of the frame
+(docs/core-feel/2026-12-11-review.md), so the count is what holds the frame rate. CI runs it with the other
+perf checks; lower the number as draws come out.
+
 ## A map's render counts, repeatably (still cameras)
 
 `tools/perf/client-perf.mjs` plays a map offline in headless Chromium and prints a table row for it. It has two ways

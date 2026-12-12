@@ -7,6 +7,11 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
+- Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
+- Split screen for two: the second player has their own kill cam, and while out of play follows other players or flies the free camera (Y) in their own view.
+- Split screen for two: the second player sees their team's pings as markers in their own view (and pings with d-pad up), and has their own squad panel in Fireteams.
+- Split screen for two: the second player has their own weapon wheel (hold Y), and the pause menu's Respawn, Switch team and Spectate act for whoever paused.
 - Split screen: its own entry on the main menu; the loading screen covers the whole screen until everyone is in; the weapon wheel opens in its player's own view.
 - Split screen for two: the second player has their own minimap, objective markers, low-health warning and damage numbers.
 - Split screen for two: the pause menu says who paused and any player's controller works in it; in Classes each player picks their class in their own view (d-pad and A on a controller).
@@ -22,6 +27,7 @@ made only on a commit that passed CI on a check branch.
 - **Bots play the gun they carry:** with a sniper's or marksman's rifle a bot takes high spots and calls out what it sees, with a machine gun or launcher it holds lanes where the enemy was seen and keeps firing on them, with a rifle it leads the push, and with an SMG or shotgun it flanks; a picked-up gun changes its job after a few seconds. With Classes on, class bots play their class (the Marksman snipes, Defence holds, Runner and Shade flank, the Medic stays with the push).
 - **MapMaker, building a house:** a door or window goes in the wall you point at (not the ground behind it); a stair says when it starts against a wall; walls are named from the house's own side; Erase says what it takes out; a wall under the hidden ceiling opens its card.
 - **Fixed: a bot drawn without its body** (only its gun, rail light and marker floating) after it took the body you left when you died with shadows on.
+- **St. Jasper's draws less for the same picture:** far pickups update less often, the pool's mirror is drawn only when you can see the pool, and the sun's shafts skip what can't cover the sun (docs/perf/2026-12-11-stjaspers-speed-1.md).
 - **Split screen for two, a first cut:** Match setup → Players → 2 puts a second player on the screen in matches on this machine (offline and Host game), one view above the other, each with their own controls and HUD, on the same team. The second player plays a controller and on foot for now (no vehicle views, wheels, kill cam or minimap of their own yet: docs/SPLIT_SCREEN.md section 11).
 - **The keys list fits:** in pause → Settings → Keys and Options → Controls, "Pick in an open menu" shows just its keys (1–9 · 0 - =) in one line, the quick messages' extra keys said in its label.
 - **Goo and acid get their own burst:** goo splats pink and sticks to the ground, walls and props round it, flinging pink drops; an acid bubble bursts green, its gas rolling out as the cloud swells in. No orange explosion for either.
