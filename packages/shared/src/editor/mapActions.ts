@@ -19,11 +19,11 @@ import { stampMapRelease } from '../map/identity.ts';
 import { withPathsLaid } from '../map/paths.ts';
 import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
 import type { MapDocument, MapEntity, Rotation, SetPiecePlacement, SurfaceStyle } from '../map/schema.ts';
-import type { TerrainData } from '../map/terrain.ts';
+import type { TerrainBrush, TerrainData } from '../map/terrain.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { expandSetPieces, piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
-import { applyBrush } from '../map/terrain.ts';
+import { applyBrush, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
 import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
@@ -40,7 +40,7 @@ import { placePresetCommand } from './presets.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
 import { propDrop } from './surfaceSnap.ts';
 import { transformCommand, type Transform } from './transform.ts';
-import type { SurfaceSlot } from '../map/materials.ts';
+import { coreMaterials, type SurfaceSlot } from '../map/materials.ts';
 
 /** How a step names a set piece or a thing in the map being edited. */
 export type StepFind =
@@ -55,6 +55,26 @@ export interface StepLog {
   /** What the step did ("placed setpiece_… at 7, 0, 0"), or why it did nothing. */
   note: string;
   ok: boolean;
+}
+
+/** How a Terrain brush is held (MapActions.brush): the Terrain tab's settings as they would be set. */
+export interface BrushHold {
+  /** Brush size (m; 2 to 40, MapMaker's slider). Absent: 8. */
+  radius?: number;
+  /** How long the brush is held (ms). Absent: 700. Ground paint and plants lay their cells on the first frame. */
+  holdMs?: number;
+  /** Strength (1 = 100%). Absent: 1. */
+  strength?: number;
+  /** Falloff (1 = soft, MapMaker's own; 0 = hard: full strength out to the edge). Absent: 1. */
+  falloff?: number;
+  /** Flatten: the height typed in "Flatten to" (m). Absent: the height of the ground where the stroke starts. */
+  y?: number;
+  /** Ground paint: the ground (a ground material's id), or null: back to the base. */
+  ground?: string | null;
+  /** Plants: the cover, 0 bare to 4 overgrown (FOLIAGE_LEVELS). Absent: 3. */
+  level?: number;
+  /** Roughen: the seed of its bumps (MapMaker draws one for each stroke). Absent: 1. */
+  seed?: number;
 }
 
 const QUARTER = Math.PI / 2;
@@ -287,17 +307,46 @@ export class MapActions {
     this.updateEntity(id, 'Set variant', { variant: v.index === 0 ? undefined : v.index } as Partial<MapEntity>);
   }
 
-  /** The Terrain tool's Flatten brush held at (x, z), as MapMaker steps it at 30 frames a second (strength 1 = 100%). */
-  flatten(x: number, z: number, y: number, radius = 8, holdMs = 700, strength = 1): void {
+  /**
+   * A Terrain brush pressed at (x, z), held and let go: one stroke, one undo step, stepped as MapMaker steps it (a
+   * first frame of 1/30 s as the stroke starts, then one a frame while it is held; strength 1 = 100%). Raise, lower,
+   * smooth, flatten and roughen sculpt; `paint` is Ground paint and `foliage` the Plants brush. Refuses as the Terrain
+   * tab does (no terrain, no room for another ground).
+   */
+  brush(brush: TerrainBrush, x: number, z: number, o: BrushHold = {}): void {
     const t = this.doc.terrain;
     if (!t) throw new Error('the map has no terrain');
-    const r = Math.max(2, Math.min(40, radius));
-    let now = t;
+    if (!TERRAIN_BRUSHES.includes(brush)) throw new Error(`no terrain brush ${String(brush)}`);
+    const radius = Math.max(2, Math.min(40, o.radius ?? 8));
+    const rate = o.strength ?? 1;
+    const ground = o.ground ?? null;
+    const level = Math.max(0, Math.min(4, Math.round(o.level ?? 3)));
+    if (brush === 'paint' && o.ground === undefined) throw new Error('Ground paint needs its ground (a ground material, or null for the base)');
+    if (brush === 'paint' && ground !== null) {
+      if (!isGroundMaterial(ground)) throw new Error(`${ground} is not a ground material`);
+      if (!groundIndex(t, ground)) throw new Error(`This terrain already uses ${MAX_GROUNDS} grounds: no room for ${this.groundName(ground)}`);
+    }
+    // Flatten levels to the height typed, else to the ground's own height where the stroke starts.
+    const target = o.y ?? terrainHeightAt(t, x, z) ?? t.baseY;
+    const step = (now: TerrainData, dt: number) => applyBrush(now, { brush, x, z, radius, strength: brushStepStrength(brush, rate, dt), target, ground, level, seed: o.seed ?? 1, falloff: o.falloff });
     // The first frame at 1/30 s as the stroke starts (TerrainTools.startStroke), then one a frame while it is held.
-    now = applyBrush(now, { brush: 'flatten', x, z, radius: r, strength: Math.min(1, (strength * 8) / 30), target: y });
+    let now = step(t, 1 / 30);
     const dt = 1 / this.brushFps;
-    for (let i = 0; i < Math.floor(holdMs / 1000 / dt); i++) now = applyBrush(now, { brush: 'flatten', x, z, radius: r, strength: Math.min(1, strength * 8 * dt), target: y });
-    if (now !== t) this.run('Terrain flatten', { kind: 'setTerrain', before: t, after: now });
+    for (let i = 0; i < Math.floor((o.holdMs ?? 700) / 1000 / dt); i++) now = step(now, dt);
+    const label = brush === 'paint' ? (ground === null ? 'Ground back to the base' : `Paint ${this.groundName(ground)}`) : brush === 'foliage' ? `Plants: ${FOLIAGE_LEVELS[level]}` : `Terrain ${brush}`;
+    if (now !== t) this.run(label, { kind: 'setTerrain', before: t, after: now });
+  }
+
+  /** A ground's name as the Terrain tab shows it (its material's), or the base's: "the base (Gravel)". */
+  private groundName(ground: string | null): string {
+    const t = this.doc.terrain;
+    if (ground === null) return `the base${t ? ` (${coreMaterials.get(terrainGroundTheme(t).base)?.displayName ?? ''})` : ''}`;
+    return coreMaterials.get(ground)?.displayName ?? ground;
+  }
+
+  /** The Terrain tool's Flatten brush held at (x, z), as MapMaker steps it at 30 frames a second (strength 1 = 100%). */
+  flatten(x: number, z: number, y: number, radius = 8, holdMs = 700, strength = 1): void {
+    this.brush('flatten', x, z, { y, radius, holdMs, strength });
   }
 
   /** The Tiles tab's tile clicked on cell (x, y) of the level being edited (turned by R). */
@@ -495,6 +544,27 @@ export class MapActions {
           n++;
         }
         return `flattened ${n} spot${n === 1 ? '' : 's'} to ${String(s.y)} m`;
+      }
+      // The Terrain tab's other brushes, pressed, held and let go at each point (one undo step a point).
+      case 'raise':
+      case 'lower':
+      case 'smooth':
+      case 'roughen':
+      case 'groundpaint':
+      case 'plants': {
+        const brush: TerrainBrush = s.op === 'groundpaint' ? 'paint' : s.op === 'plants' ? 'foliage' : s.op;
+        const num = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));
+        const hold: BrushHold = { radius: num(s.radius), holdMs: num(s.hold), strength: num(s.strength), falloff: num(s.falloff), seed: num(s.seed) };
+        if (brush === 'paint') hold.ground = s.ground === 'base' || s.ground === null ? null : (need(s.ground, 'ground') as string);
+        if (brush === 'foliage') {
+          const named = FOLIAGE_LEVELS.findIndex((l) => l.toLowerCase() === String(s.level).toLowerCase());
+          hold.level = named >= 0 ? named : Number(need(s.level, 'level'));
+          if (!Number.isInteger(hold.level) || hold.level < 0 || hold.level >= FOLIAGE_LEVELS.length) throw new Error(`no plant cover ${String(s.level)} (0 to ${FOLIAGE_LEVELS.length - 1}, or ${FOLIAGE_LEVELS.join(', ')})`);
+        }
+        const points = need(s.points, 'points') as [number, number][];
+        for (const [x, z] of points) this.brush(brush, x, z, hold);
+        const spots = `${points.length} spot${points.length === 1 ? '' : 's'}`;
+        return brush === 'paint' ? `painted ${spots} ${this.groundName(hold.ground ?? null)}` : brush === 'foliage' ? `plants at ${spots}: ${FOLIAGE_LEVELS[hold.level!]}` : `${brush} at ${spots}`;
       }
       case 'tile': {
         const id = this.placeTile(need(s.tile, 'tile') as string, Number(s.x), Number(s.y), Number(s.z ?? s.level ?? this.level), (Number(s.rot ?? this.rotation) % 4) as Rotation);
