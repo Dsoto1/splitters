@@ -150,7 +150,7 @@ lifts a spray over the target from 20 m out, before and after.
 rifle's list was two values long, so every round after the first kicked 8.5 mrad for ever. A longer list that steps
 down is a taper. **No shared sim code was changed**, so client prediction and the server are untouched.
 
-**Climb with nobody pulling down, mrad** (before → after):
+**Climb with nobody pulling down, mrad** (before → after; read right after the round, as the report reads it):
 
 | Gun | After 10 rounds | After 30 rounds | Over a magazine |
 |---|---|---|---|
@@ -172,7 +172,10 @@ down is a taper. **No shared sim code was changed**, so client prediction and th
   next. Holding the recoil one tick longer and giving it a gentle pattern makes a climb a sixth of the Submachine
   Gun's.
 - **Woodland SMG.** The same cause (a round every 7 ticks). With `delay` 5 there is one settling tick between rounds,
-  and its own pattern (9, 11, 13, 15) builds as it was written, then holds near 48.
+  and its own pattern (9, 11, 13, 15) builds as it was written, then holds near 48. **To look at in the range:** that
+  settling tick drops the aim just before each round, and the round kicks it back up (15 mrad each way once it
+  holds, so the view sits 48 up and the round leaves at 33). The Squad Rifle has always done the same with 8 mrad.
+  If it reads as shake in the hands, the fallback is the dropped `delay` 6 pattern below.
 
 **Kill times.** With the recoil pulled down in full the Assault Rifle and the Jungle Carbine did not move:
 
