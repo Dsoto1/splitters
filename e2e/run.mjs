@@ -6180,6 +6180,39 @@ async function editoradaptFlow(browser) {
   check(sup3.bare.length === 0 && sup3.posts.join(';') === sup0.posts.join(';'), `undo: every support back (${JSON.stringify(sup3)})`);
   await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
 
+  // ---- A ladder dragged up (the ladder tool, step 1): pressed on open ground and dragged up two steps, it climbs
+  // three storeys in one run, its landing on Level 3 on supports; one undo step.
+  const tall = await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setLevel(0, true);
+    ed.setTool({ kind: 'build', part: 'stair', style: 'door', stair: 'ladder' });
+    ed.build.stairDir = 'N';
+    const r0 = ed.history.revision;
+    ed.hoverPoint = { x: -58, y: 0, z: -10 };
+    ed.build.update();
+    const one = ed.build.card()?.lines?.join(' | ') ?? '';
+    ed.build.pointerDown(false);
+    const pressed = ed.history.revision === r0;
+    ed.build.ladderStoreys = 3;
+    ed.build.update();
+    const three = ed.build.card()?.lines?.join(' | ') ?? '';
+    ed.build.pointerUp();
+    ed.build.ladderStoreys = null;
+    ed.build.stairDir = undefined;
+    ed.hoverPoint = null;
+    const p = ed.doc.setPieces.at(-1);
+    const d = ed.pieceDef(p.piece);
+    const steps = ed.history.revision - r0;
+    return { one, three, pressed, steps, storeys: d.building.storeys.map((s) => s.z), stair: d.building.storeys[0].stairs?.[0], ladders: d.parts.filter((q) => q.kind === 'ladder').map((q) => q.height), id: p.id };
+  });
+  check(tall.pressed && tall.steps === 1 && /to Level 1/.test(tall.one) && /to Level 3 \(3 storeys, 12 m/.test(tall.three) && tall.stair?.kind === 'ladder' && tall.stair.storeys === 3 && tall.ladders.join() === '12' && tall.storeys.join() === '0,3', `a ladder pressed and dragged up climbs three storeys in one run: one 12 m ladder, its landing on Level 3 (${JSON.stringify(tall)})`);
+  await look([-70, 9, -24], [-58, 5, -8]);
+  await shot('ladder-3-storeys');
+  await page.keyboard.press('Control+z');
+  await settle();
+  check(!(await buildings()).some((b) => b.id === tall.id), 'undo takes the whole ladder out, one step');
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+
   // ---- More's Add supports, Add ceiling and Build up leave for parts (and say so if asked).
   await select(house.id);
   await page.click('#ed-tb-more');
