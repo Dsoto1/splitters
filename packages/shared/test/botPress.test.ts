@@ -2,10 +2,11 @@
 // of its cover, no new one sought) ends the moment any other rule settles what it does, and with its life. A bot that
 // pressed and is then hurt retreats as any other bot does (to cover, when there is some), and one that fell pressing
 // starts its next life with nothing to press. (Seen in a match before the rule: a bot hurt in one burst while pressing
-// retreated still marked, so it looked for no cover.)
+// retreated still marked, so it looked for no cover.) The marks of an ambush and a flank end the same way, so the next
+// ambush starts afresh (its look for cover close by).
 import { describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, PLAYER, type Vec3 } from '../src/index.ts';
-import { OPT_FIGHT, OPT_PRESS } from '../src/bots/choices.ts';
+import { OPT_AMBUSH, OPT_CHASE, OPT_FIGHT, OPT_FLANK, OPT_PRESS } from '../src/bots/choices.ts';
 import { BotBrain } from '../src/match.ts';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -65,5 +66,37 @@ describe('pressing a fight', () => {
     b.think({ tick: 101, self: { slot: 1, pos: at(0, 0), alive: false, health: 0 } });
     expect(b.state).toBe('dead');
     expect(b.option).toBe(OPT_FIGHT);
+  });
+});
+
+describe('an ambush or a flank', () => {
+  it('cut short by a rule (hurt: away) is the chase it was, not an ambush or a flank still under way', () => {
+    for (const mark of [OPT_AMBUSH, OPT_FLANK]) {
+      const b = brain();
+      b.option = mark;
+      decide(b, view(b, 100, 0.3));
+      expect(b.state).toBe('retreat');
+      expect(b.option).toBe(OPT_CHASE);
+    }
+  });
+
+  it('ends with its life', () => {
+    for (const mark of [OPT_AMBUSH, OPT_FLANK]) {
+      const b = brain();
+      b.option = mark;
+      b.think({ tick: 101, self: { slot: 1, pos: at(0, 0), alive: false, health: 0 } });
+      expect(b.option).toBe(OPT_CHASE);
+    }
+  });
+
+  it('is left alone by a pass that settles nothing: the weighed options decide whether it goes on', () => {
+    const b = brain();
+    b.option = OPT_AMBUSH;
+    // (No rule would settle this pass; the weighed pass itself, choose, is not part of this test.)
+    let weighed = 0;
+    b.choose = () => weighed++;
+    b.pick({ tick: 100, self: { slot: 1, pos: at(0, 0), alive: true, health: PLAYER.maxHealth, grounded: true }, allies: [], others: [], inventory: [rifle], held: 0 }, undefined, null, false, false, null, true);
+    expect(weighed).toBe(1);
+    expect(b.option).toBe(OPT_AMBUSH);
   });
 });

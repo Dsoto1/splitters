@@ -905,6 +905,10 @@ the ambush left King of the Hill's hill empty 12-23 % more (docs/bots/2026-12-12
 - **Flank** (an enemy lost 20 m or more off, within 3 s): by a side lane's waypoint, then on to the spot. The chase's
   score + 0.3, for flankers by their traits who are in no squad, on half of the sightings.
 
+A bot holds the option it is doing as its mark (the margin goes to it; an ambush looks for cover once, as it begins).
+The marks of these three end with what they were for (`BotBrain.endMark`): a press whenever it isn't chosen again, an
+ambush or a flank when a rule cuts it short, all of them with the bot's life.
+
 The gun to hold is weighed every 4 ticks instead of every tick, and at once when the gun in hand, its magazine, the
 guns owned, the target or a vehicle to fight changes (`BOT_OFF=gunCache`: every tick, as before).
 

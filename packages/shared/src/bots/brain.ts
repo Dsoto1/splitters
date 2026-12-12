@@ -1504,8 +1504,8 @@ export class BotBrain {
       this.state = 'dead';
       this.doing = 'dead';
       this.meantToMove = false;
-      // (Fallen while pressing: its next life has nothing to press yet.)
-      if (this.option === OPT_PRESS) this.option = OPT_FIGHT;
+      // (Its next life starts with nothing to press, and no ambush or flank under way.)
+      this.endMark();
       return { seq, forward: 0, right: 0, yaw: this.yaw, pitch: this.pitch, buttons: 0 };
     }
     // Own movement and pain.
@@ -2445,9 +2445,11 @@ export class BotBrain {
       } else if (this.keepEngaged(goal, tick)) put(OPT_FIGHT, KEPT_WEIGHT);
       else if (this.fallback && tick < this.fallback.until && !underFire) put(OPT_REGROUP, REGROUP_WEIGHT);
     }
-    // Pressing ends when anything else is chosen (and with its life: think): the mark is the fight's again, so a bot
-    // that pressed and is then hurt looks for cover as any other (decideNow), and has to earn the next press anew.
-    if (best !== OPT_PRESS && this.option === OPT_PRESS) this.option = OPT_FIGHT;
+    // The marks of the added options end when anything else settles what the bot does (and with its life: think). A
+    // press ends whenever it isn't chosen again, so a bot that pressed and is then hurt looks for cover as any other
+    // (decideNow) and has to earn the next press anew; an ambush or a flank only when a rule here cuts it short (with
+    // none settled they go on, or not, among the weighed options: choose).
+    if (best >= 0 ? best !== OPT_PRESS : this.option === OPT_PRESS) this.endMark();
     switch (best) {
       case OPT_MOUNT:
         this.state = 'mount';
@@ -2490,6 +2492,15 @@ export class BotBrain {
 
   /** The option it chose last (scored choices: OPT_*), and the scores it weighed (debug and tests). */
   private option = -1;
+  /**
+   * The mark of a press, an ambush or a flank ends: the option it holds is what it was before those were added (the
+   * fight; the chase), so the next one starts afresh (its count, an ambush's look for cover, the margin for the one it
+   * is doing).
+   */
+  private endMark(): void {
+    if (this.option === OPT_PRESS) this.option = OPT_FIGHT;
+    else if (this.option === OPT_AMBUSH || this.option === OPT_FLANK) this.option = OPT_CHASE;
+  }
   readonly scores = new Float32Array(OPTIONS);
   /** The choice's input, refilled each choice (no allocation per think). */
   private readonly choice: ChoiceInput;
