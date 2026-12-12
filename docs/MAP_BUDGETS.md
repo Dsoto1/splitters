@@ -304,7 +304,11 @@ bot skill. It prints process CPU per tick (avg, p95 tick by tick) and a
 breakdown: bot think (perception, decisions, paths, aim, sight rays), movement
 (character moves), combat (firing, bullets in flight) and the rest.
 `packages/shared/test/clumpPerf.test.ts` keeps a clump within 1.35× the
-spread match's CPU a tick, with fewer than 90 sight rays a tick.
+spread match's CPU a tick, with fewer than 90 sight rays a tick. Since
+2026-12-12 (owner) the ratio is averaged over seeds 41, 42 and 43, each clump
+against its own spread match: one seed's brawl swung with unrelated changes
+(seed 42 went from about ×0.8 to ×1.2 after one on main, and main's own code
+measured ×1.42 on CI, check/split-screen-2 3532ba2b1).
 
 **What changed** (big matches only, past `BOT_FULL_RATE` bots; smaller
 matches think and see exactly as before, only cheaper rays and fewer
