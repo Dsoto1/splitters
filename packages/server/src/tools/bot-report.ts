@@ -467,8 +467,12 @@ function readRows(files: string): MatchRow[] {
  */
 const ON_PURPOSE = new Set<string>(['post']);
 
-/** Reasons a bot may stand still in a fight (not "idle" in the owner's sense). */
-const FIGHTING = new Set<string>(['fight', 'cover', 'retreat', 'chaseHold', 'throw', 'dodge']);
+/**
+ * Reasons a bot may stand still in a fight (not "idle" in the owner's sense). An ambush (OPT_AMBUSH: waiting on the
+ * angle for an enemy that slipped away, 2.5-6.5 s by the bot's caution) is the longer form of chaseHold, and counts
+ * with it: it ends by its own clock, so it can't hide a bot that stands for good.
+ */
+const FIGHTING = new Set<string>(['fight', 'cover', 'retreat', 'chaseHold', 'ambush', 'throw', 'dodge']);
 
 function play(map: MapDocument, mode: GameMode, seed: number, seconds: number, set?: string): MatchRow {
   const base = rulesForMode(map, mode);
