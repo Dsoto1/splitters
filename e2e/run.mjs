@@ -22452,7 +22452,8 @@ async function dodgerollFlow(browser) {
   await latch(me);
   await ownLatch();
   await drive(1, 0, CROUCH, DODGE);
-  check(await meWait(page, () => self.__dodge.roll && self.__dodge.ticks >= 25, null, 2), 'crouched, Dodge: a combat roll in the match');
+  // (A roll is 24 ticks since 2026-12-11, core-feel M8; it was 33.)
+  check(await meWait(page, () => self.__dodge.roll && self.__dodge.ticks >= 18, null, 2), 'crouched, Dodge: a combat roll in the match');
   await drive(0, 0, CROUCH);
   check(await meWait(page, (m, me) => !me.move.dodge, null, 2), 'the roll ends');
   const roll = await latched();
@@ -22460,7 +22461,7 @@ async function dodgerollFlow(browser) {
   check(roll.raise > 0 && roll.stance === 1, `the gun was down for it (raise ${roll.raise}), at crouch height`);
   check(await meWait(page, (m, me) => me.move.stance === 1, null, 1), 'crouched again after it');
   const ownRoll = await page.evaluate(() => window.__ownDodge);
-  check(ownRoll.roll && ownRoll.ticks >= 25, `the roll is predicted on the page (${ownRoll.ticks} ticks)`);
+  check(ownRoll.roll && ownRoll.ticks >= 18, `the roll is predicted on the page (${ownRoll.ticks} ticks)`);
   await drive(0, 0, 0);
   // Another body (drawn from the snapshots) rolls: its drawn body turns over (the roll's tumble) and stands again.
   await place(me, { x: 0, y: 0, z: -14 }, 0);
@@ -22632,9 +22633,12 @@ async function slidepeekOffline(browser, errors, pic, { SPRINT, CROUCH, LEAN_L, 
     await sim(page, (m, me) => {
       clearInterval(self.__slidLatch);
       self.__slid = 0;
+      self.__slidUp = false;
       self.__slidStamina = undefined;
       self.__slidLatch = setInterval(() => {
         self.__slid = Math.max(self.__slid, me.move.slide ?? 0);
+        // (How it ended: up and sprinting, with sprint and forward still held; core-feel M2.)
+        if (self.__slid >= 30 && !me.move.slide && !me.move.stance && me.move.sprint) self.__slidUp = true;
         if (self.__slid > 0 && self.__slidStamina === undefined) self.__slidStamina = me.move.stamina ?? 1;
       }, 4);
     });
@@ -22643,11 +22647,18 @@ async function slidepeekOffline(browser, errors, pic, { SPRINT, CROUCH, LEAN_L, 
         forward: 1,
         n: 0,
         slid: 0,
+        after: 0,
         before: null,
         trace: '',
         get buttons() {
           const st = window.__cs.local.state;
           this.slid = Math.max(this.slid, st.slide ?? 0);
+          // (The slide over, sprint and crouch are held 10 ticks more, then everything is let go: it ends up and
+          // sprinting, and a sprint held on from here would reach the yard's jump pad.)
+          if (this.slid > 0 && !st.slide && ++this.after > 10) {
+            this.forward = 0;
+            return 0;
+          }
           // (What each tick started from, for a failure: s sprinting, g on the ground, the stance, the slide's tick.)
           if (this.n < 80) this.trace += `${st.sprint ? 's' : '-'}${st.grounded ? 'g' : '-'}${st.stance ?? 0}${st.slide ?? 0} `;
           this.n++;
@@ -22685,7 +22696,7 @@ async function slidepeekOffline(browser, errors, pic, { SPRINT, CROUCH, LEAN_L, 
   check(own.slid >= 30, `the slide is predicted on the page (${own.slid} ticks)${own.slid >= 30 ? '' : `: ${own.trace}`}`);
   // (The match's stamina as the slide got under way, against the page's the tick before the crouch.)
   check(own.before !== null && own.before - after.stamina >= 0.19, `the slide took its stamina (${own.before?.toFixed(3)} → ${after.stamina.toFixed(3)})`);
-  check(await meWait(page, (m, me) => !me.move.slide && me.move.stance === 1, null, 2), 'the slide ends in a crouch');
+  check(await meWait(page, () => self.__slidUp === true, null, 2), 'the slide ends up and sprinting (sprint and forward still held), not in a crouch walk');
   await sim(page, () => clearInterval(self.__slidLatch));
   // Lean (peek), standing.
   await drive(0, 0);

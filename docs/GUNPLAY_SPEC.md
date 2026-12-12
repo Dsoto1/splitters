@@ -1716,20 +1716,40 @@ Two movement moves, shared by the host and client prediction (`packages/shared/s
 
 **Slide.** Sprint, then crouch (Shift held, then C). The slide starts a little faster than the sprint (×1.1, about
 8.6 m/s), keeps that momentum along the way you were running (the legs steer only a quarter of a crouch walk's worth),
-slows at 8 m/s² on the flat and ends crouched at a crouch walk: about 0.75 s on the flat, never more than 1.1 s.
+slows at 3 m/s² on the flat and lasts 0.75 s (less uphill, where it ends once it is slow): 6.0 m, a little more than the
+5.85 m a sprint covers in that time. With sprint and forward still held it **ends up and sprinting**; otherwise it ends
+crouched at a crouch walk. (Owner, 2026-12-11, core-feel review M2. Until then it slowed at 8 m/s² to a crouch walk and
+covered 4.6 m, a metre less than sprinting, and always ended crouched: with crouch a toggle on the keyboard, that left
+you crouch-walking at 2.5 m/s with sprint held until you pressed crouch again.)
 Rules:
 
 | Rule | Value |
 |---|---|
 | Starts from | a sprint the tick before, a fresh crouch, on the ground (not in the air, swimming, on a ladder or under a canopy) |
-| Stamina | 0.2 of the bar to start (about a second of sprinting: `SPRINT.drain` is 0.22/s); none comes back while sliding; with less than 0.2, or winded, no slide (a plain crouch) |
+| Stamina | 0.2 of the bar to start (1.6 s of sprinting: `SPRINT.drain` is 0.125/s since 2026-12-11, was 0.22/s); none comes back while sliding; with less than 0.2, or winded, no slide (a plain crouch) |
 | Cooldown | 0.5 s after a slide before another stamina move (no chaining) |
 | Slopes | the grade it slides over adds (downhill) or takes (uphill) half of gravity along it, so a downhill slide lasts a little longer, never faster than it started |
-| Ends early | letting go of crouch or jumping (you stand, the momentum fades as a knockback does), a wall in the way, leaving the ground (the momentum carries on through the air) |
+| Ends early | letting go of crouch or jumping (you stand; the push keeps only what is over the legs' own speed, and legs and push together are at most 1.15 × a sprint, `MOVE_CARRY`, then it fades as a knockback does), a wall in the way, leaving the ground (the momentum carries on through the air) |
+
+Ending up: the crouch that slid is spent (`MoveState.up`), so crouch counts for nothing until it is let go; under
+something too low to stand under you stay crouched and stand once clear. `up` is not in the snapshot: the client keeps
+its own, as predicted after each input, and puts it back on the host's state before replaying
+(`LOCAL_MOVE_FIELDS`, `prediction.ts localMoveAfter`), so there is no new message and nothing new on the wire. Known
+wart, for the input layer (`game/input.ts`, with the hold-to-crouch option, both deferred): the keyboard's crouch
+toggle is still on after such a slide, so the next press of crouch only turns it off; a press of sprint or jump clears
+it as before.
 
 The momentum is the existing push velocity (`MoveState.vx/vz`, which knockback and jump pads use), slowed by the slide
 instead of the ground's quick decay; when the slide ends the push keeps only what is over a crouch walk, so there is no
 lurch. Shooting while sliding is allowed (hip fire's moving spread applies; responsiveness over realism).
+
+**The hand-over** (owner, 2026-12-11, core-feel review M1, "keep a small skill bonus"): whenever a slide, a dodge-step or
+a roll ends and the legs take over, the push keeps only what is over the legs' speed the way it goes, and legs and push
+together are capped at `MOVE_CARRY` (1.15) × a sprint, about 9 m/s. Before, a slide let go of into a jump kept its whole
+push on top of the full sprint: 14.4 m/s at take-off and 10.2 m covered, against a sprint jump's 7.8 m/s and 5.3 m (and
+a dodge-step then a jump 11.8 m/s, 14.4 with sprint pressed; a roll out of a sprint came out at 10.8 m/s). Now a jump in
+the first tenth of a second of a slide takes off at up to 8.8 m/s and covers 6.2–6.7 m from the slide's start; later in
+the slide it is a sprint jump. Tests: `packages/shared/test/coreFeelMove.test.ts` (M1).
 
 **Stamina moves.** `STAMINA_MOVES` is the table the bigger moves take stamina from: a cost to start and one cooldown
 they share (`MoveState.moveCd`, so a slide can't be chained into a dodge). The dodge-step and combat roll are rows of
@@ -1770,6 +1790,60 @@ lag compensation with the lean; a leaning shooter's rounds), `packages/client/te
 correction at 100-300 ms), the e2e flow `slidepeek` (a slide and leans in a real match, first and third person,
 another body drawn sliding and leaning, and two players on a dedicated server: one sees the other lean and slide).
 
+### The camera on stairs (owner, 2026-12-11, core-feel review M4, the camera part)
+
+Going up stairs the feet rise in bursts (a 0.25 m stair at a walk: 0.125 m in one tick, then 0.04, 0.04, 0.03, 0.01),
+and the first-person camera's height followed each one. Now the drawn height (the camera's and your own body's:
+`LocalPlayer.renderPos`, `prediction.ts STEP_EASE`, `stepEase`) takes a rise made on the ground evenly, a little behind:
+what the feet rose in a tick is held back and let in over the next ticks (70 % of it kept each tick: half in 2 ticks,
+95 % in 8, 0.14 s), never more than 0.3 m below where you are. Up a flight at a walk the biggest rise in a tick goes
+from 0.125 m to 0.061 m (the middle one 0.037 → 0.045) and the change from one tick to the next from 0.110 m to
+0.027 m; the camera rides at most 0.2 m low on the flight (0.3 m at a sprint) and is exactly yours again 0.28 s after
+the landing. Only rises on the ground of 0.015 to 0.4 m a tick: flat ground, jumps, mantles, ladders, water, going down
+and everything in the air are drawn as they are. Client only, and only what is drawn: the sim, your aim and your shots
+use the true position (as the small-correction ease does), so nothing lags the aim. Tests: client `stepEase.test.ts`.
+Not done here (the review's M4, second part, M): restoring the ground lost to a step or a settle (stairs are 15-20 %
+slower to climb, and 3-6 % of ticks on flat ground move short).
+
+### Sprint stamina (owner, 2026-12-11, core-feel review M7, decision 9a)
+
+`sim/constants.ts SPRINT`. A full bar is **about 8 s of sprinting** (`drain` 0.125/s: 8.3 s as stepped, since the bar
+moves in thousandths; it was 0.22/s, 4.15 s as stepped), and
+running it dry leaves you out of breath for **half a second** (`rest` 0.2 s before it starts coming back, then `regen`
+0.3/s up to `restart` 0.09 of the bar; it was 0.8 s and a quarter of the bar, 1.6 s). The bar still refills at 0.3/s
+(3.3 s from empty), and the slide, dodge-step and roll cost what they did (0.2, 0.15, 0.3 of the bar). Sprinting on with
+the key held after running dry, you get 0.7 s of sprint for each half second of rest (it was 1.1 s for 1.6 s).
+Tests: `coreFeelMove.test.ts` (M7), `movement.test.ts` (stamina).
+
+### Jump forgiveness (owner, 2026-12-11, core-feel review M6)
+
+`sim/moves.ts JUMP_FEEL`, stepped inside `stepMovement` by the host and client prediction alike.
+
+| | Before | Now |
+|---|---|---|
+| A press just before landing | lost unless it came on a tick that started on the ground | a press made in the air up to 6 ticks (0.1 s) before the landing tick jumps the tick after you land (`buffer`) |
+| A press just after walking off a ledge | nothing from the first tick in the air | for 5 ticks (0.08 s) it jumps as from the ground (`coyote`); one jump, and none after a jump, a mantle, a jump pad's or a blast's launch, a ladder, water or a canopy |
+| Jump held through a mantle or vault | hopped again where it landed, and on (three more take-offs in 2.5 s) | no hop until jump is let go and pressed again; a second ledge ahead is still mantled with it held |
+| Jump held on flat ground | a hop each landing | the same (kept: nothing here conflicts with it) |
+
+A buffered press never hops out of a crouched landing, and a press that a double jump or a jetpack's thrust took is not
+kept. In the grace, jump jumps rather than pulling a parachute's cord. The state is four fields of `MoveState` (`jd` jump
+down last tick, `jb` buffer ticks, `coy` grace ticks, `mh` held since a mantle). **Nothing new on the wire and no
+protocol change:** the snapshot doesn't carry them; the client keeps its own as predicted after each input and puts
+them back on the host's state at a snapshot before replaying (`LOCAL_MOVE_FIELDS`, `localMoveOf`, `withLocalMove`;
+`prediction.ts localMoveAfter`), with a slide's spent crouch and "on a ladder". If the two ever disagree (the host
+stepping a tick without an input from you), it is one ordinary correction, gone within the timers' few ticks.
+Tests: `coreFeelMove.test.ts` (M6), client `coreFeelPrediction.test.ts` (no correction at 100-300 ms).
+
+### Ladders (2026-12-11, core-feel review M5)
+
+From the ground a ladder takes you only when you walk into it facing it: forward held and the look within 60° of
+straight at it (`LADDER_FACING` 0.5, `sim/movement.ts`), not looking well down. Anything else at its foot is plain
+walking, sliding and dodging included: walking along its wall across it, strafing or backing across it (before, that
+lifted you 1.8 m and cost a quarter of a second). On the rungs nothing changed: forward climbs unless you look well down
+or away, backing off climbs down, jump lets go; from the top you walk off and take the rungs down. Bots face the ladder
+on it and at its ends (docs/BOTS.md, "Ladders"). Tests: `coreFeelMove.test.ts` (M5), `botLadders.test.ts`.
+
 ### Dodge-step and combat roll (owner, 2026-11-18, "a (ensure any of the more substantial moves use stamina too)"; built 2026-11-25)
 
 The second step after slide and peek, on the same footing: `packages/shared/src/sim/moves.ts` (`DODGE`, `ROLL`), stepped
@@ -1785,12 +1859,12 @@ or toggled) on a controller, the way the d-pad leans while aiming (B without the
 |---|---|---|
 | Starts from | on the ground, standing or walking (not prone, sliding, in the air, swimming, on a ladder or under a canopy) | the same, crouched or sprinting |
 | Way | the move keys' way in the view's frame; none held: straight back | the same; none held: straight ahead |
-| Burst | 1.5 × running pace (a sprint's 7.8 m/s) held 0.15 s, then it fades as a push does: about 2 m in 0.4 s | 1.15 × running pace (6 m/s) held 0.55 s: about 3.3 m, then the push keeps only what is over a crouch walk |
+| Burst | 1.5 × running pace (a sprint's 7.8 m/s) held 0.15 s, then the push keeps only what is over the legs' speed and fades as a push does: about 2 m in 0.4 s | 1.5 × running pace (a sprint's 7.8 m/s; 8.3 m/s with its steering) held 0.4 s: about 3.3 m, then the push keeps only what is over the legs' speed (a crouch walk, a walk or a sprint). Until 2026-12-11 (core-feel review M8): 1.15 × (6 m/s) for 0.55 s, so out of a sprint it lost ground (3.4 m where sprinting on covered 4.3 m); now 3.3 m where sprinting on covers 3.1 m. (The review's "0.4 s measured" against this table's 0.55 s was its 24-tick measuring window: the roll did last 0.55 s.) |
 | Stamina | 0.15 of the bar (less than a slide's 0.2) | 0.3 |
 | Cooldown (shared with the slide) | 0.4 s | 0.6 s |
 | Body | standing; the legs keep 30 % of their steering | the crouch's height and hit shapes for its time (it goes under what a crouch does); 20 % steering; jump does nothing; ends crouched if crouch is still on, standing otherwise |
 | Gun | stays up: fire and aim as normal (hip fire's moving spread applies) | down: no shot, no aim; it comes up after the roll in the weapon's sprint-exit time (`rollRaise`, on the raise timer, as out of a sprint) |
-| Ends early | a wall in the way (the push stops dead); off the ground (a jump out of it, a ledge) only 0.35 of the push goes on, so a dodge-jump carries no further than a sprint jump | the same |
+| Ends early | a wall in the way (the push stops dead); off the ground (a jump out of it, a ledge) only 0.35 of the push goes on (less where legs and push would pass 1.15 × a sprint), so a dodge-jump carries no further than a sprint jump | the same |
 
 No invulnerability: the docs never asked for i-frames, and responsiveness over realism is served by the speed and the
 lowered profile (a roll's crouch hit shapes), not by ignoring hits. With less stamina than the move costs, or winded, or in
