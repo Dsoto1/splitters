@@ -355,8 +355,9 @@ export class Hover {
     const ray = this.app.ray;
     if (!ray) return null;
     const h = this.app.doc.classicStructure.levelHeight;
-    const face = this.nearestBox(ray, (b) => b.kind !== 'barrier' && (this.app.showAll || boxLevel(b, h) <= this.app.level));
-    if (!face || Math.abs(face.normal[1]) > 0.5 || !this.app.expansion.partOf.get(face.box.sourceId ?? '')) return null;
+    // (Only buildings' parts count: a sofa in front of the wall doesn't send the opening to the ground behind the house.)
+    const face = this.nearestBox(ray, (b) => b.kind !== 'barrier' && !!this.app.expansion.partOf.get(b.sourceId ?? '') && (this.app.showAll || boxLevel(b, h) <= this.app.level));
+    if (!face || Math.abs(face.normal[1]) > 0.5) return null;
     const rule = partRuleOf(this.app.doc, face.box.sourceId ?? '', this.app.placeLib)?.rule;
     if (rule !== 'wall' && rule !== 'opening' && rule !== 'door') return null;
     const y = ray.origin.y + ray.dir.y * face.distance;
