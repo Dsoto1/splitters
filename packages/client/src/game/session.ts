@@ -1829,7 +1829,8 @@ export class GameSession {
     this.showFightHint(!this.input.locked && !!this.local && !this.closed && !this.engaged && !this.pauseAsked && !this.loadingUp && !vote && !this.picker?.isOpen);
     if (was && !$('pause').hidden) {
       // Split screen: the menu says who paused (the seat whose controller pressed Menu; Esc is the first player's).
-      this.pausedBy = this.pauseAsk && performance.now() - this.pauseAsk.at < 1500 ? this.pauseAsk.seat : 0;
+      // (The mouse is let go a frame after the press; on a frame longer than the time allowed, the frames count.)
+      this.pausedBy = this.pauseAsk && (performance.now() - this.pauseAsk.at < 1500 || this.frameNo - this.pauseAsk.frame <= 2) ? this.pauseAsk.seat : 0;
       this.pauseAsk = null;
       $('pause-heading').textContent = this.others.length ? `Paused by ${seatName(this.pausedBy)}` : 'Paused';
       for (const n of document.querySelectorAll('#pause .pause-refused')) n.remove();
@@ -3843,7 +3844,9 @@ export class GameSession {
   /** Esc was pressed while the pause menu waited (loading, the countdown): it shows from then on. */
   private pauseAsked = false;
   /** Split screen: the seat whose controller last pressed Menu (null: nobody since the menu last opened), and who paused. */
-  private pauseAsk: { seat: number; at: number } | null = null;
+  private pauseAsk: { seat: number; at: number; frame: number } | null = null;
+  /** Frames drawn (the pause's asker is told by frames as well as by the clock: a slow frame must not lose it). */
+  private frameNo = 0;
   private pausedBy = 0;
   private boardUntil = 0;
 
@@ -4182,8 +4185,8 @@ export class GameSession {
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
     if (this.minimapMap) for (const o of this.others) o.seat.hud.minimap.setMap(this.minimapMap);
     for (const o of this.others) transport.addSeat!(o.index, seatName(o.index));
-    this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now() });
-    for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now() });
+    this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now(), frame: this.frameNo });
+    for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now(), frame: this.frameNo });
     (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
   }
 
@@ -4991,6 +4994,7 @@ export class GameSession {
   }
 
   frame(): void {
+    this.frameNo++;
     if (this.closed) return;
     const t0 = performance.now();
     this.drawFrame(t0);
