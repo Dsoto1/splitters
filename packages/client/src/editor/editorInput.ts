@@ -19,7 +19,7 @@ import {
 import { readClipboard } from './clipboardStore.ts';
 import type { EditorApp } from './editorApp.ts';
 import { openCommandSearch } from './commandSearch.ts';
-import { partUnderPointer } from './partPick.ts';
+import { PART_AGAIN_PX, cyclePick, partsUnderPointer, stepPartCycle, type PartCycle } from './partPick.ts';
 import { $, escapeHtml, isTyping } from './editorDom.ts';
 import { LOOK_SENSITIVITY, snap, type DragState, type Hit } from './editorParts.ts';
 
@@ -250,6 +250,8 @@ export class EditorInput {
    * waits for the button to come up: a click then picks the next thing there, a drag moves the selection as before.
    */
   cycle: { x: number; y: number; list: Hit[]; index: number; again: boolean } | null = null;
+  /** Alt-click again (partPick.ts): the last Alt-click's spot and the parts of the building under it. */
+  partCycle: PartCycle | null = null;
 
   /** A press at the spot last clicked, on what that click picked: true, and the click (if no drag follows) steps on. */
   private markAgain(e: PointerEvent): boolean {
@@ -371,6 +373,8 @@ export class EditorInput {
       if (!this.app.active) return;
       // The pointer left the spot: the list of what was there goes (a click elsewhere starts afresh).
       if (this.cycle && Math.hypot(this.cycle.x - e.clientX, this.cycle.y - e.clientY) > 12) hideCycleList();
+      // (Alt-click again: the pointer moved away from the spot, so the next Alt-click starts from the first part there.)
+      if (this.partCycle && Math.hypot(this.partCycle.x - e.clientX, this.partCycle.y - e.clientY) > PART_AGAIN_PX) this.partCycle = null;
       if (this.app.looking) {
         const dx = e.movementX;
         const dy = e.movementY;
@@ -478,11 +482,13 @@ export class EditorInput {
         e.preventDefault();
         hideCycleList();
         this.cycle = null;
-        const part = partUnderPointer(this.app, hit.id);
+        // Alt-click again on the same spot: the next part under the pointer there (a wall under a ceiling's edge).
+        const placement = hit.id;
+        this.partCycle = stepPartCycle(this.partCycle, this.app.partPick, { x: e.clientX, y: e.clientY, placement }, () => partsUnderPointer(this.app, placement));
         this.app.wallPick = null;
         this.app.setSelection({ tiles: [], entities: [], setPieces: [hit.id] }, true);
-        if (!part) return this.app.toast('No part of the building under the pointer here', true);
-        return this.app.setPartPick(part);
+        if (!this.partCycle) return this.app.toast('No part of the building under the pointer here', true);
+        return this.app.setPartPick(cyclePick(this.partCycle));
       }
       // (MapMaker 2c) The wall clicked, for the wall's card (a building's bay edge or a tile's side); shown again when it changed.
       if (!e.shiftKey) {

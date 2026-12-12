@@ -1,0 +1,338 @@
+import { BUTTON_AUTO_RELOAD, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
+import { autoReloadOn } from './combatReadouts.ts';
+import { loadFirstPersonMode } from './graphicsSettings.ts';
+import type { Hud } from './hud.ts';
+import { InputState } from './input.ts';
+import { zoomLookScale } from './lookFilter.ts';
+import { reloadDipAmount } from './pairView.ts';
+import type { LocalPlayer } from './prediction.ts';
+import { Seat } from './seat.ts';
+import { ADS_FOV } from './sightPose.ts';
+import type { Transport } from './transport.ts';
+import { TriggerLatch } from './triggerLatch.ts';
+import { DEFAULT_FOV, type GameView } from './view.ts';
+import { WeaponRequest } from './weaponRequest.ts';
+import { CategoryPicks, categoryKeyPick, categoryOrder } from './wheelCategories.ts';
+import type { PadChoice } from '../seatPad.ts';
+
+type Snapshot = Extract<ServerMessage, { t: 'snapshot' }>;
+
+/** What a seat after the first needs of the session it plays in (session.ts). */
+export interface SeatHost {
+  readonly view: GameView;
+  readonly transport: Transport;
+  readonly canvas: HTMLCanvasElement;
+  phase(): MatchPhase;
+  timeLeft(): number;
+  winner(): string | null;
+  rules(): MatchRules | null;
+  scores(): ScoreEntry[];
+  allied(): boolean;
+  /** The pause menu is up, the match is loading, or the first player has not started: nobody plays. */
+  playing(): boolean;
+  /** A local player for this map, set up as the first seat's is (its pads, ladders, rules…). */
+  makeLocal(slot: () => number, hud: Hud): LocalPlayer | null;
+}
+
+/** How many ticks' halves (the host's `seats` word, the snapshot's own entry) wait for the other. */
+const KEPT = 12;
+
+/**
+ * Split screen (docs/SPLIT_SCREEN.md, step 2): a local player after the first. It has its own controller, its own
+ * prediction, its own view (the renderer's seat) and its own HUD in its view's box; the match, the world and
+ * everything drawn in it are the session's, once for everyone.
+ *
+ * The first cut plays on foot: move, look, jump, crouch, sprint, fire, aim, reload, switch weapons, throw, die and
+ * come back. Not yet here (the first seat's code in session.ts still has them only for itself): vehicle seats' own
+ * cameras, the weapon and order wheels, the kill cam and spectating, the class menu, chat, its own pause menu, and
+ * its own ears (sound is heard from the first seat).
+ */
+export class SeatPlayer {
+  readonly seat: Seat;
+  private readonly weaponAsk = new WeaponRequest();
+  private readonly triggerLatch = new TriggerLatch();
+  private readonly categoryPicks = new CategoryPicks();
+  private notedHeld = 0;
+  private readonly outbox: PlayerInput[] = [];
+  private acc = 0;
+  private fov = DEFAULT_FOV;
+  private adsAmount = 0;
+  private eyeOffset: number | null = null;
+  private drawnPos: Vec3 = { x: 0, y: 0, z: 0 };
+  private drawnSpeed = 0;
+  private livedBefore = false;
+  private lastHealth = 0;
+  private lastArmor = 0;
+  private hurtFrom: { x: number; z: number; at: number } | null = null;
+  /** The host's word on this seat by snapshot tick (`seats`), until the snapshot itself is read. */
+  private readonly states = new Map<number, SeatState>();
+  /** This seat's player in the snapshots read, by tick, until the host's word for that tick is here. */
+  private readonly bodies = new Map<number, PlayerSnapshot>();
+  private paired = -1;
+  private toReconcile: Parameters<LocalPlayer['reconcile']> | null = null;
+  /** What this seat's player holds on the shield arm, from its own snapshot entry. */
+  private shieldLeft: number | undefined;
+
+  constructor(
+    readonly index: number,
+    private readonly host: SeatHost,
+    hudBox: HTMLElement,
+    pad: PadChoice,
+  ) {
+    this.seat = new Seat(index, hudBox);
+    const input = new InputState(host.canvas, { padOnly: true, index });
+    input.padChoice = pad;
+    this.seat.input = input;
+  }
+
+  get slot(): number {
+    return this.seat.slot;
+  }
+
+  /** The host gave this seat its place in the match (or took it back: -1). */
+  seated(slot: number, teams: Parameters<Hud['setTeams']>[0], mode: string, map: string): void {
+    this.seat.slot = slot;
+    const hud = this.seat.hud;
+    hud.self = slot;
+    hud.setTeams(teams);
+    hud.setModeLabel(mode);
+    hud.setMapName(map);
+    hud.show();
+    this.seat.local = slot < 0 ? null : this.host.makeLocal(() => this.seat.slot, hud);
+    this.look = undefined;
+    this.states.clear();
+    this.bodies.clear();
+    this.paired = -1;
+    this.toReconcile = null;
+    this.livedBefore = false;
+    this.weaponAsk.clear();
+  }
+
+  roster(players: RosterEntry[]): void {
+    this.seat.hud.setRoster(players);
+    // This seat's own arms in its view are its character's.
+    const look = players.find((p) => p.slot === this.slot)?.look;
+    if (look === undefined || look === this.look) return;
+    this.look = look;
+    const { view } = this.host;
+    view.useSeat(this.index);
+    view.setLocalLook(look);
+    view.setFirstPersonMode(loadFirstPersonMode());
+    view.useSeat(0);
+  }
+  private look: string | undefined;
+
+  /** The host's `seats` message: this seat's part of the snapshot with that tick (either can come first). */
+  state(tick: number, s: SeatState): void {
+    this.states.set(tick, s);
+    this.pair(tick);
+  }
+
+  /** A snapshot the session has read: this seat's own player in it. */
+  snapshot(msg: Snapshot): void {
+    const hud = this.seat.hud;
+    hud.setLife(msg.players);
+    hud.updateRanks(msg.score, this.slot);
+    const me = msg.players.find((p) => p.s === this.slot);
+    if (!me) return;
+    this.bodies.set(msg.tick, me);
+    this.pair(msg.tick);
+  }
+
+  /** Both halves of a tick are here: the seat's player lives, dies and is reconciled by them. */
+  private pair(tick: number): void {
+    const local = this.seat.local;
+    const s = this.states.get(tick);
+    const me = this.bodies.get(tick);
+    for (const m of [this.states, this.bodies]) for (const k of m.keys()) if (k < tick - KEPT * 4 || (s && me && k <= tick)) m.delete(k);
+    if (!local || !s || !me || s.slot !== this.slot || tick <= this.paired) return;
+    this.paired = tick;
+    const input = this.seat.input;
+    if (me.alive && !local.alive) {
+      input.yaw = me.yaw;
+      input.pitch = this.livedBefore ? 0 : me.pitch;
+      this.livedBefore = true;
+      this.weaponAsk.clear();
+    }
+    this.shieldLeft = me.sw;
+    this.toReconcile = [me, s.ack, s.me, tick];
+    if ((me.alive === 1) !== local.alive) this.reconcile();
+    this.weaponAsk.snapshot(me.w, s.ack);
+  }
+
+  private reconcile(): void {
+    const r = this.toReconcile;
+    if (!r) return;
+    this.toReconcile = null;
+    this.seat.local?.reconcile(...r);
+  }
+
+  /** Something happened in the match: what of it is this seat's (its hits, where it was hurt from, the feed). */
+  event(ev: GameEvent): void {
+    const hud = this.seat.hud;
+    const me = this.slot;
+    if (ev.e === 'kill') hud.kill(ev.killer, ev.victim, ev.weapon, me, !!ev.hs, !!ev.tk, ev.as);
+    else if (ev.e === 'shot') {
+      const hits = ev.hit;
+      if (ev.s === me) {
+        const any = hits.some((h) => h !== null && h !== undefined);
+        if (any) hud.hit(ev.z?.some((zone, i) => zone === 1 && hits[i] !== null && hits[i] !== undefined) ? 'head' : (ev as { ar?: unknown }).ar ? 'armor' : 'body');
+      } else if (hits.includes(me)) this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
+    }
+  }
+
+  /** This seat's part of a frame: its controller, its prediction, its camera and gun, its HUD. */
+  frame(dt: number, now: number, viewTick: number): void {
+    const { host } = this;
+    const { view } = host;
+    const input = this.seat.input;
+    const hud = this.seat.hud;
+    const local = this.seat.local;
+    if (!local || this.slot < 0) return;
+    this.reconcile();
+    view.useSeat(this.index);
+    const phase = host.phase();
+
+    if (local.held && local.held !== this.notedHeld && local.inventory.has(local.held)) this.categoryPicks.note((this.notedHeld = local.held));
+    const current = this.weaponAsk.current(local.held, (c) => local.inventory.has(c));
+    const key = input.takeSlotRequest();
+    if (key) {
+      const next = categoryKeyPick(key, local.ownedCodes(), current, this.categoryPicks);
+      if (next) this.ask(next);
+    }
+    if (input.takeFireModeSwitch() && local.alive) local.cycleFireMode();
+    const wheel = input.takeWheel();
+    if (wheel) {
+      const owned = categoryOrder(local.ownedCodes());
+      const i = owned.indexOf(current);
+      const next = owned[(((i + wheel) % owned.length) + owned.length) % owned.length];
+      if (next) this.ask(next);
+    }
+
+    const out = !local.alive && phase === 'playing';
+    input.padEngaged = host.playing();
+    input.spectating = false;
+    hud.setWatching(false);
+    input.frame(dt);
+    this.acc = Math.min(this.acc + dt, 0.25);
+    let moving = false;
+    while (this.acc >= TICK_DT) {
+      this.acc -= TICK_DT;
+      const sample = input.sample();
+      if (phase === 'waiting' || phase === 'countdown' || phase === 'intermission' || out) {
+        sample.forward = 0;
+        sample.right = 0;
+        sample.buttons = 0;
+      }
+      if (local.alive && autoReloadOn()) sample.buttons |= BUTTON_AUTO_RELOAD;
+      if (local.alive) sample.buttons = this.triggerLatch.apply(sample.buttons, local.raiseTicks > 0, !!local.state.sprint, local.weapon?.fireIntervalTicks ?? 0, local.paired);
+      else this.triggerLatch.reset();
+      moving ||= sample.forward !== 0 || sample.right !== 0;
+      const { input: cmd, shot: shot1, shot2, absorbed } = local.tick(sample, input.yaw, input.pitch, this.weaponAsk.want, viewTick);
+      this.weaponAsk.sent(cmd.seq);
+      if (local.portalTurn) {
+        input.yaw += local.portalTurn;
+        local.portalTurn = 0;
+      }
+      if (absorbed) {
+        input.pitch += absorbed[0];
+        input.yaw += absorbed[1];
+      }
+      this.outbox.push(cmd);
+      // The gun in this seat's hands kicks with its own rounds; the round itself, its flash, its sound and where it
+      // lands are drawn from the match's word, as every other player's are (not predicted yet for this seat).
+      for (const shot of shot2 ? [shot1, shot2] : [shot1]) if (shot) view.kick(shot.def, shot.alt, this.slot, { off: !!shot.off, tick: cmd.seq, paired: local.paired || !!shot.off, together: !!shot1 && !!shot2 });
+    }
+    host.transport.sendInputs(this.outbox.splice(0), this.index);
+
+    const weapon = local.alive ? local.weapon : undefined;
+    const ready = local.raiseTicks === 0 && local.reloadTicks === 0;
+    const zoomed = !!weapon?.view.zoomFov && input.zooming && ready;
+    const ads = !!weapon && !weapon.view.zoomFov && weapon.kind !== 'melee' && input.zooming && ready;
+    const wantFov = zoomed ? weapon!.view.zoomFov! : ads ? DEFAULT_FOV * ADS_FOV : DEFAULT_FOV;
+    this.fov = zoomed ? wantFov : this.fov + (wantFov - this.fov) * Math.min(1, dt * 14);
+    this.adsAmount += ((ads ? 1 : 0) - this.adsAmount) * Math.min(1, dt * 14);
+    const fov = this.fov;
+    input.sensitivityScale = zoomLookScale(fov, DEFAULT_FOV, DEFAULT_FOV * ADS_FOV, input.mouse.zoomSensitivity);
+    input.padSensitivityScale = zoomLookScale(fov, DEFAULT_FOV, DEFAULT_FOV * ADS_FOV, input.mouse.padZoom);
+
+    const eye = local.eye;
+    const offset = eye.y - local.state.pos.y;
+    this.eyeOffset = this.eyeOffset === null || !local.alive ? offset : this.eyeOffset + (offset - this.eyeOffset) * Math.min(1, dt * 12);
+    const drawn = local.renderPos(this.acc / TICK_DT);
+    const v = dt > 0 ? Math.hypot(drawn.x - this.drawnPos.x, drawn.z - this.drawnPos.z) / dt : 0;
+    this.drawnSpeed += ((v > 20 ? 0 : v) - this.drawnSpeed) * Math.min(1, dt * 10);
+    this.drawnPos = drawn;
+    const head = { x: drawn.x, y: drawn.y + this.eyeOffset, z: drawn.z };
+    view.setCockpit(null);
+    if (local.alive) {
+      const aimed = local.aimAngles(input.yaw, input.pitch);
+      view.setCamera(head, aimed.yaw, aimed.pitch, fov);
+      view.firstPersonEye = true;
+    } else {
+      // Down: the view stays where you fell until you are back.
+      view.setCamera(head, input.yaw, input.pitch, fov);
+      view.firstPersonEye = false;
+    }
+    input.pairTrigger = local.alive && local.paired;
+    input.altTrigger = input.pairTrigger || (!!local.weapon?.alt && local.weapon.kind === 'melee');
+    input.swapTriggers = !input.pairTrigger && !!local.weapon?.alt?.first;
+
+    view.setViewmodel(weapon);
+    view.refreshOptics();
+    const pairSpec = weapon && local.paired ? akimboOf(weapon) : null;
+    const [turn1, turn2] = pairSpec ? local.pairReloading() : [true, false];
+    const reloadFrac = weapon && local.reloadTicks > 0 && turn1 ? Math.min(1, local.reloadTicks / 10, ((local.reload?.total ?? weapon.reloadTicks) - local.reloadTicks) / 10) : 0;
+    const pairView = weapon && pairSpec ? { raise: akimboRaise(weapon, pairSpec) / TICK_RATE, reload: turn2 ? reloadDipAmount(local.reloadTicks2, local.reload2?.total ?? weapon.reloadTicks) : 0 } : null;
+    view.updateViewmodel(dt, {
+      moving,
+      raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0,
+      reload: reloadFrac,
+      hidden: zoomed || !local.alive,
+      ads: this.adsAmount,
+      speed: this.drawnSpeed,
+      pair: pairView,
+      braced: (local.state.stance ?? 0) > 0,
+      shield: null,
+      shieldUp: false,
+      shieldLeft: this.shieldLeft,
+    });
+
+    hud.setScope(zoomed, [], 'fine');
+    hud.setAds(this.adsAmount, !!weapon);
+    hud.setHealth(local.health, local.armor, local.alive);
+    const lost = this.lastHealth + this.lastArmor - local.health - local.armor;
+    if (local.alive && lost > 0) {
+      const from = this.hurtFrom && performance.now() - this.hurtFrom.at < 400 ? this.hurtFrom : null;
+      const pos = local.state.pos;
+      hud.hurt(from && Math.hypot(from.x - pos.x, from.z - pos.z) > 0.5 ? Math.atan2(from.x - pos.x, from.z - pos.z) - input.yaw : null, lost);
+    }
+    this.lastHealth = local.health;
+    this.lastArmor = local.armor;
+    hud.setStamina(local.state.stamina ?? 1, !!local.state.winded, local.alive, local.state.stance ?? 0);
+    hud.setGunnerReticle(null);
+    const second = local.paired ? local.offs.get(local.held) : undefined;
+    const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
+    hud.setWeapons(local.inventory, local.held, busy, local.alive, false, second ? { mag: second.mag, reloading: busy2 } : null);
+    const pairMode = local.pairMode();
+    const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
+    hud.setFireMode(local.alive ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
+    hud.setThrowable(local.throwable, local.alive);
+    hud.setStatus(phase, host.timeLeft(), local.alive, host.winner(), null);
+    hud.setTeamScore(host.scores(), this.slot, host.rules()?.scoreLimit ?? 0, host.allied());
+    hud.tickHurt();
+    hud.tickHeavy();
+    void now;
+    view.useSeat(0);
+  }
+
+  private ask(code: number): void {
+    this.seat.input.cancelThrow();
+    this.weaponAsk.ask(code);
+  }
+
+  dispose(): void {
+    this.seat.input.dispose();
+    this.seat.hud.hide();
+  }
+}

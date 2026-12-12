@@ -1,5 +1,5 @@
-// Designing a floor (MapMaker 1d, docs/MAPMAKER_BUILD_TOOL.md section 12): a Room drawn inside a storey walls a room
-// in it, a stair can't stand in the stairwell of the stair below, and the guides each level draws (the stairs arriving
+// Designing a floor (MapMaker 1d, docs/MAPMAKER_BUILD_TOOL.md section 12): a Room drawn inside a storey adds no walls
+// (owner, 2026-12-11), a stair can't stand in the stairwell of the stair below, and the guides each level draws (the stairs arriving
 // and leaving it, the level below's walls traced).
 import { describe, expect, it } from 'vitest';
 import {
@@ -7,6 +7,8 @@ import {
   buildMapGeometry,
   buildingsOn,
   builtInSetPieces,
+  eraseCommand,
+  isBuildNote,
   expandSetPieces,
   invertCommand,
   newMapDocument,
@@ -41,40 +43,59 @@ function withStair(): MapDocument {
   return doc;
 }
 
-describe('a Room drawn inside a storey (designing a floor)', () => {
-  it('walls a room inside the building, its walls kept as they were around it; one undo step', () => {
+describe('a Room drawn inside a storey adds no walls (owner, 2026-12-11)', () => {
+  const edges = (doc: MapDocument, z = 0) => buildingsOn(doc)[0]!.def.building.storeys.find((s) => s.z === z)!.edges ?? {};
+
+  it('where the floor is all there: nothing changes, said as a note (not a refusal); no new building', () => {
     const doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 3, y1: 2 }, 0));
     expect(roomInside(doc, { x0: 2, y0: 1, x1: 3, y1: 2 }, 0)?.placement.id).toBe(buildingsOn(doc)[0]!.placement.id);
-    const r = ok(roomCommand(doc, { x0: 2, y0: 1, x1: 3, y1: 2 }, 0));
-    const next = applyCommand(doc, r.command);
-    expect(buildingsOn(next)).toHaveLength(1);
-    const walls = Object.entries(buildingsOn(next)[0]!.def.building.storeys[0]!.edges ?? {}).filter(([, v]) => v === 'wall');
-    // The room's west side (two bay edges) and south side (two), inside the building; its north and east are the outline.
-    expect(walls).toHaveLength(4);
-    expect(applyCommand(next, invertCommand(r.command))).toEqual(doc);
-    // Drawn again: nothing to wall.
-    expect(err(roomCommand(next, { x0: 2, y0: 1, x1: 3, y1: 2 }, 0))).toMatch(/Already a room/);
-    // A Floor there: there is floor already.
-    expect(err(roomCommand(next, { x0: 2, y0: 1, x1: 2, y1: 1 }, 0, 'floor'))).toMatch(/floor here already/);
+    for (const rect of [{ x0: 2, y0: 1, x1: 3, y1: 2 }, { x0: 1, y0: 1, x1: 1, y1: 1 }, { x0: 0, y0: 0, x1: 3, y1: 2 }]) {
+      const r = roomCommand(doc, rect, 0);
+      expect(err(r)).toMatch(/^Already part of Building’s room: draw walls with Wall$/);
+      expect(isBuildNote(r)).toBe(true);
+    }
+    // A Floor there: there is floor already (a refusal, as before), with the new words.
+    const f = roomCommand(doc, { x0: 2, y0: 1, x1: 2, y1: 1 }, 0, 'floor');
+    expect(err(f)).toBe('There is floor here already: draw walls with Wall');
+    expect(isBuildNote(f)).toBe(false);
   });
 
-  it('on the storey a stair brought: the floor designed there, a wall never across the flight below’s top or a flight', () => {
+  it('where a floor was taken out: it comes back, no walls; one undo step', () => {
+    let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 3, y1: 2 }, 0));
+    doc = run(doc, eraseCommand(doc, { kind: 'floor', bay: [2, 1] }, 0));
+    const before = edges(doc);
+    expect(buildingsOn(doc)[0]!.def.building.storeys[0]!.noFloor).toHaveLength(1);
+    const r = ok(roomCommand(doc, { x0: 1, y0: 1, x1: 2, y1: 2 }, 0));
+    const next = applyCommand(doc, r.command);
+    expect(buildingsOn(next)).toHaveLength(1);
+    expect(buildingsOn(next)[0]!.def.building.storeys[0]!.noFloor ?? []).toEqual([]);
+    expect(edges(next)).toEqual(before);
+    expect(Object.values(edges(next)).filter((v) => v === 'wall')).toHaveLength(0);
+    expect(applyCommand(next, invertCommand(r.command))).toEqual(doc);
+  });
+
+  it('on the storey a stair brought: no walls inside it either; outside a building a Room still walls its outline', () => {
     let doc = withStair();
     // Level 1: the stair's landing (bays (0..2, 0)); the rest of the level drawn as a room joining it (a wall between, 3 bay edges).
     doc = run(doc, roomCommand(doc, { x0: 0, y0: 1, x1: 3, y1: 2 }, 1));
-    const walls = () => Object.values(buildingsOn(doc)[0]!.def.building.storeys.find((s) => s.z === 1)!.edges ?? {}).filter((v) => v === 'wall');
+    const walls = () => Object.values(edges(doc, 1)).filter((v) => v === 'wall');
     expect(walls()).toHaveLength(3);
-    // A room inside it, in its east half: walled on its west (two bay edges); its south is the landing's wall and the outline.
-    doc = run(doc, roomCommand(doc, { x0: 2, y0: 1, x1: 3, y1: 2 }, 1));
-    expect(walls()).toHaveLength(5);
-    // On the ground floor a room across the stair's two bays would cut the flight.
-    expect(err(roomCommand(doc, { x0: 1, y0: 0, x1: 3, y1: 2 }, 0))).toMatch(/across the stair/);
+    expect(isBuildNote(roomCommand(doc, { x0: 2, y0: 1, x1: 3, y1: 2 }, 1))).toBe(true);
+    // Across the stair's two bays on the ground floor: nothing to add, so nothing cuts the flight.
+    expect(isBuildNote(roomCommand(doc, { x0: 1, y0: 0, x1: 3, y1: 2 }, 0))).toBe(true);
+    expect(walls()).toHaveLength(3);
+    // On open ground, a new building with its outline walls (derived: no stored edges), as before.
+    const alone = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 0 }, 0));
+    expect(buildingsOn(alone)[0]!.def.building.storeys[0]!.edges ?? {}).toEqual({});
   });
 
-  it('closes a terrace side left open, and a Room over a Floor walls it in', () => {
-    let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 0 }, 0, 'floor'));
-    doc = run(doc, roomCommand(doc, { x0: 0, y0: 0, x1: 1, y1: 0 }, 0));
-    expect(buildingsOn(doc)[0]!.def.building.storeys[0]!.edges ?? {}).toEqual({});
+  it('a Room over a Floor (a terrace) adds no walls: they are drawn with Wall', () => {
+    const doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 0 }, 0, 'floor'));
+    expect(isBuildNote(roomCommand(doc, { x0: 0, y0: 0, x1: 1, y1: 0 }, 0))).toBe(true);
+    // Past its outline it joins it (one building, the new bays' outline walled), unchanged.
+    const grown = run(doc, roomCommand(doc, { x0: 0, y0: 0, x1: 2, y1: 0 }, 0));
+    expect(buildingsOn(grown)).toHaveLength(1);
+    expect(buildingsOn(grown)[0]!.def.building.storeys[0]!.bays).toHaveLength(3);
   });
 });
 

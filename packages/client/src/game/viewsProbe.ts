@@ -28,21 +28,28 @@ export function viewRects(n: number): Viewport[] {
 /** A view wider than this keeps this shape's side-to-side field of view (the vertical angle narrows): section 2. */
 const WIDEST = 21 / 9;
 
-export function installViewsProbe(scene: Scene, camera: Camera, n: number): void {
+/** The vertical field of view a view of this shape (width over height) is drawn with, for a player's own `fov`. */
+export function viewFov(fov: number, aspect: number): number {
+  return aspect > WIDEST ? 2 * Math.atan((Math.tan(fov / 2) * WIDEST) / aspect) : fov;
+}
+
+/** `on`: asked each frame; while it says no the camera is drawn once over the whole canvas, by whoever set it up. */
+export function installViewsProbe(scene: Scene, camera: Camera, n: number, on: () => boolean = () => true): void {
   if (n < 2) return;
   const rects = viewRects(n);
   let i = 0;
   let fov = camera.fov;
+  let drawing = false;
   scene.activeCameras = rects.map(() => camera);
   scene.onBeforeRenderObservable.add(() => (i = 0));
   scene.onBeforeCameraRenderObservable.add((cam) => {
-    if (cam !== camera) return;
+    drawing = cam === camera && on();
+    if (!drawing) return;
     camera.viewport = rects[i++ % n]!;
     fov = camera.fov;
-    const aspect = scene.getEngine().getAspectRatio(camera);
-    if (aspect > WIDEST) camera.fov = 2 * Math.atan((Math.tan(fov / 2) * WIDEST) / aspect);
+    camera.fov = viewFov(fov, scene.getEngine().getAspectRatio(camera));
   });
   scene.onAfterCameraRenderObservable.add((cam) => {
-    if (cam === camera) camera.fov = fov;
+    if (cam === camera && drawing) camera.fov = fov;
   });
 }
