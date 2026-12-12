@@ -13,7 +13,7 @@ import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
 import { SET_PIECE_GRID, piecesFor, setPieceDoorId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { ADAPT_RULES, type AdaptRule, type BuildingData, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
+import { ADAPT_RULES, type AdaptRule, type BuildingData, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
 import { LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
@@ -129,13 +129,143 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
   if (!storeys.length) return removeBuilding(doc, b);
   // (v68) A plinth's base is solid ground under the floor: no basement under it.
   if (building.plinth && storeys.some((s) => s.z < 0)) return { error: 'A building on a plinth has no basement: set its Plinth to None first (the building card)' };
-  const next: BuildingData = { ...building, storeys };
-  const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
-  const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   const copies = structureCopies(doc, b.def.id);
   const before = copies.length ? copies : [b.placement];
-  const after = before.map((p) => (p.id === b.placement.id ? { ...(placement ?? p), piece: id } : p.piece === id ? p : { ...p, piece: id }));
+  // (v69) Paint and parts left out that a copy holds by part number move to the building, by address, while the
+  // numbers still point at the right parts: after this edit they would not.
+  const adopted = adoptCopyPaint(b, before.map((p) => (p.id === b.placement.id ? (placement ?? p) : p)), { ...building, storeys });
+  const next: BuildingData = adopted.building;
+  const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
+  const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
+  const after = adopted.copies.map((p) => (p.piece === id ? p : { ...p, piece: id }));
   return commandFor(doc, def, before, after, library, b.placement.id);
+}
+
+/**
+ * (v69; docs/MAPMAKER_DRESS.md section 6, "Old data") A building's copies' paint on single parts and parts left out,
+ * held by part number (`overrides.paint`, `overrides.hide`), moved to the building by address (`paint`, `hide`): done
+ * as the building is edited, while the numbers still point at the parts they were put on. The copy edited is taken
+ * last, so its paint wins where two copies painted the same part differently. A number is trusted only where the
+ * stored part is the one derivation makes there (a map whose stored parts are older than the rules keeps it as it is).
+ */
+function adoptCopyPaint(b: PlacedBuilding, copies: readonly SetPiecePlacement[], building: BuildingData): { building: BuildingData; copies: SetPiecePlacement[] } {
+  if (!copies.some((p) => p.overrides?.paint || p.overrides?.hide?.length)) return { building, copies: [...copies] };
+  const d = deriveBuilding(b.def.building);
+  const same = (i: number): boolean => {
+    const [q, w] = [d.parts[i], b.def.parts[i]];
+    return !!q && !!w && q.kind === 'block' && w.kind === 'block' && JSON.stringify([q.position, q.size]) === JSON.stringify([w.position, w.size]);
+  };
+  const paint: Record<string, SurfaceStyle> = { ...(building.paint ?? {}) };
+  const hide = new Set(building.hide ?? []);
+  const out = new Map<string, SetPiecePlacement>();
+  for (const p of [...copies.filter((q) => q.id !== b.placement.id), ...copies.filter((q) => q.id === b.placement.id)]) {
+    const o = p.overrides;
+    if (!o?.paint && !o?.hide?.length) continue;
+    const keptPaint: NonNullable<typeof o.paint> = {};
+    for (const [k, v] of Object.entries(o.paint ?? {})) {
+      const at = d.addresses[Number(k)];
+      if (at && 'material' in v && same(Number(k))) for (const a of at) paint[a] = { material: v.material, tint: v.tint ?? null };
+      else keptPaint[k] = v;
+    }
+    const keptHide: number[] = [];
+    for (const i of o.hide ?? []) {
+      const at = d.addresses[i];
+      if (at && same(i)) for (const a of at) hide.add(a);
+      else keptHide.push(i);
+    }
+    const { paint: _p, hide: _h, ...rest } = o;
+    void _p;
+    void _h;
+    const overrides = { ...rest, ...(Object.keys(keptPaint).length ? { paint: keptPaint } : {}), ...(keptHide.length ? { hide: keptHide } : {}) };
+    const { overrides: _o, ...bare } = p;
+    void _o;
+    out.set(p.id, Object.keys(overrides).length ? { ...bare, overrides } : bare);
+  }
+  const next: BuildingData = { ...building };
+  if (Object.keys(paint).length) next.paint = sortedPaint(paint);
+  if (hide.size) next.hide = [...hide].sort();
+  return { building: next, copies: copies.map((p) => out.get(p.id) ?? p) };
+}
+
+const sortedPaint = (paint: Record<string, SurfaceStyle>): Record<string, SurfaceStyle> => Object.fromEntries(Object.entries(paint).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0)));
+
+/** (v69) What `dressBuildingCommand` changes on a building: each field left out stays as it is. */
+export interface BuildingDress {
+  /** Its style (a role pack's id, or a look of the map's own); null: the map theme's. */
+  style?: string | null;
+  /** (v69) A storey's style, by the storey's level in the building; null: the building's. */
+  storeys?: Readonly<Record<number, string | null>>;
+  /** Materials across the structure, by role; null clears a role (back to its style's). */
+  roles?: { [K in keyof SetPieceRoleValues]?: SetPieceRoleValues[K] | null };
+  /** Paint on parts, by address (a slab's every address); a null style clears it. */
+  paint?: readonly { at: readonly string[]; style: SurfaceStyle | null }[];
+  /** Parts left out, or put back, by address. */
+  hide?: readonly { at: readonly string[]; hidden: boolean }[];
+}
+
+/**
+ * (v69; docs/MAPMAKER_DRESS.md sections 4 and 6) Dress a building: its style, its Materials and the paint on its
+ * parts, stored with the building, so every linked copy wears them and a saved structure keeps them; paint is held by
+ * the part's address, so it stays on its part through any later edit. The copy clicked gives up what it held of its
+ * own for the same thing (its `pack` for a style, its role for a Materials change), so the change shows on it. One
+ * undo step.
+ */
+export function dressBuildingCommand(doc: MapDocument, placementId: string, change: BuildingDress, library: SetPieceLibrary = builtInSetPieces()): Result {
+  const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
+  if (!b) return { error: 'Not a building' };
+  const building = cloneBuilding(b.def.building);
+  let placement = b.placement;
+  if (change.style !== undefined) {
+    if (change.style) building.style = change.style;
+    else delete building.style;
+    const { pack: _old, ...rest } = placement;
+    void _old;
+    placement = rest;
+  }
+  for (const [z, style] of Object.entries(change.storeys ?? {})) {
+    const st = building.storeys.find((s) => s.z === Number(z));
+    if (!st) return { error: `It has no storey ${z}` };
+    if (style) st.style = style;
+    else delete st.style;
+  }
+  if (change.roles) {
+    const roles: Record<string, unknown> = { ...(building.roles ?? {}) };
+    const own: Record<string, unknown> = { ...(placement.overrides?.roles ?? {}) };
+    for (const [role, v] of Object.entries(change.roles)) {
+      if (v === null || v === undefined) delete roles[role];
+      else roles[role] = v;
+      delete own[role];
+    }
+    if (Object.keys(roles).length) building.roles = roles as SetPieceRoleValues;
+    else delete building.roles;
+    if (placement.overrides?.roles) {
+      const { roles: _r, ...o } = placement.overrides;
+      void _r;
+      const overrides = { ...o, ...(Object.keys(own).length ? { roles: own as SetPieceRoleValues } : {}) };
+      const { overrides: _o, ...bare } = placement;
+      void _o;
+      placement = Object.keys(overrides).length ? { ...bare, overrides } : bare;
+    }
+  }
+  if (change.paint?.length) {
+    const paint = { ...(building.paint ?? {}) };
+    for (const { at, style } of change.paint) {
+      for (const a of at) {
+        if (style) paint[a] = { material: style.material, tint: style.tint ?? null };
+        else delete paint[a];
+      }
+    }
+    if (Object.keys(paint).length) building.paint = sortedPaint(paint);
+    else delete building.paint;
+  }
+  if (change.hide?.length) {
+    const hide = new Set(building.hide ?? []);
+    for (const { at, hidden } of change.hide) for (const a of at) (hidden ? hide.add(a) : hide.delete(a));
+    if (hide.size) building.hide = [...hide].sort();
+    else delete building.hide;
+  }
+  if (JSON.stringify(building) === JSON.stringify(b.def.building) && placement === b.placement) return { error: 'It is dressed that way already' };
+  return writeBuilding(doc, b, building, library, placement);
 }
 
 /**
@@ -263,6 +393,7 @@ function tidyStorey(s: BuildingStorey): BuildingStorey {
     ...(ceiling.length ? { ceiling } : {}),
     ...(noCeiling.length ? { noCeiling } : {}),
     ...(Object.keys(posts).length ? { posts } : {}),
+    ...(s.style ? { style: s.style } : {}),
   };
 }
 
@@ -560,6 +691,8 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     w.stairs.push(...(s.stairs ?? []));
     lists(w, s, (k) => k);
   }
+  const carriedPaint: Record<string, SurfaceStyle> = {};
+  const carriedHide = new Set<string>();
   for (const src of sources) {
     const P = src.placement;
     for (const s of src.def.building.storeys) {
@@ -649,9 +782,34 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
         w.stairs.push({ ...st, bay: bayKey(fx, fy), dir: sideToFrame(T, sideToMap(P, st.dir)) });
       }
     }
+    // (v69) Its paint and parts left out come with its walls, floors and ceilings, at their addresses in the target's
+    // frame (the target's own win where both have one).
+    const carry = (at: string): string | null => {
+      const m = /^(-?\d+):(floor|ceiling|wall|door):([^#]+)(#\d+)?$/.exec(at);
+      if (!m) return null;
+      let where: string;
+      if (m[2] === 'floor' || m[2] === 'ceiling') {
+        const [x, y] = parseBay(m[3]!);
+        where = bayKey(...toFrame(T, ...toMap(P, x, y)));
+      } else where = gridEdgeKey(edgeBetween(P, T, parseGridEdgeKey(m[3]!)));
+      return `${P.z + Number(m[1]) - T.z}:${m[2]}:${where}${m[4] ?? ''}`;
+    };
+    for (const [at, style] of Object.entries(src.def.building.paint ?? {})) {
+      const to = carry(at);
+      if (to) carriedPaint[to] ??= style;
+    }
+    for (const at of src.def.building.hide ?? []) {
+      const to = carry(at);
+      if (to) carriedHide.add(to);
+    }
   }
+  const mine = cloneBuilding(target.def.building);
+  const paint = { ...carriedPaint, ...(mine.paint ?? {}) };
+  const hide = [...new Set([...carriedHide, ...(mine.hide ?? [])])].sort();
   const building: BuildingData = {
-    ...cloneBuilding(target.def.building),
+    ...mine,
+    ...(Object.keys(paint).length ? { paint: sortedPaint(paint) } : {}),
+    ...(hide.length ? { hide } : {}),
     storeys: [...storeys].map(([z, w]) => {
       const edges: Record<string, BuildingEdge> = {};
       for (const [gk, v] of w.edges) {
@@ -663,7 +821,8 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
         if ((outline && v === 'wall') || (!outline && v === 'open')) continue;
         edges[key] = v;
       }
-      return { z, bays: [...w.bays], edges, stairs: w.stairs, noFloor: [...w.bays].filter((k) => !w.floored.has(k)), ceiling: [...w.ceiling], noCeiling: [...w.noCeiling], posts: Object.fromEntries(w.posts) };
+      const style = target.def.building.storeys.find((q) => q.z === z)?.style;
+      return { z, bays: [...w.bays], edges, stairs: w.stairs, noFloor: [...w.bays].filter((k) => !w.floored.has(k)), ceiling: [...w.ceiling], noCeiling: [...w.noCeiling], posts: Object.fromEntries(w.posts), ...(style ? { style } : {}) };
     }),
   };
   return writeMerged(doc, target, building, sources.filter((s) => s.placement.id), library);
@@ -673,15 +832,17 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
 function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData, gone: readonly PlacedBuilding[], library: SetPieceLibrary): Result {
   if (!gone.length) return writeBuilding(doc, b, building, library);
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
-  const next: BuildingData = { ...building, storeys };
   const goneIds = new Set(gone.map((g) => g.placement.id));
   const staying = (doc.setPieces ?? []).filter((p) => !goneIds.has(p.id) && p.id !== b.placement.id);
   // (Linked copies, docs/STRUCTURE_DESIGNER.md section 6: the target's other copies take the merge too.)
+  // (v69) Paint its copies hold by part number moves to the building first, as in writeBuilding.
+  const adopted = adoptCopyPaint(b, [b.placement, ...staying.filter((p) => p.piece === b.def.id)], { ...building, storeys });
+  const next: BuildingData = adopted.building;
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   const linked = staying.filter((p) => p.piece === b.def.id);
   const before = [b.placement, ...linked];
-  const after = before.map((p) => ({ ...p, piece: id }));
+  const after = adopted.copies.map((p) => ({ ...p, piece: id }));
   const dropped = new Set([b.def.id, ...gone.map((g) => g.def.id)].filter((d) => d !== id && !staying.some((p) => p.piece === d)));
   const defsBefore = doc.setPieceDefs ?? null;
   const defsAfter = [...(defsBefore ?? []).filter((d) => d.id !== id && !dropped.has(d.id)), def];

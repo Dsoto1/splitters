@@ -18,7 +18,7 @@
  */
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
-import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
+import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPieceMaterialRole, SurfaceStyle, SetPiecePart, SetPiecePort } from '../map/schema.ts';
 import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairJoins, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
 
 export { BAY, BUILD_SLAB, BUILD_WALL, STAIR, STOREY } from './buildingShapes.ts';
@@ -539,6 +539,8 @@ type DoorPart = Extract<SetPiecePart, { kind: 'door' }>;
 const TRIM_PROUD = 0.2;
 
 interface Run {
+  /** (v69) The grid edge it stands on (its first): its parts' address. */
+  gk: string;
   o: 'h' | 'v';
   a: number;
   b: number;
@@ -611,6 +613,9 @@ const PORT_KIND: Partial<Record<BuildingEdgeStyle | 'none', 'door' | 'opening'>>
   none: 'opening',
 };
 
+/** (v69) The rules whose parts wear their storey's style (docs/MAPMAKER_DRESS.md section 4: its walls, floor and posts). */
+const STOREY_STYLED: ReadonlySet<string> = new Set(['floor', 'wall', 'opening', 'corner']);
+
 /** What deriveBuilding makes: the piece's parts, footprint and ports. */
 export interface DerivedBuilding {
   parts: SetPiecePart[];
@@ -620,6 +625,13 @@ export interface DerivedBuilding {
   posts: StoreyPost[];
   /** (MapMaker 2b) The rule that made each part, by its index in `parts` ("Why this shape?", the hover card). */
   rules: PartRule[];
+  /**
+   * (v69; docs/MAPMAKER_DRESS.md section 6) Each part's addresses, by its index in `parts`: what paint and hiding are
+   * stored by (`building.paint`, `building.hide`), so they stay on their part through any edit. `<storey>:<what>:<where>`
+   * (`1:wall:h3,2`: the wall on that bay side of storey 1), `#n` for the nth part made there (an opening's blocks). A
+   * floor or ceiling slab answers to one address a bay it covers (painting it paints each); the first is its own.
+   */
+  addresses: string[][];
 }
 
 /** The rules a building's parts come from (MapMaker 2b's "Why this shape?"): each derived part names one. */
@@ -645,11 +657,54 @@ export interface StoreyPost {
 export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, ReadonlySet<string>>): DerivedBuilding {
   const parts: SetPiecePart[] = [];
   const rules: PartRule[] = [];
-  const add = (rule: PartRule, ...ps: SetPiecePart[]) => {
+  const addresses: string[][] = [];
+  // (v69) Paint and hiding by address. A part made at `site` is `site`, the next ones there `site#1`, `site#2`…; a
+  // hidden one is not made, a painted block wears its paint (written into the part: a parts-only reader plays it).
+  const made = new Map<string, number>();
+  const hidden = new Set(b.hide ?? []);
+  const paintAt = b.paint ?? {};
+  const styledStoreys = new Set(b.storeys.filter((s) => s.style).map((s) => s.z));
+  const add = (rule: PartRule, site: string | readonly string[], ...ps: SetPiecePart[]) => {
+    const [first, ...more] = typeof site === 'string' ? [site] : site;
     for (const q of ps) {
+      const n = made.get(first!) ?? 0;
+      made.set(first!, n + 1);
+      const at = n ? `${first}#${n}` : first!;
+      if (hidden.has(at)) continue;
+      const paint = paintAt[at];
+      if (paint && q.kind === 'block' && !q.glass) {
+        q.material = paint.material;
+        q.tint = paint.tint ?? null;
+      } else if (q.kind === 'block' && q.material && typeof q.material === 'object' && STOREY_STYLED.has(rule)) {
+        // (v69) A storey in a style of its own: its walls, floor and posts say which storey they are, so the game
+        // gives them that style's roles (map/setPieces.ts) without knowing how the building was derived.
+        const z = Number(first!.slice(0, first!.indexOf(':')));
+        if (styledStoreys.has(z)) q.material = { role: q.material.role, storey: z };
+      }
       parts.push(q);
       rules.push(rule);
+      addresses.push(n ? [at] : [at, ...more]);
     }
+  };
+  // (v69) Slabs are painted a bay at a time: bays with the same paint merge into rectangles, so a slab splits only
+  // where its bays' paint differs, and a hidden bay's slab is left out.
+  const slabGroups = (z: number, what: string, bays: readonly string[]): [number, number, number, number, string[]][] => {
+    const groups = new Map<string, string[]>();
+    for (const k of bays) {
+      const at = `${z}:${what}:${k}`;
+      if (hidden.has(at)) continue;
+      const g = paintAt[at] ? JSON.stringify(paintAt[at]) : '';
+      groups.set(g, [...(groups.get(g) ?? []), k]);
+    }
+    const out: [number, number, number, number, string[]][] = [];
+    for (const g of groups.values()) {
+      for (const [x0, y0, x1, y1] of bayRects(g)) {
+        const sites: string[] = [];
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) sites.push(`${z}:${what}:${bayKey(x, y)}`);
+        out.push([x0, y0, x1, y1, sites]);
+      }
+    }
+    return out.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
   };
   const wells = stairwells(b);
   const byZ = new Map(b.storeys.map((s) => [s.z, s] as const));
@@ -657,6 +712,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   const ports = new Map<string, SetPiecePort>();
   const T = BUILD_WALL;
   const postPieces: BlockPart[] = [];
+  const postSites: string[] = [];
   const postList: StoreyPost[] = [];
   const zsAll = b.storeys.filter((s) => s.bays.length).map((s) => s.z);
   // (The piece's top: posts never stand over it.)
@@ -678,12 +734,12 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     // Floors: every bay but the stairwells over a stair below and the bays whose floor is taken out (v62).
     const well = wells.get(st.z) ?? new Set<string>();
     const bare = new Set(st.noFloor ?? []);
-    for (const [x0, yy0, x1, yy1] of bayRects([...bays].filter((k) => !well.has(k) && !bare.has(k)))) {
+    for (const [x0, yy0, x1, yy1, sites] of slabGroups(st.z, 'floor', [...bays].filter((k) => !well.has(k) && !bare.has(k)))) {
       const w = (x1 - x0 + 1) * BAY;
       const d = (yy1 - yy0 + 1) * BAY;
-      add('floor', block((x0 - 1) * BAY + w / 2, y0 - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'floor'));
+      add('floor', sites, block((x0 - 1) * BAY + w / 2, y0 - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'floor'));
       // (v68) The plinth: a solid base under the ground storey's floor, down to a little under the ground outside.
-      if (plinth > BUILD_SLAB && st.z === 0) add('floor', block((x0 - 1) * BAY + w / 2, -plinth - PLINTH_FOOT, (yy0 - 1) * BAY + d / 2, w, r3(plinth + PLINTH_FOOT - BUILD_SLAB), d, 'stone'));
+      if (plinth > BUILD_SLAB && st.z === 0) add('floor', `0:plinth:${bayKey(x0, yy0)}`, block((x0 - 1) * BAY + w / 2, -plinth - PLINTH_FOOT, (yy0 - 1) * BAY + d / 2, w, r3(plinth + PLINTH_FOOT - BUILD_SLAB), d, 'stone'));
     }
     // Walls stop under a slab (the storey above's floor, or the roof): never two faces on one plane.
     // Roofed: the bays of the rooms (bays joined with no wall between) that have a wall or opening round them; a
@@ -707,12 +763,12 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
      * a bot climbs), risers 0.25 m, one more at the ground's own height sunk in it (a new map's flat ground lies a
      * little under the level).
      */
-    const porchSteps = (o: 'h' | 'v', line: number, side: 1 | -1 | 0, s0: number, s1: number) => {
+    const porchSteps = (o: 'h' | 'v', line: number, side: 1 | -1 | 0, s0: number, s1: number, gk: string) => {
       const n = Math.round(plinth / PLINTH_RISE);
       for (let i = 1; i <= n; i++) {
         const [p0, p1] = side === 1 ? [line + (i - 1) * PLINTH_TREAD, line + i * PLINTH_TREAD] : [line - i * PLINTH_TREAD, line - (i - 1) * PLINTH_TREAD];
         const [cx, cz, w, d] = o === 'h' ? [(s0 + s1) / 2, (p0 + p1) / 2, s1 - s0, PLINTH_TREAD] : [(p0 + p1) / 2, (s0 + s1) / 2, PLINTH_TREAD, s1 - s0];
-        add('stair', block(cx, -plinth - PLINTH_FOOT, cz, w, r3(plinth + PLINTH_FOOT - i * PLINTH_RISE), d, 'stone'));
+        add('stair', `0:steps:${gk}`, block(cx, -plinth - PLINTH_FOOT, cz, w, r3(plinth + PLINTH_FOOT - i * PLINTH_RISE), d, 'stone'));
       }
     };
     const runs: Run[] = [];
@@ -727,7 +783,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         const s = insideOf(bays, e);
         if (plinth > 0 && st.z === 0 && s !== 0) {
           const a0 = ((e.o === 'h' ? e.x : e.y) - 1) * BAY;
-          porchSteps(e.o, (e.o === 'h' ? e.y : e.x) * BAY - BAY, s, a0, a0 + BAY);
+          porchSteps(e.o, (e.o === 'h' ? e.y : e.x) * BAY - BAY, s, a0, a0 + BAY, gk);
           const out = gridEdgeBays(e).find(([x, y]) => !bays.has(bayKey(x, y)));
           if (out) stepCells.set([Math.floor(out[0] / 2), Math.floor(out[1] / 2)].join(), [Math.floor(out[0] / 2), Math.floor(out[1] / 2)]);
         }
@@ -762,7 +818,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const [ba, bb] = gridEdgeBays(first);
       const [ba2, bb2] = gridEdgeBays(last);
       const under = [ba, bb, ba2, bb2].filter(([x, y]) => bays.has(bayKey(x, y))).some(([x, y]) => slabOver(bayKey(x, y)));
-      runs.push({ o: first.o, a, b: bEnd, c0, c1, y: y0, h: under ? STOREY - BUILD_SLAB : STOREY, style: opening ? opening.style : 'wall', ga: a, gb: bEnd, line, ...(opening ? { opening } : {}) });
+      runs.push({ gk, o: first.o, a, b: bEnd, c0, c1, y: y0, h: under ? STOREY - BUILD_SLAB : STOREY, style: opening ? opening.style : 'wall', ga: a, gb: bEnd, line, ...(opening ? { opening } : {}) });
       // Ports: the outline's passable openings (and edges left open), at the cell and level they lead out of.
       if (side !== 0) {
         const kind = PORT_KIND[opening ? opening.style : here.style];
@@ -772,7 +828,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
           const steps = plinth > 0 && st.z === 0;
           if (steps) {
             const [s0, s1] = opening ? [Math.max(a, opening.at - 1.5), Math.min(bEnd, opening.at + 1.5)] : [a, bEnd];
-            porchSteps(first.o, line, side, s0, s1);
+            porchSteps(first.o, line, side, s0, s1, gk);
           }
           for (const g of span) {
             const [inBay0] = gridEdgeBays(g).filter(([x, y]) => bays.has(bayKey(x, y)));
@@ -845,6 +901,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         if (a.dir === 'S') a.r.b = Math.min(a.r.b, q.reach.z0);
       }
       postPieces.push(...q.pieces);
+      for (let n = 0; n < q.pieces.length; n++) postSites.push(`${st.z}:post:${specs[i]!.key}`);
     });
     const posts = built.map((q) => q.plan);
     // An opening moves off any wall across its run, as little as it takes: centred on the bay edge, an arch as wide as
@@ -900,10 +957,11 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const [px, pz, w, d] = r.o === 'h' ? [mid, across, len, thick] : [across, mid, thick, len];
       const opening = r.opening;
       const [s0, s1] = r.split ?? [r.a, r.b];
+      const site = `${st.z}:wall:${r.gk}`;
       const piece = (u0: number, u1: number, extra: Partial<BlockPart> = {}) => {
         const m = (u0 + u1) / 2;
         const [x, z, bw, bd] = r.o === 'h' ? [m, across, u1 - u0, thick] : [across, m, thick, u1 - u0];
-        add(r.opening ? 'opening' : 'wall', block(x, r.y, z, bw, r.h, bd, 'stone', extra));
+        add(r.opening ? 'opening' : 'wall', site, block(x, r.y, z, bw, r.h, bd, 'stone', extra));
         return m;
       };
       if (s0 > r.a + 1e-6) piece(r.a, s0);
@@ -916,7 +974,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         ? [whole ? { style: opening.style, at: 0, half: r3(Math.max(0.5, len / 2)), ...(ends ? { ends: [r3(ends[0] - m), r3(ends[1] - m)] as [number, number] } : {}) } : { style: opening.style, at: r3(opening.at - m), half: opening.half }]
         : undefined;
       if (r.split) piece(s0, s1, doorways ? { doorways } as Partial<BlockPart> : {});
-      else add(r.opening ? 'opening' : 'wall', block(px, r.y, pz, w, r.h, d, 'stone', doorways ? { doorways } as Partial<BlockPart> : {}));
+      else add(r.opening ? 'opening' : 'wall', site, block(px, r.y, pz, w, r.h, d, 'stone', doorways ? { doorways } as Partial<BlockPart> : {}));
       if (s1 < r.b - 1e-6) piece(s1, r.b);
       if (opening && opening.style in DOOR_LEAF) {
         const [dx, dz] = r.o === 'h' ? [opening.at, across] : [across, opening.at];
@@ -934,7 +992,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
           ...(style ? { style } : {}),
           ...(o?.ref ? { ref: o.ref } : {}),
         } as DoorPart;
-        add('door', door);
+        add('door', `${st.z}:door:${r.gk}`, door);
       }
     }
     // The roof: a slab over every bay with no storey above, and (flat) its parapet round the storey's outline there.
@@ -942,18 +1000,18 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     if (roof.length) {
       const top = y0 + STOREY;
       const rects = bayRects(roof);
-      for (const [x0, yy0, x1, yy1] of rects) {
+      for (const [x0, yy0, x1, yy1, sites] of slabGroups(st.z, 'ceiling', roof)) {
         const w = (x1 - x0 + 1) * BAY;
         const d = (yy1 - yy0 + 1) * BAY;
-        add('ceiling', block((x0 - 1) * BAY + w / 2, top - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'roof'));
+        add('ceiling', sites, block((x0 - 1) * BAY + w / 2, top - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'roof'));
       }
       // (A ceiling put on a building whose roof is None is a plain slab: no parapet.) (MapMaker 2b) A pitched roof
       // stands on the slab, the solid wedge over each rectangle of the roofed bays (buildingShapes.ts); a dome keeps
       // the parapet round it, the others have none (their slopes run to the outline).
       const pitched = b.roof === 'gable' || b.roof === 'hip' || b.roof === 'lean_to' || b.roof === 'cone' ? b.roof : null;
-      if (b.roof !== 'none' && (!pitched || pitched === 'cone')) add('parapet', ...parapets(roof, above, top, left));
+      if (b.roof !== 'none' && (!pitched || pitched === 'cone')) add('parapet', `${st.z}:parapet:0`, ...parapets(roof, above, top, left));
       if (pitched) {
-        for (const [x0, yy0, x1, yy1] of rects) add('roof', ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top));
+        for (const [x0, yy0, x1, yy1] of rects) add('roof', `${st.z}:roof:${bayKey(x0, yy0)}`, ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top));
       }
     }
     // Stairs from this storey (MapMaker 2b: fitted in their sockets, buildingShapes.ts).
@@ -961,18 +1019,18 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     const wellHere = stairwells(b).get(st.z);
     // (Straight flights and ramps side by side, the same way up, join into one wide flight: stairJoins.)
     const joins = stairJoins(st.stairs ?? []);
-    for (const s of st.stairs ?? []) add('stair', ...stairLayout(s, y0, !!wellHere && stairBays(s).some(([x, y]) => wellHere.has(bayKey(x, y))), joins.get(s.bay)).parts);
+    for (const s of st.stairs ?? []) add('stair', `${st.z}:stair:${s.bay}`, ...stairLayout(s, y0, !!wellHere && stairBays(s).some(([x, y]) => wellHere.has(bayKey(x, y))), joins.get(s.bay)).parts);
     // (MapMaker 2b) Rails round the stairwells on this storey's floor, but where the stair arrives.
-    if (ruleOn(b, 'rails')) add('rail', ...wellRails(b, st, bays, y0, (k) => slabOver(k)));
+    if (ruleOn(b, 'rails')) add('rail', `${st.z}:rail:0`, ...wellRails(b, st, bays, y0, (k) => slabOver(k)));
   }
   // (v63) The posts, within what a piece may hold: a look of many pieces falls back to a square post, then posts stop.
-  add('corner', ...postPieces);
+  postPieces.forEach((q, i) => add('corner', postSites[i]!, q));
   // (MapMaker 2b) Supports under the storeys standing in the air, down to the floor below or the datum.
   const props = ruleOn(b, 'supports') ? supportParts(b) : { parts: [], low: Infinity };
-  add('support', ...props.parts);
+  add('support', '0:support:0', ...props.parts);
   // (v61) Its props and lights (docs/STRUCTURE_DESIGNER.md section 7): already in the parts' frame, y from the datum;
   // appended after the derived parts, so every copy has them and a parts-only reader plays them.
-  for (const t of b.things ?? []) add('thing', structuredClone(t) as SetPiecePart);
+  for (const t of b.things ?? []) add('thing', '0:thing:0', structuredClone(t) as SetPiecePart);
   const cells = new Map<string, [number, number]>();
   for (const st of b.storeys) for (const k of st.bays) {
     const [x, y] = parseBay(k);
@@ -992,7 +1050,43 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     ports: [...ports.values()].sort((p, q) => p.level - q.level || p.cell[1] - q.cell[1] || p.cell[0] - q.cell[0] || p.side.localeCompare(q.side)),
     posts: postList,
     rules,
+    addresses,
   };
+}
+
+/** (v69) What a building part's look comes from: its addresses, the paint on it (by hand), and the role under that paint. */
+export interface PartDress {
+  addresses: string[];
+  paint: SurfaceStyle | null;
+  role: SetPieceMaterialRole | null;
+}
+const dressCache = new WeakMap<BuildingData, { d: DerivedBuilding; bare: DerivedBuilding | null }>();
+/**
+ * (v69) A building piece's part `index` as paint sees it: the addresses its paint is stored by, its paint, and the
+ * role it wears with no paint. Null: not a building, or its stored parts are not the ones derivation makes now (a map
+ * older than the rules, until its next edit).
+ */
+export function buildingPartDress(def: Pick<SetPieceDefinition, 'parts' | 'building'>, index: number): PartDress | null {
+  const b = def.building;
+  if (!b) return null;
+  let c = dressCache.get(b);
+  if (!c) dressCache.set(b, (c = { d: deriveBuilding(b), bare: null }));
+  const [q, w] = [c.d.parts[index], def.parts[index]];
+  if (!q || !w || q.kind !== w.kind || JSON.stringify((q as BlockPart).position) !== JSON.stringify((w as BlockPart).position) || JSON.stringify((q as BlockPart).size ?? null) !== JSON.stringify((w as BlockPart).size ?? null)) return null;
+  const addresses = c.d.addresses[index]!;
+  const paint = b.paint?.[addresses[0]!] ?? null;
+  let under: SetPiecePart | undefined = q;
+  if (paint) {
+    // The part as it is with no paint (a painted slab is then part of a wider one): the one that answers to its address.
+    if (!c.bare) {
+      const { paint: _p, ...rest } = b;
+      void _p;
+      c.bare = deriveBuilding(rest);
+    }
+    under = c.bare.parts[c.bare.addresses.findIndex((a) => a.includes(addresses[0]!))];
+  }
+  const m = under?.kind === 'block' ? under.material : null;
+  return { addresses, paint: paint ? { material: paint.material, tint: paint.tint ?? null } : null, role: m && typeof m === 'object' ? m.role : null };
 }
 
 /**
