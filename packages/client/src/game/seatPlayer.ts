@@ -16,11 +16,11 @@ import { Seat } from './seat.ts';
 import { ADS_FOV } from './sightPose.ts';
 import type { Transport } from './transport.ts';
 import { TriggerLatch } from './triggerLatch.ts';
-import { DEFAULT_FOV, type GameView } from './view.ts';
+import { DEFAULT_FOV, slotColor, type GameView } from './view.ts';
 import { WeaponRequest } from './weaponRequest.ts';
 import { CategoryPicks, WHEEL_CATEGORIES, type WheelCategory, byCategory, categoryKeyPick, categoryOrder } from './wheelCategories.ts';
 import { CategoryWheel, wheelEntries } from './weaponWheel.ts';
-import { SpectatorCam, followable, type SpectateRule } from './spectatorCam.ts';
+import { KILL_CAM_SECONDS, SpectatorCam, followable, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
 import type { PadChoice } from '../seatPad.ts';
 
 type Snapshot = Extract<ServerMessage, { t: 'snapshot' }>;
@@ -52,6 +52,9 @@ export interface SeatHost {
   objectivePoint(): Vec3 | null;
   /** Whom someone out of play may watch (teammates only in a team match that others play in…). */
   spectateRule(pureSpectator: boolean): SpectateRule;
+  /** Where the free camera may fly, and someone's health (0 to 1) as last heard. */
+  freeBounds(): FreeBounds | null;
+  health(slot: number): number | undefined;
 }
 
 /** How many ticks' halves (the host's `seats` word, the snapshot's own entry) wait for the other. */
@@ -106,6 +109,9 @@ export class SeatPlayer {
   /** Spectating by choice (the roster's word; the pause menu's Spectate / Join game for whoever paused), and whom they watch. */
   spectator = false;
   private readonly specCam = new SpectatorCam();
+  /** Out of play last frame (dead while the match runs, or spectating), and the latest shot that hit them (the kill cam looks there when the killer is out of view). */
+  private outOfPlay = false;
+  private lastHitBy: { slot: number; from: Vec3; at: number } | null = null;
   /** The team their switch waits for (-1: none), for the pause menu's button. */
   teamPending = -1;
   /** Their team's pings (markers in their view, dots on their minimap) and, Fireteams, their own squad's panel. */
@@ -256,14 +262,98 @@ export class SeatPlayer {
     const me = this.slot;
     this.modeHud?.event(ev);
     if (ev.e === 'ping') this.pings.event(ev, me, hud);
-    else if (ev.e === 'kill') hud.kill(ev.killer, ev.victim, ev.weapon, me, !!ev.hs, !!ev.tk, ev.as);
+    else if (ev.e === 'kill') {
+      hud.kill(ev.killer, ev.victim, ev.weapon, me, !!ev.hs, !!ev.tk, ev.as);
+      if (ev.victim === me && ev.killer !== null && ev.killer !== me && this.seat.local && !this.spectator && this.host.phase() === 'playing') this.startKillCam(ev.killer, ev.weapon);
+    }
     else if (ev.e === 'shot') {
       const hits = ev.hit;
       if (ev.s === me) {
         const any = hits.some((h) => h !== null && h !== undefined);
         if (any) hud.hit(ev.z?.some((zone, i) => zone === 1 && hits[i] !== null && hits[i] !== undefined) ? 'head' : (ev as { ar?: unknown }).ar ? 'armor' : 'body');
-      } else if (hits.includes(me)) this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
+      } else if (hits.includes(me)) {
+        this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
+        this.lastHitBy = { slot: ev.s, from: { x: ev.from[0], y: ev.from[1], z: ev.from[2] }, at: performance.now() };
+      }
     }
+  }
+
+  /** For checks: what this seat watches while out of play. */
+  spec(): { spectator: boolean; out: boolean; killCam: number | null; killCamEnd: 'skipped' | 'over' | null; following: number; free: boolean; camera: Vec3 | null } {
+    return { spectator: this.spectator, out: this.outOfPlay, killCam: this.specCam.killCam()?.killer ?? null, killCamEnd: this.specCam.killCamEnd, following: this.specCam.following, free: this.specCam.free, camera: this.specCam.freeAt };
+  }
+
+  /** They died to `killer`: the kill cam turns to them from by the body (as the first player's: session.ts startKillCam). */
+  private startKillCam(killer: number, weapon: string): void {
+    const input = this.seat.input;
+    const now = performance.now();
+    const hit = this.lastHitBy && this.lastHitBy.slot === killer && now - this.lastHitBy.at < 3000 ? this.lastHitBy.from : null;
+    const delay = (this.host.rules()?.respawnDelayTicks ?? 0) / TICK_RATE;
+    const seconds = Math.max(KILL_CAM_SECONDS, delay > 0 && delay <= KILL_CAM_SECONDS + 1 ? delay + 0.5 : 0);
+    this.specCam.startKillCam({ killer, weapon, body: this.drawnPos, from: hit, yaw: input.yaw, pitch: input.pitch, seconds });
+  }
+
+  /**
+   * The camera while out of play, in this seat's view (as the first player's: session.ts spectatorCamera): the kill cam
+   * (any watching button skips it), then following someone they may watch (LB / RB: next player) or the free camera
+   * (Y switches; the sticks fly, the triggers climb and sink, the left stick pressed goes faster). Returns the pose
+   * set, or null when there is nobody to watch.
+   */
+  private watchCamera(now: number, local: LocalPlayer, fov: number, picks: { step: number; toggle: boolean }): CameraPose | null {
+    const { host } = this;
+    const { view } = host;
+    const input = this.seat.input;
+    const hud = this.seat.hud;
+    const cast = (o: Vec3, d: Vec3, len: number) => local.physics.raycastWorld(o, d, len);
+    const poses = host.poses();
+    const rule = host.spectateRule(this.spectator);
+    const kc = this.spectator ? null : this.specCam.killCam();
+    if (kc) {
+      if (picks.step || picks.toggle) {
+        this.specCam.endKillCam();
+        picks = { step: 0, toggle: false };
+      } else {
+        const k = poses.find((p) => p.slot === kc.killer);
+        const pose = this.specCam.killCamPose(now, k ? { x: k.x, y: k.y + 1.3, z: k.z } : null, cast)!;
+        view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
+        const hp = host.health(kc.killer);
+        const npc = kc.killer >= NPC_ID_BASE;
+        hud.setKillCam({ name: hud.name(kc.killer), color: npc ? '#e74c3c' : (hud.team(kc.killer)?.color ?? slotColor(kc.killer)), weapon: kc.weapon, hp: k?.alive === false ? 0 : hp === undefined ? null : Math.round(hp * PLAYER.maxHealth), team: npc ? -1 : hud.teamIndex(kc.killer), skip: 'LB / RB: skip' });
+        hud.setSpectating(null);
+        return pose;
+      }
+    }
+    hud.setKillCam(null);
+    const list = followable(poses, this.slot, rule, (sl) => hud.team(sl)?.id, NPC_ID_BASE);
+    const hint = (free: boolean) => [free ? 'Sticks fly · RT / LT up and down · L3 faster' : list.length > 1 ? 'LB / RB: next player' : '', rule.freeCam ? `Y: ${free ? 'follow players' : 'free camera'}` : '', this.spectator ? 'Menu, then Join game, to play' : ''].filter(Boolean).join(' · ');
+    if (picks.toggle && rule.freeCam) {
+      const from = view.cameraPosition();
+      if (!this.specCam.free) {
+        // The free camera starts where the view is, looking the same way.
+        input.yaw = view.camera.rotation.y;
+        input.pitch = -view.camera.rotation.x;
+      }
+      this.specCam.setFree(!this.specCam.free, from);
+    }
+    // Nobody to follow: a spectator flies instead.
+    if (!list.length && rule.freeCam && !this.specCam.free) this.specCam.setFree(true, view.cameraPosition());
+    if (!rule.freeCam && this.specCam.free) this.specCam.setFree(false, view.cameraPosition());
+    const at = this.specCam.freeAt;
+    if (this.specCam.free && at) {
+      view.setCamera(at, input.yaw, input.pitch, fov);
+      hud.setSpectating('Free camera', hint(true));
+      return { pos: at, yaw: input.yaw, pitch: input.pitch };
+    }
+    this.specCam.cycle(picks.step, list);
+    const watch = this.specCam.target(list);
+    if (!watch) {
+      hud.setSpectating(rule.teamOnly ? 'No teammates left to watch' : 'Nobody to watch', this.spectator ? 'Menu, then Join game, to play' : '');
+      return null;
+    }
+    const pose = this.specCam.followPose(watch, cast);
+    view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
+    hud.setSpectating(`Watching ${hud.name(watch.slot)}`, hint(false));
+    return pose;
   }
 
   /** This seat's part of a frame: its controller, its prediction, its camera and gun, its HUD. */
@@ -298,15 +388,25 @@ export class SeatPlayer {
     if (this.spectator) local.alive = false;
     const out = this.spectator || (!local.alive && phase === 'playing');
     input.padEngaged = host.playing();
-    input.spectating = this.spectator;
-    hud.setWatching(this.spectator);
-    const picks = this.spectator ? input.takeSpectate() : null;
+    // Out of play: the controls watch instead of play (the kill cam, following someone, the free camera).
+    if (!out && this.outOfPlay) {
+      this.specCam.reset();
+      hud.setKillCam(null);
+      hud.setSpectating(null);
+    }
+    this.outOfPlay = out;
+    input.spectating = out;
+    input.spectatingFree = out && this.specCam.free;
+    hud.setWatching(out);
+    const picks = out ? input.takeSpectate() : null;
     input.frame(dt);
     this.acc = Math.min(this.acc + dt, 0.25);
     let moving = false;
     while (this.acc >= TICK_DT) {
       this.acc -= TICK_DT;
       const sample = input.sample();
+      // Watching: the sticks fly the free camera (if it's up), and nothing goes to the body they don't have.
+      if (out) this.specCam.moveFree(TICK_DT, sample.forward, sample.right, input.spectateVertical(), input.yaw, input.pitch, input.freeFast, host.freeBounds());
       if (phase === 'waiting' || phase === 'countdown' || phase === 'intermission' || out) {
         sample.forward = 0;
         sample.right = 0;
@@ -357,24 +457,11 @@ export class SeatPlayer {
       const aimed = local.aimAngles(input.yaw, input.pitch);
       view.setCamera(head, aimed.yaw, aimed.pitch, fov);
       view.firstPersonEye = true;
-    } else if (this.spectator) {
-      // Spectating: behind a player (the shoulder buttons pick the next one), as the first seat's follow camera.
-      view.firstPersonEye = false;
-      const list = followable(host.poses(), this.slot, host.spectateRule(true), (sl) => hud.team(sl)?.id, NPC_ID_BASE);
-      this.specCam.cycle(picks?.step ?? 0, list);
-      const watch = this.specCam.target(list);
-      if (watch) {
-        const pose = this.specCam.followPose(watch, (o, d, len) => local.physics.raycastWorld(o, d, len));
-        view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
-        hud.setSpectating(`Watching ${hud.name(watch.slot)}`, list.length > 1 ? 'LB / RB: next player' : '');
-      } else {
-        view.setCamera(head, input.yaw, input.pitch, fov);
-        hud.setSpectating('Nobody to watch', '');
-      }
     } else {
-      // Down: the view stays where you fell until you are back.
-      view.setCamera(head, input.yaw, input.pitch, fov);
+      // Out of play: the kill cam, then following someone or the free camera; nobody to watch (or the match is not
+      // running), the view stays where they fell.
       view.firstPersonEye = false;
+      if (!out || !this.watchCamera(now, local, fov, picks ?? { step: 0, toggle: false })) view.setCamera(head, input.yaw, input.pitch, fov);
     }
     input.pairTrigger = local.alive && local.paired;
     input.altTrigger = input.pairTrigger || (!!local.weapon?.alt && local.weapon.kind === 'melee');

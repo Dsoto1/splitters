@@ -847,6 +847,7 @@ export class InputState {
       if (pressed(PAD.rb)) this.specStep++;
       if (pressed(PAD.lb)) this.specStep--;
       if (pressed(PAD.y)) this.specToggle = true;
+      p.sprint = !!down[PAD.l3];
       if (down.some(Boolean) || lx || ly || rx || ry) this.specUsed = true;
       p.leanL = p.leanR = false;
       this.dpad.l.at = this.dpad.r.at = this.padBAt = 0;
@@ -985,9 +986,9 @@ export class InputState {
     return (this.active('freeUp') || this.pad.fire ? 1 : 0) - (this.active('freeDown') || this.pad.zoom ? 1 : 0);
   }
 
-  /** The free camera's faster key (Shift) held. */
+  /** The free camera's faster key (Shift; the left stick pressed on a controller) held. */
   get freeFast(): boolean {
-    return this.active('freeFast');
+    return this.active('freeFast') || (this.spectating && this.pad.sprint);
   }
 
   /** Consume a pending fire mode switch (its key: U). */

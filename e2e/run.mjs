@@ -20887,6 +20887,68 @@ async function splitscreenFlow(browser) {
     check(theirs && m1[1].length === 1 && m1[1][0].inside && m1[0].length === (mates ? 1 : 0) && ours && m2[0].length === want[0] && m2[1].length === want[1] && m2.flat().every((m) => m.inside) && errs.length === 0, `pings with two players (${mates ? 'teammates' : 'on opposite teams'}): each player's ping is a marker in their own view, and in the other's only for a teammate; every marker inside its view (${JSON.stringify({ theirs, m1, ours, m2, counts, errs })})`);
     await context.close();
   }
+  // The second player's own kill cam and free camera: dying turns their view to the killer with the banner in their
+  // view (the first player plays on), a button skips it to following, Y flies the free camera with the sticks.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.addInitScript(() => {
+      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      window.__pad = pad;
+      navigator.getGamepads = () => [pad, null, null, null];
+    });
+    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&seats=2`);
+    await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
+    await holdBots(page);
+    await page.mouse.click(640, 180);
+    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
+    const seatSlot = await page.evaluate(() => window.__couch.seats[0].slot);
+    const state = () => page.evaluate(() => {
+      const huds = [...document.querySelectorAll('#hud')];
+      const part = (h, id) => { const el = h.querySelector(`:scope > #${id}`); const box = h.getBoundingClientRect(); const r = el?.getBoundingClientRect(); return { shown: !!el && !el.hidden, text: el?.textContent ?? '', inside: !!r && r.height > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1 }; };
+      return { spec: window.__couch.seats[0].spec(), first: window.__cs.spec(), firstAlive: !!window.__cs.local?.alive, kc: huds.map((h) => part(h, 'killcam')), watching: huds.map((h) => part(h, 'spectating')), cross: huds.map((h) => h.classList.contains('watching')) };
+    });
+    // A bot kills the second player; their respawn waits a minute, so there is time to watch.
+    const killer = await sim(page, (m, me, slot) => {
+      const seat = m.combatants().find((c) => c.slot === slot);
+      const bot = m.combatants().find((c) => c.kind === 'bot' && c.alive && c.team !== seat.team) ?? m.combatants().find((c) => c.kind === 'bot' && c.alive);
+      m.kill(seat, bot, 'core.pistol');
+      seat.respawnTick = m.tick + 60 * 60;
+      return { slot: bot.slot, name: bot.name };
+    }, seatSlot);
+    await page.waitForFunction(() => { const el = document.querySelectorAll('#hud')[1]?.querySelector(':scope > #killcam'); return window.__couch.seats[0].spec().killCam !== null && el && !el.hidden; }, null, { timeout: T(30000) }).catch(() => {});
+    const k = await state();
+    check(k.spec.out && k.spec.killCam === killer.slot && k.kc[1].shown && k.kc[1].inside && k.kc[1].text.includes(killer.name) && k.kc[1].text.includes('LB / RB: skip') && !k.kc[0].shown && k.firstAlive && !k.first.out && k.cross[1] && !k.cross[0], `the second player's kill cam: their view turns to the killer with the banner inside their view; the first player plays on (${JSON.stringify(k)})`);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-killcam.png` });
+    // RB skips it: they follow someone.
+    await tap(5);
+    await page.waitForFunction(() => { const s = window.__couch.seats[0].spec(); return s.killCam === null && s.following >= 0; }, null, { timeout: T(15000) }).catch(() => {});
+    const f = await state();
+    check(f.spec.killCam === null && f.spec.killCamEnd === 'skipped' && f.spec.following >= 0 && !f.spec.free && !f.kc[1].shown && f.watching[1].shown && f.watching[1].inside && /^Watching /.test(f.watching[1].text) && !f.watching[0].shown, `a button skips the second player's kill cam and they follow a player (${JSON.stringify(f)})`);
+    // Y: the free camera, flown with the left stick.
+    await tap(3);
+    await page.waitForFunction(() => window.__couch.seats[0].spec().free && !!window.__couch.seats[0].spec().camera, null, { timeout: T(15000) }).catch(() => {});
+    const from = (await state()).spec.camera;
+    await page.evaluate(() => { window.__pad.axes[1] = -1; });
+    const flew = await page.waitForFunction((a) => { const c = window.__couch.seats[0].spec().camera; return !!a && !!c && Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z) > 1.5; }, from, { timeout: T(30000) }).then(() => true, () => false);
+    await page.evaluate(() => { window.__pad.axes[1] = 0; });
+    const fr = await state();
+    check(fr.spec.free && flew && fr.watching[1].shown && fr.watching[1].inside && fr.watching[1].text.startsWith('Free camera') && fr.firstAlive && !fr.first.out, `Y gives the second player the free camera, and the left stick flies it (${JSON.stringify({ from, fr })})`);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-freecam.png` });
+    // Y again follows; then they are back in play and the banners go.
+    await tap(3);
+    await page.waitForFunction(() => !window.__couch.seats[0].spec().free, null, { timeout: T(15000) }).catch(() => {});
+    const back = (await state()).spec;
+    await sim(page, (m, me, slot) => { m.combatants().find((c) => c.slot === slot).respawnTick = m.tick + 1; }, seatSlot);
+    await page.waitForFunction(() => window.__couch.seats[0].seat.local?.alive && !window.__couch.seats[0].spec().out, null, { timeout: T(30000) }).catch(() => {});
+    const up = await state();
+    check(!back.free && back.following >= 0 && !up.spec.out && !up.kc[1].shown && !up.watching[1].shown && !up.cross[1] && errs.length === 0, `Y goes back to following, and once they respawn the banners go (${JSON.stringify({ back, up, errs })})`);
+    await context.close();
+  }
   // The second player's own low-health warning, minimap, objective markers and damage numbers (Capture the Flag).
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
