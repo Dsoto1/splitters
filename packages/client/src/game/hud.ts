@@ -453,7 +453,7 @@ export class Hud {
 
   /** Team pings (T), drawn like the objective markers on their own layer. */
   setPingMarkers(list: ScreenMarker[]): void {
-    let layer = document.getElementById('ping-markers');
+    let layer = this.$('ping-markers');
     if (!layer) {
       layer = document.createElement('div');
       layer.id = 'ping-markers';
@@ -464,7 +464,7 @@ export class Hud {
 
   /** Hints (the low-health warning's nearest health), drawn like the objective markers on their own layer. */
   setHintMarkers(list: ScreenMarker[]): void {
-    let layer = document.getElementById('hint-markers');
+    let layer = this.$('hint-markers');
     if (!layer) {
       if (!list.length) return;
       layer = document.createElement('div');
@@ -618,7 +618,7 @@ export class Hud {
    * a fifth); steady colours, no blinking.
    */
   setShield(name: string | null, left: number): void {
-    const row = document.getElementById('shield-wear');
+    const row = this.$('shield-wear');
     if (!row) return;
     const key = name ? `${name}|${left}` : '';
     if (row.dataset.k === key) return;
@@ -627,7 +627,7 @@ export class Hud {
     if (!name) return;
     const pct = Math.max(0, Math.min(100, left));
     (row.querySelector('small') as HTMLElement).textContent = name;
-    (document.getElementById('shield-bar') as HTMLElement).style.width = `${pct}%`;
+    this.$('shield-bar').style.width = `${pct}%`;
     row.classList.toggle('cracked', pct < 50 && pct >= 20);
     row.classList.toggle('splintered', pct < 20);
     row.title = `${name}: ${pct}% left. What it blocks wears it down (blasts hardest); at none it breaks.`;
@@ -640,7 +640,7 @@ export class Hud {
    * Null: hidden. Steady text, nothing blinks.
    */
   setPlantHint(state: PlantHint | null): void {
-    const row = document.getElementById('plant-hint');
+    const row = this.$('plant-hint');
     if (!row) return;
     const key = state ? `${state.ready}|${hintKey('reload')}` : '';
     if (row.dataset.k === key) return;
@@ -655,20 +655,20 @@ export class Hud {
 
   /** Sprint stamina (shown while not full) and the stance you're in. */
   setStamina(stamina: number, winded: boolean, alive: boolean, stance: number): void {
-    const row = document.getElementById('stamina-row');
+    const row = this.$('stamina-row');
     if (!row) return;
     row.classList.toggle('on', alive && (stamina < 1 || stance > 0));
     row.classList.toggle('winded', winded);
-    (document.getElementById('stamina-bar') as HTMLElement).style.width = `${Math.round(stamina * 100)}%`;
+    (this.$('stamina-bar')).style.width = `${Math.round(stamina * 100)}%`;
     const label = stance === 2 ? 'Prone' : stance === 1 ? 'Crouch' : '';
-    const st = document.getElementById('stance')!;
+    const st = this.$('stance')!;
     if (st.textContent !== label) st.textContent = label;
   }
 
   /** Held weapon, ammo and the owned-weapons bar. */
   /** The vehicle you're in: its name and health (null hides the panel); `burning` adds the warning to bail out. */
   setVehicle(v: { name: string; pct: number; burning?: boolean } | null): void {
-    const el = document.getElementById('vehicle-hp');
+    const el = this.$('vehicle-hp');
     if (!el) return;
     el.hidden = !v;
     if (!v) return;
@@ -688,7 +688,7 @@ export class Hud {
 
   /** Small health bars over damaged vehicles (screen positions in CSS px). */
   setVehicleBars(bars: { id: number; x: number; y: number; pct: number }[]): void {
-    const root = document.getElementById('vehicle-bars');
+    const root = this.$('vehicle-bars');
     if (!root) return;
     const seen = new Set<string>();
     for (const b of bars) {
@@ -720,7 +720,7 @@ export class Hud {
   /** Riding as a passenger or gunner: the seat's gun (heat) instead of your own. */
   /** Swap the crosshair for a gunner's reticle while on a mounted gun; `heat` (0-100) fills its ring. */
   setGunnerReticle(heat: number | null): void {
-    const el = document.getElementById('crosshair');
+    const el = this.$('crosshair');
     if (!el) return;
     el.classList.toggle('gunner', heat !== null);
     if (heat !== null) el.style.setProperty('--heat', String(Math.min(100, heat)));
@@ -830,7 +830,7 @@ export class Hud {
 
   /** Full-screen edge glow while you are burning, poisoned, slowed or frozen. */
   setStatusTint(color: string | null): void {
-    let el = document.getElementById('status-tint');
+    let el = this.$('status-tint');
     if (!el) {
       el = document.createElement('div');
       el.id = 'status-tint';
@@ -846,7 +846,7 @@ export class Hud {
    * the picture's own. Returns whether it is on.
    */
   setFrost(on: boolean, calm: boolean): boolean {
-    let el = document.getElementById('frost-view');
+    let el = this.$('frost-view');
     if (!el && !on) return false;
     if (!el) {
       el = document.createElement('div');
@@ -1000,7 +1000,7 @@ export class Hud {
 
   /** While out of play: what you're watching ("Watching Ana", "Free camera") and the controls for it (null hides it). */
   setSpectating(title: string | null, hint = ''): void {
-    let el = document.getElementById('spectating');
+    let el = this.$('spectating');
     if (!el) {
       if (!title) return;
       el = document.createElement('div');
@@ -1017,7 +1017,7 @@ export class Hud {
 
   /** The kill cam's banner: who killed you, with what, and the health they have left (null hides it). */
   setKillCam(k: { name: string; color: string; weapon: string; hp: number | null; team?: number } | null): void {
-    let el = document.getElementById('killcam');
+    let el = this.$('killcam');
     if (!el) {
       if (!k) return;
       el = document.createElement('div');
@@ -1050,15 +1050,15 @@ export class Hud {
    * dot's or a holographic sight's mark is drawn on its glass (game/opticHousing.ts).
    */
   setAds(amount: number, dot = true): void {
-    let mark = document.getElementById('reddot');
+    let mark = this.$('reddot');
     if (!mark) {
       mark = document.createElement('div');
       mark.id = 'reddot';
-      document.getElementById('crosshair')?.after(mark);
+      this.$('crosshair')?.after(mark);
     }
     const on = dot && amount > 0.6;
     mark.style.opacity = on ? String(Math.min(1, (amount - 0.6) / 0.3)) : '0';
-    const cross = document.getElementById('crosshair');
+    const cross = this.$('crosshair');
     // Through an optic its reticle is the aim (the crosshair would sit on top of it).
     if (cross) cross.style.opacity = this.optic.hidden ? String(1 - Math.min(1, amount * 1.6)) : '0';
   }
@@ -1332,7 +1332,7 @@ export class Hud {
    * draws it each frame.
    */
   hurt(direction: number | null, amount: number): void {
-    const el = document.getElementById('hurt');
+    const el = this.$('hurt');
     if (!el) return;
     el.style.setProperty('--hurt-dir', `${direction ?? 0}rad`);
     el.classList.toggle('dir', direction !== null);
@@ -1350,7 +1350,7 @@ export class Hud {
 
   /** The hurt vignette this frame: its look (Reduce flashing) and how strong it is now. */
   tickHurt(): void {
-    const el = document.getElementById('hurt');
+    const el = this.$('hurt');
     if (!el) return;
     const look = reduceFlashing() ? 'calm' : 'classic';
     if (look !== this.hurtLook) {
@@ -1376,7 +1376,7 @@ export class Hud {
       this.holdEl = document.createElement('div');
       this.holdEl.id = 'hold-ring';
       this.holdEl.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="${HOLD_RING_R}"/><circle class="fill" cx="32" cy="32" r="${HOLD_RING_R}" stroke-dasharray="${HOLD_RING_LEN.toFixed(2)}"/></svg><span></span>`;
-      (document.getElementById('hud') ?? document.body).append(this.holdEl);
+      (this.$('hud') ?? document.body).append(this.holdEl);
     }
     this.holdEl.hidden = false;
     const span = this.holdEl.querySelector('span')!;
@@ -1399,7 +1399,7 @@ export class Hud {
         this.lowEl = document.createElement('div');
         this.lowEl.id = 'low-health';
         this.lowEl.style.backgroundImage = `url(${paintVignette(LOW_HEALTH_LOOK).toDataURL()})`;
-        (document.getElementById('hud') ?? document.body).prepend(this.lowEl);
+        (this.$('hud') ?? document.body).prepend(this.lowEl);
       }
       if (this.lowEl) this.lowEl.style.opacity = shown;
     }
@@ -1439,7 +1439,7 @@ export class Hud {
       this.heavyEl.id = 'heavy-hit';
       this.heavyPicture ??= paintVignette(HEAVY_LOOK);
       this.heavyEl.style.backgroundImage = `url(${this.heavyPicture.toDataURL()})`;
-      (document.getElementById('hud') ?? document.body).append(this.heavyEl);
+      (this.$('hud') ?? document.body).append(this.heavyEl);
     }
     const shown = level > 0.002 ? level.toFixed(3) : '0';
     if (shown === this.heavyShown) return;
@@ -1470,7 +1470,7 @@ export class Hud {
     if (!this.nightCueEl && cue > 0.002) {
       this.nightCueEl = document.createElement('div');
       this.nightCueEl.id = 'night-cue';
-      (document.getElementById('hud') ?? document.body).prepend(this.nightCueEl);
+      (this.$('hud') ?? document.body).prepend(this.nightCueEl);
     }
     if (this.nightCueEl && look !== this.nightCueLook) {
       this.nightCueLook = look;
@@ -1487,7 +1487,7 @@ export class Hud {
       el.setAttribute('role', 'img');
       // An eye: its outline, and an iris that fills from below with night sight's strength (a clip rect).
       el.innerHTML = `<svg viewBox="0 0 24 16" aria-hidden="true"><defs><clipPath id="ns-fill"><rect x="0" y="16" width="24" height="0"/></clipPath></defs><path class="lid" d="M1 8 C5 1.5 19 1.5 23 8 C19 14.5 5 14.5 1 8 Z"/><circle class="iris" cx="12" cy="8" r="4.6"/><circle class="full" cx="12" cy="8" r="4.6" clip-path="url(#ns-fill)"/><circle class="pupil" cx="12" cy="8" r="1.6"/></svg>`;
-      (this.healthBar.closest('.vit-row') ?? document.getElementById('vitals') ?? document.body).append(el);
+      (this.healthBar.closest('.vit-row') ?? this.$('vitals') ?? document.body).append(el);
       this.nightIconEl = el;
     }
     if (!this.nightIconEl) return;
@@ -1514,7 +1514,7 @@ export class Hud {
 
   /** "HEADSHOT" call-out for a kill you made with a head hit. */
   headshot(): void {
-    const el = document.getElementById('headshot');
+    const el = this.$('headshot');
     if (!el) return;
     el.classList.remove('on');
     void el.offsetWidth;
