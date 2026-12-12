@@ -4112,7 +4112,7 @@ export class BotBrain {
   }
 
   /** The sighting noticeNow rates (scratch: one per bot, every field set each time). */
-  private readonly sighting: NoticeSighting = { dist: 0, off: 0, outOfView: false, rise: 0, shown: 1, speed: 0, airborne: false, stance: 0, skill: 1, alert: 1, dark: 0, glass: false };
+  private readonly sighting: NoticeSighting = { dist: 0, off: 0, outOfView: false, rise: 0, shown: 1, speed: 0, airborne: false, stance: 0, skill: 1, alert: 1, dark: 0, glass: true };
 
   /** A glimpse (the one object it keeps, written in place). */
   private readonly glimpseBuf = { pos: { x: 0, y: 0, z: 0 }, tick: 0, slot: -1, level: 0 };
@@ -4286,7 +4286,7 @@ export class BotBrain {
   }
 
   /**
-   * A sound `d` m off (its range `range`; `lift` m over `at`: a step's feet to its chest, a shot's eye 0) heard past
+   * A sound `d` m off (its range `range`; `lift` m over `at`: a step's feet to its chest, a shot's eye 0, an engine or a blast on the ground 1) heard past
    * THROUGH_GLASS.wall of its range: heard if the line from its ear to it is
    * clear (glass on it: within THROUGH_GLASS.hear of the range), not through a wall. One or two rays.
    */
@@ -5718,7 +5718,7 @@ export class BotBrain {
         }
         if (!loud || d < loud.d) loud = { pos: n.pos, tick: n.tick, d };
       }
-      if (!loud && far && this.hearsThrough(view, far.pos, farD, far.range, 0)) loud = { pos: far.pos, tick: far.tick, d: farD };
+      if (!loud && far && this.hearsThrough(view, far.pos, farD, far.range, far.shot ? 0 : 1)) loud = { pos: far.pos, tick: far.tick, d: farD };
       // A fight plenty of the side are already in (four or more within 12 m of it) is theirs, unless it's close. (At every
       // match size since 2026-12-11's fix 3; before, only in big matches, and a shot pulled in everyone in earshot.)
       if (loud && loud.d > 18) {
