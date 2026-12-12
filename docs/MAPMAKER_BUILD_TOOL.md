@@ -68,8 +68,13 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    treads, Handrails, Turns left and Long (3 bays); a look changes in place, the hand and the length move its socket
    (`stairOptionsCommand`: the new socket must be in the building, clear of other stairs and stairwells, and arrive on
    a floor; a landing nothing was drawn on moves with it; refused with the reason otherwise). A stair with no options
-   is stored and drawn exactly as before v67. Still to come: where it starts and ends (the side you step off, a top
-   landing), width and a short steep stair, outside stairs.
+   is stored and drawn exactly as before v67.
+   **Stepping off to a side** (step 2): a long straight stair's `exit: 'left' | 'right'`. Two bays of flight (the usual
+   0.5 m treads) to a landing at the floor above's height filling its third bay, and a slab from the landing over that
+   side's wall line onto the floor beside it; the bay beside the landing must be in the building. The card's stair row:
+   Steps off straight on / to the left / to the right (a side sets Long too; a short stair has no side: squeezed into
+   two bays with a landing its treads were under 0.4 m, which the navmesh reads as a ledge, and no bot climbed it).
+   Still to come: width and a short steep stair, outside stairs.
 10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns
     on by itself). A basement's outer walls are retaining walls, no windows offered.
 11. **Style for the whole building.** With a building selected, the inspector's first row is **Style** (Collegiate
