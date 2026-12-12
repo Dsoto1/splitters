@@ -255,7 +255,7 @@ export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[
     const below = new Set(byZ.get(z - 1)?.bays ?? []);
     const bare = new Set(byZ.get(z)!.noSupports ?? []);
     const air = byZ.get(z)!.bays.filter((k) => floored(z, k) && !below.has(k) && (all || bare.has(k)));
-    if (air.length) out.push({ check: 'air', message: `${L(z)}: ${air.length} bay${air.length === 1 ? ' stands' : 's stand'} in the air${all ? ' with Supports off' : ' (their supports are off)'}`, bays: air.map((k) => ({ z, bay: k })) });
+    if (air.length) out.push({ check: 'air', message: `${L(z)}: ${air.length} bay${air.length === 1 ? ' stands' : 's stand'} in the air${all ? ' with Supports off' : air.length === 1 ? ' (its supports are off)' : ' (their supports are off)'}`, bays: air.map((k) => ({ z, bay: k })) });
   }
   return out;
 }
