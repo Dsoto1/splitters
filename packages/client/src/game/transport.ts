@@ -21,10 +21,10 @@ export interface Transport {
   dropSeat?(i: number): void;
   /** Everything for the match has loaded (the start countdown waits for it). */
   sendReady(): void;
-  /** Spectate by choice (on) or join play again: only when the welcome said the host supports it (`spectate`). */
-  sendSpectate?(on: boolean): void;
+  /** (`seat`: split screen, another of this screen's players; local matches only so far.) Spectate by choice (on) or join play again: only when the welcome said the host supports it (`spectate`). */
+  sendSpectate?(on: boolean, seat?: number): void;
   /** Switch team at your next spawn (team `i`; absent: the next; -1: stay): only when the welcome said the host supports it (`ts`). */
-  sendTeam?(i?: number): void;
+  sendTeam?(i?: number, seat?: number): void;
   /** Between matches: vote for the next map (option `i` of the open vote; hosts that don't know it ignore it). */
   sendVote?(i: number): void;
   /** Your optic choices changed mid-match (opticPrefs.ts): the whole list (hosts that don't know it ignore it). */

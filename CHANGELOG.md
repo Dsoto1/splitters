@@ -9,6 +9,11 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - **Out of the pool by its ladder:** a ladder standing in deep water (a pool's) can be climbed straight from the water; bots no longer stay stuck in St. Jasper's pool.
 - **No more torn ground round a basement open to the sky:** the ground by the edge of a basement room's roof at ground level (St. Jasper's, by the chapel) meets the roof instead of hanging over it with a light gap.
+- Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
+- Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
+- Split screen for two: the second player has their own kill cam, and while out of play follows other players or flies the free camera (Y) in their own view.
+- Split screen for two: the second player sees their team's pings as markers in their own view (and pings with d-pad up), and has their own squad panel in Fireteams.
+- Split screen for two: the second player has their own weapon wheel (hold Y), and the pause menu's Respawn, Switch team and Spectate act for whoever paused.
 - Split screen: its own entry on the main menu; the loading screen covers the whole screen until everyone is in; the weapon wheel opens in its player's own view.
 - Split screen for two: the second player has their own minimap, objective markers, low-health warning and damage numbers.
 - Split screen for two: the pause menu says who paused and any player's controller works in it; in Classes each player picks their class in their own view (d-pad and A on a controller).
