@@ -1,8 +1,8 @@
 // Noticing over time (owner, 2026-12-11: "if I go up stairs to a roof, the bots on the ground know I'm up there before
 // I take any shots"; bots/notice.ts, docs/BOTS.md "Noticing"): the meter's factors, and a headless rooftop.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BOT_DIFFICULTIES, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_SPRINT, CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, TICK_RATE, getWeapon, initPhysics, loadMap, weaponCode, type MapDocument, type MapEntity } from '../src/index.ts';
-import { Match, NOTICE, NoticeMeter, initNavigation, moveFactor, noticeRate, riseFactor, shownFactor, viewFactor, type Combatant, type NoticeSighting } from '../src/match.ts';
+import { BOT_DIFFICULTIES, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_SPRINT, CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, DEFAULT_KOTH_RULES, DEFAULT_TEAMS, TICK_RATE, getWeapon, initPhysics, loadMap, weaponCode, type MapDocument, type MapEntity } from '../src/index.ts';
+import { KothMode, Match, NOTICE, NoticeMeter, initNavigation, moveFactor, noticeRate, onHill, riseFactor, shownFactor, viewFactor, type Combatant, type NoticeSighting } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -226,6 +226,54 @@ describe('investigate, do not know', () => {
     expect(checked).toBeGreaterThanOrEqual(2);
     expect(firedEarly).toBe(0);
   }, 120_000);
+});
+
+describe('a hill keeper', () => {
+  it("standing on the hill, it watches a half-noticed enemy from there: no check off its spot (King of the Hill's keepers)", () => {
+    // An open yard with a hill (x 6..14 round 10, 12): the keeper on its far side, a crouched, still enemy 25 m off.
+    const tiles: MapDocument['classicStructure']['tiles'] = [];
+    for (let x = -1; x < 6; x++) for (let z = -1; z < 3; z++) tiles.push({ id: `y${x}_${z}`, tile: 'core.yard', x, y: z, z: 0, rotation: 0 });
+    const doc = makeMap(tiles, [[0, 0, 4], [0, 0, 20], [40, 0, 4], [40, 0, 20]]);
+    doc.metadata.supportedModes = ['core.koth'];
+    doc.entities.forEach((e, i) => {
+      if (e.kind === 'spawn') e.faction = DEFAULT_TEAMS[i < 2 ? 0 : 1]!.id;
+    });
+    doc.entities.push({ id: 'hill', kind: 'hill', position: [10, 0, 12], radius: 4 } as MapEntity);
+    const r = loadMap(doc);
+    if (!r.ok) throw new Error(JSON.stringify(r.issues));
+    let passedCheck = 0;
+    let checks = 0;
+    let off = 0;
+    for (const seed of [1, 2, 3]) {
+      const match = new Match(r.map, { ...DEFAULT_KOTH_RULES, scoreLimit: 0, timeLimitSeconds: 0, hillSeconds: 600 }, seed);
+      const bot = match.addBot('keeper', { ...CORE_BOT_PROFILES[1]!, tags: [] }, BOT_DIFFICULTIES.normal, false)! as Combatant;
+      const me = match.addHuman('camper')! as Combatant;
+      expect(bot.faction).not.toBe(me.faction);
+      const koth = match.mode as KothMode;
+      expect(koth.botGoal(bot)).toMatchObject({ stand: true });
+      const brain = bot.bot! as unknown as { yaw: number; notice: NoticeMeter; checkHeard: unknown };
+      bot.move = { pos: { x: 8.5, y: 0, z: 12 }, velY: 0, grounded: true };
+      brain.yaw = Math.PI / 2;
+      let seq = 0;
+      for (let t = 0; t < 4 * TICK_RATE; t++) {
+        me.move.pos = { x: 34, y: 0, z: 12 };
+        me.move.velY = 0;
+        match.queueInputs(me.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: Math.PI, pitch: 0, buttons: BUTTON_CROUCH }]);
+        me.health = bot.health = 100;
+        match.step();
+        const level = brain.notice.level(me.slot, match.tick, 8);
+        if (level >= 1) break;
+        if (level >= NOTICE.check) passedCheck++;
+        if (brain.checkHeard) checks++;
+        if (!onHill(koth.hill, bot.move.pos)) off++;
+      }
+      match.destroy();
+    }
+    // Its meter was past half a while (a bot that isn't a keeper would step a few metres toward them to look).
+    expect(passedCheck).toBeGreaterThan(TICK_RATE / 2);
+    expect(checks).toBe(0);
+    expect(off).toBe(0);
+  }, 60_000);
 });
 
 describe('remembered firing spots', () => {
