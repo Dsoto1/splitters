@@ -6143,6 +6143,43 @@ async function editoradaptFlow(browser) {
   await airView();
   await shot('after-supports');
 
+  // ---- (v70) Supports per bay: the bay's card turns one hanging bay's supports off (the posts it shares stay), the
+  // Air check names it; Erase on a support post does the same for the bays that post carries.
+  const supportsOf = async () => {
+    const b = (await buildings()).find((x) => x.id === air.id);
+    return { bare: b.building.storeys[0].noSupports ?? [], posts: await page.evaluate((id) => { const ed = window.__editor; const d = ed.pieceDef(ed.doc.setPieces.find((p) => p.id === id).piece); return d.parts.filter((q) => q.kind === 'block' && q.size[1] > 2 && q.size[0] < 1 && q.size[2] < 1 && q.position[1] < 0.5).map((q) => `${Math.round(q.position[0])},${Math.round(q.position[2])}`).sort(); }, air.id) };
+  };
+  const sup0 = await supportsOf();
+  await select(air.id);
+  await page.click('#ed-bld-bays');
+  await page.waitForSelector('#ed-tileview #ed-bld-supports-here', { timeout: T(5000) }).catch(() => {});
+  const supWas = await page.evaluate(() => document.getElementById('ed-bld-supports-here')?.value ?? null);
+  await page.selectOption('#ed-bld-supports-here', 'off');
+  await page.waitForFunction(() => document.getElementById('ed-bld-supports-here')?.value === 'off' && /Supports here/.test(window.__editor.history.undoLabel), null, { timeout: T(5000) }).catch(() => {});
+  const sup1 = await supportsOf();
+  check(supWas === 'on' && sup0.bare.length === 0 && sup1.bare.length === 1 && sup1.posts.length > 0 && sup1.posts.join(';') !== sup0.posts.join(';') && sup0.posts.filter((q) => sup1.posts.includes(q)).length >= sup0.posts.length - 1, `the bay's card turns Supports off for one hanging bay: its own post goes, the shared ones stay (${JSON.stringify({ supWas, sup0, sup1 })})`);
+  await page.mouse.move(10, 400);
+  await shot('supports-bay-card');
+  await page.click('#ed-tv-back');
+  await select(air.id);
+  await page.waitForSelector('#ed-bld-checks', { timeout: T(5000) });
+  const bayAir = await page.textContent('#ed-bld-checks');
+  check(/1 bay stands in the air/.test(bayAir), `the check names the one bay left hanging (${bayAir})`);
+  await select(null);
+  await airView();
+  await shot('supports-bay-off');
+  await page.keyboard.press('Control+z');
+  await settle();
+  // (The room's south-west corner post, from the ground level: it carries the corner bay alone.)
+  refused = await build([{ part: 'erase', from: [-39.7, -11.7] }]);
+  const sup2 = await supportsOf();
+  check(refused.length === 0 && sup2.bare.length === 1 && sup2.posts.join(';') !== sup0.posts.join(';') && sup2.posts.length > 0, `Erase on a support post turns off the bay it carries (${JSON.stringify({ refused, sup2 })})`);
+  await page.keyboard.press('Control+z');
+  await settle();
+  const sup3 = await supportsOf();
+  check(sup3.bare.length === 0 && sup3.posts.join(';') === sup0.posts.join(';'), `undo: every support back (${JSON.stringify(sup3)})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+
   // ---- More's Add supports, Add ceiling and Build up leave for parts (and say so if asked).
   await select(house.id);
   await page.click('#ed-tb-more');

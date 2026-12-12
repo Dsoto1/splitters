@@ -1,7 +1,8 @@
 # MapMaker: supports per bay, and the ladder tool (plans, 2026-12-12)
 
 Two owner requests of 2026-12-12, queued after Dress 3.1. The owner answered "recs" to every choice below
-(2026-12-12, relayed by the lead), so each line is the decision. Nothing here is built yet.
+(2026-12-12, relayed by the lead), so each line is the decision. Part A is built on `wip/mapmaker-supports-bays`
+(map format v70; the area drag of item 1 is not: the bay's card has a whole-floor button instead). Part B is not built yet.
 
 ## A. Supports per bay (S–M, map format v70)
 
