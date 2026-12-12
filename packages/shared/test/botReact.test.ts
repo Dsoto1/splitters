@@ -34,74 +34,86 @@ describe('after a kill', () => {
     expect(mean(beats('normal'))).toBeLessThan(mean(beats('easy')));
   });
 
+  // Ten matches (seeds 1-10), two such rounds each (owner, 2026-12-12: "average over 10 seeds"). One fixed round was a
+  // coin toss for any change that reshuffles a match: over seeds 1-30 about one round in twenty has most of the shooters
+  // "search on past where they fell" (a designed after-kill choice) and so still facing the spot, with the sprint numbers
+  // before and after the core-feel movement pass alike (3 of 60 rounds each, on different seeds). So the facing limit is
+  // on all the rounds together; the two per-round checks (few change on one tick, nobody chases the spot) stay per round.
   it('Shingle Point: when the one player many bots are shooting at goes down, few change on any tick and they face many ways', () => {
     const r = loadMap(readFileSync(new URL('../../../maps/shingle_point.json', import.meta.url), 'utf8'));
     if (!r.ok) throw new Error('shingle_point failed to load');
-    const match = new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 7);
-    const me = match.addHuman('me')!;
-    for (let i = 0; i < 47; i++) match.addBot(`b${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, true);
-    const enemies = () => match.combatants().filter((c) => c.bot && c.alive && c.faction !== me.faction);
-    const kill = (match as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill.bind(match);
-    for (let t = 0; t < TICK_RATE * 25; t++) match.step();
-    let rounds = 0;
-    for (let round = 0; round < 4 && rounds < 2; round++) {
-      // The player walks into the thickest knot of the enemy, and stays up until a crowd of them is shooting.
-      const es = enemies();
-      let best = es[0]!;
-      let most = -1;
-      for (const e of es) {
-        const n = es.filter((o) => horizontalDistance(o.move.pos, e.move.pos) < 25).length;
-        if (n > most) [most, best] = [n, e];
-      }
-      const p = best.move.pos;
-      me.move = { pos: { x: p.x + 4, y: p.y + 1.5, z: p.z + 1.2 }, velY: 0, grounded: false };
-      for (let k = 0; k < TICK_RATE * 8 && enemies().filter((c) => c.bot!.target === me.slot).length < 8; k++) {
-        me.health = 100;
-        match.step();
-      }
-      const shooting = enemies().filter((c) => c.bot!.target === me.slot);
-      if (shooting.length < 6) {
-        for (let t = 0; t < TICK_RATE * 10; t++) match.step();
-        continue;
-      }
-      rounds++;
-      const fell: Vec3 = { ...me.move.pos };
-      kill(me, shooting[0]!, 'rifle');
-      const key = (c: Combatant) => `${c.bot!.state}/${c.move.stance ?? 0}`;
-      const prev = new Map(shooting.map((c) => [c.slot, key(c)]));
-      let most1 = 0;
-      let facing = 0;
-      let up = 0;
-      const corpseChasers = new Set<number>();
-      for (let i = 1; i <= TICK_RATE * 3; i++) {
-        match.step();
-        let changed = 0;
-        for (const c of shooting) {
-          const s = key(c);
-          if (s !== prev.get(c.slot)) changed++;
-          prev.set(c.slot, s);
-          // After every beat is over (1.2 s): nobody goes after, or holds, the dead player's spot.
-          const seen = c.bot!.lastSeen;
-          if (i > TICK_RATE * 1.3 && c.alive && seen && horizontalDistance(seen.pos, fell) < 2 && (c.bot!.state === 'chase' || c.bot!.state === 'engage' || c.bot!.state === 'cover')) corpseChasers.add(c.slot);
+    let facingAll = 0;
+    let upAll = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const match = new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, seed);
+      const me = match.addHuman('me')!;
+      for (let i = 0; i < 47; i++) match.addBot(`b${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, true);
+      const enemies = () => match.combatants().filter((c) => c.bot && c.alive && c.faction !== me.faction);
+      const kill = (match as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill.bind(match);
+      for (let t = 0; t < TICK_RATE * 25; t++) match.step();
+      let rounds = 0;
+      for (let round = 0; round < 4 && rounds < 2; round++) {
+        // The player walks into the thickest knot of the enemy, and stays up until a crowd of them is shooting.
+        const es = enemies();
+        let best = es[0]!;
+        let most = -1;
+        for (const e of es) {
+          const n = es.filter((o) => horizontalDistance(o.move.pos, e.move.pos) < 25).length;
+          if (n > most) [most, best] = [n, e];
         }
-        most1 = Math.max(most1, changed);
-        if (i === TICK_RATE * 1.5) {
+        const p = best.move.pos;
+        me.move = { pos: { x: p.x + 4, y: p.y + 1.5, z: p.z + 1.2 }, velY: 0, grounded: false };
+        for (let k = 0; k < TICK_RATE * 8 && enemies().filter((c) => c.bot!.target === me.slot).length < 8; k++) {
+          me.health = 100;
+          match.step();
+        }
+        const shooting = enemies().filter((c) => c.bot!.target === me.slot);
+        if (shooting.length < 6) {
+          for (let t = 0; t < TICK_RATE * 10; t++) match.step();
+          continue;
+        }
+        rounds++;
+        const fell: Vec3 = { ...me.move.pos };
+        kill(me, shooting[0]!, 'rifle');
+        const key = (c: Combatant) => `${c.bot!.state}/${c.move.stance ?? 0}`;
+        const prev = new Map(shooting.map((c) => [c.slot, key(c)]));
+        let most1 = 0;
+        let facing = 0;
+        let up = 0;
+        const corpseChasers = new Set<number>();
+        for (let i = 1; i <= TICK_RATE * 3; i++) {
+          match.step();
+          let changed = 0;
           for (const c of shooting) {
-            if (!c.alive) continue;
-            up++;
-            const a = Math.atan2(fell.x - c.move.pos.x, fell.z - c.move.pos.z);
-            const d = Math.abs(((((c.yaw - a) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-            if (d < 0.35) facing++;
+            const s = key(c);
+            if (s !== prev.get(c.slot)) changed++;
+            prev.set(c.slot, s);
+            // After every beat is over (1.2 s): nobody goes after, or holds, the dead player's spot.
+            const seen = c.bot!.lastSeen;
+            if (i > TICK_RATE * 1.3 && c.alive && seen && horizontalDistance(seen.pos, fell) < 2 && (c.bot!.state === 'chase' || c.bot!.state === 'engage' || c.bot!.state === 'cover')) corpseChasers.add(c.slot);
+          }
+          most1 = Math.max(most1, changed);
+          if (i === TICK_RATE * 1.5) {
+            for (const c of shooting) {
+              if (!c.alive) continue;
+              up++;
+              const a = Math.atan2(fell.x - c.move.pos.x, fell.z - c.move.pos.z);
+              const d = Math.abs(((((c.yaw - a) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+              if (d < 0.35) facing++;
+            }
           }
         }
+        // (Before: 4-7 of 12 on one tick.)
+        expect(most1).toBeLessThanOrEqual(3);
+        facingAll += facing;
+        upAll += up;
+        expect([...corpseChasers]).toEqual([]);
+        for (let t = 0; t < TICK_RATE * 12; t++) match.step();
       }
-      // (Before: 4-7 of 12 on one tick, and 9-10 of 12 still facing where the player fell 1.5 s on.)
-      expect(most1).toBeLessThanOrEqual(3);
-      expect(facing).toBeLessThanOrEqual(Math.ceil(up / 2));
-      expect([...corpseChasers]).toEqual([]);
-      for (let t = 0; t < TICK_RATE * 12; t++) match.step();
+      match.destroy();
+      expect(rounds).toBe(2);
     }
-    match.destroy();
-    expect(rounds).toBe(2);
-  }, 180_000);
+    // (Before: 9-10 of 12 still facing where the player fell 1.5 s on. Measured 2026-12-11 over 60 rounds: about a quarter.)
+    expect(facingAll).toBeLessThanOrEqual(Math.ceil(upAll / 2));
+  }, 900_000);
 });
