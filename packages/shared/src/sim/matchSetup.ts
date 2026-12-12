@@ -633,10 +633,23 @@ export interface MatchLimits {
 
 /**
  * Modes whose score limit and time follow the match's size: Team Deathmatch and Deathmatch (kills), Capture the
- * Flag (the time: captures stay) and King of the Hill (hill seconds with the time). Rounds modes (Elimination,
- * Bomb, Hostage Rescue), co-op and Zombies, Fort Wars and Disc Arena keep their own.
+ * Flag (the time: captures stay), King of the Hill (hill seconds with the time), Breakthrough, and the rounds modes
+ * (Elimination, Bomb, Hostage Rescue: the time; Bomb and Hostage first to 4). Co-op and Zombies, Fort Wars and Disc
+ * Arena keep their own.
  */
-export const limitsScale = (mode: GameMode): boolean => mode === 'core.tdm' || mode === 'core.deathmatch' || mode === 'core.roulette' || mode === 'core.ctf' || mode === 'core.koth' || mode === 'core.breakthrough';
+export const limitsScale = (mode: GameMode): boolean =>
+  mode === 'core.tdm' || mode === 'core.deathmatch' || mode === 'core.roulette' || mode === 'core.ctf' || mode === 'core.koth' || mode === 'core.breakthrough' || isRoundMode(mode);
+
+/** The round modes: Elimination, Bomb, Hostage Rescue (the score counts rounds won). */
+export const isRoundMode = (mode: GameMode): boolean => mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage';
+
+/**
+ * Bomb and Hostage Rescue: rounds to win a match as suggested (the modes' own standard stays 7 with 25 minutes). The
+ * mode review (docs/bots/2026-12-12-mode-review.md, fix 1) measured 6.4 rounds in a 10-minute match (81 s and 70 s a
+ * round, the break and the round's end included about 94 s), so first to 7 (7 to 13 rounds) ended on the clock in 26 of
+ * 30 matches. First to 4 takes 4 to 7 rounds, about 6 to 11 minutes, inside the time that grows with the teams.
+ */
+export const OBJECTIVE_ROUNDS_TO_WIN = 4;
 
 /**
  * Breakthrough's suggestions by players a side (the setup's "score" is reinforcements per attacker, its time each
@@ -695,6 +708,8 @@ export const HILL_SECONDS_PER_MINUTE = 12;
  * - Deathmatch: the leader's kills, gently up with the players (12 × √players), 10 minutes.
  * - Capture the Flag: the mode's captures (3), the time with the teams' size.
  * - King of the Hill: the time with the teams' size, hill seconds with the time (12 a minute).
+ * - Bomb and Hostage Rescue: first to 4 rounds (OBJECTIVE_ROUNDS_TO_WIN), the time with the teams' size; Elimination:
+ *   its own 5 rounds, the time with the teams' size (its rounds run longer from 12 a side: modes/elim.ts).
  * - Everything else: the mode's own score, 10 minutes (as a setup always started).
  */
 export function suggestedLimits(mode: GameMode, players: number, teams?: readonly number[]): MatchLimits {
@@ -718,6 +733,11 @@ export function suggestedLimits(mode: GameMode, players: number, teams?: readonl
     }
     case 'core.breakthrough':
       return { scoreLimit: breakthroughPoolFor(perTeam), minutes: breakthroughMinutesFor(perTeam) };
+    case 'core.bomb':
+    case 'core.hostage':
+      return { scoreLimit: OBJECTIVE_ROUNDS_TO_WIN, minutes: teamMinutes(perTeam) };
+    case 'core.elim':
+      return { scoreLimit: DEFAULT_RULES[mode].scoreLimit, minutes: teamMinutes(perTeam) };
     default:
       return { scoreLimit: DEFAULT_RULES[mode].scoreLimit, minutes: 10 };
   }

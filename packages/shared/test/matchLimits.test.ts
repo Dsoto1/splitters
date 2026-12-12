@@ -81,13 +81,27 @@ describe('the suggested score and time per mode (fitted to bot-report scoring ra
     expect([4, 8, 16, 24].map((n) => suggestedLimits('core.koth', 2 * n, [n, n]))).toEqual([{ scoreLimit: 120, minutes: 10 }, { scoreLimit: 180, minutes: 15 }, { scoreLimit: 180, minutes: 15 }, { scoreLimit: 240, minutes: 20 }]);
   });
 
-  it('rounds, missions, Fort Wars and Disc Arena keep their own score and the usual 10 minutes', () => {
-    const own: GameMode[] = ['core.elim', 'core.bomb', 'core.hostage', 'core.coop', 'core.zombies', 'core.forts', 'core.discs'];
+  it('missions, Fort Wars and Disc Arena keep their own score and the usual 10 minutes', () => {
+    const own: GameMode[] = ['core.coop', 'core.zombies', 'core.forts', 'core.discs'];
     for (const mode of own) {
       expect(limitsScale(mode)).toBe(false);
       for (const n of [8, 48]) expect(suggestedLimits(mode, n, [n / 2, n / 2])).toEqual({ scoreLimit: DEFAULT_RULES[mode].scoreLimit, minutes: 10 });
     }
-    expect((['core.tdm', 'core.deathmatch', 'core.ctf', 'core.koth'] as GameMode[]).every(limitsScale)).toBe(true);
+    expect((['core.tdm', 'core.deathmatch', 'core.ctf', 'core.koth', 'core.elim', 'core.bomb', 'core.hostage'] as GameMode[]).every(limitsScale)).toBe(true);
+  });
+
+  it('Bomb and Hostage Rescue suggest first to 4 rounds and Elimination its 5, the time growing with the teams (mode review fix 1)', () => {
+    // First to 7 in 10 minutes ended on the clock in 26 of 30 bot matches (6.4 rounds a match): 4 rounds can be reached.
+    for (const mode of ['core.bomb', 'core.hostage'] as GameMode[]) {
+      expect([4, 6, 8, 12, 16, 24].map((n) => suggestedLimits(mode, 2 * n, [n, n]))).toEqual([10, 10, 15, 15, 15, 20].map((minutes) => ({ scoreLimit: 4, minutes })));
+    }
+    expect([4, 8, 12, 24].map((n) => suggestedLimits('core.elim', 2 * n, [n, n]))).toEqual([10, 15, 15, 20].map((minutes) => ({ scoreLimit: DEFAULT_RULES['core.elim'].scoreLimit, minutes })));
+    // A saved setup on the mode's old standard (7, 10 minutes) follows the suggestion; a score set by hand stays.
+    const map = campus();
+    const old = normalizeSetup({ map: map.metadata.id, mode: 'core.elim', bots: 23, scoreLimit: 5, minutes: 10 }, ['core.tdm', 'core.elim'])!;
+    expect(setupLimits(old, map)).toMatchObject({ scoreLimit: 5, minutes: 15 });
+    const own = normalizeSetup({ map: map.metadata.id, mode: 'core.elim', bots: 23, scoreLimit: 9, minutes: 30 }, ['core.tdm', 'core.elim'])!;
+    expect(setupLimits(own, map)).toMatchObject({ scoreLimit: 9, minutes: 30 });
   });
 });
 
@@ -263,7 +277,9 @@ describe('a map change to another mode', () => {
     expect(tdm.rules).toMatchObject({ scoreLimit: suggestedLimits('core.tdm', 48, [24, 24]).scoreLimit, timeLimitSeconds: suggestedLimits('core.tdm', 48, [24, 24]).minutes * 60 });
     // The same mode keeps the host's own.
     expect(rulesForTravel({ ...DEFAULT_RULES['core.tdm'], scoreLimit: 75, timeLimitSeconds: 1200 }, map, 48, 'core.tdm').rules).toMatchObject({ scoreLimit: 75, timeLimitSeconds: 1200 });
-    // Rounds modes keep their own.
-    expect(rulesForTravel(DEFAULT_RULES['core.tdm'], map, 48, 'core.elim').rules.scoreLimit).toBe(DEFAULT_RULES['core.elim'].scoreLimit);
+    // Rounds modes: their rounds, the time for the players.
+    const elim = rulesForTravel(DEFAULT_RULES['core.tdm'], map, 48, 'core.elim');
+    expect(elim.rules).toMatchObject({ scoreLimit: DEFAULT_RULES['core.elim'].scoreLimit, timeLimitSeconds: suggestedLimits('core.elim', elim.fill, elim.rules.teamSizes).minutes * 60 });
+    expect(elim.rules.timeLimitSeconds).toBeGreaterThan(600);
   });
 });

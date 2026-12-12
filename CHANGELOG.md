@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Bomb, Hostage Rescue and Elimination matches end by rounds, not the clock:** Match setup now suggests first to 4 rounds for Bomb and Hostage Rescue (first to 7 in 10 minutes almost always ran out of time), and the time for all three grows with the teams (15 minutes from 7 a side, 20 from 17); Elimination rounds run 150 s from 12 a side.
 - Split screen: its own entry on the main menu; the loading screen covers the whole screen until everyone is in; the weapon wheel opens in its player's own view.
 - Split screen for two: the second player has their own minimap, objective markers, low-health warning and damage numbers.
 - Split screen for two: the pause menu says who paused and any player's controller works in it; in Classes each player picks their class in their own view (d-pad and A on a controller).

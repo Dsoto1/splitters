@@ -21,7 +21,7 @@ import {
   type GameEvent,
   type MapDocument,
 } from '../src/index.ts';
-import { CtfMode, ElimMode, KothMode, Match, initNavigation, type Combatant } from '../src/match.ts';
+import { CtfMode, ElimMode, KothMode, Match, elimRoundSeconds, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -315,6 +315,23 @@ describe('Elimination', () => {
     kill(match, b2);
     ev = steps(match, 1);
     expect(ev).toContainEqual({ e: 'round_end', winner: null, team: A.id });
+  });
+
+  it('runs a round 120 s, 150 s from 12 a side (mode review fix 1: big maps ran their rounds to the clock)', () => {
+    expect([2, 8, 11, 12, 24].map(elimRoundSeconds)).toEqual([120, 120, 120, 150, 150]);
+    const match = new Match(modeMap('core.elim'), DEFAULT_ELIM_RULES);
+    match.addHuman('a');
+    match.addHuman('b');
+    const elim = match.mode as ElimMode;
+    expect(elim.roundSeconds()).toBe(120);
+    // The round ends on its clock with both still standing: a drawn round, then the next one.
+    let ev = steps(match, 120 * TICK_RATE - 3);
+    expect(ev.some((e) => e.e === 'elim' && e.a === 'win')).toBe(false);
+    ev = steps(match, 5);
+    expect(ev).toContainEqual({ e: 'elim', a: 'win', round: 1, team: null });
+    const big = new Match(modeMap('core.elim'), DEFAULT_ELIM_RULES);
+    for (let i = 0; i < 24; i++) big.addHuman(`p${i}`);
+    expect((big.mode as ElimMode).roundSeconds()).toBe(150);
   });
 
   it('respawns as normal while only one team has players (warm-up)', () => {
