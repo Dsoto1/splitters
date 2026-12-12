@@ -62,7 +62,7 @@ export function ruleInfo(rule: PartRule, b: Pick<BuildingData, 'roof' | 'posts' 
     case 'parapet':
       return { name: 'Parapet', why: 'A flat roof (and a dome’s drum) has a 1 m parapet with a coping round its edge, but where the storey above goes on.' };
     case 'stair':
-      return { name: 'Stairs', why: 'Each stair fills its socket (a straight, L, U or ramp two bays; a spiral or ladder one) and the floor above opens over it.' };
+      return { name: 'Stairs', why: 'Each stair fills its socket (a straight, L, U or ramp two bays; a spiral or ladder one) and the floor above opens over it. Straight flights or ramps side by side, climbing the same way, join into one wide flight.' };
     case 'rail':
       return { name: 'Stairwell rails', why: 'The floor round a stairwell gets a rail on each open side but the one the stair arrives over.', switch: 'rails' };
     case 'support':

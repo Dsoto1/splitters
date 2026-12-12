@@ -258,6 +258,11 @@ export interface OrderGoal {
   detour?: number;
   /** Run for it (a flag carrier): sprint there and never stop, not for cover, a retreat or a fight (it shoots only at enemies right on it). */
   run?: boolean;
+  /**
+   * Stand on it (King of the Hill's hill keepers, with `push`): in a fight it makes for the goal whatever the range and,
+   * once on it, fights from it (no closing in or backing off past its edge, no cover off it), so it is there to count.
+   */
+  stand?: boolean;
   /** Holding it (CTF defenders): where the enemy comes from, to watch while it moves between spots round it. */
   watch?: Vec3 | null;
   /** A person's order ("Follow me!", "Hold here!", a Fireteams order): it wins over pickups, noises and chases (bots still fight what they see). */
@@ -2318,7 +2323,9 @@ export class BotBrain {
     // open vehicle's riders are exposed (Match.openHull): bullets reach them, so it fights them as anyone else.
     const outgunned = !!target && this.targetMount?.kind === 'vehicle' && !!target.sheltered && !armedForVehicles;
     const coverChance = Math.max(this.arena ? this.tactical * 0.4 : 0.15 + this.tactical * 1.7 + (this.methodical ? 0.3 : 0), outgunned ? 0.4 + this.tactical * 0.6 : 0);
-    if (threat && !this.berserker && !holding && !goal?.run && (this.bound !== null || this.rng() < coverChance)) {
+    // (Standing on a goal: no cover off it.)
+    if (goal?.stand) this.cover = null;
+    else if (threat && !this.berserker && !holding && !goal?.run && (this.bound !== null || this.rng() < coverChance)) {
       const dist = horizontalDistance(me.pos, threat);
       const held = this.heldWeapon(view);
       const lowAmmo = !!held && held.def.magazine > 0 && held.mag <= Math.ceil(held.def.magazine * 0.25);
@@ -2880,6 +2887,23 @@ export class BotBrain {
               stance = 0;
               // (A carrier sprints past anyone not close; close ones it shoots on the move.)
               if (g.run && dist > 12) sprint = true;
+            }
+          }
+          // Standing on it (a hill keeper): onto it whatever the range, then fight from it.
+          if (g?.stand && this.bound !== 'cover' && !reach) {
+            if (horizontalDistance(me.pos, g.pos) > g.radius + 0.5 || Math.abs(me.pos.y - g.pos.y) > 2) {
+              const go = this.followPathTo(view, this.orderTarget(view, g), false);
+              if (go !== null) {
+                moveYaw = go;
+                moveScale = 0.85;
+                backOff = false;
+                strafe = false;
+                stance = 0;
+              }
+            } else if (this.spacing !== 'hold' || moveYaw !== null) {
+              moveYaw = null;
+              backOff = false;
+              strafe = true;
             }
           }
         }
