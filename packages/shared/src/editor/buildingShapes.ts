@@ -206,11 +206,20 @@ export const STAIR = { steps: 16, width: 3 } as const;
 const RISE = STOREY / STAIR.steps;
 
 /** What a stair's socket, exits and parts are worked out from: its kind, bottom bay and way up, and (v67) its options. */
-export type StairShape = Pick<BuildingStair, 'kind' | 'bay' | 'dir'> & Partial<Pick<BuildingStair, 'turn' | 'long' | 'look' | 'open' | 'rails'>>;
+export type StairShape = Pick<BuildingStair, 'kind' | 'bay' | 'dir'> & Partial<Pick<BuildingStair, 'turn' | 'long' | 'exit' | 'look' | 'open' | 'rails'>>;
 /** (v67) Kinds that turn (so can turn left), and kinds that can run over three bays. */
 export const TURNING_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['l', 'u', 'spiral']);
 export const LONG_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['straight', 'ramp']);
 /** Bays a flight runs over: two, or (v67) three for a long straight stair or ramp. */
+/** (v67) Kinds that can step off to a side at the top, from a landing in their top bay. */
+export const SIDE_EXIT_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['straight']);
+/**
+ * Its landing: the whole third bay of a long stair, so the flight keeps its 0.5 m treads over the first two (a flight
+ * squeezed to make room in two bays had treads under 0.4 m, which the navmesh reads as a ledge: no bot climbed it).
+ */
+const SIDE_LANDING = BAY;
+/** Whether a stair steps off to a side: a long straight one with `exit` set. */
+export const sideExit = (s: StairShape): 'left' | 'right' | null => (s.kind === 'straight' && s.long && s.exit ? s.exit : null);
 const runBays = (s: StairShape): number => (s.long && LONG_STAIRS.has(s.kind) ? 3 : 2);
 /** −1 when it turns left (v67), else 1: the hand `rx, ry` point to. */
 const hand = (s: Pick<StairShape, 'turn'> & { kind?: BuildingStair['kind'] }): 1 | -1 => (s.turn === 'left' && (!s.kind || TURNING_STAIRS.has(s.kind)) ? -1 : 1);
@@ -291,15 +300,20 @@ export function stairExits(s: StairShape): [number, number][] {
       return [[bx + rx, by + ry]];
     case 'ladder':
     case 'straight':
-    default:
+    default: {
       // Straight on past the top, else beside the top (either hand), else beside the bottom (phase 1's landing).
+      // (v67) A flight that steps off to a side: that side of its top bay first.
+      const off = sideExit(s);
+      const side: [number, number][] = off ? [off === 'left' ? [tx - rx, ty - ry] : [tx + rx, ty + ry]] : [];
       return [
+        ...side,
         [tx + dx, ty + dy],
         [tx - rx, ty - ry],
         [tx + rx, ty + ry],
         [bx - rx, by - ry],
         [bx + rx, by + ry],
       ];
+    }
   }
 }
 
@@ -456,6 +470,18 @@ export function stairLayout(s: StairShape, y0: number): { parts: SetPiecePart[];
     default: {
       // From the inside face of a wall at the bottom bay's back edge toward `dir`, to the far edge of the next bay.
       const far = runBays(s) * BAY;
+      const off = sideExit(s);
+      if (off) {
+        // (v67) Stepping off to a side: fifteen treads up its first two bays to a landing at the floor above's height
+        // in its third, and a slab from the landing over that side's wall line, onto the floor beside it.
+        const end = far - SIDE_LANDING;
+        const n = STAIR.steps - 1;
+        flight(n, W, Math.round(((end - W) / n) * 1000) / 1000, -STAIR.width / 2, STAIR.width / 2, RISE, undefined, false, end);
+        landing(end, far, -STAIR.width / 2, STAIR.width / 2, STOREY);
+        const [v0, v1] = off === 'left' ? [-BAY / 2, -STAIR.width / 2] : [STAIR.width / 2, BAY / 2];
+        lbox(end, far, v0, v1, STOREY - 0.4, STOREY);
+        break;
+      }
       flight(STAIR.steps, W, (far - W) / STAIR.steps, -STAIR.width / 2, STAIR.width / 2, RISE, undefined, false, s.long ? far : undefined);
     }
   }

@@ -1497,6 +1497,21 @@ export class SetPieceTools {
           if (can.rails) tick('rails', 'Handrails', !!s.rails, 'A handrail down each side of its flights');
           if (can.turn) tick('turn', 'Turns left', s.turn === 'left', 'The other hand: its socket and where it arrives are mirrored (needs those bays in the building)');
           if (can.long) tick('long', 'Long (3 bays)', !!s.long, 'A shallower stair over three bays instead of two (needs the third bay in the building)');
+          if (can.exit) {
+            // (v67) Where it steps off at the top: straight on, or to a side from a landing in a long stair's third bay.
+            const l = document.createElement('label');
+            l.title = 'Where you step off at the top. To a side, the stair is three bays long: two of flight and a landing in the third (needs that bay, and the one beside it, in the building)';
+            const off = document.createElement('select');
+            off.dataset.opt = 'exit';
+            const now = s.long && s.exit ? s.exit : '';
+            for (const [v, t] of [['', 'straight on'], ['left', 'to the left'], ['right', 'to the right']] as const) off.append(new Option(t, v, false, now === v));
+            off.addEventListener('change', () => {
+              const r = set(off.value ? { long: true, exit: off.value as 'left' | 'right' } : { exit: null });
+              if (r === false) off.value = now;
+            });
+            l.append('Steps off ', off);
+            box.append(l);
+          }
           el.append(row(`${STAIR_KIND_LABELS[s.kind].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase())} (${levelName(level)}, ${bayName(this.app.doc, mx, my) ?? `${mx},${my}`})`, box));
         });
       // The Walkable and headroom checks (MapMaker 2b).

@@ -160,7 +160,8 @@ describe('roofs from the footprint', () => {
   });
 });
 
-import { buildingDefinition } from '../src/index.ts';
+import { buildingDefinition, stairExits } from '../src/index.ts';
+import { stairArrival } from '../src/editor/building.ts';
 const buildingDefinitionOf = (b: BuildingData) => buildingDefinition('local.t', 'T', b);
 
 describe('fitted stairs', () => {
@@ -212,6 +213,9 @@ describe('fitted stairs', () => {
     { name: 'a long straight stair', kind: 'straight', bay: [4, 3], options: { long: true }, socket: 3, exit: [4, 6], deep: true },
     { name: 'a long ramp with handrails', kind: 'ramp', bay: [4, 3], options: { long: true, rails: true }, socket: 3, exit: [4, 6], deep: true },
     { name: 'an open wooden stair with handrails', kind: 'straight', bay: [4, 3], options: { open: true, rails: true, look: 'wood' }, socket: 2, exit: [4, 5] },
+    // (A side to step off to: a long stair, two bays of flight and a landing in its third, (4, 5); off into (3, 5) or (5, 5).)
+    { name: 'a long stair stepping off to the left', kind: 'straight', bay: [4, 3], options: { long: true, exit: 'left' }, socket: 3, exit: [3, 5], deep: true },
+    { name: 'a long open wooden stair with handrails stepping off to the right', kind: 'straight', bay: [4, 3], options: { long: true, exit: 'right', open: true, rails: true, look: 'wood' }, socket: 3, exit: [5, 5], deep: true },
     { name: 'an open metal U with handrails', kind: 'u', bay: [3, 3], options: { open: true, rails: true, look: 'metal' }, socket: 4, exit: [4, 2] },
   ] as const;
   for (const c of optionCases) {
@@ -248,6 +252,25 @@ describe('fitted stairs', () => {
       }
     });
   }
+  it('(v67) stepping off to a side comes with the long stair: set together, refused without its bay, gone when the stair is short again', () => {
+    // A hall four bays wide, six deep (2..5 × 2..7); the stair up column 5, against the east wall.
+    let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 7 }, 0));
+    doc = run(doc, openingCommand(doc, { bay: [3, 2], side: 'S' }, 0, 'door'));
+    doc = run(doc, stairCommand(doc, 5, 3, 0, 'straight', 'N'));
+    const stair = () => only(doc).def.building.storeys[0]!.stairs![0]!;
+    // Alone it does nothing (a short stair has no landing bay): refused as no change.
+    expect(stairOptionsCommand(doc, 5, 3, 0, { exit: 'left' })).toMatchObject({ error: 'The stair is like that already' });
+    // To the right is outside the hall.
+    expect(stairOptionsCommand(doc, 5, 3, 0, { long: true, exit: 'right' })).toMatchObject({ error: expect.stringMatching(/stepping off to the right needs the bay right/) });
+    doc = run(doc, stairOptionsCommand(doc, 5, 3, 0, { long: true, exit: 'left' }));
+    expect(stair()).toMatchObject({ long: true, exit: 'left' });
+    const b = only(doc);
+    expect(stairArrival(b.def.building, 0, stair())).toBe(stairExits(stair()).map(([x, y]) => `${x},${y}`)[0]);
+    expect(buildingChecks(b.def.building)).toEqual([]);
+    doc = run(doc, stairOptionsCommand(doc, 5, 3, 0, { long: null }));
+    expect(stair().exit).toBeUndefined();
+    expect(stair().long).toBeUndefined();
+  });
   it('(v67) a stair’s options change on its card: the look in place, the hand and the length move its socket (refused where it won’t fit), one undo step', () => {
     // A hall five bays wide (2..6 × 2..5), so an L from its middle column fits either hand.
     let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 6, y1: 5 }, 0));
