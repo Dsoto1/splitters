@@ -353,9 +353,10 @@ export function stairLayout(s: StairShape, y0: number): { parts: SetPiecePart[];
       const h = h0 + i * RISE;
       // (v67 open treads: a 0.12 m board each, the flight's stringers under them.)
       const bottom = open ? h - 0.12 : slab(i) ? h - 0.4 : 0;
-      // (Tread lines on a 2 mm grid, so a tread's middle and size are whole millimetres and its far face stays on its line.)
-      const a = Math.round((uFrom + i * du) * 500) / 500;
-      const b = i === n - 1 && reach !== undefined ? reach : Math.round((uFrom + (i + 1) * du) * 500) / 500;
+      // (v67, a long flight's last tread: its near line on a 2 mm grid, so its middle and size are whole millimetres
+      // and its far face stays on the bay line, which may be the building's edge. Other treads as before v67.)
+      const a = i === n - 1 && s.long ? Math.round((uFrom + i * du) * 500) / 500 : uFrom + i * du;
+      const b = i === n - 1 && reach !== undefined ? reach : uFrom + (i + 1) * du;
       if (!across) lbox(Math.min(a, b), Math.max(a, b), v0, v1, bottom, h);
       else lbox(v0, v1, Math.min(a, b), Math.max(a, b), bottom, h);
     }
@@ -455,7 +456,7 @@ export function stairLayout(s: StairShape, y0: number): { parts: SetPiecePart[];
     default: {
       // From the inside face of a wall at the bottom bay's back edge toward `dir`, to the far edge of the next bay.
       const far = runBays(s) * BAY;
-      flight(STAIR.steps, W, (far - W) / STAIR.steps, -STAIR.width / 2, STAIR.width / 2, RISE, undefined, false, far);
+      flight(STAIR.steps, W, (far - W) / STAIR.steps, -STAIR.width / 2, STAIR.width / 2, RISE, undefined, false, s.long ? far : undefined);
     }
   }
   return { parts, top: top! };
