@@ -219,7 +219,7 @@ import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
 import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
-import { SeatPlayer } from './seatPlayer.ts';
+import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { splitHud } from './couch.ts';
 import { couchSeats, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
@@ -4158,7 +4158,7 @@ export class GameSession {
     const { boxes, undo } = splitHud(n);
     this.undoSplit = undo;
     this.view.setSeats(n);
-    const host = {
+    const host: SeatHost = {
       view: this.view,
       transport,
       canvas: this.opts.canvas,
