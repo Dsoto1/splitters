@@ -623,6 +623,19 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
         w.bays.add(k);
         w.from.set(k, P.id);
       }
+      // A Room drawn over bays the building has brings its walls: a side left open there (a stair landing's, a
+      // terrace's) that is on the merged outline inside the room is a wall again (the house walkthrough, 2026-12-12:
+      // a Room dragged over an upper level left the stair landing's sides open to the sky).
+      if (!P.id && clearCeiling)
+        for (const k of mine) {
+          if (!before.has(k)) continue;
+          const [x, y] = parseBay(k);
+          for (const side of ['N', 'E', 'S', 'W'] as Side[]) {
+            if (w.bays.has(bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]))) continue;
+            const gk = gridEdgeKey(gridEdgeOf(x, y, side));
+            if (w.edges.get(gk) === 'open') w.edges.delete(gk);
+          }
+        }
       // Its other choices (inner walls, its outline's openings and open sides) as they were.
       // (Where it was drawn over the building, the building's own choices stand.)
       for (const [gk, v] of theirs) {
