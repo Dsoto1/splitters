@@ -106,7 +106,9 @@ export function buildingAt(doc: MapDocument, bx: number, by: number, level: numb
  * inside it) changes the structure, so every copy.
  */
 export function isStructureCopy(doc: MapDocument, b: PlacedBuilding): boolean {
-  if (b.placement.seat || b.placement.lift || b.def.building.rev !== undefined || !b.def.id.startsWith('local.')) return true;
+  // (v68) A drawn building's plinth lifts it by just that much: still the map's own building, not a placed copy.
+  const lifted = (b.placement.lift ?? 0) !== (b.placement.z === 0 ? (b.def.building.plinth ?? 0) : 0);
+  if (b.placement.seat || lifted || b.def.building.rev !== undefined || !b.def.id.startsWith('local.')) return true;
   return (doc.setPieces ?? []).some((p) => p.piece === b.def.id && p.id !== b.placement.id);
 }
 

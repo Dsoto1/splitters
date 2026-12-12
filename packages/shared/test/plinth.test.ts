@@ -86,6 +86,18 @@ describe('plinth and porch steps (v68)', () => {
     expect(only(down).def.parts).toEqual(before.def.parts);
   });
 
+  it('a drawn building on a plinth is still the map\'s own: a room drawn against it joins it, on the plinth', () => {
+    const doc = hall();
+    const up = run(doc, plinthCommand(doc, only(doc).placement.id, 0.5));
+    const more = run(up, roomCommand(up, { x0: 6, y0: 2, x1: 7, y1: 5 }, 0));
+    expect(buildingsOn(more).length).toBe(1);
+    const b = only(more);
+    expect(b.def.building.plinth).toBe(0.5);
+    expect(b.def.building.storeys[0]!.bays.length).toBe(24);
+    expect(structureDatum(b.placement)).toBeCloseTo(structureDatum(only(up).placement), 5);
+    expect(coplanarOverlaps(buildMapGeometry(played(more))).length).toBe(0);
+  });
+
   it('bots walk up the steps and in at the door, and back out', () => {
     let doc = hall();
     doc = run(doc, plinthCommand(doc, only(doc).placement.id, 1));
