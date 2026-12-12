@@ -81,7 +81,7 @@ describe('materials frozen', () => {
       if (frozen) m.freezeWorldMatrix();
       return m;
     };
-    for (const n of ['env_broadleaf.oak.summer_l0_p1_0:0', 'env_tpl_env.oak.glb_0_0', 'envshadow_broadleaf.oak.summer_l1_p0_0:0', 'foliage_env.grass.clump_0_x', 'path_osm_3_0', 'backdrop_merged_0_kit_stone_0:0']) expect(neverChangesMaterial(mesh(n)), n).toBe(true);
+    for (const n of ['env_broadleaf.oak.summer_l0_p1_0:0', 'env_tpl_env.oak.glb_0_0', 'envshadow_broadleaf.oak.summer_l1_p0_0:0', 'foliage_env.grass.clump_0_x', 'path_osm_3_0', 'backdrop_merged_0_kit_stone_0:0', 'backdrop_fade_3_kit/wall.glb_l1_p0', 'backdrop_batch_near_2_kit/seat.glb_p0']) expect(neverChangesMaterial(mesh(n)), n).toBe(true);
     expect(neverChangesMaterial(mesh('map_merged_1_0:0', true))).toBe(true);
     expect(neverChangesMaterial(mesh('lod0', true, 'static_guns/ak.glb'))).toBe(true);
     // The level's and props' own rule is unchanged: only with a frozen world matrix.

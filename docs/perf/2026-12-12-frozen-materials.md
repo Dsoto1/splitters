@@ -23,7 +23,9 @@ Left live on purpose: characters (hit flashes, fades), the sky box and clouds (d
 fixtures, pickups, effects. Held guns in a crowd (43 of the 252) are instances of one merged mesh a gun model, so their
 material is already worked out once a model, not once a gun: nothing to gain. The nearest trees' bark and leaves stayed live at first: the trees' shadow-only stand-ins (`envshadow_`, about
 100 meshes a material) share them and were outside the rule (traced with `tools/perf/material-users.mjs`); they are in
-it now. `kit_stone` is still live by sharing, not traced.
+it now. `kit_stone` stayed live the same way: the backdrop's fading
+batches (`backdrop_fade_`) share it; the backdrop's batches are made by the same code as the level's (already frozen),
+so all four kinds are in the rule now. With the stand-ins in: 269 of 486 drawn meshes frozen, 217 live.
 
 ## What it is worth
 In the no-draw profile (50 players, High) working out shader settings (`isReadyForSubMesh`) is about 3 % of script time
