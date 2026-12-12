@@ -2878,6 +2878,18 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-seat #objectives, #hud.hud-seat #sc-timers { display: none !important; }
 /* A view's minimap is smaller: the view is half the screen's height or less. */
 #hud.hud-split #minimap { left: 10px; top: 8px; width: 116px; height: 116px; }
+/* What is the whole screen's, not one view's (the loading screen and its board, the scoreboard, the countdown, the
+   match's banner), stays over the whole screen, centred on it; the other views' HUDs wait under the loading screen. */
+#hud.hud-split:not(.hud-seat) :is(#loading-screen, #scoreboard, #countdown, #countdown-info, #banner) { position: fixed; }
+#hud:has(#loading-screen:not([hidden])) ~ #hud.hud-seat { visibility: hidden; }
+/* A player's wheels open in their own view, sized to it. */
+#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { position: absolute; }
+#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-split > #weapon-wheel .ww-ring.ww-cats { width: auto; height: min(98%, 480px); }
+#hud.hud-split > #weapon-wheel .ww-slice-tag b { font-size: 9px; letter-spacing: 0; }
+#hud.hud-split > #weapon-wheel .ww-slice-tag small { font-size: 8px; }
+#hud.hud-split > #weapon-wheel .ww-slice-tag .ww-icon { height: 16px; }
+#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre b { font-size: 12px; }
+#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre small { font-size: 10px; }
 /* The message line sits under the mode's status strip (20% of a half-height view is on top of it). */
 #hud.hud-split #message { top: 104px; }
 

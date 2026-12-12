@@ -9439,7 +9439,7 @@ async function offlineFlow(browser) {
   // play entry; the badge shows your name and Guest / Signed in.)
   const lines = await page.$$eval('#menu .nav-play button', (bs) => bs.map((b) => `${b.querySelector('.nav-label')?.textContent}=${b.querySelector('.nav-line')?.textContent ?? ''}`));
   const shown = await page.evaluate(() => document.querySelector('#profile-badge .badge-who')?.textContent ?? '');
-  check(navIds.join() === 'nav-go,nav-story,nav-play,nav-online,nav-mapmaker,nav-characters,nav-armory' && navGroups.join() === 'Play:go+story+play+online,Make:mapmaker,Collect:characters+armory' && /^Play=.+,Story=.+,Custom match=.+,Online=.+$/.test(lines.join()) && /profile-badge,nav-options$/.test(badge.corner) && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && /Guest/.test(shown) && shown.length > 5 && !badge.footer, `the main menu is Play (Play, Story, Custom match, Online, a line under each), Make (MapMaker), Collect (Characters, Armory), with Profile (your name, Guest) and Options in the top corner, and sign-in leaves the bottom bar (${navGroups.join(' | ')}; ${lines.join(' | ')}; corner ${badge.corner}; "${badge.text}"; "${shown}")`);
+  check(navIds.join() === 'nav-go,nav-story,nav-play,nav-split,nav-online,nav-mapmaker,nav-characters,nav-armory' && navGroups.join() === 'Play:go+story+play+split+online,Make:mapmaker,Collect:characters+armory' && /^Play=.+,Story=.+,Custom match=.+,Split screen=.+,Online=.+$/.test(lines.join()) && /profile-badge,nav-options$/.test(badge.corner) && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && /Guest/.test(shown) && shown.length > 5 && !badge.footer, `the main menu is Play (Play, Story, Custom match, Split screen, Online, a line under each), Make (MapMaker), Collect (Characters, Armory), with Profile (your name, Guest) and Options in the top corner, and sign-in leaves the bottom bar (${navGroups.join(' | ')}; ${lines.join(' | ')}; corner ${badge.corner}; "${badge.text}"; "${shown}")`);
   // The keyboard: Down walks every entry across the groups; E / Q jump to the next / previous group's first entry; O opens Options.
   const onNow = () => page.evaluate(() => document.querySelector('#menu .nav button.on')?.id);
   const walked = [await onNow()];
@@ -20393,10 +20393,24 @@ async function splitscreenFlow(browser) {
     const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
     window.__pad = pad;
     navigator.getGamepads = () => [pad, null, null, null];
+    // The loading screen while the screen is already split (noted as it happens: it is short on a fast machine).
+    const watch = () => {
+      const ls = document.getElementById('loading-screen');
+      const seat = document.querySelector('#hud.hud-seat');
+      if (ls && seat && !ls.hidden && document.querySelector('#hud.hud-split')) {
+        const r = ls.getBoundingClientRect();
+        window.__loadSplit = { top: r.top, height: r.height, width: r.width, page: [innerWidth, innerHeight], seat: getComputedStyle(seat).visibility };
+      }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
   });
   await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&seats=2`);
   const inPlay = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(180000) }).then(() => true, () => false);
   check(inPlay, 'a match with ?seats=2 starts');
+  // Loading is the whole screen's: over both views, the second player's HUD not shown until it is done.
+  const loading = await page.evaluate(() => window.__loadSplit ?? null);
+  check(!!loading && loading.top === 0 && loading.height === loading.page[1] && loading.width === loading.page[0] && loading.seat === 'hidden', `while loading, the loading screen covers the whole screen and the second view's HUD waits (${JSON.stringify(loading)})`);
   const sat = await page
     .waitForFunction(() => {
       const s = window.__couch?.seats?.[0];
@@ -20468,6 +20482,27 @@ async function splitscreenFlow(browser) {
   const own = { stamina, hurt };
   check(hurt.length === 2 && !hurt[0] && hurt[1] && stamina[1] === '37%' && stamina[0] !== '37%', `a hit on the second player shows in their view only, and their stamina on their own bar (${JSON.stringify(own)})`);
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-2.png` });
+  // The first player's weapon wheel opens in their own view, not over the whole screen.
+  {
+    await page.mouse.click(640, 180);
+    await page.waitForFunction(() => !!document.pointerLockElement, null, { timeout: T(10000) }).catch(() => {});
+    await page.keyboard.down('Tab');
+    await page.waitForFunction(() => window.__cs.input.wheelOpen && !!document.querySelector('#weapon-wheel .ww-ring')?.getBoundingClientRect().width, null, { timeout: T(8000) }).catch(() => {});
+    const wheel = await page.evaluate(() => {
+      const box = document.querySelectorAll('#hud')[0].getBoundingClientRect();
+      const w = document.getElementById('weapon-wheel')?.getBoundingClientRect();
+      const ring = document.querySelector('#weapon-wheel .ww-ring')?.getBoundingClientRect();
+      const inside = (r) => !!r && r.width > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+      return { open: window.__cs.input.wheelOpen, wheel: inside(w), ring: inside(ring), box: [box.top, box.height], ringH: ring ? Math.round(ring.height) : 0 };
+    });
+    await page.keyboard.up('Tab');
+    await page.waitForFunction(() => !window.__cs.input.wheelOpen, null, { timeout: T(5000) }).catch(() => {});
+    check(wheel.open && wheel.wheel && wheel.ring && wheel.ringH > 200, `the first player's weapon wheel opens inside their own view (${JSON.stringify(wheel)})`);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.pointerLockElement, null, { timeout: T(5000) }).catch(() => {});
+    await page.evaluate(() => document.getElementById('resume')?.click());
+    await page.waitForFunction(() => document.getElementById('pause').hidden, null, { timeout: T(5000) }).catch(() => {});
+  }
   // Pause (docs/SPLIT_SCREEN.md, section 2): the second player's Menu pauses everyone and the menu says who; their
   // controller drives it, but only the first player turns Reduce flashing off; their Menu resumes.
   {
@@ -20552,15 +20587,17 @@ async function splitscreenFlow(browser) {
     check(hud.length === 2 && hud.every((v) => v.minimap && /flag/i.test(v.status) && v.markers.length > 0 && v.markers.every((m) => /\d+ m/.test(m[0]) && m[1])) && errs.length === 0, `Capture the Flag with two players: each view has its own minimap, the flags' state and markers inside it (${JSON.stringify({ hud, errs })})`);
     // Hurt badly, the second player gets the warning at the edge of their view; the first, unhurt, does not.
     // An enemy right in front of them: their hit floats its damage in their view only.
-    await sim(page, (m, me, a) => {
+    const stage = async () => sim(page, (m, me, a) => {
       const c = m.slots[a.slot];
-      const foe = m.slots.find((s) => s && s !== c && s.faction !== c.faction);
+      const foe = m.slots.find((s) => s && s !== c && s.slot !== me.slot && s.faction !== c.faction && s.health > 0) ?? m.slots.find((s) => s && s !== c && s.faction !== c.faction);
       c.yaw = a.yaw;
+      c.pitch = 0;
       c.health = 15;
       foe.move = { ...foe.move, pos: { x: c.move.pos.x + Math.sin(a.yaw) * 1.6, y: c.move.pos.y, z: c.move.pos.z + Math.cos(a.yaw) * 1.6 }, velY: 0, grounded: true };
       foe.maxHealth = foe.health = 100000;
       foe.speedMul = 0;
     }, { slot: second, yaw: await page.evaluate(() => { const i = window.__couch.seats[0].seat.input; i.pitch = 0; return i.yaw; }) }).catch(() => {});
+    await stage();
     const warned = await page.waitForFunction(() => Number(getComputedStyle(document.querySelectorAll('#hud')[1].querySelector(':scope > #low-health') ?? document.body).opacity) > 0.1 && document.querySelectorAll('#hud')[1].querySelector(':scope > #low-health'), null, { timeout: T(15000) }).then(() => true, () => false);
     // Every number noted as it is first placed (it lives under a second: a later look can miss it).
     await page.evaluate(() => {
@@ -20577,7 +20614,8 @@ async function splitscreenFlow(browser) {
       });
     });
     let numbered = [];
-    for (let i = 0; i < 16 && !numbered.length; i++) {
+    for (let i = 0; i < 24 && !numbered.length; i++) {
+      if (i % 2 === 0) await stage();
       await page.evaluate((on) => (window.__autoInput1 = { buttons: on ? 2 : 0 }), i % 2 === 0);
       await page.waitForFunction(() => window.__dmg2[1].length > 0, null, { timeout: T(2500) }).catch(() => {});
       numbered = await page.evaluate(() => window.__dmg2[1]);
@@ -20587,6 +20625,19 @@ async function splitscreenFlow(browser) {
     const low = (await views()).map((v) => v.low);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-ctf.png` });
     check(warned && low[0] === 0 && low[1] > 0.1 && numbered.length > 0 && numbered.every((n) => n.inside && Number(n.text) > 0) && other.length === 0 && errs.length === 0, `the second player's low-health warning and damage numbers show in their view only (${JSON.stringify({ warned, low, numbered, other, errs })})`);
+    await context.close();
+  }
+  // The main menu's Split screen entry: Match setup for two players, on who plays with what.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    await page.goto(`${CLIENT}/?test=1`);
+    await page.waitForSelector('#nav-split', { timeout: T(60000) });
+    await page.click('#nav-split');
+    await page.waitForSelector('#setup-players-sum', { state: 'visible', timeout: T(20000) }).catch(() => {});
+    const menu = await page.evaluate(() => ({ tab: document.querySelector('.setup-tab.on')?.id ?? null, sum: document.getElementById('setup-players-sum')?.textContent ?? '', seats: document.querySelectorAll('#setup-couch-seats .couch-seat').length }));
+    check(menu.tab === 'setup-tab-players' && /^2 players/.test(menu.sum) && menu.seats === 2, `the menu's Split screen opens Match setup with two players, on the Players tab (${JSON.stringify(menu)})`);
     await context.close();
   }
   // One seat: the page as it always was.
