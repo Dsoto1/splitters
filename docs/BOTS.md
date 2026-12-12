@@ -1327,12 +1327,42 @@ Flag 4 v 4, five minutes, seeds 1-42, flags taken / captures / matches with a ca
 
 (One build's total over 42 matches moves by about 15 by chance.) So it was the runners' running and holding, each for
 about half, not the long shots. Why holding costs them was not pinned down further: letting a holding runner keep
-its sprint toward the goal instead (and hold) gave 159. modes.test.ts's bot-only capture is on seed 4 again.
+its sprint toward the goal instead (and hold) gave 159. (modes.test.ts's bot-only flag match has since become twelve
+matches counted together: a take in at least 10, a capture in at least 7.)
 
 The price, St. Jasper's Capture the Flag 32, seeds 42-44 (most of its bots are objective runners): targets lost and
 found again 79 a match with everyone holding, 219 now (about 257 before B2 on seed 42), state changes back within a
 second 673 to 778, median hold 0.95 to 0.66 s; stuck 0.65 to 0.50 a bot-minute, kills 46.9 to 47.0 a minute, rounds
 past 35 m 15 % both. Team Deathmatch has no such goals: its matches are tick for tick the same.
+
+### With fix 9 and noticing underneath (2026-12-12)
+
+Since these were built, main gained the bot review's fixes (docs/bots/2026-12-11-fixes3.md: fix 4 pickup claims, 5
+snipers, 9 `engageKeep`, 10 reading the fight) and this branch sits on lane A's noticing (notice.ts). Fix 9 is this
+section's B2 for a bot with an order goal: it keeps the bot's state through a short loss of its target. So each change
+here has a switch (`BOT_SWITCHES.travelRun`, `holdTarget`, `longShots`, all on; `BOT_OFF=` in `tools/bots/feel.ts` and
+bot-report), and they were measured against each other on the same seeds. With all three off a match plays as lane
+A's branch alone does (the same figures in an Atomic Court match and in twelve Bunker Cross flag matches). Means over
+seeds, three off → all on:
+
+| | sprint share | hold median | lost and found again | rounds past 35 m | kills/min |
+|---|---|---|---|---|---|
+| Atomic Court TDM 16, seeds 1-5 | | 0.37 → 0.80 s | 222 → 68 | 5 % → 2 % | 29.8 → 32.2 |
+| St. Jasper's TDM 32, seeds 1-3 | 4 % → 15 % | 0.53 → 0.93 s | 186 → 81 | 27 % → 12 % | 25.2 → 23.2 |
+| St. Jasper's CTF 32, seeds 1-3 | | | 193 → 204 | 37 % → 15 % | 43.3 → 41.7 |
+
+- **In Team Deathmatch the held target does the work**: fix 9 does not apply there (no order goals), and with
+  `holdTarget` off the figures fall back (Atomic Court: hold 0.40 s, 237 lost and found).
+- **In Capture the Flag fix 9 does it**: fights left for a moment and rejoined (engage to hold and back) are about 40
+  a match with fix 9 and over 300 without, whatever `holdTarget` is; most bots there are objective runners, which
+  neither run nor hold by this section's own rule ("Going for an objective"). The two complement each other and
+  neither undoes the other. Long shots still halve the rounds past 35 m there.
+- **A bot hit while it has no target** finds one as fast as before. St. Jasper's CTF 32, seeds 1-11: slow answers (over
+  2 s) 12.1 a match with the three off and 12.5 with them on (21 % and 24 % of 58 and 52 such hits a match); the
+  median over the matches reads 0.62 against 0.73 s because the quick cases (a target lost for a blink and found
+  again) are fewer, and one match's median swings from 0.3 to 1.5 s. (Three seeds alone read 0.50 against 0.97 s.)
+- Bunker Cross flag matches, 4 v 4, five minutes, seeds 1-24: a capture in 20 matches with the three off, 19 with them
+  on, 18 with fix 9 off; flags taken 114, 115 and 108.
 
 ## Bot debug view (Bot AI Phase D item 4)
 `?botdebug=1` on the page's address, in a match that runs in this browser (offline, MapMaker TEST, Host game: the
@@ -1731,7 +1761,8 @@ fall time. It is not in the nightly scorecard's suites.
 target): sprint share, mean speed, stops and stuck recoveries a bot-minute. In fights: how long a target is held,
 lose-and-refinds (the same target again within 3 s), states flipped back within a second, the first shot after a
 target, hit rate and rounds by range, kills a minute; and bot thinking a tick. It prints the summary and writes
-everything to `<out>/feel-<map>-<mode>-<bots>-<skill>-s<seed>.json`.
+everything to `<out>/feel-<map>-<mode>-<bots>-<skill>-s<seed>.json`. `BOT_OFF=holdTarget,engageKeep` (any of brain.ts
+`BOT_SWITCHES`) plays with those bot changes switched off, as in bot-report.
 
 ### Scorecard (Phase A)
 
