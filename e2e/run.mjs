@@ -5934,6 +5934,51 @@ async function editoradaptFlow(browser) {
   const u2 = await uStair();
   check(JSON.stringify(u2.s) === JSON.stringify(u0.s), `undo: the U as it was (${JSON.stringify(u2.s)})`);
 
+  // ---- (v67) A stair tower on open ground: a U stair, then the same U from Level 1 over it, carries it on up; a
+  // straight stair there is refused (the stairwell), saying which kinds carry on.
+  const towerAt = { x: 58, z: 58 };
+  const placeStair = (kind, level) =>
+    page.evaluate(
+      ([kind, level, at]) => {
+        const ed = window.__editor;
+        ed.setLevel(level, true);
+        ed.setTool({ kind: 'build', part: 'stair', style: 'door', stair: kind });
+        ed.build.stairDir = 'N';
+        const before = ed.history.revision;
+        ed.hoverPoint = { x: at.x, y: level * 4, z: at.z };
+        ed.build.update();
+        const card = ed.build.card();
+        ed.build.pointerDown(false);
+        ed.build.pointerUp();
+        return { built: ed.history.revision !== before, bad: card?.bad ?? null };
+      },
+      [kind, level, towerAt],
+    );
+  const towerOf = () =>
+    page.evaluate((at) => {
+      const ed = window.__editor;
+      const all = (ed.doc.setPieces ?? []).map((p) => ed.pieceDef(p.piece)?.building).filter(Boolean);
+      const b = all.at(-1);
+      return (b?.storeys ?? []).map((st) => [st.z, (st.stairs ?? []).map((q) => q.kind).join('+')]);
+    }, towerAt);
+  const t0 = await placeStair('u', 0);
+  const refused = await placeStair('straight', 1);
+  const t1 = await placeStair('u', 1);
+  const tower = await towerOf();
+  check(t0.built && t1.built && JSON.stringify(tower) === JSON.stringify([[0, 'u'], [1, 'u'], [2, '']]), `a U stair over the same U carries it on up: a stair on Ground and on Level 1, a landing on Level 2 (${JSON.stringify({ t0, t1, tower })})`);
+  check(!refused.built && /carries the one below on up/.test(refused.bad ?? ''), `a straight stair in its stairwell is refused, saying which stairs carry on (${JSON.stringify(refused)})`);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.build.stairDir = undefined;
+    ed.hoverPoint = null;
+    ed.setLevel(2, true);
+    ed.setTool({ kind: 'select' });
+  });
+  await look([70, 11, 44], [58, 4, 60]);
+  await shot('after-stair-tower');
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Control+z');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+
   // ---- Supports: a room drawn on Level 1 over open ground (x 40.. no: x -40..-28, z -12..-4) stands on posts.
   refused = await build([{ part: 'room', level: 1, from: [-38, -10], to: [-30, -6] }]);
   check(refused.length === 0, `a room on Level 1 over open ground (${refused.join('; ')})`);
