@@ -5872,6 +5872,68 @@ async function editoradaptFlow(browser) {
     window.__editor.hoverPoint = null;
   });
 
+  // ---- Stair options (v67): M turns the stair in hand the other hand; the Building card's row per stair sets its
+  // look, open treads and handrails in place.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setTool({ kind: 'build', part: 'stair', style: 'door', stair: 'l' });
+    ed.build.stairDir = 'N';
+    ed.hoverPoint = { x: -10, y: 0, z: -22 };
+    ed.build.update();
+  });
+  const handR = await page.evaluate(() => window.__editor.build.card());
+  await page.keyboard.press('m');
+  await page.waitForFunction(() => window.__editor.build.stairLeft === true, null, { timeout: T(5000) }).catch(() => {});
+  await page.evaluate(() => window.__editor.build.update());
+  const handL = await page.evaluate(() => window.__editor.build.card());
+  check(/Turns right/.test(JSON.stringify(handR)) && /Turns left/.test(JSON.stringify(handL)), `M turns the L in hand the other hand (${JSON.stringify([handR, handL])})`);
+  await page.keyboard.press('m');
+  await page.waitForFunction(() => window.__editor.build.stairLeft === false, null, { timeout: T(5000) }).catch(() => {});
+  await page.evaluate(() => {
+    window.__editor.build.stairDir = undefined;
+    window.__editor.hoverPoint = null;
+  });
+  const uStair = async () => {
+    const b = (await buildings()).find((b) => b.id === hall.id);
+    const stairs = b?.building.storeys.find((s) => s.z === 0)?.stairs ?? [];
+    const i = stairs.findIndex((s) => s.kind === 'u');
+    return { i, s: stairs[i], roles: b?.roles };
+  };
+  const u0 = await uStair();
+  await select(hall.id);
+  const uRow = `#ed-bld-stair-opts-0-${u0.i}`;
+  await page.waitForSelector(uRow, { timeout: T(5000) });
+  const stairIs = (want) =>
+    page
+      .waitForFunction(
+        ([id, want]) => {
+          const ed = window.__editor;
+          const p = (ed.doc.setPieces ?? []).find((p) => p.id === id);
+          const s = (ed.pieceDef(p?.piece)?.building?.storeys ?? []).flatMap((st) => st.stairs ?? []).find((s) => s.kind === 'u');
+          return s && Object.entries(want).every(([k, v]) => (s[k] ?? null) === v);
+        },
+        [hall.id, want],
+        { timeout: T(5000) },
+      )
+      .catch(() => {});
+  await page.selectOption(`${uRow} [data-opt="look"]`, 'wood');
+  await stairIs({ look: 'wood' });
+  await page.click(`${uRow} [data-opt="open"]`);
+  await stairIs({ open: true });
+  await page.click(`${uRow} [data-opt="rails"]`);
+  await stairIs({ rails: true });
+  const u1 = await uStair();
+  check(u1.s?.look === 'wood' && u1.s.open === true && u1.s.rails === true && u1.s.bay === u0.s.bay && (u1.roles.wood ?? 0) > (u0.roles.wood ?? 0), `the card's row makes the U wooden, open, with handrails, where it stood (${JSON.stringify({ was: u0, now: u1 })})`);
+  const optChecks = await page.textContent('#ed-bld-checks');
+  check(/✓ Walkable/.test(optChecks), `and the hall is still walkable (${optChecks})`);
+  await select(null);
+  await look([13, 1.7, -38.5], [7, 2.2, -31]);
+  await shot('after-stair-options');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Control+z');
+  await stairIs({ look: null, open: null, rails: null });
+  const u2 = await uStair();
+  check(JSON.stringify(u2.s) === JSON.stringify(u0.s), `undo: the U as it was (${JSON.stringify(u2.s)})`);
+
   // ---- Supports: a room drawn on Level 1 over open ground (x 40.. no: x -40..-28, z -12..-4) stands on posts.
   refused = await build([{ part: 'room', level: 1, from: [-38, -10], to: [-30, -6] }]);
   check(refused.length === 0, `a room on Level 1 over open ground (${refused.join('; ')})`);
