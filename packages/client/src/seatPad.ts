@@ -35,3 +35,12 @@ export function standardPads(): number[] {
   for (const g of navigator.getGamepads?.() ?? []) if (g?.connected && g.mapping === 'standard') out.push(g.index);
   return out;
 }
+
+/**
+ * Whether this device offers split screen (the menu's Split screen and Match setup's Players tab): a TV or a
+ * computer always; a phone or tablet (touch only) only while a controller is connected, as a seat after the first
+ * needs one (owner, 2026-12-11: an iPad with a pad can use it). `touch`: isTouchDevice(); `pads`: standardPads().length.
+ */
+export function splitScreenOffered(touch: boolean, pads: number): boolean {
+  return !touch || pads > 0;
+}
