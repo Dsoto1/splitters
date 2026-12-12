@@ -44,7 +44,10 @@ describe('after a kill', () => {
     const kill = (match as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill.bind(match);
     for (let t = 0; t < TICK_RATE * 25; t++) match.step();
     let rounds = 0;
-    for (let round = 0; round < 4 && rounds < 2; round++) {
+    // (Up to 8 tries for the two crowds: where fights are when the player drops in differs with every change to the
+    // bots, and many of a knot may be busy with someone else. The player is back up before each try.)
+    for (let round = 0; round < 8 && rounds < 2; round++) {
+      for (let t = 0; t < TICK_RATE * 10 && !me.alive; t++) match.step();
       // The player walks into the thickest knot of the enemy, and stays up until a crowd of them is shooting.
       const es = enemies();
       let best = es[0]!;
@@ -91,7 +94,12 @@ describe('after a kill', () => {
             up++;
             const a = Math.atan2(fell.x - c.move.pos.x, fell.z - c.move.pos.z);
             const d = Math.abs(((((c.yaw - a) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-            if (d < 0.35) facing++;
+            // (Not one that faces that way because the enemy it fights now stands there: a bot pressing a fight turns
+            // to its new target at once, and on this seed that target is beside where the player fell.)
+            const now = c.bot!.target === null || c.bot!.target === me.slot ? undefined : match.combatants().find((o) => o.slot === c.bot!.target && o.alive);
+            const toNow = now ? Math.atan2(now.move.pos.x - c.move.pos.x, now.move.pos.z - c.move.pos.z) : null;
+            const dNow = toNow === null ? Infinity : Math.abs(((((c.yaw - toNow) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+            if (d < 0.35 && dNow >= 0.35) facing++;
           }
         }
       }

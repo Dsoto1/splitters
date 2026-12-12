@@ -2524,7 +2524,10 @@ export class BotBrain {
     c.post = this.postScore(view, g);
     // More to do about an enemy that slipped away (Player Bots): wait on the angle (careful bots; whether the place is
     // in view is only looked up if waiting wins, below), or round by a side lane (flankers on their own, half the time).
-    const more = BOT_SWITCHES.moreChoices && !!lk && this.slot < NPC_ID_BASE && !this.berserker;
+    // (Not for someone who has fallen since: nobody waits on, or goes round to, a dead player's spot.)
+    const lks = this.lastKnownSlot;
+    const gone = lks >= 0 && (view.fallen ? view.fallen(lks) : !view.others.some((o) => o.slot === lks && o.alive));
+    const more = BOT_SWITCHES.moreChoices && !!lk && !gone && this.slot < NPC_ID_BASE && !this.berserker;
     c.sees = more;
     c.caution = this.caution;
     c.flank = more && this.flanker && !view.plan?.cluster && !g && ((lk!.tick * 31 + this.slot * 17) >>> 0) % 2 === 0;
