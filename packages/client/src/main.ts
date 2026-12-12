@@ -364,11 +364,14 @@ class App {
       const testDoc = testMap ? await loadBuiltInMap(testMap).catch(() => null) : null;
       if (testMap && testDoc && !maps.some((m) => m.key === testMap)) maps.push(loadedEntry(testMap, testDoc, { blurb: blurbOf(testDoc.metadata.description), modes: playableModes(testDoc), bots: botsFor(testDoc.metadata.recommendedPlayers) }));
       // The owner's published maps update the list as soon as the hub answers (the menu draws from it when opened).
-      void publishedMaps().then((p) => p.size && applyPublished(maps, p));
+      // (Each of the three below can end after Match Setup has drawn its list, e.g. Play pressed while the library is
+      // still moving into IndexedDB: the list is then drawn again, or the maps stayed out until the screen was left.)
+      const listed = (): void => this.front?.mapsChanged();
+      void publishedMaps().then((p) => p.size && (applyPublished(maps, p), listed()));
       // Your own maps (this browser's library) join under "Your maps" once it's open.
-      void initLocalMaps().then(() => maps.push(...ownMaps()));
+      void initLocalMaps().then(() => ownMaps().length && (maps.push(...ownMaps()), listed()));
       // The hub's Community Picks: their own tab in the map list (docs/COMMUNITY_MAPS.md).
-      void communityPicks().then((p) => maps.push(...p.map(pickEntry)));
+      void communityPicks().then((p) => p.length && (maps.push(...p.map(pickEntry)), listed()));
       // The home screen's featured map draws its plan: fetch that one map alongside the engine.
       const featured = maps.find((m) => m.key === 'sandgate') ?? maps[0];
       const [created] = await Promise.all([createEngine($<HTMLCanvasElement>('view')), loadFonts(), featured && capped(featured.load(), 5000)]);

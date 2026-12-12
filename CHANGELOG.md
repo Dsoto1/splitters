@@ -9,11 +9,14 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - **Out of the pool by its ladder:** a ladder standing in deep water (a pool's) can be climbed straight from the water; bots no longer stay stuck in St. Jasper's pool.
 - **No more torn ground round a basement open to the sky:** the ground by the edge of a basement room's roof at ground level (St. Jasper's, by the chapel) meets the roof instead of hanging over it with a light gap.
+- MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
 - Split screen for two: the second player has their own kill cam, and while out of play follows other players or flies the free camera (Y) in their own view.
 - Split screen for two: the second player sees their team's pings as markers in their own view (and pings with d-pad up), and has their own squad panel in Fireteams.
 - Split screen for two: the second player has their own weapon wheel (hold Y), and the pause menu's Respawn, Switch team and Spectate act for whoever paused.
+- **King of the Hill: bots stand on the hill:** part of a side holding the hill stays on it and fights from it, and a side that doesn't hold it goes onto it to take it back, so the hill is held or fought over most of the match instead of standing empty; the suggested score is 20 hill seconds a minute (200 in 10 minutes) to match.
+- **Bomb, Hostage Rescue and Elimination matches end by rounds, not the clock:** Match setup now suggests first to 4 rounds for Bomb and Hostage Rescue (first to 7 in 10 minutes almost always ran out of time), and the time for all three grows with the teams (15 minutes from 7 a side, 20 from 17); Elimination rounds run 150 s from 12 a side.
 - Split screen: its own entry on the main menu; the loading screen covers the whole screen until everyone is in; the weapon wheel opens in its player's own view.
 - Split screen for two: the second player has their own minimap, objective markers, low-health warning and damage numbers.
 - Split screen for two: the pause menu says who paused and any player's controller works in it; in Classes each player picks their class in their own view (d-pad and A on a controller).
@@ -26,6 +29,7 @@ made only on a commit that passed CI on a check branch.
 - **MapMaker, stair towers:** a U or spiral stair placed over the same stair on the floor below carries it on up, storey after storey (inside, a stairwell; outside in metal with open treads, a fire escape).
 - **MapMaker, outside stairs:** a stair built against the outside of a building, up to a floor already there, no longer removes that floor's wall or walls its own landing in, and the building's checks no longer call it blocked.
 - **MapMaker, building a house:** a door or window goes in the wall you point at (not the ground behind it); a stair says when it starts against a wall; walls are named from the house's own side; Erase says what it takes out; a wall under the hidden ceiling opens its card.
+- **Your maps always show in Custom match:** opening Play before your map library had finished loading could leave your own maps (and Community Picks) off the list until you left the screen and came back; the list now updates when they arrive.
 - **Bots play the gun they carry:** with a sniper's or marksman's rifle a bot takes high spots and calls out what it sees, with a machine gun or launcher it holds lanes where the enemy was seen and keeps firing on them, with a rifle it leads the push, and with an SMG or shotgun it flanks; a picked-up gun changes its job after a few seconds. With Classes on, class bots play their class (the Marksman snipes, Defence holds, Runner and Shade flank, the Medic stays with the push).
 - **MapMaker, building a house:** a door or window goes in the wall you point at (not the ground behind it); a stair says when it starts against a wall; walls are named from the house's own side; Erase says what it takes out; a wall under the hidden ceiling opens its card.
 - **Fixed: a bot drawn without its body** (only its gun, rail light and marker floating) after it took the body you left when you died with shadows on.
