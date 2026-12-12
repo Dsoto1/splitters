@@ -74,7 +74,13 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    side's wall line onto the floor beside it; the bay beside the landing must be in the building. The card's stair row:
    Steps off straight on / to the left / to the right (a side sets Long too; a short stair has no side: squeezed into
    two bays with a landing its treads were under 0.4 m, which the navmesh reads as a ledge, and no bot climbed it).
-   Still to come: width and a short steep stair, outside stairs.
+   **Two bays wide** (step 3): a straight stair's or ramp's `wide: true`. One flight 7 m across, over its bay and the
+   one to the right of the way it climbs (R turns it); its socket and stairwell take both columns, and on the floor
+   above it steps off into both bays past its top (no rail across either). The card's stair row: Wide (2 bays). A wide
+   stair goes straight on (choosing a side to step off to makes it single again).
+   Not built, and why: a short steep stair in one bay. A storey is 4 m; in one bay the treads would be 0.24 m, and the
+   navmesh reads treads under about 0.4 m as a ledge, so no bot could climb it (a Ladder is the one-bay way up).
+   Still to come: outside stairs.
 10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns
     on by itself). A basement's outer walls are retaining walls, no windows offered.
 11. **Style for the whole building.** With a building selected, the inspector's first row is **Style** (Collegiate
