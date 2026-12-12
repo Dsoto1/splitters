@@ -114,7 +114,18 @@ describe('tactical squads with team leaders push', () => {
     // 31 % / 19 % (assault squads at their spawn walking into the wall of a sunken bunker for its rocket launcher,
     // 26 and 22 stuck recoveries for the worst bot), progress 0.19 / 0.46. Now: idle 4 % / 13 %, progress 0.32 /
     // 0.42, looping 5 % / 1 %, first contact at 24 s / 16 s, worst bot 5 / 12 stuck recoveries.
-    const [assault, garrison] = pushStats('shingle_point', 20, 60, 1);
+    // Six matches (seeds 1-6), each figure the mean over them and the worst bot the worst of all six (owner,
+    // 2026-12-12: "count over seeds"); the limits are the single seed's, unchanged. Seed 1 alone sat at the edge of
+    // the seeds' spread (assault progress 0.235 on main 4e69d1dbc, 0.218 with the core-feel gun pass, limit 0.22).
+    // Measured means on that main, assault / garrison: progress 0.32 / 0.34, idle 3 % / 13 %, looping 1 % / 2 %,
+    // first contact 19 s / 17 s, worst bot 4 / 6 stuck recoveries.
+    const runs = [1, 2, 3, 4, 5, 6].map((seed) => pushStats('shingle_point', 20, 60, seed));
+    const over = (i: number): PushStats => {
+      const s = runs.map((r) => r[i]!);
+      const mean = (f: (x: PushStats) => number) => s.reduce((a, x) => a + f(x), 0) / s.length;
+      return { contact: mean((x) => x.contact), progress: mean((x) => x.progress), idle: mean((x) => x.idle), looping: mean((x) => x.looping), kills: s.reduce((a, x) => a + x.kills, 0), worstStuck: Math.max(...s.map((x) => x.worstStuck)) };
+    };
+    const [assault, garrison] = [over(0), over(1)];
     for (const side of [assault!, garrison!]) {
       // Measured hit shapes (2026-11-04): the garrison's first fights at 16 s go differently and the assault side's
       // first sight comes at 33 s (24 s on the old capsule).
@@ -136,5 +147,5 @@ describe('tactical squads with team leaders push', () => {
     // over seeds 1-5 it averages 0.27 (0.29 without), the assault side 0.38 (0.38).
     expect(garrison!.progress).toBeGreaterThan(0.18);
     expect(assault!.kills + garrison!.kills).toBeGreaterThan(0);
-  }, 180_000);
+  }, 600_000);
 });

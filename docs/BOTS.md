@@ -130,7 +130,13 @@ doesn't plan again until it is off it (`onLadderLeg`): a route planned there sta
 bot (its route refreshed every half second) climbed back to that end and dithered there, and the bots behind piled in
 (Iron Maw's pit ladder: one bot for 111 s). A squad's single file doesn't hold at a ladder (spacing never did: bodies
 don't block each other). A bot going for a pickup whose next leg is a ladder with two or more teammates at its end or
-on it leaves that pickup for 20 s (`ladderBusy`). `tools/bots/ladders.ts` measures waits and crowds per ladder. A ladder in reach wins over swimming (movement.ts `stepMovement`, 2026-12-12): before, chest-deep water took the ladder away, so a pool's ladder (St. Jasper's: water 1.4 m deep, its deck 1.5 m up, one ladder out) could not be climbed from the water and bots routed to it stayed there for good; `botPoolLadder.test.ts` drops a bot in that pool and has it on the deck within 30 s (about 16 s).
+on it leaves that pickup for 20 s (`ladderBusy`). `tools/bots/ladders.ts` measures waits and crowds per ladder.
+On a ladder's rungs, or at its end with the ladder as the leg ahead (`onSteepLeg`), a bot looks straight the way the
+ladder goes: no glances, pre-aims, corner checks or room clearing (2026-12-11). A ladder takes a body from the ground
+only when it walks in facing it (`LADDER_FACING`, within 60°: docs/GUNPLAY_SPEC.md, "Ladders"), and on the rungs a look
+away climbs back down: a bot checking corners at the foot of Iron Maw's pit ladder turned a full circle on its first
+rungs, and with the facing rule got on and off three times. Now it is climbing 1.4 s sooner than before the rule.
+A ladder in reach wins over swimming (movement.ts `stepMovement`, 2026-12-12): before, chest-deep water took the ladder away, so a pool's ladder (St. Jasper's: water 1.4 m deep, its deck 1.5 m up, one ladder out) could not be climbed from the water and bots routed to it stayed there for good; `botPoolLadder.test.ts` drops a bot in that pool and has it on the deck within 30 s (about 16 s). It still takes the facing rule above at the ladder's foot.
 
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
@@ -1425,7 +1431,7 @@ Bots use the two movement moves (docs/GUNPLAY_SPEC.md section 27, "Slide and pee
 players (`bots/brain.ts` `inCover`):
 
 - **Slide into cover.** Sprinting into cover under fire, a bot with the stamina for it (0.3 of the bar) may slide the
-  last 2.6-5.5 m: one try per cover spot, taken 40-80 % of the time by its tactical sense. It holds crouch for the
+  last 3.4-7 m (2.6-5.5 m until 2026-12-11, when the slide grew from 4.6 m to 6 m): one try per cover spot, taken 40-80 % of the time by its tactical sense. It holds crouch for the
   slide, so it lands crouched behind the cover, where the hide phase wants it. A slide the match refuses (no stamina,
   in the air) is just a crouch.
 - **Peek from cover.** Round tall cover, the peek steps out 0.8 m instead of 1.1 m and leans the rest of the way, to the

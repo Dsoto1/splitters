@@ -65,6 +65,37 @@ export function applyHitmarker(style: HitmarkerStyle = hitmarkerSetting()): void
   if (el) el.dataset.style = style;
 }
 
+/** How long the armour-break marker stays up (ms): its CSS animation's length (style.css `#armor-break`), calm or not. */
+export const ARMOR_BREAK_MS = 420;
+let breakTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Your round broke someone's armour (GUNPLAY_SPEC §21): a marker of its own on the crosshair, four armour-blue corner
+ * pieces that come apart from the hit marker's place and fade (style.css `#armor-break`), with the hit marker's own
+ * armour square still under it. Small and on the crosshair only: nothing flashes, and with Reduce flashing on
+ * (`html.calm`) the pieces don't move, they ease in and out dimmer. Its own element beside `#hitmarker` (made on first
+ * use), so a hit or kill marker restarting doesn't cut it short; hit markers switched off (Options) hide it too.
+ */
+export function showArmorBreak(): void {
+  if (typeof document === 'undefined') return;
+  let el = document.getElementById('armor-break');
+  if (!el) {
+    const mark = document.getElementById('hitmarker');
+    if (!mark) return;
+    el = document.createElement('div');
+    el.id = 'armor-break';
+    el.setAttribute('aria-hidden', 'true');
+    mark.after(el);
+  }
+  // Restart it on a second break while the first still shows.
+  el.classList.remove('on');
+  void el.offsetWidth;
+  el.classList.add('on');
+  clearTimeout(breakTimer);
+  const shown = el;
+  breakTimer = setTimeout(() => shown.classList.remove('on'), ARMOR_BREAK_MS);
+}
+
 /** Markers over players' heads (Options): allies in a chosen colour, enemies optionally in red. */
 export interface MarkerSetting {
   /** 'team' uses your team's own colour. */

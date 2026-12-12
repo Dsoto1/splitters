@@ -8,7 +8,7 @@ import { passageLinks } from './passages.ts';
 import { CHUTE_GLIDER, CHUTE_PARACHUTE, chuteVelY, chuteWish, wantsChute, type ChuteKind } from './parachute.ts';
 import { grabZipline, rideZipline, startRide, ziplineLinks, mapZiplines, type Zipline } from './zipline.ts';
 import { hypot } from '../math.ts';
-import { MANTLE, SLIDE, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks, mantleLedge } from './moves.ts';
+import { JUMP_FEEL, MANTLE, MOVE_CARRY, SLIDE, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks, mantleLedge } from './moves.ts';
 
 // The buttons, the input and the quick messages live in inputs.ts (the menu reads them without the movement code).
 import { BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, ALL_BUTTONS, type PlayerInput, type PingKind } from './inputs.ts';
@@ -37,7 +37,7 @@ export interface MoveState {
   sprint?: boolean;
   /** Ran dry: no sprinting until stamina is back to SPRINT.restart. */
   winded?: boolean;
-  /** On a ladder this tick. */
+  /** On a ladder this tick. (Not in the snapshot; the next tick reads it: LOCAL_MOVE_FIELDS.) */
   climb?: boolean;
   /** Double jumps (MoveEnv.airJumps): jumps made since leaving the ground, and whether jump was held last tick. */
   airJumps?: number;
@@ -67,6 +67,22 @@ export interface MoveState {
    */
   dodge?: number;
   roll?: boolean;
+  /**
+   * A slide ended at a sprint (sprint and forward held): you are up and running, and the crouch that slid is spent, so
+   * crouch counts for nothing until it is let go (crouch is a toggle on the keyboard: it would otherwise leave you
+   * crouch-walking with sprint held). Not in the snapshot: the client keeps its own (LOCAL_MOVE_FIELDS).
+   */
+  up?: boolean;
+  /**
+   * Jump forgiveness (sim/moves.ts JUMP_FEEL; none of it in the snapshot: LOCAL_MOVE_FIELDS). `jd`: jump was down last
+   * tick (a press is down now and not then). `jb`: ticks left in which a press made in the air still jumps on landing.
+   * `coy`: ticks of grace left after walking off a ledge, in which jump still jumps. `mh`: jump has been held since a
+   * mantle or vault, so landing with it still down doesn't hop.
+   */
+  jd?: boolean;
+  jb?: number;
+  coy?: number;
+  mh?: boolean;
   /** Leaning (peek): steps, -LEAN.steps (full left) .. LEAN.steps (full right); absent upright (sim/moves.ts). */
   lean?: number;
 }
@@ -164,13 +180,28 @@ export interface Ladder {
 /** Climbing speed on a ladder (m/s). */
 export const CLIMB_SPEED = 3.2;
 
+/**
+ * From the ground a ladder takes you only when you walk into it facing it: the look within 60° of straight at it (this
+ * is the cosine). Walking along its wall past it, or backing or strafing across it, is plain walking (it lifted you
+ * 1.8 m and cost a quarter of a second: core-feel review 2026-12-11, M5). On the rungs the old rule stands: forward
+ * climbs unless you look well down or away.
+ */
+export const LADDER_FACING = 0.5;
+/** On its rungs a ladder holds you this much further out from its face and to its sides than it takes you from (m). */
+export const LADDER_HOLD = 0.12;
+
 /** The ladders of a map (shared by the server and client prediction). */
 export function mapLadders(entities: readonly { kind: string; position: [number, number, number]; yaw?: number; height?: number; width?: number }[]): Ladder[] {
   return entities.filter((e) => e.kind === 'ladder').map((e) => ({ pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, yaw: e.yaw ?? 0, height: e.height ?? 4, width: e.width ?? 0.9 }));
 }
 
-/** The ladder a player standing at `feet` is on (within reach of its face), if any. */
-export function ladderAt(ladders: readonly Ladder[], feet: Vec3): Ladder | null {
+/**
+ * The ladder a player standing at `feet` is on (within reach of its face), if any. `on`: already on a ladder, which
+ * holds a little further out and to the sides (LADDER_HOLD), so a body hanging at the very edge of its reach doesn't
+ * drop off and catch it again as it drifts.
+ */
+export function ladderAt(ladders: readonly Ladder[], feet: Vec3, on = false): Ladder | null {
+  const hold = on ? LADDER_HOLD : 0;
   for (const l of ladders) {
     const fx = Math.sin(l.yaw);
     const fz = Math.cos(l.yaw);
@@ -178,7 +209,7 @@ export function ladderAt(ladders: readonly Ladder[], feet: Vec3): Ladder | null 
     const dz = feet.z - l.pos.z;
     const out = dx * fx + dz * fz;
     const side = dx * fz - dz * fx;
-    if (out < -0.3 || out > 0.75 || Math.abs(side) > l.width / 2 + 0.2) continue;
+    if (out < -0.3 || out > 0.75 + hold || Math.abs(side) > l.width / 2 + 0.2 + hold) continue;
     if (feet.y < l.pos.y - 0.2 || feet.y > l.pos.y + l.height + 0.5) continue;
     return l;
   }
@@ -235,7 +266,8 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   }
   const baseSpeed = speedScale;
   // Stance: what you ask for, unless there's no room to stand (or crouch) up. Jumping gets you up first.
-  let jumpPressed = (input.buttons & BUTTON_JUMP) !== 0;
+  const jumpDown = (input.buttons & BUTTON_JUMP) !== 0;
+  let jumpPressed = jumpDown;
   // Mid-roll, jump does nothing (the roll runs its course).
   if (state.dodge && state.roll) jumpPressed = false;
   const k = env.scale ?? 1;
@@ -243,7 +275,9 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   const radius = PLAYER.radius * k;
   const was = stanceOf(state);
   const loco = env.locomotion;
-  let want: Stance = stanceFor(loco, input.buttons & BUTTON_PRONE ? 2 : input.buttons & BUTTON_CROUCH ? 1 : 0);
+  // (A crouch spent on a slide that ended at a sprint counts for nothing until it is let go: MoveState.up.)
+  let up = !!state.up && (input.buttons & BUTTON_CROUCH) !== 0 && (input.buttons & BUTTON_PRONE) === 0;
+  let want: Stance = stanceFor(loco, input.buttons & BUTTON_PRONE ? 2 : input.buttons & BUTTON_CROUCH && !up ? 1 : 0);
   if (jumpPressed && was > 0) {
     want = 0;
     jumpPressed = false;
@@ -278,7 +312,14 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   // In liquid: swimming once it's up to your chest, wading before that. On a ladder: climbing, in deep water too (a
   // pool's ladder stands on the pool's floor: swimming took it away, so a body at its foot, bots above all, stayed in
   // the water; St. Jasper's pool, 2026-12-12).
-  const ladder = env.ladders?.length ? ladderAt(env.ladders, state.pos) : null;
+  let ladder = env.ladders?.length ? ladderAt(env.ladders, state.pos, !!state.climb) : null;
+  // Standing on the ground at one, it is only yours by walking into it facing it (LADDER_FACING): otherwise you walk.
+  // (Just off its rungs, a foot on the ground at its foot or its top's lip, you are still on it until you walk on.)
+  if (ladder && state.grounded) {
+    const facing = -(Math.sin(input.yaw) * Math.sin(ladder.yaw) + Math.cos(input.yaw) * Math.cos(ladder.yaw));
+    const climbsUp = input.forward > 0.3 && input.pitch > -0.6 && facing > -0.2;
+    if (climbsUp ? facing <= LADDER_FACING : !state.climb) ladder = null;
+  }
   const chest = !ladder && env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + SWIM_DEPTH, z: state.pos.z }) : null;
   // The slide (sim/moves.ts): from a sprint, a fresh crouch on the ground starts it, if the stamina is there; it goes
   // on while crouch is held and you stay on the ground, and ends crouched.
@@ -287,7 +328,11 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   let slide = state.slide ?? 0;
   const footing = state.grounded && !chest && !ladder && !state.chute;
   const slideStart = !slide && !!state.sprint && was === 0 && want === 1 && stance === 1 && footing && canStartMove(SLIDE, stamina, winded, moveCd, env.stamina ?? 1);
+  // A slide let go of early (crouch released, a jump, no footing): its momentum is handed over below, once the legs' own
+  // speed this tick is known.
+  let slideCut = false;
   if (slide && !(want === 1 && stance === 1 && footing)) {
+    slideCut = true;
     slide = 0;
     moveCd = Math.round(SLIDE.cooldown / dt);
   } else if (slideStart || slide) slide++;
@@ -339,8 +384,30 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   }
   const feet = chest ?? (env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + 0.1, z: state.pos.z }) : null);
   const wet = chest ? LIQUID_SPECS[chest.liquid].swim : feet ? LIQUID_SPECS[feet.liquid].wade : 1;
+  // The way the legs go (a unit vector at full input) for a move's hand-over (carriedPush).
+  const ux = wx;
+  const uz = wz;
   wx *= PLAYER.runSpeed * speedScale * wet;
   wz *= PLAYER.runSpeed * speedScale * wet;
+  // What the legs will run at once a move is over, in stance `st`, with this input: a sprint if one is asked for and can
+  // be had, else the weapon's pace.
+  const legsAfter = (st: Stance): number => {
+    const sprints = !aiming && (input.buttons & BUTTON_SPRINT) !== 0 && (input.buttons & BUTTON_FIRE) === 0 && input.forward > 0.3 && st === 0 && !winded && stamina > 0;
+    return PLAYER.runSpeed * baseSpeed * STANCES[st].speed * (sprints ? SPRINT.speed : (env.weaponMove ?? 1)) * (aiming ? ADS_SPEED : 1) * wet;
+  };
+  /**
+   * The share of a move's push (`vx`, `vz`, total speed `v`: a slide, a dodge-step, a roll) kept when the legs take over
+   * at `legs` m/s: only what is over the legs' own speed the way the push goes, and never more than brings legs and
+   * push together to MOVE_CARRY x a sprint. So a move never hands over more speed than it had, and a slide (or
+   * dodge-step) into a jump is a little faster than a sprint, not twice as fast (it stacked on the sprint, 2026-12-11).
+   */
+  const carried = (v: number, legs: number): number => {
+    const p = hypot(vx, vz);
+    if (p < 1e-6) return 0;
+    const along = Math.max(0, (ux * vx + uz * vz) / p) * legs;
+    const cap = PLAYER.runSpeed * baseSpeed * SPRINT.speed * MOVE_CARRY * wet;
+    return Math.max(0, Math.min(v, cap) - along) / p;
+  };
 
   // Push velocity. On a slick surface (traction < 1) running feeds momentum instead of moving you directly, so you slide.
   let vx = state.vx ?? 0;
@@ -352,6 +419,12 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     const l = hypot(wx, wz);
     vx += l > 1e-6 ? (wx / l) * slideFrom : sin * slideFrom;
     vz += l > 1e-6 ? (wz / l) * slideFrom : cos * slideFrom;
+  }
+  if (slideCut) {
+    // The slide's speed was its push and its share of the crouch walk's steering.
+    const keep = carried(hypot(vx, vz) + PLAYER.runSpeed * baseSpeed * STANCES[1].speed * SLIDE.control * wet, hypot(wx, wz));
+    vx *= keep;
+    vz *= keep;
   }
   if (slide) {
     wx *= SLIDE.control;
@@ -384,13 +457,20 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   // (not with a jetpack, which jump fires) or by itself when the automatic opener is armed.
   // A double jump still in hand takes a fresh press before the cord does.
   const canAirJump = !!env.airJumps && !state.jumpHeld && (state.airJumps ?? 0) < env.airJumps;
+  // Jump forgiveness (JUMP_FEEL): the grace left after walking off a ledge, a press buffered in the air, and a jump
+  // held since a mantle (which doesn't hop again where it lands).
+  const coyote = state.grounded ? 0 : (state.coy ?? 0);
+  const buffer = state.jb ?? 0;
+  const mantleHeld = !!state.mh && jumpDown;
+  let mantled = false;
+  let hopped = false;
   let chute: ChuteKind | undefined = state.chute;
   let drop = !!state.drop;
   if (state.grounded || chest || ladder) {
     chute = undefined;
     drop = false;
   } else if (chute && input.buttons & BUTTON_CROUCH && !env.autoChute) chute = undefined;
-  else if (!chute && wantsChute(physics, state.pos, velY, jump && !env.jet && !env.jetpack && !canAirJump, drop || !!env.autoChute)) chute = env.glider ? CHUTE_GLIDER : CHUTE_PARACHUTE;
+  else if (!chute && wantsChute(physics, state.pos, velY, jump && !env.jet && !env.jetpack && !canAirJump && coyote <= 0, drop || !!env.autoChute)) chute = env.glider ? CHUTE_GLIDER : CHUTE_PARACHUTE;
   if (chute) drop = false;
   if (ladder) {
     // On a ladder: walking into it climbs (looking well down, or backing off, climbs down), no gravity,
@@ -442,8 +522,12 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
         vx = quantize(vx + sin * (push - along));
         vz = quantize(vz + cos * (push - along));
       }
-    } else if (state.grounded && jump) velY = PLAYER.jumpSpeed * (env.jump ?? 1);
-    else if (jump && env.airJumps && !state.grounded && !state.jumpHeld && (state.airJumps ?? 0) < env.airJumps) {
+      mantled = true;
+    } else if ((state.grounded || coyote > 0) && ((jump && !mantleHeld) || (buffer > 0 && state.grounded && stance === 0 && !state.dodge))) {
+      // A jump: from the ground, or within the grace after walking off a ledge; pressed now, or a moment before landing.
+      velY = PLAYER.jumpSpeed * (env.jump ?? 1);
+      hopped = true;
+    } else if (jump && env.airJumps && !state.grounded && !state.jumpHeld && (state.airJumps ?? 0) < env.airJumps) {
       // Double jump: a fresh press in the air kicks you up again.
       velY = PLAYER.jumpSpeed * 0.9 * (env.jump ?? 1);
       airJumped = 1;
@@ -490,9 +574,11 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     if (next <= PLAYER.runSpeed * SLIDE.endSpeed * baseSpeed || slide >= Math.round(SLIDE.maxSeconds / dt) || blocked || !grounded) {
       slide = 0;
       moveCd = Math.round(SLIDE.cooldown / dt);
-      // Into the crouch walk without a lurch: the legs take back their full share of the speed, so the push keeps
-      // only what is over a crouch walk (and none against a wall).
-      const keep = blocked || v < 1e-6 ? 0 : Math.max(0, v - PLAYER.runSpeed * STANCES[1].speed * baseSpeed) / v;
+      // With sprint and forward still held it ends up and running (the crouch is spent: MoveState.up); otherwise in a
+      // crouch. Either way without a lurch: the legs take back their full share of the speed, so the push keeps only
+      // what is over theirs (and none against a wall).
+      up = (input.buttons & BUTTON_SPRINT) !== 0 && input.forward > 0.3;
+      const keep = blocked || v < 1e-6 ? 0 : carried(v, legsAfter(up ? 0 : 1));
       vx *= keep;
       vz *= keep;
     } else if (v > 1e-6) {
@@ -511,10 +597,26 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
       dodge = 0;
       moveCd = Math.round(dodgeMove(kind).cooldown / dt);
       const v = hypot(vx, vz);
-      const keep = blocked || v < 1e-6 ? 0 : !grounded ? dodgeMove(kind).air : roll ? Math.max(0, v - PLAYER.runSpeed * STANCES[1].speed * baseSpeed) / v : 1;
+      // What the legs do next: after a roll, crouched if crouch is still on (or there is no room to stand).
+      const after: Stance = roll ? (want >= 1 ? 1 : 0) : stance;
+      const keep = blocked || v < 1e-6 ? 0 : !grounded ? Math.min(dodgeMove(kind).air, carried(v, legsAfter(after))) : carried(v, legsAfter(after));
       vx *= keep;
       vz *= keep;
     }
+  }
+  // Jump forgiveness, for the next tick. The grace starts when the ground goes from under you (not a jump, a mantle, a
+  // launch: those leave it going up) and runs down in the air. A press in the air that did nothing (no double jump, jet,
+  // mantle; not on a ladder, swimming, under a canopy or mid-roll) is kept JUMP_FEEL.buffer ticks.
+  let coy = 0;
+  let jb = 0;
+  if (!ladder && !chest && !chute) {
+    if (!grounded) {
+      if (state.grounded) coy = velY <= 0 && !hopped && !mantled ? JUMP_FEEL.coyote : 0;
+      else coy = hopped || mantled || airJumped ? 0 : Math.max(0, coyote - 1);
+    }
+    // (Kept through the tick that lands; used, or dropped, on the first tick that starts on the ground.)
+    const spare = jumpDown && !state.jd && !state.grounded && !hopped && !mantled && !airJumped && !jet && !(state.dodge && state.roll);
+    jb = spare ? JUMP_FEEL.buffer : hopped || state.grounded ? 0 : Math.max(0, buffer - 1);
   }
   const decay = slide || dodge ? 1 : grounded ? (traction < 1 ? 0.975 : 0.86) : chute ? CHUTE_PUSH_DECAY : AIR_PUSH_DECAY;
   vx = Math.abs(vx * decay) < 0.02 ? 0 : quantize(vx * decay);
@@ -546,6 +648,11 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     moveCd: undefined,
     dodge: undefined,
     roll: undefined,
+    up: undefined,
+    jd: undefined,
+    jb: undefined,
+    coy: undefined,
+    mh: undefined,
     lean: undefined,
   };
   if (vx || vz) {
@@ -570,8 +677,33 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     out.dodge = dodge;
     if (roll) out.roll = true;
   }
+  if (up) out.up = true;
+  if (jumpDown) out.jd = true;
+  if (jb) out.jb = jb;
+  if (coy) out.coy = coy;
+  if (mantled || mantleHeld) out.mh = true;
   if (lean) out.lean = lean;
   return out;
+}
+
+/**
+ * The parts of a move state a snapshot doesn't carry (short-lived, and only their own player's prediction needs them):
+ * client prediction keeps its own, as it stood after each input, and puts it back on the state a snapshot gives it
+ * before replaying the inputs the host hasn't seen (withLocalMove). So they need nothing on the wire.
+ */
+export const LOCAL_MOVE_FIELDS = ['up', 'climb', 'jd', 'jb', 'coy', 'mh'] as const;
+export type LocalMove = Pick<MoveState, (typeof LOCAL_MOVE_FIELDS)[number]>;
+
+/** A state's local fields (LOCAL_MOVE_FIELDS), or undefined when it has none set. */
+export function localMoveOf(s: MoveState): LocalMove | undefined {
+  let out: LocalMove | undefined;
+  for (const k of LOCAL_MOVE_FIELDS) if (s[k]) (out ??= {})[k] = s[k] as never;
+  return out;
+}
+
+/** A state from a snapshot with the local fields the client had after the same input. */
+export function withLocalMove(s: MoveState, local: LocalMove | undefined): MoveState {
+  return local ? { ...s, ...local } : s;
 }
 
 /** Under a canopy, momentum (a jump out of a moving plane) bleeds off faster than in free fall. */
