@@ -49,6 +49,24 @@ export function selectLiveCandidates(scene: Scene, skipParked = false): () => vo
   };
 }
 
+/**
+ * A mesh whose material never changes once it is built, for freezeStaticMaterials (the root's name says what it is):
+ * - the level and the props (`map_`, `prop_`, `static_`), with a frozen world matrix;
+ * - (core-feel pass, speed, 2026-12-12; `tools/perf/frozen-census.mjs`) trees and shrubs (`env_`, their hidden templates
+ *   `env_tpl_` too), grass and flowers (`foliage_`), paths (`path_`) and the backdrop's merged props (`backdrop_merged_`).
+ *   Wind, fading at range and the grass bending are their plugins' uniforms and per-copy buffers, bound on every draw
+ *   whether the material is frozen or not; nothing sets their colours, textures or alpha after they are made.
+ * Not: anything skinned; the sky box and the clouds (the day cycle and smoke change them); characters and held guns
+ * (hit flashes, fades, finishes); set pieces' fixtures; glass; effects.
+ */
+export function neverChangesMaterial(m: AbstractMesh): boolean {
+  if (m.skeleton || m.infiniteDistance) return false;
+  let root: { name: string; parent: unknown } = m;
+  while (root.parent) root = root.parent as typeof root;
+  if (/^(env_|foliage_|path_|backdrop_merged_)/.test(root.name)) return true;
+  return m.isWorldMatrixFrozen && /^(map_|prop_|static_)/.test(root.name);
+}
+
 /** Frames a static mesh's material waits after the mesh comes (shadows and the like are set on it in its first frames). */
 const SETTLE_FRAMES = 120;
 /** Materials are looked at for freezing this often (frames). */

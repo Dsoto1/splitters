@@ -3,7 +3,9 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { selectLiveCandidates } from '../src/game/meshSelection.ts';
+import { freezeStaticMaterials, neverChangesMaterial, selectLiveCandidates } from '../src/game/meshSelection.ts';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Skeleton } from '@babylonjs/core/Bones/skeleton';
 import { parkSource } from '../src/content/parked.ts';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -67,5 +69,67 @@ describe('active-mesh candidates', () => {
     expect(scene2.getActiveMeshCandidates().length).toBe(1);
     scene.dispose();
     scene2.dispose();
+  });
+});
+
+describe('materials frozen', () => {
+  it('are the level, props, trees, foliage, paths and merged backdrop; not skinned, the sky, characters, guns, glass or fixtures', () => {
+    const scene = new Scene(new NullEngine());
+    const mesh = (name: string, frozen = false, under?: string) => {
+      const m = new Mesh(name, scene);
+      if (under) m.parent = new TransformNode(under, scene);
+      if (frozen) m.freezeWorldMatrix();
+      return m;
+    };
+    for (const n of ['env_broadleaf.oak.summer_l0_p1_0:0', 'env_tpl_env.oak.glb_0_0', 'foliage_env.grass.clump_0_x', 'path_osm_3_0', 'backdrop_merged_0_kit_stone_0:0']) expect(neverChangesMaterial(mesh(n)), n).toBe(true);
+    expect(neverChangesMaterial(mesh('map_merged_1_0:0', true))).toBe(true);
+    expect(neverChangesMaterial(mesh('lod0', true, 'static_guns/ak.glb'))).toBe(true);
+    // The level's and props' own rule is unchanged: only with a frozen world matrix.
+    expect(neverChangesMaterial(mesh('map_merged_1_0:0'))).toBe(false);
+    for (const n of ['backdrop_sky', 'backdrop_ground', 'cloud_layer', 'meshy_dale', 'held_3_static_guns/ak.glb_0', 'glass_panes_2', 'sc_fixtures_scmat_1', 'pickupBatch_0_pickupShape_1']) expect(neverChangesMaterial(mesh(n, true)), n).toBe(false);
+    const sky = mesh('backdrop_merged_sky');
+    sky.infiniteDistance = true;
+    expect(neverChangesMaterial(sky)).toBe(false);
+    const skinned = mesh('env_flag');
+    skinned.skeleton = new Skeleton('s', 's', scene);
+    expect(neverChangesMaterial(skinned)).toBe(false);
+    scene.dispose();
+  });
+
+  it('a tree material freezes once its meshes have settled, stays live while a character shares it, and thaws for a new batch', async () => {
+    const scene = new Scene(new NullEngine());
+    const stop = freezeStaticMaterials(scene, neverChangesMaterial);
+    const leaf = new StandardMaterial('env_leaf', scene);
+    const shared = new StandardMaterial('shared', scene);
+    const a = new Mesh('env_oak_l0_p1_0:0', scene);
+    a.material = leaf;
+    const b = new Mesh('foliage_grass_0', scene);
+    b.material = shared;
+    const body = new Mesh('meshy_dale', scene);
+    body.material = shared;
+    const frames = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        (scene as unknown as { _frameId: number })._frameId++;
+        scene.onAfterRenderObservable.notifyObservers(null as never);
+      }
+    };
+    // (Babylon tells of a new mesh a moment after it is made.)
+    const told = () => new Promise((r) => setTimeout(r, 20));
+    await told();
+    frames(60);
+    expect(leaf.isFrozen).toBe(false);
+    frames(180);
+    expect(leaf.isFrozen).toBe(true);
+    expect(shared.isFrozen).toBe(false);
+    // A new batch of the same trees (made as the camera walks): the material is worked out for it, then frozen again.
+    const c = new Mesh('env_oak_l1_p1_1:0', scene);
+    c.material = leaf;
+    await told();
+    expect(leaf.isFrozen).toBe(false);
+    frames(240);
+    expect(leaf.isFrozen).toBe(true);
+    stop();
+    expect(leaf.isFrozen).toBe(false);
+    scene.dispose();
   });
 });
