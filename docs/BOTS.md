@@ -948,7 +948,9 @@ action began. Before this work, any of the three was seen as soon as one ray rea
 
 **At once:** within `instant` 4 m; an enemy who fired within earshot (their shot's noise within its range, the last
 0.5 s) or whose shot hit or passed within 2.5 m of the bot (`gaveAway`); a vehicle, turret or machine; anyone it noticed
-and has seen within its memory (`memorySeconds`). The meter drains at `decay` 0.3 a second out of sight. NPCs
+and has seen within its memory (`memorySeconds`); in a big match (one whose bots steer between thinks), a bot already
+fighting notices anyone within `close` 12 m (a brawl: its meter would fill in a look or two anyway, and a 96-bot clump
+then costs a tick what it did before noticing). The meter drains at `decay` 0.3 a second out of sight. NPCs
 (campaign, encounters, horde) keep seeing at once.
 
 **"Huh?":** a meter past `glance` 0.4 draws a look toward where the enemy showed from a bot that isn't busy (within

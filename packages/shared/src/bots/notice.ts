@@ -10,7 +10,8 @@ import { TICK_RATE } from '../sim/constants.ts';
  * How fast it fills (a second) is NOTICE.base times one factor for each of: how far, where in the bot's view (sideways
  * and up or down), how much of the enemy shows, how they move, their stance, the bot's skill tier and how alert it is.
  * Some sightings fill it at once (BotBrain.noticeNow): very close, the enemy firing within earshot, a hit or a near
- * miss from them, a vehicle or a machine, and anyone it noticed and saw within its memory.
+ * miss from them, a vehicle or a machine, anyone it noticed and saw within its memory, and (a big match, already
+ * fighting) anyone within `close`.
  *
  * Every number lives in NOTICE: tune there (and in each tier's `noticeRate`, profile.ts), not in the brain.
  */
