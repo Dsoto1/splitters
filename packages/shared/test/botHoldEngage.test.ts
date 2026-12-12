@@ -51,6 +51,13 @@ describe('hold/engage hysteresis (fix 9)', () => {
     expect(b.keepEngaged(defend, t)).toBe(false);
   });
 
+  it('a map\'s NPCs (slots from 1000) fight as their encounter tells them: no hysteresis', () => {
+    const b = new BotBrain(1000, { ...CORE_BOT_PROFILES[3]!, tags: [] }, BOT_DIFFICULTIES.normal, 42) as Any;
+    b.state = 'engage';
+    b.lastTargetTick = 1000;
+    expect(b.keepEngaged(defend, 1000 + TICK_RATE / 2)).toBe(false);
+  });
+
   it('switches off for measuring (BOT_OFF=engageKeep)', () => {
     const b = fighting();
     BOT_SWITCHES.engageKeep = false;

@@ -384,7 +384,8 @@ handed out (6 Player Bots or more, not Fireteams: `BotPlan.arms`).
 
 The bot review's fixes 4, 5, 9 and 10 (docs/bots/2026-12-11-review.md section 2; built and measured in
 docs/bots/2026-12-11-fixes3.md). Each can be switched off for measuring (`BOT_SWITCHES`, `BOT_OFF=` in bot-report and
-`tools/bots/trace.ts`): `pickupClaims`, `sniperStay`, `engageKeep`, `fightRead`, `quietHunt`.
+`tools/bots/trace.ts`): `pickupClaims`, `sniperStay`, `engageKeep`, `fightRead`, `quietHunt`. Hysteresis and reading the fight are
+for Player Bots only: a map's NPCs (slots from `NPC_ID_BASE`) fight as their encounter tells them.
 
 - **Pickups claimed per side, with a reach** (fix 4; `bots/pickupClaims.ts`): a bot going for a pickup claims it on
   its side's board (one per side on the plan, `BotPlan.claims`, set when roles are handed out). At most two of a side

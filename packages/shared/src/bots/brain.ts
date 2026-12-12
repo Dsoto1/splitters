@@ -28,6 +28,7 @@ import { CLAIMS_PER_PICKUP } from './pickupClaims.ts';
 import type { PricedTrip } from './teamBrain.ts';
 import { GUN_WEIGHT, OPT_CHASE, OPT_COVER, OPT_FIGHT, OPT_NOISE, OPT_PICKUP, OPT_POST, OPT_RETREAT, OPTIONS, POST_WEIGHT, SCOPE_WEIGHT, bestChoice, scoreChoices, type ChoiceInput } from './choices.ts';
 import { goodShot, relocatePrefer, shotsPerSpot } from './sniper.ts';
+import { NPC_ID_BASE } from '../sim/npc.ts';
 import { JobClock, carriedJob, classJob, flavoured, roleForJob, type ArmsJob } from './weaponRole.ts';
 import type { VantageBoard, VantageKind } from './vantage.ts';
 import { simProfile } from '../sim/profile.ts';
@@ -1730,7 +1731,8 @@ export class BotBrain {
    */
   private readFight(view: BotWorldView, target: CombatantView | undefined, underFire: boolean): BotBrain['fightRead'] | null {
     const tick = view.tick;
-    if (!BOT_SWITCHES.fightRead || (!target && tick - this.lastTargetTick > TICK_RATE * FIGHT_READ_AFTER)) {
+    // (Player Bots only: a map's NPCs, slots from NPC_ID_BASE, fight as their encounter tells them.)
+    if (!BOT_SWITCHES.fightRead || this.slot >= NPC_ID_BASE || (!target && tick - this.lastTargetTick > TICK_RATE * FIGHT_READ_AFTER)) {
       this.nearSlots.length = 0;
       return null;
     }
@@ -1821,7 +1823,7 @@ export class BotBrain {
    * of view for less than its ENGAGE_KEEP: it stays in the fight (act: an attacker keeps going for its goal meanwhile).
    */
   private keepEngaged(goal: OrderGoal | null | undefined, tick: number): boolean {
-    if ((this.state !== 'engage' && this.state !== 'cover') || !goal || goal.run || !BOT_SWITCHES.engageKeep) return false;
+    if ((this.state !== 'engage' && this.state !== 'cover') || !goal || goal.run || !BOT_SWITCHES.engageKeep || this.slot >= NPC_ID_BASE) return false;
     if (goal.push && this.state === 'cover') return false;
     return tick - this.lastTargetTick < TICK_RATE * (ENGAGE_KEEP + ENGAGE_KEEP_TACTICAL * this.tactical) * (goal.push ? ENGAGE_KEEP_PUSH : 1);
   }
