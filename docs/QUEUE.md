@@ -76,6 +76,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/split-screen-2f · 1ecc66475 · 48898696302` (lane B, split screen: **fixes a bug that is on main since step 2**, the second player's HUD drew its hurt edge, stamina bar, stance, crosshair, frost and status tint on the first player's HUD; and the flicker check over two views, the new flow `flashingSplit`, measured over the whole screen; origin/main 5a17febc merged; every job green on attempt 1)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - **St. John's, now lane B's track** (owner, 2026-11-30: "have the other account use an agent to keep working those st. johns needs and eventually the new work such as dekovan and chapel and gym"; earlier handed to the lead by lane F, owner, 2026-11-22: "try and wrap things up here"); the owner's words and answers are in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`, each step through MapMaker with a committed step list:**
@@ -250,6 +251,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-12** train check/train-20261212-001903 (766f61ff, run 48904853116), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-11** train check/train-20261211-231936 (8ae1f84a, run 48896893133), landed by CI (autoland) for splitters lead.
 - **2026-12-11** train check/train-20261211-211111 (0c5e1444, run 48876596692), landed by CI (autoland) for splitters lead.
 - **2026-12-11** train check/train-20261211-194100 (0059ef16, run 48860907695), landed by CI (autoland) for splitters22 (lane B).

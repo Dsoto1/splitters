@@ -355,7 +355,7 @@ Split screen also creates a risk a single view doesn't have: four views each wit
 
 - **The limits apply to the whole screen.** Brightness caps, the eased-in rise and the "at most once a second" blink rule are counted across all views. With Reduce flashing on, a bright moment starting in one view while another is already bright is held to the steady glow.
 - **Even with Reduce flashing off**, three and four views use the calm versions of full-view effects (a flashbang's white-out, lightning, a big blast's bloom): no view-wide flash is ever drawn in a quarter view next to three others.
-- **The flicker check gets a split flow** (`flashingSplit`): the existing bright moments staged in four views at once, checked on the whole picture (WCAG 2.3.1). A new kind of bright moment gets a moment there as well as in `flashing`–`flashing5`.
+- **The flicker check gets a split flow** (`flashingSplit`; built for two views 2026-12-11, docs/LOOK.md "The flicker check": blasts, two machine guns, an arc fight, a firefight, low health and the two players hit in turn all measure 0 to 1 transitions a second over the whole screen with the setting on, limit 6; four views come with step 3): the existing bright moments staged in four views at once, checked on the whole picture (WCAG 2.3.1). A new kind of bright moment gets a moment there as well as in `flashing`–`flashing5`.
 - **The broadcast screen**: camera cuts at most once every 4 s, replays fade in and out over 0.3 s, no white or red transition frames.
 - **Layout changes** (a seat joins or leaves) slide; nothing blinks.
 - **A controller phone** shows no flashing at all. Vibration can be turned off on the phone.
