@@ -626,9 +626,13 @@ export class MatchHost {
     return out;
   }
 
-  /** This browser's own player spectates by choice (a bot fills the place), or joins play again. */
-  spectate(on: boolean): void {
-    const { match, me, bots, control } = this;
+  /**
+   * This browser's own player spectates by choice (a bot fills the place), or joins play again. `seat`: split screen,
+   * another of this screen's players (the pause menu's Match tab acts for whoever paused).
+   */
+  spectate(on: boolean, seat = 0): void {
+    const { match, bots, control } = this;
+    const me = seat ? this.seats.get(seat) : this.me;
     if (!match || !me || !bots || !control) return;
     if (on) {
       if (!bots.spectate(me.slot, control.fill)) return;
@@ -637,7 +641,11 @@ export class MatchHost {
       if (!back) return;
       back.account = me.account;
       if (me.invulnerable) back.invulnerable = true;
-      this.me = back;
+      if (seat) {
+        // (The acks carry on from where this seat's inputs were: its prediction keeps its place.)
+        back.lastSeq = me.lastSeq;
+        this.seats.set(seat, back);
+      } else this.me = back;
     }
     this.announce({ t: 'notice', text: `${me.name} ${on ? 'is spectating' : 'joined the game'}` }, true);
     this.rosterToAll();
@@ -647,8 +655,9 @@ export class MatchHost {
   private teamMoved = 0;
 
   /** This browser's own player asks to switch team at their next spawn (Match.switchTeam; a msg event answers). */
-  switchTeam(i?: number): void {
-    if (this.match && this.me) this.match.switchTeam(this.me.slot, i);
+  switchTeam(i?: number, seat = 0): void {
+    const c = seat ? this.seats.get(seat) : this.me;
+    if (this.match && c) this.match.switchTeam(c.slot, i);
   }
 
   /** This browser's own player's line of text chat (the chat box): through the same gate as a friend's. */
@@ -677,7 +686,8 @@ export class MatchHost {
     const team = this.teamOf(slot);
     const tm = toTeam && !!team;
     const msg: ServerMessage = { t: 'chat', s: slot, x: verdict.text, ...(tm ? { tm: 1 as const } : {}) };
-    if (this.me && chatHears(tm, team, this.teamOf(this.me.slot))) this.sink.local(msg);
+    // (This browser gets the line when its own player or anyone else at its screen hears it; the page shows it to those who do.)
+    if ([this.me, ...this.seats.values()].some((c) => !!c && chatHears(tm, team, this.teamOf(c.slot)))) this.sink.local(msg);
     const text = JSON.stringify(msg);
     for (const r of this.remotes.values()) if (r.slot !== null && chatHears(tm, team, this.teamOf(r.slot))) this.sink.send(r.id, text);
   }
@@ -1240,9 +1250,9 @@ export type ToSimHost =
   | { k: 'seatoff'; i: number }
   | { k: 'ready' }
   /** The page's own player spectates by choice (on) or joins play again. */
-  | { k: 'spectate'; on: boolean }
+  | { k: 'spectate'; on: boolean; seat?: number }
   /** The page's own player switches team at their next spawn (i: the team; absent: the next; -1: stay). */
-  | { k: 'team'; i?: number }
+  | { k: 'team'; i?: number; seat?: number }
   /** The page's own player's optic choices (opticPrefs.ts), changed mid-match. */
   | { k: 'optics'; op: Record<string, string> }
   /** The page's own player's line of text chat (`tm`: to their team). */
@@ -1386,9 +1396,9 @@ export function dispatchToHost(host: MatchHost, m: Exclude<ToSimHost, { k: 'star
     case 'ready':
       return host.ready();
     case 'spectate':
-      return host.spectate(m.on);
+      return host.spectate(m.on, m.seat);
     case 'team':
-      return host.switchTeam(m.i);
+      return host.switchTeam(m.i, m.seat);
     case 'optics':
       return host.setOptics(m.op);
     case 'chat':
