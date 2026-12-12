@@ -21,8 +21,9 @@ outside the frozen test); nothing sets their colours, textures or alpha after th
 
 Left live on purpose: characters (hit flashes, fades), the sky box and clouds (day cycle, smoke), glass, set pieces'
 fixtures, pickups, effects. Held guns in a crowd (43 of the 252) are instances of one merged mesh a gun model, so their
-material is already worked out once a model, not once a gun: nothing to gain. Still live by sharing: the nearest trees'
-bark and leaves and `kit_stone` (some mesh outside the rule uses the same material; not traced yet).
+material is already worked out once a model, not once a gun: nothing to gain. The nearest trees' bark and leaves stayed live at first: the trees' shadow-only stand-ins (`envshadow_`, about
+100 meshes a material) share them and were outside the rule (traced with `tools/perf/material-users.mjs`); they are in
+it now. `kit_stone` is still live by sharing, not traced.
 
 ## What it is worth
 In the no-draw profile (50 players, High) working out shader settings (`isReadyForSubMesh`) is about 3 % of script time
