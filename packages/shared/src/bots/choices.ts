@@ -33,7 +33,7 @@ export const OPT_MOUNT = 10;
 export const OPT_REGROUP = 11;
 /** In a fight: closing in on an enemy that is nearly down, busy (healing, frozen) or outnumbered (pressScore). */
 export const OPT_PRESS = 12;
-/** An enemy slipped out of sight: waiting on the angle for them to show again, for careful bots (ambushScore). */
+/** An enemy slipped out of sight: waiting on the angle for them to show again, for careful bots with no objective. */
 export const OPT_AMBUSH = 13;
 /** An enemy slipped out of sight some way off: round by a side lane rather than straight after them (flankers). */
 export const OPT_FLANK = 14;
@@ -227,10 +227,12 @@ export function scoreChoices(i: ChoiceInput, sc: Float32Array): void {
     // Round by a side lane instead (a flanker, the enemy some way off and just lost): a little above the chase it replaces.
     if (i.flank && sc[OPT_CHASE]! > -Infinity && d > FLANK_MIN && lost.age < FLANK_FRESH) sc[OPT_FLANK] = sc[OPT_CHASE]! + FLANK_EDGE;
     // Waiting on the angle for them to show again: worth more the more careful the bot and with little ammo, less to
-    // persistent ones; only with the place in view, for a few seconds, and not on the way somewhere or on a vantage spot
-    // (holding one is its own option). With CHASE_WEIGHT: a marksman or a coward waits, a default bot goes after them.
+    // persistent ones; only with the place in view, for a few seconds, and not on a vantage spot (holding one is its own
+    // option). With CHASE_WEIGHT: a marksman or a coward waits, a default bot goes after them.
+    // Only with no objective or order at all (measured: allowed for a bot holding a place, King of the Hill's bots
+    // waited on angles on their way to the hill, and it stood empty 12-23 % more in 4 of 4 matches).
     const caution = i.caution ?? 0;
-    if (i.sees && !i.posted && !g?.push && !g?.run && !g?.order && d > AMBUSH_NEAR && d < AMBUSH_FAR && lost.age < AMBUSH_SECONDS + caution * AMBUSH_CAUTION_SECONDS) {
+    if (i.sees && !i.posted && !g && d > AMBUSH_NEAR && d < AMBUSH_FAR && lost.age < AMBUSH_SECONDS + caution * AMBUSH_CAUTION_SECONDS) {
       sc[OPT_AMBUSH] = CHASE_WEIGHT + 0.25 + caution * 1.2 - (p.pursuitPersistence / 100) * 0.4 + (i.lowAmmo ? 0.3 : 0);
     }
   }

@@ -2376,11 +2376,11 @@ export class BotBrain {
 
   /**
    * The press option's score (choices.ts pressScore), -Infinity when it isn't one: Player Bots with a fight read, on
-   * foot in the open game (not a berserker, who charges anyway; not on a vantage spot, an objective to keep to or a
-   * place to hold; not a recon gun's job; not reloading), against someone on foot it can hurt.
+   * foot with no objective or order of any kind (not a berserker, who charges anyway; not on a vantage spot; not a
+   * recon gun's job; not reloading), against someone on foot it can hurt.
    */
   private pressing(view: BotWorldView, target: CombatantView, goal: OrderGoal | null, read: BotBrain['fightRead'] | null, dist: number): number {
-    if (!BOT_SWITCHES.moreChoices || !read || this.slot >= NPC_ID_BASE || this.berserker || (goal && !goal.squad) || view.reloading || target.mounted || target.sheltered || target.overdrive || target.shielded) return -Infinity;
+    if (!BOT_SWITCHES.moreChoices || !read || this.slot >= NPC_ID_BASE || this.berserker || goal || view.reloading || target.mounted || target.sheltered || target.overdrive || target.shielded) return -Infinity;
     const me = view.self;
     if (me.climbing || me.grounded === false || this.post || this.jobIn(view.plan)?.job === 'recon') return -Infinity;
     const held = this.heldWeapon(view);

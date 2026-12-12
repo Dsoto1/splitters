@@ -127,6 +127,9 @@ describe('one table', () => {
     expect(choice({ lost: { pos: at(25, 0), age: 6 }, sees: true, caution: 0.6, profile: marksman })).not.toBe(OPT_AMBUSH);
     expect(choice({ lost: { pos: at(4, 0), age: 1 }, sees: true, caution: 0.6, profile: marksman })).toBe(OPT_CHASE);
     expect(choice({ goal: attack, lost: { pos: at(8, 0), age: 1 }, sees: true, caution: 0.6, profile: marksman }, OPT_GOAL)).toBe(OPT_CHASE);
+    // Nor holding a place (a hill, a flag): it goes to look at what is close, as before, and lets the rest be.
+    expect(choice({ goal: defend, lost: { pos: at(22, 0), age: 0.5 }, sees: true, caution: 0.6, profile: marksman }, OPT_GOAL)).toBe(OPT_CHASE);
+    expect(choice({ goal: defend, lost: { pos: at(45, 0), age: 0.5 }, sees: true, caution: 0.6, profile: marksman }, OPT_GOAL)).toBe(OPT_GOAL);
   });
 
   it('a flanker goes round the side for an enemy lost some way off, and only where a chase was an option', () => {

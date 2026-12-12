@@ -883,17 +883,19 @@ worth taking 17, hurt in a fight (away) 16, outnumbered (back to a teammate) 15,
 kill 8. Neither the 0.25 margin nor an easy bot's noise can reorder them (a unit test holds that). An option is only
 worked out while nothing outranks the most it could score, so a settled rule ends the pass.
 
-Three options were added on top (Player Bots only; `BOT_OFF=moreChoices` plays without them):
+Three options were added on top (Player Bots with no objective or order of any kind, so Deathmatch and Team Deathmatch
+mostly; `BOT_OFF=moreChoices` plays without them). Objective modes play as before: allowed for a bot holding a place,
+the ambush left King of the Hill's hill empty 12-23 % more (docs/bots/2026-12-12-choices.md, section 3).
 
 - **Press** (in a fight, `pressScore`): close in at full pace, out of cover, on a target that is nearly down (40 health
   and armour or less), busy (healing, resupplying, frozen) or outnumbered 2 to 1. Scores 9.7 + aggression × 0.5 −
   selfPreservation × 0.2, + 0.3 nearly down, + 0.3 busy, + 0.2 for each point of odds over 1 (0.4 at most), against the
   fight's 10.25 (the one it is doing counts the margin). Needs a third of a magazine and half its health. Not for
-  berserkers, bots on a vantage spot or an objective, recon guns, launchers, or against vehicles.
+  berserkers, bots on a vantage spot, recon guns, launchers, or against vehicles.
 - **Ambush** (an enemy slipped away): wait low, watching the place, from cover within 5 m when there is some, for
   2.5 s + 4 s × caution. Scores 1.85 + caution × 1.2 − pursuitPersistence × 0.4 (+ 0.3 short of ammo), against the
-  chase's 1.6-2.4. Only with the place in view (looked up only when the ambush would win), 6-45 m off, not on the way
-  to an objective or on a vantage spot.
+  chase's 1.6-2.4. Only with the place in view (looked up only when the ambush would win), 6-45 m off, not on a
+  vantage spot, and not for an enemy who has fallen since.
 - **Flank** (an enemy lost 20 m or more off, within 3 s): by a side lane's waypoint, then on to the spot. The chase's
   score + 0.3, for flankers by their traits who are in no squad, on half of the sightings.
 
