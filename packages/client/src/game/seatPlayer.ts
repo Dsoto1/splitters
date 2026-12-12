@@ -1,4 +1,4 @@
-import { BUTTON_AUTO_RELOAD, CLASS_IDS, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, orderSay, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, CLASS_IDS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { LowHealthWarning } from './lowHealth.ts';
@@ -25,6 +25,8 @@ import { CategoryWheel, WeaponWheel, wheelEntries } from './weaponWheel.ts';
 import { CHAT_WHEEL_TYPE, LATCHED_HINT, chatEntries, orderEntries, orderOfPick, pingEntries, squadCallout } from './sayWheels.ts';
 import { KILL_CAM_SECONDS, SpectatorCam, followable, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
 import type { PadChoice } from '../seatPad.ts';
+import { PAD_HINTS } from './keyBindings.ts';
+import { usePrompt, type UseWorld } from './usePrompt.ts';
 
 type Snapshot = Extract<ServerMessage, { t: 'snapshot' }>;
 
@@ -53,6 +55,8 @@ export interface SeatHost {
   squadMate(slot: number, hud: Hud): SquadMate;
   portraitOf(look: string): Promise<string>;
   objectivePoint(): Vec3 | null;
+  /** The match's world as a Use prompt needs it (usePrompt.ts); null before the map is in. */
+  useWorld(): UseWorld | null;
   /** Whom someone out of play may watch (teammates only in a team match that others play in…). */
   spectateRule(pureSpectator: boolean): SpectateRule;
   /** Where the free camera may fly, and someone's health (0 to 1) as last heard. */
@@ -61,6 +65,10 @@ export interface SeatHost {
   muted(slot: number): boolean;
   health(slot: number): number | undefined;
 }
+
+/** What a hint shows for an action on their controller (a move key: the stick's way). */
+const PAD_MOVES: Readonly<Record<string, string>> = { forward: 'stick forward', back: 'stick back', left: 'stick left', right: 'stick right' };
+const padKey = (action: string): string => PAD_HINTS[action] ?? PAD_MOVES[action] ?? '';
 
 /** How many ticks' halves (the host's `seats` word, the snapshot's own entry) wait for the other. */
 const KEPT = 12;
@@ -121,6 +129,10 @@ export class SeatPlayer {
   private readonly pingWheel: WeaponWheel;
   /** The fireteam they were told they lead (told once), or null. */
   private squadLed: number | null = null;
+  /** Seated in a mount: [its index, the seat, …] (their snapshot's `mo`), or null. */
+  private ride: readonly number[] | null = null;
+  /** A hold to use in progress (sim/holdUse.ts): its ring runs on between snapshots by the clock. */
+  private holdUse: { kind: HoldKind; done: number; total: number; at: number } | null = null;
   /** Spectating by choice (the roster's word; the pause menu's Spectate / Join game for whoever paused), and whom they watch. */
   spectator = false;
   private readonly specCam = new SpectatorCam();
@@ -148,6 +160,8 @@ export class SeatPlayer {
     input.padChoice = pad;
     this.seat.input = input;
     this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
+    // (Their Use prompt names their controller's button, whatever the first player plays with.)
+    this.seat.hud.useKey = () => padKey('use');
     this.wheel = new CategoryWheel(this.seat.hud.box);
     this.orderWheel = new WeaponWheel(this.seat.hud.box, 'order-wheel');
     this.chatWheel = new WeaponWheel(this.seat.hud.box, 'chat-wheel');
@@ -193,6 +207,8 @@ export class SeatPlayer {
     this.damageNumbers.reset();
     this.pings.clear();
     this.squadLed = null;
+    this.ride = null;
+    this.holdUse = null;
     // (A wheel left open by the player who sat here goes with them.)
     this.seat.input?.closeWheel(false);
     for (const w of [this.wheel, this.orderWheel, this.chatWheel, this.pingWheel]) w.hide();
@@ -263,6 +279,8 @@ export class SeatPlayer {
     if (!local || !s || !me || s.slot !== this.slot || tick <= this.paired) return;
     this.paired = tick;
     this.teamPending = s.me?.tm ?? -1;
+    this.ride = s.me?.mo ?? null;
+    this.holdUse = s.me?.hu ? { kind: HOLD_KINDS[s.me.hu[0]] ?? 'resupply', done: s.me.hu[1], total: s.me.hu[2], at: performance.now() } : null;
     // Spectating: a bot plays in their place, and its body is not theirs to follow.
     if (this.spectator || !s.me) return;
     const input = this.seat.input;
@@ -297,7 +315,18 @@ export class SeatPlayer {
     this.modeHud?.event(ev);
     if (ev.e === 'ping') this.pings.event(ev, me, hud);
     else if (ev.e === 'squad') this.squadEvent(ev);
-    else if (ev.e === 'say') {
+    else if (ev.e === 'pickup') {
+      if (ev.s === me) hud.pickup(getItem(ev.item)?.displayName ?? 'Item');
+    } else if (ev.e === 'hold') {
+      // A hold to use stopped short (sim/holdUse.ts): say why.
+      if (ev.s === me) {
+        hud.pickup(`${HOLD_KINDS[ev.k] === 'heal' ? 'Healing' : 'Resupply'} stopped: ${HOLD_CANCEL_TEXT[ev.x]}`);
+        this.holdUse = null;
+      }
+    } else if (ev.e === 'resupply') {
+      // An ammo box or the Supply Buggy's back (sim/resupply.ts): what they got, or why nothing.
+      if (ev.s === me) hud.pickup(ev.ok ? `Resupplied (${ev.left} left)` : ev.left > 0 ? 'Nothing to resupply yet' : 'Out of supplies');
+    } else if (ev.e === 'say') {
       // A quick message: team modes, only their own team hears it.
       const mine = hud.team(me)?.id;
       const text = QUICK_MESSAGES[ev.m - 1];
@@ -602,6 +631,13 @@ export class SeatPlayer {
     const at = goal ? view.project(goal) : null;
     hud.setMarker(goal && at ? { ...at, dist: Math.hypot(goal.x - eye.x, goal.y - eye.y, goal.z - eye.z) } : null);
     this.damageNumbers.update((p) => view.project(p), clock);
+    // Their Use prompt (usePrompt.ts: the first player's rule, from their own place, aim, team and seat) and the
+    // ring of a hold to use.
+    const world = out ? null : host.useWorld();
+    const use = world ? usePrompt(world, { local, slot: this.slot, yaw: input.yaw, pitch: input.pitch, team: hud.team(this.slot)?.id ?? (host.rules()?.mode === 'core.coop' ? 'players' : null), seat: this.ride, holding: !!this.holdUse, key: padKey, moveKeys: () => 'the left stick' }) : null;
+    hud.setPrompt(use?.text ?? null, use?.denied, use?.hint);
+    const h = local.alive && !out ? this.holdUse : null;
+    hud.setHold(h ? HOLD_LABEL[h.kind] : null, h ? Math.min(1, (h.done + ((clock - h.at) / 1000) * TICK_RATE) / h.total) : 0);
     view.useSeat(0);
   }
 

@@ -203,7 +203,7 @@ import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape,
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
-import { onPadPress } from '../inputMode.ts';
+import { onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
@@ -213,6 +213,7 @@ import { splitHud } from './couch.ts';
 import { couchSeats, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { MountState, type ClientMount } from './mountState.ts';
+import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
 import { ownBodyDrawn } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
@@ -4140,6 +4141,8 @@ export class GameSession {
     if (n <= 1) return;
     const pads = defaultPads(n, standardPads());
     this.input.padChoice = pads[0]!;
+    // (Their key hints go by their own device from here: inputMode.ts hintMode.)
+    setFirstPad(pads[0]!);
     const { boxes, undo } = splitHud(n);
     this.undoSplit = undo;
     this.view.setSeats(n);
@@ -4162,6 +4165,7 @@ export class GameSession {
       squadMate: (slot, hud) => ({ slot, name: hud.name(slot), look: this.looks.get(slot), hp: this.hp.get(slot) ?? 1, alive: this.alive.get(slot) ?? true }),
       portraitOf: (look) => this.opts.portraitOf?.(look) ?? Promise.reject(new Error('no portraits')),
       objectivePoint: () => this.objectivePoint,
+      useWorld: () => this.useWorld(),
       freeBounds: () => this.freeBounds,
       muted: (slot) => this.mutes.has(this.hud.rosterOf(slot)?.name),
       health: (slot) => this.hp.get(slot),
@@ -4186,6 +4190,7 @@ export class GameSession {
     this.undoSplit?.();
     this.undoSplit = null;
     this.input.padChoice = 'first';
+    setFirstPad('first');
     this.input.onMenu = null;
     this.pauseAsk = null;
     this.view.setSeats(1);
@@ -4318,6 +4323,14 @@ export class GameSession {
     return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant };
   }
 
+  /** The match's world as a Use prompt needs it (usePrompt.ts), the same for every player on the screen; null before the map is in. */
+  private useWorld(): UseWorld | null {
+    const map = this.map;
+    const scenario = this.scenario;
+    if (!map || !scenario) return null;
+    return { map, scenario, covers: this.covers, ammoBoxes: this.ammoBoxes, mounts: this.mounts, tipped: (m, local) => this.tipped(m, local) };
+  }
+
   private updateScenarioHud(local: LocalPlayer, now: number): void {
     const map = this.map;
     const sc = this.scenario;
@@ -4338,53 +4351,12 @@ export class GameSession {
       return `${map.logic.timers[t[0]]?.name ?? 'Timer'} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     }));
 
-    // Use prompt: get out, get in, or the button or door in front of the player.
+    // Use prompt: get out, get in, or the button or door in front of the player (usePrompt.ts: one rule for every
+    // player on the screen).
     const myTeam = this.hud.team(this.slot)?.id ?? (this.rules?.mode === 'core.coop' ? 'players' : null);
-    const target = local.alive ? pickUsable(map, local.eye, this.input.yaw, this.input.pitch, (i) => sc.usable(i, myTeam)) : null;
-    const e = target === null ? undefined : map.entities[target];
-    // Your planted shield beside you: Use takes it back (before the rest, as the server asks it first: Match.takeShield).
-    const shield = local.alive && !this.seat ? (this.covers?.mineInReach(this.slot, local.state.pos) ?? null) : null;
-    const box = local.alive && !this.seat ? (this.ammoBoxes?.inReach(local.state.pos) ?? null) : null;
-    const supply = local.alive && !this.seat && !box ? (this.mounts?.resupplyInReach(local.state.pos) ?? null) : null;
-    const enter = local.alive && !this.seat && !supply && !box ? this.mounts?.enterable(local.state.pos) : null;
-    // (Touch's Use button: anything Use acts on here. A full vehicle or a locked door it can't, so it stays away.)
-    this.useHere = local.alive && (!!this.seat || local.state.zip !== undefined || target !== null || !!shield || !!box || !!supply || !!enter || (!this.seat && !enter && local.ziplines.length > 0 && !!grabZipline(local.ziplines, local.state.pos, this.input.yaw, local.team())));
-    let full: { def: { displayName: string } } | null = null;
-    if (local.alive && this.seat) {
-      const m = this.mounts?.mounts.get(this.seat[0]);
-      const drives = !!m && m.def.kind === 'vehicle' && !m.def.airplane && VehicleCamera.drives(m.def, this.seat[1]);
-      // A rigid vehicle on its side or roof: jump rolls it back onto its wheels (wheelPhysics.ts tippedOver).
-      const hint = drives && this.tipped(m) ? { key: hintKey('vehicleUp'), text: 'Flip back' } : drives ? { key: hintKey('vehicleCamera'), text: this.vehicleCam.viewFor(m.def) === 'cockpit' ? 'Chase camera' : 'Cockpit view' } : undefined;
-      this.hud.setPrompt(m?.def.airplane ? `Jump out (${hintKey('use')} or ${hintKey('vehicleUp')}), then ${hintKey('jump')} to open your parachute` : `Get out of the ${m?.def.displayName ?? 'vehicle'}`, false, hint);
-    } else if (local.alive && local.state.zip !== undefined) {
-      const two = local.weapon && !oneHanded(local.weapon);
-      const off = `${hintKey('jump')} or ${hintKey('use')}`;
-      this.hud.setPrompt(two ? `Zipline: ${off} to let go (sidearm or blade to shoot)` : `Zipline: ${off} to let go`);
-    } else if (local.alive && !this.seat && !enter && local.ziplines.length && grabZipline(local.ziplines, local.state.pos, this.input.yaw, local.team())) {
-      this.hud.setPrompt('Grab the zipline');
-    } else if (shield) {
-      this.hud.setPrompt(`Take back your ${weaponByCode(shield.kind)?.displayName ?? 'shield'}`);
-    } else if (box) {
-      // Beside an ammo box: Use resupplies (the server's rule, Match.resupplyAtBox).
-      this.hud.setPrompt(this.holdUse ? null : `Hold to resupply from the ammo box (${box.uses} left)`);
-    } else if (supply) {
-      // At the Supply Buggy's back: Use resupplies instead of getting in (the server's rule, Match.resupplyAtMount).
-      this.hud.setPrompt(this.holdUse ? null : supply.supply > 0 ? `Hold to resupply from the ${supply.def.displayName} (${supply.supply} left)` : `The ${supply.def.displayName} is out of supplies`, supply.supply <= 0);
-    } else if (enter) {
-      const seat = enter.mount.def.seats[enter.seat]!;
-      const verb = seat.role === 'driver' ? (enter.mount.def.kind === 'vehicle' ? 'Drive' : 'Use') : seat.role === 'gunner' ? 'Man the gun on' : 'Ride in';
-      this.hud.setPrompt(`${verb} the ${enter.mount.def.displayName}`);
-    } else if (local.alive && !this.seat && (full = this.mounts?.fullInReach(local.state.pos) ?? null)) {
-      // In reach but every seat is taken: say so (Use does nothing here).
-      this.hud.setPrompt(`The ${full.def.displayName} is full`, true);
-    } else if (local.alive && !local.state.grounded && !local.state.chute && local.state.velY < -CHUTE.armSpeed && local.jetFuel === null && heightAboveGround(local.physics, local.state.pos, CHUTE.minHeight) === null) {
-      this.hud.setPrompt(local.glider ? `Open your glider (${hintKey('jump')})` : `Open your parachute (${hintKey('jump')})`);
-    } else if (local.state.chute) this.hud.setPrompt(local.state.chute === CHUTE_GLIDER ? `Gliding: ${hintKey('forward')} faster, ${hintKey('back')} slower, crouch to let go` : `Parachute: steer with ${moveKeys()}, crouch to cut away`);
-    else if (e?.kind === 'button') this.hud.setPrompt(sc.state(target!)?.[0] === 0 ? 'Not working' : e.label || 'Press', sc.state(target!)?.[0] === 0);
-    else if (e?.kind === 'door') {
-      const [open, locked] = sc.state(target!) ?? [0, 0];
-      this.hud.setPrompt(locked ? 'Locked' : open > 50 ? 'Close' : 'Open', locked === 1);
-    } else this.hud.setPrompt(null);
+    const use = usePrompt(this.useWorld()!, { local, slot: this.slot, yaw: this.input.yaw, pitch: this.input.pitch, team: myTeam, seat: this.seat, holding: !!this.holdUse, key: (a) => hintKey(a), moveKeys, vehicleView: (def) => this.vehicleCam.viewFor(def) });
+    this.useHere = use.useHere;
+    this.hud.setPrompt(use.text, use.denied, use.hint);
 
     // Marker for the first active objective that points at something.
     const marked = map.logic.objectives.find((o, i) => o.marker && OBJECTIVE_STATES[sc.objectives[i] ?? 0] === 'active');
@@ -4802,8 +4774,8 @@ export class GameSession {
   }
 
   /** Your rigid vehicle is on its side or roof and still: jump flips it back (predicted state, else the snapshots'). */
-  private tipped(m: ClientMount): boolean {
-    const v = this.local?.vehicle;
+  private tipped(m: ClientMount, local: LocalPlayer | null = this.local): boolean {
+    const v = local?.vehicle;
     if (v && v.mount === m.index) return tippedOver(v.state);
     const t = rigidOf(m.def);
     if (!m.susp || !t) return false;
