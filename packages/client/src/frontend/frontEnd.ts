@@ -176,7 +176,7 @@ import { nextInDirection, type Dir } from './padNav.ts';
 import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
 import { MODE_SHORT, lineIcon, modeIcon } from './modeIcons.ts';
-import { QUICK_MODES, loadQuickPrefs, pickQuickMap, playedQuick, quickSetup, saveQuickPrefs, steadyNext, type QuickMode } from './quickPlay.ts';
+import { QUICK_MODES, loadQuickPrefs, pickQuickMap, playedQuick, quickSetup, quickSkill, quickSkillNote, saveQuickPrefs, steadyNext, type QuickMode } from './quickPlay.ts';
 import type { StoryScreenOptions } from './storyScreen.ts';
 import { characterUnlocked, startingCharacters, unlockHint, unlockState, vacantCollectionPlaces, type UnlockKind } from '@tiletrigger/shared';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
@@ -651,7 +651,8 @@ export class FrontEnd {
     // Its map retired or now a training map: the default map, and a line saying so as the menu shows.
     if (!saved) this.notice = unlistedMapNotice((raw as { map?: unknown } | null)?.map, first.metadata.name);
     // Score and time follow the match's size until the player sets them (scoreAuto, timeAuto).
-    this.setup = saved ?? { map: first.key, mode: first.modes[0]!, bots: first.bots, skill: 'normal', scoreLimit: BASE_RULES[first.modes[0]!].scoreLimit, minutes: 10, scoreAuto: true, timeAuto: true };
+    // (The bots' skill of a setup never saved: easy during a new player's first matches, quickPlay.ts quickSkill.)
+    this.setup = saved ?? { map: first.key, mode: first.modes[0]!, bots: first.bots, skill: quickSkill(loadQuickPrefs()), scoreLimit: BASE_RULES[first.modes[0]!].scoreLimit, minutes: 10, scoreAuto: true, timeAuto: true };
     // The bottom bar: the news and the privacy page (main menu only; Profile links it too), then the
     // screen's key hints in groups (hints()). Sign-in and your profile are the Profile entry, top right.
     // The news reads in full (front-end polish 2): one line in the bar, the whole of it on a click or tap (a card above
@@ -1474,7 +1475,8 @@ export class FrontEnd {
       'div',
       { class: 'quick-play panel', id: 'quick-play', role: 'dialog', ariaLabel: 'Play' },
       el('div', { class: 'qp-head' }, el('h3', { textContent: 'Play' }), close),
-      el('p', { class: 'qp-sub', textContent: 'A match against bots, on a map picked for you.' }),
+      // (A new player's first matches: the line says they are against Easy bots, quickPlay.ts quickSkillNote.)
+      el('p', { class: 'qp-sub', id: 'qp-sub', textContent: ['A match against bots, on a map picked for you.', quickSkillNote(loadQuickPrefs())].filter(Boolean).join(' ') }),
       modes,
       el('div', { class: 'qp-foot' }, tutorial, practice),
     );
@@ -1498,7 +1500,8 @@ export class FrontEnd {
 
   /**
    * A match from the picker (or the featured card's Play): `mode` on `key`, the map's recommended players for the mode,
-   * normal bots; started like Custom match's Start (offline). Again's match uses the preload when it's the one ready.
+   * normal bots (easy ones for a new player's first matches: quickPlay.ts quickSkill); started like Custom match's
+   * Start (offline). Again's match uses the preload when it's the one ready.
    */
   private async startQuick(mode: QuickMode, key: string, again = false): Promise<void> {
     const entry = this.maps.find((m) => m.key === key);
@@ -1521,13 +1524,15 @@ export class FrontEnd {
       ({ rules, fill } = rulesFromSetup(setup, map, playerCap(mode, map, deviceMaxPlayers()).max));
     }
     if (this.root.hidden) return;
+    // The bots' skill as this tap finds it (a preload may be older than the last match), before this match is counted.
+    setup = { ...setup, skill: quickSkill(loadQuickPrefs()) };
     saveQuickPrefs(playedQuick(loadQuickPrefs(), mode, entry.key));
     this.quickOpen = false;
     // The next Play picks again, and loads then.
     this.nextPlay = null;
     this.playReady = null;
     (window as unknown as { __quickPlay: unknown }).__quickPlay = { map: entry.key, mode, fill, setup, one: !!ready, again };
-    this.hooks.playLocal(map, rules, fill, 'normal', false, null, false);
+    this.hooks.playLocal(map, rules, fill, setup.skill, false, null, false);
   }
 
   /** A mode's map from its list (quickPlay.ts pickQuickMap: official, fits this device, not `last`). */
@@ -1581,7 +1586,7 @@ export class FrontEnd {
     const entry = this.maps.find((m) => m.key === pick.key)!;
     this.playReady = entry.load().then(
       (map) => {
-        const setup = quickSetup(pick.mode, map, entry.key, deviceMaxPlayers());
+        const setup = quickSetup(pick.mode, map, entry.key, deviceMaxPlayers(), quickSkill(loadQuickPrefs()));
         const { rules, fill } = rulesFromSetup(setup, map, playerCap(pick.mode, map, deviceMaxPlayers()).max);
         return { map, setup, rules, fill, mode: pick.mode, key: entry.key };
       },

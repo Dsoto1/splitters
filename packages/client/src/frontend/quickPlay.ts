@@ -3,8 +3,9 @@ import { DEFAULT_RULES, mapPlayerCaps, type MapDocument, type MatchSetup } from 
 /**
  * Quick Play (main menu): one or two clicks into a match against bots, set up for you. Team Deathmatch, Deathmatch
  * or Capture the Flag (the bread and butter: owner, 2026-11-30; Horde is put away until it's reworked), on one of our well-tested maps for that mode, as many players as the map recommends for the mode
- * (docs/GAME_MODES.md, "Player caps"; no more than this device runs), normal bots, the mode's own score and time
- * (they follow the size). The match starts through the same path as Match setup's Start.
+ * (docs/GAME_MODES.md, "Player caps"; no more than this device runs), normal bots (easy ones for a new player's
+ * first matches: `quickSkill`), the mode's own score and time (they follow the size). The match starts through the
+ * same path as Match setup's Start.
  */
 export type QuickMode = 'core.tdm' | 'core.deathmatch' | 'core.ctf';
 export const QUICK_MODES: readonly QuickMode[] = ['core.tdm', 'core.deathmatch', 'core.ctf'];
@@ -49,11 +50,12 @@ export function pickQuickMap(mode: QuickMode, maps: readonly QuickCandidate[], d
 /**
  * The match: the map's recommended player count for the mode (its caps, set in MapMaker or automatic), at most what
  * this device runs. Deathmatch: you and that many less one bots. Team Deathmatch and Capture the Flag: two even teams
- * (bots fill both; you take a place on the first). CTF plays to its own 3 captures in 15 minutes.
+ * (bots fill both; you take a place on the first). CTF plays to its own 3 captures in 15 minutes. The bots' skill is
+ * the caller's (the Play picker's `quickSkill`; Story's matches keep normal).
  */
-export function quickSetup(mode: QuickMode, map: MapDocument, key: string, deviceMax: number): MatchSetup {
+export function quickSetup(mode: QuickMode, map: MapDocument, key: string, deviceMax: number, skill: QuickSkill = 'normal'): MatchSetup {
   const recommended = Math.max(2, Math.min(deviceMax, mapPlayerCaps(map, mode).recommended));
-  const base: MatchSetup = { map: key, mode, bots: recommended - 1, skill: 'normal', scoreLimit: DEFAULT_RULES[mode].scoreLimit, minutes: mode === 'core.ctf' ? DEFAULT_RULES[mode].timeLimitSeconds / 60 : 10, scoreAuto: true, timeAuto: true };
+  const base: MatchSetup = { map: key, mode, bots: recommended - 1, skill, scoreLimit: DEFAULT_RULES[mode].scoreLimit, minutes: mode === 'core.ctf' ? DEFAULT_RULES[mode].timeLimitSeconds / 60 : 10, scoreAuto: true, timeAuto: true };
   if (mode === 'core.deathmatch') return base;
   const side = Math.max(1, Math.floor(recommended / 2));
   return { ...base, bots: side * 2 - 1, teams: [side, side] };
@@ -70,6 +72,36 @@ export interface QuickPrefs {
   last: string | null;
   /** The map each mode will play next, picked ahead. */
   next?: Partial<Record<QuickMode, string>>;
+  /** Matches started so far, counted up to `QUICK_EASY_MATCHES` (absent in prefs saved before the count: `quickPlays`). */
+  plays?: number;
+}
+
+/**
+ * A new player's first matches from Play are against easy bots (owner, 2026-12-11, core-feel review decision 11a:
+ * "first-time players start on Easy; Normal unchanged"): normal bots hit three shots in four up close, which is hot
+ * for someone still finding the keys. This many matches, then normal.
+ */
+export const QUICK_EASY_MATCHES = 3;
+export type QuickSkill = 'easy' | 'normal';
+
+/**
+ * Matches started so far (to `QUICK_EASY_MATCHES`). Prefs saved before the count have none: someone who has played
+ * (a mode is remembered) is past their first matches, anyone else is new.
+ */
+export function quickPlays(p: QuickPrefs): number {
+  if (typeof p.plays === 'number' && Number.isFinite(p.plays)) return Math.max(0, Math.min(QUICK_EASY_MATCHES, Math.floor(p.plays)));
+  return p.mode ? QUICK_EASY_MATCHES : 0;
+}
+
+/** The bots a Play match is against: easy for the first `QUICK_EASY_MATCHES`, then normal. */
+export function quickSkill(p: QuickPrefs): QuickSkill {
+  return quickPlays(p) < QUICK_EASY_MATCHES ? 'easy' : 'normal';
+}
+
+/** The Play picker's sentence about it, while it lasts ('' once the bots are normal). */
+export function quickSkillNote(p: QuickPrefs): string {
+  const count = ['no', 'one', 'two', 'three', 'four', 'five'][QUICK_EASY_MATCHES] ?? String(QUICK_EASY_MATCHES);
+  return quickSkill(p) === 'easy' ? `Your first ${count} are against Easy bots.` : '';
 }
 
 const KEY = 'tiletrigger.quickPlay';
@@ -79,7 +111,8 @@ export function loadQuickPrefs(): QuickPrefs {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<QuickPrefs> | null;
     const next: Partial<Record<QuickMode, string>> = {};
     for (const m of QUICK_MODES) if (typeof raw?.next?.[m] === 'string') next[m] = raw.next[m];
-    return { mode: QUICK_MODES.includes(raw?.mode as QuickMode) ? (raw!.mode as QuickMode) : null, last: typeof raw?.last === 'string' ? raw.last : null, next };
+    const mode = QUICK_MODES.includes(raw?.mode as QuickMode) ? (raw!.mode as QuickMode) : null;
+    return { mode, last: typeof raw?.last === 'string' ? raw.last : null, next, ...(typeof raw?.plays === 'number' ? { plays: quickPlays({ mode, last: null, plays: raw.plays }) } : {}) };
   } catch {
     return { mode: null, last: null, next: {} };
   }
@@ -95,12 +128,12 @@ export function saveQuickPrefs(p: QuickPrefs): void {
 
 /**
  * A match on `mode` and `key` has started: it becomes Again, and that mode picks a fresh next map (another one, next
- * time); the other modes keep theirs.
+ * time); the other modes keep theirs. It counts as one of the first matches (`quickPlays`).
  */
 export function playedQuick(p: QuickPrefs, mode: QuickMode, key: string): QuickPrefs {
   const next = { ...(p.next ?? {}) };
   delete next[mode];
-  return { mode, last: key, next };
+  return { mode, last: key, next, plays: Math.min(QUICK_EASY_MATCHES, quickPlays(p) + 1) };
 }
 
 /**

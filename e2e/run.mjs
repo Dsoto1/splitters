@@ -17369,7 +17369,10 @@ async function newplayerFlow(browser) {
   const keyCardGone = keyCardUp && (await page.waitForFunction(() => window.__keyCard.done() && !document.getElementById('key-card'), null, { timeout: T(90000) }).then(() => true, () => false));
   const keyCardSaved = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.keyCard') ?? 'null'));
   check(keyCardGone && keyCardSaved?.seen === true, `after 8 seconds of play the key card fades and is remembered (${JSON.stringify({ keyCardGone, played: await page.evaluate(() => window.__keyCard?.played()), keyCardSaved })})`);
-  check(choice.join() === 'core.tdm,core.deathmatch,core.ctf,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'normal' && qp.saved?.mode === 'core.deathmatch', `Quick Play → Deathmatch starts a match against normal bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, saved: qp.saved })})`);
+  // A new player's first three matches are against easy bots (core-feel review, decision 11a): the picker's setup
+  // says so and the match's own host plays them; the match is counted as the first.
+  const qpSkill = playing ? await page.waitForFunction(() => window.__cs.host()?.skill, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null) : null;
+  check(choice.join() === 'core.tdm,core.deathmatch,core.ctf,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'easy' && qpSkill === 'easy' && qp.saved?.mode === 'core.deathmatch' && qp.saved?.plays === 1, `Quick Play → Deathmatch starts a new player's match against easy bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, skill: qp.setup.skill, host: qpSkill, saved: qp.saved })})`);
   await page.goto(`${CLIENT}/?test=1&name=Tester`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   await page.click('#nav-go');
@@ -17377,11 +17380,20 @@ async function newplayerFlow(browser) {
   // Again (P1): the last mode and map, first and focused.
   const remembered = await page.evaluate(() => {
     const again = document.getElementById('qp-again');
-    return { focus: document.activeElement?.id, first: document.querySelector('#quick-play .qp-mode')?.id, again: `${again?.dataset.again}:${again?.dataset.map}`, text: again?.textContent ?? '' };
+    return { focus: document.activeElement?.id, first: document.querySelector('#quick-play .qp-mode')?.id, again: `${again?.dataset.again}:${again?.dataset.map}`, text: again?.textContent ?? '', sub: document.getElementById('qp-sub')?.textContent ?? '' };
   });
   await page.keyboard.press('Escape');
   const closed = await page.waitForFunction(() => !document.querySelector('#quick-play'), null, { timeout: T(5000) }).then(() => true, () => false);
   check(remembered.focus === 'qp-again' && remembered.first === 'qp-again' && remembered.again === `core.deathmatch:${qp?.map}` && /Deathmatch/.test(remembered.text) && closed, `Play's picker offers Again (the last mode and map) first and focused, and Esc closes it (${JSON.stringify({ ...remembered, closed })})`);
+  // The picker says the first three are against Easy bots while that lasts, and nothing after the third match (the
+  // rule itself: packages/client/test/newPlayer.test.ts).
+  await page.evaluate(() => localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ ...JSON.parse(localStorage.getItem('tiletrigger.quickPlay')), plays: 3 })));
+  await page.click('#nav-go');
+  await page.waitForSelector('#quick-play');
+  const later = await page.evaluate(() => document.getElementById('qp-sub')?.textContent ?? '');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#quick-play'), null, { timeout: T(5000) }).catch(() => {});
+  check(remembered.sub === 'A match against bots, on a map picked for you. Your first three are against Easy bots.' && later === 'A match against bots, on a map picked for you.', `the picker says a new player's first three matches are against Easy bots, and no longer after the third (${JSON.stringify({ second: remembered.sub, later })})`);
   // The key card has its own setting under Options → HUD.
   await page.click('#nav-options');
   await page.click('.opt-nav button[data-tab="hud"]');
