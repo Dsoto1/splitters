@@ -13,6 +13,8 @@ made only on a commit that passed CI on a check branch.
 - Split screen for two: the second player has their own kill cam, and while out of play follows other players or flies the free camera (Y) in their own view.
 - Split screen for two: the second player sees their team's pings as markers in their own view (and pings with d-pad up), and has their own squad panel in Fireteams.
 - Split screen for two: the second player has their own weapon wheel (hold Y), and the pause menu's Respawn, Switch team and Spectate act for whoever paused.
+- **King of the Hill: bots stand on the hill:** part of a side holding the hill stays on it and fights from it, and a side that doesn't hold it goes onto it to take it back, so the hill is held or fought over most of the match instead of standing empty; the suggested score is 20 hill seconds a minute (200 in 10 minutes) to match.
+- **Bomb, Hostage Rescue and Elimination matches end by rounds, not the clock:** Match setup now suggests first to 4 rounds for Bomb and Hostage Rescue (first to 7 in 10 minutes almost always ran out of time), and the time for all three grows with the teams (15 minutes from 7 a side, 20 from 17); Elimination rounds run 150 s from 12 a side.
 - Split screen: its own entry on the main menu; the loading screen covers the whole screen until everyone is in; the weapon wheel opens in its player's own view.
 - Split screen for two: the second player has their own minimap, objective markers, low-health warning and damage numbers.
 - Split screen for two: the pause menu says who paused and any player's controller works in it; in Classes each player picks their class in their own view (d-pad and A on a controller).
