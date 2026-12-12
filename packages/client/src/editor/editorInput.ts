@@ -631,7 +631,8 @@ export class EditorInput {
     toggleSidePanel: () => this.app.dock.cycle(),
     rotate: () => (this.app.tool.kind === 'build' ? this.app.build.turn() : this.app.edits.rotate(false)),
     rotateFine: () => this.app.edits.rotate(true),
-    mirror: () => this.app.edits.mirror(),
+    // (v67) With an L, U or spiral stair in hand, M turns it the other hand.
+    mirror: () => void ((this.app.tool.kind === 'build' && this.app.build.mirror()) || this.app.edits.mirror()),
     // MapMaker overhaul Phase 3 part B: Mirror…, groups, copy and paste, note pins.
     mirrorDialog: () => this.app.edits.mirrorDialog(),
     group: () => this.app.edits.group(),

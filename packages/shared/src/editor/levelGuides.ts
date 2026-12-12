@@ -53,11 +53,13 @@ export function stairLinks(doc: MapDocument, library?: SetPieceLibrary): StairLi
         // (The bottom bay first: a straight flight's second bay is the next one toward `dir`, on the map as in the frame.)
         const [x, y] = parseBay(s.bay);
         const bottom = toMap(b.placement, x, y);
-        const bays = stairBays({ kind: s.kind, bay: bayKey(bottom[0], bottom[1]), dir });
+        // (v67: its options as stored; mirrored placements are left out above.)
+        const shape = { ...s, bay: bayKey(bottom[0], bottom[1]), dir };
+        const bays = stairBays(shape);
         const xs = bays.map(([bx]) => bx);
         const ys = bays.map(([, by]) => by);
         const well: PlanRect = { x0: (Math.min(...xs) - 1) * BAY, z0: (Math.min(...ys) - 1) * BAY, x1: Math.max(...xs) * BAY, z1: Math.max(...ys) * BAY };
-        out.push({ placement: b.placement.id, building: b.def.displayName, kind: s.kind, from, to, dir, bays, well, top: stairLayout({ kind: s.kind, bay: bayKey(bottom[0], bottom[1]), dir }, (to - 1) * STOREY).top });
+        out.push({ placement: b.placement.id, building: b.def.displayName, kind: s.kind, from, to, dir, bays, well, top: stairLayout(shape, (to - 1) * STOREY).top });
       }
     }
   }

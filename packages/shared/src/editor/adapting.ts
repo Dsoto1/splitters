@@ -154,13 +154,21 @@ export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[
     const st = byZ.get(z);
     return !!st && st.bays.includes(k) && !(st.noFloor ?? []).includes(k) && !(wells.get(z)?.has(k) ?? false);
   };
-  /** Whether a stair has room to step onto it: its approach bay in the storey, no wall or window between. */
+  // The ground storey: the lowest at or above the datum.
+  const zs = [...byZ.keys()].sort((p, q) => p - q);
+  const groundZ = zs.find((z) => z >= 0) ?? zs[0]!;
+  /** An outside stair: on the ground storey, its first step at the building's edge, stepped onto from the open ground behind it. */
+  const fromOutside = (st: BuildingStorey, s: BuildingStair) => {
+    const w = stairApproach(s);
+    return !!w.side && st.z === groundZ && !st.bays.includes(bayKey(w.bay[0], w.bay[1]));
+  };
+  /** Whether a stair has room to step onto it: its approach bay in the storey (or, an outside stair, the open ground), no wall or window between. */
   const stepOn = (st: BuildingStorey, s: BuildingStair) => {
     const w = stairApproach(s);
     if (!w.side) return true;
     const set = new Set(st.bays);
     const [x, y] = parseBay(s.bay);
-    return set.has(bayKey(w.bay[0], w.bay[1])) && passable(edgeAt(st, set, gridEdgeOf(x, y, w.side)).style);
+    return (set.has(bayKey(w.bay[0], w.bay[1])) || fromOutside(st, s)) && passable(edgeAt(st, set, gridEdgeOf(x, y, w.side)).style);
   };
   const onFrom = (st: BuildingStorey, s: BuildingStair, k: string) => stepOn(st, s) && bayKey(...stairApproach(s).bay) === k;
   // Walkable: a flight whose first tread starts against a wall (nothing behind it to step on from).
@@ -182,8 +190,6 @@ export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[
     }
   }
   // Walkable: from the ground storey's (the lowest at or above the datum) outline doorways and open sides.
-  const zs = [...byZ.keys()].sort((p, q) => p - q);
-  const groundZ = zs.find((z) => z >= 0) ?? zs[0]!;
   const seen = new Set<string>();
   const todo: [number, string][] = [];
   const visit = (z: number, k: string) => {
@@ -203,6 +209,13 @@ export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[
       }
     }
   }
+  // An outside stair is walked onto from the open ground: where it arrives is reached.
+  if (ground)
+    for (const s of ground.stairs ?? []) {
+      if (!fromOutside(ground, s) || !stepOn(ground, s)) continue;
+      const a = stairArrival(b, groundZ, s);
+      if (a) visit(groundZ + (s.storeys ?? 1), a);
+    }
   // A storey standing on the datum with no walls at all (a terrace) is walked onto from any side; one in the air isn't.
   while (todo.length) {
     const [z, k] = todo.pop()!;
