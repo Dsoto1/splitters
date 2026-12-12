@@ -876,7 +876,7 @@ function freeOpening(doc: MapDocument, e: MapEdge, level: number, style: Buildin
   if (!styleFits(style, corner ? BAY : BAY / 2)) return { error: corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)' };
   const along: [number, number] = e.side === 'N' || e.side === 'S' ? [1, 0] : [0, 1];
   const next: MapEdge = { bay: [e.bay[0] + along[0], e.bay[1] + along[1]], side: e.side };
-  if (corner && edgeOn(doc, next, level, library)) return { error: 'At a corner the wall must go on past it: a building’s wall is there' };
+  if (corner && edgeOn(doc, next, level, library)) return { error: 'At a bay corner an opening spans two bays, and a building’s wall already stands in the second: point at the middle of the bay for a one-bay opening' };
   const bays: [number, number][] = corner ? [[e.bay[0], e.bay[1]], [next.bay[0], next.bay[1]]] : [[e.bay[0], e.bay[1]]];
   const walls = new Map<string, BuildingEdge>([[mapEdgeKey(e), corner ? { style, anchor: 'corner' } : style]]);
   if (corner) walls.set(mapEdgeKey(next), 'wall');

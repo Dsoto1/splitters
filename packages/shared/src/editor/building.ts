@@ -477,7 +477,7 @@ export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: Build
   if (corner) {
     const n = nextAlong(e);
     const there = edgeAt(storey, bays, n);
-    if (!canonicalEdgeKey(bays, n) || insideOf(bays, n) !== insideOf(bays, e) || (there.style === 'none' && !isOutline(bays, n) && !buildsWall)) return 'At a corner the wall must go on past it: this one ends here';
+    if (!canonicalEdgeKey(bays, n) || insideOf(bays, n) !== insideOf(bays, e) || (there.style === 'none' && !isOutline(bays, n) && !buildsWall)) return 'At a bay corner an opening spans two bays of wall, and this wall stops here: point at the middle of the bay for a one-bay opening';
   }
   if (!styleFits(style, corner ? BAY : BAY / 2)) return corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)';
   // (MapMaker 2b, Dig basement) A basement's outer walls hold back the ground: no windows in them.
