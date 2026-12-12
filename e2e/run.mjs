@@ -248,6 +248,19 @@ async function playWithoutMouse(page) {
   });
 }
 
+/**
+ * The split screen flows' way into play: touch play (playWithoutMouse), then the page in play with its menu away; true
+ * once it is. Not a click: a click takes the mouse, and a page of two views holding it is the flood above at its
+ * worst. On a slow runner `splitscreen3` stopped answering right after its click and sat until its job ran out of time
+ * (train run 49026681606, shard 4, 2026-12-12), and where the click's lock never came the first player was not in
+ * play and their ping was never sent ("pings with two players", red on several branches that day). Only a step that
+ * checks the pause itself takes the real mouse, for that step: a controller's Menu pauses by letting the mouse go.
+ */
+async function splitPlay(page) {
+  await playWithoutMouse(page);
+  return page.waitForFunction(() => window.__cs.input.locked && document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
+}
+
 async function fight(page, tap = false) {
   const paused = await page.evaluate(() => !document.getElementById('pause').hidden);
   if (paused) return tap ? page.tap('#resume') : page.click('#resume');
@@ -20928,8 +20941,7 @@ async function splitscreen2Flow(browser) {
     check(up && panels.length === 2 && panels.every((p) => p.shown && p.inside && p.order && p.mates > 0 && !p.self) && panels[0].me !== panels[1].me, `Fireteams with two players: each has their own squad panel inside their view, with their squadmates and not themselves (${JSON.stringify(panels)})`);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-squads.png` });
     // Pings: the second player's (a tap of d-pad up) is a marker in their view, and in the first player's only if they are teammates; then the first player's.
-    await page.mouse.click(640, 180);
-    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    await splitPlay(page);
     const mates = await page.evaluate(() => window.__cs.hud.team(window.__cs.slot)?.id === window.__cs.hud.team(window.__couch.seats[0].slot)?.id);
     // (A ping lasts six seconds and a frame here can take one: each ping's markers are read in the page, the frame they are up.
     // `tap`: a controller button tapped for it. A tap is told from a hold by the clock, and a frame here can outlast a
@@ -21108,8 +21120,7 @@ async function splitscreen3Flow(browser) {
     await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&seats=2`);
     await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
     await holdBots(page);
-    await page.mouse.click(640, 180);
-    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    await splitPlay(page);
     const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
     const seatSlot = await page.evaluate(() => window.__couch.seats[0].slot);
     const state = () => page.evaluate(() => {
@@ -21142,8 +21153,7 @@ async function splitscreen3Flow(browser) {
     const laps = [];
     let lapAt = Date.now();
     const lap = (name) => { laps.push(`${name} ${Date.now() - lapAt}`); lapAt = Date.now(); };
-    await page.mouse.click(640, 180);
-    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    await splitPlay(page);
     lap('lock');
     // The whole map: each player's own, inside their own view (the second player's with a tap of View; held, View is the scoreboard).
     // (Drawn: its middle row of pixels has something in it. One row, read a few times in all: reading a whole canvas back
