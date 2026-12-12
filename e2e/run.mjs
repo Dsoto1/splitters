@@ -20879,7 +20879,8 @@ async function splitscreenFlow(browser) {
     const theirs = await page.waitForFunction((n) => window.__couch.seats[0].pings.list.length === 1 && document.querySelectorAll('#hud')[1].querySelectorAll('#ping-markers .mode-marker').length === 1 && window.__cs.pings().length === n, mates ? 1 : 0, { timeout: T(10000) }).then(() => true, () => false);
     const m1 = await marks();
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-ping.png` });
-    await page.keyboard.press('KeyT');
+    // (Down and up in one step: on a slow frame a pressed key counts as held, which opens the ping wheel instead.)
+    await page.evaluate(() => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyT', key: 't', bubbles: true })); });
     const ours = await page.waitForFunction((n) => window.__cs.pings().length === n && window.__couch.seats[0].pings.list.length === n, mates ? 2 : 1, { timeout: T(10000) }).then(() => true, () => false);
     const m2 = await marks();
     const counts = await page.evaluate(() => [window.__cs.pings().length, window.__couch.seats[0].pings.list.length]);
