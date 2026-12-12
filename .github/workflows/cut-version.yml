@@ -1,0 +1,145 @@
+name: Cut version
+
+# The weekly version (owner, 2026-12-11; CLAUDE.md, "Weekly versions"; docs/PROCESS.md, "Versions cut themselves").
+# Once a week, and from Run workflow, this prepares the next version from main: packages/client/package.json bumped
+# (a minor; Run workflow can ask for a patch), CHANGELOG's Unreleased turned into the version's section
+# (tools/ci/cutVersion.mjs) and the menu's picture made again (the menu shows the version). It commits that on
+# `wip/release-X.Y.Z` and pushes it to `check/release-X.Y.Z` too, so CI checks it like any branch.
+#
+# It never touches main, tags or releases. The branch lands the usual way (a train, or alone: CLAUDE.md, "Landing"),
+# and CI releases vX.Y.Z when main reaches it (tools/ci/client-release.sh), as for a version cut by hand.
+#
+# It does nothing, and says why in its summary, when: main's newest commit isn't green in CI; Unreleased is empty;
+# docs/QUEUE.md has a line "Release: hold" (the owner's switch to skip a week); or a cut of that version is already
+# waiting (`check/release-X.Y.Z` exists).
+#
+# Token: the branches are pushed with the AUTOLAND_TOKEN secret (docs/PROCESS.md, "Tokens and settings"), because a
+# push with GITHUB_TOKEN would not start CI on the check branch. Without the secret it stops before pushing.
+on:
+  schedule:
+    # Mondays, 14:17 UTC.
+    - cron: '17 14 * * 1'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: minor (the weekly version) or patch (an urgent fix between weeks)
+        type: choice
+        options: [minor, patch]
+        default: minor
+      dry_run:
+        description: Only say what would be cut (no branch, no push)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cut-version
+  cancel-in-progress: false
+
+jobs:
+  cut:
+    # Pinned as CI's build job is: Playwright 1.56 has no browser builds for newer Ubuntu images.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Is main green?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          # main's newest commit must have a finished, green CI run (a landed commit that was green on its check
+          # branch gets a short green run on main too).
+          conclusion="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$sha&per_page=10" --jq '[.workflow_runs[] | select(.status == "completed")][0].conclusion // "none"')"
+          if [ "$conclusion" != success ]; then
+            echo "Nothing cut: main (${sha:0:9}) has no green CI run yet (latest finished run: $conclusion). Run this workflow again once main is green." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      # Writes nothing yet: the outputs `version` (and `lines`), or `skip` with the reason.
+      - name: Is there something to cut?
+        id: plan
+        env:
+          BUMP: ${{ inputs.bump || 'minor' }}
+        run: |
+          set -euo pipefail
+          node tools/ci/cutVersion.mjs --bump "$BUMP" --dry-run | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Is that version already waiting to land?
+        id: waiting
+        if: steps.plan.outputs.version != ''
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "check/release-$VERSION" >/dev/null 2>&1; then
+            echo "Nothing cut: check/release-$VERSION is already there, waiting to land." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "waiting=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dry run ends here
+        if: steps.plan.outputs.version != '' && steps.waiting.outputs.waiting != 'yes' && inputs.dry_run
+        run: |
+          echo "Dry run: no branch made, nothing pushed." >> "$GITHUB_STEP_SUMMARY"
+      - name: Stop without the token
+        if: steps.plan.outputs.version != '' && steps.waiting.outputs.waiting != 'yes' && !inputs.dry_run
+        env:
+          AUTOLAND_TOKEN: ${{ secrets.AUTOLAND_TOKEN }}
+        run: |
+          if [ -z "$AUTOLAND_TOKEN" ]; then
+            echo "Cut version isn't set up: the AUTOLAND_TOKEN secret is missing (docs/PROCESS.md, \"Tokens and settings\"). Cut by hand: node tools/ci/cutVersion.mjs" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - name: Bump the version and cut the changelog
+        id: cut
+        if: steps.plan.outputs.version != '' && steps.waiting.outputs.waiting != 'yes' && !inputs.dry_run
+        env:
+          BUMP: ${{ inputs.bump || 'minor' }}
+        run: node tools/ci/cutVersion.mjs --bump "$BUMP"
+      # The menu shows the version: its picture is made again from this build. Only the menu's: the other scenes'
+      # pictures stay as they are.
+      - if: steps.cut.outcome == 'success'
+        uses: pnpm/action-setup@v4
+      - if: steps.cut.outcome == 'success'
+        run: pnpm install --frozen-lockfile
+      - if: steps.cut.outcome == 'success'
+        run: pnpm build
+      - if: steps.cut.outcome == 'success'
+        run: for i in 1 2 3; do timeout 300 pnpm exec playwright install --with-deps chromium && exit 0; echo "playwright install try $i failed"; sleep 10; done; exit 1
+        timeout-minutes: 17
+      - name: The menu's picture
+        if: steps.cut.outcome == 'success'
+        run: |
+          set -euo pipefail
+          pnpm e2e:baselines
+          git checkout -- $(git ls-files e2e/baselines | grep -v '^e2e/baselines/menu\.png$')
+          git status --short
+      - name: Commit and push wip/release and check/release
+        if: steps.cut.outcome == 'success'
+        env:
+          AUTOLAND_TOKEN: ${{ secrets.AUTOLAND_TOKEN }}
+          VERSION: ${{ steps.cut.outputs.version }}
+        run: |
+          set -euo pipefail
+          case "$VERSION" in ''|*[!0-9.]*) echo "not a version: $VERSION"; exit 1 ;; esac
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q -b "wip/release-$VERSION"
+          git add packages/client/package.json CHANGELOG.md e2e/baselines/menu.png
+          git commit -q -m "Version $VERSION: the menu version, CHANGELOG's Unreleased as $VERSION, the menu baseline (Cut version workflow)"
+          git remote add land "https://x-access-token:${AUTOLAND_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # New branches only (no force): a branch of that name already there stops the push.
+          git push land "HEAD:refs/heads/wip/release-$VERSION" "HEAD:refs/heads/check/release-$VERSION"
+          {
+            echo "### Version $VERSION is cut"
+            echo
+            echo "- Branch \`wip/release-$VERSION\` ($(git rev-parse --short HEAD)), being checked on \`check/release-$VERSION\`."
+            echo "- When its run is green it lands like any branch: on QUEUE's Ready to land list for the next train, or alone (\`node tools/ci/train.mjs --lock --branch check/release-$VERSION --holder \"<session>\"\`)."
+            echo "- When main reaches it, CI releases v$VERSION by itself."
+          } >> "$GITHUB_STEP_SUMMARY"

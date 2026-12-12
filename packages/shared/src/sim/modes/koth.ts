@@ -14,6 +14,12 @@ export interface HillRt {
   radius: number;
 }
 
+/** Of a side holding the hill, this share of its living bots keeps to it (KothMode.hillKeepers), at least HILL_KEEP_MIN. */
+export const HILL_KEEP_SHARE = 0.5;
+export const HILL_KEEP_MIN = 2;
+/** How far (m) a hill keeper goes out of its way for an enemy that slipped away or a noise. */
+const HILL_KEEP_DETOUR = 6;
+
 /** Standing on the hill: within its radius, from a little below its floor to a storey above. */
 export const onHill = (h: HillRt, p: Vec3): boolean => horizontalDistance(h.pos, p) <= h.radius && p.y > h.pos.y - 1 && p.y < h.pos.y + 3.5;
 
@@ -60,6 +66,7 @@ export class KothMode implements ModeLogic {
       if (this.hills.length > 1) {
         this.active = (this.active + 1) % this.hills.length;
         this.holder = null;
+        this.keepersAt = -1;
         host.emit({ e: 'hill', a: 'move', i: this.hill.index, team: null });
       }
     }
@@ -68,6 +75,7 @@ export class KothMode implements ModeLogic {
     const holder = present.size === 1 ? [...present][0]! : present.size > 1 ? 'contested' : null;
     if (holder !== this.holder) {
       this.holder = holder;
+      this.keepersAt = -1;
       host.emit({ e: 'hill', a: 'hold', i: this.hill.index, team: holder === 'contested' ? null : holder });
     }
     if (holder && holder !== 'contested') {
@@ -131,14 +139,44 @@ export class KothMode implements ModeLogic {
     return { attack: { pos: { ...this.hill.pos }, stage: theirs }, intercept: null, playbook: playbookFor('core.koth').team };
   }
 
+  /** Which bots of each side keep to the hill (`hillKeepers`), worked out once a tick. */
+  private keepersAt = -1;
+  private readonly keepers = new Set<number>();
+
   /**
-   * Everyone heads for the hill and spreads out on it. A goal to hold (bots/brain.ts scored choices: what happens near
-   * the hill draws a bot on it, gunfire further off doesn't), not one to keep to on the way (`push`: such a bot takes
-   * cover only when hurt or reloading). Before scores a bot on the hill went after any gunfire it heard and the hill
-   * emptied: held 26 % of the time on the dev sample (Shingle Point, Diamond Park, Bunker Cross), 40 % with them.
+   * The bots that keep to the hill this tick: of each side's living bots (by slot, so the same ones keep to it while
+   * they live), HILL_KEEP_SHARE (at least HILL_KEEP_MIN), and all of them while the other side holds it alone or it is
+   * contested (step on to take it back), or while nobody holds it and the side scores nothing (step on to take it).
+   */
+  hillKeepers(): ReadonlySet<number> {
+    const host = this.host;
+    if (this.keepersAt === host.tick) return this.keepers;
+    this.keepersAt = host.tick;
+    this.keepers.clear();
+    const all = host.combatants();
+    for (const t of host.teams) {
+      const bots = all.filter((c) => c.faction === t.id && c.alive && c.kind === 'bot').sort((a, b) => a.slot - b.slot);
+      const ours = this.holder === t.id;
+      const n = ours ? Math.min(bots.length, Math.max(HILL_KEEP_MIN, Math.ceil(bots.length * HILL_KEEP_SHARE))) : bots.length;
+      for (let i = 0; i < n; i++) this.keepers.add(bots[i]!.slot);
+    }
+    return this.keepers;
+  }
+
+  /**
+   * The hill as a goal (mode review fix 2, 2026-12-12). Before, everyone went for the hill as a place to hold, and what
+   * happened near it came first (bots/brain.ts scored choices): bots ringed the hill fighting (51 % of them within 25 m)
+   * while 4 % stood on it, and it was empty 69 % of the time, contested under 1 %. Now the hill's keepers
+   * (`hillKeepers`: a share of a side holding it, the whole side while it doesn't) keep to it (`push`: they fight on
+   * the move on their way and don't turn aside for noises or enemies that slipped away), and stand within the hill,
+   * its floor included (the brain counts a goal reached only within 2 m of its height, as `onHill` counts its floor).
+   * The rest of a side holding it hold round it as before: what happens near the hill draws them on, gunfire further
+   * off doesn't.
    */
   botGoal(c: Combatant): BotGoal | null {
     const h = this.hill;
-    return { pos: h.pos, radius: Math.max(1, h.radius * 0.6 - (c.slot % 3)) };
+    const radius = Math.max(1, h.radius * 0.6 - (c.slot % 3));
+    if (c.kind === 'bot' && this.hillKeepers().has(c.slot)) return { pos: h.pos, radius, push: true, stand: true, detour: HILL_KEEP_DETOUR };
+    return { pos: h.pos, radius };
   }
 }
