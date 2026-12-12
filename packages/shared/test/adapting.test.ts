@@ -39,6 +39,7 @@ import {
   setRuleCommand,
   slopeSlab,
   stairCommand,
+  ownEdge,
   stairKindCommand,
   stairLinks,
   whyThisShape,

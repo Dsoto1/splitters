@@ -21,6 +21,8 @@ import {
   postCommand,
   openingBuildsWall,
   openingCommand,
+  ownEdge,
+  stairOn,
   previewOutline,
   rectSize,
   bayName,
@@ -184,8 +186,10 @@ export class BuildTool {
         const result = this.cached(key, () => openingCommand(doc, at, level, t.style, corner, lib, { inPlace }));
         // Inside a room where no wall stands, or on open ground, the opening brings its wall (one step): said in one line.
         const withWall = !('error' in result) && openingBuildsWall(doc, at, level, lib);
+        // (Named from the building's own bay: a house's south wall is its bay's south wall, whichever side the pointer is.)
+        const own = ownEdge(doc, at, level, lib);
         const alone = withWall && !this.onBuilding(at, level) ? [this.freeLine(key, [at.bay], level, 'Its wall stands on open ground with it')] : withWall ? ['No wall here yet: the click builds the wall with the opening in it'] : [];
-        return { key, label: EDGE_STYLE_LABELS[t.style], result, at: { edge: at }, lines: [`${SIDE_NAMES[e.side]} wall · ${corner ? 'on the bay corner (two bays)' : 'the bay’s middle'} · ${where}`, ...alone, 'Click to build'] };
+        return { key, label: EDGE_STYLE_LABELS[t.style], result, at: { edge: at }, lines: [`${SIDE_NAMES[own.side]} wall · ${corner ? 'on the bay corner (two bays)' : 'the bay’s middle'} · ${levelName(level)} · bay ${bayName(this.app.doc, own.bay[0], own.bay[1]) ?? `${own.bay[0]}, ${own.bay[1]} (outside the map)`}`, ...alone, 'Click to build'] };
       }
       case 'stair': {
         const inPlace = this.app.inPlace ?? undefined;

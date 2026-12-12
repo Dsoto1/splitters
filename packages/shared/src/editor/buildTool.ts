@@ -678,6 +678,17 @@ export interface MapEdge {
   side: Side;
 }
 
+/**
+ * A map bay edge named from the building's own bay: where only the bay across it is in a building on the level, that
+ * bay and its side (a house's south wall is the south side of its own bay, not the north side of the bay outside).
+ */
+export function ownEdge(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary = builtInSetPieces()): MapEdge {
+  if (buildingAt(doc, e.bay[0], e.bay[1], level, library)) return e;
+  const [dx, dy] = e.side === 'N' ? [0, 1] : e.side === 'S' ? [0, -1] : e.side === 'E' ? [1, 0] : [-1, 0];
+  const across: [number, number] = [e.bay[0] + dx, e.bay[1] + dy];
+  return buildingAt(doc, across[0], across[1], level, library) ? { bay: across, side: OPPOSITE[e.side] } : e;
+}
+
 /** The building an edge is on (one of its two bays is the building's on that level), and the edge in its frame. */
 function edgeOn(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary): { b: PlacedBuilding; st: BuildingStorey; bay: [number, number]; side: Side } | null {
   const [dx, dy] = SIDE_DIRS[e.side];
