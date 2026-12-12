@@ -186,7 +186,13 @@ of C4", the storey) and its cover ("full: bullets stop"), and the wall gets a st
     a `ref`), so moving, joining and resizing a building carry it. The door part gets the id `sp_<placement>_d<ref>`,
     kept across edits, so logic (Open door, Close door, Toggle door) can name it; the logic panel's door list offers
     these doors ("Door in House 2 (north side of C4)").
-  - **Arched / double**: the doorway becomes an arched doorway (`door_arched`), its door the arched kind.
+  - **From the building's look** (step 3.0 of docs/MAPMAKER_DRESS.md, 2026-12-12): a doorway with no kind chosen hangs
+    the door of the look the building wears (the copy's Look, else the map theme's: oak, blast, saloon or sliding),
+    kept on the door part as `{ role: 'door' }`, as a kit set piece's door is; where no look names a door (the
+    Prototype theme) it is the sliding steel door, as before. A building drawn before this keeps its door until its
+    next edit redraws it.
+  - **Arched / double**: the doorway becomes an arched doorway (`door_arched`), its door the arched kind in every look;
+    a look whose door is the Arched door gives a square doorway its square sibling, the Oak door.
   - **A button**: the door is locked and the card writes the rule "button pressed → toggle this door"; picking
     anything else takes that rule away (only a rule of exactly that shape: one the user wrote stays).
   - A tile's doorway holds a **door entity**, as before: "Hang a door" places one fitted to the doorway; the card edits
