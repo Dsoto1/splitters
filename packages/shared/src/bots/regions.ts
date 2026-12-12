@@ -138,6 +138,12 @@ export class RegionMap {
     return Math.max(0.2, 1 - (near - 90) / 60);
   }
 
+  /** Whether the side has a live contact (the last 20 s) within `r` m of `p`. */
+  contactWithin(p: Vec3, r: number, tick: number): boolean {
+    for (const i of this.contacts) if (tick < this.contactUntil[i]! && horizontalDistance(this.layout.spots[i]!, p) < r) return true;
+    return false;
+  }
+
   /** Someone on the side is fighting an enemy seen at `p`. */
   contact(p: Vec3, until: number): void {
     const i = this.regionOf(p);

@@ -2080,3 +2080,10 @@ Map format v20 adds: the `mover` entity; light `off`/`blink`; block
 zones; and the logic events, conditions and actions for lights, blocks and
 movers. All of it is optional, so v19 maps load unchanged (the v19 → v20
 migration is the identity).
+
+### Below ground: the grid and what stands above (owner, 2026-12-12)
+On a level below ground the grid is not the patch round the pointer: the working grid's lines (cells, every 4th stronger,
+the 4 m bay lines) cover the ground's extent, flat on the level's own floor, pointer or no pointer. The bays under
+whatever stands on the level over the one edited, and on Ground, are washed a faint pale blue on that floor with their
+outline traced, so a basement room can be lined up under the house. Steady, nothing blinks. Show all levels and the
+levels at or above Ground are as before (buildAreaVisuals.ts `underGrid`, editorView.ts `fillUnder`).
