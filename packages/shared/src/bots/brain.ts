@@ -630,6 +630,30 @@ const RECON_STAY_MAX = 50;
 /** What counts as an enemy in a sniper spot's view (fix 5): within this angle (rad) of the way it faces, this fresh (s). */
 const SNIPER_VIEW = 0.7;
 const SNIPER_SEEN_FRESH = 3;
+/**
+ * The fight read (review fix 10; docs/bots/2026-12-11-fixes3.md section 1): a bot in a fight (a target now or in the
+ * last FIGHT_READ_AFTER s) counts, at its own decisions, the enemies it has in sight, teammates within FIGHT_NEAR m,
+ * teammates lost (within FIGHT_LOST_NEAR m at one read, dead at a later one, in the last FIGHT_LOST_SECONDS), and
+ * whether its gun is nearly dry. Its odds: (teammates near + 1) / (enemies + half the lost + a half when dry).
+ * - Backs off to teammates at odds of FIGHT_BACK_ODDS or worse with 2+ enemies, if its caution (selfPreservation × 0.6 +
+ *   tacticalAwareness × 0.4 − aggression × 0.3, each 0..1) is FIGHT_CAUTION or more, it has been hurt or lost someone,
+ *   and a teammate stands 8 to FIGHT_REFUGE m away on its side of the fight; for FIGHT_BACK_SECONDS at least.
+ * - Stands with backup: hurt, at odds of FIGHT_STAND_ODDS or better, it fights on instead of retreating (not a coward,
+ *   not under FIGHT_STAND_HEALTH of its health).
+ * - Peels off to flank: a squad member with the flanker's traits (tacticalAwareness 55+ and teamLoyalty 55 or less, or
+ *   LONE_WOLF), told where its leader's enemy is, goes by a side lane (laneWaypoint) FIGHT_PEEL_CHANCE of the time.
+ */
+const FIGHT_READ_AFTER = 3;
+const FIGHT_NEAR = 20;
+const FIGHT_LOST_NEAR = 25;
+const FIGHT_LOST_SECONDS = 8;
+const FIGHT_BACK_ODDS = 0.5;
+const FIGHT_CAUTION = 0.3;
+const FIGHT_REFUGE = 40;
+const FIGHT_BACK_SECONDS = 2;
+const FIGHT_STAND_ODDS = 2;
+const FIGHT_STAND_HEALTH = 0.3;
+const FIGHT_PEEL_CHANCE = 0.5;
 /** A tracked enemy perception had no ray to spare for stays tracked this long after it was last confirmed. */
 const TRACK_UNCHECKED_TICKS = TICK_RATE / 2;
 
@@ -1229,6 +1253,8 @@ export class BotBrain {
       if (this.targetSlot === null && !(this.lastKnown && this.lastKnown.tick >= a.tick)) {
         this.lastKnown = { pos: a.pos, tick: a.tick };
         this.lastKnownSlot = -1;
+        // A flanker by its traits peels off by a side lane about half the time (fix 10; worked out in the chase).
+        this.flank = BOT_SWITCHES.fightRead && this.flanker && this.routeRng() < FIGHT_PEEL_CHANCE ? { tick: a.tick, via: undefined } : null;
       }
     }
     const h = this.heardNews;
@@ -1666,6 +1692,110 @@ export class BotBrain {
   /** COWARD: gives up a fight sooner, and won't take on several at once. */
   private get coward(): boolean {
     return hasTag(this.profile, 'COWARD');
+  }
+
+  /** Its last fight read (fix 10): teammates near, enemies in sight, teammates lost lately, its odds; when read. */
+  readonly fightRead = { tick: -Infinity, near: 0, enemies: 0, lost: 0, odds: 1 };
+  /** Teammates within FIGHT_LOST_NEAR at its last read, and when teammates near it fell (fix 10). */
+  private nearSlots: number[] = [];
+  private lostTicks: number[] = [];
+  /** Backing off to teammates (fix 10) until this tick. */
+  private backOffUntil = -Infinity;
+  /** The alert (its tick) it peels off to flank on, and the side lane's waypoint once worked out (fix 10). */
+  private flank: { tick: number; via: Vec3 | null | undefined } | null = null;
+  /** Fight reads made, backs-off to teammates, hurt bots that stood with backup, and flanks taken (fix 10; measuring). */
+  fightReads = 0;
+  fightBackOffs = 0;
+  fightStands = 0;
+  fightPeels = 0;
+
+  /**
+   * The fight read (fix 10): only in a fight (a target, or one in the last FIGHT_READ_AFTER s), at its decisions.
+   * Returns null outside a fight.
+   */
+  private readFight(view: BotWorldView, target: CombatantView | undefined, underFire: boolean): BotBrain['fightRead'] | null {
+    const tick = view.tick;
+    if (!BOT_SWITCHES.fightRead || (!target && tick - this.lastTargetTick > TICK_RATE * FIGHT_READ_AFTER)) {
+      this.nearSlots.length = 0;
+      return null;
+    }
+    const me = view.self;
+    const r = this.fightRead;
+    let near = 0;
+    const now: number[] = [];
+    const allies = view.allies ?? [];
+    for (const a of allies) {
+      if (a.slot === me.slot || !a.alive) continue;
+      const d = horizontalDistance(a.pos, me.pos);
+      if (d <= FIGHT_NEAR && Math.abs(a.pos.y - me.pos.y) < 6) near++;
+      if (d <= FIGHT_LOST_NEAR) now.push(a.slot);
+    }
+    // Teammates near it last time that are dead now.
+    for (const s of this.nearSlots) {
+      if (now.includes(s)) continue;
+      const fell = view.fallen ? view.fallen(s) : !allies.some((a) => a.slot === s && a.alive);
+      if (fell) this.lostTicks.push(tick);
+    }
+    this.nearSlots = now;
+    while (this.lostTicks.length && tick - this.lostTicks[0]! > TICK_RATE * FIGHT_LOST_SECONDS) this.lostTicks.shift();
+    const held = this.heldWeapon(view);
+    const dry = !!held && held.def.magazine > 0 && held.mag + held.reserve <= held.def.magazine / 2;
+    // (An unseen shooter hitting at it counts as one more.)
+    const enemies = this.visibleSince.size + (underFire && !target && !this.visibleSince.size ? 1 : 0);
+    r.tick = tick;
+    r.near = near;
+    r.enemies = enemies;
+    r.lost = this.lostTicks.length;
+    r.odds = (near + 1) / Math.max(0.5, enemies + 0.5 * r.lost + (dry ? 0.5 : 0));
+    this.fightReads++;
+    return r;
+  }
+
+  /** Its caution for backing off (fix 10): selfPreservation × 0.6 + tacticalAwareness × 0.4 − aggression × 0.3. */
+  private get caution(): number {
+    const p = this.profile;
+    return (p.selfPreservation / 100) * 0.6 + (p.tacticalAwareness / 100) * 0.4 - (p.aggression / 100) * 0.3;
+  }
+
+  /**
+   * Outnumbered by its read (fix 10): back off toward a teammate on its side of the fight. Sets the retreat's goal (that
+   * teammate's place) and returns true when it does; keeps backing off FIGHT_BACK_SECONDS once started.
+   */
+  private backOff(view: BotWorldView, read: BotBrain['fightRead'] | null, target: CombatantView, goal: OrderGoal | null | undefined): boolean {
+    const tick = view.tick;
+    if (tick < this.backOffUntil) return true;
+    if (!read || read.enemies < 2 || read.odds > FIGHT_BACK_ODDS || this.berserker || hasTag(this.profile, 'RECKLESS') || goal?.push || goal?.run || goal?.order) return false;
+    const me = view.self;
+    if (this.caution < FIGHT_CAUTION || (me.health >= PLAYER.maxHealth && read.lost === 0) || this.posted(me.pos)) return false;
+    // The nearest teammate 8..FIGHT_REFUGE m off and no nearer the enemy than it is.
+    let best: Vec3 | null = null;
+    let bestD = Infinity;
+    const toT = horizontalDistance(me.pos, target.pos);
+    for (const a of view.allies ?? []) {
+      if (a.slot === me.slot || !a.alive) continue;
+      const d = horizontalDistance(a.pos, me.pos);
+      if (d < 8 || d > FIGHT_REFUGE || d >= bestD || horizontalDistance(a.pos, target.pos) < toT) continue;
+      best = a.pos;
+      bestD = d;
+    }
+    if (!best) return false;
+    this.retreatGoal = { pos: { ...best }, until: tick + Math.round(TICK_RATE * (FIGHT_BACK_SECONDS + 1.5)) };
+    this.backOffUntil = tick + Math.round(TICK_RATE * FIGHT_BACK_SECONDS);
+    this.fightBackOffs++;
+    return true;
+  }
+
+  /** Hurt, but with backup (fix 10): odds of FIGHT_STAND_ODDS or better, not a coward, not badly hurt. */
+  private backedUp(view: BotWorldView, read: BotBrain['fightRead'] | null): boolean {
+    if (!read || read.odds < FIGHT_STAND_ODDS || this.coward || view.self.health < PLAYER.maxHealth * FIGHT_STAND_HEALTH) return false;
+    this.fightStands++;
+    return true;
+  }
+
+  /** A flanker by its traits (fix 10): tacticalAwareness 55+ and teamLoyalty 55 or less, or LONE_WOLF. */
+  private get flanker(): boolean {
+    const p = this.profile;
+    return hasTag(p, 'LONE_WOLF') || (p.tacticalAwareness >= 55 && p.teamLoyalty <= 55);
   }
 
   /** Decisions it stayed in a fight for after losing sight of its target on station (fix 9; measuring). */
@@ -2144,9 +2274,14 @@ export class BotBrain {
     this.watchArmour(view);
     const armedForVehicles = this.canHurtVehicles(view);
 
+    // Its read of the fight (fix 10): how many it faces, with how many teammates near.
+    const read = this.readFight(view, target, underFire);
     // A lift from a teammate is worth taking even when hurt or with someone about.
     if (this.mountPlan && (this.mountPlan.ride || (!hurt && (!target || horizontalDistance(me.pos, target.pos) > 10)))) this.state = 'mount';
-    else if (target && hurt && !this.berserker && !goal?.run) this.state = 'retreat';
+    // Hurt: away, unless teammates near make it a fight it is winning (fix 10).
+    else if (target && hurt && !this.berserker && !goal?.run && !this.backedUp(view, read)) this.state = 'retreat';
+    // Outnumbered: back to a teammate (fix 10).
+    else if (target && this.backOff(view, read, target, goal)) this.state = 'retreat';
     // An enemy in Overdrive close by: nothing hurts them and a touch knocks you flying, so get away (even berserkers).
     else if (target?.overdrive && horizontalDistance(me.pos, target.pos) < OVERDRIVE_KEEP_AWAY) this.state = 'retreat';
     else if (!underFire && !armedForVehicles && this.fetchLauncher(view, target)) {
@@ -2605,8 +2740,27 @@ export class BotBrain {
           break;
         }
         const far = horizontalDistance(me.pos, lk.pos) > 25;
-        moveYaw = this.followPathTo(view, lk.pos, false);
-        if ((moveYaw === null && horizontalDistance(me.pos, lk.pos) > 1.5) || this.stalled(view, lk.pos)) {
+        // A squad member peeling off to flank (fix 10): by a side lane's waypoint first, then on to the spot.
+        let to = lk.pos;
+        const fl = this.flank;
+        if (fl && fl.tick === lk.tick) {
+          const cl = view.plan?.cluster;
+          if (fl.via === undefined) {
+            fl.via = cl && cl.leader !== me.slot ? laneWaypoint(view.nav.mainPlaces(), me.pos, lk.pos, this.routeRng() < 0.5 ? -1 : 1) : null;
+            if (fl.via && !view.nav.reachable(me.pos, fl.via)) fl.via = null;
+            if (fl.via) this.fightPeels++;
+          }
+          if (fl.via && (horizontalDistance(me.pos, fl.via) < 6 || horizontalDistance(me.pos, lk.pos) < horizontalDistance(fl.via, lk.pos))) fl.via = null;
+          if (fl.via) to = fl.via;
+        }
+        moveYaw = this.followPathTo(view, to, false);
+        // (No way by the lane, or no headway on it: straight for the spot after all.)
+        if (to !== lk.pos && (moveYaw === null || this.stalled(view, to))) {
+          this.flank!.via = null;
+          to = lk.pos;
+          moveYaw = this.followPathTo(view, to, false);
+        }
+        if ((moveYaw === null && horizontalDistance(me.pos, to) > 1.5) || this.stalled(view, to)) {
           this.lastKnown = null;
           this.state = 'advance';
           break;
@@ -6434,9 +6588,9 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * Switches for measuring with and without (tests; bot-report's and tools/bots/trace.ts's BOT_OFF=sideCorridors,hulls):
  * side lanes by a corridor of the side's trip (sideCorridor; off: laneWaypoint, as before), walking round still hulls
  * (pastHulls), Fireteams' CTF squad roles (squadDefend: the smallest of 4+ squads defends; off: Part 2's
- * fit-in-the-defenders rule), and the 2026-12-11 review's fixes 4 (pickupClaims: claims and reach), 5 (sniperStay: staying while it pays) and 9 (engageKeep).
+ * fit-in-the-defenders rule), and the 2026-12-11 review's fixes 4 (pickupClaims: claims and reach), 5 (sniperStay: staying while it pays), 9 (engageKeep) and 10 (fightRead: bots read the fight).
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,
