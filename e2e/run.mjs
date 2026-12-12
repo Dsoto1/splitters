@@ -20665,13 +20665,14 @@ async function splitscreenFlow(browser) {
   }
   check(agreed && !!host && Math.hypot(host[0] - shown[0], host[1] - shown[1]) < 0.5, `the match has the second player where their view does (${JSON.stringify({ host, shown })})`);
   // Their trigger fires their gun, not the first player's.
-  const mags = () => page.evaluate(() => { const m = (l) => l.inventory.get(l.held)?.[0] ?? -1; return [m(window.__cs.local), m(window.__couch.seats[0].seat.local)]; });
+  // (The first player's every gun: they can walk onto a pickup meanwhile, and change the gun in their hands.)
+  const mags = () => page.evaluate(() => { const m = (l) => l.inventory.get(l.held)?.[0] ?? -1; const first = window.__cs.local; return [m(first), m(window.__couch.seats[0].seat.local), Object.fromEntries([...first.inventory].map(([id, v]) => [id, v[0]]))]; });
   const full = await mags();
   await page.evaluate(() => (window.__autoInput1 = { buttons: 2 }));
   const fired = await page.waitForFunction((n) => { const l = window.__couch.seats[0].seat.local; return (l.inventory.get(l.held)?.[0] ?? n) < n; }, full[1], { timeout: T(20000) }).then(() => true, () => false);
   await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
   const after = await mags();
-  check(fired && after[0] === full[0], `the second player's trigger fires their own gun only (${JSON.stringify({ full, after })})`);
+  check(fired && Object.entries(full[2]).every(([id, n]) => (after[2][id] ?? -1) >= n), `the second player's trigger fires their own gun only (${JSON.stringify({ full, after })})`);
   const ammo = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => h.querySelector('#ammo')?.textContent?.replace(/\s+/g, ' ').trim() ?? ''));
   check(ammo.length === 2 && ammo[0] !== ammo[1], `each HUD shows its own player's ammunition (${JSON.stringify(ammo)})`);
   // A hit on the second player reddens the edge of their view, not the first player's; their stamina is on their bar.
