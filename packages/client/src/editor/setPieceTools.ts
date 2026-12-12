@@ -246,7 +246,11 @@ export class SetPieceTools {
     const theme = this.app.doc.classicStructure.theme;
     const pack = placementPack(p, theme, this.pickLib);
     const look = pack ? `${pack.displayName}${p.pack ? (isMyLook(p.pack) ? ' (your look)' : '') : " (the map theme's)"}` : `${coreThemes.get(theme)?.displayName ?? theme} (theme)`;
-    return [`${span(0)} × ${span(1)} cells · ${levels} level${levels === 1 ? '' : 's'}`, `Look: ${look}`, `Turned ${p.rotation * 90}°${p.mirror ? ' · mirrored' : ''} · ${def.ports.length} port${def.ports.length === 1 ? '' : 's'}`];
+    // A building in its own words: bays and storeys (the house walkthrough: a 4 × 3 bay, two-storey house read "2 × 2 cells · 3 levels").
+    const bld = isBuilding(def) ? buildingSize(def.building) : null;
+    const floors = bld ? def.building!.storeys.filter((q) => q.bays.length).length : 0;
+    const sizeLine = bld ? `${bld.width} × ${bld.depth} bays (${bld.width * 4} × ${bld.depth * 4} m) · ${floors} storey${floors === 1 ? '' : 's'}` : `${span(0)} × ${span(1)} cells · ${levels} level${levels === 1 ? '' : 's'}`;
+    return [sizeLine, `Look: ${look}`, `Turned ${p.rotation * 90}°${p.mirror ? ' · mirrored' : ''} · ${def.ports.length} port${def.ports.length === 1 ? '' : 's'}`];
   }
 
   /** The look a set piece is placed in: the tool's (a role pack), or none (the map theme's). */
@@ -1280,8 +1284,10 @@ export class SetPieceTools {
     }
     if (def.blurb) el.append(small(def.blurb));
     if (isBuilding(def)) {
-      this.structureRows(el, p, def);
+      // The building first (name, roof, plinth, stairs, checks), then where this copy stands (the house walkthrough,
+      // 2026-12-12: the roof's shape was a screen down the card, under the copy's placing rows).
       this.buildingRows(el, p.id, def);
+      this.structureRows(el, p, def);
     }
     const update = (label: string, after: SetPiecePlacement) => this.app.run(label, updateSetPieceCommand(this.app.doc, p, after, coreCatalog, this.app.placeLib));
     el.append(row('Piece', text(`${setPieceFamilyLabel(def.family)} · ${def.id.startsWith('local.') ? 'your own' : 'shipped'}`)));
