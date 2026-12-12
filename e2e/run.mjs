@@ -21700,13 +21700,14 @@ async function splitscreen6Flow(browser) {
  * Split screen, the second player on a mounted gun (docs/SPLIT_SCREEN.md, step 2o), on Iron Compound: with the first
  * player at the Gun Buggy's wheel (their own key, their own view), the second's RB puts them on its gun: the gunner's
  * reticle and the gun's name and heat in their HUD, their camera where the gunner stands, RT fires it, B ducks. Out
- * again, their own eyes and weapon are back. Then the Heavy MG Turret in the yard: in their own view its gun turns
+ * again, their own eyes and weapon are back; with a teammate on the gun they ride as a passenger, their own weapon in
+ * hand. Then the Heavy MG Turret in the yard: in their own view its gun turns
  * with their look, about where they stand, and is left out while they duck behind it; the first player, looking on,
  * sees it on its tripod all the while.
  */
 async function splitscreen7Flow(browser) {
   const pics = process.env.SPLIT_PICS;
-  const { context, page, errs, second, tap, hold, put, look, prompted, until, state, view2, mount, empty, beside } = await splitRide(browser, 'iron_compound');
+  const { context, page, errs, second, tap, hold, put, look, prompted, noted, until, state, view2, mount, empty, beside } = await splitRide(browser, 'iron_compound');
   await empty();
   const buggy = await mount('gun_jeep');
   // (The turret on the ground, by the main gate: the other two stand on towers.)
@@ -21762,6 +21763,39 @@ async function splitscreen7Flow(browser) {
       k.first.view !== null && k.first.hud.weapon === 'Driving',
     `RB and they are out: their own eyes, weapon and HUD are back, and the first player drives on (${JSON.stringify({ out, second: k.second, first: { view: k.first.view, weapon: k.first.hud.weapon } })})`,
   );
+
+  // A teammate on the gun: the seat left is a passenger's. They ride with their own weapon in hand (RT fires it),
+  // looking out from where they sit; R3 has nothing to switch for a rider, and says so.
+  const mate = await sim(page, (m, me, [who, at, yaw]) => {
+    const c = m.combatants().find((x) => x.bot && x.alive && !x.mount && x.slot !== who);
+    if (!c) return null;
+    c.move = { pos: { x: at[0], y: at[1], z: at[2] }, velY: 0, grounded: false };
+    c.yaw = yaw;
+    return m.enterMount(c) ? (c.mount?.seat ?? null) : null;
+  }, [second, spot.at, spot.yaw]);
+  await put(second, spot.at);
+  await look(1, spot.yaw, -0.15);
+  const rideOffered = await prompted(1, 'Ride in the Gun Buggy');
+  const riding = await until(() => tap(5), (m, me, who) => m.slots[who].mount?.seat === 2, second);
+  const riderView = await view2('seat');
+  await page.waitForFunction(() => { const v = window.__cs.view; v.useSeat(1); const ok = !!v.viewWeapon && !!v.viewmodel; v.useSeat(0); return ok; }, null, { timeout: T(20000) }).catch(() => {});
+  await page.waitForFunction(() => ![...document.querySelectorAll('#hud')][1].querySelector('#vehicle-hp').hidden, null, { timeout: T(10000) }).catch(() => {});
+  const r = await state();
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-passenger.png` });
+  const before = await sim(page, (m, me, who) => ({ tick: m.tick, mag: m.slots[who].weapons.get(m.slots[who].current)?.mag ?? null }), second);
+  await hold(7, true);
+  const shot = await simWait(page, (m, me, [who, since]) => (m.lastShot.get(who) ?? -1) > since, [second, before.tick], T(20000));
+  await hold(7, false);
+  const after = await sim(page, (m, me, who) => m.slots[who].weapons.get(m.slots[who].current)?.mag ?? null, second);
+  await tap(11);
+  const riderTold = await noted(1, 'Riders look out from their seat');
+  const r2 = await state();
+  check(
+    mate === 1 && rideOffered && riding && riderView && r.second.seatGun === null && !r.second.unarmed && r.second.held !== null && r.second.hud.weapon === k.second.hud.weapon && !r.second.hud.gunner && r.second.hud.vehicle === 'Gun Buggy' && r.second.hud.stance === '' &&
+      r.second.fromMiddle !== null && r.second.fromMiddle < 2.5 && !r.second.body && shot && before.mag !== null && after !== null && after < before.mag && riderTold && r2.second.view === 'seat',
+    `with a teammate on the gun the seat left is a passenger's: they ride with their own weapon in hand and in their HUD, looking out from the seat, RT fires their own weapon, and R3 tells them a rider's view is the seat's (${JSON.stringify({ mate, rideOffered, riding, riderView, second: r.second, shot, mag: [before.mag, after], riderTold, view: r2.second.view })})`,
+  );
+  await until(() => tap(5), (m, me, who) => !m.slots[who].mount, second);
 
   // The turret in the yard: RB mans it, and its gun turns with their own view, about where they stand (as a held gun
   // would) in their own view alone: the first player, looking on, sees it on its tripod.
