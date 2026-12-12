@@ -258,6 +258,11 @@ export interface OrderGoal {
   detour?: number;
   /** Run for it (a flag carrier): sprint there and never stop, not for cover, a retreat or a fight (it shoots only at enemies right on it). */
   run?: boolean;
+  /**
+   * Stand on it (King of the Hill's hill keepers, with `push`): in a fight it makes for the goal whatever the range and,
+   * once on it, fights from it (no closing in or backing off past its edge, no cover off it), so it is there to count.
+   */
+  stand?: boolean;
   /** Holding it (CTF defenders): where the enemy comes from, to watch while it moves between spots round it. */
   watch?: Vec3 | null;
   /** A person's order ("Follow me!", "Hold here!", a Fireteams order): it wins over pickups, noises and chases (bots still fight what they see). */
@@ -2331,7 +2336,9 @@ export class BotBrain {
     // open vehicle's riders are exposed (Match.openHull): bullets reach them, so it fights them as anyone else.
     const outgunned = !!target && this.targetMount?.kind === 'vehicle' && !!target.sheltered && !armedForVehicles;
     const coverChance = Math.max(this.arena ? this.tactical * 0.4 : 0.15 + this.tactical * 1.7 + (this.methodical ? 0.3 : 0), outgunned ? 0.4 + this.tactical * 0.6 : 0);
-    if (threat && !this.berserker && !holding && !goal?.run && (this.bound !== null || this.rng() < coverChance)) {
+    // (Standing on a goal: no cover off it.)
+    if (goal?.stand) this.cover = null;
+    else if (threat && !this.berserker && !holding && !goal?.run && (this.bound !== null || this.rng() < coverChance)) {
       const dist = horizontalDistance(me.pos, threat);
       const held = this.heldWeapon(view);
       const lowAmmo = !!held && held.def.magazine > 0 && held.mag <= Math.ceil(held.def.magazine * 0.25);
@@ -2742,6 +2749,23 @@ export class BotBrain {
               if (g.run && dist > 12) sprint = true;
             }
           }
+          // Standing on it (a hill keeper): onto it whatever the range, then fight from it.
+          if (g?.stand && this.bound !== 'cover' && !reach) {
+            if (horizontalDistance(me.pos, g.pos) > g.radius + 0.5 || Math.abs(me.pos.y - g.pos.y) > 2) {
+              const go = this.followPathTo(view, this.orderTarget(view, g), false);
+              if (go !== null) {
+                moveYaw = go;
+                moveScale = 0.85;
+                backOff = false;
+                strafe = false;
+                stance = 0;
+              }
+            } else if (this.spacing !== 'hold' || moveYaw !== null) {
+              moveYaw = null;
+              backOff = false;
+              strafe = true;
+            }
+          }
         }
         if (!sprint) aimAtTarget(t);
         break;
@@ -3128,7 +3152,8 @@ export class BotBrain {
     // onStairs. Going up, the next flight is ahead of it, and the checks stay: a fort's stairs are where attackers
     // come over the wall.)
     const corner = this.path[this.pathIndex];
-    if (travelling && !target && moveYaw !== null && !sprint && corner && this.onStairs(view, corner) && this.stairDown) {
+    // (Nor on a ladder or at its end about to take it: the look keeps to the ladder's way, lookAlongPath.)
+    if (travelling && !target && moveYaw !== null && !sprint && corner && ((this.onStairs(view, corner) && this.stairDown) || me.climbing || this.onSteepLeg())) {
       this.pie = null;
       this.clearing = null;
     } else if (travelling && !target && moveYaw !== null && !sprint) {
@@ -4047,7 +4072,7 @@ export class BotBrain {
       const sprint = d > 2.5 && (underFire || this.hurt(view) || this.state === 'retreat');
       // The last few metres of a sprint into cover under fire: a slide (once per spot, if the stamina is there), as a
       // player would; it lands crouched behind the cover, which is where the hide phase wants it.
-      if (sprint && underFire && me.sprinting && me.grounded && d > 2.6 && d < 5.5 && this.slidFor !== c && (me.stamina ?? 1) >= SLIDE.cost + 0.1) {
+      if (sprint && underFire && me.sprinting && me.grounded && d > 3.4 && d < 7 && this.slidFor !== c && (me.stamina ?? 1) >= SLIDE.cost + 0.1) {
         this.slidFor = c;
         if (this.rng() < 0.4 + this.tactical * 0.4) {
           this.slideUntil = tick + Math.round(TICK_RATE * SLIDE.maxSeconds);
@@ -5384,6 +5409,14 @@ export class BotBrain {
     if (!corner) return;
     const me = view.self;
     const a = lookAngles({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight, z: me.pos.z }, { x: corner.x, y: corner.y + PLAYER.eyeHeight, z: corner.z });
+    // On a ladder's rungs, or at its end about to take it (the leg to this corner is too steep to walk): the look keeps
+    // straight to the way it goes, no glances or pre-aims. A ladder takes a body from the ground only when it walks in
+    // facing it (movement.ts LADDER_FACING, 2026-12-11), and on the rungs a look away climbs back down: a bot glancing
+    // about at the foot of Iron Maw's pit ladder got on and off it three times.
+    if ((me.climbing || this.onSteepLeg()) && horizontalDistance(me.pos, corner) > 0.3) {
+      this.turnToward(a.yaw, clamp(a.pitch * 0.3, -0.4, 0.4));
+      return;
+    }
     // On stairs the look keeps to the way it goes (STAIR_LOOK_RAD): glances and pre-aims stay small.
     const stairs = this.onStairs(view, corner);
     // On the way, an angle where it remembers an enemy close by (seen, a shot from it, a callout: memory.ts) is checked
@@ -5651,6 +5684,14 @@ export class BotBrain {
     if (!c) return false;
     const steep = (a: Vec3 | undefined, b: Vec3 | undefined) => !!a && !!b && Math.abs(b.y - a.y) > 1.5 && Math.abs(b.y - a.y) > horizontalDistance(a, b) * 1.5;
     return (steep(c, this.path[i + 1]) && horizontalDistance(me, c) < 4) || steep(i > 0 ? this.path[i - 1] : undefined, c);
+  }
+
+  /** The leg to the corner it heads for is too steep to walk (a ladder, up or down). */
+  private onSteepLeg(): boolean {
+    const i = this.pathIndex;
+    const a = i > 0 ? this.path[i - 1] : undefined;
+    const b = this.path[i];
+    return !!a && !!b && Math.abs(b.y - a.y) > 1.5 && Math.abs(b.y - a.y) > horizontalDistance(a, b) * 1.5;
   }
 
   /** The route's current leg is a ladder (too steep to walk): the corner it heads for and the one before it, or the next leg's from just short of its foot. */
