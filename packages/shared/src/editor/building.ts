@@ -494,7 +494,7 @@ export const passable = (style: BuildingEdgeStyle | 'none'): boolean => !!PORT_K
 // ---------------------------------------------------------------- derive
 
 /** A stair's bays on its bottom storey (its socket, buildingShapes.ts socketBays): the bottom bay first. */
-export function stairBays(s: { kind: string; bay: string; dir: Side }): [number, number][] {
+export function stairBays(s: { kind: string; bay: string; dir: Side; turn?: 'left'; long?: true }): [number, number][] {
   return socketBays(s as Parameters<typeof socketBays>[0]);
 }
 

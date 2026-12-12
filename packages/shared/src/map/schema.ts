@@ -1435,8 +1435,11 @@ export type BuildingEdge = z.infer<typeof BuildingEdge>;
  * Stair kinds. (MapMaker 2b, fitted stairs) each fits a socket of bays: straight, ramp, L and U a 1 × 2-bay socket (the
  * bottom bay and the next in `dir`), spiral and ladder one bay. Where it arrives: straight and ramp straight on past the
  * top, L to the right of the top bay, U back behind the bottom bay, spiral and ladder the bay on its `dir` side.
+ * (v67) `turn: 'left'` mirrors an L, U or spiral; `long` gives a straight stair or ramp a 1 × 3-bay socket.
  */
 export const STAIR_KINDS = ['straight', 'l', 'u', 'spiral', 'ladder', 'ramp'] as const;
+/** (v67) Stair looks besides the default stone. */
+export const STAIR_LOOKS = ['wood', 'metal'] as const;
 export const BuildingStair = z.object({
   kind: z.enum(STAIR_KINDS),
   /** Its bottom bay; a straight stair, ramp, L or U also takes the next bay in `dir` (a 1 × 2 bay socket), a spiral or ladder only this one. */
@@ -1445,6 +1448,16 @@ export const BuildingStair = z.object({
   dir: z.enum(['N', 'E', 'S', 'W']),
   /** Storeys it climbs (one flight each). */
   storeys: z.number().int().min(1).max(8).default(1),
+  /** (v67) An L, U or spiral turning left instead of right (its socket and where it arrives mirrored). */
+  turn: z.literal('left').optional(),
+  /** (v67) A straight stair or ramp over three bays instead of two (shallower). */
+  long: z.literal(true).optional(),
+  /** (v67) What it is made of (absent: stone). */
+  look: z.enum(STAIR_LOOKS).optional(),
+  /** (v67) Open treads on two stringers instead of a solid block to the floor (flights only). */
+  open: z.literal(true).optional(),
+  /** (v67) Handrails along its flights and landing. */
+  rails: z.literal(true).optional(),
 });
 export type BuildingStair = z.infer<typeof BuildingStair>;
 /**

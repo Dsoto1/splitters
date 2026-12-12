@@ -205,11 +205,22 @@ function dome(r: PlanRect, base: number): BlockPart[] {
 export const STAIR = { steps: 16, width: 3 } as const;
 const RISE = STOREY / STAIR.steps;
 
-/** A stair's bottom bay, `dir` and the right of `dir` (east of north), as bay steps. */
-function frame(s: Pick<BuildingStair, 'bay' | 'dir'>): { x: number; y: number; dx: number; dy: number; rx: number; ry: number } {
+/** What a stair's socket, exits and parts are worked out from: its kind, bottom bay and way up, and (v67) its options. */
+export type StairShape = Pick<BuildingStair, 'kind' | 'bay' | 'dir'> & Partial<Pick<BuildingStair, 'turn' | 'long' | 'look' | 'open' | 'rails'>>;
+/** (v67) Kinds that turn (so can turn left), and kinds that can run over three bays. */
+export const TURNING_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['l', 'u', 'spiral']);
+export const LONG_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['straight', 'ramp']);
+/** Bays a flight runs over: two, or (v67) three for a long straight stair or ramp. */
+const runBays = (s: StairShape): number => (s.long && LONG_STAIRS.has(s.kind) ? 3 : 2);
+/** −1 when it turns left (v67), else 1: the hand `rx, ry` point to. */
+const hand = (s: Pick<StairShape, 'turn'> & { kind?: BuildingStair['kind'] }): 1 | -1 => (s.turn === 'left' && (!s.kind || TURNING_STAIRS.has(s.kind)) ? -1 : 1);
+
+/** A stair's bottom bay, `dir` and the hand it turns to (right of `dir`: east of north; v67 left when it turns left), as bay steps. */
+function frame(s: Pick<StairShape, 'bay' | 'dir' | 'turn'> & { kind?: BuildingStair['kind'] }): { x: number; y: number; dx: number; dy: number; rx: number; ry: number } {
   const [x, y] = s.bay.split(',').map(Number) as [number, number];
   const [dx, dy] = SIDE_DIRS[s.dir];
-  return { x, y, dx, dy, rx: dy, ry: -dx };
+  const m = hand(s);
+  return { x, y, dx, dy, rx: dy * m, ry: -dx * m };
 }
 
 /**
@@ -220,7 +231,7 @@ function frame(s: Pick<BuildingStair, 'bay' | 'dir'>): { x: number; y: number; d
  * and, on the floor above, where you arrive. A ladder: its one bay. (Each flight 3 m wide, so a bot fits on it: the
  * navmesh keeps 0.8 m off every edge.)
  */
-export function socketBays(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): [number, number][] {
+export function socketBays(s: StairShape): [number, number][] {
   const { x, y, dx, dy, rx, ry } = frame(s);
   switch (s.kind) {
     case 'ladder':
@@ -231,18 +242,18 @@ export function socketBays(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): [num
     case 'spiral':
       return [[x, y], [x + dx, y + dy], [x + dx + rx, y + dy + ry], [x + rx, y + ry]];
     default:
-      return [[x, y], [x + dx, y + dy]];
+      return runBays(s) === 3 ? [[x, y], [x + dx, y + dy], [x + 2 * dx, y + 2 * dy]] : [[x, y], [x + dx, y + dy]];
   }
 }
 
 /** The socket bays open over a stair on the storey above (its stairwell): all of them but a spiral's way in, where you arrive. */
-export function wellBays(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): [number, number][] {
+export function wellBays(s: StairShape): [number, number][] {
   const bays = socketBays(s);
   return s.kind === 'spiral' ? bays.slice(0, 3) : bays;
 }
 
 /** The socket bay a stair's top step is in (you step off it onto the floor above, through that bay's side). */
-export function stairTopBay(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): [number, number] {
+export function stairTopBay(s: StairShape): [number, number] {
   const bays = socketBays(s);
   if (s.kind === 'u') return bays[3]!;
   if (s.kind === 'spiral') return bays[2]!;
@@ -254,7 +265,7 @@ export function stairTopBay(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): [nu
  * bottom one, through that side (the first tread starts at the back edge: from beside it, its first treads are too close to
  * the wall for a bot's 0.8 m); a spiral from the fourth bay of its socket; a ladder from its own bay.
  */
-export function stairApproach(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): { bay: [number, number]; side: 'N' | 'E' | 'S' | 'W' | null } {
+export function stairApproach(s: StairShape): { bay: [number, number]; side: 'N' | 'E' | 'S' | 'W' | null } {
   const { x, y, dx, dy, rx, ry } = frame(s);
   if (s.kind === 'ladder') return { bay: [x, y], side: null };
   if (s.kind === 'spiral') return { bay: [x + rx, y + ry], side: null };
@@ -263,7 +274,7 @@ export function stairApproach(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): {
 }
 
 /** Where a stair arrives on the storey above (MapMaker 2b's exits), as bays to try in order; flights alone fall back to the sides. */
-export function stairExits(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): [number, number][] {
+export function stairExits(s: StairShape): [number, number][] {
   const { x: bx, y: by, dx, dy, rx, ry } = frame(s);
   const [tx, ty] = stairTopBay(s);
   switch (s.kind) {
@@ -299,17 +310,23 @@ export function sameExitKinds(kind: BuildingStair['kind']): BuildingStair['kind'
 }
 
 /** A stair's parts on a storey whose floor is at y0 (frame), and its top step (what you step off onto the floor above from). */
-export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: number): { parts: SetPiecePart[]; top: { min: [number, number, number]; max: [number, number, number] } } {
+export function stairLayout(s: StairShape, y0: number): { parts: SetPiecePart[]; top: { min: [number, number, number]; max: [number, number, number] } } {
   const [bx, by] = s.bay.split(',').map(Number) as [number, number];
   const [cx, cz] = [bx * BAY - BAY / 2, by * BAY - BAY / 2];
   const [dx, dz] = SIDE_DIRS[s.dir];
-  const [rx, rz] = [dz, -dx];
-  // u: along `dir` from the bottom bay's back edge; v: to the right of `dir`.
+  const m = hand(s);
+  const [rx, rz] = [dz * m, -dx * m];
+  // (v67) Its look: stone, wood or metal (the trim role's dark metal).
+  const ROLE: BlockRole = s.look === 'wood' ? 'wood' : s.look === 'metal' ? 'trim' : 'stone';
+  const open = !!s.open;
+  const RAIL = { h: 0.95, t: 0.1 } as const;
+  const RAIL_ROLE: BlockRole = s.look === 'wood' ? 'wood' : 'trim';
+  // u: along `dir` from the bottom bay's back edge; v: to the right of `dir` (the left when it turns left).
   const [ox, oz] = [cx - (dx * BAY) / 2, cz - (dz * BAY) / 2];
   const P = (u: number, v: number): [number, number] => [ox + dx * u + rx * v, oz + dz * u + rz * v];
   const parts: SetPiecePart[] = [];
   let top: { min: [number, number, number]; max: [number, number, number] } | null = null;
-  const lbox = (u0: number, u1: number, v0: number, v1: number, ya: number, yb: number, role: BlockRole = 'stone') => {
+  const lbox = (u0: number, u1: number, v0: number, v1: number, ya: number, yb: number, role: BlockRole = ROLE) => {
     const [x, z] = P((u0 + u1) / 2, (v0 + v1) / 2);
     const [w, d] = dx !== 0 ? [u1 - u0, v1 - v0] : [v1 - v0, u1 - u0];
     const b = block(x, y0 + ya, z, w, yb - ya, d, role);
@@ -317,17 +334,45 @@ export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: 
     top = { min: [r3(x - w / 2), r3(y0 + yb - RISE), r3(z - d / 2)], max: [r3(x + w / 2), r3(y0 + yb), r3(z + d / 2)] };
     return b;
   };
+  /** A tilted bar whose top runs from (u0, ha) to (u1, hb) at `v` (or along v at `u` when `across`): stringers and handrails. */
+  const sloped = (u0: number, ha: number, u1: number, hb: number, v: number, width: number, thick: number, across: boolean, role: BlockRole) => {
+    const [ax, az] = across ? P(v, u0) : P(u0, v);
+    const [bx2, bz2] = across ? P(v, u1) : P(u1, v);
+    parts.push(slopeSlab([ax, y0 + ha, az], [bx2, y0 + hb, bz2], width, thick, Math.abs(bx2 - ax) > Math.abs(bz2 - az) ? 'x' : 'z', role));
+  };
+  /** (v67) A landing: solid to the floor, or (open treads) a deck on four posts. */
+  const landing = (u0: number, u1: number, v0: number, v1: number, h: number) => {
+    if (!open) return void lbox(u0, u1, v0, v1, 0, h);
+    for (const [u, v] of [[u0 + 0.1, v0 + 0.1], [u0 + 0.1, v1 - 0.1], [u1 - 0.1, v0 + 0.1], [u1 - 0.1, v1 - 0.1]] as const) lbox(u - 0.08, u + 0.08, v - 0.08, v + 0.08, 0, h - 0.2);
+    lbox(u0, u1, v0, v1, h - 0.2, h);
+  };
   /** A flight of `n` treads from (u, v) to (u + n·du, …), its first tread's top at `h0`, each RISE higher; slabs where `slab(i)`. */
   /** `reach`: where the last tread ends instead (over a wall's line, onto the floor beyond). */
   const flight = (n: number, uFrom: number, du: number, v0: number, v1: number, h0: number, slab: (i: number) => boolean = () => false, across = false, reach?: number) => {
     for (let i = 0; i < n; i++) {
       const h = h0 + i * RISE;
-      const bottom = slab(i) ? h - 0.4 : 0;
-      const a = uFrom + i * du;
-      const b = i === n - 1 && reach !== undefined ? reach : uFrom + (i + 1) * du;
+      // (v67 open treads: a 0.12 m board each, the flight's stringers under them.)
+      const bottom = open ? h - 0.12 : slab(i) ? h - 0.4 : 0;
+      // (Tread lines on a 2 mm grid, so a tread's middle and size are whole millimetres and its far face stays on its line.)
+      const a = Math.round((uFrom + i * du) * 500) / 500;
+      const b = i === n - 1 && reach !== undefined ? reach : Math.round((uFrom + (i + 1) * du) * 500) / 500;
       if (!across) lbox(Math.min(a, b), Math.max(a, b), v0, v1, bottom, h);
       else lbox(v0, v1, Math.min(a, b), Math.max(a, b), bottom, h);
     }
+    const kept = top;
+    const uEnd = reach ?? uFrom + n * du;
+    // (v67) Open treads: two stringers under the boards, from the second tread's front to the last one's back.
+    if (open && n > 1) for (const v of [v0 + 0.2, v1 - 0.2]) sloped(uFrom + du, h0 - 0.12, uEnd, h0 + (n - 1) * RISE - 0.12, v, 0.12, 0.22, across, ROLE);
+    // (v67) Handrails: a rail 0.95 m over the treads down each side, a post at each end.
+    if (s.rails)
+      for (const v of [v0 + 0.06, v1 - 0.06]) {
+        sloped(uFrom, h0 - RISE / 2 + RAIL.h, uEnd, h0 + (n - 0.5) * RISE + RAIL.h, v, RAIL.t, RAIL.t, across, RAIL_ROLE);
+        const post = (u: number, base: number, upTo: number) => (across ? lbox(v - RAIL.t / 2, v + RAIL.t / 2, u - RAIL.t / 2, u + RAIL.t / 2, base, upTo, RAIL_ROLE) : lbox(u - RAIL.t / 2, u + RAIL.t / 2, v - RAIL.t / 2, v + RAIL.t / 2, base, upTo, RAIL_ROLE));
+        const inset = Math.sign(du) * 0.1;
+        post(uFrom + inset, h0, h0 - RISE / 2 + RAIL.h);
+        post(uEnd - inset, h0 + (n - 1) * RISE, h0 + (n - 0.5) * RISE + RAIL.h);
+      }
+    top = kept;
   };
   const W = BUILD_WALL;
   switch (s.kind) {
@@ -344,7 +389,7 @@ export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: 
       // Eight treads up its bay (3 m wide), a 3 × 3 m landing in the next, then seven treads to the right across the
       // bay right of that one, the last a slab over its far edge's wall line, onto the floor beyond.
       flight(8, W, 0.5, -1.5, 1.5, RISE);
-      lbox(W + 4, 2 * BAY - W, -1.5, 1.5, 0, 9 * RISE);
+      landing(W + 4, 2 * BAY - W, -1.5, 1.5, 9 * RISE);
       const t2 = (BAY + 2 - 1.5) / 7;
       flight(7, 1.5, t2, BAY + W, 2 * BAY - W, 10 * RISE, (i) => i === 6, true, BAY + 2);
       break;
@@ -353,7 +398,7 @@ export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: 
       // Eight treads up its bay, a landing across the far end of both columns (3 m deep), seven back down the bay to
       // its right, the last a slab over the back wall's line, onto the floor behind.
       flight(8, W, 0.5, -1.5, 1.5, RISE);
-      lbox(W + 4, 2 * BAY - W, -1.5, BAY + 1.5, 0, 9 * RISE);
+      landing(W + 4, 2 * BAY - W, -1.5, BAY + 1.5, 9 * RISE);
       flight(7, W + 4, -(W + 4) / 7, BAY - 1.5, BAY + 1.5, 10 * RISE, (i) => i === 6, false, 0);
       break;
     }
@@ -367,7 +412,7 @@ export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: 
       const r0 = 0.15;
       const r1 = BAY - W - 0.25;
       const [ccx, ccz] = P(BAY, BAY / 2);
-      parts.push(block(ccx, y0, ccz, 0.3, STOREY, 0.3, 'stone'));
+      parts.push(block(ccx, y0, ccz, 0.3, STOREY, 0.3, ROLE));
       // θ in the (u, v) frame (0 = along `dir`, π/2 = to the right), as a world direction.
       const world = (t: number): [number, number] => [dx * Math.cos(t) + rx * Math.sin(t), dz * Math.cos(t) + rz * Math.sin(t)];
       for (let k = 1; k <= STAIR.steps; k++) {
@@ -380,7 +425,7 @@ export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: 
           const rb = r0 + ((r1 - r0) * (i + 1)) / 3;
           const len = 2 * rb * Math.sin(d / 2) + 0.04;
           const rm = (ra + rb) / 2;
-          parts.push(block(ccx + rm * ex, y0, ccz + rm * ez, len, h, rb - ra + 0.02, 'stone', { yaw: r3(-(a + Math.PI / 2)) }));
+          parts.push(block(ccx + rm * ex, open ? y0 + h - 0.12 : y0, ccz + rm * ez, len, open ? 0.12 : h, rb - ra + 0.02, ROLE, { yaw: r3(-(a + Math.PI / 2)) }));
         }
         if (k === STAIR.steps) {
           const rm = (r0 + r1) / 2;
@@ -393,13 +438,15 @@ export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: 
     }
     case 'ramp': {
       // The solid wedge: courses under a tilted slab from the back wall's inside face up to the far edge.
-      const run = 2 * BAY - W;
+      const far = runBays(s) * BAY;
+      const run = far - W;
       const tread = run / STAIR.steps;
-      for (let i = 1; i < STAIR.steps; i++) lbox(W + i * tread, W + (i + 1) * tread, -STAIR.width / 2, STAIR.width / 2, 0, i * RISE - 0.04);
+      if (!open) for (let i = 1; i < STAIR.steps; i++) lbox(W + i * tread, W + (i + 1) * tread, -STAIR.width / 2, STAIR.width / 2, 0, i * RISE - 0.04);
       const [ax, az] = P(W, 0);
-      const [bx2, bz2] = P(2 * BAY, 0);
-      parts.push(slopeSlab([ax, y0, az], [bx2, y0 + STOREY, bz2], STAIR.width, SKIN, dx !== 0 ? 'x' : 'z', 'stone'));
-      const [tx, tz] = P(2 * BAY - 0.25, 0);
+      const [bx2, bz2] = P(far, 0);
+      parts.push(slopeSlab([ax, y0, az], [bx2, y0 + STOREY, bz2], STAIR.width, SKIN, dx !== 0 ? 'x' : 'z', ROLE));
+      if (s.rails) for (const v of [-STAIR.width / 2 + 0.06, STAIR.width / 2 - 0.06]) sloped(W, RAIL.h, far, STOREY + RAIL.h, v, RAIL.t, RAIL.t, false, RAIL_ROLE);
+      const [tx, tz] = P(far - 0.25, 0);
       const [hw, hd] = dx !== 0 ? [0.25, STAIR.width / 2] : [STAIR.width / 2, 0.25];
       top = { min: [r3(tx - hw), r3(y0 + STOREY - RISE), r3(tz - hd)], max: [r3(tx + hw), r3(y0 + STOREY), r3(tz + hd)] };
       break;
@@ -407,8 +454,8 @@ export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: 
     case 'straight':
     default: {
       // From the inside face of a wall at the bottom bay's back edge toward `dir`, to the far edge of the next bay.
-      const run = 2 * BAY - W;
-      flight(STAIR.steps, W, run / STAIR.steps, -STAIR.width / 2, STAIR.width / 2, RISE);
+      const far = runBays(s) * BAY;
+      flight(STAIR.steps, W, (far - W) / STAIR.steps, -STAIR.width / 2, STAIR.width / 2, RISE, undefined, false, far);
     }
   }
   return { parts, top: top! };
