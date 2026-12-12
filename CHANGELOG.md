@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase.
 - MapMaker: a second stair beside another no longer walls in its landing on the level above; every stair's landing is a bare floor until you add walls.
 - **Split screen for two, a first cut:** Match setup → Players → 2 puts a second player on the screen in matches on this machine (offline and Host game), one view above the other, each with their own controls and HUD, on the same team. The second player plays a controller and on foot for now (no vehicle views, wheels, kill cam or minimap of their own yet: docs/SPLIT_SCREEN.md section 11).
 - **The keys list fits:** in pause → Settings → Keys and Options → Controls, "Pick in an open menu" shows just its keys (1–9 · 0 - =) in one line, the quick messages' extra keys said in its label.

@@ -109,6 +109,11 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
   stays floored: it is where you arrive). **Change stair type** (the building card's Stair rows) offers only kinds with
   the same socket and way out: straight ⇄ ramp. Placed without a direction, a stair turns to have room to step on and
   floor to step off.
+- **Wide flights** (owner, 2026-12-12): straight flights, or ramps, placed side by side and climbing the same way join
+  into one wide staircase: each widens to the bay line on its neighbour's side (a pair is 7 m wide, three 11 m), over
+  one shared stairwell. Each is still its own part: erase or turn one and the rest narrow again. L, U and spiral stairs
+  and ladders don't join. Every stair's landing on the level above is a bare floor (no walls, ceiling or parapet until
+  you add them), however many stairs share it.
 - **Stairwell rails**: the floor round a stairwell gets a railing on each open side but the one the stair arrives over.
   Switch: Rails.
 - **Supports** (1d's open point (b), "a room standing in the air has no supports"): a floor with no storey of the

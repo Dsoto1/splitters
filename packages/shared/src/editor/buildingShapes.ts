@@ -298,8 +298,33 @@ export function sameExitKinds(kind: BuildingStair['kind']): BuildingStair['kind'
   return [kind];
 }
 
-/** A stair's parts on a storey whose floor is at y0 (frame), and its top step (what you step off onto the floor above from). */
-export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: number): { parts: SetPiecePart[]; top: { min: [number, number, number]; max: [number, number, number] } } {
+/**
+ * Which of a storey's stairs join into one wide flight (owner, 2026-12-12): a straight flight or a ramp with another of
+ * the same kind, climbing the same way, in the bay beside it (left or right of the way it climbs). Each widens to the
+ * bay line on that side, so the two read as one staircase; each stays its own part (pick, turn or erase one and the
+ * rest narrow again). Keyed by the stair's bay. Derived, nothing stored.
+ */
+export function stairJoins(stairs: readonly Pick<BuildingStair, 'kind' | 'bay' | 'dir'>[]): Map<string, { left: boolean; right: boolean }> {
+  const out = new Map<string, { left: boolean; right: boolean }>();
+  const wide = stairs.filter((s) => s.kind === 'straight' || s.kind === 'ramp');
+  const at = new Map(wide.map((s) => [s.bay, s] as const));
+  for (const s of wide) {
+    const f = frame(s);
+    const beside = (k: 1 | -1) => {
+      const n = at.get(`${f.x + f.rx * k},${f.y + f.ry * k}`);
+      return !!n && n.kind === s.kind && n.dir === s.dir;
+    };
+    const j = { left: beside(-1), right: beside(1) };
+    if (j.left || j.right) out.set(s.bay, j);
+  }
+  return out;
+}
+
+/**
+ * A stair's parts on a storey whose floor is at y0 (frame), and its top step (what you step off onto the floor above
+ * from). `join`: a straight flight or ramp widened to the bay line on a side (stairJoins).
+ */
+export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: number, join?: { left: boolean; right: boolean }): { parts: SetPiecePart[]; top: { min: [number, number, number]; max: [number, number, number] } } {
   const [bx, by] = s.bay.split(',').map(Number) as [number, number];
   const [cx, cz] = [bx * BAY - BAY / 2, by * BAY - BAY / 2];
   const [dx, dz] = SIDE_DIRS[s.dir];
@@ -330,6 +355,10 @@ export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: 
     }
   };
   const W = BUILD_WALL;
+  // A joined flight or ramp reaches the bay line on the side its neighbour is (v: right of `dir`).
+  const v0 = join?.left ? -BAY / 2 : -STAIR.width / 2;
+  const v1 = join?.right ? BAY / 2 : STAIR.width / 2;
+  const vm = (v0 + v1) / 2;
   switch (s.kind) {
     case 'ladder': {
       // Against the bay's far side, facing back into the bay (you climb toward `dir`).
@@ -395,12 +424,12 @@ export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: 
       // The solid wedge: courses under a tilted slab from the back wall's inside face up to the far edge.
       const run = 2 * BAY - W;
       const tread = run / STAIR.steps;
-      for (let i = 1; i < STAIR.steps; i++) lbox(W + i * tread, W + (i + 1) * tread, -STAIR.width / 2, STAIR.width / 2, 0, i * RISE - 0.04);
-      const [ax, az] = P(W, 0);
-      const [bx2, bz2] = P(2 * BAY, 0);
-      parts.push(slopeSlab([ax, y0, az], [bx2, y0 + STOREY, bz2], STAIR.width, SKIN, dx !== 0 ? 'x' : 'z', 'stone'));
-      const [tx, tz] = P(2 * BAY - 0.25, 0);
-      const [hw, hd] = dx !== 0 ? [0.25, STAIR.width / 2] : [STAIR.width / 2, 0.25];
+      for (let i = 1; i < STAIR.steps; i++) lbox(W + i * tread, W + (i + 1) * tread, v0, v1, 0, i * RISE - 0.04);
+      const [ax, az] = P(W, vm);
+      const [bx2, bz2] = P(2 * BAY, vm);
+      parts.push(slopeSlab([ax, y0, az], [bx2, y0 + STOREY, bz2], v1 - v0, SKIN, dx !== 0 ? 'x' : 'z', 'stone'));
+      const [tx, tz] = P(2 * BAY - 0.25, vm);
+      const [hw, hd] = dx !== 0 ? [0.25, (v1 - v0) / 2] : [(v1 - v0) / 2, 0.25];
       top = { min: [r3(tx - hw), r3(y0 + STOREY - RISE), r3(tz - hd)], max: [r3(tx + hw), r3(y0 + STOREY), r3(tz + hd)] };
       break;
     }
@@ -408,7 +437,7 @@ export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: 
     default: {
       // From the inside face of a wall at the bottom bay's back edge toward `dir`, to the far edge of the next bay.
       const run = 2 * BAY - W;
-      flight(STAIR.steps, W, run / STAIR.steps, -STAIR.width / 2, STAIR.width / 2, RISE);
+      flight(STAIR.steps, W, run / STAIR.steps, v0, v1, RISE);
     }
   }
   return { parts, top: top! };

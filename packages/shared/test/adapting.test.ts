@@ -231,6 +231,48 @@ describe('fitted stairs', () => {
     expect(d.rules.filter((r) => r === 'parapet').length).toBeLessThanOrEqual(parapets + 4);
     expect(buildingChecks(b)).toEqual([]);
   });
+  it('straight flights side by side, the same way up, join into one wide flight; a lone one, or one turned, keeps its width', () => {
+    // (Owner, 2026-12-12: "those pairs would just join into a wider staircase going up".)
+    const room = () => {
+      const d = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 7, y1: 5 }, 0));
+      return run(d, openingCommand(d, { bay: [5, 2], side: 'S' }, 0, 'door'));
+    };
+    /** The x extent of the stair parts (the flights climb north: x is across them). */
+    const across = (doc: MapDocument) => {
+      const xs = partsOf(only(doc).def.building, 'stair').map((p) => asBox(p)).flatMap((b) => [b.min[0], b.max[0]]);
+      return [Math.min(...xs), Math.max(...xs)].map((v) => +v.toFixed(2));
+    };
+    let one = room();
+    one = run(one, stairCommand(one, 3, 3, 0, 'straight', 'N'));
+    const [a0, a1] = across(one);
+    expect(a1! - a0!).toBeCloseTo(3);
+    let two = run(one, stairCommand(one, 4, 3, 0, 'straight', 'N'));
+    const [b0, b1] = across(two);
+    // Two bays less the half metre left at each outer side: no gap between them.
+    expect(b1! - b0!).toBeCloseTo(7);
+    const treads = partsOf(only(two).def.building, 'stair').map((p) => asBox(p));
+    const line = (a0! + a1!) / 2 + BAY / 2;
+    expect(treads.filter((t) => Math.abs(t.max[0] - line) < 0.01).length).toBe(16);
+    expect(treads.filter((t) => Math.abs(t.min[0] - line) < 0.01).length).toBe(16);
+    expect(fighting(played(two))).toEqual([]);
+    expect(buildingChecks(only(two).def.building)).toEqual([]);
+    // A third makes it three bays wide; the middle one fills its bay.
+    two = run(two, stairCommand(two, 5, 3, 0, 'straight', 'N'));
+    const [c0, c1] = across(two);
+    expect(c1! - c0!).toBeCloseTo(11);
+    // A ramp beside a flight does not join it (another kind), nor does a flight climbing the other way.
+    let mixed = run(one, stairCommand(one, 4, 3, 0, 'ramp', 'N'));
+    expect(across(mixed)[1]! - across(mixed)[0]!).toBeCloseTo(7);
+    expect(partsOf(only(mixed).def.building, 'stair').map((p) => asBox(p)).some((t) => Math.abs(t.max[0] - line) < 0.01 || Math.abs(t.min[0] - line) < 0.01)).toBe(false);
+    mixed = run(one, stairCommand(one, 4, 4, 0, 'straight', 'S'));
+    expect(partsOf(only(mixed).def.building, 'stair').map((p) => asBox(p)).some((t) => Math.abs(t.max[0] - line) < 0.01 || Math.abs(t.min[0] - line) < 0.01)).toBe(false);
+    // Two ramps join, and bots still climb the pair.
+    let ramps = room();
+    ramps = run(ramps, stairCommand(ramps, 3, 3, 0, 'ramp', 'N'));
+    ramps = run(ramps, stairCommand(ramps, 4, 3, 0, 'ramp', 'N'));
+    expect(buildingChecks(only(ramps).def.building)).toEqual([]);
+    expect(fighting(played(ramps))).toEqual([]);
+  });
   it('a kind that can’t arrive where its shape leads is refused, with the reason', () => {
     const doc = hall();
     // An L by the hall's east wall would arrive outside it; a U on its north row has no room for its socket.
