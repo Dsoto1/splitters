@@ -5378,6 +5378,7 @@ export class GameView {
       // A body of this look kept from an avatar that went: back in play at once (it was fitted and sized for this spec).
       kept.ch.root.parent = root;
       kept.ch.root.setEnabled(true);
+      shadowOnlyEnd(kept.ch.root);
       kept.setDormant(false);
       kept.lives++;
       a.fromPool = true;
@@ -5576,6 +5577,8 @@ export class GameView {
    * disposed, and its node tree. A frame that lost several bodies paid for every one (`?perfoff=bodyspread`: so again).
    */
   private retireAvatar(a: Avatar): void {
+    // (Your hidden body, shadow-only: its meshes back on their masks before its character can go into the pool.)
+    this.endShadowSelf(a);
     this.maskAvatar(a, -1);
     if (!perfOn('bodyspread') || this.scene.isDisposed) return this.disposeAvatar(a);
     if (this.fpBody?.a === a) this.dropFpBody();
@@ -5612,6 +5615,7 @@ export class GameView {
   }
 
   private disposeAvatar(a: Avatar): void {
+    this.endShadowSelf(a);
     if (this.fpBody?.a === a) this.dropFpBody();
     a.hitbox?.dispose();
     this.atmosphere.shadowless.delete(a.root);
@@ -5645,6 +5649,8 @@ export class GameView {
       bodyPoolStats.refused++;
       return false;
     }
+    // Never pooled shadow-only (shadowSelf.ts): the next avatar of its look, a bot's too, was drawn without its body.
+    shadowOnlyEnd(anim.ch.root);
     anim.standBy();
     anim.ch.root.parent = null;
     anim.ch.root.setEnabled(false);

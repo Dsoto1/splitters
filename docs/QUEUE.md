@@ -77,6 +77,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/split-screen-2h · 992736cc7 · 48929116578` (contains `wip/split-screen-2g`, green 41c8cf898 · 48906807181; main merged since at 9002654f6) (lane B, split screen for two: who paused and any seated controller in the pause menu, each player's own class screen; the second player's low-health warning, minimap, objective markers and damage numbers; loading screen over the whole screen, weapon wheel inside its own view; a Split screen entry on the main menu)
+- `wip/fix-pooled-body · c68b90a58 · 48919197924` (lane B, a live bug: a bot that took your pooled first-person body was drawn without it, only its gun, attachments and marker showing; your shadow-only masks are restored before a body is pooled; e2e `firstperson` checks it; pictures docs/pictures/fix-pooled-body-*.jpg, OK'd by the owner 2026-12-12)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - **St. John's, now lane B's track** (owner, 2026-11-30: "have the other account use an agent to keep working those st. johns needs and eventually the new work such as dekovan and chapel and gym"; earlier handed to the lead by lane F, owner, 2026-11-22: "try and wrap things up here"); the owner's words and answers are in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`, each step through MapMaker with a committed step list:**

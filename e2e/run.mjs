@@ -19266,8 +19266,58 @@ async function firstpersonFlow(browser) {
     .waitForFunction(() => (window.__cs.local.weapon?.id === 'core.pistol' && window.__cs.view.hasFirstPersonBody() ? { shield: window.__cs.view.fpBodyShield() } : null), null, { timeout: T(30000) })
     .then((h) => h.jsonValue(), async () => ({ failed: await page.evaluate(() => ({ held: window.__cs.local.weapon?.id, body: window.__cs.view.hasFirstPersonBody(), shield: window.__cs.view.fpBodyShield() })) }));
   check(worn === true && !putAway.failed && putAway.shield === null, `the Riot Shield in hand keeps the arms; with the pistol drawn after it your own body in full body wears no shield (${JSON.stringify(worn)}, ${JSON.stringify(putAway)})`);
+  const pooled = await pooledSelfToBot(page);
+  check(pooled.ok, `your shadow-only body, pooled when you die, is drawn on the bot of your look that takes it (none of its meshes shadow-only) (${JSON.stringify(pooled)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+}
+
+/**
+ * Arms only with shadows (your hidden body shadow-only, layer mask 0), you die: your body goes into the body pool
+ * (view.ts keepBody) and a bot that takes your look next takes it. Its meshes are back on their own masks: the owner
+ * saw a teammate bot whose gun, rail light and ally marker were drawn without its body (2026-12-12). Ends dead, the
+ * bot `window.__pooledBot` (its slot) wearing your body. Returns what it found (`ok`).
+ */
+async function pooledSelfToBot(page) {
+  await page.evaluate(() => {
+    localStorage.setItem('tiletrigger.firstPerson', 'arms');
+    window.dispatchEvent(new Event('tiletrigger:first-person'));
+  });
+  const on = await page.waitForFunction(() => window.__cs.view.selfShadow()?.on && window.__cs.view.selfShadow().masked > 0, null, { timeout: T(20000) }).then(() => true, () => false);
+  const look = await page.evaluate(() => window.__cs.roster()?.find((p) => p.slot === window.__cs.slot)?.look);
+  const key = JSON.stringify({ look });
+  // You die (the respawn a minute off): your avatar is put away, its character back in the pool.
+  await sim(page, (m, me) => {
+    m.kill(me, null, 'core.pistol');
+    me.respawnTick = m.tick + 60 * 60;
+  });
+  const kept = await page
+    .waitForFunction((k) => {
+      const v = window.__cs.view;
+      const list = v.bodyPool.get(k);
+      if (window.__cs.local.alive || v.selfShadow() || v.retiringSteps() > 0 || !list?.length) return null;
+      window.__myBody = list[list.length - 1];
+      return { pooled: list.length, masked: window.__myBody.ch.root.getChildMeshes(false).filter((m) => m.layerMask === 0).length };
+    }, key, { timeout: T(20000) })
+    .then((h) => h.jsonValue(), () => null);
+  if (!kept) return { ok: false, on, look, kept: null };
+  // A living bot plays your look from its next life (Random characters' relook on spawn): it takes your body.
+  const bot = await sim(page, (m, me, l) => {
+    const b = m.combatants().find((c) => c.kind === 'bot' && c.alive);
+    b.look = l;
+    m.pendingEvents.push({ e: 'spawn', s: b.slot, l });
+    return b.slot;
+  }, look);
+  const took = await page
+    .waitForFunction((slot) => {
+      const a = window.__cs.view.avatars.get(slot);
+      if (!a || a.anim !== window.__myBody) return null;
+      window.__pooledBot = slot;
+      const meshes = a.anim.ch.root.getChildMeshes(false).filter((m) => m.getTotalVertices() > 0);
+      return { slot, meshes: meshes.length, masked: meshes.filter((m) => m.layerMask === 0).length, enabled: a.root.isEnabled() };
+    }, bot, { timeout: T(20000) })
+    .then((h) => h.jsonValue(), () => null);
+  return { ok: on && !!took && took.meshes > 0 && took.masked === 0 && kept.masked === 0, on, look, kept, took };
 }
 
 /**
