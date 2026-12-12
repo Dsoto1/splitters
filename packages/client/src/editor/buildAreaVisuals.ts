@@ -293,9 +293,14 @@ export class BuildAreaVisuals {
     return true;
   }
 
+  /** The whole grid without a fade: top bar Full grid, and always on a level below ground. */
+  private get fullNow(): boolean {
+    return this.full || this.level < 0;
+  }
+
   /** What the grid shows now, for tests: the working level's colour, its height, the pointer it fades from, full or not. */
   gridState(): { active: string; y: number; pointer: { x: number; z: number } | null; full: boolean; fade: { solid: number; gone: number } } {
-    return { active: GRID_ACTIVE, y: this.level * this.levelHeight, pointer: this.pointer && { ...this.pointer }, full: this.full, fade: { ...LEVEL_GRID_FADE } };
+    return { active: GRID_ACTIVE, y: this.level * this.levelHeight, pointer: this.pointer && { ...this.pointer }, full: this.fullNow, fade: { ...LEVEL_GRID_FADE } };
   }
 
   /** The grid's and the tint's material (made once). */
@@ -335,13 +340,19 @@ export class BuildAreaVisuals {
     const snapC = (v: number) => Math.max(-lim, Math.min(lim, Math.round(v / cs / STEP) * STEP));
     const gx = snapC(cx);
     const gz = snapC(cz);
-    const key = `${this.full ? `full|${cs}|${y}|${lim}` : `${gx},${gz}|${radius}|${cs}|${y}|${lim}`}|${this.bays}|${this.groundRev}`;
+    // Below ground (owner, 2026-12-12: "hard to build in basement and below when unable to see ground floor structures
+    // or the grid itself"): the whole grid, on the level's own floor, not a patch round the pointer.
+    // (The working grid's own strong lines and bay lines, across the build area: the Full grid's are too faint under glass.)
+    const full = this.fullNow;
+    const under = full && !this.full;
+    const key = `${full ? `full|${under}|${cs}|${y}|${lim}` : `${gx},${gz}|${radius}|${cs}|${y}|${lim}`}|${this.bays}|${this.groundRev}`;
     if (key !== this.gridKey) {
       this.gridKey = key;
       this.grid?.dispose(false, false);
       const lines: Vector3[][] = [];
       const colors: Color4[][] = [];
-      if (this.full) this.fullGrid(y, lines, colors);
+      if (under) this.underGrid(y, lines, colors);
+      else if (full) this.fullGrid(y, lines, colors);
       else this.localGrid(gx, gz, radius, y, lines, colors);
       this.gridMat ??= this.shader('edGridMat', true);
       this.grid = CreateLineSystem('grid', { lines, colors, useVertexAlpha: true, material: this.gridMat }, this.scene);
@@ -351,7 +362,7 @@ export class BuildAreaVisuals {
     // The fade: round the pointer (none with the Full grid); off the view the grid and tint go.
     const p = this.pointer;
     const { solid, gone } = LEVEL_GRID_FADE;
-    this.gridMat?.setVector4('pointer', this.full ? new Vector4(0, 0, 0, 0) : p ? new Vector4(p.x, p.z, solid, gone) : new Vector4(NOWHERE, NOWHERE, solid, gone));
+    this.gridMat?.setVector4('pointer', full ? new Vector4(0, 0, 0, 0) : p ? new Vector4(p.x, p.z, solid, gone) : new Vector4(NOWHERE, NOWHERE, solid, gone));
     this.updateTint(y);
   }
 
@@ -430,6 +441,39 @@ export class BuildAreaVisuals {
     }
   }
 
+  /**
+   * A level below ground: the working grid's own lines (cell edges, every 4th a major one, and the bay lines through
+   * the cells' middles) flat on the level's floor, across the ground's extent (the build area on a map with no ground).
+   * In pieces of 32 m: a line the length of the map, passing behind the camera, was dropped whole by some drivers.
+   */
+  private underGrid(y: number, lines: Vector3[][], colors: Color4[][]): void {
+    const cs = this.cellSize;
+    const g = this.ground;
+    const lim = this.limit.max[0] / cs + 0.5;
+    const cell = (m: number, up: boolean) => Math.max(-lim + 1, Math.min(lim, (up ? Math.ceil : Math.floor)(m / cs + 0.5) + (up ? 1 : -1)));
+    const [x0, z0, x1, z1] = g
+      ? [cell(g.origin[0], false), cell(g.origin[1], false), cell(g.origin[0] + (g.cols - 1) * g.spacing, true), cell(g.origin[1] + (g.rows - 1) * g.spacing, true)]
+      : [-lim + 1, -lim + 1, lim, lim];
+    const yy = y + 0.04;
+    const PIECE = 32;
+    const line = (along: boolean, v: number, from: number, to: number, a: number) => {
+      const c = new Color4(GRID.r, GRID.g, GRID.b, a);
+      for (let p = from; p < to - 1e-6; p += PIECE) {
+        const q = Math.min(to, p + PIECE);
+        lines.push(along ? [new Vector3(p, yy, v), new Vector3(q, yy, v)] : [new Vector3(v, yy, p), new Vector3(v, yy, q)]);
+        colors.push([c, c]);
+      }
+    };
+    const edge = (i: number) => (i - 0.5) * cs;
+    for (const along of [false, true]) {
+      const [lo, hi, from, to] = along ? [z0, z1, edge(x0), edge(x1)] : [x0, x1, edge(z0), edge(z1)];
+      for (let i = lo; i <= hi; i++) {
+        line(along, edge(i), from, to, i % MAJOR === 0 ? 0.95 : 0.7);
+        if (this.bays && i < hi) line(along, i * cs, from, to, 0.45);
+      }
+    }
+  }
+
   /** Every cell across the build area: minor lines faint, majors stronger (no fade). */
   private fullGrid(y: number, lines: Vector3[][], colors: Color4[][]): void {
     const cs = this.cellSize;
@@ -446,6 +490,8 @@ export class BuildAreaVisuals {
 
   /** Height to draw at over (x, z): the level, or the ground where it rises above it. */
   private lift(x: number, z: number, y: number): number {
+    // (A level below ground is drawn on its own floor, seen through the glass ground: not draped on the grass over it.)
+    if (y < 0) return y;
     const g = this.ground ? terrainHeightAt(this.ground, x, z) : null;
     return g === null ? y : Math.max(y, g);
   }
@@ -453,7 +499,8 @@ export class BuildAreaVisuals {
   /** a → b on the level, following the ground where it rises above it, `up` m above that. */
   private drape(ax: number, az: number, bx: number, bz: number, y: number, up: number): Vector3[] {
     const len = Math.hypot(bx - ax, bz - az);
-    const n = this.ground ? Math.max(1, Math.ceil(len / Math.max(1, this.ground.spacing))) : 1;
+    // (Below ground the line lies flat on its level: two points.)
+    const n = this.ground && y >= 0 ? Math.max(1, Math.ceil(len / Math.max(1, this.ground.spacing))) : 1;
     const pts: Vector3[] = [];
     for (let i = 0; i <= n; i++) {
       const x = ax + ((bx - ax) * i) / n;
