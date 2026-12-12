@@ -1,0 +1,128 @@
+/**
+ * (v68) A building's plinth and porch steps (docs/MAPMAKER_BUILD_TOOL.md "Plinth and porch steps"): the ground floor
+ * raised on a base, steps from every way out down to the ground.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  MAP_FORMAT_VERSION,
+  PhysicsWorld,
+  applyCommand,
+  buildMapGeometry,
+  buildingChecks,
+  buildingsOn,
+  checkSetPieceDefinition,
+  coplanarOverlaps,
+  digBasementCommand,
+  initPhysics,
+  loadMap,
+  mapBayCentre,
+  mapTerrainMesh,
+  navLinks,
+  newMapDocument,
+  newTerrain,
+  openingCommand,
+  plinthCommand,
+  roomCommand,
+  serializeMap,
+  type EditCommand,
+  type MapDocument,
+  type Vec3,
+} from '../src/index.ts';
+import { NavWorld, initNavigation } from '../src/match.ts';
+import { snapHeight, structureDatum } from '../src/map/structureGround.ts';
+
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+
+const ok = <T,>(r: T | { error: string }): T => {
+  if (r && typeof r === 'object' && 'error' in r) throw new Error(r.error);
+  return r as T;
+};
+/** A map with flat ground (128 m square) and no tiles. */
+const blank = (): MapDocument => {
+  const d = newMapDocument('Plinth');
+  return { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, terrain: newTerrain(128, 2) };
+};
+const run = (doc: MapDocument, r: { command: EditCommand } | { error: string }): MapDocument => applyCommand(doc, ok(r).command);
+const played = (doc: MapDocument): MapDocument => {
+  const r = loadMap(serializeMap(doc));
+  if (!r.ok) throw new Error(r.issues.map((e) => e.message).join('; '));
+  return r.map;
+};
+/** A 4 × 4-bay hall (map bays 2..5 × 2..5) with a door in its south wall at bay (3, 2). */
+const hall = (): MapDocument => {
+  let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 5 }, 0));
+  doc = run(doc, openingCommand(doc, { bay: [3, 2], side: 'S' }, 0, 'door'));
+  return doc;
+};
+const only = (doc: MapDocument) => buildingsOn(doc)[0]!;
+/** A piece's block parts (position: the bottom face's middle). */
+const blocks = (doc: MapDocument) => only(doc).def.parts.filter((p) => p.kind === 'block') as { position: number[]; size: number[] }[];
+
+describe('plinth and porch steps (v68)', () => {
+  it('raises the building on a base with steps at its door: stored, every copy lifted, a valid piece, and back', () => {
+    const doc = hall();
+    const before = only(doc);
+    const up = run(doc, plinthCommand(doc, before.placement.id, 1));
+    const b = only(up);
+    expect(b.def.building.plinth).toBe(1);
+    expect(structureDatum(b.placement) - structureDatum(before.placement)).toBeCloseTo(1, 5);
+    // Its footprint reaches the level under the datum (the base and steps) and the cell the steps come down in.
+    expect(b.def.footprint.levels[0]).toBe(-1);
+    expect(b.def.footprint.cells.length).toBeGreaterThanOrEqual(before.def.footprint.cells.length);
+    expect(checkSetPieceDefinition(b.def)).toEqual([]);
+    expect(buildingChecks(b.def.building)).toEqual([]);
+    // Four treads at the door (a metre in 0.25 m risers, the last at the ground's height), 3 m wide, 0.5 m deep.
+    const steps = blocks(up).filter((p) => p.position[1] === -1.25 && p.size[0] === 3 && p.size[2] === 0.5);
+    expect(steps.map((p) => Math.round((p.position[1]! + p.size[1]!) * 100) / 100).sort()).toEqual([-0.25, -0.5, -0.75, -1].sort());
+    const map = played(up);
+    expect(map.formatVersion).toBe(MAP_FORMAT_VERSION);
+    expect(coplanarOverlaps(buildMapGeometry(map)).length).toBe(0);
+    expect(plinthCommand(up, b.placement.id, 1)).toMatchObject({ error: expect.stringContaining('already') });
+    expect(plinthCommand(up, b.placement.id, 0.6)).toMatchObject({ error: expect.stringContaining('A plinth is') });
+    // Taken away: the building as it was, on the ground.
+    const down = run(up, plinthCommand(up, b.placement.id, null));
+    expect(only(down).def.building.plinth).toBeUndefined();
+    expect(structureDatum(only(down).placement)).toBeCloseTo(structureDatum(before.placement), 5);
+    expect(only(down).def.parts).toEqual(before.def.parts);
+  });
+
+  it('bots walk up the steps and in at the door, and back out', () => {
+    let doc = hall();
+    doc = run(doc, plinthCommand(doc, only(doc).placement.id, 1));
+    const map = played(doc);
+    const geo = buildMapGeometry(map);
+    const physics = new PhysicsWorld(geo, mapTerrainMesh(map));
+    const nav = NavWorld.build(geo, mapTerrainMesh(map), navLinks(map.entities, physics));
+    const floor = structureDatum(only(doc).placement);
+    // Outside: 5 m south of the door (bay (3, 2)'s south edge), on the ground. Inside: the middle of the hall.
+    const [dx, dz] = mapBayCentre(3, 2);
+    const [ix, iz] = mapBayCentre(4, 4);
+    const outside: Vec3 = { x: dx, y: floor - 1 - 0.15, z: dz - 7 };
+    const inside: Vec3 = { x: ix, y: floor, z: iz };
+    for (const [from, to] of [
+      [outside, inside],
+      [inside, outside],
+    ] as const) {
+      const path = nav.findPath(from, to);
+      expect(path?.length).toBeGreaterThan(0);
+      const last = path!.at(-1)!;
+      expect(Math.hypot(last.x - to.x, last.y - to.y, last.z - to.z)).toBeLessThan(0.6);
+    }
+  });
+
+  it('an open side gets steps along its whole edge; a plinth and a basement refuse each other; Snap seats the datum a plinth over the ground', () => {
+    let doc = hall();
+    doc = run(doc, openingCommand(doc, { bay: [5, 3], side: 'E' }, 0, 'open'));
+    const id = only(doc).placement.id;
+    const up = run(doc, plinthCommand(doc, id, 0.5));
+    const wide = blocks(up).filter((p) => p.position[1] === -0.75 && p.size[2] === 4 && p.size[0] === 0.5);
+    expect(wide).toHaveLength(2);
+    expect(digBasementCommand(up, id)).toMatchObject({ error: expect.stringContaining('plinth') });
+    const dug = run(doc, digBasementCommand(doc, id));
+    expect(plinthCommand(dug, id, 0.5)).toMatchObject({ error: expect.stringContaining('basement') });
+    const b = only(up);
+    const snap = snapHeight(up.terrain!, b.placement, b.def as never, 'average')!;
+    // (A new map's flat ground is caught on the level: Ground, and the plinth over it.)
+    expect(snap.datum).toBeCloseTo(0.5, 5);
+  });
+});
