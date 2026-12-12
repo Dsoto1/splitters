@@ -271,6 +271,7 @@ import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
 import { TouchControls, type TouchContext } from './touchControls.ts';
 import { CategoryWheel, WeaponWheel, wheelEntries } from './weaponWheel.ts';
 import { ChatBox } from './chatBox.ts';
+import { chatHears } from '@tiletrigger/shared/chat';
 import { MuteList } from './chatMute.ts';
 
 import { WeaponRequest } from './weaponRequest.ts';
@@ -3739,6 +3740,8 @@ export class GameSession {
       case 'chat':
         this.chatHeard++;
         this.chatLine(msg.s, msg.x, msg.tm === 1);
+        // The others at this screen: each in their own view's log, a team line only for that team.
+        if (msg.s >= 0 && !this.mutes.has(this.hud.rosterOf(msg.s)?.name)) for (const o of this.others) o.chat(msg.s, msg.x, msg.tm === 1);
         break;
       case 'notice':
         this.hud.note(msg.text);
@@ -4169,6 +4172,7 @@ export class GameSession {
       portraitOf: (look) => this.opts.portraitOf?.(look) ?? Promise.reject(new Error('no portraits')),
       objectivePoint: () => this.objectivePoint,
       freeBounds: () => this.freeBounds,
+      muted: (slot) => this.mutes.has(this.hud.rosterOf(slot)?.name),
       health: (slot) => this.hp.get(slot),
       spectateRule: (pureSpectator) => {
         const local = this.opts.transport instanceof LocalTransport;
@@ -4737,6 +4741,8 @@ export class GameSession {
   /** A line in the chat log: text chat (`quick`: a quick message) from `from` (-1: the host's answer), unless muted. */
   private chatLine(from: number, text: string, team: boolean, quick = false): void {
     if (from >= 0 && from !== this.slot && this.mutes.has(this.hud.rosterOf(from)?.name)) return;
+    // (A team line this browser got for someone else at its screen is not this player's to read.)
+    if (from >= 0 && team && !quick && !chatHears(true, this.hud.team(from)?.id, this.hud.team(this.slot)?.id)) return;
     this.chatBox.add({ from, name: from >= 0 ? this.hud.name(from) : '', color: from >= 0 ? this.hud.nameColor(from) : '', text, team, quick });
   }
 

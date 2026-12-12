@@ -686,7 +686,8 @@ export class MatchHost {
     const team = this.teamOf(slot);
     const tm = toTeam && !!team;
     const msg: ServerMessage = { t: 'chat', s: slot, x: verdict.text, ...(tm ? { tm: 1 as const } : {}) };
-    if (this.me && chatHears(tm, team, this.teamOf(this.me.slot))) this.sink.local(msg);
+    // (This browser gets the line when its own player or anyone else at its screen hears it; the page shows it to those who do.)
+    if ([this.me, ...this.seats.values()].some((c) => !!c && chatHears(tm, team, this.teamOf(c.slot)))) this.sink.local(msg);
     const text = JSON.stringify(msg);
     for (const r of this.remotes.values()) if (r.slot !== null && chatHears(tm, team, this.teamOf(r.slot))) this.sink.send(r.id, text);
   }

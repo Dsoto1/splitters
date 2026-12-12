@@ -20874,18 +20874,28 @@ async function splitscreenFlow(browser) {
     await page.mouse.click(640, 180);
     await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
     const mates = await page.evaluate(() => window.__cs.hud.team(window.__cs.slot)?.id === window.__cs.hud.team(window.__couch.seats[0].slot)?.id);
-    const marks = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => { const box = h.getBoundingClientRect(); return [...h.querySelectorAll('#ping-markers .mode-marker')].map((m) => { const r = m.getBoundingClientRect(); return { text: m.textContent.trim(), inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1 }; }); }));
+    // (A ping lasts six seconds and a frame here can take one: each ping's markers are read in the page, the frame they are up.)
+    const pinged = (from, ms) => page.evaluate(([from, mates, ms]) => new Promise((done) => {
+      const until = Date.now() + ms;
+      const look = () => {
+        const lists = [window.__cs.pings(), window.__couch.seats[0].pings.list].map((l) => l.filter((p) => p.from === from).length);
+        const slots = [window.__cs.slot, window.__couch.seats[0].slot];
+        const marks = [...document.querySelectorAll('#hud')].map((h) => { const box = h.getBoundingClientRect(); return [...h.querySelectorAll('#ping-markers .mode-marker')].map((m) => { const r = m.getBoundingClientRect(); return { text: m.textContent.trim(), inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1 }; }); });
+        const hears = slots.map((sl) => sl === from || mates);
+        const ok = hears.every((h, i) => (h ? lists[i] === 1 && marks[i].length >= 1 && marks[i].every((m) => m.inside) : lists[i] === 0));
+        if (ok || Date.now() > until) return done({ ok, lists, marks, hears });
+        requestAnimationFrame(look);
+      };
+      look();
+    }), [from, mates, ms]);
+    const slots = await page.evaluate(() => [window.__cs.slot, window.__couch.seats[0].slot]);
     await tap(12);
-    const theirs = await page.waitForFunction((n) => window.__couch.seats[0].pings.list.length === 1 && document.querySelectorAll('#hud')[1].querySelectorAll('#ping-markers .mode-marker').length === 1 && window.__cs.pings().length === n, mates ? 1 : 0, { timeout: T(10000) }).then(() => true, () => false);
-    const m1 = await marks();
+    const theirs = await pinged(slots[1], T(15000));
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-ping.png` });
     // (Down and up in one step: on a slow frame a pressed key counts as held, which opens the ping wheel instead.)
     await page.evaluate(() => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyT', key: 't', bubbles: true })); });
-    const ours = await page.waitForFunction((n) => window.__cs.pings().length === n && window.__couch.seats[0].pings.list.length === n, mates ? 2 : 1, { timeout: T(10000) }).then(() => true, () => false);
-    const m2 = await marks();
-    const counts = await page.evaluate(() => [window.__cs.pings().length, window.__couch.seats[0].pings.list.length]);
-    const want = mates ? [2, 2] : [1, 1];
-    check(theirs && m1[1].length === 1 && m1[1][0].inside && m1[0].length === (mates ? 1 : 0) && ours && m2[0].length === want[0] && m2[1].length === want[1] && m2.flat().every((m) => m.inside) && errs.length === 0, `pings with two players (${mates ? 'teammates' : 'on opposite teams'}): each player's ping is a marker in their own view, and in the other's only for a teammate; every marker inside its view (${JSON.stringify({ theirs, m1, ours, m2, counts, errs })})`);
+    const ours = await pinged(slots[0], T(15000));
+    check(theirs.ok && ours.ok && errs.length === 0, `pings with two players (${mates ? 'teammates' : 'on opposite teams'}): each player's ping is a marker in their own view, and in the other's only for a teammate; every marker inside its view (${JSON.stringify({ theirs, ours, errs })})`);
     await context.close();
   }
   // The second player's own kill cam and free camera: dying turns their view to the killer with the banner in their
@@ -20913,6 +20923,65 @@ async function splitscreenFlow(browser) {
       const part = (h, id) => { const el = h.querySelector(`:scope > #${id}`); const box = h.getBoundingClientRect(); const r = el?.getBoundingClientRect(); return { shown: !!el && !el.hidden, text: el?.textContent ?? '', inside: !!r && r.height > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1 }; };
       return { spec: window.__couch.seats[0].spec(), first: window.__cs.spec(), firstAlive: !!window.__cs.local?.alive, kc: huds.map((h) => part(h, 'killcam')), watching: huds.map((h) => part(h, 'spectating')), cross: huds.map((h) => h.classList.contains('watching')) };
     });
+    // Text chat: a line to everyone is in both players' logs, each in their own view; a team line only where they are teammates.
+    const mates = await page.evaluate(() => window.__cs.hud.team(window.__cs.slot)?.id === window.__cs.hud.team(window.__couch.seats[0].slot)?.id);
+    const say = async (key, text) => {
+      await page.keyboard.press(key);
+      await page.waitForFunction(() => window.__cs.chatBox.open && document.activeElement?.id === 'chat-input', null, { timeout: T(10000) }).catch(() => {});
+      await page.keyboard.type(text);
+      await page.keyboard.press('Enter');
+      await page.waitForFunction((t) => window.__cs.chatBox.lines().some((l) => l.text.includes(t)), text, { timeout: T(15000) }).catch(() => {});
+    };
+    await say('Enter', 'hello couch');
+    await page.waitForFunction(() => window.__couch.seats[0].chatBox.lines().some((l) => l.text.includes('hello couch')), null, { timeout: T(10000) }).catch(() => {});
+    await say('KeyI', 'team only');
+    await page.waitForFunction((m) => !m || window.__couch.seats[0].chatBox.lines().some((l) => l.text.includes('team only')), mates, { timeout: T(10000) }).catch(() => {});
+    const chat = await page.evaluate(() => {
+      const logs = [window.__cs.chatBox.lines().map((l) => l.text), window.__couch.seats[0].chatBox.lines().map((l) => l.text)];
+      const inside = [...document.querySelectorAll('#hud')].map((h) => { const box = h.getBoundingClientRect(); const rows = [...h.querySelectorAll(':scope > #chat .chat-line')]; return rows.length > 0 && rows.every((r) => { const q = r.getBoundingClientRect(); return q.top >= box.top - 1 && q.bottom <= box.bottom + 1 && q.left >= box.left - 1 && q.right <= box.right + 1; }); });
+      return { logs, inside, bars: [...document.querySelectorAll('#hud')].map((h) => !!h.querySelector(':scope > #chat #chat-bar:not([hidden])')) };
+    });
+    const has = (i, t) => chat.logs[i].some((l) => l.includes(t));
+    check(has(0, 'hello couch') && has(1, 'hello couch') && has(0, 'team only') && has(1, 'team only') === mates && chat.inside.every(Boolean) && !chat.bars.some(Boolean), `text chat with two players (${mates ? 'teammates' : 'on opposite teams'}): a line to everyone is in both logs, a team line only in a teammate's; each log inside its own view (${JSON.stringify(chat)})`);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-chat.png` });
+    await page.mouse.click(640, 180);
+    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    // The whole map: each player's own, inside their own view (the second player's with a tap of View; held, View is the scoreboard).
+    const maps = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => { const box = h.getBoundingClientRect(); const el = h.querySelector(':scope > #bigmap'); const r = el.getBoundingClientRect(); return { shown: !el.hidden && r.height > 40, inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1, drawn: !el.hidden && (() => { const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return true; return false; })() }; }));
+    // (A tap is told from a hold by the clock, and a frame here can outlast a tap.)
+    const tapView = async (want) => {
+      await page.evaluate(() => new Promise((r) => {
+        // (The page's clock goes 30 ms a frame while the button is down, however long the frames really are.)
+        const real = performance.now;
+        const at = real.call(performance);
+        let frames = 0;
+        performance.now = () => at + frames * 30;
+        const b = window.__pad.buttons[8];
+        b.pressed = true;
+        b.value = 1;
+        const step = () => {
+          frames++;
+          if (frames === 3) { b.pressed = false; b.value = 0; }
+          if (frames < 6) return requestAnimationFrame(step);
+          performance.now = real;
+          r();
+        };
+        requestAnimationFrame(step);
+      }));
+      return page.waitForFunction((w) => !window.__couch.seats[0].bigMap.hidden === w, want, { timeout: T(10000) }).then(() => true, () => false);
+    };
+    const opened = await tapView(true);
+    await page.waitForFunction(() => { const el = window.__couch.seats[0].bigMap; const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return true; return false; }, null, { timeout: T(10000) }).catch(() => {});
+    const m1 = await maps();
+    await page.keyboard.press('KeyM');
+    await page.waitForFunction(() => !document.getElementById('bigmap').hidden, null, { timeout: T(10000) }).catch(() => {});
+    await page.waitForFunction(() => { const el = document.getElementById('bigmap'); const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return true; return false; }, null, { timeout: T(10000) }).catch(() => {});
+    const m2 = await maps();
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-maps.png` });
+    const shut = await tapView(false);
+    await page.keyboard.press('KeyM');
+    const m3 = await maps();
+    check(opened && m1[1].shown && m1[1].inside && m1[1].drawn && !m1[0].shown && m2[0].shown && m2[0].inside && m2[0].drawn && m2[1].shown && shut && !m3[0].shown && !m3[1].shown, `the whole map with two players: a tap of View opens the second player's in their view, M the first player's in theirs, and each puts their own away (${JSON.stringify({ opened, m1, m2, shut, m3 })})`);
     // A bot kills the second player; their respawn waits a minute, so there is time to watch.
     const killer = await sim(page, (m, me, slot) => {
       const seat = m.combatants().find((c) => c.slot === slot);

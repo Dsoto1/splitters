@@ -1,9 +1,11 @@
-import { BUTTON_AUTO_RELOAD, CLASS_IDS, NPC_ID_BASE, PLAYER, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, CLASS_IDS, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import type { MinimapBlip } from './minimap.ts';
 import { PingBoard } from './pings.ts';
+import { ChatBox } from './chatBox.ts';
+import { chatHears } from '@tiletrigger/shared/chat';
 import { SquadHud, type SquadMate } from './squadHud.ts';
 import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
@@ -54,6 +56,8 @@ export interface SeatHost {
   spectateRule(pureSpectator: boolean): SpectateRule;
   /** Where the free camera may fly, and someone's health (0 to 1) as last heard. */
   freeBounds(): FreeBounds | null;
+  /** Muted on this device (their chat and quick messages are not shown). */
+  muted(slot: number): boolean;
   health(slot: number): number | undefined;
 }
 
@@ -116,6 +120,10 @@ export class SeatPlayer {
   teamPending = -1;
   /** Their team's pings (markers in their view, dots on their minimap) and, Fireteams, their own squad's panel. */
   private readonly pings = new PingBoard();
+  /** Their own chat log, in their view (text chat they may hear and quick messages; a controller has no way to type). */
+  readonly chatBox: ChatBox;
+  /** Their own whole map (a tap of View), in their view. */
+  readonly bigMap: HTMLCanvasElement | null;
   private readonly squadHud: SquadHud;
 
   constructor(
@@ -131,6 +139,14 @@ export class SeatPlayer {
     this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
     this.wheel = new CategoryWheel(this.seat.hud.box);
     this.squadHud = new SquadHud(this.seat.hud.box, (look) => host.portraitOf(look));
+    this.chatBox = new ChatBox(this.seat.hud.box);
+    this.bigMap = this.seat.hud.part('bigmap') as HTMLCanvasElement | null;
+    if (this.bigMap) this.bigMap.hidden = true;
+    input.onAction.set('bigMap', () => {
+      if (!this.bigMap) return;
+      this.bigMap.hidden = !this.bigMap.hidden;
+      if (!this.bigMap.hidden) this.seat.hud.pickup('Map (tap View to put it away)');
+    });
   }
 
   /** The mode's HUD for this seat (the session makes it when the mode has one and the seat is in the match). */
@@ -262,6 +278,12 @@ export class SeatPlayer {
     const me = this.slot;
     this.modeHud?.event(ev);
     if (ev.e === 'ping') this.pings.event(ev, me, hud);
+    else if (ev.e === 'say') {
+      // A quick message: team modes, only their own team hears it.
+      const mine = hud.team(me)?.id;
+      const text = QUICK_MESSAGES[ev.m - 1];
+      if (text && (!ev.team || !mine || ev.team === mine) && (ev.s === me || !this.host.muted(ev.s))) this.chatBox.add({ from: ev.s, name: hud.name(ev.s), color: hud.nameColor(ev.s), text, team: !!ev.team && !!mine, quick: true });
+    }
     else if (ev.e === 'kill') {
       hud.kill(ev.killer, ev.victim, ev.weapon, me, !!ev.hs, !!ev.tk, ev.as);
       if (ev.victim === me && ev.killer !== null && ev.killer !== me && this.seat.local && !this.spectator && this.host.phase() === 'playing') this.startKillCam(ev.killer, ev.weapon);
@@ -276,6 +298,13 @@ export class SeatPlayer {
         this.lastHitBy = { slot: ev.s, from: { x: ev.from[0], y: ev.from[1], z: ev.from[2] }, at: performance.now() };
       }
     }
+  }
+
+  /** A line of text chat this browser got (not from someone muted): in their log when they may hear it. */
+  chat(from: number, text: string, team: boolean): void {
+    const hud = this.seat.hud;
+    if (this.slot < 0 || !chatHears(team, hud.team(from)?.id, hud.team(this.slot)?.id)) return;
+    this.chatBox.add({ from, name: hud.name(from), color: hud.nameColor(from), text, team });
   }
 
   /** For checks: what this seat watches while out of play. */
@@ -520,7 +549,9 @@ export class SeatPlayer {
     // Their own minimap, the mode's objectives and markers, the scenario's marker and their damage numbers, all
     // placed in their own view (GameView.project works in the seat in use).
     const poses = host.poses();
-    hud.minimap.update(eye.x, eye.z, input.yaw, this.jam > 0 ? [] : host.minimapBlips(this.slot, hud, poses, this.uav > 0, this.pings, this.squadHud));
+    const blips = this.jam > 0 ? [] : host.minimapBlips(this.slot, hud, poses, this.uav > 0, this.pings, this.squadHud);
+    hud.minimap.update(eye.x, eye.z, input.yaw, blips);
+    if (this.bigMap && !this.bigMap.hidden) hud.minimap.drawWhole(this.bigMap, eye.x, eye.z, input.yaw, blips);
     hud.setPingMarkers(this.pings.markers({ me: this.slot, hud, eye, yaw: input.yaw, poses, project: (p) => view.project(p), now: clock }));
     this.modeHud?.frame(poses as Parameters<ModeHud['frame']>[0], local.alive ? eye : null, input.yaw, now);
     const goal = local.alive ? host.objectivePoint() : null;
