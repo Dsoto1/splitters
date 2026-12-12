@@ -174,6 +174,9 @@ export class GroundGlass {
       mat.clipPlane = NO_CLIP;
       this.base.material = mat;
       this.base.isPickable = false;
+      // (Drawn before everything else see-through: the level's grid and the outlines of what stands above lie just
+      // over it, and sorted by distance the earth, 0.9 solid, was drawn over them.)
+      this.base.alphaIndex = 0;
       this.base.metadata = { w, d };
     }
     this.base.position.set((min[0] + max[0]) / 2, this.floorY - 0.6, (min[1] + max[1]) / 2);
