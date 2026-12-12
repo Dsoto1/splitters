@@ -9440,7 +9440,7 @@ async function offlineFlow(browser) {
   // play entry; the badge shows your name and Guest / Signed in.)
   const lines = await page.$$eval('#menu .nav-play button', (bs) => bs.map((b) => `${b.querySelector('.nav-label')?.textContent}=${b.querySelector('.nav-line')?.textContent ?? ''}`));
   const shown = await page.evaluate(() => document.querySelector('#profile-badge .badge-who')?.textContent ?? '');
-  check(navIds.join() === 'nav-go,nav-story,nav-play,nav-online,nav-mapmaker,nav-characters,nav-armory' && navGroups.join() === 'Play:go+story+play+online,Make:mapmaker,Collect:characters+armory' && /^Play=.+,Story=.+,Custom match=.+,Online=.+$/.test(lines.join()) && /profile-badge,nav-options$/.test(badge.corner) && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && /Guest/.test(shown) && shown.length > 5 && !badge.footer, `the main menu is Play (Play, Story, Custom match, Online, a line under each), Make (MapMaker), Collect (Characters, Armory), with Profile (your name, Guest) and Options in the top corner, and sign-in leaves the bottom bar (${navGroups.join(' | ')}; ${lines.join(' | ')}; corner ${badge.corner}; "${badge.text}"; "${shown}")`);
+  check(navIds.join() === 'nav-go,nav-story,nav-play,nav-split,nav-online,nav-mapmaker,nav-characters,nav-armory' && navGroups.join() === 'Play:go+story+play+split+online,Make:mapmaker,Collect:characters+armory' && /^Play=.+,Story=.+,Custom match=.+,Split screen=.+,Online=.+$/.test(lines.join()) && /profile-badge,nav-options$/.test(badge.corner) && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && /Guest/.test(shown) && shown.length > 5 && !badge.footer, `the main menu is Play (Play, Story, Custom match, Split screen, Online, a line under each), Make (MapMaker), Collect (Characters, Armory), with Profile (your name, Guest) and Options in the top corner, and sign-in leaves the bottom bar (${navGroups.join(' | ')}; ${lines.join(' | ')}; corner ${badge.corner}; "${badge.text}"; "${shown}")`);
   // The keyboard: Down walks every entry across the groups; E / Q jump to the next / previous group's first entry; O opens Options.
   const onNow = () => page.evaluate(() => document.querySelector('#menu .nav button.on')?.id);
   const walked = [await onNow()];
@@ -20394,10 +20394,24 @@ async function splitscreenFlow(browser) {
     const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
     window.__pad = pad;
     navigator.getGamepads = () => [pad, null, null, null];
+    // The loading screen while the screen is already split (noted as it happens: it is short on a fast machine).
+    const watch = () => {
+      const ls = document.getElementById('loading-screen');
+      const seat = document.querySelector('#hud.hud-seat');
+      if (ls && seat && !ls.hidden && document.querySelector('#hud.hud-split')) {
+        const r = ls.getBoundingClientRect();
+        window.__loadSplit = { top: r.top, height: r.height, width: r.width, page: [innerWidth, innerHeight], seat: getComputedStyle(seat).visibility };
+      }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
   });
   await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&seats=2`);
   const inPlay = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(180000) }).then(() => true, () => false);
   check(inPlay, 'a match with ?seats=2 starts');
+  // Loading is the whole screen's: over both views, the second player's HUD not shown until it is done.
+  const loading = await page.evaluate(() => window.__loadSplit ?? null);
+  check(!!loading && loading.top === 0 && loading.height === loading.page[1] && loading.width === loading.page[0] && loading.seat === 'hidden', `while loading, the loading screen covers the whole screen and the second view's HUD waits (${JSON.stringify(loading)})`);
   const sat = await page
     .waitForFunction(() => {
       const s = window.__couch?.seats?.[0];
@@ -20469,8 +20483,164 @@ async function splitscreenFlow(browser) {
   const own = { stamina, hurt };
   check(hurt.length === 2 && !hurt[0] && hurt[1] && stamina[1] === '37%' && stamina[0] !== '37%', `a hit on the second player shows in their view only, and their stamina on their own bar (${JSON.stringify(own)})`);
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-2.png` });
+  // The first player's weapon wheel opens in their own view, not over the whole screen.
+  {
+    await page.mouse.click(640, 180);
+    await page.waitForFunction(() => !!document.pointerLockElement, null, { timeout: T(10000) }).catch(() => {});
+    await page.keyboard.down('Tab');
+    await page.waitForFunction(() => window.__cs.input.wheelOpen && !!document.querySelector('#weapon-wheel .ww-ring')?.getBoundingClientRect().width, null, { timeout: T(8000) }).catch(() => {});
+    const wheel = await page.evaluate(() => {
+      const box = document.querySelectorAll('#hud')[0].getBoundingClientRect();
+      const w = document.getElementById('weapon-wheel')?.getBoundingClientRect();
+      const ring = document.querySelector('#weapon-wheel .ww-ring')?.getBoundingClientRect();
+      const inside = (r) => !!r && r.width > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+      return { open: window.__cs.input.wheelOpen, wheel: inside(w), ring: inside(ring), box: [box.top, box.height], ringH: ring ? Math.round(ring.height) : 0 };
+    });
+    await page.keyboard.up('Tab');
+    await page.waitForFunction(() => !window.__cs.input.wheelOpen, null, { timeout: T(5000) }).catch(() => {});
+    check(wheel.open && wheel.wheel && wheel.ring && wheel.ringH > 200, `the first player's weapon wheel opens inside their own view (${JSON.stringify(wheel)})`);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.pointerLockElement, null, { timeout: T(5000) }).catch(() => {});
+    await page.evaluate(() => document.getElementById('resume')?.click());
+    await page.waitForFunction(() => document.getElementById('pause').hidden, null, { timeout: T(5000) }).catch(() => {});
+  }
+  // Pause (docs/SPLIT_SCREEN.md, section 2): the second player's Menu pauses everyone and the menu says who; their
+  // controller drives it, but only the first player turns Reduce flashing off; their Menu resumes.
+  {
+    const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
+    await page.mouse.click(640, 180);
+    const held = await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
+    await tap(9);
+    const paused = await page.waitForFunction(() => !document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
+    const heading = await page.evaluate(() => document.getElementById('pause-heading').textContent);
+    // Their A on the Reduce flashing switch (on) is refused, with a line saying why.
+    await page.evaluate(() => { document.querySelector('#pause .tab[data-tab="settings"]').click(); document.getElementById('reduce-flashing').focus(); });
+    await tap(0);
+    const guard = await page.evaluate(() => ({ on: document.getElementById('reduce-flashing').checked, note: document.querySelector('#pause .pause-refused')?.textContent ?? '' }));
+    await tap(9);
+    const resumed = await page.waitForFunction(() => document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
+    check(held && paused && heading === 'Paused by Player 2' && guard.on && /Player 1/.test(guard.note) && resumed, `the second player's Menu pauses for both and the menu says so; their press can't turn Reduce flashing off; their Menu resumes (${JSON.stringify({ held, paused, heading, guard, resumed })})`);
+  }
   check(errors.length === 0, `no page errors with two players (${errors.slice(0, 3).join(' | ')})`);
   await context.close();
+  // Classes with two players: each has the class screen in their own view; the second picks with the d-pad and A.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.addInitScript(() => {
+      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      window.__pad = pad;
+      navigator.getGamepads = () => [pad, null, null, null];
+    });
+    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&classes=1&seats=2`);
+    await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0 && document.querySelectorAll('#hud > #class-menu').length === 2, null, { timeout: T(180000) }).catch(() => {});
+    const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
+    const menus = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => { const m = h.querySelector(':scope > #class-menu'); const r = m?.getBoundingClientRect(); const box = h.getBoundingClientRect(); return m ? { open: !m.hidden, cur: [...m.querySelectorAll('button')].findIndex((x) => x.classList.contains('cur')), inside: m.hidden || (r.top >= box.top - 1 && r.bottom <= box.bottom + 1) } : null; }));
+    const classOf = () => sim(page, (m, me, slot) => [me.cls?.id ?? null, m.slots[slot]?.cls?.id ?? null], -1).then(async ([a]) => [a, (await sim(page, (m, me, slot) => m.slots[slot]?.cls?.id ?? null, await page.evaluate(() => window.__couch.seats[0].slot)))]);
+    const before = { menus: await menus(), classes: await classOf() };
+    await tap(15);
+    await tap(15);
+    const moved = await menus();
+    await tap(0);
+    const picked = await page.waitForFunction(() => document.querySelectorAll('#hud')[1]?.querySelector(':scope > #class-menu')?.hidden === true, null, { timeout: T(10000) }).then(() => true, () => false);
+    let after = await classOf();
+    for (const until = Date.now() + T(15000); Date.now() < until && after[1] === before.classes[1]; ) {
+      await sleep(200);
+      after = await classOf();
+    }
+    check(before.menus.length === 2 && before.menus.every((m) => m?.open && m.inside) && before.menus[0].cur === -1 && before.menus[1].cur === 0 && moved[1]?.cur === 2 && picked && after[1] !== before.classes[1] && after[0] === before.classes[0] && errs.length === 0, `Classes with two players: a class screen in each view, inside it; the second player's d-pad moves over the classes and A picks one, theirs alone (${JSON.stringify({ before, moved, picked, after, errs: errs.slice(0, 2) })})`);
+    // Mid-life: the second player pauses, and Change class (named for them) opens their class screen, not the first's.
+    await page.evaluate(() => document.querySelectorAll('#hud')[0].querySelector(':scope > #class-menu button')?.click());
+    await page.waitForFunction(() => document.querySelectorAll('#hud')[0].querySelector(':scope > #class-menu')?.hidden === true, null, { timeout: T(10000) }).catch(() => {});
+    await page.mouse.click(640, 180);
+    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    await tap(9);
+    await page.waitForFunction(() => !document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    const label = await page.evaluate(() => { const b = document.getElementById('pause-class'); const t = b.hidden ? '(hidden)' : b.textContent; b.click(); return t; });
+    await page.waitForFunction(() => document.querySelectorAll('#hud')[1]?.querySelector(':scope > #class-menu')?.hidden === false, null, { timeout: T(10000) }).catch(() => {});
+    const again = (await menus()).map((m) => m?.open ?? null);
+    check(label === 'Change class (Player 2)' && again[0] === false && again[1] === true && errs.length === 0, `paused by the second player, Change class is theirs and opens their class screen only (${JSON.stringify({ label, again, errs })})`);
+    await context.close();
+  }
+  // The second player's own low-health warning, minimap, objective markers and damage numbers (Capture the Flag).
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.addInitScript(() => localStorage.setItem('tiletrigger.damageNumbers', '1'));
+    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=fort_meadow&gamemode=core.ctf&seats=2`);
+    await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(240000) }).catch(() => {});
+    const second = await page.evaluate(() => window.__couch?.seats?.[0]?.slot ?? -1);
+    // Each view: its own minimap, the flags' state, and a marker on the flag to take, all inside the view.
+    const views = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => {
+      const box = h.getBoundingClientRect();
+      const inside = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1; };
+      const low = h.querySelector(':scope > #low-health');
+      return { minimap: inside(h.querySelector('#minimap')), status: h.querySelector('#mode-status')?.textContent ?? '', markers: [...h.querySelectorAll('#mode-markers > *')].map((m) => [m.textContent.trim(), inside(m)]), low: low ? Number(getComputedStyle(low).opacity) : 0, nums: [...h.querySelectorAll('.dmg-num')].filter((n) => n.style.visibility !== 'hidden' && inside(n)).map((n) => n.textContent) };
+    }));
+    await page.waitForFunction(() => [...document.querySelectorAll('#hud')].every((h) => h.querySelector('#mode-markers > *') && h.querySelector('#mode-status')?.textContent), null, { timeout: T(20000) }).catch(() => {});
+    const hud = await views();
+    check(hud.length === 2 && hud.every((v) => v.minimap && /flag/i.test(v.status) && v.markers.length > 0 && v.markers.every((m) => /\d+ m/.test(m[0]) && m[1])) && errs.length === 0, `Capture the Flag with two players: each view has its own minimap, the flags' state and markers inside it (${JSON.stringify({ hud, errs })})`);
+    // Hurt badly, the second player gets the warning at the edge of their view; the first, unhurt, does not.
+    // An enemy right in front of them: their hit floats its damage in their view only.
+    const stage = async () => sim(page, (m, me, a) => {
+      const c = m.slots[a.slot];
+      const foe = m.slots.find((s) => s && s !== c && s.slot !== me.slot && s.faction !== c.faction && s.health > 0) ?? m.slots.find((s) => s && s !== c && s.faction !== c.faction);
+      c.yaw = a.yaw;
+      c.pitch = 0;
+      c.health = 15;
+      foe.move = { ...foe.move, pos: { x: c.move.pos.x + Math.sin(a.yaw) * 1.6, y: c.move.pos.y, z: c.move.pos.z + Math.cos(a.yaw) * 1.6 }, velY: 0, grounded: true };
+      foe.maxHealth = foe.health = 100000;
+      foe.speedMul = 0;
+    }, { slot: second, yaw: await page.evaluate(() => { const i = window.__couch.seats[0].seat.input; i.pitch = 0; return i.yaw; }) }).catch(() => {});
+    await stage();
+    const warned = await page.waitForFunction(() => Number(getComputedStyle(document.querySelectorAll('#hud')[1].querySelector(':scope > #low-health') ?? document.body).opacity) > 0.1 && document.querySelectorAll('#hud')[1].querySelector(':scope > #low-health'), null, { timeout: T(15000) }).then(() => true, () => false);
+    // Every number noted as it is first placed (it lives under a second: a later look can miss it).
+    await page.evaluate(() => {
+      window.__dmg2 = [[], []];
+      [...document.querySelectorAll('#hud')].forEach((h, i) => {
+        const note = (el) => {
+          if (!el.classList?.contains('dmg-num') || el.style.visibility === 'hidden' || el.dataset.noted) return;
+          el.dataset.noted = '1';
+          const r = el.getBoundingClientRect();
+          const box = h.getBoundingClientRect();
+          window.__dmg2[i].push({ text: el.textContent, inside: r.width > 0 && r.top >= box.top && r.bottom <= box.bottom && r.left >= box.left && r.right <= box.right });
+        };
+        new MutationObserver((changes) => { for (const c of changes) note(c.target); }).observe(h.querySelector('#damage-numbers'), { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+      });
+    });
+    let numbered = [];
+    for (let i = 0; i < 24 && !numbered.length; i++) {
+      if (i % 2 === 0) await stage();
+      await page.evaluate((on) => (window.__autoInput1 = { buttons: on ? 2 : 0 }), i % 2 === 0);
+      await page.waitForFunction(() => window.__dmg2[1].length > 0, null, { timeout: T(2500) }).catch(() => {});
+      numbered = await page.evaluate(() => window.__dmg2[1]);
+    }
+    const other = await page.evaluate(() => window.__dmg2[0]);
+    await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
+    const low = (await views()).map((v) => v.low);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-ctf.png` });
+    check(warned && low[0] === 0 && low[1] > 0.1 && numbered.length > 0 && numbered.every((n) => n.inside && Number(n.text) > 0) && other.length === 0 && errs.length === 0, `the second player's low-health warning and damage numbers show in their view only (${JSON.stringify({ warned, low, numbered, other, errs })})`);
+    await context.close();
+  }
+  // The main menu's Split screen entry: Match setup for two players, on who plays with what.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    await page.goto(`${CLIENT}/?test=1`);
+    await page.waitForSelector('#nav-split', { timeout: T(60000) });
+    await page.click('#nav-split');
+    await page.waitForSelector('#setup-players-sum', { state: 'visible', timeout: T(20000) }).catch(() => {});
+    const menu = await page.evaluate(() => ({ tab: document.querySelector('.setup-tab.on')?.id ?? null, sum: document.getElementById('setup-players-sum')?.textContent ?? '', seats: document.querySelectorAll('#setup-couch-seats .couch-seat').length }));
+    check(menu.tab === 'setup-tab-players' && /^2 players/.test(menu.sum) && menu.seats === 2, `the menu's Split screen opens Match setup with two players, on the Players tab (${JSON.stringify(menu)})`);
+    await context.close();
+  }
   // One seat: the page as it always was.
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
