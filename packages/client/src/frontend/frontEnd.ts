@@ -263,6 +263,8 @@ const MAP_TABS: readonly (readonly [Exclude<MapTab, 'all' | 'featured'>, string,
 /** The group main.ts gives the player's own maps. */
 const OWN_GROUP = 'Your';
 const RECENT_MAPS = 12;
+/** '1' while Custom match's bot skill follows a new player's first matches (FrontEnd.followSkill). */
+const SKILL_FOLLOWS_KEY = 'tiletrigger.botSkillFollows';
 /** How long (ms) the pointer or the focus rests on a Character Select tile before its files are fetched. */
 const PREFETCH_DWELL_MS = 120;
 const BROWSE_KEY = 'tiletrigger.mapBrowse';
@@ -651,8 +653,11 @@ export class FrontEnd {
     // Its map retired or now a training map: the default map, and a line saying so as the menu shows.
     if (!saved) this.notice = unlistedMapNotice((raw as { map?: unknown } | null)?.map, first.metadata.name);
     // Score and time follow the match's size until the player sets them (scoreAuto, timeAuto).
-    // (The bots' skill of a setup never saved: easy during a new player's first matches, quickPlay.ts quickSkill.)
-    this.setup = saved ?? { map: first.key, mode: first.modes[0]!, bots: first.bots, skill: quickSkill(loadQuickPrefs()), scoreLimit: BASE_RULES[first.modes[0]!].scoreLimit, minutes: 10, scoreAuto: true, timeAuto: true };
+    this.setup = saved ?? { map: first.key, mode: first.modes[0]!, bots: first.bots, skill: 'normal', scoreLimit: BASE_RULES[first.modes[0]!].scoreLimit, minutes: 10, scoreAuto: true, timeAuto: true };
+    // The bots' skill of a setup nobody has saved yet (a new player's), or saved while it still followed: easy for the
+    // first matches, then normal (followSkill), until the player picks a skill.
+    this.skillFollows = raw === null || storage(SKILL_FOLLOWS_KEY) === '1';
+    this.followSkill();
     // The bottom bar: the news and the privacy page (main menu only; Profile links it too), then the
     // screen's key hints in groups (hints()). Sign-in and your profile are the Profile entry, top right.
     // The news reads in full (front-end polish 2): one line in the bar, the whole of it on a click or tap (a card above
@@ -793,6 +798,8 @@ export class FrontEnd {
     if (screen === 'characters' && this.screen !== 'characters') this.charFrom = this.screen;
     // A phone's settings sheet opens on Match Setup only (and starts down: the map grid first).
     if (screen !== 'play') this.sheetOpen = false;
+    // Custom match: a new player's bot skill as their first matches stand now (followSkill).
+    else if (!this.pause) this.followSkill();
     if (screen !== 'characters') {
       this.charSheet = false;
       this.charQuery = '';
@@ -2698,7 +2705,7 @@ export class FrontEnd {
       players: this.pause ? [] : this.playersPane(),
       bots: [
         el('p', { class: 'pane-sum', id: 'setup-bots-sum', textContent: botsSummary }),
-        settingRow('Bot skill', 'Easy bots aim slowly and miss often; hard ones react fast, use cover and lead their shots.', choice([['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], s.skill, (v) => this.change((x) => (x.skill = v as ArcadeSetup['skill'])), 'arcade-skill')),
+        settingRow('Bot skill', 'Easy bots aim slowly and miss often; hard ones react fast, use cover and lead their shots.', choice([['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], s.skill, (v) => (this.pause || this.ownSkill(), this.change((x) => (x.skill = v as ArcadeSetup['skill']))), 'arcade-skill')),
         rowOf(botRules.find((x) => x.id === 'style')!),
         // Bot types, then the options as plain switches (owner, 2026-11-19: "isolate the selection of the bot types,
         // then give user options to add the rank idea…").
@@ -3000,6 +3007,8 @@ export class FrontEnd {
       return void this.refreshSetup();
     }
     this.setup = setup;
+    // (Its bot skill is the one saved with it: no longer following a new player's first matches.)
+    if (!this.pause) this.ownSkill();
     this.setupName = name;
     this.stopped = null;
     // Even teams shows on again for a saved layout whose teams are matched.
@@ -3016,6 +3025,30 @@ export class FrontEnd {
   private saveSetup(): void {
     if (this.pause) return;
     storage('cs.arcade', JSON.stringify(this.setup));
+    // (A new player's setup, saved before they picked a skill: it still follows, next visit too.)
+    if (this.skillFollows) storage(SKILL_FOLLOWS_KEY, '1');
+  }
+
+  /**
+   * Custom match's bot skill follows a new player's first matches (quickPlay.ts quickSkill: easy for three, then
+   * normal; core-feel review, decision 11a) until they pick a skill themselves or load a saved setup. Without it the
+   * easy start would be saved with the first change to the setup and stay for good.
+   */
+  private skillFollows = false;
+
+  private followSkill(): void {
+    if (!this.skillFollows) return;
+    const skill = quickSkill(loadQuickPrefs());
+    this.setup.skill = skill;
+    // Past the first matches: normal, and the setup is the player's own from here on.
+    if (skill !== 'easy') this.ownSkill();
+  }
+
+  /** The player's own choice of bot skill from here on (they picked one, loaded a saved setup, or are past the first matches). */
+  private ownSkill(): void {
+    if (!this.skillFollows) return;
+    this.skillFollows = false;
+    storage(SKILL_FOLLOWS_KEY, '0');
   }
 
   /**

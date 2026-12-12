@@ -17386,14 +17386,31 @@ async function newplayerFlow(browser) {
   const closed = await page.waitForFunction(() => !document.querySelector('#quick-play'), null, { timeout: T(5000) }).then(() => true, () => false);
   check(remembered.focus === 'qp-again' && remembered.first === 'qp-again' && remembered.again === `core.deathmatch:${qp?.map}` && /Deathmatch/.test(remembered.text) && closed, `Play's picker offers Again (the last mode and map) first and focused, and Esc closes it (${JSON.stringify({ ...remembered, closed })})`);
   // The picker says the first three are against Easy bots while that lasts, and nothing after the third match (the
-  // rule itself: packages/client/test/newPlayer.test.ts).
+  // rule itself: packages/client/test/newPlayer.test.ts). Custom match's Bot skill follows it too until the player
+  // picks a skill: Easy now, a change to the setup doesn't make it stick, and it is Normal after the third match.
+  const customSkill = async () => {
+    await page.click('#nav-play');
+    await page.waitForSelector('#arcade-skill .tab.on', { state: 'attached', timeout: T(20000) });
+    const skill = await page.evaluate(() => ({ skill: document.querySelector('#arcade-skill .tab.on')?.dataset.value, saved: JSON.parse(localStorage.getItem('cs.arcade') ?? 'null')?.skill ?? null, follows: localStorage.getItem('tiletrigger.botSkillFollows') }));
+    return skill;
+  };
+  const customNew = await customSkill();
+  // (A change that isn't the skill: a higher score limit. The setup is saved with it.)
+  await page.evaluate(() => document.getElementById('arcade-score-plus').click());
+  const customSaved = await page.evaluate(() => ({ saved: JSON.parse(localStorage.getItem('cs.arcade') ?? 'null')?.skill ?? null, follows: localStorage.getItem('tiletrigger.botSkillFollows') }));
+  await page.click('#screen-back');
+  await page.waitForSelector('#nav-go', { timeout: T(10000) });
   await page.evaluate(() => localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ ...JSON.parse(localStorage.getItem('tiletrigger.quickPlay')), plays: 3 })));
   await page.click('#nav-go');
   await page.waitForSelector('#quick-play');
   const later = await page.evaluate(() => document.getElementById('qp-sub')?.textContent ?? '');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('#quick-play'), null, { timeout: T(5000) }).catch(() => {});
+  const customLater = await customSkill();
+  await page.click('#screen-back');
+  await page.waitForSelector('#nav-go', { timeout: T(10000) });
   check(remembered.sub === 'A match against bots, on a map picked for you. Your first three are against Easy bots.' && later === 'A match against bots, on a map picked for you.', `the picker says a new player's first three matches are against Easy bots, and no longer after the third (${JSON.stringify({ second: remembered.sub, later })})`);
+  check(customNew.skill === 'easy' && customSaved.saved === 'easy' && customSaved.follows === '1' && customLater.skill === 'normal' && customLater.follows === '0', `Custom match's Bot skill follows a new player's first matches: Easy, still following once the setup is saved, Normal after the third (${JSON.stringify({ customNew, customSaved, customLater })})`);
   // The key card has its own setting under Options → HUD.
   await page.click('#nav-options');
   await page.click('.opt-nav button[data-tab="hud"]');
