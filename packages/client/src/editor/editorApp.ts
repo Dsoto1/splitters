@@ -895,7 +895,7 @@ export class EditorApp {
       edge: ['Walls', 'Click or drag along wall and floor edges to build them this way · right-click (Shift+drag) resets them · O cycles the style'],
       prop: ['Place', 'Click places the prop on what is under the pointer: a tabletop, a roof, the ground (Ctrl: no snap) · right-click removes a prop · R turns it 15° (Shift+R 5°) · Randomise in the Props tab'],
       mount: ['Place', 'Click places it · right-click removes a vehicle · R turns it 15° (Shift+R 5°) · players get in and out with E'],
-      terrain: ['Terrain', 'Hold to sculpt or paint · Shift: the opposite (lower / raise) · [ ] brush size · T cycles brushes'],
+      terrain: ['Terrain', `Hold to sculpt or paint · Shift: the opposite (lower / raise) · [ ] brush size · T cycles brushes · Alt-click takes ${this.terrain.terrainBrush === 'foliage' ? 'the plants under the pointer' : 'the height under the pointer into "Flatten to"'}`],
       envbrush: ['Environment brush', 'Click or drag paints the mix (one stroke, one undo step) · right-click or Shift+drag erases · [ ] brush size · settings in the Nature tab'],
       path: ['Paths', 'Click adds a point after the selected one (two clicks start a path) · click the first point with the last selected to join the ends · right-click or Del removes one · drag a point to move it · Shift+click a path inserts one · click another path to edit it'],
       route: ['Route', 'Click adds a point after the selected one · right-click or Del removes one · drag a point to move it · Shift+click a stretch inserts one · Esc when done'],
@@ -907,7 +907,7 @@ export class EditorApp {
     // A zipline's ends go where you click (the Route tool's hands, two points only).
     if (tool.kind === 'route' && this.routes.label === 'zipline end') hints.route = ['Zipline ends', 'Click the ground or a platform to put the far end there (click the start first to move that) · drag either end · Esc when done'];
     // Ground paint is the Terrain tool's Paint brush (Shift+B).
-    if (tool.kind === 'terrain' && this.terrain.terrainBrush === 'paint') hints.terrain = ['Ground paint', 'Click or drag paints the ground only: buildings stay as they are (Structure paint, B, paints them) · [ ] brush size · the ground list in the Terrain tab'];
+    if (tool.kind === 'terrain' && this.terrain.terrainBrush === 'paint') hints.terrain = ['Ground paint', 'Click or drag paints the ground only: buildings stay as they are (Structure paint, B, paints them) · [ ] brush size · the ground list in the Terrain tab · Alt-click takes the ground under the pointer'];
     const [name, hint] = hints[tool.kind];
     const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${STAIR_KIND_LABELS[tool.stair].replace(/^An? /, '')})` : tool.part === 'post' ? ` (${POST_LOOK_LABELS[tool.post ?? 'square']})` : ''}` : '';
     const hintEl = $('ed-toolhint');

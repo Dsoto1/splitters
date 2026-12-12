@@ -480,13 +480,14 @@ export function brushWeight(d: number, falloff = 1): number {
 }
 
 /**
- * Where a sculpt brush's ring draws its inner circles, as fractions of its radius: where its strength is half, and
- * where the full-strength core ends. A soft brush has the one at half its radius (its core is the centre); a hard
- * one has none (full strength right out to the edge).
+ * Where a sculpt brush's ring draws its inner circles, as fractions of its radius: `half`, where its strength is
+ * half, and `core`, where the full-strength core ends (null: nothing to draw there). A soft brush has only the half
+ * mark, at half its radius (its core is the centre); a hard one has neither (full strength right out to the edge).
  */
-export function brushRingMarks(falloff = 1): number[] {
+export function brushRingMarks(falloff = 1): { half: number | null; core: number | null } {
   const f = Math.max(0, Math.min(1, falloff));
-  return [1 - f / 2, 1 - f].filter((d) => d > 0.02 && d < 0.98);
+  const mark = (d: number) => (d > 0.02 && d < 0.98 ? d : null);
+  return { half: mark(1 - f / 2), core: mark(1 - f) };
 }
 
 /** The terrain cell (x, z) lies in (its index in `materials` and `foliage`), or null off the terrain. */

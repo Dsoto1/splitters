@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker terrain: the sculpt brushes have a Falloff (soft to hard: a hard brush is at full strength right out to its edge), the brush ring shows it, and Alt-click takes the height, the ground or the plants under the pointer.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
 - Split screen for two: the second player has their own kill cam, and while out of play follows other players or flies the free camera (Y) in their own view.

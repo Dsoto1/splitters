@@ -115,18 +115,18 @@ describe('terrain', () => {
   });
 
   it('the ring marks where a sculpt brush is at half and at full strength', () => {
-    // Soft: half strength at half the radius (the ring as it always was); the core is the centre itself.
-    expect(brushRingMarks()).toEqual([0.5]);
-    expect(brushRingMarks(1)).toEqual([0.5]);
+    // Soft: half strength at half the radius (where the ring always had its inner circle); the core is the centre itself.
+    expect(brushRingMarks()).toEqual({ half: 0.5, core: null });
+    expect(brushRingMarks(1)).toEqual({ half: 0.5, core: null });
     // Harder: the core's edge too, and at each mark the brush has the strength the ring says.
-    expect(brushRingMarks(0.5)).toEqual([0.75, 0.5]);
+    expect(brushRingMarks(0.5)).toEqual({ half: 0.75, core: 0.5 });
     for (const f of [1, 0.8, 0.5, 0.25]) {
-      const [half, core] = brushRingMarks(f);
+      const { half, core } = brushRingMarks(f);
       expect(brushWeight(half!, f)).toBeCloseTo(0.5, 10);
-      if (core !== undefined) expect([brushWeight(core, f), brushWeight(core + 0.01, f) < 1]).toEqual([1, true]);
+      if (core !== null) expect([brushWeight(core, f), brushWeight(core + 0.01, f) < 1]).toEqual([1, true]);
     }
     // Hard: one circle, the edge.
-    expect(brushRingMarks(0)).toEqual([]);
+    expect(brushRingMarks(0)).toEqual({ half: null, core: null });
   });
 
   it('Alt-click takes the ground, the plants and the height under the pointer', () => {

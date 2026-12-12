@@ -11393,7 +11393,65 @@ async function canyonFlow(browser) {
     return { y: e.position[1], ground };
   });
   check(!!marker && marker.ground > 1 && Math.abs(marker.y - marker.ground) < 0.3, `an Attackers' Spawn placed on raised ground stands on it (${JSON.stringify(marker)})`);
-  // An oblong terrain: width and depth (the grid 2.5 m past 320 m). (Placing the spawn opened its pane: back to Terrain.)
+  // (Terrain T1, docs/MAPMAKER_TERRAIN.md) The ring shows what a sculpt brush does and Falloff hardens it; Alt-click
+  // takes what is under the pointer: the height into "Flatten to", the ground for Ground paint. (Placing the spawn
+  // opened its pane: back to Terrain.)
+  await clickTool(page, '[data-tool="terrain:flatten"]');
+  await page.mouse.move(p.x + 3, p.y + 2);
+  await page.mouse.move(p.x, p.y);
+  await page.waitForFunction(() => window.__editor.terrain.terrainHover && window.__editor.view.scene.getMeshByName('brushRing'), null, { timeout: T(5000) }).catch(() => {});
+  const ringPoints = () => page.evaluate(() => window.__editor.view.scene.getMeshByName('brushRing')?.getTotalVertices() ?? 0);
+  const setFalloff = (pct) => page.evaluate((v) => { const el = document.getElementById('ed-tr-falloff'); el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, pct);
+  const falloffLabel = () => page.textContent('#ed-tr-falloff-v');
+  const ring = { soft: await ringPoints(), softLabel: await falloffLabel() };
+  await setFalloff(50);
+  Object.assign(ring, { half: await ringPoints(), halfLabel: await falloffLabel() });
+  await setFalloff(0);
+  Object.assign(ring, { hard: await ringPoints(), hardLabel: await falloffLabel() });
+  // A circle is 65 points, a dashed one 64 and the middle's tick 2: soft, the edge and (dashed) half strength; between,
+  // the full-strength core too; hard, the edge alone.
+  check(ring.soft === 131 && ring.half === 196 && ring.hard === 67 && ring.softLabel === 'Soft' && ring.halfLabel === '50%' && ring.hardLabel === 'Hard', `the brush ring shows Falloff: half strength, the full-strength core, the edge (${JSON.stringify(ring)})`);
+  // Alt-click takes the height (no stroke, nothing to undo).
+  const stepsBefore = await page.evaluate(() => window.__editor.history.revision);
+  await page.keyboard.down('Alt');
+  await page.mouse.click(p.x, p.y);
+  await page.keyboard.up('Alt');
+  const took = await page.evaluate(() => ({ field: document.getElementById('ed-tr-flatten-y').value, here: window.__editor.terrain.terrainHover?.y ?? null, steps: window.__editor.history.revision }));
+  check(took.field !== '' && took.here !== null && Math.abs(Number(took.field) - took.here) < 0.011 && took.here > 1 && took.steps === stepsBefore, `Alt-click with a sculpt brush takes the height under the pointer into Flatten to, with no stroke (${JSON.stringify(took)})`);
+  await page.fill('#ed-tr-flatten-y', '');
+  // A hard Raise lifts everything inside it alike (a mesa), and nothing outside.
+  await clickTool(page, '[data-tool="terrain:raise"]');
+  await page.mouse.move(p.x, p.y);
+  const mesaFrom = await page.evaluate(() => ({ c: window.__editor.terrain.terrainHover, r: window.__editor.terrain.brushRadius, heights: [...window.__editor.doc.terrain.heights] }));
+  await page.mouse.down();
+  await page.waitForFunction((was) => { const now = window.__editor.terrain.stroke?.now.heights; return !!now && now.some((h, i) => h - was[i] > 40); }, mesaFrom.heights, { timeout: T(6000) }).catch(() => {});
+  await page.mouse.up();
+  const mesa = await page.evaluate(({ c, r, heights }) => {
+    const t = window.__editor.doc.terrain;
+    const inside = [];
+    const outside = [];
+    for (let i = 0; i < t.heights.length; i++) {
+      const d = Math.hypot(t.origin[0] + (i % t.cols) * t.spacing - c.x, t.origin[1] + Math.floor(i / t.cols) * t.spacing - c.z);
+      if (d <= r / 2) inside.push(t.heights[i] - heights[i]);
+      else if (d >= r * 1.5) outside.push(t.heights[i] - heights[i]);
+    }
+    return { points: inside.length, least: Math.min(...inside), most: Math.max(...inside), outside: Math.max(...outside.map(Math.abs)) };
+  }, mesaFrom);
+  check(mesa.points >= 9 && mesa.least > 40 && mesa.least === mesa.most && mesa.outside === 0, `a hard Raise lifts all the ground inside it by the same height and none outside (${JSON.stringify(mesa)})`);
+  await page.keyboard.press('Control+z');
+  await setFalloff(100);
+  // Alt-click with Ground paint takes the ground under the pointer.
+  await clickTool(page, '#ed-tr-materials [data-ground="core.pbr_gravel"]');
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.click(p.x, p.y);
+  await clickTool(page, '#ed-tr-materials [data-ground="core.packed_snow"]');
+  await page.mouse.move(p.x, p.y);
+  await page.keyboard.down('Alt');
+  await page.mouse.click(p.x, p.y);
+  await page.keyboard.up('Alt');
+  const ground = await page.evaluate(() => ({ brush: window.__editor.terrain.terrainBrush, ground: window.__editor.terrain.terrainMaterial, chip: document.querySelector('#ed-tr-materials .active')?.dataset.ground ?? null, falloff: window.__editor.terrain.brushFalloff }));
+  check(ground.brush === 'paint' && ground.ground === 'core.pbr_gravel' && ground.chip === 'core.pbr_gravel' && ground.falloff === 1, `Alt-click with Ground paint takes the ground under the pointer (${JSON.stringify(ground)})`);
+  // An oblong terrain: width and depth (the grid 2.5 m past 320 m).
   await clickTool(page, '#ed-tr-remove');
   await page.fill('#ed-tr-new-w', '380');
   await page.fill('#ed-tr-new-d', '320');

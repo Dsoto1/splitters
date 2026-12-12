@@ -416,7 +416,10 @@ MapMaker) took minutes.
 
 Step ops (the lists in `docs/map-briefs/<map>/steps-*.json`): `piece` / `place` (a set piece: `turns` R presses, the
 cell, then X / Y / Level, facing, options; `pick: "prop:…"` a prop dropped at a point), `option` / `options`,
-`hide` / `show` (parts), `role`, `delpiece` / `spdelete`, `spmove`, `delete`, `move`, `prop`, `flatten`, `tile`,
+`hide` / `show` (parts), `role`, `delpiece` / `spdelete`, `spmove`, `delete`, `move`, `prop`, `flatten`, the Terrain
+tab's other brushes (`raise`, `lower`, `smooth`, `roughen`, `groundpaint` with `ground`: a ground material's id or
+`"base"`, `plants` with `level`: 0 to 4 or its name; each pressed, held and let go at every one of `points`, with
+`radius`, `hold` in ms, `strength` and `falloff` as the tab's sliders: docs/MAPMAKER_TERRAIN.md, T1), `tile`,
 `preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `level`, and the Build tool's `room` /
 `floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
 `startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase`,

@@ -2,6 +2,7 @@ import {
   applyBrush,
   blockBox,
   boxFootprint,
+  brushStepStrength,
   coreMaterials,
   FOLIAGE_LEVELS,
   newTerrain,
@@ -16,6 +17,7 @@ import {
   terrainGroundTheme,
   terrainHeightAt,
   terrainHoldMask,
+  terrainPickAt,
   terrainSpacingFor,
   type EditCommand,
   type MapEntity,
@@ -43,6 +45,8 @@ export class TerrainTools {
   foliageLevel = 3;
   brushRadius = 8;
   brushStrength = 0.5;
+  /** The sculpt brushes' falloff: 1 soft (full strength only in the middle), 0 hard (full strength out to the edge). */
+  brushFalloff = 1;
   /** Ground point under the pointer for the terrain tool. */
   terrainHover: Vec3 | null = null;
   /**
@@ -81,6 +85,39 @@ export class TerrainTools {
     this.app.hover.updateHover();
   }
 
+  /** The Falloff slider (0 hard to 1 soft): the ring redraws to show it. */
+  setBrushFalloff(f: number): void {
+    this.brushFalloff = Math.max(0, Math.min(1, Number.isFinite(f) ? f : 1));
+    const pct = Math.round(this.brushFalloff * 100);
+    $<HTMLInputElement>('ed-tr-falloff').value = String(pct);
+    $('ed-tr-falloff-v').textContent = pct >= 100 ? 'Soft' : pct <= 0 ? 'Hard' : `${pct}%`;
+    this.app.hover.updateHover();
+  }
+
+  /**
+   * Alt-click with a Terrain brush takes what is under the pointer, on the ground as shown: Ground paint takes the
+   * ground there (the base where nothing is painted), Plants the cover, a sculpt brush the height, into "Flatten to".
+   */
+  pickAtHover(): void {
+    const t = this.app.shownGround;
+    const h = this.terrainHover;
+    const got = t && h ? terrainPickAt(t, h.x, h.z) : null;
+    if (!got) return;
+    if (this.terrainBrush === 'paint') {
+      this.terrainMaterial = got.ground;
+      this.setTerrainBrush('paint');
+      this.app.toast(`Ground paint: ${this.groundName(got.ground)}`);
+    } else if (this.terrainBrush === 'foliage') {
+      this.foliageLevel = got.level;
+      this.setTerrainBrush('foliage');
+      this.app.toast(`Plants: ${FOLIAGE_LEVELS[got.level]}`);
+    } else {
+      $<HTMLInputElement>('ed-tr-flatten-y').value = String(got.height);
+      this.app.toast(`Flatten to ${got.height} m: the height here`);
+    }
+    this.app.hover.updateHover();
+  }
+
   startStroke(invert: boolean): void {
     const t = this.app.doc.terrain;
     if (!t || !this.terrainHover) return;
@@ -104,9 +141,8 @@ export class TerrainTools {
     const s = this.stroke!;
     const h = this.terrainHover;
     if (!h) return;
-    const rate = this.brushStrength;
-    const strength = this.terrainBrush === 'raise' || this.terrainBrush === 'lower' ? rate * 6 * dt : this.terrainBrush === 'roughen' ? rate * 1.5 * dt : Math.min(1, rate * 8 * dt);
-    s.now = applyBrush(s.now, { brush: this.terrainBrush, x: h.x, z: h.z, radius: this.brushRadius, strength, target: s.target, ground: this.strokeBase ? null : this.terrainMaterial, level: this.foliageLevel, seed: s.seed });
+    const strength = brushStepStrength(this.terrainBrush, this.brushStrength, dt);
+    s.now = applyBrush(s.now, { brush: this.terrainBrush, x: h.x, z: h.z, radius: this.brushRadius, strength, target: s.target, ground: this.strokeBase ? null : this.terrainMaterial, level: this.foliageLevel, seed: s.seed, falloff: this.brushFalloff });
     // Shown kept under the floors as it is sculpted (the paths are laid in again on release).
     s.shown = this.app.groundShownFor(s.now, false);
     this.app.view.previewTerrain({ ...this.app.viewDoc, terrain: s.shown });
@@ -346,6 +382,7 @@ export class TerrainTools {
       this.brushStrength = Number((e.target as HTMLInputElement).value) / 100;
       $('ed-tr-strength-v').textContent = `${Math.round(this.brushStrength * 100)}%`;
     });
+    $<HTMLInputElement>('ed-tr-falloff').addEventListener('input', (e) => this.setBrushFalloff(Number((e.target as HTMLInputElement).value) / 100));
     this.syncTerrainUi();
   }
 }

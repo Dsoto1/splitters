@@ -1975,8 +1975,12 @@ export class EditorView {
     return this.glass.active;
   }
 
-  /** Terrain brush outline draped over the ground; null hides it. */
-  setBrushRing(t: TerrainData | null, x: number, z: number, radius: number, color = '#ffd34d'): void {
+  /**
+   * The brush ring draped over the ground; null hides it. Its edge is where the brush reaches and the tick is its
+   * middle. A sculpt brush's `marks` (brushRingMarks, fractions of the radius) add what it does between the two: a
+   * solid circle round its full-strength core and a dashed one where its strength is half.
+   */
+  setBrushRing(t: TerrainData | null, x: number, z: number, radius: number, color = '#ffd34d', marks: { half: number | null; core: number | null } = { half: null, core: null }): void {
     this.brushRing?.dispose();
     this.brushRing = undefined;
     if (!t) return;
@@ -1991,7 +1995,10 @@ export class EditorView {
       return pts;
     };
     const cy = (terrainHeightAt(t, x, z) ?? t.baseY) + 0.12;
-    this.brushRing = CreateLineSystem('brushRing', { lines: [ring(radius), ring(radius * 0.5), [new Vector3(x, cy, z), new Vector3(x, cy + 1.2, z)]] }, this.scene);
+    // Dashes: every other one of the circle's 64 pieces.
+    const dashed = (pts: Vector3[]) => pts.slice(0, -1).flatMap((p, i) => (i % 2 ? [] : [[p, pts[i + 1]!]]));
+    const lines = [ring(radius), ...(marks.core === null ? [] : [ring(radius * marks.core)]), ...(marks.half === null ? [] : dashed(ring(radius * marks.half))), [new Vector3(x, cy, z), new Vector3(x, cy + 1.2, z)]];
+    this.brushRing = CreateLineSystem('brushRing', { lines }, this.scene);
     this.brushRing.color = Color3.FromHexString(color);
     this.brushRing.isPickable = false;
   }
