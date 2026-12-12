@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: a building's door with no kind chosen is the door of the look the building wears (oak in Medieval Village, a blast door in Military Compound, saloon doors in Frontier Dust), as its wall card says.
+- MapMaker: the ends of a Gable or Lean-to roof are wall: they wear the building's wall material instead of its roof's.
 - MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.

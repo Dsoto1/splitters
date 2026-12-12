@@ -91,8 +91,13 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
   along the longer side, the lean-to rises to the north or east, a square hip is a pyramid. 35° (a lean-to 25°), its top
   always under a storey (rise at most 3.5 m), everything inside the outline (no eaves past the footprint). A **solid
   wedge**: courses of 0.5 m fill it under a tilted skin (0.25 m), with barge boards and a ridge cap, so nothing stands
-  inside it and shots stop in it. No new engine primitive: tilted blocks (`pitch`, `roll`) the map already has, so
-  physics, the navmesh and the faces are as for any block. A pitched roof has no parapet; the dome keeps the drum's.
+  inside it and shots stop in it. Where the skin ends the courses show (a gable's two ends; a lean-to's two ends and
+  its high side): that is wall, so a gable's and a lean-to's courses take the **walls' material** (the look's `stone`,
+  the card's Materials), not the roof's (step 3.0 of docs/MAPMAKER_DRESS.md, 2026-12-12). A hip's are all under its
+  skin and keep the roof's. The parts are where they were, only their material changed; a building drawn before this
+  keeps its roof-coloured ends until its next edit redraws it. No new engine primitive: tilted blocks (`pitch`, `roll`)
+  the map already has, so physics, the navmesh and the faces are as for any block. A pitched roof has no parapet; the
+  dome keeps the drum's.
 - **Fitted stairs** in **sockets** (the Build tool's Stair parts: Stair, L stair, U stair, Spiral stair, Ramp, Ladder;
   R turns them). Every flight is 3 m wide (a bot's navmesh keeps 0.8 m off each edge):
 
