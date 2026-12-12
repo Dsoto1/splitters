@@ -119,9 +119,15 @@ const SUN_CONE = (2 * (SUN_DIAMETER / 2)) / SUN_DISTANCE + 0.01;
 const SUN_CONE_TAN = Math.tan(SUN_CONE);
 const SUN_CONE_COS = Math.cos(SUN_CONE);
 
-/** Whether a mesh's bounding sphere reaches the cone from `eye` along `toSun` (unit), SUN_CONE wide. */
+/**
+ * Whether a mesh's bounds reach the cone from `eye` along `toSun` (unit), SUN_CONE wide: its bounding sphere first, then
+ * its world box. The box matters for flat and wide things, whose sphere reaches the cone from far below it: a path, the
+ * ground's squares, a sector of grass or flowers were each a draw of the pass in most frames (St. Jasper's: about a
+ * third of its 85-99) though none of them can stand between the eye and the sun.
+ */
 export function coversSun(m: AbstractMesh, eye: Vector3, toSun: Vector3): boolean {
-  const b = m.getBoundingInfo().boundingSphere;
+  const info = m.getBoundingInfo();
+  const b = info.boundingSphere;
   const c = b.centerWorld;
   const r = b.radiusWorld;
   const vx = c.x - eye.x;
@@ -130,7 +136,41 @@ export function coversSun(m: AbstractMesh, eye: Vector3, toSun: Vector3): boolea
   const t = vx * toSun.x + vy * toSun.y + vz * toSun.z;
   if (t < -r) return false;
   const off = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - t * t));
-  return off <= Math.max(t, 0) * SUN_CONE_TAN + r / SUN_CONE_COS;
+  if (off > Math.max(t, 0) * SUN_CONE_TAN + r / SUN_CONE_COS) return false;
+  // The box, grown by the cone's width where the sun's line leaves it: first with the width at the box's far end
+  // (the most it can be), then with the width at the exit that gave, which is never smaller than the true one.
+  const lo = info.boundingBox.minimumWorld;
+  const hi = info.boundingBox.maximumWorld;
+  let grow = Math.max(t + r, 0) * SUN_CONE_TAN + SUN_BOX_MARGIN;
+  for (let pass = 0; pass < 2; pass++) {
+    const exit = lineLeavesBox(eye, toSun, lo, hi, grow);
+    if (exit < 0) return false;
+    grow = Math.min(grow, exit * SUN_CONE_TAN + SUN_BOX_MARGIN);
+  }
+  return true;
+}
+/** Added to the cone's width at a box (m): the pass's half-size pixels up close. */
+const SUN_BOX_MARGIN = 0.05;
+
+/** Where the line from `eye` along `dir` (unit, forward only) leaves the box grown by `grow` (distance), or -1 if it misses it. */
+function lineLeavesBox(eye: Vector3, dir: Vector3, lo: Vector3, hi: Vector3, grow: number): number {
+  let t0 = 0;
+  let t1 = Infinity;
+  for (const k of ['x', 'y', 'z'] as const) {
+    const a = lo[k] - grow - eye[k];
+    const b = hi[k] + grow - eye[k];
+    const d = dir[k];
+    if (Math.abs(d) < 1e-9) {
+      if (a > 0 || b < 0) return -1;
+      continue;
+    }
+    const near = Math.min(a / d, b / d);
+    const far = Math.max(a / d, b / d);
+    if (near > t0) t0 = near;
+    if (far < t1) t1 = far;
+    if (t0 > t1) return -1;
+  }
+  return t1;
 }
 /**
  * Margin (radians) past the view's corner within which the sun counts as in view: the disc's own size (about a degree)
@@ -367,6 +407,9 @@ export class SkyEffects {
       const list: AbstractMesh[] = [disc];
       for (const m of scene.meshes) {
         if (m === disc || !m.isEnabled() || m.renderingGroupId !== 0 || (m.metadata as { effect?: boolean } | null)?.effect) continue;
+        // Shadow-only stand-ins (layer mask 0: trees' and props' shadow copies, your own body's): no camera draws them,
+        // and what they stand in for is in this list itself, so they were a second draw of the same shape.
+        if (m.layerMask === 0) continue;
         if (m.getBoundingInfo().boundingSphere.radiusWorld >= OCCLUDER_RADIUS) list.push(m);
       }
       occluders = list;
