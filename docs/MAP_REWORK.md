@@ -132,6 +132,26 @@ The plan says the rework "starts after MapMaker 2a-2d and split screen" (owner, 
 - **The fault line piece's design** (it needs a map format number, claimed in HANDOFF first) and the list of in-house palette pieces wave 1 needs (section 6).
 - Once the lead calls the backlog clear: campaign phase 2, which is code and changes no map.
 
+### 2.4 Fast-tracking MapMaker 3, G, 4 and 5 ◆
+
+Asked by the owner on 2026-12-12 ("how do we fast track the mapmaker work 3, g, 4, 5, and terrain?"; 5 is the terrain phase). A proposal: the order in QUEUE's plan stays the owner's until they move it. Today the four phases are queued one after the other on lane A, behind the building feel, and "MapMaker 3 onward waits" for the core-feel pass (owner, 2026-12-07). Five ways to shorten that, cheapest first. The first four cost no extra usage.
+
+1. **Lift the wait.** The rule dates from when lane A had the core-feel pass too; it has been lane B's since 2026-12-11. Lane A could start phase 3 onward the day the building-feel branches land.
+2. **One design batch, one set of answers.** Each phase so far stopped for a spec, a mock and the owner's answers. Write the four specs together (docs only, it can start now), with one list of questions. Much is written already: prop groups and room fit-outs have their briefs (QUEUE Features), linked copies their split (docs/STRUCTURE_DESIGNER.md), terrain its list (docs/EXPERIENCE_REVIEW.md section 8).
+3. **Tools first, tidying once.** Each phase is two things: new tools, and moving today's panels into the Dress, Gameplay and Ground workspaces. The tools live in their own files (`terrainTools` and `envBrush`; `stylePacks` and the paint files; `structures` and `setPieceEdit`). The moves touch the same shell files every time (`editorApp`, the palette, `topBar`, the Map card, the MapMaker e2e flows). No map waits for a move, and G is nearly all moves. Land the tools as each is ready, in today's tabs, and do the three workspace moves as one landing at the end.
+4. **Order by what the maps need**, not by number:
+   - a) Prop groups, then room fit-outs: wave 3's interiors and St. Jasper's shells wait for them, and neither needs the style system.
+   - b) Terrain's core: flatten without the lip, ramps, the storey plateau, auto-paint rules, rivers and lakes. The first sectors are outdoor maps, and Vinefall Sanctum, Qasr Medina and Market Town are flat today.
+   - c) Styles: the one style system and Change style.
+   - d) Linked copies with overrides, repeat rules and per-copy styles (they build on c).
+   - e) The workspaces landing, with G in it.
+   - Off the path, later: terraces, erosion, noise, the slope clamp, the text size setting, the Trim pass, and retiring the Tiles tab (it waits for every tile to have a parts preset or convert, and need not hold phase 4).
+5. **A second track for terrain.** Terrain shares almost no files with the building work, so it can run beside lane A's building blocks on another lane, with its claims in HANDOFF. This is the only step that costs more usage a week.
+
+For scale: 2a to 2d (S-M, M-L, S-M, M) landed in five days on one lane (2026-12-07 to 12-11). The four phases left are about that size (M-L, M, M, M-L), so about a week in the queue's order once they start. A rough guess, not a promise: with steps 3 and 4 the tools the maps need are in after about half of that on the same lane, and step 5 takes terrain off that path altogether.
+
+Not sped up by any of this: MapMaker's memory on St. Jasper's (its own fixes) and the final tuning of fights (the core-feel pass).
+
 ## 3. The bar: what "reworked" means
 
 A story map is "the very best map we can come up with from the tools already established" (owner, 2026-11-30). Done means all of these:
