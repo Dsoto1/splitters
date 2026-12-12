@@ -118,8 +118,8 @@ export class ProblemPins {
       b.textContent = p.ns.join(', ');
       b.dataset.n = String(p.ns[0]);
       b.dataset.severity = worst.severity;
-      b.title = `${p.issues.map((x, k) => `${p.ns[k]}. ${x.message}`).join('\n')}\n(click to go to it)`;
-      b.setAttribute('aria-label', `${p.ns.length === 1 ? 'Problem' : 'Problems'} ${p.ns.join(', ')}: ${p.issues.map((x) => x.message).join('; ')}`);
+      b.title = `${p.issues.map((x, k) => `${p.ns[k]}. ${this.app.checks.say(x)}`).join('\n')}\n(click to go to it)`;
+      b.setAttribute('aria-label', `${p.ns.length === 1 ? 'Problem' : 'Problems'} ${p.ns.join(', ')}: ${p.issues.map((x) => this.app.checks.say(x)).join('; ')}`);
     });
   }
 

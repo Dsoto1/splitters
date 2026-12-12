@@ -178,7 +178,7 @@ export class BuildTool {
         const free = 'error' in result ? [] : bays.filter(([x, y]) => !buildingAt(doc, x, y, level, lib));
         const what = part === 'roof' ? 'A roof' : 'A ceiling';
         const on = free.length ? [this.freeLine(key, free, level, free.length === bays.length ? `${what} standing on its own (no floor or walls)` : `${what}, ${free.length} bay${free.length === 1 ? '' : 's'} of it over open ground`)] : [`${what} over ${levelName(level)}’s bays (its slab at the storey’s top)`];
-        return { key, label: BUILD_PART_LABELS[part], result, at: { rect }, lines: [this.sizeAt(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out'] };
+        return { key, label: BUILD_PART_LABELS[part], result, at: { rect }, lines: [this.sizeAt(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out', ...(part === 'roof' && !this.drag ? ['A gable, hip or other shape: select the building, then Roof on its card'] : [])] };
       }
       case 'opening': {
         // Near a bay corner it goes on the corner (spanning this edge and the next one along), else the edge's middle.

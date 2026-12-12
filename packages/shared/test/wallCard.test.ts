@@ -8,6 +8,7 @@ import {
   PhysicsWorld,
   applyCommand,
   buildMapGeometry,
+  bayName,
   buildingDoorTargets,
   buildingsOn,
   doorButton,
@@ -176,7 +177,8 @@ describe('opened by a button', () => {
     const t = buildingDoorTargets(doc);
     expect(t).toHaveLength(1);
     expect(t[0]!.id).toBe(wallAt(doc, DOOR, 0)!.doorId);
-    expect(t[0]!.label).toMatch(/^Door in .+ \(north side of /);
+    // By the building's own bay, as the wall's card names it (not the bay outside: "north side of" the next one).
+    expect(t[0]!.label).toBe(`Door in ${buildingsOn(doc)[0]!.def.displayName} (south side of ${bayName(doc, 3, 2)})`);
   });
 });
 

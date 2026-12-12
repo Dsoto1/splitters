@@ -213,6 +213,7 @@ export * from './editor/envBrush.ts';
 export * from './editor/envSeason.ts';
 export * from './editor/natureSwap.ts';
 export * from './editor/outliner.ts';
+export * from './editor/issueNames.ts';
 export * from './editor/tour.ts';
 export * from './sim/forts.ts';
 export * from './sim/classes.ts';

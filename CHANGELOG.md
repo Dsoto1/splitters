@@ -8,6 +8,8 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
+- Goo Gun puddles bubble less: fewer bubbles, and they fade out much lower.
+- Split screen is hidden on phones and tablets (the menu entry and Match setup's Players tab) unless a controller is connected; it appears when one connects.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
 - Split screen for two: the second player has their own kill cam, and while out of play follows other players or flies the free camera (Y) in their own view.
@@ -26,6 +28,10 @@ made only on a commit that passed CI on a check branch.
 - **Ladders don't grab you as you walk past:** a ladder is climbed from the ground only when you walk into it facing it; bots face a ladder to take it and no longer look about on its first rungs.
 - **A slide ends on your feet:** with sprint and forward still held a slide now ends standing and sprinting instead of leaving you crouch-walking, and it carries you a little further than sprinting would (6 m, was 4.6 m).
 - **Slide-jumps are a small bonus, not double speed:** jumping out of a slide (or after a dodge-step) now takes off a little faster than a sprint (up to about 9 m/s) instead of nearly twice as fast, and a roll or dodge-step no longer lurches forward as it ends.
+- MapMaker: Play test's bots default to Auto (you walk a map with one spawn point alone; three bots once it has two); Validation names things as the outliner does ("Spawn 1", not its id); a building's door has one name in rules and on its wall's card; the Roof part says where the roof shapes are; clearer refusals for an opening at a bay corner.
+- MapMaker: a Room dragged over an upper level walls the sides its stair landing had left open; the building card shows the building's own choices (roof, plinth, stairs, checks) first; a building's hover card gives its size in bays and storeys.
+- MapMaker: each stair on the building card is one tidy box (Type, Made of, Steps off, then its ticks) headed with the stair's name and bay.
+- **MapMaker: plinth and porch steps:** the building card's Plinth raises a building up to 1.5 m on a solid base, with steps down to the ground from every ground-floor door, arch and open side (map format v68).
 - Split screen: its own entry on the main menu; the loading screen covers the whole screen until everyone is in; the weapon wheel opens in its player's own view.
 - Split screen for two: the second player has their own minimap, objective markers, low-health warning and damage numbers.
 - Split screen for two: the pause menu says who paused and any player's controller works in it; in Classes each player picks their class in their own view (d-pad and A on a controller).
