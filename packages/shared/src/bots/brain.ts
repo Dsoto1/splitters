@@ -26,7 +26,7 @@ import { hullDetour, insideHull, type HullPass } from './hulls.ts';
 import type { BotPlan, BotRole, ClusterView } from './director.ts';
 import { CLAIMS_PER_PICKUP } from './pickupClaims.ts';
 import type { PricedTrip } from './teamBrain.ts';
-import { BACKOFF_WEIGHT, FIGHT_WEIGHT, GUN_WEIGHT, HURT_WEIGHT, KEEP_AWAY_WEIGHT, KEPT_WEIGHT, LAUNCHER_WEIGHT, MOUNT_WEIGHT, OPT_BACKOFF, OPT_CHASE, OPT_COVER, OPT_FIGHT, OPT_MOUNT, OPT_NOISE, OPT_PICKUP, OPT_POST, OPT_REGROUP, OPT_RETREAT, OPTIONS, REGROUP_WEIGHT, POST_WEIGHT, SCOPE_WEIGHT, bestChoice, scoreChoices, type ChoiceInput } from './choices.ts';
+import { BACKOFF_WEIGHT, FIGHT_WEIGHT, GUN_WEIGHT, HURT_WEIGHT, KEEP_AWAY_WEIGHT, KEPT_WEIGHT, LAUNCHER_WEIGHT, MOUNT_WEIGHT, MARGIN, OPT_AMBUSH, OPT_BACKOFF, OPT_CHASE, OPT_COVER, OPT_FIGHT, OPT_FLANK, OPT_MOUNT, OPT_NOISE, OPT_PICKUP, OPT_POST, OPT_PRESS, OPT_REGROUP, OPT_RETREAT, OPTIONS, PRESS_WEAK, REGROUP_WEIGHT, pressScore, POST_WEIGHT, SCOPE_WEIGHT, bestChoice, scoreChoices, type ChoiceInput, type PressInput } from './choices.ts';
 import { goodShot, relocatePrefer, shotsPerSpot } from './sniper.ts';
 import { NPC_ID_BASE } from '../sim/npc.ts';
 import { JobClock, carriedJob, classJob, flavoured, roleForJob, type ArmsJob } from './weaponRole.ts';
@@ -310,6 +310,9 @@ export type BotDoing =
   | 'retreat'
   | 'chase'
   | 'chaseHold'
+  | 'ambush'
+  | 'flank'
+  | 'closeIn'
   | 'investigate'
   | 'noPath'
   | 'escape'
@@ -585,6 +588,8 @@ function arrivePace(d: number): number {
 
 /** Tactical decisions (cover, grenades, mounts) run at about 10 Hz, staggered. */
 const DECIDE_TICKS = 6;
+/** Pressing a fight (OPT_PRESS): how near it closes in (m), when its gun's own range isn't nearer. */
+const PRESS_RANGE = 7;
 /** The gun to hold is weighed in full this often (ticks) while nothing it depends on but the distance changes (chooseWeapon). */
 const GUN_WEIGH_TICKS = 4;
 /** Visibility of crouched and prone targets at range (they are harder to spot). */
@@ -718,7 +723,7 @@ interface ThrowPlan {
  * aim (aim.ts) with reaction time and trigger discipline.
  */
 /** The scored choices' names (choices.ts OPT_*), for the debug view. */
-export const OPTION_NAMES = ['goal', 'roam', 'cover', 'retreat', 'pickup', 'chase', 'noise', 'fight', 'post', 'backOff', 'mount', 'regroup'] as const;
+export const OPTION_NAMES = ['goal', 'roam', 'cover', 'retreat', 'pickup', 'chase', 'noise', 'fight', 'post', 'backOff', 'mount', 'regroup', 'press', 'ambush', 'flank'] as const;
 
 /** A bot as the debug view shows it (BotBrain.debugInfo). */
 export interface BotDebugInfo {
@@ -1720,7 +1725,7 @@ export class BotBrain {
   /** Backing off to teammates (fix 10) until this tick. */
   private backOffUntil = -Infinity;
   /** The alert (its tick) it peels off to flank on, and the side lane's waypoint once worked out (fix 10). */
-  private flank: { tick: number; via: Vec3 | null | undefined } | null = null;
+  private flank: { tick: number; via: Vec3 | null | undefined; solo?: boolean } | null = null;
   /** Fight reads made, backs-off to teammates, hurt bots that stood with backup, and flanks taken (fix 10; measuring). */
   fightReads = 0;
   fightBackOffs = 0;
@@ -2310,7 +2315,7 @@ export class BotBrain {
     // open vehicle's riders are exposed (Match.openHull): bullets reach them, so it fights them as anyone else.
     const outgunned = !!target && this.targetMount?.kind === 'vehicle' && !!target.sheltered && !armedForVehicles;
     const coverChance = Math.max(this.arena ? this.tactical * 0.4 : 0.15 + this.tactical * 1.7 + (this.methodical ? 0.3 : 0), outgunned ? 0.4 + this.tactical * 0.6 : 0);
-    if (threat && !this.berserker && !holding && !goal?.run && (this.bound !== null || this.rng() < coverChance)) {
+    if (threat && !this.berserker && !holding && !goal?.run && !(target && this.option === OPT_PRESS) && (this.bound !== null || this.rng() < coverChance)) {
       const dist = horizontalDistance(me.pos, threat);
       const held = this.heldWeapon(view);
       const lowAmmo = !!held && held.def.magazine > 0 && held.mag <= Math.ceil(held.def.magazine * 0.25);
@@ -2364,6 +2369,34 @@ export class BotBrain {
 
   // ------------------------------------------------------------------ scored choices
 
+  /** Fights it pressed, ambushes it lay in and flanks it took on its own (measuring). */
+  presses = 0;
+  ambushes = 0;
+  soloFlanks = 0;
+
+  /**
+   * The press option's score (choices.ts pressScore), -Infinity when it isn't one: Player Bots with a fight read, on
+   * foot in the open game (not a berserker, who charges anyway; not on a vantage spot, an objective to keep to or a
+   * place to hold; not a recon gun's job; not reloading), against someone on foot it can hurt.
+   */
+  private pressing(view: BotWorldView, target: CombatantView, goal: OrderGoal | null, read: BotBrain['fightRead'] | null, dist: number): number {
+    if (!BOT_SWITCHES.moreChoices || !read || this.slot >= NPC_ID_BASE || this.berserker || (goal && !goal.squad) || view.reloading || target.mounted || target.sheltered || target.overdrive || target.shielded) return -Infinity;
+    const me = view.self;
+    if (me.climbing || me.grounded === false || this.post || this.jobIn(view.plan)?.job === 'recon') return -Infinity;
+    const held = this.heldWeapon(view);
+    if (!held || held.def.projectile) return -Infinity;
+    const p = this.pressIn;
+    p.profile = this.profile;
+    p.odds = read.odds;
+    p.weak = target.health + target.armor <= PRESS_WEAK;
+    p.busy = !!target.holding || !!target.frozen;
+    p.dist = dist;
+    p.mag = held.def.magazine > 0 ? held.mag / held.def.magazine : 1;
+    p.health = me.health / PLAYER.maxHealth;
+    return pressScore(p);
+  }
+  private readonly pressIn: PressInput = { profile: null as unknown as BotProfile, odds: 1, weak: false, busy: false, dist: 0, mag: 1, health: 1 };
+
   /**
    * What the bot does now, in a fight or out of one: one table of options (choices.ts), the best wins (docs/BOTS.md,
    * "One table"). The settled rules come first, as weights far above the rest and in their old order (a lift worth
@@ -2394,8 +2427,12 @@ export class BotBrain {
     if (top < KEEP_AWAY_WEIGHT && target?.overdrive && dist < OVERDRIVE_KEEP_AWAY) put(OPT_RETREAT, KEEP_AWAY_WEIGHT);
     if (top < LAUNCHER_WEIGHT && !underFire && !armedForVehicles && this.fetchLauncher(view, target)) put(OPT_PICKUP, LAUNCHER_WEIGHT);
     if (top < FIGHT_WEIGHT) {
-      if (target) put(OPT_FIGHT, FIGHT_WEIGHT);
-      else if (this.keepEngaged(goal, tick)) put(OPT_FIGHT, KEPT_WEIGHT);
+      if (target) {
+        // (The fight, and pressing it: the one it is doing counts MARGIN more, as among the weighed options.)
+        put(OPT_FIGHT, FIGHT_WEIGHT + (this.option === OPT_PRESS ? 0 : MARGIN));
+        const press = this.pressing(view, target, goal, read, dist);
+        if (press > -Infinity) put(OPT_PRESS, press + (this.option === OPT_PRESS ? MARGIN : 0));
+      } else if (this.keepEngaged(goal, tick)) put(OPT_FIGHT, KEPT_WEIGHT);
       else if (this.fallback && tick < this.fallback.until && !underFire) put(OPT_REGROUP, REGROUP_WEIGHT);
     }
     switch (best) {
@@ -2409,6 +2446,14 @@ export class BotBrain {
       case OPT_PICKUP:
         // (The launcher: fetchLauncher set where.)
         this.state = 'advance';
+        break;
+      case OPT_PRESS:
+        // Closing in (act): out of its cover, and no new one sought (decideNow).
+        if (this.option !== OPT_PRESS) this.presses++;
+        this.cover = null;
+        this.state = 'engage';
+        this.option = OPT_PRESS;
+        this.fallback = null;
         break;
       case OPT_FIGHT:
         if (target) {
@@ -2477,14 +2522,25 @@ export class BotBrain {
     c.noise = hd ? { pos: hd.pos, age: (tick - hd.tick) / TICK_RATE } : null;
     c.posted = !!this.post;
     c.post = this.postScore(view, g);
+    // More to do about an enemy that slipped away (Player Bots): wait on the angle (careful bots; whether the place is
+    // in view is only looked up if waiting wins, below), or round by a side lane (flankers on their own, half the time).
+    const more = BOT_SWITCHES.moreChoices && !!lk && this.slot < NPC_ID_BASE && !this.berserker;
+    c.sees = more;
+    c.caution = this.caution;
+    c.flank = more && this.flanker && !view.plan?.cluster && !g && ((lk!.tick * 31 + this.slot * 17) >>> 0) % 2 === 0;
     scoreChoices(c, this.scores);
     // Decision quality by skill tier (Phase D item 3): an easy bot's weighing is noisier, and now and then it does the
     // second-best thing (a hard bot's isn't). Not a carrier's run home (nothing outweighs it anyway).
     const noise = this.difficulty.decisionNoise;
     if (noise > 0 && !g?.run) for (let i = 0; i < OPTIONS; i++) if (this.scores[i]! > -Infinity) this.scores[i] = this.scores[i]! + noise * (this.skillRng() * 2 - 1);
-    const best = bestChoice(this.scores, this.option, !!g);
+    let best = bestChoice(this.scores, this.option, !!g);
+    if (best === OPT_AMBUSH && lk && !this.canSee(view, this.aimContext(view).eye, lk.pos)) {
+      // (The place isn't in view from here: no ambush; the next best.)
+      this.scores[OPT_AMBUSH] = -Infinity;
+      best = bestChoice(this.scores, this.option, !!g);
+    }
     // Done with a chase or a noise (a chase that got there and found nobody looks round first).
-    if (this.state === 'chase' && best !== OPT_CHASE) {
+    if (this.state === 'chase' && best !== OPT_CHASE && best !== OPT_AMBUSH && best !== OPT_FLANK) {
       if (lk && horizontalDistance(me.pos, lk.pos) <= 1.5) {
         this.scanUntil = tick + Math.round(TICK_RATE * (0.8 + this.tactical));
         this.scanYaw = this.yaw;
@@ -2492,6 +2548,7 @@ export class BotBrain {
       this.lastKnown = null;
     }
     if (this.state === 'investigate' && best !== OPT_NOISE) this.heard = null;
+    const was = this.option;
     this.option = best;
     switch (best) {
       case OPT_COVER:
@@ -2501,6 +2558,31 @@ export class BotBrain {
         this.state = 'retreat';
         break;
       case OPT_CHASE:
+        this.state = 'chase';
+        break;
+      case OPT_AMBUSH:
+        // Waiting where it is, watching where they went (act); behind something close by when there is something.
+        if (was !== OPT_AMBUSH) {
+          this.ambushes++;
+          if (!this.cover && lk && tick >= this.nextCoverSearch) {
+            this.nextCoverSearch = tick + Math.round(TICK_RATE * (1.2 + this.rng()));
+            const threat = { x: lk.pos.x, y: lk.pos.y + PLAYER.eyeHeight, z: lk.pos.z };
+            this.cover = findCover({ physics: view.physics, nav: view.nav, from: me.pos, threat, radius: 5, preferred: this.preferredRange(view), avoid: view.allies?.filter((a) => a.slot !== me.slot).map((a) => a.pos), away: false, eyeScale: me.size ?? 1, rng: this.rng });
+            if (this.cover) {
+              this.peekPhase = 'hide';
+              this.peeks = 0;
+              this.phaseUntil = tick + Math.round(TICK_RATE * (0.4 + this.rng() * 0.6));
+            }
+          }
+        }
+        this.state = this.cover ? 'cover' : 'chase';
+        break;
+      case OPT_FLANK:
+        // Round by a side lane (act's chase: the lane's waypoint first, then on to the spot).
+        if (lk && this.flank?.tick !== lk.tick) {
+          this.flank = { tick: lk.tick, via: undefined, solo: true };
+          this.soloFlanks++;
+        }
         this.state = 'chase';
         break;
       case OPT_NOISE:
@@ -2754,10 +2836,14 @@ export class BotBrain {
           } else if (dist > preferred + (reach ? 1 : 4) || (squadAdvance && dist > 8)) this.spacing = 'close';
           else if (dist < preferred - 4) this.spacing = 'back';
           if (this.outnumbered() && dist < preferred + 6) this.spacing = 'back';
+          // Pressing the fight (OPT_PRESS): in to PRESS_RANGE or its gun's own range, whichever is nearer, at full pace.
+          const press = this.option === OPT_PRESS;
+          if (press && dist > Math.min(preferred, PRESS_RANGE) + 1) this.spacing = 'close';
           this.strafing = this.strafing ? dist < 15.5 : dist < 13;
           if (this.spacing === 'close') {
             moveYaw = this.followPathTo(view, t.pos, true);
-            moveScale = 0.75;
+            moveScale = press ? 1 : 0.75;
+            if (press && moveYaw !== null) doing = 'closeIn';
           } else if (this.spacing === 'back') backOff = true;
           else if (this.strafing) strafe = true;
           // Holding at range: crouch to steady the aim; snipers lie down.
@@ -2793,6 +2879,14 @@ export class BotBrain {
       }
       case 'chase': {
         const lk = this.lastKnown!;
+        // Lying in wait (OPT_AMBUSH): where it is, low, watching where they went.
+        if (this.option === OPT_AMBUSH) {
+          this.lookAt(view, lk.pos, 1.2);
+          lookDone = true;
+          stance = 1;
+          doing = 'ambush';
+          break;
+        }
         // Tactical bots hold the angle where the enemy vanished before pushing it.
         if (this.methodical && tick - lk.tick < TICK_RATE * (1 + this.tactical) && this.canSee(view, ctx.eye, lk.pos)) {
           this.lookAt(view, lk.pos, 1.2);
@@ -2808,12 +2902,15 @@ export class BotBrain {
         if (fl && fl.tick === lk.tick) {
           const cl = view.plan?.cluster;
           if (fl.via === undefined) {
-            fl.via = cl && cl.leader !== me.slot ? laneWaypoint(view.nav.mainPlaces(), me.pos, lk.pos, this.routeRng() < 0.5 ? -1 : 1) : null;
+            fl.via = fl.solo || (cl && cl.leader !== me.slot) ? laneWaypoint(view.nav.mainPlaces(), me.pos, lk.pos, this.routeRng() < 0.5 ? -1 : 1) : null;
             if (fl.via && !view.nav.reachable(me.pos, fl.via)) fl.via = null;
-            if (fl.via) this.fightPeels++;
+            if (fl.via && !fl.solo) this.fightPeels++;
           }
           if (fl.via && (horizontalDistance(me.pos, fl.via) < 6 || horizontalDistance(me.pos, lk.pos) < horizontalDistance(fl.via, lk.pos))) fl.via = null;
-          if (fl.via) to = fl.via;
+          if (fl.via) {
+            to = fl.via;
+            doing = 'flank';
+          }
         }
         moveYaw = this.followPathTo(view, to, false);
         // (No way by the lane, or no headway on it: straight for the spot after all.)
@@ -6708,7 +6805,7 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * fit-in-the-defenders rule), and the 2026-12-11 review's fixes 4 (pickupClaims: claims and reach), 5 (sniperStay: staying while it pays), 9 (engageKeep) and 10 (fightRead: bots read the fight), and fix 4's follow-up
  * (quietHunt: a squad on the enemy's side with no contact there looks for them elsewhere, director.ts ENEMY_SIDE_NEAR).
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,

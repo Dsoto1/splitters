@@ -67,6 +67,7 @@ Everything else keeps its place below these.
 - `wip/british-soldier` (the Royal Engineers officer, ladder clips, indoor swing): claim only.
 **Lane B**
 - Split screen step 2 (`wip/split-screen-2`, `wip/split-screen-2-view`).
+- `claude/admiring-hopper-9qhpnd` (a Fable 5.2 session; owner, 2026-12-12: "Improve the bot logic even more, does our bot system need unifying and more efficiency? More choices without performance hit?"): **built, not yet on a check branch.** Every bot choice in one scored table (the fight's rules included, unchanged); the gun to hold weighed every 4 ticks instead of every tick (bot thinking 20.3 % → 17.0 % of the sim step, St. Jasper's 32 bots); three new options for Player Bots (press a weak or outnumbered enemy, ambush one that slipped away, flank alone by a side lane): kills not lower over 8 seeded matches each way, same CPU. Not seen in the game yet. docs/bots/2026-12-12-choices.md. Touches `bots/brain.ts`, as `wip/bot-notice` does.
 - `wip/blast-pass` (goo and acid get their own burst, the Blast pass's last piece): green 947023478, next train.
 
 **Next (lane A)**
