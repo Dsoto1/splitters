@@ -133,7 +133,15 @@ export function saveQuickPrefs(p: QuickPrefs): void {
 export function playedQuick(p: QuickPrefs, mode: QuickMode, key: string): QuickPrefs {
   const next = { ...(p.next ?? {}) };
   delete next[mode];
-  return { mode, last: key, next, plays: Math.min(QUICK_EASY_MATCHES, quickPlays(p) + 1) };
+  return { mode, last: key, next, plays: countedPlay(p).plays! };
+}
+
+/**
+ * A match has started that isn't one of Play's (Custom match on another mode): one of the first matches all the same,
+ * Again and the next maps as they were.
+ */
+export function countedPlay(p: QuickPrefs): QuickPrefs {
+  return { ...p, plays: Math.min(QUICK_EASY_MATCHES, quickPlays(p) + 1) };
 }
 
 /**

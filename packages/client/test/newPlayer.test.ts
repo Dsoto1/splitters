@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { isUnlistedMap, loadMap, mapPlayerCaps, playableModes, type MapDocument } from '@tiletrigger/shared';
 import { Tutorial, TUTORIAL_STEPS, type TutorialSample } from '../src/game/tutorial.ts';
 import { TIP_GAP, TIP_IDS, TIP_SECONDS, TIP_STALE, TIP_TEXT, TipBook, type TipState } from '../src/game/tips.ts';
-import { QUICK_EASY_MATCHES, QUICK_MAPS, QUICK_MODES, loadQuickPrefs, pickQuickMap, playedQuick, quickPlays, quickSetup, quickSkill, quickSkillNote, saveQuickPrefs, steadyNext, type QuickCandidate, type QuickPrefs } from '../src/frontend/quickPlay.ts';
+import { QUICK_EASY_MATCHES, QUICK_MAPS, QUICK_MODES, countedPlay, loadQuickPrefs, pickQuickMap, playedQuick, quickPlays, quickSetup, quickSkill, quickSkillNote, saveQuickPrefs, steadyNext, type QuickCandidate, type QuickPrefs } from '../src/frontend/quickPlay.ts';
 import { keyMarkup } from '../src/game/coachHud.ts';
 
 const map = (id: string): MapDocument => {
@@ -279,6 +279,11 @@ describe('Quick Play', () => {
     // A next map picked ahead keeps the count.
     const kept = steadyNext({ mode: 'core.tdm', last: 'sandgate', plays: 1, next: {} }, 'core.ctf', () => true, () => 'bunker_cross').prefs;
     expect(kept.plays).toBe(1);
+    // A Custom match on another mode (King of the Hill, say) counts too, and leaves Again and the next maps alone.
+    const other = countedPlay({ mode: null, last: null, next: { 'core.tdm': 'canyon' } });
+    expect(other).toEqual({ mode: null, last: null, next: { 'core.tdm': 'canyon' }, plays: 1 });
+    expect(quickSkill(countedPlay(countedPlay(other)))).toBe('normal');
+    expect(countedPlay({ mode: 'core.ctf', last: 'bunker_cross' }).plays).toBe(3);
   });
 
   it('the count is kept in this browser with the picker\'s own prefs', () => {
