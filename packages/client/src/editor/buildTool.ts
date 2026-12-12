@@ -225,8 +225,10 @@ export class BuildTool {
         const target = this.eraseTarget(bay, e, this.eraseAs);
         const key = `erase|${level}|${JSON.stringify(target)}|${this.app.history.revision}`;
         const result = this.cached(key, () => eraseCommand(doc, target, level, lib));
-        const what = partTargetName(target);
-        const how = target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
+        // (A bay with a stair on it: the click takes out the stair, and is named so.)
+        const stair = target.kind === 'bay' && stairOn(doc, target.bay[0], target.bay[1], level, lib);
+        const what = stair ? 'Stair' : partTargetName(target);
+        const how = stair ? 'Click takes out the stair (its stairwell above is floored again)' : target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
         return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : target.kind === 'post' ? { corner: target.corner, bay } : { bay: target.bay }, lines: [where, how] };
       }
     }

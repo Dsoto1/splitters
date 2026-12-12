@@ -714,7 +714,7 @@ export class Hover {
       const card = this.app.build.card();
       // Editing a structure in place (docs/STRUCTURE_DESIGNER.md section 5): the status line says so first.
       const inPlace = this.app.inPlaceHint();
-      $('ed-target').textContent = `${inPlace ? `${inPlace} — ` : ''}${card ? `${card.title}: ${card.bad ? `can't build here: ${card.bad}` : card.lines.join(' · ')}` : ''}`;
+      $('ed-target').textContent = `${inPlace ? `${inPlace} — ` : ''}${card ? `${card.title}: ${card.bad ? `${card.title.startsWith('Erase') ? 'nothing to erase here' : "can't build here"}: ${card.bad}` : card.lines.join(' · ')}` : ''}`;
       this.app.view.setFaceHighlight(null, null);
       this.app.view.setHoverCell(this.app.doc, null);
       this.app.view.setGhost(this.app.doc, null, null, 0, true);
