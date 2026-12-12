@@ -14,7 +14,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, ProfileDealer, TICK_RATE, initPhysics, isGameMode, loadMap, mapCanRun, rulesForMode, terrainHeightAt, type GameMode, type Vec3 } from '../../packages/shared/src/index.ts';
-import { Match, initNavigation, simProfile } from '../../packages/shared/src/match.ts';
+import { BOT_SWITCHES, Match, initNavigation, simProfile } from '../../packages/shared/src/match.ts';
 import { readPropMesh } from '../../packages/server/src/propMeshes.ts';
 
 const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
@@ -39,6 +39,9 @@ const TURN_TICKS = 12;
 const NEW_GOAL = 4;
 
 await Promise.all([initPhysics(), initNavigation()]);
+// Ablations, as bot-report: BOT_OFF=pickupClaims,engageKeep plays with those bot changes off (brain.ts BOT_SWITCHES).
+const off = (process.env.BOT_OFF ?? '').split(',').filter(Boolean);
+for (const k of off) if (k in BOT_SWITCHES) (BOT_SWITCHES as Record<string, boolean>)[k] = false;
 
 for (const id of ids) {
   const text = readFileSync(`${root}maps/${id}.json`, 'utf8');
@@ -353,8 +356,21 @@ function run(id: string, text: string, bots: number): void {
   const vantage = m.director?.vantage;
   const spots = vantage ? vantage.spots.map((s: Any, i: number) => ({ i, kind: s.kind, x: +s.pos.x.toFixed(1), y: +s.pos.y.toFixed(1), z: +s.pos.z.toFixed(1), height: +s.height.toFixed(1), reach: +s.reach.toFixed(0), score: +s.score.toFixed(2), bonus: +vantage.bonus[i].toFixed(2), parkour: !!s.parkour, hint: s.hint ?? null })) : [];
   const botsInfo = match.combatants().filter((c) => c.kind === 'bot').map((c) => ({ slot: c.slot, side: c.faction, role: roles.get(c.slot) ?? null, name: (c.bot as Any).profile.id, aggression: (c.bot as Any).profile.aggression, selfPreservation: (c.bot as Any).profile.selfPreservation, teamLoyalty: (c.bot as Any).profile.teamLoyalty, tags: (c.bot as Any).profile.tags ?? [] }));
+  // The bot fixes' own counters (each bot's numeric field by name; absent on code from before them), summed over bots,
+  // and the sides' pickup claims passed over (fix 4).
+  const counters: Record<string, number> = {};
+  for (const c of match.combatants()) {
+    const b = c.bot as Any;
+    if (!b || c.kind !== 'bot') continue;
+    for (const k of ['engageKept', 'fightReads', 'fightBackOffs', 'fightStands', 'fightPeels', 'postKept', 'relocations']) if (typeof b[k] === 'number') counters[k] = (counters[k] ?? 0) + b[k];
+  }
+  for (const t of teams) {
+    const cl = m.director?.claims?.get?.(t.id);
+    if (cl) counters.claimSkips = (counters.claimSkips ?? 0) + cl.skipped;
+  }
+  if (typeof m.director?.quietPicks === 'number') counters.quietPicks = m.director.quietPicks;
   const file = `${out}/${id}-${mode.replace('core.', '')}-${bots}${seed !== 42 ? `-s${seed}` : ''}.json`;
-  writeFileSync(file, JSON.stringify({ meta: { map: id, mode, bots, seconds, seed, asCharacter: !flags.includes('--raw-profiles'), tickRate: TICK_RATE, wallSeconds: +wall.toFixed(1), terrain: !!terrain }, bots: botsInfo, ticks, events, clusterGoals, dirTicks, waves, kills, samples, posts, spots, pathEnds, stuckAt, fireAt, slow }));
+  writeFileSync(file, JSON.stringify({ meta: { map: id, mode, bots, seconds, seed, asCharacter: !flags.includes('--raw-profiles'), tickRate: TICK_RATE, wallSeconds: +wall.toFixed(1), terrain: !!terrain, off, counters }, bots: botsInfo, ticks, events, clusterGoals, dirTicks, waves, kills, samples, posts, spots, pathEnds, stuckAt, fireAt, slow }));
   console.log(`${id} ${mode} ${bots} bots ${seconds}s: ${wall.toFixed(1)} s wall, ${events.length} events → ${file}`);
 }
 

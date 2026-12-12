@@ -38,8 +38,24 @@ const FAR = 90;
 const PARKOUR_SPOT = 0.45;
 /** Places only parkour reaches looked at, at most (all of them are, on top of the spread-out samples). */
 const PARKOUR_SAMPLES = 160;
-/** A side's holders of one kind of spot: closer than this (m) to a teammate's spot counts against a spot (VantageBoard.pick). */
+/**
+ * A side's holders of one kind of spot: closer than this (m) to a teammate's spot counts against a spot
+ * (VantageBoard.pick); a sniper spot within SNIPER_SPREAD of a teammate sniper's is never picked (review fix 5: about
+ * 35 m apart; it was 30).
+ */
 const SIDE_SPREAD = 30;
+const SNIPER_SPREAD = 35;
+/**
+ * Ground-level sniper spots at the map's edge are dropped (review fix 5): under EDGE_LOW m over the ground round about,
+ * within the edge band of the walkable area's bounds (EDGE_SHARE of its shorter side, EDGE_BAND m at least and at most).
+ * Their long views across the open made them score well, but on St. Jasper's the three east-edge spots were held for
+ * two minutes each without a shot, and on Capitol Mall every held spot was on the ground. A map keeps at least
+ * EDGE_KEEP sniper spots (the best of the dropped ones come back on a small or flat map).
+ */
+const EDGE_LOW = 3.5;
+const EDGE_SHARE = 0.08;
+const EDGE_BAND: readonly [number, number] = [6, 20];
+const EDGE_KEEP = 8;
 
 export type Raycast = (origin: Vec3, dir: Vec3, maxDist: number) => number | null;
 
@@ -92,7 +108,30 @@ export function computeVantage(places: readonly Vec3[], raycast: Raycast, parkou
       camp.push({ pos: { ...p }, kind: 'camp', yaw, reach: bestOpen, height, score });
     }
   }
-  return [...spread(sniper), ...spread(camp)];
+  return [...spread(offTheEdge(sniper, places)), ...spread(camp)];
+}
+
+/**
+ * Sniper spots without the ground-level ones at the map's edge (EDGE_LOW, EDGE_SHARE; review fix 5), keeping at least
+ * EDGE_KEEP (the best scored of the dropped ones put back).
+ */
+export function offTheEdge(spots: VantageSpot[], places: readonly Vec3[]): VantageSpot[] {
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  for (const p of places) {
+    if (p.x < x0) x0 = p.x;
+    if (p.x > x1) x1 = p.x;
+    if (p.z < z0) z0 = p.z;
+    if (p.z > z1) z1 = p.z;
+  }
+  const band = Math.max(EDGE_BAND[0], Math.min(EDGE_BAND[1], Math.min(x1 - x0, z1 - z0) * EDGE_SHARE));
+  const edge = (s: VantageSpot) => s.height < EDGE_LOW && !s.parkour && Math.min(s.pos.x - x0, x1 - s.pos.x, s.pos.z - z0, z1 - s.pos.z) < band;
+  const kept = spots.filter((s) => !edge(s));
+  if (kept.length >= EDGE_KEEP) return kept;
+  const dropped = spots.filter(edge).sort((a, b) => b.score - a.score);
+  return [...kept, ...dropped.slice(0, EDGE_KEEP - kept.length)];
 }
 
 /** The best spots, at least SPACING apart, KEEP at most. */
@@ -186,14 +225,15 @@ export class VantageBoard {
         for (let j = 0; j < this.spots.length; j++) {
           if (j === i || this.holder[j]! < 0 || tick >= this.holdUntil[j]! || this.holderSide[j] !== side) continue;
           const o = this.spots[j]!;
-          if (o.kind !== kind || horizontalDistance(o.pos, s.pos) >= SIDE_SPREAD) continue;
-          // (Snipers never within it of a teammate's: with jobs by weapon more bots snipe, and a soft price let two
-          // share a CTF flag's overwatch 26 m apart; docs/bots/2026-12-11-roles.md.)
+          const apart = horizontalDistance(o.pos, s.pos);
+          if (o.kind !== kind || apart >= (kind === 'sniper' ? SNIPER_SPREAD : SIDE_SPREAD)) continue;
+          // (Snipers never within SNIPER_SPREAD of a teammate's: with jobs by weapon more bots snipe, and a soft price
+          // let two share a CTF flag's overwatch 26 m apart; docs/bots/2026-12-11-roles.md.)
           if (kind === 'sniper') {
             score = -Infinity;
             break;
           }
-          score -= 0.6 * (1 - horizontalDistance(o.pos, s.pos) / SIDE_SPREAD);
+          score -= 0.6 * (1 - apart / SIDE_SPREAD);
         }
       }
       if (score > bestS) {
@@ -222,5 +262,10 @@ export class VantageBoard {
 
   heldBy(i: number): number {
     return this.holder[i]!;
+  }
+
+  /** How well spot `i` looks down the ways the enemy comes, 0..1 (its lanes bonus over the weight it was given). */
+  laneShare(i: number, weight = 0.8): number {
+    return Math.max(0, Math.min(1, this.bonus[i]! / weight));
   }
 }

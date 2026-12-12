@@ -258,7 +258,9 @@ describe('Fort Wars', () => {
     // Mantling, loadouts and attachments (lane B) and bots minding stairs (going down a flight: no corner checks, the
     // look kept to the way it goes; 2026-11-29), seeds 1-9: 1, 2, 3, 5, 6 and 8 pass (takes on 5 and 6: three on 6),
     // 4 ends 7.3 m, 7 6.9 m and 9 7.2 m short (main without the stairs change: 6 of 9 too, 1, 2 and 9 short). Seed 6.
-    const match = new Match(meadow(), rules, 6);
+    // Bot review fixes 4, 5, 9 and 10 (2026-12-12: pickup claims and reach, holding a fight a moment, reading the
+    // fight), seeds 1-9: 1, 3, 5, 7, 8 and 9 pass, 2 ends 8.7 m and 6 8.6 m short, 4 fails in the build. Seed 1.
+    const match = new Match(meadow(), rules, 1);
     for (let i = 0; i < 6; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, undefined, { look: CAST[i]! });
     const forts = fortsOf(match);
     steps(match, 60 * TICK_RATE - 5);

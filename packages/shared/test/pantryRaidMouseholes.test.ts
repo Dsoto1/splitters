@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, TICK_RATE, initPhysics, type MapDocument } from '../src/index.ts';
+import { CORE_BOT_PROFILES, TICK_RATE, getWeapon, initPhysics, weaponCode, type MapDocument } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { loaded } from './kit20.ts';
 
@@ -52,13 +52,18 @@ describe("Pantry Raid's mouse holes", () => {
   it('a bot routed through the holes goes through them', () => {
     // A bot in front of the west hole, sent for a gun just out of the south hole: the navmesh's portal link is the
     // short way, and it takes it.
-    // (The map's own pickups are left out of this copy, so the gun is what it goes for.)
+    // (The map's own pickups are left out of this copy, so the gun is what it goes for. The bot keeps only its pistol:
+    // a gun 70 m off is past a bot's pickup reach unless it really needs one, bot review fix 4, docs/BOTS.md.)
     const dd = doc();
     dd.entities = dd.entities.filter((e) => e.kind !== 'pickup');
     dd.entities.push({ id: 'zz_gun', kind: 'pickup', position: [70, 0, 3], item: 'core.weapon_shotgun', respawnSeconds: null } as MapDocument['entities'][number]);
     const match = new Match(loaded(dd), undefined, 7);
     const bot = match.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 }, undefined, false, { look: 'core.dale' })!;
     bot.move = { pos: { x: 3, y: 0, z: 28 }, velY: 0, grounded: true };
+    const def = getWeapon('core.pistol')!;
+    bot.weapons.clear();
+    bot.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: def.reserveMax, alt: 0 });
+    bot.current = weaponCode(def);
     let through = false;
     for (let t = 0; t < TICK_RATE * 30 && !through && bot.alive; t++) {
       const before = bot.move.pos;
