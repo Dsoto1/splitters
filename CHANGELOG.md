@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: each stair on the building card is one tidy box (Type, Made of, Steps off, then its ticks) headed with the stair's name and bay.
 - **MapMaker: plinth and porch steps:** the building card's Plinth raises a building up to 1.5 m on a solid base, with steps down to the ground from every ground-floor door, arch and open side (map format v68).
 - Split screen: its own entry on the main menu; the loading screen covers the whole screen until everyone is in; the weapon wheel opens in its player's own view.
 - Split screen for two: the second player has their own minimap, objective markers, low-health warning and damage numbers.
