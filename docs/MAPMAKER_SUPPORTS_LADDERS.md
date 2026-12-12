@@ -52,6 +52,9 @@ Steps: (1) inside, several storeys, hatches; (2) outside ladders; (3) the free p
 - **Step 1, the run** (`wip/mapmaker-ladders`): Build → Ladder, press and drag up, 1 to 6 storeys; one tall ladder, the
   floors it passes open over its bay (with the stairwell's rails), the landing on the level it reaches. No new map
   field: the stair's `storeys` holds it, so **v71 is not taken**.
+- **Step 2, outside ladders** (same branch): a ladder on open ground facing a building's outer wall goes up it, on a
+  pad that joins the building, and arrives over the wall on a roof, balcony or open deck; refused where a door, window
+  or open side is in its way, or where it would arrive at a wall. Not yet: safety hoops on tall ones (item 4).
 - **Open, for the owner: stops at every floor** (item 2). In the game a ladder is left at its top, or by a jump that
   throws you back off it; bots have one link, foot to top. Stepping off at a floor on the way needs (a) movement:
   leaving the ladder toward the floor at a hatch, and (b) a bot link per floor. Both are game changes, not MapMaker's.

@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- MapMaker: a ladder climbs several storeys. Build → Ladder, press and drag up: one ladder through up to 6 storeys (24 m) to the floor it reaches; a click is still one storey.
+- MapMaker: a ladder climbs several storeys. Build → Ladder, press and drag up: one ladder through up to 6 storeys (24 m) to the floor it reaches; a click is still one storey. Against a building's outer wall it goes up the outside, onto the roof or a balcony.
 - MapMaker: supports can be turned off for single bays of a floor that hangs (the bay inspector's "Supports here", or Erase on a support post); a post another bay still needs stays (map format v70).
 - MapMaker: a building keeps its look. Its style, Materials and paint are the building's own, so every copy wears them and a structure saved in the designer keeps them; paint on one wall or floor bay stays on it through any later edit; corner posts follow the style (map format v69; docs/MAPMAKER_DRESS.md).
 - MapMaker: a building's door with no kind chosen is the door of the look the building wears (oak in Medieval Village, a blast door in Military Compound, saloon doors in Frontier Dust), as its wall card says.
