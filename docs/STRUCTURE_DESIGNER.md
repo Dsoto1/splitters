@@ -160,7 +160,10 @@ inspector as disabled buttons until then.
   - The inspector's first row: **⛓ Linked · 3 copies** and the revision, then the list of copies (Copy 1 · Snap avg ·
     1.70 m · 0°…), each a click to select it.
   - Selecting or hovering a copy outlines **every** copy of the structure on the map (the selected one solid, the
-    others dashed) with a tag over each: "⛓ Gatehouse 2/3".
+    others dashed) with a tag over each: "⛓ Gatehouse 2/3". A structure with one copy on the map gets neither (the
+    house walkthrough, 2026-12-12: "⛓ Building 1/1" and a second gold frame over the selection's own said nothing),
+    and a tag is hidden rather than drawn over the tool bar, its hint line or the level strip (`viewLabels.ts`; the
+    problem pins and the designer's Front mark follow the same rule).
   - After an edit or a Save, the changed copies' outlines stay lit for about 1.5 s and fade: a steady outline, no
     flash, under Reduce flashing as without it (CLAUDE.md, "Accessibility").
   - The outliner groups the copies under the structure's name; the library card says "3 on this map · rev 3".

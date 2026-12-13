@@ -16,7 +16,9 @@ import type { MapDocument, MapEntity } from '../map/schema.ts';
 import type { LogicRule, ScenarioLogic } from '../map/logic.ts';
 import type { EdgeTarget } from './operations.ts';
 import { bayName } from './bayNames.ts';
-import { mapBayEdgeAt } from './building.ts';
+import { mapBayAt, mapBayEdgeAt } from './building.ts';
+import { STOREY } from './buildingShapes.ts';
+import { buildingAt } from './buildTool.ts';
 
 type Door = Extract<MapEntity, { kind: 'door' }>;
 
@@ -122,8 +124,17 @@ export function buildingDoorTargets(doc: MapDocument, library: SetPieceLibrary =
     if (!of?.ref) continue;
     const yaw = Math.abs(Math.sin(e.yaw)) > 0.7;
     // The door stands on the line between two bays: name it by the bay on its south or west and that bay's side.
-    const side: Side = yaw ? 'E' : 'N';
-    const [x, z] = yaw ? [e.position[0] - 0.5, e.position[2]] : [e.position[0], e.position[2] - 0.5];
+    // (Where only the bay on the other side is the building's, by that one: the wall's card names the same wall by
+    // the building's own bay, and one wall has one name. The house walkthrough, 2026-12-12.)
+    let side: Side = yaw ? 'E' : 'N';
+    let [x, z] = yaw ? [e.position[0] - 0.5, e.position[2]] : [e.position[0], e.position[2] - 0.5];
+    const level = Math.round(e.position[1] / STOREY);
+    const own = (px: number, pz: number) => !!buildingAt(doc, ...mapBayAt(px, pz), level, library);
+    const [ox, oz] = yaw ? [e.position[0] + 0.5, e.position[2]] : [e.position[0], e.position[2] + 0.5];
+    if (!own(x, z) && own(ox, oz)) {
+      side = yaw ? 'W' : 'S';
+      [x, z] = [ox, oz];
+    }
     out.push({ id: e.id, label: `Door in ${defs.get(names.get(of.placement) ?? '')?.displayName ?? 'a building'} (${sideWords(doc, x, z, side)})` });
   }
   return out;

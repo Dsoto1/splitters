@@ -1044,6 +1044,9 @@ async function editoruxFlow(browser) {
   await page.hover('[data-tool="scenario:pad"]');
   const tip = await page.evaluate(() => ({ text: document.getElementById('ed-pal-tip')?.textContent ?? '', shown: !document.getElementById('ed-pal-tip')?.hidden }));
   check(tip.text.includes('Jump Pad') && tip.shown, `hovering a piece shows its name (${JSON.stringify(tip)})`);
+  // One box, not two: the menu's tooltip (it shows every data-tip on the page) keeps off a card that has its own.
+  const menuTip = await page.evaluate(() => [...document.querySelectorAll('.tip-card')].filter((c) => !c.hidden).map((c) => c.textContent.slice(0, 40)));
+  check(menuTip.length === 0, `and only the palette's own card shows over it (${JSON.stringify(menuTip)})`);
   // Fits at 1280×720 without sideways scrolling.
   await page.setViewportSize({ width: 1280, height: 720 });
   await frames(page, 3);
@@ -5405,6 +5408,20 @@ async function editorshellFlow(browser) {
   // ---- Play test's ▾ menu: the bots and their skill; Esc closes it.
   await page.click('#ed-play-more');
   const play = await page.evaluate(() => ({ open: !document.getElementById('ed-play-menu').hidden, bots: !!document.getElementById('ed-bots')?.offsetParent, skill: !!document.getElementById('ed-skill')?.offsetParent }));
+  // Bots: Auto by default (alone while the map has one spawn point, three bots once it has two); a number is used as it is.
+  const auto = await page.evaluate(() => {
+    const spawns = window.__editor.doc.entities.filter((e) => e.kind === 'spawn').length;
+    const sel = document.getElementById('ed-bots');
+    const line = () => document.getElementById('ed-play-line').textContent;
+    const first = { value: sel.value, line: line() };
+    sel.value = '2';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    const two = line();
+    sel.value = 'auto';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return { spawns, first, two, back: line() };
+  });
+  check(auto.first.value === 'auto' && (auto.spawns >= 2 ? /you and 3 bots \(Auto\)/ : /you alone \(Auto: the map has/).test(auto.first.line) && /you and 2 bots, skill/.test(auto.two) && auto.back === auto.first.line, `Play test's bots are on Auto, saying who plays; a number is used as it is (${JSON.stringify(auto)})`);
   await page.keyboard.press('Escape');
   const playClosed = await page.evaluate(() => document.getElementById('ed-play-menu').hidden);
   check(play.open && play.bots && play.skill && playClosed, `Play test's ▾ holds the bots and their skill, Esc closes it (${JSON.stringify(play)}, closed ${playClosed})`);
@@ -6088,6 +6105,36 @@ async function editoradaptFlow(browser) {
   for (let i = 0; i < 2; i++) await page.keyboard.press('Control+z');
   await page.evaluate(() => window.__editor.setLevel(0, true));
 
+  // (v68) Plinth: the building card raises a building on a base, steps at its ways out; None brings it down again.
+  const plinthId = await page.evaluate(() => {
+    const ed = window.__editor;
+    const pc = (ed.doc.setPieces ?? []).filter((p) => ed.pieceDef(p.piece)?.building).at(-1);
+    ed.setSelection({ tiles: [], entities: [], setPieces: [pc.id] });
+    return pc.id;
+  });
+  const plinthOf = () =>
+    page.evaluate((id) => {
+      const ed = window.__editor;
+      const pc = ed.doc.setPieces.find((p) => p.id === id);
+      const def = ed.pieceDef(pc.piece);
+      return { plinth: def.building.plinth ?? 0, lift: pc.lift ?? 0, low: def.footprint.levels[0], checks: document.getElementById('ed-bld-checks')?.textContent ?? '' };
+    }, plinthId);
+  await page.waitForSelector('#ed-bld-plinth');
+  const plinth0 = await plinthOf();
+  await page.selectOption('#ed-bld-plinth', '0.5');
+  await page.waitForFunction((id) => window.__editor.pieceDef(window.__editor.doc.setPieces.find((p) => p.id === id).piece).building.plinth === 0.5, plinthId);
+  await page.waitForSelector('#ed-bld-plinth');
+  const plinth1 = await plinthOf();
+  check(plinth0.plinth === 0 && plinth1.plinth === 0.5 && Math.abs(plinth1.lift - plinth0.lift - 0.5) < 1e-6 && plinth1.low === -1 && /Walkable/.test(plinth1.checks), `the card's Plinth raises the building half a metre on its base, still walkable (${JSON.stringify({ plinth0, plinth1 })})`);
+  await look([70, 6, 44], [58, 1, 60]);
+  await shot('after-plinth');
+  await page.selectOption('#ed-bld-plinth', '');
+  await page.waitForFunction((id) => !window.__editor.pieceDef(window.__editor.doc.setPieces.find((p) => p.id === id).piece).building.plinth, plinthId);
+  const plinth2 = await plinthOf();
+  check(plinth2.plinth === 0 && Math.abs(plinth2.lift - plinth0.lift) < 1e-6, `Plinth: None puts it back on the ground (${JSON.stringify(plinth2)})`);
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Control+z');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+
   // ---- Supports: a room drawn on Level 1 over open ground (x 40.. no: x -40..-28, z -12..-4) stands on posts.
   refused = await build([{ part: 'room', level: 1, from: [-38, -10], to: [-30, -6] }]);
   check(refused.length === 0, `a room on Level 1 over open ground (${refused.join('; ')})`);
@@ -6312,7 +6359,7 @@ async function editorwallsFlow(browser) {
   await settle();
   doors = await played();
   check(doors.some((d) => d.id === oak.id && !d.auto && !d.locked && d.style === 'oak'), `Opened by pressing E: the door waits for E (${JSON.stringify(doors)})`);
-  check(/Logic names it: Door in Building \(north side of/.test(await cardText()), 'the card says what the rules call the door');
+  { const t = await cardText(); check(/Logic names it: Door in Building \(south side of/.test(t), `the card says what the rules call the door (${(t.match(/Logic names it[^)]*\)/) ?? [t.slice(0, 200)])[0]})`); }
   await shot('after-door-kind');
   // A button on the map, then "Opened by: a button": the card writes the rule and locks the door.
   const buttonId = await page.evaluate(() => {
@@ -9082,7 +9129,10 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
     window.__editor.setLevel(1);
   });
   await settle();
-  const off = await at(32, 4, -16);
+  // A spot in the view, over open ground. (This was (32, 4, -16), which lies outside the window with this camera: the
+  // pointer left the window and the card went on describing where it had been. Out of the window there is no card
+  // now: checked below.)
+  const off = await at(2, 4, -20);
   await page.mouse.move(off.x, off.y);
   await settle();
   // A ghost's meshes (a prop's model loads in after its node is made) and whether they're all tinted red.
@@ -9105,9 +9155,9 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
     await frames(page, 3);
     return page.evaluate(read, name);
   };
-  const spawnWhy = await page.evaluate(() => ({ cls: document.getElementById('ed-tip').className, text: document.getElementById('ed-tip').textContent, shown: !document.getElementById('ed-tip').hidden, onTerrain: window.__editor.hoverOnTerrain, status: document.getElementById('ed-target').textContent }));
+  const spawnWhy = await page.evaluate((p) => ({ under: document.elementFromPoint(p.x, p.y)?.id, cls: document.getElementById('ed-tip').className, text: document.getElementById('ed-tip').textContent, shown: !document.getElementById('ed-tip').hidden, onTerrain: window.__editor.hoverOnTerrain, status: document.getElementById('ed-target').textContent }), off);
   const spawnGhost = await ghostState('spawn_ghost', true);
-  check(!spawnWhy.onTerrain && spawnWhy.shown && /tone-bad/.test(spawnWhy.cls) && spawnWhy.text.includes('✗ No floor under it') && spawnWhy.text.includes("Can't be placed here") && /^Spawn point can't be placed here: no floor under it/.test(spawnWhy.status) && spawnGhost.shown && spawnGhost.red, `a spawn over nothing is refused: a red ghost, "No floor under it" beside the pointer and on the status line (${JSON.stringify(spawnWhy)}; ghost ${JSON.stringify(spawnGhost)})`);
+  check(spawnWhy.under === 'view' && !spawnWhy.onTerrain && spawnWhy.shown && /tone-bad/.test(spawnWhy.cls) && spawnWhy.text.includes('✗ No floor under it') && spawnWhy.text.includes("Can't be placed here") && /^Spawn point can't be placed here: no floor under it/.test(spawnWhy.status) && spawnGhost.shown && spawnGhost.red, `a spawn over nothing is refused: a red ghost, "No floor under it" beside the pointer and on the status line (${JSON.stringify(spawnWhy)}; ghost ${JSON.stringify(spawnGhost)})`);
   await shot('spawn-why');
   const spawnsBefore = (await doc()).entities.filter((e) => e.kind === 'spawn').length;
   const revBefore = await page.evaluate(() => window.__editor.history.revision);
@@ -9115,13 +9165,23 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
   await settle();
   const spawnsAfter = (await doc()).entities.filter((e) => e.kind === 'spawn').length;
   check(spawnsAfter === spawnsBefore && (await page.evaluate(() => window.__editor.history.revision)) === revBefore, `the click over nothing places no spawn (${spawnsBefore} → ${spawnsAfter})`);
+  // The pointer out of the window (past its right edge): its card goes with it (the house walkthrough, 2026-12-12: it
+  // stayed, describing where the pointer had been) and comes back with the pointer.
+  const cardState = () => page.evaluate(() => ({ shown: !document.getElementById('ed-tip').hidden, at: window.__editor.pointerAt }));
+  await page.mouse.move(page.viewportSize().width + 200, off.y);
+  await settle();
+  const cardOut = await cardState();
+  await page.mouse.move(off.x, off.y);
+  await settle();
+  const cardBack = await cardState();
+  check(!cardOut.shown && cardOut.at === null && cardBack.shown && !!cardBack.at, `the pointer out of the window takes its card with it, and back in the view the card is back (${JSON.stringify(cardOut)}, ${JSON.stringify(cardBack)})`);
   // A prop over nothing the same way; over the ground on Ground its ghost is its own colour again.
   await page.evaluate(() => {
     window.__editor.setTool({ kind: 'prop', model: 'kit.drum.steel' });
     window.__editor.setLevel(1);
   });
   await settle();
-  // Nearer the middle of the view (the spawn's spot can be under the right-hand panel).
+  // Another spot in the view (the pointer moves there from the spawn's).
   const offProp = await at(6, 4, -20);
   await page.mouse.move(off.x, off.y);
   await settle();
@@ -9143,6 +9203,29 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
   const okGhost = await ghostState('propGhost');
   check(okGhost.shown && !okGhost.red, `over a floor the ghost is its own colour again (${JSON.stringify(okGhost)})`);
   await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  // Select lights the piece under the pointer, and nothing once the pointer is over a panel or out of the window (the
+  // house walkthrough, 2026-12-12: a frame stayed lit where the pointer had left the map).
+  const lit = () => page.evaluate(() => window.__editor.view.scene.meshes.filter((m) => m.name.startsWith('pickHi') && m.isEnabled()).length);
+  const onPiece = await at(-4, 0.2, -12);
+  await page.mouse.move(onPiece.x - 2, onPiece.y);
+  await page.mouse.move(onPiece.x, onPiece.y);
+  await settle();
+  const litOn = await lit();
+  const dock = await page.evaluate(() => {
+    const r = document.getElementById('ed-right').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.move(dock.x, dock.y);
+  await settle();
+  const litPanel = await lit();
+  await page.mouse.move(onPiece.x, onPiece.y);
+  await settle();
+  const litBack = await lit();
+  await page.mouse.move(page.viewportSize().width + 200, onPiece.y);
+  await settle();
+  const litOut = await lit();
+  check(litOn > 0 && litPanel === 0 && litBack > 0 && litOut === 0, `Select lights the piece under the pointer, and nothing over a panel or out of the window (lit: ${litOn}, over the dock ${litPanel}, back ${litBack}, out of the window ${litOut})`);
+  await page.mouse.move(onFloor.x, onFloor.y);
 
   // The live budget bar: Props goes up by one with a prop and back with undo.
   const bar = () =>
@@ -18593,6 +18676,12 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
   });
   if (scene) check(scene.made(made), `MapMaker makes ${scene.what} (${JSON.stringify(made)})`);
   else check(made.ok && made.sky === 'night', `MapMaker makes the check's night scene: two dark rooms (one with a red alarm light blinking 4 times a second), an Arc Turret, an electric fence, six pickups, two pairs of portals (one white), two areas of light, a light-gravity zone, a jump pad and three physics barrels (${JSON.stringify(made)})`);
+  // Three bots, chosen (Play test's Auto gives none on a map with one spawn point, and the moments need them: playTestBots.ts).
+  await page.evaluate(() => {
+    const sel = document.getElementById('ed-bots');
+    sel.value = '3';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   await page.keyboard.press('F5');
   const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false);
   check(playing, 'the scene plays (MapMaker TEST)');
