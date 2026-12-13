@@ -8,7 +8,12 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Bomb and Hostage Rescue: sides swap at half:** after round 3 of a first-to-4 match the teams change roles, so every match plays both sides (attack and defence, rescue and guard), and their spawns with them; the rounds won stay with each team, and the round line shows your side.
+- MapMaker's Play from here always starts you facing the camera's way, and a respawn always starts facing the spawn's way (a busy machine could turn you back to where you were looking before).
+- **A gentler start:** a new player's first three matches, from Play or Story, are against Easy bots, then Normal as before (Play's picker says so while it lasts); Custom match's Bot skill does the same until you pick one yourself.
+- Split screen for two: the second player hears their own game: their gun, reloads, steps and hits play as the first player's do, and sounds in the world come from the side they are on for whichever player is nearest.
+- Characters: Coach Hank Shelton has a second look, Coach Hank 3000 (a futuristic tortoise in armour with a glowing shell), on his variant picker in Character Select.
 - The game has its own icon: the Tile Trigger "TT" mark in the browser tab, on the home screen and as the installed app's icon.
+- **Bots have more ways to play a fight (Deathmatch and Team Deathmatch):** a bot presses in on an enemy who is nearly down, busy healing or outnumbered; a careful bot waits on the corner where an enemy vanished instead of running after them; a lone flanker goes round the side. Bot thinking also costs less each tick.
 - **Capture the Flag: nobody spawns beside their own flag:** a team respawns at least 20 m from its own flag (if all its spawns are closer, at the farther ones), so a flag is guarded by its defenders rather than by a stream of fresh respawns; MapMaker warns about CTF spawns that close.
 - **Capture the Flag: overtime, no more draws on the clock:** a match whose time runs out with the captures level plays on and the next capture wins; overtime lasts 2 to 3 minutes (a fifth of the match) on the clock, and if nobody captures, the side whose flag was away from its base less wins.
 - Split screen for two: in a vehicle or at a turret the second player has their own seat view (the cockpit, or the chase camera on R3, with their character at the wheel), their hands off their weapon at the wheel, a mounted gun's reticle and heat, and driving that answers at once.

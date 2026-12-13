@@ -194,6 +194,8 @@ export function stepEase(off: number, before: MoveState, after: MoveState): numb
 export class LocalPlayer {
   state: MoveState = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false };
   alive = false;
+  /** This life's start as the host sent it (PrivateState `lf`), once the view has taken its facing: sent back with each input (-1 before the first). */
+  lifeSeen = -1;
   health = 100;
   armor = 0;
   /** Held weapon code (predicted). */
@@ -542,7 +544,7 @@ export class LocalPlayer {
     }
     this.lastYaw = yaw;
     this.lastPitch = pitch;
-    const input: PlayerInput = { seq: ++this.seq, ...sample, yaw, pitch, weapon, viewTick, ...(absorbed ? { rc: absorbed } : {}) };
+    const input: PlayerInput = { seq: ++this.seq, ...sample, yaw, pitch, weapon, viewTick, lf: this.lifeSeen, ...(absorbed ? { rc: absorbed } : {}) };
     // The fire mode wanted for the gun that will be in hand (the host sets it after any switch, as here).
     const modeCode = weapon && this.inventory.has(weapon) ? weapon : this.held;
     const modeDef = weaponByCode(modeCode);
@@ -1089,6 +1091,9 @@ export class LocalPlayer {
     // (After the match's end the host applies nothing more: nothing is kept to replay, halt.)
     this.pending = this.halted ? [] : this.pending.filter((i) => i.seq > ack);
     if (this.vehicle && me?.vp && me.vp[0] === this.vehicle.mount) this.vehicle.reconcile(me.vp, this.pending);
+    // The life whose facing the view has taken (the session copies it as the life shows alive, before this runs):
+    // echoed in every input from now on (PlayerInput `lf`), so the host takes their facing again.
+    if (this.alive && me?.lf !== undefined) this.lifeSeen = me.lf;
     if (me) {
       this.inventory = new Map(me.inv.map(([code, mag, reserve, alt, heat]) => [code, [mag, reserve, alt ?? 0, heat ?? 0]]));
       this.statusSpeed = (me.ms ?? 1000) / 1000;
