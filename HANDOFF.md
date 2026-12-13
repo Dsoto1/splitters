@@ -21,6 +21,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Measured (the spec's 3a, same container):** a stroke's frame 0.9 ms on a new 320 m map (was 7 to 10), 3.7 to 4.2 on Iron Coast (was 53 to 62), 3.8 on Sandfall Colosseum with an 8 m brush (was 27 to 34; about 24 still with a 40 m brush over its tunnels).
 - **Checks run here:** client typecheck; `terrainDraw.test.ts` (4 tests); e2e `canyon` on the built game with the new check (a held brush keeps the same meshes and they show the sculpted ground); pictures mid-stroke and after release looked at (a hill over painted rock: lit and bordered alike).
 - **Checking (2026-12-13):** `check/terrain-1b` at bc98bd16 (origin/main e54b6da0 merged; `pnpm prepush` passed on it: typecheck, content check, 6,067 unit tests), run 49163604909; the only check run in flight when pushed. It carries `wip/terrain-1` (green 93fb2dd3, on Ready to land), so a green run here covers both. Green: Ready to land as `wip/terrain-1b` · bc98bd16 · 49163604909.
+- **Green (2026-12-13 21:50 UTC):** run 49163604909, attempt 1, every job; `wip/terrain-1b` is on QUEUE's Ready to land.
 - **Seen, not changed:** while a brush is held the ring and the grid lines stay on the ground as it was before the stroke, so raised ground hides them until release (it was so before T1).
 - **Not built:** undo by patch.
 
