@@ -21500,6 +21500,27 @@ async function splitscreen5Flow(browser) {
   check(left && both && c[1].key === 'RB' && !!c[0].key && c[0].key !== 'RB', `RB again and they are out: the wheel is free, and each player is offered it with their own button (${JSON.stringify({ left, c })})`);
 
   // The gate's button: the second player's prompt is its label, and RB presses it; the first player, at the gate, sees Open turn to Close.
+  // (Shut first, and every door and button event kept with who did it: on CI the gate stood open when this began, run 49076757571.)
+  await holdBots(page);
+  await sim(page, (m, me, gate) => {
+    const s = m.scenario;
+    if (!self.__doorLog) {
+      self.__doorLog = [];
+      const fire = s.fire.bind(s);
+      s.fire = (ev, id, who) => {
+        if (/door|button/.test(ev)) self.__doorLog.push([m.tick, ev, id, who ?? null, who === null || who === undefined ? null : m.slots[who]?.bot ? 'bot' : 'player']);
+        return fire(ev, id, who);
+      };
+      const setDoor = s.setDoor.bind(s);
+      s.setDoor = (d, target, who) => {
+        if (d.target !== target) self.__doorLog.push([m.tick, target ? 'door open' : 'door shut', d.e.id, who ?? null, who === null || who === undefined ? null : m.slots[who]?.bot ? 'bot' : 'player']);
+        return setDoor(d, target, who);
+      };
+    }
+    const d = s.doors.get(gate);
+    if (d && d.target !== 0) s.setDoor(d, 0, null);
+  }, place.gate);
+  const doorLog = () => sim(page, () => self.__doorLog ?? []);
   const [gx, gy, gz] = place.gateAt;
   await put(null, [gx, gy + 0.2, gz + 1.8]);
   await look(0, Math.PI);
@@ -21511,7 +21532,7 @@ async function splitscreen5Flow(browser) {
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-use-button.png` });
   const pressed = await useUntil((m, me, [gate, want]) => m.scenario.doors.get(gate)?.target === want, [place.gate, 1]);
   const opened = await prompted(0, 'Close');
-  check(shut && label && d[1].key === 'RB' && d[1].inside && pressed && opened, `at the gate's button the second player's prompt is its label, and RB presses it: the gate opens, and the first player, at the gate, sees Open turn to Close (${JSON.stringify({ d, pressed, opened })})`);
+  check(shut && label && d[1].key === 'RB' && d[1].inside && pressed && opened, `at the gate's button the second player's prompt is its label, and RB presses it: the gate opens, and the first player, at the gate, sees Open turn to Close (${JSON.stringify({ doors: await doorLog(), d, pressed, opened })})`);
   // The gate itself: beside the first player, the second is offered Close; RB shuts it and both read Open again.
   await put(second, [gx + 1, gy + 0.2, gz + 1.8]);
   const close = await prompted(1, 'Close');
@@ -21519,7 +21540,7 @@ async function splitscreen5Flow(browser) {
   const shutting = await useUntil((m, me, [gate, want]) => m.scenario.doors.get(gate)?.target === want, [place.gate, 0]);
   const reopen = (await prompted(1, 'Open')) && (await prompted(0, 'Open'));
   const f = await huds();
-  check(close && e[1].key === 'RB' && e[1].inside && shutting && reopen && f[1].key === 'RB' && f[0].key !== 'RB', `at the gate the second player is offered Close, and RB shuts it: both read Open again, each with their own button (${JSON.stringify({ e, shutting, f })})`);
+  check(close && e[1].key === 'RB' && e[1].inside && shutting && reopen && f[1].key === 'RB' && f[0].key !== 'RB', `at the gate the second player is offered Close, and RB shuts it: both read Open again, each with their own button (${JSON.stringify({ doors: await doorLog(), e, shutting, f })})`);
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-use-gate.png` });
 
   // An Ammo Box: their prompt says to hold; held, a ring fills in their view (not the first player's), then they are resupplied.
