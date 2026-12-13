@@ -25572,7 +25572,7 @@ function flowLimit(name, timings) {
  * its throw included. Past the limit every browser is closed, which fails whatever the flow waits on: it gets half a
  * minute to end by that (its own throw then says where it was), and is otherwise given up on, to run its last steps
  * beside the next flow with nothing to act on (check, start and newContext refuse it). Either way this throws,
- * naming the limit; the caller launches the run's browser again.
+ * naming the limit; the run's loop launches its browser again before the next attempt.
  */
 async function runBounded(flow, browser, limit, tag) {
   const run = attemptOf.run(tag, () => flow(browser));
@@ -25595,7 +25595,6 @@ async function runBounded(flow, browser, limit, tag) {
   const e = new Error(`ran past its limit of ${limit} s (${how})`);
   // Where it was: the frames of what it waited on.
   if (ended instanceof Error && ended.stack) e.stack = `${e.message}\n${ended.stack.split('\n').slice(1).join('\n')}`;
-  e.pastLimit = true;
   throw e;
 }
 
@@ -25680,12 +25679,17 @@ try {
       failures = before;
       const procsBefore = procs.length;
       if (attempt) console.log(`RETRY ${name} (attempt ${attempt + 1}) after: ${tries.at(-1).join(' | ')}`);
+      // The run's browser, launched again if it has gone: closed to end a flow past its limit (runBounded), or down
+      // under the last flow (killed for memory, crashed). Without one every flow after it would fail at its first page.
+      if (!browser.isConnected()) {
+        console.log(`BROWSER gone before ${name}: launching it again`);
+        browser = await launch();
+        open = instrumentBrowser(browser);
+      }
       attemptLive = { name, attempt };
-      let pastLimit = false;
       try {
         await runBounded(flow, browser, flowLimit(name, timings), attemptLive);
       } catch (e) {
-        pastLimit = !!e.pastLimit;
         // A flow that throws fails as a whole (where in it: the run.mjs frames); the run goes on to the next flow.
         console.log(`FAIL ${name}: ${e.message}`);
         console.log((e.stack ?? '').split('\n').filter((l) => l.includes('run.mjs')).join('\n'));
@@ -25695,11 +25699,6 @@ try {
       await Promise.all(shots.splice(0));
       // Pages a flow left open (a running match keeps rendering) would slow every flow after it.
       for (const ctx of [...open]) await ctx.close().catch(() => {});
-      // Past its limit, the browser went with it (runBounded): a new one for what comes next.
-      if (pastLimit) {
-        browser = await launch();
-        open = instrumentBrowser(browser);
-      }
       tries.push(attemptFails);
       if (failures === before) break;
       // Before a retry, stop what this attempt started (a hub, a Host Service): left running, it keeps its port and the
