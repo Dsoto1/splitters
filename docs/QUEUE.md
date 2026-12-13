@@ -74,6 +74,9 @@ Everything else keeps its place below these.
 - `wip/mapmaker-porch` (open branch).
 - M · B · **Core-feel pass, the builds** (owner, 2026-12-11: "All recs good with me" on docs/core-feel/2026-12-11-review.md's 12 decisions): `wip/core-feel-guns` (no dropped clicks, spread recovery, a crosshair that shows spread, armour-break and kill feedback, the gun report repaired), `wip/core-feel-move` (slides, ladders, jump forgiveness, the roll, 8 s of sprint, a small slide-jump bonus), `wip/core-feel-bots` (sprint between fights, targets held through a blink, no spraying past range; after `wip/bot-notice`), then speed and the gun tuning. HANDOFF has the claims.
 
+**The owner's project sessions**
+- `claude/project-thread-5azb0c`: trains start on a timer (owner, 2026-12-12; docs/PROCESS.md, "Trains start themselves"; HANDOFF has the claim).
+
 **Next (lane A)**
 - Later, bot perception: darkness, quieter guns, glass.
 
