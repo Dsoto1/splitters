@@ -13,6 +13,11 @@ made only on a commit that passed CI on a check branch.
 - Controllers: A no longer makes you jump when it sends a quick message from the wheel, and that wheel now says how to use it.
 - Controls: a click so quick it goes down and up between two game ticks now always fires.
 - Options → Accessibility → Crouch: Toggle (as before) or Hold (crouched while the key is held).
+- MapMaker: the Parts tab lists Openings right under the shell parts (then Stairs and ladders, Posts, Presets); the Build tool warns when a wall, post or stair would go through a spawn point, before the click and after it; a building's hover outline goes out when the pointer leaves the map; a building with one copy no longer wears a "1/1" tag and a second frame, and tags and problem pins keep off the bars; a map's plan draws the buildings made with the Build tool (File → Open and the Map card showed only spawn dots); one hover box over a palette card, not two.
+- MapMaker: Play test's bots default to Auto (you walk a map with one spawn point alone; three bots once it has two); Validation names things as the outliner does ("Spawn 1", not its id); a building's door has one name in rules and on its wall's card; the Roof part says where the roof shapes are; clearer refusals for an opening at a bay corner.
+- MapMaker: a Room dragged over an upper level walls the sides its stair landing had left open; the building card shows the building's own choices (roof, plinth, stairs, checks) first; a building's hover card gives its size in bays and storeys.
+- MapMaker: each stair on the building card is one tidy box (Type, Made of, Steps off, then its ticks) headed with the stair's name and bay.
+- **MapMaker: plinth and porch steps:** the building card's Plinth raises a building up to 1.5 m on a solid base, with steps down to the ground from every ground-floor door, arch and open side (map format v68).
 - Goo Gun puddles bubble less: fewer bubbles, and they fade out much lower.
 - Split screen is hidden on phones and tablets (the menu entry and Match setup's Players tab) unless a controller is connected; it appears when one connects.
 - MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
