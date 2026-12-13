@@ -170,6 +170,13 @@ the old host's rotation and vote setting (the successor's own apply from the nex
   goes home on its own after 30 s (`MatchRules.flagReturnSeconds`). A flag
   lost over the void or a drop goes home at once.
 - Defaults: 3 captures, 15 minutes, 3 s respawn.
+- **Spawns off the flag** (owner, 2026-12-13): a team never spawns within
+  20 m (flat) of its own flag base (`CTF_SPAWN_CLEAR`), neither at its spawn
+  points nor beside a teammate (squad spawn, a fireteam's leader), so fresh
+  respawns aren't half the flag's defence. A team whose spawn points are all
+  that close uses the farther half of them. A rule of the mode on every map,
+  not a map edit; MapMaker's checks warn (`ctf.spawn_near_flag`) on a CTF map
+  with team spawns that close, naming them.
 - **Overtime** (owner, 2026-12-13): when the clock runs out with the captures
   level, the match plays on and the **next capture wins**. Overtime lasts a
   fifth of the match's time, 2 to 3 minutes (`ctfOvertimeSeconds`), and the

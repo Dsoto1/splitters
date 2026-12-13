@@ -1,10 +1,11 @@
 import { horizontalDistance, type Vec3 } from '../../math.ts';
 import { FLAG_CARRIED, FLAG_DROPPED, FLAG_HOME, type FlagAction, type ModeSnapshot } from '../../protocol.ts';
-import { TICK_RATE } from '../constants.ts';
+import { CTF_SPAWN_CLEAR, TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
 import { CtfBotPlan, ctfBotAwareness, ctfBotGoal, ctfBotTookFlag, type SquadOf, type SquadRole } from './ctfBots.ts';
 import { playbookFor } from '../../bots/playbooks.ts';
 import type { SideBrief } from '../../bots/teamBrain.ts';
+import type { SpawnSpot } from '../spawns.ts';
 import type { BotGoal, BotTripSpec, ModeHost, ModeLogic } from './types.ts';
 
 /** Touching a flag: within this many metres of it (horizontally), and close in height. */
@@ -23,6 +24,15 @@ export const CTF_OVERTIME_MIN_SECONDS = 120;
 export const CTF_OVERTIME_MAX_SECONDS = 180;
 export const ctfOvertimeSeconds = (timeLimitSeconds: number): number => Math.max(CTF_OVERTIME_MIN_SECONDS, Math.min(CTF_OVERTIME_MAX_SECONDS, Math.round(timeLimitSeconds / 5)));
 export const CTF_OVERTIME_TEXT = 'Overtime! The next capture wins';
+
+/** A team's spawn points it may use in CTF: those at least CTF_SPAWN_CLEAR from its flag's base, else the farther half. */
+export function ctfSpawnSpots<T extends { pos: Vec3; team: string | null }>(spots: readonly T[], team: string, base: Vec3): T[] {
+  const own = spots.filter((sp) => sp.team === team);
+  const clear = own.filter((sp) => horizontalDistance(sp.pos, base) >= CTF_SPAWN_CLEAR);
+  if (clear.length || !own.length) return clear;
+  const far = own.map((sp) => ({ sp, d: horizontalDistance(sp.pos, base) })).sort((a, b) => b.d - a.d);
+  return far.slice(0, Math.ceil(far.length / 2)).map((x) => x.sp);
+}
 
 export type FlagState = typeof FLAG_HOME | typeof FLAG_CARRIED | typeof FLAG_DROPPED;
 
@@ -214,6 +224,20 @@ export class CtfMode implements ModeLogic {
 
   blocksVehicle(c: Combatant): boolean {
     return !!this.carried(c);
+  }
+
+  /** Spawns off the flag (CTF_SPAWN_CLEAR): the team's own spawn points clear of its flag; null (the usual choice) for a team with none of its own. */
+  spawnSpots(c: Combatant): readonly SpawnSpot[] | null {
+    const own = this.flagOf(c.faction);
+    if (!own || !c.faction) return null;
+    const spots = ctfSpawnSpots(this.host.spawnPoints, c.faction, own.base);
+    return spots.length ? spots : null;
+  }
+
+  /** Nor beside a teammate standing within CTF_SPAWN_CLEAR of the team's own flag base (squad spawn, a fireteam's leader). */
+  spawnBeside(c: Combatant, mate: Combatant): boolean {
+    const own = this.flagOf(c.faction);
+    return !own || horizontalDistance(mate.move.pos, own.base) >= CTF_SPAWN_CLEAR;
   }
 
   botAwareness(c: Combatant): number {
