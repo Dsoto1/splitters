@@ -69,7 +69,6 @@ Everything else keeps its place below these.
 - `wip/stj-pool-chapel` (St. Jasper's: bots out of the pool by its ladder; the ground meets the chapel's roof): checking, run 49026621893.
 - `wip/mode-fixes-2-ctf` (CTF run groups; owner "ok"): prepush OK, check goes up when the lock is free.
 - `wip/mode-fixes-3-carrier` (CTF: the carrier's way home): diagnosis only, no bot change (docs/bots/2026-12-12-mode-fixes3-carrier.md, tool `tools/bots/ctfCarries.ts`); docs and a tool, rides a later train after `wip/mode-fixes-2-ctf`.
-- `wip/ci-pointerlock` (CI: full Chromium headless, not chrome-headless-shell, for the pointer-lock mousemove flood): in work.
 - `wip/core-feel-review` (lane B's core-feel session).
 - `wip/mapmaker-porch` (open branch).
 - M · B · **Core-feel pass, the builds** (owner, 2026-12-11: "All recs good with me" on docs/core-feel/2026-12-11-review.md's 12 decisions): `wip/core-feel-guns` (no dropped clicks, spread recovery, a crosshair that shows spread, armour-break and kill feedback, the gun report repaired), `wip/core-feel-move` (slides, ladders, jump forgiveness, the roll, 8 s of sprint, a small slide-jump bonus), `wip/core-feel-bots` (sprint between fights, targets held through a blink, no spraying past range; after `wip/bot-notice`), then speed and the gun tuning. HANDOFF has the claims.
@@ -79,6 +78,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/ci-pointerlock` · 3594440b1b · 49055458849 (lane B: e2e runs full Chromium's headless mode, not chrome-headless-shell, whose pointer-lock mousemove flood slowed and killed play flows; the webgpu flow now really runs on CI)
 - `claude/project-thread-8cboex` · abbb5cecf · 48944687151 (the owner's "Pipeline improvements and efficiency" project thread; owner 2026-12-12: "Ok" to a check branch and the trains, no pull request. CI: shorter re-checks: a change to `e2e/run.mjs` runs the flows it touches; a push after a red check run keeps the e2e flows that passed there; the plan job's light checkout, 12 s instead of 51 s. Green on `check/ci-rechecks`, attempt 1, every job, the full suite; after it only docs on the branch. Claims `.github/workflows/ci.yml` (plan job), `tools/ci/select.mjs`, `e2e/flowMap.mjs` (one option, two exports); its HANDOFF section "CI: shorter re-checks" and docs/PROCESS.md come with it)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
