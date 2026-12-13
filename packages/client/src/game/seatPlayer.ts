@@ -1,4 +1,4 @@
-import { BUTTON_AUTO_RELOAD, CLASS_IDS, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, CLASS_IDS, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, orderSay, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount } from '@tiletrigger/shared';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { LowHealthWarning } from './lowHealth.ts';
@@ -21,7 +21,8 @@ import { TriggerLatch } from './triggerLatch.ts';
 import { DEFAULT_FOV, slotColor, type GameView } from './view.ts';
 import { WeaponRequest } from './weaponRequest.ts';
 import { CategoryPicks, WHEEL_CATEGORIES, type WheelCategory, byCategory, categoryKeyPick, categoryOrder } from './wheelCategories.ts';
-import { CategoryWheel, wheelEntries } from './weaponWheel.ts';
+import { CategoryWheel, WeaponWheel, wheelEntries } from './weaponWheel.ts';
+import { CHAT_WHEEL_TYPE, LATCHED_HINT, chatEntries, orderEntries, orderOfPick, pingEntries, squadCallout } from './sayWheels.ts';
 import { KILL_CAM_SECONDS, SpectatorCam, followable, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
 import type { PadChoice } from '../seatPad.ts';
 
@@ -70,10 +71,11 @@ const KEPT = 12;
  * everything drawn in it are the session's, once for everyone.
  *
  * The first cut plays on foot: move, look, jump, crouch, sprint, fire, aim, reload, switch weapons, throw, die and
- * come back. Not yet here (the first seat's code in session.ts still has them only for itself): vehicle seats' own
- * cameras, the weapon and order wheels, the kill cam and spectating, the class menu, chat, its own pause menu, and
- * its own ears (sound is heard from the first seat). Since then: the class screen, the low-health warning, the minimap, the
- * mode's status and markers and damage numbers are here.
+ * come back. Since then: the class screen, the low-health warning, the minimap, the mode's status and markers, damage
+ * numbers, the weapon wheel, spectating, the kill cam and free camera, pings and the squad panel, the chat log and
+ * whole map, and the order, quick-chat and ping wheels. Not yet here (the first seat's code in session.ts still has
+ * them only for itself): vehicle seats' own cameras, third person, their own rounds drawn at once, and their own ears
+ * (sound is heard from the first seat).
  */
 export class SeatPlayer {
   readonly seat: Seat;
@@ -110,6 +112,15 @@ export class SeatPlayer {
   private modeHud: ModeHud | null = null;
   /** Their own weapon wheel, in their view's HUD (Y held, the right stick points, letting go picks). */
   private readonly wheel: CategoryWheel;
+  /**
+   * Their own ping, quick-chat and order wheels, in their view's HUD: d-pad up held opens the ping wheel (a tap still
+   * marks), or the order wheel while they lead a fireteam; the ping wheel's last slice opens the quick messages.
+   */
+  private readonly orderWheel: WeaponWheel;
+  private readonly chatWheel: WeaponWheel;
+  private readonly pingWheel: WeaponWheel;
+  /** The fireteam they were told they lead (told once), or null. */
+  private squadLed: number | null = null;
   /** Spectating by choice (the roster's word; the pause menu's Spectate / Join game for whoever paused), and whom they watch. */
   spectator = false;
   private readonly specCam = new SpectatorCam();
@@ -138,6 +149,9 @@ export class SeatPlayer {
     this.seat.input = input;
     this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
     this.wheel = new CategoryWheel(this.seat.hud.box);
+    this.orderWheel = new WeaponWheel(this.seat.hud.box, 'order-wheel');
+    this.chatWheel = new WeaponWheel(this.seat.hud.box, 'chat-wheel');
+    this.pingWheel = new WeaponWheel(this.seat.hud.box, 'ping-wheel');
     this.squadHud = new SquadHud(this.seat.hud.box, (look) => host.portraitOf(look));
     this.chatBox = new ChatBox(this.seat.hud.box);
     this.bigMap = this.seat.hud.part('bigmap') as HTMLCanvasElement | null;
@@ -178,6 +192,10 @@ export class SeatPlayer {
     this.weaponAsk.clear();
     this.damageNumbers.reset();
     this.pings.clear();
+    this.squadLed = null;
+    // (A wheel left open by the player who sat here goes with them.)
+    this.seat.input?.closeWheel(false);
+    for (const w of [this.wheel, this.orderWheel, this.chatWheel, this.pingWheel]) w.hide();
     // Classes: the class screen comes up as they sit down, and each time they die.
     const input = this.seat.input;
     this.myClass = null;
@@ -278,6 +296,7 @@ export class SeatPlayer {
     const me = this.slot;
     this.modeHud?.event(ev);
     if (ev.e === 'ping') this.pings.event(ev, me, hud);
+    else if (ev.e === 'squad') this.squadEvent(ev);
     else if (ev.e === 'say') {
       // A quick message: team modes, only their own team hears it.
       const mine = hud.team(me)?.id;
@@ -297,6 +316,30 @@ export class SeatPlayer {
         this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
         this.lastHitBy = { slot: ev.s, from: { x: ev.from[0], y: ev.from[1], z: ev.from[2] }, at: performance.now() };
       }
+    }
+  }
+
+  /**
+   * Fireteams' news for this player (as the first player's: session.ts squadEvent): leading a squad (told once, with
+   * their controller's way to the orders), their team's orders and the squad's answers in their feed, a refusal.
+   */
+  private squadEvent(ev: Extract<GameEvent, { e: 'squad' }>): void {
+    const hud = this.seat.hud;
+    const me = this.slot;
+    const mine = hud.team(me)?.id;
+    if (ev.team && mine && ev.team !== mine) return;
+    if (ev.a === 'lead') {
+      if (ev.s === me) {
+        const first = this.squadLed === null;
+        this.squadLed = ev.sq ?? null;
+        if (first) hud.showMessage(`You lead a fireteam of ${ev.n ?? 0} · hold D-pad up for orders`, 4);
+      } else if (ev.from === me) this.squadLed = null;
+    } else if (ev.a === 'deny') {
+      if (ev.s === me) hud.showMessage(REFUSAL_TEXT[REFUSALS[ev.n ?? 0] ?? 'notLeader'], 2.5);
+    } else {
+      // (Their own order isn't called out to them: the squad's answer is.)
+      const said = ev.a === 'order' && ev.s === me ? null : squadCallout(ev);
+      if (said) hud.say(said.slot, said.text);
     }
   }
 
@@ -427,6 +470,7 @@ export class SeatPlayer {
     input.spectating = out;
     input.spectatingFree = out && this.specCam.free;
     hud.setWatching(out);
+    this.updateSayWheels(local, out);
     const picks = out ? input.takeSpectate() : null;
     input.frame(dt);
     this.acc = Math.min(this.acc + dt, 0.25);
@@ -588,6 +632,67 @@ export class SeatPlayer {
     if (closed && pick && local.inventory.has(pick) && pick !== current) this.ask(pick);
   }
 
+  /**
+   * Their order, quick-chat and ping wheels, once a frame (as the first player's: session.ts updateOrderWheel,
+   * updateChatWheel, updatePingWheel), each in their own view. In play, d-pad up held opens the ping wheel, or the
+   * order wheel while they lead a fireteam (the right stick points, letting go sends); the ping wheel's last slice
+   * opens the quick messages, which stay up until A picks one or d-pad up lets go. What is picked goes with their
+   * next input, and the match checks it as it does anyone's.
+   */
+  private updateSayWheels(local: LocalPlayer, out: boolean): void {
+    const input = this.seat.input;
+    const rules = this.host.rules();
+    const playing = local.alive && !out;
+    const squad = this.squadHud.current;
+    input.ordersOn = playing && !!squad && squad.leader === this.slot;
+    // (Out of play their d-pad isn't read: a wheel left open would have no way shut.)
+    input.chatOn = playing && rules?.emotes !== false;
+    input.pingOn = playing && rules?.emotes !== false;
+    const open = (kind: 'order' | 'chat' | 'ping') => input.wheelOpen && input.wheelKind === kind;
+
+    if (open('order') && !input.ordersOn) input.closeWheel(false);
+    if (open('order')) {
+      this.orderWheel.show(orderEntries(squad?.spacing ?? 'normal', squad && squad.order !== 'spacing' ? squad.order : null, rules?.mode === 'core.tdm'));
+      this.orderWheel.aim(input.wheelAim.x, input.wheelAim.y);
+    }
+    const ordered = input.takeOrderClose();
+    if (ordered !== null || (!open('order') && this.orderWheel.shown)) {
+      const kind = orderOfPick(this.orderWheel.hide());
+      if (ordered && kind) input.queueSay(orderSay(kind));
+    }
+
+    if (open('chat') && !input.chatOn) input.closeWheel(false);
+    if (open('chat')) {
+      // (A controller can't type a line: no "Type…" slice.)
+      this.chatWheel.hint = input.wheelLatched ? LATCHED_HINT : '';
+      this.chatWheel.show(chatEntries(false));
+      this.chatWheel.aim(input.wheelAim.x, input.wheelAim.y);
+    }
+    const chatted = input.takeChatClose();
+    if (chatted !== null || (!open('chat') && this.chatWheel.shown)) {
+      const pick = this.chatWheel.hide();
+      if (chatted && pick) input.queueSay(pick);
+    }
+
+    if (open('ping') && !input.pingOn) input.closeWheel(false);
+    if (open('ping')) {
+      this.pingWheel.show(pingEntries(input.chatOn));
+      this.pingWheel.aim(input.wheelAim.x, input.wheelAim.y);
+    }
+    const pinged = input.takePingClose();
+    if (pinged !== null || (!open('ping') && this.pingWheel.shown)) {
+      const pick = this.pingWheel.hide();
+      if (pinged && pick === CHAT_WHEEL_TYPE) input.openWheelFrom('pad', 'chat');
+      else if (pinged && pick) input.queueSay(pick);
+    }
+  }
+
+  /** For checks: their three wheels, and whether each may open now. */
+  wheels(): { order: WeaponWheel; chat: WeaponWheel; ping: WeaponWheel; on: { order: boolean; chat: boolean; ping: boolean }; open: string | null } {
+    const input = this.seat.input;
+    return { order: this.orderWheel, chat: this.chatWheel, ping: this.pingWheel, on: { order: input.ordersOn, chat: input.chatOn, ping: input.pingOn }, open: input.wheelOpen ? input.wheelKind : null };
+  }
+
   private ask(code: number): void {
     this.seat.input.cancelThrow();
     this.weaponAsk.ask(code);
@@ -597,6 +702,7 @@ export class SeatPlayer {
     this.seat.input.dispose();
     this.wheel.hide();
     this.wheel.el.remove();
+    for (const w of [this.orderWheel, this.chatWheel, this.pingWheel]) w.dispose();
     this.seat.hud.hide();
   }
 }
