@@ -125,7 +125,8 @@ export function bananaMesh(seed, sk, g, lod, look) {
   // ------------------------------------------------------------ the pseudostem: overlapping sheaths
   const keep = sk.sheaths.slice(sk.sheaths.length - lod.sheaths);
   for (const [si, sh] of keep.entries()) {
-    const outer = lod.sheaths === 1 ? sk.sheaths[0] : sh;
+    // A single sheath (the lightest level) stands for them all: the outer one's peel, a middle one's colour.
+    const outer = lod.sheaths === 1 ? { ...sk.sheaths[0], dry: sk.sheaths[1].dry * 0.6 } : sh;
     const top = lod.sheaths === 1 ? sk.Hs : sh.top;
     const cover = lod.sheaths === 1 ? 2 * Math.PI : sh.cover;
     const cols = lod.sides;
