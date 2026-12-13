@@ -85,6 +85,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
         // Optional fields: weapon selection and the tick the player was viewing (lag compensation).
         if (typeof r.weapon === 'number') input.weapon = r.weapon;
         if (typeof r.viewTick === 'number') input.viewTick = r.viewTick;
+        if (typeof r.lf === 'number') input.lf = r.lf;
         if (typeof r.say === 'number') input.say = r.say;
         if (typeof r.build === 'number') input.build = r.build;
         if (typeof r.fireMode === 'number') input.fireMode = r.fireMode;
