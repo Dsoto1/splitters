@@ -205,6 +205,8 @@ export class EditorView {
     hemi.groundColor = new Color3(0.3, 0.3, 0.32);
     new DirectionalLight('sun', new Vector3(-0.4, -1, 0.3), this.scene).intensity = 0.5;
     this.styler = new MapStyler(this.scene);
+    // Sculpt strokes move the ground in place (previewTerrain).
+    this.styler.terrainKeep = true;
     this.dimStyler = new MapStyler(this.scene, this.styler);
     this.pieceStyler = new MapStyler(this.scene, this.styler);
     this.backdrop = new BackdropVisuals(this.scene, this.styler);
@@ -1932,6 +1934,11 @@ export class EditorView {
 
   /** Redraw only the terrain (live preview while a brush is dragged). */
   previewTerrain(doc: MapDocument): void {
+    // A sculpt stroke moves the ground's vertices where they are; anything else (a ground painted) builds it again.
+    if (this.styler.patchTerrainHeights(doc)) {
+      this.drawnTerrain = undefined;
+      return;
+    }
     this.styler.buildTerrain(doc, 'edmap');
     this.glassBelow(this.shownLevel);
     // Built from a preview: the next setMap rebuilds it from the document.
