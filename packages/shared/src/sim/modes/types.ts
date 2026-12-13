@@ -150,4 +150,9 @@ export interface ModeLogic {
   spawnBeside?(c: Combatant, mate: Combatant): boolean;
   /** Seconds the match clock shows while in play (Breakthrough: the sector clock); null: the match's own. */
   clock?(): number | null;
+  /**
+   * The match clock has run out (called every tick from then on while the round plays): true holds the round in
+   * overtime, and the mode ends it itself (CTF: the next capture wins); false or absent, the round ends now.
+   */
+  overtime?(): boolean;
 }

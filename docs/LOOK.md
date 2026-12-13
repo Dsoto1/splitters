@@ -1074,13 +1074,16 @@ the scenes its moments need:
 | `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 | `flashing6` | | clouds, cloudsun, without uniform buffers (a Mac Chrome user agent) |
-| `flashingSplit` | blast, muzzle, arc, fight, in two views | lowhealth, turns, in two views |
+| `flashingSplit` | blast, muzzle, in two views | |
+| `flashingSplit2` | arc, fight, in two views | |
+| `flashingSplit3` | | lowhealth, turns, in two views |
 
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts
 what moved from its first frame to its last instead.
 
-**Split screen (`flashingSplit`; docs/SPLIT_SCREEN.md, "Reduce flashing").** The same scenes with two players on the
+**Split screen (`flashingSplit`, `flashingSplit2`, `flashingSplit3`: three flows since 2026-12-12, as one it ran 11 to 15
+minutes on CI; docs/SPLIT_SCREEN.md, "Reduce flashing").** The same scenes with two players on the
 page (`&seats=2`): the second stands 0.9 m beside you, looks where you look, holds what you hold and fires when you do,
 and the limits are measured over the whole screen, both views and each player's own HUD layers in their own box
 (`FLASHING_PARTS`' `splitNight` and `splitDay` lists). `turns` is its own moment: the two players hit in turn, five
