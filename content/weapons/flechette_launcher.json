@@ -32,7 +32,7 @@
     "model": "guns/flechette_launcher.glb",
     "held": { "medium": "guns/flechette_launcher.medium.glb", "high": "guns/flechette_launcher.high.glb" },
     "fallback": "weapons/nailgun.glb",
-    "viewOffset": [0.22, -0.22, 0.55],
+    "viewOffset": [0.22, -0.26, 0.62],
     "tracer": "#d8d8d8",
     "hold": { "style": "long", "grip": [0, -0.06, -0.2], "support": [0, 0.03, 0.22], "shoulder": [0, 0.05, -0.45] },
     "impactSound": "impact.flesh.4",

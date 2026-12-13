@@ -9679,8 +9679,8 @@
      "fallback": "weapons/nailgun.glb",
      "viewOffset": [
       0.22,
-      -0.22,
-      0.55
+      -0.26,
+      0.62
      ],
      "tracer": "#d8d8d8",
      "hold": {
@@ -10496,10 +10496,6 @@
       0.6
      ],
      "tracer": "#ffb38a",
-     "cycle": {
-      "sound": "fire.shotgun.pump",
-      "at": 0.3
-     },
      "hold": {
       "style": "long",
       "grip": [
