@@ -11666,13 +11666,13 @@ async function canyonFlow(browser) {
   const ground = await page.evaluate(() => ({ brush: window.__editor.terrain.terrainBrush, ground: window.__editor.terrain.terrainMaterial, chip: document.querySelector('#ed-tr-materials .active')?.dataset.ground ?? null, falloff: window.__editor.terrain.brushFalloff }));
   check(ground.brush === 'paint' && ground.ground === 'core.pbr_gravel' && ground.chip === 'core.pbr_gravel' && ground.falloff === 1, `Alt-click with Ground paint takes the ground under the pointer (${JSON.stringify(ground)})`);
   // Terrain T2: Plateau and Ramp are laid by a drag, one undo step each, and say what they make as they are dragged.
-  const shapeState = () => page.evaluate(() => {
+  const shapeState = (at = null) => page.evaluate((at) => {
     const ed = window.__editor;
     const t = ed.doc.terrain;
-    const h = ed.terrain.terrainHover;
+    const h = at ?? ed.terrain.terrainHover;
     const i = h ? Math.round((h.z - t.origin[1]) / t.spacing) * t.cols + Math.round((h.x - t.origin[0]) / t.spacing) : -1;
-    return { shape: ed.terrain.shape, dragging: !!ed.terrain.shapeDrag, status: document.getElementById('ed-target').textContent, steps: ed.history.revision, sum: t.heights.reduce((a, b) => a + b, 0), here: i < 0 ? null : t.baseY + t.heights[i] / 100, lit: document.querySelector('#ed-tr-brushes .active')?.dataset.tool ?? null };
-  });
+    return { shape: ed.terrain.shape, dragging: !!ed.terrain.shapeDrag, status: document.getElementById('ed-target').textContent, steps: ed.history.revision, sum: t.heights.reduce((a, b) => a + b, 0), hover: h ? { x: h.x, z: h.z } : null, here: i < 0 ? null : Math.round((t.baseY + t.heights[i] / 100) * 100) / 100, lit: document.querySelector('#ed-tr-brushes .active')?.dataset.tool ?? null };
+  }, at);
   await clickTool(page, '[data-tool="terrain:plateau"]');
   await page.fill('#ed-tr-flatten-y', '8');
   await page.mouse.move(p.x + 2, p.y + 2);
@@ -11684,17 +11684,19 @@ async function canyonFlow(browser) {
   await page.waitForFunction(() => /^Plateau · \d+ × \d+ m at 8 m \(level 2\)/.test(document.getElementById('ed-target').textContent), null, { timeout: T(5000) }).catch(() => {});
   const padHeld = await shapeState();
   await page.mouse.up();
-  await page.mouse.move(p.x + 4, p.y + 3);
-  await page.mouse.move(p.x + 6, p.y + 4);
-  const padMade = await shapeState();
+  // (The height where the drag began: the pointer now meets the raised pad somewhere else.)
+  const padMade = await shapeState(padBefore.hover);
   check(padBefore.shape === 'plateau' && padBefore.lit === 'terrain:plateau' && padHeld.dragging && /^Plateau · \d+ × \d+ m at 8 m \(level 2\)/.test(padHeld.status) && padHeld.steps === padBefore.steps && padMade.steps === padBefore.steps + 1 && padMade.here === 8, `Plateau: a drag makes a level pad at the height typed, one undo step (${JSON.stringify({ held: padHeld.status, steps: [padBefore.steps, padHeld.steps, padMade.steps], here: padMade.here })})`);
   await page.fill('#ed-tr-flatten-y', '');
   await clickTool(page, '[data-tool="terrain:ramp"]');
-  await page.mouse.move(p.x - 200, p.y + 60);
-  await page.mouse.move(p.x - 198, p.y + 60);
+  // The foot: a spot of open ground beside the pad that the canvas, not a panel, is under.
+  const foot = await page.evaluate(({ x, y }) => [[170, 80], [-170, 80], [170, -80], [-170, -80]].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).find((q) => document.elementFromPoint(q.x, q.y)?.tagName === 'CANVAS') ?? null, p);
+  await page.mouse.move(foot.x + 2, foot.y);
+  await page.mouse.move(foot.x, foot.y);
+  await page.waitForFunction(() => window.__editor.terrain.terrainHover, null, { timeout: T(5000) }).catch(() => {});
   const rampBefore = await shapeState();
   await page.mouse.down();
-  await page.mouse.move(p.x - 100, p.y + 30);
+  await page.mouse.move((foot.x + p.x) / 2, (foot.y + p.y) / 2);
   await page.mouse.move(p.x + 6, p.y + 4);
   await page.waitForFunction(() => /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · /.test(document.getElementById('ed-target').textContent), null, { timeout: T(5000) }).catch(() => {});
   const rampHeld = await shapeState();
