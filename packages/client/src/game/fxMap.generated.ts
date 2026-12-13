@@ -602,7 +602,14 @@ export const FX_MAP = {
       "pack": "poison_fx",
       "effect": "poison_puddle_vfx_04",
       "scale": 0.45,
-      "ground": true
+      "ground": true,
+      "tune": {
+        "Bubbles": {
+          "amount": 0.4,
+          "lifetime": 0.6,
+          "speed": 0.7
+        }
+      }
     },
     "area.toxic": {
       "pack": "poison_fx",
