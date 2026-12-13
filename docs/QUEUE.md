@@ -93,7 +93,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `claude/project-thread-8cboex` · abbb5cecf · 48944687151 (the owner's "Pipeline improvements and efficiency" project thread; owner 2026-12-12: "Ok" to a check branch and the trains, no pull request. CI: shorter re-checks: a change to `e2e/run.mjs` runs the flows it touches; a push after a red check run keeps the e2e flows that passed there; the plan job's light checkout, 12 s instead of 51 s. Green on `check/ci-rechecks`, attempt 1, every job, the full suite; after it only docs on the branch. Claims `.github/workflows/ci.yml` (plan job), `tools/ci/select.mjs`, `e2e/flowMap.mjs` (one option, two exports); its HANDOFF section "CI: shorter re-checks" and docs/PROCESS.md come with it)
-- `wip/core-feel-easy-start` · 9a58fa806 · 49067129889 (core-feel decision 11a, a new player's first three matches against Easy bots, and 17a, Story's stages count too; owner 2026-12-11 and 2026-12-13)
+- `wip/core-feel-easy-start` · 5f9c29584 · 49134461231 (core-feel decision 11a, a new player's first three matches against Easy bots, and 17a, Story's stages count too; owner 2026-12-11 and 2026-12-13)
 - `wip/pipeline-20261213` · d909d90ae3 · 49134132965 (pipeline improvements: re-checks, the perf gate's one retry, the train timer; green on `check/pipeline-20261213`)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
