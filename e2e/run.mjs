@@ -17431,8 +17431,10 @@ async function storyFlow(browser) {
   check(states.join() === 'story-launch-jungle_steps:on,story-launch-vinefall_sanctum:off,story-launch-step_temple:off', `a sector's maps open one at a time (${states.join(', ')})`);
   await page.click('#story-launch-jungle_steps');
   const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__story, null, { timeout: T(120000) }).then(() => true, () => false);
-  const run = playing ? await page.evaluate(() => ({ ...window.__story, map: window.__cs.map, mode: window.__cs.rules().mode })) : null;
+  const run = playing ? await page.evaluate(() => ({ ...window.__story, map: window.__cs.map, mode: window.__cs.rules().mode, plays: JSON.parse(localStorage.getItem('tiletrigger.quickPlay') ?? 'null')?.plays ?? null })) : null;
   check(playing && run?.owner === 'jade_empire' && run.map === 'jungle_steps' && run.mode === 'core.tdm' && JSON.stringify(run.teams) === '[6,6]', `Launch plays a bot match on the sector's first map, its own mode and size (${JSON.stringify(run)})`);
+  // A new player's first matches are against Easy bots wherever they start, and a Story stage counts (decision 17a).
+  check(run?.skill === 'easy' && run.plays === 1, `a new player's Story stage is against Easy bots and counts as one of their first three matches (${JSON.stringify(run && { skill: run.skill, plays: run.plays })})`);
   // The match's end reports a win: the map is won, once (a second win changes nothing).
   await page.evaluate(() => (window.__storyResult('win'), window.__storyResult('win')));
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.campaign')));
@@ -17579,7 +17581,10 @@ async function newplayerFlow(browser) {
   const keyCardGone = keyCardUp && (await page.waitForFunction(() => window.__keyCard.done() && !document.getElementById('key-card'), null, { timeout: T(90000) }).then(() => true, () => false));
   const keyCardSaved = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.keyCard') ?? 'null'));
   check(keyCardGone && keyCardSaved?.seen === true, `after 8 seconds of play the key card fades and is remembered (${JSON.stringify({ keyCardGone, played: await page.evaluate(() => window.__keyCard?.played()), keyCardSaved })})`);
-  check(choice.join() === 'core.tdm,core.deathmatch,core.ctf,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'normal' && qp.saved?.mode === 'core.deathmatch', `Quick Play → Deathmatch starts a match against normal bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, saved: qp.saved })})`);
+  // A new player's first three matches are against easy bots (core-feel review, decision 11a): the picker's setup
+  // says so and the match's own host plays them; the match is counted as the first.
+  const qpSkill = playing ? await page.waitForFunction(() => window.__cs.host()?.skill, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null) : null;
+  check(choice.join() === 'core.tdm,core.deathmatch,core.ctf,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'easy' && qpSkill === 'easy' && qp.saved?.mode === 'core.deathmatch' && qp.saved?.plays === 1, `Quick Play → Deathmatch starts a new player's match against easy bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, skill: qp.setup.skill, host: qpSkill, saved: qp.saved })})`);
   await page.goto(`${CLIENT}/?test=1&name=Tester`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   await page.click('#nav-go');
@@ -17587,11 +17592,37 @@ async function newplayerFlow(browser) {
   // Again (P1): the last mode and map, first and focused.
   const remembered = await page.evaluate(() => {
     const again = document.getElementById('qp-again');
-    return { focus: document.activeElement?.id, first: document.querySelector('#quick-play .qp-mode')?.id, again: `${again?.dataset.again}:${again?.dataset.map}`, text: again?.textContent ?? '' };
+    return { focus: document.activeElement?.id, first: document.querySelector('#quick-play .qp-mode')?.id, again: `${again?.dataset.again}:${again?.dataset.map}`, text: again?.textContent ?? '', sub: document.getElementById('qp-sub')?.textContent ?? '' };
   });
   await page.keyboard.press('Escape');
   const closed = await page.waitForFunction(() => !document.querySelector('#quick-play'), null, { timeout: T(5000) }).then(() => true, () => false);
   check(remembered.focus === 'qp-again' && remembered.first === 'qp-again' && remembered.again === `core.deathmatch:${qp?.map}` && /Deathmatch/.test(remembered.text) && closed, `Play's picker offers Again (the last mode and map) first and focused, and Esc closes it (${JSON.stringify({ ...remembered, closed })})`);
+  // The picker says the first three are against Easy bots while that lasts, and nothing after the third match (the
+  // rule itself: packages/client/test/newPlayer.test.ts). Custom match's Bot skill follows it too until the player
+  // picks a skill: Easy now, a change to the setup doesn't make it stick, and it is Normal after the third match.
+  const customSkill = async () => {
+    await page.click('#nav-play');
+    await page.waitForSelector('#arcade-skill .tab.on', { state: 'attached', timeout: T(20000) });
+    const skill = await page.evaluate(() => ({ skill: document.querySelector('#arcade-skill .tab.on')?.dataset.value, saved: JSON.parse(localStorage.getItem('cs.arcade') ?? 'null')?.skill ?? null, follows: localStorage.getItem('tiletrigger.botSkillFollows') }));
+    return skill;
+  };
+  const customNew = await customSkill();
+  // (A change that isn't the skill: a higher score limit. The setup is saved with it.)
+  await page.evaluate(() => document.getElementById('arcade-score-plus').click());
+  const customSaved = await page.evaluate(() => ({ saved: JSON.parse(localStorage.getItem('cs.arcade') ?? 'null')?.skill ?? null, follows: localStorage.getItem('tiletrigger.botSkillFollows') }));
+  await page.click('#screen-back');
+  await page.waitForSelector('#nav-go', { timeout: T(10000) });
+  await page.evaluate(() => localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ ...JSON.parse(localStorage.getItem('tiletrigger.quickPlay')), plays: 3 })));
+  await page.click('#nav-go');
+  await page.waitForSelector('#quick-play');
+  const later = await page.evaluate(() => document.getElementById('qp-sub')?.textContent ?? '');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#quick-play'), null, { timeout: T(5000) }).catch(() => {});
+  const customLater = await customSkill();
+  await page.click('#screen-back');
+  await page.waitForSelector('#nav-go', { timeout: T(10000) });
+  check(remembered.sub === 'A match against bots, on a map picked for you. Your first three are against Easy bots.' && later === 'A match against bots, on a map picked for you.', `the picker says a new player's first three matches are against Easy bots, and no longer after the third (${JSON.stringify({ second: remembered.sub, later })})`);
+  check(customNew.skill === 'easy' && customSaved.saved === 'easy' && customSaved.follows === '1' && customLater.skill === 'normal' && customLater.saved === 'normal' && customLater.follows === '0', `Custom match's Bot skill follows a new player's first matches: Easy, still following once the setup is saved, Normal (shown and saved) after the third (${JSON.stringify({ customNew, customSaved, customLater })})`);
   // The key card has its own setting under Options → HUD.
   await page.click('#nav-options');
   await page.click('.opt-nav button[data-tab="hud"]');
