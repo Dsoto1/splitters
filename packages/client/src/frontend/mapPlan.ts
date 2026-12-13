@@ -1,4 +1,4 @@
-import { MAX_TEAMS, TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, coreMaterials, boxFootprint, buildMapGeometry, buriedPassageLines, fitBounds, mapGroundBores, mapTeams, vertexY, type MapDocument, type TerrainData, type WorldBox } from '@tiletrigger/shared';
+import { MAX_TEAMS, TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, coreMaterials, boxFootprint, buildMapGeometry, builtInSetPieces, buriedPassageLines, expandSetPieces, fitBounds, mapGroundBores, mapTeams, vertexY, type MapDocument, type TerrainData, type WorldBox } from '@tiletrigger/shared';
 
 /** Fill a box's top-down outline (turned boxes as a quad). */
 export function fillBox(g: CanvasRenderingContext2D, b: WorldBox, px: (x: number) => number, py: (z: number) => number): void {
@@ -153,13 +153,23 @@ function drawTerrainContours(g: CanvasRenderingContext2D, t: TerrainData, px: (x
 }
 
 /**
+ * The map a plan is drawn from. MapMaker hands over the map as made, where a building (and any other set piece) is
+ * still one placement: its floors and walls are worked out here, as they are when the map is played, or the plan of
+ * a map made with the Build tool shows spawn dots on bare ground. A map loaded to play comes back as it is.
+ */
+export function planMap(map: MapDocument): MapDocument {
+  return map.setPieces?.length ? expandSetPieces(map, builtInSetPieces()).map : map;
+}
+
+/**
  * Draw a map's plan into a canvas: the flat top-down MapMaker schematic of
  * tile floors, walls, blocks and props as outlines, terrain as height
  * contours, and dots for spawns (team colours), pickups, flags, hills, bomb
  * sites, hostages, NPC squads and vehicles. Not a rendered picture: map cards
  * show it beside, or switched with, the picture (mapThumbs.ts).
  */
-export function drawMapPlan(canvas: HTMLCanvasElement, map: MapDocument): void {
+export function drawMapPlan(canvas: HTMLCanvasElement, made: MapDocument): void {
+  const map = planMap(made);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = (canvas.width = Math.round(canvas.clientWidth * dpr || 360 * dpr));
   const h = (canvas.height = Math.round(canvas.clientHeight * dpr || 170 * dpr));
