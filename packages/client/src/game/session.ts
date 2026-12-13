@@ -3121,7 +3121,7 @@ export class GameSession {
         this.local.gravity = matchPhysics(msg.rules, loaded.map).gravity;
         this.local.rules = { ...(msg.rules.ballistics ? { ballistics: msg.rules.ballistics } : {}) };
         this.local.combat = combatRulesOf(msg.rules, loaded.map);
-        this.local.liquids = mapLiquids(loaded.map.entities, loaded.map.terrain);
+        this.local.liquids = mapLiquids(loaded.map.entities, loaded.map.terrain, loaded.map.paths);
         this.local.gravityZones = mapGravityZones(loaded.map.entities);
         this.local.portals = mapPortals(loaded.map.entities);
         // Spawns, portals, jump pads and ziplines read off everyone's movement, for their effects (content/vfx.json map.gameplay).

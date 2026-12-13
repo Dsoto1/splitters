@@ -14,6 +14,7 @@ export * from './map/propFaces.ts';
 export * from './map/terrain.ts';
 export * from './map/terrainRules.ts';
 export * from './map/lakes.ts';
+export * from './map/rivers.ts';
 export * from './map/borderCoast.ts';
 export * from './map/track.ts';
 export * from './map/settle.ts';

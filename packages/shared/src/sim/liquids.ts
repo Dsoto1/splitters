@@ -1,5 +1,6 @@
 import { LAKE_UNDER, lakeFlood, lakeLevel, lakeRects } from '../map/lakes.ts';
-import type { Liquid, MapEntity } from '../map/schema.ts';
+import { riverBoxes, riverLines } from '../map/rivers.ts';
+import type { Liquid, MapEntity, MapPath } from '../map/schema.ts';
 import type { TerrainData } from '../map/terrain.ts';
 import type { Vec3 } from '../math.ts';
 import { TICK_RATE } from './constants.ts';
@@ -14,10 +15,12 @@ export interface LiquidBox {
 /**
  * The map's water, lava, acid and swamp (shared by the server and client prediction so both swim the same). A lake
  * (map/lakes.ts) is the cells its flood reaches on `terrain`, the ground as played, as a few boxes from under its bed
- * to its level; a dry lake, or one on a map with no terrain, is nothing.
+ * to its level; a dry lake, or one on a map with no terrain, is nothing. With `paths`, the map's rivers too.
  */
-export function mapLiquids(entities: readonly MapEntity[], terrain?: TerrainData | null): LiquidBox[] {
+export function mapLiquids(entities: readonly MapEntity[], terrain?: TerrainData | null, paths?: readonly MapPath[] | null): LiquidBox[] {
   const out: LiquidBox[] = [];
+  // Rivers (map/rivers.ts): the water over each river path's bed, as boxes over the terrain's cells.
+  for (const r of riverLines(terrain, paths)) for (const b of riverBoxes(terrain!, r)) out.push({ min: { x: b.min[0], y: b.min[1], z: b.min[2] }, max: { x: b.max[0], y: b.max[1], z: b.max[2] }, liquid: b.liquid });
   for (const e of entities) {
     if (e.kind !== 'water') continue;
     if (e.lake) {

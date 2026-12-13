@@ -233,6 +233,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // level from its point instead of being a box. v70 data is valid as is (every liquid a box); the bump is so an older
   // build refuses a map rather than play its lakes as small boxes.
   [70, (doc) => ({ ...doc })],
+  // v71 -> v72: rivers (docs/MAPMAKER_TERRAIN.md, T5): a path's `river` use and its optional `river` settings (depth,
+  // liquid). v71 data is valid as is (no path is a river); the bump is so an older build refuses a map rather than
+  // play it with its river beds uncarved and dry.
+  [71, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

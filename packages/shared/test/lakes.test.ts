@@ -86,6 +86,7 @@ describe('a lake', () => {
     expect(back.position).toEqual([-20, -7, 0]);
     expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(71);
     const old = { ...JSON.parse(serializeMap(on(basins(), [{ ...lake(-20, 0, -1), lake: undefined } as MapEntity]))), formatVersion: 70 };
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(71);
     const up = migrateMapDocument(old).doc as { entities: unknown[] };
     expect(up.entities).toEqual(old.entities);
     expect(loadMap(old).ok).toBe(true);

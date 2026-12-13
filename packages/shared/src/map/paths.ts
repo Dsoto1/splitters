@@ -16,6 +16,39 @@ import { groundCutAt, type GroundCut } from './terrainCuts.ts';
  * drawn in the game and never shape the ground.
  */
 
+/** Is the path a river (schema PATH_USES; map/rivers.ts)? */
+export const pathRiver = (p: MapPath): boolean => pathUses(p, 'river');
+/** A river's depth over its bed (m): 0.6 unless set, shallow enough to wade. */
+export const RIVER_DEPTH = 0.6;
+export const riverDepth = (p: MapPath): number => p.river?.depth ?? RIVER_DEPTH;
+/** Does the path shape the ground at load: a laid road, or a river carving its bed? */
+export const pathLays = (p: MapPath): boolean => p.lay && (pathDrawn(p) || pathRiver(p));
+
+/**
+ * The height a laid path holds along its samples: the ground along it, smoothed (an average over ~12 m), so it
+ * follows the hills instead of cutting straight between its points. A river's is then made level or downhill from
+ * its first point to its last (water does not run uphill: where the ground rises the bed is dug through it); that
+ * is its water's surface, its bed `riverDepth` under it.
+ */
+export function pathTargets(t: TerrainData, p: MapPath): number[] {
+  const g = pathGeometry(p);
+  const ground = g.samples.map((q) => terrainHeightAt(t, q.x, q.z) ?? q.y);
+  const target = ground.map((_, i) => {
+    let sum = 0;
+    let n = 0;
+    for (let k = -6; k <= 6; k++) {
+      const j = g.loop ? (i + k + ground.length) % ground.length : i + k;
+      const v = ground[j];
+      if (v === undefined) continue;
+      sum += v;
+      n++;
+    }
+    return sum / n;
+  });
+  if (pathRiver(p)) for (let i = 1; i < target.length; i++) target[i] = Math.min(target[i]!, target[i - 1]!);
+  return target;
+}
+
 /** Is the path drawn in the game (a road, or a race track drawn as a road)? */
 export const pathDrawn = (p: MapPath): boolean => pathUses(p, 'road');
 
@@ -48,7 +81,7 @@ const smooth = (v: number): number => {
  * is the tunnel's floor.
  */
 export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], cuts: readonly GroundCut[] = []): TerrainData {
-  const laid = paths.filter((p) => p.lay && pathDrawn(p) && p.points.length >= 2);
+  const laid = paths.filter((p) => pathLays(p) && p.points.length >= 2);
   if (!laid.length) return t;
   const heights = t.heights.slice();
   let materials = t.materials.slice();
@@ -70,22 +103,11 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
       z0 = Math.min(z0, s.z);
       z1 = Math.max(z1, s.z);
     }
-    // The path's height: the ground along it, smoothed (an average over ~12 m), so it follows the hills
-    // instead of cutting straight between its points, and stays level across.
+    // The path's height along it (pathTargets); a river's bed lies its depth under that.
+    const river = pathRiver(p);
     const ground = g.samples.map((q) => terrainHeightAt(t, q.x, q.z) ?? q.y);
     const buried = g.samples.map((q, i) => ground[i]! - q.y > 2 && groundCutAt(cuts, q.x, q.y + 0.5, q.z));
-    const target = ground.map((_, i) => {
-      let sum = 0;
-      let n = 0;
-      for (let k = -6; k <= 6; k++) {
-        const j = g.loop ? (i + k + ground.length) % ground.length : i + k;
-        const v = ground[j];
-        if (v === undefined) continue;
-        sum += v;
-        n++;
-      }
-      return sum / n;
-    });
+    const target = pathTargets(t, p).map((y) => (river ? y - riverDepth(p) : y));
     const reach = half + shoulder + 1;
     const c0 = Math.max(0, Math.floor((x0 - reach - t.origin[0]) / t.spacing));
     const c1 = Math.min(t.cols - 1, Math.ceil((x1 + reach - t.origin[0]) / t.spacing));
@@ -119,7 +141,9 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
         const i = r * t.cols + c;
         const want = Math.round((target[near.index]! - t.baseY) * 100);
         const k = d <= half + 0.5 ? 1 : 1 - smooth((d - half - 0.5) / shoulder);
-        heights[i] = Math.round(heights[i]! + (want - heights[i]!) * k);
+        // (A river only ever digs: its banks are the ground as it was.)
+        const to = Math.round(heights[i]! + (want - heights[i]!) * k);
+        heights[i] = river ? Math.min(heights[i]!, to) : to;
       }
     }
     const slot = groundIndex({ ...t, materials, grounds }, TERRAIN_SURFACES[PATH_LOOKS[p.style].ground]);
@@ -161,8 +185,8 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
  * through a bore and leaves the hill alone. loadMap does this; MapMaker shows it without storing it.
  */
 export function withPathsLaid(map: MapDocument, cuts: readonly GroundCut[] = []): MapDocument {
-  if (!map.terrain || !map.paths?.some((p) => p.lay && pathDrawn(p))) return map;
-  return { ...map, terrain: layPathsIntoTerrain(map.terrain, map.paths, cuts), paths: map.paths.map((p) => (p.lay && pathDrawn(p) ? { ...p, lay: false } : p)) };
+  if (!map.terrain || !map.paths?.some(pathLays)) return map;
+  return { ...map, terrain: layPathsIntoTerrain(map.terrain, map.paths, cuts), paths: map.paths.map((p) => (pathLays(p) ? { ...p, lay: false } : p)) };
 }
 
 /**
@@ -175,7 +199,7 @@ export function withPathsLaid(map: MapDocument, cuts: readonly GroundCut[] = [])
 export function relaidPaths(prevFrom: TerrainData, prevLaid: TerrainData, next: TerrainData, paths: readonly MapPath[]): TerrainData | null {
   if (next === prevFrom) return prevLaid;
   // (No path lays: the ground as it is.)
-  if (prevLaid === prevFrom) return paths.some((p) => p.lay && pathDrawn(p) && p.points.length >= 2) ? null : next;
+  if (prevLaid === prevFrom) return paths.some((p) => pathLays(p) && p.points.length >= 2) ? null : next;
   for (const k of Object.keys(next) as (keyof TerrainData)[]) {
     if (k === 'heights' || k === 'materials' || k === 'foliage') continue;
     const a = next[k];
@@ -190,7 +214,7 @@ export function relaidPaths(prevFrom: TerrainData, prevLaid: TerrainData, next: 
   // box is clear at once; inside it, clear when no point of the line is that near.
   const near: { box: number[]; g: ReturnType<typeof pathGeometry>; m: number }[] = [];
   for (const p of paths) {
-    if (!p.lay || !pathDrawn(p) || p.points.length < 2) continue;
+    if (!pathLays(p) || p.points.length < 2) continue;
     const m = Math.max(p.width / 2 + Math.min(4, Math.max(1, p.width * 0.6)) + 1, sp * Math.SQRT2) + 0.01;
     const g = pathGeometry(p);
     let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -240,7 +264,7 @@ export function cutsUnderPaths(t: TerrainData | null | undefined, paths: readonl
   if (!deep) {
     deep = [];
     for (const p of paths) {
-      if (!p.lay || !pathDrawn(p) || p.points.length < 2) continue;
+      if (!pathLays(p) || p.points.length < 2) continue;
       for (const q of pathGeometry(p).samples) if ((terrainHeightAt(t, q.x, q.z) ?? q.y) - q.y > 2) deep.push(q.x, q.y + 0.5, q.z);
     }
     byPaths.set(paths, deep);
@@ -268,7 +292,7 @@ const deepPoints = new WeakMap<TerrainData, WeakMap<readonly MapPath[], number[]
 export function pathsExtent(paths: readonly MapPath[] | null | undefined): { min: [number, number]; max: [number, number] } | null {
   let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const p of paths ?? []) {
-    if (p.points.length < 2 || !p.lay || !pathDrawn(p)) continue;
+    if (p.points.length < 2 || !pathLays(p)) continue;
     const half = p.width / 2;
     for (const s of pathGeometry(p).samples) {
       x0 = Math.min(x0, s.x - half);

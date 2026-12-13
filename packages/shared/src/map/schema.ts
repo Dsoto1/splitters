@@ -1115,9 +1115,11 @@ export type PathStyle = (typeof PATH_STYLES)[number];
  *   with curbs, a start line and arches; a race path that is not a road only gets the arches
  *   and the start line (a race along streets drawn some other way);
  * - `route`: an invisible guide line for the AI: bots driving vehicles follow it (and roads),
- *   and NPC squads with the patrol order walk the one their encounter names. MapMaker shows it dashed.
+ *   and NPC squads with the patrol order walk the one their encounter names. MapMaker shows it dashed;
+ * - `river` (map format v72; paths.ts, map/rivers.ts): a river along the path, `width` wide: at load it carves its bed
+ *   into the terrain, level or downhill from its first point to its last, and carries water (`river`: how deep).
  */
-export const PATH_USES = ['road', 'race', 'route'] as const;
+export const PATH_USES = ['road', 'race', 'route', 'river'] as const;
 export type PathUse = (typeof PATH_USES)[number];
 /** How NPCs walk a route: round and round (an open route: back to its start, then on again), or there and back. */
 export const PATROL_STYLES = ['loop', 'back_and_forth'] as const;
@@ -1178,6 +1180,8 @@ export const MapPath = z.object({
   race: RaceSettings.optional(),
   /** Absent: smooth. */
   curve: z.enum(PATH_CURVES).optional(),
+  /** A river's water (v72; the `river` use): how deep it stands over its bed (absent: 0.6 m, wading) and its liquid (absent: water). */
+  river: z.object({ depth: z.number().min(0.2).max(6).optional(), liquid: z.enum(LIQUIDS).optional() }).optional(),
 });
 export type MapPath = z.infer<typeof MapPath>;
 
