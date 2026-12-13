@@ -254,6 +254,7 @@ import { currentAccount } from '../account.ts';
 import { sendPlayReport } from '../communityMaps.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
+import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
 import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
 
 import { TouchControls, type TouchContext } from './touchControls.ts';
@@ -1343,23 +1344,39 @@ export class GameSession {
     const padDeadVal = $('pad-dead-val');
     const invert = $('mouse-invert') as HTMLInputElement;
     const assist = $('aim-assist') as HTMLInputElement;
+    // The stick rows are each player's own (split screen: the menu shows and changes the one who paused it, and a line
+    // over them says whose); the mouse rows are the first player's, whose the mouse is.
+    const stickOwner = $('stick-owner');
     const showMouse = () => {
+      const by = this.pauser();
+      const stick = (by?.seat.input ?? this.input).mouse;
+      stickOwner.hidden = !this.others.length;
+      stickOwner.textContent = `Stick settings below are ${seatName(this.pausedBy)}'s own`;
       assist.checked = this.input.mouse.aimAssist;
       sens.value = String(this.input.mouse.sensitivity);
       sensVal.textContent = `${this.input.mouse.sensitivity.toFixed(1)}×`;
       zoomSens.value = String(this.input.mouse.zoomSensitivity);
       zoomSensVal.textContent = `${this.input.mouse.zoomSensitivity.toFixed(2)}×`;
-      padLook.value = String(this.input.mouse.padLook);
-      padLookVal.textContent = `${this.input.mouse.padLook.toFixed(2)}×`;
-      padZoom.value = String(this.input.mouse.padZoom);
-      padZoomVal.textContent = `${this.input.mouse.padZoom.toFixed(2)}×`;
-      padDead.value = String(this.input.mouse.padDeadzone);
-      padDeadVal.textContent = this.input.mouse.padDeadzone.toFixed(2);
-      invert.checked = this.input.mouse.invertY;
+      padLook.value = String(stick.padLook);
+      padLookVal.textContent = `${stick.padLook.toFixed(2)}×`;
+      padZoom.value = String(stick.padZoom);
+      padZoomVal.textContent = `${stick.padZoom.toFixed(2)}×`;
+      padDead.value = String(stick.padDeadzone);
+      padDeadVal.textContent = stick.padDeadzone.toFixed(2);
+      invert.checked = stick.invertY;
     };
+    this.showMouse = showMouse;
     showMouse();
     const mouseChanged = () => {
-      this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: assist.checked };
+      const stick: SeatStickPrefs = { padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked };
+      const by = this.pauser();
+      if (by) {
+        by.seat.input.mouse = { ...by.seat.input.mouse, ...stick };
+        saveSeatStickPrefs(by.index, stick);
+        this.input.mouse = { ...this.input.mouse, sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, aimAssist: assist.checked };
+      } else {
+        this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, ...stick, aimAssist: assist.checked };
+      }
       saveMousePrefs(this.input.mouse);
       showMouse();
     };
@@ -1829,6 +1846,7 @@ export class GameSession {
       this.pausedBy = this.pauseAsk && (performance.now() - this.pauseAsk.at < 1500 || this.frameNo - this.pauseAsk.frame <= 2) ? this.pauseAsk.seat : 0;
       this.pauseAsk = null;
       $('pause-heading').textContent = this.others.length ? `Paused by ${seatName(this.pausedBy)}` : 'Paused';
+      this.showMouse();
       for (const n of document.querySelectorAll('#pause .pause-refused')) n.remove();
       this.pauseMenu.opening();
       this.drawPause(true);
@@ -3844,6 +3862,8 @@ export class GameSession {
   /** Frames drawn (the pause's asker is told by frames as well as by the clock: a slow frame must not lose it). */
   private frameNo = 0;
   private pausedBy = 0;
+  /** The pause menu's look rows, for whoever paused (set as the pause menu is wired). */
+  private showMouse: () => void = () => {};
   private boardUntil = 0;
 
   /** The match's goal and the Tab board join the loading screen (once). */

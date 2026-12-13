@@ -20935,6 +20935,27 @@ async function splitscreenFlow(browser) {
     await page.evaluate(() => { document.querySelector('#pause .tab[data-tab="settings"]').click(); document.getElementById('reduce-flashing').focus(); });
     await tap(0);
     const guard = await page.evaluate(() => ({ on: document.getElementById('reduce-flashing').checked, note: document.querySelector('#pause .pause-refused')?.textContent ?? '' }));
+    // Their own stick settings (section 9): the stick rows say whose they are and change theirs, kept for their seat;
+    // the first player's stay as they were.
+    const sticks = await page.evaluate(() => {
+      const mine = window.__cs.input.mouse;
+      const before = { padLook: mine.padLook, invertY: mine.invertY };
+      const label = document.getElementById('stick-owner').textContent;
+      const look = document.getElementById('pad-look');
+      look.value = '2.2';
+      look.dispatchEvent(new Event('input', { bubbles: true }));
+      const inv = document.getElementById('mouse-invert');
+      inv.checked = !before.invertY;
+      inv.dispatchEvent(new Event('change', { bubbles: true }));
+      const theirs = window.__couch.seats[0].seat.input.mouse;
+      const saved = JSON.parse(localStorage.getItem('tiletrigger.stick.seat2') ?? 'null');
+      const first = window.__cs.input.mouse;
+      return { label, theirs: { padLook: theirs.padLook, invertY: theirs.invertY }, saved: saved && { padLook: saved.padLook, invertY: saved.invertY }, first: { padLook: first.padLook, invertY: first.invertY }, before };
+    });
+    check(
+      sticks.label === "Stick settings below are Player 2's own" && sticks.theirs.padLook === 2.2 && sticks.theirs.invertY === !sticks.before.invertY && sticks.saved?.padLook === 2.2 && sticks.saved.invertY === sticks.theirs.invertY && sticks.first.padLook === sticks.before.padLook && sticks.first.invertY === sticks.before.invertY,
+      `paused by the second player, the stick rows are theirs (a line over them says so): Stick look and Invert look change their controller's and are kept for their seat, the first player's stay (${JSON.stringify(sticks)})`,
+    );
     await tap(9);
     const resumed = await page.waitForFunction(() => document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
     check(held && paused && heading === 'Paused by Player 2' && guard.on && /Player 1/.test(guard.note) && resumed, `the second player's Menu pauses for both and the menu says so; their press can't turn Reduce flashing off; their Menu resumes (${JSON.stringify({ held, paused, heading, guard, resumed })})`);
