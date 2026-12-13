@@ -1265,13 +1265,17 @@ export class Hud {
 
   /** "[E] Open the gate" under the crosshair; `denied` shows a refusal (locked). */
   /** The use prompt (its key: F by default), and optionally a second key to show beside it (H: the vehicle camera). */
+  /** What the Use prompt shows as its key: this player's own (a further player on the screen plays a controller: seatPlayer.ts). */
+  useKey: () => string = () => hintKey('use');
+
   setPrompt(text: string | null, denied = false, hint?: { key: string; text: string }): void {
-    const key = `${text}|${denied}|${hint?.key}|${hint?.text}`;
+    const use = text === null || denied ? '' : this.useKey();
+    const key = `${text}|${denied}|${hint?.key}|${hint?.text}|${use}`;
     if (key === this.lastPrompt) return;
     this.lastPrompt = key;
     this.prompt.classList.toggle('denied', denied);
     const extra = hint ? `<span class="prompt-hint"><kbd>${escapeHtml(hint.key)}</kbd>${escapeHtml(hint.text)}</span>` : '';
-    this.prompt.innerHTML = text === null ? '' : denied ? escapeHtml(text) : `<kbd>${escapeHtml(hintKey('use'))}</kbd>${escapeHtml(text)}${extra}`;
+    this.prompt.innerHTML = text === null ? '' : denied ? escapeHtml(text) : `<kbd>${escapeHtml(use)}</kbd>${escapeHtml(text)}${extra}`;
   }
 
   setTimers(lines: string[]): void {
