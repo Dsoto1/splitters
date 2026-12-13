@@ -11683,6 +11683,42 @@ async function canyonFlow(browser) {
   await page.fill('#ed-tr-flatten-y', '');
   await clickTool(page, '[data-tool="terrain:raise"]');
   await page.mouse.move(p.x, p.y);
+  // Terrain T4, a lake: a liquid marked Lake fills the pit it stands in up to its level, drawn only where it floods;
+  // a higher level spreads it; undo takes it away.
+  const lakeDrawn = (want) => page.waitForFunction((want) => {
+    const m = window.__editor.view.scene.meshes.find((x) => x.name === 'ed_lake_e2e_surface' && !x.isDisposed());
+    const n = m ? m.getTotalIndices() / 6 : 0;
+    return want === 0 ? n === 0 : n >= want ? n : false;
+  }, want, { timeout: T(8000) }).then((h) => h.jsonValue()).catch(() => -1);
+  const lakeSet = (level) => page.evaluate((level) => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const had = ed.doc.entities.find((e) => e.id === 'lake_e2e');
+    if (!had) {
+      // A pit 3 m deep and 12 m across in a far corner of the terrain, clear of the flow's other ground.
+      const heights = t.heights.slice();
+      const c0 = 6, r0 = 6;
+      const low = Math.min(...[0, 1, 2, 3, 4, 5].flatMap((j) => [0, 1, 2, 3, 4, 5].map((i) => heights[(r0 + j) * t.cols + c0 + i])));
+      for (let j = 1; j <= 5; j++) for (let i = 1; i <= 5; i++) heights[(r0 + j) * t.cols + c0 + i] = low - 300;
+      ed.run('Pit', { kind: 'setTerrain', before: t, after: { ...t, heights } });
+    }
+    const now = ed.doc.terrain;
+    const x = now.origin[0] + 9 * now.spacing, z = now.origin[1] + 9 * now.spacing;
+    const bed = now.baseY + now.heights[9 * now.cols + 9] / 100;
+    const e = { id: 'lake_e2e', kind: 'water', position: [x, bed - 0.5, z], size: [8, level + 0.5, 8], liquid: 'water', lake: true };
+    ed.run('Lake', had ? { kind: 'updateEntities', before: [had], after: [e] } : { kind: 'addEntities', entities: [e] });
+    return { pitCells: 16, spacing: now.spacing };
+  }, level);
+  await lakeSet(1);
+  const lakeLow = await lakeDrawn(16);
+  await lakeSet(2.9);
+  const lakeHigh = await lakeDrawn(lakeLow + 1);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  const lakeGone = await lakeDrawn(0);
+  check(lakeLow >= 16 && lakeLow <= 36 && lakeHigh > lakeLow && lakeHigh <= 64 && lakeGone === 0, `a lake fills its pit to its level, only the flooded cells drawn, spreads when the level is raised, and undo takes it away (${JSON.stringify({ lakeLow, lakeHigh, lakeGone })})`);
+  await page.mouse.move(p.x, p.y);
   await page.keyboard.press('Control+z');
   await setFalloff(100);
   // Alt-click with Ground paint takes the ground under the pointer.

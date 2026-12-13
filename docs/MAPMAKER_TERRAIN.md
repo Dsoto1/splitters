@@ -7,7 +7,7 @@ QUEUE plan item 3b, phase 5 "Terrain, as the Ground workspace". The owner, 2026-
 ## In short
 
 - **Six slices, one landing each**, in the order the maps need them: T1 the brush ring and brushes that do what they show, T2 ramps and plateaus, T3 auto-paint rules, T4 lakes to a height, T5 rivers along a path, T6 the Ground workspace. Terraces, erosion, noise stamps and the slope clamp come after.
-- **T1 and T2 need no map format number** and touch almost none of lane A's files, so they can start at once. **T2 is built** (`wip/terrain-2`, 2026-12-13: the Ramp and Plateau tools). **T3 is built** (`wip/terrain-3`, 2026-12-13: auto-paint rules, map format v70). **T1's first landing is built** (`wip/terrain-1`, 2026-12-12): Falloff, the ring that shows the brush, Alt picks, every brush without the browser, and a Flatten that ends exactly on its height. T3 to T5 each add a little to the map format (numbers claimed in HANDOFF first).
+- **T1 and T2 need no map format number** and touch almost none of lane A's files, so they can start at once. **T2 is built** (`wip/terrain-2`, 2026-12-13: the Ramp and Plateau tools). **T3 is built** (`wip/terrain-3`, 2026-12-13: auto-paint rules, map format v70). **T4 is built** (`wip/terrain-4`, 2026-12-13: lakes to a height, map format v71). **T1's first landing is built** (`wip/terrain-1`, 2026-12-12): Falloff, the ring that shows the brush, Alt picks, every brush without the browser, and a Flatten that ends exactly on its height. T3 to T5 each add a little to the map format (numbers claimed in HANDOFF first).
 - **Everything grows a tool we have**: the sculpt brushes (`applyBrush`), Fit ground, the Paths tool that already lays roads into the ground, the water entity. Nothing new stands beside an old tool left derelict.
 - **T6 is the only slice that meets lane A's files** (the workspace bar). It goes last, or with the other workspace moves if the owner takes that step of the fast track.
 
@@ -120,6 +120,16 @@ A held Raise stepped 41 times in MapMaker on the built game, in the cloud contai
 - Worked out at load from the click point and the level, never stored, like roads and ground cuts.
 - Swimming, floating and deadly liquids work as on boxes; the lake draws with today's shore foam.
 - Boxes stay for pools, harbours, tanks and water indoors.
+
+**Built (`wip/terrain-4`, 2026-12-13, on `wip/terrain-3`; map format v71).**
+- **A lake is a liquid with the Lake tick** (the liquid inspector: "Lake: fill the basin"). It stands at a point; its Level is the water's height. The water fills the ground lower than the level, outward from the point, until it meets higher ground: its shore is the terrain's. Raise the level and it spreads; over a ridge it runs into the next basin. Any of the four liquids can be a lake.
+- **Never stored as cells:** the map keeps the point and the level (`lake: true` on the water entity; its width and length are not used). The flood is worked out from the ground as played, in whole centimetres, the same on every machine (`packages/shared/src/map/lakes.ts`).
+- **In play it is water like a box:** the sim gets the flooded cells as a few boxes (`mapLiquids(entities, terrain)`), so swimming, wading, drowning, floating vehicles, bullets slowed by water, bots' navigation and deadly liquids work unchanged.
+- **Drawn as one surface** with today's water shader (depth colour, shore foam), one quad a terrain cell, only the flooded cells: a second basin behind a ridge stays dry. In MapMaker a small float marks its point, and the lake is drawn again when the ground under it is sculpted.
+- **Warnings** (Validation): a dry lake (its point is at or above its level), a lake whose water reaches the edge of the terrain (it would run off the map), a lake on a map with no terrain.
+- Without the browser: `MapActions.lake(x, z, level, liquid?)` and the step op `lake` (`at`, `level`, `liquid`).
+- Checks: `packages/shared/test/lakes.test.ts` (the flood and its limits, the rectangles, the sim's liquids, saving and the v70 migration, the warnings, the action); a check in the e2e flow `canyon`; pictures from above and from the shore.
+- **Not built:** a Lake card in the palette (a lake is made from any liquid with the tick); the shore's foam follows the terrain's 2 m cells, so it is a little stepped from straight above; a lava or acid lake's glow light is still sized as a small box; plants are cleared under the lake only as under a box's footprint.
 
 ### T5 Rivers along a path (M-L, a format number)
 
