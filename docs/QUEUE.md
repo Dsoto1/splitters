@@ -71,6 +71,7 @@ Everything else keeps its place below these.
 - `wip/mode-fixes-3-carrier` (CTF: the carrier's way home): in work.
 - `wip/ci-pointerlock` (CI: full Chromium headless, not chrome-headless-shell, for the pointer-lock mousemove flood): in work.
 - `wip/core-feel-review` (lane B's core-feel session).
+- `wip/core-feel-input` (no dropped clicks, Crouch: Toggle or Hold), `wip/core-feel-nav-world` (decision 16, the navmesh in a physics world of its own): lane B's core-feel session. Decisions 16-19 answered (owner, 2026-12-13: "ok" to all four recommendations): 17a on `wip/core-feel-easy-start`, 18a and 19a on `wip/core-feel-gun-tuning`.
 - `wip/mapmaker-porch` (open branch).
 - M · B · **Core-feel pass, the builds** (owner, 2026-12-11: "All recs good with me" on docs/core-feel/2026-12-11-review.md's 12 decisions): `wip/core-feel-guns` (no dropped clicks, spread recovery, a crosshair that shows spread, armour-break and kill feedback, the gun report repaired), `wip/core-feel-move` (slides, ladders, jump forgiveness, the roll, 8 s of sprint, a small slide-jump bonus), `wip/core-feel-bots` (sprint between fights, targets held through a blink, no spraying past range; after `wip/bot-notice`), then speed and the gun tuning. HANDOFF has the claims.
 
