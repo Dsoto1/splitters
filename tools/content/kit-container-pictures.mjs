@@ -6,6 +6,7 @@
 //   node tools/content/kit-container-pictures.mjs http://127.0.0.1:4893 <out dir> [before|after|both]
 //
 // PAIRS=<old id>=<kit id#variant>,… picks the pairs (default: every container alias). CHROMIUM=<path> uses that browser.
+// CLOSE=1 also writes each close-up at full size.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -87,8 +88,8 @@ for (const [from, to] of pairs) {
   const sheet = await sharp({ create: { width: TW * 4, height: y, channels: 3, background: '#15181d' } }).composite(layers).jpeg({ quality: 78 }).toBuffer();
   const name = `kit-containers-${from.replace(/^prop\.cargo_/, '').replace(/_/g, '-')}.jpg`;
   writeFileSync(join(out, name), sheet);
-  // Full-size close-ups too, to judge sharpness at 1 m (scratch: not committed).
-  for (const row of rows) writeFileSync(join(out, `${name.replace('.jpg', '')}-${row.title.split(':')[0]}-close.png`), row.pics[0]);
+  // CLOSE=1: the full-size close-ups too, to judge sharpness at 1 m (for a scratch folder: not committed).
+  if (process.env.CLOSE) for (const row of rows) writeFileSync(join(out, `${name.replace('.jpg', '')}-${row.title.split(':')[0]}-close.png`), row.pics[0]);
   console.log(`${name}: ${sheet.length} B`);
 }
 await browser.close();
