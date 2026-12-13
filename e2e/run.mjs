@@ -2348,7 +2348,7 @@ async function editorInterfaceChecks(browser) {
   await newMap(page, 96);
   await frames(page, 3);
   // ---- Mode tabs: each shows its own palette tabs; every pane is in one of them.
-  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['paint', 'plants', 'terrain', 'sky'], paths: ['paths'] };
+  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['terrain', 'plants', 'paths', 'sky', 'paint'] };
   const seen = {};
   for (const ws of Object.keys(modes)) {
     await page.click(`#ed-modes [data-ws="${ws}"]`);
@@ -2356,15 +2356,18 @@ async function editorInterfaceChecks(browser) {
     seen[ws] = await page.evaluate(() => [...document.querySelectorAll('#ed-pal-tabs .tab')].filter((b) => !b.hidden).map((b) => b.dataset.pane));
   }
   check(Object.entries(modes).every(([ws, panes]) => JSON.stringify(seen[ws]) === JSON.stringify(panes)), `each mode tab shows its own palette tabs (${JSON.stringify(seen)})`);
-  check(await page.evaluate(() => ['Build', 'Props', 'Gameplay', 'Logic', 'Environment', 'Paths'].every((l, i) => document.querySelectorAll('#ed-modes .tab')[i]?.textContent.includes(l === 'Gameplay' ? 'Game' : l)) && document.querySelectorAll('#ed-modes .tab').length === 6), 'the top bar has Build, Props, Gameplay, Logic, Environment and Paths (Test left the workspace bar: MapMaker 2a)');
+  check(await page.evaluate(() => ['Build', 'Props', 'Gameplay', 'Logic', 'Ground'].every((l, i) => document.querySelectorAll('#ed-modes .tab')[i]?.textContent.includes(l === 'Gameplay' ? 'Game' : l)) && document.querySelectorAll('#ed-modes .tab').length === 5), 'the top bar has Build, Props, Gameplay, Logic and Ground (terrain T6: Environment and Paths are one workspace)');
   // Test is the top bar's ▶ Play test and ▶ Here; Bot test and the plan view are in View (MapMaker 2a).
   await page.click('#ed-view-btn');
   const testHomes = await page.evaluate(() => ({ play: !!document.getElementById('ed-test')?.offsetParent, here: !!document.getElementById('ed-test-here')?.offsetParent, botTest: !!document.getElementById('ed-view-bottest')?.offsetParent, plan: !!document.getElementById('ed-plan')?.offsetParent, pane: !!document.getElementById('ed-tp-play') }));
   await page.click('#ed-view-btn');
   check(testHomes.play && testHomes.here && testHomes.botTest && testHomes.plan && !testHomes.pane, `Test's tools have homes off the workspace bar: ▶ Play test and ▶ Here on the top bar, Bot test and Plan view in View (${JSON.stringify(testHomes)})`);
-  await page.click('#ed-modes [data-ws="paths"]');
+  await page.click('#ed-modes [data-ws="environment"]');
   await frames(page, 2);
-  check(await page.isVisible('[data-tool="path"]') && await page.isVisible('[data-tool="path-race"]') && (await page.getAttribute('#ed-mode-section', 'data-ws')) === 'paths', 'the Paths mode holds the paths, the track and the drop routes, and its inspector lists the paths');
+  const groundOpens = await page.evaluate(() => ({ pane: document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane, pathsTool: !!document.getElementById('ed-tb-paths')?.offsetParent, terrainTool: !!document.getElementById('ed-tb-terrain')?.offsetParent, section: document.getElementById('ed-mode-section')?.dataset.pane ?? null }));
+  await page.click('#ed-pal-tabs [data-ws="environment"][data-pane="paths"]');
+  await frames(page, 2);
+  check(groundOpens.pane === 'terrain' && groundOpens.pathsTool && groundOpens.terrainTool && groundOpens.section === null && await page.isVisible('[data-tool="path"]') && await page.isVisible('[data-tool="path-race"]') && (await page.getAttribute('#ed-mode-section', 'data-pane')) === 'paths', `Ground opens on Terrain with the Terrain and Paths tools on its bar, and its Roads tab holds the paths, the track and the drop routes, the inspector listing the paths (${JSON.stringify(groundOpens)})`);
   await shot('mode-paths');
   await page.click('#ed-modes [data-ws="props"]');
   await frames(page, 2);

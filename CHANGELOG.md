@@ -14,6 +14,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: Auto-paint rules in the Terrain tab, saved with the map: the ground is painted by slope and height (cliffs turn to rock as you sculpt them); new terrains start with their Ground theme's rule. Replaces "Paint steep slopes as rock". Map format 70.
 - MapMaker: lakes. Tick Lake on a liquid and it fills the basin it stands in up to its level, its shore following the terrain; swimming, boats and deadly liquids work as in a box. Map format 71.
 - MapMaker: rivers. A River path carves its bed along its line and carries water downstream, to wade or to swim where it is dug deeper; a river that ends in a lake joins it. Map format 72.
+- MapMaker: Environment and Paths are now one workspace, Ground: Terrain, Nature, Roads (with rivers), Sky and Paint, with the terrain, plants and paths tools on one bar.
 - MapMaker's Play from here always starts you facing the camera's way, and a respawn always starts facing the spawn's way (a busy machine could turn you back to where you were looking before).
 - **A gentler start:** a new player's first three matches, from Play or Story, are against Easy bots, then Normal as before (Play's picker says so while it lasts); Custom match's Bot skill does the same until you pick one yourself.
 - Split screen for two: the second player hears their own game: their gun, reloads, steps and hits play as the first player's do, and sounds in the world come from the side they are on for whichever player is nearest.

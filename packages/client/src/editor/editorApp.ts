@@ -248,6 +248,12 @@ export class EditorApp {
   showPane: (pane: string) => void = () => {};
   /** Palette workspace: build, entities or environment. */
   paletteWs = 'build';
+  /** The palette pane shown (`data-pane`). */
+  palettePane = 'parts';
+  /** What the inspector's part with nothing selected follows: the mode, and Ground's Roads tab (its paths list). */
+  get modeKey(): string {
+    return this.paletteWs === 'environment' && this.palettePane === 'paths' ? 'environment:paths' : this.paletteWs;
+  }
   spawnYaw = 0;
   scenarioYaw = 0;
   readonly logic: LogicPanel;

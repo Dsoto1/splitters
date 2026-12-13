@@ -227,6 +227,7 @@ export class PaletteBuilder {
       const btn = all.find((b) => b.dataset.pane === pane && b.dataset.ws === this.app.paletteWs) ?? all.find((b) => b.dataset.pane === pane);
       if (!btn) return;
       this.app.paletteWs = btn.dataset.ws!;
+      this.app.palettePane = pane;
       for (const b of all) {
         b.hidden = b.dataset.ws !== this.app.paletteWs;
         b.classList.toggle('on', b === btn);

@@ -259,8 +259,7 @@
           <button id="ed-props-btn" class="tab" data-ws="props" title="Props: furniture, clutter and dressing by theme; lights and liquids">Props</button>
           <button id="ed-entities-btn" class="tab" data-ws="entities" title="Gameplay: spawns, objectives and pickups, NPCs, vehicles, doors, logic objects and traps"><span class="wide">Gameplay</span><span class="narrow">Game</span></button>
           <button id="ed-logic-btn" class="tab" data-ws="logic" title="Scenario logic: objectives, variables, timers, rules (L)">Logic</button>
-          <button id="ed-env-btn" class="tab" data-ws="environment" title="Environment: paint, plants and terrain; sky, backdrop and border"><span class="wide">Environment</span><span class="narrow">Env</span></button>
-          <button id="ed-paths-btn" class="tab" data-ws="paths" title="Paths: roads, streets and trails, the track for NPC traffic, AI routes and drop routes">Paths</button>
+          <button id="ed-env-btn" class="tab" data-ws="environment" title="Ground: terrain, plants, roads and rivers; sky, backdrop and border; paint">Ground</button>
         </div>
         <div id="ed-design-bar" class="ed-design-bar" role="group" aria-label="Structure Designer">
           <button id="ed-design-back" type="button" title="Back to the map (asks first if there are unsaved changes; the map's copies change only on Save)">◀ <span class="wide">Back to map</span><span class="narrow">Map</span></button>
@@ -299,14 +298,14 @@
             <button class="tab" data-ws="props" data-pane="props" data-cat="props" title="Props by theme: home &amp; town, industrial, sci-fi, medieval, dungeons, western, ancient" hidden>Props</button>
             <button class="tab" data-ws="entities" data-pane="entities" data-cat="gameplay" title="Gameplay: spawns, game-mode objectives and pickups" hidden>Gameplay</button>
             <button class="tab" data-ws="entities" data-pane="npcs" data-cat="npcs" title="NPCs: soldiers, squads and spawners" hidden>NPCs</button>
-            <button class="tab" data-ws="entities" data-pane="vehicles" data-cat="vehicles" title="Vehicles &amp; turrets: parked vehicles, turrets and gunships (the track for NPC traffic is in Paths)" hidden>Vehicles</button>
+            <button class="tab" data-ws="entities" data-pane="vehicles" data-cat="vehicles" title="Vehicles &amp; turrets: parked vehicles, turrets and gunships (the track for NPC traffic is in Ground → Roads)" hidden>Vehicles</button>
             <button class="tab" data-ws="entities" data-pane="scenario" data-cat="objects" title="Objects &amp; logic: doors, buttons, triggers, lifts, platforms, destructibles and traps" hidden>Objects</button>
             <button class="tab" data-ws="props" data-pane="lights" data-cat="lights" title="Lights &amp; FX: lamps, neon, fire and liquids" hidden>Lights</button>
-            <button class="tab" data-ws="environment" data-pane="paint" data-cat="paint" title="Paint: materials and tints for any surface" hidden>Paint</button>
+            <button class="tab" data-ws="environment" data-pane="terrain" data-cat="terrain" title="Terrain: sculpt and paint open ground; ramps, plateaus and the auto-paint rules" hidden>Terrain</button>
             <button class="tab" data-ws="environment" data-pane="plants" data-cat="nature" title="Nature: trees, rocks and plants, and the Environment brush" hidden>Nature</button>
-            <button class="tab" data-ws="environment" data-pane="terrain" data-cat="terrain" title="Terrain: sculpt and paint open ground" hidden>Terrain</button>
+            <button class="tab" data-ws="environment" data-pane="paths" data-cat="terrain" title="Roads &amp; rivers: roads, streets, trails and rivers, the track for NPC traffic, AI routes and drop routes" hidden>Roads</button>
             <button class="tab" data-ws="environment" data-pane="sky" data-cat="sky" title="Sky: sky, distant scenery, haze and the border round the map" hidden>Sky</button>
-            <button class="tab" data-ws="paths" data-pane="paths" data-cat="terrain" title="Paths: roads, streets, trails and walkways, the track for NPC traffic, AI routes and drop routes" hidden>Paths</button>
+            <button class="tab" data-ws="environment" data-pane="paint" data-cat="paint" title="Paint: materials and tints for any surface" hidden>Paint</button>
           </div>
           <div class="ed-search-row">
             <input id="ed-search" type="search" placeholder="Search all pieces… ( / )" autocomplete="off" spellcheck="false" aria-label="Search the palette: names, themes and packs" />
