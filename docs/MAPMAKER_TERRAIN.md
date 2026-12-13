@@ -7,7 +7,7 @@ QUEUE plan item 3b, phase 5 "Terrain, as the Ground workspace". The owner, 2026-
 ## In short
 
 - **Six slices, one landing each**, in the order the maps need them: T1 the brush ring and brushes that do what they show, T2 ramps and plateaus, T3 auto-paint rules, T4 lakes to a height, T5 rivers along a path, T6 the Ground workspace. Terraces, erosion, noise stamps and the slope clamp come after.
-- **T1 and T2 need no map format number** and touch almost none of lane A's files, so they can start at once. **T1's first landing is built** (`wip/terrain-1`, 2026-12-12): Falloff, the ring that shows the brush, Alt picks, every brush without the browser, and a Flatten that ends exactly on its height. T3 to T5 each add a little to the map format (numbers claimed in HANDOFF first).
+- **T1 and T2 need no map format number** and touch almost none of lane A's files, so they can start at once. **T2 is built** (`wip/terrain-2`, 2026-12-13: the Ramp and Plateau tools). **T1's first landing is built** (`wip/terrain-1`, 2026-12-12): Falloff, the ring that shows the brush, Alt picks, every brush without the browser, and a Flatten that ends exactly on its height. T3 to T5 each add a little to the map format (numbers claimed in HANDOFF first).
 - **Everything grows a tool we have**: the sculpt brushes (`applyBrush`), Fit ground, the Paths tool that already lays roads into the ground, the water entity. Nothing new stands beside an old tool left derelict.
 - **T6 is the only slice that meets lane A's files** (the workspace bar). It goes last, or with the other workspace moves if the owner takes that step of the fast track.
 
@@ -86,6 +86,14 @@ A held Raise stepped 41 times in MapMaker on the built game, in the cloud contai
 - **Plateau**: a level pad at a storey height. It snaps to the bay grid in plan and to storey levels in height, and banks out like Fit ground. It is the building site made before the building (Fit ground stays for after).
 - Both as actions without the browser.
 - Checks: bots path up a ramp at the limit and not beyond it; a plateau is exact and its bank stays inside the blend; an e2e check; pictures.
+
+**Built (`wip/terrain-2`, 2026-12-13, on `wip/terrain-1b`).** Two tools at the end of the Terrain tab's brush row.
+- **Ramp**: press at the foot, drag to the top, let go. A straight grade from the foot's height to the top's, as wide as the ring (twice the Radius slider), banked 6 m into the ground at its sides and ends. The line under the view says length, rise and slope while dragging, and "players and bots can walk it" or "too steep to walk (over 50°): make it longer". 50° is the player's limit and the bots' navigation limit, the same number in the sim.
+- **Plateau**: drag a rectangle. Its edges go to bay lines (4 m), at least one bay; its height is the storey level (4 m steps) nearest the ground at the first corner, or the height typed in the Flatten height box. The line says size, height, level and how many points go up or down.
+- Each is one undo step. Props standing on the ground they move are bedded again, as Fit ground does.
+- Without the browser: `MapActions.ramp({from, to, width, fromY?, toY?, blend?})`, `MapActions.plateau({from, to, y?, snap?, blend?})`, and the step ops `ramp` and `plateau` (docs/MAPMAKER_BUILD_TOOL.md). `rampInfo` and `plateauInfo` give the numbers without changing the map.
+- Checks: `packages/shared/test/groundShapes.test.ts` (the grade, landings and banks; refusals; bots find no path to a sheer mesa, find one with a walkable ramp and none with a 56° one; the plateau's snapping and level); three checks in the e2e flow `canyon`; pictures.
+- **Not built:** the verdict for vehicles. The sim has no slope limit for vehicles (they climb by traction), so there is no number to hold a ramp against; it needs a measured limit per vehicle first. No card: the numbers are in the line under the view.
 
 ### T3 Auto-paint rules, saved with the map (M, a format number)
 
