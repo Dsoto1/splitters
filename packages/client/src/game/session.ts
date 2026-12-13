@@ -47,9 +47,6 @@ import {
   type GameEvent,
   rouletteOn,
   builtInLook,
-  cockpitEye,
-  mountToWorld,
-  firingSeat,
   viewDirection,
   thirdPersonCamera,
   thirdPersonAim,
@@ -203,7 +200,7 @@ import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape,
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
-import { onPadPress } from '../inputMode.ts';
+import { onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
@@ -213,6 +210,7 @@ import { splitHud } from './couch.ts';
 import { couchSeats, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { MountState, type ClientMount } from './mountState.ts';
+import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
 import { ownBodyDrawn } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
@@ -302,7 +300,8 @@ import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.
 import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
 import { currentFrameCap, loadFirstPersonMode } from './graphicsSettings.ts';
 import { bothGunsFired, gunPan, reloadDipAmount, shotGun } from './pairView.ts';
-import { VehicleCamera, rayBoxExit } from './vehicleCamera.ts';
+import { VehicleCamera } from './vehicleCamera.ts';
+import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
 import { matchGoal } from './matchGoal.ts';
 import { TAB_SLOWING_TEXT, TabToll } from './tabToll.ts';
 import { KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
@@ -4140,6 +4139,8 @@ export class GameSession {
     if (n <= 1) return;
     const pads = defaultPads(n, standardPads());
     this.input.padChoice = pads[0]!;
+    // (Their key hints go by their own device from here: inputMode.ts hintMode.)
+    setFirstPad(pads[0]!);
     const { boxes, undo } = splitHud(n);
     this.undoSplit = undo;
     this.view.setSeats(n);
@@ -4162,6 +4163,8 @@ export class GameSession {
       squadMate: (slot, hud) => ({ slot, name: hud.name(slot), look: this.looks.get(slot), hp: this.hp.get(slot) ?? 1, alive: this.alive.get(slot) ?? true }),
       portraitOf: (look) => this.opts.portraitOf?.(look) ?? Promise.reject(new Error('no portraits')),
       objectivePoint: () => this.objectivePoint,
+      useWorld: () => this.useWorld(),
+      mounts: () => this.mounts?.mounts ?? null,
       freeBounds: () => this.freeBounds,
       muted: (slot) => this.mutes.has(this.hud.rosterOf(slot)?.name),
       health: (slot) => this.hp.get(slot),
@@ -4186,6 +4189,7 @@ export class GameSession {
     this.undoSplit?.();
     this.undoSplit = null;
     this.input.padChoice = 'first';
+    setFirstPad('first');
     this.input.onMenu = null;
     this.pauseAsk = null;
     this.view.setSeats(1);
@@ -4318,6 +4322,14 @@ export class GameSession {
     return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant };
   }
 
+  /** The match's world as a Use prompt needs it (usePrompt.ts), the same for every player on the screen; null before the map is in. */
+  private useWorld(): UseWorld | null {
+    const map = this.map;
+    const scenario = this.scenario;
+    if (!map || !scenario) return null;
+    return { map, scenario, covers: this.covers, ammoBoxes: this.ammoBoxes, mounts: this.mounts, tipped: (m, local) => this.tipped(m, local) };
+  }
+
   private updateScenarioHud(local: LocalPlayer, now: number): void {
     const map = this.map;
     const sc = this.scenario;
@@ -4338,53 +4350,12 @@ export class GameSession {
       return `${map.logic.timers[t[0]]?.name ?? 'Timer'} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     }));
 
-    // Use prompt: get out, get in, or the button or door in front of the player.
+    // Use prompt: get out, get in, or the button or door in front of the player (usePrompt.ts: one rule for every
+    // player on the screen).
     const myTeam = this.hud.team(this.slot)?.id ?? (this.rules?.mode === 'core.coop' ? 'players' : null);
-    const target = local.alive ? pickUsable(map, local.eye, this.input.yaw, this.input.pitch, (i) => sc.usable(i, myTeam)) : null;
-    const e = target === null ? undefined : map.entities[target];
-    // Your planted shield beside you: Use takes it back (before the rest, as the server asks it first: Match.takeShield).
-    const shield = local.alive && !this.seat ? (this.covers?.mineInReach(this.slot, local.state.pos) ?? null) : null;
-    const box = local.alive && !this.seat ? (this.ammoBoxes?.inReach(local.state.pos) ?? null) : null;
-    const supply = local.alive && !this.seat && !box ? (this.mounts?.resupplyInReach(local.state.pos) ?? null) : null;
-    const enter = local.alive && !this.seat && !supply && !box ? this.mounts?.enterable(local.state.pos) : null;
-    // (Touch's Use button: anything Use acts on here. A full vehicle or a locked door it can't, so it stays away.)
-    this.useHere = local.alive && (!!this.seat || local.state.zip !== undefined || target !== null || !!shield || !!box || !!supply || !!enter || (!this.seat && !enter && local.ziplines.length > 0 && !!grabZipline(local.ziplines, local.state.pos, this.input.yaw, local.team())));
-    let full: { def: { displayName: string } } | null = null;
-    if (local.alive && this.seat) {
-      const m = this.mounts?.mounts.get(this.seat[0]);
-      const drives = !!m && m.def.kind === 'vehicle' && !m.def.airplane && VehicleCamera.drives(m.def, this.seat[1]);
-      // A rigid vehicle on its side or roof: jump rolls it back onto its wheels (wheelPhysics.ts tippedOver).
-      const hint = drives && this.tipped(m) ? { key: hintKey('vehicleUp'), text: 'Flip back' } : drives ? { key: hintKey('vehicleCamera'), text: this.vehicleCam.viewFor(m.def) === 'cockpit' ? 'Chase camera' : 'Cockpit view' } : undefined;
-      this.hud.setPrompt(m?.def.airplane ? `Jump out (${hintKey('use')} or ${hintKey('vehicleUp')}), then ${hintKey('jump')} to open your parachute` : `Get out of the ${m?.def.displayName ?? 'vehicle'}`, false, hint);
-    } else if (local.alive && local.state.zip !== undefined) {
-      const two = local.weapon && !oneHanded(local.weapon);
-      const off = `${hintKey('jump')} or ${hintKey('use')}`;
-      this.hud.setPrompt(two ? `Zipline: ${off} to let go (sidearm or blade to shoot)` : `Zipline: ${off} to let go`);
-    } else if (local.alive && !this.seat && !enter && local.ziplines.length && grabZipline(local.ziplines, local.state.pos, this.input.yaw, local.team())) {
-      this.hud.setPrompt('Grab the zipline');
-    } else if (shield) {
-      this.hud.setPrompt(`Take back your ${weaponByCode(shield.kind)?.displayName ?? 'shield'}`);
-    } else if (box) {
-      // Beside an ammo box: Use resupplies (the server's rule, Match.resupplyAtBox).
-      this.hud.setPrompt(this.holdUse ? null : `Hold to resupply from the ammo box (${box.uses} left)`);
-    } else if (supply) {
-      // At the Supply Buggy's back: Use resupplies instead of getting in (the server's rule, Match.resupplyAtMount).
-      this.hud.setPrompt(this.holdUse ? null : supply.supply > 0 ? `Hold to resupply from the ${supply.def.displayName} (${supply.supply} left)` : `The ${supply.def.displayName} is out of supplies`, supply.supply <= 0);
-    } else if (enter) {
-      const seat = enter.mount.def.seats[enter.seat]!;
-      const verb = seat.role === 'driver' ? (enter.mount.def.kind === 'vehicle' ? 'Drive' : 'Use') : seat.role === 'gunner' ? 'Man the gun on' : 'Ride in';
-      this.hud.setPrompt(`${verb} the ${enter.mount.def.displayName}`);
-    } else if (local.alive && !this.seat && (full = this.mounts?.fullInReach(local.state.pos) ?? null)) {
-      // In reach but every seat is taken: say so (Use does nothing here).
-      this.hud.setPrompt(`The ${full.def.displayName} is full`, true);
-    } else if (local.alive && !local.state.grounded && !local.state.chute && local.state.velY < -CHUTE.armSpeed && local.jetFuel === null && heightAboveGround(local.physics, local.state.pos, CHUTE.minHeight) === null) {
-      this.hud.setPrompt(local.glider ? `Open your glider (${hintKey('jump')})` : `Open your parachute (${hintKey('jump')})`);
-    } else if (local.state.chute) this.hud.setPrompt(local.state.chute === CHUTE_GLIDER ? `Gliding: ${hintKey('forward')} faster, ${hintKey('back')} slower, crouch to let go` : `Parachute: steer with ${moveKeys()}, crouch to cut away`);
-    else if (e?.kind === 'button') this.hud.setPrompt(sc.state(target!)?.[0] === 0 ? 'Not working' : e.label || 'Press', sc.state(target!)?.[0] === 0);
-    else if (e?.kind === 'door') {
-      const [open, locked] = sc.state(target!) ?? [0, 0];
-      this.hud.setPrompt(locked ? 'Locked' : open > 50 ? 'Close' : 'Open', locked === 1);
-    } else this.hud.setPrompt(null);
+    const use = usePrompt(this.useWorld()!, { local, slot: this.slot, yaw: this.input.yaw, pitch: this.input.pitch, team: myTeam, seat: this.seat, holding: !!this.holdUse, key: (a) => hintKey(a), moveKeys, vehicleView: (def) => this.vehicleCam.viewFor(def) });
+    this.useHere = use.useHere;
+    this.hud.setPrompt(use.text, use.denied, use.hint);
 
     // Marker for the first active objective that points at something.
     const marked = map.logic.objectives.find((o, i) => o.marker && OBJECTIVE_STATES[sc.objectives[i] ?? 0] === 'active');
@@ -4585,6 +4556,16 @@ export class GameSession {
   private mannedTurret(): number | null {
     const m = this.seat ? this.mounts?.mounts.get(this.seat[0]) : undefined;
     return m?.def.kind === 'turret' ? m.index : null;
+  }
+
+  /** Split screen: the turrets the screen's other players gun, each with its player's seat (none: undefined). */
+  private seatTurrets(): ReadonlyMap<number, number> | undefined {
+    let out: Map<number, number> | undefined;
+    for (const o of this.others) {
+      const t = o.mannedTurret();
+      if (t !== null) (out ??= new Map()).set(t, o.index);
+    }
+    return out;
   }
 
   /**
@@ -4802,8 +4783,8 @@ export class GameSession {
   }
 
   /** Your rigid vehicle is on its side or roof and still: jump flips it back (predicted state, else the snapshots'). */
-  private tipped(m: ClientMount): boolean {
-    const v = this.local?.vehicle;
+  private tipped(m: ClientMount, local: LocalPlayer | null = this.local): boolean {
+    const v = local?.vehicle;
     if (v && v.mount === m.index) return tippedOver(v.state);
     const t = rigidOf(m.def);
     if (!m.susp || !t) return false;
@@ -5178,17 +5159,17 @@ export class GameSession {
       // Seated: the camera rides the vehicle (cockpit or chase, see VehicleCamera); seat guns replace your own weapon.
       this.mounts?.smooth(dt);
       this.drawPredictedVehicle(dt);
+      // (Split screen: each other player's own predicted vehicle too.)
+      for (const o of this.others) o.drawVehicle(dt);
       // Vehicles are posed before the camera, so a cockpit view rides the model drawn this frame (no lag, no jitter).
-      if (this.mounts) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret());
+      if (this.mounts) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret(), this.seatTurrets());
       const ride = local.alive && this.seat ? this.mounts?.mounts.get(this.seat[0]) : undefined;
       const seatDef = ride?.def.seats[this.seat?.[1] ?? 0];
       // The gun this seat fires: its own, or (the driver) an empty gunner seat's marked driverFires (the Tank's cannon).
-      const gunSeat = ride && this.seat ? firingSeat(ride.def, this.seat[1], (i) => (ride.seats[i] ?? -1) >= 0 && ride.seats[i] !== this.slot) : null;
-      const gunWeapon = gunSeat === null ? undefined : ride!.def.seats[gunSeat]?.weapon;
-      const seatGun = gunWeapon ? CORE_WEAPONS[gunWeapon] : undefined;
-      const handsBusy = !!seatDef && (seatDef.role === 'driver' || !!seatDef.weapon || !!ride?.def.airplane);
+      // (rideSeat.ts: the same rule for every player on the screen.)
+      const { gunSeat, seatGun, handsBusy, unarmed } = seatHands(ride, this.seat?.[1] ?? 0, this.slot);
       local.seatGun = seatGun ?? null;
-      local.unarmed = (seatDef?.role === 'driver' && !seatGun) || !!ride?.def.airplane;
+      local.unarmed = unarmed;
       const weapon = local.alive && !handsBusy ? local.weapon : undefined;
       const ready = local.raiseTicks === 0 && local.reloadTicks === 0;
       const zoomed = !!weapon?.view.zoomFov && this.input.zooming && ready;
@@ -5220,45 +5201,8 @@ export class GameSession {
       // Full-body first person stands your character under the camera only while the camera is your own eyes.
       this.view.firstPersonEye = false;
       if (ride && seatDef) {
-        const seatIndex = this.seat![1];
-        const feet = mountToWorld(ride.shown.pos, ride.shown.yaw, seatDef.offset);
-        const body = ride.body.handle;
-        // The chase camera's ray ignores the ride's own box (it starts above it, but you can look up from under it).
-        const cast = (from: Vec3, dir: Vec3, len: number): number | null => {
-          let start = 0;
-          for (let i = 0; i < 4; i++) {
-            const o = { x: from.x + dir.x * start, y: from.y + dir.y * start, z: from.z + dir.z * start };
-            const hit = local.physics.raycastHit(o, dir, len - start);
-            if (!hit) return null;
-            if (hit.handle !== body) return start + hit.dist;
-            const exit = rayBoxExit(o, dir, { x: ride.pos.x, y: ride.pos.y + ride.def.half[1], z: ride.pos.z }, ride.def.half, ride.yaw);
-            start += Math.max(hit.dist, exit ?? 0) + 0.05;
-            if (start >= len) return null;
-          }
-          return null;
-        };
-        const pose = this.vehicleCam.update(
-          dt,
-          {
-            def: ride.def,
-            index: ride.index,
-            seat: seatIndex,
-            pos: ride.shown.pos,
-            yaw: ride.shown.yaw,
-            vel: ride.vel,
-            tilt: this.view.mountTilt(ride.index),
-            cockpitEye: this.view.mountPoint(ride.index, cockpitEye(ride.def, seatIndex)) ?? mountToWorld(ride.shown.pos, ride.shown.yaw, cockpitEye(ride.def, seatIndex)),
-            levelEye: mountToWorld(ride.shown.pos, ride.shown.yaw, cockpitEye(ride.def, seatIndex)),
-            // A real seat: a seated head height over the cushion (the sim's crouching eye); otherwise standing, or
-            // ducked down where you stand (crouch in a standing place that isn't the wheel: Match's rideCrouch).
-            seatEye: seatDef.seated
-              ? mountToWorld(ride.shown.pos, ride.shown.yaw, cockpitEye(ride.def, seatIndex))
-              : { x: feet.x, y: feet.y + (this.input.crouchOn && seatDef.role !== 'driver' && !ride.def.airplane ? STANCES[1].eye : PLAYER.eyeHeight), z: feet.z },
-          },
-          this.input,
-          cast,
-          fov,
-        );
+        // (rideSeat.ts: the ride as the camera reads it, and a ray that passes through the ride's own box.)
+        const pose = this.vehicleCam.update(dt, rideFrame(ride, this.seat![1]!, this.view, this.input.crouchOn), this.input, rideCast((o, d, len) => local.physics.raycastHit(o, d, len), ride), fov, this.view.viewZoom);
         this.rideView = pose.mode;
         this.view.setCockpit(pose.mode === 'cockpit' ? ride.index : null);
         this.view.setCamera(pose.pos, pose.yaw, pose.pitch, pose.fov, pose.roll);
@@ -5429,22 +5373,14 @@ export class GameSession {
     if (this.mounts) {
       const manned = this.seat ? this.mounts.mounts.get(this.seat[0]) : undefined;
       this.hud.setVehicle(manned?.alive ? { name: manned.def.displayName, pct: manned.health, burning: manned.def.kind === 'vehicle' && mountDamageState(manned.health / 100, manned.burning) === 'burning' } : null);
-      // Health bars over damaged vehicles and turrets in sight.
+      // Health bars over damaged vehicles and turrets in sight (rideSeat.ts: every player's own, in their own view).
       const cam = this.view.cameraPosition();
-      const bars: { id: number; x: number; y: number; pct: number }[] = [];
-      for (const m of this.mounts.mounts.values()) {
-        if (!m.alive || m.health >= 100 || m === manned) continue;
-        const top = { x: m.shown.pos.x, y: m.shown.pos.y + m.def.half[1] * 2 + 0.6, z: m.shown.pos.z };
-        if (Math.hypot(top.x - cam.x, top.y - cam.y, top.z - cam.z) > 50) continue;
-        const at = this.view.project(top);
-        if (at) bars.push({ id: m.index, x: at.x, y: at.y, pct: m.health });
-      }
-      this.hud.setVehicleBars(bars);
+      this.hud.setVehicleBars(vehicleBars(this.mounts.mounts.values(), manned, cam, (p) => this.view.project(p)));
       // Engines run while anyone rides: yours unpositioned, the nearest others' from where they are.
       if (!document.hidden) this.engineSound.update(this.mounts.mounts.values(), manned?.alive ? manned.index : null, cam, performance.now());
       else this.engineSound.stop();
       if (!document.hidden) this.weatherSound.update(this.view.weather.current, this.view.weather.stats.shelter, performance.now());
-      if (!local) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret());
+      if (!local) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret(), this.seatTurrets());
     }
     this.hud.setStatusTint(statusColor(this.local?.alive ? this.localStatus : 0));
     this.hud.setFrost(!!this.local?.alive && !!this.local.iced, reduceFlashing());
@@ -5480,6 +5416,16 @@ export class GameSession {
     // Your own canopy in first person (third person draws it over your character).
     this.view.updateLocalCanopy(local?.alive && !self && !this.seat && local.state.chute ? this.drawnPos : null, this.input.yaw, local?.state.chute ?? 0);
     this.view.updateLocalTrolley(local?.alive && !self && !this.seat && local.state.zip !== undefined ? this.drawnPos : null, local?.state.zip, local?.scale ?? 1);
+    // Split screen: another player riding with the chase camera sees their own character too (drawn for every view:
+    // GameView.setSeatSlots), on its seat and turned where they look now.
+    if (this.others.length) {
+      this.view.setSeatSlots([this.slot, ...this.others.map((o) => (o.bodyDrawn ? -1 : o.slot))]);
+      for (const o of this.others) {
+        const look = o.bodyDrawn ? o.seat.input : null;
+        const body = look ? poses.find((p) => p.slot === o.slot && p.alive) : undefined;
+        if (look && body) Object.assign(body, { yaw: look.yaw, pitch: look.pitch });
+      }
+    }
     // Hostage Rescue: the hostages walk about like everyone else.
     const hostages = this.modeHud?.hostagePoses() ?? [];
     const tAvatars = perfProbe.on ? performance.now() : 0;

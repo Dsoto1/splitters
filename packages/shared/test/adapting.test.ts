@@ -294,6 +294,24 @@ describe('fitted stairs', () => {
     expect([...only(mid).def.building.storeys[1]!.bays].sort()).toEqual(['1,1', '1,2', '1,3', '1,4', '2,1', '2,2', '2,3', '2,4']);
     expect(buildingChecks(only(mid).def.building)).toEqual([]);
   });
+  it('a Room dragged over an upper level walls the stair landing\'s open sides: no side of the storey left open', () => {
+    let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 5 }, 0));
+    doc = run(doc, openingCommand(doc, { bay: [3, 2], side: 'S' }, 0, 'door'));
+    doc = run(doc, stairCommand(doc, 5, 3, 0, 'straight', 'N'));
+    const up = () => only(doc).def.building.storeys.find((q) => q.z === 1)!;
+    // The landing alone: its sides are open.
+    expect(Object.values(up().edges ?? {})).toContain('open');
+    doc = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 5, y1: 5 }, 1));
+    expect(buildingsOn(doc)).toHaveLength(1);
+    expect(up().bays.length).toBe(16);
+    expect(Object.values(up().edges ?? {})).not.toContain('open');
+    expect(buildingChecks(only(doc).def.building)).toEqual([]);
+    // A Floor drawn the same way leaves the landing's sides as they were (a terrace).
+    let terrace = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 5 }, 0));
+    terrace = run(terrace, stairCommand(terrace, 5, 3, 0, 'straight', 'N'));
+    terrace = run(terrace, roomCommand(terrace, { x0: 2, y0: 2, x1: 5, y1: 5 }, 1, 'floor'));
+    expect(Object.values(buildingsOn(terrace)[0]!.def.building.storeys.find((q) => q.z === 1)!.edges ?? {})).toContain('open');
+  });
   it('an outside stair up a wall to a door on the floor above: the upper wall stays, the landing is open, the checks pass, bots climb it into the room', () => {
     // A house four bays square, two storeys; a metal stair outside its east wall, a door from its landing on Level 1.
     let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 5 }, 0));
