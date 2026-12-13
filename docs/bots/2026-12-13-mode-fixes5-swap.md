@@ -6,14 +6,15 @@ swap for the owner to queue (docs/bots/2026-12-12-mode-fixes1.md, "Not done").
 
 ## What changed
 
-- **When:** every round of these modes has a winner, so first to N takes at most 2N - 1 rounds. The sides swap after
-  half of those, rounded up: after round ceil((2N - 1) / 2) = N (sim/modes/sides.ts `sidesSwapAfter`). First to 4
-  (Match Setup's suggestion since fix 1): after round 4 of a possible 7, the owner's own example. The modes' own
-  standard, first to 7: after round 7 of 13. No score limit: no half to find, no swap.
-  - Why N and not N - 1 (after round 3, as Counter-Strike swaps after 15 of 30 for first to 16): it is the midpoint
-    the owner named, and it keeps "decided before the half, no swap": a 4-0 sweep ends the match at the half. With
-    N - 1 every match would see both sides (nobody reaches 4 in 3 rounds), which matters on the one-sided maps below
-    (21 of 50 Hostage matches end 4-0). That is a one-line change in `sidesSwapAfter` if the owner prefers it.
+- **When: after round N - 1 of first to N** (sim/modes/sides.ts `sidesSwapAfter`; owner, 2026-12-13, after the
+  first measurement below: "swap one round earlier so every hostage match plays both sides"). Every round has a
+  winner, so first to N takes at most 2N - 1 rounds; nobody can reach N in N - 1, so every match plays both sides, a
+  3-0 included. First to 4 (Match Setup's suggestion since fix 1): after round 3 of a possible 7. The modes' own
+  standard, first to 7: after round 6 of 13. First to 1: no swap. No score limit: no half to find, no swap. Bomb
+  and Hostage alike.
+  - The first build swapped after round N (ceil((2N - 1) / 2), the owner's first example: after round 4 of 7); a
+    4-0 then ended the match before the half (21 of 50 Hostage matches, 7 of 50 Bomb). The measurement of that build
+    is kept below ("Measured: swap after round N"), then the re-measure of the final rule.
 - **The roles** (`attackers` / `defenders`, `rescuers` / `guards`) are by round: the first team's in the first half,
   the second's after. The bomb is handed to the new attackers; only they plant, pick it up and the defenders defuse;
   the round's win conditions read the living by side (the team order no longer stands for the sides).
@@ -28,7 +29,7 @@ swap for the owner to queue (docs/bots/2026-12-12-mode-fixes1.md, "Not done").
 - **Players are told:** a `sides` event at the start of the first round after the swap; the HUD shows "Sides swap:
   you are now attacking" / "defending" (Hostage: "rescuing the hostages" / "guarding the hostages") for 4 s, the
   same kind of line as the mode's others (no sound of its own, no flash: reduce-flashing has nothing to calm). The
-  round line now says your side ("Round 5 · Attack · 3 v 4 standing"; Hostage: Rescue / Guard). The bomb and hostage
+  round line now says your side ("Round 4 · Attack · 3 v 4 standing"; Hostage: Rescue / Guard). The bomb and hostage
   markers, lines and the announcer's "attackers / defenders win" follow the side from the snapshot's `sd`.
 - **Wire:** `ModeSnapshot.sd` (1 once swapped; absent before) and the `sides` event; `PROTOCOL_VERSION` stays 5
   (docs/MULTIPLAYER_PROTOCOL.md, section 36).
@@ -40,7 +41,7 @@ swap for the owner to queue (docs/bots/2026-12-12-mode-fixes1.md, "Not done").
 - **Measuring:** `tools/bots/modes.ts` read the attackers as `teams[0]` for its near-the-objective counts; it now reads
   `sd`. Nothing else in it changed.
 
-## Measured
+## Measured: swap after round N (the first build)
 
 `tools/bots/modes.ts` on the review's maps, seeds 1–10, set up as Match Setup starts a match (first to 4, the time by
 size): Bomb on Crossroads, Sandgate (8v8), Diamond Park, Iron Tide, Shingle Point (12v12); Hostage on Crossroads,
@@ -116,19 +117,45 @@ swap), so every difference is in rounds 5–7. "Attack" is the side planting or 
   look in MapMaker at the assault side's ways to the sites (not measured here: why).
 - **Runway Nine (Hostage):** rescuers win 95–98 % of rounds; nearly every match ends 4-0 before the swap. Worth
   a look at where its hostages, rescue zone and guards' spawns sit (not measured here: why).
-- **Iron Tide (Hostage):** guards win about 90 %; rescues are rare (fix 1 note: the leader's goal isn't kept, 69 % of
-  rounds to the clock). With the swap, more of its matches run long and three hit the clock.
+- **Iron Tide (Hostage):** guards win about 90 %. The cause is the map's layout, not the leaders (see "Hostage
+  leaders" below): its four hostages stand 3-27 m from the guards' spawns (z 45; hostages at x 17.5, z 48-72), while
+  the rescuers spawn on the rescue zone, about 155 m away (z -106). Every leader in the sample was shot within 7 s of
+  taking a hostage, 3 % of the way home. Worth moving the hostages (or the guards' spawns) apart in MapMaker, or a
+  rescue zone nearer; with the swap, more of its matches run long and three hit the clock.
 - **Spawn counts by side:** a map whose two teams have different spawn counts (Ironhold Prison: 12 inmates, 10 guards)
   gives each team the other's after the swap; Match Setup's team sizes match the map's, so no team is short, but a
   host setting uneven teams by hand on such a map swaps into the other side's count (the made-up spawns cover a
   shortfall).
 
+## Hostage leaders (the lead's rec, 2026-12-13: fix the leader problem behind Iron Tide if it is generic)
+
+Mode fix 1 put Iron Tide's rescues down to the leader not keeping to its goal ("left behind a round 0.7: the leader
+stopped to fight or died"). Measured how each lead ends (new `tools/bots/hostageLeads.ts`: Match Setup's match, 8
+minutes, seeds 1-2, every hostage a rescuer starts leading followed to the end):
+
+| Map | Leads | Rescued | Leader shot | Left behind, leader alive | Lead (median) | Way home covered (median) |
+|---|---|---|---|---|---|---|
+| Iron Tide | 10 | 0 | 10 | 0 | 7 s | 3 % |
+| Dockside Depot | 14 | 4 | 5 | 0 | 13 s | 26 % |
+| Crossroads | 18 | 8 | 5 | 0 | 17 s | 92 % |
+
+(Leads still running when a round ended are not counted in the last four columns.) **No leader left its hostage
+behind alive**: a lead ends when the leader is shot. So "keep to the goal" (a leader's goal with `push`) has nothing
+to fix. On Iron Tide the leader is shot beside the guards' spawn, where the hostages stand: that is the map (map
+notes above). **Not built**, as more than a small fix and of unmeasured value: escorts. Today a rescuer with no
+waiting hostage left goes back to roaming, so nobody covers a leader; an escort rule (the rest of the rescuers go with
+the nearest led hostage, as CTF's escorts go with a carrier: `ctfBots.ts`) would be a goal change in hostage.ts's
+`botGoal` plus a share of escorts in the playbook, then 30+ matches a map to see whether leaders live longer, on
+Dockside and Crossroads where leads get going; on Iron Tide it would not reach far while the hostages stand at the
+guards' spawn.
+
 ## Tests
 
-`packages/shared/test/sidesSwap.test.ts` (new, 7 tests): the swap point for first to 1, 4 and 7 and none without a
-limit; for Bomb and for Hostage, on a three-room map with each team's spawns at its end: no swap in rounds 1–4, then
-in round 5 the `sides` event naming the second team, its players at the attackers' end and the first team's at the
-defenders', `sd` 1, the scores unchanged, the attack trips the second team's from the attackers' end, the bomb in the
-second team's hands, and a round won by the new attackers counted for them; a match decided 4-0 ends with no swap; a
-handoff checkpoint of 3–2 resumes in round 6 with the second team attacking. Without the change 5 of the 7 fail (the
-4-0 one guards against a swap after the match is decided). The Bomb, Hostage, modes and handoff tests pass unchanged.
+`packages/shared/test/sidesSwap.test.ts` (new, 9 tests): the swap point (first to 2, 4 and 7: after round 1, 3, 6;
+none for first to 1 or without a limit); for Bomb and for Hostage, on a three-room map with each team's spawns at its
+end: no swap in rounds 1-3, then in round 4 the `sides` event naming the second team, its players at the attackers'
+end and the first team's at the defenders', `sd` 1, the scores unchanged, the attack trips the second team's from the
+attackers' end, the bomb in the second team's hands, and a round won by the new attackers counted for them; a 3-0
+still swaps and the leader wins its fourth on the other side; first to 1 never swaps; a handoff checkpoint of 3-2
+resumes in round 6 with the second team attacking, and 2-0 in round 3 with the first. The Bomb, Hostage, modes and
+handoff tests pass unchanged.

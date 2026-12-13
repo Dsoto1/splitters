@@ -291,9 +291,9 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   first to 4 rounds, the time by team size (docs/bots/2026-12-12-mode-fixes1.md); the modes' own standard (servers,
   hosts) is first to 7, 25 min.
 - **Sides swap at half** (owner, 2026-12-13; sim/modes/sides.ts): the first team attacks (rescues) first. First to N
-  takes at most 2N - 1 rounds, so after round ceil((2N - 1) / 2) = N (first to 4: after round 4 of a possible 7;
-  first to 7: after round 7 of 13) the second team attacks for the rest of the match. A match decided by then
-  (4-0) ends without a swap; with no score limit there is no swap. At the swap:
+  takes at most 2N - 1 rounds, and nobody can reach N in N - 1: after round N - 1 (first to 4: after round 3 of a
+  possible 7; first to 7: after round 6 of 13) the second team attacks for the rest of the match, so every match
+  plays both sides, a 3-0 too. First to 1 and no score limit: no swap. At the swap:
   - the roles change and **each team keeps its rounds won**;
   - **spawns follow the role**: the attackers always start at the map's attackers' spawn points (the first team's),
     the defenders at the second team's (`ModeLogic.spawnTeam`; on shared spawns, each side takes the other's end);
