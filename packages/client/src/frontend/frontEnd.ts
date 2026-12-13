@@ -151,7 +151,7 @@ import { loadPerfOverlay, savePerfOverlay } from '../game/perfPrefs.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, saveReduceFlashing } from '../game/reduceFlashing.ts';
 import { ranksOn, saveRanksOn } from '../game/ranksSetting.ts';
 import { MIN_TOUCH_OPACITY, TOUCH_SIZES, TOUCH_SIZE_LABELS, saveTouchLayout, touchLayout, type TouchSize } from '../game/touchLayout.ts';
-import { AIM_LABELS, AIM_MODES, SHAKE_LABELS, SHAKE_LEVELS, combatPrefs, saveCombatPrefs, type AimMode, type ShakeLevel } from '../game/combatPrefs.ts';
+import { AIM_LABELS, AIM_MODES, CROUCH_LABELS, CROUCH_MODES, SHAKE_LABELS, SHAKE_LEVELS, combatPrefs, saveCombatPrefs, type AimMode, type CrouchMode, type ShakeLevel } from '../game/combatPrefs.ts';
 import { vibrationSupported } from '../game/rumble.ts';
 import { hitboxOverlayAllowed, loadHitboxOverlay, saveHitboxOverlay } from '../game/hitboxPrefs.ts';
 import { fetchGames, hubSetting, saveHub } from '../game/hub.ts';
@@ -4314,6 +4314,9 @@ export class FrontEnd {
     touchOpacity.addEventListener('change', () => saveTouchLayout({ opacity: Number(touchOpacity.value) }));
     const leftHanded = el('input', { id: 'opt-touch-left', type: 'checkbox', checked: tl.leftHanded });
     leftHanded.addEventListener('change', () => saveTouchLayout({ leftHanded: leftHanded.checked }));
+    // The crouch key: a toggle (the default) or held (core-feel review M2).
+    const crouchMode = el('select', { id: 'opt-crouch-mode' }, ...CROUCH_MODES.map((m) => el('option', { value: m, textContent: CROUCH_LABELS[m], selected: m === combat.crouch })));
+    crouchMode.addEventListener('change', () => saveCombatPrefs({ crouch: crouchMode.value as CrouchMode }));
     const shake = el('select', {}, ...SHAKE_LEVELS.map((l) => el('option', { value: l, textContent: SHAKE_LABELS[l], selected: l === combat.shake })));
     shake.id = 'opt-camera-shake';
     shake.addEventListener('change', () => saveCombatPrefs({ shake: shake.value as ShakeLevel }));
@@ -4405,6 +4408,7 @@ export class FrontEnd {
       ['Weapon wheel (right stick points, let go to switch)', 'Hold Y'],
       ['Use / throw', 'RB / hold LB'],
       ['Sprint / ping', 'L3 / D-pad up'],
+      ['Ping wheel, then quick messages · orders (leading a fireteam)', 'Hold D-pad up'],
       ['Pause menu (Menu again, or B, resumes)', 'Menu'],
       ['Scoreboard (while held)', 'View'],
       ['Whole map (a quick tap)', 'View'],
@@ -4529,6 +4533,7 @@ export class FrontEnd {
         row('Colour vision', colourVisionSel, 'Team colours that stay apart for colour-blind players, from the next match. Teams always wear a symbol too (▲ ●).'),
         row('Sound captions', captions, 'Gunfire, grenades, footsteps… shown on screen, for play with the sound off.'),
         row('Aim', aimMode, `Hold: aim down the sights or through a scope while the aim button is held (${keysFor('aim')}, or LT). Toggle: press it once to aim and again to stop; sprinting, changing weapons, getting in a vehicle or dying lets go, and a reload keeps it (the sights come back up). With a scope or optic in hand Shift holds your breath instead of letting go. Works the same with every scope and the Battle Rifle\'s optic. On a phone Toggle is the default (Controls → Touch has it too). Also in the pause menu.`),
+        row('Crouch', crouchMode, `Toggle: press ${keysFor('crouch')} once to crouch and again to stand. Hold: stay down while it is held and stand when you let go. Jumping or sprinting gets you up either way, and a slide from a sprint still starts with it. A controller's B and the touch Crouch button stay toggles.`),
         row('Camera shake', shake, 'How much the view shakes on its own: the jolt of a heavy shot, the kick when you are hit, blasts and crashes near you, and the view\'s gentle roll as you lean or ride a zipline. Reduced keeps about a third, Off none. Your weapon\'s recoil still climbs (it is where your rounds go). Reduce flashing keeps its own calmer limits on top. Also in the pause menu.'),
         ...(vibrationSupported()
           ? [

@@ -1720,7 +1720,9 @@ slows at 3 m/s² on the flat and lasts 0.75 s (less uphill, where it ends once i
 5.85 m a sprint covers in that time. With sprint and forward still held it **ends up and sprinting**; otherwise it ends
 crouched at a crouch walk. (Owner, 2026-12-11, core-feel review M2. Until then it slowed at 8 m/s² to a crouch walk and
 covered 4.6 m, a metre less than sprinting, and always ended crouched: with crouch a toggle on the keyboard, that left
-you crouch-walking at 2.5 m/s with sprint held until you pressed crouch again.)
+you crouch-walking at 2.5 m/s with sprint held until you pressed crouch again.) The keyboard's crouch can be a hold
+(Options → Accessibility → Crouch, owner 2026-12-11, M2): held, you stay down; let go, you stand. The sim is the same
+either way: a slide that ended at a sprint already ignores a crouch still held until it is let go.
 Rules:
 
 | Rule | Value |

@@ -2189,6 +2189,8 @@ html.touch #weapon-wheel .ww-slice-tag kbd { display: none; }
 #chat-wheel .ww-item b, #chat-wheel .ww-ring.compact .ww-item b { display: block; text-transform: none; letter-spacing: 0; font-size: clamp(10px, 2.3vmin, 14px); }
 #chat-wheel .ww-ring .ww-item small { display: none; }
 #chat-wheel .ww-centre small { display: block; }
+/* (How to use the wheel when a controller opened it from the ping wheel: a line above the pointer's dot, a line below.) */
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre .ww-hint { white-space: pre-line; line-height: 2.6; color: var(--text); }
 #chat-wheel .ww-item.on { background: rgba(92, 199, 122, 0.2); border-color: var(--success); }
 #chat-wheel .ww-centre b { color: var(--success); }
 #chat-wheel .ww-dot { background: var(--success); box-shadow: 0 0 6px var(--success); }

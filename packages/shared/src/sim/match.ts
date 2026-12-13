@@ -1035,7 +1035,7 @@ export class Match {
   readonly lean: boolean;
   /** A lean match's navmesh, made when first asked for (the process's navCache, else built), its flags set. */
   private makeNav(): NavWorld {
-    const nav = loadMapNav(this.map, this.geometry, this.physics, this.envShapes, this.phys, this.opts.nav).nav;
+    const nav = loadMapNav(this.map, this.geometry, this.envShapes, this.phys, this.opts.nav).nav;
     this.markNav(nav);
     return nav;
   }
@@ -1109,7 +1109,7 @@ export class Match {
       this.navReused = false;
       this.navBuilt = null;
     } else {
-      const nav = loadMapNav(map, this.geometry, this.physics, this.envShapes, this.phys, opts.nav);
+      const nav = loadMapNav(map, this.geometry, this.envShapes, this.phys, opts.nav);
       this.navNow = nav.nav;
       this.navReused = nav.reused;
       this.navBuilt = nav.built;
