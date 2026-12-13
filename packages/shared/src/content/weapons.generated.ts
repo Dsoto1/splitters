@@ -3758,7 +3758,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       fallback: 'weapons/shotgun.glb',
       viewOffset: [0.2, -0.2, 0.6],
       tracer: '#ffb38a',
-      cycle: { sound: 'fire.shotgun.pump', at: 0.3 },
       hold: { style: 'long', grip: [0, -0.02, -0.25], support: [0, -0.02, 0.08], shoulder: [0, -0.03, -0.47] },
       muzzleAt: [0, 0.03, 0.47],
       sound: 'fire.shotgun.b',
