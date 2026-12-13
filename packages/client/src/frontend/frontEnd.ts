@@ -4405,6 +4405,7 @@ export class FrontEnd {
       ['Weapon wheel (right stick points, let go to switch)', 'Hold Y'],
       ['Use / throw', 'RB / hold LB'],
       ['Sprint / ping', 'L3 / D-pad up'],
+      ['Ping wheel, then quick messages · orders (leading a fireteam)', 'Hold D-pad up'],
       ['Pause menu (Menu again, or B, resumes)', 'Menu'],
       ['Scoreboard (while held)', 'View'],
       ['Whole map (a quick tap)', 'View'],
