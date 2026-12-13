@@ -620,6 +620,11 @@ export interface Combatant {
   shieldUntil?: number;
   /** MapMaker's Play from here: where this player's lives start (feet, facing) until play begins (Match.startHere). */
   startAt?: { pos: Vec3; yaw: number; pitch: number };
+  /**
+   * The tick this life's facing was set (its spawn, or Play from here turning it): until the player's inputs name it
+   * (PlayerInput `lf`), their yaw and pitch were made before the view saw it and are not taken (applyInputs).
+   */
+  facedAt?: number;
 }
 
 interface Projectile {
@@ -1811,6 +1816,7 @@ export class Match {
       discPower: undefined,
       knockedBy: undefined,
       spawnedAt: undefined,
+      facedAt: undefined,
       shieldUntil: undefined,
       bot: undefined,
       moveOwed: undefined,
@@ -1862,6 +1868,7 @@ export class Match {
     c.move = { pos: { ...at.pos }, velY: 0, grounded: false };
     c.yaw = at.yaw;
     c.pitch = at.pitch;
+    c.facedAt = this.tick;
   }
 
   addHuman(name: string, look?: string, team?: string | null): Combatant | null {
@@ -3744,8 +3751,11 @@ export class Match {
         input.forward = input.right = 0;
         input.buttons &= ~FROZEN_HELD_BUTTONS;
       }
-      c.yaw = input.yaw;
-      c.pitch = input.pitch;
+      // (An input made before the view took this life's facing keeps the life's own: its spawn's, or Play from here's.)
+      if (input.lf === undefined || c.facedAt === undefined || input.lf >= c.facedAt) {
+        c.yaw = input.yaw;
+        c.pitch = input.pitch;
+      }
       // The class screen (Classes): works while you're down too.
       const pick = this.classes && !c.npc ? classFromSay(input.say) : null;
       if (pick) {
@@ -8121,6 +8131,7 @@ export class Match {
     c.discPower = undefined;
     c.knockedBy = undefined;
     c.spawnedAt = this.tick;
+    c.facedAt = this.tick;
     c.fireCooldown = 0;
     c.throwCooldown = 0;
     c.reloadTicks = 0;
@@ -9112,6 +9123,7 @@ export class Match {
     const c = this.slots[slot];
     if (!c) return undefined;
     return {
+      ...(c.facedAt !== undefined ? { lf: c.facedAt } : {}),
       inv: [...c.weapons.entries()].sort((a, b) => a[0] - b[0]).map(([code, w]) => (w.def.heat ? [code, w.mag, w.reserve, w.alt, Math.round((w.heat ?? 0) * 100) + (w.overheated ? 100 : 0)] : [code, w.mag, w.reserve, w.alt])),
       ...(statusSpeed(c) !== 1 ? { ms: Math.round(statusSpeed(c) * 1000) } : {}),
       ...(c.speedMul !== 1 || c.stats.jump !== 1 || c.stats.stamina !== 1 ? { bs: [Math.round(c.speedMul * 1000), Math.round(c.stats.jump * 1000), Math.round(c.stats.stamina * 1000)] as [number, number, number] } : {}),
