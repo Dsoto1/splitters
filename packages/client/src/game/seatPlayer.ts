@@ -80,6 +80,8 @@ export interface SeatHost {
   health(slot: number): number | undefined;
   /** A hit of this seat's own shot, on their HUD (the first player's rule: head, armor, a shield's ring; the target's name and health). */
   hitFeedback(hud: Hud, hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean): void;
+  /** A player's size as the match plays it (their character's, Roulette's tiny roll): their eye and body follow it. */
+  sizeOf(slot: number): number;
   /**
    * This seat's own sounds (sessionAudio.ts SessionAudio.seat: their gun, steps, reloads and hits play centred, as the
    * first player's do), and the smoothed frame time their shots' sounds are spaced by (triggerLatch.ts shotDelay).
@@ -683,6 +685,10 @@ export class SeatPlayer {
     const local = this.seat.local;
     if (!local || this.slot < 0) return;
     this.reconcile();
+    // Their size as the match plays it, as the first player's is kept (session.ts): their character, known only once
+    // the roster names it, and Roulette's rolls. It was set once, as they sat down, before their character was known:
+    // a bigger or smaller character's eye was off by up to a third of a metre, and with it where their rounds went.
+    local.scale = host.sizeOf(this.slot);
     view.useSeat(this.index);
     const phase = host.phase();
 

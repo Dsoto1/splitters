@@ -4162,6 +4162,7 @@ export class GameSession {
       muted: (slot) => this.mutes.has(this.hud.rosterOf(slot)?.name),
       health: (slot) => this.hp.get(slot),
       hitFeedback: (hud, hits, zones, armor) => this.hitFeedback(hits, zones, armor, hud),
+      sizeOf: (slot) => this.sizeOf(slot),
       sounds: (slot, head) => this.sfx.seat(slot, head),
       frameTime: () => this.frameEwma,
       spectateRule: (pureSpectator) => {
