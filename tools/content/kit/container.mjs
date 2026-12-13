@@ -8,7 +8,7 @@
 //   can stand on);
 // - `open` (degrees): the doors stand open at that angle (0 shut, 90 square to the end, 180 back along the sides); the
 //   box is hollow, a plank floor inside, and its width and length come out of the footprint (the leaves' tips reach its
-//   edges). Collides as its floor, walls, back end, roof and each leaf (a turned box);
+//   edges). Collides as its floor, walls, back end, roof and each leaf (three boxes along it);
 // - `office` (a site office): a box `body` wide along the footprint's −v side, with `windows` barred windows and a
 //   doorway in its +v long side and a steel step in front of the doorway out to the footprint's edge. Hollow; collides
 //   as its walls round the openings, floor, ends, roof and the step.
@@ -28,6 +28,7 @@ import { Mesh, box, clamp01, groundShade, hex, mix3, quadN, scale3, standIn } fr
  * office's windows), `step` (an office's step height, m). `look`: `paint`, `frame` (hex: posts and rails, default a
  * darker paint), `rust` (hex), `rusty` (0–1), `grime`, `band` (hex: a painted band along both sides), `doorPaint`
  * (hex), `marks` (hex: the stencilled marks, default white or black by the paint), `inside` (hex: an office's walls).
+ * `boxes: false`: a closed box collides as its bounds with no boxes of its own.
  */
 export function containerMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -44,7 +45,7 @@ export function containerMesh(seed, size, g, look, level) {
   const hollow = !!open || office;
   const LEAF_T = 0.05;
   // How far the leaves' headers stand off their faces: an open leaf's outer corner, which reaches the footprint's edge.
-  const PROUD = 0.018;
+  const PROUD = 0.012;
   // The box: its width (an office's own; doors open: what leaves the leaves' tips on the footprint's edge) and where
   // it stands (u along, v across, in the footprint's frame).
   const Tb = office ? g.body : open ? (T - 2 * (LEAF_T + PROUD) * Math.sin(open)) / (1 - Math.cos(open)) : T;
@@ -91,13 +92,15 @@ export function containerMesh(seed, size, g, look, level) {
         bx(su * (lb - post * 1.15), h - cast, sv * (tb - post * 1.15), su * lb, h, sv * tb, c);
       }
     }
+  // (The rails run between the castings, not into them: a casting's face and a rail's would share a plane.)
+  const cp = cast ? post * 1.15 : post;
   for (const sv of [-1, 1]) {
-    bx(-lb + post, 0, sv * (tb - post * 0.8), lb - post, rail, sv * tb, frameTone, ['ny']);
-    bx(-lb + post, h - rail, sv * (tb - post * 0.8), lb - post, h, sv * tb, frameTone);
+    bx(-lb + cp, 0, sv * (tb - post * 0.8), lb - cp, rail, sv * tb, frameTone, ['ny']);
+    bx(-lb + cp, h - rail, sv * (tb - post * 0.8), lb - cp, h, sv * tb, frameTone);
   }
   for (const su of [-1, 1]) {
-    bx(su * (lb - post * 0.8), 0, -tb + post, su * lb, rail, tb - post, frameTone, ['ny']);
-    bx(su * (lb - post * 0.8), h - rail, -tb + post, su * lb, h, tb - post, frameTone);
+    bx(su * (lb - post * 0.8), 0, -tb + cp, su * lb, rail, tb - cp, frameTone, ['ny']);
+    bx(su * (lb - post * 0.8), h - rail, -tb + cp, su * lb, h, tb - cp, frameTone);
   }
   const deep = level === 0 ? g.deep : 0;
   const y0 = rail;
@@ -285,9 +288,10 @@ export function containerMesh(seed, size, g, look, level) {
     }
     if (level > 0) return;
     // The header and sill across the leaf's top and bottom, its rubber seal down the meeting edge.
-    boxL(0, yb - 0.06, 0, 1, yb, 0.018, doorPaint);
-    boxL(0, ya, 0, 1, ya + 0.06, 0.018, doorPaint);
-    boxL(0.985, ya, 0, 1, yb, 0.008, dark);
+    // (Less proud than the bars, which cross them; the seal between them, not beside them.)
+    boxL(0, yb - 0.06, 0, 1, yb, 0.012, doorPaint);
+    boxL(0, ya, 0, 1, ya + 0.06, 0.012, doorPaint);
+    boxL(0.985, ya + 0.06, 0, 1, yb - 0.06, 0.008, dark);
     // Locking bars with their cams top and bottom and handles across at hand height.
     const bars = Math.max(1, g.bars ?? 2);
     for (let k = 0; k < bars; k++) {
@@ -336,15 +340,18 @@ export function containerMesh(seed, size, g, look, level) {
         quadN(m, ai(0, y1), ao(0, y1), ao(1, y1), ai(1, y1), [0, 1, 0], inside);
         quadN(m, ai(0, y0), ao(0, y0), ao(1, y0), ai(1, y0), [0, -1, 0], inside);
         if (level === 0) {
-          // The leaf collides as a turned box (its middle, the turn its own: a seventh number).
-          const [mx, , mz] = P(lb + dirU * leaf * 0.5 + nU * LEAF_T * 0.5, 0, hv + dirV * leaf * 0.5 + nV * LEAF_T * 0.5);
-          const [wx, , wz] = D(dirU, 0, dirV);
-          const turn = Math.atan2(-wz, wx);
-          (m.leafBoxes ??= []).push([mx - leaf / 2, 0, mz - LEAF_T / 2, mx + leaf / 2, y1, mz + LEAF_T / 2, turn]);
+          // The leaf collides as three boxes along it, each its third's bounds (a turned box's own extents, unturned,
+          // would reach past the footprint).
+          for (let k = 0; k < 3; k++) {
+            const pts = [k / 3, (k + 1) / 3].flatMap((a) => [0, LEAF_T].map((o) => P(lb + dirU * leaf * a + nU * o, 0, hv + dirV * leaf * a + nV * o)));
+            const xs = pts.map((p) => p[0]);
+            const zs = pts.map((p) => p[2]);
+            (m.leafBoxes ??= []).push([Math.min(...xs), 0, Math.min(...zs), Math.max(...xs), y1, Math.max(...zs)]);
+          }
         }
       }
     }
-    if (!open) bx(face, y0, -0.008, face + du * 0.004, y1, 0.008, dark);
+    if (!open) bx(face, y0 + 0.06, -0.008, face + du * 0.004, y1 - 0.06, 0.008, dark);
     if (level === 0 && !open) {
       // Stencilled marks: the owner's code and number in blocks of strokes near the top of the right leaf, the data
       // plate low on the left.
@@ -376,7 +383,9 @@ export function containerMesh(seed, size, g, look, level) {
   const FLOOR = 0.14;
   if (!hollow) {
     quadN(m, P(-lb, 0, -tb), P(lb, 0, -tb), P(lb, 0, tb), P(-lb, 0, tb), D(0, -1, 0), scale3(paint, 0.3));
-    m.boxes = [[-w / 2, 0, -d / 2, w / 2, h, d / 2]];
+    // (As one box of its own unless `boxes: false`: the Kenney container it plays collided as finer boxes, the Meshy ones
+    // as their bounds.)
+    if (g.boxes !== false) m.boxes = [[-w / 2, 0, -d / 2, w / 2, h, d / 2]];
     return m;
   }
   // Hollow: the inside of the walls and roof, flat, and a floor of planks (an office's of boards, lighter).
@@ -412,10 +421,6 @@ export function containerMesh(seed, size, g, look, level) {
     quadN(m, P(inU0, FLOOR, v0 + 0.004), P(inU1, FLOOR, v0 + 0.004), P(inU1, FLOOR, v1 - 0.004), P(inU0, FLOOR, v1 - 0.004), D(0, 1, 0), c);
     if (level === 0) quadN(m, P(inU0, FLOOR - 0.004, v1 - 0.004), P(inU1, FLOOR - 0.004, v1 - 0.004), P(inU1, FLOOR - 0.004, v1 + 0.004), P(inU0, FLOOR - 0.004, v1 + 0.004), D(0, 1, 0), scale3(c, 0.35));
   }
-  if (open) {
-    // The open end: the floor's edge and the door sill, the end frame's inner faces (the rails' and posts' are there).
-    quadN(m, P(lb, 0, -tb + post), P(lb, 0, tb - post), P(lb, FLOOR, tb - post), P(lb, FLOOR, -tb + post), D(1, 0, 0), frameTone);
-  }
   quadN(m, P(-lb, 0, -tb), P(lb, 0, -tb), P(lb, 0, tb), P(-lb, 0, tb), D(0, -1, 0), scale3(paint, 0.3));
   // An office's openings: jambs, sills and heads through the wall; bars and a hood over each window; the step.
   if (office) {
@@ -424,11 +429,13 @@ export function containerMesh(seed, size, g, look, level) {
     for (const o of holes) {
       const top = Math.min(o.y1, y1);
       const bot = o.door ? FLOOR : o.y0;
-      bx(o.u0 - 0.03, bot, wallIn, o.u0, top, vOut + 0.01, jamb);
-      bx(o.u1, bot, wallIn, o.u1 + 0.03, top, vOut + 0.01, jamb);
-      bx(o.u0 - 0.03, top, wallIn, o.u1 + 0.03, top + 0.04, vOut + 0.01, jamb);
+      // (Standing 4 mm into the room off the inside wall, so their backs and its face never share a plane.)
+      const jIn = wallIn - 0.004;
+      bx(o.u0 - 0.03, bot, jIn, o.u0, top, vOut + 0.01, jamb);
+      bx(o.u1, bot, jIn, o.u1 + 0.03, top, vOut + 0.01, jamb);
+      bx(o.u0 - 0.03, top, jIn, o.u1 + 0.03, top + 0.04, vOut + 0.01, jamb);
       if (!o.door) {
-        bx(o.u0, bot - 0.03, wallIn, o.u1, bot, vOut + 0.03, jamb);
+        bx(o.u0, bot - 0.03, jIn, o.u1, bot, vOut + 0.03, jamb);
         if (level === 0) {
           // Bars, and a hood shading the window.
           const nb = Math.max(2, Math.round((o.u1 - o.u0) / 0.14));
@@ -436,12 +443,12 @@ export function containerMesh(seed, size, g, look, level) {
             const u = o.u0 + ((o.u1 - o.u0) * k) / nb;
             bx(u - 0.01, bot, vOut - 0.03, u + 0.01, top, vOut - 0.01, steel);
           }
-          bx(o.u0, bot + (top - bot) * 0.5 - 0.01, vOut - 0.03, o.u1, bot + (top - bot) * 0.5 + 0.01, vOut - 0.01, steel);
+          bx(o.u0, bot + (top - bot) * 0.5 - 0.01, vOut - 0.028, o.u1, bot + (top - bot) * 0.5 + 0.01, vOut - 0.012, steel);
           bx(o.u0 - 0.08, top + 0.04, vOut, o.u1 + 0.08, top + 0.07, vOut + 0.28, jamb);
         }
       } else {
         // The doorway's threshold, level with the floor.
-        bx(o.u0, 0, wallIn, o.u1, FLOOR, vOut, jamb, ['ny']);
+        bx(o.u0, 0, wallIn, o.u1, FLOOR, vOut - 0.005, jamb, ['ny']);
       }
     }
     const door = holes.find((o) => o.door);
