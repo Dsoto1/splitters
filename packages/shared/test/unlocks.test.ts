@@ -109,6 +109,12 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
     expect(before[0]!.id).toBe('core.shotgun');
   });
 
+  it("the menu's first load stays without the weapon table: unlocks.ts never imports it (the weapons' rungs come with it)", () => {
+    const code = readFileSync(new URL('../src/net/unlocks.ts', import.meta.url), 'utf8');
+    expect(code).not.toMatch(/^import(?!\s+type\b)[^;]*from '\.\.\/(content\/weapons\.generated|sim\/weaponTable|sim\/weapons|index)\.ts'/m);
+    expect(readFileSync(new URL('../src/sim/weaponTable.ts', import.meta.url), 'utf8')).toContain('setUnlockWeapons(Object.values(CORE_WEAPONS))');
+  });
+
   it('a gun your career has kills with stays yours (players from before the locked start)', () => {
     const p = progress({ ...emptyCareer(), weaponKills: { 'core.shotgun': 12, 'core.crossbow': 3 } });
     expect(lockOf('weapon', 'core.shotgun', p)).toBeNull();
