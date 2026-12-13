@@ -24,6 +24,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { expandSetPieces, piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
 import { applyBrush, brushCarry, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
+import { applyTerrainRules, commandWithTerrainRules, MAX_TERRAIN_RULES, starterTerrainRules, terrainRuleProblem, type TerrainRule } from '../map/terrainRules.ts';
 import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
@@ -99,6 +100,8 @@ export class MapActions {
   propSnap = 0.25;
   /** Frames a second MapMaker steps a held brush at (a stroke's strength per frame follows the frame's length). */
   brushFps = Number(globalThis.process?.env?.BRUSH_FPS ?? 30);
+  /** Auto-paint follows sculpting (the Terrain tab's tick): an edit that moves the ground repaints it by the terrain's rules. */
+  autoPaint = true;
   /** Labels of the steps run, as MapMaker's undo history would list them. */
   readonly history: string[] = [];
   readonly catalog: TileCatalog;
@@ -117,7 +120,9 @@ export class MapActions {
     const cmd = 'command' in r ? r.command : r;
     if ('error' in cmd) throw new Error(`Can't ${label.toLowerCase()}: ${cmd.error}`);
     if (isEmptyCommand(cmd)) return;
-    this.doc = applyCommand(this.doc, withGroupsTidied(this.doc, withStructuresReseated(this.doc, cmd, this.library)));
+    // Auto-paint follows sculpting: the ground an edit moved is repainted by the terrain's rules in the same undo step.
+    const painted = this.autoPaint ? commandWithTerrainRules(cmd) : cmd;
+    this.doc = applyCommand(this.doc, withGroupsTidied(this.doc, withStructuresReseated(this.doc, painted, this.library)));
     this.history.push(label);
   }
 
@@ -338,6 +343,38 @@ export class MapActions {
     for (let i = 0; i < Math.floor((o.holdMs ?? 700) / 1000 / dt); i++) now = step(now, dt);
     const label = brush === 'paint' ? (ground === null ? 'Ground back to the base' : `Paint ${this.groundName(ground)}`) : brush === 'foliage' ? `Plants: ${FOLIAGE_LEVELS[level]}` : `Terrain ${brush}`;
     if (now !== t) this.run(label, { kind: 'setTerrain', before: t, after: now });
+  }
+
+  /**
+   * The terrain's auto-paint rules set (the Terrain tab's Auto-paint list), in order: the first rule a cell fits
+   * paints it. `'starter'`: the Ground theme's starter set. An empty list removes them (what is painted stays).
+   * With `repaint` (the default) the whole map is repainted by them in the same undo step. Returns the cells changed.
+   */
+  paintRules(rules: readonly TerrainRule[] | 'starter', repaint = true): number {
+    const t = this.doc.terrain;
+    if (!t) throw new Error('the map has no terrain');
+    const list = rules === 'starter' ? starterTerrainRules(t.groundTheme) : rules.map((r) => ({ ...r }));
+    if (list.length > MAX_TERRAIN_RULES) throw new Error(`a terrain takes at most ${MAX_TERRAIN_RULES} auto-paint rules`);
+    list.forEach((r, i) => {
+      const problem = terrainRuleProblem(r);
+      if (problem) throw new Error(`rule ${i + 1}: ${problem}`);
+    });
+    const { paintRules: _old, ...rest } = t;
+    const set: TerrainData = list.length ? { ...rest, paintRules: list } : rest;
+    const r = repaint ? applyTerrainRules(set) : { terrain: set, changed: 0, noRoom: [] };
+    if (r.noRoom.length) throw new Error(`This terrain already uses ${MAX_GROUNDS} grounds: no room for ${this.groundName(r.noRoom[0]!)}`);
+    this.run('Auto-paint rules', { kind: 'setTerrain', before: t, after: r.terrain });
+    return r.changed;
+  }
+
+  /** Repaint the map: the terrain's auto-paint rules run on every cell, one undo step. Returns the cells changed. */
+  repaint(): number {
+    const t = this.doc.terrain;
+    if (!t) throw new Error('the map has no terrain');
+    if (!t.paintRules?.length) throw new Error('this terrain has no auto-paint rules');
+    const r = applyTerrainRules(t);
+    if (r.changed) this.run('Repaint the map', { kind: 'setTerrain', before: t, after: r.terrain });
+    return r.changed;
   }
 
   /** A ground's name as the Terrain tab shows it (its material's), or the base's: "the base (Gravel)". */
@@ -574,6 +611,12 @@ export class MapActions {
         const i = this.plateau({ from: need(s.from, 'from') as [number, number], to: need(s.to, 'to') as [number, number], y: num(s.y), blend: num(s.blend), snap: s.snap === false ? false : undefined });
         return `plateau ${i.max[0] - i.min[0]} × ${i.max[1] - i.min[1]} m at ${i.y} m`;
       }
+      case 'paintrules': {
+        const n = this.paintRules(s.rules === 'starter' ? 'starter' : (need(s.rules, 'rules') as TerrainRule[]), s.repaint !== false);
+        return `${this.doc.terrain?.paintRules?.length ?? 0} auto-paint rule(s), ${n} cell(s) repainted`;
+      }
+      case 'repaint':
+        return `${this.repaint()} cell(s) repainted`;
       // The Terrain tab's other brushes, pressed, held and let go at each point (one undo step a point).
       case 'raise':
       case 'lower':
