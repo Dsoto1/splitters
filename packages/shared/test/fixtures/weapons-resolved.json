@@ -11026,7 +11026,7 @@
      "splashEdgeDamage": 0,
      "selfDamageScale": 0,
      "visual": "arrow",
-     "impactDamage": 120,
+     "impactDamage": 90,
      "knockback": 5,
      "pull": true,
      "sticky": "world"

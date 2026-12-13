@@ -5418,9 +5418,10 @@ export class GameSession {
     this.hud.setStatusTint(statusColor(this.local?.alive ? this.localStatus : 0));
     // Frozen solid by chill (a Frost-Bore's solid hit, a full chill bar; shared sim/frost.ts): the look held, and the
     // same gentle frost over the view as in a freeze blast's ice (eased in and out, calmer with Reduce flashing).
-    const solid = !!this.local?.alive && !this.local.iced && !this.seat && (this.localStatus & STATUS_FROZEN) !== 0;
+    // Held in a freeze blast's ice, the look is held too (owner, 2026-12-13).
+    const solid = !!this.local?.alive && !this.seat && (!!this.local.iced || (this.localStatus & STATUS_FROZEN) !== 0);
     this.input.lookHeld = solid;
-    this.hud.setFrost(!!this.local?.alive && (!!this.local.iced || solid), reduceFlashing());
+    this.hud.setFrost(solid, reduceFlashing());
     this.hud.tickHurt();
     this.hud.tickHeavy();
     const poses = this.interp.sample(now);

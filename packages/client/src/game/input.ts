@@ -832,7 +832,7 @@ export class InputState {
     if (held) [this.yaw, this.pitch] = held;
   }
 
-  /** Frozen solid by chill (shared sim/frost.ts): the look holds still until you thaw. Set by the session each frame. */
+  /** Frozen solid (by chill, shared sim/frost.ts, or in a freeze blast's ice): the look holds still until you thaw. Set by the session each frame. */
   lookHeld = false;
 
   /** Told once per pad (by id) that its layout isn't standard, so the game ignores it. Set by the session (a HUD message). */

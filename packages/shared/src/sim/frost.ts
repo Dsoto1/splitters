@@ -25,7 +25,7 @@ export const FROST_SOLID_TICKS = Math.round(FROST_SOLID_SECONDS * TICK_RATE);
 export const FROST_SOLID_WINDOW_TICKS = Math.round(FROST_SOLID_WINDOW_SECONDS * TICK_RATE);
 export const FREEZE_IMMUNE_TICKS = Math.round(FREEZE_IMMUNE_SECONDS * TICK_RATE);
 
-/** What a body frozen solid by chill can't press (Match.applyInputs; client prediction drops the same). */
+/** What a body frozen solid (by chill, or in a freeze blast's ice) can't press (Match.applyInputs; client prediction drops the same). */
 export const FROZEN_HELD_BUTTONS = BUTTON_JUMP | BUTTON_SPRINT | BUTTON_DODGE | BUTTON_USE | BUTTON_USE_HOLD;
 
 /** One blast's shards on one target so far: whose blast (`by`), which (`shot`: the tick it was fired), how many, since when. */

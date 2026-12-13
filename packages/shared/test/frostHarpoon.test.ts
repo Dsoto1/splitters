@@ -186,6 +186,8 @@ describe('the Frost-Bore in a match', () => {
 describe('the Harpoon Bolter: the reel', () => {
   it('goes HARPOON_PULL_METRES at most, never inside HARPOON_PULL_GAP', () => {
     expect(harpoon.projectile!.pull).toBe(true);
+    // 90 (was 120, a kill): a 100-health body lives through it and is reeled in (owner, 2026-12-13).
+    expect(harpoon.projectile!.impactDamage).toBe(90);
     expect(reelLength(20)).toBe(HARPOON_PULL_METRES);
     expect(reelLength(HARPOON_PULL_GAP + 1)).toBeCloseTo(1);
     expect(reelLength(1)).toBe(0);

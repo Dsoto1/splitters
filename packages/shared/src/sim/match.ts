@@ -3736,9 +3736,9 @@ export class Match {
     for (let i = 0; i < n; i++) {
       const input = c.queue.shift()!;
       c.lastSeq = input.seq;
-      // Frozen solid by chill (sim/frost.ts; not a freeze blast's ice, nor in a seat): the look holds, no walking,
-      // jumping, sprinting, dodging or using (shooting, throwing and striking wait on `frozen` below).
-      if (c.frozenTicks > 0 && c.ice === undefined && !c.mount && c.alive) {
+      // Frozen solid (by chill, sim/frost.ts, or held in a freeze blast's ice; not in a seat): the look holds, no
+      // walking, jumping, sprinting, dodging or using (shooting, throwing and striking wait on `frozen` below).
+      if (c.frozenTicks > 0 && !c.mount && c.alive) {
         input.yaw = c.yaw;
         input.pitch = c.pitch;
         input.forward = input.right = 0;
