@@ -12,7 +12,7 @@ from it, and **Options → Controls** rebinds them.
 | Move | Forward / left / back / right | W / A / S / D |
 | | Jump | Space |
 | | Sprint (through a scope: hold breath) | Shift |
-| | Crouch (toggle) / prone (toggle) | C / Z |
+| | Crouch (toggle, or hold: Options → Accessibility → Crouch) / prone (toggle) | C / Z |
 | | Lean left / right (held) | **Q / E** (were ` and Left Alt) |
 | | **Dodge** (a dodge-step; crouched or sprinting, a combat roll; both on stamina) | **V** (2026-11-25; was the second trigger's alternative) |
 | | Third person | H |
@@ -57,7 +57,7 @@ from it, and **Options → Controls** rebinds them.
 | Use, get in or out (hold: resupply) | RB |
 | Throw (hold to aim) | LB |
 | Sprint | L3 |
-| Ping; held: the quick-chat wheel (Fireteams lead: the order wheel) | D-pad up |
+| Ping (a tap); held: the ping wheel, whose last slice opens the quick messages (A sends, D-pad up closes); leading a fireteam, held is the order wheel | D-pad up |
 | Respawn / class screen | D-pad down |
 | Third person / vehicle camera | R3 |
 | **Pause menu** (Menu again, or B, resumes) | **Menu (Start)** |
