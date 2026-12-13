@@ -2,7 +2,7 @@
 // with nobody in sight, by its goal, its state and its personality.
 import { describe, expect, it } from 'vitest';
 import { CORE_BOT_PROFILES, type Vec3 } from '../src/index.ts';
-import { GUN_WEIGHT, OPTIONS, OPT_CHASE, OPT_COVER, OPT_GOAL, OPT_NOISE, OPT_PICKUP, OPT_RETREAT, OPT_ROAM, bestChoice, scoreChoices, type ChoiceInput, type OrderGoal } from '../src/match.ts';
+import { BACKOFF_WEIGHT, FIGHT_WEIGHT, GUN_WEIGHT, HURT_WEIGHT, KEEP_AWAY_WEIGHT, KEPT_WEIGHT, LAUNCHER_WEIGHT, MARGIN, MOUNT_WEIGHT, OPTIONS, OPTION_NAMES, OPT_AMBUSH, OPT_CHASE, OPT_COVER, OPT_FLANK, OPT_GOAL, OPT_NOISE, OPT_PICKUP, OPT_RETREAT, OPT_ROAM, REGROUP_WEIGHT, bestChoice, goalWeight, pressScore, scoreChoices, type ChoiceInput, type OrderGoal, type PressInput } from '../src/match.ts';
 
 const profile = { ...CORE_BOT_PROFILES[0]!, aggression: 50, exploration: 50, pursuitPersistence: 50, objectivePriority: 50, tags: [] };
 const at = (x: number, z: number): Vec3 => ({ x, y: 0, z });
@@ -85,5 +85,68 @@ describe('scored choices', () => {
     const near = { goal: attack, pickup: 1.1 };
     expect(choice(near, OPT_GOAL)).toBe(OPT_GOAL);
     expect(choice(near, OPT_PICKUP)).toBe(OPT_PICKUP);
+  });
+});
+
+// One table (docs/BOTS.md, "One table"; docs/bots/2026-12-12-choices.md): the fight's settled rules are weights in the
+// same table, and the options added on top of it.
+describe('one table', () => {
+  it('has a name for every option', () => {
+    expect(OPTION_NAMES.length).toBe(OPTIONS);
+  });
+
+  it("keeps the settled rules in order, clear of the weighed options, the margin and an easy bot's noise", () => {
+    const tiers = [MOUNT_WEIGHT, HURT_WEIGHT, BACKOFF_WEIGHT, KEEP_AWAY_WEIGHT, LAUNCHER_WEIGHT, FIGHT_WEIGHT, KEPT_WEIGHT, REGROUP_WEIGHT];
+    const easyNoise = 0.35;
+    for (let i = 1; i < tiers.length; i++) expect(tiers[i - 1]! - tiers[i]!).toBeGreaterThan(MARGIN + 2 * easyNoise);
+    // The most a weighed option scores: a carrier's run home.
+    expect(REGROUP_WEIGHT - goalWeight(carrier, { ...profile, objectivePriority: 100 })).toBeGreaterThan(MARGIN + 2 * easyNoise);
+  });
+
+  const press = (over: Partial<PressInput>, p: Partial<typeof profile> = {}): number =>
+    pressScore({ profile: { ...profile, selfPreservation: 50, ...p }, odds: 1, weak: false, busy: false, dist: 18, mag: 1, health: 1, ...over });
+  // (The fight it is in counts MARGIN more, as BotBrain.pick weighs it.)
+  const fight = FIGHT_WEIGHT + MARGIN;
+
+  it('presses a fight only with a reason, rounds in the gun and most of its health', () => {
+    expect(press({})).toBe(-Infinity);
+    expect(press({ weak: true })).toBeGreaterThan(-Infinity);
+    expect(press({ weak: true, mag: 0.2 })).toBe(-Infinity);
+    expect(press({ weak: true, health: 0.4 })).toBe(-Infinity);
+    expect(press({ weak: true, dist: 60 })).toBe(-Infinity);
+  });
+
+  it('a default bot presses with two reasons, an aggressive one with one, a coward only with all three', () => {
+    expect(press({ weak: true })).toBeLessThan(fight);
+    expect(press({ weak: true, odds: 2 })).toBeGreaterThan(fight);
+    expect(press({ weak: true, busy: true })).toBeGreaterThan(fight);
+    expect(press({ weak: true }, { aggression: 80, selfPreservation: 30 })).toBeGreaterThan(fight);
+    expect(press({ odds: 3 }, { aggression: 80, selfPreservation: 30 })).toBeGreaterThan(fight);
+    expect(press({ weak: true, busy: true }, { aggression: 20, selfPreservation: 95 })).toBeLessThan(fight);
+    expect(press({ weak: true, busy: true, odds: 2 }, { aggression: 20, selfPreservation: 95 })).toBeGreaterThan(fight);
+  });
+
+  const lost = { pos: at(25, 0), age: 1 };
+  const marksman = { ...profile, aggression: 35, pursuitPersistence: 30 };
+
+  it('a careful bot waits on the angle for an enemy that slipped away; a default bot goes after them', () => {
+    expect(choice({ lost, sees: true, caution: 0.35 })).toBe(OPT_CHASE);
+    expect(choice({ lost, sees: true, caution: 0.6, profile: marksman })).toBe(OPT_AMBUSH);
+    // Not without the place in view, not for long, not right on top of it, and not on the way to an objective.
+    expect(choice({ lost, sees: false, caution: 0.6, profile: marksman })).toBe(OPT_CHASE);
+    expect(choice({ lost: { pos: at(25, 0), age: 6 }, sees: true, caution: 0.6, profile: marksman })).not.toBe(OPT_AMBUSH);
+    expect(choice({ lost: { pos: at(4, 0), age: 1 }, sees: true, caution: 0.6, profile: marksman })).toBe(OPT_CHASE);
+    expect(choice({ goal: attack, lost: { pos: at(8, 0), age: 1 }, sees: true, caution: 0.6, profile: marksman }, OPT_GOAL)).toBe(OPT_CHASE);
+    // Nor holding a place (a hill, a flag): it goes to look at what is close, as before, and lets the rest be.
+    expect(choice({ goal: defend, lost: { pos: at(22, 0), age: 0.5 }, sees: true, caution: 0.6, profile: marksman }, OPT_GOAL)).toBe(OPT_CHASE);
+    expect(choice({ goal: defend, lost: { pos: at(45, 0), age: 0.5 }, sees: true, caution: 0.6, profile: marksman }, OPT_GOAL)).toBe(OPT_GOAL);
+  });
+
+  it('a flanker goes round the side for an enemy lost some way off, and only where a chase was an option', () => {
+    expect(choice({ lost, flank: true })).toBe(OPT_FLANK);
+    expect(choice({ lost: { pos: at(12, 0), age: 1 }, flank: true })).toBe(OPT_CHASE);
+    expect(choice({ lost: { pos: at(25, 0), age: 3.5 }, flank: true })).toBe(OPT_CHASE);
+    expect(choice({ lost, flank: true, hurt: true })).toBe(OPT_ROAM);
+    expect(choice({ goal: attack, lost, flank: true }, OPT_GOAL)).toBe(OPT_GOAL);
   });
 });
