@@ -11628,17 +11628,18 @@ async function canyonFlow(browser) {
   const groundDrawn = () => page.evaluate(() => {
     const meshes = window.__editor.view.scene.meshes.filter((m) => m.name.startsWith('edmap_terrain_'));
     let top = -Infinity;
-    for (const m of meshes) { const pos = m.getVerticesData('position'); for (let i = 1; i < pos.length; i += 3) if (pos[i] > top) top = pos[i]; }
+    let sum = 0;
+    for (const m of meshes) { const pos = m.getVerticesData('position'); for (let i = 1; i < pos.length; i += 3) { sum += pos[i]; if (pos[i] > top) top = pos[i]; } }
     const s = window.__editor.terrain.stroke;
     const t = s?.shown ?? window.__editor.shownGround;
-    return { ids: meshes.map((m) => m.uniqueId).join(','), n: meshes.length, top: Math.round(top * 100), ground: Math.round(t.baseY * 100) + Math.max(...t.heights), held: !!s };
+    return { ids: meshes.map((m) => m.uniqueId).join(','), n: meshes.length, sum: Math.round(sum * 100), top: Math.round(top * 100), ground: Math.round(t.baseY * 100) + Math.max(...t.heights), held: !!s };
   });
   const drawnBefore = await groundDrawn();
   await page.mouse.down();
   await page.waitForFunction((was) => { const now = window.__editor.terrain.stroke?.now.heights; return !!now && now.some((h, i) => h - was[i] > 40); }, mesaFrom.heights, { timeout: T(6000) }).catch(() => {});
   const drawnHeld = await groundDrawn();
   await page.mouse.up();
-  check(drawnHeld.held && drawnHeld.n > 0 && drawnHeld.ids === drawnBefore.ids && drawnHeld.top === drawnHeld.ground && drawnHeld.top > drawnBefore.top, `a held sculpt brush moves the ground's own meshes, none made again, and they show the ground as sculpted (${JSON.stringify({ before: { top: drawnBefore.top, n: drawnBefore.n }, held: { top: drawnHeld.top, ground: drawnHeld.ground, same: drawnHeld.ids === drawnBefore.ids } })})`);
+  check(drawnHeld.held && drawnHeld.n > 0 && drawnHeld.ids === drawnBefore.ids && drawnHeld.top === drawnHeld.ground && drawnHeld.sum > drawnBefore.sum, `a held sculpt brush moves the ground's own meshes, none made again, and they show the ground as sculpted (${JSON.stringify({ before: { sum: drawnBefore.sum, n: drawnBefore.n }, held: { sum: drawnHeld.sum, top: drawnHeld.top, ground: drawnHeld.ground, same: drawnHeld.ids === drawnBefore.ids } })})`);
   const mesa = await page.evaluate(({ c, r, heights }) => {
     const t = window.__editor.doc.terrain;
     const inside = [];

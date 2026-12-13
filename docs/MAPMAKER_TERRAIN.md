@@ -62,7 +62,8 @@ Sizes as QUEUE: S one small landing, M one landing with real design, L several.
 **Still open in T1 (a second landing, T1b):**
 
 - **Flatten in one pass with a banked edge: not wanted** (owner, 2026-12-12, answer 1c: the step was the lip; the fix and the hard Falloff are enough).
-- **A stroke on the patch it touches** is measured, not built: section 3a.
+- **A stroke on the patch it touches: built** (T1b, `wip/terrain-1b`, 2026-12-13). Not tiles: the terrain stays one mesh a ground (tiles would add draw calls in the game, against its budgets). MapMaker's stroke preview now moves the changed vertices and their normals in the meshes it has (`MapStyler.patchTerrainHeights`, on in MapMaker only with `terrainKeep`), and sends the graphics card only that run of vertices; the soft paint borders move with them. The result is the mesh a full build makes, to the bit (unit test). It builds in full, as before, when anything but heights changed (ground paint, the grid) or the brush is over a cell a buried tunnel cuts. The game's drawing is untouched. A stroke's frame, same container and measure as 3a: a new 320 m map 0.9 ms (was 7 to 10), Iron Coast 3.7 to 4.2 (was 53 to 62), Sandfall Colosseum 3.8 with an 8 m brush (was 27 to 34) and still about 24 with a 40 m brush, which reaches its tunnels. What is left of a frame is mostly keeping the ground under floors (`groundShownFor`).
+- **Undo by patch: not built.** One undo step still keeps the whole height grid before and after.
 
 ### 3a. What a frame of a stroke costs (measured 2026-12-12, T1)
 

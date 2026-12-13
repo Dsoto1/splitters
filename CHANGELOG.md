@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - MapMaker terrain: the sculpt brushes have a Falloff (soft to hard: a hard brush is at full strength right out to its edge), the brush ring shows it, and Alt-click takes the height, the ground or the plants under the pointer.
 - MapMaker terrain: Flatten now ends exactly on its height (it stopped a few centimetres short, more on fast screens), and a low Strength still moves the ground.
+- MapMaker: sculpting terrain is much smoother on large maps (a stroke redraws only the ground it moved).
 - The game has its own icon: the Tile Trigger "TT" mark in the browser tab, on the home screen and as the installed app's icon.
 - **Bots have more ways to play a fight (Deathmatch and Team Deathmatch):** a bot presses in on an enemy who is nearly down, busy healing or outnumbered; a careful bot waits on the corner where an enemy vanished instead of running after them; a lone flanker goes round the side. Bot thinking also costs less each tick.
 - **Capture the Flag: nobody spawns beside their own flag:** a team respawns at least 20 m from its own flag (if all its spawns are closer, at the farther ones), so a flag is guarded by its defenders rather than by a stream of fresh respawns; MapMaker warns about CTF spawns that close.
