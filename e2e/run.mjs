@@ -5833,7 +5833,11 @@ async function editoradaptFlow(browser) {
           const r = q.kind === 'block' && q.material && typeof q.material === 'object' ? q.material.role : q.kind;
           roles[r] = (roles[r] ?? 0) + 1;
         }
-        return [{ id: p.id, x: (p.x * 2 + (p.bay?.[0] ?? 0) - 1) * 4, z: (p.y * 2 + (p.bay?.[1] ?? 0) - 1) * 4, pz: p.z, building: d.building, parts: d.parts.length, tilted: d.parts.filter((q) => q.pitch || q.roll).length, roles }];
+        // (What stands on the roof slab in the walls' material: a flat roof's parapet, a gable's or a lean-to's courses.)
+        const level = (q, role) => q.kind === 'block' && !q.pitch && !q.roll && q.material?.role === role;
+        const slabTop = Math.max(0, ...d.parts.filter((q) => level(q, 'roof')).map((q) => q.position[1] + q.size[1]));
+        const overRoof = d.parts.filter((q) => level(q, 'stone') && q.position[1] >= slabTop - 0.01).length;
+        return [{ id: p.id, x: (p.x * 2 + (p.bay?.[0] ?? 0) - 1) * 4, z: (p.y * 2 + (p.bay?.[1] ?? 0) - 1) * 4, pz: p.z, building: d.building, parts: d.parts.length, tilted: d.parts.filter((q) => q.pitch || q.roll).length, roles, overRoof }];
       }),
     );
 
@@ -5855,7 +5859,8 @@ async function editoradaptFlow(browser) {
   await page.selectOption('#ed-bld-roof', 'gable');
   await settle();
   house = (await buildings()).find((b) => b.id === house.id);
-  check(house.building.roof === 'gable' && house.roles.roof > 4 && house.tilted >= 2, `Gable: a solid wedge over the house, courses and tilted skins (${JSON.stringify(house.roles)}, ${house.tilted} tilted)`);
+  // (MapMaker 3.0: the wedge's courses show at the gable ends, so they are wall: the walls' material, under skins in the roof's.)
+  check(house.building.roof === 'gable' && house.overRoof > 4 && house.roles.roof >= 3 && house.tilted >= 2, `Gable: a solid wedge over the house, courses in the walls' material under tilted skins in the roof's (${JSON.stringify(house.roles)}, ${house.overRoof} courses, ${house.tilted} tilted)`);
   await select(null);
   await houseView();
   await shot('after-roof');
