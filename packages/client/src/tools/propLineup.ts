@@ -131,6 +131,8 @@ export async function openPropLineup(engine: AbstractEngine): Promise<void> {
   async function show(ids: string[], view: LineupView, scales: number[] = []): Promise<{ width: number; props: { id: string; at: number; size: readonly number[] }[] }> {
     for (const n of shown) n.dispose();
     for (const g of guides) g.dispose();
+    for (const p of people) p.root.setEnabled(true);
+    for (const band of ruler) band.setEnabled(true);
     for (const l of labels) l.el.remove();
     shown = [];
     guides = [];
@@ -202,8 +204,24 @@ export async function openPropLineup(engine: AbstractEngine): Promise<void> {
     return { width, props: placed };
   }
 
+  /**
+   * After `show`: look from `from` at `at` (metres, the row's frame) with the game's field of view, for close-ups and
+   * views from a distance (tools/content/kit-container-pictures.mjs). `show` brings the characters back. Resolves once drawn.
+   */
+  async function view(from: readonly number[], at: readonly number[], { bare = false } = {}): Promise<void> {
+    // `bare`: the characters and the ruler hidden (a close-up of the prop alone).
+    for (const p of people) p.root.setEnabled(!bare);
+    for (const band of ruler) band.setEnabled(!bare);
+    for (const g of guides) g.setEnabled(!bare);
+    camera.mode = Camera.PERSPECTIVE_CAMERA;
+    camera.fov = DEFAULT_FOV;
+    camera.position.set(from[0]!, from[1]!, from[2]!);
+    camera.setTarget(new Vector3(at[0]!, at[1]!, at[2]!));
+    await settle(8);
+  }
+
   /** Every placeable prop: id, name, category, built size. */
   const props = () => CORE_PROPS.map((p) => ({ id: p.id, name: p.displayName, category: p.category, size: p.size }));
   await settle(4);
-  Object.assign(window, { __lineup: { show, props, look } });
+  Object.assign(window, { __lineup: { show, view, props, look } });
 }
