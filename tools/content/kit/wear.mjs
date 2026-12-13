@@ -14,10 +14,10 @@
 import { clamp01, mix3, scale3 } from './geom.mjs';
 
 /**
- * How far each kind of layer stands off its face (m): two patch layers, stencils and nails, edge wear (and steel
- * plates), a top layer (rivets, a lid line). More than 0.5 mm apart: the coplanar check's tolerance.
+ * How far each kind of layer stands off its face (m): two patch layers, stencils (and nails, a lid line), edge wear
+ * (and steel plates). More than 0.5 mm apart: the coplanar check's tolerance.
  */
-export const LIFT = { patchA: 0.00055, patchB: 0.0011, stencil: 0.00165, edge: 0.0022, top: 0.00275 };
+export const LIFT = { patchA: 0.00052, patchB: 0.00104, stencil: 0.00156, edge: 0.00208 };
 
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -75,17 +75,20 @@ export const TONES = {
 export function patch(m, F, cu, cv, r, tone, toneColour, lift, nz, key, { aspect = 1, angle = 0, seg = 8, edge = 0.0005 } = {}) {
   const ca = Math.cos(angle);
   const sa = Math.sin(angle);
-  const clip = (u, v) => [Math.min(F.lu - edge, Math.max(edge, u)), Math.min(F.lv - edge, Math.max(edge, v))];
-  const at = (k, t, wob) => {
-    const a = (t / seg) * Math.PI * 2;
-    const rr = r * k * (1 + wob);
-    const x = Math.cos(a) * rr * aspect;
-    const y = Math.sin(a) * rr / aspect;
-    return clip(cu + x * ca - y * sa, cv + x * sa + y * ca);
+  // The centre inside the face; each ring point pulled in along its ray to the face's edge (so the outline stays a
+  // star round the centre and no triangle folds over another).
+  const c0 = Math.min(F.lu - edge * 2, Math.max(edge * 2, cu));
+  const c1 = Math.min(F.lv - edge * 2, Math.max(edge * 2, cv));
+  const reach = (du, dv) => {
+    let t = Infinity;
+    if (du > 1e-9) t = Math.min(t, (F.lu - edge - c0) / du);
+    if (du < -1e-9) t = Math.min(t, (edge - c0) / du);
+    if (dv > 1e-9) t = Math.min(t, (F.lv - edge - c1) / dv);
+    if (dv < -1e-9) t = Math.min(t, (edge - c1) / dv);
+    return t;
   };
-  const centre = clip(cu, cv);
-  const pc = onFace(F, centre[0], centre[1], lift);
   const under = (p) => F.under(p);
+  const pc = onFace(F, c0, c1, lift);
   const iC = m.vertex(pc, F.N, [0, 0], tone.core(under(pc), toneColour));
   const mid = [];
   const out = [];
@@ -94,10 +97,15 @@ export function patch(m, F, cu, cv, r, tone, toneColour, lift, nz, key, { aspect
     // The outline wobbles by two octaves of noise round the ring; the rim's own outline wobbles apart from it.
     const wo = 0.42 * nz(Math.cos(a) * 1.7 + key, Math.sin(a) * 1.7 - key, key * 0.37) + 0.2 * nz(Math.cos(a) * 4.1 - key, Math.sin(a) * 4.1 + key, 3.3 + key);
     const wm = 0.35 * nz(Math.cos(a) * 2.3 + key * 1.3, Math.sin(a) * 2.3, 7.1 - key);
-    const [mu, mv] = at(0.55, t, wm);
-    const [ou, ov] = at(1, t, wo);
-    const pm = onFace(F, mu, mv, lift);
-    const po = onFace(F, ou, ov, lift);
+    const x = Math.cos(a) * aspect;
+    const y = Math.sin(a) / aspect;
+    const du = x * ca - y * sa;
+    const dv = x * sa + y * ca;
+    const len = Math.hypot(du, dv);
+    const ro = Math.min(r * len * (1 + wo), reach(du / len, dv / len));
+    const rm = Math.min(r * len * 0.55 * (1 + wm), ro * 0.85);
+    const pm = onFace(F, c0 + (du / len) * rm, c1 + (dv / len) * rm, lift);
+    const po = onFace(F, c0 + (du / len) * ro, c1 + (dv / len) * ro, lift);
     mid.push(m.vertex(pm, F.N, [0, 0], tone.rim(under(pm), toneColour)));
     out.push(m.vertex(po, F.N, [0, 0], under(po)));
   }
@@ -155,8 +163,10 @@ export function scatter(m, F, count, kinds, rand, nz, { edgeBias = 0.75, weights
     for (let tries = 0; tries < 6; tries++) {
       const [cu, cv] = nearEdge(F, r, rand, { edgeBias, weights });
       const aspect = kind.aspect ?? 1 + rand.range(-0.3, 0.45);
-      if (placed[layer].some(([u, v, rr]) => Math.hypot(u - cu, v - cv) < (rr + r) * 1.35)) continue;
-      placed[layer].push([cu, cv, r * Math.max(aspect, 1 / aspect)]);
+      // Its reach: stretched by its aspect, wobbled by its outline's noise (at most about 1.62 × r).
+      const reach = r * Math.max(aspect, 1 / aspect) * 1.65;
+      if (placed[layer].some(([u, v, rr]) => Math.hypot(u - cu, v - cv) < rr + reach)) continue;
+      placed[layer].push([cu, cv, reach]);
       patch(m, F, cu, cv, r, kind.tone, kind.colour, layer ? LIFT.patchB : LIFT.patchA, nz, i * 7.31 + rand.next() * 50, { aspect, angle: kind.angle ?? rand.range(0, Math.PI) });
       break;
     }

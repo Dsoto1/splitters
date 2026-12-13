@@ -13,7 +13,7 @@
 //   ends, fill caps on top, forklift slots.
 //
 // Wear is tools/content/kit/wear.mjs: small soft patches at edges and corners, thin lines of edge wear. Every piece
-// stands 1.35 mm inside its size (`IN`) so the wear laid on it (up to 2.75 mm off) stays within the 2 mm the size check allows; the
+// stands 1.3 mm inside its size (`IN`) so the wear laid on it (up to 2.1 mm off) stays within 1 mm of it, as the size check allows; the
 // collision is the size's box, or the boxes a generator gives (as the Meshy props it replaces had).
 //
 // Level 0 is the full piece; level 1 drops the wear, nails, stencils and board seams; level 2 is the outline. (Both
@@ -25,9 +25,8 @@ import { Mesh, bar, board, box, clamp01, cyl, groundShade, hex, mix3, quadN, sca
 import { LIFT, TONES, edgeWear, face, faceQuad, scatter, stencil, stencilWidth } from './wear.mjs';
 
 /** How far every piece stands inside its size (m): room for the wear laid on it. */
-export const IN = 0.00135;
+export const IN = 0.0013;
 const PLATE = LIFT.edge;
-const RIVET = LIFT.top;
 
 const KEYS = ['x', 'y', 'z'];
 const unitAxis = (k, s = 1) => {
@@ -249,12 +248,6 @@ export function plankBox(m, lo0, hi0, o, level) {
           const a = cu ? u1 - u0 - cs : 0;
           const b = cv ? v1 - v0 - cs : 0;
           faceQuad(m, frameF, a, b, a + cs, b + cs, PLATE, (p) => scale3(steel, 0.9 + 0.2 * (nz(p[0] * 14, p[1] * 14, p[2] * 14) * 0.5 + 0.5)));
-          // Two nail heads (rivets) on the plate.
-          for (const f of [0.3, 0.7]) {
-            const nu = a + cs * (cu ? f : 1 - f);
-            const nv = b + cs * (cv ? 1 - f : f);
-            faceQuad(m, frameF, nu - 0.006, nv - 0.006, nu + 0.006, nv + 0.006, RIVET, scale3(steel, 0.55));
-          }
         }
       }
       // Nail heads: two at each end of every batten along u, one near each end of those along v.
@@ -427,19 +420,7 @@ export function chestBox(m, lo0, hi0, o, level) {
       void a;
       void b;
     }
-    // The sides of the posts and rims round the panel's recess.
-    const rimIn = scale3(paint, 0.62);
-    const recessSide = (a, b, dir) => {
-      const ao = [...a];
-      const bo = [...b];
-      ao[k] += s * rc;
-      bo[k] += s * rc;
-      quadN(m, a, b, bo, ao, dir, rimIn);
-    };
-    recessSide(P(u0, v0), P(u1, v0), unitAxis(1, 1));
-    recessSide(P(u0, v1), P(u1, v1), unitAxis(1, -1));
-    recessSide(P(u0, v0), P(u0, v1), unitAxis(ua, 1));
-    recessSide(P(u1, v0), P(u1, v1), unitAxis(ua, -1));
+    // (The posts' and rims' own sides are the recess round the panel.)
     const F = face(P(u0, v0), unitAxis(ua), unitAxis(va), want, u1 - u0, v1 - v0, lookup(boards, (p) => [p[ua], p[va]], boards[0].fn));
     panels.push({ k, s, F, P, u0, u1, v0, v1, plane, ua });
   };
@@ -461,26 +442,21 @@ export function chestBox(m, lo0, hi0, o, level) {
       quadN(m, [x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b], [0, 1, 0], fn);
       if (i < n - 1 && level === 0) quadN(m, [x0, y, b], [x1, y, b], [x1, y, b + 0.006], [x0, y, b + 0.006], [0, 1, 0], scale3(paint, 0.25));
     }
-    // The step from the rims' top down to the lid planks.
-    const st = scale3(paint, 0.7);
-    quadN(m, [x0, y, z0], [x1, y, z0], [x1, hi[1], z0], [x0, hi[1], z0], [0, 0, 1], st);
-    quadN(m, [x0, y, z1], [x1, y, z1], [x1, hi[1], z1], [x0, hi[1], z1], [0, 0, -1], st);
-    quadN(m, [x0, y, z0], [x0, y, z1], [x0, hi[1], z1], [x0, hi[1], z0], [1, 0, 0], st);
-    quadN(m, [x1, y, z0], [x1, y, z1], [x1, hi[1], z1], [x1, hi[1], z0], [-1, 0, 0], st);
+    // (The rims' inner faces are the step down to the lid planks.)
     panels.push({ k: 1, s: 1, F: face([x0, y, z0], [1, 0, 0], [0, 0, 1], [0, 1, 0], x1 - x0, z1 - z0, lookup(boards, (p) => [p[0], p[2]], boards[0].fn)) });
   }
   // The lid line: a dark groove round the four sides (on the panels, posts' faces and rims are above or below it).
   const groove = scale3(paint, 0.18);
   for (const pn of panels.filter((p) => p.k !== 1)) {
     const v = lidY - pn.v0;
-    if (v > 0.01 && v < pn.F.lv - 0.01) faceQuad(m, pn.F, 0, v - 0.0035, pn.F.lu, v + 0.0035, RIVET, groove);
+    if (v > 0.01 && v < pn.F.lv - 0.01) faceQuad(m, pn.F, 0, v - 0.0035, pn.F.lu, v + 0.0035, LIFT.stencil, groove);
   }
   for (const p of posts) {
     for (const [k, s] of [[0, p.sx], [2, p.sz]]) {
       const out = s > 0 ? p.b[k] : p.a[k];
       const ua = k === 0 ? 2 : 0;
       const F = face([k === 0 ? out : p.a[0], lo[1], k === 2 ? out : p.a[2]], unitAxis(ua), [0, 1, 0], unitAxis(k, s), pc, H, p.fn);
-      faceQuad(m, F, 0, lidY - lo[1] - 0.0035, pc, lidY - lo[1] + 0.0035, RIVET, groove);
+      faceQuad(m, F, 0, lidY - lo[1] - 0.0035, pc, lidY - lo[1] + 0.0035, LIFT.stencil, groove);
     }
   }
   if (level >= 1) {
@@ -529,7 +505,8 @@ export function chestBox(m, lo0, hi0, o, level) {
         return p;
       };
       const pts = [at(-0.09, 0.0), at(-0.07, -0.07), at(0, -0.095), at(0.07, -0.07), at(0.09, 0.0)];
-      for (let i = 0; i < pts.length - 1; i++) bar(m, pts[i], pts[i + 1], 0.018, (p) => scale3(ropeC, 0.85 + 0.3 * (nz(p[0] * 60, p[1] * 60, p[2] * 60) * 0.5 + 0.5)), { up: unitAxis(k) });
+      // One colour: its bars overlap at the bends.
+      for (let i = 0; i < pts.length - 1; i++) bar(m, pts[i], pts[i + 1], 0.018, ropeC, { up: unitAxis(k) });
     } else {
       for (const du of [-0.085, 0.085]) plateBox(pn, u + du, v, 0.035, 0.06, 0.004, steelFn);
       const k = pn.k;
@@ -555,7 +532,6 @@ export function chestBox(m, lo0, hi0, o, level) {
         const e = sa > 0 ? hi[along] : lo[along];
         const F = face([k === 0 ? out : Math.min(e, e - sa * cap), y0, k === 2 ? out : Math.min(e, e - sa * cap)], unitAxis(along), [0, 1, 0], unitAxis(k, s), cap, cap, p.fn);
         faceQuad(m, F, 0, 0, cap, cap, PLATE, steelFn);
-        faceQuad(m, F, cap * 0.5 - 0.006, yEnd ? cap * 0.35 - 0.006 : cap * 0.65 - 0.006, cap * 0.5 + 0.006, yEnd ? cap * 0.35 + 0.006 : cap * 0.65 + 0.006, RIVET, scale3(steel, 0.5));
       }
       if (yEnd) {
         const x0 = p.sx > 0 ? hi[0] - cap : lo[0];
@@ -597,7 +573,9 @@ export function chestBox(m, lo0, hi0, o, level) {
     const along = k === 0 ? 2 : 0;
     const F = face([k === 0 ? out : q.a[0], q.a[1], k === 2 ? out : q.a[2]], unitAxis(along), [0, 1, 0], unitAxis(k, q.s), q.b[along] - q.a[along], q.b[1] - q.a[1], q.fn);
     scatter(m, F, Math.round(wear * F.lu * 3 + 0.5), kinds, r, nz, { edgeBias: 0.9, scale: 0.5 });
-    if (q.a[1] > lo[1]) edgeWear(m, F, 2, 0.007, bare, look.edge ?? 0.5, nz, q.a[1] * 31 + k + q.s);
+    // Clear of the corner caps, which reach past the posts onto the rims.
+    const clear = o.caps === false ? 0 : Math.max(0, cap - pc + 0.004) / F.lu;
+    if (q.a[1] > lo[1]) edgeWear(m, F, 2, 0.007, bare, look.edge ?? 0.5, nz, q.a[1] * 31 + k + q.s, { from: clear, to: 1 - clear });
   }
 }
 
@@ -826,7 +804,8 @@ export function castBarrierMesh(seed, size, g, look, level) {
       const y0 = top - 0.01;
       const y1 = h - IN - 0.007;
       const hw = 0.06;
-      const col = (p) => scale3(rust, 0.8 + 0.4 * (nz(p[0] * 50, p[1] * 50, p[2] * 50) * 0.5 + 0.5));
+      // One colour a loop: its bars overlap at the bends.
+      const col = scale3(rust, 0.85 + 0.3 * r.next());
       const pts = [[x - hw, y0, 0], [x - hw, y1 - 0.012, 0], [x - hw + 0.015, y1, 0], [x + hw - 0.015, y1, 0], [x + hw, y1 - 0.012, 0], [x + hw, y0, 0]];
       for (let j = 0; j < pts.length - 1; j++) bar(m, pts[j], pts[j + 1], 0.014, col, { up: [0, 0, 1] });
     }
@@ -878,10 +857,10 @@ export function castBarrierMesh(seed, size, g, look, level) {
 
 /** A rust run: a streak down from (u, v) on face F, narrowing, soft at its edges. */
 function rustRun(m, F, u, v, r, colour, nz, key) {
-  // Two overlapping long patches: a darker core run and a paler tail (layers A and B).
+  // One long patch, a darker core fading down (on the stencil layer: no patch of the scatter lies under it there).
   const tone = TONES.rust();
   const lenV = Math.min(v, F.lv * 0.9);
-  patchLong(m, F, u, v - lenV * 0.35, r, lenV * 0.5, tone, colour, LIFT.patchA, nz, key);
+  patchLong(m, F, u, v - lenV * 0.35, r, lenV * 0.5, tone, colour, LIFT.stencil, nz, key);
 }
 
 function patchLong(m, F, cu, cv, rw, rl, tone, colour, lift, nz, key) {
