@@ -22,6 +22,9 @@ import {
   navLinks,
   serializeMap,
   mapLadders,
+  ladderHatches,
+  LADDER_HATCH,
+  BUTTON_JUMP,
   MapDocument as MapSchema,
   newMapDocument,
   openingCommand,
@@ -165,6 +168,54 @@ describe('a ladder through several storeys', () => {
     expect(s.pos.y).toBeGreaterThan(11.8);
     expect(s.pos.y).toBeLessThan(12.4);
     expect((s.pos.x - l!.pos.x) * -fx + (s.pos.z - l!.pos.z) * -fz).toBeGreaterThan(0.3);
+  });
+
+  it('in play: a jump off it at a floor on the way lands on that floor, and walking into the hatch takes the ladder', () => {
+    const doc = tower(4);
+    const after = run(doc, stairCommand(doc, 2, 2, 0, 'ladder', 'E', lib, { storeys: 3 }));
+    // Levels 1 and 2 keep their floor round a hatch; the level it reaches is open as before.
+    const hatches = ladderHatches(only(after).def.building);
+    expect([...hatches.keys()].sort()).toEqual([1, 2]);
+    const map = expandSetPieces(after, lib).map;
+    const physics = new PhysicsWorld(buildMapGeometry(map));
+    const [l] = ladders(after);
+    const env: MoveEnv = { ladders: [l!] };
+    const [fx, fz] = [Math.sin(l!.yaw), Math.cos(l!.yaw)];
+    const yaw = Math.atan2(-fx, -fz);
+    const out = (s: MoveState) => (s.pos.x - l!.pos.x) * fx + (s.pos.z - l!.pos.z) * fz;
+    for (const floor of [4, 8]) {
+      const c = physics.createPlayerCollider();
+      let s: MoveState = { pos: { x: l!.pos.x + fx * 1.2, y: l!.pos.y, z: l!.pos.z + fz * 1.2 }, velY: 0, grounded: true };
+      let t = 0;
+      // Up through the hatches to a little over the floor, then one press of jump and hands off.
+      while (s.pos.y < floor + 0.3 && t < 900) s = stepMovement(physics, c, s, { ...emptyInput(t++), forward: 1, yaw }, 1, undefined, 1, env);
+      expect(s.pos.y).toBeGreaterThanOrEqual(floor + 0.3);
+      s = stepMovement(physics, c, s, { ...emptyInput(t++), yaw, buttons: BUTTON_JUMP }, 1, undefined, 1, env);
+      for (let i = 0; i < 120; i++) s = stepMovement(physics, c, s, { ...emptyInput(t++), yaw }, 1, undefined, 1, env);
+      expect(s.grounded).toBe(true);
+      expect(Math.abs(s.pos.y - floor)).toBeLessThan(0.1);
+      expect(out(s)).toBeGreaterThan(LADDER_HATCH.far - 0.35);
+      // Back on: walking at the ladder from that floor takes it again (no fall down the shaft), and it climbs on up.
+      let climbed = 0;
+      let low = s.pos.y;
+      for (let i = 0; i < 240; i++) {
+        s = stepMovement(physics, c, s, { ...emptyInput(t++), forward: 1, yaw }, 1, undefined, 1, env);
+        if (s.climb) climbed++;
+        low = Math.min(low, s.pos.y);
+      }
+      expect(climbed).toBeGreaterThan(30);
+      expect(low).toBeGreaterThan(floor - 1);
+      expect(s.pos.y).toBeGreaterThan(floor + 1);
+      physics.removeCollider(c);
+    }
+  });
+
+  it('no hatch where no floor meets the ladder: standing alone, or up an outside wall', () => {
+    const alone = applyCommand(blank(), ok(stairCommand(blank(), 5, 5, 0, 'ladder', 'N', lib, { storeys: 3 })).command);
+    expect(ladderHatches(only(alone).def.building).size).toBe(0);
+    const doc = tower(3);
+    const outside = run(doc, stairCommand(doc, 1, 2, 0, 'ladder', 'E', lib, { storeys: 3 }));
+    expect(ladderHatches(buildingsOn(outside)[0]!.def.building).size).toBe(0);
   });
 
   it('bots: a route from the ground floor to the floor it reaches, and back down', () => {

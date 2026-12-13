@@ -55,7 +55,9 @@ Steps: (1) inside, several storeys, hatches; (2) outside ladders; (3) the free p
 - **Step 2, outside ladders** (same branch): a ladder on open ground facing a building's outer wall goes up it, on a
   pad that joins the building, and arrives over the wall on a roof, balcony or open deck; refused where a door, window
   or open side is in its way, or where it would arrive at a wall. Not yet: safety hoops on tall ones (item 4).
-- **Open, for the owner: stops at every floor** (item 2). In the game a ladder is left at its top, or by a jump that
-  throws you back off it; bots have one link, foot to top. Stepping off at a floor on the way needs (a) movement:
-  leaving the ladder toward the floor at a hatch, and (b) a bot link per floor. Both are game changes, not MapMaker's.
-  Until then a floor on the way is reached by a ladder of its own, started on that floor.
+- **Floors on the way: a hatch** (owner, 2026-12-12: "Should at least be able to jump off at any time"). A jump lets
+  go of a ladder anywhere, but in a tower it dropped you down the open shaft. Now a floor a tall ladder passes is laid
+  over its bay too, but for a hatch round the ladder (1.6 m wide, to 1.7 m out from the wall; `ladderHatches`,
+  `LADDER_HATCH` in building.ts), with no rails: a jump at that floor lands on it, and walking into the hatch from the
+  floor takes the ladder again. No movement change. A ladder standing alone or up an outside wall meets no floor on the
+  way and keeps its open run (a jump there is a drop). Still not built: a bot link per floor (bots ride foot to top).

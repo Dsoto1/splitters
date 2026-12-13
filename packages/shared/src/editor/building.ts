@@ -512,6 +512,37 @@ export function stairwells(b: Pick<BuildingData, 'storeys'>): Map<number, Set<st
   return out;
 }
 
+/** A ladder's hatch in a floor it passes: 1.6 m along the ladder's side, from the wall's face to 1.7 m out. */
+export const LADDER_HATCH = { width: 1.6, near: BUILD_WALL / 2, far: 1.7 } as const;
+
+/**
+ * The floors a ladder of several storeys passes, where the storey's floor runs on past its bay (a floored bay beside
+ * it, nothing on the edge between): the floor is laid over its bay too, but for a hatch round the ladder, with no
+ * rails, so a jump off the ladder lands on that floor and walking into the hatch takes the ladder. Bay key → the
+ * ladder's side, per storey z. (A ladder standing alone or up an outside wall has no floor to meet: none.)
+ */
+export function ladderHatches(b: Pick<BuildingData, 'storeys'>): Map<number, Map<string, Side>> {
+  const out = new Map<number, Map<string, Side>>();
+  const wells = stairwells(b);
+  for (const st of b.storeys)
+    for (const s of st.stairs ?? []) {
+      if (s.kind !== 'ladder') continue;
+      const [x, y] = parseBay(s.bay);
+      for (let k = 1; k < (s.storeys ?? 1); k++) {
+        const at = b.storeys.find((q) => q.z === st.z + k);
+        if (!at?.bays.includes(s.bay)) continue;
+        const bays = new Set(at.bays);
+        const well = wells.get(at.z);
+        const meets = SIDES.some((side) => flooredOn(at, well, bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1])) && edgeAt(at, bays, gridEdgeOf(x, y, side)).style === 'none');
+        if (!meets) continue;
+        const m = out.get(at.z) ?? new Map<string, Side>();
+        m.set(s.bay, s.dir);
+        out.set(at.z, m);
+      }
+    }
+  return out;
+}
+
 /** Bays merged into rectangles, row by row (fewer slabs): [x0, y0, x1, y1] inclusive. */
 export function bayRects(bays: Iterable<string>): [number, number, number, number][] {
   const left = new Set(bays);
@@ -708,6 +739,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     return out.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
   };
   const wells = stairwells(b);
+  const hatches = ladderHatches(b);
   const byZ = new Map(b.storeys.map((s) => [s.z, s] as const));
   const baysOf = (z: number) => new Set(byZ.get(z)?.bays ?? []);
   const ports = new Map<string, SetPiecePort>();
@@ -742,13 +774,27 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       // (v68) The plinth: a solid base under the ground storey's floor, down to a little under the ground outside.
       if (plinth > BUILD_SLAB && st.z === 0) add('floor', `0:plinth:${bayKey(x0, yy0)}`, block((x0 - 1) * BAY + w / 2, -plinth - PLINTH_FOOT, (yy0 - 1) * BAY + d / 2, w, r3(plinth + PLINTH_FOOT - BUILD_SLAB), d, 'stone'));
     }
+    // A tall ladder's hatch: the floor it passes, laid over its bay but for the hole round the ladder.
+    for (const [k, dir] of hatches.get(st.z) ?? []) {
+      const [bx, by] = parseBay(k);
+      const [cx, cz] = [bx * BAY - BAY / 2, by * BAY - BAY / 2];
+      const [dx, dz] = SIDE_DIRS[dir];
+      const H = BAY / 2;
+      const [u0, u1, hv] = [H - LADDER_HATCH.far, H - LADDER_HATCH.near, LADDER_HATCH.width / 2];
+      // (Along the ladder's side u, across it v: the far part, the strip under the wall line, and one each side of the hole.)
+      const slab = (ua: number, ub: number, va: number, vb: number): BlockPart => {
+        const [uc, vc, ul, vl] = [(ua + ub) / 2, (va + vb) / 2, ub - ua, vb - va];
+        return dx !== 0 ? block(r3(cx + dx * uc), y0 - BUILD_SLAB, r3(cz + vc), r3(ul), BUILD_SLAB, r3(vl), 'floor') : block(r3(cx + vc), y0 - BUILD_SLAB, r3(cz + dz * uc), r3(vl), BUILD_SLAB, r3(ul), 'floor');
+      };
+      add('floor', `${st.z}:floor:${k}`, slab(-H, u0, -H, H), slab(u1, H, -H, H), slab(u0, u1, -H, -hv), slab(u0, u1, hv, H));
+    }
     // Walls stop under a slab (the storey above's floor, or the roof): never two faces on one plane.
     // Roofed: the bays of the rooms (bays joined with no wall between) that have a wall or opening round them; a
     // Floor's terrace, open all round, has none.
     // (v62) Ceilings per bay: a room's (its floored bays), the ones put there by hand, less the ones taken out.
     // (v65) Ceilings off: only the ones put there by hand.
     const covered = ceilingBays(st, bays, b.roof !== 'none' && ruleOn(b, 'ceilings'));
-    const slabOver = (k: string) => (aboveFloored(k) ? !(wells.get(st.z + 1)?.has(k) ?? false) : covered.has(k));
+    const slabOver = (k: string) => (aboveFloored(k) ? !(wells.get(st.z + 1)?.has(k) ?? false) || !!hatches.get(st.z + 1)?.has(k) : covered.has(k));
     // Every grid edge round or between this storey's bays, once.
     const edges = new Map<string, GridEdge>();
     for (const k of bays) {
@@ -1277,7 +1323,10 @@ function wellRails(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string
     if (side) arrivals.add(gridEdgeKey(gridEdgeOf(x, y, side)));
   }
   const seen = new Set<string>();
+  // (A tall ladder's hatch has no rails: its floor is walked across and jumped onto.)
+  const hatch = ladderHatches(b).get(st.z);
   for (const k of [...well].sort()) {
+    if (hatch?.has(k)) continue;
     const [x, y] = parseBay(k);
     for (const side of SIDES) {
       const n = bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]);
