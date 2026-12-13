@@ -178,13 +178,25 @@ node tools/ci/flakes.mjs --days 2 --print
 
 It reads recent CI runs through `gh api` and counts each check that failed and then passed on the same code:
 
-- **retry**: an e2e flow failed and passed on its own retry in the same job (`E2E_RETRIES=1`; the shard's `e2e-flaky-<i>` artifact and its log's `FLOW x FLAKY` line);
+- **retry**: an e2e flow failed and passed on its own retry in the same job (`E2E_RETRIES=1`; the shard's `e2e-flaky-<i>` artifact and its log's `FLOW x FLAKY` line), or a perf gate passed on its retry (the row `perf <gate>`; below, "Perf gates retry once");
 - **re-run**: a job failed in one attempt of a run and a later attempt of that run succeeded;
 - **same sha**: a run failed and another run for the same commit succeeded.
 
 **Every night in CI too** (owner, 2026-12-11): the nightly run's `flakes` job runs `node tools/ci/flakes.mjs --out flakes-out/FLAKES.md` and puts the list in the run's summary and its `flakes` artifact (kept 14 days), so the list is never days old (on 2026-12-11 the committed page was three days old, and a third of that week's branch check runs had needed a re-run). It writes nothing to the repository (no notes-only push to main); lane A still commits a fresh docs/FLAKES.md with its fix batch. The job never fails the nightly run.
 
 A failed job is named by its log: its e2e flows (`FLOW x FAIL`), else its unit tests (vitest's `FAIL file > test`), else the job. [docs/FLAKES.md](FLAKES.md) lists them most frequent first, with how they flaked, the last run seen and its first failed check. Lane A runs it each day and works the top of the list in its fix batch.
+
+## Perf gates retry once: `tools/perf/gate.mjs` (owner's pipeline project, 2026-12-12)
+
+The perf job's four gates (`pnpm perf:budget`, `perf:mass`, `perf:stjaspers`, `perf:mapmaker`) measure on shared runners, and one noisy measurement used to turn the whole run red: 31 of 200 check and train runs in the bottleneck report (2026-12-11), each costing a hand re-run and a second wait. Each gate now runs through `node tools/perf/gate.mjs <name> <command>`: a gate that fails is measured once more in the same job, and the job is green if the second measurement passes. Limits are unchanged, and a gate that fails both times is red as before.
+
+- **A retry is never silent.** The log says `PERF GATE <name> RETRY …` and `PERF GATE <name> FLAKY: <what failed the first time>`; on GitHub the job carries a warning titled "perf passed on retry" (and a line in its summary), and the first attempt's own error annotations show as warnings. `tools/ci/flakes.mjs` counts it as `perf <name>`, how: **retry**, so a gate that needs its retry often still reaches lane A's list and gets root-caused.
+- **What it costs.** A change that truly breaks a limit is measured twice before the job goes red: 3-5 minutes more (MapMaker's about 10), inside the job's 30-minute limit. A change that sits right on a limit can pass on the luckier of two measurements; the flake list's `perf <name>` row is where that shows, and it is a reason to look at the change, not to raise the limit.
+- **Switches.** `PERF_GATE_RETRIES=0 pnpm perf:mapmaker` measures once, as before (comparing a change by hand); a gate stopped from outside (`tools/ci/stop-on-failure.sh`, the run already red) is not measured again.
+- **The nightly list and the warning.** The warning is read from the commit's check runs, so ci.yml's permissions carry `checks: read` (owner, 2026-12-12: "Yes, add checks: read to ci.yml") for the nightly `flakes` job; a token without it just leaves perf retries out.
+- The unit test `clumpPerf.test.ts` is not one of these gates (it totals five seeds since 2026-12-11) and is unchanged.
+
+Tested in `tools/ci/test/perfGate.test.mjs` and `flakes.test.mjs`.
 
 ## Performance lines for map steps (owner, 2026-11-22)
 
