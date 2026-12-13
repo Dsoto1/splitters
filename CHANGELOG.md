@@ -11,8 +11,18 @@ made only on a commit that passed CI on a check branch.
 - Split screen: a turret's gun sits in front of its own gunner only (the other player on the screen sees it on its tripod); the chase camera stands further back so the whole vehicle is in a half-height view, and a ride's health panel sits at the side of each view.
 - Split screen for two: the second player has the Use prompt under their own crosshair (a vehicle's seats, doors, buttons, ziplines, ammo boxes) with their controller's button in it, and the ring of a hold to resupply.
 - Split screen: the first player's key hints stay their own keys while another player uses a controller.
+- **Capture the Flag: bots make runs for the flag:** a few attackers of each side go for the enemy flag together by a lane of their own, without stopping for fights off their way, and a fresh group goes when no flag has been taken for a minute, so flags are taken sooner and more often (the first take after about a minute and a half instead of nearly three).
 - Split screen for two: the second player has their own ping wheel and quick messages (hold d-pad up), and their own order wheel when they lead a fireteam.
 - Controllers: A no longer makes you jump when it sends a quick message from the wheel, and that wheel now says how to use it.
+- Controls: a click so quick it goes down and up between two game ticks now always fires.
+- Options → Accessibility → Crouch: Toggle (as before) or Hold (crouched while the key is held).
+- MapMaker: the Parts tab lists Openings right under the shell parts (then Stairs and ladders, Posts, Presets); the Build tool warns when a wall, post or stair would go through a spawn point, before the click and after it; a building's hover outline goes out when the pointer leaves the map; a building with one copy no longer wears a "1/1" tag and a second frame, and tags and problem pins keep off the bars; a map's plan draws the buildings made with the Build tool (File → Open and the Map card showed only spawn dots); one hover box over a palette card, not two.
+- MapMaker: Play test's bots default to Auto (you walk a map with one spawn point alone; three bots once it has two); Validation names things as the outliner does ("Spawn 1", not its id); a building's door has one name in rules and on its wall's card; the Roof part says where the roof shapes are; clearer refusals for an opening at a bay corner.
+- MapMaker: a Room dragged over an upper level walls the sides its stair landing had left open; the building card shows the building's own choices (roof, plinth, stairs, checks) first; a building's hover card gives its size in bays and storeys.
+- MapMaker: each stair on the building card is one tidy box (Type, Made of, Steps off, then its ticks) headed with the stair's name and bay.
+- **MapMaker: plinth and porch steps:** the building card's Plinth raises a building up to 1.5 m on a solid base, with steps down to the ground from every ground-floor door, arch and open side (map format v68).
+- Goo Gun puddles bubble less: fewer bubbles, and they fade out much lower.
+- Split screen is hidden on phones and tablets (the menu entry and Match setup's Players tab) unless a controller is connected; it appears when one connects.
 - MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
