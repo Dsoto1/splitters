@@ -235,11 +235,28 @@ export function navBuildId(): string {
 export const navCache = new NavCache();
 
 /**
- * The navmesh a match builds at load (buildMapNav), or the same NavWorld without the build (seconds on a big map):
+ * buildMapNav in a physics world of its own, made for it and freed after (core-feel decision 16a, owner 2026-12-13).
+ * The build's probes (nav/parkour.ts: a capsule and the scenario's blockers, added and removed) leave a world's
+ * collider handles and broad phase changed, and a match on that world played a few millimetres apart in rare contacts
+ * from one that reused the navmesh: a bot match's first game on a map in a process went its own way. Built here, every
+ * match's world is the same whether its navmesh was built or reused, and the build is mapNavigation's, on the same
+ * world (one more world: 15-37 ms on small maps, 150-185 ms on St. Jasper's, only when a navmesh is built).
+ */
+export function buildMapNavApart(map: MapDocument, geometry: readonly WorldBox[], envShapes: readonly EnvWorldShape[], phys: { gravity: number; fallDamage: boolean }): NavWorld {
+  const physics = new PhysicsWorld(geometry, mapTerrainMesh(map), envShapes);
+  try {
+    return buildMapNav(map, geometry, physics, envShapes, phys);
+  } finally {
+    physics.free();
+  }
+}
+
+/**
+ * The navmesh a match builds at load (buildMapNavApart), or the same NavWorld without the build (seconds on a big map):
  * `prebuilt`'s when its key is this map's (MapMaker's check, a browser host's storage), else navCache's. `reused`
  * says which; `built` is a fresh build's export (also put in navCache), for a store that keeps it longer.
  */
-export function loadMapNav(map: MapDocument, geometry: readonly WorldBox[], physics: PhysicsWorld, envShapes: readonly EnvWorldShape[], phys: { gravity: number; fallDamage: boolean }, prebuilt?: PrebuiltNav | null, cache: NavCache | null = navCache): { nav: NavWorld; reused: boolean; built: PrebuiltNav | null } {
+export function loadMapNav(map: MapDocument, geometry: readonly WorldBox[], envShapes: readonly EnvWorldShape[], phys: { gravity: number; fallDamage: boolean }, prebuilt?: PrebuiltNav | null, cache: NavCache | null = navCache): { nav: NavWorld; reused: boolean; built: PrebuiltNav | null } {
   const key = prebuilt || cache ? navInputKey(map, geometry, envShapes, phys) : '';
   for (const data of [prebuilt?.key === key ? prebuilt.nav : undefined, cache?.get(key)]) {
     if (!data) continue;
@@ -254,7 +271,7 @@ export function loadMapNav(map: MapDocument, geometry: readonly WorldBox[], phys
       // Data that doesn't import (another build's): the next, or built here.
     }
   }
-  const nav = buildMapNav(map, geometry, physics, envShapes, phys);
+  const nav = buildMapNavApart(map, geometry, envShapes, phys);
   if (!cache) return { nav, reused: false, built: null };
   cache.misses++;
   const built = { key, nav: nav.export() };
