@@ -94,15 +94,29 @@ export function stanceFor(locomotion: Locomotion | undefined, want: Stance): Sta
 /** Sprinting: faster forward running that drains stamina (1 = full), which comes back after a short rest. */
 export const SPRINT = {
   speed: 1.5,
-  /** Stamina used and recovered per second. */
-  drain: 0.22,
+  /**
+   * Stamina used and recovered per second: a full bar is about 8 s of sprinting (owner, 2026-12-11, core-feel review M7,
+   * decision 9a): 8.3 s as stepped, the bar moving in thousandths (a tick's 0.00208 is 0.002). It was 0.22: 4.15 s.
+   */
+  drain: 0.125,
   regen: 0.3,
-  /** Seconds without sprinting before stamina starts coming back. */
-  rest: 0.8,
-  /** Run dry and you can't sprint again until it's back to this. */
-  restart: 0.25,
+  /** Seconds without sprinting before stamina starts coming back (was 0.8). */
+  rest: 0.2,
+  /**
+   * Run dry and you can't sprint again until it's back to this (was 0.25): with the rest, half a second out of breath
+   * (it was 1.6 s).
+   */
+  restart: 0.09,
 } as const;
 
 /** Positions/velocities are quantised to this step on the server so clients can replay predicted input exactly. */
 export const STATE_QUANTUM = 1000;
 export const quantize = (v: number): number => Math.round(v * STATE_QUANTUM) / STATE_QUANTUM;
+
+/**
+ * Capture the Flag, spawns off the flag (owner, 2026-12-13; sim/modes/ctf.ts ctfSpawnSpots): a team never spawns within
+ * this many metres (flat) of its own flag's base, at its own spawn points or beside a teammate, so its respawns don't
+ * make up half the flag's defence; a team whose spawn points are all that close uses the farther half of them. Every
+ * CTF map, no map edits: MapMaker warns about such spawns (map/validateScenario.ts, ctf.spawn_near_flag).
+ */
+export const CTF_SPAWN_CLEAR = 20;

@@ -277,7 +277,7 @@ export function mapFights(map: MapDocument, prebuilt?: PrebuiltNav | null, made:
   const envShapes = environmentShapes(map);
   const physics = new PhysicsWorld(geometry, mapTerrainMesh(map), envShapes);
   const phys = { gravity: map.physics?.gravity ?? 1, fallDamage: map.physics?.fallDamage ?? false };
-  const { nav, reused } = loadMapNav(map, geometry, physics, envShapes, phys, prebuilt ?? null, null);
+  const { nav, reused } = loadMapNav(map, geometry, envShapes, phys, prebuilt ?? null, null);
   try {
     const bands = fightBands();
     const all = samplePlaces(densePlaces(nav), EXPOSURE_SAMPLES);

@@ -138,7 +138,8 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
   const next: BuildingData = adopted.building;
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
-  const after = adopted.copies.map((p) => (p.piece === id ? p : { ...p, piece: id }));
+  // The edited copy is always a new object, also when nothing on it changed: an edit is found by it (editRegion).
+  const after = adopted.copies.map((p) => (p.id !== b.placement.id && p.piece === id ? p : { ...p, piece: id }));
   return commandFor(doc, def, before, after, library, b.placement.id);
 }
 
