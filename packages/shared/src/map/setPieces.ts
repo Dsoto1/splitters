@@ -28,6 +28,8 @@ import {
   MapEntity,
   SetPieceDefinition,
   TilePlacement,
+  doorwayOf,
+  type DoorStyle,
   type MapDocument,
   type Rotation,
   type SetPieceMaterialRole,
@@ -400,6 +402,13 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
     return m ? { material: m.material, tint: m.tint ?? null } : undefined;
   };
   const material = (v: SurfaceStyle | { role: SetPieceMaterialRole }): SurfaceStyle | undefined => ('role' in v ? (roleValue(v.role, p, def, pack) ?? themed(v.role)) : v);
+  // The look's door, for a door part that leaves its kind to it. In a building such a door stands in the square doorway
+  // (an arched doorway's door says so itself: editor/building.ts DOOR_LEAF), so a look whose door is the Arched door
+  // gives its square sibling there, the Oak door: a leaf never stands taller than its doorway.
+  const lookDoor = (): DoorStyle | undefined => {
+    const d = roleValue('door', p, def, pack);
+    return d && (def.building || def.family === 'building') && doorwayOf(d) !== 'door' ? 'oak' : d;
+  };
   const glass = (v: string | { role: 'glass' }): 'breakable' | 'reinforced' | undefined => {
     const k = typeof v === 'string' ? v : roleValue('glass', p, def, pack);
     return k === 'breakable' || k === 'reinforced' ? k : undefined;
@@ -431,7 +440,7 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
       }
       tiles.push(TilePlacement.parse(t));
     } else {
-      const e = placeEntityPart(p, def, part, id, material, glass, (v) => (typeof v === 'string' ? v : roleValue('door', p, def, pack)));
+      const e = placeEntityPart(p, def, part, id, material, glass, (v) => (typeof v === 'string' ? v : lookDoor()));
       if (paint && 'material' in paint && e.kind === 'block' && !e.glass) {
         e.material = paint.material;
         e.tint = paint.tint ?? null;
