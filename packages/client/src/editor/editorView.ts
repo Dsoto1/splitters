@@ -23,7 +23,7 @@ import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
 import { MapStyler, boxVertexData } from '../mapMeshes.ts';
-import { BAY, lakeOf } from '@tiletrigger/shared';
+import { BAY, lakeOf, pathRiver } from '@tiletrigger/shared';
 import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type AboveLine, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
@@ -626,6 +626,8 @@ export class EditorView {
       this.pathMeshes = buildPathMeshes(this.scene, doc, this.shownTerrain, this.styler, 'edpath');
       for (const m of this.guideLines) m.dispose();
       this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');
+      // (Rivers' water: read from the ground as made, where their paths still lay.)
+      this.scenario.rivers(doc, doc.terrain, 'edriver');
     } else if (this.pathsUnder) {
       // Only the paths the ground changed under, drawn again on it; the rest keep their meshes.
       const ids = this.pathsUnder;
@@ -643,6 +645,7 @@ export class EditorView {
         for (const m of this.pathMeshes) (ids.has(pathOfMesh(m) ?? '') ? gone : keep).push(m);
         disposePathMeshes(gone);
         this.pathMeshes = [...keep, ...buildPathMeshes(this.scene, doc, this.shownTerrain, this.styler, 'edpath', ids)];
+        if ((doc.paths ?? []).some((p) => ids.has(p.id) && pathRiver(p))) this.scenario.rivers(doc, doc.terrain, 'edriver');
         if ((doc.paths ?? []).some((p) => ids.has(p.id) && !pathDrawn(p))) {
           for (const m of this.guideLines) m.dispose();
           this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');

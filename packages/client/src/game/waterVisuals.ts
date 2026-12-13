@@ -13,7 +13,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { MirrorTexture } from '@babylonjs/core/Materials/Textures/mirrorTexture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
-import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Quaternion, Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
 import { Frustum } from '@babylonjs/core/Maths/math.frustum';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -23,7 +23,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial as StdMat } from '@babylonjs/core/Materials/standardMaterial';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
-import { inLake, lakeAsBox, lakeOf, terrainHeightAt, type LakeFlood, type Liquid, type MapDocument, type TerrainData, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
+import { inLake, lakeAsBox, lakeOf, pathGeometry, riverDepth, terrainHeightAt, type RiverLine, type LakeFlood, type Liquid, type MapDocument, type TerrainData, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
 import { loadGraphicsQuality, type GraphicsQuality } from './atmosphere.ts';
 import { wholeSceneDepth } from './sceneDepth.ts';
 
@@ -86,6 +86,7 @@ uniform vec3 horizon;
 uniform float clarity;
 uniform float reflectivity;
 uniform float flow;
+uniform vec2 flowDir;
 uniform float waveScale;
 uniform float foamWidth;
 uniform float alphaMax;
@@ -128,7 +129,7 @@ void main(void) {
 #ifdef EMISSIVE
   // Lava and acid: two layers of noise drifting against each other, a dark crust over glowing seams.
   vec2 p = vWorld.xz * waveScale;
-  float n1 = texture2D(waveSampler, p * 0.35 + vec2(time * flow, time * flow * 0.6)).a;
+  float n1 = texture2D(waveSampler, p * 0.35 + time * flow * vec2(flowDir.x, flowDir.y * 0.857142857)).a;
   float n2 = texture2D(waveSampler, p * 0.9 - vec2(time * flow * 0.7, -time * flow * 0.45)).a;
   float heat = smoothstep(0.3, 0.9, n1 * 0.65 + n2 * 0.55);
   float pulse = 0.85 + 0.15 * sin(time * 1.7 + n1 * 6.0);
@@ -144,7 +145,7 @@ void main(void) {
   if (toneMap < 0.5) col = pow(col, vec3(2.2)) * 0.7;
   gl_FragColor = vec4(col, alphaMax);
 #else
-  vec2 uvA = vWorld.xz * waveScale + vec2(time * flow, time * flow * 0.7);
+  vec2 uvA = vWorld.xz * waveScale + time * flow * flowDir;
   vec2 uvB = vWorld.xz * waveScale * 2.3 + vec2(-time * flow * 1.3, time * flow * 0.4);
   vec3 nA = texture2D(waveSampler, uvA).xyz * 2.0 - 1.0;
   vec3 nB = texture2D(waveSampler, uvB).xyz * 2.0 - 1.0;
@@ -209,6 +210,9 @@ const SURFACE: Record<Liquid, { deep: number; clarity: number; reflect: number; 
   lava: { deep: 0.08, clarity: 1, reflect: 0, wave: 0.14, flow: 0.012, foam: 0.9, alpha: 1, glow: 1.2 },
 };
 
+/** How fast a river's waves run downstream (the shader's `flow`): seen to move, calm enough for the flicker check. */
+const RIVER_FLOW: Record<Liquid, number> = { water: 0.11, swamp: 0.04, acid: 0.08, lava: 0.03 };
+
 /** Liquids drawn with the emissive (flowing) version of the shader. */
 const EMISSIVE = new Set<Liquid>(['lava', 'acid']);
 
@@ -259,6 +263,75 @@ export class WaterVisuals {
     const terrain = this.lakeGround ?? this.map?.terrain ?? null;
     const flood = lakeOf(e, terrain);
     return flood && terrain ? { box: lakeAsBox(e, terrain, flood), flood, terrain } : null;
+  }
+
+  /**
+   * A river's water (map/rivers.ts): a ribbon along its path at its surface, a little wider than the water so it meets
+   * the banks, shallow at its edges (the foam) and its depth in the middle; its waves run downstream. World
+   * coordinates. Low graphics: the same ribbon in `flat`, a plain material.
+   */
+  river(name: string, r: RiverLine, color: string, flat?: StandardMaterial): Mesh {
+    const g = pathGeometry(r.path);
+    const depth = riverDepth(r.path);
+    const out = r.half + 0.8;
+    const positions: number[] = [];
+    const depths: number[] = [];
+    const indices: number[] = [];
+    const uvs: number[] = [];
+    g.samples.forEach((q, i) => {
+      const y = r.surface[i]! - 0.03;
+      // Across: left bank, left edge of the deep water, the middle, right edge, right bank.
+      for (const [k, d] of [[-1, 0], [-0.55, depth], [0, depth], [0.55, depth], [1, 0]] as const) {
+        positions.push(q.x + q.dz * out * k, y, q.z - q.dx * out * k);
+        depths.push(d);
+        uvs.push((k + 1) / 2, q.s / 6);
+      }
+      if (i === 0) return;
+      for (let k = 0; k < 4; k++) {
+        const a = (i - 1) * 5 + k;
+        indices.push(a, a + 1, a + 5, a + 1, a + 6, a + 5);
+      }
+    });
+    if (g.loop && g.samples.length > 2) {
+      for (let k = 0; k < 4; k++) {
+        const a = (g.samples.length - 1) * 5 + k;
+        indices.push(a, a + 1, k, a + 1, k + 1, k);
+      }
+    }
+    const mesh = new Mesh(`${name}_surface`, this.scene);
+    const vd = new VertexData();
+    vd.positions = positions;
+    vd.indices = indices;
+    vd.uvs = uvs;
+    const normals: number[] = [];
+    VertexData.ComputeNormals(positions, indices, normals);
+    vd.normals = normals;
+    vd.applyToMesh(mesh);
+    mesh.isPickable = false;
+    mesh.receiveShadows = false;
+    if (flat || !this.shaded(r.liquid)) {
+      if (flat) mesh.material = flat;
+      return mesh;
+    }
+    mesh.setVerticesData('depth', depths, false, 1);
+    // Downstream: from its first point to its last.
+    const a = g.samples[0]!, b = g.samples[g.samples.length - 1]!;
+    const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    const dir: [number, number] = g.loop ? [a.dx, a.dz] : [(b.x - a.x) / len, (b.z - a.z) / len];
+    const material = this.material(r.liquid, color, r.surface[0]!, g.length * r.half * 2, { dir });
+    mesh.material = material;
+    mesh.onDisposeObservable.addOnce(() => {
+      material.dispose();
+      const k = this.materials.indexOf(material);
+      if (k >= 0) this.materials.splice(k, 1);
+    });
+    const body = { mesh, below: depth + 1, above: 2.5, side: 2 };
+    this.bodies.push(body);
+    mesh.onDisposeObservable.addOnce(() => {
+      const k = this.bodies.indexOf(body);
+      if (k >= 0) this.bodies.splice(k, 1);
+    });
+    return mesh;
   }
 
   /** A lake's surface as plain geometry (for the low-quality material): one quad a flooded cell, flat at its level. */
@@ -371,11 +444,12 @@ export class WaterVisuals {
     };
   }
 
-  private material(liquid: Liquid, color: string, top: number, area: number): ShaderMaterial {
+  private material(liquid: Liquid, color: string, top: number, area: number, river?: { dir: [number, number] }): ShaderMaterial {
     const look = SURFACE[liquid];
     const emissive = EMISSIVE.has(liquid);
     const sky = emissive ? null : this.skyTexture();
-    const mirror = !emissive && !this.editor && this.quality === 'high' ? this.mirrorFor(top, area) : null;
+    // (A river falls along its way: no one height to mirror the scene in; it reflects the sky.)
+    const mirror = !emissive && !this.editor && !river && this.quality === 'high' ? this.mirrorFor(top, area) : null;
     // Lava and acid take their bank glow from the baked depth, as on Medium. (Lava is opaque, so the scene depth held its
     // own surface: no depth anywhere, the bank-seam glow over the whole pool, and tone mapping turned it near-white on
     // High; fix batch 2026-12-08, docs/LOOK.md "Lava and acid on High".)
@@ -384,7 +458,7 @@ export class WaterVisuals {
     const samplers = ['waveSampler', ...(sky ? ['skySampler'] : []), ...(mirror ? ['mirrorSampler'] : []), ...(sceneDepth ? ['depthSampler'] : [])];
     const m = new ShaderMaterial(`liquid_${liquid}_${this.materials.length}`, this.scene, { vertex: 'ttLiquid', fragment: 'ttLiquid' }, {
       attributes: ['position', 'depth'],
-      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel'],
+      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel'],
       samplers,
       defines,
       needAlphaBlending: look.alpha < 1 || !emissive,
@@ -399,7 +473,9 @@ export class WaterVisuals {
     m.setColor3('deepColor', deep);
     m.setFloat('clarity', look.clarity);
     m.setFloat('reflectivity', look.reflect);
-    m.setFloat('flow', look.flow * 1.5);
+    // The waves drift (1, 0.7) as they always did; a river's run downstream, faster (the pattern moves against its offset).
+    m.setFloat('flow', river ? RIVER_FLOW[liquid] : look.flow * 1.5);
+    m.setVector2('flowDir', river ? new Vector2(-river.dir[0], -river.dir[1]) : new Vector2(1, 0.7));
     m.setFloat('waveScale', look.wave);
     m.setFloat('foamWidth', look.foam);
     m.setFloat('alphaMax', look.alpha);
@@ -408,6 +484,7 @@ export class WaterVisuals {
     if (sky) m.setTexture('skySampler', sky);
     // As bright as the sky looks (night skies are dimmed).
     m.setFloat('skyLevel', sky?.level ?? 1);
+    if (sky) this.followSky(m, sky);
     if (mirror) m.setTexture('mirrorSampler', mirror);
     if (sceneDepth) m.setTexture('depthSampler', sceneDepth.getDepthMap());
     m.onBindObservable.add(() => this.bind(m));
@@ -437,6 +514,35 @@ export class WaterVisuals {
     effect.setColor3('fogColor', scene.fogColor);
     // Materials do their own tone mapping unless a post-process pipeline does it for the whole frame.
     effect.setFloat('toneMap', scene.imageProcessingConfiguration.applyByPostProcess ? 0 : 1);
+  }
+
+  /** The sky picture each material reflects, and the watch that keeps it the backdrop's current one. */
+  private readonly skies = new Map<ShaderMaterial, BaseTexture>();
+  private skyWatch = false;
+
+  /**
+   * The backdrop is rebuilt when the ground at the map's edge changes (MapMaker) or the sky does, with a new sky
+   * picture; the old one is disposed, and a material still holding it is never ready again: its water isn't drawn. So
+   * each frame the materials take the backdrop's picture of the moment (a river outlives a terrain edit elsewhere).
+   */
+  private followSky(m: ShaderMaterial, sky: BaseTexture): void {
+    this.skies.set(m, sky);
+    m.onDisposeObservable.addOnce(() => this.skies.delete(m));
+    if (this.skyWatch) return;
+    this.skyWatch = true;
+    this.observers.push(
+      this.scene.onBeforeRenderObservable.add(() => {
+        if (!this.skies.size) return;
+        const now = this.skyTexture();
+        if (!now) return;
+        for (const [mat, had] of this.skies) {
+          if (had === now) continue;
+          mat.setTexture('skySampler', now);
+          mat.setFloat('skyLevel', now.level);
+          this.skies.set(mat, now);
+        }
+      }) as Observer<unknown>,
+    );
   }
 
   /** The backdrop's sky picture (equirectangular), sampled along the reflected ray. */

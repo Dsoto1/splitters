@@ -72,6 +72,7 @@ import {
   type FigurePose,
   TARGET_PARTS,
   isPhysicalBarrel,
+  riverLines,
 } from '@tiletrigger/shared';
 import { BT_COLORS, createBombsiteModel, createFlagBase, createFlagModel, createHillModel, createSectorModel, createTargetModel } from './flagVisuals.ts';
 import { buildFence } from '../borderVisuals.ts';
@@ -1687,6 +1688,21 @@ export class ScenarioVisuals {
     body.position.y = h / 2 - 0.03;
     body.material = this.mat(`liquidBody${e.liquid}`, look.color, { emissive: look.glow * 0.6, alpha: look.depthAlpha });
     return { root };
+  }
+
+  private riverMeshes: Mesh[] = [];
+
+  /**
+   * The map's rivers (map/rivers.ts) drawn again: each a ribbon of water along its path. `ground` is the ground the
+   * rivers' lines are read from: the map's own terrain (as played in the game, as made in MapMaker, where the paths
+   * still lay).
+   */
+  rivers(doc: MapDocument, ground: MapDocument['terrain'], name = 'river'): void {
+    for (const m of this.riverMeshes) m.dispose();
+    this.riverMeshes = riverLines(ground, doc.paths).map((r) => {
+      const look = LIQUID_LOOKS[r.liquid];
+      return this.liquids.river(`${name}_${r.path.id}`, r, look.color, this.liquids.shaded(r.liquid) ? undefined : this.liquidMat(r.liquid, r.path.width + 1.6, 6));
+    });
   }
 
   /** A liquid's surface; `tint` overrides its colour (green acid, murky sewer water). */

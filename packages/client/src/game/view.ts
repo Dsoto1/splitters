@@ -1939,6 +1939,7 @@ export class GameView {
     buildRoadMeshes(this.scene, doc, styler);
     // Paths (MapMaker's roads, streets and trails), on the ground as played (loadMap laid them in).
     mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler));
+    this.scenario.rivers(doc, doc.terrain);
     // The match's day cycle (setDayCycle, before the build): the sky, its city and the border are built at the clock's
     // start time, ready to move (dayCycleView.ts).
     const cycle = this.dayCycleSetup;
