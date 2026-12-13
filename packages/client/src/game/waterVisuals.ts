@@ -23,7 +23,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial as StdMat } from '@babylonjs/core/Materials/standardMaterial';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
-import { terrainHeightAt, type Liquid, type MapDocument, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
+import { inLake, lakeAsBox, lakeOf, terrainHeightAt, type LakeFlood, type Liquid, type MapDocument, type TerrainData, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
 import { loadGraphicsQuality, type GraphicsQuality } from './atmosphere.ts';
 import { wholeSceneDepth } from './sceneDepth.ts';
 
@@ -248,17 +248,60 @@ export class WaterVisuals {
     return this.quality !== 'low';
   }
 
-  /** The surface of one body of liquid (its root sits at the entity's position). */
-  surface(name: string, e: WaterEntity, color: string): LiquidSurface {
+  /** The ground lakes fill (MapMaker: the ground as shown). Absent: the map's terrain. */
+  lakeGround: TerrainData | null = null;
+
+  /**
+   * A lake as the box it fills and its flood on the ground (map/lakes.ts), or null for a dry lake (or no terrain).
+   * The box is the flooded cells' bounds; `cells` is what of it is water.
+   */
+  lake(e: WaterEntity): { box: WaterEntity; flood: LakeFlood; terrain: TerrainData } | null {
+    const terrain = this.lakeGround ?? this.map?.terrain ?? null;
+    const flood = lakeOf(e, terrain);
+    return flood && terrain ? { box: lakeAsBox(e, terrain, flood), flood, terrain } : null;
+  }
+
+  /** A lake's surface as plain geometry (for the low-quality material): one quad a flooded cell, flat at its level. */
+  lakeGeometry(l: { box: WaterEntity; flood: LakeFlood; terrain: TerrainData }): VertexData {
+    const { box, flood: f, terrain: t } = l;
+    const [w, h, d] = box.size;
+    const nx = f.c1 - f.c0 + 1, nz = f.r1 - f.r0 + 1;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const uvs: number[] = [];
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      positions.push(-w / 2 + i * t.spacing, h - 0.03, -d / 2 + j * t.spacing);
+      uvs.push(i / nx, j / nz);
+    }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      if (!f.cells[(f.r0 + j) * (t.cols - 1) + f.c0 + i]) continue;
+      const a = j * (nx + 1) + i;
+      indices.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2);
+    }
+    const vd = new VertexData();
+    vd.positions = positions;
+    vd.indices = indices;
+    vd.uvs = uvs;
+    const normals: number[] = [];
+    VertexData.ComputeNormals(positions, indices, normals);
+    vd.normals = normals;
+    return vd;
+  }
+
+  /**
+   * The surface of one body of liquid (its root sits at the entity's position). With `lake` (the flood of a lake whose
+   * box `e` is): one quad a terrain cell, only the flooded cells, the depth from the lake's ground.
+   */
+  surface(name: string, e: WaterEntity, color: string, lake?: { flood: LakeFlood; terrain: TerrainData }): LiquidSurface {
     const [w, h, d] = e.size;
     const top = e.position[1] + h;
-    // Grid fine enough to carry the baked depth: about 2 m, at most 128 × 128 cells.
-    const nx = Math.max(2, Math.min(128, Math.ceil(w / 2)));
-    const nz = Math.max(2, Math.min(128, Math.ceil(d / 2)));
+    // Grid fine enough to carry the baked depth: about 2 m, at most 128 × 128 cells (a lake: the terrain's own cells).
+    const nx = lake ? lake.flood.c1 - lake.flood.c0 + 1 : Math.max(2, Math.min(128, Math.ceil(w / 2)));
+    const nz = lake ? lake.flood.r1 - lake.flood.r0 + 1 : Math.max(2, Math.min(128, Math.ceil(d / 2)));
     const positions: number[] = [];
     const depths: number[] = [];
     const indices: number[] = [];
-    const ground = this.groundSampler(e);
+    const ground = this.groundSampler(e, lake?.terrain);
     for (let j = 0; j <= nz; j++) {
       for (let i = 0; i <= nx; i++) {
         const lx = -w / 2 + (w * i) / nx;
@@ -269,6 +312,8 @@ export class WaterVisuals {
     }
     for (let j = 0; j < nz; j++) {
       for (let i = 0; i < nx; i++) {
+        // (A lake: dry cells inside its bounds, another basin behind a ridge among them, get no water.)
+        if (lake && !inLake(lake.terrain, lake.flood, e.position[0] - w / 2 + (w * (i + 0.5)) / nx, e.position[2] - d / 2 + (d * (j + 0.5)) / nz)) continue;
         const a = j * (nx + 1) + i;
         indices.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2);
       }
@@ -303,7 +348,7 @@ export class WaterVisuals {
   }
 
   /** Height of whatever is under the water at (x, z): terrain, level boxes under the surface, else the pool's floor. */
-  private groundSampler(e: WaterEntity): (x: number, z: number) => number {
+  private groundSampler(e: WaterEntity, lakeGround?: TerrainData): (x: number, z: number) => number {
     const [px, py, pz] = e.position;
     const [w, h, d] = e.size;
     const top = py + h;
@@ -313,7 +358,7 @@ export class WaterVisuals {
     const z1 = pz + d / 2;
     // Boxes over the pool's footprint that reach up into the water (or through it: the shore).
     const boxes = (this.levelBoxes ?? []).filter((b) => b.max[1] > py - 0.01 && b.min[1] < top + 0.5 && b.max[0] > x0 && b.min[0] < x1 && b.max[2] > z0 && b.min[2] < z1 && b.kind !== 'trim');
-    const terrain = this.map?.terrain ?? null;
+    const terrain = lakeGround ?? this.map?.terrain ?? null;
     return (x, z) => {
       let g = py;
       if (terrain) {

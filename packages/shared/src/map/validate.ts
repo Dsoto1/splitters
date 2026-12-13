@@ -13,6 +13,7 @@ import { withPathsLaid } from './paths.ts';
 import { EDGE_STYLE_LABELS, SIDE_DIRS } from './tileOptions.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { DEFAULT_GROUND_THEME, isGroundMaterial, terrainHeightAt } from './terrain.ts';
+import { lakeFlood, lakeLevel } from './lakes.ts';
 import { borderRect, hasBorder } from './border.ts';
 import { botHintIssues } from './botHints.ts';
 import { floatingProps, terrainUnderFloors, withGroundAsPlayed } from './settle.ts';
@@ -276,6 +277,22 @@ function floodedBoreIssues(map: MapDocument, catalog: TileCatalog): ValidationIs
   return issues;
 }
 
+/** Lakes (map/lakes.ts) that make no water, or whose water reaches the terrain's edge: warnings. */
+function lakeIssues(map: MapDocument): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  for (const e of map.entities) {
+    if (e.kind !== 'water' || !e.lake) continue;
+    if (!map.terrain) {
+      issues.push({ severity: 'warning', code: 'lake.noTerrain', message: `the lake ${e.id} has no terrain to fill: it makes no ${e.liquid} (untick Lake for a box)`, targetId: e.id });
+      continue;
+    }
+    const f = lakeFlood(map.terrain, e.position[0], e.position[2], lakeLevel(e));
+    if (!f) issues.push({ severity: 'warning', code: 'lake.dry', message: `the lake ${e.id} is dry: the ground where it stands is at or above its level (move it into the basin, or raise its level)`, targetId: e.id });
+    else if (f.spills) issues.push({ severity: 'warning', code: 'lake.spills', message: `the lake ${e.id} reaches the edge of the terrain: its ${e.liquid} would run off the map (lower its level, or raise the ground at the edge)`, targetId: e.id });
+  }
+  return issues;
+}
+
 /**
  * MapMaker's groups (v31) name the map's own things, each thing in one group at most: anything else is a warning
  * (MapMaker keeps them tidy; play ignores groups).
@@ -442,6 +459,7 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
   issues.push(...buriedMouthIssues(map, cells, catalog));
   issues.push(...boreProfileIssues(cells));
   issues.push(...floodedBoreIssues(map, catalog));
+  issues.push(...lakeIssues(map));
   issues.push(...moundedRunIssues(map, cells, catalog));
   for (const t of map.classicStructure.tiles) {
     if (t.family && !catalog.familiesOf(t.tile).some((d) => d.familyOf!.family === t.family)) {

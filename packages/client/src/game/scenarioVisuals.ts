@@ -1640,6 +1640,30 @@ export class ScenarioVisuals {
     const root = new TransformNode(name, this.scene);
     const [w, h, d] = e.size;
     const look = e.tint ? { ...LIQUID_LOOKS[e.liquid], color: e.tint } : LIQUID_LOOKS[e.liquid];
+    if (e.lake) {
+      // A lake (map/lakes.ts): one surface over the cells its flood reaches, at its level; no volume (the ground holds it).
+      const l = this.liquids.lake(e);
+      // MapMaker: a float at its point, so a lake (a dry one too) can be seen and picked there.
+      if (this.opts.editor) {
+        const float = CreateCylinder(`${name}_point`, { diameter: 0.9, height: 0.5, tessellation: 12 }, this.scene);
+        float.parent = root;
+        float.position.y = h;
+        float.material = this.mat(`lakePoint${e.liquid}`, look.color, { emissive: 0.5 });
+      }
+      if (!l) return { root };
+      const [bx, by, bz] = l.box.position;
+      let mesh: Mesh;
+      if (this.liquids.shaded(e.liquid)) mesh = this.liquids.surface(name, l.box, look.color, l).mesh;
+      else {
+        mesh = new Mesh(`${name}_surface`, this.scene);
+        this.liquids.lakeGeometry(l).applyToMesh(mesh);
+        mesh.material = this.liquidMat(e.liquid, l.box.size[0], l.box.size[2], e.tint);
+      }
+      mesh.parent = root;
+      // (The root sits at the lake's point; the surface is laid out round its box's own centre.)
+      mesh.position.set(bx - e.position[0], by - e.position[1], bz - e.position[2]);
+      return { root };
+    }
     if (this.liquids.shaded(e.liquid)) {
       // Medium and high graphics: the liquid shader (waves, reflection, depth colour, foam; lava and acid flow).
       const { mesh } = this.liquids.surface(name, e, look.color);

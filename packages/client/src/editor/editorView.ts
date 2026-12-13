@@ -23,7 +23,7 @@ import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
 import { MapStyler, boxVertexData } from '../mapMeshes.ts';
-import { BAY } from '@tiletrigger/shared';
+import { BAY, lakeOf } from '@tiletrigger/shared';
 import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type AboveLine, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
@@ -171,6 +171,22 @@ export class EditorView {
   private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; terrain: MapDocument['terrain'] } | null = null;
   /** The ground as played (paths laid in, kept under every floor): what the terrain, plants and roads are drawn on. */
   private shownTerrain: MapDocument['terrain'] = null;
+  /** The ground each lake was last drawn on, and that drawing's key part (setEntities). */
+  private readonly lakeShown = new Map<string, { ground: MapDocument['terrain']; sig: string }>();
+
+  /** What a lake's drawing depends on besides the entity: its point and the ground its flood covers (worked out once a ground). */
+  private lakeKey(e: Extract<MapEntity, { kind: 'water' }>): string {
+    const at = `${e.position.join(',')}:${e.size[1]}`;
+    const had = this.lakeShown.get(e.id);
+    if (had && had.ground === this.shownTerrain && had.sig.startsWith(`${at}|`)) return had.sig;
+    const t = this.shownTerrain;
+    const f = lakeOf(e, t);
+    let sum = 0;
+    if (f && t) for (let r = f.r0; r <= f.r1 + 1; r++) for (let c = f.c0; c <= f.c1 + 1; c++) sum = (sum * 31 + t.heights[r * t.cols + c]!) | 0;
+    const sig = `${at}|${f ? `${f.count},${f.c0},${f.r0},${f.c1},${f.r1},${sum}` : 'dry'}`;
+    this.lakeShown.set(e.id, { ground: t, sig });
+    return sig;
+  }
   /** The laid ground `shownTerrain` was kept under the floors from. */
   private shownLaid: MapDocument['terrain'] = null;
   /** What the props are re-bedded from (the document's own ground) and against (the map's geometry as made), with each prop's re-bedded base (settle.ts rebeddedY). */
@@ -653,6 +669,7 @@ export class EditorView {
     this.area.setMap(doc, level, this.shownTerrain);
     // Light fixtures and hung props are drawn fastened to the ceiling over them (settle.ts fixtureGap, hungPropLift).
     this.scenario.ceilings = boxes;
+    this.scenario.liquids.lakeGround = this.shownTerrain;
     this.setEntities(doc, level, showAll, this.selectedShown);
     // Glass in glazed windows (after the backdrop, whose sky it reflects).
     // (Only when a tile changed: window glass comes from the tiles alone, and an edit leaves most of them the very same.)
@@ -1098,8 +1115,10 @@ export class EditorView {
       if (this.outlinerHidden(e.id)) continue;
       seen.add(e.id);
       // Rebuild a marker when the entity changed kind, item or any scenario property.
-      const key = e.kind === 'pickup' ? `pickup:${e.item}` : e.kind === 'spawn' ? 'spawn' : this.markerKey(e, e.kind === 'encounter' ? factionColor(e.faction) : e.kind === 'flag' ? this.scenario.teamColor(e.team) : null, dynamic.has(e.id));
+      let key = e.kind === 'pickup' ? `pickup:${e.item}` : e.kind === 'spawn' ? 'spawn' : this.markerKey(e, e.kind === 'encounter' ? factionColor(e.faction) : e.kind === 'flag' ? this.scenario.teamColor(e.team) : null, dynamic.has(e.id));
       let m = this.markers.get(e.id);
+      // (A lake is drawn from the ground it fills: drawn again when its point, its level or the ground under it changes.)
+      if (e.kind === 'water' && e.lake) key += `|lake:${this.lakeKey(e)}`;
       if (m && m.key !== key) {
         this.nodeEntity.delete(m.node);
         disposePropNode(m.node);

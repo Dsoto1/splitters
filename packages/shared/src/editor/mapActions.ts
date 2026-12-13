@@ -18,13 +18,14 @@ import { mapGroundBores } from '../map/groundBore.ts';
 import { stampMapRelease } from '../map/identity.ts';
 import { withPathsLaid } from '../map/paths.ts';
 import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
-import type { MapDocument, MapEntity, Rotation, SetPiecePlacement, SurfaceStyle } from '../map/schema.ts';
+import type { Liquid, MapDocument, MapEntity, Rotation, SetPiecePlacement, SurfaceStyle } from '../map/schema.ts';
 import type { TerrainBrush, TerrainData } from '../map/terrain.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { expandSetPieces, piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
 import { applyBrush, brushCarry, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
 import { applyTerrainRules, commandWithTerrainRules, MAX_TERRAIN_RULES, starterTerrainRules, terrainRuleProblem, type TerrainRule } from '../map/terrainRules.ts';
+import { lakeFlood } from '../map/lakes.ts';
 import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
@@ -367,6 +368,23 @@ export class MapActions {
     return r.changed;
   }
 
+  /**
+   * A lake (the liquid inspector's Lake tick; map/lakes.ts): a liquid at (x, z) that fills the ground below `level`
+   * outward from there until it meets higher ground. Refuses a dry one (the ground there is at or above the level)
+   * and a map with no terrain. Returns its id, the cells it fills, its depth and whether it reaches the terrain's edge.
+   */
+  lake(x: number, z: number, level: number, liquid: Liquid = 'water'): { id: string; cells: number; depth: number; spills: boolean } {
+    const t = this.shownGround() ?? this.doc.terrain;
+    if (!t) throw new Error('the map has no terrain');
+    const f = lakeFlood(t, x, z, level);
+    if (!f) throw new Error(`a lake at ${x}, ${z} would be dry: the ground there is at or above ${level} m`);
+    const id = newEntityId('lake');
+    // (Its floor a little under its lowest ground; its width and length are not used.)
+    const floor = Math.floor((f.lowest - 0.5) * 100) / 100;
+    this.run('Lake', { kind: 'addEntities', entities: [{ id, kind: 'water', position: [x, floor, z], size: [8, Math.round((level - floor) * 100) / 100, 8], liquid, lake: true } as MapEntity] });
+    return { id, cells: f.count, depth: Math.round((f.level - f.lowest) * 100) / 100, spills: f.spills };
+  }
+
   /** Repaint the map: the terrain's auto-paint rules run on every cell, one undo step. Returns the cells changed. */
   repaint(): number {
     const t = this.doc.terrain;
@@ -617,6 +635,11 @@ export class MapActions {
       }
       case 'repaint':
         return `${this.repaint()} cell(s) repainted`;
+      case 'lake': {
+        const at = need(s.at, 'at') as [number, number];
+        const l = this.lake(at[0], at[1], Number(need(s.level, 'level')), (s.liquid as Liquid | undefined) ?? 'water');
+        return `lake ${l.id}: ${l.cells} cells, ${l.depth} m deep${l.spills ? ' (reaches the edge of the terrain)' : ''}`;
+      }
       // The Terrain tab's other brushes, pressed, held and let go at each point (one undo step a point).
       case 'raise':
       case 'lower':
