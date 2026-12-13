@@ -82,7 +82,7 @@ Everything else keeps its place below these.
 - `wip/tortoise-variant`: Coach Hank 3000, Hank Shelton's futuristic variant (owner's Drive, Meshy owned); built, to check.
 - `wip/aim-slowdown-strength`: controller aim assist Off / Low / Standard / High (Standard = the old on); built, to check.
 - `wip/mode-fixes-6-ctf`: the CTF tie-break and carrier armour; building.
-- `wip/split-screen-shadows` (split screen at High: the second player's view gets its own shadow cascades; one more shadow pass): built, to check.
+- `wip/split-screen-shadows` (split screen at High: the second player's view gets its own shadow cascades; one more shadow pass; and lamps light the top view in the right places): built, to check.
 - `wip/mapmaker-porch` (open branch).
 - M · B · **Core-feel pass, the builds** (owner, 2026-12-11: "All recs good with me" on docs/core-feel/2026-12-11-review.md's 12 decisions): `wip/core-feel-guns` (no dropped clicks, spread recovery, a crosshair that shows spread, armour-break and kill feedback, the gun report repaired), `wip/core-feel-move` (slides, ladders, jump forgiveness, the roll, 8 s of sprint, a small slide-jump bonus), `wip/core-feel-bots` (sprint between fights, targets held through a blink, no spraying past range; after `wip/bot-notice`), then speed and the gun tuning. HANDOFF has the claims.
 
