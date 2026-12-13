@@ -12729,6 +12729,12 @@ async function tracerMuzzleChecks(browser, looks) {
       await page.waitForFunction((w) => window.__cs.view.viewWeapon === w && !!window.__cs.view.viewmodel, id, { timeout: T(30000) }).catch(() => {});
     }
     await playWithoutMouse(page);
+    // Facing the way these cases were written for (yaw 0, toward the range's targets). Until 2026-12-13 every life
+    // started there, because the view's default overwrote the spawn's facing; since then a life keeps the spawn's
+    // facing, and from it the strafing walked over a weapon on the floor (the rifle swapped for it) and fired into the
+    // open, so no tracer landed (docs/MULTIPLAYER_PROTOCOL.md, "A life's facing").
+    await page.evaluate(() => { window.__cs.input.yaw = 0; window.__cs.input.pitch = 0; });
+    await page.waitForFunction(() => Math.abs(window.__match.combatants().find((c) => c.slot === window.__cs.slot)?.yaw ?? 1) < 1e-3, null, { timeout: T(30000) });
     await page.keyboard.press('KeyH');
     const tpOn = await page.waitForFunction(() => window.__cs.thirdPerson() && !!window.__cs.view.muzzleOf(window.__cs.slot), null, { timeout: T(30000) }).then(() => true, () => false);
     await page.evaluate(() => window.__frameClock.freeze());
