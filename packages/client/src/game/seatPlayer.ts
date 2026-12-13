@@ -2,6 +2,7 @@ import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTO
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { CRASH_REACH, blastReach, blastShake, crashShake } from './cameraShake.ts';
 import { OwnRounds } from './ownRounds.ts';
+import type { CaptionEar, SoundCaptions } from './soundCaptions.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { blastRumble, fireRumble, hitRumble, rumble } from './rumble.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
@@ -82,6 +83,8 @@ export interface SeatHost {
   hitFeedback(hud: Hud, hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean): void;
   /** A player's size as the match plays it (their character's, Roulette's tiny roll): their eye and body follow it. */
   sizeOf(slot: number): number;
+  /** Their own Sound captions, in their view's HUD, measured from them (soundCaptions.ts). */
+  captions(box: HTMLElement, who: CaptionEar): SoundCaptions;
   /**
    * This seat's own sounds (sessionAudio.ts SessionAudio.seat: their gun, steps, reloads and hits play centred, as the
    * first player's do), and the smoothed frame time their shots' sounds are spaced by (triggerLatch.ts shotDelay).
@@ -196,6 +199,8 @@ export class SeatPlayer {
   private meleeHeld = false;
   /** Their rounds as drawn, settled by the match's word on where they went (ownRounds.ts: one shot, one hole; the session's shot and impact events ask it). */
   readonly ownRounds: OwnRounds;
+  /** Their own Sound captions (Options → Accessibility), in their view: what they would hear, from where they face. */
+  readonly captions: SoundCaptions;
 
   constructor(
     readonly index: number,
@@ -210,6 +215,7 @@ export class SeatPlayer {
     this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
     this.sounds = host.sounds(() => this.seat.slot, () => this.seat.local?.eye);
     this.ownRounds = new OwnRounds({ removeHole: (r) => host.view.impacts.removeHole(r), moveHole: (r, by) => host.view.impacts.moveHole(r, by) });
+    this.captions = host.captions(this.seat.hud.box, { self: () => this.slot, ear: () => this.ear() });
     // (Their Use prompt names their controller's button, whatever the first player plays with.)
     this.seat.hud.useKey = () => padKey('use');
     this.wheel = new CategoryWheel(this.seat.hud.box);
@@ -937,6 +943,7 @@ export class SeatPlayer {
       hud.setVehicle(manned?.alive ? { name: manned.def.displayName, pct: manned.health, burning: manned.def.kind === 'vehicle' && mountDamageState(manned.health / 100, manned.burning) === 'burning' } : null);
       hud.setVehicleBars(vehicleBars(mounts.values(), manned, view.cameraPosition(), (p) => view.project(p)));
     }
+    this.captions.update(now);
     view.useSeat(0);
   }
 
@@ -1044,6 +1051,7 @@ export class SeatPlayer {
 
   dispose(): void {
     this.sounds.leave();
+    this.captions.dispose();
     this.seat.local?.vehicle?.dispose();
     this.seat.input.dispose();
     this.wheel.hide();

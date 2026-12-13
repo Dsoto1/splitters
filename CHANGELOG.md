@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen for two: the second player has their own Sound captions, from where they stand, and their own announcer for their kills; the announcers take turns in one voice, and captions sit under the Use prompt in a split view.
 - Split screen for two: the second player's rounds are drawn the moment they fire, from the gun in their hands, with one hole a shot; their hits show on their crosshair at any range, heavy shots, hits and blasts shake their own view, and each player's controller rumbles for their own game only.
 - Split screen: the second player's shots no longer drift from where they aim when their character is a different size.
 - Split screen for two: the second player has third person on foot (R3): their own camera over the shoulder with their character in view, and their rounds go where the crosshair points.

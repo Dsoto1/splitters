@@ -187,7 +187,7 @@ import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, saveReduceFlashing } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
-import { SoundCaptions } from './soundCaptions.ts';
+import { SoundCaptions, type CaptionEar, type Relation } from './soundCaptions.ts';
 import { syncPrefs } from './prefSync.ts';
 import { RANKS_EVENT, ranksOn, saveRanksOn } from './ranksSetting.ts';
 import { COMBAT_PREFS_EVENT, combatPrefs, saveCombatPrefs, type AimMode, type ShakeLevel } from './combatPrefs.ts';
@@ -608,6 +608,15 @@ export class GameSession {
   }
 
   /** Hit confirmation on the crosshair for your shot: head, armor or body, told apart by shape (and by sound, in SessionAudio). */
+  /** Whose side a sound's maker is on, from the player in `me` (Sound captions: a teammate's caption as friendly). */
+  private relationOf(me: () => number): Relation {
+    return (slot) => {
+      if (this.allied) return slot < NPC_ID_BASE ? 'friend' : 'enemy';
+      const mine = this.hud.team(me());
+      return mine && mine.id === this.hud.team(slot)?.id ? 'friend' : 'enemy';
+    };
+  }
+
   /** The drag a weapon's rounds fly with under this match's ballistics, so drawn rounds slow as the host's do. */
   private dragOf(def: WeaponDefinition | undefined): number {
     const b = def ? gunplayOf(def).ballistic : null;
@@ -1069,11 +1078,7 @@ export class GameSession {
     this.sfx = new SessionAudio(opts.audio, () => this.slot);
     this.sfx.shielded = (slot) => this.shieldedSlots.has(slot);
     // A teammate's sounds caption as friendly (co-op: every player); free-for-all and NPCs are anyone else's.
-    this.captions = new SoundCaptions(opts.audio, (slot) => {
-      if (this.allied) return slot < NPC_ID_BASE ? 'friend' : 'enemy';
-      const mine = this.hud.team(this.slot);
-      return mine && mine.id === this.hud.team(slot)?.id ? 'friend' : 'enemy';
-    });
+    this.captions = new SoundCaptions(opts.audio, this.relationOf(() => this.slot), undefined, undefined, { self: () => this.slot });
     if (testMode()) this.captions.log = [];
     // Signed in: this browser's Sound captions in step with the account's before the match (prefSync.ts).
     syncPrefs();
@@ -2959,9 +2964,10 @@ export class GameSession {
         this.hud.setCountdownInfo(`${loaded.map.metadata.name} · ${modeName}`, matchGoal(msg.rules));
         this.sfx.myTeam = () => this.hud.team(this.slot)?.id ?? null;
         // The announcer: a new match's counts, and what it asks of the match.
-        this.sfx.announcer.reset();
+        this.sfx.resetAnnouncers();
         this.sfx.lookOf = (slot) => this.looks.get(slot);
         this.sfx.myPos = () => this.local?.state.pos;
+        this.sfx.myHead = () => (this.local?.alive ? this.local.eye : undefined);
         this.sfx.topScorer = () => topScorer(this.scores, this.slot);
         this.sfx.bombAttackers = () => (msg.rules.mode === 'core.bomb' ? (this.teamIds?.[0] ?? null) : null);
         this.hud.minimap.setMap(loaded.map);
@@ -4163,6 +4169,11 @@ export class GameSession {
       health: (slot) => this.hp.get(slot),
       hitFeedback: (hud, hits, zones, armor) => this.hitFeedback(hits, zones, armor, hud),
       sizeOf: (slot) => this.sizeOf(slot),
+      captions: (box: HTMLElement, who: CaptionEar) => {
+        const c = new SoundCaptions(this.opts.audio, this.relationOf(() => who.self()), () => box, undefined, who);
+        if (testMode()) c.log = [];
+        return c;
+      },
       sounds: (slot, head) => this.sfx.seat(slot, head),
       frameTime: () => this.frameEwma,
       spectateRule: (pureSpectator) => {

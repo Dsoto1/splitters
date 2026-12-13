@@ -21903,6 +21903,7 @@ async function splitscreen7Flow(browser) {
  * from the listener as it is from them, and stays put for them as they turn; one out of everyone's reach is not played.
  */
 async function splitscreen8Flow(browser) {
+  const pics = process.env.SPLIT_PICS;
   const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound');
   // Sound starts with the page's first click or key (main.ts), and the way into play here is neither (splitPlay): a
   // key of no use in play starts it. Without it nothing is played and no panner is made (the flow's world checks
@@ -21973,13 +21974,15 @@ async function splitscreen8Flow(browser) {
   const steps = (await heard(from)).filter((h) => h.id.startsWith('footstep') && (h.by === second || h.at === null));
   check(stepped && steps.every((h) => h.at === null && h.said && h.by === second), `the second player's steps are played as their own as they walk (${JSON.stringify(steps.slice(0, 3))})`);
 
-  // The first player's own gun is as ever: no place in the world, nothing said of where.
+  // The first player's own gun is as ever, centred with no place in the world; on a shared screen it says where they
+  // are (and that it is theirs), so the second player's captions tell it (2s).
+  const first = await page.evaluate(() => window.__cs.slot);
   from = await mark();
   await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
   const own = await page.waitForFunction((from) => window.__heard.slice(from).some((h) => h.id.startsWith('fire.') && h.at === null), from, { timeout: T(30000) }).then(() => true, () => false);
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
   const mine = (await heard(from)).filter((h) => h.id.startsWith('fire.'));
-  check(own && mine.every((h) => h.at === null && !h.said && h.by === null), `the first player's own gun is as ever (${JSON.stringify(mine.slice(0, 3))})`);
+  check(own && mine.every((h) => h.at === null && h.said && h.by === first), `the first player's own gun is as ever, said from where they stand (${JSON.stringify(mine.slice(0, 3))})`);
 
   // The world by the second player: a sound 3 m ahead of them is theirs to hear. The first player is out of its
   // reach, yet it plays, as far from the listener as it is from the second player and dead ahead of the listener as
@@ -22035,6 +22038,60 @@ async function splitscreen8Flow(browser) {
   const behind = await loopPlace();
   await page.evaluate(() => window.__loop?.stop(0));
   check(leftOk && behindOk && errs.length === 0, `it stays put for them as they turn: to the listener's left when it is to theirs, behind the listener when they turn their back on it (${JSON.stringify({ left, behind, errs })})`);
+
+  // Their own Sound captions (2s), in their own view, from where they stand and face: a sound by them is theirs to
+  // read and not the first player's (out of their reach); their own gun is captioned for the first player, never for
+  // them; a heartbeat only for whoever's health is low.
+  await look(1, 0, 0);
+  const caps = await page.evaluate(([who, foe]) => {
+    const a = window.__audio;
+    const o = window.__couch.seats[0];
+    const firstCaps = window.__cs.captionsHud;
+    firstCaps.setMode('dir');
+    o.captions.setMode('dir');
+    firstCaps.stack.clear();
+    o.captions.stack.clear();
+    const e = o.ear();
+    // Steps 6 m to their right (they face +z: right is +x), from an enemy.
+    a.play('footstep', { at: { x: e.pos.x + 6, y: e.pos.y - 1.5, z: e.pos.z }, by: foe });
+    return { second: o.captions.stack.lines.map((l) => l.rule), first: firstCaps.stack.lines.length };
+  }, [second, foes[0] ?? 1]);
+  const capShown = await page.waitForFunction(() => {
+    const el = [...document.querySelectorAll('#hud')][1]?.querySelector('#captions');
+    return !!el && !el.hidden && /Footsteps, right/.test(el.textContent ?? '');
+  }, null, { timeout: T(10000) }).then(() => true, () => false);
+  const capFirst = await page.evaluate(() => window.__cs.captions().lines);
+  check(capShown && capFirst.length === 0, `the second player's Sound captions are their own: steps to their right read "Footsteps, right" in their view, and nothing in the first player's, who is out of reach (${JSON.stringify({ caps, capShown, capFirst })})`);
+  // Their own gun: the first player reads it, they don't.
+  await page.evaluate(() => { window.__cs.captionsHud.stack.clear(); window.__couch.seats[0].captions.stack.clear(); window.__autoInput1 = { buttons: 2 }; });
+  const gunRead = await page.waitForFunction(() => window.__cs.captions().lines.some((l) => /gunfire/i.test(l)), null, { timeout: T(15000) }).then(() => true, () => false);
+  await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
+  const ownCaps = await page.evaluate(() => ({ first: window.__cs.captions().lines, second: window.__couch.seats[0].captions.stack.lines.length }));
+  check(gunRead && ownCaps.second === 0, `their own gun is captioned for the first player, not for them (${JSON.stringify(ownCaps)})`);
+
+  // Their own announcer (2s): two quick kills of theirs are their double kill, not the first player's; one voice says it.
+  const killed = await sim(page, (m, me, [who, foes]) => {
+    const p = m.slots[who];
+    const two = m.combatants().filter((c) => c.alive && foes.includes(c.slot)).slice(0, 2);
+    for (const f of two) m.kill(f, p, 'core.pistol');
+    return two.length;
+  }, [second, foes]);
+  const announced = await page.waitForFunction(() => window.__couch.seats[0].sounds.announcer.said.includes('double_kill'), null, { timeout: T(20000) }).then(() => true, () => false);
+  const lines = await page.evaluate(() => ({ first: [...window.__cs.sfx.announcer.said], second: [...window.__couch.seats[0].sounds.announcer.said], shared: window.__cs.sfx.announcer.voice === window.__couch.seats[0].sounds.announcer.voice }));
+  check(killed === 2 && announced && !lines.first.includes('double_kill') && lines.shared && errs.length === 0, `the second player's two quick kills are their own double kill, called through the one voice the screen shares, and not the first player's (${JSON.stringify({ killed, lines, errs })})`);
+  if (pics) {
+    const fs = await import('node:fs');
+    fs.mkdirSync(pics, { recursive: true });
+    // Steps keep coming while the picture is taken (a step's caption is brief, and a screenshot of the scene is slow).
+    await page.evaluate(() => {
+      const step = () => { const e = window.__couch.seats[0].ear(); window.__audio.play('footstep', { at: { x: e.pos.x + 6, y: e.pos.y - 1.5, z: e.pos.z }, by: 1 }); };
+      step();
+      window.__stepPic = setInterval(step, 250);
+    });
+    await page.waitForFunction(() => [...([...document.querySelectorAll('#hud')][1]?.querySelectorAll('#captions .cap:not(.out):not([hidden])') ?? [])].some((c) => /Footsteps/.test(c.textContent ?? '') && getComputedStyle(c).opacity === '1'), null, { timeout: T(5000) }).catch(() => {});
+    await page.screenshot({ path: `${pics}/splitscreen8-captions.png` });
+    await page.evaluate(() => clearInterval(window.__stepPic));
+  }
   await context.close();
 }
 

@@ -3,7 +3,7 @@ import { attachmentModsFor } from './attachments.ts';
 import type { AttachmentMods } from '@tiletrigger/shared/attachments';
 import { gunPan } from './pairView.ts';
 import type { AudioSystem, PlayOptions, SoundId } from '../audio/audio.ts';
-import { Announcer, loadVoiceLines } from '../audio/announcer.ts';
+import { Announcer, loadVoiceLines, type AnnouncerOut } from '../audio/announcer.ts';
 import type { LocalPlayer } from './prediction.ts';
 import type { RemotePose } from './interpolation.ts';
 import { activeSoundIds } from './loopAudio.ts';
@@ -125,6 +125,8 @@ class OwnSounds {
   recentKills: number[] = [];
   /** A further player's: which of their rounds broke someone's armour (the first player's is SessionAudio's own). */
   readonly armorBreaks = new ArmorBreakWatch();
+  /** A further player's announcer for their own kills (the first player's is SessionAudio's `announcer`). */
+  announcer: Announcer | null = null;
 
   /**
    * `slot`: whose they are. `head`: where that player's head is, for a further player (null: the first player, at the
@@ -136,6 +138,11 @@ class OwnSounds {
     private readonly head: (() => Vec3 | undefined) | null = null,
     readonly whirr = -1,
   ) {}
+
+  /** Where they are (their head), for a kill's distance. */
+  where(): Vec3 | undefined {
+    return this.head?.();
+  }
 
   /** A further player's sound, said from where they stand (nothing for the first player's: the listener's own). */
   from(): Pick<PlayOptions, 'heardAt' | 'by'> | undefined {
@@ -155,6 +162,11 @@ export interface SeatSounds {
   step(local: LocalPlayer, before: Vec3, speedScale: number, mounted?: boolean): void;
   weapon(local: LocalPlayer): void;
   heartbeat(level: number): void;
+  /**
+   * Their own announcer: their kills, multi-kills, streaks and special kills (docs/AUDIO_MUSIC_ANNOUNCER_PLAN.md),
+   * through the one voice the screen's announcers share (one line at a time). Match lines are everyone's, said once.
+   */
+  readonly announcer: Announcer;
   /** They leave the screen: their sounds are everyone else's again. */
   leave(): void;
 }
@@ -186,12 +198,22 @@ export class SessionAudio {
 
   /** The owner's announcer (audio/announcer.ts): lines on match flow, objectives and your kills. */
   readonly announcer: Announcer;
+  /** What every announcer on this screen says through: the owner's line, or a Kenney sound. */
+  private readonly voiceOut: AnnouncerOut = {
+    speak: (line) => this.audio.speak(line),
+    sound: (id) => {
+      const secs = this.audio.duration(id);
+      if (secs !== null) this.audio.play(id, { announcer: true });
+      return secs;
+    },
+  };
 
   /** A player's look (the roster's, or this life's): "blew up a dog" asks if it is an animal. */
   lookOf: (slot: number) => string | undefined = () => undefined;
 
-  /** Your own position (the predicted one), for a kill's distance. */
+  /** Your own position (the predicted one), for a kill's distance, and your head (alive), for a shared screen's captions. */
   myPos: () => Vec3 | undefined = () => undefined;
+  myHead: () => Vec3 | undefined = () => undefined;
 
   /** At the match's end: whether you top the board (most kills, nobody level with you). */
   topScorer: () => boolean = () => false;
@@ -242,18 +264,10 @@ export class SessionAudio {
     private readonly audio: AudioSystem,
     private readonly localSlot: () => number,
   ) {
-    this.mine = new OwnSounds(localSlot);
-    this.announcer = new Announcer(
-      {
-        speak: (line) => audio.speak(line),
-        sound: (id) => {
-          const secs = audio.duration(id);
-          if (secs !== null) audio.play(id, { announcer: true });
-          return secs;
-        },
-      },
-      localSlot,
-    );
+    // (On a shared screen the first player's own sounds say where they were made too, so the other players' captions
+    // tell them; with one player they are the listener's, as ever.)
+    this.mine = new OwnSounds(localSlot, () => (this.seats.length ? this.myHead() : undefined));
+    this.announcer = new Announcer(this.voiceOut, localSlot);
     // Its lines load once the game's sounds are in, when the page is idle (never on the match's way in).
     if (typeof audio.onUnlock === 'function') loadVoiceLines(audio);
     // The weapons' own sounds that are picker-only alternates (content/sounds.json `lazy`, the Weapon Manager's picks)
@@ -291,6 +305,13 @@ export class SessionAudio {
   /** Every frame: the announcer says what's waiting once the last line is done. */
   tick(now: number): void {
     this.announcer.update(now / 1000);
+    for (const s of this.seats) s.announcer?.update(now / 1000);
+  }
+
+  /** A new match (or rejoining): every announcer on the screen forgets the last one's counts. */
+  resetAnnouncers(): void {
+    this.announcer.reset();
+    for (const s of this.seats) s.announcer?.reset();
   }
 
   /** An arc sentry starting its wind-up on someone: the warning (break its line of sight). */
@@ -471,8 +492,11 @@ export class SessionAudio {
    */
   seat(slot: () => number, head: () => Vec3 | undefined): SeatSounds {
     const who = new OwnSounds(slot, head, --this.seatKey);
+    const announcer = new Announcer(this.voiceOut, slot, Math.random, this.announcer.voice);
+    who.announcer = announcer;
     this.seats.push(who);
     return {
+      announcer,
       shot: (def, alt, delay, pan) => this.localShot(def, alt, delay, pan, who),
       dryFire: (now) => this.dryFire(now, who),
       fireModeClick: () => this.fireModeClick(who),
@@ -973,20 +997,27 @@ export class SessionAudio {
     return null;
   }
 
-  /** A kill for the announcer: yours (multi-kills, streaks, special kills), your death, and everyone's streaks. */
+  /**
+   * A kill for the announcer: yours (multi-kills, streaks, special kills), your death, and everyone's streaks. On a
+   * shared screen each player's own announcer hears it too, for their own kills and deaths.
+   */
   private announceKill(ev: Extract<GameEvent, { e: 'kill' }>, poses: () => readonly RemotePose[], now: number): void {
-    const me = this.localSlot();
+    this.announceKillTo(this.announcer, this.localSlot(), this.myPos, ev, poses, now);
+    for (const s of this.seats) if (s.announcer) this.announceKillTo(s.announcer, s.slot(), () => s.where(), ev, poses, now);
+  }
+
+  private announceKillTo(announcer: Announcer, me: number, myPos: () => Vec3 | undefined, ev: Extract<GameEvent, { e: 'kill' }>, poses: () => readonly RemotePose[], now: number): void {
     const mine = ev.killer === me && ev.victim !== me;
     let distance: number | null = null;
     let blast: string | null = null;
     if (mine) {
-      const from = this.myPos();
+      const from = myPos();
       const p = poses().find((q) => q.slot === ev.victim);
       if (from && p) distance = Math.hypot(p.x - from.x, p.y - from.y, p.z - from.z);
       blast = this.blasts.find((b) => b.s === ev.killer && b.w === ev.weapon && now - b.at < BLAST_KILL_MS)?.key ?? null;
     }
     const melee = ev.weapon === UNARMED.punch.id || ev.weapon === UNARMED.kick.id || CORE_WEAPONS[ev.weapon]?.kind === 'melee';
-    this.announcer.kill(
+    announcer.kill(
       { killer: ev.killer, victim: ev.victim, tk: !!ev.tk, headshot: !!ev.hs, distance, melee, explosive: blast !== null, blast, victimAnimal: mine && lookGroup(this.lookOf(ev.victim)) === 'animals' },
       now / 1000,
     );
