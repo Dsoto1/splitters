@@ -5,6 +5,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
@@ -442,13 +443,26 @@ export class Atmosphere {
       gen.transparencyShadow = main.transparencyShadow;
       const map = gen.getShadowMap();
       if (map) {
-        // No list of its own (Babylon watches a list's array; two maps on one array undid each other): the casters come
-        // from the first map each frame.
-        map.renderList = null;
+        // The casters come from the first map each frame. Its own list is a placeholder of one empty mesh: Babylon
+        // watches a list's array (two maps on one array undid each other), and a material compiled while this seat's
+        // view is drawn gets its shadow code only if the map's list isn't empty (with none, it went without shadows in
+        // both views).
+        map.renderList = [this.seatShadowKeep()];
         map.getCustomRenderList = () => this.castersNow() as AbstractMesh[];
       }
       this.seatShadows.set(cam, gen);
     }
+  }
+
+  private keep: Mesh | null = null;
+  /** The seats' maps' placeholder (seatCascades): no geometry, never drawn, outside the world. */
+  private seatShadowKeep(): Mesh {
+    if (!this.keep || this.keep.isDisposed()) {
+      this.keep = new Mesh('seatShadowKeep', this.scene);
+      this.keep.setEnabled(false);
+      this.keep.isPickable = false;
+    }
+    return this.keep;
   }
 
   /** Split screen at High: how many seats have cascades of their own (tests). */
@@ -708,6 +722,8 @@ export class Atmosphere {
     this.ssao?.dispose();
     for (const gen of this.seatShadows.values()) gen.dispose();
     this.seatShadows.clear();
+    this.keep?.dispose();
+    this.keep = null;
     this.shadows?.dispose();
   }
 }

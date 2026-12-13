@@ -8,6 +8,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { InternalTexture, InternalTextureSource } from '@babylonjs/core/Materials/Textures/internalTexture';
+import { PrepareDefinesForLight } from '@babylonjs/core/Materials/materialHelper.functions';
 import { Atmosphere } from '../src/game/atmosphere.ts';
 
 const engines: NullEngine[] = [];
@@ -69,13 +70,29 @@ describe('split screen at High: each seat its own cascades', () => {
     main.renderList!.push(box);
     scene.render();
     const own = (sun.getShadowGenerator(second) as CascadedShadowGenerator).getShadowMap()!;
-    // No list of its own: a renderList array is observed, and two maps must not share one.
-    expect(own.renderList).toBeNull();
+    // Its own list, not the first map's (Babylon watches a list's array; two maps must not share one), and never empty:
+    // a material compiled while this seat's view is drawn gets its shadow code only from a map whose list has something.
+    expect(own.renderList).not.toBe(main.renderList);
+    expect(own.renderList!.length).toBeGreaterThan(0);
+    expect(own.renderList!.every((m) => m.getTotalVertices() === 0 && !m.isEnabled())).toBe(true);
     const seatList = own.getCustomRenderList!(0, [], 0) ?? [];
     const mainList = main.getCustomRenderList!(0, main.renderList!, main.renderList!.length) ?? [];
     // Beside the second seat, past the first seat's reach: it casts, and both maps have it.
     expect(seatList).toContain(box);
     expect([...seatList]).toEqual([...mainList]);
+  });
+
+  it("a mesh first drawn in the second seat's view compiles with its shadows", () => {
+    const { scene, first, second, sun, atmosphere } = high();
+    scene.activeCameras = [first, second];
+    atmosphere.setCameras([first, second]);
+    const ground = CreateBox('ground', { size: 4 }, scene);
+    ground.receiveShadows = true;
+    const defines: Record<string, unknown> = {};
+    scene.activeCamera = second;
+    PrepareDefinesForLight(scene, ground, sun, 0, defines, false, { needNormals: false, needRebuild: false, lightmapMode: false, shadowEnabled: false, specularEnabled: false });
+    expect(defines['SHADOW0']).toBe(true);
+    expect(defines['SHADOWCSM0']).toBe(true);
   });
 
   it('at Medium nothing is added: its one map already covers every seat', () => {
