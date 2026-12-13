@@ -87,6 +87,21 @@ Play → Match setup → **Players**. Four seat cards. An empty card says "Press
 - B on a card's own controller leaves the seat. Seat 1 can free any seat.
 - The same panel is in the pause menu, so someone can sit down mid-match (question 7).
 
+### The couch screen (owner, 2026-12-13: a plan, not built)
+
+The owner: "the split screen sub menu instead of in custom match setup … a grid of 4 player seats, each selecting their own character and configurations/controller setup pre-launch. Guests that join the 1st player would get access to everything they have unlocked so far as their selection and we could save guests preferences with the main user."
+
+This replaces "Play → Match setup → Players" above as the way in: the main menu's **Split screen** opens its own screen, not Match setup on its Players tab.
+
+- **A 2×2 grid of seat cards**, one per seat, each run by its own controller (seat 1's by the keyboard and mouse or its pad). An empty card says "Press A to join"; B on a seated card leaves it.
+- **Each card, top to bottom:** the player (seat 1: the account or profile name; seats 2–4: a saved guest picked with LB / RB, or "New guest"), the character (their portrait, LB / RB or the d-pad to change), class and loadout, then **Controls**: which controller (its name, A to test: a short rumble), stick look, stick aim, dead zone, invert, aim assist, vibration. Hold A: ready.
+- **Guest names can be edited** (owner, 2026-12-13: "would also like to be able to edit the names for splitscreen guests"): on the card, Y on the name opens an on-screen keyboard driven by that card's controller (the d-pad or stick moves, A types, B deletes, Menu is done; a real keyboard types too), up to 16 characters, through the same name filter as a player's name. Renaming keeps the guest's saved choices; "Forget this guest" on the same panel removes them from seat 1's list.
+- **What a guest may pick:** everything seat 1 has unlocked (characters, weapons, attachments), nothing more. Locked items show locked, as they do for seat 1.
+- **Saved with seat 1:** each guest's name, character, loadout and controls are kept on seat 1's profile (the account's `prefs`, so they follow the account to another machine; not signed in: in this browser). The next time, picking the guest's name brings all of it back. Only seat 1's career counts (question 5).
+- **Then the match:** when everyone seated is ready, seat 1 picks the match on the Play picker as one player does (Again, Team Deathmatch, Deathmatch, Capture the Flag, Pick map and rules…). Match setup keeps a line "2 players on this screen · Change" back to the couch screen; its Players tab goes.
+- **3 and 4 players are parked** (owner, 2026-12-13), so for now cards 3 and 4 are drawn, greyed: "3 and 4 players: later".
+- Built on what exists: Player 2's own stick settings (`wip/split-screen-seat-look`, kept per seat today under `tiletrigger.stick.seat2`; these move to the guest's record), the profile's unlocks (`isUnlocked`), the character and loadout pickers of the Armory, `padNav.ts` for each card's controller.
+
 ### Assignment rules
 
 - **One device, one seat.** A pad, the keyboard and mouse together, or a controller phone.
@@ -271,6 +286,10 @@ A split-screen machine that also hosts online takes at most 6 online guests with
 
 - **The gun in the player's hands** is drawn only in its own view; another seat sees that player's full character instead. A player never sees their own head from inside.
 - **Effects aimed at one player** (damage vignette, low-health pulse, scope overlay, flash from a flashbang) apply to that view only.
+
+### Eye adaptation per view
+
+Built 2026-12-13 (`wip/split-screen-eyes`; owner: "start per-seat eye adaptation"). Until then the eye's exposure (docs/LOOK.md, "Eye adaptation") followed only Player 1's camera: Player 2 in a dark room was brightened or dimmed by where Player 1 looked. Now each seat has its own eye (`GameView.seatEyes`; its rays from its own camera, two a frame, one on Low), and its lift goes on the world's exposure only while its view is drawn (`beforeSeatDrawn`, `EyeAdaptation.wear`); between frames the exposure is Player 1's, as one player has it. Only a uniform changes per view (the exposure is written quietly), so no material is made dirty and nothing is drawn twice. Reduce flashing's slower, capped eye holds for every view. Checked in `eyeAdaptation.test.ts` (two eyes on one exposure) and in `splitscreen6` (from the same eye, Player 2's lift held at its most and Player 1's off: the bottom view 68.7 → 83.4 on screen, the top 71.2 unchanged, the exposure between frames Player 1's).
 
 ### What step 0 measured (2026-12-11)
 

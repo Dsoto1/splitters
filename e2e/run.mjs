@@ -21897,6 +21897,44 @@ async function splitscreen6Flow(browser) {
       f.second.hud.vehicle === null && f.second.hud.weapon !== 'Driving' && f.saved === savedBefore && errs.length === 0,
     `R3 again and their cockpit is back; RB and they are out: their own eyes, weapon and HUD are back, nothing is predicted or drawn of the cockpit any more, the saved camera choice was never touched, and nothing went wrong on the page (${JSON.stringify({ back, interiorBack, cockpitAgain: { interior: e.second.interior, body: e.second.body, fromCockpit: e.second.fromCockpit }, out, second: f.second, saved: f.saved, errs })})`,
   );
+
+  // Each view's own eye adaptation (docs/SPLIT_SCREEN.md, "Eye adaptation per view"). From the same eye, the second
+  // player's eye held at its most (a dark room's lift) and the first's off: only the bottom view is brighter, and between
+  // frames the world's exposure is the first player's.
+  const frames = (n) => page.evaluate((n) => new Promise((r) => { let i = 0; const f = () => (++i > n ? r() : requestAnimationFrame(f)); f(); }), n);
+  await put(null, await page.evaluate(() => { const p = window.__couch.seats[0].seat.local.state.pos; return [p.x, p.y, p.z]; }));
+  await look(0, 0.4, -0.1);
+  await look(1, 0.4, -0.1);
+  const { PNG } = await import('pngjs');
+  const halves = async () => {
+    await frames(8);
+    const png = PNG.sync.read(await page.screenshot());
+    const mean = (y0, y1) => {
+      let sum = 0;
+      for (let y = y0; y < y1; y++) for (let x = 0; x < png.width; x++) { const i = (y * png.width + x) * 4; sum += png.data[i] + png.data[i + 1] + png.data[i + 2]; }
+      return +(sum / ((y1 - y0) * png.width * 3)).toFixed(1);
+    };
+    return { top: mean(0, png.height / 2), bottom: mean(png.height / 2, png.height) };
+  };
+  await page.evaluate(() => { window.__cs.view.eye.enabled = false; });
+  const alike = await halves();
+  const eyes = await page.evaluate(() => {
+    const v = window.__cs.view;
+    const e = v.seatEyes[0];
+    if (!e) return null;
+    const plain = v.scene.imageProcessingConfiguration.exposure;
+    e.update = () => {};
+    e.lift = 1.45;
+    return { n: v.seatEyes.length, plain };
+  });
+  const lifted = eyes ? await halves() : null;
+  const between = await page.evaluate(() => window.__cs.view.scene.imageProcessingConfiguration.exposure);
+  await page.evaluate(() => { const v = window.__cs.view; if (v.seatEyes[0]) delete v.seatEyes[0].update; v.eye.enabled = true; });
+  const ratio = (h) => (h ? (h.bottom + 1) / (h.top + 1) : 0);
+  check(
+    !!eyes && eyes.n === 1 && !!lifted && ratio(lifted) > ratio(alike) * 1.1 && Math.abs(lifted.top - alike.top) <= 3 + 0.05 * alike.top && Math.abs(between - eyes.plain) < 1e-6,
+    `each view has its own eye adaptation: the second player's lift brightens only their view, the first's stays, and between frames the exposure is the first player's (${JSON.stringify({ eyes, alike, lifted, between })})`,
+  );
   await context.close();
 }
 
