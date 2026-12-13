@@ -21902,6 +21902,12 @@ async function splitscreen7Flow(browser) {
  */
 async function splitscreen8Flow(browser) {
   const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound');
+  // Sound starts with the page's first click or key (main.ts), and the way into play here is neither (splitPlay): a
+  // key of no use in play starts it. Without it nothing is played and no panner is made (the flow's world checks
+  // found no panner to read: the first run after the flows stopped clicking, 2026-12-13).
+  await page.keyboard.press('F9');
+  const sounding = await page.waitForFunction(() => window.__audio.ready, null, { timeout: T(20000) }).then(() => true, () => false);
+  check(sounding, 'sound is on for the page (a key press starts it)');
   await page.waitForFunction(() => window.__audio.stats.loaded + window.__audio.stats.failed >= window.__audio.total, null, { timeout: T(60000) }).catch(() => {});
   // What is played and with what, and every panner made, from here on.
   await page.evaluate(() => {
@@ -21998,10 +22004,11 @@ async function splitscreen8Flow(browser) {
     const p = voice?.panner;
     return { fromFirst: Math.hypot(at.x - a.earAt.x, at.y - a.earAt.y, at.z - a.earAt.z), nearIsSecond: Math.hypot(near.x - e.pos.x, near.z - e.pos.z) < 0.01, culled, played: a.stats.played - before.played, panners: window.__panners.length - made, voice: !!voice, fromListener: p ? Math.hypot(p.positionX.value - a.earAt.x, p.positionY.value - a.earAt.y, -p.positionZ.value - a.earAt.z) : null };
   });
-  /** The loop's panner, from the listener: how far ahead of them and how far to their right. */
+  /** The loop's panner, from the listener: how far ahead of them and how far to their right (null: no panner was made). */
   const loopPlace = () => page.evaluate(() => {
     const a = window.__audio;
     const p = window.__loopPanner;
+    if (!p) return null;
     const d = { x: p.positionX.value - a.earAt.x, y: p.positionY.value - a.earAt.y, z: -p.positionZ.value - a.earAt.z };
     const yaw = a.earYaw;
     return { ahead: +(d.x * Math.sin(yaw) + d.z * Math.cos(yaw)).toFixed(2), right: +(d.x * Math.cos(yaw) - d.z * Math.sin(yaw)).toFixed(2), up: +d.y.toFixed(2) };
@@ -22009,6 +22016,7 @@ async function splitscreen8Flow(browser) {
   const settle = (want) => page.waitForFunction(([ahead, right]) => {
     const a = window.__audio;
     const p = window.__loopPanner;
+    if (!p) return false;
     const d = { x: p.positionX.value - a.earAt.x, z: -p.positionZ.value - a.earAt.z };
     const yaw = a.earYaw;
     return Math.abs(d.x * Math.sin(yaw) + d.z * Math.cos(yaw) - ahead) < 0.5 && Math.abs(d.x * Math.cos(yaw) - d.z * Math.sin(yaw) - right) < 0.5;
