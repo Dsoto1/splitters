@@ -1036,7 +1036,7 @@ box), "start on the in-house shipping containers". `tools/content/kit/container.
 - **Files kept:** the Meshy container files stay in the build: MapMaker opens maps as made, and Concrete Annex, Iron
   Compound, Iron Maw, Runway Nine and Saltmarsh Harbor (28 placements) still name them until Replace all moves them.
 - **Pictures:** `node tools/content/kit-container-pictures.mjs <url> <out>` (the lineup's `view`): each Meshy prop
-  beside its family from 1 m, both ends and 20 m (`docs/pictures/kit-containers-*.jpg`).
+  beside its family from 1 m, both ends and 20 m (`docs/pictures/kit-containers-*.jpg`); in a match on Iron Maw: `kit-containers-map-iron-maw-*.jpg` (site office, open doors, rusty blue).
 
 #### Doors as props (the dormitory's Oak Door)
 
