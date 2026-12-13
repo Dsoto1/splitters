@@ -151,7 +151,7 @@ one marker (red for heads) and one kill sound. Bots led only projectiles.
 ### §20 Aim assist
 | Item | Before | Now |
 |---|---|---|
-| Controller slowdown / small rotation, configurable | 🟡 one on/off option | 🟡 unchanged (G3/G5: strength, policy) |
+| Controller slowdown / small rotation, configurable | 🟡 one on/off option | 🟡 strength: Off / Low / Standard / High (0, 0.5×, 1×, 1.5× the pull; Standard = the old "on", a saved on becomes Standard; `game/mousePrefs.ts` aimAssistPull, 2026-12-13). The assist is one small rotation (a pull toward a target near the crosshair), no separate sensitivity slowdown yet; no host policy (G5) |
 
 ### §21–22 Hit feedback and kill confirmation
 | Item | Before | Now |
@@ -269,7 +269,7 @@ no latency and fly against the live world from the start.
 | NPC archetype accuracy | ✅ roles | ✅ |
 
 ### §42 Accessibility
-Crosshair and hitmarker styles, sensitivity, invert, aim assist toggle ✅;
+Crosshair and hitmarker styles, sensitivity, invert, aim assist strength (Off / Low / Standard / High) ✅;
 flash reduction (Reduce flashing), camera shake Off / Reduced / Full, toggle ADS, controller vibration on/off and
 strength ✅ (2026-11-17: Options → Accessibility and the pause menu; 2026-11-22: a toggled aim lets go on a sprint,
 every shake source in `cameraShake.ts` with a test that none bypasses the setting, the zipline roll scaled too, the

@@ -254,6 +254,7 @@ import { currentAccount } from '../account.ts';
 import { sendPlayReport } from '../communityMaps.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
+import { aimAssistLevel, aimAssistPull } from './mousePrefs.ts';
 import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
 
 import { TouchControls, type TouchContext } from './touchControls.ts';
@@ -1333,9 +1334,9 @@ export class GameSession {
     const padDead = $('pad-dead') as HTMLInputElement;
     const padDeadVal = $('pad-dead-val');
     const invert = $('mouse-invert') as HTMLInputElement;
-    const assist = $('aim-assist') as HTMLInputElement;
+    const assist = $('aim-assist') as HTMLSelectElement;
     const showMouse = () => {
-      assist.checked = this.input.mouse.aimAssist;
+      assist.value = this.input.mouse.aimAssist;
       sens.value = String(this.input.mouse.sensitivity);
       sensVal.textContent = `${this.input.mouse.sensitivity.toFixed(1)}×`;
       zoomSens.value = String(this.input.mouse.zoomSensitivity);
@@ -1350,7 +1351,7 @@ export class GameSession {
     };
     showMouse();
     const mouseChanged = () => {
-      this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: assist.checked };
+      this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: aimAssistLevel(assist.value) };
       saveMousePrefs(this.input.mouse);
       showMouse();
     };
@@ -1675,7 +1676,8 @@ export class GameSession {
   /**
    * Aim assist (an option, for touchpads and controllers): when an enemy is
    * close to the crosshair and in plain sight, the sights drift onto them, a
-   * little faster the closer they already are. Never through walls.
+   * little faster the closer they already are, scaled by the player's strength (Options: Off / Low / Standard / High;
+   * mousePrefs.ts aimAssistPull). Never through walls.
    */
   private aimAssist(eye: Vec3, dt: number, now: number): void {
     const mine = this.hud.team(this.slot)?.id;
@@ -1701,7 +1703,7 @@ export class GameSession {
       best = { dy, dp, score: off };
     }
     if (!best) return;
-    const pull = Math.min(1, dt * (2 + 4 * (1 - best.score / cone)));
+    const pull = aimAssistPull(dt, best.score, cone, this.input.mouse.aimAssist);
     this.input.yaw += best.dy * pull;
     this.input.pitch += best.dp * pull;
   }
@@ -5051,7 +5053,7 @@ export class GameSession {
       const picks = out ? this.input.takeSpectate() : { step: 0, toggle: false, used: false };
       let watched = picks.used || picks.step !== 0 || picks.toggle;
       this.input.frame(dt);
-      if (this.input.mouse.aimAssist && local.alive && !this.seat) this.aimAssist(local.eye, dt, now);
+      if (this.input.mouse.aimAssist !== 'off' && local.alive && !this.seat) this.aimAssist(local.eye, dt, now);
       this.acc += dt;
       let moving = false;
       const viewTick = Math.round(this.interp.renderTick(now));

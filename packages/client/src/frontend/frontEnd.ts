@@ -138,7 +138,7 @@ import { emblemSvg } from '../game/emblemSvg.ts';
 import { setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
 import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
-import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
+import { AIM_ASSIST_LABELS, AIM_ASSIST_LEVELS, aimAssistLevel, loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
 import { isMenuKey, keyFor, keysFor } from '../game/keyBindings.ts';
 import { loadRelay, saveRelay } from '../game/relay.ts';
 import { loadSteerMode, saveSteerMode, type SteerMode } from '../game/steerMode.ts';
@@ -4373,9 +4373,9 @@ export class FrontEnd {
     const padDead = el('input', { type: 'range', min: '0.05', max: '0.3', step: '0.01', value: String(mouse.padDeadzone) });
     const padDeadVal = el('output', { textContent: mouse.padDeadzone.toFixed(2) });
     const invert = el('input', { type: 'checkbox', checked: mouse.invertY });
-    const assist = el('input', { type: 'checkbox', checked: mouse.aimAssist });
+    const assist = el('select', { id: 'opt-aim-assist' }, ...AIM_ASSIST_LEVELS.map((l) => el('option', { value: l, textContent: AIM_ASSIST_LABELS[l], selected: l === mouse.aimAssist })));
     const mouseChanged = () => {
-      saveMousePrefs({ sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: assist.checked });
+      saveMousePrefs({ sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: aimAssistLevel(assist.value) });
       sensVal.textContent = `${(Number(sens.value) || 1).toFixed(1)}×`;
       zoomSensVal.textContent = `${(Number(zoomSens.value) || 1).toFixed(2)}×`;
       padLookVal.textContent = `${(Number(padLook.value) || 1).toFixed(2)}×`;
@@ -4500,7 +4500,7 @@ export class FrontEnd {
         row('Invert look', toggle(invert), 'Mouse up looks down.'),
         row('Vehicle steering', steer, 'Look to steer: cars, buggies and hovercraft turn toward where you look (A / D still steer too), and the view stays where you point it. Classic: A and D steer and the view turns with the vehicle. Applies from your next match.'),
         row('Auto-reload', toggle(autoReload), 'On by default: an empty magazine reloads by itself once the gun is ready, without a trigger pull. Sprinting or a quick melee still break a reload.'),
-        row('Aim assist', toggle(assist), isTouchDevice() ? 'Gently pulls your sights onto enemies near the crosshair: a help with touch controls.' : `Helps on a touchpad: look with the arrow keys, fire with ${keysFor('fire')} and aim with ${keysFor('aim')}. Controllers work too (click into the game first).`),
+        row('Aim assist', assist, isTouchDevice() ? 'Gently pulls your sights onto enemies near the crosshair: a help with touch controls. Low is gentler, High stronger; Standard is how it always worked.' : `How strongly your sights are pulled onto enemies near the crosshair: Low is gentler, High stronger, Standard is how it always worked. Helps on a touchpad: look with the arrow keys, fire with ${keysFor('fire')} and aim with ${keysFor('aim')}. Controllers work too (click into the game first).`),
         ...(isTouchDevice()
           ? [
               el('h3', { class: 'opt-sub', textContent: 'Touch' }),
