@@ -56,37 +56,38 @@ function setup(mode: 'core.bomb' | 'core.hostage') {
 }
 
 describe('Bomb and Hostage: sides swap at half', () => {
-  it('swaps after half of the rounds first to N can take (2N - 1), rounded up; never without a score limit', () => {
-    expect(sidesSwapAfter(4)).toBe(4);
-    expect(sidesSwapAfter(7)).toBe(7);
-    expect(sidesSwapAfter(1)).toBe(1);
+  it('swaps after round N - 1 of first to N (every match plays both sides); never for first to 1 or without a limit', () => {
+    expect(sidesSwapAfter(4)).toBe(3);
+    expect(sidesSwapAfter(7)).toBe(6);
+    expect(sidesSwapAfter(2)).toBe(1);
+    expect(sidesSwapAfter(1)).toBeNull();
     expect(sidesSwapAfter(0)).toBeNull();
-    expect([1, 2, 3, 4, 5, 6, 7].map((r) => attackIndexIn(r, 4))).toEqual([0, 0, 0, 0, 1, 1, 1]);
+    expect([1, 2, 3, 4, 5, 6, 7].map((r) => attackIndexIn(r, 4))).toEqual([0, 0, 0, 1, 1, 1, 1]);
+    expect(attackIndexIn(5, 1)).toBe(0);
     expect(attackIndexIn(20, 0)).toBe(0);
   });
 
   for (const mode of ['core.bomb', 'core.hostage'] as const) {
-    it(`${mode}: after round 4 the roles, spawns and trips go to the other team; the scores stay`, () => {
+    it(`${mode}: after round 3 the roles, spawns and trips go to the other team; the scores stay`, () => {
       const { match, a, b, events, round } = setup(mode);
       const m = match.mode as BombMode | HostageMode;
       const attackers = () => (mode === 'core.bomb' ? (m as BombMode).attackers : (m as HostageMode).rescuers);
       expect(attackers()).toBe(A.id);
-      // Rounds 1-4: A attacks; A wins three, B one (no side reaches 4).
+      // Rounds 1-3: A attacks; A wins two, B one.
       round(a);
       round(b);
-      round(a);
       expect(events.some((e) => e.e === 'sides')).toBe(false);
       expect(attackers()).toBe(A.id);
       round(a);
       expect(match.phase).toBe('playing');
-      // Round 5: B attacks, A defends, told so.
+      // Round 4: B attacks, A defends, told so.
       const swap = events.find((e) => e.e === 'sides');
-      expect(swap).toEqual({ e: 'sides', a: 'swap', round: 5, team: B.id });
+      expect(swap).toEqual({ e: 'sides', a: 'swap', round: 4, team: B.id });
       expect(attackers()).toBe(B.id);
       expect(match.snapshot([]).md?.sd).toBe(1);
-      expect(match.snapshot([]).md?.el?.[0]).toBe(5);
+      expect(match.snapshot([]).md?.el?.[0]).toBe(4);
       // The scores stay with the teams.
-      expect(match.teamScores().get(A.id)).toBe(3);
+      expect(match.teamScores().get(A.id)).toBe(2);
       expect(match.teamScores().get(B.id)).toBe(1);
       // Spawns follow the role: B starts at the attackers' (west) end, A at the east.
       expect(b.move.pos.x).toBeLessThan(4);
@@ -104,12 +105,25 @@ describe('Bomb and Hostage: sides swap at half', () => {
       expect(events.filter((e) => e.e === 'sides')).toHaveLength(1);
     });
 
-    it(`${mode}: a match decided by the half ends without a swap`, () => {
-      const { match, a, events, round } = setup(mode);
-      for (let i = 0; i < 4; i++) round(a);
+    it(`${mode}: a 3-0 still swaps, and the leader must win a round on the other side`, () => {
+      const { match, a, b, events, round } = setup(mode);
+      for (let i = 0; i < 3; i++) round(a);
+      expect(match.phase).toBe('playing');
+      expect(events.filter((e) => e.e === 'sides')).toHaveLength(1);
+      // A, now defending, wins round 4: the match ends 4-0 with A having played both sides.
+      round(a);
       expect(match.phase).not.toBe('playing');
       expect(match.teamScores().get(A.id)).toBe(4);
-      expect(events.some((e) => e.e === 'sides')).toBe(false);
+      expect(b.faction).toBe(B.id);
+    });
+
+    it(`${mode}: first to 1 has no swap`, () => {
+      const match = new Match(sidedMap(mode), { ...DEFAULT_RULES[mode], scoreLimit: 1, teamSizes: [1, 1] });
+      match.addHuman('p');
+      match.addHuman('q');
+      const m = match.mode as BombMode | HostageMode;
+      m.round = 9;
+      expect(m.attackIndex).toBe(0);
     });
 
     it(`${mode}: host handoff carries the side with the scores`, () => {
@@ -129,6 +143,17 @@ describe('Bomb and Hostage: sides swap at half', () => {
         expect(match.combatants().find((c) => c.slot === carrier)?.faction).toBe(B.id);
       }
       expect(p).toBeTruthy();
+      // 2-0 resumes in round 3, still the first half.
+      const early = new Match(sidedMap(mode), { ...DEFAULT_RULES[mode], scoreLimit: 4, teamSizes: [1, 1] });
+      early.addHuman('p');
+      early.addHuman('q');
+      early.resume('playing', 100, [
+        [A.id, 2],
+        [B.id, 0],
+      ]);
+      expect((early.mode as BombMode | HostageMode).round).toBe(3);
+      expect((early.mode as BombMode | HostageMode).attackIndex).toBe(0);
+      expect(early.snapshot([]).md?.sd).toBeUndefined();
     });
   }
 });
