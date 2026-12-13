@@ -21594,7 +21594,7 @@ async function splitscreen5Flow(browser) {
   // The gate's button: the second player's prompt is its label, and RB presses it; the first player, at the gate, sees Open turn to Close.
   // (Shut first, and every door and button event kept with who did it: on CI the gate stood open when this began, run 49076757571.)
   await holdBots(page);
-  await sim(page, (m, me, gate) => {
+  await sim(page, (m, me, [gate, home]) => {
     const s = m.scenario;
     if (!self.__doorLog) {
       self.__doorLog = [];
@@ -21609,9 +21609,18 @@ async function splitscreen5Flow(browser) {
         return setDoor(d, target, who);
       };
     }
+    // A held bot in the gateway keeps the gate from shutting (a door never closes on someone in it): on CI one that
+    // had opened it stood there, and the gate stayed open through the step (run 49095837746). Bots near it go home.
+    const g = m.map.entities[gate].position;
+    let k = 0;
+    for (const c of m.combatants()) {
+      if (!c.bot || Math.hypot(c.move.pos.x - g[0], c.move.pos.z - g[2]) > 12) continue;
+      c.move = { ...c.move, pos: { x: home[0] + 3 * (k++ % 4), y: home[1] + 0.2, z: home[2] + 3 * Math.floor(k / 4) }, velY: 0, grounded: false };
+    }
     const d = s.doors.get(gate);
     if (d && d.target !== 0) s.setDoor(d, 0, null);
-  }, place.gate);
+  }, [place.gate, place.home]);
+  const gateShut = await simWait(page, (m, me, gate) => m.scenario.doors.get(gate)?.open === 0, place.gate, T(20000));
   const doorLog = () => sim(page, () => self.__doorLog ?? []);
   const [gx, gy, gz] = place.gateAt;
   await put(null, [gx, gy + 0.2, gz + 1.8]);
@@ -21624,7 +21633,7 @@ async function splitscreen5Flow(browser) {
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-use-button.png` });
   const pressed = await useUntil((m, me, [gate, want]) => m.scenario.doors.get(gate)?.target === want, [place.gate, 1]);
   const opened = await prompted(0, 'Close');
-  check(shut && label && d[1].key === 'RB' && d[1].inside && pressed && opened, `at the gate's button the second player's prompt is its label, and RB presses it: the gate opens, and the first player, at the gate, sees Open turn to Close (${JSON.stringify({ doors: await doorLog(), d, pressed, opened })})`);
+  check(gateShut && shut && label && d[1].key === 'RB' && d[1].inside && pressed && opened, `at the gate's button the second player's prompt is its label, and RB presses it: the gate opens, and the first player, at the gate, sees Open turn to Close (${JSON.stringify({ gateShut, doors: await doorLog(), d, pressed, opened })})`);
   // The gate itself: beside the first player, the second is offered Close; RB shuts it and both read Open again.
   await put(second, [gx + 1, gy + 0.2, gz + 1.8]);
   const close = await prompted(1, 'Close');
