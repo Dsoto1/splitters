@@ -423,7 +423,7 @@ async function measureSeats(id, ctx, page, errors) {
   await page.goto(`${CLIENT}/?offline=${id}&gamemode=${MODE}&bots=${BOTS}&god=1&govern=${govern}${seatQ}${QUERY}`);
   let ok = false;
   for (let i = 0; i < 90 && !ok; i++) {
-    ok = await page.waitForFunction((n) => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (n < 2 || window.__couch?.seats?.[0]?.slot >= 0), SEATS, { timeout: 10000 }).then(() => true, () => false);
+    ok = await page.waitForFunction((n) => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (n < 2 || window.__couch?.seats?.[0]?.slot >= 0), SEATS, { timeout: 10000, polling: 1000 }).then(() => true, () => false);
     if (!ok && process.env.PERF_DEBUG) console.log(`${id}: waiting (${await page.evaluate(() => `${window.__cs?.phase ? window.__cs.phase() : 'no session'}, inventory ${window.__cs?.local?.inventory?.size ?? '-'}, seat 2 slot ${window.__couch?.seats?.[0]?.slot ?? '-'}`).catch((e) => e.message)})`);
   }
   if (!ok) {
