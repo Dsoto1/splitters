@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defaultPads, seatPad, standardPads } from '../src/seatPad.ts';
+import { defaultPads, seatPad, splitScreenOffered, standardPads } from '../src/seatPad.ts';
 
 const pad = (index: number, mapping = 'standard', connected = true) => ({ index, mapping, connected }) as unknown as Gamepad;
 const withPads = (pads: (Gamepad | null)[]) => vi.stubGlobal('navigator', { getGamepads: () => pads });
@@ -46,5 +46,14 @@ describe("a seat's controller (split screen)", () => {
     // A pad each: the first seat keeps the keyboard and mouse as well as its pad.
     expect(defaultPads(2, [1, 3])).toEqual([1, 3]);
     expect(defaultPads(3, [1, 3])).toEqual(['none', 1, 3]);
+  });
+});
+
+describe('split screen offered on this device', () => {
+  it('a TV or computer always; a phone or tablet only with a controller connected', () => {
+    expect(splitScreenOffered(false, 0)).toBe(true);
+    expect(splitScreenOffered(false, 2)).toBe(true);
+    expect(splitScreenOffered(true, 0)).toBe(false);
+    expect(splitScreenOffered(true, 1)).toBe(true);
   });
 });
