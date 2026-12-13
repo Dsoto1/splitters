@@ -39,7 +39,7 @@ in-house piece (tiling materials, a kit's shared atlas) costs a few KB of data i
 
 ## The worst 15 up close
 
-Before pictures, from 1.5 m in front of each one at standing eye height, in the game's renderer on the Training
+Before pictures, from 1.2-1.5 m in front of each one at standing eye height (the historic building from 5 m, the airliner from its wing tip), in the game's renderer on the Training
 Range (`?offline=training_range`; shipping containers left out: `wip/kit-containers`). Remesh targets are for the
 owner to remesh in Meshy the same way as the cache (Meshy's remesh, triangle count below, textured GLB to the Drive):
 
