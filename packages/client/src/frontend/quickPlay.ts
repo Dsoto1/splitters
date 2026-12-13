@@ -51,7 +51,7 @@ export function pickQuickMap(mode: QuickMode, maps: readonly QuickCandidate[], d
  * The match: the map's recommended player count for the mode (its caps, set in MapMaker or automatic), at most what
  * this device runs. Deathmatch: you and that many less one bots. Team Deathmatch and Capture the Flag: two even teams
  * (bots fill both; you take a place on the first). CTF plays to its own 3 captures in 15 minutes. The bots' skill is
- * the caller's (the Play picker's `quickSkill`; Story's matches keep normal).
+ * the caller's (`quickSkill`: the Play picker's, Custom match's and Story's).
  */
 export function quickSetup(mode: QuickMode, map: MapDocument, key: string, deviceMax: number, skill: QuickSkill = 'normal'): MatchSetup {
   const recommended = Math.max(2, Math.min(deviceMax, mapPlayerCaps(map, mode).recommended));

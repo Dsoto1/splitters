@@ -1330,7 +1330,7 @@ export class FrontEnd {
     });
   }
 
-  /** A Story stage: a normal bot match on its map (its mode and size from the campaign data, else Quick Play's), started like Match Setup's Start. */
+  /** A Story stage: a bot match on its map (Easy bots for a new player's first matches, then normal) (its mode and size from the campaign data, else Quick Play's), started like Match Setup's Start. */
   private async launchStory(owner: string, key: string): Promise<void> {
     const entry = this.maps.find((m) => m.key === key);
     if (!entry) return this.setStatus('That map is not here.');
@@ -1347,8 +1347,13 @@ export class FrontEnd {
     // The map's own mode and size (campaign/storyMatch.ts), scaled to this device.
     const setup = storyStageSetup(stage, sector?.expedition.crew ?? 10, map, entry.key, entry.modes, deviceMaxPlayers());
     const { rules, fill } = rulesFromSetup(setup, map, playerCap(setup.mode, map, deviceMaxPlayers()).max);
-    (window as unknown as { __story: unknown }).__story = { owner, map: entry.key, mode: setup.mode, fill, teams: rules.teamSizes ?? null };
-    this.hooks.playLocal(map, rules, fill, 'normal', false, null, false, { owner, map: entry.key });
+    // A new player's first matches are against Easy bots wherever they start (decision 17a, owner 2026-12-13), and a
+    // Story stage counts as one of them (quickPlay.ts, `countedPlay`).
+    const prefs = loadQuickPrefs();
+    const skill = quickSkill(prefs);
+    saveQuickPrefs(countedPlay(prefs));
+    (window as unknown as { __story: unknown }).__story = { owner, map: entry.key, mode: setup.mode, fill, teams: rules.teamSizes ?? null, skill };
+    this.hooks.playLocal(map, rules, fill, skill, false, null, false, { owner, map: entry.key });
   }
 
   // ---------------------------------------------------------------- new players: Quick Play, the tutorial's offer

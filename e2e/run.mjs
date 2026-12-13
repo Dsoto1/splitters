@@ -17221,8 +17221,10 @@ async function storyFlow(browser) {
   check(states.join() === 'story-launch-jungle_steps:on,story-launch-vinefall_sanctum:off,story-launch-step_temple:off', `a sector's maps open one at a time (${states.join(', ')})`);
   await page.click('#story-launch-jungle_steps');
   const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__story, null, { timeout: T(120000) }).then(() => true, () => false);
-  const run = playing ? await page.evaluate(() => ({ ...window.__story, map: window.__cs.map, mode: window.__cs.rules().mode })) : null;
+  const run = playing ? await page.evaluate(() => ({ ...window.__story, map: window.__cs.map, mode: window.__cs.rules().mode, plays: JSON.parse(localStorage.getItem('tiletrigger.quickPlay') ?? 'null')?.plays ?? null })) : null;
   check(playing && run?.owner === 'jade_empire' && run.map === 'jungle_steps' && run.mode === 'core.tdm' && JSON.stringify(run.teams) === '[6,6]', `Launch plays a bot match on the sector's first map, its own mode and size (${JSON.stringify(run)})`);
+  // A new player's first matches are against Easy bots wherever they start, and a Story stage counts (decision 17a).
+  check(run?.skill === 'easy' && run.plays === 1, `a new player's Story stage is against Easy bots and counts as one of their first three matches (${JSON.stringify(run && { skill: run.skill, plays: run.plays })})`);
   // The match's end reports a win: the map is won, once (a second win changes nothing).
   await page.evaluate(() => (window.__storyResult('win'), window.__storyResult('win')));
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.campaign')));
