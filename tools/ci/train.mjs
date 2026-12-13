@@ -50,10 +50,13 @@ import { LockError, describeLock, freeLock, readLock, takeLock } from './landing
 // TRAIN_ROOT: another clone (the tests' scratch repositories).
 const ROOT = process.env.TRAIN_ROOT || fileURLToPath(new URL('../../', import.meta.url));
 
-/** A branch the train may merge: wip/… or check/… (an "origin/" prefix is fine). Null when not allowed. */
+/**
+ * A branch the train may merge: wip/… or check/…, or claude/… (the owner's project sessions work on those; one sat on
+ * Ready to land unread, 2026-12-12). An "origin/" prefix is fine. Null when not allowed.
+ */
 export function trainBranch(name) {
   const b = String(name).replace(/^origin\//, '');
-  return /^(wip|check)\/[A-Za-z0-9._\/-]+$/.test(b) && !b.includes('..') ? b : null;
+  return /^(wip|check|claude)\/[A-Za-z0-9._\/-]+$/.test(b) && !b.includes('..') ? b : null;
 }
 
 /** check/train-YYYYMMDD-HHMMSS (UTC). */
@@ -96,7 +99,9 @@ export function repoSlug(url) {
 // (`[44224399843](https://…/runs/44224399843)`, `[run 44224399843](…)`, `run [44224399843](…)`): the lead writes links,
 // and a pattern that took only the bare number read every linked entry as malformed (QUEUE Bugs, 2026-12-02: Autoland
 // moved none of them).
-const READY_LINE = /^\s*-\s+`([^`]+)`\s*·\s*([0-9a-f]{7,40})\s*·\s*(?:run\s+)?(?:\[(?:run\s+)?(\d{6,})\]\([^)\s]*\)|(\d{6,}))/;
+// The whole entry inside one pair of backticks reads too (`branch · sha · run`, as the list's own heading shows it):
+// on 2026-12-12 all eight entries on main were written that way and --ready read none of them.
+const READY_LINE = /^\s*-\s+`([^`\s·]+)`?\s*·\s*([0-9a-f]{7,40})\s*·\s*(?:run\s+)?(?:\[(?:run\s+)?(\d{6,})\]\([^)\s]*\)|(\d{6,}))`?/;
 
 /**
  * QUEUE's "Ready to land" entries: `- \`branch\` · sha · run (notes)`, in list order. An entry line that doesn't
@@ -116,7 +121,7 @@ export function readyEntries(queue) {
       continue;
     }
     const branch = trainBranch(m[1]);
-    out.push(branch ? { branch, sha: m[2], run: Number(m[3] ?? m[4]), notes: line.slice(m[0].length).trim(), line: line.trim() } : { line: line.trim(), error: `${m[1]}: not a wip/ or check/ branch` });
+    out.push(branch ? { branch, sha: m[2], run: Number(m[3] ?? m[4]), notes: line.slice(m[0].length).trim(), line: line.trim() } : { line: line.trim(), error: `${m[1]}: not a wip/, check/ or claude/ branch` });
   }
   return out;
 }
@@ -124,17 +129,20 @@ export function readyEntries(queue) {
 /**
  * May a Ready to land entry go in the next train? `run`: GitHub's run object for the entry's run id (or null),
  * `latest`: the latest push run on that run's branch, `tip`: the branch's sha on origin (null: gone), `onMain`:
- * the green sha is in origin/main already, `docsSince`: the commits from the green sha to the tip touch only docs.
+ * the green sha is in origin/main already, `docsSince`: the commits from the green sha to the tip touch only docs,
+ * `latestDocsOnly`: the same for the commits from the green sha to the latest run's commit.
  * Returns { ok, why }.
  */
-export function readyVerdict({ entry, run, latest, tip, onMain, docsSince }) {
+export function readyVerdict({ entry, run, latest, tip, onMain, docsSince, latestDocsOnly = false }) {
   const short = (s) => String(s ?? '').slice(0, 8);
   if (entry.error) return { ok: false, why: entry.error };
   if (!run) return { ok: false, why: `run ${entry.run} not found` };
   if (!String(run.head_sha).startsWith(entry.sha)) return { ok: false, why: `run ${entry.run} is for ${short(run.head_sha)}, not ${entry.sha}` };
   if (run.status !== 'completed') return { ok: false, why: `run ${entry.run} is ${run.status}` };
   if (run.conclusion !== 'success') return { ok: false, why: `run ${entry.run} ended ${run.conclusion}` };
-  if (latest && latest.id !== run.id && latest.head_sha !== run.head_sha) return { ok: false, why: `${run.head_branch} has a newer run (${latest.id}, for ${short(latest.head_sha)}, ${latest.conclusion ?? latest.status})` };
+  // A newer run that is green for the same code plus docs commits (the Ready to land line itself, pushed to the check
+  // branch) changes nothing: three entries waited a day behind such runs (2026-12-12).
+  if (latest && latest.id !== run.id && latest.head_sha !== run.head_sha && !(latestDocsOnly && latest.status === 'completed' && latest.conclusion === 'success')) return { ok: false, why: `${run.head_branch} has a newer run (${latest.id}, for ${short(latest.head_sha)}, ${latest.conclusion ?? latest.status})` };
   if (latest && latest.id === run.id && (latest.status !== 'completed' || latest.conclusion !== 'success')) return { ok: false, why: `run ${entry.run} was re-run and is now ${latest.conclusion ?? latest.status}` };
   if (onMain) return { ok: false, why: `${short(run.head_sha)} is on main already (landed: take it off the list)` };
   if (!tip) return { ok: false, why: `${entry.branch} is not on origin` };
@@ -161,16 +169,20 @@ const lockCall = (fn) => {
   }
 };
 
-function train(branches, { push, holder, autoland = true }) {
-  const names = branches.map((b) => trainBranch(b) ?? die(`${b}: not a wip/ or check/ branch`));
-  if (!names.length) die('name the branches to merge (wip/… or check/…)');
-  if (!push) return candidate(names, { push });
+/**
+ * A train of `branches`. `skipConflicts` (the train timer): a branch that conflicts is left out and the train goes on
+ * without it, instead of stopping. Returns { branch, sha, merged, skipped } (skipped: [{ branch, files }]).
+ */
+export function train(branches, { push, holder, autoland = true, skipConflicts = false }) {
+  const names = branches.map((b) => trainBranch(b) ?? die(`${b}: not a wip/, check/ or claude/ branch`));
+  if (!names.length) die('name the branches to merge (wip/…, check/… or claude/…)');
+  if (!push) return candidate(names, { push, skipConflicts });
   if (!holder) die('a train takes the landing lock: name yourself with --holder "<session>" (or LANDING_LOCK_HOLDER)');
   const branch = trainBranchName(now());
   const took = lockCall(() => takeLock(ROOT, { holder, train: branch, now: now(), autoland }));
   console.log(took.taken ? `Took the landing lock for ${branch}.` : `You hold the landing lock already (${branch}).`);
   try {
-    candidate(names, { push, branch, autoland });
+    return candidate(names, { push, branch, autoland, skipConflicts });
   } catch (e) {
     // Stopped before pushing: the lock goes back.
     lockCall(() => freeLock(ROOT, { holder, now: now() }));
@@ -179,7 +191,9 @@ function train(branches, { push, holder, autoland = true }) {
   }
 }
 
-function candidate(names, { push, branch, autoland = true }) {
+function candidate(names, { push, branch, autoland = true, skipConflicts = false }) {
+  const merged = [];
+  const skipped = [];
   git(['fetch', '--quiet', '--no-tags', 'origin', '+refs/heads/main:refs/remotes/origin/main', ...names.map((b) => `+refs/heads/${b}:refs/remotes/origin/${b}`)]);
   const dir = mkdtempSync(join(tmpdir(), 'train-'));
   try {
@@ -195,10 +209,16 @@ function candidate(names, { push, branch, autoland = true }) {
         const unresolved = autoOnly ? files.filter((f) => !(DOC_FILES.includes(f) ? resolveDocConflict(dir, f) : resolveE2eConflict(dir, f))) : files;
         const problems = autoOnly && !unresolved.length && files.some((f) => E2E_CODE_FILES.includes(f)) ? checkE2e(dir) : [];
         if (autoOnly && !unresolved.length && !problems.length && gitOk(['commit', '--quiet', '--no-edit'], dir)) {
+          merged.push(b);
           console.log(`  merged ${b} (resolved ${files.join(', ')}: the candidate's side plus ${b}'s added lines${files.includes('e2e/timings.json') ? '; e2e/timings.json: the candidate\'s, plus times for its new flows' : ''})`);
           continue;
         }
         gitOk(['merge', '--abort'], dir);
+        if (skipConflicts) {
+          skipped.push({ branch: b, files });
+          console.log(`  left out ${b}: ${files.length ? `conflicts in ${files.join(', ')}` : 'its merge failed'}`);
+          continue;
+        }
         const why = !autoOnly ? '' : problems.length
           ? `(resolved as additions, but the result fails its check: ${problems.join('; ')})\n`
           : `(only notes and e2e lists, but not as a simple union of added lines in ${unresolved.join(', ')}: merge them by hand)\n`;
@@ -206,18 +226,21 @@ function candidate(names, { push, branch, autoland = true }) {
           ? `${b} conflicts with the candidate (origin/main + ${names.slice(0, names.indexOf(b)).join(', ') || 'nothing yet'}) in:\n  ${files.join('\n  ')}\n${why}Merge origin/main (and the branches before it) into ${b}, re-check it, then run the train again.`
           : `merging ${b} failed:\n${r.stderr || r.stdout}`);
       }
+      merged.push(b);
       console.log(`  merged ${b}`);
     }
     const sha = git(['rev-parse', 'HEAD'], dir);
+    if (!merged.length) die(`every branch conflicts with origin/main: no train (${skipped.map((s) => s.branch).join(', ')})`);
     if (!push) {
       console.log(`Candidate ${sha} (not pushed: --no-push)`);
-      return;
+      return { branch: null, sha, merged, skipped };
     }
     // A new branch: a plain push (no force) fails rather than replace anything already there.
     git(['push', '--quiet', 'origin', `${sha}:refs/heads/${branch}`]);
     console.log(`Pushed ${sha.slice(0, 7)} to ${branch}: CI runs there. You hold the landing lock until it lands.\n${autoland
       ? `When it's green, CI lands it itself (the Autoland workflow: main fast-forwarded, QUEUE's entries to Done, the lock freed). If it can't, it says why in the lock: --lock-status.\nTo land it yourself instead: --lock --branch ${branch} --no-autoland --holder "<you>", then --land ${sha} --branch ${branch} --holder "<you>"`
       : `Autoland off. When it's green: node tools/ci/train.mjs --land ${sha} --branch ${branch} --holder "<you>"`}\nIf it goes red: fix or drop a branch and run the train again (the lock stays yours), or --unlock.`);
+    return { branch, sha, merged, skipped };
   } finally {
     gitOk(['worktree', 'remove', '--force', dir]);
     rmSync(dir, { recursive: true, force: true });
@@ -235,7 +258,32 @@ function getRun(slug, id) {
   return r.status === 0 ? JSON.parse(r.stdout) : null;
 }
 
-const slugOf = () => process.env.GH_REPO || repoSlug(git(['remote', 'get-url', 'origin'])) || die('cannot tell the GitHub repository from origin: set GH_REPO=owner/repo');
+export const slugOf = () => process.env.GH_REPO || repoSlug(git(['remote', 'get-url', 'origin'])) || die('cannot tell the GitHub repository from origin: set GH_REPO=owner/repo');
+
+/**
+ * Ready to land entries, each confirmed or not from GitHub: [{ entry, ok, why, greenAt, tip }], in order. `greenAt`:
+ * when the entry's run finished (a Date, or null), `tip`: the branch's sha on origin.
+ */
+export function checkReady(entries) {
+  const branches = [...new Set(entries.filter((e) => e.branch).map((e) => e.branch))];
+  for (const b of branches) gitOk(['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${b}:refs/remotes/origin/${b}`]);
+  const slug = entries.some((e) => !e.error) ? slugOf() : null;
+  return entries.map((entry) => {
+    if (entry.error) return { entry, ...readyVerdict({ entry }), greenAt: null, tip: null };
+    const run = getRun(slug, entry.run);
+    const latest = run?.head_branch ? latestRun(slug, run.head_branch) : null;
+    const tip = gitOk(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${entry.branch}`]) ? git(['rev-parse', `refs/remotes/origin/${entry.branch}`]) : null;
+    const sha = run?.head_sha;
+    const known = sha && gitOk(['cat-file', '-e', `${sha}^{commit}`]);
+    const onMain = !!known && gitOk(['merge-base', '--is-ancestor', sha, 'origin/main']);
+    const docsOnly = (to) => !!known && !!to && gitOk(['cat-file', '-e', `${to}^{commit}`]) && gitOk(['merge-base', '--is-ancestor', sha, to]) && git(['diff', '--name-only', sha, to]).split('\n').filter(Boolean).every((f) => f.endsWith('.md'));
+    const docsSince = docsOnly(tip);
+    if (latest && latest.head_sha !== sha && run.head_branch !== entry.branch) gitOk(['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${run.head_branch}:refs/remotes/origin/${run.head_branch}`]);
+    const latestDocsOnly = !!latest && latest.head_sha !== sha && docsOnly(latest.head_sha);
+    const greenAt = run?.updated_at ? new Date(run.updated_at) : null;
+    return { entry, ...readyVerdict({ entry, run, latest, tip, onMain, docsSince, latestDocsOnly }), greenAt, tip };
+  });
+}
 
 /** QUEUE's Ready to land entries (origin/main's copy), each confirmed or not from GitHub; prints them; returns the landable branches. */
 function ready() {
@@ -245,26 +293,10 @@ function ready() {
     console.log('QUEUE has nothing under "Ready to land".');
     return [];
   }
-  const branches = [...new Set(entries.filter((e) => e.branch).map((e) => e.branch))];
-  for (const b of branches) gitOk(['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${b}:refs/remotes/origin/${b}`]);
-  const slug = slugOf();
   const landable = [];
-  for (const entry of entries) {
-    let v;
-    if (entry.error) v = readyVerdict({ entry });
-    else {
-      const run = getRun(slug, entry.run);
-      const latest = run?.head_branch ? latestRun(slug, run.head_branch) : null;
-      const tip = gitOk(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${entry.branch}`]) ? git(['rev-parse', `refs/remotes/origin/${entry.branch}`]) : null;
-      const sha = run?.head_sha;
-      const known = sha && gitOk(['cat-file', '-e', `${sha}^{commit}`]);
-      const onMain = !!known && gitOk(['merge-base', '--is-ancestor', sha, 'origin/main']);
-      const changed = known && tip && tip !== sha ? git(['diff', '--name-only', sha, tip]).split('\n').filter(Boolean) : [];
-      const docsSince = !!known && !!tip && gitOk(['merge-base', '--is-ancestor', sha, tip]) && changed.every((f) => f.endsWith('.md'));
-      v = readyVerdict({ entry, run, latest, tip, onMain, docsSince });
-    }
-    console.log(`${v.ok ? 'LANDABLE' : 'NOT YET '}  ${entry.branch ?? entry.line.slice(0, 60)}  ${v.why}`);
-    if (v.ok && !landable.includes(entry.branch)) landable.push(entry.branch);
+  for (const { entry, ok, why } of checkReady(entries)) {
+    console.log(`${ok ? 'LANDABLE' : 'NOT YET '}  ${entry.branch ?? entry.line.slice(0, 60)}  ${why}`);
+    if (ok && !landable.includes(entry.branch)) landable.push(entry.branch);
   }
   console.log(landable.length ? `\nLandable, in list order: ${landable.join(' ')}` : '\nNothing landable yet.');
   return landable;
