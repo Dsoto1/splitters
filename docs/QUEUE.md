@@ -65,13 +65,12 @@ Everything else keeps its place below these.
 - `wip/bot-notice`: bots notice hidden players over time (notice meter, footsteps, investigate, remembered firing spots, noticed cue). **Dropped from train check/train-20261211-223930 (run 48891044044): clumpPerf 1.44 against 1.35** (its check runs: 1.354 red, then green after the trim); main has never failed it on CI, so the branch is costlier there than local runs show. Lane A root-causes before it lands; the limit stays.
 - `wip/british-soldier` (the Royal Engineers officer, ladder clips, indoor swing): claim only.
 **Lane B**
-- Split screen step 2, the second player's missing pieces: 2i to 2l are on main (`wip/split-screen-2l`, landed 2026-12-12); now `wip/split-screen-2m` (their order, chat and ping wheels): dropped from lane B's train on 2026-12-12 (its flow `splitscreen3` stalled a CI shard: the test page held the mouse, which CI's headless browser floods; reproduced and fixed on the branch, e2e only: the split flows play without the mouse, and a flow has a time limit; HANDOFF), to re-check in lane B's next turn. Left after it: a vehicle seat's own camera, third person, their own rounds drawn at once, their own ears.
-- `wip/stj-pool-chapel` (St. Jasper's: bots out of the pool by its ladder; the ground meets the chapel's roof): checking, run 49026621893.
-- `wip/mode-fixes-3-carrier` (CTF: the carrier's way home): diagnosis only, no bot change (docs/bots/2026-12-12-mode-fixes3-carrier.md, tool `tools/bots/ctfCarries.ts`); docs and a tool, rides a later train after `wip/mode-fixes-2-ctf`.
-- `wip/core-feel-review` (lane B's core-feel session).
-- `wip/mode-fixes-2-ctf` (mode review fix 3: CTF run groups and a fresh group after a minute without the flag; takes 9.2 → 13.9 a match, first take 170 → 79 s, captures 1.9 → 2.0): built, to check (docs/bots/2026-12-12-mode-fixes2-ctf.md).
-- `wip/core-feel-input` (no dropped clicks, Crouch: Toggle or Hold), `wip/core-feel-nav-world` (decision 16, the navmesh in a physics world of its own): lane B's core-feel session. Decisions 16-19 answered (owner, 2026-12-13: "ok" to all four recommendations): 17a on `wip/core-feel-easy-start`, 18a and 19a on `wip/core-feel-gun-tuning`.
-- `wip/mapmaker-porch` (open branch).
+- Training now (2026-12-13): `wip/mode-fixes-4-ctf` (CTF overtime; no spawn within 20 m of the own flag), `wip/split-screen-2n`, `wip/split-screen-2o`.
+- `wip/fix-starthere-facing` (lane B's core-feel session): MapMaker's Play from here and respawns keep their facing (a stale input set yaw and pitch to 0; FLAKES line 26). Lands before `wip/core-feel-easy-start` and `wip/stj-pool-chapel`, which made that race near-certain in their runs (editortools, both attempts, every run with them; main and other branches pass).
+- `wip/pipeline-20261213`: the owner's pipeline thread's three green branches in one (`claude/project-thread-8cboex` shorter re-checks, `-rx1aym` perf gate retry, `-5azb0c` the Train timer), main merged and prepush passed; checking next. `claude/` branches can't ride a train.
+- Split screen 2p to 2s, built (the split-screen session): checks one at a time between trains.
+- `wip/core-feel-gun-tuning`: green but off Ready to land until the owner has tried its build (decision 5).
+- `wip/mode-fixes-3-carrier`: the CTF carrier report and `tools/bots/ctfCarries.ts`; rides with `wip/mode-fixes-4-ctf`.
 - M · B · **Core-feel pass, the builds** (owner, 2026-12-11: "All recs good with me" on docs/core-feel/2026-12-11-review.md's 12 decisions): `wip/core-feel-guns` (no dropped clicks, spread recovery, a crosshair that shows spread, armour-break and kill feedback, the gun report repaired), `wip/core-feel-move` (slides, ladders, jump forgiveness, the roll, 8 s of sprint, a small slide-jump bonus), `wip/core-feel-bots` (sprint between fights, targets held through a blink, no spraying past range; after `wip/bot-notice`), then speed and the gun tuning. HANDOFF has the claims.
 
 **Next (lane A)**
