@@ -115,7 +115,10 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
   const slopeAxis: 'x' | 'z' = alongX ? 'z' : 'x';
   const hipAxis: 'x' | 'z' = alongX ? 'x' : 'z';
   const lift = SKIN / Math.cos(Math.atan(rise / half));
-  // The fill: courses, each as wide as the slope leaves room for at its top (2 cm under the skin).
+  // The fill: courses, each as wide as the slope leaves room for at its top (2 cm under the skin). A gable's and a
+  // lean-to's show at their ends (and a lean-to's on its high side): wall there, so they take the walls' material
+  // (MapMaker 3.0); a hip's are all under its skin and keep the roof's.
+  const fill: BlockRole = hip ? 'roof' : 'stone';
   const n = Math.ceil(rise / COURSE - 1e-6);
   for (let k = 0; k < n; k++) {
     const yb = base + k * COURSE;
@@ -125,7 +128,7 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
     const [va, vb] = lean ? [v0 + inset, v1] : [v0 + inset, v1 - inset];
     const [ua, ub] = hip ? [u0 + inset, u1 - inset] : [u0 + BARGE.inset / 2, u1 - BARGE.inset / 2];
     if (vb - va < 0.1 || ub - ua < 0.1) continue;
-    out.push(box(ua, ub, va, vb, yb, yt, 'roof'));
+    out.push(box(ua, ub, va, vb, yb, yt, fill));
   }
   // The skin: a tilted slab on each slope (a hip's in strips, each as long as the face is wide at its top).
   const strips = hip ? 4 : 1;
