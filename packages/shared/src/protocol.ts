@@ -17,6 +17,9 @@ import type { VoteState } from './sim/mapVote.ts';
 /** The death recap (the `recap` event) covers the damage taken this long before going down (s). */
 export const RECAP_SECONDS = 10;
 
+/** What broke a tie at the end of a match (round_end `why`): CTF after overtime, flag time then kills. */
+export type RoundWinWhy = 'flag' | 'kills';
+
 export const PROTOCOL_VERSION = 5;
 
 export type Tuple3 = [number, number, number];
@@ -481,6 +484,7 @@ export type GameEvent =
   | { e: 'hurt'; a: 'big' | 'armor'; s: number; k?: number; n?: number; p: Tuple3 }
   /** `outcome` is set when a co-op mission ends (victory or defeat). */
   | { e: 'round_end'; winner: number | null; outcome?: 'victory' | 'defeat'; /** Winning team (faction ID) in Team Deathmatch; null for a draw. */ team?: string | null; /** "Next map" logic: the suite map ID everyone goes on to. */ next?: string;
+      /** A tie-break decided it (CTF level after overtime): more time carrying the enemy flag, or more kills. */ why?: RoundWinWhy;
       /** The map rotation's next map (its display name) and mode, where the match goes after the scoreboard. */ up?: { map: string; mode: GameMode } }
   | { e: 'round_start' }
   // Objective modes. `team` is a team (faction) ID.

@@ -1,4 +1,4 @@
-import { BUTTON_AUTO_RELOAD, BUTTON_STEER_LOOK, CLASS_IDS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, BUTTON_STEER_LOOK, CLASS_IDS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type RoundWinWhy, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf } from '@tiletrigger/shared';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { LowHealthWarning } from './lowHealth.ts';
@@ -43,6 +43,8 @@ export interface SeatHost {
   phase(): MatchPhase;
   timeLeft(): number;
   winner(): string | null;
+  /** What broke the tie, when a tie-break decided the match. */
+  winWhy?(): RoundWinWhy | null;
   rules(): MatchRules | null;
   scores(): ScoreEntry[];
   allied(): boolean;
@@ -733,7 +735,7 @@ export class SeatPlayer {
     const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
     hud.setThrowable(local.throwable, local.alive);
-    hud.setStatus(phase, host.timeLeft(), local.alive, host.winner(), null);
+    hud.setStatus(phase, host.timeLeft(), local.alive, host.winner(), null, host.winWhy?.() ?? null);
     hud.setTeamScore(host.scores(), this.slot, host.rules()?.scoreLimit ?? 0, host.allied());
     hud.tickHurt();
     const classes = host.classesOn();

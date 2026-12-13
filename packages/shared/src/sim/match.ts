@@ -46,6 +46,7 @@ import {
   STATUS_POISON,
   STATUS_SLOW,
   type GameEvent,
+  type RoundWinWhy,
   type MatchPhase,
   type NpcSnapshot,
   type PlayerSnapshot,
@@ -1260,7 +1261,7 @@ export class Match {
           killY: this.killY,
           combatants: () => this.combatants(),
           emit: (ev) => this.pendingEvents.push(ev),
-          endRound: (winner) => (winner === undefined ? this.endRound() : this.endRound(undefined, undefined, undefined, winner)),
+          endRound: (winner, why) => (winner === undefined ? this.endRound() : this.endRound(undefined, undefined, undefined, winner, why)),
           hurt: (c, amount, cause) => this.damage(c, amount, null, cause),
           respawn: (c) => {
             this.leaveMount(c, false);
@@ -7489,6 +7490,8 @@ export class Match {
     // Character stats: the attacker's damage dealt (melee strength for a melee hit), the victim's armor.
     else if (attacker && attacker !== victim) amount *= isMeleeWeapon(weapon) ? attacker.stats.melee : attacker.stats.damage;
     if (victim.stats.armor > 0) amount *= 1 - victim.stats.armor;
+    // The mode's armour (CTF: the flag carrier's, FLAG_CARRIER_ARMOUR).
+    if (this.mode?.damageTaken) amount *= this.mode.damageTaken(victim, attacker);
     // A hit that met the face of the shield on their off arm (in hand, or beside a blade: sim/offhand.ts, a hit shape of
     // its own, sim/hitbox.ts) loses the shield's block share. Blasts and what got round it don't.
     // What it stopped comes off the shield (a blast's share `guard.blast` times over), and it may break.
@@ -8296,7 +8299,7 @@ export class Match {
   /** The map a "Next map" logic action sent everyone on to (a suite map ID; hosts check it), once the round has ended. */
   nextMap: string | null = null;
 
-  private endRound(forced?: number | null, outcome?: 'victory' | 'defeat', next?: string, winTeam?: string | null): void {
+  private endRound(forced?: number | null, outcome?: 'victory' | 'defeat', next?: string, winTeam?: string | null, why?: RoundWinWhy): void {
     if (this.phase !== 'playing') return;
     if (next) this.nextMap = next;
     const ranked = this.combatants().sort((a, b) => b.kills - a.kills);
@@ -8322,7 +8325,8 @@ export class Match {
       // team wins; a mode can name the team: Breakthrough's attack, or the better of its two rounds).
       const scores = [...this.teamScores()].sort((x, y) => y[1] - x[1]);
       const team = winTeam !== undefined ? winTeam : named && !named.npc ? named.faction : scores.length > 1 && scores[0]![1] === scores[1]![1] ? null : (scores[0]?.[0] ?? null);
-      this.pendingEvents.push({ e: 'round_end', winner: null, team });
+      // (A tie-break decided it: CTF after overtime, on flag time or kills.)
+      this.pendingEvents.push({ e: 'round_end', winner: null, team, ...(why && team ? { why } : {}) });
       return;
     }
     this.pendingEvents.push(outcome ? { e: 'round_end', winner: null, outcome, ...(next ? { next } : {}) } : { e: 'round_end', winner: top && !tied ? top.slot : null });
@@ -8483,7 +8487,7 @@ export class Match {
    * go: no start gate, countdown or round_start. Objective modes get their team scores back. A checkpoint
    * from before the round began just starts as a new match does.
    */
-  resume(phase: MatchPhase, timeLeft: number, teams?: readonly [string, number][]): void {
+  resume(phase: MatchPhase, timeLeft: number, teams?: readonly [string, number][], carry?: readonly [string, number][]): void {
     if (phase === 'playing') {
       this.phase = 'playing';
       for (const c of this.combatants()) c.spawnedAt = this.tick;
@@ -8495,6 +8499,7 @@ export class Match {
       this.phaseEndTick = this.tick + Math.max(1, timeLeft) * TICK_RATE;
     }
     if (teams?.length) this.mode?.restoreScores?.(new Map(teams));
+    if (carry?.length) this.mode?.restoreCarryTimes?.(carry);
   }
 
   /** What `c` would carry into the next map of a chain. */
