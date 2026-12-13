@@ -79,6 +79,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `claude/project-thread-8cboex` · abbb5cecf · 48944687151 (the owner's "Pipeline improvements and efficiency" project thread; owner 2026-12-12: "Ok" to a check branch and the trains, no pull request. CI: shorter re-checks: a change to `e2e/run.mjs` runs the flows it touches; a push after a red check run keeps the e2e flows that passed there; the plan job's light checkout, 12 s instead of 51 s. Green on `check/ci-rechecks`, attempt 1, every job, the full suite; after it only docs on the branch. Claims `.github/workflows/ci.yml` (plan job), `tools/ci/select.mjs`, `e2e/flowMap.mjs` (one option, two exports); its HANDOFF section "CI: shorter re-checks" and docs/PROCESS.md come with it)
+- `wip/split-screen-2m` · b68605633 · 49067387695 (split screen: the second player's order, chat and ping wheels; and the e2e runner ends a flow that makes no check for 15 minutes, not one that is merely slow)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - **St. John's, now lane B's track** (owner, 2026-11-30: "have the other account use an agent to keep working those st. johns needs and eventually the new work such as dekovan and chapel and gym"; earlier handed to the lead by lane F, owner, 2026-11-22: "try and wrap things up here"); the owner's words and answers are in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`, each step through MapMaker with a committed step list:**
