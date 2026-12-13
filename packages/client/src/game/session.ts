@@ -3511,12 +3511,16 @@ export class GameSession {
             if (ev.on === 1) {
               const s = ev.s;
               const t = ev.t;
-              const from = () => (s === this.slot ? (this.view.localMuzzle() ?? this.view.muzzleOf(s)) : this.view.muzzleOf(s));
-              const to = () => (t === this.slot && this.local ? { x: this.local.state.pos.x, y: this.local.state.pos.y + 1.1, z: this.local.state.pos.z } : this.view.chestOf(t));
-              const at = to() ?? from();
-              if (at) {
+              const body = (slot: number) => (slot === this.slot && this.local ? { x: this.local.state.pos.x, y: this.local.state.pos.y + 1.1, z: this.local.state.pos.z } : this.view.chestOf(slot));
+              const muzzle = this.view.muzzleAnchor({ local: s === this.slot, slot: s });
+              // (No gun drawn to leave from: their chest.)
+              const from = () => muzzle?.() ?? body(s);
+              const to = () => body(t);
+              const at = from();
+              if (at && to()) {
                 const color = CORE_WEAPONS['core.harpoon_bolter']?.view.tracer ?? '#e8e2d0';
-                this.reels.set(t, this.view.addRope(from, at, to, color, 0.025, HARPOON_PULL_MAX_SECONDS * 1000 + 250));
+                // (Its end is the `reel` event's `on` 0; the time is only a cap, long enough for a page drawing slowly.)
+                this.reels.set(t, this.view.addRope(from, at, to, color, 0.035, HARPOON_PULL_MAX_SECONDS * 4000));
               }
             }
           } else if (ev.e === 'arc') {

@@ -51,9 +51,36 @@ wielding.
 Hold points read off side and top views on a 1 cm grid (gridview), as for the first nine. Pictures:
 `docs/pictures/new-guns-2.jpg` (each gun from the side and in first person, at the hip and aimed).
 
-**Owner questions.** The Frost-Bore chills (an existing effect) where the intake asked "freeze on hit?": should a full
-blast freeze solid (the Freeze Ray's freeze blast), or stay a chill? The Harpoon Bolter only hits hard: should a
-harpoon pull or pin (a new mechanic, parked)? The Siege Culverin is a shouldered gun on the revolver family's rules, in
+**Answered (owner, 2026-12-13: "your recs are good, go with them"; `wip/frost-harpoon`).**
+
+- **The Frost-Bore freezes on a solid hit** (shared `sim/frost.ts`). Each shard still adds its chill (the classic slow).
+  `FROST_SOLID_HITS` (4) shards of one blast (the shards fired on the same tick) into the same target within
+  `FROST_SOLID_WINDOW_SECONDS` (1 s) of the first freeze it solid for `FROST_SOLID_SECONDS` (1 s): no moving, turning,
+  jumping, sprinting, shooting, throwing, striking or using, and every hit still lands. It is the chill bar's own freeze
+  (`frozenTicks`, the `STATUS_FROZEN` bit, replicated as before; nothing new on the wire), which a full chill bar from
+  the Freeze Ray's beam also gives, so both now hold the look and both leave the target immune to another chill freeze
+  for `FREEZE_IMMUNE_SECONDS` (4 s) after the thaw; meanwhile chill still builds to `FREEZE_IMMUNE_CHILL_CAP` (0.9, a
+  hard slow). The Freeze Ray's freeze blast (the block of ice) is its own thing and isn't touched by the immunity. Bots
+  freeze like players (their aim and feet held). Vehicles only take the shards' damage; anyone in a seat is never frozen
+  solid (the seat holds them already). The look: the existing frozen shell (the crystal-shard aura, or the still ice
+  block) on a frozen character, and in first person the freeze blast's gentle frost over the view's edges (`#frost-view`,
+  eased in and out, paler and slower with Reduce flashing on; the flicker check's freeze moment already covers it). A
+  point-blank blast (2.5 m) freezes; from 20 m it only chills.
+- **The Harpoon Bolter pulls** (shared `sim/reel.ts`). A harpoon that hits a player or bot who lives reels them up to
+  `HARPOON_PULL_METRES` (3.5 m) toward the shooter over about `HARPOON_PULL_SECONDS` (0.35 s), never closer than
+  `HARPOON_PULL_GAP` (1.5 m): a push velocity each tick (what the Grapple Hook's reel and a disc's knock use), so walls
+  and the level stop it as they stop walking. It breaks when the line between them is blocked, when either dies or is
+  seated, iced or on a zipline, and after `HARPOON_PULL_MAX_SECONDS` (0.6 s) stuck. Not pulled (heavy): anyone in a
+  vehicle or turret seat, held in a freeze blast's ice, or `HARPOON_HEAVY_SIZE` (1.5) or bigger (a Roulette giant);
+  vehicles only take the hit. A fall while reeled is the shooter's kill. Drawn with the Grapple Hook's rope
+  (`GameView.addRope`, whose end can now follow a body), from the shooter's muzzle to the one reeled in, on a new `reel`
+  event (protocol addition; older clients ignore it). At 120 a harpoon still kills most targets outright, so the pull
+  shows on armour, health above 120 and big modes' tougher bodies.
+
+Pictures: `docs/pictures/frost-harpoon-frozen.png` (a frozen bot, third person), `frost-harpoon-edge.png` (your own
+view frozen: the frosted edge), `frost-harpoon-pull.png` (a harpoon's pull, mid-way).
+
+**Owner questions.** The Siege Culverin is a shouldered gun on the revolver family's rules, in
 slot 4 with shells: right slot? Where do the sixteen go in the weapon sets (the Historical set's periods: Rome, Vikings,
 medieval, Dynasty, Mesoamerica, Pirates, Civil War)?
 
