@@ -46,9 +46,17 @@ async function pickPort(name, fixed) {
 const CLIENT_PORT = String(await pickPort('E2E_CLIENT_PORT', 4173));
 const CLIENT = `http://127.0.0.1:${CLIENT_PORT}`;
 const SERVER_PORT = await pickPort('E2E_SERVER_PORT', 7787);
-/** CHROMIUM (or PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH): the browser binary to launch instead of Playwright's own. */
+/**
+ * CHROMIUM (or PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH): the browser binary to launch instead of Playwright's own. Use a
+ * full Chromium build (e.g. /opt/pw-browsers/chromium), not chrome-headless-shell.
+ * Without it, Playwright's full Chromium in its headless mode (`channel: 'chromium'`), not the chrome-headless-shell it
+ * picks for `headless: true`: a page holding the pointer lock in the headless shell is sent a mousemove every frame (none
+ * moving), keeping the browser and the page's compositor busy (a bare page 60 → 20 fps, over two cores) and a game page's
+ * memory growing about 1 GB every 15 s until it is killed; full Chromium's headless mode sends none (docs/FLAKES.md,
+ * "e2e play flows slow on CI"). `playwright install chromium` installs both.
+ */
 const CHROMIUM = process.env.CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || '';
-const launchOpts = (opts) => (CHROMIUM ? { ...opts, executablePath: CHROMIUM } : opts);
+const launchOpts = (opts) => (CHROMIUM ? { ...opts, executablePath: CHROMIUM } : { ...opts, channel: 'chromium' });
 const procs = [];
 /** CI renders in software on a shared runner, several times slower than a desk: every wait stretches there. */
 const SLOW = process.env.CI ? 3 : 1;
@@ -19597,7 +19605,9 @@ async function webgpuFlow() {
     const errors = [];
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
     page.on('console', (m) => /WebGPU (uncaptured error|context lost)/.test(m.text()) && errors.push(m.text()));
-    await page.goto(`${CLIENT}/favicon.ico`).catch(() => {});
+    // (A static file, so no game page boots and navigates away while the adapter is asked for: there is no favicon, and
+    // the server answers a missing file with the game's page.)
+    await page.goto(`${CLIENT}/auth-config.js`).catch(() => {});
     if (!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter())))) {
       console.log('SKIP webgpu: no WebGPU adapter in this browser');
       return;
