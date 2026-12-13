@@ -20,7 +20,7 @@ export interface MousePrefs {
   /** How far a stick must move before it counts (0.05–0.3). */
   padDeadzone: number;
   invertY: boolean;
-  /** Aim assist's strength (aimAssist.ts), or Auto (Standard on a controller, Off with a mouse); a saved `true` is Standard. */
+  /** Aim assist's strength (aimAssist.ts), or Auto (Standard on a controller, Off with a mouse); saved as a word, while the old option's boolean reads `true` Standard, `false` Auto. */
   aimAssist: AimAssistChoice;
 }
 

@@ -22,11 +22,22 @@ describe('aim assist pref', () => {
     store.set(KEY, JSON.stringify({ sensitivity: 2 }));
     expect(loadMousePrefs().aimAssist).toBe('auto');
   });
-  it('keeps the old on/off as it was: on is Standard, off stays Off', () => {
+  it('reads the old on/off (a boolean): on is Standard, off is Auto (the old screen saved it for any mouse setting)', () => {
     store.set(KEY, JSON.stringify({ sensitivity: 1.5, aimAssist: true }));
     expect(loadMousePrefs()).toMatchObject({ sensitivity: 1.5, aimAssist: 'standard' });
-    store.set(KEY, JSON.stringify({ aimAssist: false }));
+    store.set(KEY, JSON.stringify({ sensitivity: 1.5, aimAssist: false }));
+    expect(loadMousePrefs()).toMatchObject({ sensitivity: 1.5, aimAssist: 'auto' });
+  });
+  it('keeps an Off chosen with the new setting (a word) as Off, through save and load', () => {
+    store.set(KEY, JSON.stringify({ aimAssist: 'off' }));
     expect(loadMousePrefs().aimAssist).toBe('off');
+    saveMousePrefs({ ...loadMousePrefs(), aimAssist: 'off' });
+    expect(JSON.parse(store.get(KEY)!).aimAssist).toBe('off');
+    expect(loadMousePrefs().aimAssist).toBe('off');
+    // The old Off, saved again by the new screen, is Auto from then on.
+    store.set(KEY, JSON.stringify({ aimAssist: false }));
+    saveMousePrefs(loadMousePrefs());
+    expect(JSON.parse(store.get(KEY)!).aimAssist).toBe('auto');
   });
   it('keeps a choice through save and load, and reads anything unknown as Off', () => {
     for (const c of AIM_ASSIST_CHOICES) {

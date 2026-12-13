@@ -151,7 +151,7 @@ one marker (red for heads) and one kill sound. Bots led only projectiles.
 ### §20 Aim assist
 | Item | Before | Now |
 |---|---|---|
-| Controller slowdown / small rotation, configurable | 🟡 one on/off option | ✅ strength Auto / Off / Low / Standard / High (0, 0.5×, 1×, 1.5×; Auto: Standard on a controller, Off with a mouse; Standard = the old "on", saved settings kept). Small rotation: the pull toward a target near the crosshair; slowdown: the right stick turns a third slower on a target at Standard (controllers only). Host policy: Everyone / Controllers only / Off (`MatchRules.aimAssist`). Per split-screen seat. `game/aimAssist.ts`, 2026-12-13 |
+| Controller slowdown / small rotation, configurable | 🟡 one on/off option | ✅ strength Auto / Off / Low / Standard / High (0, 0.5×, 1×, 1.5×; Auto: Standard on a controller, Off with a mouse; Standard = the old "on"; the old saved "off" reads as Auto, since the old Options saved it with any mouse setting, and only an Off chosen with the new setting stays Off). Small rotation: the pull toward a target near the crosshair; slowdown: the right stick turns a third slower on a target at Standard (controllers only). Host policy: Everyone / Controllers only / Off (`MatchRules.aimAssist`). Per split-screen seat. `game/aimAssist.ts`, 2026-12-13 |
 
 ### §21–22 Hit feedback and kill confirmation
 | Item | Before | Now |

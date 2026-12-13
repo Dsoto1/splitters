@@ -16,12 +16,15 @@ export const AIM_ASSIST_STRENGTH: Record<AimAssistLevel, number> = { off: 0, low
 export const STICK_SLOWDOWN = 1 / 3;
 
 /**
- * A saved aim assist value as a choice. The old option's `true` is Standard and its `false` Off (kept as they were);
- * nothing saved (a new player, or one who never saved a setting) is Auto; anything unknown is Off.
+ * A saved aim assist value as a choice. The new setting saves a word ('auto', 'off', 'low', 'standard', 'high'); the
+ * old on/off option saved a boolean, which is how the two are told apart. The old `true` is Standard. The old `false`
+ * is Auto (owner, 2026-12-13): the old Options saved it for anyone who changed any mouse or stick setting, so it says
+ * nothing about aim assist; only an Off chosen with the new setting stays Off. Nothing saved is Auto; anything
+ * unknown is Off.
  */
 export function aimAssistChoice(v: unknown): AimAssistChoice {
   if (v === true) return 'standard';
-  if (v === undefined || v === null) return 'auto';
+  if (v === false || v === undefined || v === null) return 'auto';
   return typeof v === 'string' && (AIM_ASSIST_CHOICES as readonly string[]).includes(v) ? (v as AimAssistChoice) : 'off';
 }
 
