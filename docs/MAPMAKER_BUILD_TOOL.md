@@ -432,7 +432,9 @@ tab's other brushes (`raise`, `lower`, `smooth`, `roughen`, `groundpaint` with `
 `"base"`, `plants` with `level`: 0 to 4 or its name; each pressed, held and let go at every one of `points`, with
 `radius`, `hold` in ms, `strength` and `falloff` as the tab's sliders: docs/MAPMAKER_TERRAIN.md, T1), `ramp`
 (`from`, `to`: points; `width`, default 8; `fromY`, `toY`, `blend` optional) and `plateau` (`from`, `to`: corners;
-`y`, `blend` optional, `snap: false` for the corners as given: docs/MAPMAKER_TERRAIN.md, T2), `tile`,
+`y`, `blend` optional, `snap: false` for the corners as given: docs/MAPMAKER_TERRAIN.md, T2), `paintrules` (`rules`:
+the terrain's auto-paint rules, each `ground` with optional `slope`, `height` ranges and `plants`, or `"starter"`;
+`repaint: false` to set them without repainting) and `repaint` (docs/MAPMAKER_TERRAIN.md, T3), `tile`,
 `preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `level`, and the Build tool's `room` /
 `floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
 `startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase`,

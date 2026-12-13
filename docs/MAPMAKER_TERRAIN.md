@@ -7,7 +7,7 @@ QUEUE plan item 3b, phase 5 "Terrain, as the Ground workspace". The owner, 2026-
 ## In short
 
 - **Six slices, one landing each**, in the order the maps need them: T1 the brush ring and brushes that do what they show, T2 ramps and plateaus, T3 auto-paint rules, T4 lakes to a height, T5 rivers along a path, T6 the Ground workspace. Terraces, erosion, noise stamps and the slope clamp come after.
-- **T1 and T2 need no map format number** and touch almost none of lane A's files, so they can start at once. **T2 is built** (`wip/terrain-2`, 2026-12-13: the Ramp and Plateau tools). **T1's first landing is built** (`wip/terrain-1`, 2026-12-12): Falloff, the ring that shows the brush, Alt picks, every brush without the browser, and a Flatten that ends exactly on its height. T3 to T5 each add a little to the map format (numbers claimed in HANDOFF first).
+- **T1 and T2 need no map format number** and touch almost none of lane A's files, so they can start at once. **T2 is built** (`wip/terrain-2`, 2026-12-13: the Ramp and Plateau tools). **T3 is built** (`wip/terrain-3`, 2026-12-13: auto-paint rules, map format v70). **T1's first landing is built** (`wip/terrain-1`, 2026-12-12): Falloff, the ring that shows the brush, Alt picks, every brush without the browser, and a Flatten that ends exactly on its height. T3 to T5 each add a little to the map format (numbers claimed in HANDOFF first).
 - **Everything grows a tool we have**: the sculpt brushes (`applyBrush`), Fit ground, the Paths tool that already lays roads into the ground, the water entity. Nothing new stands beside an old tool left derelict.
 - **T6 is the only slice that meets lane A's files** (the workspace bar). It goes last, or with the other workspace moves if the owner takes that step of the fast track.
 
@@ -102,6 +102,17 @@ A held Raise stepped 41 times in MapMaker on the built game, in the cloud contai
 - **Hand paint stays** (question 2): rules repaint only the base and the grounds some rule paints. A ground no rule owns (a courtyard, a road) is never repainted. No per-cell lock in the map.
 - Format: one optional list on the terrain, old maps unchanged.
 - Checks: the rules' unit tests, the migration, an action, an e2e check in `editorenv`.
+
+**Built (`wip/terrain-3`, 2026-12-13, on `wip/terrain-2`; map format v70).** An Auto-paint section in the Terrain tab, under Ground paint.
+- **A rule** is a ground (the base, or any ground material), a slope range in degrees, a height range in metres and, if wanted, a plant level. A blank range means any. The list is in order: **the first rule a cell fits paints it**. At most 8 rules a terrain.
+- **What the rules own:** the base and every ground some rule paints. A cell in one of those that fits no rule goes back to the base (a cliff levelled away turns to grass again). A cell hand-painted in a ground no rule uses (a courtyard, a road) is never repainted (the owner's answer 2a). So ground painted by hand in a rule's own ground (rock on a flat, with a rock rule) is the rules' to repaint.
+- **Paint as I sculpt** (a tick, on; kept for the session, not saved): when an edit moves the ground (a sculpt brush, a ramp, a plateau, Smooth all, Fit ground), the cells it moved and their neighbours are repainted as it ends, in the same undo step. **Repaint the map** runs the rules on every cell.
+- **Starter set:** a new terrain (a new map, Create terrain) starts with its Ground theme's set: slopes of 35° and over as rock, bare of plants (gravel where rock is the theme's base, shingle on Rocky). The Starter set button puts it back and repaints. It replaces the button "Paint steep slopes as rock", which is gone; old maps have no rules until one is added.
+- **Plants:** a rule with a plant level sets it on the cells it paints. A cell that goes back to the base keeps the plant level it had.
+- **Format v70:** the terrain's optional `paintRules`; older maps load unchanged (identity step). Only MapMaker runs rules; the game reads painted cells as before.
+- Without the browser: `MapActions.paintRules(rules | 'starter', repaint?)`, `MapActions.repaint()`, the flag `autoPaint`, and the step ops `paintrules` and `repaint` (docs/MAPMAKER_BUILD_TOOL.md). Code: `packages/shared/src/map/terrainRules.ts`.
+- Checks: `packages/shared/test/terrainRules.test.ts` (order, slope, height, plants; hand paint kept, rock given back to the base; a sculpt repaints only where it moved; the starter sets; saved and loaded, a v69 map unchanged, a bad rule refused; the actions and step ops); a check in the e2e flow `canyon` (it already holds a brush on a new terrain; `editorenv` has no sculpting); pictures.
+- **Not built:** a rule by distance to water (sand at the water's edge) waits for T4's lakes; changing the Ground theme does not swap the starter set; a rule's own picture in the list.
 
 ### T4 Lakes to a height (S-M, a format number)
 
