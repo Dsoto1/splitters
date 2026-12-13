@@ -25,7 +25,35 @@ export const OPT_CHASE = 5;
 export const OPT_NOISE = 6;
 export const OPT_FIGHT = 7;
 export const OPT_POST = 8;
-export const OPTIONS = 9;
+/** Outnumbered: back to a teammate (fix 10). */
+export const OPT_BACKOFF = 9;
+/** A lift from a teammate, or a vehicle or gun it set off for. */
+export const OPT_MOUNT = 10;
+/** After a kill: holding its own sector, or back to a teammate, for a while. */
+export const OPT_REGROUP = 11;
+/** In a fight: closing in on an enemy that is nearly down, busy (healing, frozen) or outnumbered (pressScore). */
+export const OPT_PRESS = 12;
+/** An enemy slipped out of sight: waiting on the angle for them to show again, for careful bots with no objective. */
+export const OPT_AMBUSH = 13;
+/** An enemy slipped out of sight some way off: round by a side lane rather than straight after them (flankers). */
+export const OPT_FLANK = 14;
+export const OPTIONS = 15;
+
+/**
+ * The settled rules, as weights in the same table (BotBrain.pick): each is far above the weighed options below it, and
+ * 1 apart, so neither MARGIN nor an easy bot's noise reorders them. From the top: a lift worth taking, hurt in a fight
+ * (away), outnumbered (back to a teammate), an enemy in Overdrive close by (away), an enemy vehicle and nothing that
+ * hurts it (a launcher close by), an enemy in sight (the fight), a target out of view a moment on station (still the
+ * fight), the moment after a kill. With none of these the weighed options (scoreChoices) decide.
+ */
+export const MOUNT_WEIGHT = 17;
+export const HURT_WEIGHT = 16;
+export const BACKOFF_WEIGHT = 15;
+export const KEEP_AWAY_WEIGHT = 14;
+export const LAUNCHER_WEIGHT = 13;
+export const FIGHT_WEIGHT = 10;
+export const KEPT_WEIGHT = 9;
+export const REGROUP_WEIGHT = 8;
 
 /** How much more the option chosen last counts (no dithering between two close ones). */
 export const MARGIN = 0.25;
@@ -68,6 +96,53 @@ export const SQUAD_WEIGHT = 1.3;
 /** A camper or sniper on its spot (or on its way there) leaves it only for something this close (m). */
 export const POST_NOTICE = 10;
 
+/** Pressing: an enemy with this much health and armour left, or less, is nearly down. */
+export const PRESS_WEAK = 40;
+/** Pressing: not from further off than this (m), not with less than this much of a magazine, or of its health. */
+export const PRESS_REACH = 40;
+export const PRESS_MAG = 0.35;
+export const PRESS_HEALTH = 0.5;
+
+/** What the brain gathered about a fight for the press option (BotBrain.pick). */
+export interface PressInput {
+  profile: BotProfile;
+  /** Its read of the fight (fix 10): teammates near and itself, over enemies in sight (and teammates lost, a dry gun). */
+  odds: number;
+  /** Its target is nearly down (PRESS_WEAK), or busy: healing, resupplying, frozen. */
+  weak: boolean;
+  busy: boolean;
+  /** How far off the target is (m). */
+  dist: number;
+  /** The magazine of the gun in hand, 0..1 (1 for a weapon without one), and its own health, 0..1. */
+  mag: number;
+  health: number;
+}
+
+/**
+ * Pressing a fight (OPT_PRESS): close in on the target rather than trade shots from where it stands or duck behind
+ * cover. Only with a reason (the target nearly down or busy, or odds of 2 to 1 or better), enough rounds in the gun and
+ * most of its health; worth more to aggressive bots and less to ones that look after themselves, so with FIGHT_WEIGHT
+ * and MARGIN: a default bot presses with two reasons, an aggressive one with one, a coward only with all three.
+ * -Infinity: not now.
+ */
+export function pressScore(i: PressInput): number {
+  if (i.dist > PRESS_REACH || i.mag < PRESS_MAG || i.health < PRESS_HEALTH) return -Infinity;
+  if (!i.weak && !i.busy && i.odds < 2) return -Infinity;
+  const p = i.profile;
+  return FIGHT_WEIGHT - 0.3 + (p.aggression / 100) * 0.5 - (p.selfPreservation / 100) * 0.2 + (i.weak ? 0.3 : 0) + (i.busy ? 0.3 : 0) + Math.min(0.4, Math.max(0, i.odds - 1) * 0.2);
+}
+
+/** An ambush: for an enemy lost this near or this far (m) it isn't one (right on it; too far to matter). */
+export const AMBUSH_NEAR = 6;
+export const AMBUSH_FAR = 45;
+/** An ambush lasts this long after the enemy was last seen (s), and this much longer for the most careful bot. */
+export const AMBUSH_SECONDS = 2.5;
+export const AMBUSH_CAUTION_SECONDS = 4;
+/** A flank: only for an enemy lost at least this far off (m) and this fresh (s); how much it beats the straight chase. */
+export const FLANK_MIN = 20;
+export const FLANK_FRESH = 3;
+export const FLANK_EDGE = 0.3;
+
 /** What the brain gathered for a choice (BotBrain.choose). */
 export interface ChoiceInput {
   me: Vec3;
@@ -90,6 +165,14 @@ export interface ChoiceInput {
   noise: { pos: Vec3; age: number } | null;
   /** Holding (or heading for) a vantage spot. */
   posted: boolean;
+  /**
+   * For the ambush (OPT_AMBUSH): the place the enemy was lost at is in view from here, and the bot's caution (0..1 or
+   * so: BotBrain.caution). Absent: no ambush.
+   */
+  sees?: boolean;
+  caution?: number;
+  /** For the flank (OPT_FLANK): a flanker by its traits, on its own, and this sighting's draw says round the side. */
+  flank?: boolean;
 }
 
 /**
@@ -145,6 +228,17 @@ export function scoreChoices(i: ChoiceInput, sc: Float32Array): void {
     const d = horizontalDistance(i.me, lost.pos);
     if (lost.age < most && d > 1.5) sc[OPT_CHASE] = CHASE_WEIGHT + (p.pursuitPersistence / 100) * 0.4 + 0.4 * (1 - lost.age / most) - (i.lowAmmo ? 0.3 : 0) - leaveCost(g, d, lost.pos);
     if (i.posted && d > POST_NOTICE) sc[OPT_CHASE] = -Infinity;
+    // Round by a side lane instead (a flanker, the enemy some way off and just lost): a little above the chase it replaces.
+    if (i.flank && sc[OPT_CHASE]! > -Infinity && d > FLANK_MIN && lost.age < FLANK_FRESH) sc[OPT_FLANK] = sc[OPT_CHASE]! + FLANK_EDGE;
+    // Waiting on the angle for them to show again: worth more the more careful the bot and with little ammo, less to
+    // persistent ones; only with the place in view, for a few seconds, and not on a vantage spot (holding one is its own
+    // option). With CHASE_WEIGHT: a marksman or a coward waits, a default bot goes after them.
+    // Only with no objective or order at all (measured: allowed for a bot holding a place, King of the Hill's bots
+    // waited on angles on their way to the hill, and it stood empty 12-23 % more in 4 of 4 matches).
+    const caution = i.caution ?? 0;
+    if (i.sees && !i.posted && !g && d > AMBUSH_NEAR && d < AMBUSH_FAR && lost.age < AMBUSH_SECONDS + caution * AMBUSH_CAUTION_SECONDS) {
+      sc[OPT_AMBUSH] = CHASE_WEIGHT + 0.25 + caution * 1.2 - (p.pursuitPersistence / 100) * 0.4 + (i.lowAmmo ? 0.3 : 0);
+    }
   }
   const noise = i.noise;
   if (noise) {
