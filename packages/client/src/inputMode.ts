@@ -5,7 +5,7 @@
  * A controller press also reaches `onPadPress` listeners (the main menu's
  * navigation); the pause menu reads the pad itself each frame.
  */
-import { seatPad } from './seatPad.ts';
+import { seatPad, type PadChoice } from './seatPad.ts';
 import { DirRepeat, scrollStep, stickDir, type Dir } from './frontend/padNav.ts';
 
 export type InputMode = 'kbm' | 'pad';
@@ -27,6 +27,27 @@ let prev: boolean[] = [];
 
 export function inputMode(): InputMode {
   return mode;
+}
+
+/** The pad the first player reads in a match: 'none' while every controller is another player's (split screen). */
+let firstPad: PadChoice = 'first';
+
+/** Which pad is the first player's (the session says as the screen's other players sit down, and again as they go). */
+export function setFirstPad(choice: PadChoice): void {
+  firstPad = choice;
+}
+
+/** `hintMode` as a rule: what was used last, unless the first player has no controller of their own. */
+export const hintModeFor = (last: InputMode, first: PadChoice): InputMode => (first === 'none' ? 'kbm' : last);
+
+/**
+ * Whose buttons the first player's in-game hints show (keyBindings.ts `hintKey`): their own device's. With the
+ * keyboard and mouse theirs and the controllers other players' (split screen), another player's button press must not
+ * turn the first player's key hints into a controller's. The menus still go by what was used last (`inputMode`):
+ * whoever opened one is the one reading it.
+ */
+export function hintMode(): InputMode {
+  return hintModeFor(mode, firstPad);
 }
 
 function setMode(m: InputMode): void {
