@@ -43,6 +43,8 @@ import {
   TINY_SIZE,
   FX_JACKPOT,
   FX_PROTECTED,
+  STATUS_FROZEN,
+  HARPOON_PULL_MAX_SECONDS,
   type MatchAward,
   type GameEvent,
   rouletteOn,
@@ -759,6 +761,8 @@ export class GameSession {
   private readonly pings = new PingBoard();
   private seat: [number, number, number] | [number, number, number, number] | null = null;
   private localStatus = 0;
+  /** Harpoon lines drawn now (the `reel` event), by the one reeled in: each takes its rope away. */
+  private readonly reels = new Map<number, () => void>();
   /** Your worn shield's health left (whole percent, your snapshot's `sw`; undefined: whole or none): the bar and its wear. */
   private localShieldLeft: number | undefined;
   private lastWeapon = 0;
@@ -3499,6 +3503,22 @@ export class GameSession {
             }
           } else if (ev.e === 'knock') {
             if (ev.s === this.slot) this.hud.hit();
+          } else if (ev.e === 'reel') {
+            // A harpoon's line (the Harpoon Bolter's pull, shared sim/reel.ts), drawn as the Grapple Hook's rope: from
+            // the shooter's muzzle to the one reeled in, following both, gone when the reel ends.
+            this.reels.get(ev.t)?.();
+            this.reels.delete(ev.t);
+            if (ev.on === 1) {
+              const s = ev.s;
+              const t = ev.t;
+              const from = () => (s === this.slot ? (this.view.localMuzzle() ?? this.view.muzzleOf(s)) : this.view.muzzleOf(s));
+              const to = () => (t === this.slot && this.local ? { x: this.local.state.pos.x, y: this.local.state.pos.y + 1.1, z: this.local.state.pos.z } : this.view.chestOf(t));
+              const at = to() ?? from();
+              if (at) {
+                const color = CORE_WEAPONS['core.harpoon_bolter']?.view.tracer ?? '#e8e2d0';
+                this.reels.set(t, this.view.addRope(from, at, to, color, 0.025, HARPOON_PULL_MAX_SECONDS * 1000 + 250));
+              }
+            }
           } else if (ev.e === 'arc') {
             // An arc sentry's arc is drawn in its own colour.
             const glow = ev.m !== undefined ? this.mounts?.mounts.get(ev.m)?.def.glow : undefined;
@@ -5392,7 +5412,11 @@ export class GameSession {
       if (!local) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret(), this.seatTurrets());
     }
     this.hud.setStatusTint(statusColor(this.local?.alive ? this.localStatus : 0));
-    this.hud.setFrost(!!this.local?.alive && !!this.local.iced, reduceFlashing());
+    // Frozen solid by chill (a Frost-Bore's solid hit, a full chill bar; shared sim/frost.ts): the look held, and the
+    // same gentle frost over the view as in a freeze blast's ice (eased in and out, calmer with Reduce flashing).
+    const solid = !!this.local?.alive && !this.local.iced && !this.seat && (this.localStatus & STATUS_FROZEN) !== 0;
+    this.input.lookHeld = solid;
+    this.hud.setFrost(!!this.local?.alive && (!!this.local.iced || solid), reduceFlashing());
     this.hud.tickHurt();
     this.hud.tickHeavy();
     const poses = this.interp.sample(now);

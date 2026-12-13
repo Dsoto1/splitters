@@ -25,6 +25,7 @@
     "visual": "arrow",
     "impactDamage": 120,
     "knockback": 5,
+    "pull": true,
     "sticky": "world"
   },
   "ammo": "sniper",

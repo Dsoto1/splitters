@@ -111,6 +111,7 @@ import {
   feedMagazine,
   type CombatPlay,
   locomotionOf,
+  FROZEN_HELD_BUTTONS,
 } from '@tiletrigger/shared';
 import type { VehiclePrediction } from './vehiclePrediction.ts';
 
@@ -806,6 +807,8 @@ export class LocalPlayer {
       if (this.speedTicks > 0) this.speedTicks--;
       return { ...state, velY: 0, vx: 0, vz: 0 };
     }
+    // Frozen solid by chill (the host's status speed 0, not in ice or a seat): no walking, jumping or using (Match.applyInputs).
+    if (this.statusSpeed === 0 && !this.mounted) input = { ...input, forward: 0, right: 0, buttons: input.buttons & ~FROZEN_HELD_BUTTONS };
     const jet = this.jetFuel !== null && this.jetFuel >= JET.burn;
     const before = state;
     // A shield raised (as the host: Match.applyInputs): no sprint, a little slower.

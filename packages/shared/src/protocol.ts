@@ -445,6 +445,8 @@ export type GameEvent =
   | { e: 'explode'; s: number; p: Tuple3; r: number; m?: number; w?: string }
   /** A freeze blast froze `s` in a block of ice at `p` (`on` 1), or the block went (`on` 0: melted, or `x` shattered). */
   | { e: 'ice'; s: number; p: Tuple3; on: 0 | 1; x?: 1 }
+  /** A Harpoon Bolter's harpoon reels `t` toward `s` (`on` 1: its rope drawn between them), or the reel ended (`on` 0; `x`: the line broke). Older clients ignore it. */
+  | { e: 'reel'; s: number; t: number; on: 0 | 1; x?: 1 }
   /** A vehicle hit something hard (another vehicle, a wreck, a turret, a person): `n` 0..1 how hard. */
   | { e: 'crash'; p: Tuple3; n: number }
   /** Disc Arena: `s`'s disc struck `t` and knocked them about (no damage). */

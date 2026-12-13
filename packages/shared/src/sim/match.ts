@@ -142,6 +142,8 @@ import {
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
 import { GLASS, glassAt } from './glass.ts';
 import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, deployBoxes, deployExtent, resolveHitscan, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
+import { FROST_SOLID_TICKS, FROZEN_HELD_BUTTONS, FREEZE_IMMUNE_CHILL_CAP, freezeImmune, immuneAfter, tallyFrostHit, type FrostTally } from './frost.ts';
+import { HARPOON_HEAVY_SIZE, HARPOON_PULL_MAX_TICKS, HARPOON_PULL_SPEED, reelLength, reelProgress, reelVelocity, type Reel } from './reel.ts';
 import { IMPACT, blastKnockback, blastThrow, hitImpact, impactSpeed, newImpact, stepImpact, stoppingPower, type ImpactState } from './impact.ts';
 import { SplashThin, smallSplash } from './smallSplash.ts';
 
@@ -585,6 +587,12 @@ export interface Combatant {
   impact: ImpactState;
   chill: number;
   frozenTicks: number;
+  /** The Frost-Bore's shards of one blast on this body so far (sim/frost.ts): enough of them freeze it solid. */
+  frost?: FrostTally;
+  /** No chill freeze before this tick (sim/frost.ts FREEZE_IMMUNE_SECONDS after the last thawed). */
+  freezeImmuneUntil?: number;
+  /** Reeled in by a harpoon (sim/reel.ts). */
+  reel?: Reel;
   /** Held in a block of ice by a freeze blast (its IceBlock's id): can't move or act, takes FREEZE_DPS (Match.freezeSolid). */
   ice?: number;
   statusBy: number | null;
@@ -950,6 +958,8 @@ export class Match {
   private nextProjectileId = 1;
   private covers: Cover[] = [];
   private ices: IceBlock[] = [];
+  /** A harpoon's reel is under way on someone (Combatant.reel): stepReels has work. */
+  private reeling = false;
   private nextIceId = 1;
   /** Ammo boxes: placed crates and deployed ones (sim/resupply.ts). */
   private boxes: AmmoBox[] = [];
@@ -2558,6 +2568,7 @@ export class Match {
       const actors = this.actors();
       this.watched = this.botBudget(actors) > 1 ? actors.filter((c) => c.alive && (c.kind === 'human' || this.watchers.has(c.slot))).map((c) => c.move.pos) : null;
       for (const c of actors) this.applyInputs(c);
+      if (this.reeling) this.stepReels();
       if (this.scenario.barrels.size) this.pushBarrels(actors);
       if (prof) lap('players');
       if (this.ambient.length && this.road) this.driveAmbient(this.road);
@@ -3725,6 +3736,14 @@ export class Match {
     for (let i = 0; i < n; i++) {
       const input = c.queue.shift()!;
       c.lastSeq = input.seq;
+      // Frozen solid by chill (sim/frost.ts; not a freeze blast's ice, nor in a seat): the look holds, no walking,
+      // jumping, sprinting, dodging or using (shooting, throwing and striking wait on `frozen` below).
+      if (c.frozenTicks > 0 && c.ice === undefined && !c.mount && c.alive) {
+        input.yaw = c.yaw;
+        input.pitch = c.pitch;
+        input.forward = input.right = 0;
+        input.buttons &= ~FROZEN_HELD_BUTTONS;
+      }
       c.yaw = input.yaw;
       c.pitch = input.pitch;
       // The class screen (Classes): works while you're down too.
@@ -4578,7 +4597,7 @@ export class Match {
   }
 
   /** Put a status effect on a player (kill credit for its damage goes to `by`). */
-  private applyStatus(c: Combatant, st: StatusHit, by: Combatant | null, weapon: string): void {
+  private applyStatus(c: Combatant, st: StatusHit, by: Combatant | null, weapon: string, shot = this.tick): void {
     if (!c.alive || (by && by !== c && !this.canHurt(by, c))) return;
     const ticks = Math.round(st.seconds * TICK_RATE);
     if (st.kind === 'burn') c.burnTicks = Math.max(c.burnTicks, ticks);
@@ -4586,14 +4605,85 @@ export class Match {
     else if (st.kind === 'slow') c.slowTicks = Math.max(c.slowTicks, ticks);
     else if (st.kind === 'freeze') this.freezeSolid(c, ticks);
     else if (c.frozenTicks === 0) {
-      c.chill = Math.min(1, c.chill + (st.amount ?? 0.1));
-      if (c.chill >= 1) {
-        c.frozenTicks = FROZEN_TICKS;
-        c.chill = 0;
+      // Every shard chills (the classic slow); a solid close hit of one blast freezes solid (sim/frost.ts). After a
+      // chill freeze, a while immune: chill still slows, short of freezing. Nobody in a seat is frozen solid.
+      const immune = freezeImmune(c.freezeImmuneUntil ?? 0, this.tick);
+      let solid = false;
+      if (st.solid && !c.mount) {
+        const r = tallyFrostHit(c.frost, by?.slot ?? -1, shot, this.tick);
+        c.frost = r.tally;
+        solid = r.solid && !immune;
       }
+      c.chill = Math.min(immune ? FREEZE_IMMUNE_CHILL_CAP : 1, c.chill + (st.amount ?? 0.1));
+      if (solid) this.freezeChill(c, FROST_SOLID_TICKS);
+      else if (c.chill >= 1) this.freezeChill(c, FROZEN_TICKS);
     }
     c.statusBy = by?.slot ?? null;
     c.statusWeapon = weapon;
+  }
+
+  /**
+   * Frozen solid by chill (a full chill bar, or a Frost-Bore's solid hit) for `ticks`: no moving, turning, shooting or
+   * using (Match.applyInputs), every hit still lands; then immune to another for FREEZE_IMMUNE_SECONDS (sim/frost.ts).
+   */
+  private freezeChill(c: Combatant, ticks: number): void {
+    c.frozenTicks = ticks;
+    c.chill = 0;
+    c.frost = undefined;
+    c.freezeImmuneUntil = immuneAfter(this.tick, ticks);
+    c.reel = undefined;
+  }
+
+  /**
+   * A harpoon struck `c` (ProjectileSpec.pull) and they lived: reel them toward `by` (sim/reel.ts). Not the heavy: in
+   * a seat, held in ice, on a zipline, a giant; nor a teammate the harpoon can't hurt.
+   */
+  private startReel(c: Combatant, by: Combatant, weapon: string): void {
+    if (!c.alive || !by.alive || c === by || !this.canHurt(by, c)) return;
+    if (c.mount || c.ice !== undefined || c.frozenTicks > 0 || c.move.zip !== undefined || c.size >= HARPOON_HEAVY_SIZE) return;
+    const dx = by.move.pos.x - c.move.pos.x;
+    const dz = by.move.pos.z - c.move.pos.z;
+    const left = reelLength(hypot(dx, dz));
+    if (left < 0.05) return;
+    const had = c.reel;
+    c.reel = { by: by.slot, left, ticks: HARPOON_PULL_MAX_TICKS, last: { x: c.move.pos.x, z: c.move.pos.z }, weapon };
+    this.reeling = true;
+    // A fall while reeled in (off a ledge) is the harpoon's.
+    c.knockedBy = { slot: by.slot, tick: this.tick, weapon };
+    const [vx, vz] = reelVelocity(dx, dz, HARPOON_PULL_SPEED, left);
+    c.move = { ...c.move, vx, vz };
+    if (!had || had.by !== by.slot) this.pendingEvents.push({ e: 'reel', s: by.slot, t: c.slot, on: 1 });
+  }
+
+  /**
+   * Reels under way (after everyone moved): count how far each target came, and pull on for the next move, until it
+   * has gone its length or its time, or the line breaks (a wall between them, either gone, seated or in ice).
+   */
+  private stepReels(): void {
+    let any = false;
+    for (const c of this.actors()) {
+      const r = c.reel;
+      if (!r) continue;
+      const by = this.actor(r.by);
+      const dx = by ? by.move.pos.x - c.move.pos.x : 0;
+      const dz = by ? by.move.pos.z - c.move.pos.z : 0;
+      r.left -= reelProgress(r.last, c.move.pos, dx, dz);
+      r.last = { x: c.move.pos.x, z: c.move.pos.z };
+      r.ticks--;
+      const broken = !by || !by.alive || !c.alive || !!c.mount || c.ice !== undefined || c.frozenTicks > 0 || c.move.zip !== undefined || !this.physics.lineOfSight(chest(c.move.pos), chest(by.move.pos));
+      const done = r.left <= 0.02 || r.ticks <= 0 || reelLength(hypot(dx, dz)) <= 0;
+      if (broken || done) {
+        c.reel = undefined;
+        // Reeled its length: it stops there (the push's carry would take them on past it). A broken line lets go.
+        if (done && !broken) c.move = { ...c.move, vx: 0, vz: 0 };
+        this.pendingEvents.push({ e: 'reel', s: r.by, t: c.slot, on: 0, ...(broken ? { x: 1 as const } : {}) });
+        continue;
+      }
+      any = true;
+      const [vx, vz] = reelVelocity(dx, dz, HARPOON_PULL_SPEED, Math.min(r.left, reelLength(hypot(dx, dz))));
+      c.move = { ...c.move, vx, vz };
+    }
+    this.reeling = any;
   }
 
   /**
@@ -5087,7 +5177,9 @@ export class Match {
           continue;
         }
         if (victim && spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon, false, onShield);
-        if (victim && spec.status) this.applyStatus(victim, spec.status, owner ?? null, p.weapon);
+        // (The shot: the tick it left the gun, the same for every shard of one blast.)
+        if (victim && spec.status) this.applyStatus(victim, spec.status, owner ?? null, p.weapon, this.tick - p.age);
+        if (victim && spec.pull && owner && !onShield) this.startReel(victim, owner, p.weapon);
         if (!victim && wall && spec.impactDamage && !this.damageMountBody(wall.handle, spec.impactDamage, owner ?? null, 'blast', p.weapon)) this.scenario.damageBody(wall.handle, spec.impactDamage, p.owner);
         this.landEvent(p, at, victim);
         this.explode(p, at);
@@ -8009,6 +8101,8 @@ export class Match {
     c.alive = true;
     c.burnTicks = c.poisonTicks = c.slowTicks = c.frozenTicks = 0;
     c.ice = undefined;
+    c.frost = c.reel = undefined;
+    c.freezeImmuneUntil = 0;
     c.impact = newImpact();
     c.jetFuel = null;
     c.glider = undefined;
