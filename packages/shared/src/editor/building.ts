@@ -581,8 +581,13 @@ function fitAlong(o: { style: BuildingEdgeStyle; at: number; half: number }, a: 
   return 2 * reach <= b - a ? Math.min(Math.max(o.at, a + reach), b - reach) : (a + b) / 2;
 }
 
-/** Edge styles whose opening is a doorway a door hangs in (a door part is added in it). */
-const DOOR_LEAF: Partial<Record<BuildingEdgeStyle, 'arched' | undefined>> = { door: undefined, door_arched: 'arched' };
+/**
+ * Edge styles whose opening is a doorway a door hangs in (a door part is added in it), and the door it has while no
+ * kind is chosen on the wall's card ("From the building's look"): the arched doorway its Arched door, the one leaf that
+ * fits it; the square one the door of the building's look (`{ role: 'door' }`: Collegiate's oak door, Military's blast
+ * door, Frontier's saloon doors), given its kind as the piece is placed (map/setPieces.ts setPieceParts).
+ */
+const DOOR_LEAF: Partial<Record<BuildingEdgeStyle, NonNullable<DoorPart['style']>>> = { door: { role: 'door' }, door_arched: 'arched' };
 /** (v68) Porch steps under a raised ground floor: riser and tread (m), and how far the base and steps go into the ground. */
 export const PLINTH_RISE = 0.25;
 export const PLINTH_TREAD = 0.5;
