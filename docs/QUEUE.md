@@ -67,7 +67,6 @@ Everything else keeps its place below these.
 **Lane B**
 - `wip/split-screen-2m` (the second player's wheels): **dropped from train check/train-20261212-211008 (run 49026681606)**: e2e shard 4 hung in `splitscreen3` right after its text-chat check, in the whole-map and wheel steps 2m added, until the job's time ran out (45 min). Back to the split-screen session to root-cause; likely the pointer-lock flood (`wip/ci-pointerlock`), which those steps meet after their click takes the mouse.
 - `wip/stj-pool-chapel` (St. Jasper's: bots out of the pool by its ladder; the ground meets the chapel's roof): checking, run 49026621893.
-- `wip/mode-fixes-2-ctf` (CTF run groups; owner "ok"): prepush OK, check goes up when the lock is free.
 - `wip/mode-fixes-3-carrier` (CTF: the carrier's way home): diagnosis only, no bot change (docs/bots/2026-12-12-mode-fixes3-carrier.md, tool `tools/bots/ctfCarries.ts`); docs and a tool, rides a later train after `wip/mode-fixes-2-ctf`.
 - `wip/core-feel-review` (lane B's core-feel session).
 - `wip/mapmaker-porch` (open branch).
@@ -78,6 +77,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/mode-fixes-2-ctf` · 9fb573477b · 49072122854 (lane B, mode fix 2: CTF run groups; the first take 170 → 79 s; owner "ok")
 - `claude/project-thread-8cboex` · abbb5cecf · 48944687151 (the owner's "Pipeline improvements and efficiency" project thread; owner 2026-12-12: "Ok" to a check branch and the trains, no pull request. CI: shorter re-checks: a change to `e2e/run.mjs` runs the flows it touches; a push after a red check run keeps the e2e flows that passed there; the plan job's light checkout, 12 s instead of 51 s. Green on `check/ci-rechecks`, attempt 1, every job, the full suite; after it only docs on the branch. Claims `.github/workflows/ci.yml` (plan job), `tools/ci/select.mjs`, `e2e/flowMap.mjs` (one option, two exports); its HANDOFF section "CI: shorter re-checks" and docs/PROCESS.md come with it)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
