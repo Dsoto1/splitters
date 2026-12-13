@@ -358,6 +358,11 @@ export interface SessionOptions {
   showStats: boolean;
   /** F5 leaves the match (MapMaker TEST toggles with F5). */
   exitOnF5: boolean;
+  /**
+   * MapMaker's Play from here: the facing the host starts this player with. The look starts there, so the inputs sent
+   * before the first snapshot shows the player alive don't turn them back to yaw 0 (the host takes each input's look).
+   */
+  startLook?: { yaw: number; pitch: number };
   /** An in-browser match friends can be let into (pause menu → Host game). */
   hostable?: boolean;
   /**
@@ -1082,6 +1087,10 @@ export class GameSession {
       opts.transport.botDebug((f) => v.update(f));
     }
     this.playerSeat.input = new InputState(opts.canvas);
+    if (opts.startLook) {
+      this.input.yaw = opts.startLook.yaw;
+      this.input.pitch = opts.startLook.pitch;
+    }
     this.input.onNotice = (text) => this.hud.showMessage(text, 6);
     this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
     this.sfx = new SessionAudio(opts.audio, () => this.slot);
