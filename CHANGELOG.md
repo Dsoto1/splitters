@@ -16,6 +16,8 @@ made only on a commit that passed CI on a check branch.
 - Split screen: a turret's gun sits in front of its own gunner only (the other player on the screen sees it on its tripod); the chase camera stands further back so the whole vehicle is in a half-height view, and a ride's health panel sits at the side of each view.
 - Split screen for two: the second player has the Use prompt under their own crosshair (a vehicle's seats, doors, buttons, ziplines, ammo boxes) with their controller's button in it, and the ring of a hold to resupply.
 - Split screen: the first player's key hints stay their own keys while another player uses a controller.
+- MapMaker: a building's door with no kind chosen is the door of the look the building wears (oak in Medieval Village, a blast door in Military Compound, saloon doors in Frontier Dust), as its wall card says.
+- MapMaker: the ends of a Gable or Lean-to roof are wall: they wear the building's wall material instead of its roof's.
 - **Capture the Flag: bots make runs for the flag:** a few attackers of each side go for the enemy flag together by a lane of their own, without stopping for fights off their way, and a fresh group goes when no flag has been taken for a minute, so flags are taken sooner and more often (the first take after about a minute and a half instead of nearly three).
 - Split screen for two: the second player has their own ping wheel and quick messages (hold d-pad up), and their own order wheel when they lead a fireteam.
 - Controllers: A no longer makes you jump when it sends a quick message from the wheel, and that wheel now says how to use it.
