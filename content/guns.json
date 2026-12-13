@@ -3146,6 +3146,174 @@
       ]
     },
     {
+      "out": "guns/dragon_pistol.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_dynasty_dragon_pistol_3d_20261127_image-to-3d-texture.glb",
+      "label": "Asian Dynasty Bronze Dragon Pistol: the Dragon Pistol (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.42,
+      "triangles": 10000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 40000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/siege_culverin.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_medieval_siege_culverin_3d_20261127_image-to-3d-texture.glb",
+      "label": "Medieval Siege Culverin Hand Cannon: the Culverin (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.95,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/scorpio_carbine.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_roman_scorpio_carbine_3d_20261127_image-to-3d-texture.glb",
+      "label": "Roman Scorpio Dart Carbine: the Scorpio (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.0,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/harpoon_bolter.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_viking_harpoon_bolter_3d_20261127_image-to-3d-texture.glb",
+      "label": "Viking Runic Harpoon Bolter: the Harpoon Bolter (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.05,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/volley_carbine.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_pirate_volley_carbine_3d_20261127_image-to-3d-texture.glb",
+      "label": "Pirate Deck-Sweeper Volley Carbine: the Deck-Sweeper (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.95,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/obsidian_rifle.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_aztec_obsidian_rifle_3d_20261127_image-to-3d-texture.glb",
+      "label": "Aztec Macuahuitl Obsidian-Shard Rifle: the Obsidian Rifle (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.0,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/bamboo_rockets.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_dynasty_bamboo_rocket_shotgun_3d_20261127_image-to-3d-texture.glb",
+      "label": "Dynasty Bamboo Rocket Shotgun: the Bamboo Rockets (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.95,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/frost_bore.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_viking_frost_bore_cannon_3d_20261127_image-to-3d-texture.glb",
+      "label": "Viking Frost-Bore Shard Cannon: the Frost-Bore (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.0,
+      "triangles": 14000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 56000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
       "out": "pickups/ammo_light_box.glb",
       "pack": "meshy-community-drive-1128",
       "glb": "Universal_Cardstock_A.glb",

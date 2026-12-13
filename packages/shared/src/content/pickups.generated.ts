@@ -155,4 +155,12 @@ export const CORE_ITEMS: readonly ItemDefinition[] = [
   weapon('core.revolving_rifle', 25, 0.7583333333333334),
   weapon('core.blunderbuss', 20, 0.7166666666666667),
   weapon('core.net_scattergun', 25, 0.7583333333333334),
+  weapon('core.dragon_pistol', 15, 0.675),
+  weapon('core.siege_culverin', 30, 0.8),
+  weapon('core.scorpio_carbine', 25, 0.7583333333333334),
+  weapon('core.harpoon_bolter', 30, 0.8),
+  weapon('core.volley_carbine', 25, 0.7583333333333334),
+  weapon('core.obsidian_rifle', 25, 0.7583333333333334),
+  weapon('core.bamboo_rockets', 35, 0.8416666666666668),
+  weapon('core.frost_bore', 30, 0.8),
 ];

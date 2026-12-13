@@ -8,6 +8,8 @@
     "core.pistol": { "rear": [0, 0.0621, -0.086], "front": [0, 0.0621, 0.088], "reason": "the Glock's two sight nubs stand at the ends of its slide-top rail: the tool read the front one's hood low, inside the slide; the line rests on both nubs' tops" }
   },
   "excluded": {
+    "core.dragon_pistol": "the dragon's head at the muzzle stands over the line from the rear sight to the front post (blocked): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand",
+    "core.volley_carbine": "its rail has only a nub at each end, too low to make a sight line over the flintlock's cock (no sights): aims through a red dot on its rail (content/optics.json; no irons offered)",
     "core.laser_cutter": "its own reflex sight on the top rail is its only sight, with no posts: aims through it, its window in content/optics.json",
     "core.flechette_launcher": "its rear flip-up stands at the back of the top rail over the stock (rear-on-stock): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand",
     "core.net_scattergun": "its rail's front and rear blocks stand over the receiver and the muzzle band higher than a sight line along the barrel (blocked): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand",

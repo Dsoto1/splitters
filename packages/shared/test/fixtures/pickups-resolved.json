@@ -1742,6 +1742,118 @@
    },
    "category": "shotgun",
    "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_dragon_pistol",
+    "displayName": "Dragon Pistol",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.dragon_pistol"
+    },
+    "respawnSeconds": 15,
+    "botValue": 0.675
+   },
+   "category": "pistol",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_siege_culverin",
+    "displayName": "Siege Culverin",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.siege_culverin"
+    },
+    "respawnSeconds": 30,
+    "botValue": 0.8
+   },
+   "category": "shotgun",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_scorpio_carbine",
+    "displayName": "Scorpio",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.scorpio_carbine"
+    },
+    "respawnSeconds": 25,
+    "botValue": 0.7583333333333334
+   },
+   "category": "sniper",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_harpoon_bolter",
+    "displayName": "Harpoon Bolter",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.harpoon_bolter"
+    },
+    "respawnSeconds": 30,
+    "botValue": 0.8
+   },
+   "category": "sniper",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_volley_carbine",
+    "displayName": "Deck-Sweeper",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.volley_carbine"
+    },
+    "respawnSeconds": 25,
+    "botValue": 0.7583333333333334
+   },
+   "category": "shotgun",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_obsidian_rifle",
+    "displayName": "Obsidian Rifle",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.obsidian_rifle"
+    },
+    "respawnSeconds": 25,
+    "botValue": 0.7583333333333334
+   },
+   "category": "rifle",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_bamboo_rockets",
+    "displayName": "Bamboo Rockets",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.bamboo_rockets"
+    },
+    "respawnSeconds": 35,
+    "botValue": 0.8416666666666668
+   },
+   "category": "explosive",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_frost_bore",
+    "displayName": "Frost-Bore",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.frost_bore"
+    },
+    "respawnSeconds": 30,
+    "botValue": 0.8
+   },
+   "category": "shotgun",
+   "found": true
   }
  ],
  "rules": {
@@ -1759,7 +1871,8 @@
    "core.weapon_flintlock_pistol",
    "core.weapon_laser_blaster",
    "core.weapon_covert_pistol",
-   "core.weapon_duty_pistol"
+   "core.weapon_duty_pistol",
+   "core.weapon_dragon_pistol"
   ],
   "smg": [
    "core.weapon_smg",
@@ -1789,7 +1902,8 @@
    "core.weapon_m1_garand",
    "core.weapon_squad_rifle",
    "core.weapon_laser_cutter",
-   "core.weapon_revolving_rifle"
+   "core.weapon_revolving_rifle",
+   "core.weapon_obsidian_rifle"
   ],
   "shotgun": [
    "core.weapon_shotgun",
@@ -1798,7 +1912,10 @@
    "core.weapon_flak",
    "core.weapon_runebreaker",
    "core.weapon_blunderbuss",
-   "core.weapon_net_scattergun"
+   "core.weapon_net_scattergun",
+   "core.weapon_siege_culverin",
+   "core.weapon_volley_carbine",
+   "core.weapon_frost_bore"
   ],
   "sniper": [
    "core.weapon_sniper",
@@ -1808,7 +1925,9 @@
    "core.weapon_crossbow",
    "core.weapon_hunting_rifle",
    "core.weapon_vector_ssg",
-   "core.weapon_anti_materiel"
+   "core.weapon_anti_materiel",
+   "core.weapon_scorpio_carbine",
+   "core.weapon_harpoon_bolter"
   ],
   "explosive": [
    "core.weapon_launcher",
@@ -1817,7 +1936,8 @@
    "core.weapon_swarm",
    "core.weapon_guided",
    "core.weapon_blast_rockets",
-   "core.weapon_heat_rpg"
+   "core.weapon_heat_rpg",
+   "core.weapon_bamboo_rockets"
   ],
   "melee": [
    "core.weapon_spear",

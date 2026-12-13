@@ -216,7 +216,25 @@
       "default": "reddot",
       "allowed": ["reddot", "holo"],
       "mount": { "at": [0, 0.092, 0.0], "reason": "the scattergun's top rail (y 0.092 from z -0.20 to 0.45): the optic over the receiver" }
-    }
+    },
+    "core.dragon_pistol": {
+      "hasSight": false,
+      "default": "reddot",
+      "allowed": ["reddot"],
+      "mount": { "at": [0, 0.075, -0.02], "reason": "the pistol's top rail (y 0.075 from z -0.11 to 0.13): the red dot over the frame, behind the dragon's head" }
+    },
+    "core.siege_culverin": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },
+    "core.scorpio_carbine": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },
+    "core.harpoon_bolter": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot"] },
+    "core.volley_carbine": {
+      "hasSight": false,
+      "default": "reddot",
+      "allowed": ["reddot", "holo"],
+      "mount": { "at": [0, 0.1, 0.0], "reason": "the carbine's top rail (y 0.100 from z -0.12 to 0.47, a nub at each end): the optic over the barrels' breech" }
+    },
+    "core.obsidian_rifle": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo", "x2"] },
+    "core.bamboo_rockets": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },
+    "core.frost_bore": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] }
   },
   "none": {
     "core.rockets": "a tube launcher: aimed over the tube, as launchers are",

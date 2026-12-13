@@ -89,7 +89,15 @@
     "core.anti_materiel": 86,
     "core.revolving_rifle": 87,
     "core.blunderbuss": 88,
-    "core.net_scattergun": 89
+    "core.net_scattergun": 89,
+    "core.dragon_pistol": 90,
+    "core.siege_culverin": 91,
+    "core.scorpio_carbine": 92,
+    "core.harpoon_bolter": 93,
+    "core.volley_carbine": 94,
+    "core.obsidian_rifle": 95,
+    "core.bamboo_rockets": 96,
+    "core.frost_bore": 97
   },
   "throwables": {
     "frag": 0,
