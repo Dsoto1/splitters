@@ -181,6 +181,49 @@ export const perfProbe = {
   },
 };
 
+/** A run of frames summed up for a benchmark (tools/perf/client-perf.mjs `PERF_SEATS`): frame-time percentiles and lows. */
+export interface FrameStats {
+  frames: number;
+  /** Frame interval (ms): mean, median, 95th and 99th percentile, longest. */
+  mean: number;
+  median: number;
+  p95: number;
+  p99: number;
+  max: number;
+  /** The 1 % low: the frame rate of the slowest 1 % of frames (their mean interval), as benchmark tools quote it. */
+  low1: number;
+  /** Frames longer than 50 ms (a visible hitch on any machine), and longer than twice the median (this machine's own hitches). */
+  over50: number;
+  overTwice: number;
+  /** Means of the game frame's own JS and of render (ms). */
+  js: number;
+  render: number;
+}
+
+/** Percentiles and lows of `frames` (nothing per frame: called once, when a run is read). */
+export function frameStats(frames: readonly FrameSample[]): FrameStats {
+  const dts = frames.map((f) => f.dt).sort((a, b) => a - b);
+  const n = dts.length;
+  const at = (q: number): number => (n ? dts[Math.min(n - 1, Math.floor(q * n))]! : 0);
+  const mean = (xs: readonly number[]): number => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : 0);
+  const worst = dts.slice(n - Math.max(1, Math.ceil(n * 0.01)));
+  const median = at(0.5);
+  return {
+    frames: n,
+    mean: mean(dts),
+    median,
+    p95: at(0.95),
+    p99: at(0.99),
+    max: n ? dts[n - 1]! : 0,
+    low1: n ? 1000 / mean(worst) : 0,
+    over50: dts.filter((d) => d > 50).length,
+    overTwice: dts.filter((d) => d > 2 * median).length,
+    js: mean(frames.map((f) => f.js)),
+    render: mean(frames.map((f) => f.render)),
+  };
+}
+
 (globalThis as unknown as { __perf: typeof perfProbe }).__perf = perfProbe;
+(globalThis as unknown as { __perfStats: typeof frameStats }).__perfStats = frameStats;
 
 export { netProbe } from './netProbe.ts';

@@ -30,13 +30,28 @@
 // evaluation, game JS; ms on this machine) and the shadow pass's own draws over 40 frames; PERF_WALK=<m> then walks the
 // camera that far ahead and prints the same over the walk (static shadow cache redraws, levels of detail changing).
 //
+// PERF_SEATS=1|2: real split screen (docs/perf/2026-12-13-split-baseline.md): a bot match with `?seats=N`, so each seat
+// is its own player with its own camera, HUD, first-person gun and prediction (not `?views=N`, which draws one camera N
+// times). Both players are kept alive and turn a quarter turn a second, each its own way. PERF_PLACE=near (seat 2 four
+// metres from seat 1, looking the same way), far (seat 2 at the spawn farthest from seat 1) or fight (seat 1 put
+// beside a living bot every PERF_ROAM seconds, default 4, seat 2 near it: a firefight in both views). PERF_GOVERN=0
+// (held off, a driven page's default), 1 (held at its most) or auto. Over PERF_SECONDS (after PERF_WARM, default 15) it
+// prints frame time (median, p95, p99, 1 % low, frames over 50 ms), the game's JS and render (perfProbe), the game's
+// per-system split, and per camera: draw calls, active meshes, the seat's own first-person meshes in view, triangles,
+// the time from the camera's start to its end, its post-processes; the shared part before the cameras; garbage
+// collection (a CDP trace: scavenges and full collections, ms a second); and with PERF_ALLOC=1 the allocations by our
+// own functions (MB a second). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods.
+// PERF_JSON=<file> appends each run's numbers as a JSON line. Software rendering: frame times are diagnostic; counts
+// (draws, meshes, triangles), allocations and GC are what compare.
+//
 // SwiftShader renders on the CPU, so its frame rate is far below a real GPU's;
 // compare runs on the same machine, and lean on draw calls, meshes and triangles.
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { alloc, gc } from './cdpSteps.mjs';
 
 const maps = process.argv.slice(2).length ? process.argv.slice(2) : ['norman_shores', 'apex_ring'];
 const PORT = process.env.PERF_PORT ?? '4295';
@@ -49,6 +64,7 @@ const QUERY = process.env.PERF_QUERY ? `&${process.env.PERF_QUERY}` : '';
 const STILL = process.env.PERF_STILL === '1';
 const STILL_FRAMES = Math.max(2, Number(process.env.PERF_STILL_FRAMES ?? 8));
 const STILL_WAIT = Number(process.env.PERF_STILL_WAIT ?? 90);
+const SEATS = Number(process.env.PERF_SEATS ?? 0);
 
 /**
  * The still mode's viewpoints, from the map file alone: the play area is the map's boundary, else what its
@@ -396,6 +412,235 @@ async function measureStill(id, ctx, page, errors) {
   }
 }
 
+/** PERF_SEATS=1|2: a bot match with real seats, measured per camera (see the top of this file). */
+async function measureSeats(id, ctx, page, errors) {
+  const place = process.env.PERF_PLACE ?? 'near';
+  const govern = process.env.PERF_GOVERN ?? '0';
+  const warm = Number(process.env.PERF_WARM ?? 15);
+  const roam = Number(process.env.PERF_ROAM ?? 4);
+  const counted = (process.env.PERF_COUNT ?? 'worldPlanes,worldCameras').split(',').filter(Boolean);
+  const seatQ = SEATS > 1 ? `&seats=${SEATS}` : '';
+  await page.goto(`${CLIENT}/?offline=${id}&gamemode=${MODE}&bots=${BOTS}&god=1&govern=${govern}${seatQ}${QUERY}`);
+  let ok = false;
+  for (let i = 0; i < 60 && !ok; i++)
+    ok = await page.waitForFunction((n) => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (n < 2 || window.__couch?.seats?.[0]?.slot >= 0), SEATS, { timeout: 10000 }).then(() => true, () => false);
+  if (!ok) return void console.log(`${id}: match did not start ${errors.join('; ')}`);
+  // Both players kept alive; placed as PERF_PLACE asks (in the match's own thread or worker: window.__sim.eval).
+  await page.evaluate(
+    ([where, every]) => {
+      const slots = [window.__cs.slot, ...(window.__couch?.seats ?? []).map((o) => o.slot)];
+      const run = (fn, arg) => window.__sim?.eval(fn.toString(), arg).catch(() => 0);
+      const keep = (m, _me, ss) => {
+        for (const s of ss) {
+          const c = m.slots[s];
+          if (c) c.health = 100;
+        }
+        return 0;
+      };
+      setInterval(() => run(keep, slots), 100);
+      // Seat 2 beside seat 1 (near), at the spawn farthest from it (far); in a fight, seat 1 beside a living bot first.
+      const put = (m, _me, a) => {
+        const [s1, s2, mode, k] = a;
+        const one = m.slots[s1];
+        const two = s2 === undefined ? null : m.slots[s2];
+        if (!one) return 0;
+        const at = (c, p) => {
+          const q = m.nav.closestPoint(p, { x: 4, y: 10, z: 4 });
+          if (q) c.move = { ...c.move, pos: { x: q.x, y: q.y + 0.05, z: q.z }, velY: 0, grounded: true };
+        };
+        if (mode === 'fight') {
+          const others = m.combatants().filter((c) => c.alive && c !== one && c !== two && !c.mount);
+          const o = others[k % Math.max(1, others.length)];
+          if (o) at(one, { x: o.move.pos.x + Math.cos(k * 2.4) * 6, y: o.move.pos.y, z: o.move.pos.z + Math.sin(k * 2.4) * 6 });
+        }
+        if (!two) return 1;
+        const p = one.move.pos;
+        if (mode === 'far') {
+          const spawns = m.map.entities.filter((e) => e.kind === 'spawn');
+          let best = null;
+          let d = -1;
+          for (const e of spawns) {
+            const dd = Math.hypot(e.position[0] - p.x, e.position[2] - p.z);
+            if (dd > d) [best, d] = [e, dd];
+          }
+          if (best) at(two, { x: best.position[0], y: best.position[1], z: best.position[2] });
+        } else at(two, { x: p.x + 4, y: p.y, z: p.z });
+        return 1;
+      };
+      let k = 0;
+      const step = () => run(put, [slots[0], slots[1], where, k++]);
+      step();
+      setInterval(step, (where === 'fight' ? every : 5) * 1000);
+      // Each seat turns a quarter turn a second, the second the other way.
+      const t0 = performance.now();
+      setInterval(() => {
+        const a = ((performance.now() - t0) / 1000) * (Math.PI / 2);
+        if (window.__cs.local?.state) window.__cs.input.yaw = a;
+        const two = window.__couch?.seats?.[0]?.seat?.input;
+        if (two) two.yaw = -a + Math.PI;
+      }, 16);
+    },
+    [place, roam],
+  );
+  await sleep(warm * 1000);
+  const cdp = await ctx.newCDPSession(page);
+  // Layouts and style recalculations (the HUDs' DOM writes show here), from the page's own metrics.
+  await cdp.send('Performance.enable');
+  const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+  const m0 = await metrics();
+  // The garbage collector is traced over the same seconds as the frames.
+  const gcRun = gc(cdp, SECONDS);
+  const stats = await page.evaluate(
+    async ([seconds, names]) => {
+      const view = window.__cs.view;
+      const scene = view.scene;
+      const engine = scene.getEngine();
+      const p = window.__perf;
+      // Calls a frame of the GameView methods named in PERF_COUNT (wrapped on the instance for the measure only).
+      const calls = Object.fromEntries(names.map((n) => [n, 0]));
+      const undo = [];
+      for (const n of names) {
+        const f = view[n];
+        if (typeof f !== 'function') continue;
+        view[n] = function (...a) {
+          calls[n]++;
+          return f.apply(this, a);
+        };
+        undo.push(() => delete view[n]);
+      }
+      let frameDraws = 0;
+      const counter = engine._drawCalls;
+      const add = counter?.addCount?.bind(counter);
+      if (counter && add) counter.addCount = (n, f) => ((frameDraws += n), add(n, f));
+      // Per camera: draws, time, active meshes (and the seat's own first-person ones: layer bits above the default
+      // mask), triangles. Shared: from the frame's render start to the first camera (animations, skinning, shadows
+      // queued once).
+      const OWN = 0xf0000000 | 0;
+      const cams = new Map();
+      let frameStart = 0;
+      let lastEnd = 0;
+      let shared = 0;
+      let frames = 0;
+      const cam = (c) => {
+        let r = cams.get(c);
+        if (!r) cams.set(c, (r = { name: c.name, frames: 0, draws: 0, ms: 0, active: 0, own: 0, tris: 0, targets: 0, targetMs: 0, targetDraws: 0, post: 0, t: 0, d: 0, tt: 0, td: 0 }));
+        return r;
+      };
+      const obs = [
+        [scene.onBeforeRenderObservable, () => ((frameStart = performance.now()), (lastEnd = 0), (frameDraws = 0), frames++)],
+        [
+          scene.onBeforeCameraRenderObservable,
+          (c) => {
+            const r = cam(c);
+            r.t = performance.now();
+            r.d = frameDraws;
+            if (!lastEnd) shared += r.t - frameStart;
+          },
+        ],
+        [
+          scene.onBeforeRenderTargetsRenderObservable,
+          () => {
+            const r = scene.activeCamera && cam(scene.activeCamera);
+            if (r) [r.tt, r.td] = [performance.now(), frameDraws];
+          },
+        ],
+        [
+          scene.onAfterRenderTargetsRenderObservable,
+          () => {
+            const r = scene.activeCamera && cam(scene.activeCamera);
+            if (r?.tt) {
+              r.targetMs += performance.now() - r.tt;
+              r.targetDraws += frameDraws - r.td;
+            }
+          },
+        ],
+        [
+          scene.onAfterCameraRenderObservable,
+          (c) => {
+            const r = cam(c);
+            lastEnd = performance.now();
+            r.frames++;
+            r.ms += lastEnd - r.t;
+            r.draws += frameDraws - r.d;
+            const act = scene.getActiveMeshes();
+            r.active += act.length;
+            let own = 0;
+            for (let i = 0; i < act.length; i++) if (act.data[i].layerMask & OWN) own++;
+            r.own += own;
+            r.tris += scene.getActiveIndices() / 3;
+            r.post = (c._postProcesses ?? []).filter(Boolean).length;
+          },
+        ],
+      ].map(([o, f]) => [o, o.add(f)]);
+      // Long tasks (over 50 ms) on the page's thread.
+      let longTasks = 0;
+      const lt = new PerformanceObserver((l) => (longTasks += l.getEntries().length));
+      try {
+        lt.observe({ entryTypes: ['longtask'] });
+      } catch {}
+      p.keep = 0;
+      p.use('seats', true);
+      p.reset();
+      const heap0 = performance.memory?.usedJSHeapSize ?? 0;
+      await new Promise((r) => setTimeout(r, seconds * 1000));
+      const f = p.frames.slice();
+      p.use('seats', false);
+      lt.disconnect();
+      for (const [o, h] of obs) o.remove(h);
+      if (counter && add) counter.addCount = add;
+      for (const u of undo) u();
+      const st = window.__perfStats ? window.__perfStats(f) : null;
+      const sysNames = ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull', 'hands'];
+      const avg = (get) => f.reduce((a, x) => a + get(x), 0) / Math.max(1, f.length);
+      const per = [...cams.values()].map((r) => {
+        const n = Math.max(1, r.frames);
+        return { name: r.name, frames: r.frames, draws: r.draws / n, ms: r.ms / n, targetMs: r.targetMs / n, targetDraws: r.targetDraws / n, active: r.active / n, own: r.own / n, tris: r.tris / n, post: r.post };
+      });
+      return {
+        frames: f.length,
+        renders: frames,
+        stats: st,
+        sys: Object.fromEntries(sysNames.map((k, i) => [k, avg((x) => x.sys[i])])),
+        sim: avg((x) => x.sim),
+        msg: avg((x) => x.msg),
+        sharedMs: shared / Math.max(1, frames),
+        cameras: per,
+        calls: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / Math.max(1, frames)])),
+        longTasks,
+        heapGrowMB: ((performance.memory?.usedJSHeapSize ?? 0) - heap0) / 1048576,
+        meshes: scene.meshes.length,
+        materials: scene.materials.length,
+        // How far apart the seats' cameras were at the end (m): near, far or fight as asked.
+        seatGap: (([a, b]) => (a && b ? Math.round(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) * 10) / 10 : null))((view.seats ?? []).map((x) => x.camera.globalPosition)),
+        players: window.__cs.view.avatars?.size ?? null,
+        governor: window.__governor ? { level: window.__governor.level, held: window.__governor.held, ups: window.__governor.ups } : null,
+      };
+    },
+    [SECONDS, counted],
+  );
+  const g = await gcRun;
+  const m1 = await metrics();
+  const perFrame = (k) => (m1[k] - m0[k]) / Math.max(1, stats.renders);
+  stats.dom = { layouts: perFrame('LayoutCount'), styles: perFrame('RecalcStyleCount'), layoutMs: perFrame('LayoutDuration') * 1000, styleMs: perFrame('RecalcStyleDuration') * 1000, nodes: m1.Nodes };
+  const allocs = process.env.PERF_ALLOC === '1' ? await alloc(cdp, SECONDS) : null;
+  await cdp.detach().catch(() => {});
+  const r1 = (x) => (x === undefined || x === null ? '-' : (Math.round(x * 10) / 10).toString());
+  const st = stats.stats ?? {};
+  const draws = stats.cameras.reduce((a, c) => a + c.draws, 0);
+  const row = `| ${id} | ${GRAPHICS} | ${SEATS} | ${SEATS > 1 ? place : '-'} | ${govern} | ${stats.players} | ${r1(st.median)} | ${r1(st.p95)} | ${r1(st.p99)} | ${r1(st.low1)} | ${st.over50 ?? '-'} | ${r1(st.js)} | ${r1(st.render)} | ${r1(draws)} | ${stats.cameras.map((c) => r1(c.draws)).join(' + ')} | ${stats.cameras.map((c) => r1(c.active)).join(' + ')} | ${stats.cameras.map((c) => r1(c.tris / 1e6)).join(' + ')} M | ${r1(g.MinorGC?.msPerS ?? 0)} / ${r1(g.MajorGC?.msPerS ?? 0)} | ${stats.frames} |`;
+  console.log(row, errors.length ? `errors: ${errors.slice(0, 3).join('; ')}` : '');
+  console.log(`  per camera: ${stats.cameras.map((c) => `${c.name}: ${r1(c.ms)} ms (targets ${r1(c.targetMs)} ms, ${r1(c.targetDraws)} draws), ${r1(c.draws)} draws, ${r1(c.active)} active (own ${r1(c.own)}), ${c.post} post`).join(' | ')}; shared before the cameras ${r1(stats.sharedMs)} ms; seats ${stats.seatGap ?? '-'} m apart`);
+  console.log(`  system ms a frame: ${Object.entries(stats.sys).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}; sim ${r1(stats.sim)}, net in ${r1(stats.msg)}`);
+  console.log(`  DOM a frame: ${r1(stats.dom.layouts)} layouts (${r1(stats.dom.layoutMs)} ms), ${r1(stats.dom.styles)} style recalculations (${r1(stats.dom.styleMs)} ms), ${stats.dom.nodes} nodes`);
+  console.log(`  calls a frame: ${JSON.stringify(stats.calls)}; long tasks ${stats.longTasks}; GC ${JSON.stringify(g)}; governor ${JSON.stringify(stats.governor)}`);
+  if (allocs) {
+    console.log(`  allocations: ${allocs.mbPerS} MB/s; by our functions:`);
+    for (const [k, v] of allocs.byOurFunction.slice(0, 15)) console.log(`    ${v} MB/s  ${k}`);
+  }
+  if (process.env.PERF_JSON) appendFileSync(process.env.PERF_JSON, `${JSON.stringify({ map: id, graphics: GRAPHICS, seats: SEATS, place, govern, bots: BOTS, query: QUERY, ...stats, gc: g, alloc: allocs ? { mbPerS: allocs.mbPerS, byOurFunction: allocs.byOurFunction.slice(0, 25) } : null })}\n`);
+  rows.push(row);
+}
+
 const args = process.env.PERF_GPU ? [] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 // CHROMIUM (or PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH): the browser binary to launch instead of Playwright's own (as e2e/run.mjs).
 const exe = process.env.CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
@@ -418,6 +663,11 @@ for (const id of maps) {
   page.on('pageerror', (e) => errors.push(e.message));
   if (STILL) {
     await measureStill(id, ctx, page, errors);
+    await ctx.close();
+    continue;
+  }
+  if (SEATS) {
+    await measureSeats(id, ctx, page, errors);
     await ctx.close();
     continue;
   }
@@ -521,6 +771,13 @@ for (const id of maps) {
   if (process.env.PERF_DEBUG) console.log(`  biggest: ${stats.top.join(' | ')}`);
   rows.push(row);
   await ctx.close();
+}
+if (SEATS) {
+  console.log('\n| Map | Graphics | Seats | Seat 2 | Governor | Players | Median ms | p95 | p99 | 1 % low fps | Over 50 ms | JS ms | Render ms | Draws | Draws per camera | Active meshes per camera | Triangles per camera | GC ms/s (minor / full) | Frames |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+  for (const r of rows) console.log(r);
+  await browser.close();
+  stop();
+  process.exit(0);
 }
 if (STILL) {
   console.log('\n| Map | Graphics | View | Draw calls | Active / all meshes | Triangles drawn | Shadow casters | Materials | Settled |\n|---|---|---|---|---|---|---|---|---|');
