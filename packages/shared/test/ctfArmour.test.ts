@@ -76,6 +76,10 @@ describe('CTF carrier armour', () => {
     place(b, 8, -2);
     expect(taken(match, b, 20, a)).toBeCloseTo(full * (1 - FLAG_CARRIER_ARMOUR), 5);
     expect(ctf.damageTaken(b, a)).toBeCloseTo(1 - FLAG_CARRIER_ARMOUR, 9);
+    // The shooter sees it: their hits on the carrier are armour hits (the existing armour hit marker and clank).
+    const armouredFor = (v: Combatant, k: Combatant | null) => (match as unknown as { armouredFor(v: Combatant, k: Combatant | null): boolean }).armouredFor(v, k);
+    expect(armouredFor(b, a)).toBe(true);
+    expect(armouredFor(a, b)).toBe(false);
     // Scales with the mode's value (the bot measurements try others).
     ctf.carrierArmour = 0.5;
     expect(taken(match, b, 20, a)).toBeCloseTo(full * 0.5, 5);

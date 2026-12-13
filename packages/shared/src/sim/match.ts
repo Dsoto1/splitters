@@ -5175,7 +5175,7 @@ export class Match {
         to.push(tuple(end.at));
         hits.push(end.victim?.slot ?? null);
         zones.push(end.zone);
-        if (end.victim && end.victim.armor > 0) armored = true;
+        if (end.victim && this.armouredFor(end.victim, shooter)) armored = true;
         ends.push(end);
       } else {
         // Still flying: clients draw it on from here; its landing comes as an `impact` event.
@@ -5224,7 +5224,7 @@ export class Match {
       this.pendingEvents.push({
         e: 'impact', s: b.owner, w: b.trig.id, from: tuple(b.origin), to: tuple(end.at), hit: end.victim?.slot ?? null,
         ...(end.zone ? { z: end.zone } : {}),
-        ...(end.victim && end.victim.armor > 0 ? { ar: 1 as const } : {}),
+        ...(end.victim && this.armouredFor(end.victim, owner) ? { ar: 1 as const } : {}),
         ...(b.marks.length ? { pn: b.marks } : {}),
         ...(end.gone ? { gone: 1 as const } : {}),
         ...(b.q !== undefined ? { q: b.q } : {}),
@@ -7461,6 +7461,14 @@ export class Match {
     return zone === 1 ? headMultiple(gp.head, this.combat.headshots) : zoneScale(gp, zone);
   }
 
+  /**
+   * A hit on `victim` meets armour (the shot's `ar`: the shooter's armour hit marker and clank): their armour pool, or
+   * the mode's (CTF: the flag carrier's armour against the enemy).
+   */
+  private armouredFor(victim: Combatant, attacker: Combatant | null): boolean {
+    return victim.armor > 0 || (!!this.mode?.damageTaken && this.mode.damageTaken(victim, attacker) < 1);
+  }
+
   /** Apply damage through armor and the attacker's damage boost. */
   private damage(victim: Combatant, amount: number, attacker: Combatant | null, weapon: string, head = false, shield = false, blast?: Vec3): void {
     if (!victim.alive || this.phase !== 'playing' || victim.invulnerable) return;
@@ -7491,7 +7499,8 @@ export class Match {
     else if (attacker && attacker !== victim) amount *= isMeleeWeapon(weapon) ? attacker.stats.melee : attacker.stats.damage;
     if (victim.stats.armor > 0) amount *= 1 - victim.stats.armor;
     // The mode's armour (CTF: the flag carrier's, FLAG_CARRIER_ARMOUR).
-    if (this.mode?.damageTaken) amount *= this.mode.damageTaken(victim, attacker);
+    const modeArmour = this.mode?.damageTaken?.(victim, attacker) ?? 1;
+    amount *= modeArmour;
     // A hit that met the face of the shield on their off arm (in hand, or beside a blade: sim/offhand.ts, a hit shape of
     // its own, sim/hitbox.ts) loses the shield's block share. Blasts and what got round it don't.
     // What it stopped comes off the shield (a blast's share `guard.blast` times over), and it may break.
@@ -7514,7 +7523,7 @@ export class Match {
     }
     // A heavy hit (content/match-play.json heavyHit): the big-hit effect on them, the screen edge if it's you.
     if (attacker && attacker !== victim && hit >= MATCH_PLAY.heavyHit) this.pendingEvents.push({ e: 'hurt', a: 'big', s: victim.slot, k: attacker.slot, n: Math.round(hit), p: [round2(victim.move.pos.x), round2(victim.move.pos.y + 1.1 * victim.size), round2(victim.move.pos.z)] });
-    const armoured = dmg < hit;
+    const armoured = dmg < hit || modeArmour < 1;
     // Vampire: a share of what the hit took off them (never more than they had) comes back to the attacker.
     if (attacker && attacker !== victim && attacker.alive && attacker.power.vampire > 0 && this.hostile(attacker, victim)) {
       const took = Math.min(hit, Math.max(0, victim.health) + (hit - dmg));
