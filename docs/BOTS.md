@@ -520,6 +520,12 @@ every map that offers CTF, two seeds of five minutes each (numbers at the end of
   play has begun and roles are handed out; it opens its canopy straight away when well above where it is going, and
   steers for it under the canopy (`BotBrain`, `CombatantView.chute`).
 - **Defenders keep watch** round their flag (radius 9 m) toward the enemy's side (see "Standing still").
+- **Run groups** (mode review fix 3, 2026-12-12; docs/bots/2026-12-12-mode-fixes2-ctf.md): per side, 3 attackers (4 on
+  a team of 12 or more), the ones nearest the enemy flag, run for it as a carrier runs home, noticing only enemies within
+  20 m, by a lane of the group's own (`OrderGoal.lane`), keeping together (one 12 m ahead of the rest drops back to
+  them, unless within 25 m of the flag); with the flags 180 m or more apart they fight their way there instead (`push`,
+  35 m). A fresh group goes when the side hasn't had the enemy flag for 60 s (`CtfRoles.run`). A side with no more
+  attackers than a group has none.
 
 **Measured** (`pnpm bot-report --suite=ctf --seeds=1,2 --seconds=300`: every map that offers CTF, 44 maps, two
 five-minute matches each, the map's own team sizes, all bots; before: main 39056920 with the measuring only; after:
