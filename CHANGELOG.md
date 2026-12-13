@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Our own crates and barriers in place of the Meshy ones:** the wooden crates, crate stack, army crate, WW2 ammo boxes, hazard jersey barrier, hazard block and plastic water barrier are sharp up close (board seams, nails, stencils, latches, moulded profiles, fine soft-edged wear) at about half the download; each keeps its size and plays as before, with more paints in MapMaker.
 - MapMaker's Play from here always starts you facing the camera's way, and a respawn always starts facing the spawn's way (a busy machine could turn you back to where you were looking before).
 - **A gentler start:** a new player's first three matches, from Play or Story, are against Easy bots, then Normal as before (Play's picker says so while it lasts); Custom match's Bot skill does the same until you pick one yourself.
 - Split screen for two: the second player hears their own game: their gun, reloads, steps and hits play as the first player's do, and sounds in the world come from the side they are on for whichever player is nearest.

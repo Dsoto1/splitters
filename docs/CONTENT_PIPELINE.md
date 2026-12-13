@@ -1299,6 +1299,52 @@ The catalogue packs have no flat blocks: 35 of 1,378 props (hero pieces) have a 
 model simplified (`prepare-props.mjs` `HERO_LOD`); the rest are drawn whole. The environment's trees end on a picture
 card already rendered from the tree.
 
+#### Crates and barriers (in place of the Meshy set, 2026-12-13)
+
+Owner, 2026-12-13: "start crates and barriers next" (docs/PROP_QUALITY.md's "in-house rebuild" crates and barriers).
+`tools/content/kit/cargo.mjs` builds them (kinds `plankcrate`, `cratestack`, `armycrate`, `ammocrates`, `castbarrier`,
+`waterbarrier`); the weathering is shared in `tools/content/kit/wear.mjs`. Families in `content/kitprops/crate.json` and
+`content/kitprops/barrier.json`:
+
+- **Plank crates:** a frame of end battens round each face, boards with seams between them, an X or K brace, corner
+  plates, nail heads, cleats and skids on the low one, stencilled words (a 5 × 7 stencil font in wear.mjs, some strokes
+  worn away). The army crate and the WW2 ammo boxes: posts and rims round recessed plank panels, latches, hinges, steel
+  or rope handles, corner caps, a painted finish (the painted-wood detail map) worn to the wood on edges and corners.
+- **Barriers:** the jersey and the hazard block are one moulded profile extruded along the barrier, chamfered at the
+  ends, drain slots and lifting loops, the hazard stripes cut into the faces as diagonal bands (no picture); the plastic
+  water barrier is one moulded profile with lugs, fill caps, forklift slots and its bands, slightly glossy.
+- **Weathering (the lead's review: no blocky strips):** dirt, stains, scuffs, chips and rust are small irregular patches
+  (2.5–15 cm across) laid on the face as decals 0.5, 1.0, 1.6 or 2.1 mm off it: a star-shaped outline with noise in
+  its radius, its outer ring the colour under it (a soft edge), a rim tone and a core tone. More near edges and
+  corners; patches never overlap on one layer, so nothing z-fights (the coplanar check passes for every variant).
+  Edge wear is thin broken lines along corners (chipped paint, bare wood), clear of the corner plates and caps.
+- **Every level inside the size:** the faces stand 1.3 mm in from the bounds, so the decals stay inside.
+- **Families (aliases, variant 0 each, the Meshy prop's exact `size` and collision class):**
+
+| Meshy prop | Kit family#variant | Size (m) | Bytes before → after | Collision as played |
+|---|---|---|---|---|
+| `prop.cargo_wooden_crate` | `kit.crate.cargo#0` brown | 1.202 × 1 × 1.202 | 216,860 → 98,668 | its box, as before |
+| `prop.cargo_wooden_crate_cube` | `kit.crate.cargo_cube#0` brown | 1.213 × 1.2 × 1.213 | 212,816 → 113,032 | its box |
+| `prop.cargo_wooden_crate_low` | `kit.crate.cargo_low#0` tan | 2.549 × 0.6 × 1.202 | 219,692 → 124,044 | its box |
+| `prop.cargo_crate_stack` | `kit.crate.cargo_stack#0` brown | 2.093 × 1.6 × 0.873 | 247,800 → 124,728 | four boxes, one a crate (were six) |
+| `prop.cargo_army_crate` | `kit.crate.army#0` olive | 1.38 × 1 × 1.247 | 193,788 → 116,208 | its box |
+| `prop.ww2_ammo_crate` | `kit.crate.ammo_ww2#0` olive | 1.035 × 0.9 × 0.625 | 242,236 → 126,128 | its two boxes, as before |
+| `prop.jersey_barrier_hazard` | `kit.barrier.jersey_hazard#0` hazard | 1.939 × 0.9 × 0.808 | 141,200 → 116,252 | five boxes stepping up the profile (were five others) |
+| `prop.hazard_block_barrier` | `kit.barrier.hazard_block#0` yellow_black | 1.324 × 1 × 0.699 | 148,796 → 119,028 | three of its four boxes (the small loose one dropped) |
+| `prop.plastic_road_barrier` | `kit.barrier.water#0` orange | 2.551 × 1 × 0.454 | 165,624 → 112,188 | its box |
+
+  More paints in MapMaker: crates pine, weathered, olive, export red; army dark green, desert, grey; ammo brown, field
+  grey; jersey red/white, plain, worn; hazard block red/white, plain, worn; water barrier white, red, yellow. Breakable
+  ones keep their health and debris (wooden crates 60, ammo boxes 40); the army crate stays unbreakable.
+- **Budgets:** triangles per kind in `content/kitprops.json` (`plankcrate` 3400 / 120 / 40 … `waterbarrier` 1800 / 400 /
+  100); every file under `budgets.maxBytes` (140 KB). The nine Meshy props: 1.79 MB → 1.05 MB.
+- **Files kept:** the Meshy files stay in the build (maps open as made); placed maps still name the Meshy ids and play
+  them as the kit variants until Replace all moves them.
+- **Pictures:** `node tools/content/kit-crate-pictures.mjs <url> <out> [before|after|both]` (the lineup's `view`): each
+  Meshy prop beside its family from 1 m, both ends and 20 m (`docs/pictures/kit-crates-*.jpg`); in a match:
+  `kit-crates-map-runway-nine-jersey.jpg`, `kit-crates-map-runway-nine-water-barriers.jpg`,
+  `kit-crates-map-shingle-point-crates.jpg`.
+
 #### The dome kit
 
 Desert City domes built from parts, from the owner's reference sheet (2026-11-12): `tools/content/kit/dome.mjs`,
