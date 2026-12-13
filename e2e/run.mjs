@@ -10352,6 +10352,37 @@ async function spectateChecks(browser) {
 }
 
 /**
+ * Split screen on a phone (owner, 2026-12-11; docs/SPLIT_SCREEN.md): it's for a TV or computer with controllers, so a
+ * phone without a controller has no Split screen on the menu and no Players tab in Match setup; a controller that
+ * connects while Match setup is open brings the tab, and its going takes it away again. Back on the menu after.
+ */
+async function mobileSplitScreen(page) {
+  const shown = () => page.evaluate(() => ({ nav: document.getElementById('nav-split')?.hidden === false, tab: !!document.getElementById('setup-tab-players') }));
+  check(!(await shown()).nav, 'a phone without a controller has no Split screen on the main menu');
+  await page.tap('#nav-play');
+  await page.waitForSelector('#setup-tab-match', { state: 'attached', timeout: T(30000) });
+  check(!(await shown()).tab, "a phone without a controller has no Players tab in Match setup");
+  await page.evaluate(() => {
+    const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__splitPad = pad;
+    navigator.getGamepads = () => [pad, null, null, null];
+    dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: pad }));
+  });
+  const came = await page.waitForSelector('#setup-tab-players', { state: 'attached', timeout: T(5000) }).then(() => true, () => false);
+  check(came, 'a controller connecting while Match setup is open brings its Players tab');
+  await page.evaluate(() => {
+    // (The event carries the pad, as a browser's does: Babylon's gamepad manager reads it.)
+    const pad = Object.assign(window.__splitPad, { connected: false });
+    navigator.getGamepads = () => [null, null, null, null];
+    dispatchEvent(Object.assign(new Event('gamepaddisconnected'), { gamepad: pad }));
+  });
+  const went = await page.waitForSelector('#setup-tab-players', { state: 'detached', timeout: T(5000) }).then(() => true, () => false);
+  check(went, "the controller gone, the Players tab goes too");
+  await page.goto(CLIENT);
+  await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+}
+
+/**
  * A phone held sideways (Pixel 7, landscape, touch): the on-screen controls appear only there, and moving,
  * looking, firing, jumping, crouching, the weapon wheel, pausing and the turn-sideways prompt work by touch
  * (CDP touch events, so the browser makes real touch pointers).
@@ -10380,6 +10411,7 @@ async function mobileFlow(browser) {
   await page.goto(CLIENT);
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   check(await page.evaluate(() => document.documentElement.classList.contains('touch')), 'a phone is detected as a touch device (html.touch)');
+  await mobileSplitScreen(page);
   // Lighter defaults on a phone: Low graphics, 75% render scale.
   await page.tap('#nav-options');
   await page.waitForSelector('.opt-nav');
@@ -11012,8 +11044,9 @@ async function mobileMenus(browser) {
       await page.goto(`${CLIENT}/?test=1`);
       await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
       const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-      // Every main menu button can be tapped (none under the news bar or the featured map).
-      const covered = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => {
+      // Every main menu button can be tapped (none under the news bar or the featured map). (Split screen is hidden on a
+      // phone without a controller.)
+      const covered = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => !b.hidden).filter((b) => {
         const r = b.getBoundingClientRect();
         const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return !top || !b.contains(top);
@@ -15148,6 +15181,9 @@ async function holdUseChecks(browser) {
   // (After the countdown: the match takes no Use before it plays.)
   const live = await simWait(page, (m) => m.phase === 'playing', null, T(30000));
   const pressed = await press();
+  // The hold held at 60 % while the page is looked at (a slow page's polls can miss a 1.5 s hold whole: CI saw it
+  // done, "Resupplied", before the ring's first look), then given back its own length below.
+  if (pressed) await sim(page, (m, me) => me.hold && Object.assign(me.hold, { start: m.tick - 6000, ticks: 10000 }));
   const ring = await page.waitForFunction(() => {
     const el = document.getElementById('hold-ring');
     return !!el && !el.hidden && /Resupplying/.test(el.textContent ?? '') && Number(el.querySelector('circle.fill')?.getAttribute('stroke-dashoffset')) < 150;
@@ -15155,12 +15191,11 @@ async function holdUseChecks(browser) {
   const midway = { live, pressed, ...(await sim(page, (m, me) => ({ phase: m.phase, tick: m.tick, at: [+me.move.pos.x.toFixed(2), +me.move.pos.y.toFixed(2), +me.move.pos.z.toFixed(2)], boxes: m.ammoBoxes().map((b) => [+b.pos.x.toFixed(2), +b.pos.y.toFixed(2), +b.pos.z.toFixed(2), b.uses]), seq: me.lastSeq, hold: me.hold?.kind ?? null, empty: [...me.weapons.values()].some((w) => w.def.reserveMax > 0 && w.reserve === 0) }))), notes: await page.evaluate(() => window.__notes) };
   check(ring && midway.hold === 'resupply' && midway.empty, `held, a ring round the crosshair fills ("Resupplying") and nothing is given yet (${JSON.stringify(midway)})`);
   if (shots) {
-    // (The picture: the hold held at 60 % while the slow page takes it, then given back its own length.)
-    await sim(page, (m, me) => me.hold && Object.assign(me.hold, { start: m.tick - 600, ticks: 1000 }));
-    await page.waitForFunction(() => window.__cs.lowHealth().hold?.total === 1000, null, { timeout: T(5000) }).catch(() => {});
+    // (The picture: the hold at 60 %, as held above.)
+    await page.waitForFunction(() => window.__cs.lowHealth().hold?.total === 10000, null, { timeout: T(5000) }).catch(() => {});
     await page.screenshot({ path: `${shots}/hold-ring.png` });
-    await sim(page, (m, me) => me.hold && Object.assign(me.hold, { start: m.tick - 30, ticks: 90 }));
   }
+  await sim(page, (m, me) => me.hold && Object.assign(me.hold, { start: m.tick - 30, ticks: 90 }));
   const filled = await meWait(page, (m, me) => !me.hold && [...me.weapons.values()].filter((w) => w.def.reserveMax > 0).every((w) => w.reserve === w.def.reserveMax), null, 4, T(30000));
   const gone = await page.waitForFunction(() => document.getElementById('hold-ring')?.hidden !== false, null, { timeout: T(10000) }).then(() => true, () => false);
   check(filled && gone, `once the hold has run you are resupplied and the ring goes (filled ${filled}, ring gone ${gone})`);
@@ -21673,7 +21708,8 @@ async function armoryFlow(browser) {
     await page.goto(`${CLIENT}/?test=1&name=Tester`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
     await snap(page, 'armory-phone-home');
-    const navFits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight; }));
+    // (Split screen is hidden on a phone without a controller: frontEnd.ts splitScreenHere.)
+    const navFits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => !b.hidden).every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight; }));
     check(navFits, 'phone sideways: the main menu, Armory added, still fits every entry on screen');
     await page.tap('#nav-armory');
     await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
@@ -22420,7 +22456,8 @@ async function oneplayFlow(browser) {
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
     await page.goto(`${CLIENT}/?test=1&name=Tester`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
-    const fits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight && r.right <= innerWidth; }) && document.documentElement.scrollWidth <= innerWidth);
+    // (Split screen is hidden on a phone without a controller: frontEnd.ts splitScreenHere.)
+    const fits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => !b.hidden).every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight && r.right <= innerWidth; }) && document.documentElement.scrollWidth <= innerWidth);
     check(fits, 'phone sideways: the main menu, Play added, still fits every entry on screen');
     if (pics) await page.screenshot({ path: `${pics}/oneplay-menu-phone.png` });
     await context.close();
