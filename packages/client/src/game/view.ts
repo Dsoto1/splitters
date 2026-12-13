@@ -1781,6 +1781,8 @@ export class GameView {
   private beforeSeatDrawn(cam: Camera): void {
     const seat = this.seats.find((s) => s.camera === cam);
     if (!seat) return;
+    // Its own eye's exposure (the first seat's: this.eye).
+    (seat.index === 0 ? this.eye : this.seatEyes[seat.index - 1])?.wear();
     // What rides with the camera (rain, snow, fog banks, the clouds) round this one.
     this.weather.placeForView();
     // Their own turret as their own view has it: in front of them like a held gun, or left out (ducked behind it).
@@ -1947,6 +1949,7 @@ export class GameView {
     this.dayCycle = null;
     this.eye?.dispose();
     this.eye = null;
+    this.seatEyes = [];
     const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models);
     backdropVisuals.cycling = !!cycle;
     this.backdropVisuals = backdropVisuals;
@@ -7482,7 +7485,17 @@ export class GameView {
     this.casings?.flush();
     // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
     this.heatHaze?.update(now);
-    if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
+    if (cam && this.physics) (this.eye ??= this.makeEye()).update(now, cam);
+    // Split screen: the other seats' eyes, each from its own camera; a lift goes on only while its view is drawn.
+    if (split && this.eye && this.physics) {
+      this.seatEyes.length = Math.min(this.seatEyes.length, this.seats.length - 1);
+      for (let i = 1; i < this.seats.length; i++) {
+        const e = (this.seatEyes[i - 1] ??= this.makeEye());
+        e.apply = false;
+        e.enabled = this.eye.enabled;
+        e.update(now, this.seats[i]!.camera);
+      }
+    }
     try {
       this.scene.render();
     } catch (e) {
@@ -7494,6 +7507,13 @@ export class GameView {
     // Split screen: between frames the scene's camera is the first seat's again (it is left on the last one drawn),
     // so the world's work that asks for "the camera" always gets the same one.
     if (split && this.scene.activeCamera !== this.seats[0]!.camera) this.scene.activeCamera = this.seats[0]!.camera;
+    // (And the world's exposure the first seat's: its eye's lift, left on the last view's by beforeSeatDrawn.)
+    if (split) this.eye?.wear();
+  }
+
+  /** A view's eye adaptation (eyeAdaptation.ts) on the physics world and the match's time of day. */
+  private makeEye(): EyeAdaptation {
+    return eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality);
   }
 
   /**
@@ -7506,6 +7526,8 @@ export class GameView {
   dayCycle: DayCycleView | null = null;
   /** Eye adaptation (eyeAdaptation.ts; tests and the pictures read it): see render. */
   eye: EyeAdaptation | null = null;
+  /** Split screen: the other seats' eyes (seat 2's first), each worn while its own view is drawn (beforeSeatDrawn). */
+  seatEyes: EyeAdaptation[] = [];
   /** The backdrop of the map built last (the day cycle moves its sky). */
   backdropVisuals: BackdropVisuals | null = null;
 
