@@ -112,3 +112,11 @@ export const SPRINT = {
 /** Positions/velocities are quantised to this step on the server so clients can replay predicted input exactly. */
 export const STATE_QUANTUM = 1000;
 export const quantize = (v: number): number => Math.round(v * STATE_QUANTUM) / STATE_QUANTUM;
+
+/**
+ * Capture the Flag, spawns off the flag (owner, 2026-12-13; sim/modes/ctf.ts ctfSpawnSpots): a team never spawns within
+ * this many metres (flat) of its own flag's base, at its own spawn points or beside a teammate, so its respawns don't
+ * make up half the flag's defence; a team whose spawn points are all that close uses the farther half of them. Every
+ * CTF map, no map edits: MapMaker warns about such spawns (map/validateScenario.ts, ctf.spawn_near_flag).
+ */
+export const CTF_SPAWN_CLEAR = 20;
