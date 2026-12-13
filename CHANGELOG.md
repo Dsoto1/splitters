@@ -13,6 +13,8 @@ made only on a commit that passed CI on a check branch.
 - **The Squad Rifle hits a little softer:** 24 a round (was 26), so a body kill takes five rounds and 0.47 s instead of four and 0.35 s; up close it is still a touch quicker than the Assault Rifle.
 - **The M1 Garand fires slower:** a round every 0.25 s (was 0.17 s), so its three body rounds take 0.50 s instead of 0.33 s; it is still quicker than the Battle Rifle and the Marksman Rifle.
 - **The Laser Blaster fades with distance:** like the Pulse Pistol it does full damage to 15 m and less beyond (five shots to a body up close, seven at 25 m, seventeen from 45 m); it used to take five at every range.
+- **The Laser Blaster overheats after nine quick shots**, as its description says (it took 36); paced, it never does.
+- **The Compact Carbine's spray stays tighter than the other SMGs'**, so it kills at 40 m inside its magazine.
 - MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
