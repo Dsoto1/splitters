@@ -79,6 +79,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/mode-fixes-4-ctf` · 32b24f04b9 · 49097717524 (lane B, CTF: overtime, the next capture wins; no own-team spawn within 20 m of its own flag, with a MapMaker warning; 60 matches: captures 1.9 → 2.4, draws 17 → 0; owner "recs"; carries wip/mode-fixes-3-carrier's report and tool)
 - `claude/project-thread-8cboex` · abbb5cecf · 48944687151 (the owner's "Pipeline improvements and efficiency" project thread; owner 2026-12-12: "Ok" to a check branch and the trains, no pull request. CI: shorter re-checks: a change to `e2e/run.mjs` runs the flows it touches; a push after a red check run keeps the e2e flows that passed there; the plan job's light checkout, 12 s instead of 51 s. Green on `check/ci-rechecks`, attempt 1, every job, the full suite; after it only docs on the branch. Claims `.github/workflows/ci.yml` (plan job), `tools/ci/select.mjs`, `e2e/flowMap.mjs` (one option, two exports); its HANDOFF section "CI: shorter re-checks" and docs/PROCESS.md come with it)
 - `wip/core-feel-easy-start` · 9a58fa806 · 49067129889 (core-feel decision 11a, a new player's first three matches against Easy bots, and 17a, Story's stages count too; owner 2026-12-11 and 2026-12-13)
 
