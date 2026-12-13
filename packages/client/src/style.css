@@ -1009,6 +1009,9 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 .prof-tabs { display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 .prof-tabs button { padding: 5px 12px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: 700 12px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
 .prof-tabs button:hover { color: var(--text); }
+.prof-fresh-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.prof-fresh-row .prof-fresh { padding: 5px 12px; border: 1px solid var(--line); border-radius: 3px; background: none; color: var(--muted); font: 600 12px var(--font-body, inherit); cursor: pointer; }
+.prof-fresh-row .prof-fresh:hover { color: var(--text); border-color: var(--muted); }
 .prof-tabs button.on { color: var(--text); border-bottom-color: var(--orange); }
 .prof-tab-body[hidden] { display: none; }
 .prof-tab-body { max-height: 320px; overflow-y: auto; }

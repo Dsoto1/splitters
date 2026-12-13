@@ -1,4 +1,4 @@
-import { addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, readCareer, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
+import { addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, readCareer, trackedSummary, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
 import { testMode } from './testMode.ts';
 import { myStoryProgress } from './campaign/storyProgress.ts';
 import { currentAccount } from './account.ts';
@@ -106,8 +106,37 @@ function sendPending(sub: string): Promise<void> {
   return sending;
 }
 
+/**
+ * Start fresh (owner, 2026-12-13: "I want my account to start fresh i will unlock everything as i go"): your career
+ * (its totals, modes, weapons, history: what your level, challenges and milestones are worked out from) and your prize
+ * finds back to nothing, so every unlock but the starter kit locks again. Story progress stays. A guest's is this
+ * browser's. Signed in, the hub keeps the career: it is reset there first (POST /api/v1/profile/career/reset), and
+ * only then this browser's copies (the mirror, matches waiting, the account's finds); a hub that can't reset one
+ * refuses and nothing changes (the Error says so).
+ */
+export async function startFresh(): Promise<void> {
+  const who = currentAccount();
+  if (!who) {
+    write(CAREER_KEY, null);
+    write(FINDS_KEY, null);
+    return;
+  }
+  let career: Career;
+  try {
+    career = await post('profile/career/reset', {});
+  } catch {
+    throw new Error("Your account's career can't be reset yet: the game server doesn't offer it. Nothing was changed.");
+  }
+  setCachedCareer(career);
+  write(MIRROR_KEY, null);
+  setPending(who.sub, []);
+  write(ACCOUNT_FINDS_KEY, null);
+}
+
 /** A match ended (game/careerTally.ts made the summary): onto your account's career, else this browser's. */
-export function recordMatch(m: MatchSummary): void {
+export function recordMatch(played: MatchSummary): void {
+  // A weapon still locked for you counts toward none of its lines until you unlock it (shared net/unlocks.ts trackedSummary).
+  const m = unlocksActive() ? trackedSummary(played, myUnlockProgress()) : played;
   const who = currentAccount();
   if (!who) return write(CAREER_KEY, addMatch(localCareer(), m));
   write(MIRROR_KEY, { sub: who.sub, career: addMatch(mirrorFor(who.sub), m) });

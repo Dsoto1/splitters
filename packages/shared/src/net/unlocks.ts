@@ -21,15 +21,15 @@
  * What is earned is worked out, like XP (net/progression.ts), from the career (its level, its totals for the
  * challenges, the guns it has kills with) plus the prize bubbles you found (kept with the career: client
  * careerStats.ts). An unlock gates only what the local player picks: joining a match on a locked map or mode, a bot
- * wearing a locked character, a themed loadout or a pickup holding a locked weapon all work as before. A gun your
- * career already has kills with stays yours (players from before the locked start keep what they use).
+ * wearing a locked character, a themed loadout or a pickup holding a locked weapon all work as before, but a locked
+ * weapon's kills count toward no weapon line until you unlock it (trackedSummary).
  *
  * The weapon table loads apart from the menu (docs/LOADING.md, "The weapon table"), so the weapons' rungs join
  * UNLOCKS when it does (`setUnlockWeapons`, called by sim/weaponTable.ts): the menu's pickers of characters, maps and
  * modes never need it, and the Armory, a match and MapMaker load it.
  */
 import { CORE_LOOKS, STARTER_LOOKS } from '../content/looks.ts';
-import type { Career } from './career.ts';
+import type { Career, MatchSummary } from './career.ts';
 import { careerXp, levelOf, levelStep } from './progression.ts';
 
 export const UNLOCK_KINDS = ['character', 'weapon', 'map', 'mode', 'tileset'] as const;
@@ -350,8 +350,6 @@ export interface UnlockProgress {
 
 /** Whether `u` is earned. */
 export function unlockEarned(u: Unlock, p: UnlockProgress, level = levelOf(careerXp(p.career)).level): boolean {
-  // A generated weapon your career has kills with stays yours (a player from before the locked start keeps it).
-  if (u.kind === 'weapon' && u.src && u.src !== 'placed' && (p.career.weaponKills?.[u.id] ?? 0) > 0) return true;
   if ('level' in u.how) return level >= u.how.level;
   // (A Story win naming a variant, Aztec Ziggy, unlocks its character.)
   if ('story' in u.how) return !!p.story?.some((id) => baseLook(id) === u.id);
@@ -360,6 +358,21 @@ export function unlockEarned(u: Unlock, p: UnlockProgress, level = levelOf(caree
     return !!ch && ch.count(p.career) >= ch.goal;
   }
   return p.finds.includes(unlockKey(u));
+}
+
+/**
+ * A match as the career keeps it (owner, 2026-12-13: "you have to unlock guns personally, not find them, if found in
+ * game and made a kill with, doesnt count towards any tracking for that weapon until they unlock it themselves"):
+ * kills, rounds and hits with a weapon still locked for you (picked up, a themed loadout's, a mode's) are left out of
+ * the per-weapon lines (so out of the weapon classes' kill challenges too). The match's totals (kills, headshots,
+ * shots, streak: the milestones') keep them. `p` is your progress before the match.
+ */
+export function trackedSummary(m: MatchSummary, p: UnlockProgress): MatchSummary {
+  const open = (id: string) => !lockOf('weapon', id, p);
+  const weaponKills = Object.fromEntries(Object.entries(m.weaponKills).filter(([id]) => open(id)));
+  const out: MatchSummary = { ...m, weaponKills };
+  if (m.weaponRounds) out.weaponRounds = Object.fromEntries(Object.entries(m.weaponRounds).filter(([id]) => open(id)));
+  return out;
 }
 
 /** The keys of every unlock earned. */

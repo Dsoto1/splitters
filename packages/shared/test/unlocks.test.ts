@@ -13,6 +13,7 @@ import {
   nextGoals,
   randomFirstLook,
   readCampaign,
+  trackedSummary,
   setUnlockCampaign,
   unlockRosterSize,
   weaponUnlocks,
@@ -167,13 +168,21 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
     expect(readFileSync(new URL('../src/sim/weaponTable.ts', import.meta.url), 'utf8')).toContain('setUnlockWeapons(Object.values(CORE_WEAPONS))');
   });
 
-  it('a gun your career has kills with stays yours (players from before the locked start)', () => {
-    const p = progress({ ...emptyCareer(), weaponKills: { 'core.shotgun': 12, 'core.railgun': 1, 'core.crossbow': 3 } });
-    expect(lockOf('weapon', 'core.shotgun', p)).toBeNull();
-    expect(lockOf('weapon', 'core.railgun', p)).toBeNull();
-    expect(lockOf('weapon', 'core.railgun', progress(emptyCareer()))).not.toBeNull();
-    // A challenge's gun still needs its challenge.
-    expect(lockOf('weapon', 'core.crossbow', p)).not.toBeNull();
+  it("a locked weapon's kills count toward no weapon line until you unlock it (owner, 2026-12-13)", () => {
+    // No keeping a gun for kills with it: the career's kills with a locked gun don't open it.
+    expect(lockOf('weapon', 'core.railgun', progress({ ...emptyCareer(), weaponKills: { 'core.railgun': 40 } }))).not.toBeNull();
+    // A match with a picked-up Railgun and Shotgun (locked) and the rifle (a starter): only the rifle's lines are kept.
+    const m = match({ kills: 9, headshots: 3, weaponKills: { 'core.railgun': 4, 'core.shotgun': 2, 'core.rifle': 3 }, weaponRounds: { 'core.shotgun': [10, 4], 'core.rifle': [50, 20] } });
+    const kept = trackedSummary(m, progress(emptyCareer()));
+    expect(kept.weaponKills).toEqual({ 'core.rifle': 3 });
+    expect(kept.weaponRounds).toEqual({ 'core.rifle': [50, 20] });
+    // The match's totals (the milestones') keep every kill.
+    expect([kept.kills, kept.headshots, kept.shots]).toEqual([9, 3, m.shots]);
+    // So no shotgun kills toward the shotguns' challenge.
+    expect(addMatch(emptyCareer(), kept).weaponKills['core.shotgun']).toBeUndefined();
+    // Unlocked (level 2 opens the Shotgun), its kills count.
+    const lv2 = addMatch(emptyCareer(), match({ points: 400 }));
+    expect(trackedSummary(m, progress(lv2)).weaponKills).toEqual({ 'core.shotgun': 2, 'core.rifle': 3 });
   });
 
   it('earned by level, by challenge (from the career totals) and by a prize bubble found', () => {
