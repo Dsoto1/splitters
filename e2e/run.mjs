@@ -22106,6 +22106,149 @@ async function splitscreen7Flow(browser) {
   await context.close();
 }
 
+/**
+ * Split screen, the second player's own ears (docs/SPLIT_SCREEN.md, step 2p), on Iron Compound with the two players
+ * across the yard from each other: the second player's gun, steps and hits are played as their own (no place in the
+ * world, said from where they stand) and the match's word of their shots is not played again; the first player's own
+ * sounds are as ever; a sound in the world by the second player is heard though the first is out of its reach, as far
+ * from the listener as it is from them, and stays put for them as they turn; one out of everyone's reach is not played.
+ */
+async function splitscreen8Flow(browser) {
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound');
+  // Sound starts with the page's first click or key (main.ts), and the way into play here is neither (splitPlay): a
+  // key of no use in play starts it. Without it nothing is played and no panner is made (the flow's world checks
+  // found no panner to read: the first run after the flows stopped clicking, 2026-12-13).
+  await page.keyboard.press('F9');
+  const sounding = await page.waitForFunction(() => window.__audio.ready, null, { timeout: T(20000) }).then(() => true, () => false);
+  check(sounding, 'sound is on for the page (a key press starts it)');
+  await page.waitForFunction(() => window.__audio.stats.loaded + window.__audio.stats.failed >= window.__audio.total, null, { timeout: T(60000) }).catch(() => {});
+  // What is played and with what, and every panner made, from here on.
+  await page.evaluate(() => {
+    const a = window.__audio;
+    window.__heard = [];
+    const play = a.play.bind(a);
+    a.play = (id, o = {}) => {
+      window.__heard.push({ id, at: o.at ? [o.at.x, o.at.y, o.at.z] : null, said: !!o.heardAt, by: o.by ?? null });
+      return play(id, o);
+    };
+    const Panner = window.PannerNode;
+    window.__panners = [];
+    window.PannerNode = class extends Panner {
+      constructor(ctx, o) {
+        super(ctx, o);
+        window.__panners.push(this);
+      }
+    };
+  });
+  const heard = (from = 0) => page.evaluate((from) => window.__heard.slice(from), from);
+  const mark = () => page.evaluate(() => window.__heard.length);
+  // The second player across the yard (by the Heavy MG Turret), the first where they came in; an enemy 6 m in front
+  // of the second, down the open ground.
+  const foes = await page.evaluate((who) => { const h = window.__cs.hud; const mine = h.teamIndex(who); return [...h.roster.values()].map((p) => p.slot).filter((s) => h.teamIndex(s) >= 0 && h.teamIndex(s) !== mine); }, second);
+  const place = await sim(page, (m, me, [who, foes]) => {
+    const turret = m.mounts.find((x) => x.def.id === 'turret_mg' && x.alive && Math.hypot(x.pos.x - 48, x.pos.z + 6.4) < 3);
+    for (const c of m.combatants()) if (c.mount) m.leaveMount(c, true);
+    const at = turret ? [turret.pos.x - 4, turret.pos.y + 0.2, turret.pos.z + 2.4] : null;
+    const p = m.slots[who];
+    if (at) p.move = { pos: { x: at[0], y: at[1], z: at[2] }, velY: 0, grounded: false };
+    const foe = at && m.combatants().find((c) => c.kind === 'bot' && c.alive && foes.includes(c.slot));
+    if (foe) foe.move = { pos: { x: at[0] - 6, y: at[1], z: at[2] }, velY: 0, grounded: false };
+    return { at, home: [me.move.pos.x, me.move.pos.y, me.move.pos.z], foe: foe ? foe.slot : null };
+  }, [second, foes]);
+  const apart = place.at ? Math.hypot(place.at[0] - place.home[0], place.at[2] - place.home[2]) : 0;
+  check(!!place.at && place.foe !== null && apart > 22, `the two players stand across the yard from each other, an enemy in front of the second (${JSON.stringify({ place, apart: +apart.toFixed(1) })})`);
+  if (!place.at || place.foe === null) return void (await context.close());
+  await look(1, -Math.PI / 2, 0);
+  await page.waitForFunction(([at]) => { const e = window.__couch.seats[0].seat.local.eye; return Math.hypot(e.x - at[0], e.z - at[2]) < 1.5 && window.__couch.seats[0].seat.local.state.grounded; }, [place.at], { timeout: T(20000) }).catch(() => {});
+
+  // Their gun: from their own hands (no place in the world, said from where they stand), and the match's word of the
+  // same shots is not played again out in the world. Their rounds strike the enemy in front of them: the hit marker's
+  // sound is theirs too.
+  let from = await mark();
+  await page.evaluate(() => (window.__autoInput1 = { buttons: 2 }));
+  const struck = await page.waitForFunction(([from, who]) => window.__heard.slice(from).some((h) => h.id.startsWith('ui.hit') && h.by === who), [from, second], { timeout: T(30000) }).then(() => true, () => false);
+  await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
+  // (The match's word of their last rounds comes a moment after the trigger is let go.)
+  await simWait(page, (m, me, who) => m.tick - (m.lastShot.get(who) ?? 0) > 20, second, T(10000));
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const shots = (await heard(from)).filter((h) => h.id.startsWith('fire.') && h.by === second);
+  const hits = (await heard(from)).filter((h) => h.id.startsWith('ui.hit'));
+  check(shots.length > 0 && shots.every((h) => h.at === null && h.said) && struck && hits.every((h) => h.at === null && h.by === second), `the second player's gun is played as their own (no place in the world, said from where they stand), the match's word of it is not played again, and their hits sound for them (${JSON.stringify({ shots: shots.slice(0, 3), n: shots.length, hits: hits.slice(0, 2), struck })})`);
+
+  // Their steps: from their own feet as they walk, not placed out in the world.
+  from = await mark();
+  await look(1, Math.PI / 2, 0);
+  await page.evaluate(() => (window.__autoInput1 = { forward: 1 }));
+  const stepped = await page.waitForFunction(([from, who]) => window.__heard.slice(from).some((h) => h.id.startsWith('footstep') && h.by === who), [from, second], { timeout: T(30000) }).then(() => true, () => false);
+  await page.evaluate(() => (window.__autoInput1 = { forward: 0 }));
+  const steps = (await heard(from)).filter((h) => h.id.startsWith('footstep') && (h.by === second || h.at === null));
+  check(stepped && steps.every((h) => h.at === null && h.said && h.by === second), `the second player's steps are played as their own as they walk (${JSON.stringify(steps.slice(0, 3))})`);
+
+  // The first player's own gun is as ever: no place in the world, nothing said of where.
+  from = await mark();
+  await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
+  const own = await page.waitForFunction((from) => window.__heard.slice(from).some((h) => h.id.startsWith('fire.') && h.at === null), from, { timeout: T(30000) }).then(() => true, () => false);
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  const mine = (await heard(from)).filter((h) => h.id.startsWith('fire.'));
+  check(own && mine.every((h) => h.at === null && !h.said && h.by === null), `the first player's own gun is as ever (${JSON.stringify(mine.slice(0, 3))})`);
+
+  // The world by the second player: a sound 3 m ahead of them is theirs to hear. The first player is out of its
+  // reach, yet it plays, as far from the listener as it is from the second player and dead ahead of the listener as
+  // it is of them; when they turn their back on it, it goes behind the listener too. One out of both players' reach
+  // is not played.
+  await look(1, 0, 0);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const ears = await page.evaluate(() => {
+    const a = window.__audio;
+    const o = window.__couch.seats[0];
+    const e = o.ear();
+    const at = { x: e.pos.x + Math.sin(e.yaw) * 3, y: e.pos.y, z: e.pos.z + Math.cos(e.yaw) * 3 };
+    const near = a.earNear(at);
+    const before = { ...a.stats };
+    const made = window.__panners.length;
+    // (A step carries 30 m; `reach` halves it, so the yard is wide enough.)
+    a.play('footstep', { at: { x: at.x, y: at.y + 300, z: at.z }, reach: 0.5 });
+    const culled = a.stats.culled - before.culled;
+    a.play('footstep', { at, reach: 0.5 });
+    const voice = a.voices.find((v) => v.ear === 1) ?? null;
+    window.__loop = a.loop('footstep', { at, gain: 0 });
+    window.__loopAt = at;
+    window.__loopPanner = window.__panners.at(-1);
+    const p = voice?.panner;
+    return { fromFirst: Math.hypot(at.x - a.earAt.x, at.y - a.earAt.y, at.z - a.earAt.z), nearIsSecond: Math.hypot(near.x - e.pos.x, near.z - e.pos.z) < 0.01, culled, played: a.stats.played - before.played, panners: window.__panners.length - made, voice: !!voice, fromListener: p ? Math.hypot(p.positionX.value - a.earAt.x, p.positionY.value - a.earAt.y, -p.positionZ.value - a.earAt.z) : null };
+  });
+  /** The loop's panner, from the listener: how far ahead of them and how far to their right (null: no panner was made). */
+  const loopPlace = () => page.evaluate(() => {
+    const a = window.__audio;
+    const p = window.__loopPanner;
+    if (!p) return null;
+    const d = { x: p.positionX.value - a.earAt.x, y: p.positionY.value - a.earAt.y, z: -p.positionZ.value - a.earAt.z };
+    const yaw = a.earYaw;
+    return { ahead: +(d.x * Math.sin(yaw) + d.z * Math.cos(yaw)).toFixed(2), right: +(d.x * Math.cos(yaw) - d.z * Math.sin(yaw)).toFixed(2), up: +d.y.toFixed(2) };
+  });
+  const settle = (want) => page.waitForFunction(([ahead, right]) => {
+    const a = window.__audio;
+    const p = window.__loopPanner;
+    if (!p) return false;
+    const d = { x: p.positionX.value - a.earAt.x, z: -p.positionZ.value - a.earAt.z };
+    const yaw = a.earYaw;
+    return Math.abs(d.x * Math.sin(yaw) + d.z * Math.cos(yaw) - ahead) < 0.5 && Math.abs(d.x * Math.cos(yaw) - d.z * Math.sin(yaw) - right) < 0.5;
+  }, want, { timeout: T(20000) }).then(() => true, () => false);
+  const aheadOk = await settle([3, 0]);
+  const ahead = await loopPlace();
+  check(ears.fromFirst > 15 && ears.nearIsSecond && ears.culled === 1 && ears.played === 2 && ears.panners === 2 && ears.voice && Math.abs(ears.fromListener - 3) < 0.3 && aheadOk, `a sound in the world by the second player is theirs: it plays though the first player is out of its reach, 3 m from the listener and dead ahead of them as it is of the second player, and one out of both players' reach is not played (${JSON.stringify({ ears, ahead })})`);
+  // They turn right: it is to their left, so to the listener's left. They turn their back: behind the listener.
+  await look(1, Math.PI / 2, 0);
+  const leftOk = await settle([0, -3]);
+  const left = await loopPlace();
+  await look(1, Math.PI, 0);
+  const behindOk = await settle([-3, 0]);
+  const behind = await loopPlace();
+  await page.evaluate(() => window.__loop?.stop(0));
+  check(leftOk && behindOk && errs.length === 0, `it stays put for them as they turn: to the listener's left when it is to theirs, behind the listener when they turn their back on it (${JSON.stringify({ left, behind, errs })})`);
+  await context.close();
+}
+
 async function padsetupFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 1500, height: 844 } })).newPage();
   const errors = [];
@@ -26434,7 +26577,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

@@ -97,7 +97,7 @@ Everything else keeps its place below these.
 - `wip/core-feel-easy-start` · 5f9c29584 · 49134461231 (re-checked on main with `fix-playhere-look`; core-feel decision 11a, a new player's first three matches against Easy bots, and 17a, Story's stages count too; owner 2026-12-11 and 2026-12-13)
 - `wip/fix-starthere-facing` · 0b1fcc951 · 49142678572 (lane B's core-feel session: every life keeps its spawn's facing until the view has taken it, match starts and respawns too; the `tracers` flow now sets the facing its cases were written for; attempt 2 after shard 4 couldn't download the build)
 - `wip/pipeline-20261213` · d909d90ae3 · 49134132965 (pipeline improvements: re-checks, the perf gate's one retry, the train timer; green on `check/pipeline-20261213`) (it holds `claude/project-thread-8cboex`, CI's shorter re-checks)
-- `wip/split-screen-2p` · e26b9d393 · 49119465173 (split screen 2p; main merged since)
+- `wip/split-screen-2p` · e26b9d393 · 49119465173 (split screen 2p: the second player's own ears: their gun, steps, reloads and hits centred, the world's sounds placed from the nearest local player; green on its second attempt, shard 4's editortools Shift+F5 facing flake re-run once)
 - `wip/tortoise-variant` · a68ce246e6 · 49140497535 (Coach Hank 3000, the futuristic tortoise, a Future variant of Coach Hank; the original labelled Classic)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)

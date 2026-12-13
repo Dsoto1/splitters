@@ -282,6 +282,7 @@ import { TriggerLatch, shotDelay } from './triggerLatch.ts';
 import { OwnRounds, shotStops } from './ownRounds.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
 import { SessionAudio } from './sessionAudio.ts';
+import type { Ear } from '../audio/ears.ts';
 import { topScorer } from '../audio/announcer.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
@@ -1502,7 +1503,8 @@ export class GameSession {
     this.sfx.roomAt = (at) => this.rooms.sizeAt(at, performance.now());
     this.opts.audio.roomEcho = (_id, at) => {
       if (!at) return this.listenerRoom.size;
-      const ear = this.opts.audio.earAt;
+      // (Near the ear that hears it: on a shared screen, the nearest local player's.)
+      const ear = this.opts.audio.earNear(at);
       return Math.abs(at.x - ear.x) + Math.abs(at.z - ear.z) > ROOM.far ? null : this.rooms.sizeAt(at, performance.now());
     };
     this.sfx.stepSound = (at) => {
@@ -4177,6 +4179,8 @@ export class GameSession {
       freeBounds: () => this.freeBounds,
       muted: (slot) => this.mutes.has(this.hud.rosterOf(slot)?.name),
       health: (slot) => this.hp.get(slot),
+      sounds: (slot, head) => this.sfx.seat(slot, head),
+      frameTime: () => this.frameEwma,
       spectateRule: (pureSpectator) => {
         const local = this.opts.transport instanceof LocalTransport;
         return spectateRule({ teamMode: !!this.rules && isTeamMode(this.rules.mode), pureSpectator, offline: local, runsMatch: local || this.hostState !== null });
@@ -4190,11 +4194,27 @@ export class GameSession {
     (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
   }
 
+  /**
+   * Where this screen hears from, for the looping sounds' reach (loopAudio.ts): `first`, the first player's place, or
+   * on a shared screen every local player's.
+   */
+  private earPlaces(first: Vec3): Vec3 | Vec3[] {
+    if (!this.others.length) return first;
+    const out = [first];
+    for (const o of this.others) {
+      const e = o.ear();
+      if (e) out.push(e.pos);
+    }
+    return out;
+  }
+
   /** The screen's other players leave with the match (or before the next one is set up). */
   private dropCouch(): void {
     if (!this.others.length && !this.undoSplit) return;
     for (const o of this.others) o.dispose();
     this.others = [];
+    // (One pair of ears again: the first player's.)
+    this.opts.audio.setEars([]);
     this.undoSplit?.();
     this.undoSplit = null;
     this.input.padChoice = 'first';
@@ -5355,6 +5375,8 @@ export class GameSession {
       const tick = Math.round(this.interp.renderTick(now));
       for (const o of this.others) o.frame(dt, now, tick);
       this.view.useSeat(0);
+      // Their ears (docs/SPLIT_SCREEN.md, "Sound"): a sound in the world is heard by the local player nearest to it.
+      this.opts.audio.setEars(this.others.map((o) => o.ear()).filter((e): e is Ear => !!e));
     }
     if (this.scenario) {
       this.view.scenario.apply(this.scenario.entities);
@@ -5374,7 +5396,8 @@ export class GameSession {
     this.view.updateProjectiles(shells, this.slot);
     this.view.updateZones(this.zones, now);
     // Fires crackle, gas hisses, a gravity field pulls and a flare burns while they last (their makers' active sounds).
-    if (!document.hidden) this.activeSound.update(this.zones, shells, this.view.cameraPosition(), performance.now());
+    // (A shared screen: by the nearest local player's ears.)
+    if (!document.hidden) this.activeSound.update(this.zones, shells, this.earPlaces(this.view.cameraPosition()), performance.now());
     else this.activeSound.stop();
     this.updateDayCycle(now);
     this.listenerRoom.update(this.roomEar ?? this.view.cameraPosition(), performance.now());
@@ -5385,8 +5408,10 @@ export class GameSession {
       // Health bars over damaged vehicles and turrets in sight (rideSeat.ts: every player's own, in their own view).
       const cam = this.view.cameraPosition();
       this.hud.setVehicleBars(vehicleBars(this.mounts.mounts.values(), manned, cam, (p) => this.view.project(p)));
-      // Engines run while anyone rides: yours unpositioned, the nearest others' from where they are.
-      if (!document.hidden) this.engineSound.update(this.mounts.mounts.values(), manned?.alive ? manned.index : null, cam, performance.now());
+      // Engines run while anyone rides: yours unpositioned, the nearest others' from where they are (a shared screen:
+      // every local rider's own is round them, the others' by the nearest local player).
+      const ridden = this.others.length ? [manned?.alive ? manned.index : -1, ...this.others.map((o) => o.riding())].filter((i) => i >= 0) : null;
+      if (!document.hidden) this.engineSound.update(this.mounts.mounts.values(), ridden ?? (manned?.alive ? manned.index : null), this.earPlaces(cam), performance.now());
       else this.engineSound.stop();
       if (!document.hidden) this.weatherSound.update(this.view.weather.current, this.view.weather.stats.shelter, performance.now());
       if (!local) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret(), this.seatTurrets());
