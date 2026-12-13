@@ -9,6 +9,8 @@ import {
   mergeProgress,
   progressShape,
   recordWin,
+  resetProgress,
+  sameProgress,
   sectorStatus,
   settleProgress,
   stageStates,
@@ -74,6 +76,22 @@ describe('campaign progress', () => {
     expect(recordWin(last.progress, DATA, 'b', 'b_map3').events.discovered).toEqual([]);
     const conv = recordWin(last.progress, DATA, 'ab', 'ab_map');
     expect(conv.events.unlocked).toEqual(['core.hybrid']);
+  });
+
+  it('Reset Story: a copy from before the newest reset loses to it in a merge, and the reset time survives a save', () => {
+    const old = recordWin(emptyProgress(), DATA, 'a', 'a_map1').progress;
+    const reset = resetProgress(5000);
+    expect(reset).toEqual({ ...emptyProgress(), resetAt: 5000 });
+    expect(mergeProgress(old, reset)).toEqual(reset);
+    expect(mergeProgress(reset, old)).toEqual(reset);
+    // Won after the reset: kept, settled with its reset time, and merged by union with the same reset.
+    const after = recordWin(reset, DATA, 'b', 'b_map1').progress;
+    expect(after).toMatchObject({ maps: ['b/b_map1'], resetAt: 5000 });
+    expect(mergeProgress(after, reset)).toEqual(after);
+    expect(mergeProgress(after, resetProgress(6000))).toEqual(resetProgress(6000));
+    expect(progressShape(JSON.parse(JSON.stringify(after)))).toEqual(after);
+    expect(progressShape({ maps: [], resetAt: -3 })).toEqual(emptyProgress());
+    expect(sameProgress(reset, emptyProgress())).toBe(false);
   });
 
   it('merges the device and profile copies by union, then settles', () => {

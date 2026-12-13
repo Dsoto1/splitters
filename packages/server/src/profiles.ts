@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { usernameWordProblem } from '@tiletrigger/shared/chat';
-import { emptyProgress, mergeProgress, progressShape, type CampaignProgress, CLASS_IDS, HISTORY_AGE_DAYS, keysShape, prefsShape, opticShape, addVouched, readVouched, vouchProblem, type VouchReport, type Vouched, KeyedLimiter, addMatch, cleanEmblemCode, hasTitle, isTitleId, careerProblem, cleanSummary, emptyCareer, isRegion, matchProblem, readCareer, usernameKey, usernameProblem, type Career, type MatchSummary, type Profile, type PublicCard, type Region } from '@tiletrigger/shared';
+import { emptyProgress, mergeProgress, progressShape, resetProgress, type CampaignProgress, CLASS_IDS, HISTORY_AGE_DAYS, keysShape, prefsShape, opticShape, addVouched, readVouched, vouchProblem, type VouchReport, type Vouched, KeyedLimiter, addMatch, cleanEmblemCode, hasTitle, isTitleId, careerProblem, cleanSummary, emptyCareer, isRegion, matchProblem, readCareer, usernameKey, usernameProblem, type Career, type MatchSummary, type Profile, type PublicCard, type Region } from '@tiletrigger/shared';
 import { clientIp } from './clientIp.ts';
 import type { VerifiedUser } from './auth.ts';
 
@@ -247,6 +247,20 @@ export class ProfileStore {
     return career;
   }
 
+  /**
+   * Reset Story (the owner, 2026-12-13: apart from Start fresh): this account's campaign progress back to none (no
+   * stages won, sectors repaired, convergences found or Story characters), stamped with the hub's time so a device
+   * still holding the old wins can't merge them back (shared campaign/progress.ts mergeProgress). The career stays.
+   */
+  resetCampaign(sub: string): CampaignProgress {
+    const cur = this.bySub.get(sub) ?? { username: null, region: null, at: 0 };
+    // Strictly after any reset before it, even within the same millisecond.
+    const campaign = resetProgress(Math.max(this.now(), (cur.campaign?.resetAt ?? 0) + 1));
+    this.bySub.set(sub, { ...cur, campaign, at: Date.now() });
+    this.save(true);
+    return campaign;
+  }
+
   /** Write anything waiting now (a match's write waits a moment; a shutdown or a test calls this). */
   flush(): void {
     if (!this.saveTimer) return;
@@ -285,6 +299,7 @@ export class ProfileStore {
  *   POST /api/v1/profile/match           a match summary (shared/net/career.ts) → { career }, or { error }
  *   POST /api/v1/profile/career          a guest's career, moved once onto an account with none → { career }, or { error }
  *   POST /api/v1/profile/career/reset    start fresh: this account's career back to empty → { career }
+ *   POST /api/v1/profile/campaign/reset  reset Story: this account's campaign progress back to none → { campaign }
  *   PUT  /api/v1/profile                 also { emblem } ("<id>.<colour>", or null) and { title } (an earned title id, or null)
  *   GET  /api/v1/profile/card?u=<name>   anyone: that player's public card (PublicCard), or 404
  *   PUT  /api/v1/profile                 also { campaign } (campaign progress: merged with the hub's by union)
@@ -298,7 +313,7 @@ export function profileHandler(store: ProfileStore, o: { verify: ((token: string
   return async (req: IncomingMessage, res: ServerResponse, next: () => void): Promise<void> => {
     const url = new URL(req.url ?? '/', 'http://hub');
     const path = url.pathname.replace(/\/+$/, '');
-    const routes = ['/api/v1/profile', '/api/v1/profile/check', '/api/v1/profile/match', '/api/v1/profile/career', '/api/v1/profile/career/reset', '/api/v1/profile/card', '/api/v1/profile/vouch'];
+    const routes = ['/api/v1/profile', '/api/v1/profile/check', '/api/v1/profile/match', '/api/v1/profile/career', '/api/v1/profile/career/reset', '/api/v1/profile/campaign/reset', '/api/v1/profile/card', '/api/v1/profile/vouch'];
     if (!routes.includes(path)) return next();
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, POST, OPTIONS');
@@ -333,7 +348,7 @@ export function profileHandler(store: ProfileStore, o: { verify: ((token: string
       return send(200, problem ? { ok: false, problem } : { ok: true });
     }
     if (path === '/api/v1/profile/check') return send(405, { error: 'method not allowed' });
-    const posting = path === '/api/v1/profile/match' || path === '/api/v1/profile/career' || path === '/api/v1/profile/career/reset' || path === '/api/v1/profile/vouch';
+    const posting = path === '/api/v1/profile/match' || path === '/api/v1/profile/career' || path === '/api/v1/profile/career/reset' || path === '/api/v1/profile/campaign/reset' || path === '/api/v1/profile/vouch';
     if (path === '/api/v1/profile' && req.method === 'GET') return send(200, store.get(user.sub));
     if (req.method !== (posting ? 'POST' : 'PUT')) return send(405, { error: 'method not allowed' });
     const chunks: Buffer[] = [];
@@ -356,6 +371,7 @@ export function profileHandler(store: ProfileStore, o: { verify: ((token: string
       if (path === '/api/v1/profile/match') return matches.allow(user.sub) ? send(200, { career: store.addMatch(user.sub, body) }) : send(429, { error: 'slow down' });
       if (path === '/api/v1/profile/career') return send(200, { career: store.importCareer(user.sub, body) });
       if (path === '/api/v1/profile/career/reset') return writes.allow(user.sub) ? send(200, { career: store.resetCareer(user.sub) }) : send(429, { error: 'slow down' });
+      if (path === '/api/v1/profile/campaign/reset') return writes.allow(`c:${user.sub}`) ? send(200, { campaign: store.resetCampaign(user.sub) }) : send(429, { error: 'slow down' });
       if (path === '/api/v1/profile/vouch') return matches.allow(`v:${user.sub}`) ? send(200, store.vouch(user.sub, body)) : send(429, { error: 'slow down' });
       return send(200, store.update(user.sub, body as Record<string, unknown>));
     } catch (e) {
