@@ -179,36 +179,52 @@ export class ProgressScreen {
     });
   }
 
-  /** "Next": the next level with rewards, a small picture of each (a few) and the XP still to go. */
+  /**
+   * "Next": the nearest goals across the ways to earn (owner, 2026-12-13): the next level with rewards and the XP still to
+   * go, and the challenges or milestones nearest done with their count; a small picture of each reward (a few).
+   */
   private drawNext(p: MatchProgress): void {
     const box = this.el.querySelector<HTMLElement>('.mp-next')!;
     const n = p.next;
-    if (!n || !n.unlocks.length) return;
+    if (!n) return;
+    const rows: { head: string; what: string; unlocks: readonly Unlock[]; left: string; kind: string }[] = [];
+    if (n.level?.unlocks.length) rows.push({ head: 'Next', what: `Level ${n.level.level}`, unlocks: n.level.unlocks, left: `${n.level.xp.toLocaleString('en')} XP to go`, kind: 'level' });
+    for (const c of n.challenges) rows.push({ head: 'Goal', what: c.label, unlocks: c.unlocks, left: `${c.count.toLocaleString('en')} / ${c.goal.toLocaleString('en')}`, kind: 'challenge' });
+    if (!rows.length) return;
     box.hidden = false;
-    const head = document.createElement('span');
-    head.className = 'mp-next-head';
-    head.innerHTML = `<small>Next</small> <b>Level ${n.level}</b>`;
-    const pics = document.createElement('span');
-    pics.className = 'mp-next-pics';
-    for (const u of n.unlocks.slice(0, NEXT_PICS)) {
-      const item = document.createElement('span');
-      item.className = 'mp-next-item';
-      item.title = `${u.name} (${UNLOCK_NOUN[u.kind]})`;
-      const nm = document.createElement('span');
-      nm.textContent = u.name;
-      item.append(unlockPicture(u.kind, u.id, this.portraitOf), nm);
-      pics.append(item);
+    for (const r of rows) {
+      const row = document.createElement('div');
+      row.className = `mp-next-row ${r.kind}`;
+      const head = document.createElement('span');
+      head.className = 'mp-next-head';
+      const small = document.createElement('small');
+      small.textContent = r.head;
+      const b = document.createElement('b');
+      b.textContent = r.what;
+      head.append(small, ' ', b);
+      const pics = document.createElement('span');
+      pics.className = 'mp-next-pics';
+      for (const u of r.unlocks.slice(0, NEXT_PICS)) {
+        const item = document.createElement('span');
+        item.className = 'mp-next-item';
+        item.title = `${u.name} (${UNLOCK_NOUN[u.kind]})`;
+        const nm = document.createElement('span');
+        nm.textContent = u.name;
+        item.append(unlockPicture(u.kind, u.id, this.portraitOf), nm);
+        pics.append(item);
+      }
+      if (r.unlocks.length > NEXT_PICS) {
+        const more = document.createElement('span');
+        more.className = 'mp-next-more';
+        more.textContent = `+${r.unlocks.length - NEXT_PICS}`;
+        pics.append(more);
+      }
+      const togo = document.createElement('span');
+      togo.className = 'mp-next-xp';
+      togo.textContent = r.left;
+      row.append(head, pics, togo);
+      box.append(row);
     }
-    if (n.unlocks.length > NEXT_PICS) {
-      const more = document.createElement('span');
-      more.className = 'mp-next-more';
-      more.textContent = `+${n.unlocks.length - NEXT_PICS}`;
-      pics.append(more);
-    }
-    const togo = document.createElement('span');
-    togo.className = 'mp-next-xp';
-    togo.textContent = `${n.xp.toLocaleString('en')} XP to go`;
-    box.append(head, pics, togo);
   }
 
   /** The foot's choices: drawn when they change; `focus`: the first (main) one takes the keyboard as the card shows. */

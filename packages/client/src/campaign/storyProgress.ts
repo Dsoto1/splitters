@@ -1,4 +1,4 @@
-import { emptyProgress, mapLock, mergeProgress, progressShape, readCampaign, recordWin, sameProgress, settleProgress, type CampaignData, type CampaignEvents, type CampaignProgress } from '@tiletrigger/shared';
+import { emptyProgress, mapLock, mergeProgress, progressShape, readCampaign, recordWin, sameProgress, setUnlockCampaign, settleProgress, type CampaignData, type CampaignEvents, type CampaignProgress } from '@tiletrigger/shared';
 import campaignJson from '../../../../content/campaign.json';
 import { currentAccount } from '../account.ts';
 import { cachedProfile, loadProfile, saveProfile } from '../profile.ts';
@@ -10,6 +10,8 @@ import { testMode } from '../testMode.ts';
  * the two merge by union (STORY_CAMPAIGN answer 2). Nothing here knows about matches: main.ts reports a Story win.
  */
 export const CAMPAIGN: CampaignData = readCampaign(campaignJson);
+// Its characters are a third of the roster's unlocks (shared net/unlocks.ts, "Story").
+setUnlockCampaign(CAMPAIGN);
 
 const KEY = 'tiletrigger.campaign';
 

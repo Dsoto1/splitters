@@ -1,5 +1,6 @@
 import { addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, readCareer, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
 import { testMode } from './testMode.ts';
+import { myStoryProgress } from './campaign/storyProgress.ts';
 import { currentAccount } from './account.ts';
 import { myOptics, onOpticsChange, replaceMyOptics } from './opticPrefs.ts';
 import { myKeys, onBindingsChange, replaceMyKeys } from './game/keyBindings.ts';
@@ -264,7 +265,7 @@ export function addFind(key: string): boolean {
 }
 
 /** What your unlocks are worked out from: your career and your finds. */
-export const myUnlockProgress = (): UnlockProgress => ({ career: myCareer().career, finds: myFinds() });
+export const myUnlockProgress = (): UnlockProgress => ({ career: myCareer().career, finds: myFinds(), story: myStoryProgress().characters });
 
 /**
  * Unlocks are on (owner, 2026-11-29). Browser tests (`?test=1`, automated browsers) have everything open unless a test
