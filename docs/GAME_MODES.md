@@ -170,6 +170,15 @@ the old host's rotation and vote setting (the successor's own apply from the nex
   goes home on its own after 30 s (`MatchRules.flagReturnSeconds`). A flag
   lost over the void or a drop goes home at once.
 - Defaults: 3 captures, 15 minutes, 3 s respawn.
+- **Overtime** (owner, 2026-12-13): when the clock runs out with the captures
+  level, the match plays on and the **next capture wins**. Overtime lasts a
+  fifth of the match's time, 2 to 3 minutes (`ctfOvertimeSeconds`), and the
+  match clock counts it down; if nobody captures, the side whose flag spent
+  less of the match away from its base wins (a draw only if both were away
+  exactly as long, as when neither flag ever left). The HUD says "Overtime!
+  The next capture wins" (a `msg` event, with the message sound), and how
+  overtime ended when it runs out. A mode tells the match through
+  `ModeLogic.overtime`.
 - Events: `flag` with `a` = `take` / `drop` / `return` / `capture`. The HUD
   shows each flag as home, taken (blinking, with the carrier's name) or
   dropped (with its return countdown). Markers point to the enemy flag, to your
