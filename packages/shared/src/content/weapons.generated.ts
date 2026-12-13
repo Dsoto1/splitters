@@ -3892,7 +3892,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       fallback: 'weapons/marksman.glb',
       viewOffset: [0.2, -0.2, 0.6],
       tracer: '#e8e2d0',
-      hold: { style: 'long', grip: [0, -0.02, -0.25], support: [0, 0.02, 0.15], shoulder: [0, -0.02, -0.5] },
+      hold: { style: 'long', grip: [0, -0.02, -0.25], support: [0, 0, 0.15], shoulder: [0, -0.02, -0.5] },
       reloadSound: 'reload.end.c',
       impactSound: 'impact.hard.1',
       muzzleAt: [0, 0.05, 0.5],

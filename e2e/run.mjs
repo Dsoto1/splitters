@@ -511,8 +511,9 @@ async function editorFlow(browser) {
   d = await doc();
   check(d.entities.some((e) => e.kind === 'pickup' && e.item === 'core.health_small'), 'places a pickup');
   // A weapon pickup set to "Random from category: Snipers" in the inspector (it shows a sniper here).
-  // Every weapon of the sniper category (content/weapons/*.json `category: sniper`; the 11-18 intake added the Crossbow and Lever-Action).
-  const SNIPERS = ['core.weapon_sniper', 'core.weapon_marksman', 'core.weapon_railgun', 'core.weapon_crossbow', 'core.weapon_lever_action'];
+  // Every weapon of the sniper category (content/weapons/*.json `category: sniper`; the 11-18 intake added the Crossbow and Lever-Action,
+  // the other sixteen new guns of 12-13 the Hunting Rifle, Vector SSG, Anti-Materiel Rifle, Scorpio and Harpoon Bolter).
+  const SNIPERS = ['core.weapon_sniper', 'core.weapon_marksman', 'core.weapon_railgun', 'core.weapon_crossbow', 'core.weapon_lever_action', 'core.weapon_hunting_rifle', 'core.weapon_vector_ssg', 'core.weapon_anti_materiel', 'core.weapon_scorpio_carbine', 'core.weapon_harpoon_bolter'];
   await clickTool(page, '[data-tool="pickup:core.weapon_rifle"]');
   await clickWorld(-3, 1);
   await page.waitForSelector('#ed-pickup-weapon', { timeout: T(10000) });
