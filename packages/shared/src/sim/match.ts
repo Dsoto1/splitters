@@ -1282,6 +1282,9 @@ export class Match {
           physics: this.physics,
           spawnPoints: this.spawnPoints,
           rebuildNav: (extra) => this.rebuildNav(extra),
+          retrip: () => {
+            this.trips = null;
+          },
         })
       : null;
     this.zombies = rules.mode === 'core.zombies' ? this.zombieDirector() : rules.mode === 'core.horde' ? this.hordeDirector() : null;
@@ -2754,9 +2757,11 @@ export class Match {
     // Team Deathmatch bots roam toward the other side's spawns, so the teams meet in the middle.
     const teamRoam = new Map<string, Vec3[]>();
     for (const t of this.teams ?? []) {
+      // (Its base: the spawns it uses now, the other team's once Bomb's or Hostage's sides have swapped.)
+      const base = this.baseOf(t.id);
       // Teams without bases of their own roam the whole map.
-      if (!this.spawnPoints.some((s) => s.team === t.id)) continue;
-      const away = this.spawnPoints.filter((s) => s.team !== null && s.team !== t.id).map((s) => s.pos);
+      if (!this.spawnPoints.some((s) => s.team === base)) continue;
+      const away = this.spawnPoints.filter((s) => s.team !== null && s.team !== base).map((s) => s.pos);
       if (away.length) teamRoam.set(t.id, away);
     }
     const coop = this.rules.mode === 'core.coop';
@@ -3097,7 +3102,8 @@ export class Match {
           arms: c.bot.jobIn(d.planFor(c.slot)),
         });
       }
-      const towards = this.spawnPoints.filter((s) => s.team !== null && s.team !== t.id && !s.generated).map((s) => s.pos);
+      const base = this.baseOf(t.id);
+      const towards = this.spawnPoints.filter((s) => s.team !== null && s.team !== base && !s.generated).map((s) => s.pos);
       const own = trips.filter((x) => x.team === t.id).map((x) => x.trip);
       // Fireteams: its bot-led squads as the director's (fixed) squads, leader first, the members alive.
       const fixed = ft ? ft.teamSquads(t.id).filter((q) => !q.human && q.leader !== null).map((q) => [q.leader!, ...q.members.filter((m) => m !== q.leader && this.slots[m]?.alive)]) : null;
@@ -7962,7 +7968,9 @@ export class Match {
     }
     // A mode may say where (Breakthrough: the side's spawn group for the sector in play).
     const forMode = this.mode?.spawnSpots?.(c) ?? null;
-    const own = forMode?.length ? forMode : this.teams && c.faction ? this.spawnPoints.filter((sp) => sp.team === c.faction) : [];
+    // (A team's spawns: its own, or the other team's once Bomb's or Hostage's sides have swapped: ModeLogic.spawnTeam.)
+    const base = c.faction ? this.baseOf(c.faction) : null;
+    const own = forMode?.length ? forMode : this.teams && base ? this.spawnPoints.filter((sp) => sp.team === base) : [];
     const shared = this.spawnPoints.filter((sp) => sp.team === null);
     // A team without spawns of its own (more teams than the map has bases) uses the shared ones, else anyone's, farthest from enemies.
     // Free-for-all: the shared points, or every point on the map (team bases too) when there are fewer shared points
@@ -7975,9 +7983,9 @@ export class Match {
     const rotating = !!this.teams && c.faction !== null && !own.length;
     const calm = this.tick - TICK_RATE * 4;
     const mates = rotating && c.faction ? this.combatants().filter((o) => o !== c && o.alive && o.faction === c.faction && (o.hurtAt ?? -Infinity) < calm).map((o) => o.move.pos) : undefined;
-    const side = rotating && c.faction ? this.spawnSides.of(c.faction) : null;
+    const side = rotating && base ? this.spawnSides.of(base) : null;
     // Made-up spawn points on a side: the ones nearer the side's base are preferred (they are on its own third anyway).
-    const home = own.length && own.some((sp) => sp.generated) && c.faction ? this.sideHome(c.faction) : null;
+    const home = own.length && own.some((sp) => sp.generated) && base ? this.sideHome(base) : null;
     const partyAt = party?.size ? [...party].filter((o) => (o.hurtAt ?? -Infinity) < calm).map((o) => o.move.pos) : [];
     const pick = pickSpawn({ tick: this.tick, candidates, lastUsed: this.spawnUsed, enemies, occupants, ...(mates ? { mates } : {}), ...(partyAt.length ? { party: partyAt } : {}), home, side, deaths: this.recentDeaths, sees: (a, b) => this.sees(a, b), rng: this.rng });
     let best: SpawnSpot | undefined = candidates[pick];
@@ -7997,7 +8005,7 @@ export class Match {
     // Play from here: until play begins, this player's lives start where MapMaker's camera was (startHere).
     const at = c.startAt;
     const sp = at ? { pos: at.pos, yaw: at.yaw } : (squad ?? best ?? { pos: { x: 0, y: 0, z: 0 }, yaw: 0 });
-    if (rotating && c.faction) this.spawnSides.note(c.faction, sp.pos);
+    if (rotating && base) this.spawnSides.note(base, sp.pos);
     c.streak = 0;
     c.order = undefined;
     c.move = { pos: { ...sp.pos }, velY: 0, grounded: false };
@@ -8247,6 +8255,11 @@ export class Match {
     }
     this.spawnPoints.length = 0;
     this.spawnPoints.push(...mapSpots, ...made);
+  }
+
+  /** Whose spawn points (and end of the map) a team uses now: its own, unless the mode says (ModeLogic.spawnTeam). */
+  private baseOf(team: string): string {
+    return this.mode?.spawnTeam?.(team) ?? team;
   }
 
   /** The middle of a side's own spawn points (the map's), or null when it has none. */

@@ -363,7 +363,8 @@ function sampleObjective(match: Match, teams: string[], obj: Any, add: (k: strin
   const snap = mode.snapshot?.();
   if (snap?.bm) {
     const sites = match.map.entities.filter((e) => e.kind === 'bombsite').map((e) => v3(e.position as number[]));
-    const att = teams[0];
+    // (The attackers this round: the second team once the sides have swapped at half, `sd`.)
+    const att = teams[snap.sd ?? 0];
     const a = all.filter((c) => c.faction === att);
     const d = all.filter((c) => c.faction !== att);
     add('bombSamples');
@@ -374,7 +375,7 @@ function sampleObjective(match: Match, teams: string[], obj: Any, add: (k: strin
     if (snap.bm[4] >= 0) add('bombCarried');
   }
   if (snap?.hg) {
-    const resc = teams[0];
+    const resc = teams[snap.sd ?? 0];
     const hs = snap.hg.map((h: number[]) => v3(h));
     const a = all.filter((c) => c.faction === resc);
     add('hostSamples');

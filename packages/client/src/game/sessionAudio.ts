@@ -149,7 +149,7 @@ export class SessionAudio {
   /** At the match's end: whether you top the board (most kills, nobody level with you). */
   topScorer: () => boolean = () => false;
 
-  /** Bomb mode: the attacking team (the mode's first), else null. */
+  /** Bomb mode: the attacking team this round (the first team, the second after the sides swap at half), else null. */
   bombAttackers: () => string | null = () => null;
 
   /** The low-health warning's heartbeat (lowHealth.ts): louder as it gets worse, never loud. */
