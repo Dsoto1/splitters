@@ -91,6 +91,12 @@ export class InputState {
   throwAiming = false;
   /** Crouch / prone toggles (C, Z). */
   crouchOn = false;
+  /**
+   * Crouch held with Options → Accessibility → Crouch: Hold (keys only): 'down' while its key is held and no tick has
+   * read it yet, 'read' once one has, 'tap' if it was let go before any did (the next tick read still crouches, so a
+   * quick tap isn't lost); null when crouch is a toggle's.
+   */
+  private crouchHold: 'down' | 'read' | 'tap' | null = null;
   /** Respawn asked for (K, or the pause menu): sent with the next input. */
   respawnQueued = false;
   /** The quick-message menu is open (B): digits pick a message instead of a weapon. */
@@ -215,6 +221,13 @@ export class InputState {
   private wheelClosed: boolean | null = null;
   /** The fire button that picked from the wheel is still down: no shot until it's let go. */
   private fireLatch = false;
+  /**
+   * Fire pressed in play since the last tick read: a click that goes down and up between two ticks (a quick click at a
+   * low frame rate) still pulls the trigger for one tick (core-feel review G1; a press the gun can't fire yet is kept by
+   * the shared step, gunplay.ts triggerBuffer). Not the click that takes the mouse, nor one that picks from the wheel.
+   * 'touch' for touch's Fire button (with a pair in hand it pulls both triggers, as holding it does).
+   */
+  private fireTap: 'key' | 'touch' | null = null;
   /** Phones and tablets (touchControls.ts): play is on without pointer lock, and the on-screen controls feed this class. */
   touchEngaged = false;
   /** An overlay that takes the keys and the mouse (the ranges' weapon picker): out of play while it's up. */
@@ -274,6 +287,9 @@ export class InputState {
         this.aimLatch.cancel();
         this.wheelKeyAt = this.padWheelAt = 0;
         this.closeWheel(false);
+        // (Hold to crouch: the key's release won't come now.)
+        if (this.crouchHold) this.endCrouchHold();
+        this.fireTap = null;
       },
       opts,
     );
@@ -432,10 +448,18 @@ export class InputState {
       case 'respawn':
         if (once) this.respawnQueued = true;
         return;
-      // Crouch and prone are toggles; jumping or sprinting gets you up.
+      // In play, a click is kept for the next tick read (fireTap); the click that takes the mouse isn't, nor one that
+      // picks from the wheel (fireLatch).
+      case 'fire':
+        if (once && this.locked && !this.fireLatch && !this.wheelOpen) this.fireTap = this.virt.has('fire') ? 'touch' : 'key';
+        break;
+      // Crouch and prone are toggles (crouch is held instead with Options' Crouch: Hold, on the keys; a touch button
+      // and a controller's B still toggle); jumping or sprinting gets you up.
       case 'crouch':
         if (once && foot) {
-          this.crouchOn = !this.crouchOn;
+          const hold = combatPrefs().crouch === 'hold' && !this.virt.has('crouch');
+          this.crouchOn = hold || !this.crouchOn;
+          this.crouchHold = hold ? 'down' : null;
           this.proneOn = false;
         }
         return;
@@ -500,8 +524,20 @@ export class InputState {
     for (const a of this.byCode.get(code) ?? []) this.release(a, code, at);
   }
 
+  /** A crouch held with Crouch: Hold ends (its key let go, or the window lost the keys): crouch is off; prone stays if you went down meanwhile. */
+  private endCrouchHold(): void {
+    this.crouchHold = null;
+    this.crouchOn = false;
+  }
+
   /** An action's key (`code`) let go (`at`: when, on performance.now()'s clock). */
   private release(a: string, code: string, at = performance.now()): void {
+    // Hold to crouch: the last key held for it let go (`code` is '' for a touch button's release). Read by a tick, you
+    // stand; not yet, the next tick read crouches once.
+    if (a === 'crouch' && code && (this.crouchHold === 'down' || this.crouchHold === 'read') && !this.active(a)) {
+      if (this.crouchHold === 'read') this.endCrouchHold();
+      else this.crouchHold = 'tap';
+    }
     if (a === 'ping' && this.pingKeyAt && !this.active(a)) {
       this.pingKeyAt = 0;
       if (this.wheelOpen && this.wheelKind === 'ping' && this.wheelBy === 'key') this.closeWheel(true);
@@ -1069,9 +1105,12 @@ export class InputState {
       // `once`: buttons for a single tick (like a key press of E).
       const once = auto.once ?? 0;
       auto.once = 0;
+      this.fireTap = null;
       return { forward: auto.forward ?? 0, right: auto.right ?? 0, buttons: (auto.buttons ?? 0) | once };
     }
     if (!this.locked) {
+      this.fireTap = null;
+      if (this.crouchHold === 'tap') this.endCrouchHold();
       // The class screen works with the pointer free (clicking a class): its pick still goes out (and Roulette's card).
       if (this.sayQueued >= ROULETTE_SAY_PICK || this.sayQueued >= CLASS_SAY_BASE) {
         const say = this.sayQueued;
@@ -1083,14 +1122,14 @@ export class InputState {
     const axis = (pos: string, neg: string) => (this.active(pos) ? 1 : 0) - (this.active(neg) ? 1 : 0);
     let buttons = 0;
     if (this.jumpQueued || this.active(this.inVehicle ? 'vehicleUp' : 'jump') || this.pad.jump) buttons |= BUTTON_JUMP;
-    if (this.active('fire') || this.pad.fire) buttons |= BUTTON_FIRE;
+    if (this.active('fire') || this.pad.fire || this.fireTap) buttons |= BUTTON_FIRE;
     if (this.reloadQueued) buttons |= BUTTON_RELOAD;
     // Right mouse aims down the sights (or scopes); melee weapons swing heavy with it instead.
     const aim = this.aiming();
     if (aim) buttons |= this.altTrigger ? BUTTON_ALT : BUTTON_ZOOM;
     // A pair in hand (dual wielding): a tap of the second trigger between two ticks is not lost, and touch's Fire
     // button (it holds the fire action) pulls both triggers.
-    if (this.pairTrigger && (this.altTap || (this.touchEngaged && this.virt.has('fire')))) buttons |= BUTTON_ALT;
+    if (this.pairTrigger && (this.altTap || (this.touchEngaged && (this.virt.has('fire') || this.fireTap === 'touch')))) buttons |= BUTTON_ALT;
     this.altTap = false;
     // The second trigger (middle mouse: grenade launcher, alt fire…).
     if (this.active('altFire')) buttons |= BUTTON_ALT;
@@ -1121,6 +1160,10 @@ export class InputState {
     this.useQueued = false;
     this.dodgeQueued = false;
     this.throwQueued = false;
+    this.fireTap = null;
+    // Hold to crouch: this tick read it (a tap let go before it still crouched this tick; the next stands).
+    if (this.crouchHold === 'down') this.crouchHold = 'read';
+    else if (this.crouchHold === 'tap') this.endCrouchHold();
     const say = this.sayQueued;
     this.sayQueued = 0;
     const clamp = (v: number) => Math.max(-1, Math.min(1, v));
