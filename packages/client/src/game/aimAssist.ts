@@ -9,7 +9,7 @@ export type AimAssistLevel = (typeof AIM_ASSIST_LEVELS)[number];
 /** The player's choice: a strength, or `auto` (Standard on a controller, Off with a mouse or touch). */
 export const AIM_ASSIST_CHOICES = ['auto', ...AIM_ASSIST_LEVELS] as const;
 export type AimAssistChoice = (typeof AIM_ASSIST_CHOICES)[number];
-export const AIM_ASSIST_LABELS: Record<AimAssistChoice, string> = { auto: 'Auto (Standard on a controller, Off with a mouse)', off: 'Off', low: 'Low', standard: 'Standard', high: 'High' };
+export const AIM_ASSIST_LABELS: Record<AimAssistChoice, string> = { auto: 'Auto', off: 'Off', low: 'Low', standard: 'Standard', high: 'High' };
 /** Each level's multiplier on the pull and on the stick slowdown: Standard is the old "on". */
 export const AIM_ASSIST_STRENGTH: Record<AimAssistLevel, number> = { off: 0, low: 0.5, standard: 1, high: 1.5 };
 /** How much slower the right stick turns while the crosshair is on an enemy, at Standard (a third). */
