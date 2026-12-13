@@ -9543,9 +9543,10 @@ async function offlineFlow(browser) {
   await page.click('.opt-row:has-text("Reduce flashing") .switch');
   const calmOn = await page.evaluate(() => localStorage.getItem('tiletrigger.reduceFlashing'));
   check(calmDefault === true && calmOff === '0' && calmOn === '1', `Accessibility: Reduce flashing is on at first and its switch saves (${JSON.stringify({ calmDefault, calmOff, calmOn })})`);
-  // Combat accessibility (game/combatPrefs.ts): Aim hold/toggle and Camera shake, saved; vibration only where the browser can rumble a controller.
-  const combatDefault = await page.evaluate(() => ({ aim: document.getElementById('opt-aim-mode')?.value, shake: document.getElementById('opt-camera-shake')?.value }));
+  // Combat accessibility (game/combatPrefs.ts): Aim hold/toggle, Crouch toggle/hold and Camera shake, saved; vibration only where the browser can rumble a controller.
+  const combatDefault = await page.evaluate(() => ({ aim: document.getElementById('opt-aim-mode')?.value, shake: document.getElementById('opt-camera-shake')?.value, crouch: document.getElementById('opt-crouch-mode')?.value }));
   await page.selectOption('#opt-aim-mode', 'toggle');
+  await page.selectOption('#opt-crouch-mode', 'hold');
   await page.selectOption('#opt-camera-shake', 'reduced');
   const combatSaved = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.combat') ?? '{}'));
   const vibration = await page.evaluate(() => ({ row: !!document.getElementById('opt-vibration'), can: typeof Gamepad !== 'undefined' && ('vibrationActuator' in Gamepad.prototype || 'hapticActuators' in Gamepad.prototype) }));
@@ -9558,15 +9559,17 @@ async function offlineFlow(browser) {
   const combatKept = await page.evaluate(() => ({
     aim: document.getElementById('opt-aim-mode')?.value,
     shake: document.getElementById('opt-camera-shake')?.value,
+    crouch: document.getElementById('opt-crouch-mode')?.value,
     vibration: document.getElementById('opt-vibration')?.checked ?? null,
     rows: [...document.querySelectorAll('.opt-row')].filter((r) => r.offsetParent).map((r) => r.querySelector('.opt-label, span, label')?.textContent?.trim() ?? ''),
   }));
   await page.screenshot({ path: `${ARTIFACTS}/options-accessibility.png` });
-  check(combatKept.aim === 'toggle' && combatKept.shake === 'reduced' && combatKept.vibration === (vibration.row ? false : null) && /Reduce flashing/.test(combatKept.rows.join('|')), `Accessibility: Aim, Camera shake and Controller vibration are kept across a reload, beside Reduce flashing (${JSON.stringify(combatKept)})`);
+  check(combatKept.aim === 'toggle' && combatKept.shake === 'reduced' && combatKept.crouch === 'hold' && combatKept.vibration === (vibration.row ? false : null) && /Reduce flashing/.test(combatKept.rows.join('|')), `Accessibility: Aim, Crouch, Camera shake and Controller vibration are kept across a reload, beside Reduce flashing (${JSON.stringify(combatKept)})`);
   if (vibration.row) await page.click('.opt-row:has-text("Controller vibration") .switch');
   await page.selectOption('#opt-aim-mode', 'hold');
+  await page.selectOption('#opt-crouch-mode', 'toggle');
   await page.selectOption('#opt-camera-shake', 'full');
-  check(combatDefault.aim === 'hold' && combatDefault.shake === 'full' && combatSaved.aim === 'toggle' && combatSaved.shake === 'reduced' && vibration.row === vibration.can, `Accessibility: Aim (hold) and Camera shake (full) save; Controller vibration shows only where the browser can rumble (${JSON.stringify({ combatDefault, combatSaved, vibration })})`);
+  check(combatDefault.aim === 'hold' && combatDefault.crouch === 'toggle' && combatDefault.shake === 'full' && combatSaved.aim === 'toggle' && combatSaved.crouch === 'hold' && combatSaved.shake === 'reduced' && vibration.row === vibration.can, `Accessibility: Aim (hold), Crouch (toggle) and Camera shake (full) save; Controller vibration shows only where the browser can rumble (${JSON.stringify({ combatDefault, combatSaved, vibration })})`);
   await page.keyboard.press('Escape');
   // The main menu in three groups (owner, 2026-12-01: "Play make collect"): Play (Play, Story, Quick Play, Local,
   // Online), Make (MapMaker), Collect (Characters, Armory: Character Select, and Back returns here). Options and Profile

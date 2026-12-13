@@ -12,7 +12,7 @@ from it, and **Options → Controls** rebinds them.
 | Move | Forward / left / back / right | W / A / S / D |
 | | Jump | Space |
 | | Sprint (through a scope: hold breath) | Shift |
-| | Crouch (toggle) / prone (toggle) | C / Z |
+| | Crouch (toggle, or hold: Options → Accessibility → Crouch) / prone (toggle) | C / Z |
 | | Lean left / right (held) | **Q / E** (were ` and Left Alt) |
 | | **Dodge** (a dodge-step; crouched or sprinting, a combat roll; both on stamina) | **V** (2026-11-25; was the second trigger's alternative) |
 | | Third person | H |
