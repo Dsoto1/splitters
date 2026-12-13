@@ -33,7 +33,7 @@ export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'edit
 export const FLOWS = [
   'editor', ...EDITOR_UX_FLOWS, 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes',
   'teams', 'colourvision', 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
-  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay',
+  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay',
 ];
 
 /** Maps that have a flow of their own, so the tour leaves them out. */
@@ -70,7 +70,7 @@ const MAP_USERS = {
   grand_marquee: ['colourvision'],
   env_showcase: ['environment'],
   st_johns: ['ipad'],
-  iron_compound: ['splitscreen5'],
+  iron_compound: ['splitscreen5', 'splitscreen7'],
 };
 
 /**
@@ -239,7 +239,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/(chatBox|chatMute)\.ts$/, ['chat', 'chathost'], ['client']],
   [/^packages\/client\/src\/game\/deathRecap\.(ts|css)$/, ['pingrecap'], ['client']],
   [/^packages\/client\/src\/game\/matchPreload\.ts$/, ['oneplay'], ['client']],
-  [/^packages\/client\/src\/(seatPad\.ts$|game\/(seatPlayer|seat|couch|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline'], ['client']],
+  [/^packages\/client\/src\/(seatPad\.ts$|game\/(seatPlayer|seat|couch|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline'], ['client']],
   [/^packages\/client\/src\/firstLaunch\.ts$/, ['firstlaunch'], ['client']],
   [/^packages\/client\/src\/game\/rangePicker\.(ts|css)$/, ['armory', 'testrange', 'practicerange'], ['client']],
   [/^packages\/client\/src\/audio\//, ['offline', 'captions'], ['client']],
@@ -254,7 +254,9 @@ const RULES = [
   [/^packages\/client\/src\/(communityMaps|game\/communityPlays)\.ts$/, ['community', 'lobby'], ['client']],
   [/^packages\/client\/src\/game\/hostLeft\.ts$/, ['hostgame', 'handoff'], ['client']],
   [/^packages\/client\/src\/game\/spectatorCam\.ts$/, ['offline', 'teams', 'hostgame'], ['client']],
-  [/^packages\/client\/src\/game\/(mountVisuals|mountState|vehicleCamera|vehiclePrediction|riderPlacement|ownBody)\.ts$/, ['vehicles', 'traffic'], ['client']],
+  // (A seat in a turret or vehicle, for every player on the screen: the first player's in `vehicles`, a second's at
+  // the wheel in `splitscreen6` and on a mounted gun in `splitscreen7`.)
+  [/^packages\/client\/src\/game\/(mountVisuals|mountState|vehicleCamera|vehiclePrediction|riderPlacement|ownBody|rideSeat)\.ts$/, ['vehicles', 'traffic', 'splitscreen6', 'splitscreen7'], ['client']],
   [/^packages\/client\/src\/roadMeshes\.ts$/, ['traffic'], ['client']],
   // Drawn paths (roads, trails), shared with MapMaker's path tool.
   [/^packages\/client\/src\/pathMeshes\.ts$/, ['traffic', 'editorux'], ['client']],

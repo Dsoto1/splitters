@@ -21594,7 +21594,7 @@ async function splitscreen5Flow(browser) {
   // The gate's button: the second player's prompt is its label, and RB presses it; the first player, at the gate, sees Open turn to Close.
   // (Shut first, and every door and button event kept with who did it: on CI the gate stood open when this began, run 49076757571.)
   await holdBots(page);
-  await sim(page, (m, me, gate) => {
+  await sim(page, (m, me, [gate, home]) => {
     const s = m.scenario;
     if (!self.__doorLog) {
       self.__doorLog = [];
@@ -21609,9 +21609,18 @@ async function splitscreen5Flow(browser) {
         return setDoor(d, target, who);
       };
     }
+    // A held bot in the gateway keeps the gate from shutting (a door never closes on someone in it): on CI one that
+    // had opened it stood there, and the gate stayed open through the step (run 49095837746). Bots near it go home.
+    const g = m.map.entities[gate].position;
+    let k = 0;
+    for (const c of m.combatants()) {
+      if (!c.bot || Math.hypot(c.move.pos.x - g[0], c.move.pos.z - g[2]) > 12) continue;
+      c.move = { ...c.move, pos: { x: home[0] + 3 * (k++ % 4), y: home[1] + 0.2, z: home[2] + 3 * Math.floor(k / 4) }, velY: 0, grounded: false };
+    }
     const d = s.doors.get(gate);
     if (d && d.target !== 0) s.setDoor(d, 0, null);
-  }, place.gate);
+  }, [place.gate, place.home]);
+  const gateShut = await simWait(page, (m, me, gate) => m.scenario.doors.get(gate)?.open === 0, place.gate, T(20000));
   const doorLog = () => sim(page, () => self.__doorLog ?? []);
   const [gx, gy, gz] = place.gateAt;
   await put(null, [gx, gy + 0.2, gz + 1.8]);
@@ -21624,7 +21633,7 @@ async function splitscreen5Flow(browser) {
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-use-button.png` });
   const pressed = await useUntil((m, me, [gate, want]) => m.scenario.doors.get(gate)?.target === want, [place.gate, 1]);
   const opened = await prompted(0, 'Close');
-  check(shut && label && d[1].key === 'RB' && d[1].inside && pressed && opened, `at the gate's button the second player's prompt is its label, and RB presses it: the gate opens, and the first player, at the gate, sees Open turn to Close (${JSON.stringify({ doors: await doorLog(), d, pressed, opened })})`);
+  check(gateShut && shut && label && d[1].key === 'RB' && d[1].inside && pressed && opened, `at the gate's button the second player's prompt is its label, and RB presses it: the gate opens, and the first player, at the gate, sees Open turn to Close (${JSON.stringify({ gateShut, doors: await doorLog(), d, pressed, opened })})`);
   // The gate itself: beside the first player, the second is offered Close; RB shuts it and both read Open again.
   await put(second, [gx + 1, gy + 0.2, gz + 1.8]);
   const close = await prompted(1, 'Close');
@@ -21696,6 +21705,362 @@ async function splitscreen5Flow(browser) {
   const still = await sim(page, (m, me, who) => !m.slots[who].hold && [...m.slots[who].weapons.values()].some((w) => w.def.reserveMax > 0 && w.reserve === 0), second);
   const n = await huds();
   check(again && ringAgain && stopped && still && !n[1].ring && !n[0].note.includes('stopped') && errs.length === 0, `let go early, the resupply stops, gives nothing, and their view says why (the first player's does not) (${JSON.stringify({ again, ringAgain, stopped, still, notes: n.map((x) => x.note), ring: n[1].ring, errs })})`);
+  await context.close();
+}
+
+/**
+ * Split screen, the second player's seat in a turret or vehicle (docs/SPLIT_SCREEN.md, step 2o): a match of two on
+ * `map`, the second player on the e2e controller, with what both flows below ask of the page. `state()` is both
+ * players as the page has them: where each sits and the view their camera has there, how far their camera is from
+ * the driver's cockpit eye, from where the rider of their seat stands, from the ride's middle and from their own
+ * eyes, whether a cockpit's interior and their own character are drawn for their camera, the gun in their hands,
+ * and their HUD.
+ */
+async function splitRide(browser, map) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  await page.addInitScript(() => {
+    const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__pad = pad;
+    navigator.getGamepads = () => [pad, null, null, null];
+  });
+  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=core.tdm&seats=2`);
+  await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
+  await holdBots(page);
+  await splitPlay(page);
+  const second = await page.evaluate(() => window.__couch.seats[0].slot);
+  const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
+  const hold = (i, down) => page.evaluate(([i, down]) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = down; b.value = down ? 1 : 0; requestAnimationFrame(() => requestAnimationFrame(r)); }), [i, down]);
+  const stick = (y) => page.evaluate((y) => void (window.__pad.axes[1] = y), y);
+  const put = (who, at) => sim(page, (m, me, [who, at]) => void ((who === null ? me : m.slots[who]).move = { pos: { x: at[0], y: at[1], z: at[2] }, velY: 0, grounded: false }), [who, at]);
+  const look = (i, yaw, pitch = 0) => page.evaluate(([i, yaw, pitch]) => void Object.assign(i ? window.__couch.seats[0].seat.input : window.__cs.input, { yaw, pitch }), [i, yaw, pitch]);
+  /** Player `i`'s prompt reads `text` (a string, or a pattern's source), in time. */
+  const prompted = (i, text, exact = true) =>
+    page.waitForFunction(([i, text, exact]) => {
+      const el = [...document.querySelectorAll('#hud')][i]?.querySelector('#prompt');
+      const now = el ? [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('') : null;
+      return now !== null && (exact ? now === text : new RegExp(text).test(now));
+    }, [i, text, exact], { timeout: T(20000) }).then(() => true, () => false);
+  const noted = (i, text) => page.waitForFunction(([i, text]) => ([...document.querySelectorAll('#hud')][i]?.querySelector('#pickup-msg')?.textContent ?? '').includes(text), [i, text], { timeout: T(15000) }).then(() => true, () => false);
+  /** A button of theirs (RB…), or a key of the first player's, until the match has what it was for (again if a slow frame swallowed it). */
+  const until = async (press, fn, arg) => {
+    for (let i = 0; i < 4; i++) {
+      await press();
+      if (await simWait(page, fn, arg, T(4000))) return true;
+    }
+    return false;
+  };
+  const state = () => page.evaluate(() => {
+    const cs = window.__cs;
+    const o = window.__couch.seats[0];
+    const view = cs.view;
+    const huds = [...document.querySelectorAll('#hud')];
+    const hud = (h) => {
+      const prompt = h.querySelector('#prompt');
+      const vehicle = h.querySelector('#vehicle-hp');
+      return { weapon: h.querySelector('#weapon-name').textContent, ammo: h.querySelector('#ammo-count').textContent, gunner: h.querySelector('#crosshair').classList.contains('gunner'), stance: h.querySelector('#stance').textContent, vehicle: vehicle.hidden ? null : vehicle.querySelector('span').textContent, prompt: [...prompt.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''), hint: prompt.querySelector('.prompt-hint')?.textContent ?? null, note: h.querySelector('#pickup-msg')?.textContent ?? '' };
+    };
+    const of = (i, local, slot) => {
+      view.useSeat(i);
+      const c = view.camera.globalPosition;
+      const cam = { x: c.x, y: c.y, z: c.z };
+      const mask = view.camera.layerMask;
+      const interior = view.cockpitInteriorShown();
+      const held = view.viewWeapon ?? null;
+      view.useSeat(0);
+      const dist = (p) => (p ? +Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z).toFixed(2) : null);
+      const m = [...cs.mounts.mounts.values()].find((x) => x.alive && x.seats.includes(slot)) ?? null;
+      const seat = m ? m.def.seats[m.seats.indexOf(slot)] : null;
+      const world = (e) => { const s = Math.sin(m.shown.yaw); const k = Math.cos(m.shown.yaw); return { x: m.shown.pos.x + e[0] * k + e[2] * s, y: m.shown.pos.y + e[1], z: m.shown.pos.z - e[0] * s + e[2] * k }; };
+      const a = view.avatars.get(slot);
+      // Their own character as their own camera draws it: any of its meshes on a layer their camera takes.
+      const body = !!a && a.root.isEnabled() && a.root.getChildMeshes(false).some((x) => x.isEnabled() && x.isVisible && (x.layerMask & mask) !== 0);
+      return { fromCockpit: m?.def.cockpitEye ? dist(world(m.def.cockpitEye)) : null, fromSeat: seat ? dist(world([seat.offset[0], seat.offset[1] + 1.6, seat.offset[2]])) : null, fromMiddle: m ? dist({ x: m.shown.pos.x, y: m.shown.pos.y + m.def.half[1], z: m.shown.pos.z }) : null, fromEyes: dist(local.eye), camY: +cam.y.toFixed(2), interior, held, body, rideYaw: m ? m.shown.yaw : null, drawnOff: m ? +Math.hypot(m.shown.pos.x - m.pos.x, m.shown.pos.z - m.pos.z).toFixed(2) : null };
+    };
+    return {
+      first: { view: cs.rideView(), ...of(0, cs.local, cs.slot), hud: hud(huds[0]) },
+      second: { ...o.rideState(), yaw: o.seat.input.yaw, crouchOn: o.seat.input.crouchOn, ...of(1, o.seat.local, o.slot), hud: hud(huds[1]) },
+      saved: localStorage.getItem('tiletrigger.vehicleCamera'),
+    };
+  });
+  /** Their camera has the view `want` of their ride (null: on foot). */
+  const view2 = (want) => page.waitForFunction((want) => window.__couch.seats[0].rideState().view === want, want, { timeout: T(15000) }).then(() => true, () => false);
+  /** The cockpit's interior is (or is not) drawn for seat `i`'s camera. */
+  const interior = (i, on) => page.waitForFunction(([i, on]) => { const v = window.__cs.view; v.useSeat(i); const ok = v.cockpitInteriorShown() === on; v.useSeat(0); return ok; }, [i, on], { timeout: T(30000) }).then(() => true, () => false);
+  /** The living mount of kind `id` nearest `near` ([x, z]; the first, without), emptied, and where it stands. */
+  const mount = (id, near = null) => sim(page, (m, me, [id, near]) => {
+    const all = m.mounts.filter((x) => x.def.id === id && x.alive);
+    const v = near ? all.sort((p, q) => Math.hypot(p.pos.x - near[0], p.pos.z - near[1]) - Math.hypot(q.pos.x - near[0], q.pos.z - near[1]))[0] : all[0];
+    if (!v) return null;
+    return { index: v.index, pos: [v.pos.x, v.pos.y, v.pos.z], yaw: v.yaw };
+  }, [id, near]);
+  /** Everyone out of every seat (a bot seated before the bots were held, or the players after a check). */
+  const empty = () => sim(page, (m) => { for (const c of m.combatants()) if (c.mount) m.leaveMount(c, true); });
+  /** A place beside a mount where it stands now (`side` metres to its right, a little forward), and the way to look at it from there. */
+  const beside = (b, side) => {
+    const s = Math.sin(b.yaw);
+    const k = Math.cos(b.yaw);
+    const at = [b.pos[0] + side * k + 0.4 * s, b.pos[1] + 0.2, b.pos[2] - side * s + 0.4 * k];
+    return { at, yaw: Math.atan2(b.pos[0] - at[0], b.pos[2] - at[2]) };
+  };
+  return { context, page, errs, second, tap, hold, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside };
+}
+
+/**
+ * Split screen, the second player at the wheel (docs/SPLIT_SCREEN.md, step 2o), in Cedar Lane's Troop Buggy: their
+ * own view is the cockpit (its interior drawn for them alone, their weapon away, no stance line, the vehicle's health
+ * panel), R3 gives them the chase camera (their own character at the wheel, in their own view too) without touching
+ * the saved choice, and the left stick drives it, predicted for them as the first player's driving is. Out again,
+ * their own eyes and weapon are back. The first player stays on foot, their view their own throughout.
+ */
+async function splitscreen6Flow(browser) {
+  const pics = process.env.SPLIT_PICS;
+  const { context, page, errs, second, tap, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside } = await splitRide(browser, 'cedar_lane');
+  await empty();
+  const start = await mount('troop_buggy');
+  check(!!start, `Cedar Lane has its Troop Buggy (${JSON.stringify(start)})`);
+  if (!start) return void (await context.close());
+  const savedBefore = await page.evaluate(() => localStorage.getItem('tiletrigger.vehicleCamera'));
+
+  // At the wheel: RB seats them, and their own view is the cockpit, looking down the bonnet.
+  const spot = beside(start, 2.6);
+  await put(second, spot.at);
+  await look(1, spot.yaw, -0.15);
+  const offered = await prompted(1, 'Drive the Troop Buggy');
+  const drove = await until(() => tap(5), (m, me, who) => m.slots[who].mount?.seat === 0, second);
+  const cockpit = await view2('cockpit');
+  const interiorOn = await interior(1, true);
+  await prompted(1, 'Get out of the Troop Buggy');
+  const a = await state();
+  check(
+    offered && drove && cockpit && interiorOn && a.second.fromCockpit !== null && a.second.fromCockpit < 0.6 && a.second.interior && !a.second.body && a.second.held === null && a.second.unarmed && a.second.seatGun === null &&
+      a.second.hud.weapon === 'Driving' && !a.second.hud.gunner && a.second.hud.stance === '' && a.second.hud.vehicle === 'Troop Buggy' && /R3/.test(a.second.hud.hint ?? '') && /Chase camera/.test(a.second.hud.hint ?? '') &&
+      Math.abs(Math.atan2(Math.sin(a.second.yaw - a.second.rideYaw), Math.cos(a.second.yaw - a.second.rideYaw))) < 0.3,
+    `at the wheel the second player's own view is the cockpit: their camera at the driver's eye with the interior drawn, their weapon away, "Driving" and the buggy's health in their HUD with no stance line, R3 offered for the chase camera, looking where it points (${JSON.stringify({ offered, drove, cockpit, interiorOn, second: a.second })})`,
+  );
+  check(a.first.view === null && !a.first.interior && a.first.hud.vehicle === null && a.first.hud.weapon !== 'Driving' && a.first.held !== null && a.first.fromEyes !== null && a.first.fromEyes < 0.6, `the first player, on foot, keeps their own eyes, weapon and HUD: no interior and no vehicle panel in their view (${JSON.stringify(a.first)})`);
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-cockpit.png` });
+
+  // R3: the chase camera, theirs alone. Their own character sits at the wheel in their own view; the saved choice is left.
+  await tap(11);
+  const chase = await view2('chase');
+  const toldChase = await noted(1, 'Chase camera (R3 for the cockpit)');
+  await interior(1, false);
+  await page.waitForFunction((slot) => { const v = window.__cs.view; v.useSeat(1); const mask = v.camera.layerMask; v.useSeat(0); const b = v.avatars.get(slot); return !!b && b.root.isEnabled() && b.root.getChildMeshes(false).some((x) => x.isEnabled() && x.isVisible && (x.layerMask & mask) !== 0); }, second, { timeout: T(15000) }).catch(() => {});
+  const b = await state();
+  check(
+    chase && toldChase && b.second.fromMiddle !== null && b.second.fromMiddle > 5 && b.second.fromMiddle < 20 && b.second.fromCockpit > 2.5 && !b.second.interior && b.second.body && b.second.held === null && /Cockpit view/.test(b.second.hud.hint ?? '') &&
+      b.saved === savedBefore && b.first.view === null && !b.first.hud.note.includes('Chase camera'),
+    `R3 gives them the chase camera, behind and above the buggy, with their own character at the wheel in their own view and no interior; the note is theirs alone and the saved choice is untouched (${JSON.stringify({ chase, toldChase, second: b.second, saved: b.saved, savedBefore, first: b.first.hud.note })})`,
+  );
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-chase.png` });
+
+  // The left stick drives it, predicted for them as the first player's driving is; their camera goes with it.
+  const predicted = await page.waitForFunction(() => window.__couch.seats[0].rideState().predicted, null, { timeout: T(15000) }).then(() => true, () => false);
+  await stick(-1);
+  const moved = await simWait(page, (m, me, [i, from]) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.pos.x - from[0], v.pos.z - from[2]) > 4; }, [start.index, start.pos], T(40000));
+  const c = await state();
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-driving.png` });
+  await stick(0);
+  await simWait(page, (m, me, i) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.vel.x, v.vel.z) < 0.3; }, start.index, T(40000));
+  // (Drawn where the match has it once it has stopped: the prediction's corrections have faded.)
+  const settled = await page
+    .waitForFunction((slot) => { const m = [...window.__cs.mounts.mounts.values()].find((x) => x.alive && x.seats.includes(slot)); return !!m && Math.hypot(m.shown.pos.x - m.pos.x, m.shown.pos.z - m.pos.z) < 0.5; }, second, { timeout: T(20000) })
+    .then(() => true, () => false);
+  const d = await state();
+  check(
+    predicted && moved && c.second.predicted && c.second.fromMiddle !== null && c.second.fromMiddle < 24 && settled && d.second.fromMiddle > 5 && d.second.fromMiddle < 20,
+    `their left stick drives the buggy, predicted for them, and their camera goes with it; stopped, it is drawn where the match has it (${JSON.stringify({ predicted, moved, driving: { predicted: c.second.predicted, fromMiddle: c.second.fromMiddle, drawnOff: c.second.drawnOff }, settled, after: { fromMiddle: d.second.fromMiddle, drawnOff: d.second.drawnOff } })})`,
+  );
+
+  // R3 again: the cockpit is back. RB: out, and their own eyes, weapon and HUD are back.
+  await tap(11);
+  const back = (await view2('cockpit')) && (await noted(1, 'Cockpit view (R3 for the chase camera)'));
+  const interiorBack = await interior(1, true);
+  const e = await state();
+  const out = await until(() => tap(5), (m, me, who) => !m.slots[who].mount, second);
+  await view2(null);
+  await page.waitForFunction(() => { const v = window.__cs.view; v.useSeat(1); const ok = !!v.viewWeapon && !!v.viewmodel; v.useSeat(0); return ok; }, null, { timeout: T(20000) }).catch(() => {});
+  await page.waitForFunction(() => { const o = window.__couch.seats[0]; const v = window.__cs.view; v.useSeat(1); const c = v.camera.globalPosition; const e = o.seat.local.eye; const ok = Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) < 0.5; v.useSeat(0); return ok; }, null, { timeout: T(10000) }).catch(() => {});
+  await interior(1, false);
+  const f = await state();
+  check(
+    back && interiorBack && e.second.interior && !e.second.body && e.second.fromCockpit < 0.6 && out && f.second.seat === null && f.second.view === null && !f.second.predicted && !f.second.unarmed && f.second.held !== null && f.second.fromEyes < 0.5 && !f.second.interior &&
+      f.second.hud.vehicle === null && f.second.hud.weapon !== 'Driving' && f.saved === savedBefore && errs.length === 0,
+    `R3 again and their cockpit is back; RB and they are out: their own eyes, weapon and HUD are back, nothing is predicted or drawn of the cockpit any more, the saved camera choice was never touched, and nothing went wrong on the page (${JSON.stringify({ back, interiorBack, cockpitAgain: { interior: e.second.interior, body: e.second.body, fromCockpit: e.second.fromCockpit }, out, second: f.second, saved: f.saved, errs })})`,
+  );
+  await context.close();
+}
+
+/**
+ * Split screen, the second player on a mounted gun (docs/SPLIT_SCREEN.md, step 2o), on Iron Compound: with the first
+ * player at the Gun Buggy's wheel (their own key, their own view), the second's RB puts them on its gun: the gunner's
+ * reticle and the gun's name and heat in their HUD, their camera where the gunner stands, RT fires it, B ducks. Out
+ * again, their own eyes and weapon are back; with a teammate on the gun they ride as a passenger, their own weapon in
+ * hand. Then the Heavy MG Turret in the yard: in their own view its gun turns
+ * with their look, about where they stand, and is left out while they duck behind it; the first player, looking on,
+ * sees it on its tripod all the while.
+ */
+async function splitscreen7Flow(browser) {
+  const pics = process.env.SPLIT_PICS;
+  const { context, page, errs, second, tap, hold, put, look, prompted, noted, until, state, view2, mount, empty, beside } = await splitRide(browser, 'iron_compound');
+  await empty();
+  const buggy = await mount('gun_jeep');
+  // (The turret on the ground, by the main gate: the other two stand on towers.)
+  const turret = await mount('turret_mg', [48, -6.4]);
+  check(!!buggy && !!turret, `Iron Compound has its Gun Buggy and a Heavy MG Turret on the ground (${JSON.stringify({ buggy, turret })})`);
+  if (!buggy || !turret) return void (await context.close());
+
+  // The first player takes the wheel on their own key; the second, walking up, is offered the gun, and RB puts them on it.
+  const spot = beside(buggy, -2.6);
+  await put(null, spot.at);
+  await look(0, spot.yaw, -0.15);
+  await prompted(0, 'Drive the Gun Buggy');
+  const firstDrives = await until(() => page.keyboard.press('KeyF'), (m, me) => me.mount?.seat === 0, null);
+  await put(second, spot.at);
+  await look(1, spot.yaw, -0.15);
+  const gunOffered = await prompted(1, 'Man the gun on the Gun Buggy');
+  const onGun = await until(() => tap(5), (m, me, who) => m.slots[who].mount?.seat === 1, second);
+  const seatView = await view2('seat');
+  await page.waitForFunction(() => [...document.querySelectorAll('#hud')][1].querySelector('#crosshair').classList.contains('gunner'), null, { timeout: T(15000) }).catch(() => {});
+  await page.waitForFunction(() => window.__cs.rideView() !== null && document.querySelector('#hud #weapon-name').textContent === 'Driving', null, { timeout: T(15000) }).catch(() => {});
+  const g = await state();
+  const gunName = await page.evaluate(() => window.__couch.seats[0].seat.local.seatGun?.displayName ?? null);
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-gun.png` });
+  // (RT: the match has a round of theirs from then on, with their own weapon still away: the seat's gun fired it.)
+  const since = await sim(page, (m) => m.tick);
+  await hold(7, true);
+  const fired = await simWait(page, (m, me, [who, since]) => (m.lastShot.get(who) ?? -1) > since, [second, since], T(20000));
+  await hold(7, false);
+  const h = await state();
+  check(
+    firstDrives && gunOffered && onGun && seatView && g.second.seatGun === 'core.mount_mg' && !g.second.unarmed && g.second.hud.gunner && !!gunName && g.second.hud.weapon === gunName && /^\d+°$/.test(g.second.hud.ammo) && g.second.held === null && g.second.hud.stance === '' &&
+      g.second.hud.vehicle === 'Gun Buggy' && g.second.fromSeat !== null && g.second.fromSeat < 0.7 && !g.second.body && fired && h.second.held === null && h.second.seatGun === 'core.mount_mg',
+    `with the first player at the wheel, the second is offered the gun and RB puts them on it: the gunner's reticle and the gun's name and heat in their HUD, their own weapon away, their camera where the gunner stands, and RT fires it (${JSON.stringify({ firstDrives, gunOffered, onGun, seatView, gunName, second: g.second, fired })})`,
+  );
+  check(g.first.view !== null && g.first.view !== 'seat' && g.first.hud.weapon === 'Driving' && !g.first.hud.gunner && g.first.hud.vehicle === 'Gun Buggy' && g.first.held === null, `the first player's view is the driver's all the while: "Driving", no gunner's reticle (${JSON.stringify(g.first)})`);
+
+  // B ducks them behind the gun (at once, as in any vehicle), and B again stands them up.
+  await tap(1);
+  const ducked = await page.waitForFunction((y) => { const v = window.__cs.view; v.useSeat(1); const cy = v.camera.globalPosition.y; v.useSeat(0); return window.__couch.seats[0].seat.input.crouchOn && cy < y - 0.3; }, h.second.camY, { timeout: T(10000) }).then(() => true, () => false);
+  const i = await state();
+  await tap(1);
+  const stood = await page.waitForFunction((y) => { const v = window.__cs.view; v.useSeat(1); const cy = v.camera.globalPosition.y; v.useSeat(0); return !window.__couch.seats[0].seat.input.crouchOn && cy > y - 0.1; }, h.second.camY, { timeout: T(10000) }).then(() => true, () => false);
+  check(ducked && stood && i.second.hud.stance === '', `B ducks them behind the gun (their camera comes down, no stance line) and B again stands them up (${JSON.stringify({ ducked, stood, stance: i.second.hud.stance, was: h.second.camY, low: i.second.camY })})`);
+
+  // RB: out. Their own eyes, their own weapon and their own HUD are back; the first player drives on.
+  const out = await until(() => tap(5), (m, me, who) => !m.slots[who].mount, second);
+  await view2(null);
+  await page.waitForFunction(() => { const v = window.__cs.view; v.useSeat(1); const ok = !!v.viewWeapon && !!v.viewmodel; v.useSeat(0); return ok; }, null, { timeout: T(20000) }).catch(() => {});
+  await page.waitForFunction(() => { const o = window.__couch.seats[0]; const v = window.__cs.view; v.useSeat(1); const c = v.camera.globalPosition; const e = o.seat.local.eye; const ok = Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) < 0.5; v.useSeat(0); return ok; }, null, { timeout: T(10000) }).catch(() => {});
+  const k = await state();
+  check(
+    out && k.second.seat === null && k.second.view === null && k.second.seatGun === null && !k.second.unarmed && k.second.held !== null && k.second.fromEyes < 0.5 && !k.second.hud.gunner && k.second.hud.vehicle === null && k.second.hud.weapon !== 'Driving' && k.second.hud.weapon !== gunName &&
+      k.first.view !== null && k.first.hud.weapon === 'Driving',
+    `RB and they are out: their own eyes, weapon and HUD are back, and the first player drives on (${JSON.stringify({ out, second: k.second, first: { view: k.first.view, weapon: k.first.hud.weapon } })})`,
+  );
+
+  // A teammate on the gun: the seat left is a passenger's. They ride with their own weapon in hand (RT fires it),
+  // looking out from where they sit; R3 has nothing to switch for a rider, and says so.
+  const mate = await sim(page, (m, me, [who, at, yaw]) => {
+    const c = m.combatants().find((x) => x.bot && x.alive && !x.mount && x.slot !== who);
+    if (!c) return null;
+    c.move = { pos: { x: at[0], y: at[1], z: at[2] }, velY: 0, grounded: false };
+    c.yaw = yaw;
+    return m.enterMount(c) ? (c.mount?.seat ?? null) : null;
+  }, [second, spot.at, spot.yaw]);
+  await put(second, spot.at);
+  await look(1, spot.yaw, -0.15);
+  const rideOffered = await prompted(1, 'Ride in the Gun Buggy');
+  const riding = await until(() => tap(5), (m, me, who) => m.slots[who].mount?.seat === 2, second);
+  const riderView = await view2('seat');
+  await page.waitForFunction(() => { const v = window.__cs.view; v.useSeat(1); const ok = !!v.viewWeapon && !!v.viewmodel; v.useSeat(0); return ok; }, null, { timeout: T(20000) }).catch(() => {});
+  await page.waitForFunction(() => ![...document.querySelectorAll('#hud')][1].querySelector('#vehicle-hp').hidden, null, { timeout: T(10000) }).catch(() => {});
+  const r = await state();
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-passenger.png` });
+  const before = await sim(page, (m, me, who) => ({ tick: m.tick, mag: m.slots[who].weapons.get(m.slots[who].current)?.mag ?? null }), second);
+  await hold(7, true);
+  const shot = await simWait(page, (m, me, [who, since]) => (m.lastShot.get(who) ?? -1) > since, [second, before.tick], T(20000));
+  await hold(7, false);
+  const after = await sim(page, (m, me, who) => m.slots[who].weapons.get(m.slots[who].current)?.mag ?? null, second);
+  await tap(11);
+  const riderTold = await noted(1, 'Riders look out from their seat');
+  const r2 = await state();
+  check(
+    mate === 1 && rideOffered && riding && riderView && r.second.seatGun === null && !r.second.unarmed && r.second.held !== null && r.second.hud.weapon === k.second.hud.weapon && !r.second.hud.gunner && r.second.hud.vehicle === 'Gun Buggy' && r.second.hud.stance === '' &&
+      r.second.fromMiddle !== null && r.second.fromMiddle < 2.5 && !r.second.body && shot && before.mag !== null && after !== null && after < before.mag && riderTold && r2.second.view === 'seat',
+    `with a teammate on the gun the seat left is a passenger's: they ride with their own weapon in hand and in their HUD, looking out from the seat, RT fires their own weapon, and R3 tells them a rider's view is the seat's (${JSON.stringify({ mate, rideOffered, riding, riderView, second: r.second, shot, mag: [before.mag, after], riderTold, view: r2.second.view })})`,
+  );
+  await until(() => tap(5), (m, me, who) => !m.slots[who].mount, second);
+
+  // The turret in the yard: RB mans it, and its gun turns with their own view, about where they stand (as a held gun
+  // would) in their own view alone: the first player, looking on, sees it on its tripod.
+  await empty();
+  const s = Math.sin(turret.yaw);
+  const c = Math.cos(turret.yaw);
+  // (The first player a few steps off its front corner, looking at it.)
+  const watch = [turret.pos[0] + 3.5 * c + 3 * s, turret.pos[1] + 0.2, turret.pos[2] - 3.5 * s + 3 * c];
+  await put(null, watch);
+  await look(0, Math.atan2(turret.pos[0] - watch[0], turret.pos[2] - watch[2]), -0.1);
+  // (Where its gunner stands: 1.5 m behind it.)
+  await put(second, [turret.pos[0] - 1.5 * s, turret.pos[1] + 0.2, turret.pos[2] - 1.5 * c]);
+  await look(1, turret.yaw, 0);
+  const turretOffered = await prompted(1, 'Heavy MG Turret$', false);
+  const onTurret = await until(() => tap(5), (m, me, who) => !!m.slots[who].mount, second);
+  const turretView = await view2('seat');
+  await page.waitForFunction(() => [...document.querySelectorAll('#hud')][1].querySelector('#crosshair').classList.contains('gunner'), null, { timeout: T(15000) }).catch(() => {});
+  await look(1, turret.yaw + 0.6, 0);
+  /**
+   * The turret as each player's view draws it (first, second): its gun's turn from the mount's nose, how far the gun
+   * stands off its pivot, and whether the turret is drawn at all. Read as each camera's draw ends, before the view
+   * takes that player's own placement off again.
+   */
+  const drawnTurret = () => page.evaluate((index) => new Promise((resolve) => {
+    const view = window.__cs.view;
+    const scene = view.scene;
+    const node = view.mountNodes.get(index);
+    const gun = node?.getChildren((n) => n.name.endsWith('_gun'), true)[0];
+    if (!gun) return resolve(null);
+    const cams = scene.activeCameras;
+    const out = cams.map(() => null);
+    const seen = scene.onAfterCameraRenderObservable.add((cam) => {
+      const i = cams.indexOf(cam);
+      if (i < 0 || out[i]) return;
+      out[i] = { turn: +gun.rotation.y.toFixed(3), off: +Math.hypot(gun.position.x, gun.position.z).toFixed(3), x: +gun.position.x.toFixed(3), shown: node.isEnabled() };
+      if (out.every(Boolean)) {
+        scene.onAfterCameraRenderObservable.remove(seen);
+        resolve(out);
+      }
+    }, undefined, true);
+  }), turret.index);
+  /** …once `fn` (given both views' reading) holds, or the last reading. */
+  const turretWhen = async (fn) => {
+    let now = null;
+    for (let i = 0; i < 40; i++) {
+      now = await drawnTurret();
+      if (now && fn(now)) return { ok: true, now };
+    }
+    return { ok: false, now };
+  };
+  const want = 1.5 * Math.hypot(Math.sin(0.6), 1 - Math.cos(0.6));
+  const turned = await turretWhen(([first, own]) => Math.abs(own.turn - 0.6) < 0.05 && Math.abs(own.off - want) < 0.08 && own.shown && first.off < 0.01 && first.shown && Math.abs(first.turn - 0.6) < 0.3);
+  const t = await state();
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-turret.png` });
+  // B: ducked behind it, it is left out of their own view (they would be looking into the back of the gun), and of theirs alone.
+  await tap(1);
+  const duckedOut = await turretWhen(([first, own]) => !own.shown && first.shown && first.off < 0.01);
+  await tap(1);
+  const stoodUp = await turretWhen(([first, own]) => own.shown && first.shown);
+  const off = await until(() => tap(5), (m, me, who) => !m.slots[who].mount, second);
+  // (Nobody's own turret any more: its gun is on its pivot in every view.)
+  const pivoted = await turretWhen(([first, own]) => first.off < 0.01 && own.off < 0.01 && first.shown && own.shown);
+  check(
+    turretOffered && onTurret && turretView && t.second.seatGun === 'core.mount_mg' && t.second.hud.gunner && t.second.hud.vehicle === 'Heavy MG Turret' && t.second.held === null && turned.ok && duckedOut.ok && stoodUp.ok && off && pivoted.ok && errs.length === 0,
+    `at the turret in the yard RB mans it: the gunner's reticle and the turret's health in their HUD, and in their own view its gun turns with their look, about where they stand, while the first player sees it on its tripod; ducked behind it, it is left out of their own view alone; out again, it is on its pivot in both, and nothing went wrong on the page (${JSON.stringify({ turretOffered, onTurret, turretView, second: { seat: t.second.seat, view: t.second.view, seatGun: t.second.seatGun, hud: t.second.hud }, want: +want.toFixed(3), turned, duckedOut, stoodUp, off, pivoted, errs })})`,
+  );
   await context.close();
 }
 
@@ -26027,7 +26392,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
