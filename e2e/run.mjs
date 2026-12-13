@@ -19500,7 +19500,9 @@ async function webgpuFlow() {
     const errors = [];
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
     page.on('console', (m) => /WebGPU (uncaptured error|context lost)/.test(m.text()) && errors.push(m.text()));
-    await page.goto(`${CLIENT}/favicon.ico`).catch(() => {});
+    // (A static file, so no game page boots and navigates away while the adapter is asked for: there is no favicon, and
+    // the server answers a missing file with the game's page.)
+    await page.goto(`${CLIENT}/auth-config.js`).catch(() => {});
     if (!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter())))) {
       console.log('SKIP webgpu: no WebGPU adapter in this browser');
       return;
