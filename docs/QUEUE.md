@@ -91,7 +91,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `claude/project-thread-8cboex` · abbb5cecf · 48944687151 (the owner's "Pipeline improvements and efficiency" project thread; owner 2026-12-12: "Ok" to a check branch and the trains, no pull request. CI: shorter re-checks: a change to `e2e/run.mjs` runs the flows it touches; a push after a red check run keeps the e2e flows that passed there; the plan job's light checkout, 12 s instead of 51 s. Green on `check/ci-rechecks`, attempt 1, every job, the full suite; after it only docs on the branch. Claims `.github/workflows/ci.yml` (plan job), `tools/ci/select.mjs`, `e2e/flowMap.mjs` (one option, two exports); its HANDOFF section "CI: shorter re-checks" and docs/PROCESS.md come with it)
-- `wip/favicon` · 1b2e803cf9 · 49113678371 (the owner's favicon and app icons, owner 2026-12-13: "yes the favicon is mine to ship")
 - `wip/core-feel-easy-start` · 9a58fa806 · 49067129889 (core-feel decision 11a, a new player's first three matches against Easy bots, and 17a, Story's stages count too; owner 2026-12-11 and 2026-12-13)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
@@ -280,6 +279,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-13** train check/train-20261213-155018 (b5e5b37c, run 49130213964), landed by CI (autoland) for splitters22 (lane B): `wip/favicon` (the owner's favicon and app icons, owner 2026-12-13: "yes the favicon is mine to ship").
 - **2026-12-13** train check/train-20261213-150259 (34231d64, run 49125224423), landed by CI (autoland) for splitters lead.
 - **2026-12-13** train check/train-20261213-122748 (70c40ca3, run 49109507279), landed by CI (autoland) for splitters22 (lane B): `wip/mode-fixes-4-ctf` (lane B, CTF: overtime, the next capture wins; no own-team spawn within 20 m of its own flag, with a MapMaker warning; 60 matches: captures 1.9 → 2.4, draws 17 → 0; owner "recs"; carries wip/mode-fixes-3-carrier's report and tool); `wip/split-screen-2n` (split screen: the second player's Use prompt and hold ring; `splitscreen2` and `flashingSplit` in shorter flows. `splitscreen5` passed on its retry: a held bot in the main gate's gateway, fixed on 2o); `wip/split-screen-2o` (split screen: the second player's seat in a turret or vehicle: cockpit and chase camera, hands, a mounted gun's reticle and heat, predicted driving; on top of 2n, with `splitscreen5`'s gate fix).
 - **2026-12-13** train check/train-20261213-085811 (79f3030a, run 49089977002), landed by CI (autoland) for splitters lead.
