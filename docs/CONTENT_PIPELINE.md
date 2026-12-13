@@ -1002,12 +1002,23 @@ box), "start on the in-house shipping containers". `tools/content/kit/container.
 `content/kitprops/container.json`:
 
 - **Crisp at 1 m:** everything is geometry and vertex colour under the tiling painted-metal detail map, so edges stay
-  sharp at any distance. Each corrugation strip of a wall is cut where its paint changes: a ragged rust line up from
-  the bottom rail, streaks down from the top rail fading into the paint, and blotches where a slow noise over the face
-  passes a threshold `rusty` lowers (cut on an 8 cm grid, neighbouring strips sharing them). The door end: four
-  recessed panels a leaf, header, sill and seal, locking bars with cams and handles, hinges, stencilled marks and a
-  data plate. Castings stand at the corners; rails run between them (no shared planes: no family of the type is on
-  the coplanar list any more).
+  sharp at any distance. The door end: four recessed panels a leaf, header, sill and seal, locking bars with cams and
+  handles, hinges, stencilled marks and a data plate. Castings stand at the corners; rails run between them (no shared
+  planes: no family of the type is on the coplanar list any more).
+- **Rust (2026-12-14, the lead's review: the first pass read as stepped rectangles):** patches are thin decals laid on
+  the strips (2.2, 2.9 or 5.2 mm off, so a cluster's overlaps are layers, not shared planes), not cuts in them. Each
+  follows the folds strip by strip with its own outline across the strip (a column at each strip edge, its middle and
+  the patch's centre, its height wobbled by noise), so a patch crosses the corrugation without a step. By vertex: the
+  outline a shade lighter than the paint under it (blended from the strip's own corners, so no seam), an orange-brown
+  halo, a dark brown core. Large ones low along the bottom rail, at the corners and down the door seam, then small ones
+  in clusters of two to five. Thin streaks (2–6 cm, fading downward) from the top rail, below hinges and down the door
+  seam, 6.8 mm off. The walls stand 8 mm in from the frame so every decal stays inside the size. How much: `rusty` ×
+  16 % of the walls, until level 0 reaches `rustTris` (default 3,900, what keeps a file inside the byte cap); in
+  practice the cap binds first: about 4–6 % of the walls on the rusty paints of a 20 ft box (2–4 % on the 40 ft and
+  the site office), 2–4 % on the clean paints.
+- **Open doors' detail:** both faces of each open leaf are built as a leaf (panels, bars, cams, hinges; the inside a
+  shade darker); the walls' insides are corrugated (the sheet's other face, 8 mm in), the plank floor grimier toward
+  the back and the walls, with a few scuffs and stains; the walls darker low and into the back corners.
 - **Builds:** closed (the default; `boxes: false` collides as its bounds with no boxes of its own, as the Meshy ones
   did); `open` (degrees): hollow, a plank floor, its doors standing open, their tips on the footprint's edges, so the
   box's width and length come from the footprint and the angle; each leaf collides as three boxes along it (a turned
@@ -1029,8 +1040,8 @@ box), "start on the in-house shipping containers". `tools/content/kit/container.
   Paints read off the Meshy colour maps: white `#d9d9d6`, rusty blue `#3f8fcf` (rust 0.6), rusty red `#8a3236` (0.65),
   old blue `#6f8ea3` (0.95), oxide red `#97372b` (0.35).
 - **Budgets:** the container kind 4200 / 900 / 120 triangles and its own byte cap (`budgets.maxBytesByKind`, 320 KB;
-  the long corrugated walls). The five that play the Meshy props: 3.05 MB → 1.00 MB (591–646 KB each, 6,900–7,000
-  triangles, a 1024 px map and a normal map; now 150–234 KB, 1,500–2,800 triangles, no texture of their own).
+  the long corrugated walls). The five that play the Meshy props: 3.05 MB → 1.35 MB (591–646 KB each, 6,900–7,000
+  triangles, a 1024 px map and a normal map; now 185–304 KB, 2,066–3,900 triangles at level 0, no texture of their own).
 - **Not containers, left as they are** (the pack's other pieces): Army Crate, Wooden Crate, Wooden Crate (Cube), Low
   Wooden Crate, Crate Stack, Sci-Fi Cargo Crate, Yellow Gantry Crane, IBC Tank.
 - **Files kept:** the Meshy container files stay in the build: MapMaker opens maps as made, and Concrete Annex, Iron
