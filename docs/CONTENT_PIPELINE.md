@@ -202,17 +202,17 @@ LOD level for placed props (merged instances) and for instanced copies (a
 crowd's held guns, pickups); the first-person gun, a plain copy, always draws
 full detail.
 
-**Close-up props (owner, 2026-12-13).** Props a player stands at are on the hero tier with their maps sized by how
-close they are seen, not on the default prop budget: the resupply Weapons Cache (`weapons_cache`, the Ammo Box in play;
-`surface: rebake` from the full download with `bakeSize` and `textureSize` 2048, `normalSize` 1024, 15.0k triangles,
-`lod: [0.25, 15]`, 1.60 MB) and the walk-over pickups in content/guns.json (`pickups/ammo_cache.glb`, the eight typed
-`pickups/ammo_<type>_box.glb`, `pickups/health_large.glb`, `guns/medkit.glb`: `textureSize` 1024, `normalSize` 512,
-8-14k triangles, `lod: [0.25, 12]`). Before, the cache was a 5.5k-triangle, 512 px rebake whose stencilled lettering
-smeared. An owner's Meshy remesh of the cache (15k triangles, its own 4096 px maps, imported with `meshSurface:
-texture`) was tried against the 2048 px rebake: the rebake from the full download kept the lettering and panel
-lines crisper (its charts spend the map on what shows; the remesh's own charts, shrunk to 2048, came out softer), so
-the rebake ships (pictures `docs/pictures/closeup-hero-*.jpg`). The texel density rule for the rest, and an audit of
-every Meshy-derived prop, are in [PROP_QUALITY.md](PROP_QUALITY.md).
+**Close-up props (owner, 2026-12-13).** The resupply Weapons Cache (`weapons_cache`, the Ammo Box in play) is on
+the hero tier with its map sized by how close it is seen: `surface: rebake` from the full download with `bakeSize`
+and `textureSize` 2048, `normalSize` 1024, 15.0k triangles, `lod: [0.25, 15]`, 1.60 MB (was a 5.5k-triangle, 512 px
+rebake whose stencilled lettering smeared). An owner's Meshy remesh of the cache (15k triangles, its own 4096 px maps,
+imported with `meshSurface: texture`) was tried against the 2048 px rebake: the rebake from the full download kept the
+lettering and panel lines crisper (its charts spend the map on what shows; the remesh's own charts, shrunk to 2048,
+came out softer), so the rebake ships (pictures `docs/pictures/closeup-hero-weapons_cache-*.jpg`). The walk-over
+pickups (ammo cache, typed ammo boxes, health bag, medkit) were tried on the hero tier too (1024 px, 8-14k triangles)
+and kept as they were (owner, 2026-12-13): at 0.5 m they already carry about 1,000 px of map per metre, the pictures
+showed almost no difference, and it cost 5 MB. The texel density rule for the rest, and an audit of every
+Meshy-derived prop, are in [PROP_QUALITY.md](PROP_QUALITY.md).
 
 **Cockpit interiors.** A Meshy entry in `content/guns.json` may carry
 `interior: { out, label, box, triangles, maxError, textureSize, normalSize,

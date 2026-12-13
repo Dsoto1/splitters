@@ -3,8 +3,8 @@
 An audit of every Meshy-derived prop (the 68 in content/props.lock.json from Meshy packs) and the gun-side models a
 player walks up to (content/guns.json pickups and vehicles), made on 2026-12-13 after the owner noticed that props
 seen up close look much worse than their Meshy originals (the resupply crate first, then "the shipping container
-props too, amongst others (many older ones)"). Nothing here is rebuilt yet except the resupply cache and the pickups
-(CONTENT_PIPELINE.md, "Close-up props"); the owner decides the rest from the lists below.
+props too, amongst others (many older ones)"). Nothing here is rebuilt yet except the resupply cache (CONTENT_PIPELINE.md,
+"Close-up props"); the owner decides the rest from the lists below.
 
 ## What goes wrong
 
@@ -17,7 +17,8 @@ smeared lettering).
 
 How much a player sees: at the game's field of view (1.35 rad vertical) a 1080p screen shows about 675 px per metre at
 1 m, 340 at 2 m, 135 at 5 m and 45 at 15 m. The first-person guns' everyone-copies reach about 600-1,100 px/m (512-1,024
-px over 0.5-1 m), their held High copies about 2,300; the pickups now 2,048; the cache 1,660.
+px over 0.5-1 m), their held High copies about 2,300; the walk-over pickups about 1,000 (512 px over 0.5 m; a 1024 px try showed
+almost no difference for 5 MB, so they stay); the cache 1,660.
 
 ## Proposed rule
 
@@ -25,7 +26,7 @@ Colour map px = `longest side × density`, rounded up to a power of two, 512 to 
 
 | Longest side | Density (px per metre of longest side) | Tier | Examples |
 |---|---|---|---|
-| up to 2.5 m (stood at, touched: crates, barrels, pickups, cabinets) | 1,024 | hero, `lod` from 12-15 m | the cache 2,048 px; a barrel 1,024 |
+| up to 2.5 m (stood at, touched: crates, barrels, cabinets) | 1,024 | hero, `lod` from 12-15 m | the cache 2,048 px; a barrel 1,024 (the 0.5 m pickups are the exception: 512 px, owner 2026-12-13) |
 | 2.5-8 m (walked past, cover: cars, stalls, statues, trucks) | 256 | hero | a 4.7 m car 2,048 |
 | over 8 m (landmarks) | 2,048 px cap | hero | a sharper map can't reach: in-house pieces with tiling materials, or a level of detail the player never stands at |
 
@@ -175,20 +176,18 @@ for the Kenney trees) and Replace all on those maps, then the prop retired. `mp_
 | `vehicles/recon_jeep.glb` | 2.61 × 2.11 × 4.35 | 13971 | 2048 | 471 | 1.79 |
 | `vehicles/cyber_fang.glb` | 2.24 × 1.88 × 4.00 | 15995 | 2048 | 512 | 1.85 |
 | `vehicles/snowmobile.glb` | 1.31 × 1.15 × 3.00 | 20000 | 2048 | 683 | 1.42 |
+| `pickups/ammo_cache.glb` | 0.28 × 0.26 × 0.50 | 7470 | 512 | 1024 | 0.40 |
+| `pickups/ammo_cells_box.glb` | 0.37 × 0.35 × 0.50 | 7682 | 512 | 1024 | 0.36 |
+| `pickups/ammo_chem_box.glb` | 0.37 × 0.35 × 0.50 | 7682 | 512 | 1024 | 0.36 |
+| `pickups/ammo_explosive_box.glb` | 0.37 × 0.35 × 0.50 | 7484 | 512 | 1024 | 0.36 |
+| `pickups/ammo_fuel_box.glb` | 0.37 × 0.35 × 0.50 | 7584 | 512 | 1024 | 0.36 |
+| `pickups/ammo_light_box.glb` | 0.24 × 0.32 × 0.50 | 3164 | 512 | 1024 | 0.16 |
+| `pickups/ammo_rifle_box.glb` | 0.37 × 0.34 × 0.50 | 7606 | 512 | 1024 | 0.36 |
+| `pickups/ammo_shells_box.glb` | 0.24 × 0.32 × 0.50 | 3000 | 512 | 1024 | 0.15 |
+| `pickups/ammo_sniper_box.glb` | 0.24 × 0.32 × 0.50 | 3058 | 512 | 1024 | 0.16 |
+| `pickups/health_large.glb` | 0.32 × 0.24 × 0.50 | 2423 | 512 | 1024 | 0.15 |
 | `vehicles/offroad_tire.glb` | 0.83 × 0.83 × 0.32 | 3757 | 1024 | 1234 | 0.55 |
-| `pickups/ammo_cache.glb` | 0.28 × 0.26 × 0.50 | 13632 | 1024 | 2048 | 0.96 |
-| `pickups/ammo_cells_box.glb` | 0.37 × 0.35 × 0.50 | 13892 | 1024 | 2048 | 0.90 |
-| `pickups/ammo_chem_box.glb` | 0.37 × 0.35 × 0.50 | 13870 | 1024 | 2048 | 0.90 |
-| `pickups/ammo_explosive_box.glb` | 0.37 × 0.35 × 0.50 | 13548 | 1024 | 2048 | 0.89 |
-| `pickups/ammo_fuel_box.glb` | 0.37 × 0.35 × 0.50 | 13690 | 1024 | 2048 | 0.90 |
-| `pickups/ammo_light_box.glb` | 0.24 × 0.32 × 0.50 | 8000 | 1024 | 2048 | 0.57 |
-| `pickups/ammo_rifle_box.glb` | 0.37 × 0.34 × 0.50 | 13910 | 1024 | 2048 | 0.93 |
-| `pickups/ammo_shells_box.glb` | 0.24 × 0.32 × 0.50 | 8000 | 1024 | 2048 | 0.53 |
-| `pickups/ammo_sniper_box.glb` | 0.24 × 0.32 × 0.50 | 8000 | 1024 | 2048 | 0.56 |
-| `pickups/health_large.glb` | 0.32 × 0.24 × 0.50 | 2423 | 1024 | 2048 | 0.33 |
-| `guns/medkit.glb` | 0.33 × 0.23 × 0.17 | 13496 | 1024 | 3075 | 0.94 |
-
-
-The pickups are on the hero tier since 2026-12-13 (CONTENT_PIPELINE.md, "Close-up props"). Their untextured twins
+| `guns/medkit.glb` | 0.33 × 0.23 × 0.17 | 7400 | 1024 | 3075 | 0.58 |
+The pickups keep their 512 px maps (CONTENT_PIPELINE.md, "Close-up props"). Their untextured twins
 (`*_plain.glb`) are drawn by nothing yet. Turrets are guns (content/guns.json, hero tier with the weapons) and not
 listed here.

@@ -352,14 +352,12 @@
       "tint": { "color": "#2f9a46", "warm": [110, 60, 60] },
       "forward": "-z",
       "length": 0.17,
-      "triangles": 12000,
-      "maxError": 0.01,
+      "triangles": 6000,
+      "maxError": 0.02,
       "surface": "rebake",
       "pbr": true,
       "textureSize": 1024,
-      "budget": "hero",
-      "normalSize": 512,
-      "lod": [0.25, 12]
+      "budget": "hero"
     },
     {
       "out": "pickups/health_large.glb",
@@ -370,12 +368,9 @@
       "forward": "+x",
       "length": 0.5,
       "triangles": 2500,
-      "maxError": 0.01,
+      "maxError": 0.03,
       "surface": "rebake",
-      "normalSize": 512,
-      "textureSize": 1024,
-      "budget": "hero",
-      "lod": [0.25, 12]
+      "normalSize": 256
     },
     {
       "out": "vehicles/offroad_buggy.glb",
@@ -1221,14 +1216,11 @@
       ],
       "forward": "+x",
       "length": 0.5,
-      "triangles": 12000,
-      "maxError": 0.01,
+      "triangles": 5000,
+      "maxError": 0.02,
       "surface": "rebake",
       "pbr": true,
-      "normalSize": 512,
-      "textureSize": 1024,
-      "budget": "hero",
-      "lod": [0.25, 12]
+      "normalSize": 256
     },
     {
       "out": "pickups/ammo_cache_plain.glb",
@@ -2993,13 +2985,10 @@
       "shade": "#f2e28a",
       "forward": "+x",
       "length": 0.5,
-      "triangles": 8000,
-      "maxError": 0.01,
+      "triangles": 3000,
+      "maxError": 0.02,
       "surface": "rebake",
-      "normalSize": 512,
-      "textureSize": 1024,
-      "budget": "hero",
-      "lod": [0.25, 12]
+      "normalSize": 256
     },
     {
       "out": "pickups/ammo_rifle_box.glb",
@@ -3009,13 +2998,10 @@
       "shade": "#e8a33a",
       "forward": "+x",
       "length": 0.5,
-      "triangles": 12000,
-      "maxError": 0.01,
+      "triangles": 3000,
+      "maxError": 0.02,
       "surface": "rebake",
-      "normalSize": 512,
-      "textureSize": 1024,
-      "budget": "hero",
-      "lod": [0.25, 12]
+      "normalSize": 256
     },
     {
       "out": "pickups/ammo_shells_box.glb",
@@ -3025,13 +3011,10 @@
       "shade": "#d8483a",
       "forward": "+x",
       "length": 0.5,
-      "triangles": 8000,
-      "maxError": 0.01,
+      "triangles": 3000,
+      "maxError": 0.02,
       "surface": "rebake",
-      "normalSize": 512,
-      "textureSize": 1024,
-      "budget": "hero",
-      "lod": [0.25, 12]
+      "normalSize": 256
     },
     {
       "out": "pickups/ammo_sniper_box.glb",
@@ -3041,13 +3024,10 @@
       "shade": "#5ab4e6",
       "forward": "+x",
       "length": 0.5,
-      "triangles": 8000,
-      "maxError": 0.01,
+      "triangles": 3000,
+      "maxError": 0.02,
       "surface": "rebake",
-      "normalSize": 512,
-      "textureSize": 1024,
-      "budget": "hero",
-      "lod": [0.25, 12]
+      "normalSize": 256
     },
     {
       "out": "pickups/ammo_explosive_box.glb",
@@ -3057,13 +3037,10 @@
       "shade": "#7a8a3a",
       "forward": "+x",
       "length": 0.5,
-      "triangles": 12000,
-      "maxError": 0.01,
+      "triangles": 3000,
+      "maxError": 0.02,
       "surface": "rebake",
-      "normalSize": 512,
-      "textureSize": 1024,
-      "budget": "hero",
-      "lod": [0.25, 12]
+      "normalSize": 256
     },
     {
       "out": "pickups/ammo_cells_box.glb",
@@ -3073,13 +3050,10 @@
       "shade": "#7dffb0",
       "forward": "+x",
       "length": 0.5,
-      "triangles": 12000,
-      "maxError": 0.01,
+      "triangles": 3000,
+      "maxError": 0.02,
       "surface": "rebake",
-      "normalSize": 512,
-      "textureSize": 1024,
-      "budget": "hero",
-      "lod": [0.25, 12]
+      "normalSize": 256
     },
     {
       "out": "pickups/ammo_fuel_box.glb",
@@ -3089,13 +3063,10 @@
       "shade": "#ff7a2a",
       "forward": "+x",
       "length": 0.5,
-      "triangles": 12000,
-      "maxError": 0.01,
+      "triangles": 3000,
+      "maxError": 0.02,
       "surface": "rebake",
-      "normalSize": 512,
-      "textureSize": 1024,
-      "budget": "hero",
-      "lod": [0.25, 12]
+      "normalSize": 256
     },
     {
       "out": "pickups/ammo_chem_box.glb",
@@ -3105,13 +3076,10 @@
       "shade": "#9a5ae0",
       "forward": "+x",
       "length": 0.5,
-      "triangles": 12000,
-      "maxError": 0.01,
+      "triangles": 3000,
+      "maxError": 0.02,
       "surface": "rebake",
-      "normalSize": 512,
-      "textureSize": 1024,
-      "budget": "hero",
-      "lod": [0.25, 12]
+      "normalSize": 256
     }
   ]
 }
