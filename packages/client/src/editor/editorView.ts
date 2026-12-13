@@ -49,6 +49,7 @@ import { GroundGlass } from './groundGlass.ts';
 import { SmallIcons } from './smallIcons.ts';
 import { RenderGate } from './renderGate.ts';
 import { isSmallThing } from './editorParts.ts';
+import { VIEW_COVER_IDS, labelFits, type ScreenRect } from './viewLabels.ts';
 
 /** A picture laid over the ground while editing (MapMaker → Terrain, owner): never part of the map. */
 export interface TraceImage {
@@ -399,25 +400,43 @@ export class EditorView {
     const s = this.projectInView(p);
     const r = s && this.openArea();
     if (!s || !r) return null;
-    return s.x - mx >= r.left && s.x + mx <= r.right && s.y - my >= r.top && s.y <= r.bottom ? s : null;
+    return labelFits({ left: s.x - mx, right: s.x + mx, top: s.y - my, bottom: s.y }, r, r.covers) ? s : null;
   }
 
-  private areaKept: { frame: number; area: { left: number; right: number; top: number; bottom: number } } | null = null;
-  /** The canvas less the side panels shown over it (the palette, the inspector), read once a frame. */
-  private openArea(): { left: number; right: number; top: number; bottom: number } | null {
+  private areaKept: { frame: number; area: ScreenRect & { covers: ScreenRect[] } } | null = null;
+  /**
+   * The canvas less the bars and side panels shown over its edges (the top bar, the status bar, the palette, the
+   * inspector), and the panels floating over what is left (the tool bar, its hint line, the level strip: `covers`),
+   * read once a frame.
+   */
+  private openArea(): (ScreenRect & { covers: ScreenRect[] }) | null {
     const r = this.viewRect();
     if (!r) return null;
     const frame = this.scene.getEngine().frameId;
     if (this.areaKept?.frame === frame) return this.areaKept.area;
-    let left = r.left;
-    let right = r.right;
+    let { left, right, top, bottom } = r;
+    const covers: ScreenRect[] = [];
     if (typeof document !== 'undefined') {
-      const pal = document.getElementById('ed-palette');
-      const side = document.getElementById('ed-right');
-      if (pal && pal.offsetParent !== null) left = Math.max(left, pal.getBoundingClientRect().right);
-      if (side && side.offsetParent !== null) right = Math.min(right, side.getBoundingClientRect().left);
+      // (Shown, and with a size: a hidden bar or an empty hint line covers nothing.)
+      const shown = (id: string): DOMRect | null => {
+        const el = document.getElementById(id);
+        const c = el && el.getClientRects().length ? el.getBoundingClientRect() : null;
+        return c && c.width > 0 && c.height > 0 ? c : null;
+      };
+      const pal = shown('ed-palette');
+      const side = shown('ed-right');
+      const bar = shown('ed-top');
+      const foot = shown('ed-bottom');
+      if (pal) left = Math.max(left, pal.right);
+      if (side) right = Math.min(right, side.left);
+      if (bar) top = Math.max(top, bar.bottom);
+      if (foot) bottom = Math.min(bottom, foot.top);
+      for (const id of VIEW_COVER_IDS) {
+        const c = shown(id);
+        if (c) covers.push({ left: c.left, right: c.right, top: c.top, bottom: c.bottom });
+      }
     }
-    const area = { left, right, top: r.top, bottom: r.bottom };
+    const area = { left, right, top, bottom, covers };
     this.areaKept = { frame, area };
     return area;
   }

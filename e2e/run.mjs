@@ -3,10 +3,14 @@
 // Usage: pnpm build && pnpm e2e   (pnpm e2e:changed: the flows e2e/flowMap.mjs maps your changes to)
 //   E2E_ONLY=a,b (those flows), E2E_SHARD=i/n (one of n shards balanced by e2e/timings.json),
 //   E2E_RETRIES=1 (a failed flow runs again; passing then it's FLAKY, not a failure), E2E_TIMINGS_OUT=file
-//   (per-flow seconds), E2E_UPDATE_BASELINES=1 (visual flow: new pictures).
+//   (per-flow seconds), E2E_UPDATE_BASELINES=1 (visual flow: new pictures), E2E_FLOW_LIMIT=seconds (one attempt of a
+//   flow may run that long, 0 for ever; by default six times its time in e2e/timings.json, 40 minutes at least),
+//   E2E_FLOW_IDLE=seconds (an attempt with no check for that long is ended, 0 never; by default 15 minutes),
+//   E2E_THROTTLE=2 (every page's CPU slowed that many times: a flow as a slow CI runner has it).
 // Flows that need determinism open pages with ?test=1 (fixed sim seed, seeded MapMaker ids; &god=1 an
 // invulnerable player): see packages/client/src/testMode.ts. Wait on conditions, not fixed sleeps
 // (tools/ci/lint-e2e-waits.mjs).
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -16,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium, devices } from 'playwright';
 import { CHARACTER_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS } from './flowMap.mjs';
-import { assignShards, loadTimings } from './shards.mjs';
+import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
 import { FLICKER_LIMITS, analyseFrames, frameStats, summary as flickerSummary } from './flicker.mjs';
 
@@ -56,6 +60,8 @@ const launchOpts = (opts) => (CHROMIUM ? { ...opts, executablePath: CHROMIUM } :
 const procs = [];
 /** CI renders in software on a shared runner, several times slower than a desk: every wait stretches there. */
 const SLOW = process.env.CI ? 3 : 1;
+/** E2E_THROTTLE=n: every page's CPU slowed n times by the browser (Chromium's own throttle), to see a flow as a slow CI runner has it. */
+const THROTTLE = Number(process.env.E2E_THROTTLE) || 0;
 const T = (ms) => ms * SLOW;
 let failures = 0;
 /**
@@ -122,6 +128,39 @@ async function holdBots(page) {
 }
 
 /**
+ * Split screen: the second player's order, quick-chat and ping wheels as the page has them: which one the input has
+ * open and which are shown, the one shown inside their view and their HUD's own, its entries and pick and the words in
+ * its middle; any wheel of the first player's that is up; both players' squads and their panels' order lines.
+ */
+const seatWheels = (page) =>
+  page.evaluate(() => {
+    const seat = window.__couch.seats[0];
+    const w = seat.wheels();
+    const huds = [...document.querySelectorAll('#hud')];
+    const box = huds[1].getBoundingClientRect();
+    const inside = (el) => { const r = el.getBoundingClientRect(); return r.height > 40 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1; };
+    const shown = ['order', 'chat', 'ping'].filter((k) => w[k].shown);
+    const one = shown.length === 1 ? w[shown[0]] : null;
+    const ring = one?.el.querySelector('.ww-ring');
+    return {
+      open: w.open,
+      shown,
+      on: w.on,
+      inside: !!ring && inside(ring),
+      mine: !!one && one.el.parentElement === huds[1],
+      entries: one ? [...one.el.querySelectorAll('.ww-item')].map((it) => `${it.querySelector('b').textContent}${it.classList.contains('empty') ? ' (dimmed)' : ''}${it.classList.contains('held') ? ' (now)' : ''}`) : [],
+      picked: one?.picked ?? null,
+      centre: one?.el.querySelector('.ww-centre')?.innerText.replace(/\s+/g, ' ').trim() ?? '',
+      first: ['weapon-wheel', 'order-wheel', 'chat-wheel', 'ping-wheel'].filter((id) => huds[0].querySelector(`:scope > #${id}`)?.hidden === false),
+      squads: [window.__cs.squad().hud, seat.squadHud.current].map((q) => q && { leader: q.leader, order: q.order }),
+      orders: huds.map((h) => h.querySelector(':scope > #squad-hud #squad-order b')?.textContent ?? ''),
+    };
+  });
+/** The test controller's right stick at entry `i` of a wheel's `n` (clockwise from the top; n 0: let go), and its d-pad up held or let go. */
+const padStick = (page, i, n) => page.evaluate(([i, n]) => { const a = n ? (i / n) * Math.PI * 2 : 0; window.__pad.axes[2] = n ? Math.sin(a) : 0; window.__pad.axes[3] = n ? -Math.cos(a) : 0; }, [i, n]);
+const padUp = (page, on) => page.evaluate((on) => { const b = window.__pad.buttons[12]; b.pressed = on; b.value = on ? 1 : 0; }, on);
+
+/**
  * After a flow moves an actor in the match: wait until this page draws it there. Shots and blows are lag
  * compensated (the match rewinds targets to the tick your screen showed when you fired, up to 300 ms), so a
  * swing sent before your screen caught up with the move is aimed at where the actor was: on a slow page it
@@ -177,6 +216,7 @@ async function until(pred, ms) {
 }
 
 function start(cmd, args, env = {}) {
+  if (leftBehind()) throw new Error(GIVEN_UP);
   // Own process group, so stopping it also stops pnpm's children (vite, tsx).
   const p = spawn(cmd, args, { env: { ...process.env, ...env }, stdio: 'ignore', detached: true });
   procs.push(p);
@@ -192,7 +232,24 @@ let currentFlow = 'setup';
 /** The failed checks of the flow attempt running now (for the flaky report). */
 let attemptFails = [];
 
+/**
+ * The flow attempt the running code belongs to, and the one the run is on now. They differ for an attempt given up on
+ * (runBounded: past its limit and still not ended with its browser closed), whose last steps may run on beside the
+ * next flow: its checks count for nothing there, and it starts nothing new.
+ */
+const attemptOf = new AsyncLocalStorage();
+let attemptLive = null;
+const leftBehind = () => {
+  const mine = attemptOf.getStore();
+  return !!mine && mine !== attemptLive;
+};
+const GIVEN_UP = 'this attempt of the flow was given up on (past its limit)';
+/** When the live attempt last made a check (runBounded: a flow with none for E2E_FLOW_IDLE seconds has stopped). */
+let lastCheckAt = Date.now();
+
 function check(cond, message) {
+  if (leftBehind()) return console.log(`LATE ${cond ? 'PASS' : 'FAIL'} (${attemptOf.getStore().name}, given up on) ${message}`);
+  lastCheckAt = Date.now();
   console.log(`${cond ? 'PASS' : 'FAIL'} ${message}`);
   if (cond) return;
   failures++;
@@ -221,6 +278,19 @@ async function playWithoutMouse(page) {
     if (document.pointerLockElement) document.exitPointerLock();
     window.__cs.input.setTouchEngaged(true);
   });
+}
+
+/**
+ * The split screen flows' way into play: touch play (playWithoutMouse), then the page in play with its menu away; true
+ * once it is. Not a click: a click takes the mouse, and a page of two views holding it is the flood above at its
+ * worst. On a slow runner `splitscreen3` stopped answering right after its click and sat until its job ran out of time
+ * (train run 49026681606, shard 4, 2026-12-12), and where the click's lock never came the first player was not in
+ * play and their ping was never sent ("pings with two players", red on several branches that day). Only a step that
+ * checks the pause itself takes the real mouse, for that step: a controller's Menu pauses by letting the mouse go.
+ */
+async function splitPlay(page) {
+  await playWithoutMouse(page);
+  return page.waitForFunction(() => window.__cs.input.locked && document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
 }
 
 async function fight(page, tap = false) {
@@ -974,6 +1044,9 @@ async function editoruxFlow(browser) {
   await page.hover('[data-tool="scenario:pad"]');
   const tip = await page.evaluate(() => ({ text: document.getElementById('ed-pal-tip')?.textContent ?? '', shown: !document.getElementById('ed-pal-tip')?.hidden }));
   check(tip.text.includes('Jump Pad') && tip.shown, `hovering a piece shows its name (${JSON.stringify(tip)})`);
+  // One box, not two: the menu's tooltip (it shows every data-tip on the page) keeps off a card that has its own.
+  const menuTip = await page.evaluate(() => [...document.querySelectorAll('.tip-card')].filter((c) => !c.hidden).map((c) => c.textContent.slice(0, 40)));
+  check(menuTip.length === 0, `and only the palette's own card shows over it (${JSON.stringify(menuTip)})`);
   // Fits at 1280×720 without sideways scrolling.
   await page.setViewportSize({ width: 1280, height: 720 });
   await frames(page, 3);
@@ -5335,6 +5408,20 @@ async function editorshellFlow(browser) {
   // ---- Play test's ▾ menu: the bots and their skill; Esc closes it.
   await page.click('#ed-play-more');
   const play = await page.evaluate(() => ({ open: !document.getElementById('ed-play-menu').hidden, bots: !!document.getElementById('ed-bots')?.offsetParent, skill: !!document.getElementById('ed-skill')?.offsetParent }));
+  // Bots: Auto by default (alone while the map has one spawn point, three bots once it has two); a number is used as it is.
+  const auto = await page.evaluate(() => {
+    const spawns = window.__editor.doc.entities.filter((e) => e.kind === 'spawn').length;
+    const sel = document.getElementById('ed-bots');
+    const line = () => document.getElementById('ed-play-line').textContent;
+    const first = { value: sel.value, line: line() };
+    sel.value = '2';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    const two = line();
+    sel.value = 'auto';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return { spawns, first, two, back: line() };
+  });
+  check(auto.first.value === 'auto' && (auto.spawns >= 2 ? /you and 3 bots \(Auto\)/ : /you alone \(Auto: the map has/).test(auto.first.line) && /you and 2 bots, skill/.test(auto.two) && auto.back === auto.first.line, `Play test's bots are on Auto, saying who plays; a number is used as it is (${JSON.stringify(auto)})`);
   await page.keyboard.press('Escape');
   const playClosed = await page.evaluate(() => document.getElementById('ed-play-menu').hidden);
   check(play.open && play.bots && play.skill && playClosed, `Play test's ▾ holds the bots and their skill, Esc closes it (${JSON.stringify(play)}, closed ${playClosed})`);
@@ -5746,7 +5833,11 @@ async function editoradaptFlow(browser) {
           const r = q.kind === 'block' && q.material && typeof q.material === 'object' ? q.material.role : q.kind;
           roles[r] = (roles[r] ?? 0) + 1;
         }
-        return [{ id: p.id, x: (p.x * 2 + (p.bay?.[0] ?? 0) - 1) * 4, z: (p.y * 2 + (p.bay?.[1] ?? 0) - 1) * 4, pz: p.z, building: d.building, parts: d.parts.length, tilted: d.parts.filter((q) => q.pitch || q.roll).length, roles }];
+        // (What stands on the roof slab in the walls' material: a flat roof's parapet, a gable's or a lean-to's courses.)
+        const level = (q, role) => q.kind === 'block' && !q.pitch && !q.roll && q.material?.role === role;
+        const slabTop = Math.max(0, ...d.parts.filter((q) => level(q, 'roof')).map((q) => q.position[1] + q.size[1]));
+        const overRoof = d.parts.filter((q) => level(q, 'stone') && q.position[1] >= slabTop - 0.01).length;
+        return [{ id: p.id, x: (p.x * 2 + (p.bay?.[0] ?? 0) - 1) * 4, z: (p.y * 2 + (p.bay?.[1] ?? 0) - 1) * 4, pz: p.z, building: d.building, parts: d.parts.length, tilted: d.parts.filter((q) => q.pitch || q.roll).length, roles, overRoof }];
       }),
     );
 
@@ -5768,7 +5859,8 @@ async function editoradaptFlow(browser) {
   await page.selectOption('#ed-bld-roof', 'gable');
   await settle();
   house = (await buildings()).find((b) => b.id === house.id);
-  check(house.building.roof === 'gable' && house.roles.roof > 4 && house.tilted >= 2, `Gable: a solid wedge over the house, courses and tilted skins (${JSON.stringify(house.roles)}, ${house.tilted} tilted)`);
+  // (MapMaker 3.0: the wedge's courses show at the gable ends, so they are wall: the walls' material, under skins in the roof's.)
+  check(house.building.roof === 'gable' && house.overRoof > 4 && house.roles.roof >= 3 && house.tilted >= 2, `Gable: a solid wedge over the house, courses in the walls' material under tilted skins in the roof's (${JSON.stringify(house.roles)}, ${house.overRoof} courses, ${house.tilted} tilted)`);
   await select(null);
   await houseView();
   await shot('after-roof');
@@ -6018,6 +6110,36 @@ async function editoradaptFlow(browser) {
   for (let i = 0; i < 2; i++) await page.keyboard.press('Control+z');
   await page.evaluate(() => window.__editor.setLevel(0, true));
 
+  // (v68) Plinth: the building card raises a building on a base, steps at its ways out; None brings it down again.
+  const plinthId = await page.evaluate(() => {
+    const ed = window.__editor;
+    const pc = (ed.doc.setPieces ?? []).filter((p) => ed.pieceDef(p.piece)?.building).at(-1);
+    ed.setSelection({ tiles: [], entities: [], setPieces: [pc.id] });
+    return pc.id;
+  });
+  const plinthOf = () =>
+    page.evaluate((id) => {
+      const ed = window.__editor;
+      const pc = ed.doc.setPieces.find((p) => p.id === id);
+      const def = ed.pieceDef(pc.piece);
+      return { plinth: def.building.plinth ?? 0, lift: pc.lift ?? 0, low: def.footprint.levels[0], checks: document.getElementById('ed-bld-checks')?.textContent ?? '' };
+    }, plinthId);
+  await page.waitForSelector('#ed-bld-plinth');
+  const plinth0 = await plinthOf();
+  await page.selectOption('#ed-bld-plinth', '0.5');
+  await page.waitForFunction((id) => window.__editor.pieceDef(window.__editor.doc.setPieces.find((p) => p.id === id).piece).building.plinth === 0.5, plinthId);
+  await page.waitForSelector('#ed-bld-plinth');
+  const plinth1 = await plinthOf();
+  check(plinth0.plinth === 0 && plinth1.plinth === 0.5 && Math.abs(plinth1.lift - plinth0.lift - 0.5) < 1e-6 && plinth1.low === -1 && /Walkable/.test(plinth1.checks), `the card's Plinth raises the building half a metre on its base, still walkable (${JSON.stringify({ plinth0, plinth1 })})`);
+  await look([70, 6, 44], [58, 1, 60]);
+  await shot('after-plinth');
+  await page.selectOption('#ed-bld-plinth', '');
+  await page.waitForFunction((id) => !window.__editor.pieceDef(window.__editor.doc.setPieces.find((p) => p.id === id).piece).building.plinth, plinthId);
+  const plinth2 = await plinthOf();
+  check(plinth2.plinth === 0 && Math.abs(plinth2.lift - plinth0.lift) < 1e-6, `Plinth: None puts it back on the ground (${JSON.stringify(plinth2)})`);
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Control+z');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+
   // ---- Supports: a room drawn on Level 1 over open ground (x 40.. no: x -40..-28, z -12..-4) stands on posts.
   refused = await build([{ part: 'room', level: 1, from: [-38, -10], to: [-30, -6] }]);
   check(refused.length === 0, `a room on Level 1 over open ground (${refused.join('; ')})`);
@@ -6242,7 +6364,7 @@ async function editorwallsFlow(browser) {
   await settle();
   doors = await played();
   check(doors.some((d) => d.id === oak.id && !d.auto && !d.locked && d.style === 'oak'), `Opened by pressing E: the door waits for E (${JSON.stringify(doors)})`);
-  check(/Logic names it: Door in Building \(north side of/.test(await cardText()), 'the card says what the rules call the door');
+  { const t = await cardText(); check(/Logic names it: Door in Building \(south side of/.test(t), `the card says what the rules call the door (${(t.match(/Logic names it[^)]*\)/) ?? [t.slice(0, 200)])[0]})`); }
   await shot('after-door-kind');
   // A button on the map, then "Opened by: a button": the card writes the rule and locks the door.
   const buttonId = await page.evaluate(() => {
@@ -9012,7 +9134,10 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
     window.__editor.setLevel(1);
   });
   await settle();
-  const off = await at(32, 4, -16);
+  // A spot in the view, over open ground. (This was (32, 4, -16), which lies outside the window with this camera: the
+  // pointer left the window and the card went on describing where it had been. Out of the window there is no card
+  // now: checked below.)
+  const off = await at(2, 4, -20);
   await page.mouse.move(off.x, off.y);
   await settle();
   // A ghost's meshes (a prop's model loads in after its node is made) and whether they're all tinted red.
@@ -9035,9 +9160,9 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
     await frames(page, 3);
     return page.evaluate(read, name);
   };
-  const spawnWhy = await page.evaluate(() => ({ cls: document.getElementById('ed-tip').className, text: document.getElementById('ed-tip').textContent, shown: !document.getElementById('ed-tip').hidden, onTerrain: window.__editor.hoverOnTerrain, status: document.getElementById('ed-target').textContent }));
+  const spawnWhy = await page.evaluate((p) => ({ under: document.elementFromPoint(p.x, p.y)?.id, cls: document.getElementById('ed-tip').className, text: document.getElementById('ed-tip').textContent, shown: !document.getElementById('ed-tip').hidden, onTerrain: window.__editor.hoverOnTerrain, status: document.getElementById('ed-target').textContent }), off);
   const spawnGhost = await ghostState('spawn_ghost', true);
-  check(!spawnWhy.onTerrain && spawnWhy.shown && /tone-bad/.test(spawnWhy.cls) && spawnWhy.text.includes('✗ No floor under it') && spawnWhy.text.includes("Can't be placed here") && /^Spawn point can't be placed here: no floor under it/.test(spawnWhy.status) && spawnGhost.shown && spawnGhost.red, `a spawn over nothing is refused: a red ghost, "No floor under it" beside the pointer and on the status line (${JSON.stringify(spawnWhy)}; ghost ${JSON.stringify(spawnGhost)})`);
+  check(spawnWhy.under === 'view' && !spawnWhy.onTerrain && spawnWhy.shown && /tone-bad/.test(spawnWhy.cls) && spawnWhy.text.includes('✗ No floor under it') && spawnWhy.text.includes("Can't be placed here") && /^Spawn point can't be placed here: no floor under it/.test(spawnWhy.status) && spawnGhost.shown && spawnGhost.red, `a spawn over nothing is refused: a red ghost, "No floor under it" beside the pointer and on the status line (${JSON.stringify(spawnWhy)}; ghost ${JSON.stringify(spawnGhost)})`);
   await shot('spawn-why');
   const spawnsBefore = (await doc()).entities.filter((e) => e.kind === 'spawn').length;
   const revBefore = await page.evaluate(() => window.__editor.history.revision);
@@ -9045,13 +9170,23 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
   await settle();
   const spawnsAfter = (await doc()).entities.filter((e) => e.kind === 'spawn').length;
   check(spawnsAfter === spawnsBefore && (await page.evaluate(() => window.__editor.history.revision)) === revBefore, `the click over nothing places no spawn (${spawnsBefore} → ${spawnsAfter})`);
+  // The pointer out of the window (past its right edge): its card goes with it (the house walkthrough, 2026-12-12: it
+  // stayed, describing where the pointer had been) and comes back with the pointer.
+  const cardState = () => page.evaluate(() => ({ shown: !document.getElementById('ed-tip').hidden, at: window.__editor.pointerAt }));
+  await page.mouse.move(page.viewportSize().width + 200, off.y);
+  await settle();
+  const cardOut = await cardState();
+  await page.mouse.move(off.x, off.y);
+  await settle();
+  const cardBack = await cardState();
+  check(!cardOut.shown && cardOut.at === null && cardBack.shown && !!cardBack.at, `the pointer out of the window takes its card with it, and back in the view the card is back (${JSON.stringify(cardOut)}, ${JSON.stringify(cardBack)})`);
   // A prop over nothing the same way; over the ground on Ground its ghost is its own colour again.
   await page.evaluate(() => {
     window.__editor.setTool({ kind: 'prop', model: 'kit.drum.steel' });
     window.__editor.setLevel(1);
   });
   await settle();
-  // Nearer the middle of the view (the spawn's spot can be under the right-hand panel).
+  // Another spot in the view (the pointer moves there from the spawn's).
   const offProp = await at(6, 4, -20);
   await page.mouse.move(off.x, off.y);
   await settle();
@@ -9073,6 +9208,29 @@ async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
   const okGhost = await ghostState('propGhost');
   check(okGhost.shown && !okGhost.red, `over a floor the ghost is its own colour again (${JSON.stringify(okGhost)})`);
   await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  // Select lights the piece under the pointer, and nothing once the pointer is over a panel or out of the window (the
+  // house walkthrough, 2026-12-12: a frame stayed lit where the pointer had left the map).
+  const lit = () => page.evaluate(() => window.__editor.view.scene.meshes.filter((m) => m.name.startsWith('pickHi') && m.isEnabled()).length);
+  const onPiece = await at(-4, 0.2, -12);
+  await page.mouse.move(onPiece.x - 2, onPiece.y);
+  await page.mouse.move(onPiece.x, onPiece.y);
+  await settle();
+  const litOn = await lit();
+  const dock = await page.evaluate(() => {
+    const r = document.getElementById('ed-right').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.move(dock.x, dock.y);
+  await settle();
+  const litPanel = await lit();
+  await page.mouse.move(onPiece.x, onPiece.y);
+  await settle();
+  const litBack = await lit();
+  await page.mouse.move(page.viewportSize().width + 200, onPiece.y);
+  await settle();
+  const litOut = await lit();
+  check(litOn > 0 && litPanel === 0 && litBack > 0 && litOut === 0, `Select lights the piece under the pointer, and nothing over a panel or out of the window (lit: ${litOn}, over the dock ${litPanel}, back ${litBack}, out of the window ${litOut})`);
+  await page.mouse.move(onFloor.x, onFloor.y);
 
   // The live budget bar: Props goes up by one with a prop and back with undo.
   const bar = () =>
@@ -9551,9 +9709,10 @@ async function offlineFlow(browser) {
   await page.click('.opt-row:has-text("Reduce flashing") .switch');
   const calmOn = await page.evaluate(() => localStorage.getItem('tiletrigger.reduceFlashing'));
   check(calmDefault === true && calmOff === '0' && calmOn === '1', `Accessibility: Reduce flashing is on at first and its switch saves (${JSON.stringify({ calmDefault, calmOff, calmOn })})`);
-  // Combat accessibility (game/combatPrefs.ts): Aim hold/toggle and Camera shake, saved; vibration only where the browser can rumble a controller.
-  const combatDefault = await page.evaluate(() => ({ aim: document.getElementById('opt-aim-mode')?.value, shake: document.getElementById('opt-camera-shake')?.value }));
+  // Combat accessibility (game/combatPrefs.ts): Aim hold/toggle, Crouch toggle/hold and Camera shake, saved; vibration only where the browser can rumble a controller.
+  const combatDefault = await page.evaluate(() => ({ aim: document.getElementById('opt-aim-mode')?.value, shake: document.getElementById('opt-camera-shake')?.value, crouch: document.getElementById('opt-crouch-mode')?.value }));
   await page.selectOption('#opt-aim-mode', 'toggle');
+  await page.selectOption('#opt-crouch-mode', 'hold');
   await page.selectOption('#opt-camera-shake', 'reduced');
   const combatSaved = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.combat') ?? '{}'));
   const vibration = await page.evaluate(() => ({ row: !!document.getElementById('opt-vibration'), can: typeof Gamepad !== 'undefined' && ('vibrationActuator' in Gamepad.prototype || 'hapticActuators' in Gamepad.prototype) }));
@@ -9566,15 +9725,17 @@ async function offlineFlow(browser) {
   const combatKept = await page.evaluate(() => ({
     aim: document.getElementById('opt-aim-mode')?.value,
     shake: document.getElementById('opt-camera-shake')?.value,
+    crouch: document.getElementById('opt-crouch-mode')?.value,
     vibration: document.getElementById('opt-vibration')?.checked ?? null,
     rows: [...document.querySelectorAll('.opt-row')].filter((r) => r.offsetParent).map((r) => r.querySelector('.opt-label, span, label')?.textContent?.trim() ?? ''),
   }));
   await page.screenshot({ path: `${ARTIFACTS}/options-accessibility.png` });
-  check(combatKept.aim === 'toggle' && combatKept.shake === 'reduced' && combatKept.vibration === (vibration.row ? false : null) && /Reduce flashing/.test(combatKept.rows.join('|')), `Accessibility: Aim, Camera shake and Controller vibration are kept across a reload, beside Reduce flashing (${JSON.stringify(combatKept)})`);
+  check(combatKept.aim === 'toggle' && combatKept.shake === 'reduced' && combatKept.crouch === 'hold' && combatKept.vibration === (vibration.row ? false : null) && /Reduce flashing/.test(combatKept.rows.join('|')), `Accessibility: Aim, Crouch, Camera shake and Controller vibration are kept across a reload, beside Reduce flashing (${JSON.stringify(combatKept)})`);
   if (vibration.row) await page.click('.opt-row:has-text("Controller vibration") .switch');
   await page.selectOption('#opt-aim-mode', 'hold');
+  await page.selectOption('#opt-crouch-mode', 'toggle');
   await page.selectOption('#opt-camera-shake', 'full');
-  check(combatDefault.aim === 'hold' && combatDefault.shake === 'full' && combatSaved.aim === 'toggle' && combatSaved.shake === 'reduced' && vibration.row === vibration.can, `Accessibility: Aim (hold) and Camera shake (full) save; Controller vibration shows only where the browser can rumble (${JSON.stringify({ combatDefault, combatSaved, vibration })})`);
+  check(combatDefault.aim === 'hold' && combatDefault.crouch === 'toggle' && combatDefault.shake === 'full' && combatSaved.aim === 'toggle' && combatSaved.crouch === 'hold' && combatSaved.shake === 'reduced' && vibration.row === vibration.can, `Accessibility: Aim (hold), Crouch (toggle) and Camera shake (full) save; Controller vibration shows only where the browser can rumble (${JSON.stringify({ combatDefault, combatSaved, vibration })})`);
   await page.keyboard.press('Escape');
   // The main menu in three groups (owner, 2026-12-01: "Play make collect"): Play (Play, Story, Quick Play, Local,
   // Online), Make (MapMaker), Collect (Characters, Armory: Character Select, and Back returns here). Options and Profile
@@ -17641,9 +17802,9 @@ async function frameStrip(frames, every = 4, cols = 5) {
  * Then a second scene by day (FLASHING_DAY: flashing-day-<first moment>.json), for the bright moments daylight makes: sprinting out
  * of a lit tunnel into the day, turning round and sprinting back in; the hit camera kick on the tunnel's daylight edge.
  *
- * Five flows (FLASHING_PARTS), each under 5 min on CI (a moment is 35-100 s drawn in software), so a retry fits a
- * shard: each makes the scenes its moments need and plays just those. A new moment goes in the shortest part
- * (e2e/timings.json).
+ * Its flows (FLASHING_PARTS) are each meant to stay under 5 min on CI (a moment is 35-100 s drawn in software, and
+ * 85-170 s with two views), so a retry fits a shard: each makes the scenes its moments need and plays just those. A
+ * new moment goes in the shortest part (e2e/timings.json).
  */
 /**
  * The view as drawn at full size on the next frame (the page's clock moved on one frame to draw it), as { px, w, h }
@@ -17713,8 +17874,11 @@ const FLASHING_PARTS = {
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
   flashing6: { dayNoUbo: ['clouds', 'cloudsun'], night: ['farblast'] },
-  // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.)
-  flashingSplit: { splitNight: ['blast', 'muzzle', 'arc', 'fight'], splitDay: ['lowhealth', 'turns'] },
+  // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
+  // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
+  flashingSplit: { splitNight: ['blast', 'muzzle'] },
+  flashingSplit2: { splitNight: ['arc', 'fight'] },
+  flashingSplit3: { splitDay: ['lowhealth', 'turns'] },
 };
 
 /**
@@ -18517,6 +18681,12 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
   });
   if (scene) check(scene.made(made), `MapMaker makes ${scene.what} (${JSON.stringify(made)})`);
   else check(made.ok && made.sky === 'night', `MapMaker makes the check's night scene: two dark rooms (one with a red alarm light blinking 4 times a second), an Arc Turret, an electric fence, six pickups, two pairs of portals (one white), two areas of light, a light-gravity zone, a jump pad and three physics barrels (${JSON.stringify(made)})`);
+  // Three bots, chosen (Play test's Auto gives none on a map with one spawn point, and the moments need them: playTestBots.ts).
+  await page.evaluate(() => {
+    const sel = document.getElementById('ed-bots');
+    sel.value = '3';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   await page.keyboard.press('F5');
   const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false);
   check(playing, 'the scene plays (MapMaker TEST)');
@@ -20860,8 +21030,9 @@ async function splitscreenFlow(browser) {
 }
 
 /**
- * Split screen, the second part (the flow was past six minutes; each match here is its own page): Classes, Fireteams
- * and pings, Capture the Flag's HUD, the menu's entry, one seat. The third part is splitscreen3.
+ * Split screen, the second part (the flow was past six minutes; each match here is its own page): Classes, Capture
+ * the Flag's HUD, the menu's entry, one seat. The third part is splitscreen3; Fireteams and pings are splitscreen4,
+ * the second player's Use splitscreen5.
  */
 async function splitscreen2Flow(browser) {
   const pics = process.env.SPLIT_PICS;
@@ -20905,65 +21076,6 @@ async function splitscreen2Flow(browser) {
     await page.waitForFunction(() => document.querySelectorAll('#hud')[1]?.querySelector(':scope > #class-menu')?.hidden === false, null, { timeout: T(10000) }).catch(() => {});
     const again = (await menus()).map((m) => m?.open ?? null);
     check(label === 'Change class (Player 2)' && again[0] === false && again[1] === true && errs.length === 0, `paused by the second player, Change class is theirs and opens their class screen only (${JSON.stringify({ label, again, errs })})`);
-    await context.close();
-  }
-  // Fireteams with two players: each has their own squad panel in their view, and their team's pings as markers in
-  // their own view (the second player pings with a tap of d-pad up).
-  {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-    const page = await context.newPage();
-    livePages.add(page);
-    const errs = [];
-    page.on('pageerror', (e) => errs.push(e.message));
-    await page.addInitScript(() => {
-      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
-      window.__pad = pad;
-      navigator.getGamepads = () => [pad, null, null, null];
-      // (Sandgate, 8 a side: the arena is too small for squads.)
-      localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 14, skill: 'easy', scoreLimit: 0, minutes: 20, scoreAuto: false, timeAuto: false, teams: [8, 8], fireteams: true, squadSize: 4 }));
-    });
-    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester`);
-    await page.click('#nav-split');
-    await page.waitForSelector('#arcade-start', { timeout: T(30000) });
-    await page.click('#arcade-start');
-    const up = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.seat.local?.alive && document.querySelectorAll('#hud > #squad-hud:not([hidden])').length === 2, null, { timeout: T(180000) }).then(() => true, () => false);
-    const panels = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h, i) => {
-      const box = h.getBoundingClientRect();
-      const el = h.querySelector(':scope > #squad-hud');
-      const r = el?.getBoundingClientRect();
-      const me = i === 0 ? window.__cs.hud.name(window.__cs.slot) : window.__couch.seats[0].seat.hud.name(window.__couch.seats[0].slot);
-      const mates = [...(el?.querySelectorAll('.sq-mates > *') ?? [])].map((c) => c.textContent.trim());
-      return { shown: !!el && !el.hidden, inside: !!r && r.height > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1, order: el?.querySelector('#squad-order b')?.textContent ?? '', mates: mates.length, self: mates.some((m) => m.includes(me)), me };
-    }));
-    check(up && panels.length === 2 && panels.every((p) => p.shown && p.inside && p.order && p.mates > 0 && !p.self) && panels[0].me !== panels[1].me, `Fireteams with two players: each has their own squad panel inside their view, with their squadmates and not themselves (${JSON.stringify(panels)})`);
-    if (pics) await page.screenshot({ path: `${pics}/splitscreen-squads.png` });
-    // Pings: the second player's (d-pad up) is a marker in their view, and in the first player's only if they are teammates; then the first player's.
-    const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
-    await page.mouse.click(640, 180);
-    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
-    const mates = await page.evaluate(() => window.__cs.hud.team(window.__cs.slot)?.id === window.__cs.hud.team(window.__couch.seats[0].slot)?.id);
-    // (A ping lasts six seconds and a frame here can take one: each ping's markers are read in the page, the frame they are up.)
-    const pinged = (from, ms) => page.evaluate(([from, mates, ms]) => new Promise((done) => {
-      const until = Date.now() + ms;
-      const look = () => {
-        const lists = [window.__cs.pings(), window.__couch.seats[0].pings.list].map((l) => l.filter((p) => p.from === from).length);
-        const slots = [window.__cs.slot, window.__couch.seats[0].slot];
-        const marks = [...document.querySelectorAll('#hud')].map((h) => { const box = h.getBoundingClientRect(); return [...h.querySelectorAll('#ping-markers .mode-marker')].map((m) => { const r = m.getBoundingClientRect(); return { text: m.textContent.trim(), inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1 }; }); });
-        const hears = slots.map((sl) => sl === from || mates);
-        const ok = hears.every((h, i) => (h ? lists[i] === 1 && marks[i].length >= 1 && marks[i].every((m) => m.inside) : lists[i] === 0));
-        if (ok || Date.now() > until) return done({ ok, lists, marks, hears });
-        requestAnimationFrame(look);
-      };
-      look();
-    }), [from, mates, ms]);
-    const slots = await page.evaluate(() => [window.__cs.slot, window.__couch.seats[0].slot]);
-    await tap(12);
-    const theirs = await pinged(slots[1], T(15000));
-    if (pics) await page.screenshot({ path: `${pics}/splitscreen-ping.png` });
-    // (Down and up in one step: on a slow frame a pressed key counts as held, which opens the ping wheel instead.)
-    await page.evaluate(() => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyT', key: 't', bubbles: true })); });
-    const ours = await pinged(slots[0], T(15000));
-    check(theirs.ok && ours.ok && errs.length === 0, `pings with two players (${mates ? 'teammates' : 'on opposite teams'}): each player's ping is a marker in their own view, and in the other's only for a teammate; every marker inside its view (${JSON.stringify({ theirs, ours, errs })})`);
     await context.close();
   }
   // The second player's own low-health warning, minimap, objective markers and damage numbers (Capture the Flag).
@@ -21075,8 +21187,7 @@ async function splitscreen3Flow(browser) {
     await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&seats=2`);
     await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
     await holdBots(page);
-    await page.mouse.click(640, 180);
-    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    await splitPlay(page);
     const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
     const seatSlot = await page.evaluate(() => window.__couch.seats[0].slot);
     const state = () => page.evaluate(() => {
@@ -21105,18 +21216,38 @@ async function splitscreen3Flow(browser) {
     const has = (i, t) => chat.logs[i].some((l) => l.includes(t));
     check(has(0, 'hello couch') && has(1, 'hello couch') && has(0, 'team only') && has(1, 'team only') === mates && chat.inside.every(Boolean) && !chat.bars.some(Boolean), `text chat with two players (${mates ? 'teammates' : 'on opposite teams'}): a line to everyone is in both logs, a team line only in a teammate's; each log inside its own view (${JSON.stringify(chat)})`);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-chat.png` });
-    await page.mouse.click(640, 180);
-    await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    // (How long each step of the whole-map check took, in its line: on CI it has run to minutes.)
+    const laps = [];
+    let lapAt = Date.now();
+    const lap = (name) => { laps.push(`${name} ${Date.now() - lapAt}`); lapAt = Date.now(); };
+    await splitPlay(page);
+    lap('lock');
     // The whole map: each player's own, inside their own view (the second player's with a tap of View; held, View is the scoreboard).
-    const maps = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => { const box = h.getBoundingClientRect(); const el = h.querySelector(':scope > #bigmap'); const r = el.getBoundingClientRect(); return { shown: !el.hidden && r.height > 40, inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1, drawn: !el.hidden && (() => { const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return true; return false; })() }; }));
+    // (Drawn: its middle row of pixels has something in it. One row, read a few times in all: reading a whole canvas back
+    // every frame is slow where the browser draws in software.)
+    const maps = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => { const box = h.getBoundingClientRect(); const el = h.querySelector(':scope > #bigmap'); const r = el.getBoundingClientRect(); return { shown: !el.hidden && r.height > 40, inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1, drawn: !el.hidden && el.getContext('2d').getImageData(0, el.height >> 1, el.width, 1).data.some((v, i) => i % 4 === 3 && v > 0) }; }));
+    const frames = (n) => page.evaluate((n) => new Promise((r) => { const f = () => (--n > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); }), n);
+    /** The maps once player `i`'s has been drawn (it is drawn the frame after it is shown). */
+    const mapsDrawn = async (i) => {
+      let m = [];
+      for (let n = 0; n < 6; n++) {
+        await frames(2);
+        m = await maps();
+        if (m[i].drawn) break;
+      }
+      return m;
+    };
     // (A tap is told from a hold by the clock, and a frame here can outlast a tap.)
     const tapView = async (want) => {
       await page.evaluate(() => new Promise((r) => {
-        // (The page's clock goes 30 ms a frame while the button is down, however long the frames really are.)
-        const real = performance.now;
-        const at = real.call(performance);
+        // (The controller's clock goes 30 ms a frame while the button is down, however long the frames really are.
+        // Its own clock, `padClock`: with the page's stepped instead, the game's work spread over frames, paced by
+        // the page's clock, all ran in those frames, minutes of it on CI.)
+        const input = window.__couch.seats[0].seat.input;
+        const real = input.padClock;
+        const at = performance.now();
         let frames = 0;
-        performance.now = () => at + frames * 30;
+        input.padClock = () => at + frames * 30;
         const b = window.__pad.buttons[8];
         b.pressed = true;
         b.value = 1;
@@ -21124,7 +21255,7 @@ async function splitscreen3Flow(browser) {
           frames++;
           if (frames === 3) { b.pressed = false; b.value = 0; }
           if (frames < 6) return requestAnimationFrame(step);
-          performance.now = real;
+          input.padClock = real;
           r();
         };
         requestAnimationFrame(step);
@@ -21132,17 +21263,96 @@ async function splitscreen3Flow(browser) {
       return page.waitForFunction((w) => !window.__couch.seats[0].bigMap.hidden === w, want, { timeout: T(10000) }).then(() => true, () => false);
     };
     const opened = await tapView(true);
-    await page.waitForFunction(() => { const el = window.__couch.seats[0].bigMap; const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return true; return false; }, null, { timeout: T(10000) }).catch(() => {});
-    const m1 = await maps();
+    lap('tap');
+    const m1 = await mapsDrawn(1);
+    lap('drawn');
     await page.keyboard.press('KeyM');
     await page.waitForFunction(() => !document.getElementById('bigmap').hidden, null, { timeout: T(10000) }).catch(() => {});
-    await page.waitForFunction(() => { const el = document.getElementById('bigmap'); const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return true; return false; }, null, { timeout: T(10000) }).catch(() => {});
-    const m2 = await maps();
+    lap('M');
+    const m2 = await mapsDrawn(0);
+    lap('drawn');
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-maps.png` });
     const shut = await tapView(false);
+    lap('tap');
     await page.keyboard.press('KeyM');
     const m3 = await maps();
-    check(opened && m1[1].shown && m1[1].inside && m1[1].drawn && !m1[0].shown && m2[0].shown && m2[0].inside && m2[0].drawn && m2[1].shown && shut && !m3[0].shown && !m3[1].shown, `the whole map with two players: a tap of View opens the second player's in their view, M the first player's in theirs, and each puts their own away (${JSON.stringify({ opened, m1, m2, shut, m3 })})`);
+    lap('M');
+    check(opened && m1[1].shown && m1[1].inside && m1[1].drawn && !m1[0].shown && m2[0].shown && m2[0].inside && m2[0].drawn && m2[1].shown && shut && !m3[0].shown && !m3[1].shown, `the whole map with two players: a tap of View opens the second player's in their view, M the first player's in theirs, and each puts their own away (${JSON.stringify({ opened, m1, m2, shut, m3 })}; ms: ${laps.join(', ')})`);
+    // The second player's ping wheel and quick messages (no fireteam here: d-pad up held is the ping wheel). The stick
+    // points at Go here and letting go marks it; the last slice opens the quick messages, which stay up with nothing
+    // held (the middle says how), and A sends the one pointed at, with no jump.
+    await padUp(page, true);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().ping.shown, null, { timeout: T(15000) }).catch(() => {});
+    const pw = await seatWheels(page);
+    await padStick(page, 2, pw.entries.length || 7);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().ping.picked === 103, null, { timeout: T(15000) }).catch(() => {});
+    const pwPointed = await seatWheels(page);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-pingwheel.png` });
+    await padStick(page, 0, 0);
+    // (The ping is read in the page, the frame it is up: it lasts six seconds and a frame here can take one.)
+    const went = await page.evaluate(([slot, ms]) => new Promise((done) => {
+      const until = Date.now() + ms;
+      const b = window.__pad.buttons[12];
+      b.pressed = false;
+      b.value = 0;
+      const look = () => {
+        const mine = window.__couch.seats[0].pings.list.filter((p) => p.from === slot);
+        const hud = document.querySelectorAll('#hud')[1];
+        const box = hud.getBoundingClientRect();
+        const marks = [...hud.querySelectorAll('#ping-markers .mode-marker')].map((m) => { const r = m.getBoundingClientRect(); return { text: m.textContent.trim(), inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1 }; });
+        if ((mine.length && marks.length) || Date.now() > until) return done({ kinds: mine.map((p) => p.kind ?? 'mark'), marks, shown: window.__couch.seats[0].wheels().ping.shown });
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }), [seatSlot, T(15000)]);
+    check(
+      pw.open === 'ping' && pw.shown.join() === 'ping' && pw.inside && pw.mine && pw.entries.length === 7 && pw.entries[0] === 'Mark' && pw.entries[6] === 'Quick chat…' && pw.first.length === 0 && pwPointed.picked === 103 && /go/i.test(pwPointed.centre) && went.kinds.join() === 'go' && !went.shown && went.marks.length >= 1 && went.marks.every((m) => m.inside),
+      `the second player's ping wheel: d-pad up held opens it inside their view, the first player's stays shut; the stick points at Go here and letting go marks it in their view (${JSON.stringify({ pw, pointed: { picked: pwPointed.picked, centre: pwPointed.centre }, went })})`,
+    );
+    await padUp(page, true);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().ping.shown, null, { timeout: T(15000) }).catch(() => {});
+    await padStick(page, 6, 7);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().ping.picked === 99, null, { timeout: T(15000) }).catch(() => {});
+    await padStick(page, 0, 0);
+    await padUp(page, false);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().chat.shown, null, { timeout: T(15000) }).catch(() => {});
+    const cw = await seatWheels(page);
+    await padStick(page, 2, cw.entries.length || 12);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().chat.picked === 3, null, { timeout: T(15000) }).catch(() => {});
+    const cwPointed = await seatWheels(page);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-chatwheel.png` });
+    await padStick(page, 0, 0);
+    // A sends it; their height over the next frames says whether they jumped.
+    const sent = await page.evaluate((ms) => new Promise((done) => {
+      const seat = window.__couch.seats[0];
+      const until = Date.now() + ms;
+      const y0 = seat.seat.local.state.pos.y;
+      let top = y0;
+      let frames = 0;
+      const b = window.__pad.buttons[0];
+      b.pressed = true;
+      b.value = 1;
+      const look = () => {
+        frames++;
+        if (frames === 3) {
+          b.pressed = false;
+          b.value = 0;
+        }
+        top = Math.max(top, seat.seat.local.state.pos.y);
+        const said = seat.chatBox.lines().some((l) => l.text.includes('Enemy spotted!'));
+        if ((said && frames >= 12) || Date.now() > until) {
+          b.pressed = false;
+          b.value = 0;
+          return done({ said, rose: +(top - y0).toFixed(3), shown: seat.wheels().chat.shown, logs: [window.__cs.chatBox.lines().map((l) => l.text), seat.chatBox.lines().map((l) => l.text)] });
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }), T(15000));
+    check(
+      cw.open === 'chat' && cw.shown.join() === 'chat' && cw.inside && cw.mine && cw.entries.length === 12 && /A: send/.test(cw.centre) && /D-pad up: close/.test(cw.centre) && cw.first.length === 0 && cwPointed.picked === 3 && sent.said && !sent.shown && Math.abs(sent.rose) < 0.05 && sent.logs[0].some((l) => l.includes('Enemy spotted!')) === mates,
+      `the second player's quick messages: the ping wheel's last slice opens them inside their view, staying up with nothing held (the middle says how); A sends the one pointed at to their team's logs, and they don't jump (${JSON.stringify({ cw, pointed: { picked: cwPointed.picked, centre: cwPointed.centre }, sent, mates })})`,
+    );
     // A bot kills the second player; their respawn waits a minute, so there is time to watch.
     const killer = await sim(page, (m, me, slot) => {
       const seat = m.combatants().find((c) => c.slot === slot);
@@ -21180,6 +21390,683 @@ async function splitscreen3Flow(browser) {
     check(!back.free && back.following >= 0 && !up.spec.out && !up.kc[1].shown && !up.watching[1].shown && !up.cross[1] && errs.length === 0, `Y goes back to following, and once they respawn the banners go (${JSON.stringify({ back, up, errs })})`);
     await context.close();
   }
+}
+
+/**
+ * Split screen, Fireteams with two players: their squad panels, pings and the second player's order wheel. A flow of
+ * its own since 2026-12-12: inside `splitscreen2` that flow ran 491 s on CI, too long for a retry.
+ */
+async function splitscreen4Flow(browser) {
+  const pics = process.env.SPLIT_PICS;
+  // Fireteams with two players: each has their own squad panel in their view, and their team's pings as markers in
+  // their own view (the second player pings with a tap of d-pad up).
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.addInitScript(() => {
+      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      window.__pad = pad;
+      navigator.getGamepads = () => [pad, null, null, null];
+      // (Sandgate, 8 a side: the arena is too small for squads.)
+      localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 14, skill: 'easy', scoreLimit: 0, minutes: 20, scoreAuto: false, timeAuto: false, teams: [8, 8], fireteams: true, squadSize: 4 }));
+    });
+    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester`);
+    await page.click('#nav-split');
+    await page.waitForSelector('#arcade-start', { timeout: T(30000) });
+    await page.click('#arcade-start');
+    const up = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.seat.local?.alive && document.querySelectorAll('#hud > #squad-hud:not([hidden])').length === 2, null, { timeout: T(180000) }).then(() => true, () => false);
+    // (The second player can be shot, and a dead player's d-pad isn't read: nobody fires while they ping and order.)
+    await holdBots(page);
+    const panels = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h, i) => {
+      const box = h.getBoundingClientRect();
+      const el = h.querySelector(':scope > #squad-hud');
+      const r = el?.getBoundingClientRect();
+      const me = i === 0 ? window.__cs.hud.name(window.__cs.slot) : window.__couch.seats[0].seat.hud.name(window.__couch.seats[0].slot);
+      const mates = [...(el?.querySelectorAll('.sq-mates > *') ?? [])].map((c) => c.textContent.trim());
+      return { shown: !!el && !el.hidden, inside: !!r && r.height > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1, order: el?.querySelector('#squad-order b')?.textContent ?? '', mates: mates.length, self: mates.some((m) => m.includes(me)), me };
+    }));
+    check(up && panels.length === 2 && panels.every((p) => p.shown && p.inside && p.order && p.mates > 0 && !p.self) && panels[0].me !== panels[1].me, `Fireteams with two players: each has their own squad panel inside their view, with their squadmates and not themselves (${JSON.stringify(panels)})`);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-squads.png` });
+    // Pings: the second player's (a tap of d-pad up) is a marker in their view, and in the first player's only if they are teammates; then the first player's.
+    await splitPlay(page);
+    const mates = await page.evaluate(() => window.__cs.hud.team(window.__cs.slot)?.id === window.__cs.hud.team(window.__couch.seats[0].slot)?.id);
+    // (A ping lasts six seconds and a frame here can take one: each ping's markers are read in the page, the frame they are up.
+    // `tap`: a controller button tapped for it. A tap is told from a hold by the clock, and a frame here can outlast a
+    // tap: the controller's own clock (`padClock`) goes 30 ms a frame from the press until the ping has been read. The
+    // page's clock is left alone: the game paces work spread over frames by it.)
+    const pinged = (from, ms, tap = null) => page.evaluate(([from, mates, ms, tap]) => new Promise((done) => {
+      const until = Date.now() + ms;
+      const input = window.__couch.seats[0].seat.input;
+      const real = input.padClock;
+      const at = performance.now();
+      let frames = 0;
+      const button = tap === null ? null : window.__pad.buttons[tap];
+      if (button) {
+        input.padClock = () => at + frames * 30;
+        button.pressed = true;
+        button.value = 1;
+      }
+      const look = () => {
+        frames++;
+        if (button && frames === 3) {
+          button.pressed = false;
+          button.value = 0;
+        }
+        const lists = [window.__cs.pings(), window.__couch.seats[0].pings.list].map((l) => l.filter((p) => p.from === from).length);
+        const slots = [window.__cs.slot, window.__couch.seats[0].slot];
+        const marks = [...document.querySelectorAll('#hud')].map((h) => { const box = h.getBoundingClientRect(); return [...h.querySelectorAll('#ping-markers .mode-marker')].map((m) => { const r = m.getBoundingClientRect(); return { text: m.textContent.trim(), inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1 }; }); });
+        const hears = slots.map((sl) => sl === from || mates);
+        const ok = hears.every((h, i) => (h ? lists[i] === 1 && marks[i].length >= 1 && marks[i].every((m) => m.inside) : lists[i] === 0));
+        if ((ok && (!button || frames >= 3)) || Date.now() > until) {
+          if (button) {
+            button.pressed = false;
+            button.value = 0;
+            input.padClock = real;
+          }
+          return done({ ok, lists, marks, hears, alive: [!!window.__cs.local?.alive, !!window.__couch.seats[0].seat.local?.alive], wheel: window.__couch.seats[0].wheels().open });
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }), [from, mates, ms, tap]);
+    const slots = await page.evaluate(() => [window.__cs.slot, window.__couch.seats[0].slot]);
+    const theirs = await pinged(slots[1], T(15000), 12);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-ping.png` });
+    // (Down and up in one step: on a slow frame a pressed key counts as held, which opens the ping wheel instead.)
+    await page.evaluate(() => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyT', key: 't', bubbles: true })); });
+    const ours = await pinged(slots[0], T(15000));
+    check(theirs.ok && theirs.wheel === null && ours.ok && errs.length === 0, `pings with two players (${mates ? 'teammates' : 'on opposite teams'}): each player's ping is a marker in their own view, and in the other's only for a teammate; every marker inside its view; the second player's tap of d-pad up opens no wheel (${JSON.stringify({ theirs, ours, errs })})`);
+    // The order wheel: the second player leads their own fireteam. D-pad up held opens the wheel in their view (the
+    // first player's stays shut), the right stick points at Hold here, letting go gives the order: their squad's
+    // panel says so, and the first player's squad keeps its own.
+    const before = await seatWheels(page);
+    await padUp(page, true);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().order.shown, null, { timeout: T(15000) }).catch(() => {});
+    const opened = await seatWheels(page);
+    await padStick(page, 1, opened.entries.length || 7);
+    await page.waitForFunction(() => window.__couch.seats[0].wheels().order.picked === 2, null, { timeout: T(15000) }).catch(() => {});
+    const pointed = await seatWheels(page);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-orderwheel.png` });
+    await padStick(page, 0, 0);
+    await padUp(page, false);
+    await page.waitForFunction(() => window.__couch.seats[0].squadHud.current?.order === 'hold' && !window.__couch.seats[0].wheels().order.shown && /hold here/i.test(document.querySelectorAll('#hud')[1].querySelector(':scope > #squad-hud #squad-order b')?.textContent ?? ''), null, { timeout: T(20000) }).catch(() => {});
+    const given = await seatWheels(page);
+    check(
+      before.on.order && before.squads[1]?.leader === slots[1] && before.squads[1].order === 'follow' && opened.open === 'order' && opened.shown.join() === 'order' && opened.inside && opened.mine && opened.entries.length === 7 && opened.entries[0] === 'Follow me (now)' && opened.entries[4] === 'Defend the objective (dimmed)' && opened.first.length === 0 && pointed.picked === 2 && /hold here/i.test(pointed.centre) && given.shown.length === 0 && given.squads[1]?.order === 'hold' && /hold here/i.test(given.orders[1]) && given.squads[0]?.order === before.squads[0]?.order && errs.length === 0,
+      `the second player's order wheel (they lead their own fireteam): d-pad up held opens it inside their view, the first player's stays shut; the stick points at Hold here and letting go gives the order, their squad's only (${JSON.stringify({ before: { on: before.on, squads: before.squads }, opened, pointed: { picked: pointed.picked, centre: pointed.centre }, given: { shown: given.shown, squads: given.squads, orders: given.orders }, errs })})`,
+    );
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-ordered.png` });
+    await context.close();
+  }
+}
+
+/**
+ * Split screen, the second player's Use (Iron Compound: a Gun Buggy, the main gate and its button, an Ammo Box). The
+ * prompt under their crosshair is their own: their place, aim and seat, with their controller's button in it, while
+ * the first player's keeps the keyboard's key. RB seats them in a vehicle and gets them out, presses a button, works
+ * a door, and held beside an ammo box it resupplies them, the ring in their own view.
+ */
+async function splitscreen5Flow(browser) {
+  const pics = process.env.SPLIT_PICS;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  await page.addInitScript(() => {
+    const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__pad = pad;
+    navigator.getGamepads = () => [pad, null, null, null];
+  });
+  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=iron_compound&gamemode=core.tdm&seats=2`);
+  await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
+  await holdBots(page);
+  await splitPlay(page);
+  const second = await page.evaluate(() => window.__couch.seats[0].slot);
+  const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
+  const hold = (i, down) => page.evaluate(([i, down]) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = down; b.value = down ? 1 : 0; requestAnimationFrame(() => requestAnimationFrame(r)); }), [i, down]);
+  /**
+   * Each player's Use prompt as their HUD has it: its words, the key before them, the second key's hint, whether it
+   * is a refusal, and that it sits inside their own view; with it their hold ring and the note under their crosshair.
+   */
+  const huds = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => {
+    const box = h.getBoundingClientRect();
+    const within = (el) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1; };
+    const el = h.querySelector('#prompt');
+    const text = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
+    const ring = h.querySelector('#hold-ring');
+    return { text, key: el.querySelector(':scope > kbd')?.textContent ?? null, hint: el.querySelector('.prompt-hint')?.textContent ?? null, denied: el.classList.contains('denied'), inside: !text || within(el), ring: ring && !ring.hidden ? { label: ring.textContent, inside: within(ring), left: Number(ring.querySelector('circle.fill')?.getAttribute('stroke-dashoffset')) } : null, note: h.querySelector('#pickup-msg')?.textContent ?? '' };
+  }));
+  /** Player `i`'s prompt reads `text` (a string, or a pattern's source), in time. */
+  const prompted = (i, text, exact = true) =>
+    page.waitForFunction(([i, text, exact]) => {
+      const el = [...document.querySelectorAll('#hud')][i]?.querySelector('#prompt');
+      const now = el ? [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('') : null;
+      return now !== null && (exact ? now === text : new RegExp(text).test(now));
+    }, [i, text, exact], { timeout: T(20000) }).then(() => true, () => false);
+  const noted = (i, text) => page.waitForFunction(([i, text]) => ([...document.querySelectorAll('#hud')][i]?.querySelector('#pickup-msg')?.textContent ?? '').includes(text), [i, text], { timeout: T(15000) }).then(() => true, () => false);
+  /** A player set down at a place (`who`: a slot, or null for the first player), and where they look. */
+  const put = (who, at) => sim(page, (m, me, [who, at]) => void ((who === null ? me : m.slots[who]).move = { pos: { x: at[0], y: at[1], z: at[2] }, velY: 0, grounded: false }), [who, at]);
+  const look = (i, yaw, pitch = 0) => page.evaluate(([i, yaw, pitch]) => void Object.assign(i ? window.__couch.seats[0].seat.input : window.__cs.input, { yaw, pitch }), [i, yaw, pitch]);
+  /** RB, until the match has what it was for (pressed again if a slow frame swallowed it). */
+  const useUntil = async (fn, arg) => {
+    for (let i = 0; i < 4; i++) {
+      await tap(5);
+      if (await simWait(page, fn, arg, T(4000))) return true;
+    }
+    return false;
+  };
+  // The map's own pieces, where the match has them (anyone a bot seated in the buggy before the bots were held gets out).
+  const place = await sim(page, (m, me) => {
+    const of = (id) => m.map.entities.findIndex((e) => e.id === id);
+    const at = (i) => (i < 0 ? null : [...m.map.entities[i].position]);
+    const buggy = m.mounts.find((x) => x.def.id === 'gun_jeep' && x.alive);
+    for (const c of m.combatants()) if (buggy && c.mount && m.mounts[c.mount.index] === buggy) m.leaveMount(c, true);
+    const box = m.map.entities.findIndex((e) => e.kind === 'pickup' && e.item === 'core.ammo');
+    return { gate: of('gate_main'), gateAt: at(of('gate_main')), buttonAt: at(of('btn_gate')), boxAt: at(box), buggy: buggy ? [buggy.pos.x, buggy.pos.y, buggy.pos.z] : null, home: [me.move.pos.x, me.move.pos.y, me.move.pos.z] };
+  });
+  check(!!place.buggy && !!place.gateAt && !!place.buttonAt && !!place.boxAt, `Iron Compound has its Gun Buggy, main gate, gate button and an Ammo Box (${JSON.stringify(place)})`);
+  if (!place.buggy || !place.gateAt || !place.buttonAt || !place.boxAt) return void (await context.close());
+
+  // A vehicle: beside it their prompt offers the wheel, on their controller's button; the first player's, across the yard, is empty.
+  // (Off its front corner, looking back at it.)
+  const beside = [place.buggy[0] - 2.2, place.buggy[1] + 0.2, place.buggy[2] + 2];
+  const atBuggy = Math.atan2(2.2, -2);
+  await put(second, beside);
+  await look(1, atBuggy, -0.15);
+  const offered = await prompted(1, 'Drive the Gun Buggy');
+  const a = await huds();
+  check(offered && a[1].key === 'RB' && a[1].inside && !a[1].denied && a[0].text === '', `beside the Gun Buggy the second player's view offers its wheel on their controller's button, and the first player, across the yard, is offered nothing (${JSON.stringify(a)})`);
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-use-buggy.png` });
+  // RB: they are at the wheel, and their prompt is the way out. The first player walks up: the gun is theirs, on their own key.
+  const drove = await useUntil((m, me, who) => m.slots[who].mount?.seat === 0, second);
+  const wayOut = await prompted(1, 'Get out of the Gun Buggy');
+  await put(null, beside);
+  await look(0, atBuggy, -0.15);
+  const gun = await prompted(0, 'Man the gun on the Gun Buggy');
+  const b = await huds();
+  check(drove && wayOut && gun && b[1].key === 'RB' && b[1].inside && !!b[0].key && b[0].key !== 'RB' && b[0].inside, `RB seats the second player at the wheel and their prompt is the way out; the first player, walking up, is offered the gun on their own key, not the controller's (${JSON.stringify({ drove, b })})`);
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-use-seated.png` });
+  // RB again: out, and the wheel is free for both, each with their own button.
+  const left = await useUntil((m, me, who) => !m.slots[who].mount, second);
+  const both = (await prompted(1, 'Drive the Gun Buggy')) && (await prompted(0, 'Drive the Gun Buggy'));
+  const c = await huds();
+  check(left && both && c[1].key === 'RB' && !!c[0].key && c[0].key !== 'RB', `RB again and they are out: the wheel is free, and each player is offered it with their own button (${JSON.stringify({ left, c })})`);
+
+  // The gate's button: the second player's prompt is its label, and RB presses it; the first player, at the gate, sees Open turn to Close.
+  // (Shut first, and every door and button event kept with who did it: on CI the gate stood open when this began, run 49076757571.)
+  await holdBots(page);
+  await sim(page, (m, me, [gate, home]) => {
+    const s = m.scenario;
+    if (!self.__doorLog) {
+      self.__doorLog = [];
+      const fire = s.fire.bind(s);
+      s.fire = (ev, id, who) => {
+        if (/door|button/.test(ev)) self.__doorLog.push([m.tick, ev, id, who ?? null, who === null || who === undefined ? null : m.slots[who]?.bot ? 'bot' : 'player']);
+        return fire(ev, id, who);
+      };
+      const setDoor = s.setDoor.bind(s);
+      s.setDoor = (d, target, who) => {
+        if (d.target !== target) self.__doorLog.push([m.tick, target ? 'door open' : 'door shut', d.e.id, who ?? null, who === null || who === undefined ? null : m.slots[who]?.bot ? 'bot' : 'player']);
+        return setDoor(d, target, who);
+      };
+    }
+    // A held bot in the gateway keeps the gate from shutting (a door never closes on someone in it): on CI one that
+    // had opened it stood there, and the gate stayed open through the step (run 49095837746). Bots near it go home.
+    const g = m.map.entities[gate].position;
+    let k = 0;
+    for (const c of m.combatants()) {
+      if (!c.bot || Math.hypot(c.move.pos.x - g[0], c.move.pos.z - g[2]) > 12) continue;
+      c.move = { ...c.move, pos: { x: home[0] + 3 * (k++ % 4), y: home[1] + 0.2, z: home[2] + 3 * Math.floor(k / 4) }, velY: 0, grounded: false };
+    }
+    const d = s.doors.get(gate);
+    if (d && d.target !== 0) s.setDoor(d, 0, null);
+  }, [place.gate, place.home]);
+  const gateShut = await simWait(page, (m, me, gate) => m.scenario.doors.get(gate)?.open === 0, place.gate, T(20000));
+  const doorLog = () => sim(page, () => self.__doorLog ?? []);
+  const [gx, gy, gz] = place.gateAt;
+  await put(null, [gx, gy + 0.2, gz + 1.8]);
+  await look(0, Math.PI);
+  await put(second, [place.buttonAt[0], place.buttonAt[1] + 0.2, place.buttonAt[2] + 1.2]);
+  await look(1, Math.PI, -0.35);
+  const shut = await prompted(0, 'Open');
+  const label = await prompted(1, 'Open / close the main gate');
+  const d = await huds();
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-use-button.png` });
+  const pressed = await useUntil((m, me, [gate, want]) => m.scenario.doors.get(gate)?.target === want, [place.gate, 1]);
+  const opened = await prompted(0, 'Close');
+  check(gateShut && shut && label && d[1].key === 'RB' && d[1].inside && pressed && opened, `at the gate's button the second player's prompt is its label, and RB presses it: the gate opens, and the first player, at the gate, sees Open turn to Close (${JSON.stringify({ gateShut, doors: await doorLog(), d, pressed, opened })})`);
+  // The gate itself: beside the first player, the second is offered Close; RB shuts it and both read Open again.
+  await put(second, [gx + 1, gy + 0.2, gz + 1.8]);
+  const close = await prompted(1, 'Close');
+  const e = await huds();
+  const shutting = await useUntil((m, me, [gate, want]) => m.scenario.doors.get(gate)?.target === want, [place.gate, 0]);
+  const reopen = (await prompted(1, 'Open')) && (await prompted(0, 'Open'));
+  const f = await huds();
+  check(close && e[1].key === 'RB' && e[1].inside && shutting && reopen && f[1].key === 'RB' && f[0].key !== 'RB', `at the gate the second player is offered Close, and RB shuts it: both read Open again, each with their own button (${JSON.stringify({ doors: await doorLog(), e, shutting, f })})`);
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-use-gate.png` });
+
+  // An Ammo Box: their prompt says to hold; held, a ring fills in their view (not the first player's), then they are resupplied.
+  const boxSide = [place.boxAt[0] + 1.2, place.boxAt[1] + 0.2, place.boxAt[2]];
+  const empty = () => sim(page, (m, me, [who, at]) => {
+    const p = m.slots[who];
+    p.move = { pos: { x: at[0], y: at[1], z: at[2] }, velY: 0, grounded: false };
+    for (const w of p.weapons.values()) w.reserve = 0;
+    p.resupplyAt = 0;
+  }, [second, boxSide]);
+  // (A hold is over in a second or so, and a frame here can be as long: the match gives this player's holds 20 s as
+  // they begin, and the check ends each one itself.)
+  await sim(page, (m, me, who) => {
+    const p = m.slots[who];
+    let now = p.hold;
+    Object.defineProperty(p, 'hold', { configurable: true, enumerable: true, get: () => now, set: (h) => { now = h; if (h) h.ticks = 1200; } });
+  }, second);
+  await put(null, place.home);
+  await empty();
+  const holdIt = await prompted(1, '^Hold to resupply from the ammo box \\(\\d+ left\\)$', false);
+  const g = await huds();
+  /** RB down and kept down, until the match has their hold (again if a slow frame swallowed the press). */
+  const press = async () => {
+    for (let i = 0; i < 4; i++) {
+      if (i) {
+        await hold(5, false);
+        await empty();
+      }
+      await hold(5, true);
+      if (await simWait(page, (m, me, who) => m.slots[who].hold?.kind === 'resupply', second, T(4000))) return true;
+    }
+    return false;
+  };
+  /** Their ring is up in their view, with some of it filled. */
+  const ringUp = () => page.waitForFunction(() => {
+    const ring = [...document.querySelectorAll('#hud')][1]?.querySelector('#hold-ring');
+    const fill = ring?.querySelector('circle.fill');
+    return !!ring && !ring.hidden && /Resupplying/.test(ring.textContent ?? '') && Number(fill?.getAttribute('stroke-dashoffset')) < Number(fill?.getAttribute('stroke-dasharray')) * 0.97;
+  }, null, { timeout: T(15000) }).then(() => true, () => false);
+  const held = await press();
+  const ringed = await ringUp();
+  const h = await huds();
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-use-hold.png` });
+  const mid = await sim(page, (m, me, who) => ({ hold: m.slots[who].hold?.kind ?? null, empty: [...m.slots[who].weapons.values()].some((w) => w.def.reserveMax > 0 && w.reserve === 0) }), second);
+  check(holdIt && g[1].key === 'RB' && g[1].inside && held && ringed && !!h[1].ring?.inside && h[1].text === '' && !h[0].ring && mid.hold === 'resupply' && mid.empty, `beside an Ammo Box the second player's prompt says to hold RB; held, a ring fills in their own view in place of the prompt, the first player's view has none, and nothing is given yet (${JSON.stringify({ g: g[1], held, ringed, h, mid })})`);
+  // The hold runs out (the check ends it): resupplied, and their view says so.
+  await sim(page, (m, me, who) => { const hd = m.slots[who].hold; if (hd) hd.start = m.tick - hd.ticks + 20; }, second);
+  const filled = await simWait(page, (m, me, who) => !m.slots[who].hold && [...m.slots[who].weapons.values()].filter((w) => w.def.reserveMax > 0).every((w) => w.reserve === w.def.reserveMax), second, T(30000));
+  const told = await noted(1, 'Resupplied');
+  const gone = await page.waitForFunction(() => [...document.querySelectorAll('#hud')][1]?.querySelector('#hold-ring')?.hidden !== false, null, { timeout: T(10000) }).then(() => true, () => false);
+  const k = await huds();
+  await hold(5, false);
+  check(filled && told && gone && !k[0].note.includes('Resupplied'), `once the hold has run they are resupplied, their view says so (the first player's does not) and the ring goes (${JSON.stringify({ filled, told, gone, notes: k.map((x) => x.note) })})`);
+  // Let go early: it stops, and their view says why.
+  await empty();
+  await prompted(1, '^Hold to resupply', false);
+  const again = await press();
+  const ringAgain = await ringUp();
+  await hold(5, false);
+  const stopped = await noted(1, 'Resupply stopped: let go too soon');
+  const still = await sim(page, (m, me, who) => !m.slots[who].hold && [...m.slots[who].weapons.values()].some((w) => w.def.reserveMax > 0 && w.reserve === 0), second);
+  const n = await huds();
+  check(again && ringAgain && stopped && still && !n[1].ring && !n[0].note.includes('stopped') && errs.length === 0, `let go early, the resupply stops, gives nothing, and their view says why (the first player's does not) (${JSON.stringify({ again, ringAgain, stopped, still, notes: n.map((x) => x.note), ring: n[1].ring, errs })})`);
+  await context.close();
+}
+
+/**
+ * Split screen, the second player's seat in a turret or vehicle (docs/SPLIT_SCREEN.md, step 2o): a match of two on
+ * `map`, the second player on the e2e controller, with what both flows below ask of the page. `state()` is both
+ * players as the page has them: where each sits and the view their camera has there, how far their camera is from
+ * the driver's cockpit eye, from where the rider of their seat stands, from the ride's middle and from their own
+ * eyes, whether a cockpit's interior and their own character are drawn for their camera, the gun in their hands,
+ * and their HUD.
+ */
+async function splitRide(browser, map) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  await page.addInitScript(() => {
+    const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__pad = pad;
+    navigator.getGamepads = () => [pad, null, null, null];
+  });
+  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=core.tdm&seats=2`);
+  await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
+  await holdBots(page);
+  await splitPlay(page);
+  const second = await page.evaluate(() => window.__couch.seats[0].slot);
+  const tap = (i) => page.evaluate((i) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }), i);
+  const hold = (i, down) => page.evaluate(([i, down]) => new Promise((r) => { const b = window.__pad.buttons[i]; b.pressed = down; b.value = down ? 1 : 0; requestAnimationFrame(() => requestAnimationFrame(r)); }), [i, down]);
+  const stick = (y) => page.evaluate((y) => void (window.__pad.axes[1] = y), y);
+  const put = (who, at) => sim(page, (m, me, [who, at]) => void ((who === null ? me : m.slots[who]).move = { pos: { x: at[0], y: at[1], z: at[2] }, velY: 0, grounded: false }), [who, at]);
+  const look = (i, yaw, pitch = 0) => page.evaluate(([i, yaw, pitch]) => void Object.assign(i ? window.__couch.seats[0].seat.input : window.__cs.input, { yaw, pitch }), [i, yaw, pitch]);
+  /** Player `i`'s prompt reads `text` (a string, or a pattern's source), in time. */
+  const prompted = (i, text, exact = true) =>
+    page.waitForFunction(([i, text, exact]) => {
+      const el = [...document.querySelectorAll('#hud')][i]?.querySelector('#prompt');
+      const now = el ? [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('') : null;
+      return now !== null && (exact ? now === text : new RegExp(text).test(now));
+    }, [i, text, exact], { timeout: T(20000) }).then(() => true, () => false);
+  const noted = (i, text) => page.waitForFunction(([i, text]) => ([...document.querySelectorAll('#hud')][i]?.querySelector('#pickup-msg')?.textContent ?? '').includes(text), [i, text], { timeout: T(15000) }).then(() => true, () => false);
+  /** A button of theirs (RB…), or a key of the first player's, until the match has what it was for (again if a slow frame swallowed it). */
+  const until = async (press, fn, arg) => {
+    for (let i = 0; i < 4; i++) {
+      await press();
+      if (await simWait(page, fn, arg, T(4000))) return true;
+    }
+    return false;
+  };
+  const state = () => page.evaluate(() => {
+    const cs = window.__cs;
+    const o = window.__couch.seats[0];
+    const view = cs.view;
+    const huds = [...document.querySelectorAll('#hud')];
+    const hud = (h) => {
+      const prompt = h.querySelector('#prompt');
+      const vehicle = h.querySelector('#vehicle-hp');
+      return { weapon: h.querySelector('#weapon-name').textContent, ammo: h.querySelector('#ammo-count').textContent, gunner: h.querySelector('#crosshair').classList.contains('gunner'), stance: h.querySelector('#stance').textContent, vehicle: vehicle.hidden ? null : vehicle.querySelector('span').textContent, prompt: [...prompt.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''), hint: prompt.querySelector('.prompt-hint')?.textContent ?? null, note: h.querySelector('#pickup-msg')?.textContent ?? '' };
+    };
+    const of = (i, local, slot) => {
+      view.useSeat(i);
+      const c = view.camera.globalPosition;
+      const cam = { x: c.x, y: c.y, z: c.z };
+      const mask = view.camera.layerMask;
+      const interior = view.cockpitInteriorShown();
+      const held = view.viewWeapon ?? null;
+      view.useSeat(0);
+      const dist = (p) => (p ? +Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z).toFixed(2) : null);
+      const m = [...cs.mounts.mounts.values()].find((x) => x.alive && x.seats.includes(slot)) ?? null;
+      const seat = m ? m.def.seats[m.seats.indexOf(slot)] : null;
+      const world = (e) => { const s = Math.sin(m.shown.yaw); const k = Math.cos(m.shown.yaw); return { x: m.shown.pos.x + e[0] * k + e[2] * s, y: m.shown.pos.y + e[1], z: m.shown.pos.z - e[0] * s + e[2] * k }; };
+      const a = view.avatars.get(slot);
+      // Their own character as their own camera draws it: any of its meshes on a layer their camera takes.
+      const body = !!a && a.root.isEnabled() && a.root.getChildMeshes(false).some((x) => x.isEnabled() && x.isVisible && (x.layerMask & mask) !== 0);
+      return { fromCockpit: m?.def.cockpitEye ? dist(world(m.def.cockpitEye)) : null, fromSeat: seat ? dist(world([seat.offset[0], seat.offset[1] + 1.6, seat.offset[2]])) : null, fromMiddle: m ? dist({ x: m.shown.pos.x, y: m.shown.pos.y + m.def.half[1], z: m.shown.pos.z }) : null, fromEyes: dist(local.eye), camY: +cam.y.toFixed(2), interior, held, body, rideYaw: m ? m.shown.yaw : null, drawnOff: m ? +Math.hypot(m.shown.pos.x - m.pos.x, m.shown.pos.z - m.pos.z).toFixed(2) : null };
+    };
+    return {
+      first: { view: cs.rideView(), ...of(0, cs.local, cs.slot), hud: hud(huds[0]) },
+      second: { ...o.rideState(), yaw: o.seat.input.yaw, crouchOn: o.seat.input.crouchOn, ...of(1, o.seat.local, o.slot), hud: hud(huds[1]) },
+      saved: localStorage.getItem('tiletrigger.vehicleCamera'),
+    };
+  });
+  /** Their camera has the view `want` of their ride (null: on foot). */
+  const view2 = (want) => page.waitForFunction((want) => window.__couch.seats[0].rideState().view === want, want, { timeout: T(15000) }).then(() => true, () => false);
+  /** The cockpit's interior is (or is not) drawn for seat `i`'s camera. */
+  const interior = (i, on) => page.waitForFunction(([i, on]) => { const v = window.__cs.view; v.useSeat(i); const ok = v.cockpitInteriorShown() === on; v.useSeat(0); return ok; }, [i, on], { timeout: T(30000) }).then(() => true, () => false);
+  /** The living mount of kind `id` nearest `near` ([x, z]; the first, without), emptied, and where it stands. */
+  const mount = (id, near = null) => sim(page, (m, me, [id, near]) => {
+    const all = m.mounts.filter((x) => x.def.id === id && x.alive);
+    const v = near ? all.sort((p, q) => Math.hypot(p.pos.x - near[0], p.pos.z - near[1]) - Math.hypot(q.pos.x - near[0], q.pos.z - near[1]))[0] : all[0];
+    if (!v) return null;
+    return { index: v.index, pos: [v.pos.x, v.pos.y, v.pos.z], yaw: v.yaw };
+  }, [id, near]);
+  /** Everyone out of every seat (a bot seated before the bots were held, or the players after a check). */
+  const empty = () => sim(page, (m) => { for (const c of m.combatants()) if (c.mount) m.leaveMount(c, true); });
+  /** A place beside a mount where it stands now (`side` metres to its right, a little forward), and the way to look at it from there. */
+  const beside = (b, side) => {
+    const s = Math.sin(b.yaw);
+    const k = Math.cos(b.yaw);
+    const at = [b.pos[0] + side * k + 0.4 * s, b.pos[1] + 0.2, b.pos[2] - side * s + 0.4 * k];
+    return { at, yaw: Math.atan2(b.pos[0] - at[0], b.pos[2] - at[2]) };
+  };
+  return { context, page, errs, second, tap, hold, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside };
+}
+
+/**
+ * Split screen, the second player at the wheel (docs/SPLIT_SCREEN.md, step 2o), in Cedar Lane's Troop Buggy: their
+ * own view is the cockpit (its interior drawn for them alone, their weapon away, no stance line, the vehicle's health
+ * panel), R3 gives them the chase camera (their own character at the wheel, in their own view too) without touching
+ * the saved choice, and the left stick drives it, predicted for them as the first player's driving is. Out again,
+ * their own eyes and weapon are back. The first player stays on foot, their view their own throughout.
+ */
+async function splitscreen6Flow(browser) {
+  const pics = process.env.SPLIT_PICS;
+  const { context, page, errs, second, tap, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside } = await splitRide(browser, 'cedar_lane');
+  await empty();
+  const start = await mount('troop_buggy');
+  check(!!start, `Cedar Lane has its Troop Buggy (${JSON.stringify(start)})`);
+  if (!start) return void (await context.close());
+  const savedBefore = await page.evaluate(() => localStorage.getItem('tiletrigger.vehicleCamera'));
+
+  // At the wheel: RB seats them, and their own view is the cockpit, looking down the bonnet.
+  const spot = beside(start, 2.6);
+  await put(second, spot.at);
+  await look(1, spot.yaw, -0.15);
+  const offered = await prompted(1, 'Drive the Troop Buggy');
+  const drove = await until(() => tap(5), (m, me, who) => m.slots[who].mount?.seat === 0, second);
+  const cockpit = await view2('cockpit');
+  const interiorOn = await interior(1, true);
+  await prompted(1, 'Get out of the Troop Buggy');
+  const a = await state();
+  check(
+    offered && drove && cockpit && interiorOn && a.second.fromCockpit !== null && a.second.fromCockpit < 0.6 && a.second.interior && !a.second.body && a.second.held === null && a.second.unarmed && a.second.seatGun === null &&
+      a.second.hud.weapon === 'Driving' && !a.second.hud.gunner && a.second.hud.stance === '' && a.second.hud.vehicle === 'Troop Buggy' && /R3/.test(a.second.hud.hint ?? '') && /Chase camera/.test(a.second.hud.hint ?? '') &&
+      Math.abs(Math.atan2(Math.sin(a.second.yaw - a.second.rideYaw), Math.cos(a.second.yaw - a.second.rideYaw))) < 0.3,
+    `at the wheel the second player's own view is the cockpit: their camera at the driver's eye with the interior drawn, their weapon away, "Driving" and the buggy's health in their HUD with no stance line, R3 offered for the chase camera, looking where it points (${JSON.stringify({ offered, drove, cockpit, interiorOn, second: a.second })})`,
+  );
+  check(a.first.view === null && !a.first.interior && a.first.hud.vehicle === null && a.first.hud.weapon !== 'Driving' && a.first.held !== null && a.first.fromEyes !== null && a.first.fromEyes < 0.6, `the first player, on foot, keeps their own eyes, weapon and HUD: no interior and no vehicle panel in their view (${JSON.stringify(a.first)})`);
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-cockpit.png` });
+
+  // R3: the chase camera, theirs alone. Their own character sits at the wheel in their own view; the saved choice is left.
+  await tap(11);
+  const chase = await view2('chase');
+  const toldChase = await noted(1, 'Chase camera (R3 for the cockpit)');
+  await interior(1, false);
+  await page.waitForFunction((slot) => { const v = window.__cs.view; v.useSeat(1); const mask = v.camera.layerMask; v.useSeat(0); const b = v.avatars.get(slot); return !!b && b.root.isEnabled() && b.root.getChildMeshes(false).some((x) => x.isEnabled() && x.isVisible && (x.layerMask & mask) !== 0); }, second, { timeout: T(15000) }).catch(() => {});
+  const b = await state();
+  check(
+    chase && toldChase && b.second.fromMiddle !== null && b.second.fromMiddle > 5 && b.second.fromMiddle < 20 && b.second.fromCockpit > 2.5 && !b.second.interior && b.second.body && b.second.held === null && /Cockpit view/.test(b.second.hud.hint ?? '') &&
+      b.saved === savedBefore && b.first.view === null && !b.first.hud.note.includes('Chase camera'),
+    `R3 gives them the chase camera, behind and above the buggy, with their own character at the wheel in their own view and no interior; the note is theirs alone and the saved choice is untouched (${JSON.stringify({ chase, toldChase, second: b.second, saved: b.saved, savedBefore, first: b.first.hud.note })})`,
+  );
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-chase.png` });
+
+  // The left stick drives it, predicted for them as the first player's driving is; their camera goes with it.
+  const predicted = await page.waitForFunction(() => window.__couch.seats[0].rideState().predicted, null, { timeout: T(15000) }).then(() => true, () => false);
+  await stick(-1);
+  const moved = await simWait(page, (m, me, [i, from]) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.pos.x - from[0], v.pos.z - from[2]) > 4; }, [start.index, start.pos], T(40000));
+  const c = await state();
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-driving.png` });
+  await stick(0);
+  await simWait(page, (m, me, i) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.vel.x, v.vel.z) < 0.3; }, start.index, T(40000));
+  // (Drawn where the match has it once it has stopped: the prediction's corrections have faded.)
+  const settled = await page
+    .waitForFunction((slot) => { const m = [...window.__cs.mounts.mounts.values()].find((x) => x.alive && x.seats.includes(slot)); return !!m && Math.hypot(m.shown.pos.x - m.pos.x, m.shown.pos.z - m.pos.z) < 0.5; }, second, { timeout: T(20000) })
+    .then(() => true, () => false);
+  const d = await state();
+  check(
+    predicted && moved && c.second.predicted && c.second.fromMiddle !== null && c.second.fromMiddle < 24 && settled && d.second.fromMiddle > 5 && d.second.fromMiddle < 20,
+    `their left stick drives the buggy, predicted for them, and their camera goes with it; stopped, it is drawn where the match has it (${JSON.stringify({ predicted, moved, driving: { predicted: c.second.predicted, fromMiddle: c.second.fromMiddle, drawnOff: c.second.drawnOff }, settled, after: { fromMiddle: d.second.fromMiddle, drawnOff: d.second.drawnOff } })})`,
+  );
+
+  // R3 again: the cockpit is back. RB: out, and their own eyes, weapon and HUD are back.
+  await tap(11);
+  const back = (await view2('cockpit')) && (await noted(1, 'Cockpit view (R3 for the chase camera)'));
+  const interiorBack = await interior(1, true);
+  const e = await state();
+  const out = await until(() => tap(5), (m, me, who) => !m.slots[who].mount, second);
+  await view2(null);
+  await page.waitForFunction(() => { const v = window.__cs.view; v.useSeat(1); const ok = !!v.viewWeapon && !!v.viewmodel; v.useSeat(0); return ok; }, null, { timeout: T(20000) }).catch(() => {});
+  await page.waitForFunction(() => { const o = window.__couch.seats[0]; const v = window.__cs.view; v.useSeat(1); const c = v.camera.globalPosition; const e = o.seat.local.eye; const ok = Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) < 0.5; v.useSeat(0); return ok; }, null, { timeout: T(10000) }).catch(() => {});
+  await interior(1, false);
+  const f = await state();
+  check(
+    back && interiorBack && e.second.interior && !e.second.body && e.second.fromCockpit < 0.6 && out && f.second.seat === null && f.second.view === null && !f.second.predicted && !f.second.unarmed && f.second.held !== null && f.second.fromEyes < 0.5 && !f.second.interior &&
+      f.second.hud.vehicle === null && f.second.hud.weapon !== 'Driving' && f.saved === savedBefore && errs.length === 0,
+    `R3 again and their cockpit is back; RB and they are out: their own eyes, weapon and HUD are back, nothing is predicted or drawn of the cockpit any more, the saved camera choice was never touched, and nothing went wrong on the page (${JSON.stringify({ back, interiorBack, cockpitAgain: { interior: e.second.interior, body: e.second.body, fromCockpit: e.second.fromCockpit }, out, second: f.second, saved: f.saved, errs })})`,
+  );
+  await context.close();
+}
+
+/**
+ * Split screen, the second player on a mounted gun (docs/SPLIT_SCREEN.md, step 2o), on Iron Compound: with the first
+ * player at the Gun Buggy's wheel (their own key, their own view), the second's RB puts them on its gun: the gunner's
+ * reticle and the gun's name and heat in their HUD, their camera where the gunner stands, RT fires it, B ducks. Out
+ * again, their own eyes and weapon are back; with a teammate on the gun they ride as a passenger, their own weapon in
+ * hand. Then the Heavy MG Turret in the yard: in their own view its gun turns
+ * with their look, about where they stand, and is left out while they duck behind it; the first player, looking on,
+ * sees it on its tripod all the while.
+ */
+async function splitscreen7Flow(browser) {
+  const pics = process.env.SPLIT_PICS;
+  const { context, page, errs, second, tap, hold, put, look, prompted, noted, until, state, view2, mount, empty, beside } = await splitRide(browser, 'iron_compound');
+  await empty();
+  const buggy = await mount('gun_jeep');
+  // (The turret on the ground, by the main gate: the other two stand on towers.)
+  const turret = await mount('turret_mg', [48, -6.4]);
+  check(!!buggy && !!turret, `Iron Compound has its Gun Buggy and a Heavy MG Turret on the ground (${JSON.stringify({ buggy, turret })})`);
+  if (!buggy || !turret) return void (await context.close());
+
+  // The first player takes the wheel on their own key; the second, walking up, is offered the gun, and RB puts them on it.
+  const spot = beside(buggy, -2.6);
+  await put(null, spot.at);
+  await look(0, spot.yaw, -0.15);
+  await prompted(0, 'Drive the Gun Buggy');
+  const firstDrives = await until(() => page.keyboard.press('KeyF'), (m, me) => me.mount?.seat === 0, null);
+  await put(second, spot.at);
+  await look(1, spot.yaw, -0.15);
+  const gunOffered = await prompted(1, 'Man the gun on the Gun Buggy');
+  const onGun = await until(() => tap(5), (m, me, who) => m.slots[who].mount?.seat === 1, second);
+  const seatView = await view2('seat');
+  await page.waitForFunction(() => [...document.querySelectorAll('#hud')][1].querySelector('#crosshair').classList.contains('gunner'), null, { timeout: T(15000) }).catch(() => {});
+  await page.waitForFunction(() => window.__cs.rideView() !== null && document.querySelector('#hud #weapon-name').textContent === 'Driving', null, { timeout: T(15000) }).catch(() => {});
+  const g = await state();
+  const gunName = await page.evaluate(() => window.__couch.seats[0].seat.local.seatGun?.displayName ?? null);
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-gun.png` });
+  // (RT: the match has a round of theirs from then on, with their own weapon still away: the seat's gun fired it.)
+  const since = await sim(page, (m) => m.tick);
+  await hold(7, true);
+  const fired = await simWait(page, (m, me, [who, since]) => (m.lastShot.get(who) ?? -1) > since, [second, since], T(20000));
+  await hold(7, false);
+  const h = await state();
+  check(
+    firstDrives && gunOffered && onGun && seatView && g.second.seatGun === 'core.mount_mg' && !g.second.unarmed && g.second.hud.gunner && !!gunName && g.second.hud.weapon === gunName && /^\d+°$/.test(g.second.hud.ammo) && g.second.held === null && g.second.hud.stance === '' &&
+      g.second.hud.vehicle === 'Gun Buggy' && g.second.fromSeat !== null && g.second.fromSeat < 0.7 && !g.second.body && fired && h.second.held === null && h.second.seatGun === 'core.mount_mg',
+    `with the first player at the wheel, the second is offered the gun and RB puts them on it: the gunner's reticle and the gun's name and heat in their HUD, their own weapon away, their camera where the gunner stands, and RT fires it (${JSON.stringify({ firstDrives, gunOffered, onGun, seatView, gunName, second: g.second, fired })})`,
+  );
+  check(g.first.view !== null && g.first.view !== 'seat' && g.first.hud.weapon === 'Driving' && !g.first.hud.gunner && g.first.hud.vehicle === 'Gun Buggy' && g.first.held === null, `the first player's view is the driver's all the while: "Driving", no gunner's reticle (${JSON.stringify(g.first)})`);
+
+  // B ducks them behind the gun (at once, as in any vehicle), and B again stands them up.
+  await tap(1);
+  const ducked = await page.waitForFunction((y) => { const v = window.__cs.view; v.useSeat(1); const cy = v.camera.globalPosition.y; v.useSeat(0); return window.__couch.seats[0].seat.input.crouchOn && cy < y - 0.3; }, h.second.camY, { timeout: T(10000) }).then(() => true, () => false);
+  const i = await state();
+  await tap(1);
+  const stood = await page.waitForFunction((y) => { const v = window.__cs.view; v.useSeat(1); const cy = v.camera.globalPosition.y; v.useSeat(0); return !window.__couch.seats[0].seat.input.crouchOn && cy > y - 0.1; }, h.second.camY, { timeout: T(10000) }).then(() => true, () => false);
+  check(ducked && stood && i.second.hud.stance === '', `B ducks them behind the gun (their camera comes down, no stance line) and B again stands them up (${JSON.stringify({ ducked, stood, stance: i.second.hud.stance, was: h.second.camY, low: i.second.camY })})`);
+
+  // RB: out. Their own eyes, their own weapon and their own HUD are back; the first player drives on.
+  const out = await until(() => tap(5), (m, me, who) => !m.slots[who].mount, second);
+  await view2(null);
+  await page.waitForFunction(() => { const v = window.__cs.view; v.useSeat(1); const ok = !!v.viewWeapon && !!v.viewmodel; v.useSeat(0); return ok; }, null, { timeout: T(20000) }).catch(() => {});
+  await page.waitForFunction(() => { const o = window.__couch.seats[0]; const v = window.__cs.view; v.useSeat(1); const c = v.camera.globalPosition; const e = o.seat.local.eye; const ok = Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) < 0.5; v.useSeat(0); return ok; }, null, { timeout: T(10000) }).catch(() => {});
+  const k = await state();
+  check(
+    out && k.second.seat === null && k.second.view === null && k.second.seatGun === null && !k.second.unarmed && k.second.held !== null && k.second.fromEyes < 0.5 && !k.second.hud.gunner && k.second.hud.vehicle === null && k.second.hud.weapon !== 'Driving' && k.second.hud.weapon !== gunName &&
+      k.first.view !== null && k.first.hud.weapon === 'Driving',
+    `RB and they are out: their own eyes, weapon and HUD are back, and the first player drives on (${JSON.stringify({ out, second: k.second, first: { view: k.first.view, weapon: k.first.hud.weapon } })})`,
+  );
+
+  // A teammate on the gun: the seat left is a passenger's. They ride with their own weapon in hand (RT fires it),
+  // looking out from where they sit; R3 has nothing to switch for a rider, and says so.
+  const mate = await sim(page, (m, me, [who, at, yaw]) => {
+    const c = m.combatants().find((x) => x.bot && x.alive && !x.mount && x.slot !== who);
+    if (!c) return null;
+    c.move = { pos: { x: at[0], y: at[1], z: at[2] }, velY: 0, grounded: false };
+    c.yaw = yaw;
+    return m.enterMount(c) ? (c.mount?.seat ?? null) : null;
+  }, [second, spot.at, spot.yaw]);
+  await put(second, spot.at);
+  await look(1, spot.yaw, -0.15);
+  const rideOffered = await prompted(1, 'Ride in the Gun Buggy');
+  const riding = await until(() => tap(5), (m, me, who) => m.slots[who].mount?.seat === 2, second);
+  const riderView = await view2('seat');
+  await page.waitForFunction(() => { const v = window.__cs.view; v.useSeat(1); const ok = !!v.viewWeapon && !!v.viewmodel; v.useSeat(0); return ok; }, null, { timeout: T(20000) }).catch(() => {});
+  await page.waitForFunction(() => ![...document.querySelectorAll('#hud')][1].querySelector('#vehicle-hp').hidden, null, { timeout: T(10000) }).catch(() => {});
+  const r = await state();
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-passenger.png` });
+  const before = await sim(page, (m, me, who) => ({ tick: m.tick, mag: m.slots[who].weapons.get(m.slots[who].current)?.mag ?? null }), second);
+  await hold(7, true);
+  const shot = await simWait(page, (m, me, [who, since]) => (m.lastShot.get(who) ?? -1) > since, [second, before.tick], T(20000));
+  await hold(7, false);
+  const after = await sim(page, (m, me, who) => m.slots[who].weapons.get(m.slots[who].current)?.mag ?? null, second);
+  await tap(11);
+  const riderTold = await noted(1, 'Riders look out from their seat');
+  const r2 = await state();
+  check(
+    mate === 1 && rideOffered && riding && riderView && r.second.seatGun === null && !r.second.unarmed && r.second.held !== null && r.second.hud.weapon === k.second.hud.weapon && !r.second.hud.gunner && r.second.hud.vehicle === 'Gun Buggy' && r.second.hud.stance === '' &&
+      r.second.fromMiddle !== null && r.second.fromMiddle < 2.5 && !r.second.body && shot && before.mag !== null && after !== null && after < before.mag && riderTold && r2.second.view === 'seat',
+    `with a teammate on the gun the seat left is a passenger's: they ride with their own weapon in hand and in their HUD, looking out from the seat, RT fires their own weapon, and R3 tells them a rider's view is the seat's (${JSON.stringify({ mate, rideOffered, riding, riderView, second: r.second, shot, mag: [before.mag, after], riderTold, view: r2.second.view })})`,
+  );
+  await until(() => tap(5), (m, me, who) => !m.slots[who].mount, second);
+
+  // The turret in the yard: RB mans it, and its gun turns with their own view, about where they stand (as a held gun
+  // would) in their own view alone: the first player, looking on, sees it on its tripod.
+  await empty();
+  const s = Math.sin(turret.yaw);
+  const c = Math.cos(turret.yaw);
+  // (The first player a few steps off its front corner, looking at it.)
+  const watch = [turret.pos[0] + 3.5 * c + 3 * s, turret.pos[1] + 0.2, turret.pos[2] - 3.5 * s + 3 * c];
+  await put(null, watch);
+  await look(0, Math.atan2(turret.pos[0] - watch[0], turret.pos[2] - watch[2]), -0.1);
+  // (Where its gunner stands: 1.5 m behind it.)
+  await put(second, [turret.pos[0] - 1.5 * s, turret.pos[1] + 0.2, turret.pos[2] - 1.5 * c]);
+  await look(1, turret.yaw, 0);
+  const turretOffered = await prompted(1, 'Heavy MG Turret$', false);
+  const onTurret = await until(() => tap(5), (m, me, who) => !!m.slots[who].mount, second);
+  const turretView = await view2('seat');
+  await page.waitForFunction(() => [...document.querySelectorAll('#hud')][1].querySelector('#crosshair').classList.contains('gunner'), null, { timeout: T(15000) }).catch(() => {});
+  await look(1, turret.yaw + 0.6, 0);
+  /**
+   * The turret as each player's view draws it (first, second): its gun's turn from the mount's nose, how far the gun
+   * stands off its pivot, and whether the turret is drawn at all. Read as each camera's draw ends, before the view
+   * takes that player's own placement off again.
+   */
+  const drawnTurret = () => page.evaluate((index) => new Promise((resolve) => {
+    const view = window.__cs.view;
+    const scene = view.scene;
+    const node = view.mountNodes.get(index);
+    const gun = node?.getChildren((n) => n.name.endsWith('_gun'), true)[0];
+    if (!gun) return resolve(null);
+    const cams = scene.activeCameras;
+    const out = cams.map(() => null);
+    const seen = scene.onAfterCameraRenderObservable.add((cam) => {
+      const i = cams.indexOf(cam);
+      if (i < 0 || out[i]) return;
+      out[i] = { turn: +gun.rotation.y.toFixed(3), off: +Math.hypot(gun.position.x, gun.position.z).toFixed(3), x: +gun.position.x.toFixed(3), shown: node.isEnabled() };
+      if (out.every(Boolean)) {
+        scene.onAfterCameraRenderObservable.remove(seen);
+        resolve(out);
+      }
+    }, undefined, true);
+  }), turret.index);
+  /** …once `fn` (given both views' reading) holds, or the last reading. */
+  const turretWhen = async (fn) => {
+    let now = null;
+    for (let i = 0; i < 40; i++) {
+      now = await drawnTurret();
+      if (now && fn(now)) return { ok: true, now };
+    }
+    return { ok: false, now };
+  };
+  const want = 1.5 * Math.hypot(Math.sin(0.6), 1 - Math.cos(0.6));
+  const turned = await turretWhen(([first, own]) => Math.abs(own.turn - 0.6) < 0.05 && Math.abs(own.off - want) < 0.08 && own.shown && first.off < 0.01 && first.shown && Math.abs(first.turn - 0.6) < 0.3);
+  const t = await state();
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-turret.png` });
+  // B: ducked behind it, it is left out of their own view (they would be looking into the back of the gun), and of theirs alone.
+  await tap(1);
+  const duckedOut = await turretWhen(([first, own]) => !own.shown && first.shown && first.off < 0.01);
+  await tap(1);
+  const stoodUp = await turretWhen(([first, own]) => own.shown && first.shown);
+  const off = await until(() => tap(5), (m, me, who) => !m.slots[who].mount, second);
+  // (Nobody's own turret any more: its gun is on its pivot in every view.)
+  const pivoted = await turretWhen(([first, own]) => first.off < 0.01 && own.off < 0.01 && first.shown && own.shown);
+  check(
+    turretOffered && onTurret && turretView && t.second.seatGun === 'core.mount_mg' && t.second.hud.gunner && t.second.hud.vehicle === 'Heavy MG Turret' && t.second.held === null && turned.ok && duckedOut.ok && stoodUp.ok && off && pivoted.ok && errs.length === 0,
+    `at the turret in the yard RB mans it: the gunner's reticle and the turret's health in their HUD, and in their own view its gun turns with their look, about where they stand, while the first player sees it on its tripod; ducked behind it, it is left out of their own view alone; out again, it is on its pivot in both, and nothing went wrong on the page (${JSON.stringify({ turretOffered, onTurret, turretView, second: { seat: t.second.seat, view: t.second.view, seatGun: t.second.seatGun, hud: t.second.hud }, want: +want.toFixed(3), turned, duckedOut, stoodUp, off, pivoted, errs })})`,
+  );
+  await context.close();
 }
 
 async function padsetupFlow(browser) {
@@ -25350,12 +26237,15 @@ function instrumentBrowser(browser) {
   const newContext = browser.newContext.bind(browser);
   const open = new Set();
   browser.newContext = async (...a) => {
+    if (leftBehind()) throw new Error(GIVEN_UP);
     const ctx = await newContext(...a);
     open.add(ctx);
     ctx.on('close', () => open.delete(ctx));
     ctx.on('page', (page) => {
       livePages.add(page);
       page.on('close', () => livePages.delete(page));
+      // E2E_THROTTLE: the page as a slow runner has it (how `splitscreen3`'s stall was seen here, at 2).
+      if (THROTTLE > 1) ctx.newCDPSession(page).then((c) => c.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE })).catch(() => {});
     });
     // Low graphics unless a flow asks otherwise: software rendering on CI can't afford shadows and
     // post effects, and no check looks at them (the WebGPU flow uses its own browser).
@@ -25378,6 +26268,81 @@ function instrumentBrowser(browser) {
     return ctx;
   };
   return open;
+}
+
+/** Every browser the run has launched and not closed: the run's own, and a flow's own (webgpu, the handoff's). */
+const browsers = new Set();
+const launchBrowser = chromium.launch.bind(chromium);
+chromium.launch = async (...a) => {
+  const b = await launchBrowser(...a);
+  browsers.add(b);
+  b.on('disconnected', () => browsers.delete(b));
+  return b;
+};
+
+/**
+ * How long one attempt of a flow may run, in seconds (E2E_FLOW_LIMIT sets it for every flow; 0: for ever): a backstop,
+ * six times what CI last measured for the flow (e2e/timings.json), 40 minutes at least. A page that stops answering
+ * leaves page.evaluate and a click waiting for ever (they have no limit of their own): `splitscreen3` sat like that
+ * from its tenth minute until the job's 45 ran out, and the shard's whole result went with it (train run 49026681606,
+ * shard 4, 2026-12-12). What ends such a flow is FLOW_IDLE: no check for that long. A limit on the whole flow can't
+ * be tight: on a busy runner a flow takes many times its measured time (editorux, measured at 55 s, took 977 s in a
+ * green run, 49055458849, 2026-12-13), while its checks keep coming.
+ */
+function flowLimit(name, timings) {
+  const set = process.env.E2E_FLOW_LIMIT;
+  if (set !== undefined && set !== '') return Math.max(0, Number(set) || 0);
+  return Math.max(2400, 6 * durationOf(timings, name));
+}
+
+/**
+ * How long an attempt may go without a check, in seconds (E2E_FLOW_IDLE; 0: no limit). The longest gap between two
+ * checks in a green run was 666 s (every character's hands on the long guns, third person; run 49055458849).
+ */
+const FLOW_IDLE = (() => {
+  const set = process.env.E2E_FLOW_IDLE;
+  return set !== undefined && set !== '' ? Math.max(0, Number(set) || 0) : 900;
+})();
+
+/**
+ * One attempt of a flow, under its limit (`tag`: the attempt, for attemptOf). In time, this is `await flow(browser)`,
+ * its throw included. Past the limit every browser is closed, which fails whatever the flow waits on: it gets half a
+ * minute to end by that (its own throw then says where it was), and is otherwise given up on, to run its last steps
+ * beside the next flow with nothing to act on (check, start and newContext refuse it). Either way this throws,
+ * naming the limit; the run's loop launches its browser again before the next attempt.
+ */
+async function runBounded(flow, browser, limit, tag) {
+  const started = Date.now();
+  lastCheckAt = started;
+  const run = attemptOf.run(tag, () => flow(browser));
+  if (!limit && !FLOW_IDLE) return run;
+  const LATE = Symbol('late');
+  let timer;
+  let why = '';
+  const late = new Promise((r) => {
+    timer = setInterval(() => {
+      const now = Date.now();
+      if (limit && now - started > limit * 1000) why = `ran past its limit of ${limit} s`;
+      else if (FLOW_IDLE && now - lastCheckAt > FLOW_IDLE * 1000) why = `made no check for ${FLOW_IDLE} s`;
+      if (why) r(LATE);
+    }, 1000);
+  });
+  try {
+    if ((await Promise.race([run, late])) !== LATE) return;
+  } finally {
+    clearInterval(timer);
+  }
+  console.log(`LIMIT ${tag.name}: ${why}, closing the browser to end it`);
+  // (A browser that will not close is left to Playwright, which kills it; the run goes on.)
+  await Promise.race([Promise.all([...browsers].map((b) => b.close().catch(() => {}))), sleep(45000)]);
+  const ended = await Promise.race([run.then(() => 'ended', (e) => e), sleep(30000).then(() => null)]);
+  run.catch(() => {});
+  if (ended === null) attemptLive = null;
+  const how = ended === null ? 'it did not end with its browser closed, and was given up on' : ended === 'ended' ? 'its browser was closed to end it' : `its browser was closed to end it, where it waited on: ${String(ended.message).split('\n')[0]}`;
+  const e = new Error(`${why} (${how})`);
+  // Where it was: the frames of what it waited on.
+  if (ended instanceof Error && ended.stack) e.stack = `${e.message}\n${ended.stack.split('\n').slice(1).join('\n')}`;
+  throw e;
 }
 
 /** Each flow's outcome: { flow, status PASS | FLAKY | FAIL, seconds, attempts, fails (failed checks per failed attempt) }. */
@@ -25426,12 +26391,13 @@ try {
   start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(SERVER_PORT), BOT_FILL: '3', QUIET_STATS: '1', MAP_VOTE: '0' });
   await waitForHttp(CLIENT);
   await sleep(1500);
-  const browser = await chromium.launch(launchOpts({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }));
+  const launch = () => chromium.launch(launchOpts({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }));
+  let browser = await launch();
   // The contexts it opened (the run closes those a flow left open).
-  const open = instrumentBrowser(browser);
+  let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
@@ -25448,6 +26414,7 @@ try {
   mkdirSync(ARTIFACTS, { recursive: true });
   // E2E_RETRIES=1 (CI): a failed flow runs once more; passing then, it is reported as flaky and doesn't fail the run.
   const retries = Number(process.env.E2E_RETRIES ?? 0);
+  const timings = loadTimings();
   for (const [name, flow] of Object.entries(flows)) {
     if (only && !only.includes(name)) continue;
     currentFlow = name;
@@ -25459,8 +26426,16 @@ try {
       failures = before;
       const procsBefore = procs.length;
       if (attempt) console.log(`RETRY ${name} (attempt ${attempt + 1}) after: ${tries.at(-1).join(' | ')}`);
+      // The run's browser, launched again if it has gone: closed to end a flow past its limit (runBounded), or down
+      // under the last flow (killed for memory, crashed). Without one every flow after it would fail at its first page.
+      if (!browser.isConnected()) {
+        console.log(`BROWSER gone before ${name}: launching it again`);
+        browser = await launch();
+        open = instrumentBrowser(browser);
+      }
+      attemptLive = { name, attempt };
       try {
-        await flow(browser);
+        await runBounded(flow, browser, flowLimit(name, timings), attemptLive);
       } catch (e) {
         // A flow that throws fails as a whole (where in it: the run.mjs frames); the run goes on to the next flow.
         console.log(`FAIL ${name}: ${e.message}`);

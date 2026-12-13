@@ -80,7 +80,7 @@ function play(id: string, text: string, seed: number): Any {
   const teams: string[] = (m.teams ?? []).map((t: Any) => t.id);
   const team = isTeamMode(rules.mode) && teams.length > 0;
   const limitTicks = rules.timeLimitSeconds > 0 ? rules.timeLimitSeconds * TICK_RATE : Infinity;
-  const capMin = Number(opt('cap', '0')) || (rules.timeLimitSeconds > 0 ? rules.timeLimitSeconds / 60 + 2 : mode === 'core.breakthrough' ? 45 : mode === 'core.forts' ? 15 : 20);
+  const capMin = Number(opt('cap', '0')) || (rules.timeLimitSeconds > 0 ? rules.timeLimitSeconds / 60 + 4 : mode === 'core.breakthrough' ? 45 : mode === 'core.forts' ? 15 : 20);
   const capTicks = Math.round(capMin * 60 * TICK_RATE);
   const start = match.tick;
 
@@ -175,6 +175,10 @@ function play(id: string, text: string, seed: number): Any {
         }
         case 'round_end':
           ended = { tick, ...e };
+          break;
+        case 'msg':
+          // CTF overtime (docs/bots/2026-12-13-mode-fixes4-ctf.md): when it started.
+          if (typeof e.text === 'string' && e.text.startsWith('Overtime!') && obj.overtimeAt === undefined) obj.overtimeAt = r1(sec);
           break;
         case 'flag': {
           add(`flag_${e.a}`);
@@ -277,6 +281,7 @@ function play(id: string, text: string, seed: number): Any {
   let endedBy = 'cap';
   if (ended) {
     if (ended.outcome || mode === 'core.breakthrough' || mode === 'core.forts' || mode === 'core.zombies' || mode === 'core.coop') endedBy = 'mode';
+    else if (obj.overtimeAt !== undefined) endedBy = 'overtime';
     else if (tick - start >= limitTicks - 1) endedBy = 'time';
     else endedBy = 'score';
   }
