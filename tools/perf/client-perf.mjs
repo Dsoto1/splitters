@@ -422,9 +422,13 @@ async function measureSeats(id, ctx, page, errors) {
   const seatQ = SEATS > 1 ? `&seats=${SEATS}` : '';
   await page.goto(`${CLIENT}/?offline=${id}&gamemode=${MODE}&bots=${BOTS}&god=1&govern=${govern}${seatQ}${QUERY}`);
   let ok = false;
-  for (let i = 0; i < 90 && !ok; i++) {
-    ok = await page.waitForFunction((n) => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (n < 2 || window.__couch?.seats?.[0]?.slot >= 0), SEATS, { timeout: 10000, polling: 1000 }).then(() => true, () => false);
-    if (!ok && process.env.PERF_DEBUG) console.log(`${id}: waiting (${await page.evaluate(() => `${window.__cs?.phase ? window.__cs.phase() : 'no session'}, inventory ${window.__cs?.local?.inventory?.size ?? '-'}, seat 2 slot ${window.__couch?.seats?.[0]?.slot ?? '-'}`).catch((e) => e.message)})`);
+  // Checked from here every 2 s (a page's own polling was starved by St. Jasper's slow frames in software).
+  page.on('crash', () => errors.push('the page crashed'));
+  const ready = (n) => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (n < 2 || window.__couch?.seats?.[0]?.slot >= 0);
+  for (let i = 0; i < 450 && !ok && !page.isClosed(); i++) {
+    ok = await page.evaluate(ready, SEATS).catch(() => false);
+    if (!ok) await sleep(2000);
+    if (!ok && process.env.PERF_DEBUG && i % 15 === 0) console.log(`${id}: waiting (${await page.evaluate(() => `${window.__cs?.phase ? window.__cs.phase() : 'no session'}, inventory ${window.__cs?.local?.inventory?.size ?? '-'}, seat 2 slot ${window.__couch?.seats?.[0]?.slot ?? '-'}`).catch((e) => e.message)})`);
   }
   if (!ok) {
     if (process.env.PERF_SHOTS) await page.screenshot({ path: `${process.env.PERF_SHOTS}/nostart-${id}.png` }).catch(() => {});
