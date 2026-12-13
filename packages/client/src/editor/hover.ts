@@ -560,6 +560,7 @@ export class Hover {
         title = card.title;
         tone = card.tone;
         lines.push(...card.lines);
+        if (card.warn) marks.set(lines.push(`⚠ ${card.warn}`) - 1, 'warn');
         if (card.bad) marks.set(lines.push(`✗ ${card.bad}`) - 1, 'bad');
       } else if (this.app.buildUpHover) {
         // Build up (editor/buildUp.ts): a storey over the piece below, its walls and windows copied.
@@ -718,7 +719,8 @@ export class Hover {
         return;
       }
       if (this.app.tool.kind === 'erase' || this.app.input.drag || this.app.looking || this.app.input.marquee) this.app.ring.hover(null);
-      const target = this.app.input.drag || this.app.looking || this.app.input.marquee ? null : this.pick();
+      // (Off the view, over a panel or out of the window, nothing is under the pointer: no outline stays lit where it left.)
+      const target = this.app.input.drag || this.app.looking || this.app.input.marquee || !this.app.pointerAt ? null : this.pick();
       this.hoveredPiece = target?.kind === 'setpiece' ? target.id : null;
       const cells = target?.kind === 'setpiece' ? (this.app.expansion.footprints.get(target.id) ?? []) : [];
       this.app.view.setPickHighlight(this.app.doc, target, this.app.tool.kind === 'erase' ? 'erase' : 'pick', this.app.history.revision, cells);

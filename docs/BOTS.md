@@ -131,6 +131,11 @@ bot (its route refreshed every half second) climbed back to that end and dithere
 (Iron Maw's pit ladder: one bot for 111 s). A squad's single file doesn't hold at a ladder (spacing never did: bodies
 don't block each other). A bot going for a pickup whose next leg is a ladder with two or more teammates at its end or
 on it leaves that pickup for 20 s (`ladderBusy`). `tools/bots/ladders.ts` measures waits and crowds per ladder.
+On a ladder's rungs, or at its end with the ladder as the leg ahead (`onSteepLeg`), a bot looks straight the way the
+ladder goes: no glances, pre-aims, corner checks or room clearing (2026-12-11). A ladder takes a body from the ground
+only when it walks in facing it (`LADDER_FACING`, within 60°: docs/GUNPLAY_SPEC.md, "Ladders"), and on the rungs a look
+away climbs back down: a bot checking corners at the foot of Iron Maw's pit ladder turned a full circle on its first
+rungs, and with the facing rule got on and off three times. Now it is climbing 1.4 s sooner than before the rule.
 
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
@@ -514,6 +519,12 @@ every map that offers CTF, two seeds of five minutes each (numbers at the end of
   play has begun and roles are handed out; it opens its canopy straight away when well above where it is going, and
   steers for it under the canopy (`BotBrain`, `CombatantView.chute`).
 - **Defenders keep watch** round their flag (radius 9 m) toward the enemy's side (see "Standing still").
+- **Run groups** (mode review fix 3, 2026-12-12; docs/bots/2026-12-12-mode-fixes2-ctf.md): per side, 3 attackers (4 on
+  a team of 12 or more), the ones nearest the enemy flag, run for it as a carrier runs home, noticing only enemies within
+  20 m, by a lane of the group's own (`OrderGoal.lane`), keeping together (one 12 m ahead of the rest drops back to
+  them, unless within 25 m of the flag); with the flags 180 m or more apart they fight their way there instead (`push`,
+  35 m). A fresh group goes when the side hasn't had the enemy flag for 60 s (`CtfRoles.run`). A side with no more
+  attackers than a group has none.
 
 **Measured** (`pnpm bot-report --suite=ctf --seeds=1,2 --seconds=300`: every map that offers CTF, 44 maps, two
 five-minute matches each, the map's own team sizes, all bots; before: main 39056920 with the measuring only; after:
@@ -1425,7 +1436,7 @@ Bots use the two movement moves (docs/GUNPLAY_SPEC.md section 27, "Slide and pee
 players (`bots/brain.ts` `inCover`):
 
 - **Slide into cover.** Sprinting into cover under fire, a bot with the stamina for it (0.3 of the bar) may slide the
-  last 2.6-5.5 m: one try per cover spot, taken 40-80 % of the time by its tactical sense. It holds crouch for the
+  last 3.4-7 m (2.6-5.5 m until 2026-12-11, when the slide grew from 4.6 m to 6 m): one try per cover spot, taken 40-80 % of the time by its tactical sense. It holds crouch for the
   slide, so it lands crouched behind the cover, where the hide phase wants it. A slide the match refuses (no stamina,
   in the air) is just a crouch.
 - **Peek from cover.** Round tall cover, the peek steps out 0.8 m instead of 1.1 m and leans the rest of the way, to the

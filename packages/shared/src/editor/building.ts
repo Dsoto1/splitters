@@ -477,7 +477,7 @@ export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: Build
   if (corner) {
     const n = nextAlong(e);
     const there = edgeAt(storey, bays, n);
-    if (!canonicalEdgeKey(bays, n) || insideOf(bays, n) !== insideOf(bays, e) || (there.style === 'none' && !isOutline(bays, n) && !buildsWall)) return 'At a corner the wall must go on past it: this one ends here';
+    if (!canonicalEdgeKey(bays, n) || insideOf(bays, n) !== insideOf(bays, e) || (there.style === 'none' && !isOutline(bays, n) && !buildsWall)) return 'At a bay corner an opening spans two bays of wall, and this wall stops here: point at the middle of the bay for a one-bay opening';
   }
   if (!styleFits(style, corner ? BAY : BAY / 2)) return corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)';
   // (MapMaker 2b, Dig basement) A basement's outer walls hold back the ground: no windows in them.
@@ -588,6 +588,13 @@ function fitAlong(o: { style: BuildingEdgeStyle; at: number; half: number }, a: 
  * door, Frontier's saloon doors), given its kind as the piece is placed (map/setPieces.ts setPieceParts).
  */
 const DOOR_LEAF: Partial<Record<BuildingEdgeStyle, NonNullable<DoorPart['style']>>> = { door: { role: 'door' }, door_arched: 'arched' };
+/** (v68) Porch steps under a raised ground floor: riser and tread (m), and how far the base and steps go into the ground. */
+export const PLINTH_RISE = 0.25;
+export const PLINTH_TREAD = 0.5;
+const PLINTH_FOOT = 0.25;
+/** The plinth heights the card offers (m). */
+export const PLINTH_HEIGHTS = [0.25, 0.5, 0.75, 1, 1.25, 1.5] as const;
+
 /** Openings a body passes through: the building's ports (`door` for doorways, `opening` for the rest). */
 const PORT_KIND: Partial<Record<BuildingEdgeStyle | 'none', 'door' | 'opening'>> = {
   door: 'door',
@@ -655,6 +662,10 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   // (The piece's top: posts never stand over it.)
   const topY = (Math.max(...zsAll, 0) + 1 + (b.roof === 'none' ? 0 : 1)) * STOREY;
 
+  // (v68) A raised ground floor: the cells its steps reach out into join the footprint.
+  const plinth = b.plinth ?? 0;
+  const stepCells = new Map<string, [number, number]>();
+
   for (const st of [...b.storeys].sort((p, q) => p.z - q.z)) {
     const bays = new Set(st.bays);
     if (!bays.size) continue;
@@ -671,6 +682,8 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const w = (x1 - x0 + 1) * BAY;
       const d = (yy1 - yy0 + 1) * BAY;
       add('floor', block((x0 - 1) * BAY + w / 2, y0 - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'floor'));
+      // (v68) The plinth: a solid base under the ground storey's floor, down to a little under the ground outside.
+      if (plinth > BUILD_SLAB && st.z === 0) add('floor', block((x0 - 1) * BAY + w / 2, -plinth - PLINTH_FOOT, (yy0 - 1) * BAY + d / 2, w, r3(plinth + PLINTH_FOOT - BUILD_SLAB), d, 'stone'));
     }
     // Walls stop under a slab (the storey above's floor, or the roof): never two faces on one plane.
     // Roofed: the bays of the rooms (bays joined with no wall between) that have a wall or opening round them; a
@@ -688,6 +701,20 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         edges.set(gridEdgeKey(e), e);
       }
     }
+    /**
+     * (v68) Porch steps from a way out of the raised ground floor down to the ground: along `s0..s1` of an edge on
+     * `line`, running out on the side the building isn't (side 1: the building on the line's − side). Treads 0.5 m (what
+     * a bot climbs), risers 0.25 m, one more at the ground's own height sunk in it (a new map's flat ground lies a
+     * little under the level).
+     */
+    const porchSteps = (o: 'h' | 'v', line: number, side: 1 | -1 | 0, s0: number, s1: number) => {
+      const n = Math.round(plinth / PLINTH_RISE);
+      for (let i = 1; i <= n; i++) {
+        const [p0, p1] = side === 1 ? [line + (i - 1) * PLINTH_TREAD, line + i * PLINTH_TREAD] : [line - i * PLINTH_TREAD, line - (i - 1) * PLINTH_TREAD];
+        const [cx, cz, w, d] = o === 'h' ? [(s0 + s1) / 2, (p0 + p1) / 2, s1 - s0, PLINTH_TREAD] : [(p0 + p1) / 2, (s0 + s1) / 2, PLINTH_TREAD, s1 - s0];
+        add('stair', block(cx, -plinth - PLINTH_FOOT, cz, w, r3(plinth + PLINTH_FOOT - i * PLINTH_RISE), d, 'stone'));
+      }
+    };
     const runs: Run[] = [];
     const taken = new Set<string>();
     const sortedEdges = [...edges.values()].sort((p, q) => (p.o === q.o ? p.y - q.y || p.x - q.x : p.o === 'h' ? -1 : 1));
@@ -695,7 +722,17 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const gk = gridEdgeKey(e);
       if (taken.has(gk)) continue;
       const here = edgeAt(st, bays, e);
-      if (here.style === 'none') continue;
+      if (here.style === 'none') {
+        // (v68) An outline side left open: porch steps along the whole edge (its cell joins the footprint).
+        const s = insideOf(bays, e);
+        if (plinth > 0 && st.z === 0 && s !== 0) {
+          const a0 = ((e.o === 'h' ? e.x : e.y) - 1) * BAY;
+          porchSteps(e.o, (e.o === 'h' ? e.y : e.x) * BAY - BAY, s, a0, a0 + BAY);
+          const out = gridEdgeBays(e).find(([x, y]) => !bays.has(bayKey(x, y)));
+          if (out) stepCells.set([Math.floor(out[0] / 2), Math.floor(out[1] / 2)].join(), [Math.floor(out[0] / 2), Math.floor(out[1] / 2)]);
+        }
+        continue;
+      }
       // An outline wall another building draws on the same line (editor/buildingJoins.ts): drawn once, by that one.
       if (left?.has(gk)) continue;
       const side = insideOf(bays, e);
@@ -730,9 +767,20 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       if (side !== 0) {
         const kind = PORT_KIND[opening ? opening.style : here.style];
         if (kind) {
+          // (v68) Porch steps: from this way out down to the ground, a plinth below the floor. A doorway or arch: 3 m
+          // wide on its middle; an open side: the whole edge. Treads 0.5 m (what a bot climbs), risers 0.25 m.
+          const steps = plinth > 0 && st.z === 0;
+          if (steps) {
+            const [s0, s1] = opening ? [Math.max(a, opening.at - 1.5), Math.min(bEnd, opening.at + 1.5)] : [a, bEnd];
+            porchSteps(first.o, line, side, s0, s1);
+          }
           for (const g of span) {
-            const [inBay] = gridEdgeBays(g).filter(([x, y]) => bays.has(bayKey(x, y)));
-            if (!inBay) continue;
+            const [inBay0] = gridEdgeBays(g).filter(([x, y]) => bays.has(bayKey(x, y)));
+            if (!inBay0) continue;
+            // (With steps the way out is at their foot: the bay beyond the edge, whose cell joins the footprint.)
+            const out = gridEdgeBays(g).find(([x, y]) => !bays.has(bayKey(x, y)));
+            const inBay = steps && out ? ([out[0], out[1], inBay0[2]] as typeof inBay0) : inBay0;
+            if (steps && out) stepCells.set([Math.floor(out[0] / 2), Math.floor(out[1] / 2)].join(), [Math.floor(out[0] / 2), Math.floor(out[1] / 2)]);
             const cell: [number, number] = [Math.floor(inBay[0] / 2), Math.floor(inBay[1] / 2)];
             const key = `${cell.join()},${st.z}:${inBay[2]}`;
             const prev = ports.get(key);
@@ -931,7 +979,10 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     const c: [number, number] = [Math.floor(x / 2), Math.floor(y / 2)];
     cells.set(c.join(), c);
   }
+  for (const [k, c] of stepCells) cells.set(k, c);
   const zs = b.storeys.filter((s) => s.bays.length).map((s) => s.z);
+  // (v68: the plinth and its steps stand below the datum, on the level under the ground storey.)
+  if (plinth > 0) zs.push(-1);
   return {
     parts,
     // (The roof's parapet stands on the level above the top storey: the levels reach it. The cells claimed on the map
