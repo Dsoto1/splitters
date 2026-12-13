@@ -70,6 +70,17 @@ describe('Fort Wars', () => {
     if (bunker.ok) expect(playableModes(bunker.map)).toContain('core.forts');
   });
 
+  it('a flag carrier keeps 85 % speed (CTF\'s runs at full speed)', () => {
+    const { match, forts, b } = humans();
+    steps(match, 20 * TICK_RATE);
+    expect(forts.phase).toBe(FORT_COMBAT);
+    const flag = forts.ctf.flags.find((f) => f.team !== b.faction)!;
+    b.move = { pos: { ...flag.pos }, velY: 0, grounded: true };
+    steps(match, 1);
+    expect(flag.carrier).toBe(b.slot);
+    expect(b.modeSpeed).toBe(0.85);
+  });
+
   it('runs build then combat phases, cycles, and ends the match after the last combat', () => {
     const { match, forts, a } = humans();
     expect(forts.phase).toBe(FORT_BUILD);
