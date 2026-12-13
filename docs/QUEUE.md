@@ -69,6 +69,7 @@ Everything else keeps its place below these.
 - `wip/stj-pool-chapel` (St. Jasper's: bots out of the pool by its ladder; the ground meets the chapel's roof): checking, run 49026621893.
 - `wip/mode-fixes-3-carrier` (CTF: the carrier's way home): diagnosis only, no bot change (docs/bots/2026-12-12-mode-fixes3-carrier.md, tool `tools/bots/ctfCarries.ts`); docs and a tool, rides a later train after `wip/mode-fixes-2-ctf`.
 - `wip/core-feel-review` (lane B's core-feel session).
+- `wip/mode-fixes-2-ctf` (mode review fix 3: CTF run groups and a fresh group after a minute without the flag; takes 9.2 → 13.9 a match, first take 170 → 79 s, captures 1.9 → 2.0): built, to check (docs/bots/2026-12-12-mode-fixes2-ctf.md).
 - `wip/mapmaker-porch` (open branch).
 - M · B · **Core-feel pass, the builds** (owner, 2026-12-11: "All recs good with me" on docs/core-feel/2026-12-11-review.md's 12 decisions): `wip/core-feel-guns` (no dropped clicks, spread recovery, a crosshair that shows spread, armour-break and kill feedback, the gun report repaired), `wip/core-feel-move` (slides, ladders, jump forgiveness, the roll, 8 s of sprint, a small slide-jump bonus), `wip/core-feel-bots` (sprint between fights, targets held through a blink, no spraying past range; after `wip/bot-notice`), then speed and the gun tuning. HANDOFF has the claims.
 
