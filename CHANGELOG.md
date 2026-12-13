@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Bomb and Hostage Rescue: sides swap at half:** after round 4 of a first-to-4 match the teams change roles (attack and defence, rescue and guard), and their spawns with them; the rounds won stay with each team, and the round line shows your side.
 - **Capture the Flag: bots make runs for the flag:** a few attackers of each side go for the enemy flag together by a lane of their own, without stopping for fights off their way, and a fresh group goes when no flag has been taken for a minute, so flags are taken sooner and more often (the first take after about a minute and a half instead of nearly three).
 - Split screen for two: the second player has their own ping wheel and quick messages (hold d-pad up), and their own order wheel when they lead a fireteam.
 - Controllers: A no longer makes you jump when it sends a quick message from the wheel, and that wheel now says how to use it.

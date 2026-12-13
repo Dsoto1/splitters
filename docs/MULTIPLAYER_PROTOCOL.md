@@ -1011,3 +1011,17 @@ docs/PHYSICS_FX.md, "Physics barrels". **`PROTOCOL_VERSION` stays 5**: an option
 The host decides every barrel; receivers buffer the last few rows of each and draw them at the render tick, and move
 their prediction collider to the newest. An older client draws barrels where they were placed (their explosions still
 arrive as events, in the right place).
+
+## 36. Bomb and Hostage: sides swap at half (December 2026)
+
+docs/GAME_MODES.md, "Bomb and Hostage Rescue". **`PROTOCOL_VERSION` stays 5**: optional additions an older client
+ignores. `SNAPSHOT_BINARY_VERSION` unchanged (the mode state is parsed afresh).
+
+| Field | Where | |
+|---|---|---|
+| `sd: 1` | `ModeSnapshot` (Bomb, Hostage Rescue) | The second team attacks (rescues) this round: the sides have swapped at half. Absent: the first team does (the first half, and every older host) |
+| `{ e: 'sides', a: 'swap', round, team }` | event | The sides swapped before round `round`; `team` attacks (rescues) from now on. Receivers show "Sides swap: you are now …" |
+
+**An older client** on a new host keeps the first team as the attackers after the swap: its bomb and hostage
+markers and lines speak to the wrong side for the second half (the rules, decided by the host, are right). A new
+client on an older host sees no swap, as before.
