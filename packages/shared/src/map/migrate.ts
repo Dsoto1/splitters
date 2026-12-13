@@ -229,6 +229,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // of which ground a cell gets from its slope and height. v69 data is valid as is (no rules: nothing repaints); the
   // bump is so an older build refuses a map rather than drop its rules when it saves it.
   [69, (doc) => ({ ...doc })],
+  // v70 -> v71: lakes (docs/MAPMAKER_TERRAIN.md, T4): a liquid's optional `lake`, which fills the ground below its
+  // level from its point instead of being a box. v70 data is valid as is (every liquid a box); the bump is so an older
+  // build refuses a map rather than play its lakes as small boxes.
+  [70, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

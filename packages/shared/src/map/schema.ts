@@ -711,6 +711,11 @@ export const WaterEntity = EntityBase.extend({
   size: z.tuple([z.number().min(0.5).max(512), z.number().min(0.2).max(64), z.number().min(0.5).max(512)]).default([8, 2, 8]),
   liquid: z.enum(LIQUIDS).default('water'),
   /**
+   * A lake (map format v71; map/lakes.ts): not a box, it fills the ground below its top outward from its position
+   * until it meets higher ground. Its width and length are not used. Worked out at load, never stored.
+   */
+  lake: z.boolean().optional(),
+  /**
    * Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces"): the strength of the lamp a
    * block of a glowing material gets (0: none; absent: 1, automatic). Optional, no format number.
    */

@@ -639,7 +639,7 @@ export class EditorView {
     this.border.update(doc, boxes);
     void this.city.setMap(visible);
     // Regrow plants only when the ground or what stands on it changed.
-    const water = mapLiquids(doc.entities).filter((l) => l.liquid === 'water' || l.liquid === 'swamp');
+    const water = mapLiquids(doc.entities, shown.terrain).filter((l) => l.liquid === 'water' || l.liquid === 'swamp');
     // (Keyed on each piece's outline, not on its boxes: an opening or a wall inside a building, which changes its boxes
     // but not where it stands, leaves the plants as they are; regrowing them was most of a Build tool edit on a big map.)
     const foliageKey = shown.terrain ? `${shown.terrain.heights.length}:${standingKey(boxes)}:${water.map((l) => `${l.min.x},${l.min.z},${l.max.x},${l.max.z},${l.max.y}`).join(';')}` : '';

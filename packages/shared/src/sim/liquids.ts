@@ -1,4 +1,6 @@
+import { LAKE_UNDER, lakeFlood, lakeLevel, lakeRects } from '../map/lakes.ts';
 import type { Liquid, MapEntity } from '../map/schema.ts';
+import type { TerrainData } from '../map/terrain.ts';
 import type { Vec3 } from '../math.ts';
 import { TICK_RATE } from './constants.ts';
 
@@ -9,11 +11,24 @@ export interface LiquidBox {
   liquid: Liquid;
 }
 
-/** The map's water, lava, acid and swamp (shared by the server and client prediction so both swim the same). */
-export function mapLiquids(entities: readonly MapEntity[]): LiquidBox[] {
+/**
+ * The map's water, lava, acid and swamp (shared by the server and client prediction so both swim the same). A lake
+ * (map/lakes.ts) is the cells its flood reaches on `terrain`, the ground as played, as a few boxes from under its bed
+ * to its level; a dry lake, or one on a map with no terrain, is nothing.
+ */
+export function mapLiquids(entities: readonly MapEntity[], terrain?: TerrainData | null): LiquidBox[] {
   const out: LiquidBox[] = [];
   for (const e of entities) {
     if (e.kind !== 'water') continue;
+    if (e.lake) {
+      const f = terrain ? lakeFlood(terrain, e.position[0], e.position[2], lakeLevel(e)) : null;
+      if (!f || !terrain) continue;
+      const s = terrain.spacing;
+      for (const r of lakeRects(terrain, f)) {
+        out.push({ min: { x: terrain.origin[0] + r.c0 * s, y: f.lowest - LAKE_UNDER, z: terrain.origin[1] + r.r0 * s }, max: { x: terrain.origin[0] + (r.c1 + 1) * s, y: f.level, z: terrain.origin[1] + (r.r1 + 1) * s }, liquid: e.liquid });
+      }
+      continue;
+    }
     const [x, y, z] = e.position;
     const [w, h, d] = e.size;
     out.push({ min: { x: x - w / 2, y, z: z - d / 2 }, max: { x: x + w / 2, y: y + h, z: z + d / 2 }, liquid: e.liquid });

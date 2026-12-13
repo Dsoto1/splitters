@@ -1961,7 +1961,7 @@ export class GameView {
     this.border.cycling = !!cycle;
     this.border.update(lookDoc, boxes);
     this.city.setMap(doc);
-    this.liquids = mapLiquids(doc.entities);
+    this.liquids = mapLiquids(doc.entities, doc.terrain);
     this.surfaces = surfaceMap(doc);
     this.physics?.free();
     // A new map: the last one's splats go with it.

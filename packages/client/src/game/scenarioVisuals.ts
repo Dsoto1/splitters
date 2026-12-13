@@ -243,7 +243,7 @@ export class ScenarioVisuals {
     if (map) this.glass.build(map, { windowsOnly: !!this.opts.editor, skip: this.carriedBlocks });
     if (map) {
       this.liquids.map = map;
-      this.liquids.fx.liquids = mapLiquids(map.entities);
+      this.liquids.fx.liquids = mapLiquids(map.entities, map.terrain);
     }
     entities.forEach((e, i) => {
       if (!isScenarioEntity(e)) return;

@@ -93,10 +93,10 @@ describe('auto-paint rules', () => {
     };
     const back = load(JSON.parse(serializeMap(on(t))));
     expect(back.terrain!.paintRules).toEqual(t.paintRules);
-    expect(MAP_FORMAT_VERSION).toBe(70);
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(70);
     const old = { ...JSON.parse(serializeMap(on(newTerrain(32, 2)))), formatVersion: 69 };
     const up = migrateMapDocument(old).doc as { formatVersion: number; terrain: Record<string, unknown> };
-    expect(up.formatVersion).toBe(70);
+    expect(up.formatVersion).toBe(MAP_FORMAT_VERSION);
     expect(up.terrain).toEqual(old.terrain);
     expect(load(old).terrain!.paintRules).toBeUndefined();
     // A rule the format refuses.
