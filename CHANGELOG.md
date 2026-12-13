@@ -10,6 +10,8 @@ made only on a commit that passed CI on a check branch.
 - **Capture the Flag: bots make runs for the flag:** a few attackers of each side go for the enemy flag together by a lane of their own, without stopping for fights off their way, and a fresh group goes when no flag has been taken for a minute, so flags are taken sooner and more often (the first take after about a minute and a half instead of nearly three).
 - Split screen for two: the second player has their own ping wheel and quick messages (hold d-pad up), and their own order wheel when they lead a fireteam.
 - Controllers: A no longer makes you jump when it sends a quick message from the wheel, and that wheel now says how to use it.
+- Controls: a click so quick it goes down and up between two game ticks now always fires.
+- Options → Accessibility → Crouch: Toggle (as before) or Hold (crouched while the key is held).
 - Goo Gun puddles bubble less: fewer bubbles, and they fade out much lower.
 - Split screen is hidden on phones and tablets (the menu entry and Match setup's Players tab) unless a controller is connected; it appears when one connects.
 - MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
