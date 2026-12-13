@@ -4,7 +4,8 @@
 //   E2E_ONLY=a,b (those flows), E2E_SHARD=i/n (one of n shards balanced by e2e/timings.json),
 //   E2E_RETRIES=1 (a failed flow runs again; passing then it's FLAKY, not a failure), E2E_TIMINGS_OUT=file
 //   (per-flow seconds), E2E_UPDATE_BASELINES=1 (visual flow: new pictures), E2E_FLOW_LIMIT=seconds (one attempt of a
-//   flow may run that long, 0 for ever; by default three times its time in e2e/timings.json, eight minutes at least),
+//   flow may run that long, 0 for ever; by default six times its time in e2e/timings.json, 40 minutes at least),
+//   E2E_FLOW_IDLE=seconds (an attempt with no check for that long is ended, 0 never; by default 15 minutes),
 //   E2E_THROTTLE=2 (every page's CPU slowed that many times: a flow as a slow CI runner has it).
 // Flows that need determinism open pages with ?test=1 (fixed sim seed, seeded MapMaker ids; &god=1 an
 // invulnerable player): see packages/client/src/testMode.ts. Wait on conditions, not fixed sleeps
@@ -45,9 +46,17 @@ async function pickPort(name, fixed) {
 const CLIENT_PORT = String(await pickPort('E2E_CLIENT_PORT', 4173));
 const CLIENT = `http://127.0.0.1:${CLIENT_PORT}`;
 const SERVER_PORT = await pickPort('E2E_SERVER_PORT', 7787);
-/** CHROMIUM (or PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH): the browser binary to launch instead of Playwright's own. */
+/**
+ * CHROMIUM (or PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH): the browser binary to launch instead of Playwright's own. Use a
+ * full Chromium build (e.g. /opt/pw-browsers/chromium), not chrome-headless-shell.
+ * Without it, Playwright's full Chromium in its headless mode (`channel: 'chromium'`), not the chrome-headless-shell it
+ * picks for `headless: true`: a page holding the pointer lock in the headless shell is sent a mousemove every frame (none
+ * moving), keeping the browser and the page's compositor busy (a bare page 60 → 20 fps, over two cores) and a game page's
+ * memory growing about 1 GB every 15 s until it is killed; full Chromium's headless mode sends none (docs/FLAKES.md,
+ * "e2e play flows slow on CI"). `playwright install chromium` installs both.
+ */
 const CHROMIUM = process.env.CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || '';
-const launchOpts = (opts) => (CHROMIUM ? { ...opts, executablePath: CHROMIUM } : opts);
+const launchOpts = (opts) => (CHROMIUM ? { ...opts, executablePath: CHROMIUM } : { ...opts, channel: 'chromium' });
 const procs = [];
 /** CI renders in software on a shared runner, several times slower than a desk: every wait stretches there. */
 const SLOW = process.env.CI ? 3 : 1;
@@ -235,9 +244,12 @@ const leftBehind = () => {
   return !!mine && mine !== attemptLive;
 };
 const GIVEN_UP = 'this attempt of the flow was given up on (past its limit)';
+/** When the live attempt last made a check (runBounded: a flow with none for E2E_FLOW_IDLE seconds has stopped). */
+let lastCheckAt = Date.now();
 
 function check(cond, message) {
   if (leftBehind()) return console.log(`LATE ${cond ? 'PASS' : 'FAIL'} (${attemptOf.getStore().name}, given up on) ${message}`);
+  lastCheckAt = Date.now();
   console.log(`${cond ? 'PASS' : 'FAIL'} ${message}`);
   if (cond) return;
   failures++;
@@ -10418,6 +10430,37 @@ async function spectateChecks(browser) {
 }
 
 /**
+ * Split screen on a phone (owner, 2026-12-11; docs/SPLIT_SCREEN.md): it's for a TV or computer with controllers, so a
+ * phone without a controller has no Split screen on the menu and no Players tab in Match setup; a controller that
+ * connects while Match setup is open brings the tab, and its going takes it away again. Back on the menu after.
+ */
+async function mobileSplitScreen(page) {
+  const shown = () => page.evaluate(() => ({ nav: document.getElementById('nav-split')?.hidden === false, tab: !!document.getElementById('setup-tab-players') }));
+  check(!(await shown()).nav, 'a phone without a controller has no Split screen on the main menu');
+  await page.tap('#nav-play');
+  await page.waitForSelector('#setup-tab-match', { state: 'attached', timeout: T(30000) });
+  check(!(await shown()).tab, "a phone without a controller has no Players tab in Match setup");
+  await page.evaluate(() => {
+    const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__splitPad = pad;
+    navigator.getGamepads = () => [pad, null, null, null];
+    dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: pad }));
+  });
+  const came = await page.waitForSelector('#setup-tab-players', { state: 'attached', timeout: T(5000) }).then(() => true, () => false);
+  check(came, 'a controller connecting while Match setup is open brings its Players tab');
+  await page.evaluate(() => {
+    // (The event carries the pad, as a browser's does: Babylon's gamepad manager reads it.)
+    const pad = Object.assign(window.__splitPad, { connected: false });
+    navigator.getGamepads = () => [null, null, null, null];
+    dispatchEvent(Object.assign(new Event('gamepaddisconnected'), { gamepad: pad }));
+  });
+  const went = await page.waitForSelector('#setup-tab-players', { state: 'detached', timeout: T(5000) }).then(() => true, () => false);
+  check(went, "the controller gone, the Players tab goes too");
+  await page.goto(CLIENT);
+  await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+}
+
+/**
  * A phone held sideways (Pixel 7, landscape, touch): the on-screen controls appear only there, and moving,
  * looking, firing, jumping, crouching, the weapon wheel, pausing and the turn-sideways prompt work by touch
  * (CDP touch events, so the browser makes real touch pointers).
@@ -10446,6 +10489,7 @@ async function mobileFlow(browser) {
   await page.goto(CLIENT);
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   check(await page.evaluate(() => document.documentElement.classList.contains('touch')), 'a phone is detected as a touch device (html.touch)');
+  await mobileSplitScreen(page);
   // Lighter defaults on a phone: Low graphics, 75% render scale.
   await page.tap('#nav-options');
   await page.waitForSelector('.opt-nav');
@@ -11078,8 +11122,9 @@ async function mobileMenus(browser) {
       await page.goto(`${CLIENT}/?test=1`);
       await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
       const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-      // Every main menu button can be tapped (none under the news bar or the featured map).
-      const covered = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => {
+      // Every main menu button can be tapped (none under the news bar or the featured map). (Split screen is hidden on a
+      // phone without a controller.)
+      const covered = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => !b.hidden).filter((b) => {
         const r = b.getBoundingClientRect();
         const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return !top || !b.contains(top);
@@ -15214,6 +15259,9 @@ async function holdUseChecks(browser) {
   // (After the countdown: the match takes no Use before it plays.)
   const live = await simWait(page, (m) => m.phase === 'playing', null, T(30000));
   const pressed = await press();
+  // The hold held at 60 % while the page is looked at (a slow page's polls can miss a 1.5 s hold whole: CI saw it
+  // done, "Resupplied", before the ring's first look), then given back its own length below.
+  if (pressed) await sim(page, (m, me) => me.hold && Object.assign(me.hold, { start: m.tick - 6000, ticks: 10000 }));
   const ring = await page.waitForFunction(() => {
     const el = document.getElementById('hold-ring');
     return !!el && !el.hidden && /Resupplying/.test(el.textContent ?? '') && Number(el.querySelector('circle.fill')?.getAttribute('stroke-dashoffset')) < 150;
@@ -15221,12 +15269,11 @@ async function holdUseChecks(browser) {
   const midway = { live, pressed, ...(await sim(page, (m, me) => ({ phase: m.phase, tick: m.tick, at: [+me.move.pos.x.toFixed(2), +me.move.pos.y.toFixed(2), +me.move.pos.z.toFixed(2)], boxes: m.ammoBoxes().map((b) => [+b.pos.x.toFixed(2), +b.pos.y.toFixed(2), +b.pos.z.toFixed(2), b.uses]), seq: me.lastSeq, hold: me.hold?.kind ?? null, empty: [...me.weapons.values()].some((w) => w.def.reserveMax > 0 && w.reserve === 0) }))), notes: await page.evaluate(() => window.__notes) };
   check(ring && midway.hold === 'resupply' && midway.empty, `held, a ring round the crosshair fills ("Resupplying") and nothing is given yet (${JSON.stringify(midway)})`);
   if (shots) {
-    // (The picture: the hold held at 60 % while the slow page takes it, then given back its own length.)
-    await sim(page, (m, me) => me.hold && Object.assign(me.hold, { start: m.tick - 600, ticks: 1000 }));
-    await page.waitForFunction(() => window.__cs.lowHealth().hold?.total === 1000, null, { timeout: T(5000) }).catch(() => {});
+    // (The picture: the hold at 60 %, as held above.)
+    await page.waitForFunction(() => window.__cs.lowHealth().hold?.total === 10000, null, { timeout: T(5000) }).catch(() => {});
     await page.screenshot({ path: `${shots}/hold-ring.png` });
-    await sim(page, (m, me) => me.hold && Object.assign(me.hold, { start: m.tick - 30, ticks: 90 }));
   }
+  await sim(page, (m, me) => me.hold && Object.assign(me.hold, { start: m.tick - 30, ticks: 90 }));
   const filled = await meWait(page, (m, me) => !me.hold && [...me.weapons.values()].filter((w) => w.def.reserveMax > 0).every((w) => w.reserve === w.def.reserveMax), null, 4, T(30000));
   const gone = await page.waitForFunction(() => document.getElementById('hold-ring')?.hidden !== false, null, { timeout: T(10000) }).then(() => true, () => false);
   check(filled && gone, `once the hold has run you are resupplied and the ring goes (filled ${filled}, ring gone ${gone})`);
@@ -19561,7 +19608,9 @@ async function webgpuFlow() {
     const errors = [];
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
     page.on('console', (m) => /WebGPU (uncaptured error|context lost)/.test(m.text()) && errors.push(m.text()));
-    await page.goto(`${CLIENT}/favicon.ico`).catch(() => {});
+    // (A static file, so no game page boots and navigates away while the adapter is asked for: there is no favicon, and
+    // the server answers a missing file with the game's page.)
+    await page.goto(`${CLIENT}/auth-config.js`).catch(() => {});
     if (!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter())))) {
       console.log('SKIP webgpu: no WebGPU adapter in this browser');
       return;
@@ -22042,7 +22091,8 @@ async function armoryFlow(browser) {
     await page.goto(`${CLIENT}/?test=1&name=Tester`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
     await snap(page, 'armory-phone-home');
-    const navFits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight; }));
+    // (Split screen is hidden on a phone without a controller: frontEnd.ts splitScreenHere.)
+    const navFits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => !b.hidden).every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight; }));
     check(navFits, 'phone sideways: the main menu, Armory added, still fits every entry on screen');
     await page.tap('#nav-armory');
     await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
@@ -22789,7 +22839,8 @@ async function oneplayFlow(browser) {
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
     await page.goto(`${CLIENT}/?test=1&name=Tester`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
-    const fits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight && r.right <= innerWidth; }) && document.documentElement.scrollWidth <= innerWidth);
+    // (Split screen is hidden on a phone without a controller: frontEnd.ts splitScreenHere.)
+    const fits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => !b.hidden).every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight && r.right <= innerWidth; }) && document.documentElement.scrollWidth <= innerWidth);
     check(fits, 'phone sideways: the main menu, Play added, still fits every entry on screen');
     if (pics) await page.screenshot({ path: `${pics}/oneplay-menu-phone.png` });
     await context.close();
@@ -25747,47 +25798,67 @@ chromium.launch = async (...a) => {
 };
 
 /**
- * How long one attempt of a flow may run, in seconds (E2E_FLOW_LIMIT sets it for every flow; 0: for ever): three times
- * what CI last measured for the flow (e2e/timings.json; a slow runner takes about twice that, and waits that time out
- * add to it), eight minutes at least. A page that stops answering leaves page.evaluate and a click waiting for ever
- * (they have no limit of their own): `splitscreen3` sat like that from its tenth minute until the job's 45 ran out,
- * and the shard's whole result went with it (train run 49026681606, shard 4, 2026-12-12).
+ * How long one attempt of a flow may run, in seconds (E2E_FLOW_LIMIT sets it for every flow; 0: for ever): a backstop,
+ * six times what CI last measured for the flow (e2e/timings.json), 40 minutes at least. A page that stops answering
+ * leaves page.evaluate and a click waiting for ever (they have no limit of their own): `splitscreen3` sat like that
+ * from its tenth minute until the job's 45 ran out, and the shard's whole result went with it (train run 49026681606,
+ * shard 4, 2026-12-12). What ends such a flow is FLOW_IDLE: no check for that long. A limit on the whole flow can't
+ * be tight: on a busy runner a flow takes many times its measured time (editorux, measured at 55 s, took 977 s in a
+ * green run, 49055458849, 2026-12-13), while its checks keep coming.
  */
 function flowLimit(name, timings) {
   const set = process.env.E2E_FLOW_LIMIT;
   if (set !== undefined && set !== '') return Math.max(0, Number(set) || 0);
-  return Math.max(480, 3 * durationOf(timings, name));
+  return Math.max(2400, 6 * durationOf(timings, name));
 }
+
+/**
+ * How long an attempt may go without a check, in seconds (E2E_FLOW_IDLE; 0: no limit). The longest gap between two
+ * checks in a green run was 666 s (every character's hands on the long guns, third person; run 49055458849).
+ */
+const FLOW_IDLE = (() => {
+  const set = process.env.E2E_FLOW_IDLE;
+  return set !== undefined && set !== '' ? Math.max(0, Number(set) || 0) : 900;
+})();
 
 /**
  * One attempt of a flow, under its limit (`tag`: the attempt, for attemptOf). In time, this is `await flow(browser)`,
  * its throw included. Past the limit every browser is closed, which fails whatever the flow waits on: it gets half a
  * minute to end by that (its own throw then says where it was), and is otherwise given up on, to run its last steps
  * beside the next flow with nothing to act on (check, start and newContext refuse it). Either way this throws,
- * naming the limit; the caller launches the run's browser again.
+ * naming the limit; the run's loop launches its browser again before the next attempt.
  */
 async function runBounded(flow, browser, limit, tag) {
+  const started = Date.now();
+  lastCheckAt = started;
   const run = attemptOf.run(tag, () => flow(browser));
-  if (!limit) return run;
+  if (!limit && !FLOW_IDLE) return run;
   const LATE = Symbol('late');
   let timer;
-  const late = new Promise((r) => (timer = setTimeout(r, limit * 1000, LATE)));
+  let why = '';
+  const late = new Promise((r) => {
+    timer = setInterval(() => {
+      const now = Date.now();
+      if (limit && now - started > limit * 1000) why = `ran past its limit of ${limit} s`;
+      else if (FLOW_IDLE && now - lastCheckAt > FLOW_IDLE * 1000) why = `made no check for ${FLOW_IDLE} s`;
+      if (why) r(LATE);
+    }, 1000);
+  });
   try {
     if ((await Promise.race([run, late])) !== LATE) return;
   } finally {
-    clearTimeout(timer);
+    clearInterval(timer);
   }
-  console.log(`LIMIT ${tag.name}: past its ${limit} s, closing the browser to end it`);
+  console.log(`LIMIT ${tag.name}: ${why}, closing the browser to end it`);
   // (A browser that will not close is left to Playwright, which kills it; the run goes on.)
   await Promise.race([Promise.all([...browsers].map((b) => b.close().catch(() => {}))), sleep(45000)]);
   const ended = await Promise.race([run.then(() => 'ended', (e) => e), sleep(30000).then(() => null)]);
   run.catch(() => {});
   if (ended === null) attemptLive = null;
   const how = ended === null ? 'it did not end with its browser closed, and was given up on' : ended === 'ended' ? 'its browser was closed to end it' : `its browser was closed to end it, where it waited on: ${String(ended.message).split('\n')[0]}`;
-  const e = new Error(`ran past its limit of ${limit} s (${how})`);
+  const e = new Error(`${why} (${how})`);
   // Where it was: the frames of what it waited on.
   if (ended instanceof Error && ended.stack) e.stack = `${e.message}\n${ended.stack.split('\n').slice(1).join('\n')}`;
-  e.pastLimit = true;
   throw e;
 }
 
@@ -25872,12 +25943,17 @@ try {
       failures = before;
       const procsBefore = procs.length;
       if (attempt) console.log(`RETRY ${name} (attempt ${attempt + 1}) after: ${tries.at(-1).join(' | ')}`);
+      // The run's browser, launched again if it has gone: closed to end a flow past its limit (runBounded), or down
+      // under the last flow (killed for memory, crashed). Without one every flow after it would fail at its first page.
+      if (!browser.isConnected()) {
+        console.log(`BROWSER gone before ${name}: launching it again`);
+        browser = await launch();
+        open = instrumentBrowser(browser);
+      }
       attemptLive = { name, attempt };
-      let pastLimit = false;
       try {
         await runBounded(flow, browser, flowLimit(name, timings), attemptLive);
       } catch (e) {
-        pastLimit = !!e.pastLimit;
         // A flow that throws fails as a whole (where in it: the run.mjs frames); the run goes on to the next flow.
         console.log(`FAIL ${name}: ${e.message}`);
         console.log((e.stack ?? '').split('\n').filter((l) => l.includes('run.mjs')).join('\n'));
@@ -25887,11 +25963,6 @@ try {
       await Promise.all(shots.splice(0));
       // Pages a flow left open (a running match keeps rendering) would slow every flow after it.
       for (const ctx of [...open]) await ctx.close().catch(() => {});
-      // Past its limit, the browser went with it (runBounded): a new one for what comes next.
-      if (pastLimit) {
-        browser = await launch();
-        open = instrumentBrowser(browser);
-      }
       tries.push(attemptFails);
       if (failures === before) break;
       // Before a retry, stop what this attempt started (a hub, a Host Service): left running, it keeps its port and the
