@@ -2,6 +2,8 @@ import { attachmentMods, bracedMods, fittedWeapon } from '@tiletrigger/shared/at
 import { myOpticsNow } from '../opticPrefs.ts';
 import {
   noScopeSpread,
+  sprayHold,
+  triggerBuffer,
   shotRoll,
   shotSpreadDir,
   SHOT_TRIGGER,
@@ -90,6 +92,9 @@ import {
   weaponCode,
   distance,
   stepMovement,
+  localMoveOf,
+  withLocalMove,
+  type LocalMove,
   viewDirection,
   type GravityZone,
   type MoveState,
@@ -163,6 +168,28 @@ export const SMOOTH_MAX_M = 0.8;
  * easing for ever, never quite where you are.
  */
 export const SMOOTH_MIN_M = 0.03;
+
+/**
+ * The step-up ease (owner, 2026-12-11, core-feel review M4, the camera part): going up stairs and over steps the feet
+ * rise in bursts (a 0.25 m stair at a walk: 0.11 m in one tick, then 0.04, 0.04, 0.03, 0.01, and again), and the
+ * camera's height followed each one. Now the drawn height (the camera's and your own body's) follows a rise made on
+ * the ground a little behind and evenly: what the feet rose in a tick is taken back out of the drawn height and let in
+ * over the next ticks, `keep` of what is held back staying each tick (half of it in 2 ticks, 95 % in 8: 0.14 s), never
+ * more than `max` below where you are. Only rises on the ground of `least` to `rise` a tick (not the ground's own
+ * millimetres of settling; not a jump, a ladder, water,
+ * a mantle's lift, a lift's deck moving you between ticks); going down and everything in the air is drawn as it is.
+ * Only the drawn height: the sim, your aim and your shots use the true position, as with SMOOTH_EASE_MS.
+ */
+export const STEP_EASE = { keep: 0.7, max: 0.3, rise: 0.4, least: 0.015 } as const;
+
+/** The drawn height's offset (m, 0 or below) after a predicted tick that took the body from `before` to `after`, given the offset before it. */
+export function stepEase(off: number, before: MoveState, after: MoveState): number {
+  let o = off * STEP_EASE.keep;
+  if (o > -0.001) o = 0;
+  const dy = after.pos.y - before.pos.y;
+  if (before.grounded && after.grounded && dy >= STEP_EASE.least && dy <= STEP_EASE.rise && !after.climb && !before.climb && !after.swim && !before.swim) o -= dy;
+  return Math.max(-STEP_EASE.max, o);
+}
 
 export class LocalPlayer {
   state: MoveState = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false };
@@ -257,6 +284,8 @@ export class LocalPlayer {
   private logSeq = 0;
   /** Trigger state mirrored from the server rules (semi-auto latch, spin-up, burst). */
   private semiLatch = false;
+  /** A press of a semi or burst trigger made while the gun cycled, kept this many inputs more (as Combatant.fireBuffer). */
+  private fireBuffer = 0;
   private windup = 0;
   private burstLeft = 0;
   private burstTimer = 0;
@@ -343,6 +372,18 @@ export class LocalPlayer {
   power: PowerTicks = noPowers();
   /** Whether each input's predicted move ended sprinting (by seq): where a replay starts, for the sprint exit. */
   private readonly sprintAfter = new Map<number, boolean>();
+  /**
+   * The move state's parts no snapshot carries (shared LOCAL_MOVE_FIELDS: a slide's spent crouch, on a ladder, the
+   * jump's buffer, ledge grace and mantle hold), as predicted after
+   * each input (by seq; only where any is set): put back on the host's state at a snapshot, before the replay.
+   */
+  private readonly localMoveAfter = new Map<number, LocalMove>();
+  private keepLocalMove(seq: number): void {
+    const local = this.mounted ? undefined : localMoveOf(this.state);
+    if (local) this.localMoveAfter.set(seq, local);
+    else this.localMoveAfter.delete(seq);
+    this.localMoveAfter.delete(seq - 600);
+  }
   private readonly collider;
   private pending: PlayerInput[] = [];
   private seq = 0;
@@ -376,7 +417,17 @@ export class LocalPlayer {
     const c = this.eased(this.state.pos, now);
     if (!p || Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z) > 2) return c;
     const k = Math.min(1, Math.max(0, alpha));
-    return { x: p.x + (c.x - p.x) * k, y: p.y + (c.y - p.y) * k, z: p.z + (c.z - p.z) * k };
+    // (The height with the step-up ease: from where it was drawn at the tick's start to where it is drawn at its end.)
+    const py = p.y + this.stepOffPrev;
+    return { x: p.x + (c.x - p.x) * k, y: py + (c.y + this.stepOff - py) * k, z: p.z + (c.z - p.z) * k };
+  }
+
+  /** The step-up ease (STEP_EASE): how far below your true height you are drawn after the latest predicted tick, and before it. */
+  private stepOff = 0;
+  private stepOffPrev = 0;
+  /** How far below your true height the step-up ease draws you now (m, 0 or more): tests and the readouts. */
+  get stepLag(): number {
+    return this.stepOff ? -this.stepOff : 0;
   }
 
   /**
@@ -499,6 +550,8 @@ export class LocalPlayer {
     // A pair: 1 puts the second gun away, 0 keeps it out.
     else if (this.offs.has(modeCode)) input.fireMode = this.wantedModes.get(modeCode) === 1 ? 1 : 0;
     this.prevPos = { ...this.state.pos };
+    const movedFrom = this.state;
+    this.stepOffPrev = this.stepOff;
     let shot: PredictedShot | null = null;
     let shot2: PredictedShot | null = null;
     if (this.halted) {
@@ -544,12 +597,15 @@ export class LocalPlayer {
       if (!this.mounted && this.state.roll) this.raiseTicks = Math.max(this.raiseTicks, rollRaise(this.state, this.handling(this.held).sprintExit));
       this.sprintAfter.set(input.seq, !!this.state.sprint);
       this.sprintAfter.delete(input.seq - 600);
+      this.keepLocalMove(input.seq);
       this.advanceReload();
       if (rapidSteps(rapidLeft, RAPID_RELOAD) && this.reloadTicks > 0) this.advanceReload();
       [shot, shot2] = this.predictFire(applied);
       if ((shot || shot2) && this.paired) this.pairShots.push([input.seq, this.held, shot && !shot.alt ? 1 : 0, shot2 ? 1 : 0]);
       this.logSeq = 0;
     }
+    // (On a mount, out of play or halted nothing rises on foot: what is held back just runs out.)
+    this.stepOff = stepEase(this.stepOff, movedFrom, this.alive && !this.mounted ? this.state : movedFrom);
     this.predTick++;
     this.pending.push(input);
     if (this.pending.length > MAX_PENDING) this.gunLog.delete(this.pending.shift()!.seq);
@@ -819,6 +875,8 @@ export class LocalPlayer {
       const shoot = (fireDown && !this.semiLatch && ready(ammo) > 0) || (input.buttons & BUTTON_ALT && !fireDown && def.alt?.reload && ammo[2] >= def.alt.cost);
       if (swing || shoot) this.cancelReload(paired ? 1 : 0);
     }
+    // As the server: a press of a semi or burst trigger while the gun cycles is kept and fires once it is ready.
+    this.fireBuffer = triggerBuffer(this.fireBuffer, (pressed & BUTTON_FIRE) !== 0, !this.seatGun && !paired && firing.mode !== 'auto' && !def.windupTicks && this.raiseTicks === 0, this.fireCooldown > 0 || this.burstLeft > 0);
     const first = this.trigger(def, ammo, input, fireDown, ready, firing, paired);
     const shot = first.shot;
     let fired = first.fired;
@@ -849,7 +907,7 @@ export class LocalPlayer {
       if (armed && input.buttons & BUTTON_AUTO_RELOAD && autoReloadDue(def, this.box(this.held, ammo), timers, ((input.buttons & BUTTON_SPRINT) !== 0 && input.forward > 0) || (input.buttons & BUTTON_MELEE) !== 0)) this.startReload();
       if (armed && paired && off && input.buttons & BUTTON_AUTO_RELOAD && autoReloadDue(def, this.offBox(off, ammo), { reloadTicks: this.reloadTicks2, fireCooldown: this.fireCooldown2, raiseTicks: this.raiseTicks, burstLeft: 0 }, ((input.buttons & BUTTON_SPRINT) !== 0 && input.forward > 0) || (input.buttons & BUTTON_MELEE) !== 0)) this.startReloadOff();
     }
-    if (!fired) recoilIdle(this.gun, firing.kick, gp.accuracy, firing.interval);
+    if (!fired) recoilIdle(this.gun, firing.kick, gp.accuracy, sprayHold(firing));
     if (bottomless) {
       this.fillHeld(def, ammo, off);
       this.logGun(['fill']);
@@ -909,8 +967,9 @@ export class LocalPlayer {
       return { shot: this.primaryShot(def, input, ammo, firing), fired: true };
     }
     if (this.fireCooldown > 0 || (this.raiseTicks > 0 && !this.seatGun) || this.reloadTicks > 0 || this.statusSpeed === 0) return none;
-    if (fireDown) {
+    if (fireDown || this.fireBuffer > 0) {
       if (this.semiLatch || (def.windupTicks && this.windup < def.windupTicks)) return none;
+      this.fireBuffer = 0;
       if (def.magazine > 0 && ready(ammo) === 0) {
         // As the server: a thrown spear leaves nothing to poke with (and nothing to reload).
         if (inHand(def)) this.semiLatch = true;
@@ -1059,6 +1118,7 @@ export class LocalPlayer {
       this.rounds = 0;
       this.fireCooldown2 = 0;
       this.semiLatch2 = false;
+      this.fireBuffer = 0;
     }
     // Keep a pending weapon switch the server hasn't seen yet.
     const pendingSwitch = [...this.pending].reverse().find((i) => i.weapon && this.inventory.has(i.weapon))?.weapon;
@@ -1067,7 +1127,7 @@ export class LocalPlayer {
     const before = this.state.pos;
     const beforeState = this.state;
     const sta = me?.sta;
-    this.state = {
+    this.state = withLocalMove({
       pos: { x: server.p[0], y: server.p[1], z: server.p[2] },
       velY: server.vy,
       grounded: server.g === 1,
@@ -1086,7 +1146,8 @@ export class LocalPlayer {
       // Double jumps already used and whether jump was held, so a replay doesn't jump again.
       ...(me?.cl && me.cl[4] & 3 ? { airJumps: me.cl[4] & 3 } : {}),
       ...(me?.cl && me.cl[4] & 4 ? { jumpHeld: true } : {}),
-    };
+      // What no snapshot carries (LOCAL_MOVE_FIELDS): as this page had it after the same input.
+    }, this.alive && !this.mounted ? this.localMoveAfter.get(ack) : undefined);
     let t = serverTick ?? this.predTick - this.pending.length;
     if (this.alive && !this.mounted) {
       // Replayed as the server will apply them: each input's weapon switch first (its raise), then the move with
@@ -1110,12 +1171,16 @@ export class LocalPlayer {
         if (this.state.roll) raise = Math.max(raise, rollRaise(this.state, this.handling(held).sprintExit));
         sprinted = !!this.state.sprint;
         this.sprintAfter.set(input.seq, sprinted);
+        this.keepLocalMove(input.seq);
       }
       if (me) this.raiseTicks = raise;
     } else t += this.pending.length;
     for (const seq of this.sprintAfter.keys()) if (seq < ack) this.sprintAfter.delete(seq);
+    for (const seq of this.localMoveAfter.keys()) if (seq < ack) this.localMoveAfter.delete(seq);
     this.predTick = t;
     const err = distance(before, this.state.pos);
+    // (A respawn, a teleport, any big step: nothing of the step-up ease is held over it.)
+    if (!this.alive || err > SMOOTH_MAX_M) this.stepOff = this.stepOffPrev = 0;
     // Halted: the step back from where prediction had you to where the host ended you, eased out (not counted as a
     // correction); a big one (a respawn, a teleport) snaps.
     if (this.haltFrom) {

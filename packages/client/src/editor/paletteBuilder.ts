@@ -304,7 +304,7 @@ export class PaletteBuilder {
       themeBtn.textContent = pack ? `Use theme (${coreThemes.get(pack.themes[0]!)?.displayName ?? pack.themes[0]})` : 'Use theme';
       // Gameplay pieces say what they are for in this pack.
       for (const b of document.querySelectorAll<HTMLElement>('#ed-palette .tile-btn[data-tool^="scenario:"]')) {
-        if (b.dataset.baseTip === undefined) b.dataset.baseTip = b.dataset.tip ?? '';
+        if (b.dataset.baseTip === undefined) b.dataset.baseTip = this.app.palette.tipOf(b);
         const why = pack?.gameplayNotes?.[b.dataset.tool!.slice('scenario:'.length) as ScenarioPaletteKey];
         this.app.palette.setTip(b, why ?? b.dataset.baseTip);
       }
@@ -802,7 +802,7 @@ export class PaletteBuilder {
       this.app.palette.register(b, { key, name: label, tags });
     };
     const last = () => this.app.lastBuild;
-    const parts = this.app.palette.group($('ed-parts'), 'parts', 'Parts', { note: 'The Build tool (Shift+O) on the 4 m bay grid: every part anywhere (on open ground it stands on its own, touching a building it joins it). Shift+click takes out that part. PgUp/PgDn: the storey.' });
+    const parts = this.app.palette.group($('ed-parts'), 'parts', 'Parts', { note: 'The Build tool (Shift+O) on the 4 m bay grid: on open ground a part stands on its own, touching a building it joins it. Shift+click takes it out.' });
     // + New structure (docs/STRUCTURE_DESIGNER.md section 1): the Structure Designer on an empty structure.
     const design = document.createElement('button');
     design.id = 'ed-parts-new-structure';
@@ -817,27 +817,32 @@ export class PaletteBuilder {
     card(parts, 'build:wall', BUILD_PART_LABELS.wall, PART_ICONS.wall!, 'Wall: drag along bay edges anywhere: in a building, or standing on open ground (a small structure of its own; touching a building it joins it)', 'wall inner partition free standing building parts', () => ({ ...last(), part: 'wall' }));
     card(parts, 'build:ceiling', BUILD_PART_LABELS.ceiling, PART_ICONS.ceiling!, 'Ceiling: drag bays: a ceiling over them at the storey’s top (over open ground it stands on its own). Shift+click takes out a ceiling only', 'ceiling slab canopy building parts', () => ({ ...last(), part: 'ceiling' }));
     card(parts, 'build:roof', BUILD_PART_LABELS.roof, PART_ICONS.roof!, 'Roof: drag bays: a flat roof with its parapet over them (a building whose roof is None gets one here only). A gable, hip or other shape: select the building, then Roof on its card', 'roof flat parapet canopy building parts', () => ({ ...last(), part: 'roof' }));
-    card(parts, 'buildstair:straight', 'Stair', PART_ICONS.stair!, 'Stair: click a bay: a straight flight over it and the next bay up one storey (R turns it); the floor above opens over it', 'stair stairs flight building parts way up', () => ({ ...last(), part: 'stair', stair: 'straight' }));
-    // (MapMaker 2b) Fitted stairs: each in its socket, arriving where its shape leads.
-    card(parts, 'buildstair:l', 'L stair', PART_ICONS.stair!, 'L stair: click a bay: up it and the next, a landing, then right across the bay beside (3 bays); arrives right of its top (R turns it)', 'l stair stairs quarter turn landing building parts way up', () => ({ ...last(), part: 'stair', stair: 'l' }));
-    card(parts, 'buildstair:u', 'U stair', PART_ICONS.stair!, 'U stair: click a bay: up it, a landing across the far end, back down the bay to its right (2 × 2 bays); arrives behind where it turned (R turns it)', 'u stair stairs half turn dogleg landing building parts way up', () => ({ ...last(), part: 'stair', stair: 'u' }));
-    card(parts, 'buildstair:spiral', 'Spiral stair', PART_ICONS.stair!, 'Spiral stair: click a bay: three quarters of a turn round a newel in 2 × 2 bays, stepped onto from the bay right of it and arriving over that bay (R turns it)', 'spiral stair stairs winding newel tower building parts way up', () => ({ ...last(), part: 'stair', stair: 'spiral' }));
-    card(parts, 'buildstair:ramp', 'Ramp', PART_ICONS.stair!, 'Ramp: click a bay: a slope up it and the next bay, one storey (R turns it); the floor above opens over it', 'ramp slope incline building parts way up', () => ({ ...last(), part: 'stair', stair: 'ramp' }));
-    card(parts, 'buildstair:ladder', 'Ladder', PART_ICONS.ladder!, 'Ladder: click a bay: a ladder up one storey (R turns it); the floor above opens over it', 'ladder building parts way up', () => ({ ...last(), part: 'stair', stair: 'ladder' }));
-    // (v63) The Post part: a post, pillar or column on a bay corner, anywhere (docs/STRUCTURE_DESIGNER.md section 18).
-    card(parts, 'buildpost:square', 'Post', PART_ICONS.post!, 'Post: click a bay corner: a square post there (where walls meet, that corner’s post; on open ground it stands on its own). Shift+click takes a post out', 'post corner pole building parts', () => ({ ...last(), part: 'post', post: 'square' }));
-    card(parts, 'buildpost:pillar', 'Pillar', PART_ICONS.pillar!, 'Pillar: click a bay corner: a pillar with a plinth and a capital (short, a square post). Shift+click takes a post out', 'pillar pier corner building parts', () => ({ ...last(), part: 'post', post: 'pillar' }));
-    card(parts, 'buildpost:round', 'Column', PART_ICONS.column!, 'Column: click a bay corner: a round column (on a building’s outline, where it has no room, a square post). Shift+click takes a post out', 'column round pillar building parts', () => ({ ...last(), part: 'post', post: 'round' }));
     card(parts, 'build:erase', BUILD_PART_LABELS.erase, PART_ICONS.erase!, 'Erase: click a bay, a stair or a wall of a building to take it out (an outer wall is left open; a wall standing alone goes). Shift+click with Floor or Ceiling takes out only that', 'erase delete building parts', () => ({ ...last(), part: 'erase' }));
-    // Presets (MapMaker phase 1 step 3): the tiles the Build tool covers, placed as a building of parts (R turns it),
-    // then edited with the Build tool like any building. They left the Tiles tab; maps that have them keep their tiles.
-    const presets = this.app.palette.group($('ed-parts'), 'parts:presets', 'Presets', { note: 'Old tiles as parts: click a cell to place the room as a building (R turns it), then change it with the Build tool.' });
-    for (const def of presetTiles()) this.paletteButton(presets, def, undefined, true);
-    const openings = this.app.palette.group($('ed-parts'), 'parts:openings', 'Openings', { note: 'Click a wall, or a bay edge on open ground (its wall comes with it): the bay’s middle, or within a metre of a bay corner, on the corner (spanning two bays).' });
+    // The house walkthrough (2026-12-12): the openings were a screen down, under the stairs, posts and presets, while the
+    // hint said "Opening: click a wall". The tab now reads in the order a building is made: its shell, its openings,
+    // its ways up, its posts; the old tiles as parts last.
+    const openings = this.app.palette.group($('ed-parts'), 'parts:openings', 'Openings', { note: 'Click a wall. Near a bay corner it spans two bays; on open ground its wall comes too.' });
     for (const style of BUILD_OPENINGS) {
       const label = style === 'open' ? 'Leave open' : EDGE_STYLE_LABELS[style];
       card(openings, `buildopen:${style}`, label, edgeIcon(style === 'open' ? 'open' : style), style === 'open' ? 'Leave open: an outer wall taken out (a railing comes in phase 2 where there is a drop)' : `Opening: ${label} in a wall (on open ground its wall stands with it)`, 'opening door window arch building parts', () => ({ ...last(), part: 'opening', style }));
     }
+    const stairs = this.app.palette.group($('ed-parts'), 'parts:stairs', 'Stairs and ladders', { note: 'Click a bay: it climbs one storey and the floor above opens over it. R turns it.' });
+    card(stairs, 'buildstair:straight', 'Stair', PART_ICONS.stair!, 'Stair: click a bay: a straight flight over it and the next bay up one storey (R turns it); the floor above opens over it', 'stair stairs flight building parts way up', () => ({ ...last(), part: 'stair', stair: 'straight' }));
+    // (MapMaker 2b) Fitted stairs: each in its socket, arriving where its shape leads.
+    card(stairs, 'buildstair:l', 'L stair', PART_ICONS.stair!, 'L stair: click a bay: up it and the next, a landing, then right across the bay beside (3 bays); arrives right of its top (R turns it)', 'l stair stairs quarter turn landing building parts way up', () => ({ ...last(), part: 'stair', stair: 'l' }));
+    card(stairs, 'buildstair:u', 'U stair', PART_ICONS.stair!, 'U stair: click a bay: up it, a landing across the far end, back down the bay to its right (2 × 2 bays); arrives behind where it turned (R turns it)', 'u stair stairs half turn dogleg landing building parts way up', () => ({ ...last(), part: 'stair', stair: 'u' }));
+    card(stairs, 'buildstair:spiral', 'Spiral stair', PART_ICONS.stair!, 'Spiral stair: click a bay: three quarters of a turn round a newel in 2 × 2 bays, stepped onto from the bay right of it and arriving over that bay (R turns it)', 'spiral stair stairs winding newel tower building parts way up', () => ({ ...last(), part: 'stair', stair: 'spiral' }));
+    card(stairs, 'buildstair:ramp', 'Ramp', PART_ICONS.stair!, 'Ramp: click a bay: a slope up it and the next bay, one storey (R turns it); the floor above opens over it', 'ramp slope incline building parts way up', () => ({ ...last(), part: 'stair', stair: 'ramp' }));
+    card(stairs, 'buildstair:ladder', 'Ladder', PART_ICONS.ladder!, 'Ladder: click a bay: a ladder up one storey (R turns it); the floor above opens over it', 'ladder building parts way up', () => ({ ...last(), part: 'stair', stair: 'ladder' }));
+    const posts = this.app.palette.group($('ed-parts'), 'parts:posts', 'Posts', { note: 'Click a bay corner: where walls meet it is that corner’s post; on open ground it stands on its own.' });
+    // (v63) The Post part: a post, pillar or column on a bay corner, anywhere (docs/STRUCTURE_DESIGNER.md section 18).
+    card(posts, 'buildpost:square', 'Post', PART_ICONS.post!, 'Post: click a bay corner: a square post there (where walls meet, that corner’s post; on open ground it stands on its own). Shift+click takes a post out', 'post corner pole building parts', () => ({ ...last(), part: 'post', post: 'square' }));
+    card(posts, 'buildpost:pillar', 'Pillar', PART_ICONS.pillar!, 'Pillar: click a bay corner: a pillar with a plinth and a capital (short, a square post). Shift+click takes a post out', 'pillar pier corner building parts', () => ({ ...last(), part: 'post', post: 'pillar' }));
+    card(posts, 'buildpost:round', 'Column', PART_ICONS.column!, 'Column: click a bay corner: a round column (on a building’s outline, where it has no room, a square post). Shift+click takes a post out', 'column round pillar building parts', () => ({ ...last(), part: 'post', post: 'round' }));
+    // Presets (MapMaker phase 1 step 3): the tiles the Build tool covers, placed as a building of parts (R turns it),
+    // then edited with the Build tool like any building. They left the Tiles tab; maps that have them keep their tiles.
+    const presets = this.app.palette.group($('ed-parts'), 'parts:presets', 'Presets', { note: 'Old tiles as parts: click a cell to place the room as a building (R turns it), then change it with the Build tool.' });
+    for (const def of presetTiles()) this.paletteButton(presets, def, undefined, true);
   }
 
   paletteButton(grid: HTMLElement, def: TileDefinition, pack?: StylePack, preset = false): void {

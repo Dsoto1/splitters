@@ -11,6 +11,20 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a building keeps its look. Its style, Materials and paint are the building's own, so every copy wears them and a structure saved in the designer keeps them; paint on one wall or floor bay stays on it through any later edit; corner posts follow the style (map format v69; docs/MAPMAKER_DRESS.md).
 - MapMaker: a building's door with no kind chosen is the door of the look the building wears (oak in Medieval Village, a blast door in Military Compound, saloon doors in Frontier Dust), as its wall card says.
 - MapMaker: the ends of a Gable or Lean-to roof are wall: they wear the building's wall material instead of its roof's.
+- MapMaker: a building's door with no kind chosen is the door of the look the building wears (oak in Medieval Village, a blast door in Military Compound, saloon doors in Frontier Dust), as its wall card says.
+- MapMaker: the ends of a Gable or Lean-to roof are wall: they wear the building's wall material instead of its roof's.
+- **Capture the Flag: bots make runs for the flag:** a few attackers of each side go for the enemy flag together by a lane of their own, without stopping for fights off their way, and a fresh group goes when no flag has been taken for a minute, so flags are taken sooner and more often (the first take after about a minute and a half instead of nearly three).
+- Split screen for two: the second player has their own ping wheel and quick messages (hold d-pad up), and their own order wheel when they lead a fireteam.
+- Controllers: A no longer makes you jump when it sends a quick message from the wheel, and that wheel now says how to use it.
+- Controls: a click so quick it goes down and up between two game ticks now always fires.
+- Options → Accessibility → Crouch: Toggle (as before) or Hold (crouched while the key is held).
+- MapMaker: the Parts tab lists Openings right under the shell parts (then Stairs and ladders, Posts, Presets); the Build tool warns when a wall, post or stair would go through a spawn point, before the click and after it; a building's hover outline goes out when the pointer leaves the map; a building with one copy no longer wears a "1/1" tag and a second frame, and tags and problem pins keep off the bars; a map's plan draws the buildings made with the Build tool (File → Open and the Map card showed only spawn dots); one hover box over a palette card, not two.
+- MapMaker: Play test's bots default to Auto (you walk a map with one spawn point alone; three bots once it has two); Validation names things as the outliner does ("Spawn 1", not its id); a building's door has one name in rules and on its wall's card; the Roof part says where the roof shapes are; clearer refusals for an opening at a bay corner.
+- MapMaker: a Room dragged over an upper level walls the sides its stair landing had left open; the building card shows the building's own choices (roof, plinth, stairs, checks) first; a building's hover card gives its size in bays and storeys.
+- MapMaker: each stair on the building card is one tidy box (Type, Made of, Steps off, then its ticks) headed with the stair's name and bay.
+- **MapMaker: plinth and porch steps:** the building card's Plinth raises a building up to 1.5 m on a solid base, with steps down to the ground from every ground-floor door, arch and open side (map format v68).
+- Goo Gun puddles bubble less: fewer bubbles, and they fade out much lower.
+- Split screen is hidden on phones and tablets (the menu entry and Match setup's Players tab) unless a controller is connected; it appears when one connects.
 - MapMaker: straight stairs (or ramps) placed side by side, climbing the same way, join into one wide staircase, with handrails only down its outer sides.
 - Split screen: the pause menu no longer credits Player 1 when the second player paused during a long hitch.
 - Split screen for two: the second player has their own chat log and their own whole map (a quick tap of View on a controller; hold it for the scoreboard), each sized to its view.
@@ -23,6 +37,17 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a Room dragged over an upper level walls the sides its stair landing had left open; the building card shows the building's own choices (roof, plinth, stairs, checks) first; a building's hover card gives its size in bays and storeys.
 - MapMaker: each stair on the building card is one tidy box (Type, Made of, Steps off, then its ticks) headed with the stair's name and bay.
 - **MapMaker: plinth and porch steps:** the building card's Plinth raises a building up to 1.5 m on a solid base, with steps down to the ground from every ground-floor door, arch and open side (map format v68).
+- **The Heavy Revolver's description counts right:** it says five rounds, which is what the cylinder holds (it said six).
+- **Breaking armour tells you:** the shot of yours that takes the last of someone's armour has its own sound (a deep clank and a crack) and its own marker on the crosshair, and a kill gives the crosshair a small pulse (calmer with Reduce flashing on; nothing flashes).
+- **Paced shots are true shots:** a semi-automatic's aim starts to settle a tenth of a second after each shot instead of after a whole cycle, so the Heavy Revolver fired at its own pace hits where you aim (its second and third shots used to go wide with nothing to show it); firing sooner than its rhythm still throws wide, and the Hand Cannon, Flintlock and Marksman Rifle follow up tighter.
+- **No more dropped clicks on semi-automatic guns:** a click on a pistol, revolver, marksman rifle or burst rifle made up to 133 ms before the gun is ready now fires the moment it is, instead of being forgotten; clicking faster than the gun cycles no longer shoots slower (one click is still one shot).
+- **The view glides up stairs:** going up steps the first-person camera rises evenly instead of bumping with each step.
+- **A quicker combat roll:** the roll is faster and shorter (the same 3.3 m in 0.4 s instead of 0.55 s), so rolling out of a sprint no longer loses ground and the gun is down for less time.
+- **Sprint lasts twice as long:** a full stamina bar is 8 s of sprinting (was 4), and running dry costs half a second out of breath (was 1.6 s); slides, dodges and rolls cost what they did.
+- **Jumping forgives small mistimings:** a jump pressed just before landing (a tenth of a second) or just after walking off a ledge still jumps, and holding jump to climb onto a ledge no longer hops you again on top.
+- **Ladders don't grab you as you walk past:** a ladder is climbed from the ground only when you walk into it facing it; bots face a ladder to take it and no longer look about on its first rungs.
+- **A slide ends on your feet:** with sprint and forward still held a slide now ends standing and sprinting instead of leaving you crouch-walking, and it carries you a little further than sprinting would (6 m, was 4.6 m).
+- **Slide-jumps are a small bonus, not double speed:** jumping out of a slide (or after a dodge-step) now takes off a little faster than a sprint (up to about 9 m/s) instead of nearly twice as fast, and a roll or dodge-step no longer lurches forward as it ends.
 - Split screen: its own entry on the main menu; the loading screen covers the whole screen until everyone is in; the weapon wheel opens in its player's own view.
 - Split screen for two: the second player has their own minimap, objective markers, low-health warning and damage numbers.
 - Split screen for two: the pause menu says who paused and any player's controller works in it; in Classes each player picks their class in their own view (d-pad and A on a controller).
