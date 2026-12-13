@@ -718,6 +718,7 @@ export class EditorApp {
       else if (f || r || u) this.view.fly(f * speed, r * speed, u * speed);
     }
     if (this.terrain.stroke) this.terrain.strokeStep(dt);
+    if (this.terrain.shapeDrag) this.terrain.shapeStep();
     this.refresh(false);
     this.measure.frame();
     this.mapTest.frame();
@@ -732,7 +733,7 @@ export class EditorApp {
     this.pins.frame();
     this.fights.frame();
     // Every frame while something moves or changes; at rest a few a second (renderGate.ts).
-    this.view.renderIfNeeded(this.structOutlines.animating || this.view.levelMarks.gliding || !!this.terrain.stroke || !!this.input.drag || !!this.looking || this.keys.size > 0, [this.history.revision, this.selectionRev, this.level, this.showAll ? 1 : 0, this.outliner.flagsRev]);
+    this.view.renderIfNeeded(this.structOutlines.animating || this.view.levelMarks.gliding || !!this.terrain.stroke || !!this.terrain.shapeDrag || !!this.input.drag || !!this.looking || this.keys.size > 0, [this.history.revision, this.selectionRev, this.level, this.showAll ? 1 : 0, this.outliner.flagsRev]);
   }
 
   /** Bring meshes and panels up to date with the document and view settings. */
@@ -872,7 +873,7 @@ export class EditorApp {
           (tool.kind === 'edge' && t === `edge:${tool.style}`) ||
           (tool.kind === 'prop' && t === `prop:${tool.model}`) ||
           (tool.kind === 'mount' && t === `mount:${tool.model}`) ||
-          (tool.kind === 'terrain' && t === `terrain:${this.terrain.terrainBrush}`) ||
+          (tool.kind === 'terrain' && t === `terrain:${this.terrain.shape ?? this.terrain.terrainBrush}`) ||
           (tool.kind === 'npc' && t === `npc:${tool.key}`) ||
           (tool.kind === 'bothint' && t === `bothint:${tool.hint}`) ||
           (tool.kind === 'build' && (tool.part === 'opening' ? t === `buildopen:${tool.style}` : tool.part === 'stair' ? t === `buildstair:${tool.stair}` : tool.part === 'post' ? t === `buildpost:${tool.post ?? 'square'}` : t === `build:${tool.part}`)) ||
@@ -908,7 +909,8 @@ export class EditorApp {
     // A zipline's ends go where you click (the Route tool's hands, two points only).
     if (tool.kind === 'route' && this.routes.label === 'zipline end') hints.route = ['Zipline ends', 'Click the ground or a platform to put the far end there (click the start first to move that) · drag either end · Esc when done'];
     // Ground paint is the Terrain tool's Paint brush (Shift+B).
-    if (tool.kind === 'terrain' && this.terrain.terrainBrush === 'paint') hints.terrain = ['Ground paint', 'Click or drag paints the ground only: buildings stay as they are (Structure paint, B, paints them) · [ ] brush size · the ground list in the Terrain tab · Alt-click takes the ground under the pointer'];
+    if (tool.kind === 'terrain' && this.terrain.shape) hints.terrain = this.terrain.shape === 'ramp' ? ['Ramp', 'Press at the foot, drag to the top: a straight grade as wide as the ring, banked into the ground · [ ] width · the status line says how long and steep, and whether it can be walked'] : ['Plateau', 'Drag corner to corner: a level pad on bay lines at a storey level, banked into the ground · a height typed in "Flatten to" is used instead'];
+    else if (tool.kind === 'terrain' && this.terrain.terrainBrush === 'paint') hints.terrain = ['Ground paint', 'Click or drag paints the ground only: buildings stay as they are (Structure paint, B, paints them) · [ ] brush size · the ground list in the Terrain tab · Alt-click takes the ground under the pointer'];
     const [name, hint] = hints[tool.kind];
     const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${STAIR_KIND_LABELS[tool.stair].replace(/^An? /, '')})` : tool.part === 'post' ? ` (${POST_LOOK_LABELS[tool.post ?? 'square']})` : ''}` : '';
     const hintEl = $('ed-toolhint');

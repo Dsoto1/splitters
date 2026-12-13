@@ -1,5 +1,9 @@
 import {
   applyBrush,
+  applyCommand,
+  plateauCommand,
+  PLAYER,
+  rampCommand,
   blockBox,
   boxFootprint,
   brushCarry,
@@ -33,6 +37,9 @@ import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
 import { groundThemeLabel } from './editorParts.ts';
 import { type TraceImage } from './editorView.ts';
+
+/** The Terrain tab's tools laid by a drag (terrain T2). */
+export type GroundShape = 'ramp' | 'plateau';
 
 /** The Terrain tool: its brush, live sculpting strokes, whole-map smoothing, the trace image and the Terrain palette (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class TerrainTools {
@@ -68,7 +75,93 @@ export class TerrainTools {
     this.setTerrainBrush(cycle && this.terrainBrush !== 'paint' ? brushes[(now + 1) % brushes.length]! : this.sculptBrush);
   }
 
+  /**
+   * Ramp or Plateau picked in the Terrain tab (terrain T2), or null: a brush. A drag lays it: a ramp from its foot to
+   * its top, as wide as the ring; a plateau corner to corner, on bay lines and a storey level.
+   */
+  shape: GroundShape | null = null;
+  /** A ramp or plateau being dragged: where it began, the ground it began on, and what it makes as it stands. */
+  shapeDrag: { from: Vec3; before: TerrainData; to: Vec3 | null; made: EditCommand | null; note: string } | null = null;
+
+  setShape(shape: GroundShape): void {
+    this.shape = shape;
+    this.app.setTool({ kind: 'terrain' });
+    this.app.hover.updateHover();
+  }
+
+  /** What the status line says for the Ramp and Plateau tools. */
+  shapeNote(): string {
+    if (this.shapeDrag) return this.shapeDrag.note;
+    const y = this.typedHeight();
+    return this.shape === 'ramp'
+      ? `Ramp · press at the foot, drag to the top · ${this.brushRadius * 2} m wide ([ ] changes it)`
+      : `Plateau · drag corner to corner · bay lines, ${y === null ? 'the storey level nearest the ground where you start' : `at ${y} m ("Flatten to")`}`;
+  }
+
+  /** The height typed in "Flatten to" (m), or null. */
+  private typedHeight(): number | null {
+    const typed = $<HTMLInputElement>('ed-tr-flatten-y').value.trim();
+    return typed !== '' && Number.isFinite(Number(typed)) ? Number(typed) : null;
+  }
+
+  /** Press with Ramp or Plateau: the drag begins on the ground under the pointer. */
+  startShape(): void {
+    const t = this.app.doc.terrain;
+    const h = this.terrainHover;
+    if (!t || !h || !this.shape) return;
+    this.shapeDrag = { from: { ...h }, before: t, to: null, made: null, note: '' };
+    this.shapeStep();
+  }
+
+  /** A frame of the drag: what the ramp or plateau would make with the pointer where it is, shown on the ground. */
+  shapeStep(): void {
+    const d = this.shapeDrag;
+    const h = this.terrainHover;
+    if (!d || !h || !this.shape) return;
+    if (d.to && d.to.x === h.x && d.to.z === h.z) return;
+    d.to = { ...h };
+    const doc = this.app.doc;
+    const from: [number, number] = [d.from.x, d.from.z];
+    const to: [number, number] = [h.x, h.z];
+    let after: TerrainData = d.before;
+    d.made = null;
+    if (this.shape === 'ramp') {
+      const r = rampCommand(doc, { from, to, width: this.brushRadius * 2 });
+      if ('error' in r) d.note = `Ramp · ${r.error}`;
+      else {
+        const i = r.info;
+        d.made = r.command;
+        d.note = `Ramp · ${i.length} m long · ${i.rise >= 0 ? 'up' : 'down'} ${Math.abs(i.rise)} m · ${i.slopeDegrees}° · ${i.walkable ? 'players and bots can walk it' : `too steep to walk (over ${PLAYER.maxSlopeDegrees}°): make it longer`}`;
+      }
+    } else {
+      const r = plateauCommand(doc, { from, to, y: this.typedHeight() ?? undefined });
+      if ('error' in r) d.note = `Plateau · ${r.error}`;
+      else {
+        const i = r.info;
+        d.made = r.command;
+        d.note = `Plateau · ${i.max[0] - i.min[0]} × ${i.max[1] - i.min[1]} m at ${i.y} m${i.level === null ? '' : i.level === 0 ? ' (the ground level)' : ` (level ${i.level})`} · ${r.raised} points up, ${r.lowered} down`;
+      }
+    }
+    if (d.made) after = applyCommand(doc, d.made).terrain ?? d.before;
+    this.app.view.previewTerrain({ ...this.app.viewDoc, terrain: this.app.groundShownFor(after, false) });
+    this.app.hover.updateHover();
+  }
+
+  /** Let go: the ramp or plateau is made (one undo step), or nothing where it made none. */
+  private endShape(): void {
+    const d = this.shapeDrag;
+    if (!d) return;
+    this.shapeDrag = null;
+    if (d.made) this.app.run(this.shape === 'ramp' ? 'Ramp' : 'Plateau', d.made);
+    else {
+      this.app.view.previewTerrain({ ...this.app.viewDoc, terrain: this.app.groundShownFor(d.before, false) });
+      if (d.note) this.app.toast(d.note, true);
+    }
+    this.app.hover.updateHover();
+  }
+
   setTerrainBrush(brush: TerrainBrush): void {
+    this.shape = null;
     this.terrainBrush = brush;
     if (brush !== 'paint') this.sculptBrush = brush;
     this.app.setTool({ kind: 'terrain' });
@@ -156,6 +249,7 @@ export class TerrainTools {
   }
 
   endStroke(): void {
+    this.endShape();
     const s = this.stroke;
     if (!s) return;
     this.stroke = null;
@@ -277,6 +371,21 @@ export class TerrainTools {
       b.addEventListener('click', () => this.setTerrainBrush(brush));
       brushes.append(b);
       this.app.palette.register(b, { key: b.dataset.tool, name: `${label} terrain`, tags: 'terrain ground sculpt brush' });
+    }
+    // Ramp and Plateau (terrain T2): laid by a drag, beside the brushes.
+    const shapes: Record<GroundShape, [string, string]> = {
+      ramp: ['Ramp', '<path d="M6 48 L50 48 L50 18Z" fill="#8fbf5a"/><path d="M12 40 L42 20m-8 0h8v8" stroke="#ffd34d" stroke-width="3" fill="none"/>'],
+      plateau: ['Plateau', '<path d="M4 48 L14 26 L42 26 L52 48Z" fill="#8a6a3f"/><path d="M14 26h28" stroke="#c7a6ff" stroke-width="4"/>'],
+    };
+    for (const shape of Object.keys(shapes) as GroundShape[]) {
+      const b = document.createElement('button');
+      b.className = 'tile-btn';
+      b.dataset.tool = `terrain:${shape}`;
+      b.title = shape === 'ramp' ? 'Ramp: press at the foot, drag to the top. A straight grade as wide as the brush, banked into the ground.' : 'Plateau: drag corner to corner. A level pad on bay lines at a storey level (or the height typed in "Flatten to"), banked into the ground: the site before the building.';
+      b.innerHTML = `<svg viewBox="0 0 56 56">${shapes[shape][1]}</svg>${shapes[shape][0]}`;
+      b.addEventListener('click', () => this.setShape(shape));
+      brushes.append(b);
+      this.app.palette.register(b, { key: b.dataset.tool, name: `${shapes[shape][0]} terrain`, tags: 'terrain ground sculpt ramp plateau slope pad' });
     }
     // Ground paint's list (painting Phase 4): every ground material, each drawn as itself (nothing is swapped for a
     // look-alike), and the base (cells back to following the Ground theme). The palette puts the Ground theme's first.

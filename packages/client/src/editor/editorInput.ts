@@ -449,7 +449,7 @@ export class EditorInput {
       if (e.button !== 0) return;
       if (this.app.tool.kind === 'paint' && e.altKey) return this.app.paint.pickStyleAtHover();
       // A Terrain brush: Alt-click takes what is under the pointer (the height, the ground, the plants); else a stroke.
-      if (this.app.tool.kind === 'terrain') return e.altKey ? this.app.terrain.pickAtHover() : this.app.terrain.startStroke(e.shiftKey);
+      if (this.app.tool.kind === 'terrain') return this.app.terrain.shape ? this.app.terrain.startShape() : e.altKey ? this.app.terrain.pickAtHover() : this.app.terrain.startStroke(e.shiftKey);
       // Paint, Walls, Scatter and Erase paint as you drag (one undo step); Shift does the opposite.
       if (this.app.tool.kind === 'paint' || this.app.tool.kind === 'edge' || this.app.tool.kind === 'envbrush' || this.app.tool.kind === 'erase') {
         this.app.history.beginStroke();

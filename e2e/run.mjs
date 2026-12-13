@@ -11665,6 +11665,46 @@ async function canyonFlow(browser) {
   await page.keyboard.up('Alt');
   const ground = await page.evaluate(() => ({ brush: window.__editor.terrain.terrainBrush, ground: window.__editor.terrain.terrainMaterial, chip: document.querySelector('#ed-tr-materials .active')?.dataset.ground ?? null, falloff: window.__editor.terrain.brushFalloff }));
   check(ground.brush === 'paint' && ground.ground === 'core.pbr_gravel' && ground.chip === 'core.pbr_gravel' && ground.falloff === 1, `Alt-click with Ground paint takes the ground under the pointer (${JSON.stringify(ground)})`);
+  // Terrain T2: Plateau and Ramp are laid by a drag, one undo step each, and say what they make as they are dragged.
+  const shapeState = () => page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const h = ed.terrain.terrainHover;
+    const i = h ? Math.round((h.z - t.origin[1]) / t.spacing) * t.cols + Math.round((h.x - t.origin[0]) / t.spacing) : -1;
+    return { shape: ed.terrain.shape, dragging: !!ed.terrain.shapeDrag, status: document.getElementById('ed-target').textContent, steps: ed.history.revision, sum: t.heights.reduce((a, b) => a + b, 0), here: i < 0 ? null : t.baseY + t.heights[i] / 100, lit: document.querySelector('#ed-tr-brushes .active')?.dataset.tool ?? null };
+  });
+  await clickTool(page, '[data-tool="terrain:plateau"]');
+  await page.fill('#ed-tr-flatten-y', '8');
+  await page.mouse.move(p.x + 2, p.y + 2);
+  await page.mouse.move(p.x, p.y);
+  const padBefore = await shapeState();
+  await page.mouse.down();
+  await page.mouse.move(p.x + 30, p.y + 16);
+  await page.mouse.move(p.x + 60, p.y + 30);
+  await page.waitForFunction(() => /^Plateau · \d+ × \d+ m at 8 m \(level 2\)/.test(document.getElementById('ed-target').textContent), null, { timeout: T(5000) }).catch(() => {});
+  const padHeld = await shapeState();
+  await page.mouse.up();
+  await page.mouse.move(p.x + 4, p.y + 3);
+  await page.mouse.move(p.x + 6, p.y + 4);
+  const padMade = await shapeState();
+  check(padBefore.shape === 'plateau' && padBefore.lit === 'terrain:plateau' && padHeld.dragging && /^Plateau · \d+ × \d+ m at 8 m \(level 2\)/.test(padHeld.status) && padHeld.steps === padBefore.steps && padMade.steps === padBefore.steps + 1 && padMade.here === 8, `Plateau: a drag makes a level pad at the height typed, one undo step (${JSON.stringify({ held: padHeld.status, steps: [padBefore.steps, padHeld.steps, padMade.steps], here: padMade.here })})`);
+  await page.fill('#ed-tr-flatten-y', '');
+  await clickTool(page, '[data-tool="terrain:ramp"]');
+  await page.mouse.move(p.x - 200, p.y + 60);
+  await page.mouse.move(p.x - 198, p.y + 60);
+  const rampBefore = await shapeState();
+  await page.mouse.down();
+  await page.mouse.move(p.x - 100, p.y + 30);
+  await page.mouse.move(p.x + 6, p.y + 4);
+  await page.waitForFunction(() => /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · /.test(document.getElementById('ed-target').textContent), null, { timeout: T(5000) }).catch(() => {});
+  const rampHeld = await shapeState();
+  await page.mouse.up();
+  const rampMade = await shapeState();
+  check(rampBefore.shape === 'ramp' && rampHeld.dragging && /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · (players and bots can walk it|too steep to walk)/.test(rampHeld.status) && rampMade.steps === rampBefore.steps + 1 && !rampMade.dragging, `Ramp: a drag from the foot to the pad lays a grade and says how long and steep, one undo step (${JSON.stringify({ held: rampHeld.status, steps: [rampBefore.steps, rampMade.steps] })})`);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  const shapesUndone = await shapeState();
+  check(shapesUndone.sum === padBefore.sum && padMade.sum !== padBefore.sum && rampMade.sum !== padMade.sum, `two undos take the ramp and the plateau back (${JSON.stringify([padBefore.sum, padMade.sum, rampMade.sum, shapesUndone.sum])})`);
   // An oblong terrain: width and depth (the grid 2.5 m past 320 m).
   await clickTool(page, '#ed-tr-remove');
   await page.fill('#ed-tr-new-w', '380');
