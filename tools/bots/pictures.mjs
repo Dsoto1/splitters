@@ -172,7 +172,7 @@ async function timeline() {
   const top = 115;
   const ph = row * bots.length;
   const X = (t) => left + ((t - T0) / span) * pw;
-  const FIGHT = new Set(['fight', 'chase', 'investigate', 'cover', 'retreat', 'throw', 'engage']);
+  const FIGHT = new Set(['fight', 'closeIn', 'chase', 'ambush', 'flank', 'investigate', 'cover', 'retreat', 'throw', 'engage']);
   const kindCol = (e) => (e[4] === 'regroup' ? C.s1 : e[4] === 'squad' || e[4] === 'squadWait' ? C.s5 : e[4] === 'pickup' ? C.s4 : FIGHT.has(e[4]) ? C.s2 : '#9c9c9c');
   let g = '';
   // Director ticks, per side.
