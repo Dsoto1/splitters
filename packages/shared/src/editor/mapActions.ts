@@ -41,6 +41,7 @@ import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, place
 import { propDrop } from './surfaceSnap.ts';
 import { transformCommand, type Transform } from './transform.ts';
 import { coreMaterials, type SurfaceSlot } from '../map/materials.ts';
+import { plateauCommand, rampCommand, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
 
 /** How a step names a set piece or a thing in the map being edited. */
 export type StepFind =
@@ -351,6 +352,22 @@ export class MapActions {
     this.brush('flatten', x, z, { y, radius, holdMs, strength });
   }
 
+  /** The Terrain tab's Ramp: pressed at the foot, dragged to the top and let go (one undo step). Its numbers come back. */
+  ramp(spec: RampSpec): RampInfo {
+    const r = rampCommand(this.doc, spec);
+    if ('error' in r) throw new Error(r.error);
+    this.run('Ramp', r);
+    return r.info;
+  }
+
+  /** The Terrain tab's Plateau: dragged corner to corner (bay lines, a storey level; one undo step). */
+  plateau(spec: PlateauSpec): PlateauInfo {
+    const r = plateauCommand(this.doc, spec);
+    if ('error' in r) throw new Error(r.error);
+    this.run('Plateau', r);
+    return r.info;
+  }
+
   /** The Tiles tab's tile clicked on cell (x, y) of the level being edited (turned by R). */
   placeTile(tile: string, x: number, y: number, z = this.level, rotation: Rotation = this.rotation): string {
     const r = placeTileCommand(this.doc, tile, x, y, z, rotation, this.catalog);
@@ -546,6 +563,16 @@ export class MapActions {
           n++;
         }
         return `flattened ${n} spot${n === 1 ? '' : 's'} to ${String(s.y)} m`;
+      }
+      case 'ramp': {
+        const num = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));
+        const i = this.ramp({ from: need(s.from, 'from') as [number, number], to: need(s.to, 'to') as [number, number], width: Number(s.width ?? 8), fromY: num(s.fromY), toY: num(s.toY), blend: num(s.blend) });
+        return `ramp ${i.length} m long, ${i.rise} m up, ${i.slopeDegrees}°${i.walkable ? '' : ' (too steep to walk)'}`;
+      }
+      case 'plateau': {
+        const num = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));
+        const i = this.plateau({ from: need(s.from, 'from') as [number, number], to: need(s.to, 'to') as [number, number], y: num(s.y), blend: num(s.blend), snap: s.snap === false ? false : undefined });
+        return `plateau ${i.max[0] - i.min[0]} × ${i.max[1] - i.min[1]} m at ${i.y} m`;
       }
       // The Terrain tab's other brushes, pressed, held and let go at each point (one undo step a point).
       case 'raise':
