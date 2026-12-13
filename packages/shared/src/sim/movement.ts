@@ -246,6 +246,7 @@ export function sanitizeInput(i: PlayerInput): PlayerInput {
     weapon: Math.max(0, Math.min(255, Math.trunc(finite(i.weapon ?? 0)))),
     ...(i.say ? { say: Math.max(0, Math.min(255, Math.trunc(finite(i.say)))) } : {}),
     viewTick: Math.max(0, Math.trunc(finite(i.viewTick ?? 0))),
+    ...(i.lf !== undefined ? { lf: Math.max(-1, Math.trunc(finite(i.lf, -1))) } : {}),
     ...(i.fireMode !== undefined ? { fireMode: Math.max(0, Math.min(3, Math.trunc(finite(i.fireMode)))) } : {}),
     ...(i.build ? { build: Math.max(0, Math.min(63, Math.trunc(finite(i.build)))) } : {}),
     ...(Array.isArray(i.rc) ? { rc: [Math.max(-0.5, Math.min(0.5, finite(i.rc[0]))), Math.max(-0.5, Math.min(0.5, finite(i.rc[1])))] as [number, number] } : {}),
