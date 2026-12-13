@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CTF_SPAWN_CLEAR, DEFAULT_CTF_RULES, DEFAULT_TEAMS, TICK_RATE, horizontalDistance, initPhysics, validateMap, type Faction, type MapDocument } from '../src/index.ts';
+import { CTF_SPAWN_CLEAR, DEFAULT_CTF_RULES, DEFAULT_TEAMS, TICK_RATE, horizontalDistance, ctfSpawnIssues, initPhysics, validateMap, type Faction, type MapDocument } from '../src/index.ts';
 import { CtfMode, Match, ctfSpawnSpots, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -84,17 +84,18 @@ describe('CTF spawns off the flag', () => {
   });
 
   it('MapMaker warns about a CTF team\'s spawns within 20 m of its flag', () => {
-    const issues = validateMap(ctfMap()).filter((i) => i.code === 'ctf.spawn_near_flag');
+    const issues = ctfSpawnIssues(ctfMap());
     expect(issues.map((i) => [i.severity, i.targetId])).toEqual([
       ['warning', 'spawn_0'],
       ['warning', 'spawn_2'],
     ]);
     expect(issues[0]!.message).toContain('spawn_0 (2 m)');
-    const clear = validateMap(ctfMap([[30, 0, -2], [24, 0, 2], [10, 0, -2], [16, 0, 2]])).filter((i) => i.code === 'ctf.spawn_near_flag');
-    expect(clear).toEqual([]);
+    expect(ctfSpawnIssues(ctfMap([[30, 0, -2], [24, 0, 2], [10, 0, -2], [16, 0, 2]]))).toEqual([]);
+    // MapMaker's own check: the map still loads and validates clean (the rule handles such spawns in play).
+    expect(validateMap(ctfMap()).some((i) => i.code === 'ctf.spawn_near_flag')).toBe(false);
     // Not on a map without Capture the Flag.
     const tdm = ctfMap();
     tdm.metadata.supportedModes = ['core.tdm'];
-    expect(validateMap(tdm).some((i) => i.code === 'ctf.spawn_near_flag')).toBe(false);
+    expect(ctfSpawnIssues(tdm)).toEqual([]);
   });
 });

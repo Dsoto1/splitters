@@ -5,7 +5,6 @@ import { PLAYERS_FACTION, type MapDocument } from './schema.ts';
 import { MAX_TEAMS, mapFactions, mapTeams, rosterSize } from '../sim/npc.ts';
 import type { ValidationIssue } from './validate.ts';
 import { breakthroughIssues } from './validateBreakthrough.ts';
-import { CTF_SPAWN_CLEAR } from '../sim/constants.ts';
 
 const KIND_LABEL: Record<TargetKind, string> = {
   door: 'door',
@@ -160,21 +159,6 @@ export function validateScenario(map: MapDocument): ValidationIssue[] {
     }
     for (const f of flags) {
       if (!ctfTeams.some((t) => t.id === f.team)) issues.push({ severity: 'warning', code: 'ctf.flag_team', message: `flag base ${f.id} belongs to "${f.team}", which is not one of the two teams`, targetId: f.id });
-    }
-    // Spawns off the flag (sim/modes/ctf.ts CTF_SPAWN_CLEAR): Capture the Flag doesn't use a team's spawn points this
-    // close to its own flag (a team with no others uses the farther half), so the map maker hears which those are.
-    if (map.metadata.supportedModes.includes('core.ctf')) {
-      for (const t of ctfTeams) {
-        const base = flags.find((f) => f.team === t.id);
-        if (!base) continue;
-        const own = map.entities.filter((e): e is Extract<typeof e, { kind: 'spawn' }> => e.kind === 'spawn' && e.faction === t.id);
-        const dist = (sp: (typeof own)[number]) => Math.hypot(sp.position[0] - base.position[0], sp.position[2] - base.position[2]);
-        const near = own.filter((sp) => dist(sp) < CTF_SPAWN_CLEAR);
-        if (!near.length) continue;
-        const which = near.map((sp) => `${sp.id} (${Math.round(dist(sp))} m)`).join(', ');
-        const then = near.length === own.length ? 'all of its spawns are, so it uses the farther half of them' : 'those are left out';
-        issues.push({ severity: 'warning', code: 'ctf.spawn_near_flag', message: `team ${t.name}: ${near.length} spawn${near.length > 1 ? 's' : ''} within ${CTF_SPAWN_CLEAR} m of its own flag, where Capture the Flag doesn't spawn it (${then}): ${which}`, targetId: near[0]!.id });
-      }
     }
     if (flags.length >= 2) {
       const [a, b] = ctfTeams.map((t) => flags.find((f) => f.team === t.id));
