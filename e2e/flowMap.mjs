@@ -17,8 +17,10 @@ export const MAP_FLOWS = Array.from({ length: MAP_PARTS }, (_, i) => (i ? `maps$
  * (characters5: split from characters3 on 2026-11-30, the two together 16-22 min on CI, too long for a retry).
  */
 export const CHARACTER_FLOWS = ['characters', 'characters2', 'characters3', 'characters4', 'characters5'];
-/** The flicker check (docs/LOOK.md, "The flicker check"), in five flows of its moments (e2e/run.mjs FLASHING_PARTS). */
-export const FLASHING_FLOWS = ['flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashingSplit'];
+/** The flicker check with two players on the page (split screen: two views, the whole screen measured). */
+export const SPLIT_FLASHING_FLOWS = ['flashingSplit', 'flashingSplit2', 'flashingSplit3'];
+/** The flicker check (docs/LOOK.md, "The flicker check"), in flows of its moments (e2e/run.mjs FLASHING_PARTS). */
+export const FLASHING_FLOWS = ['flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', ...SPLIT_FLASHING_FLOWS];
 /** A change to at most this many maps tours just those maps (E2E_MAPS) on a check branch; more run their tour parts. */
 export const MAX_NAMED_MAPS = 6;
 /** The map with one of everything (maps/test_coverage.json; testOnly: no map list or rotation offers it). */
@@ -31,7 +33,7 @@ export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'edit
 export const FLOWS = [
   'editor', ...EDITOR_UX_FLOWS, 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes',
   'teams', 'colourvision', 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
-  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay',
+  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay',
 ];
 
 /** Maps that have a flow of their own, so the tour leaves them out. */
@@ -48,7 +50,7 @@ export function mapPartOf(id, ids) {
 const MAP_USERS = {
   m3_vault: ['vault'],
   m4_outpost: ['outpost'],
-  sandgate: ['sandgate', 'lobby', 'zombies', 'fireteams'],
+  sandgate: ['sandgate', 'lobby', 'zombies', 'fireteams', 'splitscreen4'],
   citadel: ['citadel', 'testrange'],
   canyon: ['canyon', 'scenery', 'physicsfx', 'arsenal', 'vehicles'],
   skyward: ['scenery'],
@@ -57,7 +59,7 @@ const MAP_USERS = {
   training_range: ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes', 'newplayer', 'testrange'],
   breakyard: ['physicsfx'],
   bunker_cross: ['ctf'],
-  fort_meadow: ['forts'],
+  fort_meadow: ['forts', 'splitscreen2'],
   twin_spires: ['classes', 'ctf'],
   grid_rings: ['classes'],
   apex_ring: ['traffic'],
@@ -68,6 +70,7 @@ const MAP_USERS = {
   grand_marquee: ['colourvision'],
   env_showcase: ['environment'],
   st_johns: ['ipad'],
+  iron_compound: ['splitscreen5'],
 };
 
 /**
@@ -236,14 +239,14 @@ const RULES = [
   [/^packages\/client\/src\/game\/(chatBox|chatMute)\.ts$/, ['chat', 'chathost'], ['client']],
   [/^packages\/client\/src\/game\/deathRecap\.(ts|css)$/, ['pingrecap'], ['client']],
   [/^packages\/client\/src\/game\/matchPreload\.ts$/, ['oneplay'], ['client']],
-  [/^packages\/client\/src\/(seatPad\.ts$|game\/(seatPlayer|seat|couch|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'flashingSplit', 'padsetup', 'offline'], ['client']],
+  [/^packages\/client\/src\/(seatPad\.ts$|game\/(seatPlayer|seat|couch|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline'], ['client']],
   [/^packages\/client\/src\/firstLaunch\.ts$/, ['firstlaunch'], ['client']],
   [/^packages\/client\/src\/game\/rangePicker\.(ts|css)$/, ['armory', 'testrange', 'practicerange'], ['client']],
   [/^packages\/client\/src\/audio\//, ['offline', 'captions'], ['client']],
   // Layered explosions: which recordings each layer plays (tools/content/explosion-layers.mjs measures and sorts them).
   [/^content\/explosion-layers\.json$/, ['offline'], ['client']],
   [/^tools\/content\/explosion-layers\.mjs$/, [], ['content']],
-  [/^packages\/client\/src\/game\/(hostPanel|hostSetup|pauseMenu)\.(ts|css)$/, ['offline', 'splitscreen', 'splitscreen2', 'splitscreen3', 'weaponsets', 'hostgame', 'hostcontrols', 'party', 'lobby', 'dedicatedhost'], ['client']],
+  [/^packages\/client\/src\/game\/(hostPanel|hostSetup|pauseMenu)\.(ts|css)$/, ['offline', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'weaponsets', 'hostgame', 'hostcontrols', 'party', 'lobby', 'dedicatedhost'], ['client']],
   [/^packages\/client\/src\/game\/(peerLink|relay|hub|lan|netTransport|joinCode|party|mapVoteHud)\.ts$/, ['online', 'iphone', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost'], ['client']],
   // Community maps (docs/COMMUNITY_MAPS.md): your map library (MapMaker's Open…, Match setup's Your maps), the hub's
   // picks and reports, the host's end-of-match report.
@@ -258,7 +261,10 @@ const RULES = [
   [/^packages\/client\/src\/game\/fortsClient\.ts$/, ['forts'], ['client']],
   // Fireteams' squad HUD (the order line, its CTF role, the squadmates' cards).
   [/^packages\/client\/src\/game\/squadHud\.ts$/, ['fireteams', 'ctf'], ['client']],
-  [/^packages\/client\/src\/game\/sayWheels\.ts$/, ['fireteams', 'pingrecap', 'chat', 'splitscreen2', 'splitscreen3'], ['client']],
+  [/^packages\/client\/src\/game\/sayWheels\.ts$/, ['fireteams', 'pingrecap', 'chat', 'splitscreen3', 'splitscreen4'], ['client']],
+  // The Use prompt, one rule for every player on the screen (the first player's: a zipline in `editor`, the ammo box in
+  // `classes`, vehicles, touch's Use button in `iphone`; a second player's: `splitscreen5`).
+  [/^packages\/client\/src\/game\/usePrompt\.ts$/, ['editor', 'classes', 'vehicles', 'iphone', 'splitscreen5'], ['client']],
   [/^packages\/client\/src\/game\/rouletteHud\.ts$/, ['roulette', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(flagVisuals|modeHud)\.ts$/, ['ctf', 'forts', 'breakthrough', 'zombies', 'teams', 'classes', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(rankBook|rankGlow|ranksSetting|insigniaSvg|insigniaMesh)\.ts$/, ['teams', ...FLASHING_FLOWS], ['client']],
