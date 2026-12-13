@@ -111,6 +111,33 @@ swap), so every difference is in rounds 5–7. "Attack" is the side planting or 
   clock): with the swap its matches go longer once the guards' lead is cut; the fix 1 note already names Iron Tide's
   hostage leaders.
 
+## Measured: swap after round N - 1 (the final rule)
+
+A brief re-measure, as the lead asked: the same maps, seeds 1-4, 20 matches a mode, against the same 20 matches on
+main (before). Rounds 1-3 are again the same before and after; "later" is rounds 4-7. Small samples: every difference
+here is within chance unless said.
+
+| | Bomb before | Bomb after | Hostage before | Hostage after |
+|---|---|---|---|---|
+| Ended by | score 20 | score 20 | score 20 | score 17, **time 3** (Iron Tide) |
+| Length (median, p10-p90) | 7.9 min (4.3-11.8) | 7.3 min (4.5-13.1) | 8.5 min (5.3-12.3) | 10.9 min (5.5-15.0) |
+| Rounds a match | 5.5 | 5.5 | 5.1 | 5.8 |
+| Matches that swapped | - | 20 of 20 | - | 20 of 20 |
+| Ended 4-0 | 5 | 6 (3-0, then a win on the other side) | 8 | 3 |
+| Attack won, rounds 1-3 | 43 % | same rounds | 47 % | same rounds |
+| Attack won, rounds 4-7 | 49 % of 49 (36-63) | 44 % of 50 (31-58) | 52 % of 42 (38-67) | 40 % of 57 (29-53) |
+| Match wins, team 1 - team 2 | 9-11 | 12-8 | 10-10 | 10-9 (1 draw) |
+
+- **Every match now plays both sides** (40 of 40). Hostage 4-0s fall from 8 to 3: Runway Nine, where the first
+  team swept 3 of 4 as rescuers, now has its guards win rounds 4-7 too (rescue 60 % in rounds 4-7, against 92 % in
+  rounds 1-3), and its matches run 5.2 -> 7.4 min.
+- **Iron Tide (Hostage) now runs to the 15-minute clock in 3 of 4 matches** (3-3, 2-3, 2-3): once the guards' side
+  changes hands, each team wins its guard rounds, and its 150 s rounds (most to the clock) don't fit 7 in 15 minutes.
+  That is the map (map notes): the swap evens it, so its matches no longer end, they run out. Hostage's median length
+  goes 8.5 -> 10.9 min for that reason mostly.
+- Bomb: lengths, endings and the attack share don't change beyond chance. Shingle Point's first team (always
+  attacking before) still loses 4 of 4: its defenders win its first three rounds and need one more as attackers.
+
 ## Map notes (no maps edited; for when these maps are reworked)
 
 - **Shingle Point (Bomb):** attackers win 20 % of rounds (0 or 1 of 10 matches to the first attacking team). Worth a
