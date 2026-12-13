@@ -5770,8 +5770,8 @@
      "curve": "smooth"
     },
     "accuracy": {
-     "perShot": 0.005,
-     "max": 0.07
+     "perShot": 0.004,
+     "max": 0.04
     },
     "botDesirability": 0.62,
     "botRange": [
@@ -5833,9 +5833,9 @@
      "base": 0.006,
      "move": 0.004,
      "air": 0.03,
-     "perShot": 0.005,
+     "perShot": 0.004,
      "tight": 5,
-     "max": 0.07,
+     "max": 0.04,
      "recovery": 40,
      "ads": 0.8,
      "adsTicks": 10
@@ -7072,7 +7072,7 @@
     "pickupAmmo": 0,
     "reloadTicks": 0,
     "heat": {
-     "perShot": 0.11,
+     "perShot": 0.19,
      "coolPerTick": 0.012
     },
     "recoil": {

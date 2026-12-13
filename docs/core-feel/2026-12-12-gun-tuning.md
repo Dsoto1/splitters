@@ -320,7 +320,7 @@ test file's own fight (one magazine a fight, from the hip, recoil pulled down in
 ## Open points
 
 - **The Garand reading** (part 3).
-- **Compact Carbine** (with the owner as decision 19, docs/QUEUE.md). Its own cone cap (0.07) is now wider than the
+- **Compact Carbine** (decision 19: answered 2026-12-13, 19a: `perShot` 0.004, `max` 0.04, built on this branch. Measured with `gunTuning.test.ts`'s fights, 40 at 40 m: 39 kill inside the magazine, median 1.48 s and 23 rounds; its old numbers 22 of 40, 1.68 s and 26; the family's 29 of 40, 1.55 s and 24. The figures below came from another measure and read quicker than this one.) Its own cone cap (0.07) is now wider than the
   family's (0.05), though it is "the SMG that reaches". It was left alone because it has
   its own numbers. Measured for whoever decides: taking the family's numbers makes its 40 m kill 1.55 s (24 rounds)
   instead of 2.3 s (35); `perShot` 0.004 and `max` 0.04 make it 1.22 s (19).
@@ -330,7 +330,7 @@ test file's own fight (one magazine a fight, from the hip, recoil pulled down in
   Pistol (144) and the Micro Uzi (192). No other automatic gun has the no-recoil problem the APC9 and the Woodland
   SMG had.
 - **No pull-down at all** gains nothing from this branch at 25 m (parts 1 and 2). That is recoil, not spread.
-- **The Laser Blaster's text** says "nine quick shots overheat it". Clicked as fast as it cycles it takes 36 shots
+- **The Laser Blaster's heat** (decision 18: answered 2026-12-13, 18a: heat 0.19 a shot, built on this branch, so the text is now true: nine shots at its full rate, a five-shot kill untouched, and a shot every 17 ticks (0.28 s) never overheats; every 16 ticks it nets 0.01 a shot and overheats after about 80). Before it, the text said "nine quick shots overheat it". Clicked as fast as it cycles it takes 36 shots
   (4.7 s) in the sim, so heat does not limit even the 17-shot kill at 45 m and beyond. The text and the heat numbers
   were not touched; if the heat was meant to bite, that is a separate change. (The arithmetic: a shot adds 0.11 and
   the gun cools 0.012 on each of the seven ticks between shots, so a shot at its full rate nets 0.026. Heat of 0.19

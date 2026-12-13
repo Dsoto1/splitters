@@ -15,7 +15,7 @@
   "reserveMax": 0,
   "pickupAmmo": 0,
   "reloadTicks": 0,
-  "heat": { "perShot": 0.11, "coolPerTick": 0.012 },
+  "heat": { "perShot": 0.19, "coolPerTick": 0.012 },
   "recoil": { "bloom": 0.003, "maxBloom": 0.015, "recover": 0.002 },
   "kick": {
     "pitch": [0.01],

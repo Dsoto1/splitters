@@ -148,9 +148,9 @@ describe('G3: the SMG family\'s cone', () => {
     expect(a.max).toBeGreaterThan(a.base * 8);
   });
 
-  it('is shared by the five SMGs without numbers of their own; the Compact Carbine and the Amarillo keep theirs', () => {
+  it('is shared by the five SMGs without numbers of their own; the Compact Carbine (tighter: decision 19a) and the Amarillo keep theirs', () => {
     for (const id of SHARED) expect(gunplayOf(getWeapon(id)).accuracy, id).toEqual(FAMILY_DEFAULTS.smg.accuracy);
-    expect(gunplayOf(getWeapon('core.compact_carbine')).accuracy).toMatchObject({ perShot: 0.005, max: 0.07 });
+    expect(gunplayOf(getWeapon('core.compact_carbine')).accuracy).toMatchObject({ perShot: 0.004, max: 0.04 });
     expect(gunplayOf(getWeapon('core.amarillo')).accuracy).toMatchObject({ perShot: 0.004, max: 0.11 });
   });
 
@@ -166,6 +166,16 @@ describe('G3: the SMG family\'s cone', () => {
     expect(smg.rounds).toBeGreaterThan(13);
     expect(rifle.inMagazine).toBe(1);
     expect(smg.seconds).toBeGreaterThan(rifle.seconds * 1.6);
+  });
+
+  it('the Compact Carbine, the SMG that reaches, stays the tighter one: a kill at 40 m inside its magazine (decision 19a)', () => {
+    // 40 fights: 39 kill inside the 40 rounds, median 1.48 s and 23 rounds. With its old numbers (5, 70) 22 did
+    // (1.68 s and 26 of those); with the family's (5, 50) 29 (1.55 s, 24). The Submachine Gun kills in none there.
+    const carbine = fights('core.compact_carbine', 40, 40);
+    expect(carbine.inMagazine).toBeGreaterThanOrEqual(0.9);
+    expect(carbine.seconds).toBeLessThanOrEqual(1.55);
+    expect(carbine.rounds).toBeLessThanOrEqual(24);
+    expect(fights('core.smg', 40, 10).inMagazine).toBe(0);
   });
 
   it('at 10 m it is what it was: seven rounds, 0.4 s, quicker than the Assault Rifle', () => {
@@ -293,6 +303,37 @@ describe('6a: the three newer guns beside the benchmark guns', () => {
     expect(garand.seconds).toBeLessThanOrEqual(ideal('core.marksman').seconds);
     // Its three-round kill still holds to 50 m (its falloff only starts at 40 m).
     expect(Math.ceil(PLAYER.maxHealth / (def.damage * falloffAt(gunplayOf(def).falloff, 50)))).toBe(3);
+  });
+
+  it('the Laser Blaster overheats on the ninth quick shot, as its text says, and never at a shot every 17 ticks (decision 18a)', () => {
+    /** Clicks every `every` ticks until it overheats or `clicks` run out: the shots it fired by then, and whether it overheated. */
+    const clicking = (every: number, clicks: number): { shots: number; overheated: boolean } => {
+      const match = new Match(deck(), rules);
+      const a = match.addHuman('a')!;
+      a.move = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: true };
+      give(a, 'core.laser_blaster');
+      const gun = a.weapons.get(a.current)!;
+      let seq = 0;
+      let shots = 0;
+      let last = 0;
+      for (let t = 0; t < every * clicks && !gun.overheated; t++) {
+        match.queueInputs(a.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: t % every === 0 ? BUTTON_FIRE : 0 }]);
+        match.step();
+        if ((gun.heat ?? 0) > last) shots++;
+        last = gun.heat ?? 0;
+      }
+      const out = { shots, overheated: !!gun.overheated };
+      match.destroy();
+      return out;
+    };
+    const laser = getWeapon('core.laser_blaster');
+    expect(laser.heat).toEqual({ perShot: 0.19, coolPerTick: 0.012 });
+    // As fast as it cycles (a shot every 8 ticks): nine shots, 1.07 s. It was 36 (0.11 a shot).
+    expect(clicking(laser.fireIntervalTicks, 100)).toEqual({ shots: 9, overheated: true });
+    // A body kill (five shots) at its full rate is untouched.
+    expect(clicking(laser.fireIntervalTicks, 5)).toEqual({ shots: 5, overheated: false });
+    // Paced at 17 ticks (0.28 s) it cools as much as a shot heats: two hundred shots and still firing.
+    expect(clicking(17, 200)).toEqual({ shots: 200, overheated: false });
   });
 
   it('the Laser Blaster loses damage with distance exactly as the Pulse Pistol does', () => {

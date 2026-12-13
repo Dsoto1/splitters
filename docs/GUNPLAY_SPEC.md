@@ -904,8 +904,10 @@ this is with the recoil pulled down, as the report measures: with no pull at all
 rounds, not changed) still carries a held spray over a target from 20 m out (3.7 s at 25 m, before and after). The
 SMGs without spread numbers of their own move with it: the APC9 (1.4 s and 17 rounds at 25 m, was 2.2 s and 27), the
 P90 (1.6 s and 25 of its 50, was 4.9 s and 51), the Scorpion EVO (1.4 s and 22, was 3.3 s and 32) and the Woodland SMG
-(25 m as before, 0.97 s; 30 m 2.0 s and 18 rounds, was 4.4 s and 26). The Compact Carbine (`perShot` 5, `max` 70) and
-the Amarillo (4, 110) keep their own numbers. The example above still holds: tight for the first rounds (six leave in
+(25 m as before, 0.97 s; 30 m 2.0 s and 18 rounds, was 4.4 s and 26). The Amarillo (4, 110) keeps its own numbers. The
+Compact Carbine, "the SMG that reaches", stays the tighter one (owner, 2026-12-13, decision 19a): `perShot` 4, `max` 40
+(was 5 and 70), at 40 m it kills inside its 40 rounds
+in 39 fights of 40 (median 1.48 s and 23 rounds; was 22 of 40, 1.68 s and 26), where the Submachine Gun kills in none. The example above still holds: tight for the first rounds (six leave in
 the settled cone), rapidly wider to the fifteenth, steady again a moment after letting go. Tests:
 `packages/shared/test/gunTuning.test.ts`, `benchmarks.test.ts`. docs/core-feel/2026-12-12-gun-tuning.md has the tables
 and what was tried.
