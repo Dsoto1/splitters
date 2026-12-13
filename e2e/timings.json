@@ -72,7 +72,9 @@
     "flashing4": 366,
     "flashing5": 395,
     "flashing6": 240,
-    "flashingSplit": 300,
+    "flashingSplit": 290,
+    "flashingSplit2": 290,
+    "flashingSplit3": 330,
     "newplayer": 210,
     "story": 90,
     "fireteams": 130,
@@ -111,7 +113,11 @@
     "pingrecap": 150,
     "oneplay": 120,
     "splitscreen": 240,
-    "splitscreen2": 300,
-    "splitscreen3": 300
+    "splitscreen2": 260,
+    "splitscreen3": 300,
+    "splitscreen4": 250,
+    "splitscreen5": 220,
+    "splitscreen6": 280,
+    "splitscreen7": 290
   }
 }
