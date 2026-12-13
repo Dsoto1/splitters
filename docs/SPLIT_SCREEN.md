@@ -376,6 +376,8 @@ No code is changed by this document. For whoever builds it:
 | Session | `GameSession` holds one view, HUD, input, slot and local player | a `Seat` holding those, and a session with 1–4 seats |
 | Cameras | one `FreeCamera`; `activeCameras` only for photos | a camera per seat with a viewport; layer masks so a gun and a first-person body show only in their own view |
 | Shadows, post | `Atmosphere` made for one camera | shared shadow map over the seats; post effects per view from the table |
+
+**Shadows at High, two seats (`wip/split-screen-shadows`, 2026-12-13).** High's three cascades are fitted to one camera, so the second player's view had no shadows nearby (the owner's split-screen test on St. Jasper's). Now each further seat gets its own cascaded shadow map, fitted to its own camera (`Atmosphere.seatCascades`; Babylon picks a light's map by the camera being drawn). It draws the same casters as the first map, already sorted once a frame by the nearest seat, without the first map's static cache. The cost is one more shadow pass, about 3 ms a frame on the owner's M1 Pro; Medium's one box map already covers every seat and is unchanged. Test: `packages/client/test/seatCascades.test.ts`.
 | HUD | fixed ids, covers the window | a HUD instance in a box per view; sizes from the box |
 | Input | first pad only; one `InputState` | an input reader per seat, bound to a pad, the keyboard and mouse, or a remote phone |
 | Match | one human per connection; `MatchHost.me` | several humans per connection |
