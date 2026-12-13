@@ -4,7 +4,8 @@
 //   E2E_ONLY=a,b (those flows), E2E_SHARD=i/n (one of n shards balanced by e2e/timings.json),
 //   E2E_RETRIES=1 (a failed flow runs again; passing then it's FLAKY, not a failure), E2E_TIMINGS_OUT=file
 //   (per-flow seconds), E2E_UPDATE_BASELINES=1 (visual flow: new pictures), E2E_FLOW_LIMIT=seconds (one attempt of a
-//   flow may run that long, 0 for ever; by default three times its time in e2e/timings.json, eight minutes at least),
+//   flow may run that long, 0 for ever; by default six times its time in e2e/timings.json, 40 minutes at least),
+//   E2E_FLOW_IDLE=seconds (an attempt with no check for that long is ended, 0 never; by default 15 minutes),
 //   E2E_THROTTLE=2 (every page's CPU slowed that many times: a flow as a slow CI runner has it).
 // Flows that need determinism open pages with ?test=1 (fixed sim seed, seeded MapMaker ids; &god=1 an
 // invulnerable player): see packages/client/src/testMode.ts. Wait on conditions, not fixed sleeps
@@ -235,9 +236,12 @@ const leftBehind = () => {
   return !!mine && mine !== attemptLive;
 };
 const GIVEN_UP = 'this attempt of the flow was given up on (past its limit)';
+/** When the live attempt last made a check (runBounded: a flow with none for E2E_FLOW_IDLE seconds has stopped). */
+let lastCheckAt = Date.now();
 
 function check(cond, message) {
   if (leftBehind()) return console.log(`LATE ${cond ? 'PASS' : 'FAIL'} (${attemptOf.getStore().name}, given up on) ${message}`);
+  lastCheckAt = Date.now();
   console.log(`${cond ? 'PASS' : 'FAIL'} ${message}`);
   if (cond) return;
   failures++;
@@ -25592,17 +25596,28 @@ chromium.launch = async (...a) => {
 };
 
 /**
- * How long one attempt of a flow may run, in seconds (E2E_FLOW_LIMIT sets it for every flow; 0: for ever): three times
- * what CI last measured for the flow (e2e/timings.json; a slow runner takes about twice that, and waits that time out
- * add to it), eight minutes at least. A page that stops answering leaves page.evaluate and a click waiting for ever
- * (they have no limit of their own): `splitscreen3` sat like that from its tenth minute until the job's 45 ran out,
- * and the shard's whole result went with it (train run 49026681606, shard 4, 2026-12-12).
+ * How long one attempt of a flow may run, in seconds (E2E_FLOW_LIMIT sets it for every flow; 0: for ever): a backstop,
+ * six times what CI last measured for the flow (e2e/timings.json), 40 minutes at least. A page that stops answering
+ * leaves page.evaluate and a click waiting for ever (they have no limit of their own): `splitscreen3` sat like that
+ * from its tenth minute until the job's 45 ran out, and the shard's whole result went with it (train run 49026681606,
+ * shard 4, 2026-12-12). What ends such a flow is FLOW_IDLE: no check for that long. A limit on the whole flow can't
+ * be tight: on a busy runner a flow takes many times its measured time (editorux, measured at 55 s, took 977 s in a
+ * green run, 49055458849, 2026-12-13), while its checks keep coming.
  */
 function flowLimit(name, timings) {
   const set = process.env.E2E_FLOW_LIMIT;
   if (set !== undefined && set !== '') return Math.max(0, Number(set) || 0);
-  return Math.max(480, 3 * durationOf(timings, name));
+  return Math.max(2400, 6 * durationOf(timings, name));
 }
+
+/**
+ * How long an attempt may go without a check, in seconds (E2E_FLOW_IDLE; 0: no limit). The longest gap between two
+ * checks in a green run was 666 s (every character's hands on the long guns, third person; run 49055458849).
+ */
+const FLOW_IDLE = (() => {
+  const set = process.env.E2E_FLOW_IDLE;
+  return set !== undefined && set !== '' ? Math.max(0, Number(set) || 0) : 900;
+})();
 
 /**
  * One attempt of a flow, under its limit (`tag`: the attempt, for attemptOf). In time, this is `await flow(browser)`,
@@ -25612,24 +25627,34 @@ function flowLimit(name, timings) {
  * naming the limit; the run's loop launches its browser again before the next attempt.
  */
 async function runBounded(flow, browser, limit, tag) {
+  const started = Date.now();
+  lastCheckAt = started;
   const run = attemptOf.run(tag, () => flow(browser));
-  if (!limit) return run;
+  if (!limit && !FLOW_IDLE) return run;
   const LATE = Symbol('late');
   let timer;
-  const late = new Promise((r) => (timer = setTimeout(r, limit * 1000, LATE)));
+  let why = '';
+  const late = new Promise((r) => {
+    timer = setInterval(() => {
+      const now = Date.now();
+      if (limit && now - started > limit * 1000) why = `ran past its limit of ${limit} s`;
+      else if (FLOW_IDLE && now - lastCheckAt > FLOW_IDLE * 1000) why = `made no check for ${FLOW_IDLE} s`;
+      if (why) r(LATE);
+    }, 1000);
+  });
   try {
     if ((await Promise.race([run, late])) !== LATE) return;
   } finally {
-    clearTimeout(timer);
+    clearInterval(timer);
   }
-  console.log(`LIMIT ${tag.name}: past its ${limit} s, closing the browser to end it`);
+  console.log(`LIMIT ${tag.name}: ${why}, closing the browser to end it`);
   // (A browser that will not close is left to Playwright, which kills it; the run goes on.)
   await Promise.race([Promise.all([...browsers].map((b) => b.close().catch(() => {}))), sleep(45000)]);
   const ended = await Promise.race([run.then(() => 'ended', (e) => e), sleep(30000).then(() => null)]);
   run.catch(() => {});
   if (ended === null) attemptLive = null;
   const how = ended === null ? 'it did not end with its browser closed, and was given up on' : ended === 'ended' ? 'its browser was closed to end it' : `its browser was closed to end it, where it waited on: ${String(ended.message).split('\n')[0]}`;
-  const e = new Error(`ran past its limit of ${limit} s (${how})`);
+  const e = new Error(`${why} (${how})`);
   // Where it was: the frames of what it waited on.
   if (ended instanceof Error && ended.stack) e.stack = `${e.message}\n${ended.stack.split('\n').slice(1).join('\n')}`;
   throw e;
