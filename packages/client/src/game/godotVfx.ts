@@ -2514,6 +2514,8 @@ export interface VfxOptions extends VfxPlace {
   only?: readonly string[];
   /** Leave these of its parts out (node names). */
   skip?: readonly string[];
+  /** Its particle parts tuned (node name → ParticleTune; content/vfx.json `tune`): fewer of them, shorter lived, slower. */
+  tune?: Readonly<Record<string, ParticleTune>>;
   /** Stretch these parts along their Y by `by` (a bolt's tube, made 6 m long, laid between two points). */
   stretch?: { nodes: readonly string[]; by: number };
   /**
@@ -2556,6 +2558,31 @@ export interface VfxOptions extends VfxPlace {
    * `?perfoff=farblast`: stepped and thrown like any other effect).
    */
   blast?: boolean;
+}
+
+/**
+ * A particle part of a pack effect tuned for the game (content/vfx.json `tune`), each a share of the pack's own:
+ * `amount` how many it keeps out, `lifetime` how long each lives, `speed` how fast each sets off (its initial
+ * velocity). A shorter life at a lower speed ends a rising particle lower (the goo puddle's bubbles: owner, 2026-12-11).
+ */
+export interface ParticleTune {
+  readonly amount?: number;
+  readonly lifetime?: number;
+  readonly speed?: number;
+}
+
+/** A particle node (GPUParticles3D) with `t` applied: a new object, the pack's own left as it is. At least one particle. */
+export function tuneParticles(node: Json, t: ParticleTune): Json {
+  const out: Json = { ...node };
+  if (t.amount !== undefined) out.amount = Math.max(1, Math.round(num(node.amount, 8) * t.amount));
+  if (t.lifetime !== undefined) out.lifetime = num(node.lifetime, 1) * t.lifetime;
+  const pm = node.process_material as Json | undefined;
+  if (t.speed !== undefined && pm) {
+    const p: Json = { ...pm };
+    for (const k of ['initial_velocity_min', 'initial_velocity_max']) if (typeof p[k] === 'number') p[k] = (p[k] as number) * t.speed;
+    out.process_material = p;
+  }
+  return out;
 }
 
 /** A lasting effect playing (GodotVfx.start): move it, fade it, stop it. */
@@ -2791,9 +2818,11 @@ export class GodotVfx {
     const farOf = (node: Json) => farBlastAmount(Math.max(1, Math.min(256, num(node.amount, 8))), share);
     const parentOf = (name: string) => fx.nodes.find((n) => typeof n.sub_emitter === 'string' && n.sub_emitter.replace(/^\.\.\//, '') === name);
     const order = [...fx.nodes].sort((a, b) => Number(subTargets.has(String(b.name))) - Number(subTargets.has(String(a.name))));
-    for (const node of order) {
-      const name = String(node.name);
-      if (!wanted(name) || node.visible === false) continue;
+    for (const packNode of order) {
+      const name = String(packNode.name);
+      if (!wanted(name) || packNode.visible === false) continue;
+      const tune = packNode.type === 'GPUParticles3D' ? opts.tune?.[name] : undefined;
+      const node = tune ? tuneParticles(packNode, tune) : packNode;
       if (node.type === 'GPUParticles3D') {
         if (opts.steady) continue;
         const meshSpec = node.draw_pass_1 as Json | undefined;
