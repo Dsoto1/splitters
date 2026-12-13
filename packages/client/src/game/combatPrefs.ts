@@ -10,6 +10,9 @@
  *   top (the hit kick's calm shape: hitKick.ts).
  * - **Controller vibration**: on or off, and how strong, through the Gamepad API's vibration where the browser has it
  *   (rumble.ts): firing, taking hits and blasts near you. Hidden where the browser can't vibrate a controller.
+ * - **Crouch**: the crouch key (C) toggles (the default: press to crouch, again to stand), or with Hold you stay down
+ *   while it is held and stand when you let go (core-feel review M2). Jumping or sprinting still gets you up either
+ *   way. Keyboard only: a controller's B and the touch Crouch button stay toggles (input.ts).
  * Saved in this browser with the other options; a running match applies a change at once.
  */
 
@@ -19,6 +22,8 @@ export const AIM_MODES = ['hold', 'toggle'] as const;
 export type AimMode = (typeof AIM_MODES)[number];
 export const SHAKE_LEVELS = ['off', 'reduced', 'full'] as const;
 export type ShakeLevel = (typeof SHAKE_LEVELS)[number];
+export const CROUCH_MODES = ['toggle', 'hold'] as const;
+export type CrouchMode = (typeof CROUCH_MODES)[number];
 
 export interface CombatPrefs {
   aim: AimMode;
@@ -26,9 +31,11 @@ export interface CombatPrefs {
   vibration: boolean;
   /** 0.1..1 */
   vibrationStrength: number;
+  /** The crouch key: pressed once to crouch and again to stand, or held. */
+  crouch: CrouchMode;
 }
 
-export const DEFAULT_COMBAT_PREFS: Readonly<CombatPrefs> = { aim: 'hold', shake: 'full', vibration: true, vibrationStrength: 0.7 };
+export const DEFAULT_COMBAT_PREFS: Readonly<CombatPrefs> = { aim: 'hold', shake: 'full', vibration: true, vibrationStrength: 0.7, crouch: 'toggle' };
 /** A phone or tablet's defaults: its Aim button latches until the setting says otherwise. */
 export const TOUCH_COMBAT_DEFAULTS: Readonly<CombatPrefs> = { ...DEFAULT_COMBAT_PREFS, aim: 'toggle' };
 
@@ -41,6 +48,7 @@ export const SHAKE_SCALE: Readonly<Record<ShakeLevel, number>> = { off: 0, reduc
 
 export const AIM_LABELS: Readonly<Record<AimMode, string>> = { hold: 'Hold', toggle: 'Toggle' };
 export const SHAKE_LABELS: Readonly<Record<ShakeLevel, string>> = { off: 'Off', reduced: 'Reduced', full: 'Full' };
+export const CROUCH_LABELS: Readonly<Record<CrouchMode, string>> = { toggle: 'Toggle', hold: 'Hold' };
 
 const clampStrength = (v: unknown): number => {
   const n = typeof v === 'number' && Number.isFinite(v) ? v : DEFAULT_COMBAT_PREFS.vibrationStrength;
@@ -61,6 +69,7 @@ export function parseCombatPrefs(raw: string | null, defaults: Readonly<CombatPr
     shake: SHAKE_LEVELS.find((s) => s === o.shake) ?? DEFAULT_COMBAT_PREFS.shake,
     vibration: typeof o.vibration === 'boolean' ? o.vibration : DEFAULT_COMBAT_PREFS.vibration,
     vibrationStrength: clampStrength(o.vibrationStrength),
+    crouch: CROUCH_MODES.find((m) => m === o.crouch) ?? DEFAULT_COMBAT_PREFS.crouch,
   };
 }
 
