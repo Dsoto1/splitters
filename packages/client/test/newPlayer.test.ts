@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { isUnlistedMap, loadMap, mapPlayerCaps, playableModes, type MapDocument } from '@tiletrigger/shared';
 import { Tutorial, TUTORIAL_STEPS, type TutorialSample } from '../src/game/tutorial.ts';
 import { TIP_GAP, TIP_IDS, TIP_SECONDS, TIP_STALE, TIP_TEXT, TipBook, type TipState } from '../src/game/tips.ts';
-import { QUICK_MAPS, QUICK_MODES, pickQuickMap, playedQuick, quickSetup, steadyNext, type QuickCandidate, type QuickPrefs } from '../src/frontend/quickPlay.ts';
+import { QUICK_EASY_MATCHES, QUICK_MAPS, QUICK_MODES, countedPlay, loadQuickPrefs, pickQuickMap, playedQuick, quickPlays, quickSetup, quickSkill, quickSkillNote, saveQuickPrefs, steadyNext, type QuickCandidate, type QuickPrefs } from '../src/frontend/quickPlay.ts';
 import { keyMarkup } from '../src/game/coachHud.ts';
 
 const map = (id: string): MapDocument => {
@@ -241,5 +241,73 @@ describe('Quick Play', () => {
     expect(played.last).toBe('sandgate');
     expect(played.next?.['core.tdm']).toBeUndefined();
     expect(played.next?.['core.deathmatch']).toBe('crossroads');
+  });
+
+  it("a new player's first three matches are against easy bots, then normal (core-feel review, decision 11a)", () => {
+    expect(QUICK_EASY_MATCHES).toBe(3);
+    let prefs: QuickPrefs = { mode: null, last: null, next: {} };
+    const skills: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      skills.push(quickSkill(prefs));
+      prefs = playedQuick(prefs, 'core.tdm', 'sandgate');
+    }
+    expect(skills).toEqual(['easy', 'easy', 'easy', 'normal', 'normal']);
+    // The count stops at three: nothing grows for ever.
+    expect(prefs.plays).toBe(3);
+    // The picker says so while it lasts, in the skill's own name, and says nothing after.
+    expect(quickSkillNote({ mode: null, last: null })).toBe('Your first three are against Easy bots.');
+    expect(quickSkillNote(playedQuick({ mode: null, last: null }, 'core.ctf', 'bunker_cross'))).toBe('Your first three are against Easy bots.');
+    expect(quickSkillNote(prefs)).toBe('');
+    // The match itself: the skill asked for; nothing asked (Story's matches) is normal, as before.
+    const sandgate = map('sandgate');
+    expect(quickSetup('core.tdm', sandgate, 'sandgate', 48, 'easy').skill).toBe('easy');
+    expect(quickSetup('core.tdm', sandgate, 'sandgate', 48, 'easy')).toEqual({ ...quickSetup('core.tdm', sandgate, 'sandgate', 48), skill: 'easy' });
+  });
+
+  it('someone who played before the count is not sent back to easy bots; odd saved counts are read safely', () => {
+    // Saved before the count: a mode remembered means matches played.
+    expect(quickSkill({ mode: 'core.deathmatch', last: 'crossroads', next: {} })).toBe('normal');
+    expect(quickPlays({ mode: 'core.deathmatch', last: 'crossroads' })).toBe(3);
+    expect(quickPlays({ mode: null, last: null })).toBe(0);
+    // A count saved by hand or by a later version: whole, from 0 to 3.
+    expect(quickPlays({ mode: null, last: null, plays: 2.9 })).toBe(2);
+    expect(quickPlays({ mode: null, last: null, plays: -4 })).toBe(0);
+    expect(quickPlays({ mode: 'core.tdm', last: 'sandgate', plays: 99 })).toBe(3);
+    expect(quickPlays({ mode: 'core.tdm', last: 'sandgate', plays: Number.NaN })).toBe(3);
+    // One match played with the count: two easy ones left, whatever the mode.
+    expect(quickSkill({ mode: 'core.tdm', last: 'sandgate', plays: 1 })).toBe('easy');
+    // A next map picked ahead keeps the count.
+    const kept = steadyNext({ mode: 'core.tdm', last: 'sandgate', plays: 1, next: {} }, 'core.ctf', () => true, () => 'bunker_cross').prefs;
+    expect(kept.plays).toBe(1);
+    // A Custom match on another mode (King of the Hill, say) counts too, and leaves Again and the next maps alone.
+    const other = countedPlay({ mode: null, last: null, next: { 'core.tdm': 'canyon' } });
+    expect(other).toEqual({ mode: null, last: null, next: { 'core.tdm': 'canyon' }, plays: 1 });
+    expect(quickSkill(countedPlay(countedPlay(other)))).toBe('normal');
+    expect(countedPlay({ mode: 'core.ctf', last: 'bunker_cross' }).plays).toBe(3);
+  });
+
+  it('the count is kept in this browser with the picker\'s own prefs', () => {
+    const store = new Map<string, string>();
+    const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) } });
+    try {
+      // Nothing saved: a new player.
+      expect(quickSkill(loadQuickPrefs())).toBe('easy');
+      saveQuickPrefs(playedQuick(loadQuickPrefs(), 'core.tdm', 'sandgate'));
+      expect(loadQuickPrefs()).toMatchObject({ mode: 'core.tdm', last: 'sandgate', plays: 1 });
+      expect(quickSkill(loadQuickPrefs())).toBe('easy');
+      saveQuickPrefs(playedQuick(playedQuick(loadQuickPrefs(), 'core.tdm', 'canyon'), 'core.ctf', 'bunker_cross'));
+      expect(quickSkill(loadQuickPrefs())).toBe('normal');
+      // Prefs from before the count (no number in them): played, so normal.
+      store.set('tiletrigger.quickPlay', JSON.stringify({ mode: 'core.deathmatch', last: 'crossroads', next: {} }));
+      expect(loadQuickPrefs().plays).toBeUndefined();
+      expect(quickSkill(loadQuickPrefs())).toBe('normal');
+      // A count that isn't a number is not kept.
+      store.set('tiletrigger.quickPlay', JSON.stringify({ mode: null, last: null, plays: 'lots' }));
+      expect(quickSkill(loadQuickPrefs())).toBe('easy');
+    } finally {
+      if (had) Object.defineProperty(globalThis, 'localStorage', had);
+      else delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
   });
 });
