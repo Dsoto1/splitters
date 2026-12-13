@@ -30,7 +30,7 @@ import { GLASS_EDGES } from '../sim/glass.ts';
 import { expandSetPieces, setPieceOverlapIssues, type SetPieceLibrary } from './setPieces.ts';
 import { withTileAliases } from './setPieceAliases.ts';
 import { withPropAliases } from './propAliases.ts';
-import { withNatureAliases } from './natureAliases.ts';
+import { withNatureAliases, withPlayedAsNature } from './natureAliases.ts';
 import { retiredMountIssues, withMountAliases } from './mountAliases.ts';
 import { builtInSetPieces } from './setPieceLibrary.ts';
 import { checkSetPieceDefinition } from './setPieceCheck.ts';
@@ -118,6 +118,7 @@ export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatal
   // every floor, the set pieces' too, and the props on the ground re-bedded on it), as MapMaker draws it.
   // A retired prop plays as the kit family that replaced it (propAliases.ts: the family has its size, so collision is
   // unchanged), set pieces' props included; MapMaker keeps it as made.
+  // A retired Meshy plant plays as its species (natureAliases.ts NATURE_PLAYED_AS); MapMaker keeps it as made.
   // A retired vehicle plays as the one that replaced it (mountAliases.ts); MapMaker keeps it as made.
   const map = opts.forEditing ? parsed.data : mapAsPlayed(parsed.data, library, catalog);
   return { ok: true, map, issues, migratedFrom: migrated.fromVersion };
@@ -129,7 +130,7 @@ export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatal
  * builds from this too, so its navmesh is the Test's (sim/mapNav.ts navInputKey).
  */
 export function mapAsPlayed(doc: MapDocument, library: SetPieceLibrary = builtInSetPieces(), catalog: TileCatalog = coreCatalog): MapDocument {
-  return withGroundAsPlayed(withMountAliases(withPropAliases(expandSetPieces(withTileAliases(doc), library, catalog).map)), catalog);
+  return withGroundAsPlayed(withMountAliases(withPlayedAsNature(withPropAliases(expandSetPieces(withTileAliases(doc), library, catalog).map))), catalog);
 }
 
 /**
