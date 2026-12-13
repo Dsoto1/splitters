@@ -195,7 +195,7 @@ the old host's rotation and vote setting (the successor's own apply from the nex
   keeps the carry times (the checkpoint's `carry`). (Before this, the side
   whose flag was away less won; that rule is gone.)
 - **The carrier's armour** (owner, 2026-12-13): while carrying, the carrier
-  takes `FLAG_CARRIER_ARMOUR` (CARRIER_ARMOUR_PCT) less of the damage others
+  takes `FLAG_CARRIER_ARMOUR` (50 %) less of the damage others
   deal them (`ModeLogic.damageTaken`, applied after the armour stat and before
   the armour pool); their own blasts, falls and hazards aren't cut. Shooters
   see it as armour hits (the existing armour hit marker and clank, as on an

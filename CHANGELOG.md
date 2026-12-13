@@ -7,8 +7,10 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Capture the Flag: a last tie-break after overtime:** if overtime ends with the captures still level, the side that carried the enemy flag longest wins, then the side with more kills; the result says which ("Red wins the round on flag time"), and a draw is left only when all three are level.
+- **Capture the Flag: the flag carrier is armoured:** while carrying the enemy flag you take half the damage others deal you; the shooters see their hits on you as armour hits.
 - **Capture the Flag: nobody spawns beside their own flag:** a team respawns at least 20 m from its own flag (if all its spawns are closer, at the farther ones), so a flag is guarded by its defenders rather than by a stream of fresh respawns; MapMaker warns about CTF spawns that close.
-- **Capture the Flag: overtime, no more draws on the clock:** a match whose time runs out with the captures level plays on and the next capture wins; overtime lasts 2 to 3 minutes (a fifth of the match) on the clock, and if nobody captures, the side whose flag was away from its base less wins.
+- **Capture the Flag: overtime, no more draws on the clock:** a match whose time runs out with the captures level plays on and the next capture wins; overtime lasts 2 to 3 minutes (a fifth of the match) on the clock; if nobody captures, the tie-break decides (flag time, then kills).
 - Split screen for two: in a vehicle or at a turret the second player has their own seat view (the cockpit, or the chase camera on R3, with their character at the wheel), their hands off their weapon at the wheel, a mounted gun's reticle and heat, and driving that answers at once.
 - Split screen: a turret's gun sits in front of its own gunner only (the other player on the screen sees it on its tripod); the chase camera stands further back so the whole vehicle is in a half-height view, and a ride's health panel sits at the side of each view.
 - Split screen for two: the second player has the Use prompt under their own crosshair (a vehicle's seats, doors, buttons, ziplines, ammo boxes) with their controller's button in it, and the ring of a hold to resupply.

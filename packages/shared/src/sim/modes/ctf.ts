@@ -29,7 +29,7 @@ export const CTF_OVERTIME_TEXT = 'Overtime! The next capture wins';
  * The carrier's armour (owner, 2026-12-13: "carrier armour (25-50% armour?)"): the share of the damage others deal
  * them that the flag carrier doesn't take while they carry it. Chosen by bot matches: docs/bots/2026-12-13-mode-fixes6-ctf.md.
  */
-export const FLAG_CARRIER_ARMOUR = 0.35;
+export const FLAG_CARRIER_ARMOUR = 0.5;
 /** Why a tied CTF match went to a side after overtime (round_end `why`): more time carrying the enemy flag, then more kills. */
 export type CtfTieBreak = RoundWinWhy;
 
