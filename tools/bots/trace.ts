@@ -362,7 +362,7 @@ function run(id: string, text: string, bots: number): void {
   for (const c of match.combatants()) {
     const b = c.bot as Any;
     if (!b || c.kind !== 'bot') continue;
-    for (const k of ['engageKept', 'fightReads', 'fightBackOffs', 'fightStands', 'fightPeels', 'postKept', 'relocations']) if (typeof b[k] === 'number') counters[k] = (counters[k] ?? 0) + b[k];
+    for (const k of ['engageKept', 'fightReads', 'fightBackOffs', 'fightStands', 'fightPeels', 'presses', 'ambushes', 'soloFlanks', 'gunWeighs', 'gunKept', 'postKept', 'relocations']) if (typeof b[k] === 'number') counters[k] = (counters[k] ?? 0) + b[k];
   }
   for (const t of teams) {
     const cl = m.director?.claims?.get?.(t.id);
