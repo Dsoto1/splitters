@@ -75,6 +75,8 @@ export interface TerrainData {
   boundary: boolean;
   /** Plant cover per cell, 0–4 (see FOLIAGE_LEVELS); empty = from each cell's material. */
   foliage: number[];
+  /** Auto-paint rules, in order (map/terrainRules.ts; map format v70). Absent: none. */
+  paintRules?: import('./terrainRules.ts').TerrainRule[];
 }
 
 /** Plant cover levels painted with MapMaker's foliage brush. Drawn only: plants never block movement or shots. */

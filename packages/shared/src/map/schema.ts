@@ -1020,6 +1020,18 @@ export const Terrain = z
     boundary: z.boolean().default(true),
     /** Plant cover per cell, 0 (bare) to 4 (lush, with bushes); empty = chosen from each cell's material. */
     foliage: z.array(z.number().int().min(0).max(4)).default([]),
+    /** Auto-paint rules, in order: which ground a cell gets from its slope and height (map/terrainRules.ts; map format v70). */
+    paintRules: z
+      .array(
+        z.object({
+          ground: z.string().min(1).max(64),
+          slope: z.tuple([z.number().min(0).max(90), z.number().min(0).max(90)]).optional(),
+          height: z.tuple([z.number().finite(), z.number().finite()]).optional(),
+          plants: z.number().int().min(0).max(4).optional(),
+        }),
+      )
+      .max(8)
+      .optional(),
   })
   .refine((t) => t.heights.length === t.cols * t.rows, 'terrain needs cols × rows heights')
   .refine((t) => t.foliage.length === 0 || t.foliage.length === (t.cols - 1) * (t.rows - 1), 'terrain foliage needs a value for every cell')

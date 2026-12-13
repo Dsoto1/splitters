@@ -12,6 +12,7 @@ export * from './map/zfight.ts';
 export * from './map/headroom.ts';
 export * from './map/propFaces.ts';
 export * from './map/terrain.ts';
+export * from './map/terrainRules.ts';
 export * from './map/borderCoast.ts';
 export * from './map/track.ts';
 export * from './map/settle.ts';
