@@ -2,6 +2,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   CHALLENGES,
+  CHARACTERS_PER_LEVEL,
+  PLACED,
+  STARTER_LOOKS,
+  STARTER_WEAPONS,
+  WEAPONS_PER_LEVEL,
+  handWeapon,
+  randomFirstLook,
+  weaponLadder,
   CLASS_DEFS,
   CORE_LOOKS,
   CORE_WEAPONS,
@@ -50,16 +58,63 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
     expect(UNLOCKS.some((u) => 'prize' in u.how) && UNLOCKS.some((u) => 'challenge' in u.how)).toBe(true);
   });
 
-  it('the starter set stays open: Quick Play, the main modes, the starting weapons and the starting characters', () => {
+  it('the starter set stays open: Quick Play, the main modes, the starter weapons and the starter characters', () => {
     const p = progress(emptyCareer());
     const quick = ['sandgate', 'canyon', 'crossroads', 'halcyon_station', 'frost_basin', 'bunker_cross', 'st_johns'];
     for (const m of quick) expect(lockOf('map', m, p)).toBeNull();
     for (const mode of ['core.deathmatch', 'core.tdm', 'core.ctf', 'core.koth', 'core.elim', 'core.bomb', 'core.hostage', 'core.breakthrough', 'core.coop', 'core.zombies', 'core.horde']) expect(lockOf('mode', mode, p), mode).toBeNull();
-    const starting = new Set([...Object.values(DEFAULT_RULES).flatMap((r) => r.startingWeapons), ...Object.values(CLASS_DEFS).flatMap((c) => c.weapons)]);
-    for (const w of starting) expect(lockOf('weapon', w, p), w).toBeNull();
-    for (const l of CORE_LOOKS.filter((x) => x.collection === 'chrono' || x.id === 'core.dale')) expect(lockOf('character', l.id, p), l.id).toBeNull();
-    // Only a few of each kind are ever locked.
-    expect(UNLOCKS.filter((u) => u.kind === 'character').length).toBeLessThan(10);
+    // The starter weapons are the default loadouts' (one a slot), and nothing else is free.
+    const defaults = new Set(Object.values(DEFAULT_RULES).flatMap((r) => r.startingWeapons).filter((w) => CORE_WEAPONS[w] && handWeapon(CORE_WEAPONS[w])));
+    expect([...STARTER_WEAPONS].sort()).toEqual([...defaults].sort());
+    for (const w of STARTER_WEAPONS) expect(lockOf('weapon', w, p), w).toBeNull();
+    expect(STARTER_LOOKS.length).toBe(4);
+    for (const l of STARTER_LOOKS) expect(lockOf('character', l, p), l).toBeNull();
+  });
+
+  it('a locked start (owner, 2026-12-13): every character and every hand weapon is a starter or has an unlock', () => {
+    const p = progress(emptyCareer());
+    const looks = CORE_LOOKS.filter((l) => !l.npcOnly);
+    for (const l of looks) if (!STARTER_LOOKS.includes(l.variantOf ?? l.id)) expect(lockOf('character', l.id, p), l.id).not.toBeNull();
+    const guns = Object.values(CORE_WEAPONS).filter(handWeapon);
+    for (const w of guns) if (!STARTER_WEAPONS.includes(w.id)) expect(lockOf('weapon', w.id, p), w.id).not.toBeNull();
+    // A variant is locked with its base, and comes with it.
+    const variant = looks.find((l) => l.variantOf && !STARTER_LOOKS.includes(l.variantOf))!;
+    expect(lockOf('character', variant.id, p)).toEqual(lockOf('character', variant.variantOf!, p));
+    // Mounted guns, vehicles' guns and mode-only weapons are never an unlock.
+    for (const w of Object.values(CORE_WEAPONS).filter((d) => !handWeapon(d))) expect(lockOf('weapon', w.id, p), w.id).toBeNull();
+    // A new player's first look is a starter.
+    for (const r of [0, 0.3, 0.6, 0.999]) expect(STARTER_LOOKS).toContain(randomFirstLook(r));
+  });
+
+  it('the ladder: one character and one weapon a level at first, more later, the whole arsenal by a long career', () => {
+    const ladder = UNLOCKS.filter((u) => !PLACED.includes(u) && 'level' in u.how);
+    const at = (kind: string, level: number) => ladder.filter((u) => u.kind === kind && (u.how as { level: number }).level === level).length;
+    for (let lv = 2; lv <= 5; lv++) {
+      expect(at('character', lv), `level ${lv}`).toBe(1);
+      expect(at('weapon', lv), `level ${lv}`).toBe(1);
+    }
+    const top = (kind: string) => Math.max(...ladder.filter((u) => u.kind === kind).map((u) => (u.how as { level: number }).level));
+    // Everything by about level 45 (some 300 matches of 250 XP).
+    expect(top('character')).toBeLessThanOrEqual(45);
+    expect(top('weapon')).toBeLessThanOrEqual(45);
+    for (const lv of [2, 8, 12, 18, 22, 30]) expect(at('character', lv)).toBeLessThanOrEqual(CHARACTERS_PER_LEVEL(lv));
+    expect(WEAPONS_PER_LEVEL(2)).toBe(1);
+    // Weapons in code order: a new gun goes last, every rung before it stays where it was.
+    const defs = Object.values(CORE_WEAPONS);
+    const before = weaponLadder(defs);
+    const after = weaponLadder([...defs, { id: 'core.zz_new', displayName: 'New Gun', slot: 3, kind: 'hitscan', category: 'rifle' }]);
+    expect(after.slice(0, before.length)).toEqual(before);
+    expect(after.at(-1)!.id).toBe('core.zz_new');
+    // The first weapon rungs: the code order's first guns not in the starter kit.
+    expect(before[0]!.id).toBe('core.shotgun');
+  });
+
+  it('a gun your career has kills with stays yours (players from before the locked start)', () => {
+    const p = progress({ ...emptyCareer(), weaponKills: { 'core.shotgun': 12, 'core.crossbow': 3 } });
+    expect(lockOf('weapon', 'core.shotgun', p)).toBeNull();
+    expect(lockOf('weapon', 'core.shotgun', progress(emptyCareer()))).not.toBeNull();
+    // A challenge's gun still needs its challenge.
+    expect(lockOf('weapon', 'core.crossbow', p)).not.toBeNull();
   });
 
   it('earned by level, by challenge (from the career totals) and by a prize bubble found', () => {
@@ -85,8 +140,10 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
   it("a match's new unlocks, and how a locked card says to earn one", () => {
     const before = progress(emptyCareer());
     const after = progress(addMatch(emptyCareer(), match({ points: 1000 })), ['character:core.trex']);
-    // 1000 + 75 XP: level 3 (Roulette at 2; Pantry Raid and the Acid Blaster at 3), and the prize.
-    expect(newUnlocks(before, after).map(unlockKey)).toEqual(['mode:core.roulette', 'map:pantry_raid', 'weapon:core.bubble_blaster', 'character:core.trex']);
+    // 1000 + 75 XP: level 3 (Roulette at 2; Pantry Raid and the Acid Blaster at 3, and the ladder's), and the prize.
+    const got = newUnlocks(before, after);
+    expect(got.filter((u) => PLACED.includes(u)).map(unlockKey)).toEqual(['mode:core.roulette', 'map:pantry_raid', 'weapon:core.bubble_blaster', 'character:core.trex']);
+    expect(got.filter((u) => !PLACED.includes(u)).map((u) => u.how)).toEqual([{ level: 2 }, { level: 2 }, { level: 3 }, { level: 3 }]);
     expect(newUnlocks(after, after)).toEqual([]);
     const at = (key: string) => UNLOCKS.find((u) => unlockKey(u) === key)!;
     expect(unlockHint(at('map:sushi_belt_sumo'))).toBe('Reach level 5');
