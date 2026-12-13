@@ -54,7 +54,7 @@ export const BIND_ACTIONS: readonly BindAction[] = [
   { id: 'right', label: 'Right', group: 'move', places: ALL_PLAY, keys: ['KeyD', ''] },
   { id: 'jump', label: 'Jump (stands you up)', group: 'move', places: ['foot'], keys: ['Space', ''] },
   { id: 'sprint', label: 'Sprint · hold breath through a scope', group: 'move', places: ['foot'], keys: ['ShiftLeft', ''], note: 'Uses stamina. Sprint, then crouch: a slide.' },
-  { id: 'crouch', label: 'Crouch (toggle)', group: 'move', places: ['foot'], keys: ['KeyC', ''] },
+  { id: 'crouch', label: 'Crouch', group: 'move', places: ['foot'], keys: ['KeyC', ''] },
   { id: 'prone', label: 'Prone (toggle)', group: 'move', places: ['foot'], keys: ['KeyZ', ''] },
   { id: 'leanLeft', label: 'Lean left (peek; hold)', group: 'move', places: ['foot'], keys: ['KeyQ', ''] },
   { id: 'leanRight', label: 'Lean right (peek; hold)', group: 'move', places: ['foot'], keys: ['KeyE', ''] },
