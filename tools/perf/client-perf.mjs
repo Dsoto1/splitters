@@ -491,6 +491,22 @@ async function measureSeats(id, ctx, page, errors) {
     },
     [place, roam],
   );
+  // Settled first: right after the start a slow machine's match worker runs seconds behind, every seat holds up to 120
+  // unacknowledged inputs and each reconcile replays them all (St. Jasper's, two seats, software rendering: minutes of
+  // ~95 ms a frame in message handling). Measured once every seat's unacknowledged inputs stay under PERF_SETTLE
+  // (default 30) for two checks running, at most PERF_SETTLE_MAX seconds (default 600).
+  const settleT0 = Date.now();
+  const settleMax = Number(process.env.PERF_SETTLE_MAX ?? 600) * 1000;
+  const settleUnder = Number(process.env.PERF_SETTLE ?? 30);
+  let calm = 0;
+  let pending = null;
+  while (Date.now() - settleT0 < settleMax && calm < 2 && !page.isClosed()) {
+    pending = await page.evaluate(() => [window.__cs.local, ...(window.__couch?.seats ?? []).map((o) => o.seat.local)].map((l) => l?.pendingCount ?? 0)).catch(() => null);
+    calm = pending && Math.max(...pending) < settleUnder ? calm + 1 : 0;
+    if (calm < 2) await sleep(3000);
+  }
+  const settledS = Math.round((Date.now() - settleT0) / 1000);
+  if (process.env.PERF_DEBUG) console.log(`${id}: settled after ${settledS} s (unacknowledged inputs ${JSON.stringify(pending)})`);
   await sleep(warm * 1000);
   const cdp = await ctx.newCDPSession(page);
   // Layouts and style recalculations (the HUDs' DOM writes show here), from the page's own metrics.
@@ -630,6 +646,8 @@ async function measureSeats(id, ctx, page, errors) {
   const g = await gcRun;
   const m1 = await metrics();
   const perFrame = (k) => (m1[k] - m0[k]) / Math.max(1, stats.renders);
+  stats.settledS = settledS;
+  stats.pending = await page.evaluate(() => [window.__cs.local, ...(window.__couch?.seats ?? []).map((o) => o.seat.local)].map((l) => l?.pendingCount ?? 0)).catch(() => null);
   stats.dom = { layouts: perFrame('LayoutCount'), styles: perFrame('RecalcStyleCount'), layoutMs: perFrame('LayoutDuration') * 1000, styleMs: perFrame('RecalcStyleDuration') * 1000, nodes: m1.Nodes };
   const allocs = process.env.PERF_ALLOC === '1' ? await alloc(cdp, SECONDS) : null;
   await cdp.detach().catch(() => {});
@@ -640,6 +658,7 @@ async function measureSeats(id, ctx, page, errors) {
   console.log(row, errors.length ? `errors: ${errors.slice(0, 3).join('; ')}` : '');
   console.log(`  per camera: ${stats.cameras.map((c) => `${c.name}: ${r1(c.ms)} ms (targets ${r1(c.targetMs)} ms, ${r1(c.targetDraws)} draws), ${r1(c.draws)} draws, ${r1(c.active)} active (own ${r1(c.own)}), ${c.post} post`).join(' | ')}; shared before the cameras ${r1(stats.sharedMs)} ms; seats ${stats.seatGap ?? '-'} m apart`);
   console.log(`  system ms a frame: ${Object.entries(stats.sys).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}; sim ${r1(stats.sim)}, net in ${r1(stats.msg)}`);
+  console.log(`  settled after ${stats.settledS} s; unacknowledged inputs at the end ${JSON.stringify(stats.pending)}`);
   console.log(`  DOM a frame: ${r1(stats.dom.layouts)} layouts (${r1(stats.dom.layoutMs)} ms), ${r1(stats.dom.styles)} style recalculations (${r1(stats.dom.styleMs)} ms), ${stats.dom.nodes} nodes`);
   console.log(`  calls a frame: ${JSON.stringify(stats.calls)}; long tasks ${stats.longTasks}; GC ${JSON.stringify(g)}; governor ${JSON.stringify(stats.governor)}`);
   if (allocs) {
