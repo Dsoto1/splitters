@@ -79,7 +79,8 @@ export function validate(content, root = ROOT) {
   const catalogue = loadPropManifest();
   const categories = new Set(catalogue.props.map((p) => p.category));
   const m = content.manifest;
-  problems.push(...check(m, obj({ $comment: str, generatorVersion: int, pack: obj({ id: str, title: str, creator: str, url: str, license: str, licenseFile: str }), budgets: obj({ maxBytes: int, triangles: map(arr(int, 1)) }), 'farLooks?': arr(str, 1), aliases: map(obj({ model: str, variant: int, scale: num, 'ownSize?': en([true]) })) }), MANIFEST));
+  problems.push(...check(m, obj({ $comment: str, generatorVersion: int, pack: obj({ id: str, title: str, creator: str, url: str, license: str, licenseFile: str }), budgets: obj({ maxBytes: int, 'maxBytesByKind?': map(int), triangles: map(arr(int, 1)) }), 'farLooks?': arr(str, 1), aliases: map(obj({ model: str, variant: int, scale: num, 'ownSize?': en([true]) })) }), MANIFEST));
+  for (const k of Object.keys(m.budgets?.maxBytesByKind ?? {})) if (!KINDS[k]) problems.push(`${MANIFEST}: budgets.maxBytesByKind.${k}: not a generator kind`);
   for (const k of Object.keys(m.budgets?.triangles ?? {})) if (!KINDS[k]) problems.push(`${MANIFEST}: budgets.triangles.${k}: not a generator kind (${Object.keys(KINDS).join(', ')})`);
   const families = [];
   const ids = new Set();
@@ -184,7 +185,7 @@ export async function build(content, families) {
         const was = kept.get(`${f.id}#${v.name}`) ?? [];
         // A variant kept at its own levels for its bytes (below) stays so without searching again.
         far = was[0]?.key === 'own' ? was.map((p) => ({ ...p })) : bake(was, !!was[0]?.tight);
-        const over = async () => (await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec)).length > m.budgets.maxBytes;
+        const over = async () => (await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec)).length > maxBytesOf(m.budgets, f.generator.kind);
         if (!was[0]?.tight && was[0]?.key !== 'own' && (await over())) far = bake([], true);
         // Still over: the generator's own levels as they were.
         if (far.some((p) => p.how !== 'own') && (await over())) {
@@ -213,7 +214,7 @@ export async function build(content, families) {
       const file = `kit/${type}.${name}.${v.name}.glb`;
       const glb = await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec);
       files.set(file, glb);
-      lockFiles.push({ file, sha256: sha(glb), bytes: glb.length, triangles: t[0], lodTriangles: t, source: m.pack.id, src: `${f.id}#${v.name}`, generatorVersion: m.generatorVersion, assetVersion: f.assetVersion, bounds: boundsOf(levels[0].mesh), ...(far ? { far } : {}) });
+      lockFiles.push({ file, sha256: sha(glb), bytes: glb.length, triangles: t[0], lodTriangles: t, source: m.pack.id, ...(m.budgets.maxBytesByKind?.[f.generator.kind] ? { budget: f.generator.kind } : {}), src: `${f.id}#${v.name}`, generatorVersion: m.generatorVersion, assetVersion: f.assetVersion, bounds: boundsOf(levels[0].mesh), ...(far ? { far } : {}) });
       variants.push({ index: v.index, name: v.name, file });
       report.push(`${f.id}#${v.name}: ${t.join(' / ')} triangles, ${glb.length} B`);
     }
@@ -227,6 +228,9 @@ export async function build(content, families) {
   const within = new Set(families.filter((f) => f.bounds === 'within').map((f) => f.id));
   return { files, lock, lockFiles, shared: renderShared(m, props, render, aliases), props, render, aliases, report, within };
 }
+
+/** A file's byte budget: its generator kind's own (`maxBytesByKind`; the lock names it as the file's `budget`), else the shared one. */
+const maxBytesOf = (budgets, kind) => budgets.maxBytesByKind?.[kind] ?? budgets.maxBytes;
 
 /** Bounds [min, max] of a level's mesh (for the check that a piece fills its size). */
 function boundsOf(mesh) {
@@ -268,7 +272,10 @@ function renderShared(m, props, render, aliases) {
 export function budgetProblems(content, out, root = ROOT) {
   const problems = [];
   const b = content.manifest.budgets;
-  for (const f of out.lockFiles) if (f.bytes > b.maxBytes) problems.push(`${f.file}: ${f.bytes} bytes, over the budget ${b.maxBytes}`);
+  for (const f of out.lockFiles) {
+    const cap = maxBytesOf(b, f.budget);
+    if (f.bytes > cap) problems.push(`${f.file}: ${f.bytes} bytes, over the budget ${cap}`);
+  }
   for (const r of out.render) {
     const caps = b.triangles[r.kind];
     if (!caps) {
