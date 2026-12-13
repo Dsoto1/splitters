@@ -92,7 +92,7 @@ describe('Capture the Flag', () => {
     expect(loaded.ok && loaded.migratedFrom).toBe(10);
   });
 
-  it('touching the enemy flag picks it up: the carrier runs at full speed, kept off jetpacks and vehicles', () => {
+  it('touching the enemy flag picks it up: the carrier is slowed and kept off jetpacks and vehicles', () => {
     const { match, b, ctf } = ctfMatch();
     b.jetFuel = 50;
     place(b, -1.5, 0.5);
@@ -101,9 +101,7 @@ describe('Capture the Flag', () => {
     const flag = ctf.flagOf(A.id)!;
     expect(flag.state).toBe(FLAG_CARRIED);
     expect(flag.carrier).toBe(b.slot);
-    // Full speed since 2026-12-13 (owner: "the carrier at full speed"; 85 % before).
-    expect(match.privateState(b.slot)!.ms).toBeUndefined();
-    expect(b.modeSpeed).toBeUndefined();
+    expect(match.privateState(b.slot)!.ms).toBe(850);
     expect(b.jetFuel).toBeNull();
     expect(ctf.blocksVehicle(b)).toBe(true);
     // Touching your own flag at home does nothing.

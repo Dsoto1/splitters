@@ -12,10 +12,8 @@ import type { BotGoal, BotTripSpec, ModeHost, ModeLogic } from './types.ts';
 export const FLAG_TOUCH_RADIUS = 1.3;
 /** Capturing: the carrier within this many metres of their own flag base. */
 export const FLAG_CAPTURE_RADIUS = 1.8;
-/** A flag carrier's speed (a share of the usual): CTF's carrier runs at full speed (owner, 2026-12-13; 0.85 before). */
-export const FLAG_CARRIER_SPEED = 1;
-/** Fort Wars' carrier keeps the old 85 %. */
-export const FORT_CARRIER_SPEED = 0.85;
+/** Flag carriers move this much slower. */
+export const FLAG_CARRIER_SPEED = 0.85;
 const TOUCH_HEIGHT = 2;
 /**
  * Overtime (owner, 2026-12-13): a match whose clock runs out with the captures level plays on, and the next capture
@@ -55,8 +53,8 @@ export interface FlagRt {
 
 /**
  * Capture the Flag. Each of the two teams has a flag at its base. Touch the
- * enemy flag to take it (you can't use a jetpack or a vehicle while you
- * carry it); bring it to your own base while your flag is
+ * enemy flag to take it (you are slower, and can't use a jetpack or a
+ * vehicle while you carry it); bring it to your own base while your flag is
  * there to score. A carrier who dies drops it where they fell; it stays
  * there until a defender touches it (it goes home) or the return timer runs
  * out (dropped over the void or into lava, it goes home at once). The score
@@ -72,11 +70,7 @@ export class CtfMode implements ModeLogic {
   /** Ticks each team's flag has spent away from its base (carried or lying out) this round: overtime's tie-break. */
   readonly awayTicks = new Map<string, number>();
 
-  /** `carrierSpeed`: the carrier's speed (FLAG_CARRIER_SPEED; Fort Wars: FORT_CARRIER_SPEED). */
-  constructor(
-    private readonly host: ModeHost,
-    private readonly carrierSpeed = FLAG_CARRIER_SPEED,
-  ) {
+  constructor(private readonly host: ModeHost) {
     const teams = host.teams.slice(0, 2);
     this.flags = teams.map((t) => {
       const e = host.map.entities.find((x) => x.kind === 'flag' && x.team === t.id);
@@ -304,7 +298,7 @@ export class CtfMode implements ModeLogic {
     f.pos = { ...c.move.pos };
     f.savedJet = c.jetFuel;
     c.jetFuel = null;
-    c.modeSpeed = this.carrierSpeed < 1 ? this.carrierSpeed : undefined;
+    c.modeSpeed = FLAG_CARRIER_SPEED;
     if (c.bot) ctfBotTookFlag(c);
     this.event('take', f, c.slot);
   }

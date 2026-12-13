@@ -29,7 +29,7 @@ import {
 import type { Combatant } from '../match.ts';
 import { BUTTON_ALT, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, eyeHeightOf, type PlayerInput } from '../movement.ts';
 import { getWeapon, weaponCode } from '../weapons.ts';
-import { CtfMode, FORT_CARRIER_SPEED } from './ctf.ts';
+import { CtfMode } from './ctf.ts';
 import { FortBots } from './fortsBots.ts';
 import type { SideBrief } from '../../bots/teamBrain.ts';
 import type { BotGoal, BotTripSpec, ModeHost, ModeLogic } from './types.ts';
@@ -76,7 +76,7 @@ export class FortsMode implements ModeLogic {
   private readonly prevButtons = new Map<number, number>();
 
   constructor(readonly host: ModeHost) {
-    this.ctf = new CtfMode(host, FORT_CARRIER_SPEED);
+    this.ctf = new CtfMode(host);
     this.bases = fortFlagBases(host.map, host.teams) ?? [{ ...this.ctf.flags[0]!.base }, { ...this.ctf.flags[1]!.base }];
     this.midfield = fortMidfield(this.bases[0], this.bases[1]);
     this.bots = new FortBots(this, host);

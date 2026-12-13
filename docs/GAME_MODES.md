@@ -160,8 +160,7 @@ the old host's rotation and vote setting (the successor's own apply from the nex
 
 - Each of the two teams has a flag on its **flag base**. To pick up the enemy
   flag, touch it.
-- The carrier runs at full speed (owner, 2026-12-13; 85 % before, and still
-  in Fort Wars) and can't use a jetpack (the fuel is kept
+- The carrier moves at 85% speed and can't use a jetpack (the fuel is kept
   and handed back after) or get into a vehicle. Turrets are allowed. Everyone
   sees the flag on the carrier's back.
 - To **capture**, bring the flag to your own base **while your own flag is
