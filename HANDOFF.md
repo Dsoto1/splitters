@@ -5,6 +5,19 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## MapMaker: a tunnel joins a building on any level, claim (the "Splitters FABLE 5.2" session, 2026-12-13; queued by the owner behind 3.0, 3.1, supports per bay and the ladder tool; not started)
+
+**Claim** (branch `wip/mapmaker-tunnel-joins`, to open once the four have landed): `packages/shared/src/map/geometry.ts` (`buriedOpenEnds`, `buriedEndCaps`), `packages/shared/src/editor/tunnelRun.ts` (`openEnds`, `addPortalsCommand`, `closeOpenEndsCommand`), `packages/shared/src/editor/building.ts` (an opening centred on a passage), the client's `tunnelPanel.ts`. A format number only if an opening needs a stored offset; none taken yet (v71 is free).
+
+**What was found** (headless trials on 3.0's code, levels -1, 0, 1 and 2; nothing in the browser yet):
+- The grids agree: a tunnel cell is 8 m (2 by 2 bays of 4 m), a level 4 m; a basement's floor and a tunnel's floor are both at -4.
+- A tunnel end facing a building is capped: `buriedEndCaps` looks only at tiles, and a building is a set piece of free blocks, so the end gets its 0.3 m wall and a player stops there whatever the building's opening is (door, arched door, room door, open).
+- The same end counts as an open end, and Add portal / Close open ends place a portal or end tile in the building's cell: validation then reports the set piece and the tile overlapping.
+- A tunnel tile inside a building's cell is an overlap error; a Room on Basement over a tunnel is refused, on the level above allowed.
+- A building's doors sit at 1.74 m off a bay's line while the passage is 3.6 m wide on the cell's centre: a door is half behind the tunnel's masonry.
+
+**The piece** (generic, no map edits): a building opening a body can pass counts as a tunnel end's neighbour (no cap, not an open end); Add portal and Close open ends skip a building's cells; an opening can be centred on the passage. Not looked at yet: the ground cut where they meet above ground level, bots' paths through the join, pictures.
+
 ## MapMaker: the ladder tool, steps 1 and 2, `wip/mapmaker-ladders` (the "Splitters FABLE 5.2" session, 2026-12-12; docs/MAPMAKER_SUPPORTS_LADDERS.md part B; the owner's "recs" relayed by the lead)
 - **Claim**: shared `editor/buildingShapes.ts` (the ladder part, `LADDER_MAX_STOREYS`), `editor/buildTool.ts` (`stairCommand`'s `storeys`, `freeStair`), `index.ts`; client `editor/buildTool.ts` (the press-and-drag); `e2e/run.mjs` (editoradapt); `packages/shared/test/ladderStoreys.test.ts`. **No map format number** (v71 not needed: a stair's `storeys`, in the format since stairs were, is what a ladder climbs), no protocol change, no map edits. On top of supports per bay (lands after it).
 - **Built**: Build → Ladder, press and drag up: a storey more for every 40 px (the card says "to Level 3 (3 storeys, 12 m…)"), to 6 storeys; a plain click is still the one-storey ladder. One tall ladder in one run, the floors it passes open over its bay with their stairwell rails (a shaft), its landing on the level it reaches (on open ground the landing stands on supports). Refused where a stair stands in its bay on a floor it would pass. Erase takes the whole run out.
