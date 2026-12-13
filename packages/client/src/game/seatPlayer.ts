@@ -11,6 +11,7 @@ import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { Hud } from './hud.ts';
 import { InputState } from './input.ts';
+import { loadSeatAimAssist } from './aimAssist.ts';
 import { zoomLookScale } from './lookFilter.ts';
 import { reloadDipAmount } from './pairView.ts';
 import type { LocalPlayer } from './prediction.ts';
@@ -71,6 +72,8 @@ export interface SeatHost {
   /** Muted on this device (their chat and quick messages are not shown). */
   muted(slot: number): boolean;
   health(slot: number): number | undefined;
+  /** Aim assist for this seat (session.ts aimAssist): its own strength, the host's rule, its pull and stick slowdown. */
+  aimAssist(input: InputState, slot: number, eye: Vec3, dt: number, now: number): void;
 }
 
 /** What a hint shows for an action on their controller (a move key: the stick's way). */
@@ -174,6 +177,8 @@ export class SeatPlayer {
     this.seat = new Seat(index, hudBox);
     const input = new InputState(host.canvas, { padOnly: true, index });
     input.padChoice = pad;
+    // Their own aim assist (one may play with the keyboard, the other with a controller: owner, 2026-12-13).
+    input.mouse = { ...input.mouse, aimAssist: loadSeatAimAssist(index) };
     this.seat.input = input;
     this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
     // (Their Use prompt names their controller's button, whatever the first player plays with.)
@@ -591,6 +596,8 @@ export class SeatPlayer {
     this.updateSayWheels(local, out);
     const picks = out ? input.takeSpectate() : null;
     input.frame(dt);
+    if (local.alive && !out && !this.ride) host.aimAssist(input, this.slot, local.eye, dt, now);
+    else input.padSlow = 1;
     this.acc = Math.min(this.acc + dt, 0.25);
     let moving = false;
     // (Where they sat as these inputs are read: the last snapshot's word.)

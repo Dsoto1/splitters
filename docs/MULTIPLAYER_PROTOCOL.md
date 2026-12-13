@@ -1011,3 +1011,16 @@ docs/PHYSICS_FX.md, "Physics barrels". **`PROTOCOL_VERSION` stays 5**: an option
 The host decides every barrel; receivers buffer the last few rows of each and draw them at the render tick, and move
 their prediction collider to the newest. An older client draws barrels where they were placed (their explosions still
 arrive as events, in the right place).
+
+## 36. Aim assist rule (December 2026)
+
+docs/GUNPLAY_GAPS.md §20. **`PROTOCOL_VERSION` stays 5**: an optional addition an older client ignores. No new message.
+
+| Field | Where | |
+|---|---|---|
+| `aimAssist?: 'controllers' \| 'off'` | `MatchRules` (the `welcome` and `rules` messages carry them whole) | Who may use aim assist in the match: absent, everyone (each player's own setting); `controllers`, only a player on a controller; `off`, nobody. Set in Match setup → Rules (`MatchSetup.aimAssist`) or a dedicated host's `rules aimassist` (serverRules.ts); kept on a map change (hostRules.ts KEPT) |
+
+Aim assist runs on each player's own machine (client `game/aimAssist.ts`): the rule caps the player's choice there, and
+"on a controller" is what that player last used (a controller-only split-screen seat always is). Nothing about aim
+assist goes back to the host. An older client ignores the field and plays its own setting, as before (a casual game:
+docs/MULTIPLAYER_DIRECTION.md, no anti-cheat).

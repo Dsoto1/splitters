@@ -1,7 +1,10 @@
-// Aim assist strength (game/mousePrefs.ts; owner, 2026-12-13: "controller aim slowdown strength"): the old on/off
-// option migrates (on is Standard, off stays Off), and each level scales the pull, Standard exactly as before.
+// Aim assist (game/aimAssist.ts, game/mousePrefs.ts; owner, 2026-12-13): the old on/off option migrates (on is
+// Standard, off stays Off, nothing saved is Auto), Auto follows the input, the host's rule caps the player's choice,
+// each level scales the pull (Standard exactly as before) and the controller's stick slowdown, and split-screen seats
+// keep their own.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { AIM_ASSIST_LEVELS, AIM_ASSIST_STRENGTH, aimAssistLevel, aimAssistPull, loadMousePrefs, saveMousePrefs } from '../src/game/mousePrefs.ts';
+import { AIM_ASSIST_CHOICES, AIM_ASSIST_LEVELS, AIM_ASSIST_STRENGTH, STICK_SLOWDOWN, aimAssistChoice, aimAssistIn, aimAssistPull, loadSeatAimAssist, onTargetCone, saveSeatAimAssist, stickSlowdown } from '../src/game/aimAssist.ts';
+import { loadMousePrefs, saveMousePrefs } from '../src/game/mousePrefs.ts';
 
 const KEY = 'tiletrigger.mouse';
 const store = new Map<string, string>();
@@ -14,23 +17,50 @@ beforeEach(() => {
 });
 
 describe('aim assist pref', () => {
-  it('is Off for a new player', () => {
-    expect(loadMousePrefs().aimAssist).toBe('off');
+  it('is Auto for a new player, and for saved settings from before the option existed', () => {
+    expect(loadMousePrefs().aimAssist).toBe('auto');
+    store.set(KEY, JSON.stringify({ sensitivity: 2 }));
+    expect(loadMousePrefs().aimAssist).toBe('auto');
   });
-  it('migrates the old on/off: on is Standard, off stays Off', () => {
+  it('keeps the old on/off as it was: on is Standard, off stays Off', () => {
     store.set(KEY, JSON.stringify({ sensitivity: 1.5, aimAssist: true }));
     expect(loadMousePrefs()).toMatchObject({ sensitivity: 1.5, aimAssist: 'standard' });
     store.set(KEY, JSON.stringify({ aimAssist: false }));
     expect(loadMousePrefs().aimAssist).toBe('off');
   });
-  it('keeps a level through save and load, and reads anything unknown as Off', () => {
-    for (const level of AIM_ASSIST_LEVELS) {
-      saveMousePrefs({ ...loadMousePrefs(), aimAssist: level });
-      expect(loadMousePrefs().aimAssist).toBe(level);
+  it('keeps a choice through save and load, and reads anything unknown as Off', () => {
+    for (const c of AIM_ASSIST_CHOICES) {
+      saveMousePrefs({ ...loadMousePrefs(), aimAssist: c });
+      expect(loadMousePrefs().aimAssist).toBe(c);
     }
-    for (const v of ['max', 1, null, undefined, {}]) expect(aimAssistLevel(v)).toBe('off');
+    for (const v of ['max', 1, {}]) expect(aimAssistChoice(v)).toBe('off');
     store.set(KEY, '{not json');
+    expect(loadMousePrefs().aimAssist).toBe('auto');
+  });
+  it('a split-screen seat keeps its own, Auto until set, apart from the first player', () => {
+    expect(loadSeatAimAssist(1)).toBe('auto');
+    saveSeatAimAssist(1, 'high');
+    saveMousePrefs({ ...loadMousePrefs(), aimAssist: 'off' });
+    expect(loadSeatAimAssist(1)).toBe('high');
     expect(loadMousePrefs().aimAssist).toBe('off');
+  });
+});
+
+describe('what plays: the input and the host', () => {
+  it('Auto is Standard on a controller and Off with a mouse', () => {
+    expect(aimAssistIn('auto', true)).toBe('standard');
+    expect(aimAssistIn('auto', false)).toBe('off');
+    expect(aimAssistIn('low', false)).toBe('low');
+    expect(aimAssistIn('high', true)).toBe('high');
+  });
+  it("the host's rule caps the choice: controllers only, or nobody", () => {
+    expect(aimAssistIn('high', false, 'controllers')).toBe('off');
+    expect(aimAssistIn('high', true, 'controllers')).toBe('high');
+    expect(aimAssistIn('auto', true, 'controllers')).toBe('standard');
+    for (const c of AIM_ASSIST_CHOICES) for (const pad of [true, false]) expect(aimAssistIn(c, pad, 'off')).toBe('off');
+    // Never more than the player chose.
+    expect(aimAssistIn('off', true)).toBe('off');
+    expect(aimAssistIn('low', true, 'controllers')).toBe('low');
   });
 });
 
@@ -51,5 +81,17 @@ describe('aim assist strength', () => {
   });
   it('never moves the sights past the target, even on a long frame', () => {
     for (const l of AIM_ASSIST_LEVELS) expect(aimAssistPull(1, 0, cone, l)).toBeLessThanOrEqual(1);
+  });
+  it('slows the stick by a third at Standard, half that at Low, 1.5 times at High, not at all Off', () => {
+    expect(STICK_SLOWDOWN).toBeCloseTo(1 / 3, 12);
+    expect(stickSlowdown('standard')).toBeCloseTo(2 / 3, 12);
+    expect(stickSlowdown('low')).toBeCloseTo(5 / 6, 12);
+    expect(stickSlowdown('high')).toBeCloseTo(1 / 2, 12);
+    expect(stickSlowdown('off')).toBe(1);
+  });
+  it('counts as on the target within about a body width, never wider than the pull cone', () => {
+    expect(onTargetCone(5)).toBeCloseTo(0.12, 12);
+    expect(onTargetCone(10)).toBeCloseTo(0.06, 12);
+    expect(onTargetCone(80)).toBeCloseTo(0.03, 12);
   });
 });

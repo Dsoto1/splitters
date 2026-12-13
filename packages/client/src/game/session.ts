@@ -200,7 +200,7 @@ import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape,
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
-import { onPadPress, setFirstPad } from '../inputMode.ts';
+import { hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
@@ -254,7 +254,7 @@ import { currentAccount } from '../account.ts';
 import { sendPlayReport } from '../communityMaps.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
-import { aimAssistLevel, aimAssistPull } from './mousePrefs.ts';
+import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
 import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
 
 import { TouchControls, type TouchContext } from './touchControls.ts';
@@ -1335,8 +1335,8 @@ export class GameSession {
     const padDeadVal = $('pad-dead-val');
     const invert = $('mouse-invert') as HTMLInputElement;
     const assist = $('aim-assist') as HTMLSelectElement;
+    const assistLabel = $('aim-assist-label');
     const showMouse = () => {
-      assist.value = this.input.mouse.aimAssist;
       sens.value = String(this.input.mouse.sensitivity);
       sensVal.textContent = `${this.input.mouse.sensitivity.toFixed(1)}×`;
       zoomSens.value = String(this.input.mouse.zoomSensitivity);
@@ -1351,7 +1351,7 @@ export class GameSession {
     };
     showMouse();
     const mouseChanged = () => {
-      this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: aimAssistLevel(assist.value) };
+      this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: this.input.mouse.aimAssist };
       saveMousePrefs(this.input.mouse);
       showMouse();
     };
@@ -1359,7 +1359,28 @@ export class GameSession {
     zoomSens.addEventListener('input', mouseChanged, { signal });
     for (const r of [padLook, padZoom, padDead]) r.addEventListener('input', mouseChanged, { signal });
     invert.addEventListener('change', mouseChanged, { signal });
-    assist.addEventListener('change', mouseChanged, { signal });
+    // Aim assist is each player's own (split screen: the menu shows and changes the one who paused it).
+    this.showAssist = () => {
+      const by = this.pauser();
+      assist.value = (by?.seat.input ?? this.input).mouse.aimAssist;
+      assistLabel.textContent = this.others.length ? `Aim assist (${seatName(this.pausedBy)})` : 'Aim assist';
+    };
+    this.showAssist();
+    assist.addEventListener(
+      'change',
+      () => {
+        const choice = aimAssistChoice(assist.value);
+        const by = this.pauser();
+        if (by) {
+          by.seat.input.mouse = { ...by.seat.input.mouse, aimAssist: choice };
+          saveSeatAimAssist(by.index, choice);
+        } else {
+          this.input.mouse = { ...this.input.mouse, aimAssist: choice };
+          saveMousePrefs(this.input.mouse);
+        }
+      },
+      { signal },
+    );
     // The player's own blood switch; the map sets the colour and amount.
     // The performance overlay, and the report to paste when the game runs slowly.
     const perfBox = $('perf-overlay') as HTMLInputElement;
@@ -1674,18 +1695,21 @@ export class GameSession {
   private swayShown = { x: 0, y: 0 };
 
   /**
-   * Aim assist (an option, for touchpads and controllers): when an enemy is
-   * close to the crosshair and in plain sight, the sights drift onto them, a
-   * little faster the closer they already are, scaled by the player's strength (Options: Off / Low / Standard / High;
-   * mousePrefs.ts aimAssistPull). Never through walls.
+   * Aim assist (Options → Controls, the player's strength; the host's rule caps it: game/aimAssist.ts): when an enemy
+   * is close to the crosshair and in plain sight, the sights drift onto them, a little faster the closer they already
+   * are; while the crosshair is on one, a controller's stick turns slower (never the mouse). Never through walls.
+   * For any seat on this screen (`input`, `slot`: the first player's, or a split-screen seat's: SeatHost.aimAssist).
    */
-  private aimAssist(eye: Vec3, dt: number, now: number): void {
-    const mine = this.hud.team(this.slot)?.id;
+  private aimAssist(input: InputState, slot: number, eye: Vec3, dt: number, now: number): void {
+    const level = aimAssistIn(input.mouse.aimAssist, input.padOnly || hintMode() === 'pad', this.rules?.aimAssist);
+    input.padSlow = 1;
+    if (level === 'off') return;
+    const mine = this.hud.team(slot)?.id;
     const coop = this.allied;
-    const cone = 0.12;
-    let best: { dy: number; dp: number; score: number } | null = null;
+    const cone = ASSIST_CONE;
+    let best: { dy: number; dp: number; score: number; dist: number } | null = null;
     for (const p of this.interp.sample(now)) {
-      if (!p.alive || p.slot === this.slot || p.slot >= HOSTAGE_SLOT_BASE) continue;
+      if (!p.alive || p.slot === slot || p.slot >= HOSTAGE_SLOT_BASE) continue;
       const npc = p.slot >= NPC_ID_BASE;
       if (!npc && (coop || (mine && this.hud.team(p.slot)?.id === mine))) continue;
       const chest = { x: p.x - eye.x, y: p.y + ((p.stance ?? 0) === 2 ? 0.3 : (p.stance ?? 0) === 1 ? 0.8 : 1.25) - eye.y, z: p.z - eye.z };
@@ -1693,19 +1717,21 @@ export class GameSession {
       if (dist < 1 || dist > 80) continue;
       const yaw = Math.atan2(chest.x, chest.z);
       const pitch = Math.asin(chest.y / dist);
-      const dy = Math.atan2(Math.sin(yaw - this.input.yaw), Math.cos(yaw - this.input.yaw));
-      const dp = pitch - this.input.pitch;
+      const dy = Math.atan2(Math.sin(yaw - input.yaw), Math.cos(yaw - input.yaw));
+      const dp = pitch - input.pitch;
       const off = Math.hypot(dy, dp);
       if (off > cone || (best && off >= best.score)) continue;
       const dir = { x: chest.x / dist, y: chest.y / dist, z: chest.z / dist };
       const wall = this.view.raycastLevel(eye, dir, dist);
       if (wall && wall.dist < dist - 0.5) continue;
-      best = { dy, dp, score: off };
+      best = { dy, dp, score: off, dist };
     }
     if (!best) return;
-    const pull = aimAssistPull(dt, best.score, cone, this.input.mouse.aimAssist);
-    this.input.yaw += best.dy * pull;
-    this.input.pitch += best.dp * pull;
+    const pull = aimAssistPull(dt, best.score, cone, level);
+    input.yaw += best.dy * pull;
+    input.pitch += best.dp * pull;
+    // On the target: the stick slows for the next frame's turn.
+    if (best.score <= onTargetCone(best.dist)) input.padSlow = stickSlowdown(level);
   }
 
   /** The ranges' weapon picker (rangePicker.ts, its own chunk: loaded with the first opening), and the last pick and when. */
@@ -1822,6 +1848,7 @@ export class GameSession {
       this.pausedBy = this.pauseAsk && (performance.now() - this.pauseAsk.at < 1500 || this.frameNo - this.pauseAsk.frame <= 2) ? this.pauseAsk.seat : 0;
       this.pauseAsk = null;
       $('pause-heading').textContent = this.others.length ? `Paused by ${seatName(this.pausedBy)}` : 'Paused';
+      this.showAssist();
       for (const n of document.querySelectorAll('#pause .pause-refused')) n.remove();
       this.pauseMenu.opening();
       this.drawPause(true);
@@ -3837,6 +3864,8 @@ export class GameSession {
   /** Frames drawn (the pause's asker is told by frames as well as by the clock: a slow frame must not lose it). */
   private frameNo = 0;
   private pausedBy = 0;
+  /** The pause menu's Aim assist row, for whoever paused (set as the pause menu is wired). */
+  private showAssist: () => void = () => {};
   private boardUntil = 0;
 
   /** The match's goal and the Tab board join the loading screen (once). */
@@ -4170,6 +4199,7 @@ export class GameSession {
       freeBounds: () => this.freeBounds,
       muted: (slot) => this.mutes.has(this.hud.rosterOf(slot)?.name),
       health: (slot) => this.hp.get(slot),
+      aimAssist: (input, slot, eye, dt, now) => this.aimAssist(input, slot, eye, dt, now),
       spectateRule: (pureSpectator) => {
         const local = this.opts.transport instanceof LocalTransport;
         return spectateRule({ teamMode: !!this.rules && isTeamMode(this.rules.mode), pureSpectator, offline: local, runsMatch: local || this.hostState !== null });
@@ -5053,7 +5083,8 @@ export class GameSession {
       const picks = out ? this.input.takeSpectate() : { step: 0, toggle: false, used: false };
       let watched = picks.used || picks.step !== 0 || picks.toggle;
       this.input.frame(dt);
-      if (this.input.mouse.aimAssist !== 'off' && local.alive && !this.seat) this.aimAssist(local.eye, dt, now);
+      if (local.alive && !this.seat) this.aimAssist(this.input, this.slot, local.eye, dt, now);
+      else this.input.padSlow = 1;
       this.acc += dt;
       let moving = false;
       const viewTick = Math.round(this.interp.renderTick(now));
