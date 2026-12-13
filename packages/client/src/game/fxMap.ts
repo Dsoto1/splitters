@@ -22,6 +22,8 @@ export interface FxRef {
   readonly skip?: readonly string[];
   /** The effect's animation to play (godotVfx.ts VfxOptions.anim): Poison VFX's `oneshot` for a splash. */
   readonly anim?: string;
+  /** Lasting effects: its particle parts tuned, by node name (godotVfx.ts ParticleTune: shares of amount, lifetime, speed). */
+  readonly tune?: Readonly<Record<string, { readonly amount?: number; readonly lifetime?: number; readonly speed?: number }>>;
   /**
    * A lasting effect on a patch of ground (a goo puddle, a toxic area): all of them together hold at most a share of
    * the lasting places (game/lastingFx.ts GROUND_SHARE), so ten guns' puddles never take every fire's and aura's.
