@@ -160,7 +160,7 @@ import type { AudioSystem } from '../audio/audio.ts';
 import { mapThumbs, thumbPair, type MapThumbs } from './mapThumbs.ts';
 import type { MapMeta } from '../mapIndex.ts';
 import { couchSeats, seatName, setCouchSeats } from '../couchSeats.ts';
-import { defaultPads, standardPads } from '../seatPad.ts';
+import { defaultPads, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, segmented, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, teamEditor, weaponSetSelect, type ChoiceOption } from './setupControls.ts';
 import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from './savedSetups.ts';
 import type { MenuScene } from './menuScene.ts';
@@ -308,6 +308,8 @@ const SETUP_ROWS = ['setup-variants-row'] as const;
  */
 /** Narrow windows (a phone upright, most phones sideways): Match Setup takes the whole width and the map list opens as a picker over it (style.css, the 900 px rule). */
 const narrowSetup = (): boolean => typeof matchMedia === 'function' && matchMedia('(max-width: 900px)').matches;
+/** Split screen offered on this device: a TV or computer, or a phone or tablet with a controller (seatPad.ts splitScreenOffered). */
+const splitScreenHere = (): boolean => splitScreenOffered(isTouchDevice(), standardPads().length);
 const compactSetup = (): boolean => isTouchDevice() || (typeof matchMedia === 'function' && matchMedia('(max-width: 900px), (max-height: 600px)').matches);
 
 /** Advanced rules' summary names the changes that matter most first ("9 changed · Low gravity · Tactical bots +7"). */
@@ -683,6 +685,8 @@ export class FrontEnd {
     this.footer.append(news, el('a', { class: 'footer-privacy', href: '/privacy/', target: '_blank', rel: 'noopener', textContent: 'Privacy', title: 'How the game uses your data (opens a new tab)' }), this.footerHints);
     root.replaceChildren(this.body, this.status, this.footer);
     window.addEventListener('keydown', this.keyHandler);
+    window.addEventListener('gamepadconnected', () => this.padsChanged());
+    window.addEventListener('gamepaddisconnected', () => this.padsChanged());
     onPadPress((b) => this.onPad(b));
     onPadScroll((px) => this.padScroll(px));
     this.go('home');
@@ -978,7 +982,7 @@ export class FrontEnd {
       }
       case PAD.lt:
       case PAD.rt: {
-        const order = SETUP_TABS.map(([t]) => t).filter((t) => !this.pause || t !== 'players');
+        const order = SETUP_TABS.map(([t]) => t).filter((t) => t !== 'players' || this.playersTab());
         const next = order[(order.indexOf(this.setupTab) + (button === PAD.rt ? 1 : order.length - 1)) % order.length]!;
         this.showSetupTab(next);
         if (narrowSetup() && !this.sheetOpen) this.setSheet(true);
@@ -1172,7 +1176,7 @@ export class FrontEnd {
    * groups; Q / E (LB / RB) jump to the next group's first entry.
    */
   private static readonly NAV_GROUPS: readonly (readonly [NavGroup, string])[] = [['play', 'Play'], ['make', 'Make'], ['collect', 'Collect']];
-  private readonly navItems: { id: string; label: string; line?: string; act: () => void; group: NavGroup }[] = [
+  private readonly navItems: { id: string; label: string; line?: string; act: () => void; group: NavGroup; shown?: () => boolean }[] = [
     // Play: the quick picker (Again, TDM, DM, CTF, Pick map and rules…); Quick Play merged into it (P1). Again's match is
     // preloaded while the menu sits idle (preloadPlay), so it starts at once.
     { id: 'nav-go', label: 'Play', line: 'A quick match against bots', act: () => (setCouchSeats(1), this.openQuickPlay()), group: 'play' },
@@ -1181,7 +1185,8 @@ export class FrontEnd {
     { id: 'nav-play', label: 'Custom match', line: 'Your map, mode, bots and rules', act: () => this.go('play'), group: 'play' },
     // Split screen (owner, 2026-12-12: its own entry, not hidden in Match setup's Players tab): Custom match with two
     // players on this screen, opened on who plays with what. (Two on a screen online goes in Online, with step 4.)
-    { id: 'nav-split', label: 'Split screen', line: 'Two players on this screen', act: () => this.openSplit(), group: 'play' },
+    // (Not on a phone or tablet without a controller: splitScreenHere.)
+    { id: 'nav-split', label: 'Split screen', line: 'Two players on this screen', act: () => this.openSplit(), group: 'play', shown: splitScreenHere },
     { id: 'nav-online', label: 'Online', line: 'Join a game or play with friends', act: () => this.go('online'), group: 'play' },
     { id: 'nav-mapmaker', label: 'MapMaker', act: () => this.hooks.openEditor(), group: 'make' },
     { id: 'nav-characters', label: 'Characters', act: () => this.go('characters'), group: 'collect' },
@@ -1212,6 +1217,7 @@ export class FrontEnd {
       const b = el('button', { id: item.id }, el('span', { class: 'nav-label', textContent: item.label }));
       if (item.line) b.append(el('small', { class: 'nav-line', textContent: item.line }));
       b.classList.toggle('on', i === this.navIndex);
+      b.hidden = !this.navShown(i);
       if (item.group !== 'play') b.classList.add('minor');
       b.addEventListener('mouseenter', () => this.setNav(i));
       b.addEventListener('click', item.act);
@@ -1409,8 +1415,42 @@ export class FrontEnd {
     return [el('div', { class: `setup-note${offer ? ' with-offer' : ''}`, id: 'setup-note', role: 'region', ariaLabel: s ? 'Set up for this device' : 'New here?' }, ...parts)];
   }
 
+  /** Whether the main menu's entry `i` shows (Split screen only where splitScreenHere). */
+  private navShown(i: number): boolean {
+    return this.navItems[i]?.shown?.() ?? true;
+  }
+
+  /**
+   * Match setup's Players tab (split screen): not in the pause menu's copy (chosen before the match), and not on a phone
+   * or tablet without a controller (owner, 2026-12-11; splitScreenHere).
+   */
+  private playersTab(): boolean {
+    return !this.pause && splitScreenHere();
+  }
+
+  /**
+   * A controller connected or gone (gamepadconnected / gamepaddisconnected): on a phone or tablet, split screen comes
+   * and goes with it, on the main menu (its entry) and in Match setup (the Players tab). Gone, this screen is one
+   * player again (a seat after the first plays with a controller).
+   */
+  private padsChanged(): void {
+    if (!isTouchDevice()) return;
+    const on = splitScreenHere();
+    if (!on && couchSeats() > 1) setCouchSeats(1);
+    if (this.screen === 'home') {
+      this.navItems.forEach((item, i) => {
+        const b = document.getElementById(item.id);
+        if (b) b.hidden = !this.navShown(i);
+      });
+      if (!this.navShown(this.navIndex)) this.setNav(this.navIndex + 1);
+    } else if (this.screen === 'play' && !this.pause && this.setupPanel?.isConnected) {
+      this.refreshSetup();
+    }
+  }
+
   /** The menu's Split screen: Match setup for two players on this screen, on its Players tab. */
   private openSplit(): void {
+    if (!splitScreenHere()) return void this.go('play');
     setCouchSeats(2);
     this.setupTab = 'players';
     this.go('play');
@@ -1591,7 +1631,12 @@ export class FrontEnd {
   }
 
   private setNav(i: number): void {
-    this.navIndex = (i + this.navItems.length) % this.navItems.length;
+    const n = this.navItems.length;
+    // A hidden entry (Split screen on a phone without a controller) is passed over, in the direction moved.
+    const step = i < this.navIndex ? -1 : 1;
+    let k = ((i % n) + n) % n;
+    for (let t = 0; t < n && !this.navShown(k); t++) k = (k + step + n) % n;
+    this.navIndex = k;
     this.body.querySelectorAll('.nav button').forEach((b, j) => b.classList.toggle('on', j === this.navIndex));
     // (Quick Play's choice open over the menu keeps the keyboard.)
     if (!this.quickOpen) (this.body.querySelectorAll('.nav button')[this.navIndex] as HTMLButtonElement | undefined)?.focus({ preventScroll: true });
@@ -2720,7 +2765,8 @@ export class FrontEnd {
       rules: [el('p', { class: 'pane-sum', id: 'setup-advanced-sum', textContent: advSummary }), ...advanced],
       presets: [...this.savedList(), el('h4', { class: 'pane-title', textContent: 'Party presets' }), party],
     };
-    const setupTabs = SETUP_TABS.filter(([t]) => !this.pause || t !== 'players');
+    if (this.setupTab === 'players' && !this.playersTab()) this.setupTab = 'match';
+    const setupTabs = SETUP_TABS.filter(([t]) => t !== 'players' || this.playersTab());
     const paneIds: Record<SetupTab, string> = { match: 'setup-match', players: 'setup-players', bots: 'setup-bots', rules: 'setup-advanced', presets: 'setup-presets' };
     const tabBar = el('div', { class: 'setup-tabs', id: 'setup-tabs', role: 'tablist' }, ...setupTabs.map(([t, label, icon]) => {
       // Rules: how many are changed from the standard ones, on its tab.
