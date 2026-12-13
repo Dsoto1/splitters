@@ -33,6 +33,15 @@ export function viewFov(fov: number, aspect: number): number {
   return aspect > WIDEST ? 2 * Math.atan((Math.tan(fov / 2) * WIDEST) / aspect) : fov;
 }
 
+/**
+ * How much nearer a view of this shape draws things, up and down, than a player's own `fov` would (the ratio of the
+ * two half-angles' tangents): 1 up to 21:9. A camera that frames something stands this much further back to keep it
+ * where it was in the frame (the chase camera: vehicleCamera.ts).
+ */
+export function viewZoom(aspect: number): number {
+  return aspect > WIDEST ? aspect / WIDEST : 1;
+}
+
 /** `on`: asked each frame; while it says no the camera is drawn once over the whole canvas, by whoever set it up. */
 export function installViewsProbe(scene: Scene, camera: Camera, n: number, on: () => boolean = () => true): void {
   if (n < 2) return;
