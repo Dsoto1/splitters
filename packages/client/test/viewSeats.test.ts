@@ -5,7 +5,7 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { DEFAULT_MASK, EyesMoved, MAX_SEATS, cameraMask, drawnBy, hideMask, nearestDist, nearestEye, nearestFlat2, ownMask, projectInView, seatBoxes, seatCountFor, sharedShadowBox } from '../src/game/viewSeats.ts';
-import { viewFov, viewRects } from '../src/game/viewsProbe.ts';
+import { viewFov, viewRects, viewZoom } from '../src/game/viewsProbe.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -77,6 +77,15 @@ describe('seats (split screen)', () => {
     expect(wide).toBeLessThan(fov);
     const sideways = (v: number, aspect: number) => 2 * Math.atan(Math.tan(v / 2) * aspect);
     expect(sideways(wide, 32 / 9)).toBeCloseTo(sideways(fov, 21 / 9), 10);
+  });
+
+  it('says how much nearer such a view draws things, for a camera that frames something', () => {
+    const fov = 1.35;
+    expect(viewZoom(16 / 9)).toBe(1);
+    expect(viewZoom(21 / 9)).toBe(1);
+    // A half-height 16:9 screen: its up-and-down angle is narrower by this much (in tangents).
+    expect(viewZoom(32 / 9)).toBeCloseTo(32 / 21, 10);
+    expect(Math.tan(fov / 2) / Math.tan(viewFov(fov, 32 / 9) / 2)).toBeCloseTo(viewZoom(32 / 9), 10);
   });
 
   it('finds the nearest eye', () => {

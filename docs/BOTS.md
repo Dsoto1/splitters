@@ -131,6 +131,11 @@ bot (its route refreshed every half second) climbed back to that end and dithere
 (Iron Maw's pit ladder: one bot for 111 s). A squad's single file doesn't hold at a ladder (spacing never did: bodies
 don't block each other). A bot going for a pickup whose next leg is a ladder with two or more teammates at its end or
 on it leaves that pickup for 20 s (`ladderBusy`). `tools/bots/ladders.ts` measures waits and crowds per ladder.
+On a ladder's rungs, or at its end with the ladder as the leg ahead (`onSteepLeg`), a bot looks straight the way the
+ladder goes: no glances, pre-aims, corner checks or room clearing (2026-12-11). A ladder takes a body from the ground
+only when it walks in facing it (`LADDER_FACING`, within 60°: docs/GUNPLAY_SPEC.md, "Ladders"), and on the rungs a look
+away climbs back down: a bot checking corners at the foot of Iron Maw's pit ladder turned a full circle on its first
+rungs, and with the facing rule got on and off three times. Now it is climbing 1.4 s sooner than before the rule.
 
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
@@ -514,6 +519,12 @@ every map that offers CTF, two seeds of five minutes each (numbers at the end of
   play has begun and roles are handed out; it opens its canopy straight away when well above where it is going, and
   steers for it under the canopy (`BotBrain`, `CombatantView.chute`).
 - **Defenders keep watch** round their flag (radius 9 m) toward the enemy's side (see "Standing still").
+- **Run groups** (mode review fix 3, 2026-12-12; docs/bots/2026-12-12-mode-fixes2-ctf.md): per side, 3 attackers (4 on
+  a team of 12 or more), the ones nearest the enemy flag, run for it as a carrier runs home, noticing only enemies within
+  20 m, by a lane of the group's own (`OrderGoal.lane`), keeping together (one 12 m ahead of the rest drops back to
+  them, unless within 25 m of the flag); with the flags 180 m or more apart they fight their way there instead (`push`,
+  35 m). A fresh group goes when the side hasn't had the enemy flag for 60 s (`CtfRoles.run`). A side with no more
+  attackers than a group has none.
 
 **Measured** (`pnpm bot-report --suite=ctf --seeds=1,2 --seconds=300`: every map that offers CTF, 44 maps, two
 five-minute matches each, the map's own team sizes, all bots; before: main 39056920 with the measuring only; after:
@@ -878,6 +889,39 @@ applies the choice).
   range and fights from on it (no closing in, backing off or cover off it), and leaves it only for what happens on it
   or within 1.5 m of its edge (`STAND_NOTICE`). The rest hold round it as before. The hill went from empty 69 % of the
   time to the numbers in docs/bots/2026-12-12-mode-fixes1.md.
+
+### One table (December 2026)
+
+In a fight too, a bot now picks from the same table (`BotBrain.pick`; docs/bots/2026-12-12-choices.md). The rules that
+used to be a fixed list in `decideNow` are weights far above the weighed options and 1 apart, in their old order: a lift
+worth taking 17, hurt in a fight (away) 16, outnumbered (back to a teammate) 15, an enemy in Overdrive close by (away)
+14, a launcher for an enemy vehicle 13, the fight 10, a target out of view a moment on station 9, the while after a
+kill 8. Neither the 0.25 margin nor an easy bot's noise can reorder them (a unit test holds that). An option is only
+worked out while nothing outranks the most it could score, so a settled rule ends the pass.
+
+Three options were added on top (Player Bots with no objective or order of any kind, so Deathmatch and Team Deathmatch
+mostly; `BOT_OFF=moreChoices` plays without them). Objective modes play as before: allowed for a bot holding a place,
+the ambush left King of the Hill's hill empty 12-23 % more (docs/bots/2026-12-12-choices.md, section 3).
+
+- **Press** (in a fight, `pressScore`): close in at full pace, out of cover, on a target that is nearly down (40 health
+  and armour or less), busy (healing, resupplying, frozen) or outnumbered 2 to 1. Scores 9.7 + aggression × 0.5 −
+  selfPreservation × 0.2, + 0.3 nearly down, + 0.3 busy, + 0.2 for each point of odds over 1 (0.4 at most), against the
+  fight's 10.25 (the one it is doing counts the margin). Needs a third of a magazine and half its health. Not for
+  berserkers, bots on a vantage spot, recon guns, launchers, or against vehicles. It ends the moment any other rule
+  takes over (hurt: away, to cover, as any bot) and with the bot's life (`packages/shared/test/botPress.test.ts`).
+- **Ambush** (an enemy slipped away): wait low, watching the place, from cover within 5 m when there is some, for
+  2.5 s + 4 s × caution. Scores 1.85 + caution × 1.2 − pursuitPersistence × 0.4 (+ 0.3 short of ammo), against the
+  chase's 1.6-2.4. Only with the place in view (looked up only when the ambush would win), 6-45 m off, not on a
+  vantage spot, and not for an enemy who has fallen since.
+- **Flank** (an enemy lost 20 m or more off, within 3 s): by a side lane's waypoint, then on to the spot. The chase's
+  score + 0.3, for flankers by their traits who are in no squad, on half of the sightings.
+
+A bot holds the option it is doing as its mark (the margin goes to it; an ambush looks for cover once, as it begins).
+The marks of these three end with what they were for (`BotBrain.endMark`): a press whenever it isn't chosen again, an
+ambush or a flank when a rule cuts it short, all of them with the bot's life.
+
+The gun to hold is weighed every 4 ticks instead of every tick, and at once when the gun in hand, its magazine, the
+guns owned, the target or a vehicle to fight changes (`BOT_OFF=gunCache`: every tick, as before).
 
 ### Hurt bots retreat (measured, Phase C item 0)
 A bot under its self-preservation share of its health (`BotBrain.hurt`: selfPreservation × 0.6 of full health, 0.8 for
@@ -1425,7 +1469,7 @@ Bots use the two movement moves (docs/GUNPLAY_SPEC.md section 27, "Slide and pee
 players (`bots/brain.ts` `inCover`):
 
 - **Slide into cover.** Sprinting into cover under fire, a bot with the stamina for it (0.3 of the bar) may slide the
-  last 2.6-5.5 m: one try per cover spot, taken 40-80 % of the time by its tactical sense. It holds crouch for the
+  last 3.4-7 m (2.6-5.5 m until 2026-12-11, when the slide grew from 4.6 m to 6 m): one try per cover spot, taken 40-80 % of the time by its tactical sense. It holds crouch for the
   slide, so it lands crouched behind the cover, where the hide phase wants it. A slide the match refuses (no stamina,
   in the air) is just a crouch.
 - **Peek from cover.** Round tall cover, the peek steps out 0.8 m instead of 1.1 m and leans the rest of the way, to the

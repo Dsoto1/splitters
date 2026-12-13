@@ -216,6 +216,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // (left), `long` (three bays), `look` (wood, metal), `open` treads and `rails`. v66 data is valid as is (every stair
   // as before); the bump is so an older build refuses a map whose stairs it would draw in the wrong bays.
   [66, (doc) => ({ ...doc })],
+  // v67 -> v68: a building's optional `plinth` (docs/MAPMAKER_BUILD_TOOL.md "Plinth and porch steps"): its ground
+  // floor raised on a base, steps at its doors. v67 data is valid as is; the bump is so an older build refuses a map
+  // whose raised buildings it would leave standing in the air with no way in.
+  [67, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

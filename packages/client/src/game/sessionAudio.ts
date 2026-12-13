@@ -12,6 +12,8 @@ import { ExplosionVoice } from '../audio/explosionLayers.ts';
 import { smallSplash, splashSpecOf } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
 import { perfOn } from './perfSwitches.ts';
+import { ArmorBreakWatch } from './armorBreak.ts';
+import { showArmorBreak } from './crosshair.ts';
 import type { RoomSize } from '../audio/roomEcho.ts';
 
 /** Metres walked per footstep. */
@@ -461,9 +463,29 @@ export class SessionAudio {
     this.audio.play(head ? 'ui.hit.head' : armor ? 'ui.hit.armor' : 'ui.hit');
   }
 
+  /** Which of your rounds broke someone's armour (armorBreak.ts: the match's events don't say whose round did). */
+  private readonly armorBreaks = new ArmorBreakWatch();
+  /**
+   * Your round broke someone's armour, shown: the crosshair's armour-break marker (crosshair.ts showArmorBreak). Here
+   * beside its sound because this is where the pairing is made; the session may point it elsewhere (a seat's own HUD).
+   */
+  onArmorBreak: () => void = showArmorBreak;
+
+  /**
+   * Your round broke someone's armour (GUNPLAY_SPEC §21), by sound: the armour clank an octave down and louder with a
+   * dry crack over it, on top of the hit's own clank (both in-house synthesised sounds already in content/sounds.json:
+   * no new audio). Not placed in the world: it is your hit's confirmation, like the hit sounds.
+   */
+  private armorBroke(): void {
+    this.audio.play('ui.hit.armor', { rate: 0.55, gain: 1.2 });
+    this.audio.play('glass.crack', { rate: 1.25, gain: 0.6 });
+    this.onArmorBreak();
+  }
+
   /** `simMs`: the match's time of the message (ms), a stream's small splashes are merged by it (splashMerge.ts); else `now`. */
   event(ev: GameEvent, poses: () => readonly RemotePose[], now: number, simMs = now): void {
     const me = this.localSlot();
+    if (this.armorBreaks.event(ev, me, simMs)) this.armorBroke();
     const poseOf = (slot: number): Vec3 | undefined => {
       const p = poses().find((q) => q.slot === slot);
       return p && { x: p.x, y: p.y + PLAYER.eyeHeight, z: p.z };

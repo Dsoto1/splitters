@@ -1516,6 +1516,13 @@ export const BuildingData = z.object({
    * `rails` (no rails round a stairwell). Absent: every rule on. The corner posts' switch is `posts: "none"`.
    */
   off: z.array(z.enum(ADAPT_RULES)).max(8).optional(),
+  /**
+   * (Format v68; docs/MAPMAKER_BUILD_TOOL.md "Plinth and porch steps") how far its ground floor stands over the ground
+   * outside (m, 0.25 m steps): a solid base under the ground storey from that far below the datum, and steps from every
+   * ground-storey doorway, arch and open side down to it. Its copies' datum is that much over the ground (Snap and the
+   * Fit pad go by the ground at the foot of the steps). Not with a basement. Absent: the floor on the ground, as before.
+   */
+  plinth: z.number().min(0.25).max(1.5).multipleOf(0.25).optional(),
   /** A derived part frozen by hand (phase 2). */
   pins: z.record(z.string().max(64), z.unknown()).optional(),
   /**

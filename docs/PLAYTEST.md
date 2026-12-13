@@ -22,7 +22,7 @@ Jump straight into any map with `http://localhost:5173/?offline=<map>`, e.g.
 | Shift | Sprint while moving forward: faster, uses the stamina bar (yellow; red when you've run dry). Firing stops a sprint |
 | C / Z | Crouch / lie prone (toggles): slower, smaller target, steadier aim. Crouch in mid-air to tuck your legs up: jump, then C, to climb through a window or onto a high ledge |
 | K (or Respawn in the pause menu) | Stuck? Die where you stand and respawn (counts as a suicide) |
-| Ladders | Walk into one to climb; look down or back off to climb down; jump to let go |
+| Ladders | Walk into one facing it to climb (walking along its wall past it doesn't); look down or back off to climb down; jump to let go |
 | Mouse, left / right button | Aim, fire / zoom or alt-fire |
 | 1–9 | Pick a weapon slot (press again to cycle weapons in that slot) |
 | R | Reload |
@@ -101,7 +101,7 @@ props, walls you can see through, spots you get stuck, items you can't reach.
 
 ## 6. Movement and gunplay
 
-- [ ] Walking feels slower than before; Shift sprints, the stamina bar drains and refills after a short rest; run it dry and you can't sprint until it's back to a quarter.
+- [ ] Walking feels slower than before; Shift sprints, the stamina bar drains over 8 s and refills after a short rest; run it dry and you can't sprint for half a second.
 - [ ] C crouches (view drops, slower, tighter spread), Z goes prone (view near the floor, very slow); you can't stand up under a low ceiling; Space stands you up.
 - [ ] Bots crouched or prone look it (crouch pose, lying on the ground) and are harder to hit.
 - [ ] Shoot a wall: each round flies from your muzzle, leaves a hole that stays all match, sparks and dust.

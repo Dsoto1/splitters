@@ -74,6 +74,8 @@ describe('dodge-step', () => {
         expect(s.dodge).toBe(1);
         expect(s.roll).toBeUndefined();
         expect(s.stance).toBeUndefined();
+        // (Its cost, as it starts: with SPRINT.rest 0.2 s since 2026-12-11 the bar is coming back by the end of this run.)
+        expect(s.stamina).toBeCloseTo(1 - DODGE.cost, 2);
       }
     });
     // Its burst is a sprint's speed or so, well over a walk (the legs keep only a little of their own).
@@ -85,7 +87,7 @@ describe('dodge-step', () => {
     expect(s2.pos.x - s0.pos.x).toBeGreaterThan(1.6);
     expect(s2.pos.x - s0.pos.x).toBeLessThan(2.6);
     expect(Math.abs(s2.pos.z - s0.pos.z)).toBeLessThan(0.05);
-    expect(s1.stamina).toBeCloseTo(1 - DODGE.cost + 0, 1);
+    expect(s1.stamina!).toBeGreaterThanOrEqual(1 - DODGE.cost);
   });
 
   it('with no direction held it steps straight back; it costs DODGE.cost stamina and starts the shared cooldown', () => {
@@ -162,6 +164,8 @@ describe('combat roll', () => {
     let endedAt = -1;
     const s1 = play(physics, s0, dodgeThen({ forward: 1, buttons: BUTTON_CROUCH }, { buttons: BUTTON_CROUCH }, 50), (s, i) => {
       if (i === 0) expect(s.roll).toBe(true);
+      // (Its cost, as it starts: the bar is coming back by the end of this run, SPRINT.rest after the roll.)
+      if (i === 0) expect(s.stamina).toBeCloseTo(1 - ROLL.cost, 2);
       if (s.dodge) expect(s.stance).toBe(1);
       if (endedAt < 0 && i > 0 && !s.dodge) endedAt = i;
     });
@@ -169,7 +173,7 @@ describe('combat roll', () => {
     expect(s1.pos.z - s0.pos.z).toBeGreaterThan(3);
     expect(s1.pos.z - s0.pos.z).toBeLessThan(4);
     expect(s1.stance).toBe(1);
-    expect(s1.stamina).toBeLessThan(1 - ROLL.cost + 0.05);
+    expect(s1.stamina!).toBeLessThan(1 - ROLL.cost + 0.15);
   });
 
   it('from a sprint: the way you run, then standing again (crouch was never on); no sprint or jump while it lasts', () => {

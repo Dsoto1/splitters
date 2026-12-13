@@ -367,6 +367,19 @@ export class EditorInput {
 
   // ---------------------------------------------------------------- input
 
+  /**
+   * The pointer is no longer over the view (over a panel, or out of the window): its hover card and the level's tag
+   * go, and Select and Erase light nothing (the house walkthrough, 2026-12-12: a building's hover frame stayed lit
+   * where the pointer had left the map). A placing tool's ghost stays where it was.
+   */
+  private pointerOff(): void {
+    if (!this.app.pointerAt) return;
+    this.app.pointerAt = null;
+    $('ed-tip').hidden = true;
+    this.app.view.levelPointer(null, 0, 0, this.app.level);
+    this.app.hover.updateHover();
+  }
+
   bindInput(): void {
     const canvas = () => this.app.host.canvas;
     window.addEventListener('pointermove', (e) => {
@@ -401,12 +414,8 @@ export class EditorInput {
         return;
       }
       if (e.target !== canvas() && !this.drag) {
-        // Off the view (over a panel): no hover card.
-        if (this.app.pointerAt) {
-          this.app.pointerAt = null;
-          $('ed-tip').hidden = true;
-          this.app.view.levelPointer(null, 0, 0, this.app.level);
-        }
+        // Off the view (over a panel): no hover card, and nothing lit as under the pointer.
+        this.pointerOff();
         return;
       }
       this.app.hover.updatePointer(e.clientX, e.clientY);
@@ -417,6 +426,10 @@ export class EditorInput {
         if (Math.hypot(e.clientX - this.drag.pointerX, e.clientY - this.drag.pointerY) > 4) this.drag.moved = true;
         if (this.drag.moved) this.updateDrag();
       }
+    });
+    // Out of the window altogether (no pointer move says so): the same.
+    document.documentElement.addEventListener('pointerleave', () => {
+      if (this.app.active && !this.drag && !this.marquee && !this.app.looking && !this.app.ring.drag) this.pointerOff();
     });
     // Double-click with Select: Tile View on what was clicked (UI spec Phase 4a; owner answer 1). The first click
     // has selected it.
