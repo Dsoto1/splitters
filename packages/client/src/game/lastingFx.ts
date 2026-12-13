@@ -210,7 +210,7 @@ export class LastingFx {
         const steady = !!w.place.steady;
         // Back after losing its place: already going (a smoke column whole, a fire burning), not growing from nothing.
         const prefill = w.place.prefill || this.before.has(id);
-        const h = this.vfx.start(ref.pack, w.place.effect ?? ref.effect, at, { ...place, ...tint, ...(ref.skip ? { skip: ref.skip } : {}), ...(steady ? { steady } : {}), ...(w.place.slow !== undefined ? { slow: w.place.slow } : {}), ...(prefill ? { prefill: true } : {}), ...(w.place.stretch ? { stretch: w.place.stretch } : {}), ...(w.place.trail ? { trail: true } : {}) });
+        const h = this.vfx.start(ref.pack, w.place.effect ?? ref.effect, at, { ...place, ...tint, ...(ref.skip ? { skip: ref.skip } : {}), ...(ref.tune ? { tune: ref.tune } : {}), ...(steady ? { steady } : {}), ...(w.place.slow !== undefined ? { slow: w.place.slow } : {}), ...(prefill ? { prefill: true } : {}), ...(w.place.stretch ? { stretch: w.place.stretch } : {}), ...(w.place.trail ? { trail: true } : {}) });
         if (!h) continue;
         this.live.set(id, (l = { h, fx: w.key, effect: w.place.effect ?? '', steady, tint: w.place.tint ?? '', slow: w.place.slow ?? 1 }));
         this.before.add(id);
