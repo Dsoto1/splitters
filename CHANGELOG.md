@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Our own shipping containers in place of the Meshy ones:** sharp up close (crisp corrugation, rust and door detail instead of a blurry picture), at a third of the download; the white, rusty blue and rusty red containers, the old one with its doors open (hollow, a plank floor) and the long red site office with its windows, doorway and step keep their size and play as before (the open one's box is 40 cm shorter, its doors at the same spots). New in MapMaker: a 40 ft container, and more paints for the 20 ft one.
 - The game has its own icon: the Tile Trigger "TT" mark in the browser tab, on the home screen and as the installed app's icon.
 - **Capture the Flag: nobody spawns beside their own flag:** a team respawns at least 20 m from its own flag (if all its spawns are closer, at the farther ones), so a flag is guarded by its defenders rather than by a stream of fresh respawns; MapMaker warns about CTF spawns that close.
 - **Capture the Flag: overtime, no more draws on the clock:** a match whose time runs out with the captures level plays on and the next capture wins; overtime lasts 2 to 3 minutes (a fifth of the match) on the clock, and if nobody captures, the side whose flag was away from its base less wins.

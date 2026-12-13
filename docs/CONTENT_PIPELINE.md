@@ -995,6 +995,49 @@ barrels and boxes first; fences and walls, then containers, come next.
   (`node tools/content/prop-lineup.mjs` with `ONLY=`, or `window.__lineup.show(['kit.crate.wood#2'], 'eye')`). A change
   to a family's size, collision or surface bumps its `assetVersion` with a note: it is a gameplay change.
 
+#### The containers (in place of the Meshy set, 2026-12-13)
+
+Owner, 2026-12-13: the Meshy shipping containers looked blurry up close (hero tier, but one 1024 px map over 6–12 m of
+box), "start on the in-house shipping containers". `tools/content/kit/container.mjs` builds them all; families in
+`content/kitprops/container.json`:
+
+- **Crisp at 1 m:** everything is geometry and vertex colour under the tiling painted-metal detail map, so edges stay
+  sharp at any distance. Each corrugation strip of a wall is cut where its paint changes: a ragged rust line up from
+  the bottom rail, streaks down from the top rail fading into the paint, and blotches where a slow noise over the face
+  passes a threshold `rusty` lowers (cut on an 8 cm grid, neighbouring strips sharing them). The door end: four
+  recessed panels a leaf, header, sill and seal, locking bars with cams and handles, hinges, stencilled marks and a
+  data plate. Castings stand at the corners; rails run between them (no shared planes: no family of the type is on
+  the coplanar list any more).
+- **Builds:** closed (the default; `boxes: false` collides as its bounds with no boxes of its own, as the Meshy ones
+  did); `open` (degrees): hollow, a plank floor, its doors standing open, their tips on the footprint's edges, so the
+  box's width and length come from the footprint and the angle; each leaf collides as three boxes along it (a turned
+  box's own extents would reach past the footprint); `office`: a box `body` wide along one side of the footprint,
+  `windows` barred windows and a doorway (on whole corrugations) in its other long side, a steel step out to the
+  footprint's edge, the doors at the far end; collides as its walls round the openings, floor, ends, roof and step.
+- **Families:** `kit.container.shipping` (20 ft, the Kenney size; assetVersion 2, look only, nine paints),
+  `kit.container.shipping_40` (40 ft: two 20 ft end to end with their gap, 2.783 × 2.6 × 12.36 m), and the five that
+  play the Meshy props (aliases, variant 0 each, the Meshy prop's exact `size`):
+
+| Meshy prop | Kit family#variant | Size (m) | Collision as played |
+|---|---|---|---|
+| `prop.cargo_container` White Container | `kit.container.dry_58#0` white | 5.793 × 2.6 × 2.348 | its box, as before |
+| `prop.cargo_container_rusty_red` | `kit.container.dry_57#0` rusty_red | 5.663 × 2.6 × 2.333 | its box, as before |
+| `prop.cargo_container_rusty_blue` | `kit.container.dry_50#0` rusty_blue | 4.987 × 2.6 × 2.23 | its box, as before |
+| `prop.cargo_container_old_rusty` Old Rusty | `kit.container.open_doors#0` old_blue | 5.916 × 2.6 × 3.429 | its parts (were voxel boxes): the box 2.21 m wide inside its walls (was 2.3), 4.96 m long (was 5.36; the doors at 120° stand where the old ones did), floor 0.14 m (0.1–0.2), roof from 2.5 m (2.4) |
+| `prop.cargo_container_red` Red (Long) | `kit.container.site_office#0` red | 8.082 × 2.6 × 3.855 | its parts (were voxel boxes): the same box (z −1.927 to 1.15) and step (0.2 m, out to 1.927); three windows 1.15–2.0 m up (were 1.2–2.0) and the doorway, each edge within 35 cm of the old openings |
+
+  Paints read off the Meshy colour maps: white `#d9d9d6`, rusty blue `#3f8fcf` (rust 0.6), rusty red `#8a3236` (0.65),
+  old blue `#6f8ea3` (0.95), oxide red `#97372b` (0.35).
+- **Budgets:** the container kind 4200 / 900 / 120 triangles and its own byte cap (`budgets.maxBytesByKind`, 320 KB;
+  the long corrugated walls). The five that play the Meshy props: 3.05 MB → 1.00 MB (591–646 KB each, 6,900–7,000
+  triangles, a 1024 px map and a normal map; now 150–234 KB, 1,500–2,800 triangles, no texture of their own).
+- **Not containers, left as they are** (the pack's other pieces): Army Crate, Wooden Crate, Wooden Crate (Cube), Low
+  Wooden Crate, Crate Stack, Sci-Fi Cargo Crate, Yellow Gantry Crane, IBC Tank.
+- **Files kept:** the Meshy container files stay in the build: MapMaker opens maps as made, and Concrete Annex, Iron
+  Compound, Iron Maw, Runway Nine and Saltmarsh Harbor (28 placements) still name them until Replace all moves them.
+- **Pictures:** `node tools/content/kit-container-pictures.mjs <url> <out>` (the lineup's `view`): each Meshy prop
+  beside its family from 1 m, both ends and 20 m (`docs/pictures/kit-containers-*.jpg`).
+
 #### Doors as props (the dormitory's Oak Door)
 
 A door that never opens is a prop, not a door entity: no logic, nothing each tick, so a hall of 140 rooms costs what
