@@ -202,6 +202,18 @@ LOD level for placed props (merged instances) and for instanced copies (a
 crowd's held guns, pickups); the first-person gun, a plain copy, always draws
 full detail.
 
+**Close-up props (owner, 2026-12-13).** Props a player stands at are on the hero tier with their maps sized by how
+close they are seen, not on the default prop budget: the resupply Weapons Cache (`weapons_cache`, the Ammo Box in play;
+`surface: rebake` from the full download with `bakeSize` and `textureSize` 2048, `normalSize` 1024, 15.0k triangles,
+`lod: [0.25, 15]`, 1.60 MB) and the walk-over pickups in content/guns.json (`pickups/ammo_cache.glb`, the eight typed
+`pickups/ammo_<type>_box.glb`, `pickups/health_large.glb`, `guns/medkit.glb`: `textureSize` 1024, `normalSize` 512,
+8-14k triangles, `lod: [0.25, 12]`). Before, the cache was a 5.5k-triangle, 512 px rebake whose stencilled lettering
+smeared. An owner's Meshy remesh of the cache (15k triangles, its own 4096 px maps, imported with `meshSurface:
+texture`) was tried against the 2048 px rebake: the rebake from the full download kept the lettering and panel
+lines crisper (its charts spend the map on what shows; the remesh's own charts, shrunk to 2048, came out softer), so
+the rebake ships (pictures `docs/pictures/closeup-hero-*.jpg`). The texel density rule for the rest, and an audit of
+every Meshy-derived prop, are in [PROP_QUALITY.md](PROP_QUALITY.md).
+
 **Cockpit interiors.** A Meshy entry in `content/guns.json` may carry
 `interior: { out, label, box, triangles, maxError, textureSize, normalSize,
 budget }`: `prepare-guns.mjs` builds the body, then a second GLB from the same

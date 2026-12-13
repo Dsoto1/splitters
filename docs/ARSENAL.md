@@ -145,7 +145,7 @@ whoever destroyed it. Tanks refill their cannon pulled up beside a placed crate
 **Ammo pickups.** Typed boxes (Light, Rifle, Shells, Sniper, Explosives,
 Energy Cells, Fuel, Chem; colour-coded, owner 2026-11-28: the Universal Tactical Ammo Box for rifle, explosives,
 cells, fuel and chem, the Universal Cardstock Ammo Box for light rounds, shells and sniper rounds, each built in its
-ammo's colour over its own shading (prepare-guns.mjs `shade`: the printing, band and wear kept), one model a type, `pickups/ammo_<type>_box.glb`; the code-built striped box only while
+ammo's colour over its own shading (prepare-guns.mjs `shade`: the printing, band and wear kept), one model a type, `pickups/ammo_<type>_box.glb` (hero tier since 2026-12-13: 1024 px, the tactical box 13.5-13.9k triangles, the cardstock one 8k, a quarter from 12 m; CONTENT_PIPELINE.md, "Close-up props"); the code-built striped box only while
 one loads) fill every weapon of that type
 with a full pickup; Explosives also refill underbarrel grenades. (A random
 pickup that rolls the general Ammo Box stays a walk-over pickup: half a pickup
@@ -471,8 +471,8 @@ only the model, its holds and its muzzle changed, the old model kept as the fall
 | Singularity Cannon | Singularity Cannon | 14k triangles (2.8k from 12 m) for everyone; your own hands a finer cut, 60k (`heldTriangles`, `heldMaxError` 0.004) at 1024/2048 px; its purple core lit (`glow`, now on the held tiers too) | top rail with flush nubs, no sight of its own (`hasSight` false): a red dot by default, holographic allowed, on the rail (`mount` set by hand: the tool's pick was the stock) |
 | Modular Classic RPG | Blast Rockets, Guided Rocket | 12k / 2.4k; held 50k | its leaf sights are not fitted: launchers still aim over the tube (content/optics.json `none`) |
 | Steampunk Claw Grapple Gun, Loaded and Unloaded; Deployed Grapple Hook | Grapple Hook (now held as a long gun) | 10k / 2k; held 30k, both poses; the claw 4k | none (a tool) |
-| Tactical Combat Medkit | Medkit, Medi-Beam, small health pickup | 7.4k, 1024 px; red crosses recoloured green (owner, 2026-11-03) | — |
-| Weapons Ammo Cache | the Ammo Box pickup (the general one) | 7.5k, its stencilled lettering painted out | — |
+| Tactical Combat Medkit | Medkit, Medi-Beam, small health pickup | 13.5k (3.4k from 12 m; was 7.4k), 1024 px, hero (2026-12-13); red crosses recoloured green (owner, 2026-11-03) | — |
+| Weapons Ammo Cache | the Ammo Box pickup (the general one) | 13.6k (3.4k from 12 m; was 7.5k), 1024 px, hero (2026-12-13), its stencilled lettering painted out | — |
 
 **The grapple's two poses.** The loaded gun (claw in) is `view.model`; from a shot until the grapple can fire again
 (its fire interval) your own first-person gun shows the unloaded one (`view.spent`, built in the loaded one's frame:
