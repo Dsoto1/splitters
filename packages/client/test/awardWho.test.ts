@@ -44,4 +44,15 @@ describe('award highlights (owner, 2026-12-13: you bright green, other humans da
     expect(css).toContain(`.award .aw-tag.you { background: ${c.you}; color: ${c.youText}; }`);
     expect(css).toContain(`.award .aw-tag.human { background: ${c.human}; color: ${c.humanText}; }`);
   });
+
+  it('the scoreboard takes the same highlight (owner, 2026-12-13): rows and tags in these colours', () => {
+    const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+    const c = AWARD_COLOURS;
+    expect(css).toContain(`.sb-row.who-you { background: linear-gradient(90deg, rgba(62, 232, 106, 0.26), rgba(62, 232, 106, 0.1)), var(--surface-1); box-shadow: inset 3px 0 0 ${c.you}; color: ${c.you}; }`);
+    expect(css).toContain(`box-shadow: inset 3px 0 0 ${c.human}; }`);
+    expect(css).toContain(`.sb-tag.you { background: ${c.you}; color: ${c.youText}; }`);
+    expect(css).toContain(`.sb-tag.human { background: ${c.human}; color: ${c.humanText}; }`);
+    // The board's own row colour is the dark surface: the bright green reads on it.
+    expect(contrast(c.you, c.card)).toBeGreaterThanOrEqual(4.5);
+  });
 });

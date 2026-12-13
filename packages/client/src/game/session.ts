@@ -3057,6 +3057,7 @@ export class GameSession {
         for (const o of this.others) o.setModeHud(this.modeHud?.forSeat(o.seat.hud, () => o.slot) ?? null);
         // The end-of-match awards and the revenge and nemesis callouts (every mode: awardsHud.ts).
         this.awardsHud?.dispose();
+        this.hud.localSlots = () => [this.slot, ...this.others.map((o) => o.slot)].filter((s) => s >= 0);
         this.awardsHud = new AwardsHud(this.hud, () => this.slot, () => this.squadHud.current?.id ?? null, () => [this.slot, ...this.others.map((o) => o.slot)].filter((s) => s >= 0), this.opts.portraitOf);
         this.progressScreen?.dispose();
         this.progressScreen = this.opts.career ? new ProgressScreen(document.getElementById('hud') ?? document.body, this.opts.portraitOf) : null;

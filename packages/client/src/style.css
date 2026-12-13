@@ -2009,6 +2009,13 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .sb-row.me { position: sticky; top: calc(var(--sb-row) - 4px); bottom: 0; z-index: 1; background: linear-gradient(90deg, rgba(0, 209, 255, 0.28), rgba(0, 209, 255, 0.12)) , var(--surface-1); box-shadow: inset 3px 0 0 var(--cyan); color: var(--cyan); }
 .sb-ffa .sb-row.me, .sb-coop .sb-row.me { top: 0; }
 .sb-row.me .sb-nm { font-weight: 700; }
+/* You (each split-screen seat) and the other people (owner, 2026-12-13: the awards' highlight, game/awardWho.ts): bright green, darker green, a tag; bots plain. */
+.sb-row.who-you { background: linear-gradient(90deg, rgba(62, 232, 106, 0.26), rgba(62, 232, 106, 0.1)), var(--surface-1); box-shadow: inset 3px 0 0 #3ee86a; color: #3ee86a; }
+.sb-row.who-human { background: linear-gradient(90deg, rgba(31, 132, 67, 0.3), rgba(31, 132, 67, 0.08)); box-shadow: inset 3px 0 0 #1f8443; }
+.sb-tag { flex: none; margin-left: 5px; padding: 0 4px; border-radius: 3px; font: 700 0.62em/1.45 var(--font-display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 0.15em; }
+.sb-tag[hidden] { display: none; }
+.sb-tag.you { background: #3ee86a; color: #06240f; }
+.sb-tag.human { background: #1f8443; color: #ffffff; }
 /* Fireteams (Part 3): a team's rows grouped by squad under a line with its name, its MVP at the end, its points. */
 .sb-squad { display: flex; align-items: baseline; gap: 8px; height: var(--sb-row); padding: 0 8px; line-height: var(--sb-row); background: rgba(255, 179, 71, 0.07); border-bottom: 1px solid var(--line); box-shadow: inset 3px 0 0 rgba(255, 179, 71, 0.45); font: 700 calc(var(--sb-font) - 0.5px) var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 .sb-squad.mine { box-shadow: inset 3px 0 0 var(--orange); background: rgba(255, 179, 71, 0.13); }
