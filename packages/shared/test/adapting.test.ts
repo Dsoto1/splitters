@@ -39,6 +39,7 @@ import {
   setRuleCommand,
   slopeSlab,
   stairCommand,
+  stairOptionsCommand,
   ownEdge,
   stairKindCommand,
   stairLinks,
@@ -159,7 +160,8 @@ describe('roofs from the footprint', () => {
   });
 });
 
-import { buildingDefinition } from '../src/index.ts';
+import { buildingDefinition, stairExits } from '../src/index.ts';
+import { stairArrival } from '../src/editor/building.ts';
 const buildingDefinitionOf = (b: BuildingData) => buildingDefinition('local.t', 'T', b);
 
 describe('fitted stairs', () => {
@@ -202,6 +204,212 @@ describe('fitted stairs', () => {
       }
     });
   }
+  // (v67) Stair options: the other hand, three bays long, open treads with handrails in wood or metal.
+  const optionCases = [
+    { name: 'an L turning left', kind: 'l', bay: [4, 3], options: { turn: 'left' }, socket: 3, exit: [2, 4] },
+    { name: 'a U turning left', kind: 'u', bay: [4, 3], options: { turn: 'left' }, socket: 4, exit: [3, 2] },
+    { name: 'a spiral turning left', kind: 'spiral', bay: [4, 3], options: { turn: 'left' }, socket: 4, exit: [3, 3] },
+    // (In a hall six bays deep, so it arrives straight on past its top: bay (4, 6).)
+    { name: 'a long straight stair', kind: 'straight', bay: [4, 3], options: { long: true }, socket: 3, exit: [4, 6], deep: true },
+    { name: 'a long ramp with handrails', kind: 'ramp', bay: [4, 3], options: { long: true, rails: true }, socket: 3, exit: [4, 6], deep: true },
+    { name: 'an open wooden stair with handrails', kind: 'straight', bay: [4, 3], options: { open: true, rails: true, look: 'wood' }, socket: 2, exit: [4, 5] },
+    // (A side to step off to: a long stair, two bays of flight and a landing in its third, (4, 5); off into (3, 5) or (5, 5).)
+    { name: 'a long stair stepping off to the left', kind: 'straight', bay: [4, 3], options: { long: true, exit: 'left' }, socket: 3, exit: [3, 5], deep: true },
+    { name: 'a long open wooden stair with handrails stepping off to the right', kind: 'straight', bay: [4, 3], options: { long: true, exit: 'right', open: true, rails: true, look: 'wood' }, socket: 3, exit: [5, 5], deep: true },
+    // (Two bays wide: columns 3 and 4, so it steps off into (3, 5) and (4, 5); the long one over three bays into (3, 6).)
+    { name: 'a wide straight stair', kind: 'straight', bay: [3, 3], options: { wide: true }, socket: 4, exit: [4, 5] },
+    { name: 'a wide long open wooden stair with handrails', kind: 'straight', bay: [3, 3], options: { wide: true, long: true, open: true, rails: true, look: 'wood' }, socket: 6, exit: [4, 6], deep: true },
+    { name: 'a wide ramp', kind: 'ramp', bay: [3, 3], options: { wide: true }, socket: 4, exit: [4, 5] },
+    { name: 'an open metal U with handrails', kind: 'u', bay: [3, 3], options: { open: true, rails: true, look: 'metal' }, socket: 4, exit: [4, 2] },
+  ] as const;
+  for (const c of optionCases) {
+    it(`(v67) ${c.name}: its socket and exit, no checks, no coplanar faces; bots climb it and come down`, () => {
+      let doc = hall();
+      if ('deep' in c) {
+        doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 7 }, 0));
+        doc = run(doc, openingCommand(doc, { bay: [3, 2], side: 'S' }, 0, 'door'));
+      }
+      doc = run(doc, stairCommand(doc, c.bay[0], c.bay[1], 0, c.kind, 'N', undefined, { options: c.options }));
+      const b = only(doc);
+      expect(b.def.building.storeys[0]!.stairs![0]).toMatchObject({ kind: c.kind, ...c.options });
+      const link = stairLinks(doc)[0]!;
+      expect(link.bays).toHaveLength(c.socket);
+      expect(link.top.max[1]).toBeCloseTo(STOREY, 2);
+      expect(buildingChecks(b.def.building)).toEqual([]);
+      expect(checkSetPieceDefinition(b.def)).toEqual([]);
+      const map = played(doc);
+      expect(fighting(map)).toEqual([]);
+      const geo = buildMapGeometry(map);
+      const physics = new PhysicsWorld(geo, mapTerrainMesh(map));
+      const nav = NavWorld.build(geo, mapTerrainMesh(map), navLinks(map.entities, physics));
+      const [tx, tz] = mapBayCentre(c.exit[0], c.exit[1]);
+      const up: Vec3 = { x: tx, y: STOREY, z: tz };
+      const door: Vec3 = { x: 10, y: 0, z: 6 };
+      for (const [from, to] of [
+        [door, up],
+        [up, door],
+      ] as const) {
+        const path = nav.findPath(from, to);
+        expect(path?.length, `${c.name} route`).toBeGreaterThan(0);
+        const last = path!.at(-1)!;
+        expect(Math.hypot(last.x - to.x, last.y - to.y, last.z - to.z), `${c.name} reaches`).toBeLessThan(0.5);
+      }
+    });
+  }
+  it('(v67) stepping off to a side comes with the long stair: set together, refused without its bay, gone when the stair is short again', () => {
+    // A hall four bays wide, six deep (2..5 × 2..7); the stair up column 5, against the east wall.
+    let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 7 }, 0));
+    doc = run(doc, openingCommand(doc, { bay: [3, 2], side: 'S' }, 0, 'door'));
+    doc = run(doc, stairCommand(doc, 5, 3, 0, 'straight', 'N'));
+    const stair = () => only(doc).def.building.storeys[0]!.stairs![0]!;
+    // Alone it does nothing (a short stair has no landing bay): refused as no change.
+    expect(stairOptionsCommand(doc, 5, 3, 0, { exit: 'left' })).toMatchObject({ error: 'The stair is like that already' });
+    // To the right is outside the hall.
+    expect(stairOptionsCommand(doc, 5, 3, 0, { long: true, exit: 'right' })).toMatchObject({ error: expect.stringMatching(/stepping off to the right needs the bay right/) });
+    doc = run(doc, stairOptionsCommand(doc, 5, 3, 0, { long: true, exit: 'left' }));
+    expect(stair()).toMatchObject({ long: true, exit: 'left' });
+    const b = only(doc);
+    expect(stairArrival(b.def.building, 0, stair())).toBe(stairExits(stair()).map(([x, y]) => `${x},${y}`)[0]);
+    expect(buildingChecks(b.def.building)).toEqual([]);
+    doc = run(doc, stairOptionsCommand(doc, 5, 3, 0, { long: null }));
+    expect(stair().exit).toBeUndefined();
+    expect(stair().long).toBeUndefined();
+  });
+  it('(v67) a stair made two bays wide takes the column to its right and both bays past its top; refused without them; a wide stair goes straight on', () => {
+    let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 7 }, 0));
+    doc = run(doc, openingCommand(doc, { bay: [3, 2], side: 'S' }, 0, 'door'));
+    doc = run(doc, stairCommand(doc, 5, 3, 0, 'straight', 'N'));
+    // Column 5 is against the east wall: nothing to its right.
+    expect(stairOptionsCommand(doc, 5, 3, 0, { wide: true })).toMatchObject({ error: expect.stringContaining('two bays wide needs all its bays') });
+    let mid = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 7 }, 0));
+    mid = run(mid, openingCommand(mid, { bay: [3, 2], side: 'S' }, 0, 'door'));
+    mid = run(mid, stairCommand(mid, 3, 3, 0, 'straight', 'N'));
+    mid = run(mid, stairOptionsCommand(mid, 3, 3, 0, { long: true, exit: 'left' }));
+    mid = run(mid, stairOptionsCommand(mid, 3, 3, 0, { wide: true }));
+    const s = only(mid).def.building.storeys[0]!.stairs![0]!;
+    expect(s).toMatchObject({ wide: true, long: true });
+    expect(s.exit).toBeUndefined();
+    expect(stairLinks(mid)[0]!.bays.map(([x, y]) => `${x},${y}`)).toEqual(['3,3', '3,4', '3,5', '4,3', '4,4', '4,5']);
+    // The floor above (the building's own bays, from its corner): its six stairwell bays and the two it steps off into.
+    expect([...only(mid).def.building.storeys[1]!.bays].sort()).toEqual(['1,1', '1,2', '1,3', '1,4', '2,1', '2,2', '2,3', '2,4']);
+    expect(buildingChecks(only(mid).def.building)).toEqual([]);
+  });
+  it('a Room dragged over an upper level walls the stair landing\'s open sides: no side of the storey left open', () => {
+    let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 5 }, 0));
+    doc = run(doc, openingCommand(doc, { bay: [3, 2], side: 'S' }, 0, 'door'));
+    doc = run(doc, stairCommand(doc, 5, 3, 0, 'straight', 'N'));
+    const up = () => only(doc).def.building.storeys.find((q) => q.z === 1)!;
+    // The landing alone: its sides are open.
+    expect(Object.values(up().edges ?? {})).toContain('open');
+    doc = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 5, y1: 5 }, 1));
+    expect(buildingsOn(doc)).toHaveLength(1);
+    expect(up().bays.length).toBe(16);
+    expect(Object.values(up().edges ?? {})).not.toContain('open');
+    expect(buildingChecks(only(doc).def.building)).toEqual([]);
+    // A Floor drawn the same way leaves the landing's sides as they were (a terrace).
+    let terrace = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 5 }, 0));
+    terrace = run(terrace, stairCommand(terrace, 5, 3, 0, 'straight', 'N'));
+    terrace = run(terrace, roomCommand(terrace, { x0: 2, y0: 2, x1: 5, y1: 5 }, 1, 'floor'));
+    expect(Object.values(buildingsOn(terrace)[0]!.def.building.storeys.find((q) => q.z === 1)!.edges ?? {})).toContain('open');
+  });
+  it('an outside stair up a wall to a door on the floor above: the upper wall stays, the landing is open, the checks pass, bots climb it into the room', () => {
+    // A house four bays square, two storeys; a metal stair outside its east wall, a door from its landing on Level 1.
+    let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 5 }, 0));
+    doc = run(doc, openingCommand(doc, { bay: [3, 2], side: 'S' }, 0, 'door'));
+    doc = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 5, y1: 5 }, 1));
+    doc = run(doc, stairCommand(doc, 6, 2, 0, 'straight', 'N', undefined, { options: { look: 'metal', open: true, rails: true } }));
+    expect(buildingsOn(doc)).toHaveLength(1);
+    // Before a door: the room upstairs is still walled off from the landing (its wall did not go with the join).
+    const up = () => only(doc).def.building.storeys.find((q) => q.z === 1)!;
+    expect(up().edges).toMatchObject({ '3,0:E': 'wall', '3,1:E': 'wall', '3,2:E': 'wall', '4,2:E': 'open', '4,2:N': 'open' });
+    expect(buildingChecks(only(doc).def.building).map((c) => c.message)).toEqual([expect.stringContaining('Level 1: 16 bays can’t be walked to')]);
+    doc = run(doc, openingCommand(doc, { bay: [5, 4], side: 'E' }, 1, 'door'));
+    const b = only(doc);
+    expect(up().edges).toMatchObject({ '3,0:E': 'wall', '3,1:E': 'wall', '3,2:E': 'door' });
+    expect(buildingChecks(b.def.building)).toEqual([]);
+    expect(checkSetPieceDefinition(b.def)).toEqual([]);
+    const map = played(doc);
+    const geo = buildMapGeometry(map);
+    const physics = new PhysicsWorld(geo, mapTerrainMesh(map));
+    const nav = NavWorld.build(geo, mapTerrainMesh(map), navLinks(map.entities, physics));
+    // From the stair's foot (its first treads, at the building's edge) to the middle of the room upstairs, and back.
+    const [fx, fz] = mapBayCentre(6, 2);
+    const [tx, tz] = mapBayCentre(4, 4);
+    const from: Vec3 = { x: fx, y: 2 * (STOREY / 16), z: fz - 1.2 };
+    const to: Vec3 = { x: tx, y: STOREY, z: tz };
+    const path = nav.findPath(from, to);
+    expect(path?.length).toBeGreaterThan(0);
+    const last = path!.at(-1)!;
+    expect(Math.hypot(last.x - to.x, last.y - to.y, last.z - to.z)).toBeLessThan(0.5);
+  });
+  for (const kind of ['u', 'spiral'] as const) {
+    it(`(v67) a ${kind === 'u' ? 'U' : 'spiral'} stair over the same stair below carries it on up (a stair tower): no checks, bots climb two storeys and come down`, () => {
+      let doc = hall();
+      doc = run(doc, stairCommand(doc, 3, 3, 0, kind, 'N'));
+      // A straight stair can't stand in the stairwell; the same stair, from the same bay, can.
+      expect(stairCommand(doc, 3, 3, 1, 'straight', 'N')).toMatchObject({ error: expect.stringContaining('carries the one below on up') });
+      doc = run(doc, stairCommand(doc, 3, 3, 1, kind, 'N'));
+      const b = only(doc);
+      expect(b.def.building.storeys.map((q) => q.stairs?.length ?? 0)).toEqual([1, 1, 0]);
+      expect(buildingChecks(b.def.building)).toEqual([]);
+      expect(checkSetPieceDefinition(b.def)).toEqual([]);
+      const map = played(doc);
+      expect(fighting(map)).toEqual([]);
+      const geo = buildMapGeometry(map);
+      const physics = new PhysicsWorld(geo, mapTerrainMesh(map));
+      const nav = NavWorld.build(geo, mapTerrainMesh(map), navLinks(map.entities, physics));
+      const top = stairArrival(b.def.building, 1, b.def.building.storeys[1]!.stairs![0]!)!.split(',').map(Number) as [number, number];
+      // (The building's own bays start at the hall's corner, map bay (2, 2).)
+      const [tx, tz] = mapBayCentre(top[0] + 2, top[1] + 2);
+      const up: Vec3 = { x: tx, y: 2 * STOREY, z: tz };
+      const door: Vec3 = { x: 10, y: 0, z: 6 };
+      for (const [from, to] of [
+        [door, up],
+        [up, door],
+      ] as const) {
+        const path = nav.findPath(from, to);
+        expect(path?.length, `${kind} tower route`).toBeGreaterThan(0);
+        const last = path!.at(-1)!;
+        expect(Math.hypot(last.x - to.x, last.y - to.y, last.z - to.z), `${kind} tower reaches`).toBeLessThan(0.5);
+      }
+    });
+  }
+  it('(v67) a stair’s options change on its card: the look in place, the hand and the length move its socket (refused where it won’t fit), one undo step', () => {
+    // A hall five bays wide (2..6 × 2..5), so an L from its middle column fits either hand.
+    let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 6, y1: 5 }, 0));
+    doc = run(doc, openingCommand(doc, { bay: [3, 2], side: 'S' }, 0, 'door'));
+    doc = run(doc, stairCommand(doc, 4, 3, 0, 'l', 'N'));
+    const stair = () => only(doc).def.building.storeys[0]!.stairs![0]!;
+    const well = () => [...only(doc).def.building.storeys[1]!.bays].sort();
+    expect(stair().turn).toBeUndefined();
+    const before = doc;
+    // Wood, open treads, rails: the same bays.
+    const wellBefore = well();
+    doc = run(doc, stairOptionsCommand(doc, 4, 3, 0, { look: 'wood', open: true, rails: true }));
+    expect(stair()).toMatchObject({ look: 'wood', open: true, rails: true });
+    expect(well()).toEqual(wellBefore);
+    // Back to stone: the option is dropped, not stored as a default.
+    doc = run(doc, stairOptionsCommand(doc, 4, 3, 0, { look: null, open: null, rails: null }));
+    expect(doc.setPieceDefs).toEqual(before.setPieceDefs);
+    expect(stairOptionsCommand(doc, 4, 3, 0, { look: null })).toMatchObject({ error: expect.stringContaining('already') });
+    // The other hand: its second flight goes left, it arrives left of its top bay.
+    doc = run(doc, stairOptionsCommand(doc, 4, 3, 0, { turn: 'left' }));
+    expect(stair().turn).toBe('left');
+    expect(stairLinks(doc)[0]!.bays.map(([x, y]) => `${x},${y}`)).toEqual(['4,3', '4,4', '3,4']);
+    expect(buildingChecks(only(doc).def.building)).toEqual([]);
+    // Options a kind doesn't take are left out; a hand that leads out of the building is refused with the reason.
+    expect(stairOptionsCommand(doc, 4, 3, 0, { long: true })).toMatchObject({ error: expect.stringContaining('already') });
+    let edge = hall();
+    edge = run(edge, stairCommand(edge, 2, 3, 0, 'l', 'N'));
+    expect(stairOptionsCommand(edge, 2, 3, 0, { turn: 'left' })).toMatchObject({ error: expect.stringContaining('in the building') });
+    // A straight stair made long takes the third bay; made short again it gives it back.
+    let long = hall();
+    long = run(long, stairCommand(long, 4, 3, 0, 'straight', 'N'));
+    long = run(long, stairOptionsCommand(long, 4, 3, 0, { long: true }));
+    expect(stairLinks(long)[0]!.bays).toHaveLength(3);
+    expect(buildingChecks(only(long).def.building)).toEqual([]);
+    expect(played(long).formatVersion).toBe(MAP_FORMAT_VERSION);
+  });
   it('a flight started against a wall: the Walkable check says so (nothing behind its first step); placed by itself it turns to have room', () => {
     const doc = hall();
     // Bay (4, 2) on the south wall: climbing north its first step is against the wall.
@@ -232,6 +440,87 @@ describe('fitted stairs', () => {
     expect(ownEdge(doc, { bay: [3, 3], side: 'E' }, 0)).toEqual({ bay: [3, 3], side: 'E' });
     // Open ground both sides: as given.
     expect(ownEdge(doc, { bay: [9, 9], side: 'N' }, 0)).toEqual({ bay: [9, 9], side: 'N' });
+  });
+  it('more stairs beside the first: every landing is a floor only, no walls, ceiling or parapet of its own', () => {
+    // (Owner, 2026-12-12: two pairs of stairs in one room; the second stair of each pair walled its landing in.)
+    let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 7, y1: 5 }, 0));
+    doc = run(doc, openingCommand(doc, { bay: [5, 2], side: 'S' }, 0, 'door'));
+    const before = deriveBuilding(only(doc).def.building);
+    const parapets = before.rules.filter((r) => r === 'parapet').length;
+    for (const [x, y] of [[3, 3], [4, 3], [6, 3], [7, 3]] as const) doc = run(doc, stairCommand(doc, x, y, 0, 'straight', 'N'));
+    const b = only(doc).def.building;
+    const d = deriveBuilding(b);
+    const above = (rule: string) => d.parts.filter((p, i) => d.rules[i] === rule && (p as { position: number[] }).position[1]! >= STOREY - 0.6).length;
+    expect(b.storeys.find((s) => s.z === 1)!.bays).toHaveLength(12);
+    expect(above('wall')).toBe(0);
+    expect(above('corner')).toBe(0);
+    // Nothing two storeys up, and the roof's parapet only where it was (less where the landings sit).
+    expect(d.parts.filter((p) => (p as { position: number[] }).position[1]! >= 2 * STOREY - 0.6)).toHaveLength(0);
+    expect(d.rules.filter((r) => r === 'parapet').length).toBeLessThanOrEqual(parapets + 4);
+    expect(buildingChecks(b)).toEqual([]);
+  });
+  it('straight flights side by side, the same way up, join into one wide flight; a lone one, or one turned, keeps its width', () => {
+    // (Owner, 2026-12-12: "those pairs would just join into a wider staircase going up".)
+    const room = () => {
+      const d = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 7, y1: 5 }, 0));
+      return run(d, openingCommand(d, { bay: [5, 2], side: 'S' }, 0, 'door'));
+    };
+    /** The x extent of the stair parts (the flights climb north: x is across them). */
+    const across = (doc: MapDocument) => {
+      const xs = partsOf(only(doc).def.building, 'stair').map((p) => asBox(p)).flatMap((b) => [b.min[0], b.max[0]]);
+      return [Math.min(...xs), Math.max(...xs)].map((v) => +v.toFixed(2));
+    };
+    let one = room();
+    one = run(one, stairCommand(one, 3, 3, 0, 'straight', 'N'));
+    const [a0, a1] = across(one);
+    expect(a1! - a0!).toBeCloseTo(3);
+    let two = run(one, stairCommand(one, 4, 3, 0, 'straight', 'N'));
+    const [b0, b1] = across(two);
+    // Two bays less the half metre left at each outer side: no gap between them.
+    expect(b1! - b0!).toBeCloseTo(7);
+    const treads = partsOf(only(two).def.building, 'stair').map((p) => asBox(p));
+    const line = (a0! + a1!) / 2 + BAY / 2;
+    expect(treads.filter((t) => Math.abs(t.max[0] - line) < 0.01).length).toBe(16);
+    expect(treads.filter((t) => Math.abs(t.min[0] - line) < 0.01).length).toBe(16);
+    expect(fighting(played(two))).toEqual([]);
+    expect(buildingChecks(only(two).def.building)).toEqual([]);
+    // A third makes it three bays wide; the middle one fills its bay.
+    two = run(two, stairCommand(two, 5, 3, 0, 'straight', 'N'));
+    const [c0, c1] = across(two);
+    expect(c1! - c0!).toBeCloseTo(11);
+    // A ramp beside a flight does not join it (another kind), nor does a flight climbing the other way.
+    let mixed = run(one, stairCommand(one, 4, 3, 0, 'ramp', 'N'));
+    expect(across(mixed)[1]! - across(mixed)[0]!).toBeCloseTo(7);
+    expect(partsOf(only(mixed).def.building, 'stair').map((p) => asBox(p)).some((t) => Math.abs(t.max[0] - line) < 0.01 || Math.abs(t.min[0] - line) < 0.01)).toBe(false);
+    mixed = run(one, stairCommand(one, 4, 4, 0, 'straight', 'S'));
+    expect(partsOf(only(mixed).def.building, 'stair').map((p) => asBox(p)).some((t) => Math.abs(t.max[0] - line) < 0.01 || Math.abs(t.min[0] - line) < 0.01)).toBe(false);
+    // Two ramps join, and bots still climb the pair.
+    let ramps = room();
+    ramps = run(ramps, stairCommand(ramps, 3, 3, 0, 'ramp', 'N'));
+    ramps = run(ramps, stairCommand(ramps, 4, 3, 0, 'ramp', 'N'));
+    expect(buildingChecks(only(ramps).def.building)).toEqual([]);
+    expect(fighting(played(ramps))).toEqual([]);
+    // With handrails: one down each outer side, none down the middle of the pair (two rails and four posts each alone,
+    // so the pair has as many parts fewer as one stair's rail and its two posts, twice).
+    const railed = (n: number) => {
+      let d = room();
+      for (let i = 0; i < n; i++) d = run(d, stairCommand(d, 3 + i, 3, 0, 'straight', 'N', undefined, { options: { rails: true } }));
+      return d;
+    };
+    const count = (d: MapDocument) => partsOf(only(d).def.building, 'stair').length;
+    const bare = count(one);
+    const perRail = (count(railed(1)) - bare) / 2;
+    expect(count(railed(2))).toBe(2 * bare + 2 * perRail);
+    expect(fighting(played(railed(2)))).toEqual([]);
+    // A long flight beside a short one stays apart (they end in different bays); two long ones join; a wide one joins
+    // the flight past its second bay.
+    const span = (d: MapDocument) => across(d)[1]! - across(d)[0]!;
+    let long = room();
+    long = run(long, stairCommand(long, 3, 3, 0, 'straight', 'N', undefined, { options: { wide: true } }));
+    expect(span(long)).toBeCloseTo(7);
+    long = run(long, stairCommand(long, 5, 3, 0, 'straight', 'N'));
+    expect(span(long)).toBeCloseTo(11);
+    expect(buildingChecks(only(long).def.building)).toEqual([]);
   });
   it('a kind that can’t arrive where its shape leads is refused, with the reason', () => {
     const doc = hall();

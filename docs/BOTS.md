@@ -131,6 +131,11 @@ bot (its route refreshed every half second) climbed back to that end and dithere
 (Iron Maw's pit ladder: one bot for 111 s). A squad's single file doesn't hold at a ladder (spacing never did: bodies
 don't block each other). A bot going for a pickup whose next leg is a ladder with two or more teammates at its end or
 on it leaves that pickup for 20 s (`ladderBusy`). `tools/bots/ladders.ts` measures waits and crowds per ladder.
+On a ladder's rungs, or at its end with the ladder as the leg ahead (`onSteepLeg`), a bot looks straight the way the
+ladder goes: no glances, pre-aims, corner checks or room clearing (2026-12-11). A ladder takes a body from the ground
+only when it walks in facing it (`LADDER_FACING`, within 60°: docs/GUNPLAY_SPEC.md, "Ladders"), and on the rungs a look
+away climbs back down: a bot checking corners at the foot of Iron Maw's pit ladder turned a full circle on its first
+rungs, and with the facing rule got on and off three times. Now it is climbing 1.4 s sooner than before the rule.
 
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
@@ -357,7 +362,7 @@ handed out (6 Player Bots or more, not Fireteams: `BotPlan.arms`).
 
 | Job | Guns (by category and family, never by id) | What it does |
 | --- | --- | --- |
-| Recon | sniper category; marksman and precision families | plays the sniper's part ("Roles"): high ground first (`highTaste` 1), the sniper's posts, picked for their view over the latest contacts and never within 30 m of a teammate's held spot; holds 15–30 s (a sniper by personality 25–50 s); on its spot it calls out every enemy it sees, not only its target; moves on after shots and kills as snipers do; pushes straight for the enemy's side half as often |
+| Recon | sniper category; marksman and precision families | plays the sniper's part ("Roles"): high ground first (`highTaste` 1), the sniper's posts, picked for their view over the latest contacts and never within 35 m of a teammate's held spot; waits 15–30 s with nothing seen (a sniper by personality 25–50 s), more while it sees enemies ("Pickups, snipers, holding and reading the fight"); on its spot it calls out every enemy it sees, not only its target; moves on after shots and kills as snipers do; pushes straight for the enemy's side half as often |
 | Support | the lmg family; explosive category | in a fight, keeps firing on where an enemy went out of sight for 2.5 s (not with a launcher in hand); out of a squad, with nowhere to go or a goal to hold, now and then (half the times it could) a covered camp spot over the side's latest contacts for 8–16 s, then 30–50 s before the next; pushes a little less |
 | Assault | rifle category | the main push: a little more often (1.15×) straight for the enemy's side |
 | Assault, close quarters | shotgun category; smg family and category; machine pistols | flanks: the left or right lane rather than the middle, and on a push not the cheapest corridor where another is within twice its price |
@@ -379,6 +384,50 @@ handed out (6 Player Bots or more, not Fireteams: `BotPlan.arms`).
 - **Classes on:** a class bot plays its class (`classJob`), at spawn, without the delay or personality: the Marksman
   snipes (recon), Defence holds (Breacher, Bulwark, Mechanic: support), Runner and Shade flank (close quarters), the
   Medic stays with the push (its patient goal, `classes.ts`) and the other Offence classes push (assault).
+
+## Pickups, snipers, holding and reading the fight (December 2026)
+
+The bot review's fixes 4, 5, 9 and 10 (docs/bots/2026-12-11-review.md section 2; built and measured in
+docs/bots/2026-12-11-fixes3.md). Each can be switched off for measuring (`BOT_SWITCHES`, `BOT_OFF=` in bot-report and
+`tools/bots/trace.ts`): `pickupClaims`, `sniperStay`, `engageKeep`, `fightRead`, `quietHunt`. Hysteresis and reading the fight are
+for Player Bots only: a map's NPCs (slots from `NPC_ID_BASE`) fight as their encounter tells them.
+
+- **Pickups claimed per side, with a reach** (fix 4; `bots/pickupClaims.ts`): a bot going for a pickup claims it on
+  its side's board (one per side on the plan, `BotPlan.claims`, set when roles are handed out). At most two of a side
+  go for one pickup (`CLAIMS_PER_PICKUP`); each teammate already going makes it worth 0.55 times as much to the next. A
+  claim is renewed at each decision and lapses 3 s after the last, and is dropped at once when the bot dies or turns to
+  something else. The roam check every 2 s has a reach: 55 m (height counted double), a squad leader 30 m, a member
+  18 m; Arena-style bots none (they time the items). What a bot really needs (`pickupUrgent`: health at half or
+  less, a real gun with only a sidearm, rounds for an empty gun, a power-up) has no reach, and is taken even if
+  claimed full when within 12 m. A bot with no enemy in its sights for 30 s of its life has no reach either
+  (`PICKUP_REACH_QUIET`; claims still apply).
+- **A quiet squad on the enemy's side looks elsewhere** (fix 4's follow-up, `quietHunt`; director.ts
+  `ENEMY_SIDE_NEAR`): a squad whose leader is within 60 m of an enemy spawn, with no contact of its side within 60 m
+  of it in the last 20 s, picks its next goal among regions the side hasn't seen lately, with no push toward the
+  enemy's spawns and none of them as the goal. Without it, once pickups no longer pulled bots across the map, two sides
+  could pass each other and each sit in the other's spawn half (St. Jasper's, 15 minutes: 2 kills a minute from
+  minute 6 on).
+- **Snipers** (fix 5): route coverage (`VantageBoard.lanes`, × 0.8) and height (up to 0.8) were already in the spot
+  score (see "Snipers"). New: ground-level spots at the map's edge are dropped (`offTheEdge`: under 3.5 m over the
+  ground round about, within 8 % of the walkable area's shorter side of its bounds, 6–20 m; a map keeps 8 at least);
+  a side's snipers keep 35 m apart (was 30); and a sniper stays while it pays: on arrival its hold becomes its wait
+  with nothing seen, × 0.6 to 1 by the spot's lanes share; an enemy in sight, or a fresh (3 s) sighting or callout
+  within 0.7 rad of the way the spot faces and within its reach, starts the wait again, up to 90 s on the spot (recon
+  by its gun 50 s). Shots and kills move it on as before.
+- **Hold/engage hysteresis** (fix 9): a bot with an order goal (a CTF defender, an attacker on its way; not a carrier)
+  that loses sight of its target stays in the fight 1.1 s plus up to 0.6 s by how tactical it is (`keepEngaged`): a
+  defender holds the angle where they were; an attacker, half as long and only out of cover, carries on toward its
+  goal at its full pace looking that way. Before, a target
+  slipping in and out of view flipped bots hold → engage → hold within a second about 800 times in a 5-minute CTF.
+- **Reading the fight** (fix 10; design in docs/bots/2026-12-11-fixes3.md section 1): in a fight (a target, or one in
+  the last 3 s) a bot counts at its decisions the enemies in sight, teammates within 20 m, teammates lost near it in
+  the last 8 s and whether its gun is nearly dry; odds = (teammates + 1) / (enemies + half the lost + a half when dry).
+  Outnumbered (2+ enemies, odds 0.5 or worse) a cautious bot (selfPreservation × 0.6 + tacticalAwareness × 0.4 −
+  aggression × 0.3 ≥ 0.3; not berserkers, the reckless, a bot on its way to an objective or a sniper on its spot) that
+  has been hurt or lost someone backs off toward a teammate 8–40 m away on its side of the fight, for 2 s at least. A
+  hurt bot at odds of 2 or better fights on instead of retreating (not a coward, not under 30 % health). A squad member
+  with flanker traits (tacticalAwareness 55+ and teamLoyalty 55 or less, or LONE_WOLF) told where its leader's enemy
+  is goes by a side lane (`laneWaypoint`) half the time.
 
 ## Shooting along a clear line
 
@@ -470,6 +519,12 @@ every map that offers CTF, two seeds of five minutes each (numbers at the end of
   play has begun and roles are handed out; it opens its canopy straight away when well above where it is going, and
   steers for it under the canopy (`BotBrain`, `CombatantView.chute`).
 - **Defenders keep watch** round their flag (radius 9 m) toward the enemy's side (see "Standing still").
+- **Run groups** (mode review fix 3, 2026-12-12; docs/bots/2026-12-12-mode-fixes2-ctf.md): per side, 3 attackers (4 on
+  a team of 12 or more), the ones nearest the enemy flag, run for it as a carrier runs home, noticing only enemies within
+  20 m, by a lane of the group's own (`OrderGoal.lane`), keeping together (one 12 m ahead of the rest drops back to
+  them, unless within 25 m of the flag); with the flags 180 m or more apart they fight their way there instead (`push`,
+  35 m). A fresh group goes when the side hasn't had the enemy flag for 60 s (`CtfRoles.run`). A side with no more
+  attackers than a group has none.
 
 **Measured** (`pnpm bot-report --suite=ctf --seeds=1,2 --seconds=300`: every map that offers CTF, 44 maps, two
 five-minute matches each, the map's own team sizes, all bots; before: main 39056920 with the measuring only; after:
@@ -828,7 +883,12 @@ applies the choice).
   way to a goal takes the health, armour or ammo it needs within its detour (8-20 m by how much it cares for
   objectives).
 - King of the Hill's goal is one to hold (it was pushed, in an earlier try): bots on the hill look into what happens
-  near it, not gunfire across the map, and keep taking cover when shot at.
+  near it, not gunfire across the map, and keep taking cover when shot at. **Since mode fixes 1 (2026-12-12)** the
+  hill has keepers (`KothMode.hillKeepers`): half of a side holding it (at least 2, by slot), all of a side that
+  doesn't. A keeper's goal is pushed and stood on (`OrderGoal.stand`): in a fight it makes for the hill whatever the
+  range and fights from on it (no closing in, backing off or cover off it), and leaves it only for what happens on it
+  or within 1.5 m of its edge (`STAND_NOTICE`). The rest hold round it as before. The hill went from empty 69 % of the
+  time to the numbers in docs/bots/2026-12-12-mode-fixes1.md.
 
 ### Hurt bots retreat (measured, Phase C item 0)
 A bot under its self-preservation share of its health (`BotBrain.hurt`: selfPreservation × 0.6 of full health, 0.8 for
@@ -1376,7 +1436,7 @@ Bots use the two movement moves (docs/GUNPLAY_SPEC.md section 27, "Slide and pee
 players (`bots/brain.ts` `inCover`):
 
 - **Slide into cover.** Sprinting into cover under fire, a bot with the stamina for it (0.3 of the bar) may slide the
-  last 2.6-5.5 m: one try per cover spot, taken 40-80 % of the time by its tactical sense. It holds crouch for the
+  last 3.4-7 m (2.6-5.5 m until 2026-12-11, when the slide grew from 4.6 m to 6 m): one try per cover spot, taken 40-80 % of the time by its tactical sense. It holds crouch for the
   slide, so it lands crouched behind the cover, where the hide phase wants it. A slide the match refuses (no stamina,
   in the air) is just a crouch.
 - **Peek from cover.** Round tall cover, the peek steps out 0.8 m instead of 1.1 m and leans the rest of the way, to the
@@ -1411,6 +1471,9 @@ away high spots … to take calculated shots, some even moving locations after, 
   leaves within a second and takes another spot 1-3 s later, at least 18 m away and not back toward the one before (`relocatePrefer`);
   also when the target it watches has looked straight at it for 1.5 s (spotted), and, as before, when hurt there or
   shot at by someone it can't see (`moves` in bot-report).
+- **Staying while it pays** (December 2026, the review's fix 5): no ground-level spots at the map's edge, 35 m between a
+  side's snipers, and a hold that runs on while it sees enemies or covers their ways (up to 90 s), shorter with nothing
+  seen ("Pickups, snipers, holding and reading the fight").
 
 ## Cover-to-cover advance (Bot AI Phase B)
 
@@ -1539,9 +1602,12 @@ owner's anchors (2026-11-06): Team Deathmatch 4v4 about 40 points in 10 minutes,
   50 for 16, 70 for 32, 80 for 48. The leader's kill rate grows about as √players.
 - **Capture the Flag:** 3 captures as before (the leading team takes 0.1–0.5 a minute), the time by team size as in
   Team Deathmatch.
-- **King of the Hill:** 12 hill seconds a minute of the time: 120 in 10 minutes as before, 180 in 15, 240 in 20 (the
-  leading team holds the hill 5–21 s a minute on the shipped maps: Diamond Park 5–8, St. John's 9–21).
-- Rounds modes (Elimination, Bomb, Hostage Rescue), co-op, Zombies, Fort Wars and Disc Arena keep their own.
+- **King of the Hill:** 20 hill seconds a minute of the time: 200 in 10 minutes, 300 in 15, 400 in 20 (12 a minute
+  until 2026-12-12, when the leading team held the hill 5–21 s a minute; with bots keeping to the hill, mode fixes 1:
+  docs/bots/2026-12-12-mode-fixes1.md, 180 came in 6–8 minutes of a 15-minute match).
+- **Bomb and Hostage Rescue:** first to 4 rounds, the time by team size as in Team Deathmatch; **Elimination:** its 5
+  rounds, the time by team size, rounds of 150 s from 12 a side (mode fixes 1).
+- Co-op, Zombies, Fort Wars and Disc Arena keep their own.
 
 **Measuring.** `pnpm bot-report` prints each match's team scores and its top bot's kills (the `scores:` line, with
 the leading team's points a minute; `teams` and `top` in `--json` rows). It plays with no score limit or time, so a

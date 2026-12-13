@@ -61,6 +61,30 @@ Tested in tools/ci/test/autoland.test.mjs (the decision for every case; QUEUE's 
 - **Exception:** an urgent claim or decision the other lane must see at once may go to main alone (say why in the commit).
 - Not a count of items (the owner's first idea was 10): the other lane reads claims and decisions on main, and hours late is fine where a day late isn't.
 
+## Trains first (owner, 2026-12-12)
+
+"How do we start landing these safely and efficiently?" On 2026-12-12 main went three hours without a landing while ten
+branches waited. Three things cost the time:
+
+- **Trains waited for runners.** Every check run shares the account's runners. Lane B's train (run 48988548270, attempt 1)
+  had jobs waiting 21–56 min to start while 3–4 other check runs ran; a whole run with the runners to itself took 54 min
+  (run 48981077716).
+- **Trains stopped on conflicts.** Each landing changed the same game files (`session.ts`, the split-screen flows), and the
+  other lane's next train stopped on a conflict, twice that day.
+- **One flaky check sank a whole run** (the split-screen pause, a real timing bug: four trains and checks).
+
+So (owner, "recs"):
+
+1. **While a train holds the landing lock, no new check runs start**, in either lane. Checks go between trains; the
+   4-in-flight limit still holds then.
+2. **The lanes take turns with the lock**: one lane's train, then the other's.
+3. **Merged before the turn.** Before its turn a lane merges `origin/main` into each of its branches and runs
+   `pnpm prepush` (and may trial-merge them onto the running train's candidate, which is about to be main), so its train
+   never stops on a conflict.
+4. **The fast lane.** A branch whose green check commit already holds the latest main lands in minutes: the train's code
+   equals the green commit, so CI skips it (lane B's split-screen fix landed this way in 9 minutes). Use it when one
+   branch is ready alone; batch the rest into one train.
+
 ## Trains resolve notes-only conflicts
 
 When a branch's merge into the train's candidate conflicts only in HANDOFF.md and docs/QUEUE.md, the train resolves it (tools/ci/docMerge.mjs): for each conflicting hunk it keeps the candidate's side and adds the lines the branch added there, unless the candidate already has them. That holds when the branch only added lines in that hunk. If the branch changed or removed a line there, it isn't a simple union: the train stops as before, naming the branch and the files, and says the notes need a hand merge. Tested in tools/ci/test/docMerge.test.mjs and the scratch-repository train test.
@@ -71,6 +95,34 @@ The e2e lists too (owner, 2026-11-30): nearly every feature branch adds an e2e f
 - **Then the result is checked:** `node --check` on both files, flowMap.mjs imports, no flow twice in FLOWS or in run.mjs's `flows` table, and every flow the table names is in FLOWS. If that fails, the train stops and says why.
 
 The train's output names every file it resolved. A conflict in any other file (style.css, say) stops it as always. Tested in tools/ci/test/e2eMerge.test.mjs and the scratch-repository train test.
+
+CHANGELOG.md too (owner, 2026-12-11): every branch adds its line at the top of Unreleased, the same pattern, so it is one of the files a train (and Autoland's merge of main's docs) resolves by the notes' rule. One more rule there: a hunk where either side brings a heading is never resolved. That is the case after a version was cut (`## 0.11.0 (date)` now sits under Unreleased): a union would file the branch's line under the released version, so the train stops and the branch's owner merges it by hand (the line goes under Unreleased).
+
+## Versions cut themselves: the Cut version workflow
+
+Owner, 2026-12-11 ("Releases and flakes first"). The weekly rule (CLAUDE.md, "Weekly versions") had no tool, and no version was cut between 0.10.0 (2026-11-17) and that day. `.github/workflows/cut-version.yml` runs on Mondays (14:17 UTC) and from Actions → Cut version → Run workflow (a patch between weeks: choose "patch"; "dry run" only says what it would cut).
+
+```
+node tools/ci/cutVersion.mjs               # the next minor: package.json and CHANGELOG
+node tools/ci/cutVersion.mjs --bump patch
+node tools/ci/cutVersion.mjs --dry-run
+```
+
+**What it does.** From main: `packages/client/package.json` gets the next version, CHANGELOG's Unreleased becomes `## X.Y.Z (date)` under an empty Unreleased, and the menu's picture (`e2e/baselines/menu.png`; the menu shows the version) is made again from that build, the other scenes' pictures left alone. One commit on `wip/release-X.Y.Z`, pushed to `check/release-X.Y.Z` as well, so CI checks it.
+
+**What it never does.** It doesn't touch main, tag or release. The branch lands like any other: on QUEUE's Ready to land list for the next train once its run is green, or alone (`train.mjs --lock --branch check/release-X.Y.Z --holder X`). When main reaches it, CI releases `vX.Y.Z` as for a version cut by hand (tools/ci/client-release.sh). The lead still looks at the menu picture before it lands (CLAUDE.md, "Pictures").
+
+**When it does nothing** (the run's summary says which):
+- main's newest commit has no green CI run (the run fails, so it is seen: run it again once main is green);
+- Unreleased is empty;
+- docs/QUEUE.md has a line starting `Release: hold` (the owner's switch to skip a week; take the line out to release again);
+- `check/release-X.Y.Z` is already there, waiting to land.
+
+**Token.** It pushes the two branches with the `AUTOLAND_TOKEN` secret (below, "Tokens and settings"): a push with `GITHUB_TOKEN` would start no CI run on the check branch. Without the secret it stops before pushing and says so.
+
+A long section is fine for the release page: client-release.sh keeps the first 110,000 characters and links the full list.
+
+Tested in tools/ci/test/cutVersion.test.mjs (the next number, the section, the hold line, a cut of the real files).
 
 ## A change to the e2e runner runs the flows it touches
 
@@ -129,6 +181,8 @@ It reads recent CI runs through `gh api` and counts each check that failed and t
 - **retry**: an e2e flow failed and passed on its own retry in the same job (`E2E_RETRIES=1`; the shard's `e2e-flaky-<i>` artifact and its log's `FLOW x FLAKY` line);
 - **re-run**: a job failed in one attempt of a run and a later attempt of that run succeeded;
 - **same sha**: a run failed and another run for the same commit succeeded.
+
+**Every night in CI too** (owner, 2026-12-11): the nightly run's `flakes` job runs `node tools/ci/flakes.mjs --out flakes-out/FLAKES.md` and puts the list in the run's summary and its `flakes` artifact (kept 14 days), so the list is never days old (on 2026-12-11 the committed page was three days old, and a third of that week's branch check runs had needed a re-run). It writes nothing to the repository (no notes-only push to main); lane A still commits a fresh docs/FLAKES.md with its fix batch. The job never fails the nightly run.
 
 A failed job is named by its log: its e2e flows (`FLOW x FAIL`), else its unit tests (vitest's `FAIL file > test`), else the job. [docs/FLAKES.md](FLAKES.md) lists them most frequent first, with how they flaked, the last run seen and its first failed check. Lane A runs it each day and works the top of the list in its fix batch.
 

@@ -172,8 +172,10 @@ export class Palette {
       }
       this.watchThumb(slot, meta.key);
     }
+    // (Kept as `data-card-tip`, not `data-tip`: the menu's tooltip shows every `data-tip` on the page
+    // (frontend/tooltip.ts), and a card has its own hover card here: two boxes with the same words, one over the other.)
     if (el.title) {
-      el.dataset.tip = el.title;
+      el.dataset.cardTip = el.title;
       el.removeAttribute('title');
     }
     el.setAttribute('aria-label', meta.name);
@@ -206,7 +208,12 @@ export class Palette {
 
   /** Tooltip text of a card (set after registering, e.g. a Style Pack's note on a gameplay piece). */
   setTip(el: HTMLElement, tip: string): void {
-    el.dataset.tip = tip;
+    el.dataset.cardTip = tip;
+  }
+
+  /** A card's tooltip text as it stands. */
+  tipOf(el: HTMLElement): string {
+    return el.dataset.cardTip ?? '';
   }
 
   /** Counts on the group heads; called once everything is registered and after filtering. */
@@ -473,8 +480,9 @@ export class Palette {
     const e = this.entries.get(key);
     if (!e) return;
     const cat = PANE_CATEGORY[e.pane] ?? 'structure';
-    const lines = (e.el.dataset.tip ?? '').split('\n').filter((l, i) => l.trim() && !(i === 0 && l.startsWith(e.name)));
-    const first = (e.el.dataset.tip ?? '').split('\n')[0] ?? '';
+    const text = this.tipOf(e.el);
+    const lines = text.split('\n').filter((l, i) => l.trim() && !(i === 0 && l.startsWith(e.name)));
+    const first = text.split('\n')[0] ?? '';
     // A first tip line "Name: what it does" keeps its explanation.
     if (first.startsWith(`${e.name}:`)) lines.unshift(first.slice(e.name.length + 1).trim());
     this.tip.style.setProperty('--cat', PALETTE_CATEGORIES[cat].color);

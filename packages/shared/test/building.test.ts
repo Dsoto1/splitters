@@ -234,7 +234,7 @@ describe('the Build tool', () => {
     expect(edges()?.['2,0:E']).toBe('open');
     // At a corner where the wall ends it is refused. (Off a building it stands on its own since free building, v62:
     // freeBuilding.test.ts.)
-    expect(openingCommand(doc, { bay: [2, 0], side: 'S' }, 0, 'door', true)).toEqual({ error: expect.stringMatching(/wall must go on/) });
+    expect(openingCommand(doc, { bay: [2, 0], side: 'S' }, 0, 'door', true)).toEqual({ error: expect.stringMatching(/this wall stops here/) });
   });
   it('an opening on an edge inside a room where no wall stands brings its wall: one undo step', () => {
     const doc0 = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 1 }, 0));

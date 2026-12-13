@@ -229,7 +229,7 @@ import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
-import { freezeStaticMaterials, selectLiveCandidates } from './meshSelection.ts';
+import { freezeStaticMaterials, neverChangesMaterial, selectLiveCandidates } from './meshSelection.ts';
 import { fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
@@ -1409,12 +1409,7 @@ export class GameView {
     if (perfOn('meshsel')) {
       selectLiveCandidates(this.scene, perfOn('parkedsel'));
       // The level's and the props' materials frozen once settled (they never change in a match).
-      freezeStaticMaterials(this.scene, (m) => {
-        if (!m.isWorldMatrixFrozen || m.skeleton) return false;
-        let root: { name: string; parent: unknown } = m;
-        while (root.parent) root = root.parent as typeof root;
-        return /^(map_|prop_|static_)/.test(root.name);
-      });
+      freezeStaticMaterials(this.scene, neverChangesMaterial);
     }
     this.scene.clearColor = new Color4(0.52, 0.62, 0.72, 1);
     this.scene.skipPointerMovePicking = true;
@@ -5378,6 +5373,7 @@ export class GameView {
       // A body of this look kept from an avatar that went: back in play at once (it was fitted and sized for this spec).
       kept.ch.root.parent = root;
       kept.ch.root.setEnabled(true);
+      shadowOnlyEnd(kept.ch.root);
       kept.setDormant(false);
       kept.lives++;
       a.fromPool = true;
@@ -5576,6 +5572,8 @@ export class GameView {
    * disposed, and its node tree. A frame that lost several bodies paid for every one (`?perfoff=bodyspread`: so again).
    */
   private retireAvatar(a: Avatar): void {
+    // (Your hidden body, shadow-only: its meshes back on their masks before its character can go into the pool.)
+    this.endShadowSelf(a);
     this.maskAvatar(a, -1);
     if (!perfOn('bodyspread') || this.scene.isDisposed) return this.disposeAvatar(a);
     if (this.fpBody?.a === a) this.dropFpBody();
@@ -5612,6 +5610,7 @@ export class GameView {
   }
 
   private disposeAvatar(a: Avatar): void {
+    this.endShadowSelf(a);
     if (this.fpBody?.a === a) this.dropFpBody();
     a.hitbox?.dispose();
     this.atmosphere.shadowless.delete(a.root);
@@ -5645,6 +5644,8 @@ export class GameView {
       bodyPoolStats.refused++;
       return false;
     }
+    // Never pooled shadow-only (shadowSelf.ts): the next avatar of its look, a bot's too, was drawn without its body.
+    shadowOnlyEnd(anim.ch.root);
     anim.standBy();
     anim.ch.root.parent = null;
     anim.ch.root.setEnabled(false);
@@ -5746,7 +5747,8 @@ export class GameView {
       p.root.rotation.y = now * 0.0015 + p.phase;
       p.root.position.y = p.baseY + Math.sin(now * 0.003 + p.phase) * 0.08;
     }
-    this.pickupBatch?.update();
+    // Far pickups' spin and bob are copied into the batch less often (pickupBatch.ts update): every seat's eye counts.
+    this.pickupBatch?.update(this.eyesNow(), this.lodZoom);
   }
 
   /** Whether a pickup's part (its gun: `_gun`) is drawn now, as a mesh of its own or in the pickups' batch (tests). */

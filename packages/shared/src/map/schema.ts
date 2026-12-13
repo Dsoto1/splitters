@@ -1435,8 +1435,11 @@ export type BuildingEdge = z.infer<typeof BuildingEdge>;
  * Stair kinds. (MapMaker 2b, fitted stairs) each fits a socket of bays: straight, ramp, L and U a 1 × 2-bay socket (the
  * bottom bay and the next in `dir`), spiral and ladder one bay. Where it arrives: straight and ramp straight on past the
  * top, L to the right of the top bay, U back behind the bottom bay, spiral and ladder the bay on its `dir` side.
+ * (v67) `turn: 'left'` mirrors an L, U or spiral; `long` gives a straight stair or ramp a 1 × 3-bay socket.
  */
 export const STAIR_KINDS = ['straight', 'l', 'u', 'spiral', 'ladder', 'ramp'] as const;
+/** (v67) Stair looks besides the default stone. */
+export const STAIR_LOOKS = ['wood', 'metal'] as const;
 export const BuildingStair = z.object({
   kind: z.enum(STAIR_KINDS),
   /** Its bottom bay; a straight stair, ramp, L or U also takes the next bay in `dir` (a 1 × 2 bay socket), a spiral or ladder only this one. */
@@ -1445,6 +1448,20 @@ export const BuildingStair = z.object({
   dir: z.enum(['N', 'E', 'S', 'W']),
   /** Storeys it climbs (one flight each). */
   storeys: z.number().int().min(1).max(8).default(1),
+  /** (v67) An L, U or spiral turning left instead of right (its socket and where it arrives mirrored). */
+  turn: z.literal('left').optional(),
+  /** (v67) A straight stair or ramp over three bays instead of two (shallower). */
+  long: z.literal(true).optional(),
+  /** (v67) A straight stair steps off to this side at its top, from a landing in its top bay (absent: straight on). */
+  exit: z.enum(['left', 'right']).optional(),
+  /** (v67) A straight stair or ramp two bays wide: its flight also takes the column of bays to the right of `dir`. */
+  wide: z.literal(true).optional(),
+  /** (v67) What it is made of (absent: stone). */
+  look: z.enum(STAIR_LOOKS).optional(),
+  /** (v67) Open treads on two stringers instead of a solid block to the floor (flights only). */
+  open: z.literal(true).optional(),
+  /** (v67) Handrails along its flights and landing. */
+  rails: z.literal(true).optional(),
 });
 export type BuildingStair = z.infer<typeof BuildingStair>;
 /**
@@ -1499,6 +1516,13 @@ export const BuildingData = z.object({
    * `rails` (no rails round a stairwell). Absent: every rule on. The corner posts' switch is `posts: "none"`.
    */
   off: z.array(z.enum(ADAPT_RULES)).max(8).optional(),
+  /**
+   * (Format v68; docs/MAPMAKER_BUILD_TOOL.md "Plinth and porch steps") how far its ground floor stands over the ground
+   * outside (m, 0.25 m steps): a solid base under the ground storey from that far below the datum, and steps from every
+   * ground-storey doorway, arch and open side down to it. Its copies' datum is that much over the ground (Snap and the
+   * Fit pad go by the ground at the foot of the steps). Not with a basement. Absent: the floor on the ground, as before.
+   */
+  plinth: z.number().min(0.25).max(1.5).multipleOf(0.25).optional(),
   /** A derived part frozen by hand (phase 2). */
   pins: z.record(z.string().max(64), z.unknown()).optional(),
   /**

@@ -30,9 +30,12 @@ import {
   roomCommand,
   roomInside,
   isBuildNote,
+  shortList,
+  spawnsShutIn,
   wallGhostBoxes,
   wellAt,
   stairCommand,
+  stairOptionKinds,
   wallCommand,
   type BayRect,
   type BuildPart,
@@ -73,6 +76,8 @@ export class BuildTool {
   drag: { bay: [number, number]; edge: MapEdge; level: number } | null = null;
   /** The stair's turn (R): a map side, or undefined to let it point away from the nearest wall. */
   stairDir: Side | undefined;
+  /** (v67) M with an L, U or spiral stair in hand: it turns left instead of right. */
+  stairLeft = false;
   /** (Free building) the part Shift was held with: Erase takes out only that (a floor, a ceiling, a wall). */
   private eraseAs: BuildPart | null = null;
   /** What a click (or the drag's release) would do now. */
@@ -175,7 +180,7 @@ export class BuildTool {
         const free = 'error' in result ? [] : bays.filter(([x, y]) => !buildingAt(doc, x, y, level, lib));
         const what = part === 'roof' ? 'A roof' : 'A ceiling';
         const on = free.length ? [this.freeLine(key, free, level, free.length === bays.length ? `${what} standing on its own (no floor or walls)` : `${what}, ${free.length} bay${free.length === 1 ? '' : 's'} of it over open ground`)] : [`${what} over ${levelName(level)}’s bays (its slab at the storey’s top)`];
-        return { key, label: BUILD_PART_LABELS[part], result, at: { rect }, lines: [this.sizeAt(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out'] };
+        return { key, label: BUILD_PART_LABELS[part], result, at: { rect }, lines: [this.sizeAt(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out', ...(part === 'roof' && !this.drag ? ['A gable, hip or other shape: select the building, then Roof on its card'] : [])] };
       }
       case 'opening': {
         // Near a bay corner it goes on the corner (spanning this edge and the next one along), else the edge's middle.
@@ -193,8 +198,9 @@ export class BuildTool {
       }
       case 'stair': {
         const inPlace = this.app.inPlace ?? undefined;
-        const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${this.app.history.revision}|${inPlace}`;
-        const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib, { inPlace }));
+        const left = this.stairLeft && stairOptionKinds(t.stair).turn;
+        const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${left}|${this.app.history.revision}|${inPlace}`;
+        const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib, { inPlace, options: left ? { turn: 'left' } : undefined }));
         const done = 'error' in result ? null : (result as unknown as { dir: Side; landing: 'new' | 'joins'; free?: boolean; blocked?: boolean });
         // Its first step against a wall or the building's edge: said before the click, not only in the building's checks.
         const stuck = done?.blocked ? ['⚠ Nothing behind its first step to step on from (a wall, or the building’s edge): turn it (R) or start it a bay further in'] : [];
@@ -203,7 +209,7 @@ export class BuildTool {
         const above = !done ? [] : done.landing === 'new' ? [`A landing floor on ${levelName(level + 1)} (no walls or roof): draw the rest with Room or Floor`] : [`Arrives on ${levelName(level + 1)}’s floor (its stairwell opened)`];
         // (Free building) on open ground it stands on a small floor of its own.
         const alone = done?.free ? ['On open ground: it stands on a small floor of its own'] : [];
-        return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...alone, ...above, ...stuck, 'Click to build · R turns it'] };
+        return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...(stairOptionKinds(t.stair).turn ? [`Turns ${left ? 'left' : 'right'}`] : []), ...alone, ...above, ...stuck, `Click to build · R turns it${stairOptionKinds(t.stair).turn ? ' · M turns it the other hand' : ''} · its look, treads and rails: the building’s card`] };
       }
       case 'post': {
         // (v63) On the bay corner nearest the pointer; on open ground in the bay the pointer is in.
@@ -331,12 +337,18 @@ export class BuildTool {
     marks.setPreview(`${a.key}|${ok}`, previewOutline(a.at), level * this.app.doc.classicStructure.levelHeight, ok, this.app.view.ground ?? null);
   }
 
-  private previewBoxes(a: BuildAction): WorldBox[] {
-    if ('error' in a.result) return [];
+  /** What the action adds, as played, worked out once for it: its ghost, and the spawn points it would shut in. */
+  private addedMemo: { key: string; ghost: WorldBox[]; shut: string[] } | null = null;
+  private added(a: BuildAction): { ghost: WorldBox[]; shut: string[] } {
+    if ('error' in a.result) return { ghost: [], shut: [] };
+    if (this.addedMemo?.key === a.key) return this.addedMemo;
     const doc = this.app.doc;
     const after = applyCommand(doc, a.result.command);
     const p = after.setPieces?.find((s) => s.id === (a.result as { placement: string }).placement);
-    if (!p) return [];
+    if (!p) {
+      this.addedMemo = { key: a.key, ghost: [], shut: [] };
+      return this.addedMemo;
+    }
     // The one building, alone, as played: its parts' boxes, a little above where they go so they show over the map's.
     const boxesOf = (d: MapDocument, ids: ReadonlySet<string>) => {
       const single: MapDocument = { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, entities: [], setPieces: (d.setPieces ?? []).filter((s) => ids.has(s.id)), terrain: null };
@@ -350,7 +362,22 @@ export class BuildTool {
     const there = new Set(boxesOf(doc, touched).map(key));
     const added = now.filter((b) => !there.has(key(b)));
     // A Wall's ghost is the wall alone (and its posts), on its edges: not the building's parts it redraws elsewhere.
-    return this.tool?.part === 'wall' && a.at.edges?.length ? wallGhostBoxes(added, a.at.edges, this.app.level, doc.classicStructure.levelHeight) : added;
+    const ghost = this.tool?.part === 'wall' && a.at.edges?.length ? wallGhostBoxes(added, a.at.edges, this.app.level, doc.classicStructure.levelHeight) : added;
+    // A spawn point the new walls, posts or steps would stand in (said before the click, and after it: commit).
+    const shut = spawnsShutIn(doc, added);
+    this.addedMemo = { key: a.key, ghost, shut };
+    return this.addedMemo;
+  }
+
+  private previewBoxes(a: BuildAction): WorldBox[] {
+    return this.added(a).ghost;
+  }
+
+  /** The spawn points the action would shut inside what it builds: how many, and their outliner names ("Spawn 1 and Spawn 2"). */
+  private shutIn(a: BuildAction): { n: number; names: string } {
+    // (Erase adds nothing; a refusal builds nothing.)
+    const ids = 'error' in a.result || this.tool?.part === 'erase' ? [] : this.added(a).shut;
+    return { n: ids.length, names: shortList(ids.map((id) => this.app.checks.nameOf(id))) };
   }
 
   /** A rectangle's size in bays and metres and its bays by name ("4 × 3 bays · 16 × 12 m · C4 to E7"). */
@@ -360,13 +387,15 @@ export class BuildTool {
   }
 
   /** The hover card's lines. */
-  card(): { title: string; lines: string[]; bad: string | null; tone: string } | null {
+  card(): { title: string; lines: string[]; bad: string | null; warn?: string; tone: string } | null {
     const a = this.action;
     if (!a) return null;
     // A note (nothing to do here, not a refusal): an ℹ line in the card's own tone, not in red.
     if (isBuildNote(a.result) && 'error' in a.result) return { title: a.label, lines: [...a.lines.slice(0, -1), `ℹ ${a.result.error}`], bad: null, tone: 'place' };
     const bad = 'error' in a.result ? a.result.error : null;
-    return { title: a.label, lines: a.lines, bad, tone: bad ? 'bad' : this.tool?.part === 'erase' ? 'erase' : 'place' };
+    // A spawn point in what it builds: said in amber before the click (it still builds: the spawn can be moved after).
+    const shut = this.shutIn(a);
+    return { title: a.label, lines: a.lines, bad, ...(shut.n ? { warn: `${shut.names} would be inside it: whoever spawns there can’t move` } : {}), tone: bad ? 'bad' : this.tool?.part === 'erase' ? 'erase' : 'place' };
   }
 
   /** A press on the view with the Build tool: Room, Floor and Wall start a drag; the others act at once. */
@@ -416,10 +445,25 @@ export class BuildTool {
     if (!a) return;
     // A note (a Room inside a building where the floor is all there): the click does nothing, no undo step.
     if (isBuildNote(a.result)) return;
+    // (Worked out before the edit: afterwards the map already has what the action adds.)
+    const shut = this.shutIn(a);
     if (this.app.run(a.label, 'error' in a.result ? a.result : a.result.command)) {
+      // A spawn point now stands in what was built (the house walkthrough: nothing said so until Validation did).
+      if (shut.n) this.app.toast(`${shut.names} ${shut.n > 1 ? 'are' : 'is'} now inside something solid: whoever spawns there can’t move. Move ${shut.n > 1 ? 'them' : 'it'}, or undo (Ctrl+Z)`, true);
       // The new building selected? No: the Build tool stays in hand, the next part goes on.
       this.app.hover.updateHover();
     }
+  }
+
+  /** (v67) M with an L, U or spiral stair in hand: the other hand. False when no such stair is in hand (M mirrors the selection). */
+  mirror(): boolean {
+    const t = this.tool;
+    if (!t || t.part !== 'stair' || !stairOptionKinds(t.stair).turn) return false;
+    this.stairLeft = !this.stairLeft;
+    this.app.toast(`Stair turns ${this.stairLeft ? 'left' : 'right'}`);
+    this.update();
+    this.app.hover.updateHover();
+    return true;
   }
 
   /** R with a stair in hand: the next way round. */
