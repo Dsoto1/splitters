@@ -442,7 +442,8 @@ async function measureSeats(id, ctx, page, errors) {
       const keep = (m, _me, ss) => {
         for (const s of ss) {
           const c = m.slots[s];
-          if (c) c.health = 100;
+          // (Invulnerable too, as `?test=1&god=1` makes the first player: a blast's one hit otherwise still kills.)
+          if (c) Object.assign(c, { health: 100, invulnerable: true });
         }
         return 0;
       };
