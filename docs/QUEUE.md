@@ -71,7 +71,7 @@ Everything else keeps its place below these.
 - **Owner, 2026-12-13 (lane B):** the favicon is the owner's to ship. **Split screen 3 and 4 players parked** until two players is finished and optimised (and the rest of the game); the core-feel pass is to be finished. Weapon attachments (camos, stocks, charms, scope) wait until every weapon is in the game, looking and sounding good. Controller aim-slowdown strength: an easy win, next small piece. The futuristic tortoise (Hank Shelton's variant) is next for characters.
 - **Owner, 2026-12-13, CTF (lane B, `wip/mode-fixes-6-ctf`, next mode piece):** (1) the tie-break, the lead's recommendation: still level after overtime, the team that carried the enemy flag longest wins, then most kills, a draw only if all three are level; (2) **carrier armour** ("i like carrier armour (25-50% armour?)"): the flag carrier takes 25-50 % less damage while carrying, the value chosen by bot matches within that range. Rules only; map needs stay notes on the maps' lines.
 - Landed 2026-12-13 (d5092adbcc): `wip/mode-fixes-4-ctf` (CTF overtime; no spawn within 20 m of the own flag; carrier report rides with it), `wip/split-screen-2n`, `wip/split-screen-2o`.
-- Checking: `check/favicon` (the owner's favicon and app icons), `wip/pipeline-20261213` (the owner's pipeline thread's three branches in one: shorter re-checks, perf gate retry, the Train timer; `claude/` branches can't ride a train) next.
+- Checking: `wip/pipeline-20261213` (the owner's pipeline thread's three branches in one: shorter re-checks, perf gate retry, the Train timer; `claude/` branches can't ride a train) next.
 - `wip/fix-starthere-facing` (lane B's core-feel session): MapMaker's Play from here and respawns keep their facing (a stale input set yaw and pitch to 0; FLAKES line 26). Lands before `wip/core-feel-easy-start` and `wip/stj-pool-chapel`, which made that race near-certain in their runs.
 - Split screen 2p to 2s, built (the split-screen session): checks one at a time between trains.
 - `wip/core-feel-gun-tuning`: green but off Ready to land until the owner has tried its build (decision 5).
@@ -87,6 +87,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `claude/project-thread-8cboex` · abbb5cecf · 48944687151 (the owner's "Pipeline improvements and efficiency" project thread; owner 2026-12-12: "Ok" to a check branch and the trains, no pull request. CI: shorter re-checks: a change to `e2e/run.mjs` runs the flows it touches; a push after a red check run keeps the e2e flows that passed there; the plan job's light checkout, 12 s instead of 51 s. Green on `check/ci-rechecks`, attempt 1, every job, the full suite; after it only docs on the branch. Claims `.github/workflows/ci.yml` (plan job), `tools/ci/select.mjs`, `e2e/flowMap.mjs` (one option, two exports); its HANDOFF section "CI: shorter re-checks" and docs/PROCESS.md come with it)
+- `wip/favicon` · 1b2e803cf9 · 49113678371 (the owner's favicon and app icons, owner 2026-12-13: "yes the favicon is mine to ship")
 - `wip/core-feel-easy-start` · 9a58fa806 · 49067129889 (core-feel decision 11a, a new player's first three matches against Easy bots, and 17a, Story's stages count too; owner 2026-12-11 and 2026-12-13)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
