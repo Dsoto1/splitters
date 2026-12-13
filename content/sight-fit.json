@@ -8,6 +8,9 @@
     "core.pistol": { "rear": [0, 0.0621, -0.086], "front": [0, 0.0621, 0.088], "reason": "the Glock's two sight nubs stand at the ends of its slide-top rail: the tool read the front one's hood low, inside the slide; the line rests on both nubs' tops" }
   },
   "excluded": {
+    "core.laser_cutter": "its own reflex sight on the top rail is its only sight, with no posts: aims through it, its window in content/optics.json",
+    "core.flechette_launcher": "its rear flip-up stands at the back of the top rail over the stock (rear-on-stock): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand",
+    "core.net_scattergun": "its rail's front and rear blocks stand over the receiver and the muzzle band higher than a sight line along the barrel (blocked): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand",
     "core.arena_disc": "aims through its holographic sight (content/optics.json): the disc crossbow's low rail nubs are not offered as a sight (weapon replacements batch 4)",
     "core.goo_gun": "aims through its red dot (content/optics.json): the Pink Bubble Blaster model's rail nubs are not offered as a sight (weapon replacements batch 4; the model the Goo Gun's since 2026-12-02)",
     "core.jungle_carbine": "its carry-handle rear sight and the front post's ears block the line the fit looks along (blocked): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)",

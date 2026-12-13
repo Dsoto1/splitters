@@ -22,6 +22,7 @@ export const SIGHT_FITS: Readonly<Record<string, SightFit>> = {
   'core.amarillo': { eye: [0.00004, 0.1214, -0.52], rear: [0.00004, 0.11802, -0.1456], front: [0.00004, 0.11509, 0.178], kind: 'post' },
   'core.apc9': { eye: [0.00095, 0.13125, -0.51], rear: [0.00048, 0.12826, -0.0932], front: [0.00008, 0.12576, 0.2548], kind: 'notch' },
   'core.auto_shotgun': { eye: [0, 0.11128, -0.69], rear: [0, 0.10969, -0.1348], front: [0, 0.108, 0.455], kind: 'post', corrected: true },
+  'core.blunderbuss': { eye: [-0.00128, 0.06629, -0.575], rear: [-0.00073, 0.07412, -0.0494], front: [-0.00033, 0.0798, 0.3322], kind: 'post' },
   'core.bubble_blaster': { eye: [0, 0.126, -0.625], rear: [0, 0.126, -0.165], front: [0, 0.126, 0.195], kind: 'post', corrected: true },
   'core.burst_rifle': { eye: [-0.00022, 0.14174, -0.63], rear: [-0.00002, 0.13737, -0.14], front: [0.00018, 0.13306, 0.344], kind: 'notch' },
   'core.compact_carbine': { eye: [0.00101, 0.14998, -0.53], rear: [-0.00012, 0.12765, 0.0952], front: [-0.00052, 0.11973, 0.3168], kind: 'post' },
@@ -34,6 +35,7 @@ export const SIGHT_FITS: Readonly<Record<string, SightFit>> = {
   'core.gilded_pistol': { eye: [0.00028, 0.05193, -0.42], rear: [0.00003, 0.0517, -0.0628], front: [-0.00007, 0.05161, 0.0788], kind: 'notch' },
   'core.hand_cannon': { eye: [-0.00002, 0.06907, -0.42], rear: [-0.00002, 0.06714, -0.113], front: [-0.00002, 0.06564, 0.1266], kind: 'post' },
   'core.heart_taser': { eye: [-0.0002, 0.07877, -0.42], rear: [-0.0002, 0.07071, 0.0304], front: [-0.0002, 0.06883, 0.1356], kind: 'post' },
+  'core.hunting_rifle': { eye: [-0.01306, 0.08943, -0.75], rear: [-0.01306, 0.09025, -0.142], front: [-0.01306, 0.09117, 0.532], kind: 'post' },
   'core.laser_blaster': { eye: [-0.00002, 0.10054, -0.42], rear: [-0.00002, 0.09689, -0.091], front: [-0.00002, 0.095, 0.0794], kind: 'post' },
   'core.launcher': { eye: [0.00003, 0.10546, -0.625], rear: [0.00003, 0.11571, -0.095], front: [0.00003, 0.12507, 0.389], kind: 'post' },
   'core.m1_garand': { eye: [-0.01417, 0.1123, -0.75], rear: [-0.0145, 0.10899, -0.1844], front: [-0.0149, 0.105, 0.4984], kind: 'post' },
@@ -43,6 +45,7 @@ export const SIGHT_FITS: Readonly<Record<string, SightFit>> = {
   'core.pistol': { eye: [0, 0.0621, -0.42], rear: [0, 0.0621, -0.086], front: [0, 0.0621, 0.088], kind: 'post', corrected: true },
   'core.pulse_pistol': { eye: [-0.0002, 0.07997, -0.42], rear: [-0.00004, 0.07256, -0.0968], front: [0.00006, 0.06809, 0.098], kind: 'notch' },
   'core.revolver': { eye: [-0.00004, 0.07159, -0.42], rear: [-0.00004, 0.07364, -0.0708], front: [-0.00004, 0.07499, 0.1588], kind: 'post' },
+  'core.revolving_rifle': { eye: [0.00003, 0.11135, -0.75], rear: [0.00003, 0.10573, -0.1836], front: [0.00003, 0.09885, 0.51], kind: 'post' },
   'core.rifle': { eye: [-0.00976, 0.14044, -0.64], rear: [-0.00998, 0.12872, 0.0784], front: [-0.01008, 0.1235, 0.398], kind: 'notch' },
   'core.rockets': { eye: [-0.16, 0.1, -0.75], rear: [-0.16, 0.1, -0.14], front: [-0.16, 0.1, 0.3], kind: 'post', corrected: true },
   'core.runebreaker': { eye: [-0.01138, 0.15197, -0.7], rear: [-0.01138, 0.15075, 0.0288], front: [-0.01138, 0.15001, 0.468], kind: 'post' },
@@ -55,6 +58,7 @@ export const SIGHT_FITS: Readonly<Record<string, SightFit>> = {
 
 /** The weapons without a sight fit, and why (they keep the placement they had: view.ts). */
 export const SIGHT_EXCLUDED: Readonly<Record<string, string>> = {
+  'core.anti_materiel': 'scope: the view is the scope overlay, the gun is hidden',
   'core.arc_caster': 'no iron sights: its own scope tube stands on its top: aims through the tube, its window in content/optics.json',
   'core.arena_disc': 'aims through its holographic sight (content/optics.json): the disc crossbow\'s low rail nubs are not offered as a sight (weapon replacements batch 4)',
   'core.baseball_bat': 'melee or a tool: no aiming down sights',
@@ -66,6 +70,7 @@ export const SIGHT_EXCLUDED: Readonly<Record<string, string>> = {
   'core.crossbow': 'scope: the view is the scope overlay, the gun is hidden',
   'core.desert_carbine': 'its sights are its own holographic sight and a front post with no rear sight: aims through the holographic sight, its window in content/optics.json',
   'core.flak': 'no sights on the model: the heavy flak cannon\'s flat top (aims through its holographic sight, content/optics.json)',
+  'core.flechette_launcher': 'its rear flip-up stands at the back of the top rail over the stock (rear-on-stock): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand',
   'core.gladiator_shield': 'melee or a tool: no aiming down sights',
   'core.gladius': 'melee or a tool: no aiming down sights',
   'core.goo_gun': 'aims through its red dot (content/optics.json): the Pink Bubble Blaster model\'s rail nubs are not offered as a sight (weapon replacements batch 4; the model the Goo Gun\'s since 2026-12-02)',
@@ -76,6 +81,7 @@ export const SIGHT_EXCLUDED: Readonly<Record<string, string>> = {
   'core.jungle_carbine': 'its carry-handle rear sight and the front post\'s ears block the line the fit looks along (blocked): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)',
   'core.katana': 'melee or a tool: no aiming down sights',
   'core.knife': 'melee or a tool: no aiming down sights',
+  'core.laser_cutter': 'its own reflex sight on the top rail is its only sight, with no posts: aims through it, its window in content/optics.json',
   'core.laser_rifle': 'no sights on the model: a flat-topped kit gun',
   'core.lever_action': 'scope: the view is the scope overlay, the gun is hidden',
   'core.lmg': 'a rotary gun held at the hip: the nubs on its top rail stand well above the barrels, not a sight line for them',
@@ -85,6 +91,7 @@ export const SIGHT_EXCLUDED: Readonly<Record<string, string>> = {
   'core.micro_uzi': 'its rear sight sits at the back of the receiver over the folding stock\'s hinge (rear-on-stock): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)',
   'core.mount_mg': 'mounted: never held in the hand',
   'core.mount_rockets': 'mounted: never held in the hand',
+  'core.net_scattergun': 'its rail\'s front and rear blocks stand over the receiver and the muzzle band higher than a sight line along the barrel (blocked): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand',
   'core.nova6': 'scope: the view is the scope overlay, the gun is hidden',
   'core.p90': 'a bullpup: its top rail\'s rear stands over the stock (rear-on-stock): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)',
   'core.plasma': 'a holographic sight stands on its top rail (content/optics.json): the low flip-up nubs at the rail\'s ends are not used',
@@ -102,5 +109,6 @@ export const SIGHT_EXCLUDED: Readonly<Record<string, string>> = {
   'core.speeder_guns': 'mounted: never held in the hand',
   'core.tank_cannon': 'mounted: never held in the hand',
   'core.twin_rifle': 'its own red dot is the only sight, with no posts: aims through it, its window in content/optics.json',
+  'core.vector_ssg': 'scope: the view is the scope overlay, the gun is hidden',
   'core.zulu_shield': 'melee or a tool: no aiming down sights',
 };

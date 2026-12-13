@@ -136,6 +136,14 @@
     { "id": "core.weapon_apc9", "effect": { "kind": "weapon", "weapon": "core.apc9" }, "respawnSeconds": 20 },
     { "id": "core.weapon_jungle_carbine", "effect": { "kind": "weapon", "weapon": "core.jungle_carbine" }, "respawnSeconds": 25 },
     { "id": "core.weapon_m1_garand", "effect": { "kind": "weapon", "weapon": "core.m1_garand" }, "respawnSeconds": 30 },
-    { "id": "core.weapon_squad_rifle", "effect": { "kind": "weapon", "weapon": "core.squad_rifle" }, "respawnSeconds": 30 }
+    { "id": "core.weapon_squad_rifle", "effect": { "kind": "weapon", "weapon": "core.squad_rifle" }, "respawnSeconds": 30 },
+    { "id": "core.weapon_laser_cutter", "effect": { "kind": "weapon", "weapon": "core.laser_cutter" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_flechette_launcher", "effect": { "kind": "weapon", "weapon": "core.flechette_launcher" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_hunting_rifle", "effect": { "kind": "weapon", "weapon": "core.hunting_rifle" }, "respawnSeconds": 30 },
+    { "id": "core.weapon_vector_ssg", "effect": { "kind": "weapon", "weapon": "core.vector_ssg" }, "respawnSeconds": 35 },
+    { "id": "core.weapon_anti_materiel", "effect": { "kind": "weapon", "weapon": "core.anti_materiel" }, "respawnSeconds": 45 },
+    { "id": "core.weapon_revolving_rifle", "effect": { "kind": "weapon", "weapon": "core.revolving_rifle" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_blunderbuss", "effect": { "kind": "weapon", "weapon": "core.blunderbuss" }, "respawnSeconds": 20 },
+    { "id": "core.weapon_net_scattergun", "effect": { "kind": "weapon", "weapon": "core.net_scattergun" }, "respawnSeconds": 25 }
   ]
 }

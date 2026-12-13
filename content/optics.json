@@ -183,6 +183,39 @@
       "default": "reddot",
       "allowed": ["reddot", "holo"],
       "window": { "at": [0, 0.149, -0.192], "half": [0.026, 0.026], "round": true, "lens": [-0.19, 0.03], "reason": "the model's own scope tube (no sights under it): its eyepiece measured across the barrel (x -0.03 to 0.03, y 0.118 to 0.18 at z -0.185), looked through at 1x with a red dot; the tube (z -0.19 to 0.03) is the lens, hidden by the window's clip while aimed" }
+    },
+    "core.laser_cutter": {
+      "hasSight": "optic",
+      "default": "reddot",
+      "allowed": ["reddot", "holo"],
+      "window": { "at": [0, 0.1245, 0.0], "half": [0.019, 0.015], "lens": [0.0, 0.05], "reason": "the model's own reflex sight on its top rail: its frame's opening measured across the barrel from behind (x -0.019 to 0.019, y 0.110 over the rear block to 0.140 under the hood), its glass and hood from z 0 to 0.05" }
+    },
+    "core.flechette_launcher": {
+      "hasSight": false,
+      "default": "reddot",
+      "allowed": ["reddot", "holo", "x2"],
+      "mount": { "at": [0, 0.15, -0.1], "reason": "the launcher's top rail (y 0.150 from z -0.31 to 0.36, a flip-up at each end): the optic over the receiver behind the drum, ahead of the rear flip-up over the stock, close enough to the eye" }
+    },
+    "core.hunting_rifle": { "hasSight": "irons", "default": "irons", "allowed": ["irons"] },
+    "core.vector_ssg": {
+      "hasSight": "irons",
+      "default": "long_scope",
+      "allowed": ["long_scope"],
+      "mount": { "at": [0, 0.095, -0.02], "scale": 1.1, "reason": "the rifle's top rail (y 0.095 from z -0.20 to 0.48, a flip-up at each end): the scope's base on it over the bolt" }
+    },
+    "core.anti_materiel": {
+      "hasSight": "irons",
+      "default": "long_scope",
+      "allowed": ["long_scope"],
+      "mount": { "at": [0, 0.105, -0.12], "scale": 1.2, "reason": "the .50's receiver rail (y 0.105 from z -0.35 to 0.19, a nub at each end): the scope's base on it over the bolt" }
+    },
+    "core.revolving_rifle": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo", "x2"] },
+    "core.blunderbuss": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot"] },
+    "core.net_scattergun": {
+      "hasSight": false,
+      "default": "reddot",
+      "allowed": ["reddot", "holo"],
+      "mount": { "at": [0, 0.092, 0.0], "reason": "the scattergun's top rail (y 0.092 from z -0.20 to 0.45): the optic over the receiver" }
     }
   },
   "none": {

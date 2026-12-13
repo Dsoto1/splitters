@@ -147,4 +147,12 @@ export const CORE_ITEMS: readonly ItemDefinition[] = [
   weapon('core.jungle_carbine', 25, 0.7583333333333334),
   weapon('core.m1_garand', 30, 0.8),
   weapon('core.squad_rifle', 30, 0.8),
+  weapon('core.laser_cutter', 25, 0.7583333333333334),
+  weapon('core.flechette_launcher', 25, 0.7583333333333334),
+  weapon('core.hunting_rifle', 30, 0.8),
+  weapon('core.vector_ssg', 35, 0.8416666666666668),
+  weapon('core.anti_materiel', 45, 0.9),
+  weapon('core.revolving_rifle', 25, 0.7583333333333334),
+  weapon('core.blunderbuss', 20, 0.7166666666666667),
+  weapon('core.net_scattergun', 25, 0.7583333333333334),
 ];
