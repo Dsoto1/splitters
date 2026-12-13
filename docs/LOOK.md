@@ -753,6 +753,12 @@ The owner approved the unused BinBun effects (docs/BINBUN_AUDIT.md, proposals 1 
   (`poison_area_vfx_03`) played as its two-second `oneshot` (it swells in 0.5 s and fades out; content/vfx.json
   `anim`, godotVfx.ts VfxOptions `anim`, the one-shot's `alpha_multiplier` track read), in place of the pink-tinted
   melee hit. Pictures: docs/pictures/binbun-fx-a-goo.jpg.
+- **Fewer, lower bubbles** (owner, 2026-12-11: "goo bubbles fewer and fading lower"): the puddle's bubbles are tuned
+  in content/vfx.json (`tune`: a lasting effect's particle parts by node name, shares of the pack's amount, lifetime
+  and starting speed; godotVfx.ts `ParticleTune`): 10 out at once instead of 24, each living 0.6 of the pack's 4 s and
+  setting off at 0.7 of its speed, so they rise and fade out under half as high (about 1.4 m at most at the Goo Gun's
+  1.6 m zone, from 3.5 m). Nothing brighter or faster: Reduce flashing's calm (0.7 bright, 0.6 speed) is as before.
+  Pictures: docs/pictures/fix-goo-bubbles-before.jpg, -after.jpg.
 - **Acid Blaster and gas grenade.** A toxic zone keeps Poison VFX's cloud where it burst and lays its green area
   (`area.toxic`: `poison_area_vfx_01`) on the floor under it (found once by a ray down: a bubble can burst in the air),
   showing how far it reaches. Its edge is soft and fades into the ground at 5 m, so the reach is marked twice: a thin
@@ -765,8 +771,8 @@ The owner approved the unused BinBun effects (docs/BINBUN_AUDIT.md, proposals 1 
   fire's, a cloud's or an aura's place; the zones left without one are their splat alone, as before.
 - **Reduce flashing.** Ground effects come up dimmer (0.7) and run at 0.6 of their speed (arsenalVisuals.ts
   `GROUND_CALM`); the splash is dimmed and faded in like every small splash.
-- **Cost.** A puddle is two flat 4 m planes and 24 bubbles; ten Goo Guns firing on High is at most 8 puddles drawn
-  (192 bubbles) plus at most 10 minor splashes (16 bubbles each), where it was 8 x 0 and 10 hit flashes. A toxic zone
+- **Cost.** A puddle is two flat 4 m planes and 10 bubbles (24 before the 2026-12-12 tune); ten Goo Guns firing on High is at most 8 puddles drawn
+  (80 bubbles) plus at most 10 minor splashes (16 bubbles each), where it was 8 x 0 and 10 hit flashes. A toxic zone
   is two places (cloud and area: on Low only the nearest zone gets both) and an area's 16 bubbles, plus the faint dome
   and the rim (two in-house meshes).
 
@@ -1068,13 +1074,16 @@ the scenes its moments need:
 | `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 | `flashing6` | | clouds, cloudsun, without uniform buffers (a Mac Chrome user agent) |
-| `flashingSplit` | blast, muzzle, arc, fight, in two views | lowhealth, turns, in two views |
+| `flashingSplit` | blast, muzzle, in two views | |
+| `flashingSplit2` | arc, fight, in two views | |
+| `flashingSplit3` | | lowhealth, turns, in two views |
 
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts
 what moved from its first frame to its last instead.
 
-**Split screen (`flashingSplit`; docs/SPLIT_SCREEN.md, "Reduce flashing").** The same scenes with two players on the
+**Split screen (`flashingSplit`, `flashingSplit2`, `flashingSplit3`: three flows since 2026-12-12, as one it ran 11 to 15
+minutes on CI; docs/SPLIT_SCREEN.md, "Reduce flashing").** The same scenes with two players on the
 page (`&seats=2`): the second stands 0.9 m beside you, looks where you look, holds what you hold and fires when you do,
 and the limits are measured over the whole screen, both views and each player's own HUD layers in their own box
 (`FLASHING_PARTS`' `splitNight` and `splitDay` lists). `turns` is its own moment: the two players hit in turn, five

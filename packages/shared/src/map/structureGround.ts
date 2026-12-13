@@ -49,6 +49,9 @@ export const hasBasement = (def: SetPieceDefinition | undefined): boolean => !!d
 export const shapesGround = (p: Pick<SetPiecePlacement, 'ground'>, def: SetPieceDefinition | undefined): boolean =>
   ((p.ground === 'fit' || p.ground === 'cut') && isBuilt(def)) || hasBasement(def);
 
+/** (v68) How far a building's ground floor stands over the ground outside (its plinth; 0: on the ground). */
+export const plinthOf = (def: Pick<Built, 'building'> | undefined): number => def?.building?.plinth ?? 0;
+
 /** A copy's datum (world y): its level's floor and its lift. */
 export const structureDatum = (p: Pick<SetPiecePlacement, 'z' | 'lift'>): number => p.z * SET_PIECE_GRID.levelHeight + (p.lift ?? 0);
 
@@ -127,13 +130,14 @@ export function snapHeight(t: TerrainData, p: Placed, def: Built, at: 'average' 
     high = Math.max(high, h);
   }
   if (!n) return null;
-  const datum = at === 'lowest' ? low : sum / n;
+  const ground = at === 'lowest' ? low : sum / n;
   // A datum just off a whole level is caught on it: a new map's flat ground lies 0.15 m under Ground (its floors stand
   // on it), and a copy Snapped there belongs on Ground, level with the buildings drawn there (its Fit pad closes the gap).
   // (SET_PIECE_GRID read here, not at load: setPieces.ts and this module import each other.)
   const L = SET_PIECE_GRID.levelHeight;
-  const level = Math.round(datum / L) * L;
-  return { datum: Math.abs(datum - level) <= LEVEL_CATCH ? level + 0 : datum, low, high };
+  const level = Math.round(ground / L) * L;
+  // (v68) A building on a plinth: its datum that much over the ground (its steps come down to it).
+  return { datum: (Math.abs(ground - level) <= LEVEL_CATCH ? level + 0 : ground) + plinthOf(def), low, high };
 }
 
 /** A Snap copy seated on the ground as made (its `seat` kept): the same object when it already sits there. */
@@ -178,7 +182,8 @@ export function structurePad(t: TerrainData, p: Placed & Pick<SetPiecePlacement,
   if (mode !== 'fit' && mode !== 'cut') return out;
   const rects = [...fp.ground, ...fp.basements.flatMap((b) => b.rects)];
   if (!rects.length) return out;
-  const want = Math.floor((datum - STRUCTURE_UNDER - t.baseY) * 100);
+  // (v68: under a plinth the ground is at the foot of its steps.)
+  const want = Math.floor((datum - plinthOf(def) - STRUCTURE_UNDER - t.baseY) * 100);
   const s = t.spacing;
   const reach = mode === 'fit' ? BANK_MAX : 0;
   const x0 = Math.min(...rects.map((r) => r[0])) - reach;
