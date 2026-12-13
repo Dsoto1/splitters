@@ -504,10 +504,11 @@ jobs:
       - if: steps.pw-cache.outputs.cache-hit != 'true'
         run: for i in 1 2 3; do timeout 300 pnpm exec playwright install --with-deps chromium && exit 0; echo "playwright install try $i failed"; sleep 10; done; exit 1
         timeout-minutes: 17
-      # Cached browser: the runner image has its libraries; install them only if it doesn't start.
+      # Cached browser: the runner image has its libraries; install them only if it doesn't start. (The e2e flows run
+      # full Chromium's headless mode, channel 'chromium', not the headless shell: e2e/run.mjs, launchOpts.)
       - if: steps.pw-cache.outputs.cache-hit == 'true'
         run: |
-          node -e "require('playwright').chromium.launch().then((b) => b.close())" && exit 0
+          node -e "require('playwright').chromium.launch({ channel: 'chromium' }).then((b) => b.close())" && exit 0
           for i in 1 2 3; do timeout 300 pnpm exec playwright install-deps chromium && exit 0; echo "playwright install-deps try $i failed"; sleep 10; done; exit 1
         timeout-minutes: 17
       - run: tools/ci/stop-on-failure.sh pnpm e2e
