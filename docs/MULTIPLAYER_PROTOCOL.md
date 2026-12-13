@@ -1012,6 +1012,21 @@ The host decides every barrel; receivers buffer the last few rows of each and dr
 their prediction collider to the newest. An older client draws barrels where they were placed (their explosions still
 arrive as events, in the right place).
 
+## A life's facing (`lf`, 2026-12-13)
+
+A life starts facing the way the host puts it (its spawn, or MapMaker's Play
+from here: `Match.startHere`). The host stamps that with the tick
+(`Combatant.facedAt`) and sends it to the player as `PrivateState.lf`. The
+client takes the life's facing as a snapshot first shows it alive, and from
+its next input on names that life (`PlayerInput.lf`; -1 before its first,
+client game/prediction.ts). The host takes an input's `yaw` and `pitch` only
+when it names the current life (`lf >= facedAt`): inputs made before the
+client saw a respawn would otherwise turn the new life to where the dead view
+looked (and Play from here to yaw 0, pitch 0: the editortools flake, see
+docs/FLAKES.md). Inputs without `lf` (bots, older clients) are taken as
+before; older hosts ignore the field. Optional fields, so `PROTOCOL_VERSION`
+is unchanged.
+
 ## The noticed cue (December 2026)
 
 | Field | Where | |

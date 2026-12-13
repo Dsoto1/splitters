@@ -894,6 +894,39 @@ applies the choice).
   below). Lane B's test (modes.test, the keeper on the hill over 0.9 of a 6 s fight) read 0.73-1.00 over seeds 1-12
   before; 1.00 on every seed and profile since.
 
+### One table (December 2026)
+
+In a fight too, a bot now picks from the same table (`BotBrain.pick`; docs/bots/2026-12-12-choices.md). The rules that
+used to be a fixed list in `decideNow` are weights far above the weighed options and 1 apart, in their old order: a lift
+worth taking 17, hurt in a fight (away) 16, outnumbered (back to a teammate) 15, an enemy in Overdrive close by (away)
+14, a launcher for an enemy vehicle 13, the fight 10, a target out of view a moment on station 9, the while after a
+kill 8. Neither the 0.25 margin nor an easy bot's noise can reorder them (a unit test holds that). An option is only
+worked out while nothing outranks the most it could score, so a settled rule ends the pass.
+
+Three options were added on top (Player Bots with no objective or order of any kind, so Deathmatch and Team Deathmatch
+mostly; `BOT_OFF=moreChoices` plays without them). Objective modes play as before: allowed for a bot holding a place,
+the ambush left King of the Hill's hill empty 12-23 % more (docs/bots/2026-12-12-choices.md, section 3).
+
+- **Press** (in a fight, `pressScore`): close in at full pace, out of cover, on a target that is nearly down (40 health
+  and armour or less), busy (healing, resupplying, frozen) or outnumbered 2 to 1. Scores 9.7 + aggression × 0.5 −
+  selfPreservation × 0.2, + 0.3 nearly down, + 0.3 busy, + 0.2 for each point of odds over 1 (0.4 at most), against the
+  fight's 10.25 (the one it is doing counts the margin). Needs a third of a magazine and half its health. Not for
+  berserkers, bots on a vantage spot, recon guns, launchers, or against vehicles. It ends the moment any other rule
+  takes over (hurt: away, to cover, as any bot) and with the bot's life (`packages/shared/test/botPress.test.ts`).
+- **Ambush** (an enemy slipped away): wait low, watching the place, from cover within 5 m when there is some, for
+  2.5 s + 4 s × caution. Scores 1.85 + caution × 1.2 − pursuitPersistence × 0.4 (+ 0.3 short of ammo), against the
+  chase's 1.6-2.4. Only with the place in view (looked up only when the ambush would win), 6-45 m off, not on a
+  vantage spot, and not for an enemy who has fallen since.
+- **Flank** (an enemy lost 20 m or more off, within 3 s): by a side lane's waypoint, then on to the spot. The chase's
+  score + 0.3, for flankers by their traits who are in no squad, on half of the sightings.
+
+A bot holds the option it is doing as its mark (the margin goes to it; an ambush looks for cover once, as it begins).
+The marks of these three end with what they were for (`BotBrain.endMark`): a press whenever it isn't chosen again, an
+ambush or a flank when a rule cuts it short, all of them with the bot's life.
+
+The gun to hold is weighed every 4 ticks instead of every tick, and at once when the gun in hand, its magazine, the
+guns owned, the target or a vehicle to fight changes (`BOT_OFF=gunCache`: every tick, as before).
+
 ### Hurt bots retreat (measured, Phase C item 0)
 A bot under its self-preservation share of its health (`BotBrain.hurt`: selfPreservation × 0.6 of full health, 0.8 for
 cowards) retreats while it sees an enemy, to health if any is about, else away from the threat (the farthest spawn

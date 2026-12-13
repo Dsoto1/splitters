@@ -60,6 +60,7 @@ export const SHIPPED_PORTRAITS: Readonly<Record<string, string>> = {
   'core.chimpanzee': 'core.chimpanzee.webp?v=6974d504a7',
   'core.churchill': 'core.churchill.webp?v=d9ce9cc83b',
   'core.coachtortoise': 'core.coachtortoise.webp?v=7273fb0f14',
+  'core.coachtortoise_future': 'core.coachtortoise_future.webp?v=7d5f2f4f9e',
   'core.commando': 'core.commando.webp?v=07f61b931d',
   'core.crewalchemist': 'core.crewalchemist.webp?v=eb0054c8f6',
   'core.crewalien': 'core.crewalien.webp?v=6ce4da6312',

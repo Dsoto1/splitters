@@ -33,8 +33,12 @@ export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'edit
 export const FLOWS = [
   'editor', ...EDITOR_UX_FLOWS, 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes',
   'teams', 'colourvision', 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
-  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay',
+  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay',
 ];
+
+/** The runner, and the flow lists its `flows` table spreads by name (tools/ci/runFlows.mjs reads the table). */
+export const RUN_FILE = 'e2e/run.mjs';
+export const FLOW_LISTS = { MAP_FLOWS, CHARACTER_FLOWS, FLASHING_FLOWS, EDITOR_UX_FLOWS };
 
 /** Maps that have a flow of their own, so the tour leaves them out. */
 export const COVERED_MAPS = new Set(['phase0_arena', 'm3_vault', 'm4_outpost', 'sandgate', 'citadel', 'canyon', COVERAGE_MAP, 'test_breakthrough']);
@@ -70,7 +74,7 @@ const MAP_USERS = {
   grand_marquee: ['colourvision'],
   env_showcase: ['environment'],
   st_johns: ['ipad'],
-  iron_compound: ['splitscreen5', 'splitscreen7'],
+  iron_compound: ['splitscreen5', 'splitscreen7', 'splitscreen8'],
 };
 
 /**
@@ -239,10 +243,11 @@ const RULES = [
   [/^packages\/client\/src\/game\/(chatBox|chatMute)\.ts$/, ['chat', 'chathost'], ['client']],
   [/^packages\/client\/src\/game\/deathRecap\.(ts|css)$/, ['pingrecap'], ['client']],
   [/^packages\/client\/src\/game\/matchPreload\.ts$/, ['oneplay'], ['client']],
-  [/^packages\/client\/src\/(seatPad\.ts$|game\/(seatPlayer|seat|couch|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline'], ['client']],
+  [/^packages\/client\/src\/(seatPad\.ts$|game\/(seatPlayer|seat|couch|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline'], ['client']],
   [/^packages\/client\/src\/firstLaunch\.ts$/, ['firstlaunch'], ['client']],
   [/^packages\/client\/src\/game\/rangePicker\.(ts|css)$/, ['armory', 'testrange', 'practicerange'], ['client']],
-  [/^packages\/client\/src\/audio\//, ['offline', 'captions'], ['client']],
+  // (`splitscreen8`: a shared screen's ears, audio/ears.ts: a sound is heard by the nearest local player.)
+  [/^packages\/client\/src\/audio\//, ['offline', 'captions', 'splitscreen8'], ['client']],
   // Layered explosions: which recordings each layer plays (tools/content/explosion-layers.mjs measures and sorts them).
   [/^content\/explosion-layers\.json$/, ['offline'], ['client']],
   [/^tools\/content\/explosion-layers\.mjs$/, [], ['content']],
@@ -318,7 +323,9 @@ const RULES = [
   // Placed props drawn in batches and merged squares, their levels of detail and the fades between them (the flicker
   // check's day scene walks up to a row of shop shelves and away: flashing5's `shelves` and `shelffade`).
   [/^packages\/client\/src\/game\/(propBatches|propFade|propLod|propMerge)\.ts$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(scenarioVisuals|scenarioState|pickupVisuals|propVisuals|canopyVisuals|cityVisuals|creatureAnimator|gait|torsoSurface|minimap|perfProbe|sessionAudio)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(scenarioVisuals|scenarioState|pickupVisuals|propVisuals|canopyVisuals|cityVisuals|creatureAnimator|gait|torsoSurface|minimap|perfProbe)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS], ['client']],
+  // (The match's sounds: as the row above, and a second player's own sounds on a shared screen in `splitscreen8`.)
+  [/^packages\/client\/src\/game\/sessionAudio\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'splitscreen8'], ['client']],
   [/^packages\/client\/src\/(backdrop|borderVisuals|foliage|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
 
   // The server (dedicated server, hub, lobby).
@@ -341,8 +348,10 @@ const MAPMAKER_PERF_PATHS = /^packages\/client\/src\/(editor\/|mapMeshes\.ts|bac
  * `tour`: a full run (nightly, v* tags, Run workflow) that takes the browser map tour; otherwise the tour's parts are
  * left out: the flows a rule maps to the tour get the coverage map's flow instead, and a change to a few maps tours
  * just those maps (`maps`, at most MAX_NAMED_MAPS; more run the parts that hold them).
+ * `runFlows`: the flows a change to e2e/run.mjs touches (tools/ci/runFlows.mjs compares the file before and after;
+ * tools/ci/select.mjs passes it). Without it, as before, a change to the runner runs everything.
  */
-export function selectForPaths(paths, mapIds = [], { tour = false } = {}) {
+export function selectForPaths(paths, mapIds = [], { tour = false, runFlows = null } = {}) {
   const changedMaps = [];
   const flows = new Set();
   const unit = new Set();
@@ -392,6 +401,12 @@ export function selectForPaths(paths, mapIds = [], { tour = false } = {}) {
       full = true;
       unitAll = true;
       reasons.push(`${p}: not a map file the tour knows`);
+      continue;
+    }
+    // The runner: the flows whose own code changed (and the tests of CI's tools), when the caller could tell.
+    if (p === RUN_FILE && Array.isArray(runFlows)) {
+      for (const f of runFlows) flows.add(f);
+      unit.add('tools');
       continue;
     }
     if (characterChange && CONTENT_LEDGERS.test(p)) {
