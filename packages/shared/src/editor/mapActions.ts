@@ -26,6 +26,9 @@ import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
 import { applyBrush, brushCarry, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
 import { applyTerrainRules, commandWithTerrainRules, MAX_TERRAIN_RULES, starterTerrainRules, terrainRuleProblem, type TerrainRule } from '../map/terrainRules.ts';
 import { lakeFlood } from '../map/lakes.ts';
+import { riverUphill } from '../map/rivers.ts';
+import { pathGeometry } from '../map/track.ts';
+import type { MapPath } from '../map/schema.ts';
 import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
@@ -385,6 +388,32 @@ export class MapActions {
     return { id, cells: f.count, depth: Math.round((f.level - f.lowest) * 100) / 100, spills: f.spills };
   }
 
+  /**
+   * A river (map/rivers.ts): a path through `points` ([x, z], downstream) that carves its bed `depth` m deep and
+   * `width` m wide when the map loads and carries the liquid. Refuses a map with no terrain. Returns its id, its
+   * length and how many metres of it are drawn uphill (its water stays level there).
+   */
+  river(points: [number, number][], opts: { width?: number; depth?: number; liquid?: Liquid; style?: MapPath['style'] } = {}): { id: string; length: number; uphill: number } {
+    const t = this.doc.terrain;
+    if (!t) throw new Error('the map has no terrain');
+    if (points.length < 2) throw new Error('a river needs 2 points or more');
+    const paths = this.doc.paths ?? [];
+    let n = paths.length + 1;
+    while (paths.some((p) => p.id === `river_${n}`)) n++;
+    const river: MapPath = {
+      id: `river_${n}`,
+      points: points.map(([x, z]) => [x, 0, z] as [number, number, number]),
+      closed: false,
+      uses: ['river'],
+      width: opts.width ?? 6,
+      style: opts.style ?? 'gravel',
+      lay: true,
+      ...(opts.depth !== undefined || opts.liquid ? { river: { ...(opts.depth !== undefined ? { depth: opts.depth } : {}), ...(opts.liquid ? { liquid: opts.liquid } : {}) } } : {}),
+    } as MapPath;
+    this.run('River', { kind: 'setPaths', before: this.doc.paths ?? null, after: [...paths, river] });
+    return { id: river.id, length: Math.round(pathGeometry(river).length), uphill: Math.round(riverUphill(t, river).reduce((a, u) => a + u.to - u.from, 0)) };
+  }
+
   /** Repaint the map: the terrain's auto-paint rules run on every cell, one undo step. Returns the cells changed. */
   repaint(): number {
     const t = this.doc.terrain;
@@ -639,6 +668,10 @@ export class MapActions {
         const at = need(s.at, 'at') as [number, number];
         const l = this.lake(at[0], at[1], Number(need(s.level, 'level')), (s.liquid as Liquid | undefined) ?? 'water');
         return `lake ${l.id}: ${l.cells} cells, ${l.depth} m deep${l.spills ? ' (reaches the edge of the terrain)' : ''}`;
+      }
+      case 'river': {
+        const r = this.river(need(s.points, 'points') as [number, number][], { width: s.width as number | undefined, depth: s.depth as number | undefined, liquid: s.liquid as Liquid | undefined });
+        return `river ${r.id}: ${r.length} m${r.uphill ? `, ${r.uphill} m of it uphill (its water stays level there)` : ''}`;
       }
       // The Terrain tab's other brushes, pressed, held and let go at each point (one undo step a point).
       case 'raise':

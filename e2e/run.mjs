@@ -11719,6 +11719,31 @@ async function canyonFlow(browser) {
   await page.keyboard.press('Control+z');
   const lakeGone = await lakeDrawn(0);
   check(lakeLow === 16 && lakeHigh === 36 && lakeGone === 'gone', `a lake fills its pit to its level, only the flooded cells drawn, spreads when the level is raised, and undo takes it away (${JSON.stringify({ lakeLow, lakeHigh, lakeGone })})`);
+  // Terrain T5, a river: a path marked River carves its bed in the ground as shown (the map's own ground stays as
+  // made) and carries water down it, drawn (its material ready: it follows the backdrop's sky of the moment); undo
+  // takes the water and the bed away.
+  const riverState = () => page.evaluate(() => {
+    const ed = window.__editor;
+    const v = ed.view;
+    const t = ed.doc.terrain, s = v.shownTerrain;
+    const i = 12 * t.cols + 10;
+    const m = v.scene.meshes.find((x) => x.name === 'edriver_river_e2e_surface' && !x.isDisposed() && x.isEnabled());
+    return { made: t.heights[i], shown: s.heights[i], quads: m ? m.getTotalIndices() / 6 : 0, ready: !!m && !!m.material && m.material.isReady(m) };
+  });
+  const riverBefore = await riverState();
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const z = t.origin[1] + 12 * t.spacing;
+    const river = { id: 'river_e2e', points: [[t.origin[0] + 4 * t.spacing, 0, z], [t.origin[0] + 16 * t.spacing, 0, z]], closed: false, uses: ['river'], width: 6, style: 'gravel', lay: true };
+    ed.run('River', { kind: 'setPaths', before: ed.doc.paths ?? null, after: [...(ed.doc.paths ?? []), river] });
+  });
+  await page.waitForFunction(() => { const m = window.__editor.view.scene.meshes.find((x) => x.name === 'edriver_river_e2e_surface' && !x.isDisposed()); return !!m && !!m.material && m.material.isReady(m); }, null, { timeout: T(8000) }).catch(() => {});
+  const riverMade = await riverState();
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => !window.__editor.view.scene.meshes.some((x) => x.name === 'edriver_river_e2e_surface' && !x.isDisposed() && x.isEnabled()), null, { timeout: T(8000) }).catch(() => {});
+  const riverUndone = await riverState();
+  check(riverBefore.quads === 0 && riverMade.quads > 8 && riverMade.ready && riverMade.made === riverBefore.made && riverMade.shown <= riverBefore.shown - 40 && riverUndone.quads === 0 && riverUndone.shown === riverBefore.shown, `a river carves its bed in the ground as shown, not in the map's own ground, its water drawn down it, and undo takes both away (${JSON.stringify({ before: riverBefore, made: riverMade, undone: riverUndone })})`);
   await page.mouse.move(p.x, p.y);
   await page.keyboard.press('Control+z');
   await setFalloff(100);

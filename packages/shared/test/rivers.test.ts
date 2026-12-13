@@ -1,6 +1,6 @@
 // MapMaker terrain T5 (docs/MAPMAKER_TERRAIN.md): rivers along a path (map format v72).
 import { describe, expect, it } from 'vitest';
-import { MAP_FORMAT_VERSION, MapPath, SWIM_DEPTH, applyBrush, lakeFlood, layPathsIntoTerrain, liquidAt, loadMap, mapLiquids, migrateMapDocument, newMapDocument, newTerrain, riverLine, riverUphill, serializeMap, terrainHeightAt, withPathsLaid, type MapDocument, type TerrainData } from '../src/index.ts';
+import { MAP_FORMAT_VERSION, MapActions, MapPath, validateMap, SWIM_DEPTH, applyBrush, lakeFlood, layPathsIntoTerrain, liquidAt, loadMap, mapLiquids, migrateMapDocument, newMapDocument, newTerrain, riverLine, riverUphill, serializeMap, terrainHeightAt, withPathsLaid, type MapDocument, type TerrainData } from '../src/index.ts';
 
 const river = (points: [number, number, number][], extra: Record<string, unknown> = {}) => MapPath.parse({ id: 'river1', points, uses: ['river'], width: 6, style: 'gravel', ...extra });
 const on = (t: TerrainData, paths: ReturnType<typeof river>[]): MapDocument => ({ ...newMapDocument('Rivers', new Date(0)), terrain: t, paths });
@@ -97,5 +97,18 @@ describe('a river', () => {
     const old = { ...JSON.parse(serializeMap(on(slope(), []))), formatVersion: 71 };
     expect((migrateMapDocument(old).doc as { terrain: unknown }).terrain).toEqual(old.terrain);
     expect(loadMap(old).ok).toBe(true);
+  });
+
+  it('is made by a build step, and warned about with no terrain or when drawn uphill', () => {
+    const codes = (d: MapDocument) => validateMap(d).filter((i) => i.code.startsWith('river.')).map((i) => i.code);
+    const a = new MapActions(on(slope(), []));
+    expect(a.runSteps([{ op: 'river', points: [[-20, 0], [0, 4], [20, 0]], depth: 1 }])[0]!.note).toMatch(/^river river_1: \d+ m$/);
+    const made = a.doc.paths![0]!;
+    expect(made).toMatchObject({ id: 'river_1', uses: ['river'], lay: true, river: { depth: 1 } });
+    expect(codes(a.doc)).toEqual([]);
+    // Upstream: the same river drawn the other way.
+    expect(codes(on(slope(), [river([[20, 0, 0], [-20, 0, 0]], { lay: true })]))).toEqual(['river.uphill']);
+    expect(codes({ ...on(slope(), [river([[-20, 0, 0], [20, 0, 0]], { lay: true })]), terrain: undefined } as MapDocument)).toEqual(['river.noTerrain']);
+    expect(() => new MapActions({ ...on(slope(), []), terrain: undefined } as MapDocument).river([[0, 0], [4, 0]])).toThrow(/no terrain/);
   });
 });

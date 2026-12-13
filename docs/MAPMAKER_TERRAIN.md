@@ -138,6 +138,18 @@ A held Raise stepped 41 times in MapMaker on the built game, in the cloud contai
 - A river that ends at a lake joins it.
 - To settle while building: how bots treat shallow and deep water, and a waterfall where the bed drops (the Jade Empire's maps want one).
 
+**Built (`wip/terrain-5`, 2026-12-13, on `wip/terrain-4`; map format v72).**
+- **A river is a path with the River use** (Paths tool, "New path is a": River). Drawn like a road, from upstream to downstream. Its pane has its width, its depth (0.6 m when not set: shallow, to wade) and the ground of its bed.
+- **Its bed is carved when the map loads**, like a road is laid: along the path the ground is lowered to the river's line minus its depth, the banks eased back into the ground as it was; it never raises ground. The line runs level or downhill from the first point to the last: where the ground rises ahead, the line stays level and the bed is cut through the rise. The map keeps its ground as made; MapMaker shows the carved ground, and the map as played has it carved in (`layPathsIntoTerrain`, `pathTargets` in `packages/shared/src/map/paths.ts`).
+- **It carries water**: the sim gets the water as boxes over the bed, cell by cell, each at the river's height there (`riverBoxes`, through `mapLiquids(entities, terrain, paths)`), so wading, swimming where the bed is dug deeper, floating, bullets and deadly liquids work as in any water. A river's `liquid` can be any of the four.
+- **Drawn as a ribbon** down the bed with today's water shader: foam at the banks, and the wave pattern runs downstream (one new value in the shader, the flow's direction; other water moves as before). No mirror on a river (it has no one height); it reflects the sky. On Low graphics it is the plain scrolling surface.
+- **A river that ends in a lake joins it**: the lake's flood runs up the carved bed as far as its level reaches.
+- **Warnings** (Validation, and a note in the river's pane): a river drawn uphill for a stretch (how many metres), a river on a map with no terrain.
+- Without the browser: `MapActions.river(points, {width, depth, liquid})` and the step op `river` (`points`, `width`, `depth`, `liquid`).
+- **Fixed on the way:** water in MapMaker went undrawn after a terrain edit at the map's edge rebuilt the backdrop (its material kept the old sky picture, never ready again). Water now takes the backdrop's sky of the moment each frame (`followSky` in `waterVisuals.ts`); this also covers boxes and lakes.
+- Checks: `packages/shared/test/rivers.test.ts` (6 tests: the carve and its banks, uphill stretches, the sim's water before and after laying, a lake joining, saving and the v71 migration, the step op and warnings); a check in the e2e flow `canyon`; pictures from above and from the bank.
+- **Not built:** a current (question 4: none in the first version); a waterfall where the bed drops (the ribbon just slopes); bots treat a river as any water (they wade shallow water, path round deep); on a slope across the river the lower bank can sit under the water's edge (the ribbon is level across: shape the bank with the brushes); a river's surface is not redrawn while a brush stroke over it is still held.
+
 ### T6 The Ground workspace (S-M, no format number)
 
 - Environment's four tabs and Paths' roads become **Ground**: Shape (the brushes, ramps, plateaus), Cover (ground paint and its rules, plants, water), Roads and paths (roads and rivers), Sky and time. Plants in one place, ground paint in one, time of day only in the Map card, the terrain's point spacing as an option inside Ground (docs/EXPERIENCE_REVIEW.md 7.1).

@@ -9,7 +9,8 @@ import { getProp } from '../content/props.ts';
 import { getEnvSpecies, isEnvModel } from '../content/environment.ts';
 import { MAX_BREAK_WALLS, breakWallEdges, buildOccupancy, isBuriedPassage, cellHasFloor, cellKey, cellSides, dynamicBlockIds, edgeSegments, edgeStoreys, propBoxes, resolveEdge, rotateSide, tallEdgeBlock, yawXZ, type CellOccupant, type WorldBox } from './geometry.ts';
 import { mapGroundBores } from './groundBore.ts';
-import { withPathsLaid } from './paths.ts';
+import { pathRiver, withPathsLaid } from './paths.ts';
+import { riverUphill } from './rivers.ts';
 import { EDGE_STYLE_LABELS, SIDE_DIRS } from './tileOptions.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { DEFAULT_GROUND_THEME, isGroundMaterial, terrainHeightAt } from './terrain.ts';
@@ -293,6 +294,23 @@ function lakeIssues(map: MapDocument): ValidationIssue[] {
   return issues;
 }
 
+/** Rivers (map/rivers.ts) with no ground to carve, or drawn uphill for a stretch: warnings. */
+function riverIssues(map: MapDocument): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  for (const p of map.paths ?? []) {
+    if (!pathRiver(p)) continue;
+    if (!map.terrain) {
+      issues.push({ severity: 'warning', code: 'river.noTerrain', message: `the river ${p.id} has no terrain to run over: it makes no water (add a terrain in Environment → Terrain)`, targetId: p.id });
+      continue;
+    }
+    // (Once laid, its bed is in the ground: nothing to measure against.)
+    if (!p.lay) continue;
+    const up = riverUphill(map.terrain, p).reduce((a, u) => a + u.to - u.from, 0);
+    if (up > 0) issues.push({ severity: 'warning', code: 'river.uphill', message: `the river ${p.id} is drawn uphill for ${Math.round(up)} m: its water stays level there and its bed is cut deeper (draw it downhill, or lower the ground ahead of it)`, targetId: p.id });
+  }
+  return issues;
+}
+
 /**
  * MapMaker's groups (v31) name the map's own things, each thing in one group at most: anything else is a warning
  * (MapMaker keeps them tidy; play ignores groups).
@@ -460,6 +478,7 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
   issues.push(...boreProfileIssues(cells));
   issues.push(...floodedBoreIssues(map, catalog));
   issues.push(...lakeIssues(map));
+  issues.push(...riverIssues(map));
   issues.push(...moundedRunIssues(map, cells, catalog));
   for (const t of map.classicStructure.tiles) {
     if (t.family && !catalog.familiesOf(t.tile).some((d) => d.familyOf!.family === t.family)) {

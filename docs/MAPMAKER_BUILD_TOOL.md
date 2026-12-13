@@ -435,7 +435,8 @@ tab's other brushes (`raise`, `lower`, `smooth`, `roughen`, `groundpaint` with `
 `y`, `blend` optional, `snap: false` for the corners as given: docs/MAPMAKER_TERRAIN.md, T2), `paintrules` (`rules`:
 the terrain's auto-paint rules, each `ground` with optional `slope`, `height` ranges and `plants`, or `"starter"`;
 `repaint: false` to set them without repainting) and `repaint` (docs/MAPMAKER_TERRAIN.md, T3), `lake` (`at`: its
-point, `level`: the water's height, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T4), `tile`,
+point, `level`: the water's height, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T4), `river` (`points`: [x, z] from
+upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5), `tile`,
 `preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `level`, and the Build tool's `room` /
 `floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
 `startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase`,
