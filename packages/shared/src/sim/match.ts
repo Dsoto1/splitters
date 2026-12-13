@@ -2591,7 +2591,8 @@ export class Match {
       this.stepOutOfBounds();
       this.spawnDue();
       for (const c of this.npcs.values()) if (!c.alive && this.tick >= c.npc!.removeAt) this.removeNpc(c.slot);
-      if (this.tick >= this.phaseEndTick) this.endRound();
+      // Time is up, unless the mode plays on in overtime (CTF with the captures level).
+      if (this.tick >= this.phaseEndTick && !(this.phase === 'playing' && this.mode?.overtime?.())) this.endRound();
       if (prof) lap('scenario');
     }
     this.recordHistory();
