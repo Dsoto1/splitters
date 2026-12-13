@@ -390,7 +390,14 @@
             <label class="check" title="Ground under blocks standing on it (and 1.5 m round them) stays as it is, so buildings, walls and pads don't float or sink"><input id="ed-tr-smooth-hold" type="checkbox" checked /> Keep the ground under blocks</label>
             <div class="sub-h">Ground paint</div>
             <div id="ed-tr-materials" class="mats"></div>
-            <button id="ed-tr-cliffs">Paint steep slopes as rock</button>
+            <div class="sub-h" title="Rules that paint the ground by its slope and height, saved with the map. The first rule a cell fits paints it; ground that fits none goes back to the base. Ground you painted by hand in a ground no rule uses (a courtyard, a road) is never repainted">Auto-paint</div>
+            <div id="ed-tr-rules"></div>
+            <div class="ed-tr-swap">
+              <button id="ed-tr-rule-add" title="Add a rule at the end of the list">Add rule</button>
+              <button id="ed-tr-rules-starter" title="The Ground theme's starter rules (steep slopes as rock), and the map repainted by them. This replaces Paint steep slopes as rock">Starter set</button>
+            </div>
+            <label class="check" title="As a sculpt brush, a ramp, a plateau or Smooth all moves the ground, the ground it moved is repainted by the rules, in the same undo step"><input id="ed-tr-autopaint" type="checkbox" checked /> Paint as I sculpt</label>
+            <button id="ed-tr-repaint" title="Run the rules on every cell of the map, one undo step">Repaint the map</button>
             <div class="ed-tr-swap" title="The Ground theme: the base ground every cell you haven't painted shows. It is changed in Map settings, which says first what would change; what you painted stays">
               <div class="ed-note" id="ed-tr-theme"></div>
               <button id="ed-tr-theme-set">Change…</button>

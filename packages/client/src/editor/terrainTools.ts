@@ -11,7 +11,10 @@ import {
   coreMaterials,
   FOLIAGE_LEVELS,
   newTerrain,
-  paintSlopes,
+  applyTerrainRules,
+  MAX_TERRAIN_RULES,
+  starterTerrainRules,
+  type TerrainRule,
   smoothTerrain,
   TERRAIN_BRUSHES,
   GROUND_MATERIALS,
@@ -320,6 +323,130 @@ export class TerrainTools {
     this.app.toast(`Smoothed the terrain${hold ? ' (ground under blocks kept)' : ''}${moves.length ? `; ${moves.length} things on the ground moved with it` : ''} · Ctrl+Z undoes it`);
   }
 
+  /** Paint as I sculpt (the Terrain tab's tick; kept for the session, not saved): moved ground is repainted by the rules. */
+  autoPaint = true;
+
+  /**
+   * The terrain's auto-paint rules set (an empty list removes them), one undo step; with `repaint`, the whole map
+   * repainted by them in that step. Says how many cells changed, or why not.
+   */
+  setRules(rules: readonly TerrainRule[], label: string, repaint = false): void {
+    const t = this.app.doc.terrain;
+    if (!t) return;
+    const { paintRules: _old, ...rest } = t;
+    const set: TerrainData = rules.length ? { ...rest, paintRules: rules.map((r) => ({ ...r })) } : rest;
+    const r = repaint ? applyTerrainRules(set) : { terrain: set, changed: 0, noRoom: [] as string[] };
+    if (r.noRoom.length) return this.app.toast(`This terrain already uses ${MAX_GROUNDS} grounds: no room for ${this.groundName(r.noRoom[0]!)}`, true);
+    if (JSON.stringify(r.terrain.paintRules ?? []) === JSON.stringify(t.paintRules ?? []) && !r.changed) {
+      if (repaint) this.app.toast('The ground is already painted as the rules say');
+      return;
+    }
+    this.setTerrain(label, r.terrain);
+    if (repaint) this.app.toast(`${r.changed} cell${r.changed === 1 ? '' : 's'} repainted · Ctrl+Z undoes it`);
+  }
+
+  /** The rule list as last drawn (the pane is drawn again only when the rules, the theme or the grounds change). */
+  private rulesShown = '';
+
+  private syncRules(t: TerrainData): void {
+    const rules = t.paintRules ?? [];
+    const theme = terrainGroundTheme(t);
+    const key = JSON.stringify([rules, theme.id, t.grounds ?? []]);
+    if (key === this.rulesShown) return;
+    this.rulesShown = key;
+    const box = $('ed-tr-rules');
+    box.textContent = '';
+    if (!rules.length) {
+      const note = document.createElement('div');
+      note.className = 'ed-note';
+      note.textContent = 'No rules: the ground is painted by hand only.';
+      box.append(note);
+      return;
+    }
+    // The grounds a rule can paint: the base, the theme's own first, then the map's, then every other ground.
+    const ids = [...new Set([...theme.grounds, ...(t.grounds ?? []), ...GROUND_MATERIALS])].filter((g) => g !== theme.base);
+    const edit = (i: number, change: Partial<TerrainRule>, label = 'Auto-paint rule') => {
+      const next = rules.map((r, j) => (j === i ? { ...r, ...change } : r));
+      for (const r of next) for (const k of ['slope', 'height', 'plants'] as const) if (r[k] === undefined) delete r[k];
+      this.setRules(next, label);
+    };
+    rules.forEach((rule, i) => {
+      const row = document.createElement('div');
+      row.className = 'ed-rule';
+      row.dataset.rule = String(i);
+      const top = document.createElement('div');
+      top.className = 'ed-rule-ground';
+      const ground = document.createElement('select');
+      ground.title = `Rule ${i + 1}: the ground it paints`;
+      ground.append(new Option(`Base (${coreMaterials.get(theme.base)?.displayName ?? theme.base})`, 'base'));
+      for (const g of ids) ground.append(new Option(coreMaterials.get(g)?.displayName ?? g, g));
+      ground.value = rule.ground;
+      ground.addEventListener('change', () => edit(i, { ground: ground.value }));
+      const btn = (text: string, title: string, off: boolean, fn: () => void) => {
+        const b = document.createElement('button');
+        b.textContent = text;
+        b.title = title;
+        b.disabled = off;
+        b.addEventListener('click', fn);
+        return b;
+      };
+      const swap = (a: number, b: number) => {
+        const next = rules.slice();
+        [next[a], next[b]] = [next[b]!, next[a]!];
+        this.setRules(next, 'Order the auto-paint rules');
+      };
+      top.append(
+        ground,
+        btn('↑', 'Earlier: the first rule a cell fits paints it', i === 0, () => swap(i, i - 1)),
+        btn('↓', 'Later', i === rules.length - 1, () => swap(i, i + 1)),
+        btn('✕', 'Remove this rule (what it painted stays until the map is repainted)', false, () => this.setRules(rules.filter((_, j) => j !== i), 'Remove an auto-paint rule')),
+      );
+      const range = (name: 'slope' | 'height', label: string, title: string, lo: number, hi: number, step: number, whole: [number, number]) => {
+        const l = document.createElement('label');
+        l.title = title;
+        const span = document.createElement('span');
+        span.textContent = label;
+        const mk = (k: 0 | 1) => {
+          const input = document.createElement('input');
+          input.type = 'number';
+          input.min = String(lo);
+          input.max = String(hi);
+          input.step = String(step);
+          input.placeholder = k ? 'most' : 'least';
+          input.dataset.field = `${name}${k}`;
+          if (rule[name]) input.value = String(rule[name]![k]);
+          return input;
+        };
+        const a = mk(0), b = mk(1);
+        const commit = () => {
+          const blank = a.value.trim() === '' && b.value.trim() === '';
+          const clamp = (v: string, d: number) => (v.trim() === '' || !Number.isFinite(Number(v)) ? d : Math.max(lo, Math.min(hi, Number(v))));
+          const x = clamp(a.value, whole[0]), y = clamp(b.value, whole[1]);
+          edit(i, { [name]: blank ? undefined : [Math.min(x, y), Math.max(x, y)] });
+        };
+        a.addEventListener('change', commit);
+        b.addEventListener('change', commit);
+        l.append(span, a, b);
+        return l;
+      };
+      const plants = document.createElement('select');
+      plants.title = 'The plants it sets with the ground';
+      plants.dataset.field = 'plants';
+      plants.append(new Option('Plants: as they are', ''));
+      FOLIAGE_LEVELS.forEach((name, level) => plants.append(new Option(`Plants: ${name}`, String(level))));
+      plants.value = rule.plants === undefined ? '' : String(rule.plants);
+      plants.addEventListener('change', () => edit(i, { plants: plants.value === '' ? undefined : Number(plants.value) }));
+      row.append(
+        top,
+        range('slope', 'Slope (°)', 'The slopes it paints, in degrees: 0 flat, 90 a wall. Blank: any slope', 0, 90, 1, [0, 90]),
+        range('height', 'Height (m)', 'The heights it paints, in metres. Blank: any height', -50, 200, 0.5, [-50, 200]),
+        plants,
+      );
+      (plants.style as CSSStyleDeclaration).gridColumn = '1 / -1';
+      box.append(row);
+    });
+  }
+
   syncTerrainUi(): void {
     const t = this.app.doc.terrain;
     $('ed-tr-create').hidden = !!t;
@@ -336,6 +463,7 @@ export class TerrainTools {
       const base = document.querySelector<HTMLElement>('#ed-tr-materials [data-ground="base"] .lbl');
       const baseText = `Base: ${coreMaterials.get(g.base)?.displayName ?? g.base}`;
       if (base && base.textContent !== baseText) base.textContent = baseText;
+      this.syncRules(t);
     }
   }
 
@@ -440,7 +568,7 @@ export class TerrainTools {
       const width = side('ed-tr-new-w');
       const depth = side('ed-tr-new-d');
       // Just under ground-floor tiles, so the two never fight for the same pixels.
-      this.setTerrain('Create terrain', { ...newTerrain(width, terrainSpacingFor(width, depth), [0, 0], ground, depth), baseY: -0.15 });
+      this.setTerrain('Create terrain', { ...newTerrain(width, terrainSpacingFor(width, depth), [0, 0], ground, depth), baseY: -0.15, paintRules: starterTerrainRules(ground) });
     });
     // A new terrain's Ground theme: the Structure theme's match first (every cell starts as its base).
     const newGround = $<HTMLSelectElement>('ed-tr-new-ground');
@@ -478,13 +606,25 @@ export class TerrainTools {
       }),
     );
     $('ed-tr-smooth-all').addEventListener('click', () => this.smoothAllTerrain(Number($<HTMLSelectElement>('ed-tr-smooth-all-amount').value), $<HTMLInputElement>('ed-tr-smooth-hold').checked));
-    $('ed-tr-cliffs').addEventListener('click', () => {
+    $('ed-tr-rule-add').addEventListener('click', () => {
       const t = this.app.doc.terrain;
       if (!t) return;
-      const after = paintSlopes(t, 35);
-      if (after === t) return this.app.toast(`This terrain already uses ${MAX_GROUNDS} grounds: no room for Mossy Rock`, true);
-      this.setTerrain('Paint cliffs as rock', after);
+      const rules = t.paintRules ?? [];
+      if (rules.length >= MAX_TERRAIN_RULES) return this.app.toast(`A terrain takes at most ${MAX_TERRAIN_RULES} auto-paint rules`, true);
+      // A new rule starts as the starter's (steep slopes as rock), or, after it, as a ground for a height band the mapper sets.
+      this.setRules(rules.length ? [...rules, { ground: starterTerrainRules(t.groundTheme)[0]!.ground, slope: [20, 35] }] : starterTerrainRules(t.groundTheme), 'Add an auto-paint rule');
     });
+    $('ed-tr-rules-starter').addEventListener('click', () => {
+      const t = this.app.doc.terrain;
+      if (t) this.setRules(starterTerrainRules(t.groundTheme), 'Starter auto-paint rules', true);
+    });
+    $('ed-tr-repaint').addEventListener('click', () => {
+      const t = this.app.doc.terrain;
+      if (!t) return;
+      if (!t.paintRules?.length) return this.app.toast('This terrain has no auto-paint rules yet: Add rule, or Starter set', true);
+      this.setRules(t.paintRules, 'Repaint the map', true);
+    });
+    $<HTMLInputElement>('ed-tr-autopaint').addEventListener('change', (e) => (this.autoPaint = (e.target as HTMLInputElement).checked));
     $<HTMLInputElement>('ed-tr-boundary').addEventListener('change', (e) => {
       if (this.app.doc.terrain) this.setTerrain('Terrain boundary', { ...this.app.doc.terrain, boundary: (e.target as HTMLInputElement).checked });
     });

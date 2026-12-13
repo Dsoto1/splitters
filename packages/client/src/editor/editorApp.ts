@@ -51,6 +51,7 @@ import {
   type Transform,
   withGroupsTidied,
   withStructuresReseated,
+  commandWithTerrainRules,
   withDesignJoined,
   withStructureGround,
   withPathsLaid,
@@ -805,7 +806,8 @@ export class EditorApp {
       // Groups stay tidy: members an edit removes leave their group in the same undo step (groups.ts).
       // Snap copies follow the terrain (and their own moves and turns): re-seated in the same undo step (shared editor/structures.ts).
       // In the Structure Designer everything built is one structure: a part drawn apart joins it (structureDesign.ts).
-      const c = withStructuresReseated(this.doc, cmd, this.placeLib);
+      // Auto-paint follows sculpting: ground an edit moved is repainted by the terrain's rules in the same undo step.
+      const c = withStructuresReseated(this.doc, this.terrain.autoPaint ? commandWithTerrainRules(cmd) : cmd, this.placeLib);
       this.history.execute(label, withGroupsTidied(this.doc, this.designer.on ? withDesignJoined(this.doc, c, this.placeLib) : c));
       // (A part picked with Alt-click names the building as it was: let go after any edit.)
       this.setPartPick(null);

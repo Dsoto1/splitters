@@ -11652,6 +11652,37 @@ async function canyonFlow(browser) {
     return { points: inside.length, least: Math.min(...inside), most: Math.max(...inside), outside: Math.max(...outside.map(Math.abs)) };
   }, mesaFrom);
   check(mesa.points >= 9 && mesa.least > 40 && mesa.least === mesa.most && mesa.outside === 0, `a hard Raise lifts all the ground inside it by the same height and none outside (${JSON.stringify(mesa)})`);
+  // Terrain T3, auto-paint: a terrain made here has its Ground theme's starter rules, so a cliff sculpted is rock as
+  // the stroke ends, in the stroke's own undo step; the Terrain tab lists the rule.
+  const ruleState = () => page.evaluate(() => {
+    const t = window.__editor.doc.terrain;
+    const cc = t.cols - 1;
+    const rock = (t.grounds ?? []).indexOf(t.paintRules?.[0]?.ground) + 1;
+    let painted = 0, gentle = 0;
+    for (let i = 0; i < t.materials.length; i++) {
+      if (!rock || t.materials[i] !== rock) continue;
+      painted++;
+      const c = i % cc, r = (i - c) / cc;
+      const hs = [t.heights[r * t.cols + c], t.heights[r * t.cols + c + 1], t.heights[(r + 1) * t.cols + c], t.heights[(r + 1) * t.cols + c + 1]];
+      if (Math.atan((Math.max(...hs) - Math.min(...hs)) / 100 / t.spacing) * 180 / Math.PI < 35) gentle++;
+    }
+    return { rules: t.paintRules ?? [], rows: document.querySelectorAll('#ed-tr-rules .ed-rule').length, painted, gentle, steps: window.__editor.history.revision, sum: t.heights.reduce((a, b) => a + b, 0), y: window.__editor.terrain.terrainHover?.y ?? null };
+  });
+  const rulesBefore = await ruleState();
+  await clickTool(page, '[data-tool="terrain:flatten"]');
+  await page.fill('#ed-tr-flatten-y', String(Math.round((rulesBefore.y ?? 0) + 8)));
+  await page.mouse.move(p.x + 1, p.y);
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await page.waitForFunction((was) => { const s = window.__editor.terrain.stroke; return !!s && s.now.heights.reduce((a, b) => a + b, 0) - was > 4000; }, rulesBefore.sum, { timeout: T(8000) }).catch(() => {});
+  await page.mouse.up();
+  const rulesMade = await ruleState();
+  await page.keyboard.press('Control+z');
+  const rulesUndone = await ruleState();
+  check(rulesBefore.rules.length === 1 && rulesBefore.rows === 1 && rulesMade.painted > rulesBefore.painted + 3 && rulesMade.gentle === 0 && rulesMade.steps === rulesBefore.steps + 1 && rulesUndone.painted === rulesBefore.painted && rulesUndone.sum === rulesBefore.sum, `Auto-paint: a new terrain has its starter rule, and a cliff sculpted is painted rock as the stroke ends, in the same undo step (${JSON.stringify({ before: [rulesBefore.rules.length, rulesBefore.rows, rulesBefore.painted], made: [rulesMade.painted, rulesMade.gentle, rulesMade.steps - rulesBefore.steps], undone: rulesUndone.painted })})`);
+  await page.fill('#ed-tr-flatten-y', '');
+  await clickTool(page, '[data-tool="terrain:raise"]');
+  await page.mouse.move(p.x, p.y);
   await page.keyboard.press('Control+z');
   await setFalloff(100);
   // Alt-click with Ground paint takes the ground under the pointer.
