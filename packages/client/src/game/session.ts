@@ -3050,7 +3050,7 @@ export class GameSession {
         this.awardsHud?.dispose();
         this.awardsHud = new AwardsHud(this.hud, () => this.slot, () => this.squadHud.current?.id ?? null);
         this.progressScreen?.dispose();
-        this.progressScreen = this.opts.career ? new ProgressScreen(document.getElementById('hud') ?? document.body) : null;
+        this.progressScreen = this.opts.career ? new ProgressScreen(document.getElementById('hud') ?? document.body, this.opts.portraitOf) : null;
         this.progress = null;
         this.lastWaves = null;
         // Your career's count of this match and your profile card (a few counters; the card is drawn only with the board).

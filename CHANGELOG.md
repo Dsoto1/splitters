@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Unlocks up front:** the post-match screen's Unlocked row comes right under the level bar, each unlock a large card with its picture (the character's portrait, the weapon, the map's card, the mode's icon, the Style Pack's first tile), easing in as the level-up lands, and a "Next" line shows the next level's rewards with small pictures and the XP still to go.
 - **Capture the Flag: nobody spawns beside their own flag:** a team respawns at least 20 m from its own flag (if all its spawns are closer, at the farther ones), so a flag is guarded by its defenders rather than by a stream of fresh respawns; MapMaker warns about CTF spawns that close.
 - **Capture the Flag: overtime, no more draws on the clock:** a match whose time runs out with the captures level plays on and the next capture wins; overtime lasts 2 to 3 minutes (a fifth of the match) on the clock, and if nobody captures, the side whose flag was away from its base less wins.
 - Split screen for two: in a vehicle or at a turret the second player has their own seat view (the cockpit, or the chase camera on R3, with their character at the wheel), their hands off their weapon at the wheel, a mounted gun's reticle and heat, and driving that answers at once.

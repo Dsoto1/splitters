@@ -11,7 +11,7 @@
  * or a pickup holding a locked weapon all work as before.
  */
 import type { Career } from './career.ts';
-import { careerXp, levelOf } from './progression.ts';
+import { careerXp, levelOf, levelStep } from './progression.ts';
 
 export const UNLOCK_KINDS = ['character', 'weapon', 'map', 'mode', 'tileset'] as const;
 export type UnlockKind = (typeof UNLOCK_KINDS)[number];
@@ -137,6 +137,31 @@ export function newUnlocks(before: UnlockProgress, after: UnlockProgress): Unloc
   const had = earnedUnlocks(before);
   const now = earnedUnlocks(after);
   return UNLOCKS.filter((u) => now.has(unlockKey(u)) && !had.has(unlockKey(u)));
+}
+
+/** The XP total at which `level` starts. */
+export function xpAtLevel(level: number): number {
+  let xp = 0;
+  for (let n = 1; n < level; n++) xp += levelStep(n);
+  return xp;
+}
+
+/** The next level that brings unlocks: its level, what it brings (still locked for you) and the XP still to go. */
+export interface NextUnlocks {
+  level: number;
+  unlocks: Unlock[];
+  xp: number;
+}
+
+/** What the next level with rewards brings (the post-match screen's "Next"), or null when no level reward is left. */
+export function nextUnlocks(p: UnlockProgress): NextUnlocks | null {
+  const now = levelOf(careerXp(p.career));
+  const levels = [...new Set(UNLOCKS.flatMap((u) => ('level' in u.how && u.how.level > now.level ? [u.how.level] : [])))].sort((a, b) => a - b);
+  for (const at of levels) {
+    const unlocks = UNLOCKS.filter((u) => 'level' in u.how && u.how.level === at && lockOf(u.kind, u.id, p));
+    if (unlocks.length) return { level: at, unlocks, xp: Math.max(0, xpAtLevel(at) - now.xp) };
+  }
+  return null;
 }
 
 /** The most prize finds kept. */

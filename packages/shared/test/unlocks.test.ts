@@ -17,6 +17,8 @@ import {
   emptyCareer,
   lockOf,
   newUnlocks,
+  nextUnlocks,
+  xpAtLevel,
   unlockHint,
   unlockKey,
   type Career,
@@ -90,6 +92,21 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
     expect(unlockHint(at('map:sushi_belt_sumo'))).toBe('Reach level 5');
     expect(unlockHint(at('map:sandfall_colosseum'), undefined, progress(addMatch(emptyCareer(), match())))).toBe('Win 5 matches (1/5)');
     expect(unlockHint(at('character:core.trex'), mapName)).toBe("Find the prize bubble on St. Jasper's Military Academy");
+  });
+
+  it("the next level with rewards (the post-match screen's Next), and the XP still to go", () => {
+    expect(xpAtLevel(1)).toBe(0);
+    expect(xpAtLevel(3)).toBe(900);
+    const n = nextUnlocks(progress(emptyCareer()))!;
+    expect(n.level).toBe(2);
+    expect(n.xp).toBe(400);
+    expect(n.unlocks.map(unlockKey)).toContain('mode:core.roulette');
+    // 475 XP (level 2): level 3 next, 425 XP to go.
+    const c = addMatch(emptyCareer(), match({ points: 400 }));
+    const m = nextUnlocks(progress(c))!;
+    expect(m.level).toBe(3);
+    expect(m.xp).toBe(900 - 475);
+    expect(m.unlocks.map(unlockKey)).toEqual(expect.arrayContaining(['map:pantry_raid', 'weapon:core.bubble_blaster']));
   });
 
   it('finds read back: known unlocks, each once', () => {
