@@ -263,6 +263,11 @@ export interface OrderGoal {
    * once on it, fights from it (no closing in or backing off past its edge, no cover off it), so it is there to count.
    */
   stand?: boolean;
+  /**
+   * The lane to take to a far goal (-1 left, +1 right of the straight way; CTF's run groups, all of a group the same),
+   * instead of one picked by the bot's own route stream; kept to with `detour: 0` too.
+   */
+  lane?: -1 | 1;
   /** Holding it (CTF defenders): where the enemy comes from, to watch while it moves between spots round it. */
   watch?: Vec3 | null;
   /** A person's order ("Follow me!", "Hold here!", a Fireteams order): it wins over pickups, noises and chases (bots still fight what they see). */
@@ -846,7 +851,7 @@ export class BotBrain {
   /** The hop across (planEscape) is up a ledge higher than a jump clears: the legs tuck up in the air till it lands. */
   private tuckHop = false;
   /** The way it takes to a far objective (orderTarget): the goal it was picked for and the waypoint (null: straight). */
-  private lane: { goal: Vec3; via: Vec3 | null; c?: Corridor } | null = null;
+  private lane: { goal: Vec3; via: Vec3 | null; c?: Corridor; side?: number } | null = null;
   /** Side-lane trips that took a corridor of the side's trip by its vias (orderTarget; bot-report). */
   laneCorridors = 0;
   /**
@@ -2212,24 +2217,24 @@ export class BotBrain {
     }
     let lane = this.lane;
     // (Only for a spot to get to, a flag: not for following someone, nor for a carrier running home the short way.)
-    if (!g.push || g.detour === 0 || g.radius >= 1) return g.pos;
-    if (!lane || horizontalDistance(lane.goal, g.pos) > 8) {
+    if (!g.push || (g.detour === 0 && !g.lane) || g.radius >= 1) return g.pos;
+    if (!lane || horizontalDistance(lane.goal, g.pos) > 8 || (g.lane && lane.side !== g.lane)) {
       const far = horizontalDistance(me, g.pos) > LANE_FROM;
       const r = this.routeRng();
-      const side = r < 0.35 ? -1 : r < 0.7 ? 1 : 0;
+      const side = g.lane ?? (r < 0.35 ? -1 : r < 0.7 ? 1 : 0);
       // Route spread: a corridor of the side's trip there, on that side of the way, by its vias (where it is furthest
       // from the trip's other corridors), rather than a sampled place to the side, which re-joined the main way by the
       // trip's middle (CTF's busiest way about 60 %).
       const c = far && side && BOT_SWITCHES.sideCorridors ? sideCorridor(view.plan?.trips, me, g.pos, side) : null;
       if (c && c.vias.every((v) => view.nav.reachable(me, v)) && view.nav.reachable(c.vias[c.vias.length - 1]!, g.pos)) {
         this.laneCorridors++;
-        lane = this.lane = { goal: { ...g.pos }, via: null, c };
+        lane = this.lane = { goal: { ...g.pos }, via: null, c, side };
       } else {
         let via = far && side ? laneWaypoint(view.nav.mainPlaces(), me, g.pos, side) : null;
         // Only a waypoint routes get to from here and on from to the goal (the samples cover roofs and pools a route
         // never reaches: a bot sent by one of those stood where it was, Capitol Mall).
         if (via && (!view.nav.reachable(me, via) || !view.nav.reachable(via, g.pos))) via = null;
-        lane = this.lane = { goal: { ...g.pos }, via };
+        lane = this.lane = { goal: { ...g.pos }, via, side };
       }
     }
     if (lane.c) {
@@ -3314,7 +3319,8 @@ export class BotBrain {
     // onStairs. Going up, the next flight is ahead of it, and the checks stay: a fort's stairs are where attackers
     // come over the wall.)
     const corner = this.path[this.pathIndex];
-    if (travelling && !target && moveYaw !== null && !sprint && corner && this.onStairs(view, corner) && this.stairDown) {
+    // (Nor on a ladder or at its end about to take it: the look keeps to the ladder's way, lookAlongPath.)
+    if (travelling && !target && moveYaw !== null && !sprint && corner && ((this.onStairs(view, corner) && this.stairDown) || me.climbing || this.onSteepLeg())) {
       this.pie = null;
       this.clearing = null;
     } else if (travelling && !target && moveYaw !== null && !sprint) {
@@ -4233,7 +4239,7 @@ export class BotBrain {
       const sprint = d > 2.5 && (underFire || this.hurt(view) || this.state === 'retreat');
       // The last few metres of a sprint into cover under fire: a slide (once per spot, if the stamina is there), as a
       // player would; it lands crouched behind the cover, which is where the hide phase wants it.
-      if (sprint && underFire && me.sprinting && me.grounded && d > 2.6 && d < 5.5 && this.slidFor !== c && (me.stamina ?? 1) >= SLIDE.cost + 0.1) {
+      if (sprint && underFire && me.sprinting && me.grounded && d > 3.4 && d < 7 && this.slidFor !== c && (me.stamina ?? 1) >= SLIDE.cost + 0.1) {
         this.slidFor = c;
         if (this.rng() < 0.4 + this.tactical * 0.4) {
           this.slideUntil = tick + Math.round(TICK_RATE * SLIDE.maxSeconds);
@@ -5601,6 +5607,14 @@ export class BotBrain {
     if (!corner) return;
     const me = view.self;
     const a = lookAngles({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight, z: me.pos.z }, { x: corner.x, y: corner.y + PLAYER.eyeHeight, z: corner.z });
+    // On a ladder's rungs, or at its end about to take it (the leg to this corner is too steep to walk): the look keeps
+    // straight to the way it goes, no glances or pre-aims. A ladder takes a body from the ground only when it walks in
+    // facing it (movement.ts LADDER_FACING, 2026-12-11), and on the rungs a look away climbs back down: a bot glancing
+    // about at the foot of Iron Maw's pit ladder got on and off it three times.
+    if ((me.climbing || this.onSteepLeg()) && horizontalDistance(me.pos, corner) > 0.3) {
+      this.turnToward(a.yaw, clamp(a.pitch * 0.3, -0.4, 0.4));
+      return;
+    }
     // On stairs the look keeps to the way it goes (STAIR_LOOK_RAD): glances and pre-aims stay small.
     const stairs = this.onStairs(view, corner);
     // On the way, an angle where it remembers an enemy close by (seen, a shot from it, a callout: memory.ts) is checked
@@ -5868,6 +5882,14 @@ export class BotBrain {
     if (!c) return false;
     const steep = (a: Vec3 | undefined, b: Vec3 | undefined) => !!a && !!b && Math.abs(b.y - a.y) > 1.5 && Math.abs(b.y - a.y) > horizontalDistance(a, b) * 1.5;
     return (steep(c, this.path[i + 1]) && horizontalDistance(me, c) < 4) || steep(i > 0 ? this.path[i - 1] : undefined, c);
+  }
+
+  /** The leg to the corner it heads for is too steep to walk (a ladder, up or down). */
+  private onSteepLeg(): boolean {
+    const i = this.pathIndex;
+    const a = i > 0 ? this.path[i - 1] : undefined;
+    const b = this.path[i];
+    return !!a && !!b && Math.abs(b.y - a.y) > 1.5 && Math.abs(b.y - a.y) > horizontalDistance(a, b) * 1.5;
   }
 
   /** The route's current leg is a ladder (too steep to walk): the corner it heads for and the one before it, or the next leg's from just short of its foot. */

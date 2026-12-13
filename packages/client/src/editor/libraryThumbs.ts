@@ -1,5 +1,8 @@
 import type { MapDocument } from '@tiletrigger/shared';
-import { mapThumbs, thumbPair } from '../frontend/mapThumbs.ts';
+import { mapThumbs, pictureSource, thumbPair } from '../frontend/mapThumbs.ts';
+
+/** What a row's "No picture" box says on hover: where a map's picture comes from (it is the maker's to take). */
+const NO_PICTURE_HINT = 'no picture yet. Open the map, then Map card → About → Set thumbnail takes one from the view';
 
 /**
  * A map's picture and plan for a row of MapMaker's Open list. The map is only
@@ -13,6 +16,8 @@ export function libraryThumb(load: () => MapDocument | null | Promise<MapDocumen
     const map = await Promise.resolve(load()).catch(() => null);
     if (!map) return;
     const t = mapThumbs(map, shipped);
+    // (The house walkthrough, 2026-12-12: "No picture" on a map just saved read as something lost.)
+    if (!pictureSource(map, shipped)) t.pic.title = `${map.metadata.name}: ${NO_PICTURE_HINT}`;
     slot.replaceChildren(thumbPair(t, 'ed-lib-thumbs'));
     requestAnimationFrame(t.draw);
   };
