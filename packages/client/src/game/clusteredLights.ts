@@ -150,6 +150,11 @@ export function readyOncePerRender(c: ClusteredLightContainer, scene: Scene): vo
  * corner, in tiles, rides in the uniform's fourth slot (the mask's layer count, which the GLSL lamp functions don't
  * read), packed as x × 4096 + y; both GLSL lamp functions take it off the tile. A single full-screen view sends 0 there
  * and lights exactly as before. WebGPU (opt-in, `?renderer=webgpu`) reads that slot and is left as Babylon has it.
+ *
+ * And the mask itself is drawn over its whole texture for every camera (`ignoreCameraViewport`, as Babylon's own depth
+ * renderer does): it kept the camera's viewport, so the top view's mask went into the top half of the texture, whose
+ * lamp layers are stacked one above the other, and the lamps read the wrong layers there (hard-edged lit and dark
+ * blocks). A full-screen camera's viewport is the whole texture anyway.
  */
 const TILE_FROM = 'ivec2 tilePosition=ivec2(gl_FragCoord.xy*lightData.xy);';
 const TILE_TO = 'ivec2 tilePosition=ivec2(gl_FragCoord.xy*lightData.xy-vec2(floor(lightData.w/4096.),lightData.w-floor(lightData.w/4096.)*4096.));';
@@ -164,6 +169,16 @@ export function packTileCorner(x: number, y: number, hscale: number, vscale: num
 /** `source` with the tile lookup taking the view's corner off (unchanged if it holds no lookup, or already has). */
 export function viewTileShader(source: string): string {
   return source.split(TILE_FROM).join(TILE_TO);
+}
+
+type LampMask = { ignoreCameraViewport: boolean };
+/** Babylon's mask maker, wrapped so the mask it hands back is drawn over its whole texture for any camera (above). */
+export function wholeTextureMask<M extends LampMask>(update: (this: unknown, camera?: unknown) => M | null): (this: unknown, camera?: unknown) => M | null {
+  return function (this: unknown, camera?: unknown) {
+    const mask = update.call(this, camera);
+    if (mask) mask.ignoreCameraViewport = true;
+    return mask;
+  };
 }
 
 type TileContainer = {
@@ -187,7 +202,8 @@ export function lampsPerView(store: Record<string, string>): void {
   if (viewTilesOn) return;
   viewTilesOn = true;
   for (const name of LAMP_INCLUDES) if (store[name]) store[name] = viewTileShader(store[name]);
-  const proto = ClusteredLightContainer.prototype as unknown as { transferToEffect(effect: unknown, index: string): unknown };
+  const proto = ClusteredLightContainer.prototype as unknown as { transferToEffect(effect: unknown, index: string): unknown; _updateBatches(this: unknown, camera?: unknown): LampMask | null };
+  proto._updateBatches = wholeTextureMask(proto._updateBatches);
   const babylon = proto.transferToEffect;
   proto.transferToEffect = function (this: TileContainer, effect: unknown, index: string) {
     const engine = this.getEngine();

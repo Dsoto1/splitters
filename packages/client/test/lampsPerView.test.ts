@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
 import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
-import { LAMP_INCLUDES, lampsPerView, packTileCorner, viewTileShader } from '../src/game/clusteredLights.ts';
+import { LAMP_INCLUDES, lampsPerView, packTileCorner, viewTileShader, wholeTextureMask } from '../src/game/clusteredLights.ts';
 
 // Split screen: clustered lamps find a pixel's tile from its own view, not the whole canvas (clusteredLights.ts,
 // lampsPerView; docs/SPLIT_SCREEN.md, "Lamps in a split view").
@@ -50,5 +50,19 @@ describe('lamps in a split view', () => {
     engine.isWebGPU = true;
     transfer.call(fake, null, '0');
     expect(sent.vLightData).toEqual([64 / 1280, 64 / 720, 64, 2]);
+  });
+
+  it('draws each camera\'s lamp mask over the whole mask texture, not the camera\'s half of it', () => {
+    const mask = { ignoreCameraViewport: false };
+    const seen: unknown[] = [];
+    const update = wholeTextureMask(function (this: unknown, cam?: unknown) {
+      seen.push(this, cam);
+      return mask;
+    });
+    const self = {};
+    expect(update.call(self, 'camera')).toBe(mask);
+    expect(mask.ignoreCameraViewport).toBe(true);
+    expect(seen).toEqual([self, 'camera']);
+    expect(wholeTextureMask(() => null).call({})).toBeNull();
   });
 });
