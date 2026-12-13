@@ -1,10 +1,11 @@
 import { horizontalDistance, type Vec3 } from '../../math.ts';
 import { FLAG_CARRIED, FLAG_DROPPED, FLAG_HOME, type FlagAction, type ModeSnapshot } from '../../protocol.ts';
-import { TICK_RATE } from '../constants.ts';
+import { CTF_SPAWN_CLEAR, TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
 import { CtfBotPlan, ctfBotAwareness, ctfBotGoal, ctfBotTookFlag, type SquadOf, type SquadRole } from './ctfBots.ts';
 import { playbookFor } from '../../bots/playbooks.ts';
 import type { SideBrief } from '../../bots/teamBrain.ts';
+import type { SpawnSpot } from '../spawns.ts';
 import type { BotGoal, BotTripSpec, ModeHost, ModeLogic } from './types.ts';
 
 /** Touching a flag: within this many metres of it (horizontally), and close in height. */
@@ -14,6 +15,24 @@ export const FLAG_CAPTURE_RADIUS = 1.8;
 /** Flag carriers move this much slower. */
 export const FLAG_CARRIER_SPEED = 0.85;
 const TOUCH_HEIGHT = 2;
+/**
+ * Overtime (owner, 2026-12-13): a match whose clock runs out with the captures level plays on, and the next capture
+ * wins. It lasts a fifth of the match's time, between these two (s); if nobody captures by then, the side whose flag
+ * spent less of the match away from its base wins.
+ */
+export const CTF_OVERTIME_MIN_SECONDS = 120;
+export const CTF_OVERTIME_MAX_SECONDS = 180;
+export const ctfOvertimeSeconds = (timeLimitSeconds: number): number => Math.max(CTF_OVERTIME_MIN_SECONDS, Math.min(CTF_OVERTIME_MAX_SECONDS, Math.round(timeLimitSeconds / 5)));
+export const CTF_OVERTIME_TEXT = 'Overtime! The next capture wins';
+
+/** A team's spawn points it may use in CTF: those at least CTF_SPAWN_CLEAR from its flag's base, else the farther half. */
+export function ctfSpawnSpots<T extends { pos: Vec3; team: string | null }>(spots: readonly T[], team: string, base: Vec3): T[] {
+  const own = spots.filter((sp) => sp.team === team);
+  const clear = own.filter((sp) => horizontalDistance(sp.pos, base) >= CTF_SPAWN_CLEAR);
+  if (clear.length || !own.length) return clear;
+  const far = own.map((sp) => ({ sp, d: horizontalDistance(sp.pos, base) })).sort((a, b) => b.d - a.d);
+  return far.slice(0, Math.ceil(far.length / 2)).map((x) => x.sp);
+}
 
 export type FlagState = typeof FLAG_HOME | typeof FLAG_CARRIED | typeof FLAG_DROPPED;
 
@@ -46,6 +65,10 @@ export class CtfMode implements ModeLogic {
   readonly captures = new Map<string, number>();
   /** Roles, escorts and flags in trouble for the Player Bots (ctfBots.ts), refreshed in step(). */
   readonly botPlan = new CtfBotPlan();
+  /** Overtime: the tick it ends, or null while the match is in normal time. */
+  overtimeEnd: number | null = null;
+  /** Ticks each team's flag has spent away from its base (carried or lying out) this round: overtime's tie-break. */
+  readonly awayTicks = new Map<string, number>();
 
   constructor(private readonly host: ModeHost) {
     const teams = host.teams.slice(0, 2);
@@ -76,6 +99,46 @@ export class CtfMode implements ModeLogic {
     for (const f of this.flags) this.sendHome(f);
     this.captures.clear();
     for (const t of this.host.teams) this.captures.set(t.id, 0);
+    this.overtimeEnd = null;
+    this.awayTicks.clear();
+  }
+
+  /**
+   * The match clock ran out. With the captures level (two teams) the round goes to overtime: true, and the mode ends
+   * it itself (step: the next capture, or overtime's own clock running out). False: the match ends as usual.
+   */
+  overtime(): boolean {
+    if (this.overtimeEnd !== null) return true;
+    const [a, b] = this.host.teams;
+    if (!a || !b || this.flags.length < 2 || (this.captures.get(a.id) ?? 0) !== (this.captures.get(b.id) ?? 0)) return false;
+    this.overtimeEnd = this.host.tick + ctfOvertimeSeconds(this.host.rules.timeLimitSeconds) * TICK_RATE;
+    this.host.emit({ e: 'msg', text: CTF_OVERTIME_TEXT, secs: 5 });
+    return true;
+  }
+
+  /** In overtime the match clock shows overtime's seconds left. */
+  clock(): number | null {
+    return this.overtimeEnd === null ? null : Math.max(0, Math.ceil((this.overtimeEnd - this.host.tick) / TICK_RATE));
+  }
+
+  /** Overtime, once a tick: a capture has broken the tie (it wins), or time is up (the flag away less wins; level: a draw). */
+  private stepOvertime(): void {
+    if (this.overtimeEnd === null) return;
+    const host = this.host;
+    const [a, b] = host.teams;
+    if (!a || !b) return;
+    const ca = this.captures.get(a.id) ?? 0;
+    const cb = this.captures.get(b.id) ?? 0;
+    if (ca !== cb) {
+      host.endRound(ca > cb ? a.id : b.id);
+      return;
+    }
+    if (host.tick < this.overtimeEnd) return;
+    const wa = this.awayTicks.get(a.id) ?? 0;
+    const wb = this.awayTicks.get(b.id) ?? 0;
+    const winner = wa === wb ? null : wa < wb ? a : b;
+    host.emit({ e: 'msg', text: winner ? `Overtime over: ${winner.name} win, their flag was away less` : 'Overtime over: a draw', secs: 5 });
+    host.endRound(winner?.id ?? null);
   }
 
   step(): void {
@@ -83,6 +146,7 @@ export class CtfMode implements ModeLogic {
     this.botPlan.update(host.tick, host.combatants(), this.flags);
     const byslot = new Map(host.combatants().map((c) => [c.slot, c]));
     for (const f of this.flags) {
+      if (f.state !== FLAG_HOME) this.awayTicks.set(f.team, (this.awayTicks.get(f.team) ?? 0) + 1);
       if (f.state === FLAG_CARRIED) {
         const c = f.carrier === null ? undefined : byslot.get(f.carrier);
         if (!c || !c.alive) {
@@ -120,6 +184,7 @@ export class CtfMode implements ModeLogic {
         return;
       }
     }
+    this.stepOvertime();
   }
 
   onKill(victim: Combatant): void {
@@ -161,8 +226,22 @@ export class CtfMode implements ModeLogic {
     return !!this.carried(c);
   }
 
+  /** Spawns off the flag (CTF_SPAWN_CLEAR): the team's own spawn points clear of its flag; null (the usual choice) for a team with none of its own. */
+  spawnSpots(c: Combatant): readonly SpawnSpot[] | null {
+    const own = this.flagOf(c.faction);
+    if (!own || !c.faction) return null;
+    const spots = ctfSpawnSpots(this.host.spawnPoints, c.faction, own.base);
+    return spots.length ? spots : null;
+  }
+
+  /** Nor beside a teammate standing within CTF_SPAWN_CLEAR of the team's own flag base (squad spawn, a fireteam's leader). */
+  spawnBeside(c: Combatant, mate: Combatant): boolean {
+    const own = this.flagOf(c.faction);
+    return !own || horizontalDistance(mate.move.pos, own.base) >= CTF_SPAWN_CLEAR;
+  }
+
   botAwareness(c: Combatant): number {
-    return ctfBotAwareness(c, this.flags);
+    return ctfBotAwareness(c, this.flags, this.botPlan);
   }
 
   botGoal(c: Combatant): BotGoal | null {

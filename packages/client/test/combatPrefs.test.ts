@@ -27,25 +27,29 @@ beforeEach(() => {
 afterEach(() => resetCombatPrefsCache());
 
 describe('the settings', () => {
-  it('default to hold aim, full shake, vibration on at 70 %', () => {
+  it('default to hold aim, full shake, vibration on at 70 %, crouch as a toggle', () => {
     expect(loadCombatPrefs()).toEqual(DEFAULT_COMBAT_PREFS);
-    expect(DEFAULT_COMBAT_PREFS).toEqual({ aim: 'hold', shake: 'full', vibration: true, vibrationStrength: 0.7 });
+    expect(DEFAULT_COMBAT_PREFS).toEqual({ aim: 'hold', shake: 'full', vibration: true, vibrationStrength: 0.7, crouch: 'toggle' });
   });
 
   it('save, read back after a reload, and tell the page', () => {
-    saveCombatPrefs({ aim: 'toggle', shake: 'reduced', vibration: false, vibrationStrength: 0.4 });
+    saveCombatPrefs({ aim: 'toggle', shake: 'reduced', vibration: false, vibrationStrength: 0.4, crouch: 'hold' });
     expect(events).toEqual([COMBAT_PREFS_EVENT]);
     resetCombatPrefsCache();
-    expect(combatPrefs()).toEqual({ aim: 'toggle', shake: 'reduced', vibration: false, vibrationStrength: 0.4 });
+    expect(combatPrefs()).toEqual({ aim: 'toggle', shake: 'reduced', vibration: false, vibrationStrength: 0.4, crouch: 'hold' });
     // A change keeps the rest.
     saveCombatPrefs({ shake: 'off' });
     resetCombatPrefsCache();
-    expect(combatPrefs()).toEqual({ aim: 'toggle', shake: 'off', vibration: false, vibrationStrength: 0.4 });
+    expect(combatPrefs()).toEqual({ aim: 'toggle', shake: 'off', vibration: false, vibrationStrength: 0.4, crouch: 'hold' });
+    // Settings saved before the crouch setting read it as a toggle.
+    store.set('tiletrigger.combat', JSON.stringify({ aim: 'toggle', shake: 'off', vibration: false, vibrationStrength: 0.4 }));
+    resetCombatPrefsCache();
+    expect(combatPrefs().crouch).toBe('toggle');
   });
 
   it('anything damaged or unknown reads as the default; the strength stays 10-100 %', () => {
     expect(parseCombatPrefs('not json')).toEqual(DEFAULT_COMBAT_PREFS);
-    expect(parseCombatPrefs('{"aim":"sideways","shake":"wild","vibration":"yes","vibrationStrength":"loud"}')).toEqual(DEFAULT_COMBAT_PREFS);
+    expect(parseCombatPrefs('{"aim":"sideways","shake":"wild","vibration":"yes","vibrationStrength":"loud","crouch":"lie down"}')).toEqual(DEFAULT_COMBAT_PREFS);
     expect(parseCombatPrefs('{"vibrationStrength":5}').vibrationStrength).toBe(1);
     expect(parseCombatPrefs('{"vibrationStrength":0}').vibrationStrength).toBe(0.1);
   });
