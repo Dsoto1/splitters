@@ -488,6 +488,21 @@ Pieces made for MAP 21 and the Sandfall Colosseum (docs/SET_PIECES_PLAN.md, "As 
   a portal, a Dead End or another piece goes there. Validation names each such end (`tunnel.mouth_buried`: "closed
   with a plain face for now"). No shipped map has one; open ground pieces with a bore (the Arena Corner's gate) are
   never capped.
+- **A tunnel joins a building on any level (`map/geometry.ts` `tunnelJoins`, `tunnelEndsFace`).** A passage's end
+  that meets a building (a Build tool building or hand-laid solid blocks) with a way through on the passage's centre
+  line (a floor at the passage's own height within 0.3 m, and nothing solid from 0.35 to 1.85 m over it, 0.8 m wide)
+  is a joint: no closing face, not an open end, no warning, drawn as a green joint below ground; a basement, the
+  ground floor or an upper storey all the same. A tunnel cell is 8 m and a bay 4 m, so the centre line is a bay
+  corner: place the Opening on the corner the passage runs to (the Opening part snaps to bay corners as well as bay
+  middles), or leave both bays' sides open. An end at a wall, or at a door a bay's middle (half behind the lining),
+  keeps its face and the warning says how to join them ("ends at a wall on its west side: to join them, put an
+  opening in that wall on the passage's centre line..."). *Add a portal at the open end* and *Close open ends* leave
+  a building's cells alone. Bots path through a joint as through any doorway.
+- **No ground crosses a room (`map/structureGround.ts` `structurePad`).** Where a hill, or the earth banked over a
+  buried tunnel beside a building, would lie inside a floored storey at or over the ground floor, the surface is cut
+  out of the room (each storey from its floor to its ceiling; a bay with no floor is left alone), as a basement's
+  always was. Ground the building's pad laid under the ground floor stays whole. A player's own view keeps these cuts
+  too (`loadMap`'s `played` option reads them from the match's map; a map file never carries them).
 - **A tunnel under flat ground:** place the run a level down (Page Down). The surface stays as it is, and each
   portal digs its own ramp down from the field (2 m level at the mouth, then about 11 m of ramp for 4 m of depth).
   On level 0 of flat ground a buried run is an earth mound instead.
