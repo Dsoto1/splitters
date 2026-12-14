@@ -13,6 +13,7 @@ import {
   initPhysics,
   loadMap,
   mapAsPlayed,
+  mapTerrainMesh,
   newMapDocument,
   newTerrain,
   openEnds,
@@ -122,6 +123,35 @@ describe.each([-1, 0, 1])('a tunnel meeting a building on level %i', (level) => 
     expect(Math.abs(path![before]!.z - 8)).toBeLessThan(4);
     expect(Math.abs(path![before - 1]!.z - 8)).toBeLessThan(1.8);
   });
+});
+
+it.each([0, 1])('the earth banked over a tunnel on level %i stays out of the building\'s rooms', (level) => {
+  // Flat ground at 0: the tunnel stands on it (level 0) or over it (level 1), and earth is banked up over it, falling
+  // away on every side, the building's too.
+  const doc = meeting(level);
+  const joined = run(doc, openingCommand(doc, { bay: [2, 2], side: 'W' }, level, 'door', true));
+  const map = mapAsPlayed(joined);
+  // Points of the ground's surface (each triangle's middle and its sides' middles) that lie inside the hall's rooms.
+  const inRooms = (m: MapDocument): number => {
+    const { positions: p, indices } = mapTerrainMesh(m)!;
+    let n = 0;
+    for (let i = 0; i < indices.length; i += 3) {
+      const v = [0, 1, 2].map((k) => [p[indices[i + k]! * 3]!, p[indices[i + k]! * 3 + 1]!, p[indices[i + k]! * 3 + 2]!]);
+      const mid = (a: number[], b: number[]) => a.map((x, k) => (x + b[k]!) / 2);
+      for (const [x, y, z] of [mid(v[0]!, v[1]!), mid(v[1]!, v[2]!), mid(v[2]!, v[0]!), v[0]!.map((x, k) => (x + v[1]![k]! + v[2]![k]!) / 3)]) {
+        if (x! > 4.05 && x! < 19.95 && z! > 4.05 && z! < 19.95 && y! > 0.1 && y! < (level + 1) * 4 - 0.05) n++;
+      }
+    }
+    return n;
+  };
+  expect(inRooms(map)).toBe(0);
+  // (Over the ground, the bank does lie in the rooms without their cuts: the check has something to find. On the
+  // ground level the floor already holds the ground down under it.)
+  if (level > 0) {
+    const bare = JSON.parse(JSON.stringify(map)) as MapDocument & { basementCuts?: unknown };
+    delete bare.basementCuts;
+    expect(inRooms(bare)).toBeGreaterThan(0);
+  }
 });
 
 it('blocks laid by hand count too: a floor at the passage\'s height past its end leaves it open, a block in the way closes it', () => {
