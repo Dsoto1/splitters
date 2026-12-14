@@ -212,7 +212,7 @@ import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteCo
 import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
-import { configureGovernor, governed, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
+import { configureGovernor, governed, governor, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
 import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWarmup.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
@@ -1752,6 +1752,8 @@ export class GameView {
     this.splats.exclude = this.seats.map((seat) => seat.viewRoot);
     this.atmosphere.setCameras(cameras);
     this.skyEffects.setCameras(cameras);
+    // A split match starts the frame governor a little up (frameGovernor.ts startAt; one seat: unchanged).
+    governor.startAt(n);
     // Heat haze is a pass over one view: off while the screen is split (docs/SPLIT_SCREEN.md, section 8).
     if (this.heatHaze) this.heatHaze.hold = n > 1;
     if (n > 1 && !this.seatHook) {
