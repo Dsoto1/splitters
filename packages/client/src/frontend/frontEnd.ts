@@ -139,6 +139,7 @@ import { setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
 import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
 import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
+import { AIM_ASSIST_CHOICES, AIM_ASSIST_LABELS, aimAssistChoice } from '../game/aimAssist.ts';
 import { isMenuKey, keyFor, keysFor } from '../game/keyBindings.ts';
 import { loadRelay, saveRelay } from '../game/relay.ts';
 import { loadSteerMode, saveSteerMode, type SteerMode } from '../game/steerMode.ts';
@@ -2685,6 +2686,7 @@ export class FrontEnd {
       { id: 'lethality', label: 'Lethality', tip: 'How quickly fights end, for every weapon alike. Arcade: everyone soaks about 40% more (longer fights, tracking matters). Standard: the official balance. Tactical: everyone soaks about 30% less (very lethal).', changed: !!s.lethality, value: `${s.lethality === 'arcade' ? 'Arcade' : 'Tactical'} lethality`, control: choice([['arcade', 'Arcade'], ['standard', 'Standard'], ['tactical', 'Tactical']], s.lethality ?? 'standard', (v) => this.change((x) => (x.lethality = v === 'standard' ? undefined : (v as 'arcade' | 'tactical')))) },
       { id: 'ballistics', label: 'Ballistics', tip: "How much bullets behave like projectiles. Arcade: faster bullets that barely drop and don't pass through cover. Standard: the official default (lead and drop matter at long range). Advanced: slower bullets that drop more: lead and hold over further.", changed: !!s.ballistics, value: `${s.ballistics === 'arcade' ? 'Arcade' : 'Advanced'} ballistics`, control: choice([['arcade', 'Arcade'], ['standard', 'Standard'], ['advanced', 'Advanced']], s.ballistics ?? 'standard', (v) => this.change((x) => (x.ballistics = v === 'standard' ? undefined : (v as 'arcade' | 'advanced')))) },
       { id: 'emotes', label: 'Emotes & messages', tip: `Quick messages (${keyFor('quickMessage')}, then 1-9, 0, - or =; a controller's d-pad up, held; 1 "Follow me!" and 7 "Hold here!" also order your team's bots), the dance emote (${keyFor('dance')}). Pings (${keyFor('ping')}) always work.`, changed: s.emotes === false, value: 'No emotes', control: ruleSwitch('arcade-emotes', 'Emotes & messages', s.emotes !== false, (on) => this.change((x) => (x.emotes = on))) },
+      { id: 'aimassist', label: 'Aim assist', tip: "Who may use aim assist: a gentle pull onto enemies near the crosshair and, on a controller, a slower stick while on one. Everyone: each player's own setting (Options → Controls). Controllers only: nobody with a mouse or touch. Off: nobody.", changed: !!s.aimAssist, value: s.aimAssist === 'off' ? 'No aim assist' : 'Aim assist: controllers only', control: choice([['everyone', 'Everyone'], ['controllers', 'Controllers only'], ['off', 'Off']], s.aimAssist ?? 'everyone', (v) => this.change((x) => (x.aimAssist = v === 'everyone' ? undefined : (v as 'controllers' | 'off'))), 'arcade-aim-assist') },
     ];
     const restricted = s.spears ? 'Spears only' : s.discs ? 'Discs only' : null;
     // The weapon set: the setup's, else the map's default (Disc Arena and spears or discs only play none).
@@ -2717,7 +2719,7 @@ export class FrontEnd {
     const changed = [...live(extras), ...combatChanged, ...live(arsenal), ...live(botRules)].sort((a, b) => (RULE_RANK[a.id] ?? 50) - (RULE_RANK[b.id] ?? 50));
     const reset = el('button', { type: 'button', class: 'link rule-reset', id: 'setup-reset', textContent: 'Reset', title: 'Back to the standard rules (every variant off)' });
     reset.addEventListener('click', () => this.change((x) => {
-      for (const k of ['spears', 'discs', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'classes', 'classLimit', 'botStyle', 'botCast', 'themedNames', 'gravity', 'fallDamage', 'friendlyFire', 'killstreaks', 'squadSpawn', 'emotes', 'sizes', 'stats', 'randomChars', 'vehicleDamage', 'leaders', 'lethality', 'ballistics', 'respawn', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale'] as const) delete x[k];
+      for (const k of ['spears', 'discs', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'classes', 'classLimit', 'botStyle', 'botCast', 'themedNames', 'gravity', 'fallDamage', 'friendlyFire', 'killstreaks', 'squadSpawn', 'emotes', 'aimAssist', 'sizes', 'stats', 'randomChars', 'vehicleDamage', 'leaders', 'lethality', 'ballistics', 'respawn', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale'] as const) delete x[k];
     }));
     const count = (xs: typeof extras) => {
       const n = live(xs).length;
@@ -4421,9 +4423,9 @@ export class FrontEnd {
     const padDead = el('input', { type: 'range', min: '0.05', max: '0.3', step: '0.01', value: String(mouse.padDeadzone) });
     const padDeadVal = el('output', { textContent: mouse.padDeadzone.toFixed(2) });
     const invert = el('input', { type: 'checkbox', checked: mouse.invertY });
-    const assist = el('input', { type: 'checkbox', checked: mouse.aimAssist });
+    const assist = el('select', { id: 'opt-aim-assist' }, ...AIM_ASSIST_CHOICES.map((l) => el('option', { value: l, textContent: AIM_ASSIST_LABELS[l], selected: l === mouse.aimAssist })));
     const mouseChanged = () => {
-      saveMousePrefs({ sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: assist.checked });
+      saveMousePrefs({ sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: aimAssistChoice(assist.value) });
       sensVal.textContent = `${(Number(sens.value) || 1).toFixed(1)}×`;
       zoomSensVal.textContent = `${(Number(zoomSens.value) || 1).toFixed(2)}×`;
       padLookVal.textContent = `${(Number(padLook.value) || 1).toFixed(2)}×`;
@@ -4548,7 +4550,7 @@ export class FrontEnd {
         row('Invert look', toggle(invert), 'Mouse up looks down.'),
         row('Vehicle steering', steer, 'Look to steer: cars, buggies and hovercraft turn toward where you look (A / D still steer too), and the view stays where you point it. Classic: A and D steer and the view turns with the vehicle. Applies from your next match.'),
         row('Auto-reload', toggle(autoReload), 'On by default: an empty magazine reloads by itself once the gun is ready, without a trigger pull. Sprinting or a quick melee still break a reload.'),
-        row('Aim assist', toggle(assist), isTouchDevice() ? 'Gently pulls your sights onto enemies near the crosshair: a help with touch controls.' : `Helps on a touchpad: look with the arrow keys, fire with ${keysFor('fire')} and aim with ${keysFor('aim')}. Controllers work too (click into the game first).`),
+        row('Aim assist', assist, isTouchDevice() ? 'Gently pulls your sights onto enemies near the crosshair: a help with touch controls. Auto is Off on a touch screen; Low is gentler, High stronger. A host may allow it on controllers only, or not at all.' : `How strongly your sights are pulled onto enemies near the crosshair, and, on a controller, how much the stick slows while you are on one. Auto: Standard while you play with a controller, Off with a mouse. Low is gentler, High stronger. A host may allow it on controllers only, or not at all. Helps on a touchpad too: look with the arrow keys, fire with ${keysFor('fire')} and aim with ${keysFor('aim')}. Controllers work too (click into the game first).`),
         ...(isTouchDevice()
           ? [
               el('h3', { class: 'opt-sub', textContent: 'Touch' }),

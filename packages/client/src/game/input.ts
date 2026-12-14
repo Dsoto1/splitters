@@ -215,6 +215,8 @@ export class InputState {
   private padBProne = false;
   /** A controller has been used since the page loaded (its sticks and triggers count). */
   padActive = false;
+  /** Set by the session each frame: the right stick's turn speed multiplier from aim assist (aimAssist.ts stickSlowdown; 1: none). */
+  padSlow = 1;
   /** Weapon wheel: whether it's open, and where it points (x right, y down; length up to 1). */
   wheelOpen = false;
   /** Which wheel is open: the weapon wheel or (Fireteams) the order wheel. Only one at a time. */
@@ -868,8 +870,10 @@ export class InputState {
     if (this.wheelOpen) {
       if (Math.hypot(rx, ry) > 0.35) this.aimWheel(rx * 1.5, ry * 1.5);
     } else {
-      this.yaw += rx * Math.abs(rx) * STICK_TURN * scale * dt;
-      this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - ry * Math.abs(ry) * STICK_TURN * 0.7 * scale * invert * dt));
+      // Aim assist's slowdown while the crosshair is on an enemy (the stick only: never the mouse).
+      const slow = this.padSlow;
+      this.yaw += rx * Math.abs(rx) * STICK_TURN * scale * slow * dt;
+      this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - ry * Math.abs(ry) * STICK_TURN * 0.7 * scale * slow * invert * dt));
     }
     p.fire = !!down[PAD.rt];
     p.zoom = !!down[PAD.lt];

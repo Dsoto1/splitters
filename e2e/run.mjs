@@ -9827,6 +9827,14 @@ async function offlineFlow(browser) {
   await page.click('.opt-row:has-text("Invert look") .switch');
   check(await page.evaluate(() => Object.values(localStorage).some((v) => /"invertY":true/.test(v))), 'the Invert look switch saves');
   await page.click('.opt-row:has-text("Invert look") .switch');
+  // Aim assist strength (game/aimAssist.ts): Auto at first (Standard on a controller, Off with a mouse); a level saves.
+  const assistDefault = await page.$eval('#opt-aim-assist', (s) => s.value);
+  await page.selectOption('#opt-aim-assist', 'high');
+  await page.$eval('#opt-aim-assist', (s) => s.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: `${ARTIFACTS}/options-aim-assist.png` });
+  const assistSaved = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.mouse') ?? '{}').aimAssist);
+  await page.selectOption('#opt-aim-assist', 'auto');
+  check(assistDefault === 'auto' && assistSaved === 'high', `Controls: Aim assist is Auto at first and its strength saves (${assistDefault} → ${assistSaved})`);
   // Accessibility → Reduce flashing (game/reduceFlashing.ts): on for a first visit, and the switch saves.
   await page.click('.opt-nav [data-tab="accessibility"]');
   const calmDefault = await page.$eval('#opt-reduce-flashing', (b) => b.checked);
