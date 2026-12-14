@@ -41,7 +41,8 @@
 // the time from the camera's start to its end, its post-processes; the shared part before the cameras; garbage
 // collection (a CDP trace: scavenges and full collections, ms a second); and with PERF_ALLOC=1 the allocations by our
 // own functions (MB a second). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods.
-// PERF_JSON=<file> appends each run's numbers as a JSON line. Software rendering: frame times are diagnostic; counts
+// PERF_CENSUS=1: per camera, the active-mesh walk's candidates, still and moving, and what a grid of the still ones
+// would leave it (plan A of docs/perf/2026-12-13-split-baseline.md). PERF_JSON=<file> appends each run's numbers as a JSON line. Software rendering: frame times are diagnostic; counts
 // (draws, meshes, triangles), allocations and GC are what compare.
 //
 // SwiftShader renders on the CPU, so its frame rate is far below a real GPU's;
@@ -666,6 +667,89 @@ async function measureSeats(id, ctx, page, errors) {
   console.log(`  settled after ${stats.settledS} s; unacknowledged inputs at the end ${JSON.stringify(stats.pending)}`);
   console.log(`  DOM a frame: ${r1(stats.dom.layouts)} layouts (${r1(stats.dom.layoutMs)} ms), ${r1(stats.dom.styles)} style recalculations (${r1(stats.dom.styleMs)} ms), ${stats.dom.nodes} nodes`);
   console.log(`  calls a frame: ${JSON.stringify(stats.calls)}; long tasks ${stats.longTasks}; GC ${JSON.stringify(g)}; governor ${JSON.stringify(stats.governor)}`);
+  // PERF_CENSUS=1 (docs/perf/2026-12-13-split-baseline.md, plan A step 1): what each camera's active-mesh walk goes
+  // through, and what a grid of the still meshes would leave it. Per camera: the candidates (as the game's provider
+  // gives them), the still ones (frozen world matrix) and the moving ones, the active (drawn) meshes, and the still
+  // candidates in PERF_CENSUS_CELL-metre cells (default 32) whose box touches that camera's frustum. Averaged over
+  // PERF_CENSUS_FRAMES frames (default 10), the views turning as in the measure.
+  if (process.env.PERF_CENSUS === '1') {
+    const census = await page.evaluate(
+      async ([cellSize, frames]) => {
+        const scene = window.__cs.view.scene;
+        const sum = new Map();
+        const cell = (x) => Math.floor(x / cellSize);
+        let done = 0;
+        await new Promise((resolve) => {
+          const obs = scene.onAfterCameraRenderObservable.add((cam) => {
+            const planes = cam._frustumPlanes;
+            if (!planes) return;
+            const cands = scene.getActiveMeshCandidates();
+            let still = 0;
+            const cells = new Map();
+            for (let i = 0; i < cands.length; i++) {
+              const m = cands.data[i];
+              if (!m.isWorldMatrixFrozen || m.alwaysSelectAsActiveMesh) continue;
+              still++;
+              const bb = m.getBoundingInfo().boundingBox;
+              const c = bb.centerWorld;
+              const k = `${cell(c.x)},${cell(c.z)}`;
+              let e = cells.get(k);
+              if (!e) cells.set(k, (e = { n: 0, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] }));
+              e.n++;
+              const lo = bb.minimumWorld;
+              const hi = bb.maximumWorld;
+              e.min = [Math.min(e.min[0], lo.x), Math.min(e.min[1], lo.y), Math.min(e.min[2], lo.z)];
+              e.max = [Math.max(e.max[0], hi.x), Math.max(e.max[1], hi.y), Math.max(e.max[2], hi.z)];
+            }
+            // A cell's box against the frustum: outside if wholly behind any plane (its farthest corner along the normal).
+            let inView = 0;
+            let cellsIn = 0;
+            for (const e of cells.values()) {
+              let outside = false;
+              for (const p of planes) {
+                const n = p.normal;
+                const x = n.x >= 0 ? e.max[0] : e.min[0];
+                const y = n.y >= 0 ? e.max[1] : e.min[1];
+                const z = n.z >= 0 ? e.max[2] : e.min[2];
+                if (n.x * x + n.y * y + n.z * z + p.d < 0) {
+                  outside = true;
+                  break;
+                }
+              }
+              if (!outside) {
+                inView += e.n;
+                cellsIn++;
+              }
+            }
+            const r = sum.get(cam) ?? { name: cam.name, n: 0, cands: 0, still: 0, active: 0, stillInCells: 0, cells: 0, cellsIn: 0 };
+            r.n++;
+            r.cands += cands.length;
+            r.still += still;
+            r.active += scene.getActiveMeshes().length;
+            r.stillInCells += inView;
+            r.cells += cells.size;
+            r.cellsIn += cellsIn;
+            sum.set(cam, r);
+            if (cam === scene.activeCameras?.[scene.activeCameras.length - 1] || !scene.activeCameras?.length) done++;
+            if (done >= frames) {
+              scene.onAfterCameraRenderObservable.remove(obs);
+              resolve();
+            }
+          });
+        });
+        return [...sum.values()].map((r) => {
+          const k = (v) => Math.round(v / r.n);
+          const cands = k(r.cands);
+          const still = k(r.still);
+          const walked = cands - still + k(r.stillInCells);
+          return { name: r.name, candidates: cands, still, moving: cands - still, active: k(r.active), cells: k(r.cells), cellsInView: k(r.cellsIn), stillInView: k(r.stillInCells), walkedAfter: walked, walkCut: Math.round((1 - walked / Math.max(1, cands)) * 100) };
+        });
+      },
+      [Number(process.env.PERF_CENSUS_CELL ?? 32), Number(process.env.PERF_CENSUS_FRAMES ?? 10)],
+    );
+    stats.census = census;
+    for (const c of census) console.log(`  census ${c.name}: ${c.candidates} candidates (${c.still} still, ${c.moving} moving), ${c.active} active; still in view by ${process.env.PERF_CENSUS_CELL ?? 32} m cells: ${c.stillInView} (${c.cellsInView} of ${c.cells} cells); walk ${c.candidates} -> ${c.walkedAfter} (-${c.walkCut} %)`);
+  }
   if (allocs) {
     console.log(`  allocations: ${allocs.mbPerS} MB/s; by our functions:`);
     for (const [k, v] of allocs.byOurFunction.slice(0, 15)) console.log(`    ${v} MB/s  ${k}`);
