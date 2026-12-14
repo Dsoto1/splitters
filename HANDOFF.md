@@ -5,6 +5,12 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Flake: characters3's far bots' hands, `wip/fix-bothands` (lane B helper, 2026-12-14; owner: "have a helper look at the far bots' hands in characters3")
+- **Claim:** `packages/client/src/game/characterAnimator.ts` (`blendNode`, `trigger`'s kept overlay restart `restartKept` only), new test `packages/client/test/smoothedGunReturn.test.ts`, docs/FLAKES.md (Root-caused), CHANGELOG (one line), docs/pictures/far-bot-hands.jpg. Based on `wip/fix-flakes-b` (its own-hands fix included).
+- **Cause (the product, proven):** "bots' hands are drawn on their guns near and far" read 13-112 cm at 15-30 m (and 150-170 m) on 120 of 301 runs of the check in 10 days, failing when over a quarter of the bots were off (e.g. runs 49134461231, 49010323960, 48355698973, 48866033694, 48880202844, 48178692956). Two ways a far bot's skin and gun parted between animation LOD evaluations, on the frames its skin is taken afresh from the bones: (1) back in a smoothed band after nearer, unsmoothed evaluations, the gun was drawn from its stale last smoothed record; (2) a shot's kept clip restarted with Babylon's `goToFrame`, writing the clip's first frame into the joints past the animation gate. Both until the bot's next evaluation (a frame or two at 60 fps; CI reads them at 1-2 fps). Detail in docs/FLAKES.md.
+- **Fixes:** af59e2ab52 (the gun recorded per pose applied), the shot commit after it (joints given back after the jump); unit tests fail without each.
+- **Status:** see the end of this section for local runs and prepush.
+
 ## The top five flakes, `wip/fix-flakes-b` (lane B, a helper of lane B's lead, 2026-12-14; owner: "have a lane B helper fix the top 5 flakes")
 - **Claim:** e2e/run.mjs only (the `shelfFade` moment of flashing4, `chatFlow`, `slidepeekOnline`), docs/FLAKES.md "Root-caused". No game code, no maps, no format numbers.
 - **flashing4 `shelffade`** (6d2d92162e): the moment pinned the player on the ground's ray hit, 2 cm under where a body rests, so host and prediction disagreed and the eye drew 0-2 cm low. It now walks at the height the player stands at.
