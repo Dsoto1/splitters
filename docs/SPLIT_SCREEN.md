@@ -91,6 +91,8 @@ Play → Match setup → **Players**. Four seat cards. An empty card says "Press
 
 The owner: "the split screen sub menu instead of in custom match setup … a grid of 4 player seats, each selecting their own character and configurations/controller setup pre-launch. Guests that join the 1st player would get access to everything they have unlocked so far as their selection and we could save guests preferences with the main user."
 
+**Owner's answers (2026-12-14: "show all 4 cards, use the play picker, no guest stats"):** all four cards are drawn (3 and 4 greyed while three and four players are parked); seat 1 picks the match on the Play picker once everyone is ready; guests keep no stats of their own (only seat 1's career counts).
+
 This replaces "Play → Match setup → Players" above as the way in: the main menu's **Split screen** opens its own screen, not Match setup on its Players tab.
 
 - **A 2×2 grid of seat cards**, one per seat, each run by its own controller (seat 1's by the keyboard and mouse or its pad). An empty card says "Press A to join"; B on a seated card leaves it.
