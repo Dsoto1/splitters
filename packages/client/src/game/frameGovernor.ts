@@ -132,6 +132,19 @@ export class FrameGovernor {
     }
   }
 
+  /**
+   * The screen is split into `views` (docs/SPLIT_SCREEN.md, section 8, "Using what exists"): a split match starts at
+   * a quarter (three or four views at a half) instead of 0, so its first seconds don't run late while the level climbs;
+   * a machine with room eases back down after its calm spell, as from any level. Only raises the stepped level (it
+   * eases there, nothing changes at once); one view, a held level or a level already higher: unchanged.
+   */
+  startAt(views: number): void {
+    const start = splitStartLevel(views);
+    if (this.held !== null || start <= this.target) return;
+    this.target = start;
+    this.calmSince = -1;
+  }
+
   /** A new match: nothing cut, nothing remembered. */
   reset(): void {
     const held = this.held;
@@ -139,6 +152,12 @@ export class FrameGovernor {
     this.held = held;
     if (held !== null) this.level = this.target = held;
   }
+}
+
+/** The level a match on a screen split `views` ways starts at (FrameGovernor.startAt; `?perfoff=splitgovern`: 0). */
+export function splitStartLevel(views: number): number {
+  if (views <= 1 || !perfOn('splitgovern')) return 0;
+  return views === 2 ? LEVEL_STEP : 2 * LEVEL_STEP;
 }
 
 /** The game's one governor (session.ts feeds it a frame at a time; the knobs read `governed`). */
