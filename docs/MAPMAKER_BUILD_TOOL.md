@@ -452,6 +452,20 @@ end with nothing next to it comes out walled, as the tile's does, and a room bui
 it. Room and Yard (room options) and the Platform (another piece's floor on an upper level) stay in Tiles until phases
 2–3. Old maps keep their tiles; no format change.
 
+**Stair tiles as presets (phase 4, vertical pieces, step 1; `STAIR_TILES` in `editor/buildTool.ts`).** The stair tiles
+whose shape the Stair part already draws are covered too: **Stairs** (a straight flight two bays wide), **Spiral
+Stair**, **Long Ramp** (a long ramp two bays wide) and **Open Stairs** (a straight flight) are presets and leave the
+Tiles tab; the Ways up group shows their presets. Placed, the tile becomes that stair standing free on the tile's own
+cells, climbing the tile's own way, exactly as the Stair part puts a stair on open ground: a floor of its own under it
+and where it steps off, every side open (no walls or ceiling unless the map maker adds them), its landing on the level
+above, joined to any building it touches. So the landing takes the bay or two past the tile's cells: with a tile or
+building in the way there the preset is refused, with the reason. A two-bay-wide stair on open ground now gets both
+bays it steps off into (it had one). Convert to parts takes a placed Stairs, Spiral Stair, Long Ramp, Open Stairs or
+plain **Stairwell** (a U stair, in and out on the same side). The Stairwell itself stays in the Tiles tab for now: its
+inspector is the way to Open under and Below ground. Still tiles, shapes the Stair part doesn't have yet (step 2):
+Stairwell (open under), Basement Stairwell, Grand Flight, Watchtower, Fire Escape, Scaffold Bay, Seating Tier and its
+Vomitorium, Pit, Drop Shaft. Old maps keep their tiles.
+
 **The bay inspector is Tile View on a building.** The Building inspector's "Bay inspector…" (or Enter on the
 building) opens Tile View on it (`editor/bayInspector.ts`): a tab per storey, the storey's bays as a plan (north up),
 and the picked bay's four sides, each a choice (wall, no wall, an opening) made with the Build tool's commands, one
