@@ -22212,6 +22212,29 @@ async function splitlampsFlow(browser) {
     const h = png.height / 2;
     halves.push({ yaw: +yaw.toFixed(2), top: +mean(0, h).toFixed(1), bottom: +mean(h, png.height).toFixed(1) });
   }
+  // Pictures (SPLIT_PICS=<dir>): both players looking down at the floor by their feet, where the dark band was.
+  if (process.env.SPLIT_PICS) {
+    await look(0, Math.PI / 2, -0.7);
+    await look(1, Math.PI / 2, -0.7);
+    await frames(8);
+    await page.screenshot({ path: `${process.env.SPLIT_PICS}/splitlamps-down.png` });
+  }
+  // The corner each lamp bind sends (vLightData.w; clusteredLights.ts lampViewRect): a view's own, never the mask's layer
+  // count, which moved every tile down and left the bottom rows of a view unlit (the dark band, 2026-12-14).
+  const corners = await page.evaluate(async () => {
+    const c = window.__cs.view.scene.lights.find((l) => l.getClassName?.() === 'ClusteredLightContainer');
+    const ub = c._uniformBuffer;
+    const inner = ub.updateFloat4;
+    const seen = new Set();
+    ub.updateFloat4 = function (name, x, y, z, w, ...rest) {
+      if (name === 'vLightData') seen.add(w);
+      return inner.call(this, name, x, y, z, w, ...rest);
+    };
+    await new Promise((r) => { let i = 0; const f = () => (++i > 6 ? r() : requestAnimationFrame(f)); f(); });
+    ub.updateFloat4 = inner;
+    return { sent: [...seen], rows: c._verticalTiles };
+  });
+  check(corners.sent.length > 0 && corners.sent.every((w) => w === 0 || w === corners.rows), `every lamp bind sends a view's own corner (0 for the bottom view, the mask's rows for the top one), never the mask's layer count (${JSON.stringify(corners)})`);
   const eye = await page.evaluate(() => window.__cs.view.seats.map((s) => s.camera).map((c) => c?.globalPosition.asArray().map((v) => +v.toFixed(2)) ?? null));
   check(!!lamps && lamps.lamps >= 20 && lamps.layers >= 2, `Halcyon Station's lamps are clustered, more than one layer of the lamp mask (${JSON.stringify({ lamps, eye })})`);
   check(halves.some((v) => Math.max(v.top, v.bottom) > 25), `the lamps light the rooms the players look at (${JSON.stringify(halves)})`);
