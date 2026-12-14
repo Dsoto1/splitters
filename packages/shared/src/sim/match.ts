@@ -1205,7 +1205,7 @@ export class Match {
     this.ladders = mapLadders(map.entities);
     this.ziplines = mapZiplines(map.entities);
     this.zipRides = this.ziplines.flatMap((z) => ziplineLinks([z], this.physics).map((l) => ({ ...l, ...(z.team ? { team: z.team } : {}) })));
-    this.liquids = mapLiquids(map.entities);
+    this.liquids = mapLiquids(map.entities, map.terrain, map.paths);
     this.gravityZones = mapGravityZones(map.entities);
     this.phaseEndTick = this.roundEndTick();
     if (opts.startGate) {
