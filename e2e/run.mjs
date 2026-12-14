@@ -21211,6 +21211,27 @@ async function splitscreenFlow(browser) {
       sticks.label === "Stick settings below are Player 2's own" && sticks.theirs.padLook === 2.2 && sticks.theirs.invertY === !sticks.before.invertY && sticks.saved?.padLook === 2.2 && sticks.saved.invertY === sticks.theirs.invertY && sticks.first.padLook === sticks.before.padLook && sticks.first.invertY === sticks.before.invertY,
       `paused by the second player, the stick rows are theirs (a line over them says so): Stick look and Invert look change their controller's and are kept for their seat, the first player's stay (${JSON.stringify(sticks)})`,
     );
+    // Their own sights (Loadout…, paused by them): the Gunsmith for the gun in their hands, a pick theirs alone, the
+    // host's for their seat; the first player's picks stay.
+    const loadOpen = await page.evaluate(() => {
+      document.querySelector('#pause .tab[data-tab="settings"]').click();
+      const row = document.getElementById('pause-loadout-row');
+      const gun = window.__couch.seats[0].seat.local?.weapon?.id ?? null;
+      if (!row.hidden) document.getElementById('pause-loadout').click();
+      return { shown: !row.hidden, gun, mine: JSON.stringify(window.__cs.local.picks()) };
+    });
+    await page.waitForSelector('#pause-gunsmith .gunsmith-choice', { timeout: T(15000) }).catch(() => {});
+    const loadPick = await page.evaluate(() => {
+      const note = document.querySelector('#pause-gunsmith .gunsmith-hint')?.textContent ?? '';
+      const slot = document.querySelector('#pause-gunsmith .gunsmith-slot.on')?.dataset.slot ?? null;
+      const pick = [...document.querySelectorAll('#pause-gunsmith .gunsmith-choice')].find((c) => !c.classList.contains('on') && c.dataset.choice);
+      pick?.click();
+      return { note, slot, chose: pick?.dataset.choice ?? null };
+    });
+    const loadTaken = await page.waitForFunction(([gun, k]) => !!gun && !!k && Object.values(window.__couch.seats[0].seat.local.picks()).includes(k), [loadOpen.gun, loadPick.chose], { timeout: T(10000) }).then(() => true, () => false);
+    const loadAfter = await page.evaluate(() => ({ theirs: window.__couch.seats[0].seat.local.picks(), mine: JSON.stringify(window.__cs.local.picks()) }));
+    check(loadOpen.shown && /Player 2's loadout/.test(loadPick.note) && loadPick.chose && loadTaken && loadAfter.mine === loadOpen.mine, `paused by the second player, Loadout… is theirs: the Gunsmith for the gun in their hands says so, and a sight picked there is their seat's in the match, the first player's picks unchanged (${JSON.stringify({ loadOpen, loadPick, loadTaken, loadAfter })})`);
+    await page.evaluate(() => document.getElementById('pause-gunsmith-back')?.click());
     await tap(9);
     const resumed = await page.waitForFunction(() => document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
     check(held && paused && heading === 'Paused by Player 2' && guard.on && /Player 1/.test(guard.note) && resumed, `the second player's Menu pauses for both and the menu says so; their press can't turn Reduce flashing off; their Menu resumes (${JSON.stringify({ held, paused, heading, guard, resumed })})`);

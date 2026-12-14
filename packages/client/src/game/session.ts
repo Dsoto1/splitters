@@ -258,7 +258,7 @@ import { sendPlayReport } from '../communityMaps.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
 import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
-import { rememberSeatControls } from '../couchGuests.ts';
+import { rememberSeatControls, rememberSeatPicks } from '../couchGuests.ts';
 import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
 import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
 
@@ -1249,7 +1249,7 @@ export class GameSession {
     $('pause-loadout').addEventListener(
       'click',
       () => {
-        const def = this.local?.alive ? this.local.weapon : undefined;
+        const def = this.pauserWeapon();
         if (def) void this.openLoadout(def.id);
       },
       { signal },
@@ -1907,6 +1907,37 @@ export class GameSession {
     this.drawLoadoutLink();
   }
 
+  /** Split screen: each further seat's optic and attachment picks (theirs, kept here as their pause menu changes them). */
+  private readonly seatOptics = new Map<number, Record<string, string>>();
+
+  /**
+   * Whose picks the pause menu's Loadout… changes: a guest's when they paused (sent to the host for their seat and kept
+   * on their saved guest), else yours (opticPrefs.ts).
+   */
+  private pickStore(by: SeatPlayer | null): import('../frontend/gunsmithPanel.ts').PickStore | undefined {
+    if (!by) return undefined;
+    const i = by.index;
+    return {
+      whose: seatName(i),
+      picks: () => this.seatOptics.get(i) ?? {},
+      set: (key, kind, defaultKind) => {
+        const op = { ...this.seatOptics.get(i) };
+        if (!kind || kind === defaultKind) delete op[key];
+        else op[key] = kind;
+        this.seatOptics.set(i, op);
+        this.opts.transport.sendOptics?.({ ...op }, i);
+        rememberSeatPicks(i, op);
+      },
+    };
+  }
+
+  /** The gun in the hands of whoever paused (split screen: a guest's), or none. */
+  private pauserWeapon(): WeaponDefinition | undefined {
+    const by = this.pauser();
+    const local = by ? by.seat.local : this.local;
+    return local?.alive ? local.weapon : undefined;
+  }
+
   /** The gun the pause menu's Loadout… panel is open on (null: closed). */
   private loadoutFor: string | null = null;
   /** The Loadout… panel's open slot, kept between redraws. */
@@ -1920,7 +1951,7 @@ export class GameSession {
    */
   private drawLoadoutLink(): void {
     const row = $('pause-loadout-row');
-    const def = this.local?.alive ? this.local.weapon : undefined;
+    const def = this.pauserWeapon();
     const has = !!def && (opticChoices(def).length > 0 || attachmentChoices(def.id).length > 0);
     row.hidden = !has;
     // Warm the panel's code as the link shows, so Loadout… opens at once (the first load can take seconds mid-match).
@@ -1931,8 +1962,9 @@ export class GameSession {
   private async openLoadout(id: string): Promise<void> {
     const { gunsmithPicks } = await import('../frontend/gunsmithPanel.ts');
     const panel = $('pause-gunsmith');
-    const def = this.local?.alive ? this.local.weapon : undefined;
+    const def = this.pauserWeapon();
     if (!def || def.id !== id || this.closed) return;
+    const store = this.pickStore(this.pauser());
     this.loadoutFor = id;
     const draw = (focus: { slot?: string; choice?: string } = {}) => {
       const back = Object.assign(document.createElement('button'), { type: 'button', id: 'pause-gunsmith-back', className: 'back', textContent: '◀ Back' });
@@ -1940,7 +1972,7 @@ export class GameSession {
       const head = document.createElement('div');
       head.className = 'pause-gunsmith-head';
       head.append(back, Object.assign(document.createElement('h4'), { className: 'pause-h', textContent: `Gunsmith · ${def.displayName}` }));
-      const { cards, list, note } = gunsmithPicks(def, this.loadoutState, (f) => draw(f));
+      const { cards, list, note } = gunsmithPicks(def, this.loadoutState, (f) => draw(f), store);
       panel.replaceChildren(head, cards, list, note);
       panel.querySelector<HTMLElement>(focus.choice ? `.gunsmith-choice[data-choice="${focus.choice}"]` : focus.slot ? '.gunsmith-choice.on' : '.gunsmith-slot.on')?.focus({ preventScroll: true });
     };
@@ -4293,7 +4325,9 @@ export class GameSession {
     if (this.minimapMap) for (const o of this.others) o.seat.hud.minimap.setMap(this.minimapMap);
     for (const o of this.others) {
       const card = couchLineup()?.[o.index];
-      transport.addSeat!(o.index, seatName(o.index), card?.look, seatPicks(card?.sight, card?.picks));
+      const op = seatPicks(card?.sight, card?.picks);
+      this.seatOptics.set(o.index, op ?? {});
+      transport.addSeat!(o.index, seatName(o.index), card?.look, op);
     }
     this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now(), frame: this.frameNo });
     for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now(), frame: this.frameNo });

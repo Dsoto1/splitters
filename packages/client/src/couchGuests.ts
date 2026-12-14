@@ -97,6 +97,24 @@ export function rememberSeatControls(index: number, patch: Partial<GuestControls
   saveGuests(account, list);
 }
 
+/**
+ * A guest's sights changed in their own pause menu (Loadout…): their whole picks list for the match (`op`, sights
+ * and attachments) kept on their record as their own picks (over their Sights line), and on this match's lineup.
+ */
+export function rememberSeatPicks(index: number, op: Readonly<Record<string, string>>): void {
+  const seat = updateLineupSeat(index, {});
+  if (!seat?.guest) return;
+  const picks = gunPicks(op) ?? undefined;
+  updateLineupSeat(index, { picks });
+  const account = currentAccount()?.sub ?? null;
+  const list = loadGuests(account);
+  const at = list.findIndex((g) => g.id === seat.guest);
+  if (at < 0) return;
+  const { picks: _, ...rest } = list[at]!;
+  list[at] = picks ? { ...rest, picks } : rest;
+  saveGuests(account, list);
+}
+
 /** The controls panel's lines, in order: what each is, and a step of it (`dir` ±1). */
 export const CONTROL_ROWS = ['look', 'aim', 'deadzone', 'invert', 'assist', 'rumble'] as const;
 export type ControlRow = (typeof CONTROL_ROWS)[number];

@@ -695,8 +695,10 @@ export class MatchHost {
   }
 
   /** This browser's own player's optic choices changed (pause menu → Settings → Optic): everyone gets the roster again. */
-  setOptics(op: Record<string, string>): void {
-    if (this.match && this.me && this.match.setOptics(this.me.slot, op)) this.rosterToAll();
+  /** A player's optic choices changed mid-match: the page's own, or (`seat`) a split-screen seat's. */
+  setOptics(op: Record<string, string>, seat?: number): void {
+    const who = seat ? this.seats.get(seat) : this.me;
+    if (this.match && who && this.match.setOptics(who.slot, op)) this.rosterToAll();
   }
 
   /** A friend spectates by choice, or joins play again. */
@@ -1257,8 +1259,8 @@ export type ToSimHost =
   | { k: 'spectate'; on: boolean; seat?: number }
   /** The page's own player switches team at their next spawn (i: the team; absent: the next; -1: stay). */
   | { k: 'team'; i?: number; seat?: number }
-  /** The page's own player's optic choices (opticPrefs.ts), changed mid-match. */
-  | { k: 'optics'; op: Record<string, string> }
+  /** The page's own player's optic choices (opticPrefs.ts), changed mid-match; `seat`: a split-screen seat's. */
+  | { k: 'optics'; op: Record<string, string>; seat?: number }
   /** The page's own player's line of text chat (`tm`: to their team). */
   | { k: 'chat'; x: string; tm?: 1 }
   | { k: 'cmd'; cmd: Exclude<HostCommand, { c: 'map' } | RotationCommand> }
@@ -1404,7 +1406,7 @@ export function dispatchToHost(host: MatchHost, m: Exclude<ToSimHost, { k: 'star
     case 'team':
       return host.switchTeam(m.i, m.seat);
     case 'optics':
-      return host.setOptics(m.op);
+      return host.setOptics(m.op, m.seat);
     case 'chat':
       return host.chatLocal(m.x, m.tm === 1);
     case 'cmd': {

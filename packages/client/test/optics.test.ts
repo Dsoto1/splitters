@@ -510,5 +510,7 @@ describe('optic choice in the loadout (docs/GUNPLAY_SPEC.md §15, "Optic choice"
     expect(line).toEqual(sightPicks('holo', {}));
     const over = seatPicks('holo', { [id]: other }, {})!;
     expect(over[id]).toBe(other);
+    // An attachment's pick (`<gun>-<slot>`) is the host's to check; a key that is neither is left out.
+    expect(seatPicks(undefined, { [`${id}-mz`]: 'supp', junk: 'x' }, {})).toEqual({ [`${id}-mz`]: 'supp' });
   });
 });

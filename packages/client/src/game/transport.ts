@@ -28,7 +28,8 @@ export interface Transport {
   /** Between matches: vote for the next map (option `i` of the open vote; hosts that don't know it ignore it). */
   sendVote?(i: number): void;
   /** Your optic choices changed mid-match (opticPrefs.ts): the whole list (hosts that don't know it ignore it). */
-  sendOptics?(op: Record<string, string>): void;
+  /** `seat`: a split-screen seat's (only transports with `addSeat`). */
+  sendOptics?(op: Record<string, string>, seat?: number): void;
   /** A line of text chat (`team`: to your team only): only when the welcome said the host relays it (`ch`). */
   sendChat?(x: string, team: boolean): void;
   /** Deliver snapshots waiting merged (SnapshotCoalescer) now: the session calls it as a frame begins. */

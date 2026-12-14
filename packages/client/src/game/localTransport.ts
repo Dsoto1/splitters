@@ -546,8 +546,8 @@ export class LocalTransport implements Transport {
     this.toHost({ k: 'hand', id });
   }
 
-  sendOptics(op: Record<string, string>): void {
-    this.toHost({ k: 'optics', op });
+  sendOptics(op: Record<string, string>, seat?: number): void {
+    this.toHost({ k: 'optics', op, ...(seat ? { seat } : {}) });
   }
 
   sendChat(x: string, team: boolean): void {

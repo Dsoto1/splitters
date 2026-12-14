@@ -18,7 +18,8 @@ vi.mock('../src/profile.ts', () => ({
     return profile.p;
   },
 }));
-const { loadGuests, saveGuests, syncGuests } = await import('../src/couchGuests.ts');
+const { loadGuests, rememberSeatPicks, saveGuests, syncGuests } = await import('../src/couchGuests.ts');
+const { couchLineup, setCouchLineup } = await import('../src/couchSeats.ts');
 
 const kim = { id: 'gkim', name: 'Kim', look: 'meshy_abe' };
 const jo = { id: 'gjo', name: 'Jo' };
@@ -65,5 +66,23 @@ describe("split screen's guests on the account", () => {
     saveGuests(null, [jo]);
     expect(loadGuests(null)).toEqual([jo]);
     expect(saved).toHaveLength(1);
+  });
+
+  it("a guest's sights changed in their pause menu are kept on their record (and this match's lineup), over their Sights line", () => {
+    signedIn.sub = null;
+    saveGuests(null, [{ ...kim, sight: 'holo' }, jo]);
+    setCouchLineup([{ pad: 'none' }, { pad: 0, name: 'Kim', guest: 'gkim', sight: 'holo' }]);
+    rememberSeatPicks(1, { 'core.m4': 'reddot', 'core.m4-mz': 'supp' });
+    expect(loadGuests(null)[0]).toEqual({ ...kim, sight: 'holo', picks: { 'core.m4': 'reddot', 'core.m4-mz': 'supp' } });
+    expect(couchLineup()![1]!.picks).toEqual({ 'core.m4': 'reddot', 'core.m4-mz': 'supp' });
+    // All back to their own: no picks kept.
+    rememberSeatPicks(1, {});
+    expect(loadGuests(null)[0]).toEqual({ ...kim, sight: 'holo' });
+    // A seat that isn't a saved guest: nothing kept.
+    setCouchLineup([{ pad: 'none' }, { pad: 0 }]);
+    rememberSeatPicks(1, { 'core.m4': 'holo' });
+    expect(loadGuests(null)[0]).toEqual({ ...kim, sight: 'holo' });
+    setCouchLineup(null);
+    signedIn.sub = 's1';
   });
 });

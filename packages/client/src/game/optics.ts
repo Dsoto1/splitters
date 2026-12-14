@@ -83,8 +83,13 @@ export function sightPicks(sight: string | undefined, mine: Readonly<Record<stri
 export function seatPicks(sight: string | undefined, own: Readonly<Record<string, string>> | undefined, mine: Readonly<Record<string, string>> = myOpticsNow()): Record<string, string> | undefined {
   const out: Record<string, string> = { ...sightPicks(sight, mine), ...own };
   for (const [id, k] of Object.entries(out)) {
+    // (An attachment's pick, `<gun>-<slot>`, is the host's to check: sim/attachments.ts.)
     const w = WEAPON_OPTICS[id];
-    if (!w || k === w.default || !(w.allowed as readonly string[]).includes(k)) delete out[id];
+    if (!w) {
+      if (!id.includes('-')) delete out[id];
+      continue;
+    }
+    if (k === w.default || !(w.allowed as readonly string[]).includes(k)) delete out[id];
   }
   return Object.keys(out).length ? out : undefined;
 }
