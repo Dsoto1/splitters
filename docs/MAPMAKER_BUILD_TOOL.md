@@ -721,5 +721,5 @@ through what is under the pointer.
   slab opening), client `partPick.test.ts` (Delete with tiles too, one undo step through the app), and `editorfree`
   (a 4 × 4-bay room with a second floor: a Ctrl+drag from on top of the floor draws the box and moves nothing, picks
   the middle four floors of Level 1; Delete takes them and the ceiling under them out; the building stays; one undo).
-  Pictures: docs/pictures/mapmaker-box-select-box.jpg (the box picked) and docs/pictures/mapmaker-box-select-after.jpg
-  (the edge left, the level below seen through the opening).
+  Picture: docs/pictures/mapmaker-box-select-before-after.jpg (left: the box's four floors picked, marked red, from
+  above on Level 1; right: after Delete, the edge left and the ground floor seen through the opening).
