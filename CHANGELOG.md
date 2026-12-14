@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Grass, flowers and bushes no longer grow on drawn roads, trails and walks (their width and half a metre either side) or in water and at its edge; MapMaker's Environment brush keeps every plant off roads too. Trees and plants already placed in a map stay where they are.
 - Picking up a weapon no longer takes it out: it goes into your inventory, and comes up only when you have no gun in hand.
 - Custom match: picking another map puts every setting back to that map's own (teams, team names and colours, bots, rules, weapon set, weather); only the mode stays where the map has it.
 - Split screen ends when you leave it: back on the main menu, Custom match starts with one player again unless its Players tab says two.
