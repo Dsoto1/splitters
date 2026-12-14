@@ -22390,6 +22390,9 @@ async function splitscreen7Flow(browser) {
 async function splitscreen8Flow(browser) {
   const pics = process.env.SPLIT_PICS;
   const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound');
+  // (A frame that throws is caught by the game and logged, not a page error: main.ts frame. Kept to name one.)
+  const frameErrs = [];
+  page.on('console', (m) => m.type() === 'error' && frameErrs.length < 5 && frameErrs.push(m.text().slice(0, 300)));
   // Sound starts with the page's first click or key (main.ts), and the way into play here is neither (splitPlay): a
   // key of no use in play starts it. Without it nothing is played and no panner is made (the flow's world checks
   // found no panner to read: the first run after the flows stopped clicking, 2026-12-13).
@@ -22546,7 +22549,7 @@ async function splitscreen8Flow(browser) {
     return !!el && !el.hidden && /Footsteps, right/.test(el.textContent ?? '');
   }, null, { timeout: T(10000) }).then(() => true, () => false);
   const capFirst = await page.evaluate(() => window.__cs.captions().lines);
-  check(capShown && capFirst.length === 0, `the second player's Sound captions are their own: steps to their right read "Footsteps, right" in their view, and nothing in the first player's, who is out of reach (${JSON.stringify({ caps, capShown, capFirst })})`);
+  check(capShown && capFirst.length === 0, `the second player's Sound captions are their own: steps to their right read "Footsteps, right" in their view, and nothing in the first player's, who is out of reach (${JSON.stringify({ caps, capShown, capFirst, frameErrs })})`);
   // Their own gun: the first player reads it, they don't.
   await page.evaluate(() => { window.__cs.captionsHud.stack.clear(); window.__couch.seats[0].captions.stack.clear(); window.__autoInput1 = { buttons: 2 }; });
   const gunRead = await page.waitForFunction(() => window.__cs.captions().lines.some((l) => /gunfire/i.test(l)), null, { timeout: T(15000) }).then(() => true, () => false);
@@ -22563,7 +22566,7 @@ async function splitscreen8Flow(browser) {
   }, [second, foes]);
   const announced = await page.waitForFunction(() => window.__couch.seats[0].sounds.announcer.said.includes('double_kill'), null, { timeout: T(20000) }).then(() => true, () => false);
   const lines = await page.evaluate(() => ({ first: [...window.__cs.sfx.announcer.said], second: [...window.__couch.seats[0].sounds.announcer.said], shared: window.__cs.sfx.announcer.voice === window.__couch.seats[0].sounds.announcer.voice }));
-  check(killed === 2 && announced && !lines.first.includes('double_kill') && lines.shared && errs.length === 0, `the second player's two quick kills are their own double kill, called through the one voice the screen shares, and not the first player's (${JSON.stringify({ killed, lines, errs })})`);
+  check(killed === 2 && announced && !lines.first.includes('double_kill') && lines.shared && errs.length === 0, `the second player's two quick kills are their own double kill, called through the one voice the screen shares, and not the first player's (${JSON.stringify({ killed, lines, errs, frameErrs })})`);
   if (pics) {
     const fs = await import('node:fs');
     fs.mkdirSync(pics, { recursive: true });
