@@ -79,10 +79,15 @@ const swirl = (): string =>
     .join('') + circle(50, 50, 10);
 
 export const TEAM_EMBLEM_ART: Readonly<Record<string, EmblemArt>> = {
-  // A wave curling into a bird's head: a crescent whose top runs into a beak, with an eye.
+  // A wave rising and curling over into a bird's head: the crest is the head (an eye, a beak to the right), the hollow
+  // under it the curl, two cuts in the body for the water's lines.
   tide: {
-    fill: `M${pt(46, 54, 42, -58)}A42 42 0 1 0 ${pt(46, 54, 42, 38)}L${pt(58, 58, 22, 38)}A22 22 0 1 1 ${pt(58, 58, 22, -70)}L96 26Z${circle(58, 22, 4.5)}`,
+    // The head: a rounded crown, a hooked beak to the right, an eye.
+    fill: 'M38 24C40 12 54 4 70 5C84 6 94 14 97 26C99 34 98 42 94 48C92 42 88 38 82 37C74 40 64 41 54 39C44 37 38 31 38 24Z' + poly(58, 14, 78, 12, 72, 19) + circle(70, 21, 4),
     rule: 'evenodd',
+    // The wave: three bands sweeping down from the nape and round into a curl.
+    stroke: `${arc(54, 56, 37, 238, 40)}${arc(54, 56, 25, 230, 30)}${arc(56, 58, 12, 200, 20)}`,
+    w: 9,
   },
   // A flame with its hot heart cut out.
   ember: {
@@ -96,12 +101,14 @@ export const TEAM_EMBLEM_ART: Readonly<Record<string, EmblemArt>> = {
     fill: poly(48, 6, 48, 44, 20, 40) + poly(52, 6, 80, 40, 52, 44) + poly(20, 45, 48, 49, 48, 96) + poly(52, 49, 80, 45, 52, 96),
     rule: 'nonzero',
   },
-  // A snake: a wedge head with an eye, its body an S curling down.
+  // A coiled snake, its head raised to strike: a coil at the foot, the neck rising, open jaws to the right, an eye.
   viper: {
-    fill: `M46 24C50 10 74 6 88 16C95 21 92 30 82 31L64 36C56 38 48 32 46 24Z${circle(72, 19, 4)}`,
+    // The head raised, jaws open to strike, an eye and a fang.
+    fill: 'M24 26C24 14 36 6 52 6L84 8C93 9 97 13 95 18L72 24L94 34C93 40 86 41 80 40L60 36C50 41 38 41 31 37C26 34 24 30 24 26Z' + circle(50, 16, 4) + poly(74, 25, 79, 33, 82, 26),
     rule: 'evenodd',
-    stroke: 'M56 32C38 38 32 50 46 58C60 66 74 68 66 82C59 94 36 94 26 84',
-    w: 13,
+    // The neck down into a coil lying at its foot.
+    stroke: 'M34 42C28 52 30 62 42 66C58 71 86 70 86 82C86 94 30 96 18 86C10 78 24 70 46 74',
+    w: 12,
   },
   // A ring broken by a slash.
   rift: { stroke: `${arc(50, 50, 32, -31, 121)}${arc(50, 50, 32, 149, 301)}M16 84L84 16`, w: 10 },
@@ -119,14 +126,14 @@ export const TEAM_EMBLEM_ART: Readonly<Record<string, EmblemArt>> = {
     fill: 'M50 4C66 18 82 32 83 56C84 74 90 86 95 95L5 95C10 86 16 74 17 56C18 32 34 18 50 4Z M50 34C64 34 71 46 71 59C71 73 61 84 50 91C39 84 29 73 29 59C29 46 36 34 50 34Z' + poly(34, 56, 47, 61, 45, 67, 37, 64) + poly(66, 56, 53, 61, 55, 67, 63, 64),
     rule: 'evenodd',
   },
-  // Three shards flying up and to the right.
+  // Struck flint: a long sharp shard, two broken chips beside it, and sparks off its point.
   flint: {
-    fill: poly(8, 94, 26, 58, 58, 8, 40, 62) + poly(30, 96, 50, 66, 86, 30, 62, 74) + poly(56, 97, 72, 78, 96, 64, 80, 86),
+    fill: poly(8, 96, 20, 64, 40, 46, 50, 22, 66, 8, 60, 34, 48, 58, 30, 82) + poly(36, 96, 46, 78, 64, 64, 84, 58, 66, 76, 56, 92) + poly(60, 52, 70, 38, 88, 30, 76, 46) + poly(82, 4, 85, 15, 96, 18, 85, 21, 82, 32, 79, 21, 68, 18, 79, 15) + poly(91, 46, 93, 51, 98, 53, 93, 55, 91, 60, 89, 55, 84, 53, 89, 51),
     rule: 'nonzero',
   },
-  // A hawk's head facing right: a hooked beak, an eye, feathers at the nape.
+  // A hawk's head facing right: a hooked beak, a fierce brow over the eye, feathers streaming back from the nape.
   talon: {
-    fill: `M22 94L28 74L10 70L28 58L12 46L34 38C40 18 58 8 74 12C88 15 96 26 97 38C98 47 93 55 87 50C85 45 80 42 76 44C72 48 70 56 62 62C56 68 52 80 52 94Z${circle(70, 27, 5)}`,
+    fill: 'M6 40L28 36C38 18 56 10 74 12C88 14 96 24 97 38C98 48 95 56 90 62C89 54 86 48 80 46C76 52 70 56 64 60C58 68 56 80 56 96L44 82L36 94L32 76L18 84L24 66L6 70L18 54L2 54Z' + poly(58, 24, 82, 22, 74, 30) + circle(70, 32, 4) + 'M80 46L88 40L90 46Z',
     rule: 'evenodd',
   },
   // A curling wave stroke: a swoosh rising to a hooked crest.
