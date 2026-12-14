@@ -108,7 +108,7 @@ describe('a river', () => {
     expect(codes(a.doc)).toEqual([]);
     // Upstream: the same river drawn the other way.
     expect(codes(on(slope(), [river([[20, 0, 0], [-20, 0, 0]], { lay: true })]))).toEqual(['river.uphill']);
-    expect(codes({ ...on(slope(), [river([[-20, 0, 0], [20, 0, 0]], { lay: true })]), terrain: undefined } as MapDocument)).toEqual(['river.noTerrain']);
-    expect(() => new MapActions({ ...on(slope(), []), terrain: undefined } as MapDocument).river([[0, 0], [4, 0]])).toThrow(/no terrain/);
+    expect(codes({ ...on(slope(), [river([[-20, 0, 0], [20, 0, 0]], { lay: true })]), terrain: null } as MapDocument)).toEqual(['river.noTerrain']);
+    expect(() => new MapActions({ ...on(slope(), []), terrain: null } as MapDocument).river([[0, 0], [4, 0]])).toThrow(/no terrain/);
   });
 });
