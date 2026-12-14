@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Split screen: a guest's sights from their pause menu, `wip/split-screen-seat-sights` (the "Splitters FABLE 5.2" session, 2026-12-14; owner: "start mid-match sight changes for guests while waiting"); on top of `wip/split-screen-gun-sights`
+- **Claim:** client `frontend/gunsmithPanel.ts` (`PickStore`), `game/session.ts` (`seatOptics`, `pickStore`, `pauserWeapon`; Loadout… for whoever paused), `game/matchHost.ts` / `localTransport.ts` / `transport.ts` (the optics message's `seat`), `couchGuests.ts` (`rememberSeatPicks`), `game/optics.ts` (`seatPicks` keeps attachment keys), tests, e2e splitscreen, docs.
+
 ## Split screen: guests' sights per gun, `wip/split-screen-gun-sights` (the "Splitters FABLE 5.2" session, 2026-12-14; owner: "start per-gun sights for guests while waiting"); on top of `wip/split-screen-loadout`
 - **Claim:** client `frontend/couchScreen.ts` (`picks`, `guns`, `gunSight`, `ownPicks`, `openGuns`, the list), `couchGuests.ts` (`gunPicks`), `couchSeats.ts` (`picks`), shared `net/profile.ts` (`ProfileGuest.picks`), `game/optics.ts` (`seatPicks`), `game/session.ts` (one line), `frontend/frontEnd.ts` (the couch page's `guns` and `p1Picks`), `style.css` (`.couch-gun*`), tests, e2e splitscreen4, docs.
 
