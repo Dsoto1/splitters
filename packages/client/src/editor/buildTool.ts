@@ -6,6 +6,8 @@ import {
   deckAt,
   deckCommand,
   stepsCommand,
+  holeCommand,
+  floorQuarterAt,
   EDGE_STYLE_LABELS,
   applyCommand,
   buildMapGeometry,
@@ -265,6 +267,28 @@ export class BuildTool {
         const arrives = to === 4 ? `${levelName(level + 1)}’s floor` : ahead && !ahead.steps && ahead.height === to ? `the deck ${to} m up` : `${to} m up (no deck there yet: draw one with Deck)`;
         return { key, label: 'Steps', result, at: { bay }, lines: [`Climb ${SIDE_NAMES[dir].toLowerCase()} from ${from ? `the deck ${from} m up` : 'the floor'} to ${arrives} · ${where}`, 'Click to build · R turns them · Shift+click takes them out'] };
       }
+      case 'seats': {
+        // (v76) Seats: rows climbing 2 m across the bay, on from whatever stands behind them (a deck, or more rows).
+        const dir: Side = this.stairDir ?? 'N';
+        const behind = deckAt(doc, bay[0] - SIDE_DIRS[dir][0], bay[1] - SIDE_DIRS[dir][1], level, lib);
+        const from = behind && (!behind.steps || behind.steps.dir === dir) && behind.height <= 2 ? behind.height : 0;
+        const to = from + 2;
+        const seats = t.seats ?? 'full';
+        const inPlace = this.app.inPlace ?? undefined;
+        const key = `seats|${level}|${bay}|${dir}|${from}|${seats}|${this.app.history.revision}|${inPlace}`;
+        const result = this.cached(key, () => stepsCommand(doc, bay[0], bay[1], level, dir, to, from, lib, { inPlace, seats }));
+        const aisle = seats === 'full' ? 'no aisle' : `an aisle stair on their ${seats}`;
+        return { key, label: 'Seats', result, at: { bay }, lines: [`Four rows climbing ${SIDE_NAMES[dir].toLowerCase()} from ${from ? `${from} m up` : 'the floor'} to ${to === 4 ? `${levelName(level + 1)}’s floor` : `${to} m up`} · ${aisle} · ${where}`, 'Click to build · R turns them · Shift+click takes them out'] };
+      }
+      case 'hole': {
+        // (v76) A hole in a floor: the 2 m quarter of the bay under the pointer.
+        const [hx, hy] = [Math.floor(p.x / 2), Math.floor(p.z / 2)];
+        const key = `hole|${level}|${hx},${hy}|${this.app.history.revision}`;
+        const result = this.cached(key, () => holeCommand(doc, hx, hy, level, lib));
+        const q = floorQuarterAt(hx, hy).quarter;
+        const corner = `${q[0] === 'N' ? 'north' : 'south'}-${q[1] === 'E' ? 'east' : 'west'}`;
+        return { key, label: 'Floor hole', result, at: { bay }, lines: [`A 2 × 2 m hole in ${levelName(level)}’s floor: this bay’s ${corner} quarter · ${where}`, 'Click to cut · Shift+click makes the bay’s floor whole again'] };
+      }
       case 'post': {
         // (v63) On the bay corner nearest the pointer; on open ground in the bay the pointer is in.
         const [X, Y] = mapBayCornerAt(p.x, p.z);
@@ -354,7 +378,8 @@ export class BuildTool {
   /** What Erase acts on: a wall within a metre of the pointer, else the stair or bay under it; with Shift on a part, that part. */
   private eraseTarget(bay: [number, number], e: ReturnType<typeof mapBayEdgeAt>, as: BuildPart | null = null): EraseTarget {
     if (as === 'floor') return { kind: 'floor', bay };
-    if (as === 'deck' || as === 'steps') return { kind: 'deck', bay };
+    if (as === 'deck' || as === 'steps' || as === 'seats') return { kind: 'deck', bay };
+    if (as === 'hole') return { kind: 'hole', bay };
     if (as === 'ceiling' || as === 'roof') return { kind: 'ceiling', bay };
     if (as === 'wall' || as === 'opening') return { kind: 'edge', edge: { bay: e.bay, side: e.side } };
     const p = this.point()!;
@@ -544,10 +569,10 @@ export class BuildTool {
   /** R with a stair in hand: the next way round. */
   turn(): void {
     const t = this.tool;
-    if (!t || (t.part !== 'stair' && t.part !== 'steps')) return;
-    if (t.part === 'steps') {
+    if (!t || (t.part !== 'stair' && t.part !== 'steps' && t.part !== 'seats')) return;
+    if (t.part === 'steps' || t.part === 'seats') {
       this.stairDir = SIDES[(SIDES.indexOf(this.stairDir ?? 'N') + 1) % 4]!;
-      this.app.toast(`Steps climb ${SIDE_NAMES[this.stairDir].toLowerCase()}`);
+      this.app.toast(`${t.part === 'seats' ? 'Seats' : 'Steps'} climb ${SIDE_NAMES[this.stairDir].toLowerCase()}`);
       this.update();
       this.app.hover.updateHover();
       return;

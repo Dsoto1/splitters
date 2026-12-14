@@ -109,6 +109,8 @@ export function partTargetName(t: EraseTarget, style?: string | null): string {
       return 'Stair';
     case 'deck':
       return 'Deck';
+    case 'hole':
+      return 'Floor hole';
     case 'floor':
       return 'Floor';
     case 'ceiling':

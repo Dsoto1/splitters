@@ -1513,8 +1513,20 @@ export const DECK_HEIGHTS = [0.5, 1, 1.5, 2, 2.5, 3] as const;
 export const BuildingDeck = z.object({
   bay: BayKey,
   height: z.number().min(0.5).max(4).multipleOf(0.5),
-  steps: z.object({ from: z.number().min(0).max(3.5).multipleOf(0.5), dir: z.enum(['N', 'E', 'S', 'W']) }).optional(),
+  /**
+   * (Format v76) `seats`: the flight is rows of seats (risers of 0.5 m, a metre deep: a stand's tiers), solid to the
+   * floor: `full` across the whole bay, `left` or `right` with an aisle stair 1.2 m wide on that side of the climb.
+   */
+  steps: z.object({ from: z.number().min(0).max(3.5).multipleOf(0.5), dir: z.enum(['N', 'E', 'S', 'W']), seats: z.enum(['full', 'left', 'right']).optional() }).optional(),
 });
+/**
+ * (Format v76, floor holes: docs/MAPMAKER_BUILD_TOOL.md "Seats and floor holes") A hole in part of a bay's floor: the
+ * bay's quarters (2 x 2 m each, by the bay's corner they sit in) whose floor is cut out. All four is `noFloor`.
+ */
+export const FLOOR_QUARTERS = ['SW', 'SE', 'NW', 'NE'] as const;
+export type FloorQuarter = (typeof FLOOR_QUARTERS)[number];
+export const BuildingFloorHole = z.object({ bay: BayKey, at: z.array(z.enum(FLOOR_QUARTERS)).min(1).max(3) });
+export type BuildingFloorHole = z.infer<typeof BuildingFloorHole>;
 export type BuildingDeck = z.infer<typeof BuildingDeck>;
 export const BuildingStorey = z.object({
   /** Its level, from the placement's level. */
@@ -1539,6 +1551,8 @@ export const BuildingStorey = z.object({
   noSupports: z.array(BayKey).max(1024).optional(),
   /** (Format v75) decks and flights of steps, one per bay (BuildingDeck). */
   decks: z.array(BuildingDeck).max(256).optional(),
+  /** (Format v76) holes in part of a bay's floor, one entry per bay (BuildingFloorHole). */
+  holes: z.array(BuildingFloorHole).max(256).optional(),
   /**
    * (Format v63, posts: docs/STRUCTURE_DESIGNER.md section 18) posts by bay corner ("bx,by": the south-west corner of
    * bay bx,by): where walls meet a post comes by itself in the building's look; a look here changes that one post,

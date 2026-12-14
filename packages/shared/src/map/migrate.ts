@@ -249,6 +249,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // list. v74 data is valid as is (absent: none); the bump is so an older build refuses a map whose decks it would
   // leave out.
   [74, (doc) => ({ ...doc })],
+  // v75 -> v76: seats and floor holes (docs/MAPMAKER_BUILD_TOOL.md "Seats and floor holes"): a flight of steps'
+  // optional `seats`, a building storey's optional `holes` list. v75 data is valid as is (absent: none); the bump is so
+  // an older build refuses a map whose holes it would floor over.
+  [75, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */
