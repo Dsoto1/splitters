@@ -22624,6 +22624,12 @@ async function splitscreen8Flow(browser) {
   // read and not the first player's (out of their reach); their own gun is captioned for the first player, never for
   // them; a heartbeat only for whoever's health is low.
   await look(1, 0, 0);
+  // (Their ear turns with their next frame: on a slow machine a frame can take seconds, and a sound heard before it
+  // would be placed from where they faced before.)
+  await page.waitForFunction(() => {
+    const e = window.__couch.seats[0].ear();
+    return !!e && Math.abs(Math.atan2(Math.sin(e.yaw), Math.cos(e.yaw))) < 0.05;
+  }, null, { timeout: T(20000) }).catch(() => {});
   const caps = await page.evaluate(([who, foe]) => {
     const a = window.__audio;
     const o = window.__couch.seats[0];
@@ -22655,7 +22661,7 @@ async function splitscreen8Flow(browser) {
     const d = o.captions.debug();
     const f0 = { ...o.frames };
     await new Promise((r) => setTimeout(r, 1000));
-    return { mode: d.mode, shown: d.shown, lines: d.lines, renders: d.stats.renders, el: [...document.querySelectorAll('#hud')].length, frames: [f0, { ...o.frames }], local: !!o.seat.local, slot: o.slot, drawnAt: o.captions.drawnAt, now: performance.now(), drawnVersion: o.captions.drawnVersion, version: o.captions.stack.version, same: o === window.__couch.seats[0], seats: window.__couch.seats.length, trace: window.__capTrace };
+    return { mode: d.mode, shown: d.shown, lines: d.lines, heard: d.log.slice(-3).map((h) => ({ text: h.text, dir: h.dir, yaw: +h.yaw.toFixed(2) })), renders: d.stats.renders, el: [...document.querySelectorAll('#hud')].length, frames: [f0, { ...o.frames }], local: !!o.seat.local, slot: o.slot, drawnAt: o.captions.drawnAt, now: performance.now(), drawnVersion: o.captions.drawnVersion, version: o.captions.stack.version, same: o === window.__couch.seats[0], seats: window.__couch.seats.length, trace: window.__capTrace };
   });
   check(capShown && capFirst.length === 0, `the second player's Sound captions are their own: steps to their right read "Footsteps, right" in their view, and nothing in the first player's, who is out of reach (${JSON.stringify({ caps, capShown, capFirst, capSecond, frameErrs })})`);
   // Their own gun: the first player reads it, they don't.
