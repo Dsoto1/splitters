@@ -217,10 +217,33 @@ export function oklchRgb(L: number, C: number, h: number): Rgb {
   return [gam(Math.max(0, Math.min(1, out[0]))), gam(Math.max(0, Math.min(1, out[1]))), gam(Math.max(0, Math.min(1, out[2])))];
 }
 
+/** How far under its hue's brightest a turned colour may sit before the nudge lifts it (OKLCH lightness). */
+const CUSP_SLACK = 0.06;
+const cusps = new Map<number, number>();
+/** The lightness where a hue reaches its most colour in sRGB (yellow's is high, blue's low): OKLCH, by 5°. */
+export function cuspL(h: number): number {
+  const key = ((Math.round(h / 5) * 5) % 360 + 360) % 360;
+  const known = cusps.get(key);
+  if (known !== undefined) return known;
+  let best = 0.5;
+  let most = -1;
+  for (let L = 0.3; L <= 0.99; L += 0.01) {
+    const [, a, b] = oklab(oklchRgb(L, 0.4, key));
+    const c = Math.hypot(a, b);
+    if (c > most) {
+      most = c;
+      best = L;
+    }
+  }
+  cusps.set(key, best);
+  return best;
+}
+
 /**
  * The nudge: team `i`'s colour turned to one that reads apart from every other team's in every view the setting checks.
  * Hue first (owner, 2026-12-14: a bright orange should become another bright colour, not a dark mustard): the least
- * turn either way that clears every bar, keeping its lightness and colourfulness (OKLCH, so the steps look even).
+ * turn either way that clears every bar, keeping its lightness and colourfulness (OKLCH, so the steps look even), lifted
+ * towards a hue's own brightest where that sits far above (orange to a bright yellow, not a dark mustard).
  * Only when no hue does: lightness alone (and a little more colour for a grey), the least change. Failing both (eight
  * teams under a strict setting can crowd the wheel), the turn and lightness closest to clearing them. Already clear:
  * the colour unchanged.
@@ -246,12 +269,23 @@ export function nudgeColour(colors: readonly string[], i: number, vision: Vision
   };
   const at = (L: number, C: number, h: number): string => rgbHex(oklchRgb(L, C, h));
   const clears = (hex: string) => shortOf(hexRgb(hex)) < 1e-6;
-  // 1. Hue: the least turn, either way, at its own lightness and colour (a grey has no hue to turn: it skips this).
-  if (C0 >= 0.04)
+  // 1. Hue: the least turn, either way, at its own lightness and colour (a grey has no hue to turn: it skips this). A hue
+  // whose brightest sits well above that lightness (orange turned to yellow) is lifted to near it, or it reads as a
+  // dark mustard; never darker.
+  const lit = (h: number): number => Math.max(L0, cuspL(h) - CUSP_SLACK);
+  // A turn the screen can't show in full colour (a pale yellow turned to orange comes out peach) counts only when no
+  // turn keeps three quarters of it.
+  const chroma = (hex: string): number => Math.hypot(...oklab(hexRgb(hex)).slice(1));
+  let faded: string | null = null;
+  if (C0 >= 0.04) {
     for (let dh = 5; dh <= 180; dh += 5) {
-      const turned = [at(L0, C0, h0 + dh), at(L0, C0, h0 - dh)].filter(clears);
-      if (turned.length) return turned.sort((x, y) => deltaE2000(ownRgb, hexRgb(x)) - deltaE2000(ownRgb, hexRgb(y)))[0]!;
+      const turned = [h0 + dh, h0 - dh].map((h) => at(lit(h), C0, h)).filter(clears);
+      const full = turned.filter((x) => chroma(x) >= C0 * 0.75);
+      if (full.length) return full.sort((x, y) => deltaE2000(ownRgb, hexRgb(x)) - deltaE2000(ownRgb, hexRgb(y)))[0]!;
+      faded ??= turned[0] ?? null;
     }
+    if (faded) return faded;
+  }
   // 2. Lightness alone (a grey also tries a little colour at its own hue), the least change.
   const chromas = C0 < 0.06 ? [C0, 0.08, 0.14] : [C0];
   let light: { hex: string; moved: number } | null = null;
