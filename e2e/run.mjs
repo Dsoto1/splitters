@@ -12039,11 +12039,16 @@ async function sceneryFlow(browser) {
   await page.keyboard.press('KeyN');
   check(await page.evaluate(() => window.__editor.tool?.kind === 'envbrush'), 'N takes up the Environment brush');
   await page.selectOption('#ed-env-preset', 'temperate');
+  // Bring the spot to the middle of the view first: Ground's tool bar (terrain T6: the Paths tool is on it too) reaches
+  // further across the top edge, and 20, 20 was under it at this size, so the click never reached the map.
+  await page.evaluate(() => window.__editor.view.focus({ x: 20, y: 0, z: 20 }));
+  await frames(page, 2);
   p = await at(20, 20);
   await page.mouse.move(p.x, p.y);
+  const brushAt = await page.evaluate(([x, y]) => { const ed = window.__editor; const el = document.elementFromPoint(x, y); return { at: [Math.round(x), Math.round(y)], over: `${el?.tagName}#${el?.id}`, hover: ed.hoverPoint ? [Math.round(ed.hoverPoint.x), Math.round(ed.hoverPoint.z)] : null, tool: ed.tool?.kind, pane: ed.palettePane }; }, [p.x, p.y]);
   await page.mouse.click(p.x, p.y);
   const trees = await page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop').length);
-  check(trees >= 3, `the Environment brush plants a patch of woods (${trees} plants)`);
+  check(trees >= 3, `the Environment brush plants a patch of woods (${trees} plants; ${JSON.stringify(brushAt)}; ${await page.evaluate(() => document.getElementById('ed-toast')?.textContent ?? '')})`);
   await page.keyboard.press('Control+z');
   const undone = await page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop').length);
   check(undone === 0, 'one undo takes the whole patch back');
