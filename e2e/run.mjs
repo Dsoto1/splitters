@@ -14840,7 +14840,7 @@ async function weaponsetsFlow(browser) {
 }
 
 /**
- * A map's match defaults (map format v74; QUEUE "Custom match teams" part 3): MapMaker's Map settings → Match defaults
+ * A map's match defaults (map format v76; QUEUE "Custom match teams" part 3): MapMaker's Map settings → Match defaults
  * sets the mode, teams' names, colours and identities (Random), the score and time; saved, the map's Custom match starts
  * from them, and the player can still change them; a map without defaults starts as before.
  */

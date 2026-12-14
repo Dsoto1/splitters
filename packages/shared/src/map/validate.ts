@@ -168,7 +168,7 @@ export function validateMap(map: MapDocument, catalog: TileCatalog = coreCatalog
   issues.push(...retiredMountIssues(map));
   // Bot hints (v33): warnings only (map/botHints.ts; the navmesh's own check is the navigation validator's).
   if (map.botHints?.length) issues.push(...botHintIssues(map));
-  // Match defaults (v74): warnings only (map/matchDefaults.ts).
+  // Match defaults (v76): warnings only (map/matchDefaults.ts).
   if (map.matchDefaults) issues.push(...matchDefaultsIssues(map));
   return issues;
 }

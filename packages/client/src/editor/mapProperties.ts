@@ -654,7 +654,7 @@ export class MapProperties {
       this.app.run('Set player count', { kind: 'setMetadata', before: { recommendedPlayers: rp }, after: { recommendedPlayers: { min: Math.max(1, Math.min(96, min)), max: Math.max(1, Math.min(96, max)) } } });
     el.append(row('Min players', numberInput(rp.min, 1, (v) => setPlayers(v, rp.max))), row('Max players', numberInput(rp.max, 1, (v) => setPlayers(rp.min, v))));
     this.renderPlayerCaps(el);
-    // Match defaults (v74): what Custom match starts from on this map (matchDefaultsPanel.ts).
+    // Match defaults (v76): what Custom match starts from on this map (matchDefaultsPanel.ts).
     el.append(matchDefaultsPanel({ doc: () => this.app.doc, run: (label, cmd) => this.app.run(label, cmd) }));
     group('rules', 'Rules', 'weapons, combat rules, bots, gravity, falls, boundary');
     this.renderWeaponSet(el);

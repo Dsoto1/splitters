@@ -1,4 +1,4 @@
-// A map's match defaults (map format v74; QUEUE "Custom match teams" part 3, owner 2026-12-14): set in MapMaker's Map
+// A map's match defaults (map format v76; QUEUE "Custom match teams" part 3, owner 2026-12-14): set in MapMaker's Map
 // settings → Match defaults, what Custom match starts from when the map is picked. Old maps load unchanged.
 import { describe, expect, it } from 'vitest';
 import {
@@ -18,7 +18,7 @@ import {
 
 const base = (mode: MatchSetup['mode'] = 'core.tdm'): MatchSetup => ({ map: 'm', mode, bots: 7, skill: 'normal', scoreLimit: 75, minutes: 10, scoreAuto: true, timeAuto: true });
 
-describe('map format v74: matchDefaults', () => {
+describe('map format v76: matchDefaults', () => {
   it('a v70 map migrates unchanged and has no defaults', () => {
     const doc = newMapDocument('Old');
     const old = { ...JSON.parse(serializeMap(doc)), formatVersion: 70 };

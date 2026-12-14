@@ -358,7 +358,7 @@ export interface ArcadeMap {
   blurb: string;
   modes: GameMode[];
   bots: number;
-  /** Its match defaults (v74, MapMaker's Map settings → Match defaults) from the index, before the map has loaded. */
+  /** Its match defaults (v76, MapMaker's Map settings → Match defaults) from the index, before the map has loaded. */
   defaults?: MatchDefaults;
   /** Shown under its own heading after the built-in maps (e.g. "Your"). */
   group?: string;
@@ -1770,7 +1770,7 @@ export class FrontEnd {
     // Another map: every setting back to that map's own (owner, 2026-12-14), the mode kept where it plays it; the same
     // map picked again keeps what was set.
     if (key !== this.setup.map) {
-      // A map with match defaults (MapMaker's Match defaults, v74) starts from them: its mode, teams, names, colours,
+      // A map with match defaults (MapMaker's Match defaults, v76) starts from them: its mode, teams, names, colours,
       // bots, score and time; its skill stays unless the player's first matches set it (followSkill).
       const defaults = m.map?.matchDefaults ?? m.defaults;
       this.setup = mapDefaultSetup(key, m.modes, m.bots, 'normal', this.setup.mode, defaults, this.device().max);

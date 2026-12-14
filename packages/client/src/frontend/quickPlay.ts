@@ -67,7 +67,7 @@ export function quickSetup(mode: QuickMode, map: MapDocument, key: string, devic
  * nothing else set (teams, team names and colours, bot set, weapon set, weather, every rule: the map's own). Only the
  * mode carries over, where the map plays it (else the map's first), and the bots' skill is the given default.
  *
- * A map with match defaults (v74, MapMaker's Map settings → Match defaults; shared map/matchDefaults.ts) starts from
+ * A map with match defaults (v76, MapMaker's Map settings → Match defaults; shared map/matchDefaults.ts) starts from
  * them instead: its mode where it plays it (over the one carried), its bots or players per team, team names, colours
  * and identities, skill, score and time. The player can still change every one. `cap`: the most players this device runs.
  */

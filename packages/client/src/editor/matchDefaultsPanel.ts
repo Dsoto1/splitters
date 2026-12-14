@@ -42,7 +42,7 @@ export function tidyDefaults(d: MatchDefaults): MatchDefaults | null {
 }
 
 /**
- * MapMaker's Map settings → Modes and players → **Match defaults** (map format v74; QUEUE "Custom match teams" part 3,
+ * MapMaker's Map settings → Modes and players → **Match defaults** (map format v76; QUEUE "Custom match teams" part 3,
  * owner 2026-12-14): what Custom match starts from when this map is picked. The mode, the bots' skill, the bots in a
  * free-for-all, the score and time limits (blank: they follow the match's size, as without defaults), and in team modes
  * each team's name, colour (the team colour wheel, with its closeness warning and Nudge) and identity (Random: one of the

@@ -27,7 +27,7 @@ import { WEAPON_CATEGORIES } from '../sim/weapons.ts';
  * `metadata.cardCamera`, v31 MapMaker's groups and note pins, `groups` and `editorNotes`, v32 a terrain up to 321 vertices a side and the border
  * style `coast`, v33 bot hints, `botHints`, v34 the time of day and weather, `timeOfDay` and `weather`, v37 a placed tile's
  * material `family`: the tunnel kit, v39 race mode's dead track settings dropped, v44 a placed set piece's `family`, v50 the map's categories, v51 one category a map (`metadata.category`,
- * in place of v50's `metadata.categories`), v64 the weather's `clouds`, v74 the match defaults, `matchDefaults`.
+ * in place of v50's `metadata.categories`), v64 the weather's `clouds`, v76 the match defaults, `matchDefaults`.
  *
  * Maps are data, never code. Every placed item carries a stable string ID and
  * references catalog content by content ID. Domains the spec reserves
@@ -1225,7 +1225,7 @@ export const TeamSetup = z.object({
 });
 
 /**
- * The map's match defaults (v74; map/matchDefaults.ts; QUEUE "Custom match teams" part 3, owner 2026-12-14), set in
+ * The map's match defaults (v76; map/matchDefaults.ts; QUEUE "Custom match teams" part 3, owner 2026-12-14), set in
  * MapMaker's Map settings → Match defaults: what Custom match starts from when the map is picked. Every field is
  * optional (absent: as before, from the map's modes, its bots and the mode's own score and time); the player can still
  * change everything in Match setup. Only the shape is checked here; applyMatchDefaults keeps what a match can use (a
@@ -1792,7 +1792,7 @@ export const MapDocument = z.object({
   teamSetup: TeamSetup.nullable().default(null),
   /** The map's own bots (MapBotSet), or none (random bots). Absent from older maps: they load unchanged. */
   bots: MapBotSet.optional(),
-  /** Match defaults (v74, MatchDefaults): what Custom match starts from on this map. Absent: from its modes and bots. */
+  /** Match defaults (v76, MatchDefaults): what Custom match starts from on this map. Absent: from its modes and bots. */
   matchDefaults: MatchDefaults.optional(),
   /**
    * Which looks the map's random bots wear, and so their names (content/botNames.ts): character groups and/or
