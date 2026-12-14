@@ -193,12 +193,27 @@ commits: the texts and widths first, then the `hidden` flags and tooltips a coun
 | Writes a frame (two HUDs) | Before | After the first commit | After both |
 |---|---|---|---|
 | health, weapon name, ammo, reserve texts | 2 each | 0 | 0 |
-| awards panel hidden (each snapshot) | 18.7 | 18.5 | HUD2AW |
-| countdown, countdown info, marker, vehicle panel hidden; grenade tooltip | 2 each | 2 each | HUD2HID |
-| quick-message menu, spray panel, stats overlay hidden | 1 each | 1 each | HUD2ONE |
-| timer text (changes once a second) | 2 | 1.2 | HUD2TIMER |
+| awards panel hidden (each snapshot) | 18.7 | 18.5 | 0 |
+| countdown, countdown info, marker, vehicle panel hidden; grenade tooltip | 2 each | 2 each | 0 |
+| quick-message menu, spray panel, stats overlay hidden | 1 each | 1 each | 0 |
+| timer text (changes once a second) | 2 | 1.2 | 1.1 |
 
-HUD2TABLE
+What is left is only what changed: the timer once a second (a frame here is about 0.7 s), the kill feed, the score
+boxes (0.1–0.3 a frame).
+
+The page's work a frame (CDP: layouts, style recalculations, their ms here):
+
+| Maple Court, 16 players | Before | After the first commit | After both |
+|---|---|---|---|
+| two seats, run 1 | 1.1 layouts, 3.1 recalcs (1.3 ms) | 0.9, 3.1 (1.0 ms) | 0.8, 0.8 (0.5 ms) |
+| two seats, run 2 | 1.3, 3.2 (1.4 ms) | 1.1, 3.1 (1.1 ms) | 1.0, 1.0 (0.9 ms) |
+| two seats, runs 3 and 4 (before) | 1.1, 3.1 (1.1 ms); 1.2, 3.1 (1.5 ms) | | |
+| one seat | 1.0, 2.1 (0.9 ms) | 0.6, 2.0 (0.9 ms) | 0.5, 0.5 (0.2 ms) |
+
+**Benefit:** style recalculations a frame −70 % with two seats (3.1 → 0.8–1.0) and −75 % with one (2.1 → 0.5);
+the page's restyle and layout time here roughly halved (1.1–1.5 → 0.5–0.9 ms with two seats). On a fast machine
+this is a fraction of a millisecond a frame, but it is work every frame, twice with two players, and it was the
+part of a second seat's cost that grew with the HUD.
 
 Tradeoff: none seen; a value is compared before it is written (a string or a flag). Rollback: revert the two
 commits; nothing stored changes.
