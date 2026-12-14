@@ -103,10 +103,11 @@ near 764 / 1,535 ms; two seats in a fight 995 / 1,142 ms. Maple Court: one seat 
   - **A slow machine's start**: the match worker runs seconds behind for the first minutes of a big map in software,
     both seats pile up inputs, then it settles to ~15. An artefact of this machine; the benchmark now waits for it
     (`PERF_SETTLE`), up to 10 minutes.
-  - **An idle seat**: the benchmark's seats only turned, so after 90 s (`afkSeconds`) the match handed seat 2 to a bot
-    (away). The seat's own prediction keeps sending inputs nobody acknowledges, sits at 120 pending and replays all of
-    them every frame. **That is real**: a second player who puts the pad down for 90 s costs the page this for as long
-    as they're away. Told to the split-screen session (its `seatPlayer.ts`); the benchmark now keeps its seats active.
+  - **Seat 2 stuck at 120, cause not known yet.** In runs whose start took 10+ minutes (about a frame a second), seat 2
+    stayed at 120 pending while seat 1 was at 0, and in two of them the page then closed. A first guess, the match
+    handing an idle seat to a bot after 90 s, is wrong: offline, only remote players are watched for idleness
+    (matchHost `watchAway`), as the split-screen session pointed out. A probe of seat 2's state over 15 minutes is next;
+    the runs it touched are left out of the tables. (The benchmark also resets its seats' idle time, which is harmless.)
 - The first start checks used Playwright's in-page polling, which St. Jasper's slow frames starved: the tool now asks
   from outside every 2 s.
 
