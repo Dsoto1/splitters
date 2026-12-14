@@ -5,6 +5,15 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Fix batch 2026-12-14, `wip/fixes-20261214` (helper of lane A's lead, 2026-12-14; one commit a fix)
+- **Claim:** no map format number, no protocol change, no maps/*.json edits.
+  1. Split screen stays on after leaving it: packages/client/src/frontend/frontEnd.ts (lane B's split-screen menu: `go`, the Custom match entry only), packages/client/src/couchSeats.ts, test couchSeats.test.ts, e2e `splitscreen2` (the menu entry's check).
+  2. Custom match settings back to the map's defaults on another map: packages/client/src/frontend/frontEnd.ts (`pickMap`) and the setup helpers it calls, with a unit test.
+  3. A picked-up gun goes into the inventory, held only with no gun in hand: packages/shared (the pickup rule in the sim), the client's prediction if it has one, with a unit test.
+  4. No procedural foliage on drawn paths: the scatter code (packages/client/src/game, grass, bushes, trees), with a unit test; pictures docs/pictures/fixes-1214-foliage-*.jpg.
+  5. Hands on held loadout props: packages/client/src/game/characterAnimator.ts and/or the hands fitting (`hands.mjs`); pictures docs/pictures/fixes-1214-wrists-*.jpg.
+  Plus CHANGELOG (Unreleased) and this note.
+
 ## CI: shorter re-checks, `claude/project-thread-8cboex` (the owner's "Pipeline improvements" project thread, Fable 5.2, 2026-12-11; no pull request (owner, 2026-12-12: "I dont want to mess with prs"): its own check branch `check/ci-rechecks`, then Ready to land)
 - **Claimed:** `.github/workflows/ci.yml` (the plan job only), `tools/ci/select.mjs`, new `tools/ci/runFlows.mjs` and `tools/ci/carry.mjs` with their tests, `e2e/flowMap.mjs` (two exports and one option of `selectForPaths`; no rule changed). `e2e/run.mjs` is read, not edited.
 - **Measured first** (232 check runs, 2026-12-03 to 12-11): a check run is about 385 runner-minutes, 310 of them e2e; 25 of the last 26 ran every flow, because the branches really touch shared code (`session.ts`, `style.css`, `packages/shared`), so narrower rules would not help; jobs wait up to 40 minutes for one of the 20 runners a free account gets (e2e/shards.mjs) when several runs are in flight; 59 runs were a push after a red or cancelled run and repeated everything.
