@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Picking up a weapon no longer takes it out: it goes into your inventory, and comes up only when you have no gun in hand.
 - Custom match: picking another map puts every setting back to that map's own (teams, team names and colours, bots, rules, weapon set, weather); only the mode stays where the map has it.
 - Split screen ends when you leave it: back on the main menu, Custom match starts with one player again unless its Players tab says two.
 - **The SMGs reach 25 m:** the Submachine Gun, APC9, P90, Scorpion EVO and Woodland SMG spray tighter when the trigger stays down, so a kill at 25 m takes the Submachine Gun about 18 rounds and 1.2 s instead of the whole magazine; up close nothing changes, and from 25 m out the Assault Rifle is still far quicker.
