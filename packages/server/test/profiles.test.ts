@@ -299,6 +299,8 @@ describe('profiles', () => {
     expect(store.update('a', { guests: [{ id: 'gk', name: 'K', cls: 'medic', controls }, { id: 'gj', name: 'J', cls: 'wizard', controls: { ...controls, look: 50 } }] }).guests).toEqual([{ id: 'gk', name: 'K', cls: 'medic', controls }, { id: 'gj', name: 'J' }]);
     // A guest's sights: an optic kind or Player 1's picks; anything else left off.
     expect(store.update('a', { guests: [{ id: 'gk', name: 'K', sight: 'holo' }, { id: 'gj', name: 'J', sight: 'p1' }, { id: 'gx', name: 'X', sight: 'laser' }] }).guests).toEqual([{ id: 'gk', name: 'K', sight: 'holo' }, { id: 'gj', name: 'J', sight: 'p1' }, { id: 'gx', name: 'X' }]);
+    // Their own picks per gun: a list of short ids, else left off.
+    expect(store.update('a', { guests: [{ id: 'gk', name: 'K', picks: { 'core.m4': 'reddot' } }, { id: 'gj', name: 'J', picks: { 'Bad Gun': 'x' } }] }).guests).toEqual([{ id: 'gk', name: 'K', picks: { 'core.m4': 'reddot' } }, { id: 'gj', name: 'J' }]);
     // Kept across restarts; not on the public card.
     store.update('a', { username: 'Toshi_92', guests: [{ id: 'gsam', name: 'Sam' }] });
     store.flush();

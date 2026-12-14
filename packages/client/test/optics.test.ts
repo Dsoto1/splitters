@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CORE_WEAPONS, getWeapon, gunplayOf, holdoverMarks, flightTo } from '@tiletrigger/shared';
 import { OPTIC_KINDS, OPTIC_NONE, WEAPON_OPTICS, type OpticKindId } from '@tiletrigger/shared/optics';
 import { SIGHT_FITS } from '@tiletrigger/shared/sightFit';
-import { GLASS_SHARE, HIP_FOV, IRONS_DEPTH, IRONS_MAX, MARK_COLOUR, MARK_GAIN, MARK_GAIN_CALM, PICTURE_MAX, RING_TICK, aimedFov, builtHousing, eyepieceOf, glassAt, glassCentre, glassHalf, hasGlass, onMark, opticChoices, opticFor, opticNone, opticOf, opticsVersion, pictureScale, setRosterOptics, sightPicks } from '../src/game/optics.ts';
+import { GLASS_SHARE, HIP_FOV, IRONS_DEPTH, IRONS_MAX, MARK_COLOUR, MARK_GAIN, MARK_GAIN_CALM, PICTURE_MAX, RING_TICK, aimedFov, builtHousing, eyepieceOf, glassAt, glassCentre, glassHalf, hasGlass, onMark, opticChoices, opticFor, opticNone, opticOf, opticsVersion, pictureScale, seatPicks, setRosterOptics, sightPicks } from '../src/game/optics.ts';
 import { ADS_FOV, SIGHT_TOLERANCE_DEG, aimPlacement, offAxis, placed, sightPicture } from '../src/game/sightPose.ts';
 import { LENS_SHARE, opticFrame } from '../src/game/opticView.ts';
 import { HOLDOVER_DISTANCES, holdoverFor } from '../src/game/holdover.ts';
@@ -497,5 +497,18 @@ describe('optic choice in the loadout (docs/GUNPLAY_SPEC.md §15, "Optic choice"
     expect(sightPicks(undefined, { 'core.m4': 'reddot' })).toBeUndefined();
     // Nothing takes a kind no gun lists.
     expect(sightPicks('laser', {})).toBeUndefined();
+  });
+
+  it("a guest's picks for the match: their Sights line's, their own per gun over it, none a gun can't carry or its own", () => {
+    const [id, w] = Object.entries(WEAPON_OPTICS).find(([, x]) => x.allowed.length > 2)!;
+    const other = w.allowed.find((k) => k !== w.default)!;
+    expect(seatPicks(undefined, { [id]: other }, {})).toEqual({ [id]: other });
+    expect(seatPicks(undefined, { [id]: w.default }, {})).toBeUndefined();
+    expect(seatPicks(undefined, { [id]: 'laser' }, {})).toBeUndefined();
+    expect(seatPicks(undefined, { 'core.nothing': 'reddot' }, {})).toBeUndefined();
+    const line = seatPicks('holo', undefined, {});
+    expect(line).toEqual(sightPicks('holo', {}));
+    const over = seatPicks('holo', { [id]: other }, {})!;
+    expect(over[id]).toBe(other);
   });
 });

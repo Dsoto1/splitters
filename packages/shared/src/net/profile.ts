@@ -6,6 +6,7 @@ import { claimsOfficial } from './lobby.ts';
 import type { CampaignProgress } from '../campaign/progress.ts';
 import { nameFiltered } from './chat.ts';
 import { CLASS_IDS } from '../content/equipment.generated.ts';
+import { opticShape } from './clientMessages.ts';
 
 /**
  * Player profiles (the hub's /api/v1/profile, packages/server/src/profiles.ts):
@@ -113,6 +114,8 @@ export interface ProfileGuest {
   controls?: { look: number; aim: number; deadzone: number; invert: boolean; assist: string; rumble: boolean };
   /** The sight they want on every gun that takes it (GUEST_SIGHTS; absent: each gun's own). */
   sight?: string;
+  /** Their own sight per gun (weapon id → optic kind), over `sight`. */
+  picks?: Record<string, string>;
 }
 
 /** A guest's sight for every gun that takes it (an optic kind), or `p1`: the same picks as Player 1's. */
@@ -144,7 +147,7 @@ export function guestsShape(raw: unknown): ProfileGuest[] | null {
   const out: ProfileGuest[] = [];
   for (const g of raw) {
     if (!g || typeof g !== 'object' || Array.isArray(g)) continue;
-    const { id, name, look, cls, controls, sight } = g as Record<string, unknown>;
+    const { id, name, look, cls, controls, sight, picks } = g as Record<string, unknown>;
     if (typeof id !== 'string' || !/^g[a-z0-9]{1,23}$/.test(id) || out.some((o) => o.id === id) || typeof name !== 'string') continue;
     // eslint-disable-next-line no-control-regex
     const clean = name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
@@ -157,6 +160,7 @@ export function guestsShape(raw: unknown): ProfileGuest[] | null {
       ...(typeof cls === 'string' && (CLASS_IDS as readonly string[]).includes(cls) ? { cls } : {}),
       ...(ctl ? { controls: ctl } : {}),
       ...(typeof sight === 'string' && (GUEST_SIGHTS as readonly string[]).includes(sight) ? { sight } : {}),
+      ...(opticShape(picks) ? { picks: opticShape(picks)! } : {}),
     });
   }
   return out;

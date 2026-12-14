@@ -76,6 +76,19 @@ export function sightPicks(sight: string | undefined, mine: Readonly<Record<stri
   return Object.keys(out).length ? out : undefined;
 }
 
+/**
+ * A guest's picks for the match: their Sights line's (sightPicks), then their own per gun over it, each one the gun
+ * may carry and not its own (none left: nothing).
+ */
+export function seatPicks(sight: string | undefined, own: Readonly<Record<string, string>> | undefined, mine: Readonly<Record<string, string>> = myOpticsNow()): Record<string, string> | undefined {
+  const out: Record<string, string> = { ...sightPicks(sight, mine), ...own };
+  for (const [id, k] of Object.entries(out)) {
+    const w = WEAPON_OPTICS[id];
+    if (!w || k === w.default || !(w.allowed as readonly string[]).includes(k)) delete out[id];
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** Each player's optic choices as the roster gives them (slot → weapon ID → kind), and your own slot. */
 const rosterOptics = new Map<number, Readonly<Record<string, string>>>();
 let ownSlot = -1;

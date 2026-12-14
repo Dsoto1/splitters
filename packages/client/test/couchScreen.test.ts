@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PICK_COLS, allReady, couchHold, couchPress, couchTap, finishCouch, openPicker, openingState, pickSections, stepLook, type CouchCtx, type CouchState } from '../src/frontend/couchScreen.ts';
+import { PICK_COLS, allReady, couchHold, couchPress, couchTap, finishCouch, gunSight, openGuns, openPicker, openingState, ownPicks, pickSections, stepLook, type CouchCtx, type CouchGun, type CouchState } from '../src/frontend/couchScreen.ts';
 import { DEFAULT_CONTROLS, KEY_ACTIONS, KEY_ROWS } from '../src/couchGuests.ts';
 import { lineupPads } from '../src/couchSeats.ts';
 import { PAD } from '../src/inputMode.ts';
@@ -140,6 +140,55 @@ describe('couch screen', () => {
     expect(press(s, 1, PAD.left).guests[0]!.cls).toBe('runner');
     // No classes: no class line (down from the character is their sights).
     expect(couchPress(press(empty, 1, PAD.a), 1, PAD.down, { ...ctx, classes: [] }).state.guests[0]!.row).toBe('sight');
+  });
+
+  describe('sights per gun', () => {
+    const guns: CouchGun[] = [
+      { id: 'core.m4', name: 'M4', choices: [{ id: 'irons', name: 'Iron sights' }, { id: 'reddot', name: 'Red dot' }, { id: 'holo', name: 'Holographic' }] },
+      { id: 'core.awp', name: 'AWP', choices: [{ id: 'sniper', name: 'Sniper scope' }, { id: 'x2', name: '2×' }] },
+    ];
+    const gctx: CouchCtx = { ...ctx, guns, p1Picks: { 'core.awp': 'x2' } };
+    const go = (s: CouchState, ...b: number[]) => b.reduce((st, x) => couchPress(st, 1, x, gctx).state, s);
+    const onSights = press(empty, 1, PAD.a, PAD.down, PAD.down);
+
+    it("a gun's sight: their own pick, else their Sights line's where the gun takes it (or Player 1's pick), else its own", () => {
+      expect(gunSight({}, guns[0]!)).toBe('irons');
+      expect(gunSight({ sight: 'holo' }, guns[0]!)).toBe('holo');
+      expect(gunSight({ sight: 'holo' }, guns[1]!)).toBe('sniper');
+      expect(gunSight({ sight: 'p1' }, guns[1]!, gctx.p1Picks)).toBe('x2');
+      expect(gunSight({ sight: 'holo', picks: { 'core.m4': 'reddot' } }, guns[0]!)).toBe('reddot');
+      expect(ownPicks({ sight: 'holo', picks: { 'core.m4': 'reddot', 'core.awp': 'sniper' } }, guns)).toBe(1);
+    });
+
+    it('a tap of A on the Sights line opens the list: up and down a gun, left and right its sight; B keeps them', () => {
+      const open = couchTap(onSights, 1, gctx);
+      expect(open.guests[0]!.guns).toBe(0);
+      expect(couchHold(open, 1)).toBe(open);
+      const m4 = go(open, PAD.right);
+      expect(m4.guests[0]!.picks).toEqual({ 'core.m4': 'reddot' });
+      // Back round to what the Sights line gives: no pick of their own left.
+      expect(go(open, PAD.right, PAD.right, PAD.right).guests[0]!.picks).toBeUndefined();
+      const both = go(m4, PAD.down, PAD.left);
+      expect(both.guests[0]!.picks).toEqual({ 'core.m4': 'reddot', 'core.awp': 'x2' });
+      expect(go(both, PAD.down).guests[0]!.guns).toBe(0);
+      const shut = go(both, PAD.b);
+      expect(shut.guests[0]!.guns).toBeUndefined();
+      expect(shut.guests[0]!.picks).toEqual({ 'core.m4': 'reddot', 'core.awp': 'x2' });
+      // Continue takes them to the match and the saved guest.
+      const done = finishCouch(shut, () => 'gnew');
+      expect(done.seats[1]!.picks).toEqual({ 'core.m4': 'reddot', 'core.awp': 'x2' });
+      expect(done.saved[0]!.picks).toEqual({ 'core.m4': 'reddot', 'core.awp': 'x2' });
+      expect(press({ ...empty, saved: done.saved }, 1, PAD.a).guests[0]!.picks).toEqual({ 'core.m4': 'reddot', 'core.awp': 'x2' });
+      // Not over another panel; not from the character line (that's the picker's).
+      expect(openGuns(go(onSights, PAD.x), 1).guests[0]!.guns).toBeUndefined();
+    });
+
+    it("a saved guest's picks are kept as the list closes", () => {
+      const saved = [{ id: 'kim', name: 'Kim', look: 'c' }];
+      const s = press({ ...empty, saved }, 1, PAD.a, PAD.down, PAD.down);
+      const after = go(couchTap(s, 1, gctx), PAD.right, PAD.b);
+      expect(after.saved[0]!.picks).toEqual({ 'core.m4': 'reddot' });
+    });
   });
 
   it("the sights line (their loadout): each gun's own, then the optics and Player 1's picks; kept on Continue", () => {

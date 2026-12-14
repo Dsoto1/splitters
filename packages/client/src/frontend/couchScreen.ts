@@ -33,6 +33,10 @@ export interface CouchGuest {
   cls?: string;
   /** Their sight on every gun that takes it (couchGuests.ts SIGHT_CHOICES), or none: each gun's own. */
   sight?: string;
+  /** Their own pick for a gun (weapon id → optic kind), over `sight`: the per-gun list on their card. */
+  picks?: Record<string, string>;
+  /** Their per-gun sights list, while it is open: the gun under their cursor (CouchCtx.guns). */
+  guns?: number;
   controls: GuestControls;
   /** Their controls panel, while it is open: the line it is on (CONTROL_ROWS). */
   panel?: number;
@@ -69,6 +73,45 @@ export interface CouchCtx {
   classes?: readonly string[];
   /** Character Select's sections (characterSections), for the character picker; none: one section of `looks`. */
   sections?: readonly CouchSection[];
+  /** The guns that take more than one sight, for the per-gun list (each one's choices, its own first); null while they load. */
+  guns?: readonly CouchGun[] | null;
+  /** Player 1's own picks (opticPrefs.ts), for a guest on "Player 1's picks". */
+  p1Picks?: Readonly<Record<string, string>>;
+}
+
+/** A gun on the per-gun sights list: its id, name and the sights it may carry (its own first). */
+export interface CouchGun {
+  id: string;
+  name: string;
+  choices: readonly { id: string; name: string }[];
+}
+
+/**
+ * The sight guest `g` carries on `gun`: their own pick for it, else their Sights line's (an optic it may carry, or
+ * Player 1's pick for it), else its own.
+ */
+export function gunSight(g: Pick<CouchGuest, 'sight' | 'picks'>, gun: CouchGun, p1Picks: Readonly<Record<string, string>> = {}): string {
+  const ok = (k: string | undefined) => !!k && gun.choices.some((c) => c.id === k);
+  const own = g.picks?.[gun.id];
+  if (ok(own)) return own!;
+  const line = g.sight === 'p1' ? p1Picks[gun.id] : g.sight;
+  return ok(line) ? line! : gun.choices[0]!.id;
+}
+
+/** Their own picks that differ from what their Sights line gives (how many guns they set by hand). */
+export function ownPicks(g: Pick<CouchGuest, 'sight' | 'picks'>, guns: readonly CouchGun[], p1Picks: Readonly<Record<string, string>> = {}): number {
+  const { picks: _, ...line } = g;
+  return guns.filter((gun) => g.picks?.[gun.id] && gunSight(g, gun, p1Picks) !== gunSight(line, gun, p1Picks)).length;
+}
+
+/** Guest `pad`'s per-gun sights list opened (a tap of A on their Sights line, or a click on it). */
+export function openGuns(s: CouchState, pad: number): CouchState {
+  const i = s.guests.findIndex((g) => g.pad === pad);
+  const g = s.guests[i];
+  if (!g || g.ready || g.typing || g.panel !== undefined || g.picking || g.guns !== undefined) return s;
+  const guests = s.guests.slice();
+  guests[i] = { ...g, guns: 0 };
+  return { ...s, guests };
 }
 
 /** A section of the character picker: its characters' ids, in Character Select's order. */
@@ -106,7 +149,7 @@ export function openPicker(s: CouchState, pad: number, ctx: CouchCtx): CouchStat
 /** A tap of A (let go before it readies) on controller `pad`: on their character line, the character picker. */
 export function couchTap(s: CouchState, pad: number, ctx: CouchCtx): CouchState {
   const g = s.guests.find((x) => x.pad === pad);
-  return g?.row === 'look' ? openPicker(s, pad, ctx) : s;
+  return g?.row === 'look' ? openPicker(s, pad, ctx) : g?.row === 'sight' ? openGuns(s, pad) : s;
 }
 
 /** How long A is held to be ready. */
@@ -136,12 +179,12 @@ const freshName = (s: CouchState): string => newGuestName([...s.guests.map((g) =
 function asGuest(s: CouchState, i: number, rec: GuestRecord | null, looks: readonly string[], taken: readonly string[]): CouchGuest {
   const g = s.guests[i]!;
   if (!rec) {
-    const { cls: _, sight: __, ...rest } = g;
+    const { cls: _, sight: __, picks: ___, ...rest } = g;
     return { ...rest, id: null, name: freshName({ ...s, guests: s.guests.filter((_, k) => k !== i) }), controls: DEFAULT_CONTROLS };
   }
   const look = rec.look && looks.includes(rec.look) && !taken.includes(rec.look) ? rec.look : g.look;
-  const { cls: _, sight: __, ...rest } = g;
-  return { ...rest, id: rec.id, name: rec.name, look, controls: guestControls(rec.controls, DEFAULT_CONTROLS), ...(rec.cls ? { cls: rec.cls } : {}), ...(sightName(rec.sight) && rec.sight ? { sight: rec.sight } : {}) };
+  const { cls: _, sight: __, picks: ___, ...rest } = g;
+  return { ...rest, ...(rec.picks ? { picks: { ...rec.picks } } : {}), id: rec.id, name: rec.name, look, controls: guestControls(rec.controls, DEFAULT_CONTROLS), ...(rec.cls ? { cls: rec.cls } : {}), ...(sightName(rec.sight) && rec.sight ? { sight: rec.sight } : {}) };
 }
 
 /**
@@ -174,6 +217,7 @@ export function couchPress(s: CouchState, pad: number, button: number, ctx: Couc
   if (guest.typing) return typeName(s, i, button, ctx, put);
   if (guest.panel !== undefined) return controlsPanel(s, i, button, put);
   if (guest.picking) return pickPress(s, i, button, ctx, put, taken(i));
+  if (guest.guns !== undefined) return gunsPress(s, i, button, ctx, put);
   // Menu: on, once everyone is ready.
   if (button === PAD.start) return { state: s, act: allReady(s) ? 'go' : 'wait' };
   if (guest.ready) return button === PAD.b ? put({ ...guest, ready: false }) : same;
@@ -267,11 +311,47 @@ function pickPress(s: CouchState, i: number, button: number, ctx: CouchCtx, put:
   return { state: s, act: null };
 }
 
+/**
+ * A press while guest `i`'s per-gun sights list is open: the d-pad's up and down pick a gun (LB / RB five at a time),
+ * left and right change its sight (kept as their own pick for it), B, A or Menu close it (a saved guest's kept at once).
+ */
+function gunsPress(s: CouchState, i: number, button: number, ctx: CouchCtx, put: (g: CouchGuest, saved?: GuestRecord[]) => { state: CouchState; act: CouchAct }): { state: CouchState; act: CouchAct } {
+  const guest = s.guests[i]!;
+  const guns = ctx.guns ?? [];
+  const at = guest.guns!;
+  if (button === PAD.b || button === PAD.a || button === PAD.start) {
+    const { guns: _, ...g } = guest;
+    const saved = guest.id ? s.saved.map((r) => (r.id === guest.id ? withPicks(r, guest.picks) : r)) : s.saved;
+    return put(g, saved);
+  }
+  const n = guns.length;
+  if (!n) return { state: s, act: null };
+  if (button === PAD.up || button === PAD.down) return put({ ...guest, guns: (at + (button === PAD.down ? 1 : -1) + n) % n });
+  if (button === PAD.lb || button === PAD.rb) return put({ ...guest, guns: Math.max(0, Math.min(n - 1, at + (button === PAD.rb ? 5 : -5))) });
+  const dir = button === PAD.left ? -1 : button === PAD.right ? 1 : 0;
+  const gun = guns[at];
+  if (!dir || !gun) return { state: s, act: null };
+  const k = Math.max(0, gun.choices.findIndex((c) => c.id === gunSight(guest, gun, ctx.p1Picks)));
+  const next = gun.choices[(k + dir + gun.choices.length) % gun.choices.length]!.id;
+  const picks = { ...guest.picks, [gun.id]: next };
+  // Back to what their Sights line gives: no pick of their own for it.
+  const { picks: _, ...line } = guest;
+  if (gunSight(line, gun, ctx.p1Picks) === next) delete picks[gun.id];
+  const { picks: __, ...rest } = guest;
+  return put(Object.keys(picks).length ? { ...rest, picks } : rest);
+}
+
+/** A record with these picks (none: left off). */
+const withPicks = <T extends { picks?: Record<string, string> }>(r: T, picks: Record<string, string> | undefined): T => {
+  const { picks: _, ...rest } = r;
+  return (picks && Object.keys(picks).length ? { ...rest, picks: { ...picks } } : rest) as T;
+};
+
 /** Guest `pad` held A long enough (READY_HOLD_MS): ready, unless a panel, their keyboard or their picker is open. */
 export function couchHold(s: CouchState, pad: number): CouchState {
   const i = s.guests.findIndex((g) => g.pad === pad);
   const g = s.guests[i];
-  if (!g || g.ready || g.typing || g.panel !== undefined || g.picking) return s;
+  if (!g || g.ready || g.typing || g.panel !== undefined || g.picking || g.guns !== undefined) return s;
   const guests = s.guests.slice();
   guests[i] = { ...g, ready: true };
   return { ...s, guests };
@@ -295,7 +375,7 @@ function typeName(s: CouchState, i: number, button: number, ctx: CouchCtx, put: 
   const { typing: _, ...g } = guest;
   // Renamed: kept at once, with their character (a new guest becomes a saved one).
   const id = guest.id ?? (ctx.newId ?? guestId)();
-  const saved = guest.id ? s.saved.map((rec) => (rec.id === id ? { ...rec, name } : rec)) : [{ id, name, look: guest.look, ...(guest.cls ? { cls: guest.cls } : {}), ...(guest.sight ? { sight: guest.sight } : {}), controls: { ...guest.controls } }, ...s.saved].slice(0, GUESTS_KEPT);
+  const saved = guest.id ? s.saved.map((rec) => (rec.id === id ? { ...rec, name } : rec)) : [{ id, name, look: guest.look, ...(guest.cls ? { cls: guest.cls } : {}), ...(guest.sight ? { sight: guest.sight } : {}), ...(guest.picks ? { picks: { ...guest.picks } } : {}), controls: { ...guest.controls } }, ...s.saved].slice(0, GUESTS_KEPT);
   return put({ ...g, id, name }, saved);
 }
 
@@ -335,9 +415,9 @@ export function pointKey(s: CouchState, pad: number, at: number): CouchState {
  * or on their controller), and seat 1's guests with these first (a new guest saved now).
  */
 export function finishCouch(s: CouchState, newId: () => string = guestId): { seats: CouchSeat[]; saved: GuestRecord[] } {
-  const played = s.guests.map((g) => ({ id: g.id ?? newId(), name: g.name, look: g.look, ...(g.cls ? { cls: g.cls } : {}), ...(g.sight ? { sight: g.sight } : {}), controls: { ...g.controls } }));
+  const played = s.guests.map((g) => ({ id: g.id ?? newId(), name: g.name, look: g.look, ...(g.cls ? { cls: g.cls } : {}), ...(g.sight ? { sight: g.sight } : {}), ...(g.picks ? { picks: { ...g.picks } } : {}), controls: { ...g.controls } }));
   return {
-    seats: [{ pad: s.p1Pad ?? 'none' }, ...s.guests.map((g, k) => ({ pad: g.pad, look: g.look, name: g.name, guest: played[k]!.id, ...(g.cls ? { cls: g.cls } : {}), ...(g.sight ? { sight: g.sight } : {}), controls: { ...g.controls } }))],
+    seats: [{ pad: s.p1Pad ?? 'none' }, ...s.guests.map((g, k) => ({ pad: g.pad, look: g.look, name: g.name, guest: played[k]!.id, ...(g.cls ? { cls: g.cls } : {}), ...(g.sight ? { sight: g.sight } : {}), ...(g.picks ? { picks: { ...g.picks } } : {}), controls: { ...g.controls } }))],
     saved: rememberGuests(s.saved, played),
   };
 }
@@ -352,7 +432,8 @@ export function openingState(p1Pad: number | null, pads: readonly number[], look
     const controls = guestControls(rec?.controls ?? g.controls, DEFAULT_CONTROLS);
     const cls = rec?.cls ?? g.cls;
     const sight = rec ? rec.sight : g.sight;
-    s.guests.push({ pad: g.pad, look, id: rec?.id ?? null, name: rec?.name ?? freshName(s), row: 'look', controls, ready: false, ...(cls ? { cls } : {}), ...(sight && sightName(sight) ? { sight } : {}) });
+    const picks = rec ? rec.picks : g.picks;
+    s.guests.push({ pad: g.pad, look, id: rec?.id ?? null, name: rec?.name ?? freshName(s), row: 'look', controls, ready: false, ...(cls ? { cls } : {}), ...(sight && sightName(sight) ? { sight } : {}), ...(picks ? { picks: { ...picks } } : {}) });
   }
   return s;
 }
@@ -373,6 +454,10 @@ export interface CouchDeps {
   classes?: readonly { id: string; name: string }[];
   /** Character Select's sections, for each card's character picker. */
   sections?: readonly CouchSection[];
+  /** The guns that take more than one sight (loaded when the screen opens), for each card's per-gun list. */
+  guns?(): Promise<CouchGun[]>;
+  /** Player 1's own picks per gun (opticPrefs.ts myOptics). */
+  p1Picks?(): Record<string, string>;
   /** Continue: the seats chosen, then the Play picker. */
   go(seats: CouchSeat[]): void;
 }
@@ -400,7 +485,14 @@ export function couchPage(d: CouchDeps): CouchPage {
   void import('@tiletrigger/shared/chat').then((m) => (filtered = m.nameFiltered), () => undefined);
   const classIds = (d.classes ?? []).map((c) => c.id);
   const className = (id: string | undefined) => `Class: ${id ? (d.classes?.find((c) => c.id === id)?.name ?? id) : 'pick in the match'}`;
-  const ctx = (): CouchCtx => ({ looks: d.looks, p1Look: d.look, filtered, classes: classIds, ...(d.sections ? { sections: d.sections } : {}) });
+  // The guns for the per-gun sights list (the optics table loads with them).
+  let guns: CouchGun[] | null = null;
+  void d.guns?.().then((g) => {
+    guns = g;
+    if (state.guests.some((x) => x.guns !== undefined)) draw();
+  }, () => (guns = []));
+  const p1Picks = d.p1Picks?.() ?? {};
+  const ctx = (): CouchCtx => ({ looks: d.looks, p1Look: d.look, filtered, classes: classIds, guns, p1Picks, ...(d.sections ? { sections: d.sections } : {}) });
   const grid = make('div', { class: 'couch-grid', id: 'couch-grid' });
   const go = make('button', { type: 'button', class: 'couch-go primary', id: 'couch-go' });
   const root = make(
@@ -537,6 +629,34 @@ export function couchPage(d: CouchDeps): CouchPage {
       back,
     );
   };
+  /** A card's per-gun sights: each gun that takes more than one, with the sight they carry on it (theirs marked). */
+  const gunsPanel = (guest: CouchGuest, n: number): HTMLElement => {
+    const list = make('div', { class: 'couch-guns-list', id: `couch-guns-${n}` });
+    const all = guns;
+    if (!all) list.append(make('p', { class: 'couch-wait', textContent: 'Loading the guns…' }));
+    let lit: HTMLElement | null = null;
+    (all ?? []).forEach((gun, k) => {
+      const sight = gunSight(guest, gun, p1Picks);
+      const name = gun.choices.find((c) => c.id === sight)?.name ?? sight;
+      const mine = !!guest.picks?.[gun.id];
+      const at = (b: number) => () => {
+        state = { ...state, guests: state.guests.map((g) => (g.pad === guest.pad ? { ...g, guns: k } : g)) };
+        press(guest.pad, b);
+      };
+      const less = make('button', { type: 'button', class: 'couch-step', textContent: '‹', title: `Previous sight on the ${gun.name}` });
+      const more = make('button', { type: 'button', class: 'couch-step', textContent: '›', title: `Next sight on the ${gun.name}` });
+      less.addEventListener('click', at(PAD.left));
+      more.addEventListener('click', at(PAD.right));
+      const line = make('div', { class: `couch-control couch-gun${guest.guns === k ? ' on' : ''}${mine ? ' mine' : ''}` }, make('span', { class: 'couch-control-name', textContent: gun.name }), less, make('b', { class: 'couch-control-value', textContent: `${name}${sight === gun.choices[0]!.id ? ' (its own)' : ''}` }), more);
+      line.dataset.gun = gun.id;
+      if (guest.guns === k) lit = line;
+      list.append(line);
+    });
+    if (lit) queueMicrotask(() => (lit as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }));
+    const done = make('button', { type: 'button', class: 'couch-rename link', textContent: 'Done' });
+    done.addEventListener('click', () => press(guest.pad, PAD.b));
+    return make('div', { class: 'couch-panel' }, list, make('small', { class: 'couch-device', textContent: '↑↓ gun · LB / RB five · ←→ sight · B done' }), done);
+  };
   const key = (pad: number, at: number, label: string, cur: number, off = false): HTMLElement => {
     const b = make('button', { type: 'button', class: `couch-key${at === cur ? ' on' : ''}${label.length > 1 ? ' wide' : ''}`, textContent: label, disabled: off });
     b.dataset.at = String(at);
@@ -583,6 +703,10 @@ export function couchPage(d: CouchDeps): CouchPage {
         cards.push(make('div', { class: 'couch-card seated picking', id }, make('h3', { textContent: `${guest.name}: character` }), picker(guest, i + 1)));
         continue;
       }
+      if (guest.guns !== undefined) {
+        cards.push(make('div', { class: 'couch-card seated panel', id }, make('h3', { textContent: `${guest.name}: sights per gun` }), gunsPanel(guest, i + 1)));
+        continue;
+      }
       if (guest.panel !== undefined) {
         cards.push(make('div', { class: 'couch-card seated panel', id }, make('h3', { textContent: `${guest.name}: controls` }), controlsPanel(guest, i + 1)));
         continue;
@@ -609,6 +733,13 @@ export function couchPage(d: CouchDeps): CouchPage {
         }
       });
       const leave = make('button', { type: 'button', class: 'couch-leave', textContent: 'Leave' });
+      // Their Sights line opens their per-gun list (a tap of A on that line does too).
+      const own = guns ? ownPicks(guest, guns, p1Picks) : Object.keys(guest.picks ?? {}).length;
+      const sightBtn = make('button', { type: 'button', class: 'couch-look-name link couch-sight-name', textContent: `Sights: ${sightName(guest.sight)}${own ? ` · ${own} by gun` : ''}`, title: "Their loadout: this sight on every gun that takes it, each gun's own, or Player 1's picks; tap A here for each gun's" });
+      sightBtn.addEventListener('click', () => {
+        state = openGuns(state, guest.pad);
+        draw();
+      });
       // The character's name opens their picker (a tap of A on that line does too).
       const lookBtn = make('button', { type: 'button', class: 'couch-look-name link', textContent: d.lookName(guest.look), title: 'Choose a character (tap A on this line)' });
       lookBtn.addEventListener('click', () => {
@@ -630,8 +761,8 @@ export function couchPage(d: CouchDeps): CouchPage {
           make('small', { class: 'couch-kind', textContent: guest.id ? 'Saved guest' : 'New guest' }),
           make('span', { class: `couch-row couch-look${guest.row === 'look' ? ' on' : ''}` }, step('‹', 'Previous character (their LB)', 'look', -1), lookBtn, step('›', 'Next character (their RB)', 'look', 1)),
           ...(classIds.length ? [make('span', { class: `couch-row couch-class${guest.row === 'class' ? ' on' : ''}` }, step('‹', 'Previous class', 'class', -1), make('span', { textContent: className(guest.cls) }), step('›', 'Next class', 'class', 1))] : []),
-          make('span', { class: `couch-row couch-sight${guest.row === 'sight' ? ' on' : ''}` }, step('‹', 'Previous sight', 'sight', -1), make('span', { textContent: `Sights: ${sightName(guest.sight)}`, title: "Their loadout: this sight on every gun that takes it, each gun's own, or the same picks as Player 1's" }), step('›', 'Next sight', 'sight', 1)),
-          make('small', { class: 'couch-device', textContent: guest.ready ? `${padLabel(guest.pad)} · ready · B to change` : `${padLabel(guest.pad)} · ↑↓ line · ←→ change · A on character: choose · Y rename · X controls · hold A ready · B leave` }),
+          make('span', { class: `couch-row couch-sight${guest.row === 'sight' ? ' on' : ''}` }, step('‹', 'Previous sight', 'sight', -1), sightBtn, step('›', 'Next sight', 'sight', 1)),
+          make('small', { class: 'couch-device', textContent: guest.ready ? `${padLabel(guest.pad)} · ready · B to change` : `${padLabel(guest.pad)} · ↑↓ line · ←→ change · A on character or sights: choose · Y rename · X controls · hold A ready · B leave` }),
           make('span', { class: 'couch-acts' }, ready, rename, controls, leave),
         ),
       );
@@ -639,7 +770,7 @@ export function couchPage(d: CouchDeps): CouchPage {
     grid.replaceChildren(...cards);
     const n = state.guests.length + 1;
     go.textContent = n > 1 ? `Continue · ${n} players` : 'Continue · just me';
-    go.disabled = state.guests.some((g) => g.typing || g.panel !== undefined || g.picking);
+    go.disabled = state.guests.some((g) => g.typing || g.panel !== undefined || g.picking || g.guns !== undefined);
     const waiting = state.guests.map((g, k) => (g.ready ? null : `Player ${k + 2}`)).filter(Boolean);
     root.querySelector('#couch-waiting')!.textContent = waiting.length ? `${waiting.join(' and ')}: hold A on your controller when ready` : state.guests.length ? 'Everyone is ready' : '';
     root.dataset.ready = String(allReady(state));
@@ -667,7 +798,7 @@ export function couchPage(d: CouchDeps): CouchPage {
   const aDown = new Map<number, { at: number; done: boolean; tap: boolean }>();
   const tapOk = (pad: number) => {
     const g = state.guests.find((x) => x.pad === pad);
-    return !!g && g.row === 'look' && !g.ready && !g.typing && g.panel === undefined && !g.picking;
+    return !!g && (g.row === 'look' || g.row === 'sight') && !g.ready && !g.typing && g.panel === undefined && !g.picking && g.guns === undefined;
   };
   const seatedNow = (pad: number) => state.guests.some((g) => g.pad === pad);
   const watched = [PAD.a, PAD.b, PAD.x, PAD.y, PAD.lb, PAD.rb, PAD.up, PAD.down, PAD.left, PAD.right, PAD.start];

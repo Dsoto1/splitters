@@ -46,6 +46,8 @@ export interface CouchSeat {
   controls?: { look: number; aim: number; deadzone: number; invert: boolean; assist: string; rumble: boolean };
   /** A guest's sight (couchGuests.ts SIGHT_CHOICES; absent: each gun's own). */
   sight?: string;
+  /** A guest's own sight per gun, over `sight` (couchGuests.ts GuestRecord.picks). */
+  picks?: Record<string, string>;
 }
 
 let lineup: CouchSeat[] | null = null;

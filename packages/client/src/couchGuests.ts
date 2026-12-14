@@ -23,6 +23,14 @@ export const SIGHT_CHOICES: readonly { id: string | undefined; name: string }[] 
   { id: 'p1', name: "Player 1's picks" },
 ];
 
+/** A guest's own picks per gun, checked (weapon id → optic kind, at most 64), or null when there are none. */
+export function gunPicks(raw: unknown): Record<string, string> | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 64)) if (/^[a-z][a-z0-9_.-]{0,47}$/.test(k) && typeof v === 'string' && /^[a-z0-9_]{1,12}$/.test(v)) out[k] = v;
+  return Object.keys(out).length ? out : null;
+}
+
 /** A sight choice's name, or null when it isn't one. */
 export const sightName = (id: string | undefined): string | null => SIGHT_CHOICES.find((c) => c.id === id)?.name ?? null;
 
@@ -37,6 +45,8 @@ export interface GuestRecord {
   controls?: GuestControls;
   /** Their sight on every gun that takes it (GUEST_SIGHTS: an optic kind, or `p1`, Player 1's picks); absent: each gun's own. */
   sight?: string;
+  /** Their own sight for a gun (weapon id → optic kind), over `sight` (the per-gun list on their card). */
+  picks?: Record<string, string>;
 }
 
 /** A guest's controller settings (the second player's own, game/mousePrefs.ts SeatStickPrefs, aim assist and rumble). */
@@ -144,7 +154,7 @@ export function parseGuests(raw: string | null): GuestRecord[] {
   const out: GuestRecord[] = [];
   for (const g of list) {
     if (!g || typeof g !== 'object') continue;
-    const { id, name, look, cls, controls, sight } = g as Record<string, unknown>;
+    const { id, name, look, cls, controls, sight, picks } = g as Record<string, unknown>;
     if (typeof id !== 'string' || !id || typeof name !== 'string' || !name || out.some((o) => o.id === id)) continue;
     out.push({
       id,
@@ -153,6 +163,7 @@ export function parseGuests(raw: string | null): GuestRecord[] {
       ...(typeof cls === 'string' && cls ? { cls } : {}),
       ...(controls && typeof controls === 'object' ? { controls: guestControls(controls, DEFAULT_CONTROLS) } : {}),
       ...(typeof sight === 'string' && sightName(sight) ? { sight } : {}),
+      ...(gunPicks(picks) ? { picks: gunPicks(picks)! } : {}),
     });
   }
   return out.slice(0, GUESTS_KEPT);
