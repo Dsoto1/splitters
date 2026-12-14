@@ -17,6 +17,14 @@ made only on a commit that passed CI on a check branch.
 - Picking up a weapon no longer takes it out: it goes into your inventory, and comes up only when you have no gun in hand.
 - Custom match: picking another map puts every setting back to that map's own (teams, team names and colours, bots, rules, weapon set, weather); only the mode stays where the map has it.
 - Split screen ends when you leave it: back on the main menu, Custom match starts with one player again unless its Players tab says two.
+- **Bots notice a hidden, still player over time instead of at once:** above or below them, partly behind cover or at a window takes longer; shooting gives you away.
+- **Bots hear footsteps:** sprinting and hard landings carry about 15 m, walking about 7 m; crouch-walking is silent. A bot that hears you turns to look but doesn't know where you are yet.
+- **Bots check before they fight:** a bot that half-noticed you walks a few metres toward where it saw something to look, and fights only once it is sure.
+- **Bots remember where shots came from:** they come for that spot the long way round, off your line of fire, or lob a grenade in.
+- **Bots see less in the dark:** at night or in an unlit room a bot takes longer to notice you and doesn't spot you far off at all; under a lamp you're as plain as by day. Firing still gives you away.
+- **Quieter guns are harder to place:** a suppressed gun is heard about half as far as a rifle and only gives you away at once up close; machine guns, shotguns and launchers carry further.
+- **Glass slows a bot's eye:** someone behind a window is noticed about half as fast, and shots and steps carry less far through glass and walls.
+- **The noticed cue:** a small calm eye at the screen's edge shows a bot that is starting to notice you, and opens as it does; Options → HUD → Noticed cue (on by default).
 - **Capture the Flag: a last tie-break after overtime:** if overtime ends with the captures still level, the side that carried the enemy flag longest wins, then the side with more kills; the result says which ("Red wins the round on flag time"), and a draw is left only when all three are level.
 - **Capture the Flag: the flag carrier is armoured:** while carrying the enemy flag you take half the damage others deal you; the shooters see their hits on you as armour hits.
 - **A locked start:** new players begin with 4 characters and the knife, pistol and rifle; the rest is earned: about a third of the characters in the Story, an early drip on levels, many on long-term milestones and mode challenges, and most guns for kills with their class. The post-match Next shows your nearest goals. A gun you pick up before unlocking it counts toward nothing for that gun.
