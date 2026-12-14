@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen ends when you leave it: back on the main menu, Custom match starts with one player again unless its Players tab says two.
 - **The SMGs reach 25 m:** the Submachine Gun, APC9, P90, Scorpion EVO and Woodland SMG spray tighter when the trigger stays down, so a kill at 25 m takes the Submachine Gun about 18 rounds and 1.2 s instead of the whole magazine; up close nothing changes, and from 25 m out the Assault Rifle is still far quicker.
 - **The Assault Rifle's climb tapers:** held down without pulling against it, the muzzle rises less than half as far over a magazine: each round kicks a little less than the last instead of the same for ever (the first three rounds are as they were); the Jungle Carbine climbs the same way.
 - **The APC9 and the Woodland SMG kick:** neither had any recoil to pull down (each round settled before the next); the APC9 now climbs gently, a little each round, and the Woodland SMG's rounds each kick harder than the last before levelling off.

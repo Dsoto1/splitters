@@ -19,6 +19,15 @@ export function setCouchSeats(n: number): void {
   chosen = Math.max(1, Math.min(COUCH_MAX, Math.round(n)));
 }
 
+/**
+ * Players on this screen after the menu moves from `from` to `to` (owner, 2026-12-14: Split screen, then back to the
+ * main menu, then Custom match still played split): back on the main menu the screen is one player again, so only the
+ * Split screen entry, or Custom match's own Players tab, makes it two.
+ */
+export function seatsAfterMenuMove(n: number, from: string, to: string): number {
+  return to === 'home' && from !== 'home' ? 1 : n;
+}
+
 /** A seat's name in the match: the first is the player's own; the others are numbered until they can pick. */
 export const seatName = (i: number): string => `Player ${i + 1}`;
 

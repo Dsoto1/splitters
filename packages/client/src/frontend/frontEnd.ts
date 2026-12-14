@@ -159,7 +159,7 @@ import { communityMapRow, communityPanel, reportButton } from './communityUi.ts'
 import type { AudioSystem } from '../audio/audio.ts';
 import { mapThumbs, thumbPair, type MapThumbs } from './mapThumbs.ts';
 import type { MapMeta } from '../mapIndex.ts';
-import { couchSeats, seatName, setCouchSeats } from '../couchSeats.ts';
+import { couchSeats, seatName, seatsAfterMenuMove, setCouchSeats } from '../couchSeats.ts';
 import { defaultPads, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, segmented, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, teamEditor, weaponSetSelect, type ChoiceOption } from './setupControls.ts';
 import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from './savedSetups.ts';
@@ -804,6 +804,8 @@ export class FrontEnd {
     if (screen !== 'play') this.sheetOpen = false;
     // Custom match: a new player's bot skill as their first matches stand now (followSkill).
     else if (!this.pause) this.followSkill();
+    // Back on the main menu, one player on this screen again (the Split screen entry or the Players tab makes it two).
+    if (couchSeats() > 1 && seatsAfterMenuMove(couchSeats(), this.screen, screen) === 1) setCouchSeats(1);
     if (screen !== 'characters') {
       this.charSheet = false;
       this.charQuery = '';
@@ -1190,7 +1192,7 @@ export class FrontEnd {
     { id: 'nav-go', label: 'Play', line: 'A quick match against bots', act: () => (setCouchSeats(1), this.openQuickPlay()), group: 'play' },
     { id: 'nav-story', label: 'Story', line: 'The campaign, map by map', act: () => (setCouchSeats(1), this.openStory()), group: 'play' },
     // (Was Local; its screen's rework is P2.)
-    { id: 'nav-play', label: 'Custom match', line: 'Your map, mode, bots and rules', act: () => this.go('play'), group: 'play' },
+    { id: 'nav-play', label: 'Custom match', line: 'Your map, mode, bots and rules', act: () => (setCouchSeats(1), this.go('play')), group: 'play' },
     // Split screen (owner, 2026-12-12: its own entry, not hidden in Match setup's Players tab): Custom match with two
     // players on this screen, opened on who plays with what. (Two on a screen online goes in Online, with step 4.)
     // (Not on a phone or tablet without a controller: splitScreenHere.)
