@@ -11,6 +11,7 @@
  *   Training Range's recoil wall shows the marks; this shows the pattern from any wall.
  */
 import type { Vec3 } from '@tiletrigger/shared';
+import { setHidden } from './domWrites.ts';
 
 // The options' switches live apart (combatReadoutPrefs.ts): Options on the menu reads them, and this file's readouts are
 // match code that stays off the menu's first load.
@@ -175,7 +176,7 @@ export class SprayReadout {
   /** Each frame: the panel shows while the option is on and you have shot; times the settle from your gun's recoil offset. */
   update(recoil: { rp: number; ry: number }, now: number): void {
     const on = sprayReadoutOn() && this.points.length > 0;
-    this.root.hidden = !on;
+    setHidden(this.root, !on);
     if (!on) return;
     if (this.settledIn === null && now - this.lastShot > 0 && Math.abs(recoil.rp) < SETTLED && Math.abs(recoil.ry) < SETTLED) this.settledIn = now - this.lastShot;
     const ns = 'http://www.w3.org/2000/svg';

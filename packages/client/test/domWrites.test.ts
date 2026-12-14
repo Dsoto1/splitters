@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { opacityText, setStyle, setText } from '../src/game/domWrites.ts';
+import { opacityText, setHidden, setStyle, setText, setTitle } from '../src/game/domWrites.ts';
 
 /** A stand-in element that counts its writes. */
 function fakeEl(text = '') {
@@ -57,5 +57,35 @@ describe('HUD writes (domWrites.ts)', () => {
     setStyle(el, 'opacity', opacityText(0.33333333));
     setStyle(el, 'opacity', opacityText(0.3333334));
     expect(el.writes).toBe(1);
+  });
+
+  it('sets hidden and a tooltip only when they change', () => {
+    let writes = 0;
+    let h = true;
+    let t = '';
+    const el = {
+      get hidden() {
+        return h;
+      },
+      set hidden(v: boolean) {
+        writes++;
+        h = v;
+      },
+      get title() {
+        return t;
+      },
+      set title(v: string) {
+        writes++;
+        t = v;
+      },
+    };
+    setHidden(el, true);
+    setTitle(el, '');
+    expect(writes).toBe(0);
+    setHidden(el, false);
+    setTitle(el, 'Grenades');
+    setTitle(el, 'Grenades');
+    expect(writes).toBe(2);
+    expect(el.hidden).toBe(false);
   });
 });

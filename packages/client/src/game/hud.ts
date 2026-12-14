@@ -7,7 +7,7 @@ import { applyCrosshair, applyHitmarker } from './crosshair.ts';
 import { weaponIcon } from '../frontend/weaponIcons.ts';
 import { powerupLine } from './powerupLook.ts';
 import { Minimap } from './minimap.ts';
-import { opacityText, setStyle, setText } from './domWrites.ts';
+import { opacityText, setHidden, setStyle, setText, setTitle } from './domWrites.ts';
 import { ScoreBoard, type BoardData, type BoardRow } from './scoreBoard.ts';
 import { readSquads, squadGroups, squadHonours, type SquadHonours } from './squadBoard.ts';
 import { HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade, paintVignette } from './hurtVignette.ts';
@@ -684,7 +684,7 @@ export class Hud {
   setVehicle(v: { name: string; pct: number; burning?: boolean } | null): void {
     const el = this.$('vehicle-hp');
     if (!el) return;
-    el.hidden = !v;
+    setHidden(el, !v);
     if (!v) return;
     el.querySelector('span')!.textContent = v.name;
     const bar = el.querySelector('b')!;
@@ -728,7 +728,7 @@ export class Hud {
   setThrowable(t: { kind: string; count: number } | null, alive: boolean): void {
     const text = alive && t ? `${t.kind === 'mine' ? '◎' : '●'} ${t.count}` : '';
     if (this.throwEl.textContent !== text) this.throwEl.textContent = text;
-    this.throwEl.title = t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${hintKey('throw')} to aim, let go to throw)` : '';
+    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${hintKey('throw')} to aim, let go to throw)` : '');
   }
 
   /** Riding as a passenger or gunner: the seat's gun (heat) instead of your own. */
@@ -1098,7 +1098,10 @@ export class Hud {
       // Under the number: the map and mode, and the goal (it fades out with "Go!").
       this.countdownInfo.hidden = !this.countdownInfo.querySelector('b')!.textContent;
       this.countdownInfo.classList.remove('go');
-    } else if (performance.now() > this.goUntil) this.countdown.hidden = this.countdownInfo.hidden = true;
+    } else if (performance.now() > this.goUntil) {
+      setHidden(this.countdown, true);
+      setHidden(this.countdownInfo, true);
+    }
     if (phase === 'waiting') setText(this.banner, 'Waiting for players…');
     else if (phase === 'countdown') setText(this.banner, '');
     else if (phase === 'intermission') setText(this.banner, outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? 'Mission failed' : winner ? `${winner} wins the round` : 'Round over');
@@ -1247,7 +1250,7 @@ export class Hud {
       const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
       el.innerHTML = `<b>Quick message</b><div class="msg-cols">${messages.map((m, i) => `<div><kbd>${keys[i] ?? ''}</kbd> ${escapeHtml(m)}</div>`).join('')}</div><small>1 &amp; 7 also order your team's bots · ${escapeHtml(hintKey('ping'))}: ping · ${escapeHtml(hintKey('dance'))}: dance · ${escapeHtml(hintKey('quickMessage'))}: close · ${escapeHtml(hintKey('chat'))}: type</small>`;
     }
-    el.hidden = !open;
+    setHidden(el, !open);
   }
 
   /** Active objectives, plus completed/failed ones while they fade out. */
@@ -1289,7 +1292,7 @@ export class Hud {
 
   /** Objective marker at screen position (CSS px), or hidden. */
   setMarker(at: { x: number; y: number; dist: number } | null): void {
-    this.marker.hidden = !at;
+    setHidden(this.marker, !at);
     if (!at) return;
     this.marker.style.left = `${at.x}px`;
     this.marker.style.top = `${at.y}px`;
@@ -1666,7 +1669,7 @@ export class Hud {
   }
 
   renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, botStates: string[]): void {
-    this.perf.hidden = !visible;
+    setHidden(this.perf, !visible);
     if (!visible) return;
     const out = Object.entries(lines).map(([k, v]) => `${k.padEnd(14)} ${v}`);
     if (server) {

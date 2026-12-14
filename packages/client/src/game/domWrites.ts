@@ -20,6 +20,16 @@ export function setText(el: HasText, text: string): void {
   if (el.textContent !== text) el.textContent = text;
 }
 
+/** `el` hidden or shown, unless it already is (setting `hidden` to what it is still writes the attribute). */
+export function setHidden(el: { hidden: boolean }, hidden: boolean): void {
+  if (el.hidden !== hidden) el.hidden = hidden;
+}
+
+/** `el`'s tooltip set to `title`, unless it already is. */
+export function setTitle(el: { title: string }, title: string): void {
+  if (el.title !== title) el.title = title;
+}
+
 /** `el`'s inline style property `name` (CSS name: `width`, `opacity`) set to `value`, unless it already is. */
 export function setStyle(el: HasStyle, name: string, value: string): void {
   if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
