@@ -1,0 +1,40 @@
+{
+  "id": "core.hunting_rifle",
+  "code": 84,
+  "displayName": "Hunting Rifle",
+  "category": "sniper",
+  "kind": "hitscan",
+  "slot": 5,
+  "family": "marksman",
+  "fireMode": "semi",
+  "damage": 80,
+  "spread": 0.0006,
+  "fireIntervalTicks": 52,
+  "range": 400,
+  "magazine": 4,
+  "reserveMax": 24,
+  "pickupAmmo": 8,
+  "reloadTicks": 96,
+  "reload": { "type": "magazine", "tactical": 80, "empty": 96, "out": 0.3, "in": 0.65 },
+  "raiseTicks": 22,
+  "ammo": "sniper",
+  "falloff": { "start": 60, "end": 160, "min": 0.8, "curve": "smooth" },
+  "kick": { "pitch": [0.065], "yaw": [0.006, -0.005], "visual": 1 },
+  "botDesirability": 0.58,
+  "botRange": [10, 90],
+  "view": {
+    "model": "guns/hunting_rifle.glb",
+    "held": { "medium": "guns/hunting_rifle.medium.glb", "high": "guns/hunting_rifle.high.glb" },
+    "fallback": "weapons/marksman.glb",
+    "viewOffset": [0.2, -0.2, 0.62],
+    "tracer": "#ffe0a0",
+    "hold": { "style": "long", "grip": [0, -0.01, -0.27], "support": [0, 0.025, 0.1], "shoulder": [0, -0.02, -0.54] },
+    "muzzleAt": [0, 0.07, 0.55],
+    "sound": "fire.sniper.b"
+  },
+  "notes": {
+    "description": "A bolt-action deer rifle on its own iron sights: a body hit and anything else kills, a head hit kills outright; a slow bolt and four in the magazine.",
+    "model": "The owner's own Classic Hunting Rifle (no rail) (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit marksman rifle's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the marksman family's rules (docs/WEAPONS_INTAKE_1127.md #37); between the Lever-Action and the Sniper Rifle: 80 a round to 60 m (64 by 160 m), the bolt 0.87 s, irons only (no rail on the model), a quick magazine reload."
+  }
+}

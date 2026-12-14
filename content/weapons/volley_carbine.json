@@ -1,0 +1,50 @@
+{
+  "id": "core.volley_carbine",
+  "code": 94,
+  "displayName": "Deck-Sweeper",
+  "category": "shotgun",
+  "kind": "hitscan",
+  "slot": 4,
+  "family": "shotgun",
+  "fireMode": "semi",
+  "damage": 10,
+  "pellets": 7,
+  "spread": 0.06,
+  "fireIntervalTicks": 16,
+  "range": 35,
+  "magazine": 4,
+  "reserveMax": 24,
+  "pickupAmmo": 8,
+  "reloadTicks": 130,
+  "reload": { "type": "magazine", "tactical": 130, "empty": 130, "out": 0.3, "in": 0.7 },
+  "raiseTicks": 18,
+  "ammo": "shells",
+  "alt": {
+    "label": "Full volley",
+    "ammo": "shared",
+    "cost": 4,
+    "fireIntervalTicks": 60,
+    "kind": "hitscan",
+    "damage": 10,
+    "pellets": 28,
+    "spread": 0.13
+  },
+  "botDesirability": 0.62,
+  "botRange": [0, 10],
+  "view": {
+    "model": "guns/volley_carbine.glb",
+    "held": { "medium": "guns/volley_carbine.medium.glb", "high": "guns/volley_carbine.high.glb" },
+    "fallback": "weapons/shotgun.glb",
+    "viewOffset": [0.2, -0.2, 0.58],
+    "tracer": "#ffb38a",
+    "hold": { "style": "long", "grip": [0, -0.01, -0.24], "support": [0, 0, 0.12], "shoulder": [0, -0.02, -0.47] },
+    "muzzleAt": [0, 0.04, 0.47],
+    "sound": "fire.shotgun.b",
+    "reloadSound": "reload.end.b"
+  },
+  "notes": {
+    "description": "Four barrels: fire them one by one (two blasts kill up close) or all four at once with the second trigger, a wall of shot that clears a deck.",
+    "model": "The owner's own Pirate Deck-Sweeper Volley Carbine (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit shotgun's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the shotgun family's (the Shotgun's both-barrels second trigger) rules (docs/WEAPONS_INTAKE_1127.md #49); a volley gun: 7 pellets of 10 a barrel, 0.27 s apart; the second trigger fires every loaded barrel together (28 pellets in a 130 mrad cone); all four barrels reload at once (2.2 s)."
+  }
+}

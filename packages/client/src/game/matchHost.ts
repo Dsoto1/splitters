@@ -337,7 +337,7 @@ export class MatchHost {
       // Handed on: everyone where the old host's checkpoint had them (the others' places kept for them), the clock and team scores too.
       const placed = new Map<number, Combatant>();
       me = bots.restore(cp, fill, { name: this.opts.name, ...(this.opts.look ? { look: this.opts.look } : {}) }, placed)!;
-      match.resume(cp.phase, cp.timeLeft, cp.teams);
+      match.resume(cp.phase, cp.timeLeft, cp.teams, cp.carry);
       this.resumeVote(match, me, cp, placed);
       for (const key of cp.banned ?? []) this.banned.add(key);
       if (cp.listing) this.listing = { name: cp.listing.name };
@@ -1125,6 +1125,7 @@ export class MatchHost {
       return key ? handoffKey(key) : null;
     };
     const teams = match.mode ? [...match.mode.teamScores()] : undefined;
+    const carry = match.mode?.carryTimes?.().filter(([, s]) => s > 0);
     return {
       v: 1,
       map: this.map.metadata.id,
@@ -1134,6 +1135,7 @@ export class MatchHost {
       fill: control.fill,
       skill: bots.skill.id,
       ...(teams?.length ? { teams } : {}),
+      ...(carry?.length ? { carry } : {}),
       players: match.checkpointPlayers(keyOf, successor),
       ...((squads) => (squads ? { squads } : {}))(match.checkpointSquads()),
       ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, match.combatants().map((c) => c.slot))),

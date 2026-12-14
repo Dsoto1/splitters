@@ -103,13 +103,13 @@ A held Raise stepped 41 times in MapMaker on the built game, in the cloud contai
 - Format: one optional list on the terrain, old maps unchanged.
 - Checks: the rules' unit tests, the migration, an action, an e2e check in `editorenv`.
 
-**Built (`wip/terrain-3`, 2026-12-13, on `wip/terrain-2`; map format v70).** An Auto-paint section in the Terrain tab, under Ground paint.
+**Built (`wip/terrain-3`, 2026-12-13, on `wip/terrain-2`; map format v71).** An Auto-paint section in the Terrain tab, under Ground paint.
 - **A rule** is a ground (the base, or any ground material), a slope range in degrees, a height range in metres and, if wanted, a plant level. A blank range means any. The list is in order: **the first rule a cell fits paints it**. At most 8 rules a terrain.
 - **What the rules own:** the base and every ground some rule paints. A cell in one of those that fits no rule goes back to the base (a cliff levelled away turns to grass again). A cell hand-painted in a ground no rule uses (a courtyard, a road) is never repainted (the owner's answer 2a). So ground painted by hand in a rule's own ground (rock on a flat, with a rock rule) is the rules' to repaint.
 - **Paint as I sculpt** (a tick, on; kept for the session, not saved): when an edit moves the ground (a sculpt brush, a ramp, a plateau, Smooth all, Fit ground), the cells it moved and their neighbours are repainted as it ends, in the same undo step. **Repaint the map** runs the rules on every cell.
 - **Starter set:** a new terrain (a new map, Create terrain) starts with its Ground theme's set: slopes of 35° and over as rock, bare of plants (gravel where rock is the theme's base, shingle on Rocky). The Starter set button puts it back and repaints. It replaces the button "Paint steep slopes as rock", which is gone; old maps have no rules until one is added.
 - **Plants:** a rule with a plant level sets it on the cells it paints. A cell that goes back to the base keeps the plant level it had.
-- **Format v70:** the terrain's optional `paintRules`; older maps load unchanged (identity step). Only MapMaker runs rules; the game reads painted cells as before.
+- **Format v71:** the terrain's optional `paintRules`; older maps load unchanged (identity step). Only MapMaker runs rules; the game reads painted cells as before.
 - Without the browser: `MapActions.paintRules(rules | 'starter', repaint?)`, `MapActions.repaint()`, the flag `autoPaint`, and the step ops `paintrules` and `repaint` (docs/MAPMAKER_BUILD_TOOL.md). Code: `packages/shared/src/map/terrainRules.ts`.
 - Checks: `packages/shared/test/terrainRules.test.ts` (order, slope, height, plants; hand paint kept, rock given back to the base; a sculpt repaints only where it moved; the starter sets; saved and loaded, a v69 map unchanged, a bad rule refused; the actions and step ops); a check in the e2e flow `canyon` (it already holds a brush on a new terrain; `editorenv` has no sculpting); pictures.
 - **Not built:** a rule by distance to water (sand at the water's edge) waits for T4's lakes; changing the Ground theme does not swap the starter set; a rule's own picture in the list.
@@ -121,14 +121,14 @@ A held Raise stepped 41 times in MapMaker on the built game, in the cloud contai
 - Swimming, floating and deadly liquids work as on boxes; the lake draws with today's shore foam.
 - Boxes stay for pools, harbours, tanks and water indoors.
 
-**Built (`wip/terrain-4`, 2026-12-13, on `wip/terrain-3`; map format v71).**
+**Built (`wip/terrain-4`, 2026-12-13, on `wip/terrain-3`; map format v72).**
 - **A lake is a liquid with the Lake tick** (the liquid inspector: "Lake: fill the basin"). It stands at a point; its Level is the water's height. The water fills the ground lower than the level, outward from the point, until it meets higher ground: its shore is the terrain's. Raise the level and it spreads; over a ridge it runs into the next basin. Any of the four liquids can be a lake.
 - **Never stored as cells:** the map keeps the point and the level (`lake: true` on the water entity; its width and length are not used). The flood is worked out from the ground as played, in whole centimetres, the same on every machine (`packages/shared/src/map/lakes.ts`).
 - **In play it is water like a box:** the sim gets the flooded cells as a few boxes (`mapLiquids(entities, terrain)`), so swimming, wading, drowning, floating vehicles, bullets slowed by water, bots' navigation and deadly liquids work unchanged.
 - **Drawn as one surface** with today's water shader (depth colour, shore foam), one quad a terrain cell, only the flooded cells: a second basin behind a ridge stays dry. In MapMaker a small float marks its point, and the lake is drawn again when the ground under it is sculpted.
 - **Warnings** (Validation): a dry lake (its point is at or above its level), a lake whose water reaches the edge of the terrain (it would run off the map), a lake on a map with no terrain.
 - Without the browser: `MapActions.lake(x, z, level, liquid?)` and the step op `lake` (`at`, `level`, `liquid`).
-- Checks: `packages/shared/test/lakes.test.ts` (the flood and its limits, the rectangles, the sim's liquids, saving and the v70 migration, the warnings, the action); a check in the e2e flow `canyon`; pictures from above and from the shore.
+- Checks: `packages/shared/test/lakes.test.ts` (the flood and its limits, the rectangles, the sim's liquids, saving and the v71 migration, the warnings, the action); a check in the e2e flow `canyon`; pictures from above and from the shore.
 - **Not built:** a Lake card in the palette (a lake is made from any liquid with the tick); the shore's foam follows the terrain's 2 m cells, so it is a little stepped from straight above; a lava or acid lake's glow light is still sized as a small box; plants are cleared under the lake only as under a box's footprint.
 
 ### T5 Rivers along a path (M-L, a format number)
@@ -138,7 +138,7 @@ A held Raise stepped 41 times in MapMaker on the built game, in the cloud contai
 - A river that ends at a lake joins it.
 - To settle while building: how bots treat shallow and deep water, and a waterfall where the bed drops (the Jade Empire's maps want one).
 
-**Built (`wip/terrain-5`, 2026-12-13, on `wip/terrain-4`; map format v72).**
+**Built (`wip/terrain-5`, 2026-12-13, on `wip/terrain-4`; map format v73).**
 - **A river is a path with the River use** (Paths tool, "New path is a": River). Drawn like a road, from upstream to downstream. Its pane has its width, its depth (0.6 m when not set: shallow, to wade) and the ground of its bed.
 - **Its bed is carved when the map loads**, like a road is laid: along the path the ground is lowered to the river's line minus its depth, the banks eased back into the ground as it was; it never raises ground. The line runs level or downhill from the first point to the last: where the ground rises ahead, the line stays level and the bed is cut through the rise. The map keeps its ground as made; MapMaker shows the carved ground, and the map as played has it carved in (`layPathsIntoTerrain`, `pathTargets` in `packages/shared/src/map/paths.ts`).
 - **It carries water**: the sim gets the water as boxes over the bed, cell by cell, each at the river's height there (`riverBoxes`, through `mapLiquids(entities, terrain, paths)`), so wading, swimming where the bed is dug deeper, floating, bullets and deadly liquids work as in any water. A river's `liquid` can be any of the four.
@@ -147,7 +147,7 @@ A held Raise stepped 41 times in MapMaker on the built game, in the cloud contai
 - **Warnings** (Validation, and a note in the river's pane): a river drawn uphill for a stretch (how many metres), a river on a map with no terrain.
 - Without the browser: `MapActions.river(points, {width, depth, liquid})` and the step op `river` (`points`, `width`, `depth`, `liquid`).
 - **Fixed on the way:** water in MapMaker went undrawn after a terrain edit at the map's edge rebuilt the backdrop (its material kept the old sky picture, never ready again). Water now takes the backdrop's sky of the moment each frame (`followSky` in `waterVisuals.ts`); this also covers boxes and lakes.
-- Checks: `packages/shared/test/rivers.test.ts` (6 tests: the carve and its banks, uphill stretches, the sim's water before and after laying, a lake joining, saving and the v71 migration, the step op and warnings); a check in the e2e flow `canyon`; pictures from above and from the bank.
+- Checks: `packages/shared/test/rivers.test.ts` (6 tests: the carve and its banks, uphill stretches, the sim's water before and after laying, a lake joining, saving and the v72 migration, the step op and warnings); a check in the e2e flow `canyon`; pictures from above and from the bank.
 - **Not built:** a current (question 4: none in the first version); a waterfall where the bed drops (the ribbon just slopes); bots treat a river as any water (they wade shallow water, path round deep); on a slope across the river the lower bank can sit under the water's edge (the ribbon is level across: shape the bank with the brushes); a river's surface is not redrawn while a brush stroke over it is still held.
 
 ### T6 The Ground workspace (S-M, no format number)

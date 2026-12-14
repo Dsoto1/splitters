@@ -225,18 +225,22 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // is (a copy's own look, materials and paint by part number are read as before); the bump is so an older build
   // refuses a map whose buildings it would draw in the wrong look.
   [68, (doc) => ({ ...doc })],
-  // v69 -> v70: auto-paint rules (docs/MAPMAKER_TERRAIN.md, T3): the terrain's optional `paintRules`, an ordered list
-  // of which ground a cell gets from its slope and height. v69 data is valid as is (no rules: nothing repaints); the
-  // bump is so an older build refuses a map rather than drop its rules when it saves it.
+  // v69 -> v70: supports per bay (docs/MAPMAKER_SUPPORTS_LADDERS.md part A): a building storey's optional `noSupports`
+  // bay list. v69 data is valid as is (absent: every hanging bay carried); the bump is so an older build refuses a
+  // map with a bay left hanging rather than stand posts under it.
   [69, (doc) => ({ ...doc })],
-  // v70 -> v71: lakes (docs/MAPMAKER_TERRAIN.md, T4): a liquid's optional `lake`, which fills the ground below its
-  // level from its point instead of being a box. v70 data is valid as is (every liquid a box); the bump is so an older
-  // build refuses a map rather than play its lakes as small boxes.
+  // v70 -> v71: auto-paint rules (docs/MAPMAKER_TERRAIN.md, T3): the terrain's optional `paintRules`, an ordered list
+  // of which ground a cell gets from its slope and height. v70 data is valid as is (no rules: nothing repaints); the
+  // bump is so an older build refuses a map rather than drop its rules when it saves it.
   [70, (doc) => ({ ...doc })],
-  // v71 -> v72: rivers (docs/MAPMAKER_TERRAIN.md, T5): a path's `river` use and its optional `river` settings (depth,
-  // liquid). v71 data is valid as is (no path is a river); the bump is so an older build refuses a map rather than
-  // play it with its river beds uncarved and dry.
+  // v71 -> v72: lakes (docs/MAPMAKER_TERRAIN.md, T4): a liquid's optional `lake`, which fills the ground below its
+  // level from its point instead of being a box. v71 data is valid as is (every liquid a box); the bump is so an older
+  // build refuses a map rather than play its lakes as small boxes.
   [71, (doc) => ({ ...doc })],
+  // v72 -> v73: rivers (docs/MAPMAKER_TERRAIN.md, T5): a path's `river` use and its optional `river` settings (depth,
+  // liquid). v72 data is valid as is (no path is a river); the bump is so an older build refuses a map rather than
+  // play it with its river beds uncarved and dry.
+  [72, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

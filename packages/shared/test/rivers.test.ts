@@ -1,4 +1,4 @@
-// MapMaker terrain T5 (docs/MAPMAKER_TERRAIN.md): rivers along a path (map format v72).
+// MapMaker terrain T5 (docs/MAPMAKER_TERRAIN.md): rivers along a path (map format v73).
 import { describe, expect, it } from 'vitest';
 import { MAP_FORMAT_VERSION, MapActions, MapPath, validateMap, SWIM_DEPTH, applyBrush, lakeFlood, layPathsIntoTerrain, liquidAt, loadMap, mapLiquids, migrateMapDocument, newMapDocument, newTerrain, riverLine, riverUphill, serializeMap, terrainHeightAt, withPathsLaid, type MapDocument, type TerrainData } from '../src/index.ts';
 
@@ -87,14 +87,14 @@ describe('a river', () => {
     expect(f.cells[cell(16.5, 12.5)]).toBe(0);
   });
 
-  it('is saved with the map, and a v71 map loads unchanged', () => {
+  it('is saved with the map, and a v72 map loads unchanged', () => {
     const doc = on(slope(), [river([[-36, 0, 0], [36, 0, 0]], { river: { depth: 1.5, liquid: 'swamp' } })]);
     const r = loadMap(JSON.parse(serializeMap(doc)), undefined, { forEditing: true });
     if (!r.ok) throw new Error(r.issues.map((i) => i.message).join('; '));
     expect(r.map.paths![0]!.uses).toEqual(['river']);
     expect(r.map.paths![0]!.river).toEqual({ depth: 1.5, liquid: 'swamp' });
     expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(72);
-    const old = { ...JSON.parse(serializeMap(on(slope(), []))), formatVersion: 71 };
+    const old = { ...JSON.parse(serializeMap(on(slope(), []))), formatVersion: 72 };
     expect((migrateMapDocument(old).doc as { terrain: unknown }).terrain).toEqual(old.terrain);
     expect(loadMap(old).ok).toBe(true);
   });

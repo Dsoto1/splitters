@@ -1,4 +1,4 @@
-// MapMaker terrain T4 (docs/MAPMAKER_TERRAIN.md): lakes to a height (map format v71).
+// MapMaker terrain T4 (docs/MAPMAKER_TERRAIN.md): lakes to a height (map format v72).
 import { describe, expect, it } from 'vitest';
 import { MAP_FORMAT_VERSION, MapActions, applyBrush, floatSurface, inLake, lakeFlood, lakeRects, liquidAt, loadMap, mapLiquids, migrateMapDocument, newMapDocument, newTerrain, serializeMap, validateMap, waterSpan, type MapDocument, type MapEntity, type TerrainData } from '../src/index.ts';
 
@@ -77,7 +77,7 @@ describe('a lake', () => {
     expect(mapLiquids([{ ...lake(0, 0, 2), lake: undefined } as MapEntity], t).length).toBe(1);
   });
 
-  it('is saved as its point and level, a v70 map loads unchanged, and a dry or spilling lake is a warning', () => {
+  it('is saved as its point and level, a v71 map loads unchanged, and a dry or spilling lake is a warning', () => {
     const doc = on(basins(), [lake(-20, 0, -1)]);
     const r = loadMap(JSON.parse(serializeMap(doc)));
     if (!r.ok) throw new Error(r.issues.map((i) => i.message).join('; '));
@@ -85,7 +85,7 @@ describe('a lake', () => {
     expect(back.lake).toBe(true);
     expect(back.position).toEqual([-20, -7, 0]);
     expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(71);
-    const old = { ...JSON.parse(serializeMap(on(basins(), [{ ...lake(-20, 0, -1), lake: undefined } as MapEntity]))), formatVersion: 70 };
+    const old = { ...JSON.parse(serializeMap(on(basins(), [{ ...lake(-20, 0, -1), lake: undefined } as MapEntity]))), formatVersion: 71 };
     expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(71);
     const up = migrateMapDocument(old).doc as { entities: unknown[] };
     expect(up.entities).toEqual(old.entities);

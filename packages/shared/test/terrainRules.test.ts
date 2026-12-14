@@ -1,4 +1,4 @@
-// MapMaker terrain T3 (docs/MAPMAKER_TERRAIN.md): auto-paint rules saved with the map (map format v70).
+// MapMaker terrain T3 (docs/MAPMAKER_TERRAIN.md): auto-paint rules saved with the map (map format v71).
 import { describe, expect, it } from 'vitest';
 import { MAP_FORMAT_VERSION, MapActions, applyBrush, applyTerrainRules, cellFoliage, cellGround, cellSlope, groundBase, loadMap, migrateMapDocument, newMapDocument, newTerrain, serializeMap, starterTerrainRules, terrainCellAt, terrainRuleProblem, terrainRulesFollow, type MapDocument, type TerrainData, type TerrainRule } from '../src/index.ts';
 
@@ -84,7 +84,7 @@ describe('auto-paint rules', () => {
     expect(terrainRuleProblem({ ground: ROCK, slope: [50, 20] })).toMatch(/slope/);
   });
 
-  it('are saved with the map, and a v69 map loads unchanged', () => {
+  it('are saved with the map, and a v70 map loads unchanged', () => {
     const t: TerrainData = { ...newTerrain(32, 2), paintRules: [{ ground: ROCK, slope: [35, 90], plants: 0 }, { ground: 'base', height: [-5, 0.5] }] };
     const load = (raw: unknown): MapDocument => {
       const r = loadMap(raw);
@@ -94,7 +94,7 @@ describe('auto-paint rules', () => {
     const back = load(JSON.parse(serializeMap(on(t))));
     expect(back.terrain!.paintRules).toEqual(t.paintRules);
     expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(70);
-    const old = { ...JSON.parse(serializeMap(on(newTerrain(32, 2)))), formatVersion: 69 };
+    const old = { ...JSON.parse(serializeMap(on(newTerrain(32, 2)))), formatVersion: 70 };
     const up = migrateMapDocument(old).doc as { formatVersion: number; terrain: Record<string, unknown> };
     expect(up.formatVersion).toBe(MAP_FORMAT_VERSION);
     expect(up.terrain).toEqual(old.terrain);

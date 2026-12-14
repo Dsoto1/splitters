@@ -1,0 +1,41 @@
+{
+  "id": "core.revolving_rifle",
+  "code": 87,
+  "displayName": "Revolving Rifle",
+  "category": "rifle",
+  "kind": "hitscan",
+  "slot": 3,
+  "family": "marksman",
+  "fireMode": "semi",
+  "damage": 50,
+  "spread": 0.0008,
+  "fireIntervalTicks": 22,
+  "range": 300,
+  "magazine": 6,
+  "reserveMax": 36,
+  "pickupAmmo": 12,
+  "reloadTicks": 148,
+  "reload": { "type": "shell", "start": 16, "each": 20, "end": 12 },
+  "raiseTicks": 20,
+  "ammo": "rifle",
+  "falloff": { "start": 30, "end": 90, "min": 0.7, "curve": "smooth" },
+  "kick": { "pitch": [0.045], "yaw": [0.005, -0.004], "visual": 0.9 },
+  "botDesirability": 0.58,
+  "botRange": [5, 50],
+  "view": {
+    "model": "guns/revolving_rifle.glb",
+    "held": { "medium": "guns/revolving_rifle.medium.glb", "high": "guns/revolving_rifle.high.glb" },
+    "fallback": "weapons/marksman.glb",
+    "viewOffset": [0.2, -0.2, 0.62],
+    "tracer": "#ffd08a",
+    "hold": { "style": "long", "grip": [0, 0.02, -0.25], "support": [0, 0.04, 0.05], "shoulder": [0, -0.02, -0.54] },
+    "muzzleAt": [0, 0.075, 0.55],
+    "sound": "fire.revolver.b",
+    "reloadSound": "reload.revolver"
+  },
+  "notes": {
+    "description": "A six-shot cylinder rifle: two body hits kill inside 30 m, a shot every third of a second; it loads round by round.",
+    "model": "The owner's own Civil War Revolving Percussion Rifle (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit marksman rifle's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the marksman family's rules (docs/WEAPONS_INTAKE_1127.md #40); the marksman for the middle distance: 50 a round to 30 m (three hits by 90 m), 0.37 s between shots, irons, a revolver's round-by-round reload (every round loaded can be fired)."
+  }
+}

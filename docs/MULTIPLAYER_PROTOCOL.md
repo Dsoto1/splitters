@@ -1012,6 +1012,19 @@ The host decides every barrel; receivers buffer the last few rows of each and dr
 their prediction collider to the newest. An older client draws barrels where they were placed (their explosions still
 arrive as events, in the right place).
 
+## 37. Aim assist rule (December 2026)
+
+docs/GUNPLAY_GAPS.md §20. **`PROTOCOL_VERSION` stays 5**: an optional addition an older client ignores. No new message.
+
+| Field | Where | |
+|---|---|---|
+| `aimAssist?: 'controllers' \| 'off'` | `MatchRules` (the `welcome` and `rules` messages carry them whole) | Who may use aim assist in the match: absent, everyone (each player's own setting); `controllers`, only a player on a controller; `off`, nobody. Set in Match setup → Rules (`MatchSetup.aimAssist`) or a dedicated host's `rules aimassist` (serverRules.ts); kept on a map change (hostRules.ts KEPT) |
+
+Aim assist runs on each player's own machine (client `game/aimAssist.ts`): the rule caps the player's choice there, and
+"on a controller" is what that player last used (a controller-only split-screen seat always is). Nothing about aim
+assist goes back to the host. An older client ignores the field and plays its own setting, as before (a casual game:
+docs/MULTIPLAYER_DIRECTION.md, no anti-cheat).
+
 ## A life's facing (`lf`, 2026-12-13)
 
 A life starts facing the way the host puts it (its spawn, or MapMaker's Play
@@ -1026,3 +1039,17 @@ looked (and Play from here to yaw 0, pitch 0: the editortools flake, see
 docs/FLAKES.md). Inputs without `lf` (bots, older clients) are taken as
 before; older hosts ignore the field. Optional fields, so `PROTOCOL_VERSION`
 is unchanged.
+
+## 36. Bomb and Hostage: sides swap at half (December 2026)
+
+docs/GAME_MODES.md, "Bomb and Hostage Rescue". **`PROTOCOL_VERSION` stays 5**: optional additions an older client
+ignores. `SNAPSHOT_BINARY_VERSION` unchanged (the mode state is parsed afresh).
+
+| Field | Where | |
+|---|---|---|
+| `sd: 1` | `ModeSnapshot` (Bomb, Hostage Rescue) | The second team attacks (rescues) this round: the sides have swapped at half. Absent: the first team does (the first half, and every older host) |
+| `{ e: 'sides', a: 'swap', round, team }` | event | The sides swapped before round `round`; `team` attacks (rescues) from now on. Receivers show "Sides swap: you are now …" |
+
+**An older client** on a new host keeps the first team as the attackers after the swap: its bomb and hostage
+markers and lines speak to the wrong side for the second half (the rules, decided by the host, are right). A new
+client on an older host sees no swap, as before.

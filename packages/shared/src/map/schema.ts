@@ -1271,7 +1271,7 @@ export type GlassSettings = z.infer<typeof GlassSettings>;
 
 /**
  * The material roles a set piece's parts name instead of fixed materials, so the piece re-themes: a role pack
- * (content/setpieces/roles.json) maps each to a library material, else the map's theme paints it (stone: walls,
+ * (content/styles/<id>.json) maps each to a library material, else the map's theme paints it (stone: walls,
  * trim: trim, floor and paving: floor, roof: roof, wood and metal: solids).
  */
 export const SET_PIECE_MATERIAL_ROLES = ['stone', 'trim', 'floor', 'paving', 'roof', 'wood', 'metal'] as const;
@@ -1335,7 +1335,8 @@ export type SetPieceOption = z.infer<typeof SetPieceOption>;
 const PartWhen = z.record(SetPieceOptionName, z.union([SetPieceOptionValue, z.array(SetPieceOptionValue).min(1).max(8)])).optional();
 
 /** A part's value taken from a role: `{ "role": "stone" }`. */
-const MaterialRef = z.object({ role: z.enum(SET_PIECE_MATERIAL_ROLES) });
+/** A material left to a role. (Format v69) `storey`: the building storey (its level) the part belongs to, so its storey's style can give the role. */
+const MaterialRef = z.object({ role: z.enum(SET_PIECE_MATERIAL_ROLES), storey: z.number().int().min(-8).max(8).optional() });
 const PartSurface = z.union([SurfaceStyle, MaterialRef]);
 
 /** A tile part: a TilePlacement in the piece's frame (no id), its surfaces, glass and facade fixed or from a role. */
@@ -1436,6 +1437,10 @@ export const BUILDING_EDGE_STYLES = EDGE_STYLES.filter((s): s is BuildingEdgeSty
  * door look, closed, unlocked, opening as you walk up). `ref` names it in play: its id is `sp_<placement>_d<ref>`
  * (map/setPieces.ts), so logic and a button can open it whatever else in the building changes.
  */
+/** A style's id as a building names it (a role pack's, or a look of the map's own: `my_<name>`). */
+const StyleId = z.string().regex(/^[a-z0-9_]{2,40}$/);
+/** (Format v69) a derived building part's address: `<storey>:<what>:<where>`, with `#n` for the nth part made there. */
+export const PartAddress = z.string().regex(/^-?\d{1,2}:[a-z]{2,8}:[a-zA-Z0-9,.-]{1,24}(#\d{1,3})?$/);
 export const BuildingDoor = z.object({
   kind: z.enum(DOOR_STYLES).optional(),
   locked: z.boolean().optional(),
@@ -1508,11 +1513,19 @@ export const BuildingStorey = z.object({
   /** (Format v62) bays whose derived ceiling (a room's, or the roof over it) is taken out. */
   noCeiling: z.array(BayKey).max(1024).optional(),
   /**
+   * (Format v70, supports per bay: docs/MAPMAKER_SUPPORTS_LADDERS.md part A) bays of this storey whose supports are
+   * off: where such a bay hangs (no storey of the building under it) no post or beam is made for it; a post on a
+   * corner it shares with a hanging bay whose supports are on stays. Kept under the building's Supports switch.
+   */
+  noSupports: z.array(BayKey).max(1024).optional(),
+  /**
    * (Format v63, posts: docs/STRUCTURE_DESIGNER.md section 18) posts by bay corner ("bx,by": the south-west corner of
    * bay bx,by): where walls meet a post comes by itself in the building's look; a look here changes that one post,
    * `none` takes it off; on a corner where no walls meet, a look stands a post there (the Post part).
    */
   posts: z.record(BayKey, z.enum(['none', ...POST_LOOKS] as const)).optional(),
+  /** (Format v69; docs/MAPMAKER_DRESS.md) this storey's style: its walls, floor and posts wear it over the building's. */
+  style: StyleId.optional(),
 });
 export type BuildingStorey = z.infer<typeof BuildingStorey>;
 /**
@@ -1525,8 +1538,22 @@ export const ROOF_KINDS = ['flat', 'none', 'gable', 'hip', 'lean_to', 'cone'] as
 export const ADAPT_RULES = ['ceilings', 'supports', 'rails'] as const;
 export type AdaptRule = (typeof ADAPT_RULES)[number];
 export const BuildingData = z.object({
-  /** Phase 3's style id; phase 1 themes a building as any set piece (the map's theme, a placement's look). */
-  style: z.string().regex(/^[a-z0-9_]{2,40}$/).optional(),
+  /**
+   * The structure's style (in the format since v60, written since v69; docs/MAPMAKER_DRESS.md): the role pack or look of
+   * the map's own that every copy wears, where a copy names none itself (its `pack`). Absent: the map theme's.
+   */
+  style: StyleId.optional(),
+  /** (Format v69) Materials across the structure ("all its stone"): role values over its style's, under a copy's own. */
+  roles: SetPieceRoleValues.optional(),
+  /**
+   * (Format v69) paint on single parts, by the part's address (editor/building.ts `partAddresses`: its storey, what it
+   * is, its bay or bay side: "1:wall:h3,2"), never its number, so paint stays on its part through any edit. Derivation
+   * writes it into the parts, so a reader that knows only parts plays it. A floor, ceiling or roof slab is painted a
+   * bay at a time: a slab splits only where its bays' paint differs.
+   */
+  paint: z.record(PartAddress, SurfaceStyle).optional(),
+  /** (Format v69) parts left out, by address: derivation makes none there. */
+  hide: z.array(PartAddress).max(1024).optional(),
   roof: z.enum(ROOF_KINDS).default('flat'),
   /** (Format v63) the look of the posts that come by themselves where walls meet (absent: from the style, else square); `none`: no posts but the ones put there by hand. */
   posts: z.enum(['none', ...POST_LOOKS] as const).optional(),
@@ -1568,7 +1595,7 @@ export const SetPieceDefinition = z.object({
   /** Palette group in MapMaker's Set pieces tab. */
   category: z.string().min(1).max(40),
   blurb: z.string().max(240).optional(),
-  /** The role packs it suits (content/setpieces/roles.json): MapMaker offers it with these. */
+  /** The role packs it suits (content/styles/<id>.json): MapMaker offers it with these. */
   packs: z.array(z.string().regex(/^[a-z0-9_]{2,32}$/)).max(32).default([]),
   /** What it claims on the grid: these cells (dx, dy) on every level from levels[0] to levels[1] (dz). */
   footprint: z.object({
@@ -1624,7 +1651,7 @@ export const SetPiecePlacement = z.object({
    * terrain: `fit` a pad eased into the hill, `cut` only lowered under it, `none` (absent) the terrain left as made.
    */
   ground: z.enum(['fit', 'cut', 'none']).optional(),
-  /** The role pack that themes it (content/setpieces/roles.json); absent: the one for the map's theme, if any. */
+  /** The role pack that themes it (content/styles/<id>.json); absent: the one for the map's theme, if any. */
   pack: z.string().regex(/^[a-z0-9_]{2,32}$/).optional(),
   /**
    * (Format v44) the material family its tunnel parts are drawn in (the tunnel kit: `brick`, `mine`…), as a placed
