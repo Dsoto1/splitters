@@ -20,6 +20,8 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a building keeps its look. Its style, Materials and paint are the building's own, so every copy wears them and a structure saved in the designer keeps them; paint on one wall or floor bay stays on it through any later edit; corner posts follow the style (map format v69; docs/MAPMAKER_DRESS.md).
 - MapMaker: a building's door with no kind chosen is the door of the look the building wears (oak in Medieval Village, a blast door in Military Compound, saloon doors in Frontier Dust), as its wall card says.
 - MapMaker: the ends of a Gable or Lean-to roof are wall: they wear the building's wall material instead of its roof's.
+- Split screen at High: the second player's view has its own shadows (they were fitted to the first player's view only).
+- Split screen: lamps light the top player's view in the right places (dark and lit blocks slid across indoor walls as they looked around).
 - MapMaker's Play from here always starts you facing the camera's way, and a respawn always starts facing the spawn's way (a busy machine could turn you back to where you were looking before).
 - **A gentler start:** a new player's first three matches, from Play or Story, are against Easy bots, then Normal as before (Play's picker says so while it lasts); Custom match's Bot skill does the same until you pick one yourself.
 - Split screen for two: the second player hears their own game: their gun, reloads, steps and hits play as the first player's do, and sounds in the world come from the side they are on for whichever player is nearest.
