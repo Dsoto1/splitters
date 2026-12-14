@@ -175,3 +175,55 @@ it changes behaviour.
 Not proposed: caching `worldPlanes` (P0-B, microseconds), the per-frame allocation suspects (P1-A, not hot), a shared
 walk for the views (`viewcull`, the biggest per-view cost but an architectural change), Medium's shadow box for two
 far seats (the split-screen session's `atmosphere.ts`, in flight).
+
+## Quick wins built (2026-12-14)
+
+Same benchmark, Medium, 480 × 270, the build before (`PERF_DIST`, main plus the benchmark) and after on the same
+machine, runs alternated. Pictures: none needed (nothing a player sees changes).
+
+### 1. The HUD writes only what changed
+
+`game/domWrites.ts` (`setText`, `setStyle`, `setHidden`, `setTitle`, `opacityText`): `hud.ts` `setHealth`,
+`setWeapons`, `setAds`, `setStatus`, `setStamina`, `setVehicle`, `setMessageMenu`, `setMarker`, `setThrowable`, the
+stats overlay; `awardsHud.ts` `phase` (on every snapshot); `combatReadouts.ts` the spray panel. Each compares with
+what the page shows and writes only a change, at once, so health, hits, ammo and objectives are never late. Two
+commits: the texts and widths first, then the `hidden` flags and tooltips a count of the page's DOM mutations found
+(a MutationObserver over the HUD for 20 s, two seats, Maple Court, per frame):
+
+| Writes a frame (two HUDs) | Before | After the first commit | After both |
+|---|---|---|---|
+| health, weapon name, ammo, reserve texts | 2 each | 0 | 0 |
+| awards panel hidden (each snapshot) | 18.7 | 18.5 | HUD2AW |
+| countdown, countdown info, marker, vehicle panel hidden; grenade tooltip | 2 each | 2 each | HUD2HID |
+| quick-message menu, spray panel, stats overlay hidden | 1 each | 1 each | HUD2ONE |
+| timer text (changes once a second) | 2 | 1.2 | HUD2TIMER |
+
+HUD2TABLE
+
+Tradeoff: none seen; a value is compared before it is written (a string or a flag). Rollback: revert the two
+commits; nothing stored changes.
+
+### 2. A split match starts the frame governor at a quarter
+
+`frameGovernor.ts` `startAt` / `splitStartLevel`, asked by `view.ts` `laySeats` with the seat count: two views start
+the governor's stepped level at 0.25 (three or four at 0.5), which the knobs ease to; a machine with room steps back
+down after its calm spell (4 s), as from any level. One seat, a held level (tests, driven pages: `?test=1`, the e2e
+flows, the perf gates) or a level already higher: unchanged (tests in `frameGovernor.test.ts`). `?perfoff=splitgovern`
+starts at 0 as before.
+
+What the quarter level cuts (`PERF_GOVERN=0.25` against 0, the same build, two seats):
+
+| | Governor 0 | Governor 0.25 |
+|---|---|---|
+| Maple Court, fight, 30 players: draws | 645 (385 + 259) | 626 (377 + 249) |
+| triangles (M) | 1.2 + 2.0 | 1.0 + 1.6 |
+| mesh evaluation, effects, ragdolls (ms here) | 8.1, 9.6, 4.5 | 4.6, 7.8, 5.7 |
+| St. Jasper's, near, 30 players: draws | 548 | 649 |
+
+The draw counts of two turning players move by about 100 between runs of the same build (where each view happens to
+look), so St. Jasper's pair says nothing either way and Maple Court's −3 % draws is within it; the triangles and mesh
+evaluation fall in step with what the governor cuts (far characters' detail, far shadows, minor effects). This
+machine's frames are always late, so the level's real job, not running late in a split match's first seconds on a
+player's machine, can't be shown here; it needs the owner's machine (F3). Tradeoff: in the first seconds of a split
+match, far characters animate a rung slower and fewer far ones cast shadows, until the machine shows it has room.
+Rollback: `?perfoff=splitgovern`, or revert the commit.
