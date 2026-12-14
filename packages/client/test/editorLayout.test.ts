@@ -67,7 +67,8 @@ describe('the contextual tool bar (toolBarTools)', () => {
   it('gives every tab Select, Keys and Help, and a bar short enough for a laptop', () => {
     for (const m of EDITOR_MODES) {
       expect(ids(m.ws)).toEqual(expect.arrayContaining(['ed-tb-select', 'ed-tb-keys', 'ed-tb-help']));
-      expect(ids(m.ws).length).toBeLessThanOrEqual(10);
+      // (Ground, terrain T6, has the Paths tool beside Environment's: 11, and still fits; the e2e flow `editoradapt` measures it.)
+      expect(ids(m.ws).length).toBeLessThanOrEqual(m.ws === 'environment' ? 11 : 10);
     }
   });
 

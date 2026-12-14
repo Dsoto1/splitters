@@ -85,7 +85,10 @@ is still there; this says where each one is now.
 - **The Stairwell's copies are its options**: Stairwell (open under) and Basement Stairwell left the palette; the
   Stairwell's inspector has **Open under** and **Below ground** (the existing tile options that are tiles of their own,
   `optionOf` in content/tiles/core.json). The ids stay, so every map that names them loads and plays as before.
-- **Ways up**: the first group in the Build palette's Tiles: the stairs and ramps (Vertical) with Ladder, Climbing
+  (Phase 4: the Stairwell is a parts preset now; Open under is the stair's Open treads, Below ground the preset placed a
+  level down. A placed tile keeps its inspector options. docs/MAPMAKER_BUILD_TOOL.md, "The Stairwell and its options".)
+- **Ways up**: the first group in the Build palette's Tiles: the stairs and ramps (Vertical; Stairs, Spiral Stair,
+  Long Ramp and Open Stairs as their parts presets: docs/MAPMAKER_BUILD_TOOL.md, "Stair tiles as presets") with Ladder, Climbing
   Vines, Lift, Tower Elevator, Lift Cage, Jump Pad and Zipline, each also in its own group.
 - **Time of day in View ▾**: the sky's own look or a preset (Dawn to Night), an edit of the map's time as Map settings
   makes it (one undo step; the slider and the day cycle stay in Map settings).
