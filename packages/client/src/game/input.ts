@@ -817,6 +817,8 @@ export class InputState {
       this.pollPad(dt, scale, invert);
       return;
     }
+    // Frozen solid (the session sets lookHeld): the mouse, keys and sticks don't turn you (the host holds your look too).
+    const held: [number, number] | null = this.lookHeld ? [this.yaw, this.pitch] : null;
     this.yaw += move.dx * MOUSE_SENSITIVITY * scale;
     this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - move.dy * MOUSE_SENSITIVITY * scale * invert));
     // A finger dragging on the right of the screen (touchControls.ts).
@@ -829,7 +831,11 @@ export class InputState {
       this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + key('lookUp', 'lookDown') * KEY_TURN * 0.7 * scale * invert * dt));
     }
     this.pollPad(dt, scale, invert);
+    if (held) [this.yaw, this.pitch] = held;
   }
+
+  /** Frozen solid (by chill, shared sim/frost.ts, or in a freeze blast's ice): the look holds still until you thaw. Set by the session each frame. */
+  lookHeld = false;
 
   /** Told once per pad (by id) that its layout isn't standard, so the game ignores it. Set by the session (a HUD message). */
   onNotice: ((text: string) => void) | null = null;

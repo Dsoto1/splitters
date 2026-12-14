@@ -42,7 +42,7 @@ wielding.
 | Dragon Pistol (90) | Asian Dynasty Bronze Dragon Pistol, 0.42 m | pistol | 34 a round, three to a body, 0.27 s between shots, 6 rounds | a red dot (the dragon's head blocks the irons) |
 | Siege Culverin (91) | Medieval Siege Culverin Hand Cannon, 0.95 m | revolver (single heavy shot) | 110 a ball (a body kill to 15 m), a shove of 6, one charge, shells | its own irons (fitted), red dot, holo |
 | Scorpio (92) | Roman Scorpio Dart Carbine, 1.0 m | Crossbow (flying bolt) | 55 a dart (two kill) at 90 m/s, 0.37 s between, four darts | its own irons (fitted), red dot, holo |
-| Harpoon Bolter (93) | Viking Runic Harpoon Bolter, 1.05 m | Crossbow (flying bolt) | 120 a harpoon (a kill) with a shove, but 50 m/s and a steep drop; single-shot | its own irons (fitted), red dot |
+| Harpoon Bolter (93) | Viking Runic Harpoon Bolter, 1.05 m | Crossbow (flying bolt) | 90 a harpoon that reels whoever lives 3.5 m in, but 50 m/s and a steep drop; single-shot | its own irons (fitted), red dot |
 | Deck-Sweeper (94) | Pirate Deck-Sweeper Volley Carbine, 0.95 m | shotgun (both barrels) | four barrels one at a time (7 pellets of 10), or the second trigger fires all of them at once | a red dot (no sight line on the rail), holo |
 | Obsidian Rifle (95) | Aztec Macuahuitl Obsidian-Shard Rifle, 1.0 m | rifle | 25 a round at 600 rpm: four to a body inside 12 m (0.3 s), half damage by 30 m | its own irons (fitted), red dot, holo, 2x |
 | Bamboo Rockets (96) | Dynasty Bamboo Rocket Shotgun, 0.95 m | launchers (short rockets) | 4 small rockets a pull (12 impact, 30 splash over 1.8 m), burst by 24 m, two pulls a load | its own irons (fitted), red dot, holo |
@@ -51,9 +51,40 @@ wielding.
 Hold points read off side and top views on a 1 cm grid (gridview), as for the first nine. Pictures:
 `docs/pictures/new-guns-2.jpg` (each gun from the side and in first person, at the hip and aimed).
 
-**Owner questions.** The Frost-Bore chills (an existing effect) where the intake asked "freeze on hit?": should a full
-blast freeze solid (the Freeze Ray's freeze blast), or stay a chill? The Harpoon Bolter only hits hard: should a
-harpoon pull or pin (a new mechanic, parked)? The Siege Culverin is a shouldered gun on the revolver family's rules, in
+**Answered (owner, 2026-12-13: "your recs are good, go with them"; `wip/frost-harpoon`).**
+
+- **The Frost-Bore freezes on a solid hit** (shared `sim/frost.ts`). Each shard still adds its chill (the classic slow).
+  `FROST_SOLID_HITS` (4) shards of one blast (the shards fired on the same tick) into the same target within
+  `FROST_SOLID_WINDOW_SECONDS` (1 s) of the first freeze it solid for `FROST_SOLID_SECONDS` (1 s): no moving, turning,
+  jumping, sprinting, shooting, throwing, striking or using, and every hit still lands. It is the chill bar's own freeze
+  (`frozenTicks`, the `STATUS_FROZEN` bit, replicated as before; nothing new on the wire), which a full chill bar from
+  the Freeze Ray's beam also gives, so both now hold the look and both leave the target immune to another chill freeze
+  for `FREEZE_IMMUNE_SECONDS` (4 s) after the thaw; meanwhile chill still builds to `FREEZE_IMMUNE_CHILL_CAP` (0.9, a
+  hard slow); the Freeze Ray beam's full-bar freeze holding the look and giving the immunity is the owner's OK
+  (2026-12-13). The Freeze Ray's freeze blast (the block of ice) is its own thing and isn't touched by the immunity,
+  but held in its ice your look is held too (owner, 2026-12-13), as in a Frost-Bore freeze. Bots
+  freeze like players (their aim and feet held). Vehicles only take the shards' damage; anyone in a seat is never frozen
+  solid (the seat holds them already). The look: the existing frozen shell (the crystal-shard aura, or the still ice
+  block) on a frozen character, and in first person the freeze blast's gentle frost over the view's edges (`#frost-view`,
+  eased in and out, paler and slower with Reduce flashing on; the flicker check's freeze moment already covers it). A
+  point-blank blast (2.5 m) freezes; from 20 m it only chills.
+- **The Harpoon Bolter pulls** (shared `sim/reel.ts`). A harpoon that hits a player or bot who lives reels them up to
+  `HARPOON_PULL_METRES` (3.5 m) toward the shooter over about `HARPOON_PULL_SECONDS` (0.35 s), never closer than
+  `HARPOON_PULL_GAP` (1.5 m): a push velocity each tick (what the Grapple Hook's reel and a disc's knock use), so walls
+  and the level stop it as they stop walking. It breaks when the line between them is blocked, when either dies or is
+  seated, iced or on a zipline, and after `HARPOON_PULL_MAX_SECONDS` (0.6 s) stuck. Not pulled (heavy): anyone in a
+  vehicle or turret seat, held in a freeze blast's ice, or `HARPOON_HEAVY_SIZE` (1.5) or bigger (a Roulette giant);
+  vehicles only take the hit. A fall while reeled is the shooter's kill. Drawn with the Grapple Hook's rope
+  (`GameView.addRope`, whose end can now follow a body), from the shooter's muzzle to the one reeled in, on a new `reel`
+  event (protocol addition; older clients ignore it). Its damage went from 120 (a kill) to 90 so a 100-health body lives
+  through it and is reeled in (owner, 2026-12-13). Later, if it feels bad in play: a pulled human's own screen is
+  corrected in tugs during the pull (the host moves them; their prediction learns it from each snapshot, as for a
+  disc's knock), so predicting the reel on their client is parked.
+
+Pictures: `docs/pictures/frost-harpoon-frozen.png` (a frozen bot, third person), `frost-harpoon-edge.png` (your own
+view frozen: the frosted edge), `frost-harpoon-pull.png` (a harpoon's pull, mid-way).
+
+**Owner questions.** The Siege Culverin is a shouldered gun on the revolver family's rules, in
 slot 4 with shells: right slot? Where do the sixteen go in the weapon sets (the Historical set's periods: Rome, Vikings,
 medieval, Dynasty, Mesoamerica, Pirates, Civil War)?
 

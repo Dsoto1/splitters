@@ -28,7 +28,7 @@
     "impactDamage": 14,
     "bounce": 0.5,
     "maxBounces": 1,
-    "status": { "kind": "chill", "seconds": 2, "amount": 0.08 }
+    "status": { "kind": "chill", "seconds": 2, "amount": 0.08, "solid": true }
   },
   "view": {
     "model": "guns/frost_bore.glb",

@@ -3907,9 +3907,9 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       sound: 'fire.disc.b',
     },
   },
-  // description: A heavy harpoon: any hit kills and shoves, but it flies slowly and drops, so lead and lob it; one in the bolter.
+  // description: A heavy harpoon: a hit takes most of a body's health and reels them in toward you, but it flies slowly and drops, so lead and lob it; one in the bolter.
   // model: The owner's own Viking Runic Harpoon Bolter (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit marksman rifle's model is the fallback.
-  // design: Owner, 2026-12-13: a new gun on the Crossbow's rules (docs/WEAPONS_INTAKE_1127.md #48); the Crossbow's bolt made heavy: 120 a hit (a kill) with a shove (5), but 50 m/s and a steep drop (the Crossbow's 75), single-shot, 1.5 s to reload; on its irons.
+  // design: Owner, 2026-12-13: a new gun on the Crossbow's rules (docs/WEAPONS_INTAKE_1127.md #48); the Crossbow's bolt made heavy: 120 a hit (a kill) with a shove (5) at first; 90 since the pull (owner, 2026-12-13: the harpoon reels in whoever lives, sim/reel.ts, so it lowered to let the pull play), but 50 m/s and a steep drop (the Crossbow's 75), single-shot, 1.5 s to reload; on its irons.
   'core.harpoon_bolter': {
     id: 'core.harpoon_bolter',
     displayName: 'Harpoon Bolter',
@@ -3934,8 +3934,9 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       splashEdgeDamage: 0,
       selfDamageScale: 0,
       visual: 'arrow',
-      impactDamage: 120,
+      impactDamage: 90,
       knockback: 5,
+      pull: true,
       sticky: 'world',
     },
     ammo: 'sniper',
@@ -4122,7 +4123,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       impactDamage: 14,
       bounce: 0.5,
       maxBounces: 1,
-      status: { kind: 'chill', seconds: 2, amount: 0.08 },
+      status: { kind: 'chill', seconds: 2, amount: 0.08, solid: true },
     },
     damage: 0,
     range: 120,

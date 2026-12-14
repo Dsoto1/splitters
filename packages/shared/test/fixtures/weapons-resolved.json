@@ -11086,8 +11086,9 @@
      "splashEdgeDamage": 0,
      "selfDamageScale": 0,
      "visual": "arrow",
-     "impactDamage": 120,
+     "impactDamage": 90,
      "knockback": 5,
+     "pull": true,
      "sticky": "world"
     },
     "ammo": "sniper",
@@ -11624,7 +11625,8 @@
      "status": {
       "kind": "chill",
       "seconds": 2,
-      "amount": 0.08
+      "amount": 0.08,
+      "solid": true
      }
     },
     "damage": 0,
