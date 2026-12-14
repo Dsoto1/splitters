@@ -243,6 +243,42 @@ player's machine, can't be shown here; it needs the owner's machine (F3). Tradeo
 match, far characters animate a rung slower and fewer far ones cast shadows, until the machine shows it has room.
 Rollback: `?perfoff=splitgovern`, or revert the commit.
 
+### 3. Props' levels and the plants' range at 75 % with two views (`wip/perf-split-2`; `?perfoff=splitreach` turns it off)
+
+Built behind a switch that stayed off until the owner had seen the pictures; the owner then said to turn it on (lead,
+2026-12-14): on whenever two or more seats play, one seat unchanged. `propLod.ts`
+`reachDistance` reads a copy as farther by 1 / 0.75 in both level choices (the prop batches and GPU-instance sources);
+`FoliageVisuals.setReach` draws each plant kind to 75 % of its range and writes its plants' fade values again, so they
+fade out sooner rather than pop. Measured with `tools/perf/split-shots.mjs`: the same frame with and without the
+switch, two players at fixed places and headings, nobody else in the match, Medium, 960 × 540.
+
+**Not measured: Norman Shores, two views (unproven, this machine; to check on real hardware).** With two seats the
+page and the match worker stopped answering for 10+ minutes after the start (a trivial page call queued 138–450 s, a
+match command timed out at 60 s), then the page closed. Likely this machine (software rendering and the match on 4
+cores, perhaps the bots' navmesh build), but not proven: a look on a real machine with `?seats=2` on Norman Shores
+should say. Jungle Steps stands in as the open map.
+
+**Jungle Steps** (`docs/pictures/perf-splitreach-jungle_steps-1.jpg` to `-3.jpg`: before | after | pixels changed by
+more than 24 of 255; both cameras checked to stand where they were put):
+
+| Places | Draws, both views | Triangles (M) | Pixels changed | What changed |
+|---|---|---|---|---|
+| middle and far spawns, toward the middle | 684 → 617 (−10 %) | 3.97 → 3.53 | 0.10 % | a pickup's spinning ring and weapon (they move anyway) |
+| between spawn toward the middle, middle spawn away | 474 → 430 (−9 %) | 3.23 → 2.85 | 0.07 % | specks along far tree edges on the hillside |
+| longest sightline, the spawns 85 m apart looking at each other | 682 → 630 (−8 %) | 3.98 → 3.54 | 0.18 % | thin outlines on the far tree canopy (far trees on their lighter level), the pickups |
+
+Nothing pops; side by side nobody here could tell them apart (the lead agrees). Even Jungle Steps' longest line meets a
+wall at about 30 m, so a truly open distance isn't shown.
+
+**St. Jasper's: to take on a real machine.** With two views the page stopped answering once the players were placed,
+at 960 × 540, 640 × 360 and 480 × 270 (as on Norman Shores; this machine, unproven). On a machine with a graphics
+card: `pnpm build`, then `SHOTS_TEST=0 node tools/perf/split-shots.mjs st_johns` (pictures and counts in
+`split-shots/`).
+
+Tradeoff: with two views, props change to their lighter levels from 75 % of their usual distance and plants draw to
+75 % of their range (fading out sooner, never popping). Benefit: about 8–10 % fewer draws and 10–14 % fewer triangles
+across both views on an open map. Rollback: `?perfoff=splitreach` (the switch for measuring), or revert the commit.
+
 ## Next: two plans, not built (lead, 2026-12-14: "scope both as a short written plan, no code yet")
 
 ### A. One visibility walk for both views (`viewcull`)
