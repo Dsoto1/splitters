@@ -842,8 +842,21 @@ async function measureSeats(id, ctx, page, errors) {
             per.set(slot, r);
           }
           const eye = cam.globalPosition;
-          const c = acc.get(cam) ?? { name: cam.name, frames: 0, held: 0, heldDraws: 0, bands: bands.map(() => ({ bodies: 0, enabled: 0, meshes: 0, draws: 0, lod: 0 })) };
+          const c = acc.get(cam) ?? { name: cam.name, frames: 0, held: 0, heldDraws: 0, outBodies: 0, outDraws: 0, bands: bands.map(() => ({ bodies: 0, enabled: 0, meshes: 0, draws: 0, lod: 0 })) };
           c.frames++;
+          // Bodies drawn in this camera that lie outside its view (a 1.2 m sphere at the chest against its frustum):
+          // their meshes skip Babylon's own test (alwaysSelectAsActiveMesh), so only the game's crowd rule keeps them out.
+          const planes = scene.frustumPlanes ?? scene._frustumPlanes;
+          for (const [slot, r] of per) {
+            const p = view.avatars.get(slot)?.root?.position;
+            if (!p || !planes) continue;
+            let outside = false;
+            for (const pl of planes) if (pl.normal.x * p.x + pl.normal.y * (p.y + 0.9) + pl.normal.z * p.z + pl.d < -1.2) outside = true;
+            if (outside) {
+              c.outBodies++;
+              c.outDraws += r.draws;
+            }
+          }
           c.held += held;
           c.heldDraws += heldDraws;
           for (const [slot, r] of per) {
@@ -870,12 +883,14 @@ async function measureSeats(id, ctx, page, errors) {
         name: c.name,
         held: r1(c.held / c.frames),
         heldDraws: r1(c.heldDraws / c.frames),
+        outBodies: r1(c.outBodies / c.frames),
+        outDraws: r1(c.outDraws / c.frames),
         bands: c.bands.map((b, i) => ({ upTo: bands[i], bodies: r1(b.bodies / c.frames), enabledEach: b.bodies ? r1(b.enabled / b.bodies) : 0, drawnEach: b.bodies ? r1(b.meshes / b.bodies) : 0, drawsEach: b.bodies ? r1(b.draws / b.bodies) : 0, lodShare: b.meshes ? Math.round((b.lod / b.meshes) * 100) : 0, draws: r1(b.draws / c.frames) })),
       }));
     }, Number(process.env.PERF_BODIES_FRAMES ?? 10));
     stats.bodies = bodies;
     for (const c of bodies) {
-      console.log(`  bodies ${c.name}: held guns ${c.held} meshes, ${c.heldDraws} draws a frame`);
+      console.log(`  bodies ${c.name}: held guns ${c.held} meshes, ${c.heldDraws} draws a frame; drawn though outside this camera's view: ${c.outBodies} bodies, ${c.outDraws} draws`);
       for (const b of c.bands) console.log(`    < ${b.upTo} m: ${b.bodies} bodies in view; each ${b.enabledEach} meshes on, ${b.drawnEach} drawn, ${b.drawsEach} draws (${b.lodShare} % low-detail); ${b.draws} draws a frame`);
     }
   }
