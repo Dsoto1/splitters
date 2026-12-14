@@ -5,6 +5,7 @@
 const AUTO_RELOAD_KEY = 'tiletrigger.autoReload';
 const DAMAGE_NUMBERS_KEY = 'tiletrigger.damageNumbers';
 const SPRAY_KEY = 'tiletrigger.sprayReadout';
+const NOTICED_CUE_KEY = 'tiletrigger.noticedCue';
 
 function read(key: string, fallback: boolean): boolean {
   try {
@@ -32,3 +33,6 @@ export const saveDamageNumbers = (on: boolean): void => write(DAMAGE_NUMBERS_KEY
 /** The spray pattern panel: off unless switched on. */
 export const sprayReadoutOn = (): boolean => read(SPRAY_KEY, false);
 export const saveSprayReadout = (on: boolean): void => write(SPRAY_KEY, on);
+/** The noticed cue (noticedCue.ts): an eye toward a bot that is noticing you; on unless switched off. */
+export const noticedCueOn = (): boolean => read(NOTICED_CUE_KEY, true);
+export const saveNoticedCue = (on: boolean): void => write(NOTICED_CUE_KEY, on);

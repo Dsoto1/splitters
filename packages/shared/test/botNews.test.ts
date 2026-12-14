@@ -77,7 +77,8 @@ describe('shared news reaches each bot after its own delay (fix 3)', () => {
       allies: [{ slot: b.slot, pos: at(0, 0), alive: true }, ...allies.map((p, i) => ({ slot: 100 + i, pos: p, alive: true }))],
       crowded: false,
       nav: { closestPoint: (p: Vec3) => ({ ...p }) },
-      physics: {},
+      // (An open field: every sound has a clear line; bots/notice.ts THROUGH_GLASS checks one heard far off.)
+      physics: { lineOfSight: () => true },
     });
     // Far (30 m): not yet; later, yes.
     const far = brain(5);

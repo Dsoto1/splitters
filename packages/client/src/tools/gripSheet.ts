@@ -13,12 +13,13 @@ import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import { muzzlePoint } from '../game/muzzlePoint.ts';
-import { CORE_LOOKS, PICKABLE_LOOKS, PLAYER, armsLookFor, getWeapon } from '@tiletrigger/shared';
+import { CORE_LOOKS, PICKABLE_LOOKS, PLAYER, armsLookFor, getWeapon, offhandShield } from '@tiletrigger/shared';
+import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { CharacterLibrary } from '../content/characters.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { gripInside } from './gripInside.ts';
 import { CharacterAnimator, PISTOL, setCurlShare, setPistolTune, setStandShare, useShieldArm3p, type MotionState } from '../game/characterAnimator.ts';
-import { SHIELD_ARM_3P } from '../game/shieldArm3p.ts';
+import { SHIELD_ARM_3P, scaleWeaponModel, setMeleeWrist } from '../game/shieldArm3p.ts';
 import { CreatureAnimator } from '../game/creatureAnimator.ts';
 import { CreatureLibrary, fitPlayerSkin } from '../content/creatures.ts';
 import type { CreatureModel } from '@tiletrigger/shared';
@@ -178,7 +179,7 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
     joints = null;
     posed = null;
     rig = null;
-    const def = getWeapon(weapon);
+    const def = getWeapon(weapon === 'loadout' ? 'core.knife' : weapon);
     if (view === 'body') {
       // Full-body first person, as the game draws it (firstPersonBody.ts): the whole character under the eye,
       // its head shrunk away, the viewmodel placed as the game places it and gripped by IK.
@@ -226,12 +227,23 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
       const anim = new CharacterAnimator(scene, ch);
       // Shown close, as Character Select shows its hero (the pistol hold's skin guard on).
       anim.closeUp = true;
-      const node = await models.instantiate(def.view.model, 'grip_weapon');
-      anim.hold(node, def.view.hold);
+      // `loadout` (`__grips.pose(look, 'loadout', 'third')`): what the look holds on Character Select, its thematic
+      // loadout's last weapon and a shield beside it on the left arm (frontend/menuScene.ts), at their drawn size.
+      const own = weapon === 'loadout' ? thematicLoadout(look) : null;
+      const w = own ? getWeapon(own[own.length - 1]!) : def;
+      const shield = own ? offhandShield(w, own.map((id) => getWeapon(id))) : null;
+      const node = await models.instantiate(w.view.model, 'grip_weapon');
+      if (own) scaleWeaponModel(node, w);
+      anim.hold(node, w.view.hold);
+      if (shield) {
+        const sn = await models.instantiate(shield.view.model, 'grip_shield');
+        scaleWeaponModel(sn, shield);
+        anim.holdShield(sn, shield.view.hold);
+      }
       held = node;
       current = { anim, dispose: () => anim.dispose() };
       joints = ch.joints;
-      posed = { ch, weapon: node, hold: def.view.hold };
+      posed = { ch, weapon: node, hold: w.view.hold };
       scene.activeCamera = orbit;
       await settle(40);
       // Framed on the hands, from the front and to the character's right (the gun hand's side).
@@ -243,7 +255,7 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
       const hr = at('hand_r');
       const hl = at('hand_l');
       const side = Math.sign(at('upperarm_r').x) || 1;
-      const target = def.view.hold.style === 'melee' ? hr : hr.add(hl).scale(0.5);
+      const target = w.view.hold.style === 'melee' ? hr : hr.add(hl).scale(0.5);
       orbit.target.copyFrom(target);
       orbit.alpha = Math.PI / 2 - side * 0.75;
       orbit.beta = 1.25;
@@ -625,6 +637,8 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
     limbFix: (on: boolean) => setStandShare(on ? 1 : 0),
     /** The posed character's wrists and forearms (any view): bend and twist off rest, degrees (tools/content/limb-audit.mjs `WRISTS=1`). */
     wrists: () => (wristOf ? wristMeasures(wristOf.ch, wristOf.rest) : null),
+    /** The melee holds' 2026-12-14 wrist fix on or off (shieldArm3p.ts setMeleeWrist: the before and after). */
+    meleeWrist: (on: boolean) => setMeleeWrist(on),
     /** World positions of the posed character's joints (third person), by name. */
     joints: (): Record<string, [number, number, number]> =>
       Object.fromEntries(

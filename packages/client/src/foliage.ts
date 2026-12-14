@@ -7,7 +7,7 @@ import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { cellKind, groundCutAt, terrainCuts, boxBounds, type GroundCut, cellFoliage, envModelFile, getProp, plantShare, terrainHeightAt, type TerrainData, type TerrainMaterial, type WorldBox } from '@tiletrigger/shared';
+import { cellKind, groundCutAt, terrainCuts, boxBounds, type GroundCut, cellFoliage, envModelFile, getProp, onDrawnPath, pathDrawn, plantShare, terrainHeightAt, type MapPath, type TerrainData, type TerrainMaterial, type WorldBox } from '@tiletrigger/shared';
 import type { ModelLibrary } from './content/models.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { envMaterialsFor, ENV_FADE_KIND, FADE, fadeKeep } from './environment/envMaterials.ts';
@@ -71,6 +71,8 @@ const RANGE: Record<Kind, number> = { grass: 60, tall: 70, flower: 70, shrub: 90
 /** Water plants grow where water or swamp over the terrain is this deep (m), about every other cell. */
 const WATER_DEPTH: readonly [number, number] = [0.08, 0.6];
 const REEDS_PER_CELL = 0.6;
+/** Land plants keep this far (m) off the edge of water or swamp (a river's bank): none stand in it. */
+const WATER_EDGE = 0.3;
 
 /** A body of water or swamp over the terrain (`mapLiquids`' boxes). */
 export interface FoliageWater {
@@ -172,7 +174,7 @@ export class FoliageVisuals {
    * are made again: the rest keep their meshes (a structure's Save reshapes the ground round its copies; making every
    * sector of a big map again was most of the plants' share of its redraw, docs/FLAKES.md "Save with 10 copies").
    */
-  async grow(t: TerrainData | null, boxes: readonly WorldBox[], seed: string, water: readonly FoliageWater[] = []): Promise<void> {
+  async grow(t: TerrainData | null, boxes: readonly WorldBox[], seed: string, water: readonly FoliageWater[] = [], paths: readonly MapPath[] = []): Promise<void> {
     const build = ++this.build;
     if (!t) {
       this.clear();
@@ -182,10 +184,10 @@ export class FoliageVisuals {
     // After an edit only the chunks whose ground, floors or ground cuts changed are placed again (a structure's Save
     // reshapes the ground round its copies: on St. Jasper's placing the whole map again was half the edit).
     const prev = this.placed;
-    const dirty = prev ? changedChunks(prev, t, boxes, seed, water) : null;
+    const dirty = prev ? changedChunks(prev, t, boxes, seed, water, paths) : null;
     const marks = new Map<number, number>();
-    const placements = place(t, boxes, seed, water, dirty && prev ? { dirty, prev: prev.out, marks: prev.marks } : undefined, marks);
-    this.placed = { t, boxes, seed, water: waterKey(water), cuts: terrainCuts(t), out: placements, marks };
+    const placements = place(t, boxes, seed, water, dirty && prev ? { dirty, prev: prev.out, marks: prev.marks } : undefined, marks, paths);
+    this.placed = { t, boxes, seed, water: waterKey(water), paths: pathsKey(paths), cuts: terrainCuts(t), out: placements, marks };
     const models = [...new Set([...placements.values()].flatMap((byModel) => [...byModel.keys()]))];
     const geometry = new Map<string, Mesh[]>();
     await Promise.all(models.map(async (model) => geometry.set(model, await this.bakeOnce(model))));
@@ -491,6 +493,7 @@ export function place(
   water: readonly FoliageWater[] = [],
   reuse?: { dirty: ReadonlySet<string>; prev: ReadonlyMap<string, ReadonlyMap<string, number[]>>; marks?: ReadonlyMap<number, number> },
   marksOut?: Map<number, number>,
+  paths: readonly MapPath[] = [],
 ): Map<string, Map<string, number[]>> {
   const out = new Map<string, Map<string, number[]>>();
   const random = stream(seed);
@@ -515,6 +518,13 @@ export function place(
     let d = 0;
     for (const b of water) if (x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z && y >= b.min.y - 0.5 && y < b.max.y) d = Math.max(d, b.max.y - y);
     return d;
+  };
+  // No plants of the ground's own on a drawn path (its width and a margin) nor in water (a river, a pond) or at its
+  // very edge, but the eelgrass that grows there (owner, 2026-12-14). Props placed by hand stay as placed.
+  const onPath = onDrawnPath(paths);
+  const inWater = (x: number, y: number, z: number): boolean => {
+    for (const b of water) if (x >= b.min.x - WATER_EDGE && x <= b.max.x + WATER_EDGE && z >= b.min.z - WATER_EDGE && z <= b.max.z + WATER_EDGE && y >= b.min.y - 0.5 && y < b.max.y) return true;
+    return false;
   };
   // Amounts are per cell: a grid finer than 2 m (map format v32, Change grid) grows in proportion to its cells' area,
   // as many plants to the square metre as a 2.5 m grid (terrain.ts plantShare; coarser grids grow as they always have).
@@ -578,6 +588,7 @@ export function place(
         const y = terrainHeightAt(t, x, z);
         // (Nor where a buried tunnel cut the ground away: its apron, its passage. Shared map/groundBore.ts.)
         if (y === null || covered(x, y, z) || (cuts.length && groundCutAt(cuts, x, y, z, 0.25))) continue;
+        if (onPath?.(x, z) || (kind !== 'reed' && water.length && inWater(x, y, z))) continue;
         // Steep slopes (cliff faces) stay bare.
         const dy = Math.abs((terrainHeightAt(t, x + 0.5, z) ?? y) - y) + Math.abs((terrainHeightAt(t, x, z + 0.5) ?? y) - y);
         if (dy > 0.7) continue;
@@ -610,6 +621,8 @@ export interface Placing {
   seed: string;
   /** The water areas (a cell's depth decides how many plants it draws: where it changes, everything is placed again). */
   water: string;
+  /** The drawn paths plants keep off (where they change, everything is placed again). */
+  paths?: string;
   cuts: readonly GroundCut[];
   out: Map<string, Map<string, number[]>>;
   /** The random stream as each run of cells in one chunk column started (by its first cell; -1: after the last): a run with nothing changed is skipped. */
@@ -623,8 +636,8 @@ export interface Placing {
  * other water, or a height changed under water (a cell's depth decides how many random numbers it draws, so the
  * plants everywhere after it would change).
  */
-export function changedChunks(prev: Placing, t: TerrainData, boxes: readonly WorldBox[], seed: string, water: readonly FoliageWater[]): Set<string> | null {
-  if (seed !== prev.seed || waterKey(water) !== prev.water) return null;
+export function changedChunks(prev: Placing, t: TerrainData, boxes: readonly WorldBox[], seed: string, water: readonly FoliageWater[], paths: readonly MapPath[] = []): Set<string> | null {
+  if (seed !== prev.seed || waterKey(water) !== prev.water || pathsKey(paths) !== (prev.paths ?? '')) return null;
   const a = prev.t;
   if (a.cols !== t.cols || a.rows !== t.rows || a.spacing !== t.spacing || a.baseY !== t.baseY || a.origin[0] !== t.origin[0] || a.origin[1] !== t.origin[1]) return null;
   if (a.groundTheme !== t.groundTheme || !sameList(a.grounds ?? [], t.grounds ?? []) || !sameList(a.materials, t.materials) || !sameList(a.foliage, t.foliage)) return null;
@@ -668,6 +681,13 @@ export function changedChunks(prev: Placing, t: TerrainData, boxes: readonly Wor
 
 function waterKey(water: readonly FoliageWater[]): string {
   return water.map((w) => `${w.min.x},${w.min.y},${w.min.z},${w.max.x},${w.max.y},${w.max.z}`).join(';');
+}
+
+function pathsKey(paths: readonly MapPath[]): string {
+  return paths
+    .filter(pathDrawn)
+    .map((p) => `${p.width}|${p.closed}|${p.curve ?? ''}|${p.points.map((q) => q.join(',')).join(' ')}`)
+    .join(';');
 }
 
 function sameList<T>(a: readonly T[], b: readonly T[]): boolean {

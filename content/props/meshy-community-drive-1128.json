@@ -22,8 +22,16 @@
       "collide": "box",
       "fills": "A resupply crate: one solid box, as the Ammo Box in play collides (sim/resupply.ts AMMO_BOX_HALF); the rockets standing on its corner are part of its load, walked round, not into.",
       "surface": "metal",
-      "triangles": 5000,
+      "triangles": 15000,
       "maxError": 0.05,
+      "budget": "hero",
+      "textureSize": 2048,
+      "bakeSize": 2048,
+      "normalSize": 1024,
+      "lod": [
+        0.25,
+        15
+      ],
       "breakable": {
         "health": 60,
         "debris": "#4a5034"
