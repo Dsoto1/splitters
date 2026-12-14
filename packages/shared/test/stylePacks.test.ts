@@ -89,10 +89,10 @@ describe('style packs', () => {
       suburban: ['washer', 'shelf_boxes', 'cardboard_box', 'trashcan'],
       desert: ['crate_small', 'crate_large', 'barrel', 'barrel_open', 'stall'],
       medieval: ['stall', 'stall_green', 'stall_bench', 'barrel', 'barrel_open', 'crate_small', 'crate_large', 'bench'],
-      harbor: ['cargo_crate', 'crate_small', 'crate_large', 'barrel', 'barrel_open', 'bench'],
-      snow: ['jersey_barrier', 'shipping_container_blue', 'metal_crate', 'bunk_bed'],
+      harbor: ['cargo_crate', 'crate_small', 'crate_large', 'barrel', 'barrel_open', 'bench', 'cargo_container_rusty_blue', 'cargo_container_rusty_red', 'cargo_container_old_rusty'],
+      snow: ['jersey_barrier', 'shipping_container_blue', 'metal_crate', 'bunk_bed', 'cargo_container', 'cargo_container_red'],
     };
-    expect(Object.values(listed).flat().length).toBe(45);
+    expect(Object.values(listed).flat().length).toBe(50);
     for (const [id, retired] of Object.entries(listed)) {
       const pack = STYLE_PACKS.find((p) => p.id === id)!;
       expect(pack, id).toBeTruthy();
