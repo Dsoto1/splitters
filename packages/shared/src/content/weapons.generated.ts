@@ -4168,7 +4168,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       splashDamage: 0,
       splashEdgeDamage: 0,
       selfDamageScale: 0,
-      visual: 'blasterBolt',
+      visual: 'voltBolt',
       impactDamage: 18,
     },
     chain: { jumps: 1, range: 5, falloff: 0.5 },

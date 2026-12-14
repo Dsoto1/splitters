@@ -11727,7 +11727,7 @@
      "splashDamage": 0,
      "splashEdgeDamage": 0,
      "selfDamageScale": 0,
-     "visual": "blasterBolt",
+     "visual": "voltBolt",
      "impactDamage": 18
     },
     "chain": {
