@@ -99,8 +99,8 @@ Everything else keeps its place below these.
 
 ## Ready to land
 - `wip/bot-senses` · 26928b06b · run 49207383313 (bot hearing and sight; lowers CTF flag takes 2/10 vs 5/10, changes the KotH stand block: tell lane B)
-(`branch · green sha · run`; the next train takes them all in this order)
 - `wip/perf-split-1` · 8c9d4e33bd · 49207924183
+(`branch · green sha · run`; the next train takes them all in this order)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - **St. John's, now lane B's track** (owner, 2026-11-30: "have the other account use an agent to keep working those st. johns needs and eventually the new work such as dekovan and chapel and gym"; earlier handed to the lead by lane F, owner, 2026-11-22: "try and wrap things up here"); the owner's words and answers are in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`, each step through MapMaker with a committed step list:**
