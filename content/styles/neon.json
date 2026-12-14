@@ -1,0 +1,37 @@
+{
+  "order": 9,
+  "id": "neon",
+  "displayName": "Neon Megacity",
+  "stylePack": "neon",
+  "themes": [
+    "core.neon_megacity",
+    "core.neon"
+  ],
+  "roles": {
+    "stone": {
+      "material": "core.pbr_concrete_dark",
+      "tint": "#8a80a0"
+    },
+    "trim": {
+      "material": "core.neon_tube"
+    },
+    "floor": {
+      "material": "core.pbr_terrazzo"
+    },
+    "paving": {
+      "material": "core.pbr_wet_asphalt"
+    },
+    "roof": {
+      "material": "core.pbr_concrete_dark"
+    },
+    "wood": {
+      "material": "core.pbr_steel"
+    },
+    "metal": {
+      "material": "core.pbr_steel"
+    },
+    "facade": "neon",
+    "door": "sliding",
+    "glass": "reinforced"
+  }
+}

@@ -28,13 +28,13 @@ describe('set-piece generator (tools/content/setpieces.mjs)', () => {
     pack(c, 'neon').roles.glass = 'stained';
     pack(c, 'harbor').stylePack = 'atlantis';
     const p = sp.build(c, ROOT, { skipDeep: true }).problems.join('\n');
-    expect(p).toMatch(/\(snow\): unknown field "colour"/);
-    expect(p).toMatch(/\(gothic\): theme core\.castle is already collegiate's/);
-    expect(p).toMatch(/\(medieval\): roles\.stone: core\.marzipan is not a material/);
-    expect(p).toMatch(/\(imperial\): roles\.facade: baroque is not a facade/);
-    expect(p).toMatch(/\(military\): roles\.door: revolving is not a door style/);
-    expect(p).toMatch(/\(neon\): roles\.glass is breakable, reinforced or none/);
-    expect(p).toMatch(/\(harbor\): stylePack atlantis is not a Style Pack/);
+    expect(p).toMatch(/\(snow, style \d+\): unknown field "colour"/);
+    expect(p).toMatch(/\(gothic, style \d+\): theme core\.castle is already collegiate's/);
+    expect(p).toMatch(/\(medieval, style \d+\): roles\.stone: core\.marzipan is not a material/);
+    expect(p).toMatch(/\(imperial, style \d+\): roles\.facade: baroque is not a facade/);
+    expect(p).toMatch(/\(military, style \d+\): roles\.door: revolving is not a door style/);
+    expect(p).toMatch(/\(neon, style \d+\): roles\.glass is breakable, reinforced or none/);
+    expect(p).toMatch(/\(harbor, style \d+\): stylePack atlantis is not a Style Pack/);
   });
 
   it('checks the families: ids, families and packs', () => {

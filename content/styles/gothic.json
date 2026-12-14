@@ -1,0 +1,37 @@
+{
+  "order": 2,
+  "id": "gothic",
+  "displayName": "Gothic Estate",
+  "stylePack": "gothic",
+  "themes": [
+    "core.gothic_estate",
+    "core.manor"
+  ],
+  "roles": {
+    "stone": {
+      "material": "core.pbr_castle_stone",
+      "tint": "#9a9aa4"
+    },
+    "trim": {
+      "material": "core.stone_trim"
+    },
+    "floor": {
+      "material": "core.pbr_floorboards"
+    },
+    "paving": {
+      "material": "core.pbr_mossy_cobble"
+    },
+    "roof": {
+      "material": "core.pbr_slate_roof"
+    },
+    "wood": {
+      "material": "core.dark_wood"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "gothic_stone",
+    "door": "oak",
+    "glass": "breakable"
+  }
+}

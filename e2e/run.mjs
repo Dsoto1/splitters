@@ -5861,6 +5861,62 @@ async function editoradaptFlow(browser) {
   house = (await buildings()).find((b) => b.id === house.id);
   // (MapMaker 3.0: the wedge's courses show at the gable ends, so they are wall: the walls' material, under skins in the roof's.)
   check(house.building.roof === 'gable' && house.overRoof > 4 && house.roles.roof >= 3 && house.tilted >= 2, `Gable: a solid wedge over the house, courses in the walls' material under tilted skins in the roof's (${JSON.stringify(house.roles)}, ${house.overRoof} courses, ${house.tilted} tilted)`);
+  // (MapMaker 3.1, map format v69) The building keeps its look: the Look row dresses the building itself (its style, so
+  // every copy wears it and the designer's Save keeps it), the posts follow the style, Materials are the building's.
+  const dressOf = () =>
+    page.evaluate((id) => {
+      const ed = window.__editor;
+      const p = ed.doc.setPieces.find((q) => q.id === id);
+      const d = ed.pieceDef(p.piece);
+      return {
+        style: d.building.style ?? null,
+        stone: d.building.roles?.stone?.material ?? null,
+        pack: p.pack ?? null,
+        own: !!p.overrides,
+        posts: document.querySelector('#ed-bld-posts option')?.textContent ?? '',
+        look: document.getElementById('ed-sp-insp-look')?.value ?? null,
+        format: ed.doc.formatVersion ?? ed.doc.version ?? null,
+      };
+    }, house.id);
+  await select(house.id);
+  await page.waitForSelector('#ed-sp-insp-look', { timeout: T(5000) });
+  await page.selectOption('#ed-sp-insp-look', 'medieval');
+  await settle();
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-posts', { timeout: T(5000) });
+  let dress = await dressOf();
+  check(dress.style === 'medieval' && dress.pack === null && dress.look === 'medieval' && /timber/.test(dress.posts), `the Look row dresses the building itself: its style, and its posts follow it (${JSON.stringify(dress)})`);
+  await houseView();
+  await shot('dress-style');
+  await page.selectOption('select[data-role="stone"]', 'core.pbr_brick_red');
+  await settle();
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+  dress = await dressOf();
+  check(dress.stone === 'core.pbr_brick_red' && !dress.own && dress.style === 'medieval', `Materials are the building's own, over its style (${JSON.stringify(dress)})`);
+  // A Build-tool edit keeps both (the roof to Hip and back).
+  await page.selectOption('#ed-bld-roof', 'hip');
+  await settle();
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+  await page.selectOption('#ed-bld-roof', 'gable');
+  await settle();
+  dress = await dressOf();
+  check(dress.stone === 'core.pbr_brick_red' && dress.style === 'medieval', `an edit keeps the building's style and Materials (${JSON.stringify(dress)})`);
+  // Back to the map theme's, for the checks below.
+  await select(house.id);
+  await page.waitForSelector('select[data-role="stone"]', { timeout: T(5000) });
+  await page.selectOption('select[data-role="stone"]', '');
+  await settle();
+  await select(house.id);
+  await page.waitForSelector('#ed-sp-insp-look', { timeout: T(5000) });
+  await page.selectOption('#ed-sp-insp-look', '');
+  await settle();
+  dress = await dressOf();
+  check(dress.style === null && dress.stone === null && dress.pack === null, `the map theme's look again: nothing kept on the building (${JSON.stringify(dress)})`);
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+  house = (await buildings()).find((b) => b.id === house.id);
   await select(null);
   await houseView();
   await shot('after-roof');
@@ -6167,6 +6223,76 @@ async function editoradaptFlow(browser) {
   check(!air.building.off, `undo: supports back (${JSON.stringify(air.building.off)})`);
   await airView();
   await shot('after-supports');
+
+  // ---- (v70) Supports per bay: the bay's card turns one hanging bay's supports off (the posts it shares stay), the
+  // Air check names it; Erase on a support post does the same for the bays that post carries.
+  const supportsOf = async () => {
+    const b = (await buildings()).find((x) => x.id === air.id);
+    return { bare: b.building.storeys[0].noSupports ?? [], posts: await page.evaluate((id) => { const ed = window.__editor; const d = ed.pieceDef(ed.doc.setPieces.find((p) => p.id === id).piece); return d.parts.filter((q) => q.kind === 'block' && q.size[1] > 2 && q.size[0] < 1 && q.size[2] < 1 && q.position[1] < 0.5).map((q) => `${Math.round(q.position[0])},${Math.round(q.position[2])}`).sort(); }, air.id) };
+  };
+  const sup0 = await supportsOf();
+  await select(air.id);
+  await page.click('#ed-bld-bays');
+  await page.waitForSelector('#ed-tileview #ed-bld-supports-here', { timeout: T(5000) }).catch(() => {});
+  const supWas = await page.evaluate(() => document.getElementById('ed-bld-supports-here')?.value ?? null);
+  await page.selectOption('#ed-bld-supports-here', 'off');
+  await page.waitForFunction(() => document.getElementById('ed-bld-supports-here')?.value === 'off' && /Supports here/.test(window.__editor.history.undoLabel), null, { timeout: T(5000) }).catch(() => {});
+  const sup1 = await supportsOf();
+  check(supWas === 'on' && sup0.bare.length === 0 && sup1.bare.length === 1 && sup1.posts.length > 0 && sup1.posts.join(';') !== sup0.posts.join(';') && sup0.posts.filter((q) => sup1.posts.includes(q)).length >= sup0.posts.length - 1, `the bay's card turns Supports off for one hanging bay: its own post goes, the shared ones stay (${JSON.stringify({ supWas, sup0, sup1 })})`);
+  await page.mouse.move(10, 400);
+  await shot('supports-bay-card');
+  await page.click('#ed-tv-back');
+  await select(air.id);
+  await page.waitForSelector('#ed-bld-checks', { timeout: T(5000) });
+  const bayAir = await page.textContent('#ed-bld-checks');
+  check(/1 bay stands in the air/.test(bayAir), `the check names the one bay left hanging (${bayAir})`);
+  await select(null);
+  await airView();
+  await shot('supports-bay-off');
+  await page.keyboard.press('Control+z');
+  await settle();
+  // (The room's south-west corner post, from the ground level: it carries the corner bay alone.)
+  refused = await build([{ part: 'erase', from: [-39.7, -11.7] }]);
+  const sup2 = await supportsOf();
+  check(refused.length === 0 && sup2.bare.length === 1 && sup2.posts.join(';') !== sup0.posts.join(';') && sup2.posts.length > 0, `Erase on a support post turns off the bay it carries (${JSON.stringify({ refused, sup2 })})`);
+  await page.keyboard.press('Control+z');
+  await settle();
+  const sup3 = await supportsOf();
+  check(sup3.bare.length === 0 && sup3.posts.join(';') === sup0.posts.join(';'), `undo: every support back (${JSON.stringify(sup3)})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+
+  // ---- A ladder dragged up (the ladder tool, step 1): pressed on open ground and dragged up two steps, it climbs
+  // three storeys in one run, its landing on Level 3 on supports (Levels 1 and 2 hold its bay alone, as its shaft); one undo step.
+  const tall = await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setLevel(0, true);
+    ed.setTool({ kind: 'build', part: 'stair', style: 'door', stair: 'ladder' });
+    ed.build.stairDir = 'N';
+    const r0 = ed.history.revision;
+    ed.hoverPoint = { x: -58, y: 0, z: -10 };
+    ed.build.update();
+    const one = ed.build.card()?.lines?.join(' | ') ?? '';
+    ed.build.pointerDown(false);
+    const pressed = ed.history.revision === r0;
+    ed.build.ladderStoreys = 3;
+    ed.build.update();
+    const three = ed.build.card()?.lines?.join(' | ') ?? '';
+    ed.build.pointerUp();
+    ed.build.ladderStoreys = null;
+    ed.build.stairDir = undefined;
+    ed.hoverPoint = null;
+    const p = ed.doc.setPieces.at(-1);
+    const d = ed.pieceDef(p.piece);
+    const steps = ed.history.revision - r0;
+    return { one, three, pressed, steps, storeys: d.building.storeys.map((s) => s.z), stair: d.building.storeys[0].stairs?.[0], ladders: d.parts.filter((q) => q.kind === 'ladder').map((q) => q.height), id: p.id };
+  });
+  check(tall.pressed && tall.steps === 1 && /to Level 1/.test(tall.one) && /to Level 3 \(3 storeys, 12 m/.test(tall.three) && tall.stair?.kind === 'ladder' && tall.stair.storeys === 3 && tall.ladders.join() === '12' && tall.storeys.join() === '0,1,2,3', `a ladder pressed and dragged up climbs three storeys in one run: one 12 m ladder, its landing on Level 3 (${JSON.stringify(tall)})`);
+  await look([-70, 9, -24], [-58, 5, -8]);
+  await shot('ladder-3-storeys');
+  await page.keyboard.press('Control+z');
+  await settle();
+  check(!(await buildings()).some((b) => b.id === tall.id), 'undo takes the whole ladder out, one step');
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
 
   // ---- More's Add supports, Add ceiling and Build up leave for parts (and say so if asked).
   await select(house.id);
