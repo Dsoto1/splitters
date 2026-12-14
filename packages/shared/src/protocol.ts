@@ -17,6 +17,9 @@ import type { VoteState } from './sim/mapVote.ts';
 /** The death recap (the `recap` event) covers the damage taken this long before going down (s). */
 export const RECAP_SECONDS = 10;
 
+/** What broke a tie at the end of a match (round_end `why`): CTF after overtime, flag time then kills. */
+export type RoundWinWhy = 'flag' | 'kills';
+
 export const PROTOCOL_VERSION = 5;
 
 export type Tuple3 = [number, number, number];
@@ -455,6 +458,8 @@ export type GameEvent =
   | { e: 'explode'; s: number; p: Tuple3; r: number; m?: number; w?: string }
   /** A freeze blast froze `s` in a block of ice at `p` (`on` 1), or the block went (`on` 0: melted, or `x` shattered). */
   | { e: 'ice'; s: number; p: Tuple3; on: 0 | 1; x?: 1 }
+  /** A Harpoon Bolter's harpoon reels `t` toward `s` (`on` 1: its rope drawn between them), or the reel ended (`on` 0; `x`: the line broke). Older clients ignore it. */
+  | { e: 'reel'; s: number; t: number; on: 0 | 1; x?: 1 }
   /** A vehicle hit something hard (another vehicle, a wreck, a turret, a person): `n` 0..1 how hard. */
   | { e: 'crash'; p: Tuple3; n: number }
   /** Disc Arena: `s`'s disc struck `t` and knocked them about (no damage). */
@@ -491,6 +496,7 @@ export type GameEvent =
   | { e: 'hurt'; a: 'big' | 'armor'; s: number; k?: number; n?: number; p: Tuple3 }
   /** `outcome` is set when a co-op mission ends (victory or defeat). */
   | { e: 'round_end'; winner: number | null; outcome?: 'victory' | 'defeat'; /** Winning team (faction ID) in Team Deathmatch; null for a draw. */ team?: string | null; /** "Next map" logic: the suite map ID everyone goes on to. */ next?: string;
+      /** A tie-break decided it (CTF level after overtime): more time carrying the enemy flag, or more kills. */ why?: RoundWinWhy;
       /** The map rotation's next map (its display name) and mode, where the match goes after the scoreboard. */ up?: { map: string; mode: GameMode } }
   | { e: 'round_start' }
   // Objective modes. `team` is a team (faction) ID.
@@ -500,6 +506,8 @@ export type GameEvent =
   | { e: 'hill'; a: 'move' | 'hold'; i: number; team: string | null }
   /** Elimination: `team` won round `round` (null: a draw), or round `round` started. */
   | { e: 'elim'; a: 'win' | 'start'; round: number; team: string | null }
+  /** Bomb and Hostage Rescue: the sides swapped at half, before round `round`; `team` attacks (rescues) from now on. */
+  | { e: 'sides'; a: 'swap'; round: number; team: string }
   /** Bomb mode: picked up, dropped, planted (at site entity `i`), defused or exploded; `s` who did it (null: nobody). */
   /** Hostage Rescue: hostage `i` (index in ModeSnapshot.hg) started following `s`, was left behind, or was rescued. */
   | { e: 'hostage'; a: 'follow' | 'stop' | 'rescue'; i: number; s: number | null }
@@ -688,6 +696,11 @@ export interface ModeSnapshot {
   bm?: [number, number, number, number, number, number, number, number, number];
   /** Hostage Rescue: per hostage [x, y, z, yaw, state (HOSTAGE_*), following slot (-1 none)]. */
   hg?: [number, number, number, number, number, number][];
+  /**
+   * Bomb and Hostage Rescue: the attacking (rescuing) team's index once the sides have swapped at half (1); absent: the
+   * first team attacks (the first half, and every host before the swap).
+   */
+  sd?: number;
   /**
    * Fort Wars: [phase (FORT_BUILD / FORT_COMBAT), seconds left in it, cycle (1-based), cycles,
    * points left per team (2), pieces per team (2), budget per team].

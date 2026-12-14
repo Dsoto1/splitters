@@ -127,6 +127,9 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
   the outline and knee braces on posts over 3 m (never lower than 2.25 m over the foot). Timber for a timber building,
   else stone, half a footing in from the outline. A room drawn on an upper level over open ground is stored on the
   ground level (its storey on the level drawn), so its supports reach the ground. Switch: Supports.
+  **Per bay (v70):** the bay inspector's "Supports here: On / Off" on a bay that hangs (and for the whole floor), or
+  Erase on a support post, turns off single bays; the posts and beams follow the bays still carried, so a shared post
+  stays. The choices are kept under the building's switch. The Air check then names only the bays left hanging.
 - **Dig basement** (the building card): a storey under the ground floor with every bay of it, walled round, and a
   straight stair up placed where every floor stays walkable; then the Basement level is in hand. The ground is cut round
   it by the structure's ground step (docs/STRUCTURE_DESIGNER.md section 14). A basement's outer walls take doors, never

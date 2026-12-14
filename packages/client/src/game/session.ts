@@ -43,6 +43,8 @@ import {
   TINY_SIZE,
   FX_JACKPOT,
   FX_PROTECTED,
+  STATUS_FROZEN,
+  HARPOON_PULL_MAX_SECONDS,
   type MatchAward,
   type GameEvent,
   rouletteOn,
@@ -179,7 +181,7 @@ import {
   DEFAULT_LOOK,
   raisableShield,
 } from '@tiletrigger/shared';
-import { LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
+import { type RoundWinWhy, LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
 import { targetReadout } from './targetReadout.ts';
 import { MapVoteHud } from './mapVoteHud.ts';
 import { myParty } from './party.ts';
@@ -200,7 +202,7 @@ import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape,
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
-import { onPadPress, setFirstPad } from '../inputMode.ts';
+import { hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
@@ -256,6 +258,7 @@ import { currentAccount } from '../account.ts';
 import { sendPlayReport } from '../communityMaps.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
+import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
 import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
 
 import { TouchControls, type TouchContext } from './touchControls.ts';
@@ -573,6 +576,8 @@ export class GameSession {
   private scores: ScoreEntry[] = [];
   private serverStats: ServerStats | null = null;
   private winner: string | null = null;
+  /** What broke the tie, when a tie-break decided the match (round_end `why`). */
+  private winWhy: RoundWinWhy | null = null;
   /** Last known health fraction of every player and NPC, for the target bar. */
   private readonly hp = new Map<number, number>();
   private rules: MatchRules | null = null;
@@ -768,6 +773,8 @@ export class GameSession {
   private readonly pings = new PingBoard();
   private seat: [number, number, number] | [number, number, number, number] | null = null;
   private localStatus = 0;
+  /** Harpoon lines drawn now (the `reel` event), by the one reeled in: each takes its rope away. */
+  private readonly reels = new Map<number, () => void>();
   /** Your worn shield's health left (whole percent, your snapshot's `sw`; undefined: whole or none): the bar and its wear. */
   private localShieldLeft: number | undefined;
   private lastWeapon = 0;
@@ -1351,9 +1358,9 @@ export class GameSession {
     const padDead = $('pad-dead') as HTMLInputElement;
     const padDeadVal = $('pad-dead-val');
     const invert = $('mouse-invert') as HTMLInputElement;
-    const assist = $('aim-assist') as HTMLInputElement;
+    const assist = $('aim-assist') as HTMLSelectElement;
+    const assistLabel = $('aim-assist-label');
     const showMouse = () => {
-      assist.checked = this.input.mouse.aimAssist;
       sens.value = String(this.input.mouse.sensitivity);
       sensVal.textContent = `${this.input.mouse.sensitivity.toFixed(1)}×`;
       zoomSens.value = String(this.input.mouse.zoomSensitivity);
@@ -1368,7 +1375,7 @@ export class GameSession {
     };
     showMouse();
     const mouseChanged = () => {
-      this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: assist.checked };
+      this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: this.input.mouse.aimAssist };
       saveMousePrefs(this.input.mouse);
       showMouse();
     };
@@ -1376,7 +1383,28 @@ export class GameSession {
     zoomSens.addEventListener('input', mouseChanged, { signal });
     for (const r of [padLook, padZoom, padDead]) r.addEventListener('input', mouseChanged, { signal });
     invert.addEventListener('change', mouseChanged, { signal });
-    assist.addEventListener('change', mouseChanged, { signal });
+    // Aim assist is each player's own (split screen: the menu shows and changes the one who paused it).
+    this.showAssist = () => {
+      const by = this.pauser();
+      assist.value = (by?.seat.input ?? this.input).mouse.aimAssist;
+      assistLabel.textContent = this.others.length ? `Aim assist (${seatName(this.pausedBy)})` : 'Aim assist';
+    };
+    this.showAssist();
+    assist.addEventListener(
+      'change',
+      () => {
+        const choice = aimAssistChoice(assist.value);
+        const by = this.pauser();
+        if (by) {
+          by.seat.input.mouse = { ...by.seat.input.mouse, aimAssist: choice };
+          saveSeatAimAssist(by.index, choice);
+        } else {
+          this.input.mouse = { ...this.input.mouse, aimAssist: choice };
+          saveMousePrefs(this.input.mouse);
+        }
+      },
+      { signal },
+    );
     // The player's own blood switch; the map sets the colour and amount.
     // The performance overlay, and the report to paste when the game runs slowly.
     const perfBox = $('perf-overlay') as HTMLInputElement;
@@ -1692,17 +1720,21 @@ export class GameSession {
   private swayShown = { x: 0, y: 0 };
 
   /**
-   * Aim assist (an option, for touchpads and controllers): when an enemy is
-   * close to the crosshair and in plain sight, the sights drift onto them, a
-   * little faster the closer they already are. Never through walls.
+   * Aim assist (Options → Controls, the player's strength; the host's rule caps it: game/aimAssist.ts): when an enemy
+   * is close to the crosshair and in plain sight, the sights drift onto them, a little faster the closer they already
+   * are; while the crosshair is on one, a controller's stick turns slower (never the mouse). Never through walls.
+   * For any seat on this screen (`input`, `slot`: the first player's, or a split-screen seat's: SeatHost.aimAssist).
    */
-  private aimAssist(eye: Vec3, dt: number, now: number): void {
-    const mine = this.hud.team(this.slot)?.id;
+  private aimAssist(input: InputState, slot: number, eye: Vec3, dt: number, now: number): void {
+    const level = aimAssistIn(input.mouse.aimAssist, input.padOnly || hintMode() === 'pad', this.rules?.aimAssist);
+    input.padSlow = 1;
+    if (level === 'off') return;
+    const mine = this.hud.team(slot)?.id;
     const coop = this.allied;
-    const cone = 0.12;
-    let best: { dy: number; dp: number; score: number } | null = null;
+    const cone = ASSIST_CONE;
+    let best: { dy: number; dp: number; score: number; dist: number } | null = null;
     for (const p of this.interp.sample(now)) {
-      if (!p.alive || p.slot === this.slot || p.slot >= HOSTAGE_SLOT_BASE) continue;
+      if (!p.alive || p.slot === slot || p.slot >= HOSTAGE_SLOT_BASE) continue;
       const npc = p.slot >= NPC_ID_BASE;
       if (!npc && (coop || (mine && this.hud.team(p.slot)?.id === mine))) continue;
       const chest = { x: p.x - eye.x, y: p.y + ((p.stance ?? 0) === 2 ? 0.3 : (p.stance ?? 0) === 1 ? 0.8 : 1.25) - eye.y, z: p.z - eye.z };
@@ -1710,19 +1742,21 @@ export class GameSession {
       if (dist < 1 || dist > 80) continue;
       const yaw = Math.atan2(chest.x, chest.z);
       const pitch = Math.asin(chest.y / dist);
-      const dy = Math.atan2(Math.sin(yaw - this.input.yaw), Math.cos(yaw - this.input.yaw));
-      const dp = pitch - this.input.pitch;
+      const dy = Math.atan2(Math.sin(yaw - input.yaw), Math.cos(yaw - input.yaw));
+      const dp = pitch - input.pitch;
       const off = Math.hypot(dy, dp);
       if (off > cone || (best && off >= best.score)) continue;
       const dir = { x: chest.x / dist, y: chest.y / dist, z: chest.z / dist };
       const wall = this.view.raycastLevel(eye, dir, dist);
       if (wall && wall.dist < dist - 0.5) continue;
-      best = { dy, dp, score: off };
+      best = { dy, dp, score: off, dist };
     }
     if (!best) return;
-    const pull = Math.min(1, dt * (2 + 4 * (1 - best.score / cone)));
-    this.input.yaw += best.dy * pull;
-    this.input.pitch += best.dp * pull;
+    const pull = aimAssistPull(dt, best.score, cone, level);
+    input.yaw += best.dy * pull;
+    input.pitch += best.dp * pull;
+    // On the target: the stick slows for the next frame's turn.
+    if (best.score <= onTargetCone(best.dist)) input.padSlow = stickSlowdown(level);
   }
 
   /** The ranges' weapon picker (rangePicker.ts, its own chunk: loaded with the first opening), and the last pick and when. */
@@ -1839,6 +1873,7 @@ export class GameSession {
       this.pausedBy = this.pauseAsk && (performance.now() - this.pauseAsk.at < 1500 || this.frameNo - this.pauseAsk.frame <= 2) ? this.pauseAsk.seat : 0;
       this.pauseAsk = null;
       $('pause-heading').textContent = this.others.length ? `Paused by ${seatName(this.pausedBy)}` : 'Paused';
+      this.showAssist();
       for (const n of document.querySelectorAll('#pause .pause-refused')) n.remove();
       this.pauseMenu.opening();
       this.drawPause(true);
@@ -2998,7 +3033,8 @@ export class GameSession {
         this.sfx.lookOf = (slot) => this.looks.get(slot);
         this.sfx.myPos = () => this.local?.state.pos;
         this.sfx.topScorer = () => topScorer(this.scores, this.slot);
-        this.sfx.bombAttackers = () => (msg.rules.mode === 'core.bomb' ? (this.teamIds?.[0] ?? null) : null);
+        // (The attacking team this round: the first, the second once the sides swap at half: ModeHud.attackTeam.)
+        this.sfx.bombAttackers = () => (msg.rules.mode === 'core.bomb' ? (this.modeHud?.attackTeam ?? this.teamIds?.[0] ?? null) : null);
         this.hud.minimap.setMap(loaded.map);
         this.minimapMap = loaded.map;
         for (const o of this.others) o.seat.hud.minimap.setMap(loaded.map);
@@ -3068,9 +3104,10 @@ export class GameSession {
         for (const o of this.others) o.setModeHud(this.modeHud?.forSeat(o.seat.hud, () => o.slot) ?? null);
         // The end-of-match awards and the revenge and nemesis callouts (every mode: awardsHud.ts).
         this.awardsHud?.dispose();
-        this.awardsHud = new AwardsHud(this.hud, () => this.slot, () => this.squadHud.current?.id ?? null);
+        this.hud.localSlots = () => [this.slot, ...this.others.map((o) => o.slot)].filter((s) => s >= 0);
+        this.awardsHud = new AwardsHud(this.hud, () => this.slot, () => this.squadHud.current?.id ?? null, () => [this.slot, ...this.others.map((o) => o.slot)].filter((s) => s >= 0), this.opts.portraitOf);
         this.progressScreen?.dispose();
-        this.progressScreen = this.opts.career ? new ProgressScreen(document.getElementById('hud') ?? document.body) : null;
+        this.progressScreen = this.opts.career ? new ProgressScreen(document.getElementById('hud') ?? document.body, this.opts.portraitOf) : null;
         this.progress = null;
         this.lastWaves = null;
         // Your career's count of this match and your profile card (a few counters; the card is drawn only with the board).
@@ -3511,6 +3548,26 @@ export class GameSession {
             }
           } else if (ev.e === 'knock') {
             if (ev.s === this.slot) this.hud.hit();
+          } else if (ev.e === 'reel') {
+            // A harpoon's line (the Harpoon Bolter's pull, shared sim/reel.ts), drawn as the Grapple Hook's rope: from
+            // the shooter's muzzle to the one reeled in, following both, gone when the reel ends.
+            this.reels.get(ev.t)?.();
+            this.reels.delete(ev.t);
+            if (ev.on === 1) {
+              const s = ev.s;
+              const t = ev.t;
+              const body = (slot: number) => (slot === this.slot && this.local ? { x: this.local.state.pos.x, y: this.local.state.pos.y + 1.1, z: this.local.state.pos.z } : this.view.chestOf(slot));
+              const muzzle = this.view.muzzleAnchor({ local: s === this.slot, slot: s });
+              // (No gun drawn to leave from: their chest.)
+              const from = () => muzzle?.() ?? body(s);
+              const to = () => body(t);
+              const at = from();
+              if (at && to()) {
+                const color = CORE_WEAPONS['core.harpoon_bolter']?.view.tracer ?? '#e8e2d0';
+                // (Its end is the `reel` event's `on` 0; the time is only a cap, long enough for a page drawing slowly.)
+                this.reels.set(t, this.view.addRope(from, at, to, color, 0.035, HARPOON_PULL_MAX_SECONDS * 4000));
+              }
+            }
           } else if (ev.e === 'arc') {
             // An arc sentry's arc is drawn in its own colour.
             const glow = ev.m !== undefined ? this.mounts?.mounts.get(ev.m)?.def.glow : undefined;
@@ -3609,6 +3666,7 @@ export class GameSession {
             this.hud.nextMap = ev.up ? nextMapLine(ev.up.map, ev.up.mode) : '';
             this.winner = ev.team !== undefined ? (this.hud.teamById(ev.team)?.name ?? null) : ev.winner === null ? null : this.hud.name(ev.winner);
             this.outcome = ev.outcome ?? null;
+            this.winWhy = ev.why ?? null;
             // Your career: this match, summed in (not while spectating; a match you were in under half a minute doesn't count).
             const summary = this.careerTally?.finish(ev, this.rules?.mode ?? 'core.deathmatch', this.hud.team(this.slot)?.id ?? null, performance.now(), this.map?.metadata.name ?? '');
             if (summary && !this.spectator) {
@@ -3635,6 +3693,7 @@ export class GameSession {
           } else if (ev.e === 'round_start') {
             this.careerTally?.reset(performance.now());
             this.outcome = null;
+            this.winWhy = null;
             this.hud.nextMap = '';
             // A new round: any vote is over (the match replayed).
             if (this.voteHud?.open) this.voteMessage(null);
@@ -3856,6 +3915,8 @@ export class GameSession {
   /** Frames drawn (the pause's asker is told by frames as well as by the clock: a slow frame must not lose it). */
   private frameNo = 0;
   private pausedBy = 0;
+  /** The pause menu's Aim assist row, for whoever paused (set as the pause menu is wired). */
+  private showAssist: () => void = () => {};
   private boardUntil = 0;
 
   /** The match's goal and the Tab board join the loading screen (once). */
@@ -4172,6 +4233,7 @@ export class GameSession {
       phase: () => this.phase,
       timeLeft: () => this.timeLeft,
       winner: () => this.winner,
+      winWhy: () => this.winWhy,
       rules: () => this.rules,
       scores: () => this.scores,
       allied: () => this.allied,
@@ -4189,6 +4251,7 @@ export class GameSession {
       freeBounds: () => this.freeBounds,
       muted: (slot) => this.mutes.has(this.hud.rosterOf(slot)?.name),
       health: (slot) => this.hp.get(slot),
+      aimAssist: (input, slot, eye, dt, now) => this.aimAssist(input, slot, eye, dt, now),
       sounds: (slot, head) => this.sfx.seat(slot, head),
       frameTime: () => this.frameEwma,
       spectateRule: (pureSpectator) => {
@@ -5110,7 +5173,8 @@ export class GameSession {
       const picks = out ? this.input.takeSpectate() : { step: 0, toggle: false, used: false };
       let watched = picks.used || picks.step !== 0 || picks.toggle;
       this.input.frame(dt);
-      if (this.input.mouse.aimAssist && local.alive && !this.seat) this.aimAssist(local.eye, dt, now);
+      if (local.alive && !this.seat) this.aimAssist(this.input, this.slot, local.eye, dt, now);
+      else this.input.padSlow = 1;
       this.acc += dt;
       let moving = false;
       const viewTick = Math.round(this.interp.renderTick(now));
@@ -5394,7 +5458,7 @@ export class GameSession {
       this.hud.setStatusLines(this.classStatusLines());
       this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, this.streakLabel(), local.power);
       // A spectator isn't waiting to respawn: no "Respawning…".
-      this.hud.setStatus(this.phase, this.timeLeft, local.alive || this.spectator, this.winner, this.outcome);
+      this.hud.setStatus(this.phase, this.timeLeft, local.alive || this.spectator, this.winner, this.outcome, this.winWhy);
       this.rouletteHud?.frame(now);
       this.updateScenarioHud(local, now);
       this.coachFrame(local, now, dt, ride, !!ride && seatDef?.role === 'driver' && ride.def.kind === 'vehicle');
@@ -5447,7 +5511,12 @@ export class GameSession {
       if (!local) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret(), this.seatTurrets());
     }
     this.hud.setStatusTint(statusColor(this.local?.alive ? this.localStatus : 0));
-    this.hud.setFrost(!!this.local?.alive && !!this.local.iced, reduceFlashing());
+    // Frozen solid by chill (a Frost-Bore's solid hit, a full chill bar; shared sim/frost.ts): the look held, and the
+    // same gentle frost over the view as in a freeze blast's ice (eased in and out, calmer with Reduce flashing).
+    // Held in a freeze blast's ice, the look is held too (owner, 2026-12-13).
+    const solid = !!this.local?.alive && !this.seat && (!!this.local.iced || (this.localStatus & STATUS_FROZEN) !== 0);
+    this.input.lookHeld = solid;
+    this.hud.setFrost(solid, reduceFlashing());
     this.hud.tickHurt();
     this.hud.tickHeavy();
     const poses = this.interp.sample(now);

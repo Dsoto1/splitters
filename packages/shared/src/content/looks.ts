@@ -681,13 +681,21 @@ export const PICKABLE_LOOKS: readonly CharacterLook[] = pickableLooks(CORE_LOOKS
 
 /**
  * The sim's fixed default look (a combatant before it picks, the tests' standard body): Cal, a kept look (Linktifa's
- * body was the default until it retired, 2026-11-24). A new player's first look is random instead
+ * body was the default until it retired, 2026-11-24). A new player's first look is a random starter instead
  * (`randomFirstLook`, drawn by the front end); an unknown id still falls back to the roster's first pickable look.
  */
 export const DEFAULT_LOOK = DEFAULT_LOOK_ID;
 
-/** A random pickable look for a new player with no saved pick (`roll` in [0, 1): Math.random(), or a fixed value). */
-export const randomFirstLook = (roll: number): string => PICKABLE_LOOKS[Math.min(PICKABLE_LOOKS.length - 1, Math.floor(roll * PICKABLE_LOOKS.length))]!.id;
+/** A random starter look (STARTER_LOOKS) for a new player with no saved pick (`roll` in [0, 1): Math.random(), or a fixed value). */
+export const randomFirstLook = (roll: number): string => STARTER_LOOKS[Math.min(STARTER_LOOKS.length - 1, Math.floor(roll * STARTER_LOOKS.length))]!;
+
+/**
+ * The characters a new player has from the start (owner, 2026-12-13: "a good portion if not ALL character and weapons
+ * should be locked for new players"; net/unlocks.ts): the default look and the first of the Chrono Crew (the story's
+ * team), STARTER_LOOK_COUNT in all. Every other character is earned (net/unlocks.ts's ladder).
+ */
+export const STARTER_LOOK_COUNT = 4;
+export const STARTER_LOOKS: readonly string[] = [DEFAULT_LOOK_ID, ...PICKABLE_LOOKS.filter((l) => l.collection === 'chrono' && l.id !== DEFAULT_LOOK_ID).map((l) => l.id)].slice(0, STARTER_LOOK_COUNT);
 
 /** The shared parts of a male modular body (Linktifa's outfit): for tests and tools that build a part-made look. */
 export const MODULAR_PARTS_MALE: readonly string[] = ranger('m');

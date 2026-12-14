@@ -1,0 +1,47 @@
+{
+  "id": "core.dragon_pistol",
+  "code": 90,
+  "displayName": "Dragon Pistol",
+  "category": "pistol",
+  "kind": "hitscan",
+  "slot": 2,
+  "family": "pistol",
+  "fireMode": "semi",
+  "damage": 34,
+  "spread": 0.0025,
+  "fireIntervalTicks": 16,
+  "range": 110,
+  "magazine": 6,
+  "reserveMax": 48,
+  "pickupAmmo": 12,
+  "reloadTicks": 80,
+  "reload": { "type": "magazine", "tactical": 62, "empty": 80, "out": 0.3, "in": 0.65 },
+  "raiseTicks": 11,
+  "ammo": "light",
+  "kick": { "pitch": [0.03], "visual": 0.8 },
+  "botDesirability": 0.4,
+  "botRange": [2, 25],
+  "view": {
+    "model": "guns/dragon_pistol.glb",
+    "held": { "medium": "guns/dragon_pistol.medium.glb", "high": "guns/dragon_pistol.high.glb" },
+    "fallback": "weapons/pistol.glb",
+    "viewOffset": [0.2, -0.18, 0.46],
+    "tracer": "#ffcf7a",
+    "hold": {
+      "style": "pistol",
+      "grip": [0, -0.03, -0.15],
+      "support": [-0.02, -0.04, -0.14],
+      "rake": 27,
+      "trigger": [0, -0.005, -0.08],
+      "strap": [0, -0.02, -0.11],
+      "web": [0, 0.03, -0.155]
+    },
+    "muzzleAt": [0, 0.05, 0.21],
+    "sound": "fire.pistol.c"
+  },
+  "notes": {
+    "description": "A heavy bronze sidearm: three body hits kill, a shot every quarter second, six in the magazine.",
+    "model": "The owner's own Asian Dynasty Bronze Dragon Pistol (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit pistol's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the pistol family's rules (docs/WEAPONS_INTAKE_1127.md #45); the hard-hitting sidearm: 34 a round (three to a body, two with a head hit) where the Pistol needs five, 0.27 s between shots, six rounds, more kick."
+  }
+}
