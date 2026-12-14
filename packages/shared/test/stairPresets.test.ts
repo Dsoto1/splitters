@@ -63,7 +63,8 @@ describe('stair tiles as parts presets', () => {
       expect(ids).toContain(t);
       expect(isCoveredTile(coreCatalog.get(t))).toBe(true);
     }
-    for (const t of [...TWINS, 'core.tower', 'core.scaffold_bay', 'core.cavea', 'core.cavea_vomitorium', 'core.pit', 'core.drop']) expect(ids).not.toContain(t);
+    // (The Watchtower became a preset with the Deck and Steps parts: decks.test.ts.)
+    for (const t of [...TWINS, 'core.scaffold_bay', 'core.cavea', 'core.cavea_vomitorium', 'core.pit', 'core.drop']) expect(ids).not.toContain(t);
   });
 
   it('a placed Stairwell with an option on converts: Open under is the stair with open treads; Below ground the stair a level down, the ground over it cut', () => {
