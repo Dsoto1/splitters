@@ -1,4 +1,4 @@
-import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera, type RoundWinWhy } from '@tiletrigger/shared';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { CRASH_REACH, blastReach, blastShake, crashShake } from './cameraShake.ts';
 import { OwnRounds } from './ownRounds.ts';
@@ -17,6 +17,7 @@ import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { Hud } from './hud.ts';
 import { InputState } from './input.ts';
 import { loadSeatStickPrefs } from './mousePrefs.ts';
+import { loadSeatAimAssist } from './aimAssist.ts';
 import { zoomLookScale } from './lookFilter.ts';
 import { gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import type { SeatSounds } from './sessionAudio.ts';
@@ -52,6 +53,8 @@ export interface SeatHost {
   phase(): MatchPhase;
   timeLeft(): number;
   winner(): string | null;
+  /** What broke the tie, when a tie-break decided the match. */
+  winWhy?(): RoundWinWhy | null;
   rules(): MatchRules | null;
   scores(): ScoreEntry[];
   allied(): boolean;
@@ -86,6 +89,8 @@ export interface SeatHost {
   sizeOf(slot: number): number;
   /** Their own Sound captions, in their view's HUD, measured from them (soundCaptions.ts). */
   captions(box: HTMLElement, who: CaptionEar): SoundCaptions;
+  /** Aim assist for this seat (session.ts aimAssist): its own strength, the host's rule, its pull and stick slowdown. */
+  aimAssist(input: InputState, slot: number, eye: Vec3, dt: number, now: number): void;
   /**
    * This seat's own sounds (sessionAudio.ts SessionAudio.seat: their gun, steps, reloads and hits play centred, as the
    * first player's do), and the smoothed frame time their shots' sounds are spaced by (triggerLatch.ts shotDelay).
@@ -214,6 +219,8 @@ export class SeatPlayer {
     input.padChoice = pad;
     // Their own stick settings (look speeds, dead zone, invert: docs/SPLIT_SCREEN.md, section 9), not the first player's.
     input.mouse = { ...input.mouse, ...loadSeatStickPrefs(index, input.mouse) };
+    // Their own aim assist (one may play with the keyboard, the other with a controller: owner, 2026-12-13).
+    input.mouse = { ...input.mouse, aimAssist: loadSeatAimAssist(index) };
     this.seat.input = input;
     this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
     this.sounds = host.sounds(() => this.seat.slot, () => this.seat.local?.eye);
@@ -735,6 +742,8 @@ export class SeatPlayer {
     this.updateSayWheels(local, out);
     const picks = out ? input.takeSpectate() : null;
     input.frame(dt);
+    if (local.alive && !out && !this.ride) host.aimAssist(input, this.slot, local.eye, dt, now);
+    else input.padSlow = 1;
     this.acc = Math.min(this.acc + dt, 0.25);
     let moving = false;
     // (Where they sat as these inputs are read: the last snapshot's word.)
@@ -909,7 +918,7 @@ export class SeatPlayer {
     const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
     hud.setThrowable(local.throwable, local.alive);
-    hud.setStatus(phase, host.timeLeft(), local.alive, host.winner(), null);
+    hud.setStatus(phase, host.timeLeft(), local.alive, host.winner(), null, host.winWhy?.() ?? null);
     hud.setTeamScore(host.scores(), this.slot, host.rules()?.scoreLimit ?? 0, host.allied());
     hud.tickHurt();
     const classes = host.classesOn();

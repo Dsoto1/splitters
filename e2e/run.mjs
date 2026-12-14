@@ -511,8 +511,9 @@ async function editorFlow(browser) {
   d = await doc();
   check(d.entities.some((e) => e.kind === 'pickup' && e.item === 'core.health_small'), 'places a pickup');
   // A weapon pickup set to "Random from category: Snipers" in the inspector (it shows a sniper here).
-  // Every weapon of the sniper category (content/weapons/*.json `category: sniper`; the 11-18 intake added the Crossbow and Lever-Action).
-  const SNIPERS = ['core.weapon_sniper', 'core.weapon_marksman', 'core.weapon_railgun', 'core.weapon_crossbow', 'core.weapon_lever_action'];
+  // Every weapon of the sniper category (content/weapons/*.json `category: sniper`; the 11-18 intake added the Crossbow and Lever-Action,
+  // the other sixteen new guns of 12-13 the Hunting Rifle, Vector SSG, Anti-Materiel Rifle, Scorpio and Harpoon Bolter).
+  const SNIPERS = ['core.weapon_sniper', 'core.weapon_marksman', 'core.weapon_railgun', 'core.weapon_crossbow', 'core.weapon_lever_action', 'core.weapon_hunting_rifle', 'core.weapon_vector_ssg', 'core.weapon_anti_materiel', 'core.weapon_scorpio_carbine', 'core.weapon_harpoon_bolter'];
   await clickTool(page, '[data-tool="pickup:core.weapon_rifle"]');
   await clickWorld(-3, 1);
   await page.waitForSelector('#ed-pickup-weapon', { timeout: T(10000) });
@@ -9827,6 +9828,14 @@ async function offlineFlow(browser) {
   await page.click('.opt-row:has-text("Invert look") .switch');
   check(await page.evaluate(() => Object.values(localStorage).some((v) => /"invertY":true/.test(v))), 'the Invert look switch saves');
   await page.click('.opt-row:has-text("Invert look") .switch');
+  // Aim assist strength (game/aimAssist.ts): Auto at first (Standard on a controller, Off with a mouse); a level saves.
+  const assistDefault = await page.$eval('#opt-aim-assist', (s) => s.value);
+  await page.selectOption('#opt-aim-assist', 'high');
+  await page.$eval('#opt-aim-assist', (s) => s.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: `${ARTIFACTS}/options-aim-assist.png` });
+  const assistSaved = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.mouse') ?? '{}').aimAssist);
+  await page.selectOption('#opt-aim-assist', 'auto');
+  check(assistDefault === 'auto' && assistSaved === 'high', `Controls: Aim assist is Auto at first and its strength saves (${assistDefault} → ${assistSaved})`);
   // Accessibility → Reduce flashing (game/reduceFlashing.ts): on for a first visit, and the switch saves.
   await page.click('.opt-nav [data-tab="accessibility"]');
   const calmDefault = await page.$eval('#opt-reduce-flashing', (b) => b.checked);
@@ -22167,6 +22176,50 @@ async function splitscreen6Flow(browser) {
  * with their look, about where they stand, and is left out while they duck behind it; the first player, looking on,
  * sees it on its tripod all the while.
  */
+/**
+ * Lamps in a split view (docs/SPLIT_SCREEN.md, "Lamps in a split view"; the owner's dark band in the top player's view
+ * on St. Jasper's, 2026-12-13, flashing as they looked up and down). Babylon's clustered lamps read the wrong tiles and
+ * layers of their lamp mask in a view that isn't the whole canvas: lamps lit the wrong blocks of the walls, and most of
+ * a view's lamp light could go. Halcyon Station (some 40 lamps: two layers of the mask), the bots held, only the lamps
+ * lighting (turned up, the sun and sky light off), the first player put where the second stands: both views see the
+ * same rooms from the same eye, in four directions, and each half of the screen must be as bright as the other.
+ */
+async function splitlampsFlow(browser) {
+  const { context, page, errs, put, look } = await splitRide(browser, 'halcyon_station');
+  const frames = (n) => page.evaluate((n) => new Promise((r) => { let i = 0; const f = () => (++i > n ? r() : requestAnimationFrame(f)); f(); }), n);
+  const lamps = await page.evaluate(() => {
+    const lights = window.__cs.view.scene.lights;
+    const c = lights.find((l) => l.getClassName?.() === 'ClusteredLightContainer');
+    if (!c) return null;
+    for (const l of c.lights) l.intensity *= 8;
+    for (const l of lights) if (l !== c && !c.lights.includes(l)) l.setEnabled(false);
+    return { lamps: c.lights.length, layers: c._tileMaskBatches };
+  });
+  const at = await page.evaluate(() => { const p = window.__couch.seats[0].seat.local.state.pos; return [p.x, p.y, p.z]; });
+  await put(null, at);
+  const { PNG } = await import('pngjs');
+  const halves = [];
+  for (const yaw of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+    await look(0, yaw, 0);
+    await look(1, yaw, 0);
+    await frames(8);
+    const png = PNG.sync.read(await page.screenshot());
+    const mean = (y0, y1) => {
+      let sum = 0;
+      for (let y = y0; y < y1; y++) for (let x = 0; x < png.width; x++) { const i = (y * png.width + x) * 4; sum += png.data[i] + png.data[i + 1] + png.data[i + 2]; }
+      return sum / ((y1 - y0) * png.width * 3);
+    };
+    const h = png.height / 2;
+    halves.push({ yaw: +yaw.toFixed(2), top: +mean(0, h).toFixed(1), bottom: +mean(h, png.height).toFixed(1) });
+  }
+  const eye = await page.evaluate(() => window.__cs.view.seats.map((s) => s.camera).map((c) => c?.globalPosition.asArray().map((v) => +v.toFixed(2)) ?? null));
+  check(!!lamps && lamps.lamps >= 20 && lamps.layers >= 2, `Halcyon Station's lamps are clustered, more than one layer of the lamp mask (${JSON.stringify({ lamps, eye })})`);
+  check(halves.some((v) => Math.max(v.top, v.bottom) > 25), `the lamps light the rooms the players look at (${JSON.stringify(halves)})`);
+  check(halves.every((v) => Math.abs(v.top - v.bottom) <= 4 + 0.12 * Math.max(v.top, v.bottom)), `from the same eye, the top and bottom views are lit alike by the lamps in every direction (screen brightness of each half, 0-255: ${JSON.stringify(halves)})`);
+  check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+
 async function splitscreen7Flow(browser) {
   const pics = process.env.SPLIT_PICS;
   const { context, page, errs, second, tap, hold, put, look, prompted, noted, until, state, view2, mount, empty, beside } = await splitRide(browser, 'iron_compound');
@@ -23585,7 +23638,9 @@ async function gracefulEnd(page, end) {
  * have them off). A guest 25 XP short of level 3: Match Setup shows Pantry Raid as a locked card saying "Reach level
  * 3", the Armory the Acid Blaster as a padlocked silhouette that can't go to the range, Character Select Kris
  * Kringleton with "Reach level 4" and no Choose. A Quick Play match takes them to level 3: the post-match screen's
- * Unlocked row brings in Pantry Raid and the Acid Blaster as cards, calmly; afterwards both pickers have them open,
+ * Unlocked row (above the match's numbers) brings in Pantry Raid, the Acid Blaster and level 3's drip character
+ * and first-of-its-class gun as cards with their pictures, calmly, and the Next line shows level 4's rewards and the XP to go
+ * and the nearest challenges with their counts; afterwards both pickers have them open,
  * and Kris Kringleton is still locked. The post-match screen with its cards fits a phone both ways, and so does a
  * locked card in Character Select. UNLOCKS_PICS=<dir>: pictures.
  */
@@ -23680,10 +23735,24 @@ async function unlocksFlow(browser) {
     const row = await page.waitForFunction(() => {
       const el = document.getElementById('match-progress');
       if (!el || el.hidden || el.dataset.done !== '1') return null;
-      return { cards: [...el.querySelectorAll('.mp-unlock')].map((c) => ({ key: c.dataset.key, text: c.textContent, shown: c.classList.contains('shown') })), calm: el.classList.contains('calm-cards'), ease: parseFloat(getComputedStyle(el.querySelector('.mp-unlock') ?? el).transitionDuration), level: el.querySelector('.mp-lvl')?.textContent };
+      // Each card's picture (owner, 2026-12-13: a picture with every unlock): a loaded image, a mode's icon or a tile's sprite.
+      const pic = (c) => {
+        const b = c.querySelector('.up-pic');
+        const img = b?.querySelector('img');
+        return img ? img.complete && img.naturalWidth > 0 : !!b?.querySelector('svg, .spr');
+      };
+      const cards = [...el.querySelectorAll('.mp-unlock')].map((c) => ({ key: c.dataset.key, kind: c.querySelector('small')?.textContent, name: c.querySelector('b')?.textContent, shown: c.classList.contains('shown'), pic: pic(c) }));
+      // (Pictures still loading: wait for them.)
+      if (cards.some((c) => !c.pic)) return null;
+      const next = el.querySelector('.mp-next');
+      return { cards, calm: el.classList.contains('calm-cards'), ease: parseFloat(getComputedStyle(el.querySelector('.mp-unlock') ?? el).transitionDuration), level: el.querySelector('.mp-lvl')?.textContent, next: next && !next.hidden ? { text: next.querySelector('.mp-next-row.level')?.textContent ?? '', pics: next.querySelectorAll('.mp-next-row.level .up-pic').length, goals: [...next.querySelectorAll('.mp-next-row.challenge')].map((r) => ({ text: r.textContent, pics: r.querySelectorAll('.up-pic').length })) } : null, cardsBeforeStats: !!el.querySelector('.mp-unlocks ~ .mp-stats') };
     }, null, { timeout: T(40000) }).then((h) => h.jsonValue(), () => null);
-    const keys = row?.cards.map((c) => c.key).join() ?? '';
-    check(!!row && row.level === 'Level 3' && keys === 'map:pantry_raid,weapon:core.bubble_blaster' && row.cards.every((c) => c.shown) && /New map\s*Pantry Raid/.test(row.cards[0].text), `the post-match screen's Unlocked row: Pantry Raid and the Acid Blaster as cards (${JSON.stringify(row)})`);
+    const keys = row?.cards.map((c) => c.key) ?? [];
+    // Level 3: Pantry Raid and the Acid Blaster (placed by hand), then the level drip's character and a weapon class's first gun (shared net/unlocks.ts).
+    check(!!row && row.level === 'Level 3' && keys.slice(0, 2).join() === 'map:pantry_raid,weapon:core.bubble_blaster' && keys.length === 4 && keys.slice(2).map((k) => k.split(':')[0]).join() === 'character,weapon' && row.cards.every((c) => c.shown && c.pic) && row.cards[0].kind === 'New map' && row.cards[0].name === 'Pantry Raid' && row.cardsBeforeStats, `the post-match screen's Unlocked row, above the match's numbers: Pantry Raid, the Acid Blaster and the ladder's level-3 character and weapon as cards, each with its picture (${JSON.stringify(row)})`);
+    check(!!row?.next && /Level 4/.test(row.next.text) && /XP to go/.test(row.next.text) && row.next.pics >= 3, `the next unlock: level 4's rewards with their pictures and the XP to go (${JSON.stringify(row?.next)})`);
+    // And the nearest challenges or milestones (owner, 2026-12-13: goals across every way to earn), each with its count and its rewards' pictures.
+    check(!!row?.next && row.next.goals.length >= 1 && row.next.goals.every((g) => /\d+ \/ \d+/.test(g.text) && g.pics >= 1), `the nearest goals: a challenge or milestone with its count and pictures (${JSON.stringify(row?.next?.goals)})`);
     check(!!row && row.calm && row.ease >= 1, `the cards come in calmly (Reduce flashing on by default: each eases in once over ${row?.ease} s)`);
     if (pics) await page.screenshot({ path: `${pics}/unlocks-postmatch-desktop.png` });
     for (const [w, h] of [[844, 390], [390, 844]]) {
@@ -27152,7 +27221,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

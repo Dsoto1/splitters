@@ -12,7 +12,7 @@ describe('scope feel (docs/GUNPLAY_SPEC.md §15, "Scope feel")', () => {
   });
 
   it("zoom steps: every gun's first step is its own zoom; the scope overlay's guns have a second on the wheel", () => {
-    const steps: Record<string, readonly number[]> = { 'core.sniper': [1, 0.45], 'core.railgun': [1, 0.45], 'core.marksman': [1, 0.45], 'core.battle_rifle': [1] };
+    const steps: Record<string, readonly number[]> = { 'core.sniper': [1, 0.45], 'core.railgun': [1, 0.45], 'core.marksman': [1, 0.45], 'core.battle_rifle': [1], 'core.vector_ssg': [1, 0.45], 'core.anti_materiel': [1, 0.45] };
     for (const def of Object.values(CORE_WEAPONS)) {
       expect(zoomSteps(def), def.id).toEqual(steps[def.id] ?? [1]);
       expect(zoomSteps(def)[0], def.id).toBe(1);

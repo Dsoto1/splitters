@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -1169,10 +1169,13 @@ class App {
                 : (m: MatchSummary, waves?: number, found: string[] = []) => {
                     // Your XP and level after the match (shared net/progression.ts): worked out from the career, before and with it;
                     // what it unlocked (net/unlocks.ts): earned with it (its level, challenges, prize bubbles found) and not before.
-                    const before = { career: myCareer().career, finds: myFinds().filter((f) => !found.includes(f)) };
+                    const before = { career: myCareer().career, finds: myFinds().filter((f) => !found.includes(f)), story: myUnlockProgress().story ?? [] };
                     recordMatch(m);
                     this.storyResult(m);
-                    return matchProgress(before.career, m, waves, unlocksActive() ? newUnlocks(before, myUnlockProgress()) : []);
+                    // (And the nearest goals: the next level's rewards and the XP to it, the challenges nearest done: the screen's "Next".)
+                    if (!unlocksActive()) return matchProgress(before.career, m, waves, []);
+                    const now = myUnlockProgress();
+                    return { ...matchProgress(before.career, m, waves, newUnlocks(before, now)), next: nextGoals(now) };
                   },
               finds: myFinds,
               find: addFind,

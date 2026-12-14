@@ -78,6 +78,14 @@ export class ModeHud {
     return new ModeHud(hud, this.view, this.map, this.teams, this.mode, slot, this);
   }
 
+  /**
+   * Bomb and Hostage Rescue: the attacking (rescuing) team this round: the first team, the second once the sides have
+   * swapped at half (ModeSnapshot.sd).
+   */
+  get attackTeam(): string | null {
+    return this.teams[this.md?.sd ?? 0]?.id ?? null;
+  }
+
   /** Breakthrough: is my team attacking this round? */
   private get attacking(): boolean {
     const bt = this.md?.bt;
@@ -165,11 +173,11 @@ export class ModeHud {
       if (ev.a === 'move') this.hud.showMessage('The hill has moved!', 2.5);
       else if (ev.team !== null) this.hud.showMessage(ev.team === mine ? 'Your team holds the hill' : `${this.teamName(ev.team)} hold the hill!`, 2);
     } else if (ev.e === 'hostage') {
-      const rescuer = mine === this.teams[0]?.id;
+      const rescuer = mine === this.attackTeam;
       const text = ev.a === 'rescue' ? (rescuer ? 'Hostage rescued!' : 'A hostage has been rescued!') : ev.a === 'follow' ? (ev.s === me ? 'The hostage follows you: take it to a rescue zone' : rescuer ? '' : 'A hostage is being taken!') : ev.s === null && rescuer ? 'A hostage was left behind' : '';
       if (text) this.hud.showMessage(text, 2.5);
     } else if (ev.e === 'bomb') {
-      const attacker = mine === this.teams[0]?.id;
+      const attacker = mine === this.attackTeam;
       const site = ev.i !== undefined ? this.siteLabel(ev.i) : '';
       const text =
         ev.a === 'plant'
@@ -190,6 +198,11 @@ export class ModeHud {
                   ? 'The bomb has been dropped!'
                   : '';
       if (text) this.hud.showMessage(text, 3);
+    } else if (ev.e === 'sides') {
+      // The sides swapped at half: what you do from now on (a line like the others: no sound, no flash).
+      const attack = ev.team === mine;
+      const what = this.mode === 'core.hostage' ? (attack ? 'rescuing the hostages' : 'guarding the hostages') : attack ? 'attacking' : 'defending';
+      if (mine) this.hud.showMessage(`Sides swap: you are now ${what}`, 4);
     } else if (ev.e === 'elim') {
       if (ev.a === 'start') this.hud.showMessage(`Round ${ev.round}: fight!`, 2);
       else this.hud.showMessage(ev.team === null ? `Round ${ev.round} drawn` : ev.team === mine ? `Your team wins round ${ev.round}!` : `${this.teamName(ev.team)} win round ${ev.round}`, 3);
@@ -299,10 +312,13 @@ export class ModeHud {
     if (md.el) {
       const [round, next, ...alive] = md.el;
       const counts = this.teams.map((t, i) => `<span style="color:${t.color}">${teamSymbolSvg(i)}${alive[i] ?? 0}</span>`).join(' v ');
-      parts.push(`<span class="ms" data-round="${round}" style="color:#f2f2f2"><em>Round ${round} · ${next ? `next round in ${next}s` : `${counts} standing`}</em></span>`);
+      // Bomb and Hostage: your side this round (it changes when the sides swap at half).
+      const sided = (this.mode === 'core.bomb' || this.mode === 'core.hostage') && mine;
+      const side = sided ? (mine === this.attackTeam ? (this.mode === 'core.hostage' ? 'Rescue' : 'Attack') : this.mode === 'core.hostage' ? 'Guard' : 'Defend') : '';
+      parts.push(`<span class="ms" data-round="${round}"${sided ? ` data-side="${mine === this.attackTeam ? 'attack' : 'defend'}"` : ''} style="color:#f2f2f2"><em>Round ${round}${side ? ` · ${side}` : ''} · ${next ? `next round in ${next}s` : `${counts} standing`}</em></span>`);
     }
     if (md.hg) {
-      const rescuer = mine === this.teams[0]?.id;
+      const rescuer = mine === this.attackTeam;
       const me = this.slot();
       const total = md.hg.length;
       const rescued = md.hg.filter((h) => h[4] === HOSTAGE_RESCUED).length;
@@ -318,7 +334,7 @@ export class ModeHud {
     }
     if (md.bm) {
       const [state, x, y, z, carrier, secs, progress, actor, site] = md.bm;
-      const attacker = mine === this.teams[0]?.id;
+      const attacker = mine === this.attackTeam;
       const me = this.slot();
       const at = { x, y, z };
       let word = '';
