@@ -23,6 +23,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import type { BoundingSphere } from '@babylonjs/core/Culling/boundingSphere';
 import type { Nullable } from '@babylonjs/core/types';
+import { perfOn } from './perfSwitches.ts';
 
 /** tan(half the default vertical field of view): view.ts DEFAULT_FOV, 1.35 rad. */
 const TAN_HALF_FOV = Math.tan(1.35 / 2);
@@ -37,18 +38,14 @@ export const PROP_LOD_HYSTERESIS = 0.15;
 
 /**
  * Split screen (docs/SPLIT_SCREEN.md, section 8, "What each view gives up": props' distances at 75 % with two views):
- * with more than one view, every copy changes to its lighter levels at this share of its usual distance. Opt-in for
- * now (`?splitreach=1`) while the owner looks at its pictures (docs/perf/2026-12-13-split-baseline.md, quick win 3).
+ * with more than one view, every copy changes to its lighter levels at this share of its usual distance. On by default
+ * since the owner saw its pictures (docs/perf/2026-12-13-split-baseline.md, quick win 3); `?perfoff=splitreach` turns it off.
  */
 export const SPLIT_REACH = 0.75;
 
-/** Whether the split-screen reach is asked for (`?splitreach=1`). */
+/** Whether the split-screen reach is on (`?perfoff=splitreach` turns it off). */
 export function splitReachOn(): boolean {
-  try {
-    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('splitreach') === '1';
-  } catch {
-    return false;
-  }
+  return perfOn('splitreach');
 }
 
 /** The share of their distances props keep their detail to now: 1, or SPLIT_REACH while split (setPropLodReach). */

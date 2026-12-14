@@ -84,9 +84,11 @@ describe('prop levels of detail by size on screen (owner, 2026-11-16: a shop she
   });
 });
 
-describe('props in a split screen keep their detail to SPLIT_REACH of the distance (opt-in, ?splitreach=1)', () => {
+describe('props in a split screen keep their detail to SPLIT_REACH of the distance (on by default; ?perfoff=splitreach turns it off)', () => {
   it('reads a copy as farther by 1 / reach while split, and as ever with one view', async () => {
-    const { SPLIT_REACH, pickPropLevel, reachDistance, setPropLodReach } = await import('../src/game/propLod.ts');
+    const { SPLIT_REACH, pickPropLevel, reachDistance, setPropLodReach, splitReachOn } = await import('../src/game/propLod.ts');
+    // On unless `?perfoff=splitreach`.
+    expect(splitReachOn()).toBe(true);
     const edges = [0, 20, 45];
     try {
       setPropLodReach(1);

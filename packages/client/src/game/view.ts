@@ -1755,7 +1755,7 @@ export class GameView {
     this.skyEffects.setCameras(cameras);
     // A split match starts the frame governor a little up (frameGovernor.ts startAt; one seat: unchanged).
     governor.startAt(n);
-    // Props' levels and plants' range at SPLIT_REACH while split, when asked (`?splitreach=1`; propLod.ts).
+    // Props' levels and plants' range at SPLIT_REACH while split (`?perfoff=splitreach`: as one view; propLod.ts).
     const reach = n > 1 && splitReachOn() ? SPLIT_REACH : 1;
     setPropLodReach(reach);
     this.foliage.setReach(reach);

@@ -1,12 +1,12 @@
 // Split-screen pictures and counts for a view change (docs/perf/2026-12-13-split-baseline.md, quick win 3): a two-player
-// match with nobody else in it (its one bot taken out), both players held at fixed places, each set of places drawn once without and once with
-// SHOTS_QUERY_B (default `splitreach=1`), the pictures saved side by side and each camera's draws, active meshes and
+// match with nobody else in it (its one bot taken out), both players held at fixed places, each set of places drawn once with
+// SHOTS_QUERY_A (default `perfoff=splitreach`: split reach off) and with SHOTS_QUERY_B (default nothing: on), the pictures saved side by side and each camera's draws, active meshes and
 // triangles counted on the same frames. The places come from the map file alone: the spawn nearest the middle, the
 // farthest one and the one between them, each looking at the middle (a long sightline) and back toward its own side.
 //
 //   pnpm build && node tools/perf/split-shots.mjs st_johns norman_shores
 //   SHOTS_DIR=<folder> (default ./split-shots)  SHOTS_GRAPHICS=medium  SHOTS_SIZE=960x540  SHOTS_DIST=<build folder>
-//   SHOTS_QUERY_A= (more URL parameters for the "before")  SHOTS_QUERY_B=splitreach=1  SHOTS_ONLY=3  CHROMIUM=<browser binary>
+//   SHOTS_QUERY_A=perfoff=splitreach (URL parameters for the "before")  SHOTS_QUERY_B= (the "after")  SHOTS_ONLY=3  CHROMIUM=<browser binary>
 //
 // Software rendering here: the pictures and the counts are what to compare, not the time.
 import { spawn } from 'node:child_process';
@@ -20,8 +20,8 @@ const CLIENT = `http://127.0.0.1:${PORT}`;
 const DIR = process.env.SHOTS_DIR ?? 'split-shots';
 const GRAPHICS = process.env.SHOTS_GRAPHICS ?? 'medium';
 const [VW, VH] = (process.env.SHOTS_SIZE ?? '960x540').split('x').map(Number);
-const QA = process.env.SHOTS_QUERY_A ?? '';
-const QB = process.env.SHOTS_QUERY_B ?? 'splitreach=1';
+const QA = process.env.SHOTS_QUERY_A ?? 'perfoff=splitreach';
+const QB = process.env.SHOTS_QUERY_B ?? '';
 /** SHOTS_ONLY=3 (or 1,3): only those of the three sets of places. */
 /** SHOTS_TEST=0: without `?test=1` (a big map with two views hung there on this machine). */
 const TEST = process.env.SHOTS_TEST !== '0';

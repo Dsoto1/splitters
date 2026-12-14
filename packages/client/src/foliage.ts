@@ -153,7 +153,7 @@ export class FoliageVisuals {
   private readonly fade = perfOn('grassfade');
   /**
    * The share of each kind's range drawn: 1, or less while the screen is split (setReach; propLod.ts SPLIT_REACH,
-   * `?splitreach=1`). The plants' own fade values carry the range, so a change writes them again: they fade out
+   * `?perfoff=splitreach` turns it off). The plants' own fade values carry the range, so a change writes them again: they fade out
    * sooner, never pop.
    */
   private reach = 1;
