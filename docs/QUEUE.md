@@ -102,6 +102,7 @@ Everything else keeps its place below these.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
+- `wip/perf-split-1` · 8c9d4e33bd · 49207924183
 (`branch · green sha · run`; the next train takes them all in this order)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
