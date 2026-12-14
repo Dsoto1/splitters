@@ -1,0 +1,149 @@
+// Split-screen pictures and counts for a view change (docs/perf/2026-12-13-split-baseline.md, quick win 3): a two-player
+// match with no bots, both players held at fixed places, each set of places drawn once without and once with
+// SHOTS_QUERY_B (default `splitreach=1`), the pictures saved side by side and each camera's draws, active meshes and
+// triangles counted on the same frames. The places come from the map file alone: the spawn nearest the middle, the
+// farthest one and the one between them, each looking at the middle (a long sightline) and back toward its own side.
+//
+//   pnpm build && node tools/perf/split-shots.mjs st_johns norman_shores
+//   SHOTS_DIR=<folder> (default ./split-shots)  SHOTS_GRAPHICS=medium  SHOTS_SIZE=1280x720  SHOTS_DIST=<build folder>
+//   SHOTS_QUERY_A= (more URL parameters for the "before")  SHOTS_QUERY_B=splitreach=1  CHROMIUM=<browser binary>
+//
+// Software rendering here: the pictures and the counts are what to compare, not the time.
+import { spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const maps = process.argv.slice(2).length ? process.argv.slice(2) : ['st_johns'];
+const PORT = process.env.SHOTS_PORT ?? '4331';
+const CLIENT = `http://127.0.0.1:${PORT}`;
+const DIR = process.env.SHOTS_DIR ?? 'split-shots';
+const GRAPHICS = process.env.SHOTS_GRAPHICS ?? 'medium';
+const [VW, VH] = (process.env.SHOTS_SIZE ?? '1280x720').split('x').map(Number);
+const QA = process.env.SHOTS_QUERY_A ?? '';
+const QB = process.env.SHOTS_QUERY_B ?? 'splitreach=1';
+mkdirSync(DIR, { recursive: true });
+
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', ...(process.env.SHOTS_DIST ? ['--outDir', process.env.SHOTS_DIST] : [])], { stdio: 'ignore', detached: true });
+const stop = () => {
+  try {
+    process.kill(-server.pid);
+  } catch {}
+};
+process.on('exit', stop);
+for (let i = 0; i < 120; i++) {
+  if (await fetch(CLIENT).then((r) => r.ok, () => false)) break;
+  await sleep(250);
+}
+
+/** Three pairs of places (seat 1, seat 2) from the map's spawns: [x, y, z, yaw]. */
+function places(map) {
+  const spawns = map.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
+  const cx = spawns.reduce((a, p) => a + p[0], 0) / spawns.length;
+  const cz = spawns.reduce((a, p) => a + p[2], 0) / spawns.length;
+  const d = (p) => Math.hypot(p[0] - cx, p[2] - cz);
+  const sorted = [...spawns].sort((a, b) => d(a) - d(b));
+  const pick = [sorted[0], sorted[Math.floor(sorted.length / 2)], sorted[sorted.length - 1]];
+  // Yaw toward the middle (the game's yaw: 0 looks along +z, turning toward +x).
+  const toMid = (p) => Math.atan2(cx - p[0], cz - p[2]);
+  return [
+    { name: 'middle and far spawns, both toward the middle', one: [...pick[0], toMid(pick[0])], two: [...pick[2], toMid(pick[2])] },
+    { name: 'between spawn toward the middle, middle spawn away', one: [...pick[1], toMid(pick[1])], two: [...pick[0], toMid(pick[0]) + Math.PI] },
+    { name: 'far spawn away from the middle, between spawn away', one: [...pick[2], toMid(pick[2]) + Math.PI], two: [...pick[1], toMid(pick[1]) + Math.PI] },
+  ];
+}
+
+async function shoot(browser, id, query, set) {
+  const ctx = await browser.newContext({ viewport: { width: VW, height: VH } });
+  await ctx.addInitScript((g) => {
+    try {
+      localStorage.setItem('tiletrigger.graphics', g);
+      localStorage.setItem('cs.mapVote', '0');
+      localStorage.setItem('tiletrigger.frameCap', '0');
+      localStorage.setItem('tiletrigger.renderScale', 'sharp');
+    } catch {}
+  }, GRAPHICS);
+  const page = await ctx.newPage();
+  await page.goto(`${CLIENT}/?test=1&god=1&offline=${id}&gamemode=core.tdm&bots=0&seats=2${query ? `&${query}` : ''}`);
+  for (let i = 0; i < 300; i++) {
+    const ok = await page.evaluate(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0).catch(() => false);
+    if (ok) break;
+    await sleep(2000);
+  }
+  await page.addStyleTag({ content: '#hud, .hud-seat, .hud-split, #pause, #crosshair, #countdown, #loading-screen, #toast, .toast, #perf { display: none !important; }' });
+  const out = [];
+  for (const [k, p] of places(JSON.parse(readFileSync(new URL(`../../maps/${id}.json`, import.meta.url), 'utf8'))).entries()) {
+    const counts = await page.evaluate(
+      async ([one, two]) => {
+        const slots = [window.__cs.slot, window.__couch.seats[0].slot];
+        await window.__sim.eval(
+          ((m, _me, a) => {
+            for (const [s, q] of a) {
+              const c = m.slots[s];
+              if (!c) continue;
+              const at = m.nav.closestPoint({ x: q[0], y: q[1], z: q[2] }, { x: 4, y: 10, z: 4 }) ?? { x: q[0], y: q[1], z: q[2] };
+              c.move = { ...c.move, pos: { x: at.x, y: at.y + 0.05, z: at.z }, velY: 0, grounded: true };
+              c.health = 100;
+            }
+            return 1;
+          }).toString(),
+          [
+            [slots[0], one],
+            [slots[1], two],
+          ],
+        );
+        window.__cs.input.yaw = one[3];
+        window.__cs.input.pitch = -0.03;
+        const i2 = window.__couch.seats[0].seat.input;
+        i2.yaw = two[3];
+        i2.pitch = -0.03;
+        // Settle: models and textures of the new place streamed in, levels chosen.
+        await new Promise((r) => setTimeout(r, 12000));
+        const scene = window.__cs.view.scene;
+        const engine = scene.getEngine();
+        const per = new Map();
+        let draws = 0;
+        const counter = engine._drawCalls;
+        const add = counter.addCount.bind(counter);
+        counter.addCount = (n, f) => ((draws += n), add(n, f));
+        const before = scene.onBeforeCameraRenderObservable.add((c) => per.set(c, { ...(per.get(c) ?? { draws: 0, active: 0, tris: 0, n: 0 }), d0: draws }));
+        const after = scene.onAfterCameraRenderObservable.add((c) => {
+          const r = per.get(c);
+          r.draws += draws - r.d0;
+          r.active += scene.getActiveMeshes().length;
+          r.tris += scene.getActiveIndices() / 3;
+          r.n++;
+        });
+        await new Promise((r) => setTimeout(r, 6000));
+        scene.onBeforeCameraRenderObservable.remove(before);
+        scene.onAfterCameraRenderObservable.remove(after);
+        counter.addCount = add;
+        return [...per.values()].map((r) => ({ draws: Math.round(r.draws / r.n), active: Math.round(r.active / r.n), tris: Math.round(r.tris / r.n) }));
+      },
+      [p.one, p.two],
+    );
+    const file = `${DIR}/${id}-${k + 1}-${query ? 'b' : 'a'}.png`;
+    await page.screenshot({ path: file });
+    out.push({ place: p.name, file, counts });
+  }
+  await ctx.close();
+  return out;
+}
+
+const args = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {};
+const browser = await chromium.launch({ ...args, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const rows = [];
+for (const id of maps) {
+  const a = await shoot(browser, id, QA, 'a');
+  const b = await shoot(browser, id, QB, 'b');
+  for (let i = 0; i < a.length; i++) {
+    const sum = (x) => x.counts.reduce((s, c) => s + c.draws, 0);
+    const row = { map: id, place: a[i].place, before: a[i].counts, after: b[i]?.counts, drawsBefore: sum(a[i]), drawsAfter: b[i] ? sum(b[i]) : null, files: [a[i].file, b[i]?.file] };
+    rows.push(row);
+    console.log(`${id} | ${row.place} | draws ${row.drawsBefore} -> ${row.drawsAfter} | per camera ${a[i].counts.map((c) => `${c.draws}/${c.active}/${(c.tris / 1e6).toFixed(2)}M`).join(' + ')} -> ${b[i]?.counts.map((c) => `${c.draws}/${c.active}/${(c.tris / 1e6).toFixed(2)}M`).join(' + ')}`);
+  }
+}
+writeFileSync(`${DIR}/counts.json`, JSON.stringify(rows, null, 2));
+await browser.close();
+stop();
+process.exit(0);
