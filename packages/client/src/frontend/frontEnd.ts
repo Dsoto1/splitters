@@ -1498,6 +1498,8 @@ export class FrontEnd {
       portrait: (id) => this.portraits.get(id),
       p1Pad: this.couchP1Pad,
       account: currentAccount()?.sub ?? null,
+      // (Every class: none is locked.)
+      classes: CLASS_IDS.map((id) => ({ id, name: CLASS_DEFS[id].name })),
       go: (seats) => {
         setCouchSeats(seats.length);
         setCouchLineup(seats.length > 1 ? seats : null);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { couchPress, finishCouch, openingState, stepLook, type CouchCtx, type CouchState } from '../src/frontend/couchScreen.ts';
-import { KEY_ACTIONS, KEY_ROWS } from '../src/couchGuests.ts';
+import { allReady, couchHold, couchPress, finishCouch, openingState, stepLook, type CouchCtx, type CouchState } from '../src/frontend/couchScreen.ts';
+import { DEFAULT_CONTROLS, KEY_ACTIONS, KEY_ROWS } from '../src/couchGuests.ts';
 import { lineupPads } from '../src/couchSeats.ts';
 import { PAD } from '../src/inputMode.ts';
 
@@ -8,7 +8,8 @@ import { PAD } from '../src/inputMode.ts';
 const looks = ['a', 'b', 'c'];
 const empty: CouchState = { p1Pad: null, guests: [], saved: [] };
 let ids = 0;
-const ctx: CouchCtx = { looks, p1Look: 'a', max: 2, filtered: (n) => /badword/i.test(n), newId: () => `id${++ids}` };
+const ctx: CouchCtx = { looks, p1Look: 'a', max: 2, filtered: (n) => /badword/i.test(n), newId: () => `id${++ids}`, classes: ['medic', 'runner'] };
+const fresh = { controls: DEFAULT_CONTROLS, ready: false };
 const press = (s: CouchState, pad: number, ...buttons: number[]) => buttons.reduce((st, b) => couchPress(st, pad, b, ctx).state, s);
 const ACTION = KEY_ROWS.length * 10;
 /** The d-pad presses from key `at` to the key `ch` (down from the actions lands on the top row, under the action). */
@@ -31,7 +32,7 @@ function route(at: number, ch: string): number[] {
 describe('couch screen', () => {
   it('A on a free controller seats Player 2 as a new guest, with a character Player 1 is not playing', () => {
     const r = couchPress(empty, 0, PAD.a, ctx);
-    expect(r.state.guests).toEqual([{ pad: 0, look: 'b', id: null, name: 'Guest 1', row: 'look' }]);
+    expect(r.state.guests).toEqual([{ pad: 0, look: 'b', id: null, name: 'Guest 1', row: 'look', ...fresh }]);
     expect(r.act).toBeNull();
   });
 
@@ -54,7 +55,9 @@ describe('couch screen', () => {
     expect(press(s, 1, PAD.rb).guests[0]!.look).toBe('c');
     expect(press(s, 1, PAD.lb).guests[0]!.look).toBe('c');
     expect(press(s, 1, PAD.b).guests).toEqual([]);
-    expect(couchPress(s, 1, PAD.start, ctx).act).toBe('go');
+    // Menu goes on once everyone is ready; until then it says who isn't.
+    expect(couchPress(s, 1, PAD.start, ctx).act).toBe('wait');
+    expect(couchPress(couchHold(s, 1), 1, PAD.start, ctx).act).toBe('go');
     expect(couchPress(s, 3, PAD.b, ctx).state).toBe(s);
   });
 
@@ -114,6 +117,56 @@ describe('couch screen', () => {
     expect(s.guests[0]!.typing).toBeUndefined();
   });
 
+  it('holding A makes a player ready (not with a panel or their keyboard open); B then un-readies, and the card waits', () => {
+    const s = press(empty, 1, PAD.a);
+    expect(allReady(s)).toBe(false);
+    const ready = couchHold(s, 1);
+    expect(ready.guests[0]!.ready).toBe(true);
+    expect(allReady(ready)).toBe(true);
+    // Ready: the card's lines stay as they are; B un-readies (it doesn't leave).
+    expect(couchPress(ready, 1, PAD.right, ctx).state).toBe(ready);
+    expect(press(ready, 1, PAD.b).guests[0]).toMatchObject({ ready: false, pad: 1 });
+    expect(couchHold(press(s, 1, PAD.x), 1).guests[0]!.ready).toBe(false);
+    expect(couchHold(press(s, 1, PAD.y), 1).guests[0]!.ready).toBe(false);
+    expect(couchHold(s, 9)).toBe(s);
+  });
+
+  it('the class line: the classes, then none (picked in the match)', () => {
+    const s = press(empty, 1, PAD.a, PAD.down);
+    expect(s.guests[0]!.row).toBe('class');
+    expect(press(s, 1, PAD.right).guests[0]!.cls).toBe('medic');
+    expect(press(s, 1, PAD.right, PAD.right).guests[0]!.cls).toBe('runner');
+    expect(press(s, 1, PAD.right, PAD.right, PAD.right).guests[0]!.cls).toBeUndefined();
+    expect(press(s, 1, PAD.left).guests[0]!.cls).toBe('runner');
+    // No classes: two lines only.
+    expect(couchPress(press(empty, 1, PAD.a), 1, PAD.down, { ...ctx, classes: [] }).state.guests[0]!.row).toBe('who');
+  });
+
+  it('X opens the controls panel: up and down a line, left and right change it; closing keeps a saved guest\'s at once', () => {
+    const saved = [{ id: 'kim', name: 'Kim' }];
+    let s = press({ ...empty, saved }, 1, PAD.a, PAD.x);
+    expect(s.guests[0]!.panel).toBe(0);
+    s = press(s, 1, PAD.right, PAD.right); // Look speed 1 → 1.2
+    expect(s.guests[0]!.controls.look).toBe(1.2);
+    s = press(s, 1, PAD.down, PAD.down, PAD.down, PAD.a); // Invert look: on
+    expect(s.guests[0]!.controls.invert).toBe(true);
+    s = press(s, 1, PAD.up, PAD.up, PAD.up, PAD.up, PAD.left); // Up from Look speed: Vibration, off
+    expect(s.guests[0]!.controls.rumble).toBe(false);
+    s = press(s, 1, PAD.b);
+    expect(s.guests[0]!.panel).toBeUndefined();
+    expect(s.saved[0]!.controls).toMatchObject({ look: 1.2, invert: true, rumble: false });
+  });
+
+  it('a saved guest brings back their class and controls', () => {
+    const controls = { ...DEFAULT_CONTROLS, deadzone: 0.2 };
+    const s = press({ ...empty, saved: [{ id: 'kim', name: 'Kim', cls: 'runner', controls }] }, 1, PAD.a);
+    expect(s.guests[0]).toMatchObject({ cls: 'runner', controls });
+    // On to a new guest: the defaults, no class.
+    const n = press(s, 1, PAD.up, PAD.right);
+    expect(n.guests[0]).toMatchObject({ id: null, controls: DEFAULT_CONTROLS });
+    expect(n.guests[0]!.cls).toBeUndefined();
+  });
+
   it('stepLook wraps both ways and keeps its place when nothing else is free', () => {
     expect(stepLook(looks, 'c', 1)).toBe('a');
     expect(stepLook(looks, 'a', -1)).toBe('c');
@@ -122,19 +175,20 @@ describe('couch screen', () => {
 
   it("Continue: the match's seats (Player 1 on the keyboard or their controller, then each guest's, named), and the guests saved newest first", () => {
     const saved = [{ id: 'jo', name: 'Jo' }, { id: 'kim', name: 'Kim', look: 'c' }];
-    const s: CouchState = { p1Pad: 1, saved, guests: [{ pad: 0, look: 'b', id: 'kim', name: 'Kim', row: 'look' }] };
+    const controls = { ...DEFAULT_CONTROLS, look: 1.5 };
+    const s: CouchState = { p1Pad: 1, saved, guests: [{ pad: 0, look: 'b', id: 'kim', name: 'Kim', row: 'look', controls, ready: true, cls: 'medic' }] };
     const r = finishCouch(s, () => 'new');
-    expect(r.seats).toEqual([{ pad: 1 }, { pad: 0, look: 'b', name: 'Kim', guest: 'kim' }]);
-    expect(r.saved).toEqual([{ id: 'kim', name: 'Kim', look: 'b' }, { id: 'jo', name: 'Jo' }]);
-    const fresh = finishCouch({ p1Pad: null, saved: [], guests: [{ pad: 0, look: 'b', id: null, name: 'Guest 1', row: 'look' }] }, () => 'new');
-    expect(fresh.seats[1]).toEqual({ pad: 0, look: 'b', name: 'Guest 1', guest: 'new' });
-    expect(fresh.saved).toEqual([{ id: 'new', name: 'Guest 1', look: 'b' }]);
+    expect(r.seats).toEqual([{ pad: 1 }, { pad: 0, look: 'b', name: 'Kim', guest: 'kim', cls: 'medic', controls }]);
+    expect(r.saved).toEqual([{ id: 'kim', name: 'Kim', look: 'b', cls: 'medic', controls }, { id: 'jo', name: 'Jo' }]);
+    const added = finishCouch({ p1Pad: null, saved: [], guests: [{ pad: 0, look: 'b', id: null, name: 'Guest 1', row: 'look', ...fresh }] }, () => 'new');
+    expect(added.seats[1]).toEqual({ pad: 0, look: 'b', name: 'Guest 1', guest: 'new', controls: DEFAULT_CONTROLS });
+    expect(added.saved).toEqual([{ id: 'new', name: 'Guest 1', look: 'b', controls: DEFAULT_CONTROLS }]);
   });
 
   it('opening again keeps the players whose controllers are still here, as the guests they were', () => {
     const saved = [{ id: 'kim', name: 'Kim' }];
     const last = [{ pad: 'none' as const }, { pad: 2, look: 'c', name: 'Kim', guest: 'kim' }];
-    expect(openingState(null, [0, 2], looks, saved, last).guests).toEqual([{ pad: 2, look: 'c', id: 'kim', name: 'Kim', row: 'look' }]);
+    expect(openingState(null, [0, 2], looks, saved, last).guests).toEqual([{ pad: 2, look: 'c', id: 'kim', name: 'Kim', row: 'look', ...fresh }]);
     // Forgotten since: a new guest.
     expect(openingState(null, [0, 2], looks, [], last).guests[0]).toMatchObject({ id: null, name: 'Guest 1' });
     expect(openingState(null, [0], looks, saved, last).guests).toEqual([]);

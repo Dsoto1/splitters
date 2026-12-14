@@ -258,6 +258,7 @@ import { sendPlayReport } from '../communityMaps.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
 import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
+import { rememberSeatControls } from '../couchGuests.ts';
 import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
 import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
 
@@ -1377,6 +1378,8 @@ export class GameSession {
       if (by) {
         by.seat.input.mouse = { ...by.seat.input.mouse, ...stick };
         saveSeatStickPrefs(by.index, stick);
+        // (A couch guest keeps them on their record: couchGuests.ts.)
+        rememberSeatControls(by.index, { look: stick.padLook, aim: stick.padZoom, deadzone: stick.padDeadzone, invert: stick.invertY });
         this.input.mouse = { ...this.input.mouse, sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, aimAssist: this.input.mouse.aimAssist };
       } else {
         this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, ...stick, aimAssist: this.input.mouse.aimAssist };
@@ -1403,6 +1406,7 @@ export class GameSession {
         if (by) {
           by.seat.input.mouse = { ...by.seat.input.mouse, aimAssist: choice };
           saveSeatAimAssist(by.index, choice);
+          rememberSeatControls(by.index, { assist: choice });
         } else {
           this.input.mouse = { ...this.input.mouse, aimAssist: choice };
           saveMousePrefs(this.input.mouse);

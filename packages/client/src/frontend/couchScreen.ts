@@ -11,7 +11,7 @@
  * `couchPress` is the screen's logic, pure and unit tested (test/couchScreen.test.ts); `couchPage` draws it and reads
  * the controllers. */
 import { COUCH_MAX, couchLineup, type CouchSeat } from '../couchSeats.ts';
-import { GUESTS_KEPT, KEY_ACTIONS, KEY_ROWS, guestId, guestNameProblem, loadGuests, newGuestName, rememberGuests, saveGuests, startTyping, tidyName, typeKey, type GuestRecord, type Typing } from '../couchGuests.ts';
+import { CONTROL_LABELS, CONTROL_ROWS, DEFAULT_CONTROLS, GUESTS_KEPT, KEY_ACTIONS, KEY_ROWS, controlText, guestControls, guestId, stepControl, type GuestControls, guestNameProblem, loadGuests, newGuestName, rememberGuests, saveGuests, startTyping, tidyName, typeKey, type GuestRecord, type Typing } from '../couchGuests.ts';
 import { PAD } from '../inputMode.ts';
 import { standardPads } from '../seatPad.ts';
 
@@ -25,11 +25,20 @@ export interface CouchGuest {
   /** Their saved record (couchGuests.ts), or null: a new guest, saved when they play or are renamed. */
   id: string | null;
   name: string;
-  /** The card's line their d-pad's up and down are on: who they are, or their character. */
-  row: 'who' | 'look';
+  /** The card's line their d-pad's up and down are on: who they are, their character, their class. */
+  row: CouchRow;
   /** Their name's on-screen keyboard, while it is open. */
   typing?: Typing;
+  /** The class they start as where classes are in play, or none (they pick in the match). */
+  cls?: string;
+  controls: GuestControls;
+  /** Their controls panel, while it is open: the line it is on (CONTROL_ROWS). */
+  panel?: number;
+  /** Held A: ready to play. */
+  ready: boolean;
 }
+
+export type CouchRow = 'who' | 'look' | 'class';
 
 export interface CouchState {
   /** Player 1's controller (they came in on it: it drives the menu, never joins), or null (keyboard and mouse). */
@@ -52,10 +61,18 @@ export interface CouchCtx {
   filtered?: ((name: string) => boolean) | null;
   /** A new guest's id. */
   newId?: () => string;
+  /** The classes a guest may start as (CLASS_IDS ids); none: no class line. */
+  classes?: readonly string[];
 }
 
-/** What a press asks of the screen beyond its own state: go on to the Play picker. */
-export type CouchAct = 'go' | null;
+/** How long A is held to be ready. */
+export const READY_HOLD_MS = 600;
+
+/** Everyone after Player 1 is ready (Player 1 always is: they press Continue). */
+export const allReady = (s: CouchState): boolean => s.guests.every((g) => g.ready);
+
+/** What a press asks of the screen beyond its own state: go on to the Play picker (everyone ready), or say who isn't. */
+export type CouchAct = 'go' | 'wait' | null;
 
 /** The next pick in `looks` from `from` in `dir`, skipping what `taken` holds (another player's), or `from` if none. */
 export function stepLook(looks: readonly string[], from: string, dir: 1 | -1, taken: readonly string[] = []): string {
@@ -74,9 +91,13 @@ const freshName = (s: CouchState): string => newGuestName([...s.guests.map((g) =
 /** Guest `i` as `rec` (a saved guest), or as a new guest (null), keeping their character unless the record's is free. */
 function asGuest(s: CouchState, i: number, rec: GuestRecord | null, looks: readonly string[], taken: readonly string[]): CouchGuest {
   const g = s.guests[i]!;
-  if (!rec) return { ...g, id: null, name: freshName({ ...s, guests: s.guests.filter((_, k) => k !== i) }) };
+  if (!rec) {
+    const { cls: _, ...rest } = g;
+    return { ...rest, id: null, name: freshName({ ...s, guests: s.guests.filter((_, k) => k !== i) }), controls: DEFAULT_CONTROLS };
+  }
   const look = rec.look && looks.includes(rec.look) && !taken.includes(rec.look) ? rec.look : g.look;
-  return { ...g, id: rec.id, name: rec.name, look };
+  const { cls: _, ...rest } = g;
+  return { ...rest, id: rec.id, name: rec.name, look, controls: guestControls(rec.controls, DEFAULT_CONTROLS), ...(rec.cls ? { cls: rec.cls } : {}) };
 }
 
 /**
@@ -101,28 +122,68 @@ export function couchPress(s: CouchState, pad: number, button: number, ctx: Couc
     if (button !== PAD.a || s.guests.length + 1 >= max) return same;
     const rec = s.saved.find((r) => !s.guests.some((g) => g.id === r.id)) ?? null;
     const look = stepLook(looks, p1Look, 1, taken(-1));
-    const seated: CouchState = { ...s, guests: [...s.guests, { pad, look, id: null, name: '', row: 'look' }] };
+    const seated: CouchState = { ...s, guests: [...s.guests, { pad, look, id: null, name: '', row: 'look', controls: DEFAULT_CONTROLS, ready: false }] };
     seated.guests[seated.guests.length - 1] = asGuest(seated, seated.guests.length - 1, rec, looks, taken(-1));
     return { state: seated, act: null };
   }
   const guest = s.guests[i]!;
   if (guest.typing) return typeName(s, i, button, ctx, put);
+  if (guest.panel !== undefined) return controlsPanel(s, i, button, put);
+  // Menu: on, once everyone is ready.
+  if (button === PAD.start) return { state: s, act: allReady(s) ? 'go' : 'wait' };
+  if (guest.ready) return button === PAD.b ? put({ ...guest, ready: false }) : same;
   if (button === PAD.b) return { state: { ...s, guests: s.guests.filter((_, k) => k !== i) }, act: null };
-  if (button === PAD.start) return { state: s, act: 'go' };
   if (button === PAD.y) return put({ ...guest, typing: startTyping(guest.name) });
+  if (button === PAD.x) return put({ ...guest, panel: 0 });
   if (button === PAD.up || button === PAD.down) {
-    const row = guest.row === 'who' ? 'look' : 'who';
-    return put({ ...guest, row });
+    const rows: CouchRow[] = ctx.classes?.length ? ['who', 'look', 'class'] : ['who', 'look'];
+    const at = Math.max(0, rows.indexOf(guest.row));
+    return put({ ...guest, row: rows[(at + (button === PAD.down ? 1 : -1) + rows.length) % rows.length]! });
   }
   const dir = button === PAD.lb || button === PAD.left ? -1 : button === PAD.rb || button === PAD.right ? 1 : 0;
   if (!dir) return same;
   // LB / RB always change the character; the d-pad's left and right change the line it is on.
   if (guest.row === 'look' || button === PAD.lb || button === PAD.rb) return put({ ...guest, look: stepLook(looks, guest.look, dir, taken(i)) });
+  if (guest.row === 'class') {
+    // The classes, then none (they pick in the match).
+    const options: (string | undefined)[] = [...(ctx.classes ?? []), undefined];
+    const at = Math.max(0, options.indexOf(guest.cls));
+    const cls = options[(at + dir + options.length) % options.length];
+    const { cls: _, ...rest } = guest;
+    return put(cls ? { ...rest, cls } : rest);
+  }
   // Who: the saved guests nobody else is playing, then "New guest".
   const options: (GuestRecord | null)[] = [...s.saved.filter((r) => !s.guests.some((g, k) => k !== i && g.id === r.id)), null];
   const at = Math.max(0, options.findIndex((r) => (r?.id ?? null) === guest.id));
   const next = options[(at + dir + options.length) % options.length]!;
   return put(asGuest(s, i, next, looks, taken(i)));
+}
+
+/** A press while guest `i`'s controls panel is open: the d-pad's up and down pick a line, left and right (or A) change it, B, X or Menu close it. */
+function controlsPanel(s: CouchState, i: number, button: number, put: (g: CouchGuest, saved?: GuestRecord[]) => { state: CouchState; act: CouchAct }): { state: CouchState; act: CouchAct } {
+  const guest = s.guests[i]!;
+  const at = guest.panel!;
+  const n = CONTROL_ROWS.length;
+  if (button === PAD.b || button === PAD.x || button === PAD.start) {
+    const { panel: _, ...g } = guest;
+    // A saved guest's controls are kept at once.
+    const saved = guest.id ? s.saved.map((r) => (r.id === guest.id ? { ...r, controls: { ...guest.controls } } : r)) : s.saved;
+    return put(g, saved);
+  }
+  if (button === PAD.up || button === PAD.down) return put({ ...guest, panel: (at + (button === PAD.down ? 1 : -1) + n) % n });
+  const dir = button === PAD.left || button === PAD.lb ? -1 : button === PAD.right || button === PAD.rb || button === PAD.a ? 1 : 0;
+  if (!dir) return { state: s, act: null };
+  return put({ ...guest, controls: stepControl(guest.controls, CONTROL_ROWS[at]!, dir) });
+}
+
+/** Guest `pad` held A long enough (READY_HOLD_MS): ready, unless a panel or their keyboard is open. */
+export function couchHold(s: CouchState, pad: number): CouchState {
+  const i = s.guests.findIndex((g) => g.pad === pad);
+  const g = s.guests[i];
+  if (!g || g.ready || g.typing || g.panel !== undefined) return s;
+  const guests = s.guests.slice();
+  guests[i] = { ...g, ready: true };
+  return { ...s, guests };
 }
 
 /** A press while guest `i`'s keyboard is open: typing, Done (the name, if it may be one), or Forget this guest. */
@@ -183,9 +244,9 @@ export function pointKey(s: CouchState, pad: number, at: number): CouchState {
  * or on their controller), and seat 1's guests with these first (a new guest saved now).
  */
 export function finishCouch(s: CouchState, newId: () => string = guestId): { seats: CouchSeat[]; saved: GuestRecord[] } {
-  const played = s.guests.map((g) => ({ id: g.id ?? newId(), name: g.name, look: g.look }));
+  const played = s.guests.map((g) => ({ id: g.id ?? newId(), name: g.name, look: g.look, ...(g.cls ? { cls: g.cls } : {}), controls: { ...g.controls } }));
   return {
-    seats: [{ pad: s.p1Pad ?? 'none' }, ...s.guests.map((g, k) => ({ pad: g.pad, look: g.look, name: g.name, guest: played[k]!.id }))],
+    seats: [{ pad: s.p1Pad ?? 'none' }, ...s.guests.map((g, k) => ({ pad: g.pad, look: g.look, name: g.name, guest: played[k]!.id, ...(g.cls ? { cls: g.cls } : {}), controls: { ...g.controls } }))],
     saved: rememberGuests(s.saved, played),
   };
 }
@@ -197,7 +258,9 @@ export function openingState(p1Pad: number | null, pads: readonly number[], look
     if (typeof g.pad !== 'number' || g.pad === p1Pad || !pads.includes(g.pad) || s.guests.length >= COUCH_MAX - 1) continue;
     const rec = saved.find((r) => r.id === g.guest) ?? null;
     const look = g.look && looks.includes(g.look) ? g.look : (looks[0] ?? '');
-    s.guests.push({ pad: g.pad, look, id: rec?.id ?? null, name: rec?.name ?? freshName(s), row: 'look' });
+    const controls = guestControls(rec?.controls ?? g.controls, DEFAULT_CONTROLS);
+    const cls = rec?.cls ?? g.cls;
+    s.guests.push({ pad: g.pad, look, id: rec?.id ?? null, name: rec?.name ?? freshName(s), row: 'look', controls, ready: false, ...(cls ? { cls } : {}) });
   }
   return s;
 }
@@ -214,6 +277,8 @@ export interface CouchDeps {
   p1Pad: number | null;
   /** Whose guests these are: the signed-in account's id, or null (this browser's). */
   account: string | null;
+  /** The classes a guest may start as, with their names (none: no class line). */
+  classes?: readonly { id: string; name: string }[];
   /** Continue: the seats chosen, then the Play picker. */
   go(seats: CouchSeat[]): void;
 }
@@ -239,7 +304,9 @@ export function couchPage(d: CouchDeps): CouchPage {
   // The chat's name filter, for a typed name (it loads with the chat, not with the menu).
   let filtered: ((name: string) => boolean) | null = null;
   void import('@tiletrigger/shared/chat').then((m) => (filtered = m.nameFiltered), () => undefined);
-  const ctx = (): CouchCtx => ({ looks: d.looks, p1Look: d.look, filtered });
+  const classIds = (d.classes ?? []).map((c) => c.id);
+  const className = (id: string | undefined) => (id ? (d.classes?.find((c) => c.id === id)?.name ?? id) : 'Pick in the match');
+  const ctx = (): CouchCtx => ({ looks: d.looks, p1Look: d.look, filtered, classes: classIds });
   const grid = make('div', { class: 'couch-grid', id: 'couch-grid' });
   const go = make('button', { type: 'button', class: 'couch-go primary', id: 'couch-go' });
   const root = make(
@@ -247,9 +314,15 @@ export function couchPage(d: CouchDeps): CouchPage {
     { class: 'couch-body', id: 'couch-screen' },
     make('p', { class: 'couch-sub', textContent: 'Each player picks who they are and a character on their own controller, then Continue to pick the match.' }),
     grid,
-    make('div', { class: 'couch-foot' }, go),
+    make('div', { class: 'couch-foot' }, make('span', { class: 'couch-waiting', id: 'couch-waiting', role: 'status' }), go),
   );
   const finish = () => {
+    // Everyone ready first (each guest holds A on their controller).
+    if (!allReady(state)) {
+      const waiting = state.guests.map((g, k) => (g.ready ? null : `Player ${k + 2}`)).filter(Boolean);
+      root.querySelector('#couch-waiting')!.textContent = `Waiting for ${waiting.join(' and ')}: hold A to be ready`;
+      return;
+    }
     const { seats, saved } = finishCouch(state);
     saveGuests(d.account, saved);
     state = { ...state, saved };
@@ -305,6 +378,25 @@ export function couchPage(d: CouchDeps): CouchPage {
     });
     return panel;
   };
+  const controlsPanel = (guest: CouchGuest, n: number): HTMLElement => {
+    const list = make('div', { class: 'couch-controls-list', id: `couch-controls-${n}` });
+    CONTROL_ROWS.forEach((row, k) => {
+      const less = make('button', { type: 'button', class: 'couch-step', textContent: '‹', title: `Less ${CONTROL_LABELS[row].toLowerCase()}` });
+      const more = make('button', { type: 'button', class: 'couch-step', textContent: '›', title: `More ${CONTROL_LABELS[row].toLowerCase()}` });
+      const at = (b: number) => () => {
+        state = { ...state, guests: state.guests.map((g) => (g.pad === guest.pad ? { ...g, panel: k } : g)) };
+        press(guest.pad, b);
+      };
+      less.addEventListener('click', at(PAD.left));
+      more.addEventListener('click', at(PAD.right));
+      const line = make('div', { class: `couch-control${guest.panel === k ? ' on' : ''}` }, make('span', { class: 'couch-control-name', textContent: CONTROL_LABELS[row] }), less, make('b', { class: 'couch-control-value', textContent: controlText(guest.controls, row) }), more);
+      line.dataset.row = row;
+      list.append(line);
+    });
+    const done = make('button', { type: 'button', class: 'couch-rename link', textContent: 'Done' });
+    done.addEventListener('click', () => press(guest.pad, PAD.b));
+    return make('div', { class: 'couch-panel' }, list, make('small', { class: 'couch-device', textContent: '↑↓ line · ←→ change · B done' }), done);
+  };
   const key = (pad: number, at: number, label: string, cur: number, off = false): HTMLElement => {
     const b = make('button', { type: 'button', class: `couch-key${at === cur ? ' on' : ''}${label.length > 1 ? ' wide' : ''}`, textContent: label, disabled: off });
     b.dataset.at = String(at);
@@ -347,15 +439,31 @@ export function couchPage(d: CouchDeps): CouchPage {
         cards.push(make('div', { class: 'couch-card seated typing', id }, make('h3', { textContent: `Player ${i + 1}: name` }), keyboard(guest, i + 1)));
         continue;
       }
+      if (guest.panel !== undefined) {
+        cards.push(make('div', { class: 'couch-card seated panel', id }, make('h3', { textContent: `${guest.name}: controls` }), controlsPanel(guest, i + 1)));
+        continue;
+      }
       const step = (label: string, title: string, row: CouchGuest['row'], dir: 1 | -1) => {
         const b = make('button', { type: 'button', class: 'couch-step', title, textContent: label });
         b.addEventListener('click', () => {
-          if (guest.row !== row) press(guest.pad, PAD.up);
+          const g = () => state.guests.find((x) => x.pad === guest.pad);
+          if (g()?.ready) return;
+          for (let k = 0; k < 3 && g() && g()!.row !== row; k++) press(guest.pad, PAD.down);
           press(guest.pad, dir < 0 ? PAD.left : PAD.right);
         });
         return b;
       };
       const rename = make('button', { type: 'button', class: 'couch-rename link', textContent: 'Rename' });
+      const controls = make('button', { type: 'button', class: 'couch-rename link couch-controls', textContent: 'Controls' });
+      controls.addEventListener('click', () => press(guest.pad, PAD.x));
+      const ready = make('button', { type: 'button', class: `couch-ready${guest.ready ? ' on' : ''}`, textContent: guest.ready ? 'Ready ✓' : 'Ready' });
+      ready.addEventListener('click', () => {
+        if (guest.ready) press(guest.pad, PAD.b);
+        else {
+          state = couchHold(state, guest.pad);
+          draw();
+        }
+      });
       const leave = make('button', { type: 'button', class: 'couch-leave', textContent: 'Leave' });
       rename.addEventListener('click', () => {
         keyed = guest.pad;
@@ -365,21 +473,25 @@ export function couchPage(d: CouchDeps): CouchPage {
       cards.push(
         make(
           'div',
-          { class: 'couch-card seated', id },
+          { class: `couch-card seated${guest.ready ? ' ready-on' : ''}`, id },
           make('h3', { textContent: `Player ${i + 1}` }),
           pic(guest.look),
           make('span', { class: `couch-row couch-who${guest.row === 'who' ? ' on' : ''}` }, step('‹', 'Previous saved guest', 'who', -1), make('b', { class: 'couch-name', textContent: guest.name }), step('›', 'Next saved guest', 'who', 1)),
           make('small', { class: 'couch-kind', textContent: guest.id ? 'Saved guest' : 'New guest' }),
           make('span', { class: `couch-row couch-look${guest.row === 'look' ? ' on' : ''}` }, step('‹', 'Previous character (their LB)', 'look', -1), make('span', { textContent: d.lookName(guest.look) }), step('›', 'Next character (their RB)', 'look', 1)),
-          make('small', { class: 'couch-device', textContent: `${padLabel(guest.pad)} · ↑↓ line · ←→ change · Y rename · B leave` }),
-          make('span', { class: 'couch-acts' }, rename, leave),
+          ...(classIds.length ? [make('span', { class: `couch-row couch-class${guest.row === 'class' ? ' on' : ''}` }, step('‹', 'Previous class', 'class', -1), make('span', { textContent: className(guest.cls) }), step('›', 'Next class', 'class', 1))] : []),
+          make('small', { class: 'couch-device', textContent: guest.ready ? `${padLabel(guest.pad)} · ready · B to change` : `${padLabel(guest.pad)} · ↑↓ line · ←→ change · Y rename · X controls · hold A ready · B leave` }),
+          make('span', { class: 'couch-acts' }, ready, rename, controls, leave),
         ),
       );
     }
     grid.replaceChildren(...cards);
     const n = state.guests.length + 1;
     go.textContent = n > 1 ? `Continue · ${n} players` : 'Continue · just me';
-    go.disabled = state.guests.some((g) => g.typing);
+    go.disabled = state.guests.some((g) => g.typing || g.panel !== undefined);
+    const waiting = state.guests.map((g, k) => (g.ready ? null : `Player ${k + 2}`)).filter(Boolean);
+    root.querySelector('#couch-waiting')!.textContent = waiting.length ? `${waiting.join(' and ')}: hold A on your controller when ready` : state.guests.length ? 'Everyone is ready' : '';
+    root.dataset.ready = String(allReady(state));
     root.dataset.players = String(n);
   };
   const press = (pad: number, button: number) => {
@@ -391,12 +503,15 @@ export function couchPage(d: CouchDeps): CouchPage {
       state = r.state;
       draw();
     }
-    if (r.act === 'go') finish();
+    if (r.act === 'go' || r.act === 'wait') finish();
   };
 
   // The controllers, read every frame while the screen is up: a button counts as it goes down (one held from the
   // menu before doesn't). Player 1's controller is the menu's (frontEnd.ts onPad) and is skipped here.
   const held = new Map<number, Set<number>>();
+  /** When each controller's A went down (for the hold to be ready), and whether this hold already counted. */
+  const aDown = new Map<number, { at: number; done: boolean }>();
+  const seatedNow = (pad: number) => state.guests.some((g) => g.pad === pad);
   const watched = [PAD.a, PAD.b, PAD.x, PAD.y, PAD.lb, PAD.rb, PAD.up, PAD.down, PAD.left, PAD.right, PAD.start];
   let seen = new Set<number>();
   let frames = 0;
@@ -416,7 +531,20 @@ export function couchPage(d: CouchDeps): CouchPage {
       held.set(g.index, down);
       // (A controller's first frame here only notes what is held.)
       if (!was) continue;
+      // Held A: ready (not the press that sat them down: a hold counts from a press made seated).
+      const t = performance.now();
+      if (!down.has(PAD.a)) aDown.delete(g.index);
+      else if (!was.has(PAD.a)) aDown.set(g.index, { at: t, done: !seatedNow(g.index) });
       for (const b of down) if (!was.has(b)) press(g.index, b);
+      const hold = aDown.get(g.index);
+      if (hold && !hold.done && t - hold.at >= READY_HOLD_MS) {
+        hold.done = true;
+        const next = couchHold(state, g.index);
+        if (next !== state) {
+          state = next;
+          draw();
+        }
+      }
     }
     // A controller gone: its player leaves; one come: the cards say so.
     const gone = state.guests.filter((g) => !now.has(g.pad));

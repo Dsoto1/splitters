@@ -41,6 +41,9 @@ export interface CouchSeat {
   /** A guest's name and saved record (couchGuests.ts; the first seat's are the player's own: absent). */
   name?: string;
   guest?: string;
+  /** A guest's class to start as, and their controller settings (couchGuests.ts GuestControls). */
+  cls?: string;
+  controls?: { look: number; aim: number; deadzone: number; invert: boolean; assist: string; rumble: boolean };
 }
 
 let lineup: CouchSeat[] | null = null;
@@ -48,6 +51,14 @@ let lineup: CouchSeat[] | null = null;
 /** The couch screen's seats for the next match, or null (nobody chose: the controllers go in order, seatPad.ts defaultPads). */
 export function couchLineup(): readonly CouchSeat[] | null {
   return lineup;
+}
+
+/** Seat `i`'s place in the lineup changed in the match (a guest's controls set in their pause menu). */
+export function updateLineupSeat(i: number, patch: Partial<CouchSeat>): CouchSeat | null {
+  const seat = lineup?.[i];
+  if (!seat) return null;
+  Object.assign(seat, patch);
+  return seat;
 }
 
 export function setCouchLineup(seats: CouchSeat[] | null): void {

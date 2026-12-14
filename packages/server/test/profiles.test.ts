@@ -294,6 +294,9 @@ describe('profiles', () => {
     expect(() => store.update('a', { guests: many(9) })).toThrow(/bad guests/);
     expect(store.get('a').guests).toHaveLength(8);
     expect(() => store.update('a', { guests: { id: 'g1' } })).toThrow(/bad guests/);
+    // A class and controls are kept when in range; out of range or unknown, left off.
+    const controls = { look: 1.5, aim: 1, deadzone: 0.15, invert: true, assist: 'high', rumble: false };
+    expect(store.update('a', { guests: [{ id: 'gk', name: 'K', cls: 'medic', controls }, { id: 'gj', name: 'J', cls: 'wizard', controls: { ...controls, look: 50 } }] }).guests).toEqual([{ id: 'gk', name: 'K', cls: 'medic', controls }, { id: 'gj', name: 'J' }]);
     // Kept across restarts; not on the public card.
     store.update('a', { username: 'Toshi_92', guests: [{ id: 'gsam', name: 'Sam' }] });
     store.flush();

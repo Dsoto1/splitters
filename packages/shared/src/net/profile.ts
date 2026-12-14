@@ -5,6 +5,7 @@ import { isTitleId } from '../content/titles.ts';
 import { claimsOfficial } from './lobby.ts';
 import type { CampaignProgress } from '../campaign/progress.ts';
 import { nameFiltered } from './chat.ts';
+import { CLASS_IDS } from '../content/equipment.generated.ts';
 
 /**
  * Player profiles (the hub's /api/v1/profile, packages/server/src/profiles.ts):
@@ -106,6 +107,21 @@ export interface ProfileGuest {
   id: string;
   name: string;
   look?: string;
+  /** The class they start as (a CLASS_IDS id). */
+  cls?: string;
+  /** Their controller settings (client couchGuests.ts GuestControls). */
+  controls?: { look: number; aim: number; deadzone: number; invert: boolean; assist: string; rumble: boolean };
+}
+
+const ASSISTS = ['auto', 'off', 'low', 'standard', 'high'];
+
+/** A guest's controller settings, checked (each in its range); null when any is missing or out of shape. */
+function guestControlsShape(raw: unknown): ProfileGuest['controls'] | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const c = raw as Record<string, unknown>;
+  const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+  if (!num(c.look, 0.2, 3) || !num(c.aim, 0.2, 3) || !num(c.deadzone, 0.05, 0.3) || typeof c.invert !== 'boolean' || typeof c.rumble !== 'boolean' || typeof c.assist !== 'string' || !ASSISTS.includes(c.assist)) return null;
+  return { look: c.look as number, aim: c.aim as number, deadzone: c.deadzone as number, invert: c.invert, assist: c.assist, rumble: c.rumble };
 }
 
 /** Guests kept on an account (the client keeps as many). */
@@ -116,19 +132,26 @@ export const GUEST_NAME_LEN = 16;
 /**
  * An account's guests, checked: a list of at most PROFILE_GUESTS (a longer one is refused), each an id (`g` and up to 23 letters and digits), a name (no
  * control characters, single spaces, at most GUEST_NAME_LEN, through the chat's name filter: one it masks is left out)
- * and maybe a character id; repeats and malformed entries left out. Null when it isn't a list or is too long.
+ * maybe a character id, a class and controller settings (each in range, else left off); repeats and malformed entries left out. Null when it isn't a list or is too long.
  */
 export function guestsShape(raw: unknown): ProfileGuest[] | null {
   if (!Array.isArray(raw) || raw.length > PROFILE_GUESTS) return null;
   const out: ProfileGuest[] = [];
   for (const g of raw) {
     if (!g || typeof g !== 'object' || Array.isArray(g)) continue;
-    const { id, name, look } = g as Record<string, unknown>;
+    const { id, name, look, cls, controls } = g as Record<string, unknown>;
     if (typeof id !== 'string' || !/^g[a-z0-9]{1,23}$/.test(id) || out.some((o) => o.id === id) || typeof name !== 'string') continue;
     // eslint-disable-next-line no-control-regex
     const clean = name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
     if (!clean || clean.length > GUEST_NAME_LEN || nameFiltered(clean)) continue;
-    out.push({ id, name: clean, ...(typeof look === 'string' && /^[a-z0-9][a-z0-9_.-]{0,47}$/.test(look) ? { look } : {}) });
+    const ctl = guestControlsShape(controls);
+    out.push({
+      id,
+      name: clean,
+      ...(typeof look === 'string' && /^[a-z0-9][a-z0-9_.-]{0,47}$/.test(look) ? { look } : {}),
+      ...(typeof cls === 'string' && (CLASS_IDS as readonly string[]).includes(cls) ? { cls } : {}),
+      ...(ctl ? { controls: ctl } : {}),
+    });
   }
   return out;
 }
