@@ -110,6 +110,8 @@ export function partTargetName(t: EraseTarget, style?: string | null): string {
       return 'Ceiling';
     case 'post':
       return 'Post';
+    case 'support':
+      return 'Support post';
     case 'bay':
       return 'Bay';
   }

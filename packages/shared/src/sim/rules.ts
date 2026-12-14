@@ -53,6 +53,14 @@ export const isGameMode = (mode: string): mode is GameMode => (GAME_MODES as rea
 
 /** Reusable, mode-agnostic match rules (v1 spec §4.3). */
 /** Combat rules (sim/combatRules.ts, GUNPLAY G5): headshots, ammo, reloads, bullets through walls, damage and health scales; absent: the map's, else the standard. */
+/**
+ * Aim assist for the match (the host's; owner, 2026-12-13): absent, everyone may use their own; `controllers`, only
+ * players on a controller (none with a mouse or touch); `off`, nobody. Aim assist runs on each player's own machine
+ * (client game/aimAssist.ts), which reads this from the match's rules: a cap on the player's own choice.
+ */
+export type AimAssistRule = 'controllers' | 'off';
+export const AIM_ASSIST_RULES: readonly AimAssistRule[] = ['controllers', 'off'];
+
 export interface MatchRules extends CombatRules {
   mode: GameMode;
   /** Kills that win the round; 0 = no score limit (co-op ends through logic). */
@@ -109,6 +117,8 @@ export interface MatchRules extends CombatRules {
   randomCharacters?: boolean;
   /** Quick messages and emotes (default true). */
   emotes?: boolean;
+  /** Who may use aim assist (AimAssistRule; absent: everyone). */
+  aimAssist?: AimAssistRule;
   /** How bots play: each character's own way (mixed, default), all arena-style or all tactical. */
   botStyle?: 'mixed' | 'arena' | 'tactical';
   /**

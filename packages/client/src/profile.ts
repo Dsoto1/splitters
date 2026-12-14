@@ -35,6 +35,11 @@ export function setCachedCareer(career: Profile['career']): void {
   if (cache && cache.sub === currentAccount()?.sub) cache = { sub: cache.sub, profile: { ...cache.profile, career } };
 }
 
+/** The signed-in profile with new Story progress (campaign/storyProgress.ts, after the hub reset it). */
+export function setCachedCampaign(campaign: CampaignProgress): void {
+  if (cache && cache.sub === currentAccount()?.sub) cache = { sub: cache.sub, profile: { ...cache.profile, campaign } };
+}
+
 export async function call(path: string, init: RequestInit = {}): Promise<Response> {
   const url = hubApi(path);
   const token = accessToken();
