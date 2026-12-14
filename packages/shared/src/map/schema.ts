@@ -631,7 +631,7 @@ export const BlockEntity = EntityBase.extend({
   /** Width and depth down to 5 cm (glass panes); sheets that thin collide like any block. */
   size: z.tuple([z.number().min(0.05).max(64), z.number().min(0.1).max(32), z.number().min(0.05).max(64)]).default([4, 0.5, 4]),
   yaw: Yaw,
-  /** A material from the library (null: the theme's solid material). */
+  /** A material from the library (null: one of the theme's paints; `paint` says which, the floor's by default). */
   material: ContentId.nullable().default(null),
   tint: z
     .string()
@@ -650,6 +650,12 @@ export const BlockEntity = EntityBase.extend({
    * block of a glowing material gets (0: none; absent: 1, automatic). Optional, no format number.
    */
   glowLight: z.number().min(0).max(3).optional(),
+  /**
+   * (Format v71) Which of the theme's paints a block with no material takes: absent, the floor's (as blocks always
+   * have); `solids`, the cover paint a tile's own crates and low walls take, and the block is built as a `solid` box
+   * as they are. Convert to parts gives it to a tile's cover (editor/buildTool.ts convertTileCommand).
+   */
+  paint: z.enum(['solids']).optional(),
   /**
    * Tilt (v20): pitch turns the block about its own X axis (its +Z end rises
    * for positive values), roll about its own Z axis (+X end rises). Radians,

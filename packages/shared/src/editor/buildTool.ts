@@ -1931,7 +1931,7 @@ export function convertTileCommand(doc: MapDocument, tileId: string, catalog: Ti
     const w = box.max[0] - box.min[0];
     const d = box.max[2] - box.min[2];
     const size: [number, number, number] = t.rotation % 2 ? [d, box.max[1] - box.min[1], w] : [w, box.max[1] - box.min[1], d];
-    blocks.push(BlockEntity.parse({ id: newId('blk'), kind: 'block', position: [t.x * cs + mx, t.z * SET_PIECE_GRID.levelHeight + box.min[1], t.y * cs + mz], size, yaw: 0, material: box.surface?.material ?? null, tint: box.surface?.tint ?? null }));
+    blocks.push(BlockEntity.parse({ id: newId('blk'), kind: 'block', position: [t.x * cs + mx, t.z * SET_PIECE_GRID.levelHeight + box.min[1], t.y * cs + mz], size, yaw: 0, material: box.surface?.material ?? null, tint: box.surface?.tint ?? null, ...(box.surface ? {} : { paint: 'solids' }) }));
   }
   const building: BuildingData = { roof: 'none', storeys: [tidyStorey({ z: 0, bays, edges, ...(Object.keys(posts).length ? { posts } : {}) })] };
   const id = uniqueDefId(doc, `local.${def.id.replace(/^[a-z]+\./, '').replace(/[^a-z0-9_]/g, '_')}`);

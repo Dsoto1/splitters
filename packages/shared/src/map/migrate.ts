@@ -229,6 +229,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // bay list. v69 data is valid as is (absent: every hanging bay carried); the bump is so an older build refuses a
   // map with a bay left hanging rather than stand posts under it.
   [69, (doc) => ({ ...doc })],
+  // v70 -> v71: a block's optional `paint` (`solids`: the theme's cover paint, built as a solid box; Tiles tab phase 4,
+  // converted cover). v70 data is valid as is (absent: the floor's paint); the bump is so an older build refuses a map
+  // whose cover it would draw in the floor's paint.
+  [70, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

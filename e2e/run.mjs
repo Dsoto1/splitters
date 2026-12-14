@@ -447,7 +447,7 @@ async function editorFlow(browser) {
     await page.mouse.click(p.x, p.y);
   };
 
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  await clickTool(page, '[data-tool="tile:core.room"]');
   await page.keyboard.press('KeyR');
   await clickWorld(8, 0);
   await clickTool(page, '[data-tool="tile:core.room_pillar"]');
@@ -1060,8 +1060,8 @@ async function editoruxFlow(browser) {
   await shot('palette-1280');
   await page.setViewportSize({ width: 1400, height: 820 });
   await page.evaluate(() => document.activeElement?.blur());
-  // Build: a corridor east, a barrel on it, a pickup and a squad from the NPCs tab.
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  // Build: a room east (a Room tile: the Corridor is a parts preset since Tiles phase 4), a barrel on it, a pickup and a squad from the NPCs tab.
+  await clickTool(page, '[data-tool="tile:core.room"]');
   await page.click('#ed-tb-rotate');
   check(await page.evaluate(() => window.__editor.rotation === 1), 'toolbar Rotate turns the piece being placed');
   await page.click('#ed-tb-rotate');
@@ -1069,7 +1069,7 @@ async function editoruxFlow(browser) {
   await page.click('#ed-tb-rotate');
   await clickAt(8, 0, 0);
   await clickAt(16, 0, 0);
-  check((await page.getAttribute('#ed-tb-place', 'class')).includes('active') && (await page.textContent('#ed-tb-place')).includes('Corridor'), 'Place is lit and names the piece');
+  check((await page.getAttribute('#ed-tb-place', 'class')).includes('active') && (await page.textContent('#ed-tb-place')).includes('Room'), 'Place is lit and names the piece');
   // A barrel on the second corridor's floor. Placed by command: the prop tool lands a prop on the corridor's roof
   // under the pointer, and before the corridor is there, over nothing, it is refused (ghostWhy.ts).
   await page.evaluate(() => window.__editor.history.execute('Place Barrel', { kind: 'addEntities', entities: [{ id: 'prop_e2e_barrel', kind: 'prop', position: [16, 0, 0], model: 'kit.drum.steel', yaw: 0, scale: 1, solid: true, tint: null }] }));
@@ -2231,10 +2231,10 @@ async function editorTourChecks(browser) {
   check(t.step === 'room' && t.count === 'Step 1 of 5' && (t.lit.includes('build:room') || t.lit.includes('build')), `Let's go: draw a room, the Build tool's Room card (or its Parts tab) lit (${JSON.stringify(t)})`);
   await shot('tour-2-room');
   // Editing isn't blocked: the wrong thing waits; the right one moves it on.
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  await clickTool(page, '[data-tool="tile:core.room"]');
   // A new map has a room (of parts, MapMaker 2a) and a spawn: the tour asks for another of each.
   await clickAt(-8, 0, 0);
-  check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 1, 'a corridor is placed but the tour still waits for a room');
+  check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 1, 'a Room tile is placed but the tour still waits for a room of parts');
   await page.keyboard.press('Control+KeyZ');
   // The Build tool's Room: a click builds a one-bay room (bay 3, 0: x 12-16, z 0-4).
   await clickTool(page, '[data-tool="build:room"]');
@@ -2850,9 +2850,9 @@ async function editorThemeViewChecks(browser) {
   const order = await page.evaluate(() => {
     const idx = (k) => [...document.querySelectorAll('#ed-tiles [data-key]')].findIndex((c) => c.dataset.key === k);
     const sandbag = document.querySelector('[data-key="prop:prop.sandbag_wall"]');
-    return { barracks: idx('tile:military.barracks'), corridor: idx('tile:core.corridor'), sandbagFirst: !!sandbag?.classList.contains('theme-first') };
+    return { barracks: idx('tile:military.barracks'), corridor: idx('tile:core.room'), sandbagFirst: !!sandbag?.classList.contains('theme-first') };
   });
-  check(mil.view === '@themes' && /Military Compound/.test(mil.note) && mil.runsLead && mil.mixed && mil.marked.includes('tile:military.barracks') && !mil.marked.includes('tile:core.corridor') && order.sandbagFirst && order.barracks >= 0 && order.barracks < order.corridor && mil.shown === proto.shown, `This map's themes follows a theme change at once: Military Compound's pieces first in each group, marked, nothing hidden (${JSON.stringify({ ...mil, marked: mil.marked.length, order })})`);
+  check(mil.view === '@themes' && /Military Compound/.test(mil.note) && mil.runsLead && mil.mixed && mil.marked.includes('tile:military.barracks') && !mil.marked.includes('tile:core.room') && order.sandbagFirst && order.barracks >= 0 && order.barracks < order.corridor && mil.shown === proto.shown, `This map's themes follows a theme change at once: Military Compound's pieces first in each group, marked, nothing hidden (${JSON.stringify({ ...mil, marked: mil.marked.length, order })})`);
   await page.click('#ed-pal-tabs [data-pane="tiles"]');
   await page.evaluate(() => (document.getElementById('ed-palette').scrollTop = 0));
   await shot('default');
@@ -9298,20 +9298,20 @@ async function editorWorkflowChecks(browser) {
 async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
   await page.evaluate(() => window.__editor.view.focus({ x: 0, y: 0, z: -16 }));
   await settle();
-  // The ghost says why: a corridor over a corridor is refused, and the note beside the pointer names it and its level.
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  // The ghost says why: a room tile over a room tile is refused, and the note beside the pointer names it and its level.
+  await clickTool(page, '[data-tool="tile:core.room"]');
   await clickAt(-8, 0, -16);
   const placed = (await doc()).classicStructure.tiles.some((t) => t.x === -1 && t.y === -2 && t.z === 0);
   const p = await at(-8, 0, -16);
   await page.mouse.move(p.x + 3, p.y + 2);
   await settle();
   const why = await page.evaluate(() => ({ cls: document.getElementById('ed-tip').className, text: document.getElementById('ed-tip').textContent, shown: !document.getElementById('ed-tip').hidden, status: document.getElementById('ed-target').textContent, ghost: window.__editor.tileGhostAt?.check }));
-  check(placed && why.shown && /tone-bad/.test(why.cls) && why.text.includes('Overlaps the Corridor on Ground') && /^Overlaps Corridor on Ground: pick a free cell/.test(why.status), `a refused ghost says why beside the pointer (${why.text}; ${why.status.slice(0, 60)})`);
+  check(placed && why.shown && /tone-bad/.test(why.cls) && why.text.includes('Overlaps the Room on Ground') && /^Overlaps Room on Ground: pick a free cell/.test(why.status), `a refused ghost says why beside the pointer (${why.text}; ${why.status.slice(0, 60)})`);
   await shot('ghost-why');
   // Past the build limit (a level past the top).
   const limit = await page.evaluate(() => {
     const ed = window.__editor;
-    const c = ed.tileGhost('core.corridor', [0, 0, 17]);
+    const c = ed.tileGhost('core.room', [0, 0, 17]);
     return c.ok ? '' : c.short;
   });
   check(limit === 'Past the build limit (16 levels up or down)', `the ghost names the build limit (${limit})`);

@@ -24,10 +24,6 @@ import { placeTileCommand } from './operations.ts';
 const KEEPS_ITS_ROLE: ReadonlySet<string> = new Set([
   // A Platform over another piece's empty upper storey becomes that piece's floor (placeTileCommand's floorOf).
   'core.platform',
-  // (Phase 4, step 3) The Corridor converts as its neighbours do, but stays in the Tiles tab for now: it is the tile the
-  // browser flows place to check tiles themselves (e2e/run.mjs: editor, editorux, the tour, the ghost's notes). It moves
-  // when those flows move to another tile.
-  'core.corridor',
 ]);
 
 /** Whether the Build tool covers tile `def` (its preset places parts; the tile leaves the palette). */

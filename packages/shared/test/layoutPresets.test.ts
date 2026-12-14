@@ -3,8 +3,12 @@
 // parts, each cover box a Block where it stood (the same step), a pillar a storey high by a bay corner that corner's post.
 import { describe, expect, it } from 'vitest';
 import {
+  BlockEntity,
+  MAP_FORMAT_VERSION,
   applyCommand,
+  blockBox,
   buildMapGeometry,
+  coreMaterials,
   buildingsOn,
   convertTileCommand,
   convertibleTile,
@@ -61,12 +65,11 @@ const converted = (tile: string, rotation: Rotation, z = 0) => {
 };
 
 describe('layout tiles with boxes of their own as parts presets', () => {
-  it('six are presets, out of the Tiles tab, and the Corridor converts; a building of boxes, a ground slab and a tile with floors of its own stay tiles', () => {
+  it('all seven are presets, out of the Tiles tab; a building of boxes, a ground slab and a tile with floors of its own stay tiles', () => {
     const ids = presetTiles().map((d) => d.id);
     for (const tile of Object.keys(LAYOUTS)) {
-      // (The Corridor converts but keeps its place in the Tiles tab for now: presets.ts KEEPS_ITS_ROLE.)
-      expect(isCoveredTile(coreCatalog.get(tile)), tile).toBe(tile !== 'core.corridor');
-      expect(ids.includes(tile), tile).toBe(tile !== 'core.corridor');
+      expect(isCoveredTile(coreCatalog.get(tile)), tile).toBe(true);
+      expect(ids.includes(tile), tile).toBe(true);
       expect(convertibleTile({ id: 'p', tile, x: 0, y: 0, z: 0, rotation: 0 }), tile).toBeNull();
     }
     for (const tile of ['snow.frozen_lake', 'core.terrace', 'core.room_ledge', 'core.room_split', 'core.bridge', 'core.catwalk', 'military.wall', 'core.room_tall'])
@@ -80,6 +83,10 @@ describe('layout tiles with boxes of their own as parts presets', () => {
         expect(after.classicStructure.tiles).toHaveLength(0);
         const blocks = after.entities.filter((e) => e.kind === 'block');
         expect(blocks).toHaveLength(want.blocks);
+        // (v71) Cover keeps the tile's cover paint: no material, `paint: 'solids'`, built as solid boxes as the tile's are.
+        for (const e of blocks) expect(e.kind === 'block' && e.material === null && e.paint, e.id).toBe('solids');
+        const ids = new Set(blocks.map((e) => e.id));
+        expect(buildMapGeometry(played(after)).filter((x) => x.sourceId && ids.has(x.sourceId)).map((x) => x.kind)).toEqual(blocks.map(() => 'solid'));
         const b = buildingsOn(after).find((x) => x.placement.id === r.placement)!;
         const posts = Object.values(b.def.building.storeys[0]!.posts ?? {});
         expect(posts).toHaveLength(want.posts);
@@ -101,6 +108,18 @@ describe('layout tiles with boxes of their own as parts presets', () => {
     const b = buildingsOn(after).find((x) => x.placement.id === r.placement)!;
     expect(Object.keys(b.def.building.storeys[0]!.posts!).sort()).toEqual(['0,0', '0,2', '2,0', '2,2']);
     expect(new Set(Object.values(b.def.building.storeys[0]!.posts!))).toEqual(new Set(['pillar']));
+  });
+
+  it('a block takes the floor\'s paint unless it says cover, and a material wins over both (v71)', () => {
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(71);
+    const base = { id: 'blk_paint', kind: 'block' as const, position: [0, 0, 0] as [number, number, number], size: [2, 1, 2] as [number, number, number] };
+    const plain = BlockEntity.parse(base);
+    expect(plain.paint).toBeUndefined();
+    expect(blockBox(plain).kind).toBe('floor');
+    expect(blockBox(BlockEntity.parse({ ...base, paint: 'solids' })).kind).toBe('solid');
+    const brick = blockBox(BlockEntity.parse({ ...base, paint: 'solids', material: coreMaterials.all()[0]!.id }));
+    expect(brick.kind).toBe('floor');
+    expect(brick.surface?.material).toBe(coreMaterials.all()[0]!.id);
   });
 
   it('a preset places the building and its Blocks in one step, and leaves no tile', () => {
