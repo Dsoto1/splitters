@@ -1,4 +1,5 @@
 import { awardText, type GameEvent, type MatchAward, type MatchPhase } from '@tiletrigger/shared';
+import { setHidden } from './domWrites.ts';
 import type { Hud } from './hud.ts';
 import { awardTag, awardWho } from './awardWho.ts';
 import { shippedPortrait, type PortraitOf } from './unlockPicture.ts';
@@ -78,7 +79,7 @@ export class AwardsHud {
         }),
       );
     }
-    this.panel.hidden = !show;
+    setHidden(this.panel, !show);
     // The board moves up above the panel (style.css `awards-on`), so the panel never covers its rows or your profile card.
     const hud = this.panel.parentElement;
     if (hud && hud.classList.contains('awards-on') !== show) {
