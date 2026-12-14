@@ -23,10 +23,11 @@ Size: S under a day, M a few days, L a week or more. "Reuses" names the existing
 ### Repulsion Cannon (#53): the shove
 - **Plays:** a short-range cone blast that knocks people back several metres and up. It does little damage (about 15), but a shove off a ledge, into fire or out of a capture zone wins fights. One charge holds 3 blasts, and it recharges slowly.
 - **Ballistics:** instant cone, 8 m, 40°. Knock-back falls off with distance and is scaled by the target's weight (riot shields and heavies move less). It also pushes grenades, mines and ragdolls, so you can deflect a grenade.
-- **Counter:** keep distance. The wind-up shows (0.25 s glow).
-- **Reuses:** the vortex grenade's impulse code, the other way round; the Harpoon's server-side forced movement. M.
+- **Look (owner, 2026-12-14):** a sound wave, nearly invisible, "like Banshee (X-Men)": no beam, no glow, only wavy distortion lines rolling out in the cone, as the fire's heat haze bends the air (game/heatHaze.ts), plus dust kicked up and cloth whipping where it passes. A low, rising wail sells it.
+- **Counter:** keep distance. The wind-up is heard (a rising wail, 0.25 s) and shows as a faint ripple at the muzzle.
+- **Reuses:** the vortex grenade's impulse code, the other way round; the Harpoon's server-side forced movement; the heat haze's distortion pass for the wave. M.
 
-### Kinetic Pinball Mortar Launcher (#54): the trick shot (no model uploaded yet)
+### ~~Kinetic Pinball Mortar Launcher (#54)~~: dropped (owner, 2026-12-14)
 - **Plays:** lobs a heavy ball that bounces off walls and floors, gaining a little speed each bounce, and blasts on the 4th bounce or on touching a player. Rewards bank shots round corners.
 - **Ballistics:** arcing projectile, full gravity, restitution about 0.9 plus 5 % per bounce. A dotted arc preview shows up to the first bounce only, so skill decides the rest.
 - **Counter:** you can hear it bounce coming; the ball is big and slow.
@@ -42,6 +43,7 @@ Size: S under a day, M a few days, L a week or more. "Reuses" names the existing
 ### Arc-Tether Pylon Launcher (#56): fence the room
 - **Plays:** fires a pylon that sticks to any surface. Two or more of your pylons within 12 m join with an electric tether that shocks and slows anyone crossing it (about 20 damage a crossing, a slow of 0.8 s). Up to 3 pylons at a time. Lock a doorway, fence a flag, or cut a route.
 - **Ballistics:** fast spike (60 m/s, slight drop), sticks where it lands. A pylon has 40 health and can be shot down.
+- **How many join (proposal for the owner):** each player carries 3 pylons, and each pylon links to at most 2 others within 12 m, so one player makes a line of 2, a chain of 3 or a closed triangle (3 tethers). Teammates' pylons join yours too (a team can fence a wider area) up to 6 pylons in one network, so a doorway can be locked but a whole map can't be. Placing a 4th pylon removes your oldest.
 - **Counter:** shoot a pylon, EMP it, or jump the line (the tether sits at waist height).
 - **Reuses:** the Sticky Grenade's stick, the Arc Caster's arc and its look, Goo's slow. M–L (the tether's hit test along a line is new).
 
@@ -103,11 +105,11 @@ Handheld Flak Pistol, Rivet DMR, Hardlight Prism Carbine and Workshop ADS Carbin
 ## Order (a recommendation)
 1. Cheap and high-fun, on existing code: **Repulsion Cannon**, **Gravity Inverter**, **Stormvolt**, **Hyper Lumen**.
 2. Then the map-changers: **Barrier Foam**, **Rewind Mine**, **EMP**.
-3. Then the new mechanics: **Arc-Tether Pylons**, **Stasis Cube**, **Vacuum Implosion**, **Pinball Mortar**.
+3. Then the new mechanics: **Arc-Tether Pylons**, **Stasis Cube**, **Vacuum Implosion**.
 
 ## Questions for the owner
 1. Turn new weapon kinds back on (they're paused), and start with group 1?
 2. Rewind Mine: rewind enemies only, allies only, or anyone who steps on it?
 3. Pickups only at first, or in loadouts too?
-4. Gravity Inverter and Pinball Mortar have no model: upload them from Meshy, or build them in-house (both are simple shapes)?
+4. Gravity Inverter has no model on the Drive (searched again 2026-12-14: no gravity, inverter or floor-mine file; the Temporal Rewind Mine is the one uploaded twice): upload it from Meshy, or build it in-house (a floor plate with a ring is simple)?
 5. Any of these you imagined differently? The names suggest much of it; the owner's picture wins.
