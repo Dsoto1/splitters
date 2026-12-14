@@ -7,7 +7,7 @@ import { WEAPON_CATEGORY_LABELS } from '../sim/weapons.ts';
 import { isWeaponSetId } from '../sim/weaponSetDefs.ts';
 import { getProp } from '../content/props.ts';
 import { getEnvSpecies, isEnvModel } from '../content/environment.ts';
-import { MAX_BREAK_WALLS, breakWallEdges, buildOccupancy, isBuriedPassage, cellHasFloor, cellKey, cellSides, dynamicBlockIds, edgeSegments, edgeStoreys, propBoxes, resolveEdge, rotateSide, tallEdgeBlock, yawXZ, type CellOccupant, type WorldBox } from './geometry.ts';
+import { MAX_BREAK_WALLS, breakWallEdges, buildOccupancy, isBuriedPassage, cellHasFloor, cellKey, cellSides, dynamicBlockIds, edgeSegments, edgeStoreys, propBoxes, resolveEdge, rotateSide, tallEdgeBlock, tunnelEndsFace, yawXZ, type CellOccupant, type WorldBox } from './geometry.ts';
 import { mapGroundBores } from './groundBore.ts';
 import { withPathsLaid } from './paths.ts';
 import { EDGE_STYLE_LABELS, SIDE_DIRS } from './tileOptions.ts';
@@ -168,6 +168,9 @@ function buriedMouthIssues(map: MapDocument, cells: ReturnType<typeof buildOccup
       if (cells.has(cellKey(gx + dx, gy + dy, gz))) continue;
       // Closed by the map maker (the side's wall style in the inspector): a dead end, as meant.
       if (edgeSegments(resolveEdge(cells, gx, gy, gz, side), cellSize / 2, levelHeight).some(([u0, u1, y0, y1]) => u0 < 0 && u1 > 0 && y0 < 1 && y1 > 1)) continue;
+      // It joins a building or other blocks there (a floor at its height, a way through on its centre line): no open end.
+      const faces = tunnelEndsFace(map, [{ x: gx, y: gy, z: gz, side }]).values().next().value;
+      if (faces === 'joined') continue;
       ground ??= terrainUnderFloors(withPathsLaid(map, mapGroundBores(map, catalog).cuts), undefined, catalog)!;
       const floor = gz * levelHeight;
       let over = -Infinity;
@@ -176,7 +179,9 @@ function buriedMouthIssues(map: MapDocument, cells: ReturnType<typeof buildOccup
         issues.push({
           severity: 'warning',
           code: 'tunnel.mouth_buried',
-          message: isBuriedPassage(occ.def)
+          message: faces === 'wall'
+            ? `the ${occ.def.displayName} at (${gx}, ${gy}, ${levelWord(gz)}) ends at a wall on its ${side} side: to join them, put an opening in that wall on the passage's centre line (Build: Opening, placed on the bay corner the passage runs to, or both bays' sides open); it is closed with a plain face for now`
+            : isBuriedPassage(occ.def)
             ? `the ${occ.def.displayName} at (${gx}, ${gy}, ${levelWord(gz)}) has an open end on its ${side} side: it is closed with a plain face for now; put a Tunnel Portal or a Dead End on it (Tunnel: Add portals, Close open ends)`
             : `the ${occ.def.displayName} at (${gx}, ${gy}) ends in the ground on its ${side} side (${over.toFixed(1)} m of earth over its floor): put a Tunnel Portal on that end, or close it with a wall`,
           targetId: occ.placement.id,
