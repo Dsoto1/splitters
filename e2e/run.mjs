@@ -14644,7 +14644,10 @@ async function matchDefaultsChecks(browser) {
   const set = await ed.evaluate(() => ({ d: window.__editor.doc.matchDefaults, sum: document.getElementById('ed-md-sum').textContent }));
   const d = set.d;
   check(d.mode === 'core.tdm' && d.teamNames?.length === 2 && d.teamNames.every(Boolean) && d.teamColors?.every((c) => /^#[0-9a-f]{6}$/.test(c)) && d.scoreLimit === 30 && d.minutes === 7 && d.skill === 'hard' && /Team Deathmatch/.test(set.sum) && set.sum.includes(d.teamNames[0]), `the panel sets the mode, two Random teams (names, colours, identities), score 30, 7 minutes, Hard bots (${JSON.stringify(set)})`);
-  await ed.evaluate(() => document.getElementById('ed-md')?.scrollIntoView({ block: 'start' }));
+  await ed.evaluate(() => {
+    document.getElementById('ed-md')?.scrollIntoView({ block: 'start' });
+    document.getElementById('ed-right').scrollTop -= 48;
+  });
   await ed.locator('#ed-right').screenshot({ path: `${ARTIFACTS}/map-match-defaults-mapmaker.png`, timeout: T(30000) }).catch(() => {});
   // Undo takes the last change back; redo brings it again.
   await ed.keyboard.press('Control+KeyZ');
