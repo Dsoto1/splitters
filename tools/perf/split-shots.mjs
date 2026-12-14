@@ -6,7 +6,7 @@
 //
 //   pnpm build && node tools/perf/split-shots.mjs st_johns norman_shores
 //   SHOTS_DIR=<folder> (default ./split-shots)  SHOTS_GRAPHICS=medium  SHOTS_SIZE=960x540  SHOTS_DIST=<build folder>
-//   SHOTS_QUERY_A= (more URL parameters for the "before")  SHOTS_QUERY_B=splitreach=1  CHROMIUM=<browser binary>
+//   SHOTS_QUERY_A= (more URL parameters for the "before")  SHOTS_QUERY_B=splitreach=1  SHOTS_ONLY=3  CHROMIUM=<browser binary>
 //
 // Software rendering here: the pictures and the counts are what to compare, not the time.
 import { spawn } from 'node:child_process';
@@ -22,6 +22,8 @@ const GRAPHICS = process.env.SHOTS_GRAPHICS ?? 'medium';
 const [VW, VH] = (process.env.SHOTS_SIZE ?? '960x540').split('x').map(Number);
 const QA = process.env.SHOTS_QUERY_A ?? '';
 const QB = process.env.SHOTS_QUERY_B ?? 'splitreach=1';
+/** SHOTS_ONLY=3 (or 1,3): only those of the three sets of places. */
+const ONLY = process.env.SHOTS_ONLY ? process.env.SHOTS_ONLY.split(',').map(Number) : null;
 mkdirSync(DIR, { recursive: true });
 
 const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', ...(process.env.SHOTS_DIST ? ['--outDir', process.env.SHOTS_DIST] : [])], { stdio: 'ignore', detached: true });
@@ -49,8 +51,18 @@ function places(map) {
   return [
     { name: 'middle and far spawns, both toward the middle', one: [...pick[0], toMid(pick[0])], two: [...pick[2], toMid(pick[2])] },
     { name: 'between spawn toward the middle, middle spawn away', one: [...pick[1], toMid(pick[1])], two: [...pick[0], toMid(pick[0]) + Math.PI] },
-    { name: 'far spawn away from the middle, between spawn away', one: [...pick[2], toMid(pick[2]) + Math.PI], two: [...pick[1], toMid(pick[1]) + Math.PI] },
-  ];
+    // The longest sightline: the two spawns farthest apart, each looking at the other (where far props and plants sit at
+    // the edge of the shortened reach, so what the change takes away shows here if anywhere).
+    (() => {
+      let a = spawns[0];
+      let b = spawns[0];
+      for (const p of spawns) for (const q of spawns) if (Math.hypot(p[0] - q[0], p[2] - q[2]) > Math.hypot(a[0] - b[0], a[2] - b[2])) [a, b] = [p, q];
+      const look = (p, q) => Math.atan2(q[0] - p[0], q[2] - p[2]);
+      return { name: `longest sightline, ${Math.round(Math.hypot(a[0] - b[0], a[2] - b[2]))} m between the two spawns farthest apart, each looking at the other`, one: [...a, look(a, b)], two: [...b, look(b, a)] };
+    })(),
+  ]
+    .map((v, i) => ({ ...v, n: i + 1 }))
+    .filter((v) => !ONLY || ONLY.includes(v.n));
 }
 
 async function shoot(browser, id, query, set) {
@@ -83,7 +95,8 @@ async function shoot(browser, id, query, set) {
   console.log(`${id}: settled`);
   await page.addStyleTag({ content: '#hud, .hud-seat, .hud-split, #pause, #crosshair, #countdown, #loading-screen, #toast, .toast, #perf { display: none !important; }' });
   const out = [];
-  for (const [k, p] of places(JSON.parse(readFileSync(new URL(`../../maps/${id}.json`, import.meta.url), 'utf8'))).entries()) {
+  for (const p of places(JSON.parse(readFileSync(new URL(`../../maps/${id}.json`, import.meta.url), 'utf8')))) {
+    const k = p.n - 1;
     const counts = await page.evaluate(
       async ([one, two]) => {
         const slots = [window.__cs.slot, window.__couch.seats[0].slot];
