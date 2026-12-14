@@ -444,6 +444,9 @@ async function measureSeats(id, ctx, page, errors) {
           const c = m.slots[s];
           // (Invulnerable too, as `?test=1&god=1` makes the first player: a blast's one hit otherwise still kills.)
           if (c) Object.assign(c, { health: 100, invulnerable: true });
+          // (Never idle: a seat that only turns would be handed to a bot after 90 s, and its prediction then replays 120
+          // unacknowledged inputs a reconcile, which is not what a playing seat costs.)
+          m.resetIdle?.(s);
         }
         return 0;
       };
