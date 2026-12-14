@@ -799,6 +799,86 @@ async function measureSeats(id, ctx, page, errors) {
     console.log(`  stills: ${stills.unfrozen} unfrozen meshes switched on, ${stills.moved} moved, ${stills.still} never did over ${process.env.PERF_STILLS} s:`);
     for (const [k, v] of stills.top) console.log(`    ${v}  ${k}`);
   }
+  // PERF_BODIES=1 (docs/perf/2026-12-13-split-baseline.md, "characters"): per camera, the characters by distance from
+  // it (bands: under 8 m, 8–18 m (LOD_DISTANCE), 18–40 m, past 40 m): how many are in view, each one's switched-on
+  // meshes, its meshes drawn and their submeshes (a draw each in the main pass), how many of those are low-detail
+  // (`_lod`) copies; and the held guns' meshes (`held_`) drawn. Averaged over PERF_BODIES_FRAMES frames (default 10).
+  if (process.env.PERF_BODIES === '1') {
+    const bodies = await page.evaluate(async (frames) => {
+      const view = window.__cs.view;
+      const scene = view.scene;
+      const owner = new Map();
+      const enabledPer = new Map();
+      for (const [slot, a] of view.avatars ?? []) {
+        if (!a.root) continue;
+        const ms = a.root.getChildMeshes(false);
+        enabledPer.set(slot, ms.filter((m) => m.isEnabled()).length);
+        for (const m of ms) owner.set(m, slot);
+      }
+      const bands = [8, 18, 40, Infinity];
+      const band = (d) => bands.findIndex((b) => d < b);
+      const acc = new Map();
+      let n = 0;
+      await new Promise((resolve) => {
+        const obs = scene.onAfterCameraRenderObservable.add((cam) => {
+          const act = scene.getActiveMeshes();
+          const per = new Map();
+          let held = 0;
+          let heldDraws = 0;
+          for (let i = 0; i < act.length; i++) {
+            const m = act.data[i];
+            const slot = owner.get(m);
+            if (slot === undefined) {
+              if (/^held_/.test(m.name)) {
+                held++;
+                heldDraws += m.subMeshes?.length ?? 1;
+              }
+              continue;
+            }
+            const r = per.get(slot) ?? { meshes: 0, draws: 0, lod: 0 };
+            r.meshes++;
+            r.draws += m.subMeshes?.length ?? 1;
+            if (/_lod/.test(m.name)) r.lod++;
+            per.set(slot, r);
+          }
+          const eye = cam.globalPosition;
+          const c = acc.get(cam) ?? { name: cam.name, frames: 0, held: 0, heldDraws: 0, bands: bands.map(() => ({ bodies: 0, enabled: 0, meshes: 0, draws: 0, lod: 0 })) };
+          c.frames++;
+          c.held += held;
+          c.heldDraws += heldDraws;
+          for (const [slot, r] of per) {
+            const a = view.avatars.get(slot);
+            const p = a?.root?.position;
+            if (!p) continue;
+            const b = c.bands[band(Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z))];
+            b.bodies++;
+            b.enabled += enabledPer.get(slot) ?? 0;
+            b.meshes += r.meshes;
+            b.draws += r.draws;
+            b.lod += r.lod;
+          }
+          acc.set(cam, c);
+          if (cam === scene.activeCameras?.[scene.activeCameras.length - 1] || !scene.activeCameras?.length) n++;
+          if (n >= frames) {
+            scene.onAfterCameraRenderObservable.remove(obs);
+            resolve();
+          }
+        });
+      });
+      const r1 = (x) => Math.round(x * 10) / 10;
+      return [...acc.values()].map((c) => ({
+        name: c.name,
+        held: r1(c.held / c.frames),
+        heldDraws: r1(c.heldDraws / c.frames),
+        bands: c.bands.map((b, i) => ({ upTo: bands[i], bodies: r1(b.bodies / c.frames), enabledEach: b.bodies ? r1(b.enabled / b.bodies) : 0, drawnEach: b.bodies ? r1(b.meshes / b.bodies) : 0, drawsEach: b.bodies ? r1(b.draws / b.bodies) : 0, lodShare: b.meshes ? Math.round((b.lod / b.meshes) * 100) : 0, draws: r1(b.draws / c.frames) })),
+      }));
+    }, Number(process.env.PERF_BODIES_FRAMES ?? 10));
+    stats.bodies = bodies;
+    for (const c of bodies) {
+      console.log(`  bodies ${c.name}: held guns ${c.held} meshes, ${c.heldDraws} draws a frame`);
+      for (const b of c.bands) console.log(`    < ${b.upTo} m: ${b.bodies} bodies in view; each ${b.enabledEach} meshes on, ${b.drawnEach} drawn, ${b.drawsEach} draws (${b.lodShare} % low-detail); ${b.draws} draws a frame`);
+    }
+  }
   if (allocs) {
     console.log(`  allocations: ${allocs.mbPerS} MB/s; by our functions:`);
     for (const [k, v] of allocs.byOurFunction.slice(0, 15)) console.log(`    ${v} MB/s  ${k}`);
