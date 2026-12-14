@@ -1,3 +1,4 @@
+import { AUTO_BOTS, playTestBots, playTestWho } from './playTestBots.ts';
 import { keepViewPref, readViewPrefs } from './viewPrefs.ts';
 import {
   coreThemes,
@@ -118,7 +119,9 @@ export class TopBar {
     if (rememberedShowAll()) this.app.setShowAll(true, true);
 
     const bots = $<HTMLSelectElement>('ed-bots');
-    for (let i = 0; i <= 15; i++) bots.append(new Option(`${i} bot${i === 1 ? "" : "s"}`, String(i), i === 3, i === 3));
+    // (Auto, the default: no bots while the map has one spawn point, three once it has two. playTestBots.ts.)
+    bots.append(new Option('Auto', AUTO_BOTS, true, true));
+    for (let i = 0; i <= 15; i++) bots.append(new Option(`${i} bot${i === 1 ? "" : "s"}`, String(i)));
 
     // Snap and View → Grid as they were left (UI Phase 5, viewPrefs.ts; never in the map).
     const snap = $<HTMLSelectElement>('ed-snap');
@@ -144,7 +147,10 @@ export class TopBar {
     const line = () => {
       const bots = $<HTMLSelectElement>('ed-bots');
       const skill = $<HTMLSelectElement>('ed-skill');
-      $('ed-play-line').textContent = `▶ Play test (F5): you and ${bots.selectedOptions[0]?.textContent ?? ''} (${(skill.selectedOptions[0]?.textContent ?? '').replace('Skill: ', '').toLowerCase()})`;
+      const spawns = this.app.doc.entities.filter((e) => e.kind === 'spawn').length;
+      const who = playTestWho(bots.value, spawns);
+      const level = (skill.selectedOptions[0]?.textContent ?? '').replace('Skill: ', '').toLowerCase();
+      $('ed-play-line').textContent = `▶ Play test (F5): ${who}${playTestBots(bots.value, spawns) ? `, skill ${level}` : ''}`;
       btn.title = `Play test's bots: ${bots.selectedOptions[0]?.textContent ?? ''}, ${skill.selectedOptions[0]?.textContent ?? ''}`;
     };
     const outside = (e: PointerEvent) => {

@@ -681,6 +681,7 @@ mode playing.
 | Ballistics | Match rules | `rules ballistics advanced` | `RULES.ballistics` | next match |
 | Combat rules: headshots (off/normal/high), ammo (normal/unlimited/scarce), reloads, bullets through walls, damage scale, health scale (0.5, 1, 1.5, 2); `map` (the default): the map's own, else the standard (docs/GUNPLAY_SPEC.md G5) | Match setup → Rules | `rules headshots off`, `ammo scarce`, `reloads off`, `walls off`, `damagescale 1.5`, `healthscale 2` | `RULES.headshots`, `.ammo`, `.reloads`, `.walls`, `.damagescale`, `.healthscale` | next match |
 | Emotes & messages | Match rules | `rules emotes off` | `RULES.emotes` | next match |
+| Aim assist | Match rules | `rules aimassist controllers` (`everyone`, `controllers`, `off`) | `RULES.aimassist` | next match |
 | Weapons & pickups (Normal, Spears only, Discs only) | Match rules | `rules weapons spears` | `RULES.weapons` | next match |
 | Classes (and Max 1 / Max 2) | Match rules | `rules classes 2` | `RULES.classes` | next match |
 | Vehicle damage | Match rules | `rules vehicles tough` | `RULES.vehicles` | next match |

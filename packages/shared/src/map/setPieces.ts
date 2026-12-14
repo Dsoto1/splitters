@@ -28,6 +28,8 @@ import {
   MapEntity,
   SetPieceDefinition,
   TilePlacement,
+  doorwayOf,
+  type DoorStyle,
   type MapDocument,
   type Rotation,
   type SetPieceMaterialRole,
@@ -37,6 +39,7 @@ import {
   type SetPieceRoleValues,
   type SetPieceRoleValuesInput,
   type SurfaceStyle,
+  type PostLook,
 } from './schema.ts';
 import { RESOURCE_BUDGETS } from './budgets.ts';
 import { DEFAULT_METAL, coreThemes } from './materials.ts';
@@ -46,7 +49,7 @@ import type { StructureGroundCuts } from './terrainCuts.ts';
 
 export type { SetPieceDefinition, SetPiecePlacement };
 
-/** A role pack (content/setpieces/roles.json): what each role is in one look, and the themes it is the default for. */
+/** A role pack, or style (content/styles/<id>.json): what each role is in one look, and the themes it is the default for. */
 export interface SetPieceRolePack {
   id: string;
   displayName: string;
@@ -55,6 +58,8 @@ export interface SetPieceRolePack {
   /** Maps in these themes use it for a placement that names no pack. */
   themes: readonly string[];
   roles: SetPieceRoleValues;
+  /** (v69; docs/MAPMAKER_DRESS.md section 5) What a Build-tool building in this style takes besides materials, look only: its posts' look. */
+  building?: { posts?: PostLook };
 }
 /** A role pack as the data gives it (tints may be left out). */
 export type SetPieceRolePackInput = Omit<SetPieceRolePack, 'roles'> & { roles: SetPieceRoleValuesInput };
@@ -346,16 +351,20 @@ function mirrorKey(key: string, a2: number): string {
  */
 export const ROLE_THEME_SLOT: Record<SetPieceMaterialRole, 'walls' | 'trim' | 'floor' | 'roof' | 'solids' | 'metal'> = { stone: 'walls', trim: 'trim', floor: 'floor', paving: 'floor', roof: 'roof', wood: 'solids', metal: 'metal' };
 
-/** The role pack a placement is themed by: its own, else the one for the map's theme (null: the theme's own look). */
-export function placementPack(p: Pick<SetPiecePlacement, 'pack'>, theme: string, library: Pick<SetPieceLibrary, 'packs'>): SetPieceRolePack | null {
+/** The role pack a placement is themed by: its own, else (v69) its building's style, else the one for the map's theme (null: the theme's own look). */
+export function placementPack(p: Pick<SetPiecePlacement, 'pack'>, theme: string, library: Pick<SetPieceLibrary, 'packs'>, def?: { building?: { style?: string } }): SetPieceRolePack | null {
   if (p.pack) return library.packs.get(p.pack) ?? null;
+  // (v69) A building's own style, where the copy names none.
+  if (def?.building?.style) return library.packs.get(def.building.style) ?? null;
   for (const pack of library.packs.values()) if (pack.themes.includes(theme)) return pack;
   return null;
 }
 
-/** What a role is for one placement: its override, else its pack's, else the piece's own (undefined: the theme's). */
-function roleValue<K extends keyof SetPieceRoleValues>(role: K, p: SetPiecePlacement, def: SetPieceDefinition, pack: SetPieceRolePack | null): SetPieceRoleValues[K] | undefined {
-  return p.overrides?.roles?.[role] ?? pack?.roles[role] ?? def.roles?.[role];
+/** What a role is for one placement: its override, else its building's, its storey's style's, its pack's, else the piece's own (undefined: the theme's). */
+function roleValue<K extends keyof SetPieceRoleValues>(role: K, p: SetPiecePlacement, def: SetPieceDefinition, pack: SetPieceRolePack | null, storey?: SetPieceRolePack | null): SetPieceRoleValues[K] | undefined {
+  // (v69; docs/MAPMAKER_DRESS.md "three words, one ladder") the copy's own, the structure's Materials, its storey's
+  // style, the style, the piece's own.
+  return p.overrides?.roles?.[role] ?? def.building?.roles?.[role] ?? storey?.roles[role] ?? pack?.roles[role] ?? def.roles?.[role];
 }
 
 // ---------------------------------------------------------------- options
@@ -382,7 +391,13 @@ export function partInPlay(part: { when?: Record<string, string | readonly strin
 
 /** A placement's parts as ordinary map pieces (hidden ones left out), in the map's frame, ids `sp_<id>_<index>`. */
 export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, catalog: TileCatalog = coreCatalog): { tiles: TilePlacement[]; entities: MapEntity[] } {
-  const pack = placementPack(p, theme, library);
+  const pack = placementPack(p, theme, library, def);
+  // (v69) A storey's style gives its parts' roles over the structure's style; a copy in a look of its own wears that.
+  const storeyPack = (z: number | undefined): SetPieceRolePack | null => {
+    if (z === undefined || p.pack) return null;
+    const id = def.building?.storeys.find((s) => s.z === z)?.style;
+    return id ? (library.packs.get(id) ?? null) : null;
+  };
   const hidden = new Set(p.overrides?.hide ?? []);
   // Metal no look gives is the theme's metal, else iron (ROLE_THEME_SLOT), never the theme's solids (which can be brick).
   const metal = (): SurfaceStyle => {
@@ -399,7 +414,14 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
     const m = coreThemes.get(theme)?.slots[slot === 'roof' ? 'floor' : slot];
     return m ? { material: m.material, tint: m.tint ?? null } : undefined;
   };
-  const material = (v: SurfaceStyle | { role: SetPieceMaterialRole }): SurfaceStyle | undefined => ('role' in v ? (roleValue(v.role, p, def, pack) ?? themed(v.role)) : v);
+  const material = (v: SurfaceStyle | { role: SetPieceMaterialRole; storey?: number }): SurfaceStyle | undefined => ('role' in v ? (roleValue(v.role, p, def, pack, storeyPack(v.storey)) ?? themed(v.role)) : v);
+  // The look's door, for a door part that leaves its kind to it. In a building such a door stands in the square doorway
+  // (an arched doorway's door says so itself: editor/building.ts DOOR_LEAF), so a look whose door is the Arched door
+  // gives its square sibling there, the Oak door: a leaf never stands taller than its doorway.
+  const lookDoor = (): DoorStyle | undefined => {
+    const d = roleValue('door', p, def, pack);
+    return d && (def.building || def.family === 'building') && doorwayOf(d) !== 'door' ? 'oak' : d;
+  };
   const glass = (v: string | { role: 'glass' }): 'breakable' | 'reinforced' | undefined => {
     const k = typeof v === 'string' ? v : roleValue('glass', p, def, pack);
     return k === 'breakable' || k === 'reinforced' ? k : undefined;
@@ -431,7 +453,7 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
       }
       tiles.push(TilePlacement.parse(t));
     } else {
-      const e = placeEntityPart(p, def, part, id, material, glass, (v) => (typeof v === 'string' ? v : roleValue('door', p, def, pack)));
+      const e = placeEntityPart(p, def, part, id, material, glass, (v) => (typeof v === 'string' ? v : lookDoor()));
       if (paint && 'material' in paint && e.kind === 'block' && !e.glass) {
         e.material = paint.material;
         e.tint = paint.tint ?? null;

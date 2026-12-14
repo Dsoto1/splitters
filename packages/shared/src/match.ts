@@ -13,6 +13,7 @@ export * from './bots/botTrace.ts';
 export * from './bots/debugView.ts';
 export * from './bots/memory.ts';
 export * from './bots/notice.ts';
+export * from './bots/light.ts';
 export * from './bots/hints.ts';
 export * from './editor/mapTest.ts';
 export * from './nav/index.ts';

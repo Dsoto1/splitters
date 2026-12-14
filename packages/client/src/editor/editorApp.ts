@@ -1,3 +1,4 @@
+import { playTestBots } from './playTestBots.ts';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import {
   bayNameAt,
@@ -302,11 +303,26 @@ export class EditorApp {
   wallPick: WallPick | null = null;
   /** One part of a building picked with Alt-click (Select): Delete takes out just that (partPick.ts). */
   partPick: PartPick | null = null;
+  /**
+   * The floors of buildings a selection box took in part (Ctrl/Cmd+drag with Select over a building not wholly in it;
+   * owner, 2026-12-14): Delete takes out just these, with the rest of the selection, one undo step (partPick.ts).
+   */
+  boxParts: readonly PartPick[] = [];
 
-  /** Pick one part of a building (or none): its red mark on the view and its section in the inspector. */
+  /** The floors a selection box picked (after its setSelection, which lets any go): their red marks and their inspector section. */
+  setBoxParts(parts: readonly PartPick[]): void {
+    this.partPick = null;
+    this.boxParts = parts;
+    this.build.update();
+    this.updateSelectionVisuals();
+    this.inspector.renderInspector();
+  }
+
+  /** Pick one part of a building (or none): its red mark on the view and its section in the inspector. Parts a box picked go. */
   setPartPick(p: PartPick | null): void {
-    if (!p && !this.partPick) return;
+    if (!p && !this.partPick && !this.boxParts.length) return;
     this.partPick = p;
+    this.boxParts = [];
     this.build.update();
     // (The move handle and the turning ring act on the whole building: hidden while one part is picked.)
     this.updateSelectionVisuals();
@@ -489,7 +505,7 @@ export class EditorApp {
     this.ring = new RotateRing(
       {
         // (No ring while one part of a building is picked: it is hidden then, and a press there is an Alt-click again.)
-        center: () => (this.selCount() && !this.partPick ? this.selectionCenter() : null),
+        center: () => (this.selCount() && !this.partPick && !this.boxParts.length ? this.selectionCenter() : null),
         radius: () => this.ringRadius(),
         step: (fine) => ringStep(this.doc, this.selection, fine),
         project: (p) => this.view.projectInView(p),
@@ -883,7 +899,7 @@ export class EditorApp {
     $('ed-tb-place-what').textContent = this.lastPlace ? this.toolName(this.lastPlace) : '';
     const hints: Record<Tool['kind'], [string, string]> = {
       // One line per tool, in the same order: left-click · right-click (takes back what the tool does) · R · modifiers.
-      select: ['Select', 'Click picks (a road or path opens in Paths) · right-click: menu · drag moves · R turns (Shift+R a little), or drag the ring round it · Shift+click adds · Alt+click one piece of a build · Del deletes'],
+      select: ['Select', 'Click picks (a road or path opens in Paths) · right-click: menu · drag moves · Ctrl+drag (⌘ on a Mac) draws a selection box anywhere, over tiles and floors too · R turns (Shift+R a little), or drag the ring round it · Shift+click adds · Alt+click one piece of a build · Del deletes'],
       erase: ['Erase', 'Click or drag deletes what is outlined in red (a whole moving build; Alt: one piece) · Ctrl+Z brings it back'],
       tile: ['Place', 'Click places the green piece · right-click removes a tile · R turns it 90° · PgUp/PgDn level'],
       setpiece: ['Place', 'Click places the set piece where it shows green (red says why not) · right-click removes a set piece · R turns it 90° · M mirrors it · PgUp/PgDn level'],
@@ -1025,9 +1041,10 @@ export class EditorApp {
   /** Select: anything in a group brings its whole group (groups.ts), unless `single` (Alt-click: just that one). */
   setSelection(sel: Selection, single = false, keepHint = false): void {
     if (!keepHint) this.hints.deselect();
-    // A part picked with Alt-click goes with any new selection (Alt-click picks it again after).
-    if (this.partPick) {
+    // A part picked with Alt-click goes with any new selection (Alt-click picks it again after); so do parts a box picked.
+    if (this.partPick || this.boxParts.length) {
       this.partPick = null;
+      this.boxParts = [];
       this.build.update();
     }
     // Made whole wherever the pick came from (groups, moving builds; Alt: `single`); locked things (the outliner's
@@ -1056,8 +1073,9 @@ export class EditorApp {
   updateSelectionVisuals(offset?: [number, number, number], bad = false): void {
     this.view.setOutlines(this.doc, this.selection.tiles, offset, bad, this.selectedPieceOutlines());
     this.view.setEntities(this.viewDoc, this.level, this.showAll, new Set(this.selection.entities));
-    this.view.setGizmo(offset || this.partPick ? null : this.selectionCenter());
-    if (offset || this.partPick) this.view.setRing(null, null);
+    const parts = !!this.partPick || this.boxParts.length > 0;
+    this.view.setGizmo(offset || parts ? null : this.selectionCenter());
+    if (offset || parts) this.view.setRing(null, null);
     else this.ring.redraw();
   }
 
@@ -1274,10 +1292,10 @@ export class EditorApp {
   test(startAt?: TestRequest['startAt']): void {
     const errors = this.checks.allIssues().filter((i) => i.severity === 'error');
     if (errors.length) {
-      this.toast(`Fix ${errors.length} error${errors.length > 1 ? 's' : ''} before testing: ${errors[0]!.message}`, true);
+      this.toast(`Fix ${errors.length} error${errors.length > 1 ? 's' : ''} before testing: ${this.checks.say(errors[0]!)}`, true);
       return;
     }
-    const botCount = Number($<HTMLSelectElement>('ed-bots').value);
+    const botCount = playTestBots($<HTMLSelectElement>('ed-bots').value, this.doc.entities.filter((e) => e.kind === 'spawn').length);
     const difficulty = $<HTMLSelectElement>('ed-skill').value as TestRequest['difficulty'];
     // Team maps fill every team to its size; otherwise the bots chosen in the top bar.
     const main = this.doc.metadata.supportedModes[0] ?? '';

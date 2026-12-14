@@ -58,6 +58,8 @@ export class WeaponWheel {
   onTouchPick?: () => void;
   /** A finger let go on the middle: close without switching. */
   onTouchCancel?: () => void;
+  /** Two lines for the middle while nothing is pointed at (how to use a wheel that stays up with no button held). */
+  hint = '';
 
   /** `id`: the overlay's id ('order-wheel': Fireteams' order wheel, the same ring with orders on it, no icons). */
   constructor(parent: HTMLElement, id = 'weapon-wheel') {
@@ -194,7 +196,15 @@ export class WeaponWheel {
     this.items.forEach((it, i) => it.classList.toggle('on', i === this.hover));
     const e = this.hover >= 0 ? this.entries[this.hover] : this.entries.find((x) => x.held);
     this.label.replaceChildren();
-    if (!e) return;
+    if (!e) {
+      if (!this.hint) return;
+      // (Two lines, apart: the pointer's dot rests in the middle, between them.)
+      const s = document.createElement('small');
+      s.className = 'ww-hint';
+      s.textContent = this.hint;
+      this.label.append(s);
+      return;
+    }
     const b = document.createElement('b');
     b.textContent = e.name;
     const s = document.createElement('small');

@@ -27,6 +27,8 @@ on:
 permissions:
   contents: read
   actions: read
+  # The flakes job reads perf jobs' "perf passed on retry" warnings from check runs (tools/ci/flakes.mjs).
+  checks: read
 
 # One run per branch: a new push to a check/ branch cancels the older run there (it is pointless now). Nothing else is
 # cancelled: every main commit must finish and publish main-latest (a fast-forward followed seconds later by a
@@ -60,10 +62,19 @@ jobs:
       bots: ${{ steps.plan.outputs.bots }}
       docs_only: ${{ steps.plan.outputs.docs_only }}
     steps:
+      # Every job waits for this one, so its checkout is the light one: the whole history (the merge base with main,
+      # for the changed files) but only commits and folders, and no models or raw assets in the tree (the plan reads
+      # tools/ci, e2e and the list of maps). Seconds where the full checkout took 50; git fetches a file it turns
+      # out to need (an earlier commit's e2e/run.mjs) by itself.
       - uses: actions/checkout@v4
         with:
-          # The merge base with main, for the changed files.
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/packages/client/public/
+            !/assets-src/
       # main is fast-forwarded only to commits that went green on a check branch: don't test them twice. Nor a
       # commit (on main or a check branch) whose code, docs left out, equals one that went green there: a docs-only
       # commit merged into a green batch re-ran the whole suite (tools/ci/greenTree.mjs decides; any other file differing runs).
@@ -73,7 +84,8 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const isGreenCheck = (r) => r.path === '.github/workflows/ci.yml' && r.event === 'push' && (r.head_branch ?? '').startsWith('check/') && r.id !== context.runId;
+            const isCheck = (r) => r.path === '.github/workflows/ci.yml' && r.event === 'push' && (r.head_branch ?? '').startsWith('check/') && r.id !== context.runId;
+            const isGreenCheck = (r) => isCheck(r) && r.conclusion === 'success';
             const runs = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, {
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -107,15 +119,26 @@ jobs:
             // on a candidate that already went green): test what changed since the nearest earlier first-parent commit
             // that was, rather than everything (a flaky flow then held back the release; a small change on top of a
             // green candidate re-ran its whole suite).
+            // On a check branch, a nearer commit whose check run was red or cancelled counts for its e2e flows: the
+            // ones that passed there, and that nothing since touches, aren't run again (a one-line fix after a red
+            // run repeated every flow; docs/PROCESS.md, "A push after a red run"). The plan step decides which.
             if (context.ref === 'refs/heads/main' || context.ref.startsWith('refs/heads/check/')) {
               const { execSync } = require('child_process');
               const shas = execSync('git rev-list --first-parent -n 30 HEAD~1', { encoding: 'utf8' }).split('\n').filter(Boolean);
+              let carry = false;
               for (const sha of shas) {
-                const prior = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, { owner: context.repo.owner, repo: context.repo.repo, head_sha: sha, status: 'success', per_page: 100 });
+                const prior = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, { owner: context.repo.owner, repo: context.repo.repo, head_sha: sha, per_page: 100 });
                 if (prior.some(isGreenCheck)) {
                   core.setOutput('green_base', sha);
                   core.notice(`Testing what changed since ${sha.slice(0, 7)}, the nearest commit that passed on a check branch`);
                   break;
+                }
+                const red = prior.filter((r) => isCheck(r) && r.conclusion !== 'success').sort((a, b) => b.id - a.id)[0];
+                if (red && !carry && context.ref.startsWith('refs/heads/check/')) {
+                  carry = true;
+                  core.setOutput('carry_base', sha);
+                  core.setOutput('carry_run', String(red.id));
+                  core.notice(`The flows that passed on ${sha.slice(0, 7)} (${red.head_branch}, ${red.conclusion ?? red.status}: ${red.html_url}) may be carried over`);
                 }
               }
             }
@@ -147,6 +170,25 @@ jobs:
           path: e2e
           run-id: ${{ steps.timings.outputs.run_id }}
           github-token: ${{ github.token }}
+      # What passed in the earlier red (or cancelled) run: its shards' timings, which hold passing flows only, and
+      # what that run had carried over itself. Missing or expired artifacts carry nothing over.
+      - if: steps.prior.outputs.carry_run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: e2e-timings-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/carry
+          run-id: ${{ steps.prior.outputs.carry_run }}
+          github-token: ${{ github.token }}
+      - if: steps.prior.outputs.carry_run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: e2e-carried
+          path: ${{ runner.temp }}/carry
+          run-id: ${{ steps.prior.outputs.carry_run }}
+          github-token: ${{ github.token }}
       - name: Plan
         id: plan
         env:
@@ -155,6 +197,7 @@ jobs:
           DISPATCH_FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full }}
           GREEN: ${{ steps.prior.outputs.green }}
           GREEN_BASE: ${{ steps.prior.outputs.green_base }}
+          CARRY_BASE: ${{ steps.prior.outputs.carry_base }}
         run: |
           if [ "$GREEN" = "true" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -174,8 +217,17 @@ jobs:
                 refs/heads/check/*) [ -n "$GREEN_BASE" ] && base="$GREEN_BASE" ;;
               esac ;;
           esac
+          carry=""
+          [ -n "$CARRY_BASE" ] && [ -z "$full" ] && carry="--carry-base $CARRY_BASE --carry-passed $RUNNER_TEMP/carry --carried-out $RUNNER_TEMP/carried/carried.json"
           # shellcheck disable=SC2086 # the flags are separate words
-          node tools/ci/select.mjs --github --base "$base" $full
+          node tools/ci/select.mjs --github --base "$base" $full $carry
+      # What this plan carried over, for the next push's plan should this run go red too.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-carried
+          path: ${{ runner.temp }}/carried/carried.json
+          retention-days: 14
+          if-no-files-found: ignore
 
   # The built site for the browser tests and the perf check (they don't build it again).
   build:
@@ -504,10 +556,11 @@ jobs:
       - if: steps.pw-cache.outputs.cache-hit != 'true'
         run: for i in 1 2 3; do timeout 300 pnpm exec playwright install --with-deps chromium && exit 0; echo "playwright install try $i failed"; sleep 10; done; exit 1
         timeout-minutes: 17
-      # Cached browser: the runner image has its libraries; install them only if it doesn't start.
+      # Cached browser: the runner image has its libraries; install them only if it doesn't start. (The e2e flows run
+      # full Chromium's headless mode, channel 'chromium', not the headless shell: e2e/run.mjs, launchOpts.)
       - if: steps.pw-cache.outputs.cache-hit == 'true'
         run: |
-          node -e "require('playwright').chromium.launch().then((b) => b.close())" && exit 0
+          node -e "require('playwright').chromium.launch({ channel: 'chromium' }).then((b) => b.close())" && exit 0
           for i in 1 2 3; do timeout 300 pnpm exec playwright install-deps chromium && exit 0; echo "playwright install-deps try $i failed"; sleep 10; done; exit 1
         timeout-minutes: 17
       - run: tools/ci/stop-on-failure.sh pnpm e2e

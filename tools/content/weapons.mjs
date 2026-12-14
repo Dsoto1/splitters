@@ -57,13 +57,13 @@ function tsList(file, name) {
 export function schemas(root = ROOT, families = []) {
   const W = 'packages/shared/src/sim/weapons.ts';
   const list = (name) => tsList(W, name);
-  const status = obj({ kind: en(list('STATUS_KINDS')), seconds: num, 'amount?': num });
+  const status = obj({ kind: en(list('STATUS_KINDS')), seconds: num, 'amount?': num, 'solid?': bool });
   const projectile = obj({
     speed: num, gravity: num, fuseSeconds: num, splashRadius: num, splashDamage: num, splashEdgeDamage: num, selfDamageScale: num,
     visual: en(list('PROJECTILE_VISUALS')),
     'bounce?': num, 'mine?': obj({ armSeconds: num, triggerRadius: num }), 'impactDamage?': num, 'maxBounces?': int,
     'sticky?': en(['world', 'any']), 'homing?': obj({ turnRate: num, range: num }), 'drag?': num,
-    'zone?': obj({ kind: en(list('ZONE_KINDS')), radius: num, seconds: num }), 'knockback?': num, 'status?': status,
+    'zone?': obj({ kind: en(list('ZONE_KINDS')), radius: num, seconds: num }), 'knockback?': num, 'pull?': bool, 'status?': status,
     'ignites?': bool, 'guided?': obj({ turnRate: num }),
     'cluster?': obj({ count: int, speed: num, spec: lazy(() => projectile) }),
     'walker?': obj({ speed: num }), 'retrievable?': bool, 'heal?': num,
@@ -109,7 +109,7 @@ export function schemas(root = ROOT, families = []) {
     'chain?': obj({ jumps: int, range: num, falloff: num }), 'status?': status, 'knockback?': num, 'stoppingPower?': num, 'vehicleDamage?': num,
     'headshot?': num, 'legshot?': num, 'armshot?': num, 'recoil?': obj({ bloom: num, maxBloom: num, recover: num }),
     'ballistic?': nullable(partial(ballistic)), 'accuracy?': partial(accuracy), 'kick?': partial(kick), 'reload?': reload,
-    'falloff?': falloff, 'handling?': partial(handling), 'akimbo?': trueOr(obj({ ...partial(akimbo).shape, 'as?': en(families) })), botDesirability: num, botRange: tup(2), view, 'notes?': notes,
+    'falloff?': falloff, 'handling?': partial(handling), 'heard?': num, 'akimbo?': trueOr(obj({ ...partial(akimbo).shape, 'as?': en(families) })), botDesirability: num, botRange: tup(2), view, 'notes?': notes,
   });
   const family = obj({ ballistic: nullable(obj(ballistic)), accuracy: obj(accuracy), kick: obj(kick), falloff, handling: obj(handling), 'akimbo?': partial(akimbo), head: num, legs: num, arms: num, 'notes?': notes });
   const throwableView = obj({ model: str, 'fallback?': str, 'cover?': str, 'fit?': num, 'handOnly?': bool, 'looks?': obj({ 'military?': str, 'scifi?': str }) });

@@ -1,0 +1,37 @@
+{
+  "order": 10,
+  "id": "suburban",
+  "displayName": "Suburban Chaos",
+  "stylePack": "suburban",
+  "themes": [
+    "core.suburban",
+    "core.garden"
+  ],
+  "roles": {
+    "stone": {
+      "material": "core.pbr_brick_red"
+    },
+    "trim": {
+      "material": "core.paint_matte",
+      "tint": "#f4f2ec"
+    },
+    "floor": {
+      "material": "core.oak_planks"
+    },
+    "paving": {
+      "material": "core.pbr_hex_paving"
+    },
+    "roof": {
+      "material": "core.pbr_slate_roof"
+    },
+    "wood": {
+      "material": "core.pbr_clapboard"
+    },
+    "metal": {
+      "material": "core.pbr_steel"
+    },
+    "facade": "suburban_brick",
+    "door": "oak",
+    "glass": "breakable"
+  }
+}

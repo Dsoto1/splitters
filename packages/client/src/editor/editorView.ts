@@ -18,7 +18,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, groundRegion, inEditRegion, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, groundRegion, inEditRegion, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -49,6 +49,7 @@ import { GroundGlass } from './groundGlass.ts';
 import { SmallIcons } from './smallIcons.ts';
 import { RenderGate } from './renderGate.ts';
 import { isSmallThing } from './editorParts.ts';
+import { VIEW_COVER_IDS, labelFits, type ScreenRect } from './viewLabels.ts';
 
 /** A picture laid over the ground while editing (MapMaker → Terrain, owner): never part of the map. */
 export interface TraceImage {
@@ -399,25 +400,43 @@ export class EditorView {
     const s = this.projectInView(p);
     const r = s && this.openArea();
     if (!s || !r) return null;
-    return s.x - mx >= r.left && s.x + mx <= r.right && s.y - my >= r.top && s.y <= r.bottom ? s : null;
+    return labelFits({ left: s.x - mx, right: s.x + mx, top: s.y - my, bottom: s.y }, r, r.covers) ? s : null;
   }
 
-  private areaKept: { frame: number; area: { left: number; right: number; top: number; bottom: number } } | null = null;
-  /** The canvas less the side panels shown over it (the palette, the inspector), read once a frame. */
-  private openArea(): { left: number; right: number; top: number; bottom: number } | null {
+  private areaKept: { frame: number; area: ScreenRect & { covers: ScreenRect[] } } | null = null;
+  /**
+   * The canvas less the bars and side panels shown over its edges (the top bar, the status bar, the palette, the
+   * inspector), and the panels floating over what is left (the tool bar, its hint line, the level strip: `covers`),
+   * read once a frame.
+   */
+  private openArea(): (ScreenRect & { covers: ScreenRect[] }) | null {
     const r = this.viewRect();
     if (!r) return null;
     const frame = this.scene.getEngine().frameId;
     if (this.areaKept?.frame === frame) return this.areaKept.area;
-    let left = r.left;
-    let right = r.right;
+    let { left, right, top, bottom } = r;
+    const covers: ScreenRect[] = [];
     if (typeof document !== 'undefined') {
-      const pal = document.getElementById('ed-palette');
-      const side = document.getElementById('ed-right');
-      if (pal && pal.offsetParent !== null) left = Math.max(left, pal.getBoundingClientRect().right);
-      if (side && side.offsetParent !== null) right = Math.min(right, side.getBoundingClientRect().left);
+      // (Shown, and with a size: a hidden bar or an empty hint line covers nothing.)
+      const shown = (id: string): DOMRect | null => {
+        const el = document.getElementById(id);
+        const c = el && el.getClientRects().length ? el.getBoundingClientRect() : null;
+        return c && c.width > 0 && c.height > 0 ? c : null;
+      };
+      const pal = shown('ed-palette');
+      const side = shown('ed-right');
+      const bar = shown('ed-top');
+      const foot = shown('ed-bottom');
+      if (pal) left = Math.max(left, pal.right);
+      if (side) right = Math.min(right, side.left);
+      if (bar) top = Math.max(top, bar.bottom);
+      if (foot) bottom = Math.min(bottom, foot.top);
+      for (const id of VIEW_COVER_IDS) {
+        const c = shown(id);
+        if (c) covers.push({ left: c.left, right: c.right, top: c.top, bottom: c.bottom });
+      }
     }
-    const area = { left, right, top: r.top, bottom: r.bottom };
+    const area = { left, right, top, bottom, covers };
     this.areaKept = { frame, area };
     return area;
   }
@@ -621,11 +640,12 @@ export class EditorView {
     const water = mapLiquids(doc.entities).filter((l) => l.liquid === 'water' || l.liquid === 'swamp');
     // (Keyed on each piece's outline, not on its boxes: an opening or a wall inside a building, which changes its boxes
     // but not where it stands, leaves the plants as they are; regrowing them was most of a Build tool edit on a big map.)
-    const foliageKey = shown.terrain ? `${shown.terrain.heights.length}:${standingKey(boxes)}:${water.map((l) => `${l.min.x},${l.min.z},${l.max.x},${l.max.z},${l.max.y}`).join(';')}` : '';
+    // (And on the drawn paths: plants keep off them, foliage.ts.)
+    const foliageKey = shown.terrain ? `${shown.terrain.heights.length}:${standingKey(boxes)}:${water.map((l) => `${l.min.x},${l.min.z},${l.max.x},${l.max.z},${l.max.y}`).join(';')}:${JSON.stringify(doc.paths ?? [])}` : '';
     if (shown.terrain !== this.foliageTerrain || foliageKey !== this.foliageKey) {
       this.foliageTerrain = shown.terrain;
       this.foliageKey = foliageKey;
-      void this.foliage.grow(shown.terrain, boxes, doc.metadata.id, water);
+      void this.foliage.grow(shown.terrain, boxes, doc.metadata.id, water, doc.paths ?? []);
     }
     // Below ground the ground turns to glass, so the tunnels under it show (and back at Ground it returns).
     this.glassBelow(level);
@@ -1833,7 +1853,11 @@ export class EditorView {
     // with their open ends (amber, closed with a plain face until a portal or a Dead End goes there) and their joints
     // (green) marked; the other levels' stay on the ground over them.
     const below = level < 0 && lines.some((l) => Math.round(l.y / levelHeight) === level);
-    const key = lines.length ? `${lines.map((l) => `${l.a},${l.b},${l.y}`).join(';')}|${doc.terrain ? doc.terrain.heights.length : 0}|${this.drawnCuts}|${doc.terrain === this.drawnTerrain}|${below ? level : ''}` : '';
+    // (The ends that join a building or other blocks, marked as joints: they change with the blocks, not the passages.)
+    const cells = below ? buildOccupancy(doc).cells : null;
+    const ends = cells ? buriedOpenEnds(cells, cellSize, levelHeight).filter((e) => e.z === level) : [];
+    const joined = tunnelJoins(doc, ends);
+    const key = lines.length ? `${lines.map((l) => `${l.a},${l.b},${l.y}`).join(';')}|${doc.terrain ? doc.terrain.heights.length : 0}|${this.drawnCuts}|${doc.terrain === this.drawnTerrain}|${below ? `${level}:${[...joined].join(';')}` : ''}` : '';
     if (key === this.buriedKey && (!lines.length || doc.terrain === this.buriedOn)) return;
     this.buriedKey = key;
     this.buriedOn = doc.terrain;
@@ -1870,8 +1894,7 @@ export class EditorView {
         }
       }
     }
-    if (below) {
-      const { cells } = buildOccupancy(doc);
+    if (cells) {
       const half = cellSize / 2;
       const amber = new Color4(1, 0.72, 0.2, 1);
       const green = new Color4(0.45, 1, 0.55, 1);
@@ -1881,8 +1904,12 @@ export class EditorView {
         const cz = y * cellSize + sz * half;
         return [new Vector3(cx - sz * w, z * levelHeight + h, cz + sx * w), new Vector3(cx + sz * w, z * levelHeight + h, cz - sx * w)];
       };
-      for (const e of buriedOpenEnds(cells, cellSize, levelHeight)) {
-        if (e.z !== level) continue;
+      for (const e of ends) {
+        if (joined.has(tunnelEndKey(e))) {
+          dashes.push(across(e.x, e.y, e.z, e.side, 0.1, 1.2));
+          colors.push([green, green]);
+          continue;
+        }
         // A frame across the closed end and a cross in it.
         const [a0, b0] = across(e.x, e.y, e.z, e.side, 0.1, 1.8);
         const [a1, b1] = across(e.x, e.y, e.z, e.side, 3, 1.8);

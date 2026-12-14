@@ -95,7 +95,18 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    (`stairLayout`'s `hang`: slab flights, a deck landing, board treads), so the flight under it keeps its headroom, and
    the stairwell's rail leaves its first step open. Outside a building, in metal with open treads and handrails, that
    is a fire escape. Other kinds are still refused there, saying which kinds carry on.
-   Still to come: porch steps (a few steps to a raised floor), a stair to a roof.
+   Still to come: a stair to a roof (bots on a flat roof are untested).
+
+   **Plinth and porch steps (map format v68).** The building card's **Plinth** (None, or 0.25 to 1.5 m in 0.25 m
+   steps) raises the whole building: a solid base under the ground floor, and steps (0.25 m risers, 0.5 m treads)
+   from every ground-floor door (3 m wide), arch and open side (the whole 4 m edge) down to the ground. Every copy
+   rises by the plinth, so the ground outside stays where it is; Snap seats a copy with its floor a plinth over the
+   ground, and Fit levels the ground under the base, not the floor. The steps come down in the bay outside the wall,
+   so that bay belongs to the building (another piece there is refused, with the reason). A drawn building on a
+   plinth is still the map's own: rooms drawn against it join it. Not with a basement: digging one under a plinth, or
+   a plinth over one, is refused with the reason. Stored as `building.plinth`; `plinthCommand` (shared
+   editor/buildTool.ts), `porchSteps` in `deriveBuilding`. Tests: packages/shared/test/plinth.test.ts (bots walk up
+   the steps and in at the door).
 10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns
     on by itself). A basement's outer walls are retaining walls, no windows offered.
 11. **Style for the whole building.** With a building selected, the inspector's first row is **Style** (Collegiate
@@ -201,6 +212,7 @@ The building is selected as a whole by a click on it with Select; **Alt-click (O
 it** (section 14), for Delete to take out just that part.
 
 | Alt-click a building (Select) | pick the one part under the pointer: a floor, a ceiling or roof slab, a wall or opening, a stair or a post (section 14) |
+| Ctrl+drag (⌘+drag on a Mac) with Select | a selection box from anywhere, over tiles and floors too; a building only partly in it gives the floors in it, for Delete (section 15) |
 
 ## 6. Open questions for the owner
 
@@ -440,6 +452,20 @@ end with nothing next to it comes out walled, as the tile's does, and a room bui
 it. Room and Yard (room options) and the Platform (another piece's floor on an upper level) stay in Tiles until phases
 2–3. Old maps keep their tiles; no format change.
 
+**Stair tiles as presets (phase 4, vertical pieces, step 1; `STAIR_TILES` in `editor/buildTool.ts`).** The stair tiles
+whose shape the Stair part already draws are covered too: **Stairs** (a straight flight two bays wide), **Spiral
+Stair**, **Long Ramp** (a long ramp two bays wide) and **Open Stairs** (a straight flight) are presets and leave the
+Tiles tab; the Ways up group shows their presets. Placed, the tile becomes that stair standing free on the tile's own
+cells, climbing the tile's own way, exactly as the Stair part puts a stair on open ground: a floor of its own under it
+and where it steps off, every side open (no walls or ceiling unless the map maker adds them), its landing on the level
+above, joined to any building it touches. So the landing takes the bay or two past the tile's cells: with a tile or
+building in the way there the preset is refused, with the reason. A two-bay-wide stair on open ground now gets both
+bays it steps off into (it had one). Convert to parts takes a placed Stairs, Spiral Stair, Long Ramp, Open Stairs or
+plain **Stairwell** (a U stair, in and out on the same side). The Stairwell itself stays in the Tiles tab for now: its
+inspector is the way to Open under and Below ground. Still tiles, shapes the Stair part doesn't have yet (step 2):
+Stairwell (open under), Basement Stairwell, Grand Flight, Watchtower, Fire Escape, Scaffold Bay, Seating Tier and its
+Vomitorium, Pit, Drop Shaft. Old maps keep their tiles.
+
 **The bay inspector is Tile View on a building.** The Building inspector's "Bay inspector…" (or Enter on the
 building) opens Tile View on it (`editor/bayInspector.ts`): a tab per storey, the storey's bays as a plan (north up),
 and the picked bay's four sides, each a choice (wall, no wall, an opening) made with the Build tool's commands, one
@@ -676,3 +702,38 @@ there either: a second Alt-click on its line went to the ring before, `editorApp
 top gives ceiling, wall, floor; the Erase rule's wall without its face; no duplicates; stepping, wrapping and starting
 again) and `editorfree` (from Level 2, the roof's edge picks Level 1's ceiling and names the wall; Alt-click again picks
 the wall; Delete takes out only it; one undo). Picture: docs/pictures/mapmaker-alt-click-again.jpg.
+
+## 15. Ctrl+drag draws a selection box anywhere (`wip/mapmaker-box-select`, 2026-12-14)
+
+**Why.** After adding a second floor over the first, the owner wanted the second floor's middle gone and its edge kept
+(a gallery round an opening). Box select only started on empty ground, and on a floor every press hits the building, so
+it took about ten Alt-clicks, one floor at a time. Owner's choice (2026-12-14): **hold Ctrl (⌘ on a Mac) and drag,
+anywhere, to draw a selection box**, over tiles too, on the level being edited. Alt-click still picks one part and steps
+through what is under the pointer.
+
+- **Ctrl+drag or ⌘+drag** with Select starts the box wherever the press is: on a tile, a building, a thing, the move
+  handle or the turning ring. It never moves, picks a part or steps through what is under the pointer. **Shift+Ctrl**
+  adds to the selection (the floors a box picked before stay picked). A Ctrl/⌘ click without a drag selects nothing,
+  as a click on empty ground does (it opens no path).
+- What it picks, on the level being edited: tiles, set pieces and things whose middle is inside the box, as box select
+  always has; a **building wholly in the box** is selected whole; a **building only partly in it** gives the **floors
+  of its bays whose middle is in the box** (`floorsInBox`, shared `editor/partPick.ts`; bays with a stair, a stairwell
+  or no floor are left out). They are marked red as an Alt-click part is, the building is selected (as for Alt-click),
+  and the inspector names them ("4 floors of Building · Level 1") with a Delete button. A plain drag on empty ground
+  works as before (a building partly in that box is still picked whole by its middle).
+- **Delete** takes out the floors and everything else the box picked whole, as one undo step (`boxDeleteCommand`,
+  client `editor/partPick.ts`; `erasePartsCommand` in shared). Each floor goes through `eraseCommand`, as an Alt-click
+  Delete does, **and the ceiling under it goes too**: without that, the level below's room gets its own ceiling at the
+  same height where the floor was (the room rule) and nothing looks gone. The edge's floors, the walls, the level's own
+  ceiling and the building stay. A floor Delete can't take out is left, and the toast says how many and why.
+- **Mac Ctrl-click:** Chrome on a Mac sends Ctrl-click as a left press (with a context-menu event that MapMaker already
+  swallows); MapMaker's own menu opens on a right press, so nothing it did is lost. Held Ctrl or ⌘ already meant "move
+  without snapping" during a Select drag of things (`FREE_PLACE_KEYS`); that still works if Ctrl goes down after the
+  drag has started (the snap reads the held key each move), but a drag can no longer *start* with Ctrl held.
+- Shown in the Select tool's hint line, the `?` keys list (Mouse: "Ctrl+drag") and the inspector's line under the
+  floors. Checks: shared `partPick.test.ts` (floors in a box, a whole building, stairs, one-step Delete, refusals, the
+  slab opening), client `partPick.test.ts` (Delete with tiles too, one undo step through the app), and `editorfree`
+  (a 4 × 4-bay room with a second floor: a Ctrl+drag from on top of the floor draws the box and moves nothing, picks
+  the middle four floors of Level 1; Delete takes them and the ceiling under them out; the building stays; one undo).
+  Picture: docs/pictures/mapmaker-box-select-before-after.jpg (left: the box's four floors picked, marked red, from
+  above on Level 1; right: after Delete, the edge left and the ground floor seen through the opening).

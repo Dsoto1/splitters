@@ -5,6 +5,7 @@ import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import { bayRects, isBuilding, placePoint, structureDatum, type BuildingData, type SetPieceDefinition, type SetPiecePlacement } from '@tiletrigger/shared';
 import { reduceFlashing } from '../game/reduceFlashing.ts';
 import type { EditorApp } from './editorApp.ts';
+import { linkedCopiesShown } from './viewLabels.ts';
 
 /** How long a changed copy's outline stays lit after an edit or a Save, easing out (s): a steady outline, never a flash. */
 export const CHANGED_GLOW_SECONDS = 1.5;
@@ -16,8 +17,9 @@ const DASHED = new Color4(1, 0.78, 0.3, 0.85);
 type Seg = [Vector3, Vector3];
 
 /**
- * Linked copies on the map (docs/STRUCTURE_DESIGNER.md section 6): selecting or hovering a structure's copy outlines
- * every copy of it (the selected one solid, the others dashed) with a tag over each, "⛓ Gatehouse 2/3"; after an edit
+ * Linked copies on the map (docs/STRUCTURE_DESIGNER.md section 6): selecting or hovering a copy of a structure that has
+ * more than one outlines every copy of it (the selected one solid, the others dashed) with a tag over each,
+ * "⛓ Gatehouse 2/3" (a tag never sits over the tool bar or the level strip: viewLabels.ts); after an edit
  * (in place, or a Save) the changed copies' outlines stay lit for about CHANGED_GLOW_SECONDS and ease out. Under
  * Reduce flashing as without it: no flash, no blink; with it on the glow is dimmer and eases in (CLAUDE.md,
  * "Accessibility"; docs/LOOK.md "Reduce flashing").
@@ -143,7 +145,9 @@ export class StructureOutlines {
     }
     const p = this.focus();
     const def = p ? this.app.pieceDef(p.piece) : undefined;
-    const copies = p && isBuilding(def) ? (doc.setPieces ?? []).filter((q) => q.piece === p.piece) : [];
+    // (A structure with one copy has nothing linked to show: the selection's own outline marks it.)
+    const all = p && isBuilding(def) ? (doc.setPieces ?? []).filter((q) => q.piece === p.piece) : [];
+    const copies = linkedCopiesShown(all.length) ? all : [];
     const key = p ? `${p.id}|${copies.map((q) => `${q.id}:${q.x},${q.y},${q.z},${q.lift ?? 0},${q.rotation},${q.bay ?? ''}`).join(';')}|${this.app.history.revision}` : '';
     if (key !== this.key) {
       this.key = key;

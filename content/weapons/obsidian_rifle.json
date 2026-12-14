@@ -1,0 +1,38 @@
+{
+  "id": "core.obsidian_rifle",
+  "code": 95,
+  "displayName": "Obsidian Rifle",
+  "category": "rifle",
+  "kind": "hitscan",
+  "slot": 3,
+  "family": "rifle",
+  "damage": 25,
+  "spread": 0.002,
+  "fireIntervalTicks": 6,
+  "range": 200,
+  "magazine": 24,
+  "reserveMax": 144,
+  "pickupAmmo": 48,
+  "reloadTicks": 110,
+  "reload": { "type": "magazine", "tactical": 88, "empty": 110, "out": 0.3, "in": 0.7 },
+  "ammo": "rifle",
+  "falloff": { "start": 12, "end": 30, "min": 0.5, "curve": "steep" },
+  "kick": { "pitch": [0.014, 0.012] },
+  "botDesirability": 0.66,
+  "botRange": [2, 22],
+  "view": {
+    "model": "guns/obsidian_rifle.glb",
+    "held": { "medium": "guns/obsidian_rifle.medium.glb", "high": "guns/obsidian_rifle.high.glb" },
+    "fallback": "weapons/rifle.glb",
+    "viewOffset": [0.21, -0.21, 0.6],
+    "tracer": "#9dffb0",
+    "hold": { "style": "long", "grip": [0, 0, -0.25], "support": [0, 0.01, 0.05], "shoulder": [0, -0.03, -0.5] },
+    "muzzleAt": [0, 0.06, 0.5],
+    "sound": "fire.rifle.7"
+  },
+  "notes": {
+    "description": "Fires obsidian shards: four to a body inside 12 m, the quickest rifle kill up close, but the shards lose half their bite by 30 m.",
+    "model": "The owner's own Aztec Macuahuitl Obsidian-Shard Rifle (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit assault rifle's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the rifle family's rules (docs/WEAPONS_INTAKE_1127.md #50); the close-range rifle: 25 a round at the Assault Rifle's 600 rpm (0.3 s to a body inside 12 m, its 0.5), half damage by 30 m (eight rounds), 24 in the magazine, a little more climb."
+  }
+}

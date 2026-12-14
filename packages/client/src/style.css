@@ -1009,6 +1009,9 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 .prof-tabs { display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 .prof-tabs button { padding: 5px 12px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: 700 12px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
 .prof-tabs button:hover { color: var(--text); }
+.prof-fresh-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.prof-fresh-row .prof-fresh { padding: 5px 12px; border: 1px solid var(--line); border-radius: 3px; background: none; color: var(--muted); font: 600 12px var(--font-body, inherit); cursor: pointer; }
+.prof-fresh-row .prof-fresh:hover { color: var(--text); border-color: var(--muted); }
 .prof-tabs button.on { color: var(--text); border-bottom-color: var(--orange); }
 .prof-tab-body[hidden] { display: none; }
 .prof-tab-body { max-height: 320px; overflow-y: auto; }
@@ -2006,6 +2009,13 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .sb-row.me { position: sticky; top: calc(var(--sb-row) - 4px); bottom: 0; z-index: 1; background: linear-gradient(90deg, rgba(0, 209, 255, 0.28), rgba(0, 209, 255, 0.12)) , var(--surface-1); box-shadow: inset 3px 0 0 var(--cyan); color: var(--cyan); }
 .sb-ffa .sb-row.me, .sb-coop .sb-row.me { top: 0; }
 .sb-row.me .sb-nm { font-weight: 700; }
+/* You (each split-screen seat) and the other people (owner, 2026-12-13: the awards' highlight, game/awardWho.ts): bright green, darker green, a tag; bots plain. */
+.sb-row.who-you { background: linear-gradient(90deg, rgba(62, 232, 106, 0.26), rgba(62, 232, 106, 0.1)), var(--surface-1); box-shadow: inset 3px 0 0 #3ee86a; color: #3ee86a; }
+.sb-row.who-human { background: linear-gradient(90deg, rgba(31, 132, 67, 0.3), rgba(31, 132, 67, 0.08)); box-shadow: inset 3px 0 0 #1f8443; }
+.sb-tag { flex: none; margin-left: 5px; padding: 0 4px; border-radius: 3px; font: 700 0.62em/1.45 var(--font-display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 0.15em; }
+.sb-tag[hidden] { display: none; }
+.sb-tag.you { background: #3ee86a; color: #06240f; }
+.sb-tag.human { background: #1f8443; color: #ffffff; }
 /* Fireteams (Part 3): a team's rows grouped by squad under a line with its name, its MVP at the end, its points. */
 .sb-squad { display: flex; align-items: baseline; gap: 8px; height: var(--sb-row); padding: 0 8px; line-height: var(--sb-row); background: rgba(255, 179, 71, 0.07); border-bottom: 1px solid var(--line); box-shadow: inset 3px 0 0 rgba(255, 179, 71, 0.45); font: 700 calc(var(--sb-font) - 0.5px) var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 .sb-squad.mine { box-shadow: inset 3px 0 0 var(--orange); background: rgba(255, 179, 71, 0.13); }
@@ -2189,6 +2199,8 @@ html.touch #weapon-wheel .ww-slice-tag kbd { display: none; }
 #chat-wheel .ww-item b, #chat-wheel .ww-ring.compact .ww-item b { display: block; text-transform: none; letter-spacing: 0; font-size: clamp(10px, 2.3vmin, 14px); }
 #chat-wheel .ww-ring .ww-item small { display: none; }
 #chat-wheel .ww-centre small { display: block; }
+/* (How to use the wheel when a controller opened it from the ping wheel: a line above the pointer's dot, a line below.) */
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre .ww-hint { white-space: pre-line; line-height: 2.6; color: var(--text); }
 #chat-wheel .ww-item.on { background: rgba(92, 199, 122, 0.2); border-color: var(--success); }
 #chat-wheel .ww-centre b { color: var(--success); }
 #chat-wheel .ww-dot { background: var(--success); box-shadow: 0 0 6px var(--success); }
@@ -2540,7 +2552,8 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #hud.awards-on:not(.vote-on) #scoreboard { top: 10px; transform: translateX(-50%); max-height: calc(93vh - var(--awards-h, 0px) - 18px); }
 #hud.vote-on #scoreboard { top: 10px; transform: translateX(-50%); max-height: calc(100vh - var(--vote-h, 250px) - var(--awards-h, 0px) - 24px); }
 #hud.vote-on #match-awards { bottom: calc(var(--vote-h, 250px) + 4px); top: auto; width: min(860px, calc(100vw - 32px)); padding: 6px 10px 8px; gap: 6px 8px; }
-#hud.vote-on #match-awards .award { min-width: 150px; padding: 4px 8px; }
+#hud.vote-on #match-awards .award { min-width: 150px; padding: 4px 8px 4px 4px; }
+#hud.vote-on #match-awards .award .aw-face { width: 32px; height: 32px; }
 #hud.vote-on #match-awards h3 { display: none; }
 .pause-invite { margin: 6px 0; display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
 .pause-invite .host-code, .pause-invite .hint { grid-column: 1 / -1; margin: 0; }
@@ -2585,15 +2598,42 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #match-progress .mp-stats div { display: flex; flex-direction: column; padding: 6px 8px; background: rgba(255, 255, 255, 0.04); border-radius: 3px; }
 #match-progress .mp-stats b { font-size: 18px; }
 #match-progress .mp-stats span { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
-#match-progress .mp-unlocks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+#match-progress .mp-unlocks { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 8px; padding: 8px 0 0; border-top: 1px solid var(--line); }
 #match-progress .mp-unlocks h4 { color: #ffc93c; }
+#match-progress .mp-unlocks.some h4 { font-size: 17px; }
+#match-progress .mp-cards { display: flex; flex-wrap: wrap; gap: 8px; }
 #match-progress .mp-none { color: var(--muted); font-size: 13px; }
-/* An unlock's card eases in once (opacity and a short rise), its gold edge steady; Reduce flashing: slower. */
-#match-progress .mp-unlock { display: flex; flex-direction: column; min-width: 120px; padding: 5px 10px; border: 1px solid rgba(255, 201, 60, 0.75); border-radius: 3px; background: rgba(255, 201, 60, 0.08); opacity: 0; transform: translateY(6px); transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
-#match-progress .mp-unlock.shown { opacity: 1; transform: none; }
-#match-progress.calm-cards .mp-unlock { transition-duration: 1.2s; }
-#match-progress .mp-unlock small { color: #ffc93c; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
-#match-progress .mp-unlock b { font-size: 15px; }
+/* An unlock's card (owner, 2026-12-13: a picture with every unlock, up front): the picture large, the kind, the name. */
+#match-progress .mp-unlock { display: flex; flex-direction: column; align-items: center; width: 128px; padding: 6px 6px 7px; box-sizing: border-box; text-align: center; border: 1px solid rgba(255, 201, 60, 0.75); border-radius: 4px; background: rgba(255, 201, 60, 0.08); opacity: 0; transform: translateY(6px); transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
+#match-progress .mp-unlock.shown, #match-progress .mp-next.shown { opacity: 1; transform: none; }
+#match-progress.calm-cards .mp-unlock, #match-progress.calm-cards .mp-next { transition-duration: 1.2s; }
+#match-progress .mp-unlock small { margin-top: 5px; color: #ffc93c; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+#match-progress .mp-unlock b { font-size: 14px; line-height: 1.15; overflow-wrap: anywhere; }
+#match-progress .mp-unlock.mp-more { justify-content: center; border-style: dashed; }
+#match-progress .mp-unlock.mp-more b { font-size: 22px; color: #ffc93c; }
+/* The picture's box (game/unlockPicture.ts): one size for every kind, the picture fitted inside. */
+.up-pic { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; width: 116px; height: 72px; border-radius: 3px; background: radial-gradient(circle at 50% 40%, #2a3448, #141a26); color: #ffc93c; font: 700 26px var(--font-display); }
+.up-pic .up-img { width: 100%; height: 100%; object-fit: contain; margin: 0; filter: none; }
+.up-pic.map .up-img { object-fit: cover; }
+.up-pic.weapon .up-img { width: 92%; height: 80%; filter: drop-shadow(0 1px 1px #000); }
+.up-pic.character .up-img { object-fit: cover; object-position: 50% 20%; }
+.up-pic .mode-icon { width: 46px; height: 46px; fill: none; stroke: #ffc93c; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.up-pic.atlas .spr { position: absolute; inset: 0 22px; background-repeat: no-repeat; }
+.up-pic.none { color: rgba(255, 201, 60, 0.6); }
+/* "Next": the next level with rewards, small pictures and the XP to go. */
+#match-progress .mp-next { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 6px 8px; border-radius: 3px; background: rgba(255, 255, 255, 0.04); opacity: 0; transition: opacity 0.6s ease-out; }
+#match-progress .mp-next-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+#match-progress .mp-next[hidden] { display: none; }
+#match-progress .mp-next-head small { color: var(--muted); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+#match-progress .mp-next-head b { font-size: 14px; }
+#match-progress .mp-next-pics { display: flex; flex-wrap: wrap; gap: 4px 10px; flex: 1 1 auto; }
+#match-progress .mp-next-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+#match-progress .mp-next-item .up-pic { width: 40px; height: 26px; font-size: 13px; }
+#match-progress .mp-next-item .up-pic .mode-icon { width: 20px; height: 20px; }
+#match-progress .mp-next-item .up-pic.atlas .spr { inset: 0 7px; }
+#match-progress .mp-next-more { color: var(--muted); font-size: 12px; align-self: center; }
+#match-progress .mp-next-row.challenge .mp-next-xp { color: #9fd8ff; }
+#match-progress .mp-next-xp { color: #ffc93c; font-size: 12px; white-space: nowrap; margin-left: auto; }
 #match-progress.level-up { border-color: rgba(255, 201, 60, 0.7); box-shadow: 0 0 22px 2px rgba(255, 201, 60, 0.28); }
 #match-progress.level-up .mp-fill { background: linear-gradient(90deg, #d9a21f, #ffc93c); }
 #match-progress.level-up.calm { transition-duration: 1.6s; box-shadow: 0 0 14px 1px rgba(255, 201, 60, 0.16); }
@@ -2615,17 +2655,49 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #match-progress .mp-stats div { padding: 3px 6px; }
   #match-progress .mp-stats b { font-size: 14px; }
   #match-progress .mp-stats span { font-size: 9px; }
-  #match-progress .mp-unlocks { padding-top: 5px; }
+  /* Wider on its side, so the cards and the Next rows each take one line. */
+  #match-progress { width: min(800px, calc(100vw - 24px)); max-height: calc(100vh - 16px); }
+  #match-progress .mp-unlocks { padding-top: 5px; margin-bottom: 4px; gap: 4px; }
+  #match-progress .mp-unlocks.some h4 { font-size: 14px; }
+  #match-progress .mp-next { margin-bottom: 4px; padding: 3px 6px; gap: 2px; }
+  #match-progress .mp-next-item .up-pic { width: 32px; height: 20px; }
 }
 /* A phone upright: the level line wraps, the number under the bar. */
 @media (max-width: 520px) {
   #match-progress .mp-level { grid-template-columns: auto 1fr; }
   #match-progress .mp-num { grid-column: 1 / -1; justify-self: end; }
+  #match-progress .mp-unlocks { gap: 5px; }
+  #match-progress .mp-next-row { gap: 3px 10px; }
 }
-.award { min-width: 180px; padding: 6px 10px; background: #1c2333; text-align: center; }
+/* A phone either way (owner, 2026-12-13: the pictures always shown, up front): a compact card, its picture smaller on
+   the left and the kind and name beside it, two to five to a row, so the whole screen fits without scrolling. */
+@media (max-height: 520px), (max-width: 520px) {
+  #match-progress .mp-cards { gap: 6px; }
+  #match-progress .mp-unlock { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 7px; align-items: center; align-content: center; flex: 1 1 140px; width: auto; min-width: 0; padding: 3px 6px 3px 3px; text-align: left; }
+  #match-progress .mp-unlock .up-pic { grid-row: 1 / span 2; width: 60px; height: 38px; font-size: 18px; }
+  #match-progress .mp-unlock .up-pic .mode-icon { width: 28px; height: 28px; }
+  #match-progress .mp-unlock .up-pic.atlas .spr { inset: 0 11px; }
+  #match-progress .mp-unlock small { margin-top: 0; align-self: end; font-size: 9px; letter-spacing: 0.04em; white-space: nowrap; }
+  #match-progress .mp-unlock b { align-self: start; font-size: 12px; }
+  #match-progress .mp-unlock.mp-more { flex: 0 1 auto; padding: 3px 10px; }
+  #match-progress .mp-unlock.mp-more b { grid-row: 1 / span 2; font-size: 18px; }
+}
+.award { display: flex; align-items: center; gap: 8px; min-width: 180px; padding: 6px 10px 6px 6px; background: #1c2333; text-align: left; border-left: 4px solid transparent; }
 .award b { display: block; font: 700 15px var(--font-display); }
-.award span { display: block; font-size: 13px; opacity: 0.85; }
+.award .aw-text { display: flex; flex-direction: column; min-width: 0; }
+.award .aw-line { display: block; font-size: 13px; color: rgba(232, 238, 247, 0.88); }
 .award.bestsquad, .award.squadmvp { box-shadow: inset 0 3px 0 var(--orange); }
+/* The winner's portrait (owner, 2026-12-13: "character thumbnails should always go along with the one who won it"). */
+.award .aw-face { flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 40%, #2a3448, #111622); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12); }
+.award .aw-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
+/* Who won it (game/awardWho.ts; the colours' contrast is held by a test): you bright green, other people a darker green, bots plain; never colour alone (the tag). */
+.award.who-you { border-left-color: #3ee86a; background: linear-gradient(90deg, rgba(62, 232, 106, 0.16), #1c2333 70%); }
+.award.who-you .aw-face { box-shadow: 0 0 0 2px #3ee86a; }
+.award.who-human { border-left-color: #1f8443; background: linear-gradient(90deg, rgba(31, 132, 67, 0.2), #1c2333 70%); }
+.award.who-human .aw-face { box-shadow: 0 0 0 2px #1f8443; }
+.award .aw-tag { display: inline-block; padding: 0 5px; border-radius: 3px; font: 700 10px/16px var(--font-display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 1px; }
+.award .aw-tag.you { background: #3ee86a; color: #06240f; }
+.award .aw-tag.human { background: #1f8443; color: #ffffff; }
 @media (max-width: 600px) {
   #rl-card b { font-size: 22px; }
   .rl-pick-card img { width: 56px; height: 56px; }
@@ -2924,6 +2996,10 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre small { font-size: 10px; }
 /* The message line sits under the mode's status strip (20% of a half-height view is on top of it). */
 #hud.hud-split #message { top: 104px; }
+/* A ride's health sits over the weapon panel, at the side: in the middle of a half-height view it would lie on the
+   vehicle itself as the chase camera shows it. */
+#hud.hud-split #vehicle-hp { left: auto; right: 18px; bottom: 118px; transform: none; align-items: flex-end; padding: 5px 12px; }
+#hud.hud-split #vehicle-hp i { width: 150px; }
 
 /* Match setup → Players: who plays on this screen and with what. */
 .couch-seats { display: grid; gap: 6px; margin: 4px 0; }

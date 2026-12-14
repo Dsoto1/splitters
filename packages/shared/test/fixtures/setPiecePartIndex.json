@@ -12,7 +12,7 @@
  "setpiece.crossroads_plaza#9": "prop kit.seat.bench",
  "setpiece.loading_dock#12": "prop prop.pallet",
  "setpiece.loading_dock#13": "prop kit.crate.wood_long",
- "setpiece.loading_dock#14": "prop prop.cargo_crate_stack",
+ "setpiece.loading_dock#14": "prop kit.crate.cargo_stack",
  "setpiece.loading_dock#15": "prop kit.crate.wood_long",
  "setpiece.loading_dock#16": "prop kit.drum.steel",
  "setpiece.loading_dock#17": "prop kit.drum.steel",

@@ -9,6 +9,7 @@
  *
  *   packages/server/node_modules/.bin/tsx tools/bots/modes.ts --mode=core.ctf <map id…> [--seeds=1,2,3]
  *     [--players=N (free-for-all and co-op; default: the middle of the map's size, 6 to 12)] [--cap=minutes] [--out=dir]
+ *     [--carrier-armour=0.35 (CTF: the flag carrier's armour instead of FLAG_CARRIER_ARMOUR; the one thing it changes)]
  *
  * One JSON file per map and seed: <out>/<mode>-<map>-<seed>.json. Tables: `node tools/bots/modeTables.mjs <out>`.
  */
@@ -27,6 +28,7 @@ if (!isGameMode(modeArg)) throw new Error(`unknown mode ${modeArg}`);
 const mode = modeArg as GameMode;
 const seeds = opt('seeds', '1,2,3').split(',').filter(Boolean).map(Number);
 const playersArg = Number(opt('players', '0'));
+const armourArg = opt('carrier-armour', '');
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const out = resolve(process.env.INIT_CWD ?? process.cwd(), opt('out', 'mode-review-out'));
 mkdirSync(out, { recursive: true });
@@ -78,9 +80,11 @@ function play(id: string, text: string, seed: number): Any {
   const dealer = new ProfileDealer();
   for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
   const teams: string[] = (m.teams ?? []).map((t: Any) => t.id);
+  // CTF: try another carrier armour (docs/bots/2026-12-13-mode-fixes6-ctf.md).
+  if (armourArg !== '' && m.mode && 'carrierArmour' in m.mode) m.mode.carrierArmour = Number(armourArg);
   const team = isTeamMode(rules.mode) && teams.length > 0;
   const limitTicks = rules.timeLimitSeconds > 0 ? rules.timeLimitSeconds * TICK_RATE : Infinity;
-  const capMin = Number(opt('cap', '0')) || (rules.timeLimitSeconds > 0 ? rules.timeLimitSeconds / 60 + 2 : mode === 'core.breakthrough' ? 45 : mode === 'core.forts' ? 15 : 20);
+  const capMin = Number(opt('cap', '0')) || (rules.timeLimitSeconds > 0 ? rules.timeLimitSeconds / 60 + 4 : mode === 'core.breakthrough' ? 45 : mode === 'core.forts' ? 15 : 20);
   const capTicks = Math.round(capMin * 60 * TICK_RATE);
   const start = match.tick;
 
@@ -175,6 +179,12 @@ function play(id: string, text: string, seed: number): Any {
         }
         case 'round_end':
           ended = { tick, ...e };
+          break;
+        case 'msg':
+          // CTF overtime (docs/bots/2026-12-13-mode-fixes4-ctf.md): when it started.
+          if (typeof e.text === 'string' && e.text.startsWith('Overtime!') && obj.overtimeAt === undefined) obj.overtimeAt = r1(sec);
+          // How it ended if nobody captured (docs/bots/2026-12-13-mode-fixes6-ctf.md: flag time, then kills).
+          if (typeof e.text === 'string' && e.text.startsWith('Overtime over')) obj.overtimeOver = e.text;
           break;
         case 'flag': {
           add(`flag_${e.a}`);
@@ -277,6 +287,7 @@ function play(id: string, text: string, seed: number): Any {
   let endedBy = 'cap';
   if (ended) {
     if (ended.outcome || mode === 'core.breakthrough' || mode === 'core.forts' || mode === 'core.zombies' || mode === 'core.coop') endedBy = 'mode';
+    else if (obj.overtimeAt !== undefined) endedBy = 'overtime';
     else if (tick - start >= limitTicks - 1) endedBy = 'time';
     else endedBy = 'score';
   }
@@ -292,7 +303,9 @@ function play(id: string, text: string, seed: number): Any {
     sectorSeconds: rules.breakthroughSectorSeconds ?? null,
     seconds: r1(seconds),
     endedBy,
-    end: ended ? { team: ended.team ?? null, winner: ended.winner ?? null, outcome: ended.outcome ?? null } : null,
+    end: ended ? { team: ended.team ?? null, winner: ended.winner ?? null, outcome: ended.outcome ?? null, why: ended.why ?? null } : null,
+    carrierArmour: m.mode?.carrierArmour ?? null,
+    carryTicks: m.mode?.carryTicks ? Object.fromEntries(m.mode.carryTicks) : null,
     teams,
     final,
     scoreline,
@@ -363,7 +376,8 @@ function sampleObjective(match: Match, teams: string[], obj: Any, add: (k: strin
   const snap = mode.snapshot?.();
   if (snap?.bm) {
     const sites = match.map.entities.filter((e) => e.kind === 'bombsite').map((e) => v3(e.position as number[]));
-    const att = teams[0];
+    // (The attackers this round: the second team once the sides have swapped at half, `sd`.)
+    const att = teams[snap.sd ?? 0];
     const a = all.filter((c) => c.faction === att);
     const d = all.filter((c) => c.faction !== att);
     add('bombSamples');
@@ -374,7 +388,7 @@ function sampleObjective(match: Match, teams: string[], obj: Any, add: (k: strin
     if (snap.bm[4] >= 0) add('bombCarried');
   }
   if (snap?.hg) {
-    const resc = teams[0];
+    const resc = teams[snap.sd ?? 0];
     const hs = snap.hg.map((h: number[]) => v3(h));
     const a = all.filter((c) => c.faction === resc);
     add('hostSamples');

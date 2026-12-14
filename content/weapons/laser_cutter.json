@@ -1,0 +1,35 @@
+{
+  "id": "core.laser_cutter",
+  "code": 82,
+  "displayName": "Laser Cutter",
+  "category": "rifle",
+  "kind": "hitscan",
+  "slot": 3,
+  "damage": 7,
+  "fireIntervalTicks": 2,
+  "range": 28,
+  "magazine": 0,
+  "reserveMax": 0,
+  "pickupAmmo": 0,
+  "reloadTicks": 0,
+  "botDesirability": 0.62,
+  "botRange": [2, 20],
+  "heat": { "perShot": 0.04, "coolPerTick": 0.016 },
+  "view": {
+    "model": "guns/laser_cutter.glb",
+    "held": { "medium": "guns/laser_cutter.medium.glb", "high": "guns/laser_cutter.high.glb" },
+    "fallback": "weapons/laser_rifle.glb",
+    "viewOffset": [0.21, -0.21, 0.55],
+    "tracer": "#ff4a3a",
+    "hold": { "style": "long", "grip": [0, -0.08, -0.1], "support": [0, -0.035, 0.2], "shoulder": [0, 0, -0.39] },
+    "impactSound": "impact.hard.5",
+    "muzzleAt": [0, 0.025, 0.4],
+    "sound": "fire.laser.2",
+    "beam": true
+  },
+  "notes": {
+    "description": "A short cutting beam: melts a body in half a second inside 28 m, nothing past it, and overheats in under a second.",
+    "model": "The owner's own Laser Cutter Carbine (2026-11-22, in the weapons folder with the 2026-11-27 ones) (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit laser rifle's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the Laser Rifle's rules (docs/WEAPONS_INTAKE_1127.md #26); the Laser Rifle's steady beam made short and hot: 7 a tick-pair (0.47 s to a body) to 28 m, 25 shots from cold to overheated, a second to cool."
+  }
+}

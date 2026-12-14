@@ -12,12 +12,14 @@ import {
   ceilingCommand,
   eraseCommand,
   expandSetPieces,
+  LADDER_MAX_STOREYS,
   levelName,
   mapBayAt,
   mapBayCornerAt,
   mapBayEdgeAt,
   POST_LOOK_LABELS,
   postAt,
+  supportAt,
   postCommand,
   openingBuildsWall,
   openingCommand,
@@ -30,6 +32,8 @@ import {
   roomCommand,
   roomInside,
   isBuildNote,
+  shortList,
+  spawnsShutIn,
   wallGhostBoxes,
   wellAt,
   stairCommand,
@@ -71,7 +75,19 @@ const CORNER_REACH = 1;
  */
 export class BuildTool {
   /** A drag in progress (Room, Floor, Wall): where it started. */
-  drag: { bay: [number, number]; edge: MapEdge; level: number } | null = null;
+  drag: { bay: [number, number]; edge: MapEdge; level: number; ladderY?: number } | null = null;
+  /** A ladder's storeys, set by hand (tests): else from how far the pointer was dragged up. */
+  ladderStoreys: number | null = null;
+  /** Pixels of drag for each storey a ladder climbs. */
+  static readonly LADDER_DRAG_PX = 40;
+  /** How many storeys the ladder being dragged climbs: one, and one more for every 40 px the pointer is above the press. */
+  private ladderRise(): number {
+    if (this.ladderStoreys) return Math.max(1, Math.min(LADDER_MAX_STOREYS, this.ladderStoreys));
+    const y0 = this.drag?.ladderY;
+    const y = this.app.pointerAt?.y;
+    if (y0 === undefined || y === undefined) return 1;
+    return Math.max(1, Math.min(LADDER_MAX_STOREYS, 1 + Math.floor((y0 - y) / BuildTool.LADDER_DRAG_PX)));
+  }
   /** The stair's turn (R): a map side, or undefined to let it point away from the nearest wall. */
   stairDir: Side | undefined;
   /** (v67) M with an L, U or spiral stair in hand: it turns left instead of right. */
@@ -178,7 +194,7 @@ export class BuildTool {
         const free = 'error' in result ? [] : bays.filter(([x, y]) => !buildingAt(doc, x, y, level, lib));
         const what = part === 'roof' ? 'A roof' : 'A ceiling';
         const on = free.length ? [this.freeLine(key, free, level, free.length === bays.length ? `${what} standing on its own (no floor or walls)` : `${what}, ${free.length} bay${free.length === 1 ? '' : 's'} of it over open ground`)] : [`${what} over ${levelName(level)}’s bays (its slab at the storey’s top)`];
-        return { key, label: BUILD_PART_LABELS[part], result, at: { rect }, lines: [this.sizeAt(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out'] };
+        return { key, label: BUILD_PART_LABELS[part], result, at: { rect }, lines: [this.sizeAt(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out', ...(part === 'roof' && !this.drag ? ['A gable, hip or other shape: select the building, then Roof on its card'] : [])] };
       }
       case 'opening': {
         // Near a bay corner it goes on the corner (spanning this edge and the next one along), else the edge's middle.
@@ -197,17 +213,22 @@ export class BuildTool {
       case 'stair': {
         const inPlace = this.app.inPlace ?? undefined;
         const left = this.stairLeft && stairOptionKinds(t.stair).turn;
-        const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${left}|${this.app.history.revision}|${inPlace}`;
-        const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib, { inPlace, options: left ? { turn: 'left' } : undefined }));
+        // (A ladder pressed and dragged up: it stays in the bay pressed, and climbs a storey more for every step up.)
+        const ladder = t.stair === 'ladder';
+        const bay = ladder && this.drag ? this.drag.bay : mapBayAt(p.x, p.z);
+        const rise = ladder ? this.ladderRise() : 1;
+        const where = `${levelName(level)} · bay ${bayName(this.app.doc, bay[0], bay[1]) ?? `${bay[0]}, ${bay[1]} (outside the map)`}`;
+        const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${left}|${this.app.history.revision}|${inPlace}|${rise}`;
+        const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib, { inPlace, options: left ? { turn: 'left' } : undefined, storeys: rise }));
         const done = 'error' in result ? null : (result as unknown as { dir: Side; landing: 'new' | 'joins'; free?: boolean; blocked?: boolean });
         // Its first step against a wall or the building's edge: said before the click, not only in the building's checks.
         const stuck = done?.blocked ? ['⚠ Nothing behind its first step to step on from (a wall, or the building’s edge): turn it (R) or start it a bay further in'] : [];
         const dir = done ? done.dir : this.stairDir;
         // What it brings above (owner, 2026-12-05 "Small landing"): a landing floor, or the storey already there.
-        const above = !done ? [] : done.landing === 'new' ? [`A landing floor on ${levelName(level + 1)} (no walls or roof): draw the rest with Room or Floor`] : [`Arrives on ${levelName(level + 1)}’s floor (its stairwell opened)`];
+        const above = !done ? [] : done.landing === 'new' ? [`A landing floor on ${levelName(level + rise)} (no walls or roof): draw the rest with Room or Floor`] : [`Arrives on ${levelName(level + rise)}’s floor (its stairwell opened)`];
         // (Free building) on open ground it stands on a small floor of its own.
         const alone = done?.free ? ['On open ground: it stands on a small floor of its own'] : [];
-        return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...(stairOptionKinds(t.stair).turn ? [`Turns ${left ? 'left' : 'right'}`] : []), ...alone, ...above, ...stuck, `Click to build · R turns it${stairOptionKinds(t.stair).turn ? ' · M turns it the other hand' : ''} · its look, treads and rails: the building’s card`] };
+        return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + rise)}${rise > 1 ? ` (${rise} storeys, ${rise * 4} m: the floors it passes open over it)` : ''} · ${where}`, ...(stairOptionKinds(t.stair).turn ? [`Turns ${left ? 'left' : 'right'}`] : []), ...alone, ...above, ...stuck, ladder ? (this.drag ? `Release to build · drag up or down: 1 to ${LADDER_MAX_STOREYS} storeys` : `Click to build · press and drag up: through more storeys (to ${LADDER_MAX_STOREYS}) · R turns it`) : `Click to build · R turns it${stairOptionKinds(t.stair).turn ? ' · M turns it the other hand' : ''} · its look, treads and rails: the building’s card`] };
       }
       case 'post': {
         // (v63) On the bay corner nearest the pointer; on open ground in the bay the pointer is in.
@@ -232,8 +253,8 @@ export class BuildTool {
         // (A bay with a stair on it: the click takes out the stair, and is named so.)
         const stair = target.kind === 'bay' && stairOn(doc, target.bay[0], target.bay[1], level, lib);
         const what = stair ? 'Stair' : partTargetName(target);
-        const how = stair ? 'Click takes out the stair (its stairwell above is floored again)' : target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
-        return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : target.kind === 'post' ? { corner: target.corner, bay } : { bay: target.bay }, lines: [where, how] };
+        const how = stair ? 'Click takes out the stair (its stairwell above is floored again)' : target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : target.kind === 'support' ? 'Click turns supports off for the bays this post carries (a post another bay still needs stays) · the bay’s card turns them on again' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
+        return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : target.kind === 'post' || target.kind === 'support' ? { corner: target.corner, bay } : { bay: target.bay }, lines: [where, how] };
       }
     }
   }
@@ -302,6 +323,10 @@ export class BuildTool {
     if (as === 'wall' || as === 'opening') return { kind: 'edge', edge: { bay: e.bay, side: e.side } };
     const p = this.point()!;
     if (as === 'post') return { kind: 'post', corner: mapBayCornerAt(p.x, p.z) };
+    // (v70) A support post under a floor that hangs over this level: within a step of its corner, where no post of
+    // this level's own stands.
+    const [cx, cy] = mapBayCornerAt(p.x, p.z);
+    if (Math.hypot(p.x - (cx - 1) * BAY, p.z - (cy - 1) * BAY) < 1 && !postAt(this.app.doc, cx, cy, this.app.level, this.app.placeLib) && supportAt(this.app.doc, cx, cy, this.app.level, this.app.placeLib)) return { kind: 'support', corner: [cx, cy] };
     // (The same rule as Alt-click with Select, editor/partPick.ts: a post near a corner, a wall near an edge, else the bay.)
     return buildingPartAt(this.app.doc, p.x, p.z, this.app.level, this.app.placeLib, { inner: 'bay', anyEdge: true });
   }
@@ -316,11 +341,20 @@ export class BuildTool {
       const pick = this.app.partPick;
       if (pick) {
         const t = pick.target;
-        const at: BuildAction['at'] = t.kind === 'edge' ? { edge: t.edge } : t.kind === 'post' ? { corner: t.corner } : { bay: t.bay };
+        const at: BuildAction['at'] = t.kind === 'edge' ? { edge: t.edge } : t.kind === 'post' || t.kind === 'support' ? { corner: t.corner } : { bay: t.bay };
         const key = `part|${JSON.stringify(pick)}`;
         const h = this.app.doc.classicStructure.levelHeight;
         marks.setPreview(key, previewOutline(at), (pick.level + (t.kind === 'ceiling' ? 1 : 0)) * h, false, this.app.view.ground ?? null);
         return this.app.view.setBuildGhost(key, () => markBoxes(at, pick.level, t.kind === 'ceiling'), false, true);
+      }
+      // (Select) Floors a selection box took from a building partly in it: each marked the same way.
+      const boxed = this.app.boxParts;
+      if (boxed.length) {
+        const key = `box|${JSON.stringify(boxed)}`;
+        const bays = boxed.flatMap((p) => (p.target.kind === 'floor' ? [p.target.bay] : []));
+        const level = boxed[0]!.level;
+        marks.setPreview(key, bays.flatMap((bay) => previewOutline({ bay })), level * this.app.doc.classicStructure.levelHeight, false, this.app.view.ground ?? null);
+        return this.app.view.setBuildGhost(key, () => bays.flatMap((bay) => markBoxes({ bay }, level)), false, true);
       }
       marks.setPreview(null, [], 0, true, null);
       return this.app.view.setBuildGhost(null, () => [], true);
@@ -335,12 +369,18 @@ export class BuildTool {
     marks.setPreview(`${a.key}|${ok}`, previewOutline(a.at), level * this.app.doc.classicStructure.levelHeight, ok, this.app.view.ground ?? null);
   }
 
-  private previewBoxes(a: BuildAction): WorldBox[] {
-    if ('error' in a.result) return [];
+  /** What the action adds, as played, worked out once for it: its ghost, and the spawn points it would shut in. */
+  private addedMemo: { key: string; ghost: WorldBox[]; shut: string[] } | null = null;
+  private added(a: BuildAction): { ghost: WorldBox[]; shut: string[] } {
+    if ('error' in a.result) return { ghost: [], shut: [] };
+    if (this.addedMemo?.key === a.key) return this.addedMemo;
     const doc = this.app.doc;
     const after = applyCommand(doc, a.result.command);
     const p = after.setPieces?.find((s) => s.id === (a.result as { placement: string }).placement);
-    if (!p) return [];
+    if (!p) {
+      this.addedMemo = { key: a.key, ghost: [], shut: [] };
+      return this.addedMemo;
+    }
     // The one building, alone, as played: its parts' boxes, a little above where they go so they show over the map's.
     const boxesOf = (d: MapDocument, ids: ReadonlySet<string>) => {
       const single: MapDocument = { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, entities: [], setPieces: (d.setPieces ?? []).filter((s) => ids.has(s.id)), terrain: null };
@@ -354,7 +394,22 @@ export class BuildTool {
     const there = new Set(boxesOf(doc, touched).map(key));
     const added = now.filter((b) => !there.has(key(b)));
     // A Wall's ghost is the wall alone (and its posts), on its edges: not the building's parts it redraws elsewhere.
-    return this.tool?.part === 'wall' && a.at.edges?.length ? wallGhostBoxes(added, a.at.edges, this.app.level, doc.classicStructure.levelHeight) : added;
+    const ghost = this.tool?.part === 'wall' && a.at.edges?.length ? wallGhostBoxes(added, a.at.edges, this.app.level, doc.classicStructure.levelHeight) : added;
+    // A spawn point the new walls, posts or steps would stand in (said before the click, and after it: commit).
+    const shut = spawnsShutIn(doc, added);
+    this.addedMemo = { key: a.key, ghost, shut };
+    return this.addedMemo;
+  }
+
+  private previewBoxes(a: BuildAction): WorldBox[] {
+    return this.added(a).ghost;
+  }
+
+  /** The spawn points the action would shut inside what it builds: how many, and their outliner names ("Spawn 1 and Spawn 2"). */
+  private shutIn(a: BuildAction): { n: number; names: string } {
+    // (Erase adds nothing; a refusal builds nothing.)
+    const ids = 'error' in a.result || this.tool?.part === 'erase' ? [] : this.added(a).shut;
+    return { n: ids.length, names: shortList(ids.map((id) => this.app.checks.nameOf(id))) };
   }
 
   /** A rectangle's size in bays and metres and its bays by name ("4 × 3 bays · 16 × 12 m · C4 to E7"). */
@@ -364,13 +419,15 @@ export class BuildTool {
   }
 
   /** The hover card's lines. */
-  card(): { title: string; lines: string[]; bad: string | null; tone: string } | null {
+  card(): { title: string; lines: string[]; bad: string | null; warn?: string; tone: string } | null {
     const a = this.action;
     if (!a) return null;
     // A note (nothing to do here, not a refusal): an ℹ line in the card's own tone, not in red.
     if (isBuildNote(a.result) && 'error' in a.result) return { title: a.label, lines: [...a.lines.slice(0, -1), `ℹ ${a.result.error}`], bad: null, tone: 'place' };
     const bad = 'error' in a.result ? a.result.error : null;
-    return { title: a.label, lines: a.lines, bad, tone: bad ? 'bad' : this.tool?.part === 'erase' ? 'erase' : 'place' };
+    // A spawn point in what it builds: said in amber before the click (it still builds: the spawn can be moved after).
+    const shut = this.shutIn(a);
+    return { title: a.label, lines: a.lines, bad, ...(shut.n ? { warn: `${shut.names} would be inside it: whoever spawns there can’t move` } : {}), tone: bad ? 'bad' : this.tool?.part === 'erase' ? 'erase' : 'place' };
   }
 
   /** A press on the view with the Build tool: Room, Floor and Wall start a drag; the others act at once. */
@@ -393,6 +450,13 @@ export class BuildTool {
     if (t.part === 'room' || t.part === 'floor' || t.part === 'wall' || t.part === 'ceiling' || t.part === 'roof') {
       const e = mapBayEdgeAt(p.x, p.z);
       this.drag = { bay: mapBayAt(p.x, p.z), edge: { bay: e.bay, side: e.side }, level: this.app.level };
+      this.update();
+      return;
+    }
+    // (A ladder: pressed, then dragged up through more storeys; a plain click is the one-storey ladder.)
+    if (t.part === 'stair' && t.stair === 'ladder') {
+      const e = mapBayEdgeAt(p.x, p.z);
+      this.drag = { bay: mapBayAt(p.x, p.z), edge: { bay: e.bay, side: e.side }, level: this.app.level, ladderY: this.app.pointerAt?.y };
       this.update();
       return;
     }
@@ -420,7 +484,11 @@ export class BuildTool {
     if (!a) return;
     // A note (a Room inside a building where the floor is all there): the click does nothing, no undo step.
     if (isBuildNote(a.result)) return;
+    // (Worked out before the edit: afterwards the map already has what the action adds.)
+    const shut = this.shutIn(a);
     if (this.app.run(a.label, 'error' in a.result ? a.result : a.result.command)) {
+      // A spawn point now stands in what was built (the house walkthrough: nothing said so until Validation did).
+      if (shut.n) this.app.toast(`${shut.names} ${shut.n > 1 ? 'are' : 'is'} now inside something solid: whoever spawns there can’t move. Move ${shut.n > 1 ? 'them' : 'it'}, or undo (Ctrl+Z)`, true);
       // The new building selected? No: the Build tool stays in hand, the next part goes on.
       this.app.hover.updateHover();
     }

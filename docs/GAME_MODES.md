@@ -170,6 +170,37 @@ the old host's rotation and vote setting (the successor's own apply from the nex
   goes home on its own after 30 s (`MatchRules.flagReturnSeconds`). A flag
   lost over the void or a drop goes home at once.
 - Defaults: 3 captures, 15 minutes, 3 s respawn.
+- **Spawns off the flag** (owner, 2026-12-13): a team never spawns within
+  20 m (flat) of its own flag base (`CTF_SPAWN_CLEAR`), neither at its spawn
+  points nor beside a teammate (squad spawn, a fireteam's leader), so fresh
+  respawns aren't half the flag's defence. A team whose spawn points are all
+  that close uses the farther half of them. A rule of the mode on every map,
+  not a map edit; MapMaker's checks list warns (`ctf.spawn_near_flag`, `ctfSpawnIssues`) on a CTF map
+  with team spawns that close, naming them.
+- **Overtime** (owner, 2026-12-13): when the clock runs out with the captures
+  level, the match plays on and the **next capture wins**. Overtime lasts a
+  fifth of the match's time, 2 to 3 minutes (`ctfOvertimeSeconds`), and the
+  match clock counts it down. A mode tells the match through
+  `ModeLogic.overtime`. The HUD says "Overtime! The next capture wins" (a
+  `msg` event, with the message sound), and how overtime ended when it runs
+  out.
+- **The tie-break** (owner, 2026-12-13): if nobody captures in overtime, the
+  side whose players carried the enemy flag longest over the match wins
+  (`CtfMode.carryTicks`, counted every tick a living carrier holds it; a flag
+  lying out counts for nobody), then the side with more kills; a draw only if
+  captures, flag time and kills are all level (`ctfTieBreak`). The message
+  says which and the numbers ("Overtime over: Red win on flag time (83 s to
+  58 s)"), and `round_end` carries `why` (`flag` or `kills`), so the result
+  banner reads "Red wins the round on flag time" / "on kills". A host handoff
+  keeps the carry times (the checkpoint's `carry`). (Before this, the side
+  whose flag was away less won; that rule is gone.)
+- **The carrier's armour** (owner, 2026-12-13): while carrying, the carrier
+  takes `FLAG_CARRIER_ARMOUR` (50 %) less of the damage others
+  deal them (`ModeLogic.damageTaken`, applied after the armour stat and before
+  the armour pool); their own blasts, falls and hazards aren't cut. Shooters
+  see it as armour hits (the existing armour hit marker and clank, as on an
+  armoured player). Chosen by bot matches: docs/bots/2026-12-13-mode-fixes6-ctf.md.
+  Fort Wars' flag phase doesn't have it.
 - Events: `flag` with `a` = `take` / `drop` / `return` / `capture`. The HUD
   shows each flag as home, taken (blinking, with the carrier's name) or
   dropped (with its return countdown). Markers point to the enemy flag, to your
@@ -280,6 +311,33 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   limit counts rounds won.
 - While only one team has players (warm-up), the dead respawn as normal.
 - After 30 s in a round, bots stop roaming and hunt the nearest enemy.
+
+## Bomb and Hostage Rescue
+
+- Rounds like Elimination (no respawns within a round; a 4 s break between rounds). **Bomb:** the attackers carry a
+  bomb to a site, plant it (E, then hold still 3 s) and keep it from being defused (5 s) until it blows (40 s fuse);
+  the defenders win by the clock (115 s with no plant), by the defuse or by downing every attacker before a plant.
+  **Hostage Rescue:** the rescuers lead hostages (E beside one) to a rescue zone, half of them (at least one) to win;
+  the guards win by the clock (150 s) or by downing every rescuer. Every round has a winner. Match Setup suggests
+  first to 4 rounds, the time by team size (docs/bots/2026-12-12-mode-fixes1.md); the modes' own standard (servers,
+  hosts) is first to 7, 25 min.
+- **Sides swap at half** (owner, 2026-12-13; sim/modes/sides.ts): the first team attacks (rescues) first. First to N
+  takes at most 2N - 1 rounds, and nobody can reach N in N - 1: after round N - 1 (first to 4: after round 3 of a
+  possible 7; first to 7: after round 6 of 13) the second team attacks for the rest of the match, so every match
+  plays both sides, a 3-0 too. First to 1 and no score limit: no swap. At the swap:
+  - the roles change and **each team keeps its rounds won**;
+  - **spawns follow the role**: the attackers always start at the map's attackers' spawn points (the first team's),
+    the defenders at the second team's (`ModeLogic.spawnTeam`; on shared spawns, each side takes the other's end);
+  - **the bots follow the role**: their goals (plant, guard, fetch, lead) are by side, and the trips their team brain
+    spreads them over are worked out again from the new ends (`ModeHost.retrip`);
+  - everyone is told: "Sides swap: you are now attacking / defending" (Hostage: "rescuing / guarding the hostages"),
+    a line like the mode's other lines (no sound or flash of its own), and the round line on the HUD shows your
+    side (Attack / Defend, Rescue / Guard). The scoreboard shows rounds won by team, unchanged by the swap.
+  - Wire: `ModeSnapshot.sd` (1 once swapped) and the `sides` event (docs/MULTIPLAYER_PROTOCOL.md, section 36).
+  - Host handoff: a checkpoint carries the team scores; every round has a winner, so the round (and so the side) is
+    the rounds won plus one, and the new host carries on on the right side. The round in play at the handoff starts
+    afresh (as before).
+- Measured: docs/bots/2026-12-13-mode-fixes5-swap.md.
 
 ## Zombies
 

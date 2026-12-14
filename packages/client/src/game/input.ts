@@ -91,6 +91,12 @@ export class InputState {
   throwAiming = false;
   /** Crouch / prone toggles (C, Z). */
   crouchOn = false;
+  /**
+   * Crouch held with Options → Accessibility → Crouch: Hold (keys only): 'down' while its key is held and no tick has
+   * read it yet, 'read' once one has, 'tap' if it was let go before any did (the next tick read still crouches, so a
+   * quick tap isn't lost); null when crouch is a toggle's.
+   */
+  private crouchHold: 'down' | 'read' | 'tap' | null = null;
   /** Respawn asked for (K, or the pause menu): sent with the next input. */
   respawnQueued = false;
   /** The quick-message menu is open (B): digits pick a message instead of a weapon. */
@@ -117,6 +123,13 @@ export class InputState {
   pingOn = false;
   /** A controller wheel opened from another wheel (no button held for it): A picks, d-pad up lets go. */
   private padLatched = false;
+  /** A took such a wheel's pick and is still down: no jump comes of it. */
+  private padPicked = false;
+  /**
+   * The clock a controller's taps and holds are told apart by (ms, never 0). For checks: a page whose frames outlast
+   * a tap gives the controller a clock of its own, and leaves the page's alone (work spread over frames is paced by it).
+   */
+  padClock: () => number = () => performance.now();
 
   /** Open a wheel from another one's slice (the ping wheel's Quick chat…): by the controller, it stays until A or d-pad up. */
   openWheelFrom(by: 'key' | 'pad' | 'touch' | null, kind: 'chat'): boolean {
@@ -128,6 +141,10 @@ export class InputState {
   /** Who opened the wheel that is open (key, controller, touch), or null. */
   get wheelOpener(): 'key' | 'pad' | 'touch' | null {
     return this.wheelBy;
+  }
+  /** The open wheel stays up with no controller button held (opened from another wheel): A picks, d-pad up lets go. */
+  get wheelLatched(): boolean {
+    return this.padLatched && this.wheelOpen && this.wheelBy === 'pad';
   }
   /**
    * Typing in the chat box (chatBox.ts): the keyboard is the box's, not the game's (keys held went up when it
@@ -198,6 +215,8 @@ export class InputState {
   private padBProne = false;
   /** A controller has been used since the page loaded (its sticks and triggers count). */
   padActive = false;
+  /** Set by the session each frame: the right stick's turn speed multiplier from aim assist (aimAssist.ts stickSlowdown; 1: none). */
+  padSlow = 1;
   /** Weapon wheel: whether it's open, and where it points (x right, y down; length up to 1). */
   wheelOpen = false;
   /** Which wheel is open: the weapon wheel or (Fireteams) the order wheel. Only one at a time. */
@@ -215,6 +234,13 @@ export class InputState {
   private wheelClosed: boolean | null = null;
   /** The fire button that picked from the wheel is still down: no shot until it's let go. */
   private fireLatch = false;
+  /**
+   * Fire pressed in play since the last tick read: a click that goes down and up between two ticks (a quick click at a
+   * low frame rate) still pulls the trigger for one tick (core-feel review G1; a press the gun can't fire yet is kept by
+   * the shared step, gunplay.ts triggerBuffer). Not the click that takes the mouse, nor one that picks from the wheel.
+   * 'touch' for touch's Fire button (with a pair in hand it pulls both triggers, as holding it does).
+   */
+  private fireTap: 'key' | 'touch' | null = null;
   /** Phones and tablets (touchControls.ts): play is on without pointer lock, and the on-screen controls feed this class. */
   touchEngaged = false;
   /** An overlay that takes the keys and the mouse (the ranges' weapon picker): out of play while it's up. */
@@ -274,6 +300,9 @@ export class InputState {
         this.aimLatch.cancel();
         this.wheelKeyAt = this.padWheelAt = 0;
         this.closeWheel(false);
+        // (Hold to crouch: the key's release won't come now.)
+        if (this.crouchHold) this.endCrouchHold();
+        this.fireTap = null;
       },
       opts,
     );
@@ -432,10 +461,18 @@ export class InputState {
       case 'respawn':
         if (once) this.respawnQueued = true;
         return;
-      // Crouch and prone are toggles; jumping or sprinting gets you up.
+      // In play, a click is kept for the next tick read (fireTap); the click that takes the mouse isn't, nor one that
+      // picks from the wheel (fireLatch).
+      case 'fire':
+        if (once && this.locked && !this.fireLatch && !this.wheelOpen) this.fireTap = this.virt.has('fire') ? 'touch' : 'key';
+        break;
+      // Crouch and prone are toggles (crouch is held instead with Options' Crouch: Hold, on the keys; a touch button
+      // and a controller's B still toggle); jumping or sprinting gets you up.
       case 'crouch':
         if (once && foot) {
-          this.crouchOn = !this.crouchOn;
+          const hold = combatPrefs().crouch === 'hold' && !this.virt.has('crouch');
+          this.crouchOn = hold || !this.crouchOn;
+          this.crouchHold = hold ? 'down' : null;
           this.proneOn = false;
         }
         return;
@@ -500,8 +537,20 @@ export class InputState {
     for (const a of this.byCode.get(code) ?? []) this.release(a, code, at);
   }
 
+  /** A crouch held with Crouch: Hold ends (its key let go, or the window lost the keys): crouch is off; prone stays if you went down meanwhile. */
+  private endCrouchHold(): void {
+    this.crouchHold = null;
+    this.crouchOn = false;
+  }
+
   /** An action's key (`code`) let go (`at`: when, on performance.now()'s clock). */
   private release(a: string, code: string, at = performance.now()): void {
+    // Hold to crouch: the last key held for it let go (`code` is '' for a touch button's release). Read by a tick, you
+    // stand; not yet, the next tick read crouches once.
+    if (a === 'crouch' && code && (this.crouchHold === 'down' || this.crouchHold === 'read') && !this.active(a)) {
+      if (this.crouchHold === 'read') this.endCrouchHold();
+      else this.crouchHold = 'tap';
+    }
     if (a === 'ping' && this.pingKeyAt && !this.active(a)) {
       this.pingKeyAt = 0;
       if (this.wheelOpen && this.wheelKind === 'ping' && this.wheelBy === 'key') this.closeWheel(true);
@@ -768,6 +817,8 @@ export class InputState {
       this.pollPad(dt, scale, invert);
       return;
     }
+    // Frozen solid (the session sets lookHeld): the mouse, keys and sticks don't turn you (the host holds your look too).
+    const held: [number, number] | null = this.lookHeld ? [this.yaw, this.pitch] : null;
     this.yaw += move.dx * MOUSE_SENSITIVITY * scale;
     this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - move.dy * MOUSE_SENSITIVITY * scale * invert));
     // A finger dragging on the right of the screen (touchControls.ts).
@@ -780,7 +831,11 @@ export class InputState {
       this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + key('lookUp', 'lookDown') * KEY_TURN * 0.7 * scale * invert * dt));
     }
     this.pollPad(dt, scale, invert);
+    if (held) [this.yaw, this.pitch] = held;
   }
+
+  /** Frozen solid (by chill, shared sim/frost.ts, or in a freeze blast's ice): the look holds still until you thaw. Set by the session each frame. */
+  lookHeld = false;
 
   /** Told once per pad (by id) that its layout isn't standard, so the game ignores it. Set by the session (a HUD message). */
   onNotice: ((text: string) => void) | null = null;
@@ -807,6 +862,8 @@ export class InputState {
       this.dpad.l.at = this.dpad.r.at = this.padBAt = 0;
       return;
     }
+    // (One reading of the clock a poll: taps and holds are told apart by it.)
+    const now = this.padClock();
     const down = pad.buttons.map((b) => b.pressed || b.value > 0.4);
     const pressed = (i: number) => !!down[i] && !p.prev[i];
     const dz = this.mouse.padDeadzone;
@@ -819,17 +876,19 @@ export class InputState {
     if (this.wheelOpen) {
       if (Math.hypot(rx, ry) > 0.35) this.aimWheel(rx * 1.5, ry * 1.5);
     } else {
-      this.yaw += rx * Math.abs(rx) * STICK_TURN * scale * dt;
-      this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - ry * Math.abs(ry) * STICK_TURN * 0.7 * scale * invert * dt));
+      // Aim assist's slowdown while the crosshair is on an enemy (the stick only: never the mouse).
+      const slow = this.padSlow;
+      this.yaw += rx * Math.abs(rx) * STICK_TURN * scale * slow * dt;
+      this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - ry * Math.abs(ry) * STICK_TURN * 0.7 * scale * slow * invert * dt));
     }
     p.fire = !!down[PAD.rt];
     p.zoom = !!down[PAD.lt];
     // View / Back shows the scoreboard while held; Menu opens the pause menu (the page lets the mouse go).
     // (A quick tap of View is the whole map instead: the board waits out a tap's length.)
-    if (pressed(PAD.back)) this.padBackAt = performance.now();
-    p.back = !this.rangePicker && !!down[PAD.back] && performance.now() - this.padBackAt >= PAD_TAP_MS;
+    if (pressed(PAD.back)) this.padBackAt = now;
+    p.back = !this.rangePicker && !!down[PAD.back] && now - this.padBackAt >= PAD_TAP_MS;
     if (!down[PAD.back] && p.prev[PAD.back]) {
-      if (!this.rangePicker && this.padBackAt && performance.now() - this.padBackAt < PAD_TAP_MS) this.onAction.get('bigMap')?.();
+      if (!this.rangePicker && this.padBackAt && now - this.padBackAt < PAD_TAP_MS) this.onAction.get('bigMap')?.();
       this.padBackAt = 0;
     }
     if (this.rangePicker && pressed(PAD.back)) this.onAction.get('rangePicker')?.();
@@ -850,7 +909,10 @@ export class InputState {
       return;
     }
     if (pressed(PAD.lt) && !this.spectating) this.aimLatch.press();
-    p.jump = !!down[PAD.a];
+    // (A wheel opened from another stays up with no button held: A is its pick, not a jump, until A is let go.)
+    const latched = this.wheelLatched;
+    if (!down[PAD.a]) this.padPicked = false;
+    p.jump = !latched && !this.padPicked && !!down[PAD.a];
     p.use = !!down[PAD.rb];
     if (this.spectating) {
       // Watching: the shoulder buttons pick the next or previous player, Y switches the camera (follow / free).
@@ -869,7 +931,7 @@ export class InputState {
       if (p.sprint) this.sprintPressed();
     }
     if (!lx && !ly) p.sprint = false;
-    if (pressed(PAD.a)) {
+    if (pressed(PAD.a) && !latched) {
       this.jumpQueued = true;
       this.crouchOn = this.proneOn = false;
     }
@@ -886,7 +948,6 @@ export class InputState {
       if (pressed(PAD.b)) this.crouchOn = !this.crouchOn;
       this.padBAt = 0;
     } else {
-      const now = performance.now();
       if (pressed(PAD.b)) {
         this.padBAt = now;
         this.padBProne = false;
@@ -905,11 +966,11 @@ export class InputState {
       }
     }
     // Y: a tap is the next weapon; held, it opens the weapon wheel (the right stick points, let go to switch).
-    if (pressed(PAD.y)) this.padWheelAt = performance.now();
-    if (down[PAD.y] && this.padWheelAt && !this.wheelOpen && performance.now() - this.padWheelAt >= WHEEL_HOLD_MS) this.openWheel('pad');
+    if (pressed(PAD.y)) this.padWheelAt = now;
+    if (down[PAD.y] && this.padWheelAt && !this.wheelOpen && now - this.padWheelAt >= WHEEL_HOLD_MS) this.openWheel('pad');
     if (!down[PAD.y] && p.prev[PAD.y]) {
       if (this.wheelOpen && this.wheelBy === 'pad' && this.wheelKind === 'weapon') this.closeWheel(true);
-      else if (this.padWheelAt && performance.now() - this.padWheelAt < WHEEL_HOLD_MS) this.wheelSteps += 1;
+      else if (this.padWheelAt && now - this.padWheelAt < WHEEL_HOLD_MS) this.wheelSteps += 1;
       this.padWheelAt = 0;
     }
     // D-pad left / right: aiming (LT held, or the aim toggled on) they lean; otherwise the previous and next weapon.
@@ -918,7 +979,7 @@ export class InputState {
     const dpadSide = (d: { at: number; lean: boolean; aimed: boolean }, i: number): { lean: boolean; switched: boolean } => {
       let switched = false;
       if (pressed(i)) {
-        d.at = performance.now();
+        d.at = now;
         d.lean = d.aimed = aimingNow;
       }
       if (d.at) {
@@ -938,9 +999,11 @@ export class InputState {
     if (r.switched) this.wheelSteps += 1;
     if (l.switched) this.wheelSteps -= 1;
     // A wheel opened from another (the ping wheel's Quick chat…): A takes what it points at, d-pad up again lets it go.
-    if (this.padLatched && this.wheelOpen && this.wheelBy === 'pad') {
-      if (pressed(PAD.a)) this.closeWheel(true);
-      else if (pressed(PAD.up)) this.closeWheel(false);
+    if (latched) {
+      if (pressed(PAD.a)) {
+        this.closeWheel(true);
+        this.padPicked = true;
+      } else if (pressed(PAD.up)) this.closeWheel(false);
       p.prev = down;
       return;
     }
@@ -950,13 +1013,13 @@ export class InputState {
     const upWheel = this.ordersOn ? 'order' : this.pingOn ? 'ping' : 'chat';
     if (pressed(PAD.up)) {
       // (With no wheel to hold for, the ping goes at once.)
-      if (this.ordersOn || this.chatOn || this.pingOn) this.padOrderAt = performance.now();
+      if (this.ordersOn || this.chatOn || this.pingOn) this.padOrderAt = now;
       else this.sayQueued = PING;
     }
-    if (down[PAD.up] && this.padOrderAt && !this.wheelOpen && performance.now() - this.padOrderAt >= WHEEL_HOLD_MS && !this.openWheel('pad', upWheel)) this.padOrderAt = 0;
+    if (down[PAD.up] && this.padOrderAt && !this.wheelOpen && now - this.padOrderAt >= WHEEL_HOLD_MS && !this.openWheel('pad', upWheel)) this.padOrderAt = 0;
     if (!down[PAD.up] && p.prev[PAD.up]) {
       if (this.wheelOpen && this.wheelBy === 'pad' && (this.wheelKind === 'order' || this.wheelKind === 'chat' || this.wheelKind === 'ping')) this.closeWheel(true);
-      else if (this.padOrderAt && performance.now() - this.padOrderAt < WHEEL_HOLD_MS) this.sayQueued = PING;
+      else if (this.padOrderAt && now - this.padOrderAt < WHEEL_HOLD_MS) this.sayQueued = PING;
       this.padOrderAt = 0;
     }
     if (pressed(PAD.down)) this.respawnQueued = true;
@@ -1069,9 +1132,12 @@ export class InputState {
       // `once`: buttons for a single tick (like a key press of E).
       const once = auto.once ?? 0;
       auto.once = 0;
+      this.fireTap = null;
       return { forward: auto.forward ?? 0, right: auto.right ?? 0, buttons: (auto.buttons ?? 0) | once };
     }
     if (!this.locked) {
+      this.fireTap = null;
+      if (this.crouchHold === 'tap') this.endCrouchHold();
       // The class screen works with the pointer free (clicking a class): its pick still goes out (and Roulette's card).
       if (this.sayQueued >= ROULETTE_SAY_PICK || this.sayQueued >= CLASS_SAY_BASE) {
         const say = this.sayQueued;
@@ -1083,14 +1149,14 @@ export class InputState {
     const axis = (pos: string, neg: string) => (this.active(pos) ? 1 : 0) - (this.active(neg) ? 1 : 0);
     let buttons = 0;
     if (this.jumpQueued || this.active(this.inVehicle ? 'vehicleUp' : 'jump') || this.pad.jump) buttons |= BUTTON_JUMP;
-    if (this.active('fire') || this.pad.fire) buttons |= BUTTON_FIRE;
+    if (this.active('fire') || this.pad.fire || this.fireTap) buttons |= BUTTON_FIRE;
     if (this.reloadQueued) buttons |= BUTTON_RELOAD;
     // Right mouse aims down the sights (or scopes); melee weapons swing heavy with it instead.
     const aim = this.aiming();
     if (aim) buttons |= this.altTrigger ? BUTTON_ALT : BUTTON_ZOOM;
     // A pair in hand (dual wielding): a tap of the second trigger between two ticks is not lost, and touch's Fire
     // button (it holds the fire action) pulls both triggers.
-    if (this.pairTrigger && (this.altTap || (this.touchEngaged && this.virt.has('fire')))) buttons |= BUTTON_ALT;
+    if (this.pairTrigger && (this.altTap || (this.touchEngaged && (this.virt.has('fire') || this.fireTap === 'touch')))) buttons |= BUTTON_ALT;
     this.altTap = false;
     // The second trigger (middle mouse: grenade launcher, alt fire…).
     if (this.active('altFire')) buttons |= BUTTON_ALT;
@@ -1121,6 +1187,10 @@ export class InputState {
     this.useQueued = false;
     this.dodgeQueued = false;
     this.throwQueued = false;
+    this.fireTap = null;
+    // Hold to crouch: this tick read it (a tap let go before it still crouched this tick; the next stands).
+    if (this.crouchHold === 'down') this.crouchHold = 'read';
+    else if (this.crouchHold === 'tap') this.endCrouchHold();
     const say = this.sayQueued;
     this.sayQueued = 0;
     const clamp = (v: number) => Math.max(-1, Math.min(1, v));

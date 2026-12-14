@@ -1,5 +1,5 @@
 import { keysShape } from '@tiletrigger/shared';
-import { inputMode } from '../inputMode.ts';
+import { hintMode } from '../inputMode.ts';
 
 /**
  * Every keyboard and mouse action in one table (owner, 2026-11-23: "Q and E need to be the peeks. we need a way to
@@ -54,7 +54,7 @@ export const BIND_ACTIONS: readonly BindAction[] = [
   { id: 'right', label: 'Right', group: 'move', places: ALL_PLAY, keys: ['KeyD', ''] },
   { id: 'jump', label: 'Jump (stands you up)', group: 'move', places: ['foot'], keys: ['Space', ''] },
   { id: 'sprint', label: 'Sprint · hold breath through a scope', group: 'move', places: ['foot'], keys: ['ShiftLeft', ''], note: 'Uses stamina. Sprint, then crouch: a slide.' },
-  { id: 'crouch', label: 'Crouch (toggle)', group: 'move', places: ['foot'], keys: ['KeyC', ''] },
+  { id: 'crouch', label: 'Crouch', group: 'move', places: ['foot'], keys: ['KeyC', ''] },
   { id: 'prone', label: 'Prone (toggle)', group: 'move', places: ['foot'], keys: ['KeyZ', ''] },
   { id: 'leanLeft', label: 'Lean left (peek; hold)', group: 'move', places: ['foot'], keys: ['KeyQ', ''] },
   { id: 'leanRight', label: 'Lean right (peek; hold)', group: 'move', places: ['foot'], keys: ['KeyE', ''] },
@@ -371,9 +371,12 @@ export const PAD_HINTS: Readonly<Record<string, string>> = {
   nextWeapon: 'Y', thirdPerson: 'R3', vehicleCamera: 'R3', ping: 'D-pad up', respawn: 'D-pad down', specNext: 'RB', specPrev: 'LB', specCamera: 'Y',
 };
 
-/** What an in-game hint shows for an action: the controller's button when the last input was a controller, else its key. */
+/**
+ * What an in-game hint shows the first player for an action: the controller's button when their last input was a
+ * controller, else its key (inputMode.ts `hintMode`: another player's controller doesn't count).
+ */
 export function hintKey(action: string, b: Bindings = bindings()): string {
-  return (inputMode() === 'pad' && PAD_HINTS[action]) || keyFor(action, b);
+  return (hintMode() === 'pad' && PAD_HINTS[action]) || keyFor(action, b);
 }
 
 /** Both keys of an action, "F · Left Alt". */

@@ -51,6 +51,37 @@ Owner, 2026-12-01 ("1 and 2 sound good"; a green train once sat an hour holding 
 
 Tested in tools/ci/test/autoland.test.mjs (the decision for every case; QUEUE's move; whole landings against scratch repositories: unmoved main, docs-only main with notes merged, red, code on main, an opt-out, a docs conflict) and tools/ci/test/landingLock.test.mjs (the opt-out and note lines).
 
+## Trains start themselves: the Train timer workflow
+
+Owner, 2026-12-12 ("Ok" to the bottleneck report's fix: a green branch waited 5 hours at the 75th percentile and 9 at the 90th for a session to start a train). `.github/workflows/train-timer.yml` runs `tools/ci/trainTimer.mjs` every 30 minutes (and from Actions → Train timer → Run workflow, where "dry run" only says what it would do). Sessions still run trains by hand whenever they like; the timer only acts when nobody else holds the landing lock.
+
+```
+node tools/ci/trainTimer.mjs --dry-run    # what the timer would do now, and the candidate it would build
+node tools/ci/trainTimer.mjs              # one look, as the workflow does it
+```
+
+**One look.**
+- `docs/QUEUE.md` on main has a line starting `Trains: hold`: nothing. That is the switch (the owner's or the lead's) for a release day or a broken main; take the line out to start again.
+- The lock is held by a session: nothing. Theirs goes first.
+- The lock is free: it reads the Ready to land entries from main's QUEUE and from the notes branches (`wip/notes-*`, where Ready to land lines wait until a train carries them to main), confirms each from GitHub as `train.mjs --ready` does, and starts a train when **2 or more are landable, or one has been green for 2 hours** (CLAUDE.md, "Landing", step 3). The train is an ordinary one, held by `train timer`: the landable branches in list order, then the notes branches that hold only docs. Autoland lands it when green.
+- A branch that conflicts with the candidate is **left out** and the others go on (a train by hand stops there). The run's summary names it and its files; its owner merges main and re-checks, as after any conflict.
+
+**Its own train, red.** Autoland writes why it didn't land a train into the lock; on its next look the timer acts on that:
+- red on the first attempt: the failed jobs run once more (the one re-run a known flake gets); a passing re-run lands by Autoland as usual;
+- red twice: the lock is freed and that Train timer run fails, which is the signal (Actions shows it red, with the train's run linked). The free commit records the set (`Timer set: branch@sha …`), and the timer doesn't start that same set again: it waits until a branch is fixed, leaves the list, or a new one is ready. A session drops or fixes the failing branch as for any red train (CLAUDE.md, "A red train");
+- main moved with code under it: the lock is freed and a new train starts in the same look;
+- anything else (a docs conflict, a failed push, Autoland not set up): freed, and the run fails.
+
+**What makes an entry landable** (two fixes of 2026-12-12, found setting this up: `--ready` read none of main's eight entries):
+- an entry reads with the backticks around the branch (`` `wip/a` · sha · run ``) or around the whole entry (`` `wip/a · sha · run` ``, as the list's heading shows it);
+- `claude/…` branches may ride a train, beside `wip/…` and `check/…` (the owner's project sessions work on them);
+- a newer run on the check branch doesn't unseat the green one when it is green too and only docs were added since (the Ready to land line itself, pushed to the check branch).
+A session's own branch still goes on the list only when it should land: the timer takes the list at its word.
+
+**Token.** It pushes the lock and the `check/train-*` branch with `AUTOLAND_TOKEN` (above, "Tokens and settings"): a push with `GITHUB_TOKEN` would start no CI run on the train. Without the secret it stops and says so. It never pushes main; Autoland does.
+
+Tested in tools/ci/test/trainTimer.test.mjs (the decision for every case; whole looks on scratch repositories: waiting, the hold line, a session's lock, a conflict left out, red then re-run then given up, the same set not tried again, a changed set starting a new train).
+
 ## Notes ride the next landing (owner, 2026-12-02)
 
 "Wouldn't it be smarter to collect the notes and make one big batch update?" On 2026-12-02, 14 of main's 28 commits were notes only: landing bookkeeping and standalone notes (blueprint notes, decisions, a Ready to land line). They cost no CI (docs run nothing), but each one moved main: a hand `--land` refuses once main moved, every branch merges main again, and each push starts the Prune branches workflow. So:
@@ -60,6 +91,30 @@ Tested in tools/ci/test/autoland.test.mjs (the decision for every case; QUEUE's 
 - **Landing records come with the landing.** Autoland moves Ready to land entries to Done in its own commit; a hand landing writes its Done line in the landing commit, not a separate push.
 - **Exception:** an urgent claim or decision the other lane must see at once may go to main alone (say why in the commit).
 - Not a count of items (the owner's first idea was 10): the other lane reads claims and decisions on main, and hours late is fine where a day late isn't.
+
+## Trains first (owner, 2026-12-12)
+
+"How do we start landing these safely and efficiently?" On 2026-12-12 main went three hours without a landing while ten
+branches waited. Three things cost the time:
+
+- **Trains waited for runners.** Every check run shares the account's runners. Lane B's train (run 48988548270, attempt 1)
+  had jobs waiting 21–56 min to start while 3–4 other check runs ran; a whole run with the runners to itself took 54 min
+  (run 48981077716).
+- **Trains stopped on conflicts.** Each landing changed the same game files (`session.ts`, the split-screen flows), and the
+  other lane's next train stopped on a conflict, twice that day.
+- **One flaky check sank a whole run** (the split-screen pause, a real timing bug: four trains and checks).
+
+So (owner, "recs"):
+
+1. **While a train holds the landing lock, no new check runs start**, in either lane. Checks go between trains; the
+   4-in-flight limit still holds then.
+2. **The lanes take turns with the lock**: one lane's train, then the other's.
+3. **Merged before the turn.** Before its turn a lane merges `origin/main` into each of its branches and runs
+   `pnpm prepush` (and may trial-merge them onto the running train's candidate, which is about to be main), so its train
+   never stops on a conflict.
+4. **The fast lane.** A branch whose green check commit already holds the latest main lands in minutes: the train's code
+   equals the green commit, so CI skips it (lane B's split-screen fix landed this way in 9 minutes). Use it when one
+   branch is ready alone; batch the rest into one train.
 
 ## Trains resolve notes-only conflicts
 
@@ -100,6 +155,37 @@ A long section is fine for the release page: client-release.sh keeps the first 1
 
 Tested in tools/ci/test/cutVersion.test.mjs (the next number, the section, the hold line, a cut of the real files).
 
+## A change to the e2e runner runs the flows it touches
+
+`e2e/run.mjs` is one file of about 250 functions and nearly every branch edits it (a new flow, a fixed wait). Any change to it used to run every flow. Now the plan compares the file before and after (`tools/ci/runFlows.mjs`; `tools/ci/select.mjs` calls it, so `pnpm ci:plan` and `pnpm e2e:changed` show and run the same):
+
+- It cuts the file into its top-level statements and follows who uses what by name. A flow is touched when its entry in the `flows` table changed, or anything that entry reaches did: its function, a helper, a constant, an import. A comment above a function counts as the function.
+- A helper most flows use (`check`, `startMatch`) still runs most flows. A new flow runs that flow. The six flicker flows share their table of moments, so a new moment runs all six.
+- It runs everything when it can't be sure: the runner's own code changed outside the `flows` table (the loop, the retries, the report), a changed helper is one the runner itself uses, the table doesn't match flowMap's `FLOWS`, the table isn't one line, or a statement doesn't stand by itself. Names are matched as words, comments and strings included, so a use can be seen where there is none (more flows run), never missed.
+- There is no parser (the plan job installs nothing): each piece must compile by itself, so a wrong cut is noticed. Keep top-level statements starting in column 0, and nothing else there (no template string with a line in column 0 outside a function).
+- What it can't see: one flow disturbing another through the game server or the browser they share in a shard. The train's run and the nightly run every flow.
+- Any other file in `e2e/` still runs everything, `e2e/flowMap.mjs` included. The plan's summary has the line `e2e/run.mjs: the flows its change touches (n): …`, or the reason it ran everything.
+
+Tested in tools/ci/test/runFlows.test.mjs (a small runner in the same shape, and the real one). Tried on the 60 commits that last edited the runner: every one read as 1 to 13 flows.
+
+## A push after a red run keeps the flows that passed
+
+A check run goes red on one flow, the fix is a line in a test, and the next push ran all 16 shards again. Now, on a `check/` branch, the plan job looks at the commits under the pushed one (first parents, up to 30, as far as the nearest one that went green on a check branch). If the nearest has a check run that was red or cancelled, its e2e flows are carried over (`tools/ci/carry.mjs`, `select.mjs --carry-base`):
+
+- **Carried:** a flow that passed in that run on its first try, and that nothing changed since that commit maps to (e2e/flowMap.mjs, and the runner's change read by its flows as above). The plan's summary lists them under "Carried over from the earlier run".
+- **Run again:** the flows that failed, were flaky, or never finished there (a cancelled run counts for the shards that did finish); every flow the change since maps to; a tour of named maps.
+- **Nothing carried** when the change since runs everything (game code under a FULL rule, a merge of main that brought code), when that run's artifacts are gone (14 days), or when the commit isn't under this one.
+- **Only e2e flows.** Unit tests, typecheck, the content check, perf, bots and the site build run as the plan says against main, as before.
+- What passed comes from that run's `e2e-timings-<i>` artifacts (`e2e/run.mjs` writes passing flows only) and its `e2e-carried` artifact (what it had carried over itself, so a third push still knows).
+- It trusts flowMap as much as "test what changed since the nearest green commit" already does. A train still runs its whole plan on the merged candidate (a new commit, nothing under it was red). A branch that lands alone on a run with carried flows has had every flow pass on its code or on an earlier commit of the same branch with nothing mapped to the flow changed since.
+- **To run everything anyway:** Actions → CI → Run workflow on the branch (full is on by default).
+
+Measured on the 232 check runs of 2026-12-03 to 12-11 (59 were a push after a red or cancelled run): 16 of the 59 would have run 1 to 15 flows instead of 81 to 89, about 240 of their 350 runner-minutes each, 3,800 in all. Those are the runs someone waits on with a one-line fix: a few shards instead of 16, in a queue where jobs waited up to 40 minutes for a free runner. The other 43 changed game code under a FULL rule, or merged main, and run as before.
+
+## The plan job's checkout
+
+Every job waits for the plan job, and its checkout took about 50 s of its 65: the whole tree with 1.2 GB of models, and every commit. It now takes the whole history without file contents (`filter: blob:none`) and leaves the models and raw assets out of the tree, like the e2e jobs: 12 s on the runner (run 48944687151; the plan job 30 s instead of 65). The plan reads tools/ci, e2e and the list of maps; git fetches a file it turns out to need (the earlier `e2e/run.mjs`) by itself. `select.mjs` compares paths with `--no-renames`, so a renamed file counts as its old path and its new one and git needs no file contents to tell.
+
 ## e2e in parallel worktrees
 
 `e2e/run.mjs` serves and opens everything on `http://127.0.0.1` (the preview with `--host 127.0.0.1`). Off CI, every port it would use (the preview, the game server, each flow's hub, Host Service control and peer ports) is a free one picked at start, unless its variable is set: `E2E_CLIENT_PORT`, `E2E_SERVER_PORT`, `E2E_HUB_PORT`, `E2E_PEER_PORT`, `E2E_PARTY_HUB_PORT`, `E2E_COMMUNITY_HUB_PORT`, `E2E_DEDICATED_HUB_PORT`, `E2E_DEDICATED_CONTROL_PORT`, `E2E_HOSTPAGE_HUB_PORT`, `E2E_HOSTPAGE_CONTROL_PORT`. On CI (`CI` set) the fixed ports stay as they were. `CHROMIUM=/path/to/chrome` (or `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`) launches that browser instead of Playwright's own, so a local run needs no temporary copy.
@@ -123,13 +209,25 @@ node tools/ci/flakes.mjs --days 2 --print
 
 It reads recent CI runs through `gh api` and counts each check that failed and then passed on the same code:
 
-- **retry**: an e2e flow failed and passed on its own retry in the same job (`E2E_RETRIES=1`; the shard's `e2e-flaky-<i>` artifact and its log's `FLOW x FLAKY` line);
+- **retry**: an e2e flow failed and passed on its own retry in the same job (`E2E_RETRIES=1`; the shard's `e2e-flaky-<i>` artifact and its log's `FLOW x FLAKY` line), or a perf gate passed on its retry (the row `perf <gate>`; below, "Perf gates retry once");
 - **re-run**: a job failed in one attempt of a run and a later attempt of that run succeeded;
 - **same sha**: a run failed and another run for the same commit succeeded.
 
 **Every night in CI too** (owner, 2026-12-11): the nightly run's `flakes` job runs `node tools/ci/flakes.mjs --out flakes-out/FLAKES.md` and puts the list in the run's summary and its `flakes` artifact (kept 14 days), so the list is never days old (on 2026-12-11 the committed page was three days old, and a third of that week's branch check runs had needed a re-run). It writes nothing to the repository (no notes-only push to main); lane A still commits a fresh docs/FLAKES.md with its fix batch. The job never fails the nightly run.
 
 A failed job is named by its log: its e2e flows (`FLOW x FAIL`), else its unit tests (vitest's `FAIL file > test`), else the job. [docs/FLAKES.md](FLAKES.md) lists them most frequent first, with how they flaked, the last run seen and its first failed check. Lane A runs it each day and works the top of the list in its fix batch.
+
+## Perf gates retry once: `tools/perf/gate.mjs` (owner's pipeline project, 2026-12-12)
+
+The perf job's four gates (`pnpm perf:budget`, `perf:mass`, `perf:stjaspers`, `perf:mapmaker`) measure on shared runners, and one noisy measurement used to turn the whole run red: 31 of 200 check and train runs in the bottleneck report (2026-12-11), each costing a hand re-run and a second wait. Each gate now runs through `node tools/perf/gate.mjs <name> <command>`: a gate that fails is measured once more in the same job, and the job is green if the second measurement passes. Limits are unchanged, and a gate that fails both times is red as before.
+
+- **A retry is never silent.** The log says `PERF GATE <name> RETRY …` and `PERF GATE <name> FLAKY: <what failed the first time>`; on GitHub the job carries a warning titled "perf passed on retry" (and a line in its summary), and the first attempt's own error annotations show as warnings. `tools/ci/flakes.mjs` counts it as `perf <name>`, how: **retry**, so a gate that needs its retry often still reaches lane A's list and gets root-caused.
+- **What it costs.** A change that truly breaks a limit is measured twice before the job goes red: 3-5 minutes more (MapMaker's about 10), inside the job's 30-minute limit. A change that sits right on a limit can pass on the luckier of two measurements; the flake list's `perf <name>` row is where that shows, and it is a reason to look at the change, not to raise the limit.
+- **Switches.** `PERF_GATE_RETRIES=0 pnpm perf:mapmaker` measures once, as before (comparing a change by hand); a gate stopped from outside (`tools/ci/stop-on-failure.sh`, the run already red) is not measured again.
+- **The nightly list and the warning.** The warning is read from the commit's check runs, so ci.yml's permissions carry `checks: read` (owner, 2026-12-12: "Yes, add checks: read to ci.yml") for the nightly `flakes` job; a token without it just leaves perf retries out.
+- The unit test `clumpPerf.test.ts` is not one of these gates (it totals five seeds since 2026-12-11) and is unchanged.
+
+Tested in `tools/ci/test/perfGate.test.mjs` and `flakes.test.mjs`.
 
 ## Performance lines for map steps (owner, 2026-11-22)
 

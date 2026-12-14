@@ -7,8 +7,9 @@ import { WEAPON_CATEGORY_LABELS } from '../sim/weapons.ts';
 import { isWeaponSetId } from '../sim/weaponSetDefs.ts';
 import { getProp } from '../content/props.ts';
 import { getEnvSpecies, isEnvModel } from '../content/environment.ts';
-import { MAX_BREAK_WALLS, breakWallEdges, buildOccupancy, isBuriedPassage, cellHasFloor, cellKey, cellSides, dynamicBlockIds, edgeSegments, edgeStoreys, propBoxes, resolveEdge, rotateSide, tallEdgeBlock, yawXZ, type CellOccupant, type WorldBox } from './geometry.ts';
+import { MAX_BREAK_WALLS, breakWallEdges, buildOccupancy, isBuriedPassage, cellHasFloor, cellKey, cellSides, dynamicBlockIds, edgeSegments, edgeStoreys, propBoxes, resolveEdge, rotateSide, tallEdgeBlock, tunnelEndsFace, yawXZ, type CellOccupant, type WorldBox } from './geometry.ts';
 import { mapGroundBores } from './groundBore.ts';
+import type { GroundCut } from './terrainCuts.ts';
 import { withPathsLaid } from './paths.ts';
 import { EDGE_STYLE_LABELS, SIDE_DIRS } from './tileOptions.ts';
 import { PLAYER } from '../sim/constants.ts';
@@ -30,7 +31,7 @@ import { GLASS_EDGES } from '../sim/glass.ts';
 import { expandSetPieces, setPieceOverlapIssues, type SetPieceLibrary } from './setPieces.ts';
 import { withTileAliases } from './setPieceAliases.ts';
 import { withPropAliases } from './propAliases.ts';
-import { withNatureAliases } from './natureAliases.ts';
+import { withNatureAliases, withPlayedAsNature } from './natureAliases.ts';
 import { retiredMountIssues, withMountAliases } from './mountAliases.ts';
 import { builtInSetPieces } from './setPieceLibrary.ts';
 import { checkSetPieceDefinition } from './setPieceCheck.ts';
@@ -62,8 +63,9 @@ export type LoadResult =
  * `opts.forEditing`: the map as made, for MapMaker and publishing (see below). `opts.openWithErrors` (MapMaker's
  * Import and drafts): a map that reads and fits the format opens even when validation finds errors (no spawn point
  * yet, an unfinished mode): MapMaker lists them and is where they get fixed; play and publishing still refuse it.
+ * `opts.played`: the JSON is a map as played, sent by a match (a welcome): its structures' ground cuts are kept.
  */
-export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatalog, opts: { forEditing?: boolean; openWithErrors?: boolean; library?: SetPieceLibrary } = {}): LoadResult {
+export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatalog, opts: { forEditing?: boolean; openWithErrors?: boolean; library?: SetPieceLibrary; played?: boolean } = {}): LoadResult {
   let raw: unknown = json;
   // Size first, before any parsing: a map is at most RESOURCE_BUDGETS.mapBytes of JSON wherever it comes from.
   const bytes = typeof json === 'string' ? utf8Length(json) : utf8Length(JSON.stringify(json) ?? '');
@@ -118,9 +120,28 @@ export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatal
   // every floor, the set pieces' too, and the props on the ground re-bedded on it), as MapMaker draws it.
   // A retired prop plays as the kit family that replaced it (propAliases.ts: the family has its size, so collision is
   // unchanged), set pieces' props included; MapMaker keeps it as made.
+  // A retired Meshy plant plays as its species (natureAliases.ts NATURE_PLAYED_AS); MapMaker keeps it as made.
   // A retired vehicle plays as the one that replaced it (mountAliases.ts); MapMaker keeps it as made.
-  const map = opts.forEditing ? parsed.data : mapAsPlayed(parsed.data, library, catalog);
+  // A map as played read again (a joining player's welcome: its set pieces already expanded) keeps the ground cuts its
+  // structures made (terrainCuts.ts StructureGroundCuts): the schema knows nothing of them, and without them the
+  // player's own view drew the ground across basements and rooms the match had cut it out of.
+  // Only where the caller says so (`opts.played`: the welcome): a map file never carries them.
+  const cuts = !opts.played || opts.forEditing || parsed.data.setPieces !== undefined ? null : playedGroundCuts(raw);
+  const map = opts.forEditing ? parsed.data : mapAsPlayed(cuts ? ({ ...parsed.data, basementCuts: cuts } as MapDocument) : parsed.data, library, catalog);
   return { ok: true, map, issues, migratedFrom: migrated.fromVersion };
+}
+
+/** The ground cuts a map as played carries (`basementCuts`), read from untrusted JSON: boxes of finite numbers, at most 4096; else null. */
+function playedGroundCuts(raw: unknown): GroundCut[] | null {
+  const list = (raw as { basementCuts?: unknown } | null)?.basementCuts;
+  if (!Array.isArray(list) || !list.length || list.length > 4096) return null;
+  const vec = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
+  const out: GroundCut[] = [];
+  for (const c of list as { min?: unknown; max?: unknown }[]) {
+    if (!c || !vec(c.min) || !vec(c.max)) return null;
+    out.push({ min: [c.min[0], c.min[1], c.min[2]], max: [c.max[0], c.max[1], c.max[2]] });
+  }
+  return out;
 }
 
 /**
@@ -129,7 +150,7 @@ export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatal
  * builds from this too, so its navmesh is the Test's (sim/mapNav.ts navInputKey).
  */
 export function mapAsPlayed(doc: MapDocument, library: SetPieceLibrary = builtInSetPieces(), catalog: TileCatalog = coreCatalog): MapDocument {
-  return withGroundAsPlayed(withMountAliases(withPropAliases(expandSetPieces(withTileAliases(doc), library, catalog).map)), catalog);
+  return withGroundAsPlayed(withMountAliases(withPlayedAsNature(withPropAliases(expandSetPieces(withTileAliases(doc), library, catalog).map))), catalog);
 }
 
 /**
@@ -168,6 +189,9 @@ function buriedMouthIssues(map: MapDocument, cells: ReturnType<typeof buildOccup
       if (cells.has(cellKey(gx + dx, gy + dy, gz))) continue;
       // Closed by the map maker (the side's wall style in the inspector): a dead end, as meant.
       if (edgeSegments(resolveEdge(cells, gx, gy, gz, side), cellSize / 2, levelHeight).some(([u0, u1, y0, y1]) => u0 < 0 && u1 > 0 && y0 < 1 && y1 > 1)) continue;
+      // It joins a building or other blocks there (a floor at its height, a way through on its centre line): no open end.
+      const faces = tunnelEndsFace(map, [{ x: gx, y: gy, z: gz, side }]).values().next().value;
+      if (faces === 'joined') continue;
       ground ??= terrainUnderFloors(withPathsLaid(map, mapGroundBores(map, catalog).cuts), undefined, catalog)!;
       const floor = gz * levelHeight;
       let over = -Infinity;
@@ -176,7 +200,9 @@ function buriedMouthIssues(map: MapDocument, cells: ReturnType<typeof buildOccup
         issues.push({
           severity: 'warning',
           code: 'tunnel.mouth_buried',
-          message: isBuriedPassage(occ.def)
+          message: faces === 'wall'
+            ? `the ${occ.def.displayName} at (${gx}, ${gy}, ${levelWord(gz)}) ends at a wall on its ${side} side: to join them, put an opening in that wall on the passage's centre line (Build: Opening, placed on the bay corner the passage runs to, or both bays' sides open); it is closed with a plain face for now`
+            : isBuriedPassage(occ.def)
             ? `the ${occ.def.displayName} at (${gx}, ${gy}, ${levelWord(gz)}) has an open end on its ${side} side: it is closed with a plain face for now; put a Tunnel Portal or a Dead End on it (Tunnel: Add portals, Close open ends)`
             : `the ${occ.def.displayName} at (${gx}, ${gy}) ends in the ground on its ${side} side (${over.toFixed(1)} m of earth over its floor): put a Tunnel Portal on that end, or close it with a wall`,
           targetId: occ.placement.id,

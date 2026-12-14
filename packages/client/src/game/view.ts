@@ -212,7 +212,7 @@ import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteCo
 import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
-import { configureGovernor, governed, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
+import { configureGovernor, governed, governor, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
 import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWarmup.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
@@ -222,7 +222,7 @@ import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, 
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
-import { installViewsProbe, measuredViews, viewFov, viewRects } from './viewsProbe.ts';
+import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
 import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor } from './viewSeats.ts';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { sliced } from './sliced.ts';
@@ -765,6 +765,12 @@ class SeatView {
   skyFade: { grey: number; color: Color3 } | null = null;
   /** The vehicle whose cockpit this seat looks out of this frame (GameView.updateMounts). */
   cockpitNow: { m: ClientMount; node: TransformNode } | null = null;
+  /**
+   * The turret this seat's player guns, as their own view alone draws it, with more than one seat (GameView.updateMounts,
+   * beforeSeatDrawn): its gun's turn (`rel`) and place (`x`, `z`) about where they stand, and whether it is left out
+   * (`hide`: they are ducked behind it). Every other view has it on its tripod, aimed as the match has it (`world`).
+   */
+  ownTurret: { node: TransformNode; gun: TransformNode | null; rel: number; x: number; z: number; hide: boolean; world: number; shown: boolean } | null = null;
   /** Gone (GameView.setSeats took it away): work that loads for it is thrown away when it comes in. */
   gone = false;
 
@@ -1746,6 +1752,8 @@ export class GameView {
     this.splats.exclude = this.seats.map((seat) => seat.viewRoot);
     this.atmosphere.setCameras(cameras);
     this.skyEffects.setCameras(cameras);
+    // A split match starts the frame governor a little up (frameGovernor.ts startAt; one seat: unchanged).
+    governor.startAt(n);
     // Heat haze is a pass over one view: off while the screen is split (docs/SPLIT_SCREEN.md, section 8).
     if (this.heatHaze) this.heatHaze.hold = n > 1;
     if (n > 1 && !this.seatHook) {
@@ -1777,6 +1785,15 @@ export class GameView {
     if (!seat) return;
     // What rides with the camera (rain, snow, fog banks, the clouds) round this one.
     this.weather.placeForView();
+    // Their own turret as their own view has it: in front of them like a held gun, or left out (ducked behind it).
+    const t = seat.ownTurret;
+    if (t) {
+      if (t.gun) {
+        t.gun.rotation.y = t.rel;
+        t.gun.position.set(t.x, 0, t.z);
+      }
+      if (t.hide) t.node.setEnabled(false);
+    }
     const fog = seat.fog;
     if (fog) {
       this.fogHeld = { mode: this.scene.fogMode, color: this.scene.fogColor, density: this.scene.fogDensity };
@@ -1794,7 +1811,17 @@ export class GameView {
   }
 
   private afterSeatDrawn(cam: Camera): void {
-    if (!this.seats.some((s) => s.camera === cam)) return;
+    const seat = this.seats.find((s) => s.camera === cam);
+    if (!seat) return;
+    // (Their own turret: back on its tripod for the views after this one.)
+    const t = seat.ownTurret;
+    if (t) {
+      if (t.gun) {
+        t.gun.rotation.y = t.world;
+        t.gun.position.set(0, 0, 0);
+      }
+      if (t.hide) t.node.setEnabled(t.shown);
+    }
     const fog = this.fogHeld;
     if (fog) {
       this.fogHeld = null;
@@ -1956,7 +1983,7 @@ export class GameView {
     this.scenario.surface = (m, t) => styler.surfaceMaterial(doc, m, t);
     // Water bakes its depth (clear shallows, foam on the shore) from the level under it.
     this.scenario.liquids.levelBoxes = boxes;
-    void this.foliage.grow(doc.terrain, boxes, doc.metadata.id, this.liquids.filter((l) => l.liquid === 'water' || l.liquid === 'swamp'));
+    void this.foliage.grow(doc.terrain, boxes, doc.metadata.id, this.liquids.filter((l) => l.liquid === 'water' || l.liquid === 'swamp'), doc.paths ?? []);
     // (A placed Ammo Box is a crate now, drawn from the snapshot: game/ammoBoxState.ts.)
     {
       // Weapon pickups are drawn bigger, short of the nearest wall (pickupVisuals.ts pickupRoom): the map's own boxes,
@@ -3301,6 +3328,11 @@ export class GameView {
   private liquids: LiquidBox[] = [];
 
   /** Place the view. `roll` is only ever set riding a vehicle (its gentle lean); on foot the view is always level. */
+  /** How much nearer the seat in use draws things than its player's own field of view would (split screen's wide views: viewsProbe.ts viewZoom). */
+  get viewZoom(): number {
+    return this.seats.length > 1 ? viewZoom(this.scene.getEngine().getAspectRatio(this.camera)) : 1;
+  }
+
   setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0): void {
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.steadyEye.pos.set(eye.x, eye.y, eye.z);
@@ -6564,11 +6596,15 @@ export class GameView {
    * Turrets, sentries and vehicles at their smoothed poses; turret guns follow the aim. `manned` (the turret you are
    * gunning) is drawn too: you stand behind it and look along its gun, which turns with your own view (not the
    * smoothed aim the match sends back, which would trail your crosshair); ducked below its top it is left out.
+   * `mannedBy` (split screen): the turrets the other seats' players gun, by mount index, each with its seat; theirs
+   * turn with their own views the same way. With more than one seat a gunner's own placement of their turret (its gun
+   * about where they stand, or all of it left out) is their own view's alone: the other views on the screen have it
+   * on its tripod, aimed as the match has it (SeatView.ownTurret, beforeSeatDrawn).
    */
-  updateMounts(mounts: Iterable<ClientMount>, manned: number | null = null): void {
+  updateMounts(mounts: Iterable<ClientMount>, manned: number | null = null, mannedBy?: ReadonlyMap<number, number>): void {
     let cockpit: { m: ClientMount; node: TransformNode } | null = null;
     const split = this.seats.length > 1;
-    if (split) for (const s of this.seats) s.cockpitNow = null;
+    if (split) for (const s of this.seats) s.cockpitNow = s.ownTurret = null;
     for (const m of mounts) {
       let node = this.mountNodes.get(m.index);
       if (!node) {
@@ -6580,8 +6616,13 @@ export class GameView {
       const shown = m.alive || m.wreck || fade < 1;
       // Your own turret is left out while your eye is below its top (ducked behind it, crouch in a standing place):
       // you would be looking into the back of the gun. Standing, you look over it.
-      const ducked = m.index === manned && this.steadyEye.pos.y - m.shown.pos.y < m.def.half[1] * 2 + 0.03;
-      node.setEnabled(shown && !ducked);
+      // (Whose own turret it is, if a player's on this screen: the seat in use, or another seat.)
+      const gunner = m.index === manned ? this.seat : mannedBy ? this.seats[mannedBy.get(m.index) ?? -1] : undefined;
+      const ducked = !!gunner && gunner.steadyEye.pos.y - m.shown.pos.y < m.def.half[1] * 2 + 0.03;
+      // (Split screen: "everyone else" is on this screen too. Their own placement of it, left out or its gun in front
+      // of them, is put on as their own view is drawn and taken off after it: beforeSeatDrawn.)
+      const own = split && gunner ? (gunner.ownTurret = { node, gun: null, rel: 0, x: 0, z: 0, hide: ducked, world: 0, shown }) : null;
+      node.setEnabled(shown && !(ducked && !own));
       node.position.set(m.shown.pos.x, m.shown.pos.y, m.shown.pos.z);
       this.charMount(m.index, node, !m.alive && shown, m.alive ? 1 : m.wreck ? 1 : Math.max(0, 1 - fade));
       this.mountDamageFx(m, now);
@@ -6602,19 +6643,28 @@ export class GameView {
       if (m.def.kind !== 'vehicle') {
         const gun = mountGun(node);
         if (gun) {
-          let rel = m.shown.aimYaw - m.shown.yaw;
-          const seat = m.index === manned && m.alive ? m.def.seats[0] : undefined;
-          if (seat) {
+          const world = m.shown.aimYaw - m.shown.yaw;
+          let rel = world;
+          const seat = gunner && m.alive ? m.def.seats[0] : undefined;
+          if (seat && gunner) {
             // Your own: with your view, held within the seat's arc as the match holds the aim.
             const arc = seat.arc ?? Math.PI;
-            const own = this.steadyEye.yaw - m.shown.yaw;
-            rel = Math.max(-arc, Math.min(arc, Math.atan2(Math.sin(own), Math.cos(own))));
+            const look = gunner.steadyEye.yaw - m.shown.yaw;
+            rel = Math.max(-arc, Math.min(arc, Math.atan2(Math.sin(look), Math.cos(look))));
           }
-          gun.rotation.y = rel;
           // In your own view the gun turns about where you stand (the seat stays put while the aim swings up to its
           // arc), so it stays in front of you like a held gun; everyone else sees it turn on its tripod.
           const [ox, , oz] = seat?.offset ?? [0, 0, 0];
-          gun.position.set(ox - (ox * Math.cos(rel) + oz * Math.sin(rel)), 0, oz - (-ox * Math.sin(rel) + oz * Math.cos(rel)));
+          const x = ox - (ox * Math.cos(rel) + oz * Math.sin(rel));
+          const z = oz - (-ox * Math.sin(rel) + oz * Math.cos(rel));
+          if (own) {
+            Object.assign(own, { gun, rel, x, z, world });
+            gun.rotation.y = world;
+            gun.position.set(0, 0, 0);
+          } else {
+            gun.rotation.y = rel;
+            gun.position.set(x, 0, z);
+          }
         }
       } else if (m.def.turret && m.alive) this.turnTurret(m, node);
       if (m.def.glow) this.arcSentryGlow(m, node, now);
@@ -7204,9 +7254,11 @@ export class GameView {
 
   /**
    * A grapple's rope from a gun's muzzle to the hook, kept on the muzzle as it moves (you're pulled in along it).
-   * `from` gives the muzzle each frame (null while no gun is drawn: then `fallback`, where the shot left).
+   * `from` gives the muzzle each frame (null while no gun is drawn: then `fallback`, where the shot left). `to` is the
+   * hook, or (a harpoon's line, the Harpoon Bolter's reel) where the one reeled in is each frame, kept where it last
+   * was while that gives null. Returns a function that takes the rope away early (the reel ended).
    */
-  addRope(from: () => Vec3 | null, fallback: Vec3, to: Vec3, color: string, width: number, ttlMs: number, hook?: string): void {
+  addRope(from: () => Vec3 | null, fallback: Vec3, to: Vec3 | (() => Vec3 | null), color: string, width: number, ttlMs: number, hook?: string): () => void {
     const mesh = CreateCylinder('rope', { diameter: width, height: 1, tessellation: 6 }, this.scene);
     const mat = new StandardMaterial('ropeMat', this.scene);
     mat.emissiveColor = Color3.FromHexString(color);
@@ -7215,10 +7267,14 @@ export class GameView {
     mesh.material = mat;
     mesh.isPickable = false;
     mesh.rotationQuaternion = Quaternion.Identity();
-    const b = new Vector3(to.x, to.y, to.z);
+    const end = typeof to === 'function' ? to : null;
+    const first = end ? (end() ?? fallback) : (to as Vec3);
+    const b = new Vector3(first.x, first.y, first.z);
     let last = fallback;
     const place = () => {
       last = from() ?? last;
+      const e = end?.();
+      if (e) b.set(e.x, e.y, e.z);
       const a = new Vector3(last.x, last.y, last.z);
       const d = b.subtract(a);
       const len = Math.max(0.01, d.length());
@@ -7246,14 +7302,19 @@ export class GameView {
     // On the muzzle as drawn this frame (followMuzzles).
     const follow = () => (mesh.isDisposed() ? this.onMuzzle.delete(follow) : place());
     this.onMuzzle.add(follow);
-    this.effects.push({
+    const fx: Fx = {
       mesh,
       born: performance.now(),
       ttl: ttlMs,
       update: (f) => {
         mesh.scaling.x = mesh.scaling.z = 1 - f * 0.6;
       },
-    });
+    };
+    this.effects.push(fx);
+    // (Ended early: gone with the next frame's effects, as if its time were up.)
+    return () => {
+      fx.born = -Infinity;
+    };
   }
 
   /**

@@ -13,14 +13,16 @@ import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
 import { SET_PIECE_GRID, piecesFor, setPieceDoorId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { ADAPT_RULES, type AdaptRule, type BuildingData, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
+import { ADAPT_RULES, type AdaptRule, type BuildingData, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
-import { LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
+import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
-import { BAY, OPPOSITE, bayKey, passable, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, deriveBuilding, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
+import { seatAt, structureDatum } from '../map/structureGround.ts';
+import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayKey, passable, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
-import { checkLayout } from './operations.ts';
+import { checkLayout, levelName } from './operations.ts';
+import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
 
 const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
 
@@ -105,7 +107,9 @@ export function buildingAt(doc: MapDocument, bx: number, by: number, level: numb
  * inside it) changes the structure, so every copy.
  */
 export function isStructureCopy(doc: MapDocument, b: PlacedBuilding): boolean {
-  if (b.placement.seat || b.placement.lift || b.def.building.rev !== undefined || !b.def.id.startsWith('local.')) return true;
+  // (v68) A drawn building's plinth lifts it by just that much: still the map's own building, not a placed copy.
+  const lifted = (b.placement.lift ?? 0) !== (b.placement.z === 0 ? (b.def.building.plinth ?? 0) : 0);
+  if (b.placement.seat || lifted || b.def.building.rev !== undefined || !b.def.id.startsWith('local.')) return true;
   return (doc.setPieces ?? []).some((p) => p.piece === b.def.id && p.id !== b.placement.id);
 }
 
@@ -124,12 +128,170 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
   // (Tidied first: a bay with nothing left on it goes, v62.)
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
   if (!storeys.length) return removeBuilding(doc, b);
-  const next: BuildingData = { ...building, storeys };
+  // (v68) A plinth's base is solid ground under the floor: no basement under it.
+  if (building.plinth && storeys.some((s) => s.z < 0)) return { error: 'A building on a plinth has no basement: set its Plinth to None first (the building card)' };
+  const copies = structureCopies(doc, b.def.id);
+  const before = copies.length ? copies : [b.placement];
+  // (v69) Paint and parts left out that a copy holds by part number move to the building, by address, while the
+  // numbers still point at the right parts: after this edit they would not.
+  const adopted = adoptCopyPaint(b, before.map((p) => (p.id === b.placement.id ? (placement ?? p) : p)), { ...building, storeys });
+  const next: BuildingData = adopted.building;
+  const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
+  const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
+  // The edited copy is always a new object, also when nothing on it changed: an edit is found by it (editRegion).
+  const after = adopted.copies.map((p) => (p.id !== b.placement.id && p.piece === id ? p : { ...p, piece: id }));
+  return commandFor(doc, def, before, after, library, b.placement.id);
+}
+
+/**
+ * (v69; docs/MAPMAKER_DRESS.md section 6, "Old data") A building's copies' paint on single parts and parts left out,
+ * held by part number (`overrides.paint`, `overrides.hide`), moved to the building by address (`paint`, `hide`): done
+ * as the building is edited, while the numbers still point at the parts they were put on. The copy edited is taken
+ * last, so its paint wins where two copies painted the same part differently. A number is trusted only where the
+ * stored part is the one derivation makes there (a map whose stored parts are older than the rules keeps it as it is).
+ */
+function adoptCopyPaint(b: PlacedBuilding, copies: readonly SetPiecePlacement[], building: BuildingData): { building: BuildingData; copies: SetPiecePlacement[] } {
+  if (!copies.some((p) => p.overrides?.paint || p.overrides?.hide?.length)) return { building, copies: [...copies] };
+  const d = deriveBuilding(b.def.building);
+  const same = (i: number): boolean => {
+    const [q, w] = [d.parts[i], b.def.parts[i]];
+    return !!q && !!w && q.kind === 'block' && w.kind === 'block' && JSON.stringify([q.position, q.size]) === JSON.stringify([w.position, w.size]);
+  };
+  const paint: Record<string, SurfaceStyle> = { ...(building.paint ?? {}) };
+  const hide = new Set(building.hide ?? []);
+  const out = new Map<string, SetPiecePlacement>();
+  for (const p of [...copies.filter((q) => q.id !== b.placement.id), ...copies.filter((q) => q.id === b.placement.id)]) {
+    const o = p.overrides;
+    if (!o?.paint && !o?.hide?.length) continue;
+    const keptPaint: NonNullable<typeof o.paint> = {};
+    for (const [k, v] of Object.entries(o.paint ?? {})) {
+      const at = d.addresses[Number(k)];
+      if (at && 'material' in v && same(Number(k))) for (const a of at) paint[a] = { material: v.material, tint: v.tint ?? null };
+      else keptPaint[k] = v;
+    }
+    const keptHide: number[] = [];
+    for (const i of o.hide ?? []) {
+      const at = d.addresses[i];
+      if (at && same(i)) for (const a of at) hide.add(a);
+      else keptHide.push(i);
+    }
+    const { paint: _p, hide: _h, ...rest } = o;
+    void _p;
+    void _h;
+    const overrides = { ...rest, ...(Object.keys(keptPaint).length ? { paint: keptPaint } : {}), ...(keptHide.length ? { hide: keptHide } : {}) };
+    const { overrides: _o, ...bare } = p;
+    void _o;
+    out.set(p.id, Object.keys(overrides).length ? { ...bare, overrides } : bare);
+  }
+  const next: BuildingData = { ...building };
+  if (Object.keys(paint).length) next.paint = sortedPaint(paint);
+  if (hide.size) next.hide = [...hide].sort();
+  return { building: next, copies: copies.map((p) => out.get(p.id) ?? p) };
+}
+
+const sortedPaint = (paint: Record<string, SurfaceStyle>): Record<string, SurfaceStyle> => Object.fromEntries(Object.entries(paint).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0)));
+
+/** (v69) What `dressBuildingCommand` changes on a building: each field left out stays as it is. */
+export interface BuildingDress {
+  /** Its style (a role pack's id, or a look of the map's own); null: the map theme's. */
+  style?: string | null;
+  /** (v69) A storey's style, by the storey's level in the building; null: the building's. */
+  storeys?: Readonly<Record<number, string | null>>;
+  /** Materials across the structure, by role; null clears a role (back to its style's). */
+  roles?: { [K in keyof SetPieceRoleValues]?: SetPieceRoleValues[K] | null };
+  /** Paint on parts, by address (a slab's every address); a null style clears it. */
+  paint?: readonly { at: readonly string[]; style: SurfaceStyle | null }[];
+  /** Parts left out, or put back, by address. */
+  hide?: readonly { at: readonly string[]; hidden: boolean }[];
+}
+
+/**
+ * (v69; docs/MAPMAKER_DRESS.md sections 4 and 6) Dress a building: its style, its Materials and the paint on its
+ * parts, stored with the building, so every linked copy wears them and a saved structure keeps them; paint is held by
+ * the part's address, so it stays on its part through any later edit. The copy clicked gives up what it held of its
+ * own for the same thing (its `pack` for a style, its role for a Materials change), so the change shows on it. One
+ * undo step.
+ */
+export function dressBuildingCommand(doc: MapDocument, placementId: string, change: BuildingDress, library: SetPieceLibrary = builtInSetPieces()): Result {
+  const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
+  if (!b) return { error: 'Not a building' };
+  const building = cloneBuilding(b.def.building);
+  let placement = b.placement;
+  if (change.style !== undefined) {
+    if (change.style) building.style = change.style;
+    else delete building.style;
+    const { pack: _old, ...rest } = placement;
+    void _old;
+    placement = rest;
+  }
+  for (const [z, style] of Object.entries(change.storeys ?? {})) {
+    const st = building.storeys.find((s) => s.z === Number(z));
+    if (!st) return { error: `It has no storey ${z}` };
+    if (style) st.style = style;
+    else delete st.style;
+  }
+  if (change.roles) {
+    const roles: Record<string, unknown> = { ...(building.roles ?? {}) };
+    const own: Record<string, unknown> = { ...(placement.overrides?.roles ?? {}) };
+    for (const [role, v] of Object.entries(change.roles)) {
+      if (v === null || v === undefined) delete roles[role];
+      else roles[role] = v;
+      delete own[role];
+    }
+    if (Object.keys(roles).length) building.roles = roles as SetPieceRoleValues;
+    else delete building.roles;
+    if (placement.overrides?.roles) {
+      const { roles: _r, ...o } = placement.overrides;
+      void _r;
+      const overrides = { ...o, ...(Object.keys(own).length ? { roles: own as SetPieceRoleValues } : {}) };
+      const { overrides: _o, ...bare } = placement;
+      void _o;
+      placement = Object.keys(overrides).length ? { ...bare, overrides } : bare;
+    }
+  }
+  if (change.paint?.length) {
+    const paint = { ...(building.paint ?? {}) };
+    for (const { at, style } of change.paint) {
+      for (const a of at) {
+        if (style) paint[a] = { material: style.material, tint: style.tint ?? null };
+        else delete paint[a];
+      }
+    }
+    if (Object.keys(paint).length) building.paint = sortedPaint(paint);
+    else delete building.paint;
+  }
+  if (change.hide?.length) {
+    const hide = new Set(building.hide ?? []);
+    for (const { at, hidden } of change.hide) for (const a of at) (hidden ? hide.add(a) : hide.delete(a));
+    if (hide.size) building.hide = [...hide].sort();
+    else delete building.hide;
+  }
+  if (JSON.stringify(building) === JSON.stringify(b.def.building) && placement === b.placement) return { error: 'It is dressed that way already' };
+  return writeBuilding(doc, b, building, library, placement);
+}
+
+/**
+ * (v68) A building's plinth (the building card): its ground floor raised that far over the ground on a solid base,
+ * steps from every ground-storey way out down to it. Every copy rises (or comes down) by the change, so the ground
+ * outside stays where it was; `null` or 0 takes the plinth away. Refused with a basement, and where the steps' cells
+ * are taken by another piece (the layout check says which).
+ */
+export function plinthCommand(doc: MapDocument, placementId: string, plinth: number | null, library: SetPieceLibrary = builtInSetPieces()): Result {
+  const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
+  if (!b) return { error: 'Not a building' };
+  const was = b.def.building.plinth ?? 0;
+  const to = plinth ?? 0;
+  if (to !== 0 && !(PLINTH_HEIGHTS as readonly number[]).includes(to)) return { error: `A plinth is ${PLINTH_HEIGHTS.join(', ')} m` };
+  if (to === was) return { error: to ? 'Its plinth is that high already' : 'It has no plinth' };
+  if (to && b.def.building.storeys.some((s) => s.z < 0 && s.bays.length)) return { error: 'A building with a basement can’t stand on a plinth' };
+  const { plinth: _old, ...rest } = b.def.building;
+  void _old;
+  const next: BuildingData = to ? { ...rest, plinth: to } : rest;
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   const copies = structureCopies(doc, b.def.id);
   const before = copies.length ? copies : [b.placement];
-  const after = before.map((p) => (p.id === b.placement.id ? { ...(placement ?? p), piece: id } : p.piece === id ? p : { ...p, piece: id }));
+  const after = before.map((p) => seatAt({ ...p, piece: id }, structureDatum(p) + to - was));
   return commandFor(doc, def, before, after, library, b.placement.id);
 }
 
@@ -218,6 +380,7 @@ function tidyStorey(s: BuildingStorey): BuildingStorey {
   const noFloor = list(s.noFloor);
   const ceiling = list(s.ceiling);
   const noCeiling = list(s.noCeiling);
+  const noSupports = list(s.noSupports);
   // (v63) Posts on corners of its bays, in corner order.
   const posts = Object.fromEntries(
     Object.entries(s.posts ?? {})
@@ -232,7 +395,9 @@ function tidyStorey(s: BuildingStorey): BuildingStorey {
     ...(noFloor.length ? { noFloor } : {}),
     ...(ceiling.length ? { ceiling } : {}),
     ...(noCeiling.length ? { noCeiling } : {}),
+    ...(noSupports.length ? { noSupports } : {}),
     ...(Object.keys(posts).length ? { posts } : {}),
+    ...(s.style ? { style: s.style } : {}),
   };
 }
 
@@ -501,11 +666,13 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     floored: Set<string>;
     ceiling: Set<string>;
     noCeiling: Set<string>;
+    /** (v70) Bays whose supports are off. */
+    noSupports: Set<string>;
     /** (v63) Posts by corner. */
     posts: Map<string, PostLook | 'none'>;
   }
   const storeys = new Map<number, Work>();
-  const work = (z: number): Work => storeys.get(z) ?? storeys.set(z, { bays: new Set(), edges: new Map(), stairs: [], from: new Map(), floored: new Set(), ceiling: new Set(), noCeiling: new Set(), posts: new Map() }).get(z)!;
+  const work = (z: number): Work => storeys.get(z) ?? storeys.set(z, { bays: new Set(), edges: new Map(), stairs: [], from: new Map(), floored: new Set(), ceiling: new Set(), noCeiling: new Set(), noSupports: new Set(), posts: new Map() }).get(z)!;
   // (A bay keeps its floor where any of the merged buildings has one there: a Room or Floor drawn over a bay whose
   // floor was taken out brings it back.)
   const lists = (w: Work, s: BuildingStorey, map: (k: string) => string) => {
@@ -513,6 +680,7 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     for (const k of s.bays) if (!bare.has(k)) w.floored.add(map(k));
     for (const k of s.ceiling ?? []) w.ceiling.add(map(k));
     for (const k of s.noCeiling ?? []) w.noCeiling.add(map(k));
+    for (const k of s.noSupports ?? []) w.noSupports.add(map(k));
     // (A corner's key is the bay it is the south-west corner of: turned, the corner of the four bays round it.)
     for (const [k, v] of Object.entries(s.posts ?? {})) {
       const quads = cornerBays(...parseBay(k)).map((q) => parseBay(map(q)));
@@ -530,6 +698,8 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     w.stairs.push(...(s.stairs ?? []));
     lists(w, s, (k) => k);
   }
+  const carriedPaint: Record<string, SurfaceStyle> = {};
+  const carriedHide = new Set<string>();
   for (const src of sources) {
     const P = src.placement;
     for (const s of src.def.building.storeys) {
@@ -593,6 +763,19 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
         w.bays.add(k);
         w.from.set(k, P.id);
       }
+      // A Room drawn over bays the building has brings its walls: a side left open there (a stair landing's, a
+      // terrace's) that is on the merged outline inside the room is a wall again (the house walkthrough, 2026-12-12:
+      // a Room dragged over an upper level left the stair landing's sides open to the sky).
+      if (!P.id && clearCeiling)
+        for (const k of mine) {
+          if (!before.has(k)) continue;
+          const [x, y] = parseBay(k);
+          for (const side of ['N', 'E', 'S', 'W'] as Side[]) {
+            if (w.bays.has(bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]))) continue;
+            const gk = gridEdgeKey(gridEdgeOf(x, y, side));
+            if (w.edges.get(gk) === 'open') w.edges.delete(gk);
+          }
+        }
       // Its other choices (inner walls, its outline's openings and open sides) as they were.
       // (Where it was drawn over the building, the building's own choices stand.)
       for (const [gk, v] of theirs) {
@@ -606,9 +789,34 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
         w.stairs.push({ ...st, bay: bayKey(fx, fy), dir: sideToFrame(T, sideToMap(P, st.dir)) });
       }
     }
+    // (v69) Its paint and parts left out come with its walls, floors and ceilings, at their addresses in the target's
+    // frame (the target's own win where both have one).
+    const carry = (at: string): string | null => {
+      const m = /^(-?\d+):(floor|ceiling|wall|door):([^#]+)(#\d+)?$/.exec(at);
+      if (!m) return null;
+      let where: string;
+      if (m[2] === 'floor' || m[2] === 'ceiling') {
+        const [x, y] = parseBay(m[3]!);
+        where = bayKey(...toFrame(T, ...toMap(P, x, y)));
+      } else where = gridEdgeKey(edgeBetween(P, T, parseGridEdgeKey(m[3]!)));
+      return `${P.z + Number(m[1]) - T.z}:${m[2]}:${where}${m[4] ?? ''}`;
+    };
+    for (const [at, style] of Object.entries(src.def.building.paint ?? {})) {
+      const to = carry(at);
+      if (to) carriedPaint[to] ??= style;
+    }
+    for (const at of src.def.building.hide ?? []) {
+      const to = carry(at);
+      if (to) carriedHide.add(to);
+    }
   }
+  const mine = cloneBuilding(target.def.building);
+  const paint = { ...carriedPaint, ...(mine.paint ?? {}) };
+  const hide = [...new Set([...carriedHide, ...(mine.hide ?? [])])].sort();
   const building: BuildingData = {
-    ...cloneBuilding(target.def.building),
+    ...mine,
+    ...(Object.keys(paint).length ? { paint: sortedPaint(paint) } : {}),
+    ...(hide.length ? { hide } : {}),
     storeys: [...storeys].map(([z, w]) => {
       const edges: Record<string, BuildingEdge> = {};
       for (const [gk, v] of w.edges) {
@@ -620,7 +828,8 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
         if ((outline && v === 'wall') || (!outline && v === 'open')) continue;
         edges[key] = v;
       }
-      return { z, bays: [...w.bays], edges, stairs: w.stairs, noFloor: [...w.bays].filter((k) => !w.floored.has(k)), ceiling: [...w.ceiling], noCeiling: [...w.noCeiling], posts: Object.fromEntries(w.posts) };
+      const style = target.def.building.storeys.find((q) => q.z === z)?.style;
+      return { z, bays: [...w.bays], edges, stairs: w.stairs, noFloor: [...w.bays].filter((k) => !w.floored.has(k)), ceiling: [...w.ceiling], noCeiling: [...w.noCeiling], noSupports: [...w.noSupports], posts: Object.fromEntries(w.posts), ...(style ? { style } : {}) };
     }),
   };
   return writeMerged(doc, target, building, sources.filter((s) => s.placement.id), library);
@@ -630,15 +839,17 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
 function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData, gone: readonly PlacedBuilding[], library: SetPieceLibrary): Result {
   if (!gone.length) return writeBuilding(doc, b, building, library);
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
-  const next: BuildingData = { ...building, storeys };
   const goneIds = new Set(gone.map((g) => g.placement.id));
   const staying = (doc.setPieces ?? []).filter((p) => !goneIds.has(p.id) && p.id !== b.placement.id);
   // (Linked copies, docs/STRUCTURE_DESIGNER.md section 6: the target's other copies take the merge too.)
+  // (v69) Paint its copies hold by part number moves to the building first, as in writeBuilding.
+  const adopted = adoptCopyPaint(b, [b.placement, ...staying.filter((p) => p.piece === b.def.id)], { ...building, storeys });
+  const next: BuildingData = adopted.building;
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   const linked = staying.filter((p) => p.piece === b.def.id);
   const before = [b.placement, ...linked];
-  const after = before.map((p) => ({ ...p, piece: id }));
+  const after = adopted.copies.map((p) => ({ ...p, piece: id }));
   const dropped = new Set([b.def.id, ...gone.map((g) => g.def.id)].filter((d) => d !== id && !staying.some((p) => p.piece === d)));
   const defsBefore = doc.setPieceDefs ?? null;
   const defsAfter = [...(defsBefore ?? []).filter((d) => d.id !== id && !dropped.has(d.id)), def];
@@ -833,7 +1044,7 @@ function freeOpening(doc: MapDocument, e: MapEdge, level: number, style: Buildin
   if (!styleFits(style, corner ? BAY : BAY / 2)) return { error: corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)' };
   const along: [number, number] = e.side === 'N' || e.side === 'S' ? [1, 0] : [0, 1];
   const next: MapEdge = { bay: [e.bay[0] + along[0], e.bay[1] + along[1]], side: e.side };
-  if (corner && edgeOn(doc, next, level, library)) return { error: 'At a corner the wall must go on past it: a building’s wall is there' };
+  if (corner && edgeOn(doc, next, level, library)) return { error: 'At a bay corner an opening spans two bays, and a building’s wall already stands in the second: point at the middle of the bay for a one-bay opening' };
   const bays: [number, number][] = corner ? [[e.bay[0], e.bay[1]], [next.bay[0], next.bay[1]]] : [[e.bay[0], e.bay[1]]];
   const walls = new Map<string, BuildingEdge>([[mapEdgeKey(e), corner ? { style, anchor: 'corner' } : style]]);
   if (corner) walls.set(mapEdgeKey(next), 'wall');
@@ -858,10 +1069,12 @@ export function openingBuildsWall(doc: MapDocument, e: MapEdge, level: number, l
  * stairwell and the bay it arrives in, no walls, no roof; the rest of that level is drawn with Room or Floor, which
  * joins it. Where the storey above is there already, the stairwell and the arrival bay join it.
  */
-export function stairCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'] = 'straight', dir?: Side, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string; options?: StairOptions } = {}): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins'; free?: boolean; blocked?: boolean }> {
+export function stairCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'] = 'straight', dir?: Side, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string; options?: StairOptions; storeys?: number } = {}): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins'; free?: boolean; blocked?: boolean; storeys?: number }> {
   const hit = buildingAt(doc, bx, by, level, library);
   const options = stairOptionsFor(kind, opts.options);
-  if (!hit) return freeStair(doc, bx, by, level, kind, dir ?? 'N', library, opts.inPlace, options);
+  // (A ladder dragged up: one run through this many storeys, its top the floor it arrives on.)
+  const rise = kind === 'ladder' ? Math.max(1, Math.min(LADDER_MAX_STOREYS, Math.floor(opts.storeys ?? 1))) : 1;
+  if (!hit) return freeStair(doc, bx, by, level, kind, dir ?? 'N', library, opts.inPlace, options, rise);
   const { b, storey } = hit;
   if (storey.noFloor?.includes(bayKey(hit.bay[0], hit.bay[1]))) return { error: 'No floor here (taken out): a Floor first, then the stair' };
   const set = new Set(storey.bays);
@@ -869,7 +1082,7 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   // (A ladder stands in its one bay against a wall: the first walled side, N, E, S, W.)
   const frameDir = dir ? sideToFrame(b.placement, dir) : kind === 'ladder' ? ladderWall(storey, set, fx, fy) : awayFromWall(storey, set, fx, fy, kind, options);
   if (!frameDir) return { error: kind === 'spiral' ? 'No room for a spiral here: it arrives over the bay beside it, which must be in the building' : 'No room for a stair here: a flight needs this bay and the next one in the building' };
-  const stair: BuildingStair = { kind, bay: bayKey(fx, fy), dir: frameDir, storeys: 1, ...options };
+  const stair: BuildingStair = { kind, bay: bayKey(fx, fy), dir: frameDir, storeys: rise, ...options };
   // Nothing behind its first tread to step on from (a wall, or the building's edge): built as asked, and said (the
   // hover's warning; the building card's Walkable check says it too).
   const way = stairApproach(stair);
@@ -885,13 +1098,29 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
     if (taken.has(bayKey(x, y))) return { error: 'There is a stair here already' };
     if (well.has(bayKey(x, y)) && !carriesOn) return { error: `This is the stairwell of the stair from below: no floor here to stand a stair on${STACKING_STAIRS.has(kind) ? ' (the same stair, from its bottom bay and turned the same way, carries it on up)' : ' (a U or spiral stair from the same bay carries the one below on up)'}` };
   }
+  // (A ladder through several storeys: nothing may stand in its bay on the floors it passes.)
+  for (let k = 1; k < rise; k++) {
+    const mid = b.def.building.storeys.find((q) => q.z === storey.z + k);
+    if ((mid?.stairs ?? []).some((s) => stairBays(s).some(([x, y]) => x === fx && y === fy))) return { error: `A stair stands in this bay ${k === 1 ? "one level" : `${k} levels`} up: the ladder can’t pass it` };
+  }
   const building = cloneBuilding(b.def.building);
   const st = storeyFor(building, storey.z);
   st.stairs = [...(st.stairs ?? []), stair];
   // (Carrying on up: the bay it is stepped onto from joins this storey, an open deck beside where the stair below arrives.)
   if (carriesOn && way.side) joinLanding(st, [bayKey(way.bay[0], way.bay[1])]);
-  const up = storeyFor(building, storey.z + 1);
-  const landing = stairLanding(storey, stair, stairwells(building).get(storey.z + 1) ?? new Set<string>());
+  // (A ladder through several storeys: its bay is its shaft on every storey it passes, there or not before, so
+  // nothing caps it: up an outside wall, or past a storey smaller than the one below.)
+  for (let k = 1; k < rise; k++) {
+    const mid = storeyFor(building, storey.z + k);
+    if (mid.bays.includes(stair.bay)) continue;
+    if (mid.bays.length) joinLanding(mid, [stair.bay]);
+    else {
+      mid.bays = [stair.bay];
+      mid.edges = Object.fromEntries(SIDES.map((sd) => [canonicalEdgeKey(new Set([stair.bay]), gridEdgeOf(fx, fy, sd))!, 'open' as BuildingEdge]));
+    }
+  }
+  const up = storeyFor(building, storey.z + rise);
+  const landing = stairLanding(storey, stair, stairwells(building).get(storey.z + rise) ?? new Set<string>());
   // (MapMaker 2b) An L, U, spiral or ramp arrives only where its shape leads: that bay must be over this storey.
   if (STRICT_EXIT.has(kind) && landing.bays.length === wellBaysOf(stair).length) return { error: `${STAIR_KIND_LABELS[kind]} arrives ${stairExitWords(stair)}: that bay must be in the building (R turns it${TURNING_STAIRS.has(kind) ? ', M turns it the other hand' : ''})` };
   const fresh = !up.bays.length;
@@ -904,28 +1133,55 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
     joinLanding(up, landing.bays);
   }
   const r = writeBuilding(doc, b, building, library);
-  return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir), landing: fresh ? 'new' : 'joins', ...(blocked ? { blocked: true } : {}) };
+  return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir), landing: fresh ? 'new' : 'joins', ...(blocked ? { blocked: true } : {}), ...(rise > 1 ? { storeys: rise } : {}) };
 }
 
 /**
  * A stair on open ground (free building, v62): it stands on a small floor of its own (its bays and the bay it steps off
- * at the top; a ladder: its bay and the one past the wall it stands against, that wall between them), every side
+ * at the top (a two-bay-wide stair: both bays); a ladder: its bay and the one past the wall it stands against, that wall between them), every side
  * open, joining any building it touches; then the stair, with its landing on the level above. One undo step.
  */
-function freeStair(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'], dir: Side, library: SetPieceLibrary, inPlace?: string, options: StairOptions = {}): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins'; free: boolean }> {
+function freeStair(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'], dir: Side, library: SetPieceLibrary, inPlace?: string, options: StairOptions = {}, storeys = 1): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins'; free: boolean; storeys?: number }> {
   // Its socket and the bay it steps off at the top (MapMaker 2b: where its kind arrives).
   const probe = { kind, bay: bayKey(bx, by), dir, ...options };
-  const bays: [number, number][] = [...new Map([...stairBays(probe), stairExits(probe)[0]!].map((p) => [bayKey(p[0], p[1]), p] as const)).values()];
-  if (bays.some(([x, y]) => buildingAt(doc, x, y, level, library))) return { error: 'A building is in the way: turn it (R), or put the stair in the building' };
-  const inner = kind === 'ladder' ? new Set([mapEdgeKey({ bay: [bx, by], side: dir })]) : undefined;
-  const base = freePiece(doc, bays, level, library, { inner, inPlace });
-  let out: { dir: Side; landing: 'new' | 'joins' } = { dir, landing: 'new' };
+  const wide = wideExit(probe);
+  const bays: [number, number][] = [...new Map([...stairBays(probe), stairExits(probe)[0]!, ...(wide ? [wide] : [])].map((p) => [bayKey(p[0], p[1]), p] as const)).values()];
+  // (The ladder tool, step 2) A ladder on open ground against a building's outer wall goes up that wall: it stands on
+  // a pad of its own that joins the building, and arrives over the wall on the floor or roof it reaches.
+  const outside = kind === 'ladder' && !buildingAt(doc, bx, by, level, library) ? outsideLadder(doc, bx, by, level, dir, storeys, library) : null;
+  if (outside && 'error' in outside) return outside;
+  if (!outside && bays.some(([x, y]) => buildingAt(doc, x, y, level, library))) return { error: 'A building is in the way: turn it (R), or put the stair in the building' };
+  const inner = kind === 'ladder' && !outside ? new Set([mapEdgeKey({ bay: [bx, by], side: dir })]) : undefined;
+  const base = freePiece(doc, outside ? [[bx, by]] : bays, level, library, { inner, inPlace });
+  let out: { dir: Side; landing: 'new' | 'joins'; storeys?: number } = { dir, landing: 'new' };
   const r = chain(doc, base, (after) => {
-    const s = stairCommand(after, bx, by, level, kind, dir, library, { options });
-    if (!('error' in s)) out = { dir: s.dir, landing: s.landing };
+    const s = stairCommand(after, bx, by, level, kind, dir, library, { options, storeys });
+    if (!('error' in s)) out = { dir: s.dir, landing: s.landing, ...(s.storeys ? { storeys: s.storeys } : {}) };
     return s;
   });
   return 'error' in r ? r : { ...r, ...out, free: true };
+}
+
+/**
+ * (The ladder tool, step 2) A ladder at map bay (bx, by), on open ground, climbing toward `dir`: the building whose
+ * outer wall it would go up, if the bay on that side is a building's. Refused, with the reason, where a door, window
+ * or open side is in its way on a storey it climbs past, or where it would arrive at a wall (it steps off over the
+ * wall's line: onto a roof, a balcony or an open deck). Null: no building on that side (a ladder standing by itself).
+ */
+function outsideLadder(doc: MapDocument, bx: number, by: number, level: number, dir: Side, storeys: number, library: SetPieceLibrary): { ok: true } | { error: string } | null {
+  const [nx, ny] = [bx + SIDE_DIRS[dir][0], by + SIDE_DIRS[dir][1]];
+  const foot = buildingAt(doc, nx, ny, level, library);
+  if (!foot) return null;
+  const back = OPPOSITE[dir];
+  for (let k = 0; k <= storeys; k++) {
+    const hit = buildingAt(doc, nx, ny, level + k, library);
+    if (!hit || hit.b.placement.id !== foot.b.placement.id) continue;
+    const frameSide = sideToFrame(hit.b.placement, back);
+    const style = edgeAt(hit.storey, new Set(hit.storey.bays), gridEdgeOf(hit.bay[0], hit.bay[1], frameSide)).style;
+    if (k < storeys && style !== 'wall') return { error: `${k === 0 ? 'This side' : `${levelName(level + k)}’s side`} of ${foot.b.def.displayName} has ${style === 'none' || style === 'open' ? 'no wall' : `a ${EDGE_STYLE_LABELS[style as BuildingEdgeStyle].toLowerCase()}`} where the ladder would go up: a ladder needs wall behind it` };
+    if (k === storeys && style === 'wall') return { error: `It would arrive at a wall on ${levelName(level + k)}: drag it up to the roof, or open that side there first (a ladder steps off onto a roof, a balcony or an open deck)` };
+  }
+  return { ok: true };
 }
 
 /**
@@ -1174,17 +1430,93 @@ export function digBasementCommand(doc: MapDocument, placementId: string, librar
   return 'error' in r ? r : { command: r.command, placement: r.placement, level: b.placement.z + low - 1, stair: !!stair };
 }
 
+// ---------------------------------------------------------------- Supports per bay (v70)
+
+/**
+ * The support post at a map grid corner on a level (docs/MAPMAKER_SUPPORTS_LADDERS.md part A): the building it
+ * belongs to, the storey it holds up and that storey's hanging bays round the corner whose supports are on (the bays
+ * the post carries). A post passes every level from its foot to the floor it carries.
+ */
+export function supportAt(doc: MapDocument, X: number, Y: number, level: number, library: SetPieceLibrary = builtInSetPieces()): { b: PlacedBuilding; z: number; bays: string[] } | null {
+  for (const b of buildingsOn(doc, library)) {
+    const data = b.def.building;
+    if (!ruleOn(data, 'supports')) continue;
+    const rel = level - b.placement.z;
+    const quad = cornerBays(...cornerToFrame(b.placement, X, Y));
+    for (const st of [...data.storeys].sort((p, q) => p.z - q.z)) {
+      if (st.z <= rel) continue;
+      // (A storey of the building round the corner between here and there: the post, if any, stands on it, above.)
+      if (data.storeys.some((s) => s.z > rel && s.z < st.z && quad.some((q) => s.bays.includes(q)))) break;
+      const bare = new Set(st.noSupports ?? []);
+      const hang = new Set(hangingBays(data, st.z));
+      const bays = quad.filter((q) => hang.has(q) && !bare.has(q));
+      if (!bays.length) continue;
+      // (A corner inside the carried floor, or one the storey below carries, has no post.)
+      const below = new Set(data.storeys.find((s) => s.z === st.z - 1)?.bays ?? []);
+      if (bays.length === 4 || quad.some((q) => below.has(q))) continue;
+      return { b, z: st.z, bays };
+    }
+  }
+  return null;
+}
+
+/** Whether a map bay of a level hangs (Supports can carry it), and whether its supports are on. */
+export function supportsHere(doc: MapDocument, bx: number, by: number, level: number, library: SetPieceLibrary = builtInSetPieces()): { hangs: boolean; on: boolean; rule: boolean } | null {
+  const hit = buildingAt(doc, bx, by, level, library);
+  if (!hit) return null;
+  const k = bayKey(hit.bay[0], hit.bay[1]);
+  return { hangs: hangingBays(hit.b.def.building, hit.storey.z).includes(k), on: !hit.storey.noSupports?.includes(k), rule: ruleOn(hit.b.def.building, 'supports') };
+}
+
+/**
+ * Supports here (v70): on or off for map bays of a level, those of them that hang in one building (the first bay's).
+ * One undo step. The choice is kept under the building's Supports switch (off: none stand; on again: these come back
+ * as they were).
+ */
+export function supportsHereCommand(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, on: boolean, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string; changed: number }> {
+  let b: PlacedBuilding | null = null;
+  let z = 0;
+  const keys: string[] = [];
+  for (const [bx, by] of bays) {
+    const hit = buildingAt(doc, bx, by, level, library);
+    if (!hit || (b && hit.b.placement.id !== b.placement.id)) continue;
+    b = hit.b;
+    z = hit.storey.z;
+    keys.push(bayKey(hit.bay[0], hit.bay[1]));
+  }
+  if (!b) return { error: 'No building here' };
+  const building = cloneBuilding(b.def.building);
+  const st = storeyFor(building, z);
+  const hang = new Set(hangingBays(building, z));
+  const bare = new Set(st.noSupports ?? []);
+  const change = keys.filter((k) => hang.has(k) && bare.has(k) === on);
+  if (!change.length) return { error: keys.some((k) => hang.has(k)) ? (on ? 'Supports are on here already' : 'Supports are off here already') : 'Nothing hangs here: the storey below, or the ground, carries this floor' };
+  for (const k of change) (on ? bare.delete(k) : bare.add(k));
+  st.noSupports = [...bare];
+  const r = writeBuilding(doc, b, building, library);
+  return 'error' in r ? r : { ...r, changed: change.length };
+}
+
 // ---------------------------------------------------------------- Erase
 
 /**
  * What the Erase part (and Shift with a part) takes out at a spot: a stair, an opening or inner wall, or a bay; (free
  * building, v62) a bay's floor or its ceiling alone (Shift with Floor, Ceiling or Roof), the rest of it kept.
  */
-export type EraseTarget = { kind: 'bay'; bay: readonly [number, number] } | { kind: 'edge'; edge: MapEdge } | { kind: 'stair'; bay: readonly [number, number] } | { kind: 'floor'; bay: readonly [number, number] } | { kind: 'ceiling'; bay: readonly [number, number] } | { kind: 'post'; corner: readonly [number, number] };
+export type EraseTarget = { kind: 'bay'; bay: readonly [number, number] } | { kind: 'edge'; edge: MapEdge } | { kind: 'stair'; bay: readonly [number, number] } | { kind: 'floor'; bay: readonly [number, number] } | { kind: 'ceiling'; bay: readonly [number, number] } | { kind: 'post'; corner: readonly [number, number] } | { kind: 'support'; corner: readonly [number, number] };
 
 export function eraseCommand(doc: MapDocument, target: EraseTarget, level: number, library: SetPieceLibrary = builtInSetPieces()): Result {
   // (v63) A post: a joint's turned off, one put by hand taken out.
   if (target.kind === 'post') return postCommand(doc, target.corner[0], target.corner[1], level, 'none', library);
+  // (v70) A support post: supports off for the hanging bays it carries.
+  if (target.kind === 'support') {
+    const hit = supportAt(doc, target.corner[0], target.corner[1], level, library);
+    if (!hit) return { error: 'No support post here' };
+    const building = cloneBuilding(hit.b.def.building);
+    const st = storeyFor(building, hit.z);
+    st.noSupports = [...(st.noSupports ?? []), ...hit.bays];
+    return writeBuilding(doc, hit.b, building, library);
+  }
   if (target.kind === 'edge') {
     const hit = edgeOn(doc, target.edge, level, library);
     if (!hit) return { error: 'No building wall here' };
@@ -1411,10 +1743,53 @@ export function renameBuildingCommand(doc: MapDocument, placementId: string, nam
 
 // ---------------------------------------------------------------- Convert to parts (question 9a: on request only)
 
-/** Tiles Convert to parts takes: a plain room's walls, openings and floor (no layout, insert, ceiling or corners), on one storey. */
+/**
+ * (Phase 4, vertical pieces) Stair tiles the Stair part already draws: the kind, the way it climbs in the tile's own
+ * frame and its options. Converted (and placed as a preset) the tile becomes that stair standing free on the tile's
+ * cells, as the Stair part puts one on open ground: a floor of its own under it and where it steps off, every side
+ * open, its landing on the level above, joining the buildings it touches.
+ */
+export const STAIR_TILES: Readonly<Record<string, { kind: BuildingStair['kind']; dir: Side; options: StairOptions }>> = {
+  // 16 steps across the whole cell, west (low) to east.
+  'core.stairs': { kind: 'straight', dir: 'E', options: { wide: true } },
+  // Two flights side by side: up east along the south half, back west along the north; both doors west.
+  'core.stairwell': { kind: 'u', dir: 'E', options: { turn: 'left' } },
+  // In from the north, out north on the floor above.
+  'core.stair_spiral': { kind: 'spiral', dir: 'W', options: {} },
+  // One level over two cells.
+  'core.ramp': { kind: 'ramp', dir: 'E', options: { long: true, wide: true } },
+  // Outdoor steps, no walls.
+  'core.stairs_open': { kind: 'straight', dir: 'E', options: {} },
+};
+
+/** A stair tile's stair on the map: its bottom bay (the one that keeps the whole socket on the tile's cells, starting at their edge) and the way it climbs. */
+function stairTileSpot(t: TilePlacement, def: { cells: readonly (readonly number[])[] }): { bay: [number, number]; dir: Side } | null {
+  const spec = STAIR_TILES[t.tile];
+  if (!spec) return null;
+  const dir = rotateSide(spec.dir, t.rotation);
+  const own = new Set<string>();
+  for (const [cx, cy, cz] of def.cells) {
+    if (cz !== 0) continue;
+    const [rx, ry] = rotateXZ(cx!, cy!, t.rotation);
+    for (const [ix, iy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) own.add(bayKey(2 * (t.x + rx) + ix, 2 * (t.y + ry) + iy));
+  }
+  const fits: { bay: [number, number]; edge: boolean }[] = [];
+  for (const k of [...own].sort()) {
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    const shape = { kind: spec.kind, bay: k, dir, ...stairOptionsFor(spec.kind, spec.options) };
+    if (!stairBays(shape).every(([bx, by]) => own.has(bayKey(bx, by)))) continue;
+    const way = stairApproach(shape);
+    fits.push({ bay: [x, y], edge: !way.side || !own.has(bayKey(way.bay[0], way.bay[1])) });
+  }
+  const pick = fits.find((f) => f.edge) ?? fits[0];
+  return pick ? { bay: pick.bay, dir } : null;
+}
+
+/** Tiles Convert to parts takes: a plain room's walls, openings and floor (no layout, insert, ceiling or corners), on one storey; and the stair tiles the Stair part draws (STAIR_TILES). */
 export function convertibleTile(t: TilePlacement, catalog: TileCatalog = coreCatalog): string | null {
   const def = catalog.get(t.tile);
   if (!def) return 'Unknown tile';
+  if (STAIR_TILES[t.tile]) return null;
   if (def.model || def.category === 'Vertical' || def.solids?.length || def.extraFloors?.length || def.bore) return `${def.displayName} has shapes of its own: phase 1 converts plain rooms (walls, openings and floors)`;
   if (def.cells.some((c) => c[2] !== 0) || !def.floors.includes(0)) return `${def.displayName} isn't one storey with a floor`;
   const o = t.options ?? {};
@@ -1434,6 +1809,15 @@ export function convertTileCommand(doc: MapDocument, tileId: string, catalog: Ti
   const why = convertibleTile(t, catalog);
   if (why) return { error: why };
   const def = catalog.get(t.tile)!;
+  const stairTile = STAIR_TILES[t.tile];
+  if (stairTile) {
+    const spot = stairTileSpot(t, def);
+    if (!spot) return { error: `${def.displayName} doesn't fit a stair of the Stair part here` };
+    const without: MapDocument = { ...doc, classicStructure: { ...doc.classicStructure, tiles: doc.classicStructure.tiles.filter((x) => x.id !== t.id) } };
+    const st = stairCommand(without, spot.bay[0], spot.bay[1], t.z, stairTile.kind, spot.dir, library, { options: stairTile.options });
+    if ('error' in st) return { error: `${def.displayName} as parts: ${st.error}` };
+    return { command: { kind: 'batch', commands: [{ kind: 'removeTiles', tiles: [t] }, st.command] }, placement: st.placement };
+  }
   const { cells } = buildOccupancy(doc, catalog);
   // Frame: the tile's own cells, unturned; the placement takes the tile's anchor and turn.
   const bays: string[] = [];

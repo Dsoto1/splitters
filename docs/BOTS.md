@@ -519,6 +519,12 @@ every map that offers CTF, two seeds of five minutes each (numbers at the end of
   play has begun and roles are handed out; it opens its canopy straight away when well above where it is going, and
   steers for it under the canopy (`BotBrain`, `CombatantView.chute`).
 - **Defenders keep watch** round their flag (radius 9 m) toward the enemy's side (see "Standing still").
+- **Run groups** (mode review fix 3, 2026-12-12; docs/bots/2026-12-12-mode-fixes2-ctf.md): per side, 3 attackers (4 on
+  a team of 12 or more), the ones nearest the enemy flag, run for it as a carrier runs home, noticing only enemies within
+  20 m, by a lane of the group's own (`OrderGoal.lane`), keeping together (one 12 m ahead of the rest drops back to
+  them, unless within 25 m of the flag); with the flags 180 m or more apart they fight their way there instead (`push`,
+  35 m). A fresh group goes when the side hasn't had the enemy flag for 60 s (`CtfRoles.run`). A side with no more
+  attackers than a group has none.
 
 **Measured** (`pnpm bot-report --suite=ctf --seeds=1,2 --seconds=300`: every map that offers CTF, 44 maps, two
 five-minute matches each, the map's own team sizes, all bots; before: main 39056920 with the measuring only; after:
@@ -888,6 +894,39 @@ applies the choice).
   below). Lane B's test (modes.test, the keeper on the hill over 0.9 of a 6 s fight) read 0.73-1.00 over seeds 1-12
   before; 1.00 on every seed and profile since.
 
+### One table (December 2026)
+
+In a fight too, a bot now picks from the same table (`BotBrain.pick`; docs/bots/2026-12-12-choices.md). The rules that
+used to be a fixed list in `decideNow` are weights far above the weighed options and 1 apart, in their old order: a lift
+worth taking 17, hurt in a fight (away) 16, outnumbered (back to a teammate) 15, an enemy in Overdrive close by (away)
+14, a launcher for an enemy vehicle 13, the fight 10, a target out of view a moment on station 9, the while after a
+kill 8. Neither the 0.25 margin nor an easy bot's noise can reorder them (a unit test holds that). An option is only
+worked out while nothing outranks the most it could score, so a settled rule ends the pass.
+
+Three options were added on top (Player Bots with no objective or order of any kind, so Deathmatch and Team Deathmatch
+mostly; `BOT_OFF=moreChoices` plays without them). Objective modes play as before: allowed for a bot holding a place,
+the ambush left King of the Hill's hill empty 12-23 % more (docs/bots/2026-12-12-choices.md, section 3).
+
+- **Press** (in a fight, `pressScore`): close in at full pace, out of cover, on a target that is nearly down (40 health
+  and armour or less), busy (healing, resupplying, frozen) or outnumbered 2 to 1. Scores 9.7 + aggression × 0.5 −
+  selfPreservation × 0.2, + 0.3 nearly down, + 0.3 busy, + 0.2 for each point of odds over 1 (0.4 at most), against the
+  fight's 10.25 (the one it is doing counts the margin). Needs a third of a magazine and half its health. Not for
+  berserkers, bots on a vantage spot, recon guns, launchers, or against vehicles. It ends the moment any other rule
+  takes over (hurt: away, to cover, as any bot) and with the bot's life (`packages/shared/test/botPress.test.ts`).
+- **Ambush** (an enemy slipped away): wait low, watching the place, from cover within 5 m when there is some, for
+  2.5 s + 4 s × caution. Scores 1.85 + caution × 1.2 − pursuitPersistence × 0.4 (+ 0.3 short of ammo), against the
+  chase's 1.6-2.4. Only with the place in view (looked up only when the ambush would win), 6-45 m off, not on a
+  vantage spot, and not for an enemy who has fallen since.
+- **Flank** (an enemy lost 20 m or more off, within 3 s): by a side lane's waypoint, then on to the spot. The chase's
+  score + 0.3, for flankers by their traits who are in no squad, on half of the sightings.
+
+A bot holds the option it is doing as its mark (the margin goes to it; an ambush looks for cover once, as it begins).
+The marks of these three end with what they were for (`BotBrain.endMark`): a press whenever it isn't chosen again, an
+ambush or a flank when a rule cuts it short, all of them with the bot's life.
+
+The gun to hold is weighed every 4 ticks instead of every tick, and at once when the gun in hand, its magazine, the
+guns owned, the target or a vehicle to fight changes (`BOT_OFF=gunCache`: every tick, as before).
+
 ### Hurt bots retreat (measured, Phase C item 0)
 A bot under its self-preservation share of its health (`BotBrain.hurt`: selfPreservation × 0.6 of full health, 0.8 for
 cowards) retreats while it sees an enemy, to health if any is about, else away from the threat (the farthest spawn
@@ -1065,6 +1104,23 @@ screen's edge toward the one or two hostile bots whose meter on you is filling. 
 host sends them only in the player's own private state (`me.nb`, in tenths, at most two; docs/MULTIPLAYER_PROTOCOL.md).
 The eye eases in and out (alpha 0.3 to 0.7, 0.5 with Reduce flashing on), never blinks and has no flash. It has a
 moment in the flicker check (`noticed`, flow `flashing6`).
+
+**Darkness, quieter guns and glass** (2026-12-12; QUEUE "Later, bot perception"; switches `BOT_SWITCHES.darkness`,
+`quietGuns`, `glass` in brain.ts; tests `packages/shared/test/botSenses.test.ts`):
+
+| Sense | Rule |
+|---|---|
+| Darkness (`bots/light.ts` `DARK`) | how dark the spot the enemy stands on is, 0 lit to 1 black: outdoors the hour's darkness (the match's day cycle on the match tick, as the client's clock: `darkAt`, 0 by day, 1 at night); under cover (a ceiling, roof or floor above: `underCover`) at least `indoor` 0.45; less what the map's lights light (full within `lampFull` half their range, fading to their edge, times their intensity up to 1; a light that starts off stays off). The meter fills at 1 - 0.7 x darkness (`rate` 0.3 at full dark), and past `reach` 30 m / darkness (30 m at full dark, 67 m in an unlit room by day) not at all by sight. |
+| Quieter guns (`notice.ts` `LOUD`, `SHOT_HEARD` 45 m) | a shot is heard over 45 m x the gun's loudness x its attachments' `heard`: the weapon's own `heard` (the Desert Carbine, suppressed, 0.45), else its gunplay family's (machine gun 1.5, precision 1.4, shotgun 1.3, marksman 1.25, battle rifle 1.2, revolver 1.15, rifle 1, SMG and machine pistol 0.9, pistol 0.85), else its category's (launchers 1.6, snipers and shotguns 1.3, special 0.8, melee 0.3). A shot of at least `loudEnough` 0.8 gives the shooter away at once anywhere it is heard, as before; a quieter one (any suppressed gun) only within `quietInstant` 0.35 of its range, and past that, still within it, the meter fills `quietFill` 5 times as fast. |
+| Glass (`notice.ts` `THROUGH_GLASS`, `PhysicsWorld.glassBetween`) | someone seen through a pane (a window, a glass block; one ray, cast with the share shown and only on maps with panes) fills the meter at `sight` 0.5. A sound (a shot, a step) heard past `wall` 0.6 of its range is checked with a ray from the bot's ear: through a wall not heard, through glass heard within `hear` 0.8 of its range. |
+
+Measured (the test's open yard, a normal bot looking straight at a crouched, still player 20 m off): by day 1.3 s, at
+night 4.9 s, at night under a lamp 1.3 s, at night 40 m off never (firing still at once). Standing, through a pane
+1.7 s against 0.77 s in the open. A rifle fired behind a bot 30 m off is heard, the suppressed carbine not; a rifle
+40 m off behind a pane not. In sight 25 m off, firing the rifle gives the player away at 1.3 s, the carbine (heard
+over 20 m) not (as if not firing); 15 m off at night, the carbine fills the meter in 0.6 s of the first shot against
+3.2 s not firing. Not modelled: weapon lights and muzzle flash (the sim doesn't know whether a beam is on; firing gives
+the shooter away anyway), lights switched by logic, night-sight characters (the client's look only).
 
 **Debug view:** over each bot, up to two partial meters ("? Name ######.... 60%").
 Pictures: `docs/pictures/bots-notice-roof.jpg` (a player crouched on a roof 7 m up, `?botdebug=1`: the bot below is at

@@ -10,7 +10,7 @@ import type { ModeHost, ModeLogic } from './types.ts';
 
 export type { BotGoal, BotTripSpec, ModeHost, ModeLogic } from './types.ts';
 export { teamHome } from './types.ts';
-export { CtfMode, FLAG_CAPTURE_RADIUS, FLAG_CARRIER_SPEED, FLAG_TOUCH_RADIUS, type FlagRt } from './ctf.ts';
+export { CTF_OVERTIME_MAX_SECONDS, CTF_OVERTIME_MIN_SECONDS, CTF_OVERTIME_TEXT, CtfMode, ctfOvertimeSeconds, ctfSpawnSpots, ctfTieBreak, ctfTieBreakText, FLAG_CAPTURE_RADIUS, FLAG_CARRIER_ARMOUR, FLAG_CARRIER_SPEED, FLAG_TOUCH_RADIUS, type FlagRt } from './ctf.ts';
 export { CARRIER_AWARENESS, CtfBotPlan, ctfBotAwareness, ctfBotGoal, ctfDefenders, ctfRoleOf, ctfSquadRoles, SQUAD_DEFEND_MIN, type CtfRole, type SquadRole, type SquadSize } from './ctfBots.ts';
 export { KothMode, onHill, type HillRt } from './koth.ts';
 export { ElimMode, ELIM_BIG_TEAM, ELIM_BREAK_SECONDS, ELIM_ROUND_SECONDS, ELIM_ROUND_SECONDS_BIG, elimRoundSeconds } from './elim.ts';

@@ -1,4 +1,5 @@
 import { TICK_RATE } from '../sim/constants.ts';
+import { darkFactor } from './light.ts';
 
 /**
  * Noticing over time (owner, 2026-12-11: "if I go up stairs to a roof, the bots on the ground know I'm up there before I
@@ -11,6 +12,11 @@ import { TICK_RATE } from '../sim/constants.ts';
  * and up or down), how much of the enemy shows, how they move, their stance, the bot's skill tier and how alert it is.
  * Some sightings fill it at once (BotBrain.noticeNow): very close, the enemy firing within earshot, a hit or a near
  * miss from them, a vehicle or a machine, and anyone it noticed and saw within its memory.
+ *
+ * Three senses on top (2026-12-12; docs/BOTS.md, "Noticing"): someone in the dark is noticed more slowly and from
+ * less far (light.ts DARK), someone behind glass more slowly (THROUGH_GLASS), and how far a shot is heard, and whether it gives
+ * the shooter away at once, goes by the gun's loudness (LOUD). Each has a switch (brain.ts BOT_SWITCHES darkness,
+ * quietGuns, glass).
  *
  * Every number lives in NOTICE: tune there (and in each tier's `noticeRate`, profile.ts), not in the brain.
  */
@@ -97,6 +103,62 @@ export const STEPS = {
   fill: 0.45,
 } as const;
 
+/**
+ * Glass (2026-12-12): someone seen through a pane (a window, a glass block; physics glassBetween, cast with the share
+ * shown) fills the meter at `sight` of the rate; gunfire and footsteps heard through glass carry `hear` of their range,
+ * through a wall (no clear line from the bot to the sound) `wall` of it (a wall's ray is cast only for a sound past
+ * that share of its range: nearer it is heard either way).
+ */
+export const THROUGH_GLASS = {
+  sight: 0.5,
+  hear: 0.8,
+  wall: 0.6,
+} as const;
+
+/**
+ * Quieter guns (2026-12-12): a shot is heard over SHOT_HEARD m times its loudness: the weapon's own `heard` (content
+ * weapons, a suppressed gun's), else its gunplay family's here, else its category's, times its attachments' `heard`
+ * (a suppressor 0.4-0.45, a muzzle brake 1.2). A shot at least `loudEnough` gives the shooter away at once anywhere it
+ * is heard (as every shot did before); a quieter one only within `quietInstant` of its range, and past that, within its
+ * range, the meter on the shooter fills `quietFill` times as fast (a strong push, not at once).
+ */
+export const SHOT_HEARD = 45;
+export const LOUD = {
+  family: {
+    lmg: 1.5,
+    shotgun: 1.3,
+    precision: 1.4,
+    marksman: 1.25,
+    battle_rifle: 1.2,
+    revolver: 1.15,
+    rifle: 1,
+    smg: 0.9,
+    machine_pistol: 0.9,
+    pistol: 0.85,
+  } as Readonly<Record<string, number>>,
+  category: {
+    explosive: 1.6,
+    sniper: 1.3,
+    shotgun: 1.3,
+    rifle: 1,
+    smg: 0.9,
+    pistol: 0.85,
+    special: 0.8,
+    melee: 0.3,
+  } as Readonly<Record<string, number>>,
+  /** A gun with neither (a mounted gun, a tool). */
+  other: 1,
+  loudEnough: 0.8,
+  quietInstant: 0.35,
+  quietFill: 5,
+} as const;
+
+/** A gun's loudness (before attachments): its own `heard`, else its family's, else its category's. */
+export function gunLoudness(def: { heard?: number; family?: string; category?: string } | null | undefined): number {
+  if (!def) return LOUD.other;
+  return def.heard ?? (def.family !== undefined ? LOUD.family[def.family] : undefined) ?? (def.category !== undefined ? LOUD.category[def.category] : undefined) ?? LOUD.other;
+}
+
 /** One sighting, as the meter's rate reads it. */
 export interface NoticeSighting {
   /** Distance (m). */
@@ -117,6 +179,10 @@ export interface NoticeSighting {
   skill: number;
   /** Alertness (1: calm). */
   alert: number;
+  /** How dark it is where they stand (light.ts; 0 lit .. 1 black; absent 0). */
+  dark?: number;
+  /** Seen through glass (absent: no). */
+  glass?: boolean;
 }
 
 export function distanceFactor(d: number): number {
@@ -157,7 +223,9 @@ export function noticeRate(s: NoticeSighting): number {
     moveFactor(s.speed, s.airborne) *
     (NOTICE.stance[s.stance] ?? 1) *
     s.skill *
-    Math.max(1, s.alert)
+    Math.max(1, s.alert) *
+    (s.dark ? darkFactor(s.dark, s.dist) : 1) *
+    (s.glass ? THROUGH_GLASS.sight : 1)
   );
 }
 
@@ -172,9 +240,11 @@ interface NoticeEntry {
   y: number;
   z: number;
   at: number;
-  /** Its share shown, and when cast. */
+  /** Its share shown, and when cast; with it how dark it stood and whether glass was between (the senses). */
   shown: number;
   shownAt: number;
+  dark: number;
+  glass: boolean;
 }
 
 /**
@@ -186,7 +256,7 @@ export class NoticeMeter {
 
   private entry(slot: number, tick: number): NoticeEntry {
     let e = this.m.get(slot);
-    if (!e) this.m.set(slot, (e = { level: 0, tick, seen: -Infinity, x: NaN, y: 0, z: 0, at: -1, shown: 1, shownAt: -Infinity }));
+    if (!e) this.m.set(slot, (e = { level: 0, tick, seen: -Infinity, x: NaN, y: 0, z: 0, at: -1, shown: 1, shownAt: -Infinity, dark: 0, glass: false }));
     return e;
   }
 
@@ -265,10 +335,21 @@ export class NoticeMeter {
     return e && tick - e.shownAt < NOTICE.shownEvery ? e.shown : undefined;
   }
 
-  setShown(slot: number, tick: number, share: number): void {
+  setShown(slot: number, tick: number, share: number, dark = 0, glass = false): void {
     const e = this.entry(slot, tick);
     e.shown = share;
     e.shownAt = tick;
+    e.dark = dark;
+    e.glass = glass;
+  }
+
+  /** The darkness and glass cast with the share shown (read after shownRecent answered). */
+  darkOf(slot: number): number {
+    return this.m.get(slot)?.dark ?? 0;
+  }
+
+  glassOf(slot: number): boolean {
+    return this.m.get(slot)?.glass ?? false;
   }
 
   forget(slot: number): void {

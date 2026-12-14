@@ -2,6 +2,7 @@ import {
   addSetPieceDefCommand,
   applyCommand,
   applyLookCommand,
+  dressBuildingCommand,
   buildMapGeometry,
   checkSetPieceDefinition,
   checkSetPiecePlacement,
@@ -21,6 +22,8 @@ import {
   buildingDefinition,
   renameBuildingCommand,
   setRoofCommand,
+  plinthCommand,
+  PLINTH_HEIGHTS,
   setRuleCommand,
   digBasementCommand,
   stairKindCommand,
@@ -242,9 +245,15 @@ export class SetPieceTools {
     const span = (i: 0 | 1) => Math.max(...def.footprint.cells.map((c) => c[i])) - Math.min(...def.footprint.cells.map((c) => c[i])) + 1;
     const levels = def.footprint.levels[1] - def.footprint.levels[0] + 1;
     const theme = this.app.doc.classicStructure.theme;
-    const pack = placementPack(p, theme, this.pickLib);
-    const look = pack ? `${pack.displayName}${p.pack ? (isMyLook(p.pack) ? ' (your look)' : '') : " (the map theme's)"}` : `${coreThemes.get(theme)?.displayName ?? theme} (theme)`;
-    return [`${span(0)} × ${span(1)} cells · ${levels} level${levels === 1 ? '' : 's'}`, `Look: ${look}`, `Turned ${p.rotation * 90}°${p.mirror ? ' · mirrored' : ''} · ${def.ports.length} port${def.ports.length === 1 ? '' : 's'}`];
+    const pack = placementPack(p, theme, this.pickLib, def);
+    // (v69) A building's own style counts as its look, as a copy's does.
+    const named = p.pack ?? def.building?.style;
+    const look = pack ? `${pack.displayName}${named ? (isMyLook(named) ? ' (your look)' : '') : " (the map theme's)"}` : `${coreThemes.get(theme)?.displayName ?? theme} (theme)`;
+    // A building in its own words: bays and storeys (the house walkthrough: a 4 × 3 bay, two-storey house read "2 × 2 cells · 3 levels").
+    const bld = isBuilding(def) ? buildingSize(def.building) : null;
+    const floors = bld ? def.building!.storeys.filter((q) => q.bays.length).length : 0;
+    const sizeLine = bld ? `${bld.width} × ${bld.depth} bays (${bld.width * 4} × ${bld.depth * 4} m) · ${floors} storey${floors === 1 ? '' : 's'}` : `${span(0)} × ${span(1)} cells · ${levels} level${levels === 1 ? '' : 's'}`;
+    return [sizeLine, `Look: ${look}`, `Turned ${p.rotation * 90}°${p.mirror ? ' · mirrored' : ''} · ${def.ports.length} port${def.ports.length === 1 ? '' : 's'}`];
   }
 
   /** The look a set piece is placed in: the tool's (a role pack), or none (the map theme's). */
@@ -396,7 +405,7 @@ export class SetPieceTools {
     const check = checkSetPiecePlacement(this.app.doc, [placement], [], coreCatalog, this.app.placeLib);
     this.app.pieceHover = { def, placement, ok: check.ok, reason: check.ok ? '' : check.reason, short: check.ok ? '' : check.short, blocked: 0, card: this.structureCard(def, placement) };
     const theme = this.app.doc.classicStructure.theme;
-    const look = placement.pack ?? '';
+    const look = placement.pack ?? def.building?.style ?? '';
     const key = `${def.id}:${this.app.rotation}:${look}:${theme}:${this.myPiecesRev}:${this.myLooksRev}:${JSON.stringify(def.building).length}`;
     const { bay: _b, lift: _l, ...rest } = placement;
     void _b;
@@ -694,9 +703,14 @@ export class SetPieceTools {
     return sel;
   }
 
+  /** (v69) The look a placement names: its own, else its building's style ('' when it follows the map's theme). */
+  lookNamed(p: Pick<SetPiecePlacement, 'pack' | 'piece'> | undefined): string {
+    return p?.pack ?? this.app.pieceDef(p?.piece ?? '')?.building?.style ?? '';
+  }
+
   /** Several set pieces selected: one Look for them all (the inspector's, for a mixed selection). */
   multiLookRow(ids: readonly string[]): HTMLElement {
-    const packs = new Set(ids.map((id) => this.app.placementOf(id)?.pack ?? ''));
+    const packs = new Set(ids.map((id) => this.lookNamed(this.app.placementOf(id))));
     const only = packs.size === 1 ? [...packs][0]! : '';
     const sel = this.lookSelect(null, only, (v) => this.applyLook(ids, v), packs.size > 1);
     sel.id = 'ed-insp-pieces-look';
@@ -1201,10 +1215,11 @@ export class SetPieceTools {
     const def = p && this.app.pieceDef(p.piece);
     if (!p || !def) return;
     const d = this.lookDialogParts();
-    const current = isMyLook(p.pack) ? this.myLook(p.pack!) : undefined;
-    const pack = placementPack(p, this.app.doc.classicStructure.theme, this.lookLib);
+    const named = p.pack ?? def.building?.style;
+    const current = isMyLook(named) ? this.myLook(named!) : undefined;
+    const pack = placementPack(p, this.app.doc.classicStructure.theme, this.lookLib, def);
     d.title.textContent = 'Save as my look';
-    d.note.textContent = `The look ${def.displayName} shows now (${pack ? pack.displayName : "the theme's"}${p.overrides?.roles ? ', with your paint across it' : ''}), kept in this browser under My looks. It fits any set piece; paint on single parts stays with this piece. Roles the look leaves to the theme keep following it.`;
+    d.note.textContent = `The look ${def.displayName} shows now (${pack ? pack.displayName : "the theme's"}${p.overrides?.roles || def.building?.roles ? ', with your paint across it' : ''}), kept in this browser under My looks. It fits any set piece; paint on single parts stays with this piece. Roles the look leaves to the theme keep following it.`;
     const take = (lookId: string) => saveLookCommand(this.app.doc, id, d.name.value, lookId, this.app.setPieceLib);
     d.name.value = current ? current.displayName : `${pack?.displayName ?? def.displayName} (mine)`;
     const preview = take(current?.id ?? 'my_preview');
@@ -1278,12 +1293,14 @@ export class SetPieceTools {
     }
     if (def.blurb) el.append(small(def.blurb));
     if (isBuilding(def)) {
-      this.structureRows(el, p, def);
+      // The building first (name, roof, plinth, stairs, checks), then where this copy stands (the house walkthrough,
+      // 2026-12-12: the roof's shape was a screen down the card, under the copy's placing rows).
       this.buildingRows(el, p.id, def);
+      this.structureRows(el, p, def);
     }
     const update = (label: string, after: SetPiecePlacement) => this.app.run(label, updateSetPieceCommand(this.app.doc, p, after, coreCatalog, this.app.placeLib));
     el.append(row('Piece', text(`${setPieceFamilyLabel(def.family)} · ${def.id.startsWith('local.') ? 'your own' : 'shipped'}`)));
-    const look = this.lookSelect(def, p.pack ?? '', (v) => this.applyLook([p.id], v));
+    const look = this.lookSelect(def, p.pack ?? def.building?.style ?? '', (v) => this.applyLook([p.id], v));
     look.id = 'ed-sp-insp-look';
     el.append(row('Look', look));
     const saveLook = button('Save as my look…', () => this.saveLookDialog(p.id));
@@ -1431,6 +1448,18 @@ export class SetPieceTools {
     roof.title = 'Its roof from the footprint (MapMaker 2b): flat with a parapet, none, or a solid wedge over each rectangle of its top rooms (gable, hip, lean-to) or a stepped dome';
     roof.addEventListener('change', () => this.app.run('Building roof', cmdOf(setRoofCommand(this.app.doc, id, roof.value as BuildingData['roof'], this.app.placeLib))));
     el.append(row('Roof', roof));
+    // (v68) Its plinth: the ground floor raised on a base, porch steps at every way out (docs/MAPMAKER_BUILD_TOOL.md).
+    const plinth = document.createElement('select');
+    plinth.id = 'ed-bld-plinth';
+    plinth.append(new Option('None (floor on the ground)', '', false, !b.plinth));
+    for (const h of PLINTH_HEIGHTS) plinth.append(new Option(`${h} m · ${Math.round(h / 0.25)} step${h === 0.25 ? '' : 's'}`, String(h), false, b.plinth === h));
+    plinth.title = 'Raises the building on a solid base, with steps from every ground-floor door, arch and open side down to the ground. Not with a basement';
+    plinth.addEventListener('change', () => {
+      const r = this.app.run('Building plinth', cmdOf(plinthCommand(this.app.doc, id, plinth.value ? Number(plinth.value) : null, this.app.placeLib)));
+      // A refusal (a basement, something in the steps' way) leaves the choice as the building is.
+      if (r === false) plinth.value = b.plinth ? String(b.plinth) : '';
+    });
+    el.append(row('Plinth', plinth));
     // (v63) Its posts where walls meet: from its style (the default), a look, or none (docs/STRUCTURE_DESIGNER.md section 18).
     const posts = document.createElement('select');
     posts.id = 'ed-bld-posts';
@@ -1444,40 +1473,65 @@ export class SetPieceTools {
     // (MapMaker 2b) Its stairs' kinds: only those with the same socket and way out (a straight flight and a ramp).
     const placement = this.app.doc.setPieces?.find((q) => q.id === id);
     if (placement) {
+      // (v67; one card per stair since the stair-card tidy) Each stair: its type (kinds with the same socket and way
+      // out), what it is made of, where it steps off, and its ticks, under one heading naming the stair.
       for (const st of b.storeys)
         (st.stairs ?? []).forEach((s, i) => {
           const kinds = sameExitKinds(s.kind);
-          if (kinds.length < 2) return;
-          const [fx, fy] = parseBay(s.bay);
-          const [mx, my] = toMap(placement, fx, fy);
-          const level = placement.z + st.z;
-          const sel = document.createElement('select');
-          sel.id = `ed-bld-stair-${st.z}-${i}`;
-          sel.className = 'ed-bld-stair';
-          for (const k of kinds) sel.append(new Option(STAIR_KIND_LABELS[k].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), k, false, s.kind === k));
-          sel.title = 'Change stair type: kinds with the same socket and way out';
-          sel.addEventListener('change', () => this.app.run('Stair type', cmdOf(stairKindCommand(this.app.doc, mx, my, level, sel.value as BuildingStair['kind'], this.app.placeLib))));
-          el.append(row(`Stair (${levelName(level)}, ${bayName(this.app.doc, mx, my) ?? `${mx},${my}`})`, sel));
-        });
-      // (v67) Each stair's options: its look, open treads, handrails, the hand it turns, three bays long.
-      for (const st of b.storeys)
-        (st.stairs ?? []).forEach((s, i) => {
           const can = stairOptionKinds(s.kind);
-          if (!can.look) return;
+          if (kinds.length < 2 && !can.look) return;
           const [fx, fy] = parseBay(s.bay);
           const [mx, my] = toMap(placement, fx, fy);
           const level = placement.z + st.z;
           const set = (patch: Parameters<typeof stairOptionsCommand>[4]) => this.app.run('Change the stair', cmdOf(stairOptionsCommand(this.app.doc, mx, my, level, patch, this.app.placeLib)));
+          const card = document.createElement('div');
+          card.className = 'ed-bld-stair-card';
+          const head = document.createElement('div');
+          head.className = 'ed-bld-stair-head';
+          head.textContent = `${STAIR_KIND_LABELS[s.kind].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase())} · ${levelName(level)}, ${bayName(this.app.doc, mx, my) ?? `${mx},${my}`}`;
           const box = document.createElement('div');
           box.className = 'ed-bld-stair-opts';
           box.id = `ed-bld-stair-opts-${st.z}-${i}`;
-          const look = document.createElement('select');
-          look.dataset.opt = 'look';
-          look.title = 'What the stair is made of';
-          look.append(new Option('Stone', '', false, !s.look));
-          for (const k of STAIR_LOOKS) look.append(new Option(STAIR_LOOK_LABELS[k], k, false, s.look === k));
-          look.addEventListener('change', () => set({ look: (look.value || null) as (typeof STAIR_LOOKS)[number] | null }));
-          box.append(look);
+          card.append(head, box);
+          const field = (label: string, control: HTMLElement, title: string) => {
+            const l = document.createElement('label');
+            l.className = 'ed-bld-stair-field';
+            l.title = title;
+            const name = document.createElement('span');
+            name.textContent = label;
+            l.append(name, control);
+            box.append(l);
+          };
+          if (kinds.length >= 2) {
+            const sel = document.createElement('select');
+            sel.id = `ed-bld-stair-${st.z}-${i}`;
+            sel.className = 'ed-bld-stair';
+            for (const k of kinds) sel.append(new Option(STAIR_KIND_LABELS[k].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), k, false, s.kind === k));
+            sel.addEventListener('change', () => this.app.run('Stair type', cmdOf(stairKindCommand(this.app.doc, mx, my, level, sel.value as BuildingStair['kind'], this.app.placeLib))));
+            field('Type', sel, 'Change stair type: kinds with the same socket and way out');
+          }
+          if (can.look) {
+            const look = document.createElement('select');
+            look.dataset.opt = 'look';
+            look.append(new Option('Stone', '', false, !s.look));
+            for (const k of STAIR_LOOKS) look.append(new Option(STAIR_LOOK_LABELS[k], k, false, s.look === k));
+            look.addEventListener('change', () => set({ look: (look.value || null) as (typeof STAIR_LOOKS)[number] | null }));
+            field('Made of', look, 'What the stair is made of');
+          }
+          if (can.exit) {
+            // (v67) Where it steps off at the top: straight on, or to a side from a landing in a long stair's third bay.
+            const off = document.createElement('select');
+            off.dataset.opt = 'exit';
+            const now = s.long && s.exit ? s.exit : '';
+            for (const [v, t] of [['', 'Straight on'], ['left', 'To the left'], ['right', 'To the right']] as const) off.append(new Option(t, v, false, now === v));
+            off.addEventListener('change', () => {
+              const r = set(off.value ? { long: true, wide: null, exit: off.value as 'left' | 'right' } : { exit: null });
+              if (r === false) off.value = now;
+            });
+            field('Steps off', off, 'Where you step off at the top. To a side, the stair is three bays long: two of flight and a landing in the third (needs that bay, and the one beside it, in the building)');
+          }
+          const ticks = document.createElement('div');
+          ticks.className = 'ed-bld-stair-ticks';
           const tick = (opt: 'open' | 'rails' | 'turn' | 'long' | 'wide', label: string, on: boolean, title: string) => {
             const l = document.createElement('label');
             const c = document.createElement('input');
@@ -1491,29 +1545,15 @@ export class SetPieceTools {
               if (r === false) c.checked = on;
             });
             l.append(c, ` ${label}`);
-            box.append(l);
+            ticks.append(l);
           };
           if (can.open) tick('open', 'Open treads', !!s.open, 'Boards on two stringers instead of a solid block to the floor');
           if (can.rails) tick('rails', 'Handrails', !!s.rails, 'A handrail down each side of its flights');
           if (can.turn) tick('turn', 'Turns left', s.turn === 'left', 'The other hand: its socket and where it arrives are mirrored (needs those bays in the building)');
           if (can.long) tick('long', 'Long (3 bays)', !!s.long, 'A shallower stair over three bays instead of two (needs the third bay in the building)');
           if (can.wide) tick('wide', 'Wide (2 bays)', !!s.wide, 'One flight across this bay and the one to its right, 7 m wide (needs those bays in the building; a wide stair goes straight on at the top)');
-          if (can.exit) {
-            // (v67) Where it steps off at the top: straight on, or to a side from a landing in a long stair's third bay.
-            const l = document.createElement('label');
-            l.title = 'Where you step off at the top. To a side, the stair is three bays long: two of flight and a landing in the third (needs that bay, and the one beside it, in the building)';
-            const off = document.createElement('select');
-            off.dataset.opt = 'exit';
-            const now = s.long && s.exit ? s.exit : '';
-            for (const [v, t] of [['', 'straight on'], ['left', 'to the left'], ['right', 'to the right']] as const) off.append(new Option(t, v, false, now === v));
-            off.addEventListener('change', () => {
-              const r = set(off.value ? { long: true, wide: null, exit: off.value as 'left' | 'right' } : { exit: null });
-              if (r === false) off.value = now;
-            });
-            l.append('Steps off ', off);
-            box.append(l);
-          }
-          el.append(row(`${STAIR_KIND_LABELS[s.kind].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase())} (${levelName(level)}, ${bayName(this.app.doc, mx, my) ?? `${mx},${my}`})`, box));
+          if (ticks.childElementCount) box.append(ticks);
+          el.append(card);
         });
       // The Walkable and headroom checks (MapMaker 2b).
       const found = placedChecks(this.app.doc, { placement, def });
@@ -1602,14 +1642,15 @@ export class SetPieceTools {
   roleSelect(p: SetPiecePlacement, def: SetPieceDefinition, role: SetPieceRole, update: (label: string, after: SetPiecePlacement) => void): HTMLSelectElement {
     const sel = document.createElement('select');
     sel.dataset.role = role;
-    const pack = placementPack(p, this.app.doc.classicStructure.theme, this.lookLib);
+    const pack = placementPack(p, this.app.doc.classicStructure.theme, this.lookLib, def);
     const fromLook = pack?.roles[role] ?? def.roles?.[role];
     const label = (v: unknown): string => {
       if (v && typeof v === 'object' && 'material' in v) return coreMaterials.get((v as SurfaceStyle).material)?.displayName ?? (v as SurfaceStyle).material;
       if (typeof v === 'string') return role === 'facade' ? (FACADE_LABELS[v as keyof typeof FACADE_LABELS] ?? v) : role === 'door' ? (DOOR_STYLE_LABELS[v as DoorStyle] ?? v) : role === 'glass' ? (v === 'none' ? 'No glass' : (GLASS_KIND_LABELS[v as GlassKind] ?? v)) : v;
       return "the theme's";
     };
-    const now = p.overrides?.roles?.[role];
+    // (v69) A building's Materials are the building's own: every copy wears them.
+    const now = p.overrides?.roles?.[role] ?? def.building?.roles?.[role];
     // Which layer it shows (painting plan, "Saved looks"): your paint, else the look, else the theme.
     sel.dataset.layer = now !== undefined ? 'paint' : fromLook !== undefined ? 'look' : 'theme';
     sel.classList.add(`layer-${sel.dataset.layer}`);
@@ -1633,6 +1674,13 @@ export class SetPieceTools {
       for (const v of values) sel.append(new Option(label(v), v, false, v === nowKey));
     }
     sel.addEventListener('change', () => {
+      if (def.building) {
+        const value = !sel.value ? null : (SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role) ? { material: sel.value, tint: null } : sel.value;
+        const r = dressBuildingCommand(this.app.doc, p.id, { roles: { [role]: value } }, this.app.placeLib);
+        if ('error' in r) this.app.toast(r.error, true);
+        else this.app.run(`Building ${ROLE_LABELS[role].toLowerCase()}`, r.command);
+        return;
+      }
       const roles: Record<string, unknown> = { ...(p.overrides?.roles ?? {}) };
       if (!sel.value) delete roles[role];
       else roles[role] = (SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role) ? { material: sel.value, tint: null } : sel.value;
