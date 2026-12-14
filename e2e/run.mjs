@@ -22549,7 +22549,9 @@ async function splitscreen8Flow(browser) {
     return !!el && !el.hidden && /Footsteps, right/.test(el.textContent ?? '');
   }, null, { timeout: T(10000) }).then(() => true, () => false);
   const capFirst = await page.evaluate(() => window.__cs.captions().lines);
-  check(capShown && capFirst.length === 0, `the second player's Sound captions are their own: steps to their right read "Footsteps, right" in their view, and nothing in the first player's, who is out of reach (${JSON.stringify({ caps, capShown, capFirst, frameErrs })})`);
+  // (What the second player's captions hold and draw, to read a failure by.)
+  const capSecond = capShown ? null : await page.evaluate(() => { const d = window.__couch.seats[0].captions.debug(); return { mode: d.mode, shown: d.shown, lines: d.lines, renders: d.stats.renders, el: [...document.querySelectorAll('#hud')].length }; });
+  check(capShown && capFirst.length === 0, `the second player's Sound captions are their own: steps to their right read "Footsteps, right" in their view, and nothing in the first player's, who is out of reach (${JSON.stringify({ caps, capShown, capFirst, capSecond, frameErrs })})`);
   // Their own gun: the first player reads it, they don't.
   await page.evaluate(() => { window.__cs.captionsHud.stack.clear(); window.__couch.seats[0].captions.stack.clear(); window.__autoInput1 = { buttons: 2 }; });
   const gunRead = await page.waitForFunction(() => window.__cs.captions().lines.some((l) => /gunfire/i.test(l)), null, { timeout: T(15000) }).then(() => true, () => false);
