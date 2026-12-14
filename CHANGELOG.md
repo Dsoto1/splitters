@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen runs a little lighter: a two-player match starts with the frame-rate governor a quarter on (it eases off within seconds on a machine with room), and each player's HUD no longer redraws health, ammo and its panels every frame when nothing changed.
 - The game has its own icon: the Tile Trigger "TT" mark in the browser tab, on the home screen and as the installed app's icon.
 - **Bots have more ways to play a fight (Deathmatch and Team Deathmatch):** a bot presses in on an enemy who is nearly down, busy healing or outnumbered; a careful bot waits on the corner where an enemy vanished instead of running after them; a lone flanker goes round the side. Bot thinking also costs less each tick.
 - **Capture the Flag: nobody spawns beside their own flag:** a team respawns at least 20 m from its own flag (if all its spawns are closer, at the farther ones), so a flag is guarded by its defenders rather than by a stream of fresh respawns; MapMaker warns about CTF spawns that close.
