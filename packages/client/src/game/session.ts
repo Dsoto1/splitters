@@ -179,7 +179,7 @@ import {
   DEFAULT_LOOK,
   raisableShield,
 } from '@tiletrigger/shared';
-import { LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
+import { type RoundWinWhy, LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
 import { targetReadout } from './targetReadout.ts';
 import { MapVoteHud } from './mapVoteHud.ts';
 import { myParty } from './party.ts';
@@ -566,6 +566,8 @@ export class GameSession {
   private scores: ScoreEntry[] = [];
   private serverStats: ServerStats | null = null;
   private winner: string | null = null;
+  /** What broke the tie, when a tie-break decided the match (round_end `why`). */
+  private winWhy: RoundWinWhy | null = null;
   /** Last known health fraction of every player and NPC, for the target bar. */
   private readonly hp = new Map<number, number>();
   private rules: MatchRules | null = null;
@@ -3629,6 +3631,7 @@ export class GameSession {
             this.hud.nextMap = ev.up ? nextMapLine(ev.up.map, ev.up.mode) : '';
             this.winner = ev.team !== undefined ? (this.hud.teamById(ev.team)?.name ?? null) : ev.winner === null ? null : this.hud.name(ev.winner);
             this.outcome = ev.outcome ?? null;
+            this.winWhy = ev.why ?? null;
             // Your career: this match, summed in (not while spectating; a match you were in under half a minute doesn't count).
             const summary = this.careerTally?.finish(ev, this.rules?.mode ?? 'core.deathmatch', this.hud.team(this.slot)?.id ?? null, performance.now(), this.map?.metadata.name ?? '');
             if (summary && !this.spectator) {
@@ -3655,6 +3658,7 @@ export class GameSession {
           } else if (ev.e === 'round_start') {
             this.careerTally?.reset(performance.now());
             this.outcome = null;
+            this.winWhy = null;
             this.hud.nextMap = '';
             // A new round: any vote is over (the match replayed).
             if (this.voteHud?.open) this.voteMessage(null);
@@ -4194,6 +4198,7 @@ export class GameSession {
       phase: () => this.phase,
       timeLeft: () => this.timeLeft,
       winner: () => this.winner,
+      winWhy: () => this.winWhy,
       rules: () => this.rules,
       scores: () => this.scores,
       allied: () => this.allied,
@@ -5398,7 +5403,7 @@ export class GameSession {
       this.hud.setStatusLines(this.classStatusLines());
       this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, this.streakLabel(), local.power);
       // A spectator isn't waiting to respawn: no "Respawning…".
-      this.hud.setStatus(this.phase, this.timeLeft, local.alive || this.spectator, this.winner, this.outcome);
+      this.hud.setStatus(this.phase, this.timeLeft, local.alive || this.spectator, this.winner, this.outcome, this.winWhy);
       this.rouletteHud?.frame(now);
       this.updateScenarioHud(local, now);
       this.coachFrame(local, now, dt, ride, !!ride && seatDef?.role === 'driver' && ride.def.kind === 'vehicle');

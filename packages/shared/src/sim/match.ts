@@ -46,6 +46,7 @@ import {
   STATUS_POISON,
   STATUS_SLOW,
   type GameEvent,
+  type RoundWinWhy,
   type MatchPhase,
   type NpcSnapshot,
   type PlayerSnapshot,
@@ -1265,7 +1266,7 @@ export class Match {
           killY: this.killY,
           combatants: () => this.combatants(),
           emit: (ev) => this.pendingEvents.push(ev),
-          endRound: (winner) => (winner === undefined ? this.endRound() : this.endRound(undefined, undefined, undefined, winner)),
+          endRound: (winner, why) => (winner === undefined ? this.endRound() : this.endRound(undefined, undefined, undefined, winner, why)),
           hurt: (c, amount, cause) => this.damage(c, amount, null, cause),
           respawn: (c) => {
             this.leaveMount(c, false);
@@ -5190,7 +5191,7 @@ export class Match {
         to.push(tuple(end.at));
         hits.push(end.victim?.slot ?? null);
         zones.push(end.zone);
-        if (end.victim && end.victim.armor > 0) armored = true;
+        if (end.victim && this.armouredFor(end.victim, shooter)) armored = true;
         ends.push(end);
       } else {
         // Still flying: clients draw it on from here; its landing comes as an `impact` event.
@@ -5239,7 +5240,7 @@ export class Match {
       this.pendingEvents.push({
         e: 'impact', s: b.owner, w: b.trig.id, from: tuple(b.origin), to: tuple(end.at), hit: end.victim?.slot ?? null,
         ...(end.zone ? { z: end.zone } : {}),
-        ...(end.victim && end.victim.armor > 0 ? { ar: 1 as const } : {}),
+        ...(end.victim && this.armouredFor(end.victim, owner) ? { ar: 1 as const } : {}),
         ...(b.marks.length ? { pn: b.marks } : {}),
         ...(end.gone ? { gone: 1 as const } : {}),
         ...(b.q !== undefined ? { q: b.q } : {}),
@@ -7476,6 +7477,14 @@ export class Match {
     return zone === 1 ? headMultiple(gp.head, this.combat.headshots) : zoneScale(gp, zone);
   }
 
+  /**
+   * A hit on `victim` meets armour (the shot's `ar`: the shooter's armour hit marker and clank): their armour pool, or
+   * the mode's (CTF: the flag carrier's armour against the enemy).
+   */
+  private armouredFor(victim: Combatant, attacker: Combatant | null): boolean {
+    return victim.armor > 0 || (!!this.mode?.damageTaken && this.mode.damageTaken(victim, attacker) < 1);
+  }
+
   /** Apply damage through armor and the attacker's damage boost. */
   private damage(victim: Combatant, amount: number, attacker: Combatant | null, weapon: string, head = false, shield = false, blast?: Vec3): void {
     if (!victim.alive || this.phase !== 'playing' || victim.invulnerable) return;
@@ -7505,6 +7514,9 @@ export class Match {
     // Character stats: the attacker's damage dealt (melee strength for a melee hit), the victim's armor.
     else if (attacker && attacker !== victim) amount *= isMeleeWeapon(weapon) ? attacker.stats.melee : attacker.stats.damage;
     if (victim.stats.armor > 0) amount *= 1 - victim.stats.armor;
+    // The mode's armour (CTF: the flag carrier's, FLAG_CARRIER_ARMOUR).
+    const modeArmour = this.mode?.damageTaken?.(victim, attacker) ?? 1;
+    amount *= modeArmour;
     // A hit that met the face of the shield on their off arm (in hand, or beside a blade: sim/offhand.ts, a hit shape of
     // its own, sim/hitbox.ts) loses the shield's block share. Blasts and what got round it don't.
     // What it stopped comes off the shield (a blast's share `guard.blast` times over), and it may break.
@@ -7527,7 +7539,7 @@ export class Match {
     }
     // A heavy hit (content/match-play.json heavyHit): the big-hit effect on them, the screen edge if it's you.
     if (attacker && attacker !== victim && hit >= MATCH_PLAY.heavyHit) this.pendingEvents.push({ e: 'hurt', a: 'big', s: victim.slot, k: attacker.slot, n: Math.round(hit), p: [round2(victim.move.pos.x), round2(victim.move.pos.y + 1.1 * victim.size), round2(victim.move.pos.z)] });
-    const armoured = dmg < hit;
+    const armoured = dmg < hit || modeArmour < 1;
     // Vampire: a share of what the hit took off them (never more than they had) comes back to the attacker.
     if (attacker && attacker !== victim && attacker.alive && attacker.power.vampire > 0 && this.hostile(attacker, victim)) {
       const took = Math.min(hit, Math.max(0, victim.health) + (hit - dmg));
@@ -8320,7 +8332,7 @@ export class Match {
   /** The map a "Next map" logic action sent everyone on to (a suite map ID; hosts check it), once the round has ended. */
   nextMap: string | null = null;
 
-  private endRound(forced?: number | null, outcome?: 'victory' | 'defeat', next?: string, winTeam?: string | null): void {
+  private endRound(forced?: number | null, outcome?: 'victory' | 'defeat', next?: string, winTeam?: string | null, why?: RoundWinWhy): void {
     if (this.phase !== 'playing') return;
     if (next) this.nextMap = next;
     const ranked = this.combatants().sort((a, b) => b.kills - a.kills);
@@ -8346,7 +8358,8 @@ export class Match {
       // team wins; a mode can name the team: Breakthrough's attack, or the better of its two rounds).
       const scores = [...this.teamScores()].sort((x, y) => y[1] - x[1]);
       const team = winTeam !== undefined ? winTeam : named && !named.npc ? named.faction : scores.length > 1 && scores[0]![1] === scores[1]![1] ? null : (scores[0]?.[0] ?? null);
-      this.pendingEvents.push({ e: 'round_end', winner: null, team });
+      // (A tie-break decided it: CTF after overtime, on flag time or kills.)
+      this.pendingEvents.push({ e: 'round_end', winner: null, team, ...(why && team ? { why } : {}) });
       return;
     }
     this.pendingEvents.push(outcome ? { e: 'round_end', winner: null, outcome, ...(next ? { next } : {}) } : { e: 'round_end', winner: top && !tied ? top.slot : null });
@@ -8507,7 +8520,7 @@ export class Match {
    * go: no start gate, countdown or round_start. Objective modes get their team scores back. A checkpoint
    * from before the round began just starts as a new match does.
    */
-  resume(phase: MatchPhase, timeLeft: number, teams?: readonly [string, number][]): void {
+  resume(phase: MatchPhase, timeLeft: number, teams?: readonly [string, number][], carry?: readonly [string, number][]): void {
     if (phase === 'playing') {
       this.phase = 'playing';
       for (const c of this.combatants()) c.spawnedAt = this.tick;
@@ -8519,6 +8532,7 @@ export class Match {
       this.phaseEndTick = this.tick + Math.max(1, timeLeft) * TICK_RATE;
     }
     if (teams?.length) this.mode?.restoreScores?.(new Map(teams));
+    if (carry?.length) this.mode?.restoreCarryTimes?.(carry);
   }
 
   /** What `c` would carry into the next map of a chain. */

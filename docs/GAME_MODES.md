@@ -180,12 +180,27 @@ the old host's rotation and vote setting (the successor's own apply from the nex
 - **Overtime** (owner, 2026-12-13): when the clock runs out with the captures
   level, the match plays on and the **next capture wins**. Overtime lasts a
   fifth of the match's time, 2 to 3 minutes (`ctfOvertimeSeconds`), and the
-  match clock counts it down; if nobody captures, the side whose flag spent
-  less of the match away from its base wins (a draw only if both were away
-  exactly as long, as when neither flag ever left). The HUD says "Overtime!
-  The next capture wins" (a `msg` event, with the message sound), and how
-  overtime ended when it runs out. A mode tells the match through
-  `ModeLogic.overtime`.
+  match clock counts it down. A mode tells the match through
+  `ModeLogic.overtime`. The HUD says "Overtime! The next capture wins" (a
+  `msg` event, with the message sound), and how overtime ended when it runs
+  out.
+- **The tie-break** (owner, 2026-12-13): if nobody captures in overtime, the
+  side whose players carried the enemy flag longest over the match wins
+  (`CtfMode.carryTicks`, counted every tick a living carrier holds it; a flag
+  lying out counts for nobody), then the side with more kills; a draw only if
+  captures, flag time and kills are all level (`ctfTieBreak`). The message
+  says which and the numbers ("Overtime over: Red win on flag time (83 s to
+  58 s)"), and `round_end` carries `why` (`flag` or `kills`), so the result
+  banner reads "Red wins the round on flag time" / "on kills". A host handoff
+  keeps the carry times (the checkpoint's `carry`). (Before this, the side
+  whose flag was away less won; that rule is gone.)
+- **The carrier's armour** (owner, 2026-12-13): while carrying, the carrier
+  takes `FLAG_CARRIER_ARMOUR` (50 %) less of the damage others
+  deal them (`ModeLogic.damageTaken`, applied after the armour stat and before
+  the armour pool); their own blasts, falls and hazards aren't cut. Shooters
+  see it as armour hits (the existing armour hit marker and clank, as on an
+  armoured player). Chosen by bot matches: docs/bots/2026-12-13-mode-fixes6-ctf.md.
+  Fort Wars' flag phase doesn't have it.
 - Events: `flag` with `a` = `take` / `drop` / `return` / `capture`. The HUD
   shows each flag as home, taken (blinking, with the carrier's name) or
   dropped (with its return countdown). Markers point to the enemy flag, to your

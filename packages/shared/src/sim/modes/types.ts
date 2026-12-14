@@ -3,7 +3,7 @@ import type { SideBrief } from '../../bots/teamBrain.ts';
 import type { WorldBox } from '../../map/geometry.ts';
 import type { Faction, MapDocument } from '../../map/schema.ts';
 import type { Vec3 } from '../../math.ts';
-import type { GameEvent, ModeSnapshot } from '../../protocol.ts';
+import type { GameEvent, ModeSnapshot, RoundWinWhy } from '../../protocol.ts';
 import type { Combatant } from '../match.ts';
 import type { PlayerInput } from '../movement.ts';
 import type { PhysicsWorld } from '../physics.ts';
@@ -25,8 +25,8 @@ export interface ModeHost {
   readonly killY: number;
   combatants(): Combatant[];
   emit(ev: GameEvent): void;
-  /** End the round now: the top team score wins, or `winner` (a team ID; null: a draw) when given. */
-  endRound(winner?: string | null): void;
+  /** End the round now: the top team score wins, or `winner` (a team ID; null: a draw) when given; `why`: a tie-break decided it. */
+  endRound(winner?: string | null, why?: RoundWinWhy): void;
   /** Hurt a player for the mode (Breakthrough: a defender left behind the line), with no attacker; `cause` names it in the kill feed. */
   hurt?(c: Combatant, amount: number, cause: string): void;
   /** Put a player back at a spawn point, alive and freshly equipped (out of any seat). */
@@ -163,4 +163,10 @@ export interface ModeLogic {
    * overtime, and the mode ends it itself (CTF: the next capture wins); false or absent, the round ends now.
    */
   overtime?(): boolean;
+  /** A multiple on the damage this player takes (after their own armour stat; CTF: the flag carrier's armour). Absent: 1. */
+  damageTaken?(victim: Combatant, attacker: Combatant | null): number;
+  /** Host handoff (CTF): each team's seconds carrying the enemy flag, the tie-break after overtime. */
+  carryTimes?(): [string, number][];
+  /** Host handoff (CTF): the carry times a checkpoint carried. */
+  restoreCarryTimes?(times: readonly (readonly [string, number])[]): void;
 }
