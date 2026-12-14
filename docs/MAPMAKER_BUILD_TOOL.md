@@ -460,10 +460,9 @@ and where it steps off, every side open (no walls or ceiling unless the map make
 above, joined to any building it touches. So the landing takes the bay or two past the tile's cells: with a tile or
 building in the way there the preset is refused, with the reason. A two-bay-wide stair on open ground now gets both
 bays it steps off into (it had one). Convert to parts takes a placed Stairs, Spiral Stair, Long Ramp, Open Stairs or
-plain **Stairwell** (a U stair, in and out on the same side). The Stairwell itself stays in the Tiles tab for now: its
-inspector is the way to Open under and Below ground. Still tiles, shapes the Stair part doesn't have yet (step 2):
-Stairwell (open under), Basement Stairwell, Grand Flight, Watchtower, Fire Escape, Scaffold Bay, Seating Tier and its
-Vomitorium, Pit, Drop Shaft. Old maps keep their tiles.
+plain **Stairwell** (a U stair, in and out on the same side). Still tiles, shapes the Stair part doesn't have yet
+(step 2): Grand Flight, Watchtower, Fire Escape, Scaffold Bay, Seating Tier and its Vomitorium, Pit, Drop Shaft. Old
+maps keep their tiles.
 
 **The Stairwell and its options (phase 4, step 2, first part).** The **Stairwell** is a preset too (a U stair turning
 left), out of the Tiles tab. Its two options were tiles of their own, reached from the tile's inspector; as parts they
