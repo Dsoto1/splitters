@@ -247,7 +247,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/(chatBox|chatMute)\.ts$/, ['chat', 'chathost'], ['client']],
   [/^packages\/client\/src\/game\/deathRecap\.(ts|css)$/, ['pingrecap'], ['client']],
   [/^packages\/client\/src\/game\/matchPreload\.ts$/, ['oneplay'], ['client']],
-  [/^packages\/client\/src\/(seatPad\.ts$|game\/(seatPlayer|seat|couch|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', 'splitscreen9', 'splitscreen10', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline'], ['client']],
+  [/^packages\/client\/src\/(seatPad\.ts$|couchSeats\.ts$|frontend\/couchScreen\.ts$|game\/(seatPlayer|seat|couch|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', 'splitscreen9', 'splitscreen10', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline', 'mobile'], ['client']],
   [/^packages\/client\/src\/firstLaunch\.ts$/, ['firstlaunch'], ['client']],
   [/^packages\/client\/src\/game\/rangePicker\.(ts|css)$/, ['armory', 'testrange', 'practicerange'], ['client']],
   // (`splitscreen8`: a shared screen's ears, audio/ears.ts: a sound is heard by the nearest local player.)

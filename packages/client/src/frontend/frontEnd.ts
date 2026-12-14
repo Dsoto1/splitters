@@ -159,7 +159,7 @@ import { communityMapRow, communityPanel, reportButton } from './communityUi.ts'
 import type { AudioSystem } from '../audio/audio.ts';
 import { mapThumbs, thumbPair, type MapThumbs } from './mapThumbs.ts';
 import type { MapMeta } from '../mapIndex.ts';
-import { couchSeats, setCouchLineup, setCouchSeats } from '../couchSeats.ts';
+import { couchLineup, couchSeats, setCouchLineup, setCouchSeats } from '../couchSeats.ts';
 import { couchPage, type CouchPage } from './couchScreen.ts';
 import { seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, segmented, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, teamEditor, weaponSetSelect, type ChoiceOption } from './setupControls.ts';
@@ -1469,7 +1469,9 @@ export class FrontEnd {
   private openSplit(): void {
     if (!splitScreenHere()) return void this.go('play');
     // Player 1's controller: the one they came in on (the menu's), else they are on the keyboard and mouse.
-    this.couchP1Pad = hintMode() === 'pad' ? (seatPad()?.index ?? null) : null;
+    // (Not a controller the screen's last match gave another player: they pressed on it last.)
+    const pad = hintMode() === 'pad' ? (seatPad()?.index ?? null) : null;
+    this.couchP1Pad = pad !== null && couchLineup()?.some((s, i) => i > 0 && s.pad === pad) ? null : pad;
     this.go('couch');
   }
 

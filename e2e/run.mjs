@@ -10522,31 +10522,28 @@ async function spectateChecks(browser) {
 
 /**
  * Split screen on a phone (owner, 2026-12-11; docs/SPLIT_SCREEN.md): it's for a TV or computer with controllers, so a
- * phone without a controller has no Split screen on the menu and no Players tab in Match setup; a controller that
- * connects while Match setup is open brings the tab, and its going takes it away again. Back on the menu after.
+ * phone without a controller has no Split screen on the menu; a controller that connects brings it, and its going
+ * takes it away again. (Match setup has no Players tab any more: the couch screen took it, owner 2026-12-14.)
  */
 async function mobileSplitScreen(page) {
-  const shown = () => page.evaluate(() => ({ nav: document.getElementById('nav-split')?.hidden === false, tab: !!document.getElementById('setup-tab-players') }));
-  check(!(await shown()).nav, 'a phone without a controller has no Split screen on the main menu');
-  await page.tap('#nav-play');
-  await page.waitForSelector('#setup-tab-match', { state: 'attached', timeout: T(30000) });
-  check(!(await shown()).tab, "a phone without a controller has no Players tab in Match setup");
+  const shown = () => page.evaluate(() => document.getElementById('nav-split')?.hidden === false);
+  check(!(await shown()), 'a phone without a controller has no Split screen on the main menu');
   await page.evaluate(() => {
     const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
     window.__splitPad = pad;
     navigator.getGamepads = () => [pad, null, null, null];
     dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: pad }));
   });
-  const came = await page.waitForSelector('#setup-tab-players', { state: 'attached', timeout: T(5000) }).then(() => true, () => false);
-  check(came, 'a controller connecting while Match setup is open brings its Players tab');
+  const came = await page.waitForFunction(() => document.getElementById('nav-split')?.hidden === false, null, { timeout: T(5000) }).then(() => true, () => false);
+  check(came, 'a controller connecting on a phone brings Split screen to the main menu');
   await page.evaluate(() => {
     // (The event carries the pad, as a browser's does: Babylon's gamepad manager reads it.)
     const pad = Object.assign(window.__splitPad, { connected: false });
     navigator.getGamepads = () => [null, null, null, null];
     dispatchEvent(Object.assign(new Event('gamepaddisconnected'), { gamepad: pad }));
   });
-  const went = await page.waitForSelector('#setup-tab-players', { state: 'detached', timeout: T(5000) }).then(() => true, () => false);
-  check(went, "the controller gone, the Players tab goes too");
+  const went = await page.waitForFunction(() => document.getElementById('nav-split')?.hidden === true, null, { timeout: T(5000) }).then(() => true, () => false);
+  check(went, 'the controller gone, Split screen goes too');
   await page.goto(CLIENT);
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
 }
@@ -21200,17 +21197,27 @@ async function splitscreen2Flow(browser) {
     check(warned && low[0] === 0 && low[1] > 0.1 && numbered.length > 0 && numbered.every((n) => n.inside && Number(n.text) > 0) && other.length === 0 && errs.length === 0, `the second player's low-health warning and damage numbers show in their view only (${JSON.stringify({ warned, low, numbered, other, errs })})`);
     await context.close();
   }
-  // The main menu's Split screen entry: Match setup for two players, on who plays with what.
+  // The main menu's Split screen entry: the couch screen (four cards, the last two waiting for later), Player 2 joins
+  // on their controller and picks a character, Continue opens the Play picker, and Match setup says who plays.
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const page = await context.newPage();
     livePages.add(page);
+    await page.addInitScript(() => {
+      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      navigator.getGamepads = () => [pad, null, null, null];
+    });
     await page.goto(`${CLIENT}/?test=1`);
     await page.waitForSelector('#nav-split', { timeout: T(60000) });
-    await page.click('#nav-split');
-    await page.waitForSelector('#setup-players-sum', { state: 'visible', timeout: T(20000) }).catch(() => {});
-    const menu = await page.evaluate(() => ({ tab: document.querySelector('.setup-tab.on')?.id ?? null, sum: document.getElementById('setup-players-sum')?.textContent ?? '', seats: document.querySelectorAll('#setup-couch-seats .couch-seat').length }));
-    check(menu.tab === 'setup-tab-players' && /^2 players/.test(menu.sum) && menu.seats === 2, `the menu's Split screen opens Match setup with two players, on the Players tab (${JSON.stringify(menu)})`);
+    const cards = async () => page.evaluate(() => [...document.querySelectorAll('#couch-grid .couch-card')].map((c) => ({ id: c.id, cls: c.className, look: c.querySelector('.couch-look')?.textContent?.trim() ?? '' })));
+    let before = [];
+    const joined = await couchJoin(page, { rb: true, pics: pics ? `${pics}/splitscreen-couch.png` : null, opened: async () => (before = await cards()) });
+    const after = await page.evaluate(() => ({ picker: !!document.getElementById('quick-play') }));
+    await page.click('#qp-pick');
+    await page.waitForSelector('#setup-couch-line', { state: 'visible', timeout: T(20000) }).catch(() => {});
+    const setup = await page.evaluate(() => ({ line: document.getElementById('setup-couch-line')?.textContent ?? '', tab: !!document.getElementById('setup-tab-players') }));
+    check(before.length === 4 && before[0].cls.includes('seated') && before[1].cls.includes('open') && before.slice(2).every((c) => c.cls.includes('later')), `the menu's Split screen opens the couch screen: Player 1 seated, Player 2's card open, cards 3 and 4 greyed for later (${JSON.stringify(before)})`);
+    check(joined && after.picker && /^2 players on this screen/.test(setup.line) && !setup.tab, `Player 2 joins with A on their controller, Continue opens the Play picker, and Match setup says "2 players on this screen" with no Players tab (${JSON.stringify({ joined, after, setup })})`);
     await context.close();
   }
   // One seat: the page as it always was.
@@ -21224,6 +21231,32 @@ async function splitscreen2Flow(browser) {
     check(one.huds === 1 && !one.inset && !one.couch && one.views === 1, `with one player nothing is split (${JSON.stringify(one)})`);
     await context.close();
   }
+}
+
+/**
+ * The couch screen (docs/SPLIT_SCREEN.md section 3), from the main menu's Split screen: Player 2 presses A on their
+ * controller (`pad`: the page's fake one, index 0) and sits in the second card; Continue opens the Play picker, and
+ * Pick map and rules… opens Match setup for the two of them. `rb`: Player 2 steps their character on once.
+ */
+async function couchJoin(page, { rb = false, pics: shots = null, opened = null } = {}) {
+  await page.click('#nav-split');
+  await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
+  await opened?.();
+  // (The screen notes what each controller holds on its first frame; a press counts after that.)
+  const frames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+  const press = async (b) => {
+    await frames();
+    await page.evaluate((b) => (navigator.getGamepads()[0].buttons[b].pressed = true), b);
+    await frames();
+    await page.evaluate((b) => (navigator.getGamepads()[0].buttons[b].pressed = false), b);
+  };
+  await press(0);
+  const seated = await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).then(() => true, () => false);
+  if (rb) await press(5);
+  if (shots) await page.screenshot({ path: shots });
+  await page.click('#couch-go');
+  await page.waitForSelector('#qp-pick', { timeout: T(10000) });
+  return seated;
 }
 
 /** Split screen, the third part (one match): the second player's chat log, whole map, kill cam and free camera. */
@@ -21472,7 +21505,8 @@ async function splitscreen4Flow(browser) {
       localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 14, skill: 'easy', scoreLimit: 0, minutes: 20, scoreAuto: false, timeAuto: false, teams: [8, 8], fireteams: true, squadSize: 4 }));
     });
     await page.goto(`${CLIENT}/?test=1&god=1&name=Tester`);
-    await page.click('#nav-split');
+    await couchJoin(page);
+    await page.click('#qp-pick');
     await page.waitForSelector('#arcade-start', { timeout: T(30000) });
     await page.click('#arcade-start');
     const up = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.seat.local?.alive && document.querySelectorAll('#hud > #squad-hud:not([hidden])').length === 2, null, { timeout: T(180000) }).then(() => true, () => false);

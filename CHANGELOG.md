@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Split screen has its own screen:** the menu's Split screen shows four player cards; Player 2 presses A on their controller to join and picks a character from what Player 1 has unlocked, then Continue opens the Play picker. Match setup's Players tab is gone.
 - **Split screen: each player's eyes adjust to their own view:** a dark room opens up for the player in it, whatever the other player is looking at.
 - **Split screen: Player 2's own stick settings:** look speed, aim speed, dead zone and invert look, set from Player 2's own pause menu and kept for next time.
 - **The SMGs reach 25 m:** the Submachine Gun, APC9, P90, Scorpion EVO and Woodland SMG spray tighter when the trigger stays down, so a kill at 25 m takes the Submachine Gun about 18 rounds and 1.2 s instead of the whole magazine; up close nothing changes, and from 25 m out the Assault Rifle is still far quicker.
