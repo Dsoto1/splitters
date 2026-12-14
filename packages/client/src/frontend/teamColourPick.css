@@ -15,7 +15,7 @@
 .colour-pick .cp-row .stepper button { padding: 1px 7px; }
 .cp-row .stepper b { display: inline-block; min-width: 38px; text-align: center; font: 600 13px var(--font-body); }
 .cp-hex { width: 84px; padding: 2px 5px; font: 500 13px var(--font-mono, monospace); }
-.colour-pick .swatch-grid { position: static; display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 0; background: none; border: 0; box-shadow: none; }
+.colour-pick .swatch-grid { position: static; display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; padding: 0; background: none; border: 0; box-shadow: none; }
 .colour-pick .swatch-grid .swatch { width: 100%; }
 .cp-warn, .team-clash { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .team-nudge { flex: none; padding: 3px 10px; font: 700 12px var(--font-display); letter-spacing: 0.04em; color: #1a1400; background: var(--warning); border: 0; border-radius: 3px; }
@@ -23,7 +23,7 @@
 .swatches summary.warn { box-shadow: 0 0 0 2px var(--slate), 0 0 0 4px var(--warning); }
 html.touch .colour-pick { width: 360px; }
 html.touch .cp-row .stepper button { min-width: 34px; min-height: 32px; }
-html.touch .colour-pick .swatch-grid .swatch { height: 28px; }
+html.touch .colour-pick .swatch-grid .swatch { height: 26px; }
 html.touch .team-nudge, html.touch .cp-done { min-height: 36px; }
 /* A low window (a phone sideways): the picker in three columns, short enough for the sheet (Start stays in view). */
 @media (max-height: 600px) {
@@ -31,11 +31,11 @@ html.touch .team-nudge, html.touch .cp-done { min-height: 36px; }
   .colour-pick .cp-main { display: contents; }
   .colour-pick .cp-wheel { grid-row: 1 / 4; grid-column: 1; align-self: center; }
   .colour-pick .cp-side { grid-row: 1 / 4; grid-column: 2; }
-  .colour-pick .swatch-grid { grid-column: 3; grid-template-columns: repeat(4, 1fr); }
+  .colour-pick .swatch-grid { grid-column: 3; grid-template-columns: repeat(7, 1fr); gap: 3px; }
   .colour-pick .cp-warn { grid-column: 3; flex-wrap: wrap; }
   .colour-pick .cp-done { grid-column: 3; align-self: end; justify-self: end; }
   .colour-pick .cp-wheel { width: 104px; height: 104px; }
   html.touch .cp-row .stepper button { min-height: 30px; min-width: 32px; }
-  html.touch .colour-pick .swatch-grid .swatch { height: 24px; }
+  .colour-pick .swatch-grid .swatch, html.touch .colour-pick .swatch-grid .swatch { height: 20px; }
   html.touch .team-nudge, html.touch .cp-done { min-height: 30px; }
 }

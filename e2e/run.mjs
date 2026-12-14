@@ -13933,7 +13933,7 @@ async function teamColourWheelFlow(browser) {
       const top = document.elementFromPoint(d.left + d.width / 2, d.top + d.height / 2);
       return { onScreen: r.left >= panel.left - 1 && r.right <= panel.right + 1 && top?.id === 'arcade-colour-1-done', sideways: document.documentElement.scrollWidth > innerWidth, presets: document.querySelectorAll('#arcade-colour-1-pick .swatch').length, wheel: !!document.getElementById('arcade-colour-1-wheel') };
     });
-    check(opened.onScreen && !opened.sideways && opened.presets === 8 && opened.wheel, `${name}: a team's swatch opens its picker, on screen: the palette and a free wheel (${JSON.stringify(opened)})`);
+    check(opened.onScreen && !opened.sideways && opened.presets === 20 && opened.wheel, `${name}: a team's swatch opens its picker, on screen: the owner's twenty quick colours and a free wheel (${JSON.stringify(opened)})`);
     await shot('wheel');
     // Onto the other team's colour: the spot on the wheel where Embers' hue and saturation sit (at Tide's lightness).
     const spot = await page.evaluate(() => {

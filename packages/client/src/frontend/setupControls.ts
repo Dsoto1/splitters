@@ -1,6 +1,6 @@
 import { DAY_CYCLE_LENGTHS, POWERUP_RULES, WEATHER_CHOICES, WEATHER_PRESETS, isWeatherChoice, BOT_TYPES, botTypesOf, castOfTypes, foldBotCast, DEFAULT_TEAMS, MAX_PLAYER_SLOTS, MAX_TEAMS, MAX_TEAM_SIZE, botCastLabel, changeTeamCount, evenTeams, getWeaponSet, isWeaponSetId, peopleAndBots, setTeamSize, weaponSetList, type FitItem, type FitTopic, type GameMode, type MatchLimits, type PlayerCap, type SetupFit, type SizePreset, type TeamChange } from '@tiletrigger/shared';
 
-import { colourClash, colourClashes, cleanHex, hexToHsl, hslToHex, nudgeColour, savedVision, viewWords, wheelBackground, wheelPoint, wheelSpot, type Clash, type Vision } from './teamColourPick.ts';
+import { colourClash, colourClashes, cleanHex, hexToHsl, hslToHex, nudgeColour, savedVision, viewWords, TEAM_WHEEL_PRESETS, wheelBackground, wheelPoint, wheelSpot, type Clash, type Vision } from './teamColourPick.ts';
 import './teamColourPick.css';
 
 /**
@@ -624,7 +624,7 @@ const lastEdited = new Map<string, number>();
 
 /**
  * A team's colour (owner, 2026-12-14: "a free wheel with a warning and a nudge"): its swatch opens the picker: the
- * palette's colours in one click, a free wheel (hue round it, more colour out from the middle; drag on it with a mouse
+ * owner's twenty reference colours in one click, a free wheel (hue round it, more colour out from the middle; drag on it with a mouse
  * or a finger), Hue, Light and Colour steppers (a controller's left and right; a keyboard's buttons), the hex. A colour
  * too close to another team's (teamColourPick.ts, as the Colour vision setting sees it too) says so, with a Nudge
  * that moves it the least way to one every team can tell apart. IDs: `${id}-colour-${team}` the swatch, then
@@ -651,9 +651,9 @@ function colourPicker(o: TeamEditorOptions, i: number, color: string, vision: Vi
   const pick = el('div', { class: 'colour-pick', id: `${id}-pick` });
   // Its controls are made when it opens (a shut picker has none: eight teams' worth stay out of the panel).
   const fill = () => {
-    // The palette: a colour in one click (and the picker closes, as it always did).
-    const pal = el('div', { class: 'swatch-grid' }, ...TEAM_PALETTE.map((c) => {
-      const b = el('button', { type: 'button', class: `swatch${c === color ? ' on' : ''}`, title: c });
+    // The quick colours (the owner's team reference): one in one click (and the picker closes, as the palette did).
+    const pal = el('div', { class: 'swatch-grid' }, ...TEAM_WHEEL_PRESETS.map(({ name, color: c }) => {
+      const b = el('button', { type: 'button', class: `swatch${c === color.toLowerCase() ? ' on' : ''}`, title: `${name} ${c}` });
       b.style.background = c;
       b.dataset.color = c;
       b.addEventListener('click', () => set(i, c, [id], false));

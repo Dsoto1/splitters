@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_TEAMS } from '@tiletrigger/shared';
 import { seenDelta } from '../src/game/colourSim.ts';
 import { TEAM_SAFE_COLOURS } from '../src/game/teamColours.ts';
-import { CLOSE_NORMAL, CLOSE_SIMULATED, cleanHex, colourClash, colourClashes, hexToHsl, hslToHex, nudgeColour, oklab, oklchRgb, visionViews, wheelPoint, wheelSpot, type Vision } from '../src/frontend/teamColourPick.ts';
+import { CLOSE_NORMAL, CLOSE_SIMULATED, cleanHex, colourClash, colourClashes, TEAM_WHEEL_PRESETS, hexToHsl, hslToHex, nudgeColour, oklab, oklchRgb, visionViews, wheelPoint, wheelSpot, type Vision } from '../src/frontend/teamColourPick.ts';
 import { hexRgb } from '../src/game/colourSim.ts';
 
 const DEFAULTS = DEFAULT_TEAMS.map((t) => t.color);
@@ -12,9 +12,18 @@ const clear = (colors: readonly string[], i: number, v: Vision) =>
   visionViews(v).every((view) => colors.every((c, j) => j === i || seenDelta(colors[i]!, c, view) >= (view ? CLOSE_SIMULATED : CLOSE_NORMAL)));
 
 describe('team colours from a wheel: the closeness check (owner, 2026-12-14)', () => {
-  it('the palette reads apart with normal vision: no warning for the default teams', () => {
-    expect(colourClashes(DEFAULTS, 'default')).toEqual([]);
-    for (let i = 0; i < DEFAULTS.length; i++) expect(colourClash(DEFAULTS, i)).toBeNull();
+  it('the default teams read apart with normal vision: no warning up to six teams; Embers and Crimson (7th) are the one close pair', () => {
+    expect(colourClashes(DEFAULTS.slice(0, 6), 'default')).toEqual([]);
+    expect(colourClashes(DEFAULTS, 'default').map((c) => `${c.team}-${c.other}`)).toEqual(['0-6']);
+  });
+
+  it("flags the close pairs of the owner's team reference (2026-12-14), and not its far ones", () => {
+    const c = Object.fromEntries(TEAM_WHEEL_PRESETS.map((p) => [p.name, p.color]));
+    expect(TEAM_WHEEL_PRESETS).toHaveLength(20);
+    const close = [['Tide', 'Echo'], ['Tide', 'Stratus'], ['Echo', 'Surge'], ['Ember', 'Cinder'], ['Ember', 'Flint'], ['Ember', 'Talon'], ['Cinder', 'Flint'], ['Cinder', 'Talon'], ['Flint', 'Talon'], ['Rift', 'Phantom'], ['Rift', 'Havoc'], ['Apex', 'Volt'], ['Apex', 'Reign'], ['Volt', 'Reign']];
+    for (const [a, b] of close) expect(colourClash([c[a]!, c[b]!], 1), `${a} / ${b}`).not.toBeNull();
+    // Each of the owner's groups is one chain of close pairs: a Random pick kept clear of these keeps the group apart.
+    for (const [a, b] of [['Tide', 'Surge'], ['Surge', 'Stratus'], ['Phantom', 'Havoc'], ['Ember', 'Viper'], ['Volt', 'Rook']]) expect(colourClash([c[a]!, c[b]!], 1), `${a} / ${b}`).toBeNull();
   });
 
   it("each setting's safe pair clears the simulated bar (the bar is set from them)", () => {
@@ -57,13 +66,13 @@ describe('the nudge', () => {
     expect(clear([colors[0]!, out], 1, 'default')).toBe(true);
     // Not far: just past the bar, not to the far side of the wheel.
     expect(seenDelta(out, colors[0]!, null)).toBeLessThan(CLOSE_NORMAL + 8);
-    expect(nudgeColour(DEFAULTS, 3)).toBe(DEFAULTS[3]);
+    expect(nudgeColour(DEFAULTS.slice(0, 6), 3)).toBe(DEFAULTS[3]);
   });
 
   it('clears every other team with eight teams, under each setting', () => {
     for (const v of ['default', 'redgreen', 'tritan'] as const) {
       // Seven far-apart colours (the setting's own safe ones where it has them) and an eighth on top of the second.
-      const base = v === 'default' ? DEFAULTS.slice(0, 7) : TEAM_SAFE_COLOURS[v].slice(0, 7);
+      const base = v === 'default' ? DEFAULTS.slice(1, 8) : TEAM_SAFE_COLOURS[v].slice(0, 7);
       const colors = [...base, base[1]!];
       expect(colourClash(colors, 7, v)).not.toBeNull();
       const out = nudgeColour(colors, 7, v);
