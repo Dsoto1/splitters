@@ -48,6 +48,27 @@ export function splitReachOn(): boolean {
   return perfOn('splitreach');
 }
 
+/**
+ * Low graphics (docs/perf/2026-12-13-split-baseline.md, "The second pass", section 5): props' levels and plants' range
+ * at the split screen's share (SPLIT_REACH) on Low with one view too, since Low otherwise draws the level's props and
+ * plants as far as High. Opt-in for now (`?lowreach=1`) while the lead and the owner look at its pictures.
+ */
+export function lowReachOn(): boolean {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('lowreach') === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The share of their distances props and plants keep for `views` views at graphics `quality`: SPLIT_REACH when split
+ * (splitreach) or on Low (lowreach), else 1. The two don't stack: a split screen on Low draws as either alone.
+ */
+export function viewReach(views: number, quality: string, split = splitReachOn(), low = lowReachOn()): number {
+  return (views > 1 && split) || (quality === 'low' && low) ? SPLIT_REACH : 1;
+}
+
 /** The share of their distances props keep their detail to now: 1, or SPLIT_REACH while split (setPropLodReach). */
 let reach = 1;
 

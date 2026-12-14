@@ -104,3 +104,21 @@ describe('props in a split screen keep their detail to SPLIT_REACH of the distan
     }
   });
 });
+
+describe('Low keeps props and plants to SPLIT_REACH of the distance with one view too (opt-in, ?lowreach=1)', () => {
+  it('reaches SPLIT_REACH when split or on Low with the switch, never less', async () => {
+    const { SPLIT_REACH, lowReachOn, viewReach } = await import('../src/game/propLod.ts');
+    // Off unless asked for (`?lowreach=1`).
+    expect(lowReachOn()).toBe(false);
+    // One view: as ever on every level unless Low has the switch.
+    expect(viewReach(1, 'low', true, false)).toBe(1);
+    expect(viewReach(1, 'medium', true, true)).toBe(1);
+    expect(viewReach(1, 'high', true, true)).toBe(1);
+    expect(viewReach(1, 'low', true, true)).toBe(SPLIT_REACH);
+    // Split: the split reach, with or without Low's; the two don't stack.
+    expect(viewReach(2, 'medium', true, false)).toBe(SPLIT_REACH);
+    expect(viewReach(2, 'low', true, true)).toBe(SPLIT_REACH);
+    expect(viewReach(2, 'low', false, true)).toBe(SPLIT_REACH);
+    expect(viewReach(2, 'medium', false, true)).toBe(1);
+  });
+});
