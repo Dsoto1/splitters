@@ -298,3 +298,41 @@ quality question, not a performance one.
 uploads the light buffer once per camera, which the seat benchmark will measure once it lands. If it is built later,
 files: `game/atmosphere.ts` (the box per seat, the shadow matrix per camera), `game/shadowCasters.ts` (casters per
 region); risk: shadow seams and swimming at a region's edge, every flicker flow; switch: `?perfoff=viewshadow`.
+
+## Characters with two views: measured (2026-12-14, `wip/perf-bodies`, measurement only)
+
+`client-perf.mjs PERF_BODIES=1`, two seats, Medium; per camera, averaged over 10 frames.
+
+**What a body costs.** Each body's skinned parts are already merged into one draw per material
+(`content/mergeParts.ts mergeSkinnedParts`): 1.1–1.9 draws a body in the main pass, at every distance. Its
+low-detail copy works: Babylon picks `<look>_lod` past 18 m (12.6 m in a crowd; asked directly with `getLOD` for
+bodies 46–104 m off). (The census's "low-detail share" read 0 %: Babylon lists the full mesh as active while it draws
+its low-detail copy, so that column is dropped.) Held guns in others' hands: 0.2–2.1 draws a frame.
+
+**What is wasted: bodies drawn in a view that can't see them.** A body's meshes skip Babylon's own frustum test
+(`alwaysSelectAsActiveMesh`, `characters.ts`; skinned bounds go stale as a body animates). Out of view, the game
+hides a body only in a crowd (more than 16 players) and only when it is outside *every* seat's view
+(`view.ts`, `inAnyView`). So with two seats, each camera draws the bodies the other seat sees; with 16 or fewer
+players, every body in every camera:
+
+| Run | Bodies drawn a camera | Drawn though outside that camera's view (draws) |
+|---|---|---|
+| Maple Court, fight, 16 players | ~16 / ~15 | 9.5 / 11.2 |
+| Maple Court, 137 m apart, 16 players | ~13 / ~13 | 10.6 / 8.9 |
+| Maple Court, fight, 32 players (crowd rule on) | ~18 / ~18 | 6.3 / 11.1 |
+| St. Jasper's, fight, 32 players (crowd rule on) | ~18 / ~18 | 6.0 / 14.9 |
+
+So **a third to four fifths of the body draws in a split view are of bodies that view can't see**, each a full
+skinned draw (vertex skinning on the graphics card, two passes where they cast). One view gains too with 16 or fewer
+players (bodies behind the player).
+
+**Options checked:** the low-detail switch already works; merging a body's parts is done; instancing skinned bodies
+needs baked animation (QUEUE Features, "Far characters cheaper", L). **Recommendation: let each camera cull bodies
+itself.** Give each body's meshes a fixed, generous box (its size scaled to the look, its reach, a weapon's length)
+instead of `alwaysSelectAsActiveMesh`, so Babylon's own frustum test, run per camera, leaves out the bodies that
+camera can't see; ragdolls, your own and seated bodies keep always-selected (their pose leaves any box). Files:
+`content/characters.ts` (the box in place of the flag), `game/view.ts` (the ragdoll and own-body cases, one place
+each), a switch `?perfoff=bodycull`. Risk: a body clipped at the edge of the screen if its box is too small (a long
+reach, a dive, a mount): pictures at the screen's edges and the characters and split-screen e2e flows; the crowd
+rule stays as it is. Expected: 6–15 fewer body draws a camera with two seats, the same for one seat in small
+matches; measured with this tool before and after.
