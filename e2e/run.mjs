@@ -11687,6 +11687,10 @@ async function canyonFlow(browser) {
   await page.waitForFunction((was) => { const s = window.__editor.terrain.stroke; return !!s && s.now.heights.reduce((a, b) => a + b, 0) - was > 4000; }, rulesBefore.sum, { timeout: T(8000) }).catch(() => {});
   await page.mouse.up();
   const rulesMade = await ruleState();
+  // The rock's border fades into the grass: the soft paint borders' materials compile (a clone of the ground's material
+  // took the cloud shadows' shader piece twice and never did: square-edged paint; owner, 2026-12-14).
+  const softBorders = await page.waitForFunction(() => { const b = window.__editor.view.scene.meshes.filter((m) => m.name.includes('_terrainblend_') && m.isEnabled()); return b.length >= 2 && b.every((m) => m.material.isReady(m)) ? b.length : false; }, null, { timeout: T(8000) }).then((h) => h.jsonValue()).catch(() => 0);
+  check(softBorders >= 2, `painted ground fades into its neighbour: the soft borders are drawn (${softBorders} border layers ready)`);
   await page.keyboard.press('Control+z');
   const rulesUndone = await ruleState();
   check(rulesBefore.rules.length === 1 && rulesBefore.rows === 1 && rulesMade.painted > rulesBefore.painted + 3 && rulesMade.gentle === 0 && rulesMade.steps === rulesBefore.steps + 1 && rulesUndone.painted === rulesBefore.painted && rulesUndone.sum === rulesBefore.sum, `Auto-paint: a new terrain has its starter rule, and a cliff sculpted is painted rock as the stroke ends, in the same undo step (${JSON.stringify({ before: [rulesBefore.rules.length, rulesBefore.rows, rulesBefore.painted], made: [rulesMade.painted, rulesMade.gentle, rulesMade.steps - rulesBefore.steps], undone: rulesUndone.painted })})`);
