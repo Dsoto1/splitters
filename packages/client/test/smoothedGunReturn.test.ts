@@ -110,4 +110,50 @@ describe('a held gun back in a smoothed band', () => {
     }
     ch.dispose();
   }, 120000);
+
+  it("a shot between evaluations leaves the bones as the last evaluation left them", async () => {
+    // A kept shot clip restarted (Babylon's goToFrame) wrote its first frame into the arms at once, past the animation
+    // gate: the skin read from the bones before the next evaluation (coming into view, back into a smoothed band) drew
+    // the hands off the gun.
+    const ch = await lib.create({ look: 'core.dapper' }, 'smoothed_shot');
+    const anim = new CharacterAnimator(scene, ch);
+    const gun = new TransformNode('gun2', scene);
+    gun.rotationQuaternion = Quaternion.Identity();
+    anim.hold(gun, CORE_WEAPONS['core.rifle']!.view.hold);
+    let now = 1000;
+    let frame = 0;
+    const tick = (): boolean => {
+      now += 1000 / 60;
+      frame++;
+      const run = anim.stepAt(now, SMOOTHED, frame, 0);
+      if (run) anim.update(1 / 30, { speed: 0, moveAngle: 0, airborne: false, alive: true, pitch: 0.5, celebrate: false });
+      scene.render();
+      return run;
+    };
+    for (let i = 0; i < 20; i++) tick();
+    // A first shot starts the kept clip; let it play out.
+    anim.trigger('shoot');
+    for (let i = 0; i < 60; i++) tick();
+    // A shot after each frame, evaluated or not (it comes between frames: whether the next one evaluates isn't known
+    // then). Through every frame not evaluated after it the joints stay as they were.
+    const joints = [...ch.joints.values()].filter((j) => j.rotationQuaternion);
+    const moved = (before: Quaternion[]) => joints.filter((j, k) => Math.abs(Quaternion.Dot(j.rotationQuaternion!, before[k]!)) < 0.99999).map((j) => j.name);
+    let checked = 0;
+    let afterEvaluated = 0;
+    let ran = tick();
+    for (let i = 0; i < 16; i++) {
+      const before = joints.map((j) => j.rotationQuaternion!.clone());
+      anim.trigger('shoot');
+      expect(moved(before)).toEqual([]);
+      const wasRun = ran;
+      ran = tick();
+      if (ran) continue;
+      expect(moved(before)).toEqual([]);
+      checked++;
+      if (wasRun) afterEvaluated++;
+    }
+    expect(afterEvaluated).toBeGreaterThan(0);
+    expect(checked).toBeGreaterThan(0);
+    ch.dispose();
+  }, 120000);
 });

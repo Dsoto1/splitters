@@ -1531,7 +1531,7 @@ export class CharacterAnimator {
     const kept = KEPT_OVERLAYS.has(action);
     if (kept && g.isStarted) {
       g.speedRatio = speed;
-      g.goToFrame(g.from);
+      this.restartKept(g);
       if (!g.isPlaying) g.play(true);
     } else {
       if (g.isStarted) g.stop();
@@ -1545,6 +1545,39 @@ export class CharacterAnimator {
     // for the hit clip, the hands hung 20-50 cm off it for half a second each time you were shot).
     this.handsOff = HANDS_OFF.has(action) && !(this.fp && (action === 'hit' || action === 'hit_head'));
   }
+
+  /**
+   * A kept overlay back to its first frame (`goToFrame`). Babylon's jump writes every joint's value at once, past the
+   * animation gate: between evaluations (animation LOD) a far bot's shot left its arms in the shot clip's own first
+   * frame (no aim, arm IK or grip), and whatever read the bones before its next evaluation read that: its skin taken
+   * from them as it came into view or back into a smoothed band (blendSkin), the hands drawn 15-35 cm off the gun for
+   * the frames to its next evaluation (characters3's far bots, docs/FLAKES.md). The joints get their values back
+   * whatever the gate is now: a shot comes between frames, and whether the next frame evaluates isn't known yet (one
+   * after an evaluated frame, the gate still open, was the next one skipped). The clip starts from its first frame all
+   * the same at the next evaluation, which writes every joint it drives (the overlay's weight over 1: no original
+   * value comes into the blend).
+   */
+  private restartKept(g: AnimationGroup): void {
+    const held = this.heldAtJump;
+    const ts = g.targetedAnimations;
+    for (let i = 0; i < ts.length; i++) {
+      const v = (ts[i]!.target as Record<string, unknown> | null)?.[ts[i]!.animation.targetProperty];
+      const h = held[i];
+      if (v instanceof Quaternion) held[i] = (h instanceof Quaternion ? h : new Quaternion()).copyFrom(v);
+      else if (v instanceof Vector3) held[i] = (h instanceof Vector3 ? h : new Vector3()).copyFrom(v);
+      else held[i] = null;
+    }
+    g.goToFrame(g.from);
+    for (let i = 0; i < ts.length; i++) {
+      const v = (ts[i]!.target as Record<string, unknown> | null)?.[ts[i]!.animation.targetProperty];
+      const was = held[i];
+      if (was instanceof Quaternion && v instanceof Quaternion) v.copyFrom(was);
+      else if (was instanceof Vector3 && v instanceof Vector3) v.copyFrom(was);
+    }
+  }
+
+  /** The joints' values kept across restartKept's jump (one per targeted animation, reused). */
+  private readonly heldAtJump: (Quaternion | Vector3 | null)[] = [];
 
   /** The overlay is done: a kept clip pauses at weight 0 (ready for the next shot), others stop. */
   private endOverlay(): void {
