@@ -242,3 +242,17 @@ machine's frames are always late, so the level's real job, not running late in a
 player's machine, can't be shown here; it needs the owner's machine (F3). Tradeoff: in the first seconds of a split
 match, far characters animate a rung slower and fewer far ones cast shadows, until the machine shows it has room.
 Rollback: `?perfoff=splitgovern`, or revert the commit.
+
+### 3. Props' levels and the plants' range at 75 % with two views (`wip/perf-split-2`, opt-in `?splitreach=1`)
+
+Built behind a switch that stays off until the owner has seen the pictures (lead, 2026-12-14). `propLod.ts`
+`reachDistance` reads a copy as farther by 1 / 0.75 in both level choices (the prop batches and GPU-instance sources);
+`FoliageVisuals.setReach` draws each plant kind to 75 % of its range and writes its plants' fade values again, so they
+fade out sooner rather than pop. Measured with `tools/perf/split-shots.mjs`: the same frame with and without the
+switch, two players at fixed places and headings, nobody else in the match, Medium, 960 × 540.
+
+**Not measured: Norman Shores, two views (unproven, this machine; to check on real hardware).** With two seats the
+page and the match worker stopped answering for 10+ minutes after the start (a trivial page call queued 138–450 s, a
+match command timed out at 60 s), then the page closed. Likely this machine (software rendering and the match on 4
+cores, perhaps the bots' navmesh build), but not proven: a look on a real machine with `?seats=2` on Norman Shores
+should say. Jungle Steps stands in as the open map.
