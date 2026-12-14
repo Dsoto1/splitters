@@ -156,8 +156,10 @@ export class PaletteBuilder {
     }
     // Ways up, first in Tiles: the Vertical tiles (as their parts presets where the Stair part draws them: phase 4),
     // then the climbing and lifting objects.
-    for (const def of coreCatalog.all().filter((d) => d.category === 'Vertical' && !isRetiredTile(d.id) && !isTileOptionTwin(d))) this.app.palette.alias(waysUp, `${isCoveredTile(def) ? 'preset' : 'tile'}:${def.id}`);
-    // (In the palette's own order, as every grid is.)
+    // (In the palette's own order, as every grid is: the tiles, then the presets, then the objects.)
+    const vertical = coreCatalog.all().filter((d) => d.category === 'Vertical' && !isRetiredTile(d.id) && !isTileOptionTwin(d));
+    for (const def of vertical) if (!isCoveredTile(def)) this.app.palette.alias(waysUp, `tile:${def.id}`);
+    for (const def of vertical) if (isCoveredTile(def)) this.app.palette.alias(waysUp, `preset:${def.id}`);
     for (const entry of SCENARIO_PALETTE) if ((WAYS_UP_OBJECTS as readonly string[]).includes(entry.key)) this.app.palette.alias(waysUp, `scenario:${entry.key}`);
     // Bot hints (MapMaker overhaul Phase 4 item 3; botHintTool.ts), last in the Entities tab.
     const hintGrid = this.app.palette.group($('ed-entities'), 'gameplay:bothints', 'Bot hints', { note: 'Spots for bots on top of what they work out: chokepoints, sniper, camp and staging spots, jump links (Y). Shown in MapMaker only.' });
