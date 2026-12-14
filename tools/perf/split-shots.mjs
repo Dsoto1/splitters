@@ -23,6 +23,8 @@ const [VW, VH] = (process.env.SHOTS_SIZE ?? '960x540').split('x').map(Number);
 const QA = process.env.SHOTS_QUERY_A ?? '';
 const QB = process.env.SHOTS_QUERY_B ?? 'splitreach=1';
 /** SHOTS_ONLY=3 (or 1,3): only those of the three sets of places. */
+/** SHOTS_TEST=0: without `?test=1` (a big map with two views hung there on this machine). */
+const TEST = process.env.SHOTS_TEST !== '0';
 const ONLY = process.env.SHOTS_ONLY ? process.env.SHOTS_ONLY.split(',').map(Number) : null;
 mkdirSync(DIR, { recursive: true });
 
@@ -76,7 +78,7 @@ async function shoot(browser, id, query, set) {
     } catch {}
   }, GRAPHICS);
   const page = await ctx.newPage();
-  await page.goto(`${CLIENT}/?offline=${id}&gamemode=core.tdm&bots=1&seats=2${query ? `&${query}` : ''}`);
+  await page.goto(`${CLIENT}/?${TEST ? 'test=1&god=1&' : ''}offline=${id}&gamemode=core.tdm&bots=1&seats=2${query ? `&${query}` : ''}`);
   let ok = false;
   for (let i = 0; i < 300 && !ok; i++) {
     ok = await page.evaluate(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0).catch(() => false);
@@ -97,7 +99,7 @@ async function shoot(browser, id, query, set) {
   const out = [];
   for (const p of places(JSON.parse(readFileSync(new URL(`../../maps/${id}.json`, import.meta.url), 'utf8')))) {
     const k = p.n - 1;
-    const counts = await page.evaluate(
+    const res = await page.evaluate(
       async ([one, two]) => {
         const slots = [window.__cs.slot, window.__couch.seats[0].slot];
         // Nobody else in the match (as client-perf's still mode): the one bot and anyone else out for good.
@@ -126,16 +128,19 @@ async function shoot(browser, id, query, set) {
             [slots[1], two],
           ],
         );
-        await place();
-        window.__cs.input.yaw = one[3];
-        window.__cs.input.pitch = -0.03;
         const i2 = window.__couch.seats[0].seat.input;
-        i2.yaw = two[3];
-        i2.pitch = -0.03;
+        const pose = async () => {
+          await place();
+          window.__cs.input.yaw = one[3];
+          window.__cs.input.pitch = -0.03;
+          i2.yaw = two[3];
+          i2.pitch = -0.03;
+        };
+        await pose();
         // Settle: models and textures of the new place streamed in, levels chosen; then put back exactly (a push,
         // a slope) and a moment for the views to follow.
         await new Promise((r) => setTimeout(r, 12000));
-        await place();
+        await pose();
         await new Promise((r) => setTimeout(r, 3000));
         const scene = window.__cs.view.scene;
         const engine = scene.getEngine();
@@ -156,10 +161,19 @@ async function shoot(browser, id, query, set) {
         scene.onBeforeCameraRenderObservable.remove(before);
         scene.onAfterCameraRenderObservable.remove(after);
         counter.addCount = add;
-        return [...per.values()].map((r) => ({ draws: Math.round(r.draws / r.n), active: Math.round(r.active / r.n), tris: Math.round(r.tris / r.n) }));
+        // Posed again for the picture, and where each camera stands checked against where it was put (a respawn or a
+        // round's restart moves them: such a pair is not a fair before and after).
+        await pose();
+        await new Promise((r) => setTimeout(r, 2500));
+        const cams = window.__cs.view.seats.map((x) => x.camera.globalPosition);
+        const off = [one, two].map((q, i) => Math.round(Math.hypot(cams[i].x - q[0], cams[i].z - q[2])));
+        return { off, cams: [...per.values()].map((r) => ({ draws: Math.round(r.draws / r.n), active: Math.round(r.active / r.n), tris: Math.round(r.tris / r.n) })) };
       },
       [p.one, p.two],
     );
+    const counts = res.cams;
+    // (More than 4 m from its place on the ground: the player was moved; the pair is marked.)
+    if (res.off.some((d) => d > 4)) console.log(`  MOVED: a camera is ${res.off.join(' / ')} m from its place`);
     console.log(`  ${p.name}: ${JSON.stringify(counts)}`);
     const file = `${DIR}/${id}-${k + 1}-${query ? 'b' : 'a'}.png`;
     await page.screenshot({ path: file });
