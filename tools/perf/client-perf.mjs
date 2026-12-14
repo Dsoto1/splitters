@@ -677,6 +677,7 @@ async function measureSeats(id, ctx, page, errors) {
       async ([cellSize, frames]) => {
         const scene = window.__cs.view.scene;
         const sum = new Map();
+        const movingByName = new Map();
         const cell = (x) => Math.floor(x / cellSize);
         let done = 0;
         await new Promise((resolve) => {
@@ -722,6 +723,13 @@ async function measureSeats(id, ctx, page, errors) {
                 cellsIn++;
               }
             }
+            // (The moving candidates by name, digits stripped: what the walk can't skip.)
+            for (let i = 0; i < cands.length; i++) {
+              const m = cands.data[i];
+              if (m.isWorldMatrixFrozen && !m.alwaysSelectAsActiveMesh) continue;
+              const k = (m.name || '(none)').replace(/[0-9]+/g, '#').slice(0, 32);
+              movingByName.set(k, (movingByName.get(k) ?? 0) + 1);
+            }
             const r = sum.get(cam) ?? { name: cam.name, n: 0, cands: 0, still: 0, active: 0, stillInCells: 0, cells: 0, cellsIn: 0 };
             r.n++;
             r.cands += cands.length;
@@ -738,18 +746,21 @@ async function measureSeats(id, ctx, page, errors) {
             }
           });
         });
-        return [...sum.values()].map((r) => {
+        const calls = [...sum.values()].reduce((a, r) => a + r.n, 0);
+        const moving = [...movingByName].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => [k, Math.round(v / Math.max(1, calls))]);
+        return { moving, cams: [...sum.values()].map((r) => {
           const k = (v) => Math.round(v / r.n);
           const cands = k(r.cands);
           const still = k(r.still);
           const walked = cands - still + k(r.stillInCells);
           return { name: r.name, candidates: cands, still, moving: cands - still, active: k(r.active), cells: k(r.cells), cellsInView: k(r.cellsIn), stillInView: k(r.stillInCells), walkedAfter: walked, walkCut: Math.round((1 - walked / Math.max(1, cands)) * 100) };
-        });
+        }) };
       },
       [Number(process.env.PERF_CENSUS_CELL ?? 32), Number(process.env.PERF_CENSUS_FRAMES ?? 10)],
     );
     stats.census = census;
-    for (const c of census) console.log(`  census ${c.name}: ${c.candidates} candidates (${c.still} still, ${c.moving} moving), ${c.active} active; still in view by ${process.env.PERF_CENSUS_CELL ?? 32} m cells: ${c.stillInView} (${c.cellsInView} of ${c.cells} cells); walk ${c.candidates} -> ${c.walkedAfter} (-${c.walkCut} %)`);
+    console.log(`  census, moving candidates by name (a camera's walk): ${census.moving.map(([k, v]) => `${k} ${v}`).join(', ')}`);
+    for (const c of census.cams) console.log(`  census ${c.name}: ${c.candidates} candidates (${c.still} still, ${c.moving} moving), ${c.active} active; still in view by ${process.env.PERF_CENSUS_CELL ?? 32} m cells: ${c.stillInView} (${c.cellsInView} of ${c.cells} cells); walk ${c.candidates} -> ${c.walkedAfter} (-${c.walkCut} %)`);
   }
   if (allocs) {
     console.log(`  allocations: ${allocs.mbPerS} MB/s; by our functions:`);
