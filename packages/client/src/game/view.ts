@@ -1471,6 +1471,11 @@ export class GameView {
     this.characters.order = this.creatures.order = this.models.order = this.loadOrder;
     useLoadOrder(this.scene, this.loadOrder);
     this.foliage = new FoliageVisuals(this.scene, this.models);
+    // The reach for one view, as the view starts (laySeats sets it again as the screen splits or joins; one seat never
+    // lays its seats out): Low's with `?lowreach=1`, else as ever (propLod.ts viewReach).
+    const reach = viewReach(1, loadGraphicsQuality());
+    setPropLodReach(reach);
+    this.foliage.setReach(reach);
     this.splats = new Splats(this.scene, () => this.physics);
     this.splats.layerMask = this.camera.layerMask;
     this.zoneVisuals.splats = this.splats;
