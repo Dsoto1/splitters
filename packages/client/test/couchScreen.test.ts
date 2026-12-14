@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allReady, couchHold, couchPress, finishCouch, openingState, stepLook, type CouchCtx, type CouchState } from '../src/frontend/couchScreen.ts';
+import { PICK_COLS, allReady, couchHold, couchPress, couchTap, finishCouch, openPicker, openingState, pickSections, stepLook, type CouchCtx, type CouchState } from '../src/frontend/couchScreen.ts';
 import { DEFAULT_CONTROLS, KEY_ACTIONS, KEY_ROWS } from '../src/couchGuests.ts';
 import { lineupPads } from '../src/couchSeats.ts';
 import { PAD } from '../src/inputMode.ts';
@@ -165,6 +165,60 @@ describe('couch screen', () => {
     const n = press(s, 1, PAD.up, PAD.right);
     expect(n.guests[0]).toMatchObject({ id: null, controls: DEFAULT_CONTROLS });
     expect(n.guests[0]!.cls).toBeUndefined();
+  });
+
+  describe('the character picker', () => {
+    // 12 characters in two sections (seven and five), Player 1 on 'a'; Player 2 seated on 'b', with a saved guest on 'k'.
+    const many = 'abcdefghijkl'.split('');
+    const pctx: CouchCtx = { ...ctx, looks: many, sections: [{ id: 'one', label: 'One', looks: many.slice(0, 7) }, { id: 'two', label: 'Two', looks: [...many.slice(7), 'locked'] }] };
+    const seated: CouchState = { p1Pad: null, guests: [{ pad: 0, look: 'b', id: null, name: 'Guest 1', row: 'look', ...fresh }], saved: [{ id: 'kim', name: 'Kim', look: 'k' }] };
+    const go = (s: CouchState, ...buttons: number[]) => buttons.reduce((st, b) => couchPress(st, 0, b, pctx).state, s);
+    const at = (s: CouchState) => s.guests[0]!.picking;
+
+    it('its sections: Recent (their character, then the saved guests\'), then Character Select\'s with only what they can pick', () => {
+      expect(pickSections(seated, 0, pctx).map((x) => [x.id, x.looks.join('')])).toEqual([['recent', 'bk'], ['one', 'abcdefg'], ['two', 'hijkl']]);
+      expect(pickSections(seated, 0, { ...ctx, looks: many }).map((x) => x.id)).toEqual(['recent', 'all']);
+    });
+
+    it('a tap of A on the character line opens it on their character; not on another line, nor once ready', () => {
+      const open = couchTap(seated, 0, pctx);
+      expect(at(open)).toEqual({ sec: 0, at: 0 });
+      expect(couchTap({ ...seated, guests: [{ ...seated.guests[0]!, row: 'who' }] }, 0, pctx)).toEqual({ ...seated, guests: [{ ...seated.guests[0]!, row: 'who' }] });
+      const ready = { ...seated, guests: [{ ...seated.guests[0]!, ready: true }] };
+      expect(couchTap(ready, 0, pctx)).toBe(ready);
+      // (A press alone, as when holding A to be ready, changes nothing.)
+      expect(go(seated, PAD.a)).toEqual(seated);
+      // While it is open, holding A doesn't ready them.
+      expect(couchHold(open, 0)).toBe(open);
+    });
+
+    it('the d-pad walks the tiles and on into the next section; LB / RB jump a section; both wrap', () => {
+      const open = go(couchTap(seated, 0, pctx), PAD.rb);
+      expect(at(open)).toEqual({ sec: 1, at: 0 });
+      expect(at(go(open, PAD.down))).toEqual({ sec: 1, at: PICK_COLS });
+      // The short last row: down from a column it lacks lands on its last tile, then down again leaves the section.
+      expect(at(go(open, PAD.right, PAD.right, PAD.right, PAD.down))).toEqual({ sec: 1, at: 6 });
+      expect(at(go(open, PAD.right, PAD.right, PAD.right, PAD.down, PAD.down))).toEqual({ sec: 2, at: 1 });
+      expect(at(go(open, PAD.left))).toEqual({ sec: 0, at: 1 });
+      expect(at(go(open, PAD.up))).toEqual({ sec: 0, at: 0 });
+      expect(at(go(open, PAD.lb, PAD.lb))).toEqual({ sec: 2, at: 0 });
+      expect(at(go(open, PAD.rb, PAD.rb))).toEqual({ sec: 0, at: 0 });
+      expect(at(go(open, PAD.rb, PAD.up))).toEqual({ sec: 1, at: 5 });
+    });
+
+    it("A picks the character under the cursor and closes it; not one another player has; B closes it unchanged", () => {
+      const open = go(couchTap(seated, 0, pctx), PAD.rb, PAD.right, PAD.right);
+      const picked = go(open, PAD.a);
+      expect(picked.guests[0]).toEqual({ ...seated.guests[0]!, look: 'c' });
+      // 'a' is Player 1's.
+      const onA = go(open, PAD.left, PAD.left);
+      expect(go(onA, PAD.a)).toEqual(onA);
+      expect(go(open, PAD.b).guests[0]).toEqual(seated.guests[0]);
+      // A click opens it too, and not over another panel.
+      expect(at(openPicker(seated, 0, pctx))).toEqual({ sec: 0, at: 0 });
+      const typing = go(seated, PAD.y);
+      expect(openPicker(typing, 0, pctx)).toBe(typing);
+    });
   });
 
   it('stepLook wraps both ways and keeps its place when nothing else is free', () => {

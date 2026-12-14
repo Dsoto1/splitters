@@ -1500,6 +1500,7 @@ export class FrontEnd {
       account: currentAccount()?.sub ?? null,
       // (Every class: none is locked.)
       classes: CLASS_IDS.map((id) => ({ id, name: CLASS_DEFS[id].name })),
+      sections: this.charSections().map((x) => ({ id: x.id, label: x.label, looks: x.looks.map((l) => l.id) })),
       go: (seats) => {
         setCouchSeats(seats.length);
         setCouchLineup(seats.length > 1 ? seats : null);
