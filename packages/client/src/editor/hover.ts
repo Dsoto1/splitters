@@ -1,4 +1,5 @@
 import {
+  brushRingMarks,
   buildUpPlacement,
   bayName,
   bayRangeName,
@@ -553,7 +554,7 @@ export class Hover {
         const g0 = groundLayerAt(this.app.shownGround, h.x, h.z);
         title = g0 ? `Ground · ${groundWords(g0)}` : 'Ground';
         tone = 'pick';
-        lines.push(`Click paints ${this.app.terrain.groundName(this.app.terrain.terrainMaterial)} · radius ${this.app.terrain.brushRadius} m`, 'Shift+drag: back to the base · Buildings stay as they are');
+        lines.push(`Click paints ${this.app.terrain.groundName(this.app.terrain.terrainMaterial)} · radius ${this.app.terrain.brushRadius} m`, 'Shift+drag: back to the base · Alt-click: take this ground · Buildings stay as they are');
       } else if (this.app.tool.kind === 'build' && this.app.build.card()) {
         // The Build tool: the part, what the click or drag does, and why not (red).
         const card = this.app.build.card()!;
@@ -765,9 +766,17 @@ export class Hover {
       const h = this.app.terrain.terrainHover;
       const t = this.app.shownGround;
       const colors: Record<TerrainBrush, string> = { raise: '#ffd34d', lower: '#ff7a4d', smooth: '#7fd8ff', flatten: '#c7a6ff', roughen: '#b8e07a', paint: '#ffffff', foliage: '#6fdc6a' };
-      this.app.view.setBrushRing(h ? t : null, h?.x ?? 0, h?.z ?? 0, this.app.terrain.brushRadius, colors[this.app.terrain.terrainBrush]);
-      const under = t && h && this.app.terrain.terrainBrush === 'paint' ? groundLayerAt(t, h.x, h.z) : null;
-      $('ed-target').textContent = !t ? 'No terrain yet: create one in the Terrain tab' : h ? `${this.app.terrain.terrainBrush === 'paint' ? `Ground paint · ${under ? `Ground · ${groundWords(under)} · ` : ''}click paints ${this.app.terrain.groundName(this.app.terrain.terrainMaterial)} (buildings stay as they are)` : this.app.terrain.terrainBrush === 'foliage' ? `Plants: ${FOLIAGE_LEVELS[this.app.terrain.foliageLevel]}` : this.app.terrain.terrainBrush} · height ${h.y.toFixed(1)} m · radius ${this.app.terrain.brushRadius} m` : '';
+      // The ring shows what the brush does: a sculpt brush's full-strength core and (dashed) its half strength; ground paint and plants cover their whole radius.
+      if (this.app.terrain.shape) {
+        // Ramp and Plateau: the ring is the ramp's width at the pointer (a plateau has none: its pad shows as it is dragged).
+        this.app.view.setBrushRing(h && this.app.terrain.shape === 'ramp' ? t : null, h?.x ?? 0, h?.z ?? 0, this.app.terrain.brushRadius, '#ffd34d');
+        $('ed-target').textContent = !t ? 'No terrain yet: create one in the Terrain tab' : this.app.terrain.shapeNote();
+      } else {
+        const sculpts = this.app.terrain.terrainBrush !== 'paint' && this.app.terrain.terrainBrush !== 'foliage';
+        this.app.view.setBrushRing(h ? t : null, h?.x ?? 0, h?.z ?? 0, this.app.terrain.brushRadius, colors[this.app.terrain.terrainBrush], sculpts ? brushRingMarks(this.app.terrain.brushFalloff) : undefined);
+        const under = t && h && this.app.terrain.terrainBrush === 'paint' ? groundLayerAt(t, h.x, h.z) : null;
+        $('ed-target').textContent = !t ? 'No terrain yet: create one in the Terrain tab' : h ? `${this.app.terrain.terrainBrush === 'paint' ? `Ground paint · ${under ? `Ground · ${groundWords(under)} · ` : ''}click paints ${this.app.terrain.groundName(this.app.terrain.terrainMaterial)} (buildings stay as they are)` : this.app.terrain.terrainBrush === 'foliage' ? `Plants: ${FOLIAGE_LEVELS[this.app.terrain.foliageLevel]}` : this.app.terrain.terrainBrush} · height ${h.y.toFixed(1)} m · radius ${this.app.terrain.brushRadius} m${sculpts && this.app.terrain.brushFalloff < 1 ? ` · falloff ${this.app.terrain.brushFalloff <= 0 ? 'hard' : `${Math.round(this.app.terrain.brushFalloff * 100)}%`}` : ''}` : '';
+      }
       this.app.view.setFaceHighlight(null, null);
       this.app.view.setHoverCell(this.app.doc, null);
       this.app.view.setGhost(this.app.doc, null, null, 0, true);

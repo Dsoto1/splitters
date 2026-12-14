@@ -2349,7 +2349,7 @@ async function editorInterfaceChecks(browser) {
   await newMap(page, 96);
   await frames(page, 3);
   // ---- Mode tabs: each shows its own palette tabs; every pane is in one of them.
-  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['paint', 'plants', 'terrain', 'sky'], paths: ['paths'] };
+  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['terrain', 'plants', 'paths', 'sky', 'paint'] };
   const seen = {};
   for (const ws of Object.keys(modes)) {
     await page.click(`#ed-modes [data-ws="${ws}"]`);
@@ -2357,15 +2357,18 @@ async function editorInterfaceChecks(browser) {
     seen[ws] = await page.evaluate(() => [...document.querySelectorAll('#ed-pal-tabs .tab')].filter((b) => !b.hidden).map((b) => b.dataset.pane));
   }
   check(Object.entries(modes).every(([ws, panes]) => JSON.stringify(seen[ws]) === JSON.stringify(panes)), `each mode tab shows its own palette tabs (${JSON.stringify(seen)})`);
-  check(await page.evaluate(() => ['Build', 'Props', 'Gameplay', 'Logic', 'Environment', 'Paths'].every((l, i) => document.querySelectorAll('#ed-modes .tab')[i]?.textContent.includes(l === 'Gameplay' ? 'Game' : l)) && document.querySelectorAll('#ed-modes .tab').length === 6), 'the top bar has Build, Props, Gameplay, Logic, Environment and Paths (Test left the workspace bar: MapMaker 2a)');
+  check(await page.evaluate(() => ['Build', 'Props', 'Gameplay', 'Logic', 'Ground'].every((l, i) => document.querySelectorAll('#ed-modes .tab')[i]?.textContent.includes(l === 'Gameplay' ? 'Game' : l)) && document.querySelectorAll('#ed-modes .tab').length === 5), 'the top bar has Build, Props, Gameplay, Logic and Ground (terrain T6: Environment and Paths are one workspace)');
   // Test is the top bar's ▶ Play test and ▶ Here; Bot test and the plan view are in View (MapMaker 2a).
   await page.click('#ed-view-btn');
   const testHomes = await page.evaluate(() => ({ play: !!document.getElementById('ed-test')?.offsetParent, here: !!document.getElementById('ed-test-here')?.offsetParent, botTest: !!document.getElementById('ed-view-bottest')?.offsetParent, plan: !!document.getElementById('ed-plan')?.offsetParent, pane: !!document.getElementById('ed-tp-play') }));
   await page.click('#ed-view-btn');
   check(testHomes.play && testHomes.here && testHomes.botTest && testHomes.plan && !testHomes.pane, `Test's tools have homes off the workspace bar: ▶ Play test and ▶ Here on the top bar, Bot test and Plan view in View (${JSON.stringify(testHomes)})`);
-  await page.click('#ed-modes [data-ws="paths"]');
+  await page.click('#ed-modes [data-ws="environment"]');
   await frames(page, 2);
-  check(await page.isVisible('[data-tool="path"]') && await page.isVisible('[data-tool="path-race"]') && (await page.getAttribute('#ed-mode-section', 'data-ws')) === 'paths', 'the Paths mode holds the paths, the track and the drop routes, and its inspector lists the paths');
+  const groundOpens = await page.evaluate(() => ({ pane: document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane, pathsTool: !!document.getElementById('ed-tb-paths')?.offsetParent, terrainTool: !!document.getElementById('ed-tb-terrain')?.offsetParent, section: document.getElementById('ed-mode-section')?.dataset.pane ?? null }));
+  await page.click('#ed-pal-tabs [data-ws="environment"][data-pane="paths"]');
+  await frames(page, 2);
+  check(groundOpens.pane === 'terrain' && groundOpens.pathsTool && groundOpens.terrainTool && groundOpens.section === null && await page.isVisible('[data-tool="path"]') && await page.isVisible('[data-tool="path-race"]') && (await page.getAttribute('#ed-mode-section', 'data-pane')) === 'paths', `Ground opens on Terrain with the Terrain and Paths tools on its bar, and its Roads tab holds the paths, the track and the drop routes, the inspector listing the paths (${JSON.stringify(groundOpens)})`);
   await shot('mode-paths');
   await page.click('#ed-modes [data-ws="props"]');
   await frames(page, 2);
@@ -2700,8 +2703,8 @@ async function editorLayoutChecks(browser) {
     build: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     props: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     entities: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
-    environment: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
-    paths: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
+    // (Ground, terrain T6: Environment and Paths as one workspace, the Paths tool on its bar.)
+    environment: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     // (Test left the workspace bar, MapMaker 2a: Measure is on Build's and Gameplay's bars, Notes on Gameplay's, Bot test and Plan in View and the ⋯ menu.)
   };
   const everyTool = ['select', 'place', 'erase', 'paint', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
@@ -3012,8 +3015,11 @@ async function editorAssetsFitChecks(browser) {
     const bad = [];
     for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['environment', 'paint'], ['environment', 'paint:all'], ['environment', 'plants'], ['environment', 'terrain'], ['environment', 'sky']]) {
       await page.click(`#ed-modes [data-ws="${ws}"]`);
-      if (pane === 'paint:all') await page.click('#ed-mat-view [data-mv="all"]');
-      else await page.click(`#ed-pal-tabs [data-pane="${pane}"]`);
+      // (Ground opens on Terrain, terrain T6: the Paint tab first, then its All list.)
+      if (pane === 'paint:all') {
+        await page.click('#ed-pal-tabs [data-pane="paint"]');
+        await page.click('#ed-mat-view [data-mv="all"]');
+      } else await page.click(`#ed-pal-tabs [data-pane="${pane}"]`);
       await frames(page, 3);
       const r = await outside();
       seen.push(`${pane} ${r.n}`);
@@ -11785,11 +11791,15 @@ async function canyonFlow(browser) {
   const p = await page.evaluate(() => window.__editor.view.project({ x: 9, y: 0, z: 0 }));
   await page.mouse.move(p.x, p.y);
   await page.mouse.down();
-  // Hold until the hill has grown (headless frame rates vary), at most 6 s.
-  await page.waitForFunction(() => Math.max(...window.__editor.view.scene.meshes.filter((m) => m.name.includes('_terrain_')).map((m) => m.getBoundingInfo().boundingBox.maximumWorld.y)) > 0.5, null, { timeout: T(6000) }).catch(() => {});
+  // Hold until the hill has grown (headless frame rates vary), at most 8 s: the stroke's own heights, not the drawn
+  // meshes' bounds (since the redraw by tiles those ended the hold at the first step now and then: 10 cm, a flake on
+  // check/terrain-1b and red on check/terrain-2). What is drawn is read beside it.
+  const hillHeld = await page.waitForFunction(() => { const s = window.__editor.terrain.stroke; return !!s && Math.max(...s.now.heights) > 50; }, null, { timeout: T(8000) }).then(() => true).catch(() => false);
+  const hillDrawn = await page.evaluate(() => Math.max(...window.__editor.view.scene.meshes.filter((m) => m.name.includes('_terrain_') && m.isEnabled()).map((m) => m.getBoundingInfo().boundingBox.maximumWorld.y)));
+  const hillStroke = await page.evaluate(() => { const e = window.__editor; return { stroke: !!e.terrain.stroke, hover: !!e.terrain.terrainHover, tool: e.tool?.kind }; });
   await page.mouse.up();
   const peak = await page.evaluate(() => Math.max(...window.__editor.doc.terrain.heights));
-  check(peak > 50, `raise brush builds a hill (${peak} cm)`);
+  check(peak > 50, `raise brush builds a hill (${peak} cm; ${JSON.stringify({ held: hillHeld, drawn: Math.round(hillDrawn * 100), ...hillStroke })})`);
   await page.keyboard.press('Control+z');
   const flat = await page.evaluate(() => Math.max(...window.__editor.doc.terrain.heights));
   check(flat === 0, 'undo takes the whole stroke back');
@@ -11826,7 +11836,217 @@ async function canyonFlow(browser) {
     return { y: e.position[1], ground };
   });
   check(!!marker && marker.ground > 1 && Math.abs(marker.y - marker.ground) < 0.3, `an Attackers' Spawn placed on raised ground stands on it (${JSON.stringify(marker)})`);
-  // An oblong terrain: width and depth (the grid 2.5 m past 320 m). (Placing the spawn opened its pane: back to Terrain.)
+  // (Terrain T1, docs/MAPMAKER_TERRAIN.md) The ring shows what a sculpt brush does and Falloff hardens it; Alt-click
+  // takes what is under the pointer: the height into "Flatten to", the ground for Ground paint. (Placing the spawn
+  // opened its pane: back to Terrain.)
+  await clickTool(page, '[data-tool="terrain:flatten"]');
+  await page.mouse.move(p.x + 3, p.y + 2);
+  await page.mouse.move(p.x, p.y);
+  await page.waitForFunction(() => window.__editor.terrain.terrainHover && window.__editor.view.scene.getMeshByName('brushRing'), null, { timeout: T(5000) }).catch(() => {});
+  const ringPoints = () => page.evaluate(() => window.__editor.view.scene.getMeshByName('brushRing')?.getTotalVertices() ?? 0);
+  const setFalloff = (pct) => page.evaluate((v) => { const el = document.getElementById('ed-tr-falloff'); el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, pct);
+  const falloffLabel = () => page.textContent('#ed-tr-falloff-v');
+  const ring = { soft: await ringPoints(), softLabel: await falloffLabel() };
+  await setFalloff(50);
+  Object.assign(ring, { half: await ringPoints(), halfLabel: await falloffLabel() });
+  await setFalloff(0);
+  Object.assign(ring, { hard: await ringPoints(), hardLabel: await falloffLabel() });
+  // A circle is 65 points, a dashed one 64 and the middle's tick 2: soft, the edge and (dashed) half strength; between,
+  // the full-strength core too; hard, the edge alone.
+  check(ring.soft === 131 && ring.half === 196 && ring.hard === 67 && ring.softLabel === 'Soft' && ring.halfLabel === '50%' && ring.hardLabel === 'Hard', `the brush ring shows Falloff: half strength, the full-strength core, the edge (${JSON.stringify(ring)})`);
+  // Alt-click takes the height (no stroke, nothing to undo).
+  const stepsBefore = await page.evaluate(() => window.__editor.history.revision);
+  await page.keyboard.down('Alt');
+  await page.mouse.click(p.x, p.y);
+  await page.keyboard.up('Alt');
+  const took = await page.evaluate(() => ({ field: document.getElementById('ed-tr-flatten-y').value, here: window.__editor.terrain.terrainHover?.y ?? null, steps: window.__editor.history.revision }));
+  check(took.field !== '' && took.here !== null && Math.abs(Number(took.field) - took.here) < 0.011 && took.here > 1 && took.steps === stepsBefore, `Alt-click with a sculpt brush takes the height under the pointer into Flatten to, with no stroke (${JSON.stringify(took)})`);
+  await page.fill('#ed-tr-flatten-y', '');
+  // A hard Raise lifts everything inside it alike (a mesa), and nothing outside.
+  await clickTool(page, '[data-tool="terrain:raise"]');
+  await page.mouse.move(p.x, p.y);
+  const mesaFrom = await page.evaluate(() => ({ c: window.__editor.terrain.terrainHover, r: window.__editor.terrain.brushRadius, heights: [...window.__editor.doc.terrain.heights] }));
+  // (Terrain T1b: while the brush is held the ground's meshes stay the ones they were, their vertices moved in place.)
+  const groundDrawn = () => page.evaluate(() => {
+    const meshes = window.__editor.view.scene.meshes.filter((m) => m.name.startsWith('edmap_terrain_'));
+    let top = -Infinity;
+    let sum = 0;
+    for (const m of meshes) { const pos = m.getVerticesData('position'); for (let i = 1; i < pos.length; i += 3) { sum += pos[i]; if (pos[i] > top) top = pos[i]; } }
+    const s = window.__editor.terrain.stroke;
+    const t = s?.shown ?? window.__editor.shownGround;
+    return { ids: meshes.map((m) => m.uniqueId).join(','), n: meshes.length, sum: Math.round(sum * 100), top: Math.round(top * 100), ground: Math.round(t.baseY * 100) + Math.max(...t.heights), held: !!s };
+  });
+  const drawnBefore = await groundDrawn();
+  await page.mouse.down();
+  await page.waitForFunction((was) => { const now = window.__editor.terrain.stroke?.now.heights; return !!now && now.some((h, i) => h - was[i] > 40); }, mesaFrom.heights, { timeout: T(6000) }).catch(() => {});
+  const drawnHeld = await groundDrawn();
+  await page.mouse.up();
+  check(drawnHeld.held && drawnHeld.n > 0 && drawnHeld.ids === drawnBefore.ids && drawnHeld.top === drawnHeld.ground && drawnHeld.sum > drawnBefore.sum, `a held sculpt brush moves the ground's own meshes, none made again, and they show the ground as sculpted (${JSON.stringify({ before: { sum: drawnBefore.sum, n: drawnBefore.n }, held: { sum: drawnHeld.sum, top: drawnHeld.top, ground: drawnHeld.ground, same: drawnHeld.ids === drawnBefore.ids } })})`);
+  const mesa = await page.evaluate(({ c, r, heights }) => {
+    const t = window.__editor.doc.terrain;
+    const inside = [];
+    const outside = [];
+    for (let i = 0; i < t.heights.length; i++) {
+      const d = Math.hypot(t.origin[0] + (i % t.cols) * t.spacing - c.x, t.origin[1] + Math.floor(i / t.cols) * t.spacing - c.z);
+      if (d <= r / 2) inside.push(t.heights[i] - heights[i]);
+      else if (d >= r * 1.5) outside.push(t.heights[i] - heights[i]);
+    }
+    return { points: inside.length, least: Math.min(...inside), most: Math.max(...inside), outside: Math.max(...outside.map(Math.abs)) };
+  }, mesaFrom);
+  check(mesa.points >= 9 && mesa.least > 40 && mesa.least === mesa.most && mesa.outside === 0, `a hard Raise lifts all the ground inside it by the same height and none outside (${JSON.stringify(mesa)})`);
+  // Terrain T3, auto-paint: a terrain made here has its Ground theme's starter rules, so a cliff sculpted is rock as
+  // the stroke ends, in the stroke's own undo step; the Terrain tab lists the rule.
+  const ruleState = () => page.evaluate(() => {
+    const t = window.__editor.doc.terrain;
+    const cc = t.cols - 1;
+    const rock = (t.grounds ?? []).indexOf(t.paintRules?.[0]?.ground) + 1;
+    let painted = 0, gentle = 0;
+    for (let i = 0; i < t.materials.length; i++) {
+      if (!rock || t.materials[i] !== rock) continue;
+      painted++;
+      const c = i % cc, r = (i - c) / cc;
+      const hs = [t.heights[r * t.cols + c], t.heights[r * t.cols + c + 1], t.heights[(r + 1) * t.cols + c], t.heights[(r + 1) * t.cols + c + 1]];
+      if (Math.atan((Math.max(...hs) - Math.min(...hs)) / 100 / t.spacing) * 180 / Math.PI < 35) gentle++;
+    }
+    return { rules: t.paintRules ?? [], rows: document.querySelectorAll('#ed-tr-rules .ed-rule').length, painted, gentle, steps: window.__editor.history.revision, sum: t.heights.reduce((a, b) => a + b, 0), y: window.__editor.terrain.terrainHover?.y ?? null };
+  });
+  const rulesBefore = await ruleState();
+  await clickTool(page, '[data-tool="terrain:flatten"]');
+  await page.fill('#ed-tr-flatten-y', String(Math.round((rulesBefore.y ?? 0) + 8)));
+  await page.mouse.move(p.x + 1, p.y);
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await page.waitForFunction((was) => { const s = window.__editor.terrain.stroke; return !!s && s.now.heights.reduce((a, b) => a + b, 0) - was > 4000; }, rulesBefore.sum, { timeout: T(8000) }).catch(() => {});
+  await page.mouse.up();
+  const rulesMade = await ruleState();
+  // The rock's border fades into the grass: the soft paint borders' materials compile (a clone of the ground's material
+  // took the cloud shadows' shader piece twice and never did: square-edged paint; owner, 2026-12-14).
+  const softBorders = await page.waitForFunction(() => { const b = window.__editor.view.scene.meshes.filter((m) => m.name.includes('_terrainblend_') && m.isEnabled()); return b.length >= 2 && b.every((m) => m.material.isReady(m)) ? b.length : false; }, null, { timeout: T(8000) }).then((h) => h.jsonValue()).catch(() => 0);
+  check(softBorders >= 2, `painted ground fades into its neighbour: the soft borders are drawn (${softBorders} border layers ready)`);
+  await page.keyboard.press('Control+z');
+  const rulesUndone = await ruleState();
+  check(rulesBefore.rules.length === 1 && rulesBefore.rows === 1 && rulesMade.painted > rulesBefore.painted + 3 && rulesMade.gentle === 0 && rulesMade.steps === rulesBefore.steps + 1 && rulesUndone.painted === rulesBefore.painted && rulesUndone.sum === rulesBefore.sum, `Auto-paint: a new terrain has its starter rule, and a cliff sculpted is painted rock as the stroke ends, in the same undo step (${JSON.stringify({ before: [rulesBefore.rules.length, rulesBefore.rows, rulesBefore.painted], made: [rulesMade.painted, rulesMade.gentle, rulesMade.steps - rulesBefore.steps], undone: rulesUndone.painted })})`);
+  await page.fill('#ed-tr-flatten-y', '');
+  await clickTool(page, '[data-tool="terrain:raise"]');
+  await page.mouse.move(p.x, p.y);
+  // Terrain T4, a lake: a liquid marked Lake fills the pit it stands in up to its level, drawn only where it floods;
+  // a higher level spreads it; undo takes it away.
+  const lakeDrawn = (want) => page.waitForFunction((want) => {
+    // (A thing an undo takes away is kept hidden for a redo: shown is what counts.)
+    const m = window.__editor.view.scene.meshes.find((x) => x.name === 'ed_lake_e2e_surface' && !x.isDisposed() && x.isEnabled());
+    const n = m ? m.getTotalIndices() / 6 : 0;
+    return want === 0 ? (n === 0 ? 'gone' : false) : n >= want ? n : false;
+  }, want, { timeout: T(8000) }).then((h) => h.jsonValue()).catch(() => -1);
+  const lakeSet = (level) => page.evaluate((level) => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const had = ed.doc.entities.find((e) => e.id === 'lake_e2e');
+    if (!had) {
+      // A bowl 3 m deep and 12 m across in a far corner of the terrain, clear of the flow's other ground: a metre deeper each ring in.
+      const heights = t.heights.slice();
+      const c0 = 6, r0 = 6;
+      const low = Math.min(...[0, 1, 2, 3, 4, 5].flatMap((j) => [0, 1, 2, 3, 4, 5].map((i) => heights[(r0 + j) * t.cols + c0 + i])));
+      for (let j = 1; j <= 5; j++) for (let i = 1; i <= 5; i++) heights[(r0 + j) * t.cols + c0 + i] = low - 100 * (3 - Math.max(Math.abs(i - 3), Math.abs(j - 3)));
+      ed.run('Pit', { kind: 'setTerrain', before: t, after: { ...t, heights } });
+    }
+    const now = ed.doc.terrain;
+    const x = now.origin[0] + 9 * now.spacing, z = now.origin[1] + 9 * now.spacing;
+    const bed = now.baseY + now.heights[9 * now.cols + 9] / 100;
+    const e = { id: 'lake_e2e', kind: 'water', position: [x, bed - 0.5, z], size: [8, level + 0.5, 8], liquid: 'water', lake: true };
+    ed.run('Lake', had ? { kind: 'updateEntities', before: [had], after: [e] } : { kind: 'addEntities', entities: [e] });
+    return { pitCells: 16, spacing: now.spacing };
+  }, level);
+  await lakeSet(1.5);
+  const lakeLow = await lakeDrawn(16);
+  await lakeSet(2.5);
+  const lakeHigh = await lakeDrawn(lakeLow + 1);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  const lakeGone = await lakeDrawn(0);
+  check(lakeLow === 16 && lakeHigh === 36 && lakeGone === 'gone', `a lake fills its pit to its level, only the flooded cells drawn, spreads when the level is raised, and undo takes it away (${JSON.stringify({ lakeLow, lakeHigh, lakeGone })})`);
+  // Terrain T5, a river: a path marked River carves its bed in the ground as shown (the map's own ground stays as
+  // made) and carries water down it, drawn (its material ready: it follows the backdrop's sky of the moment); undo
+  // takes the water and the bed away.
+  const riverState = () => page.evaluate(() => {
+    const ed = window.__editor;
+    const v = ed.view;
+    const t = ed.doc.terrain, s = v.shownTerrain;
+    const i = 12 * t.cols + 10;
+    const m = v.scene.meshes.find((x) => x.name === 'edriver_river_e2e_surface' && !x.isDisposed() && x.isEnabled());
+    return { made: t.heights[i], shown: s.heights[i], quads: m ? m.getTotalIndices() / 6 : 0, ready: !!m && !!m.material && m.material.isReady(m) };
+  });
+  const riverBefore = await riverState();
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const z = t.origin[1] + 12 * t.spacing;
+    const river = { id: 'river_e2e', points: [[t.origin[0] + 4 * t.spacing, 0, z], [t.origin[0] + 16 * t.spacing, 0, z]], closed: false, uses: ['river'], width: 6, style: 'gravel', lay: true };
+    ed.run('River', { kind: 'setPaths', before: ed.doc.paths ?? null, after: [...(ed.doc.paths ?? []), river] });
+  });
+  await page.waitForFunction(() => { const m = window.__editor.view.scene.meshes.find((x) => x.name === 'edriver_river_e2e_surface' && !x.isDisposed()); return !!m && !!m.material && m.material.isReady(m); }, null, { timeout: T(8000) }).catch(() => {});
+  const riverMade = await riverState();
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => !window.__editor.view.scene.meshes.some((x) => x.name === 'edriver_river_e2e_surface' && !x.isDisposed() && x.isEnabled()), null, { timeout: T(8000) }).catch(() => {});
+  const riverUndone = await riverState();
+  check(riverBefore.quads === 0 && riverMade.quads > 8 && riverMade.ready && riverMade.made === riverBefore.made && riverMade.shown <= riverBefore.shown - 40 && riverUndone.quads === 0 && riverUndone.shown === riverBefore.shown, `a river carves its bed in the ground as shown, not in the map's own ground, its water drawn down it, and undo takes both away (${JSON.stringify({ before: riverBefore, made: riverMade, undone: riverUndone })})`);
+  await page.mouse.move(p.x, p.y);
+  await page.keyboard.press('Control+z');
+  await setFalloff(100);
+  // Alt-click with Ground paint takes the ground under the pointer.
+  await clickTool(page, '#ed-tr-materials [data-ground="core.pbr_gravel"]');
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.click(p.x, p.y);
+  await clickTool(page, '#ed-tr-materials [data-ground="core.packed_snow"]');
+  await page.mouse.move(p.x, p.y);
+  await page.keyboard.down('Alt');
+  await page.mouse.click(p.x, p.y);
+  await page.keyboard.up('Alt');
+  const ground = await page.evaluate(() => ({ brush: window.__editor.terrain.terrainBrush, ground: window.__editor.terrain.terrainMaterial, chip: document.querySelector('#ed-tr-materials .active')?.dataset.ground ?? null, falloff: window.__editor.terrain.brushFalloff }));
+  check(ground.brush === 'paint' && ground.ground === 'core.pbr_gravel' && ground.chip === 'core.pbr_gravel' && ground.falloff === 1, `Alt-click with Ground paint takes the ground under the pointer (${JSON.stringify(ground)})`);
+  // Terrain T2: Plateau and Ramp are laid by a drag, one undo step each, and say what they make as they are dragged.
+  const shapeState = (at = null) => page.evaluate((at) => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const h = at ?? ed.terrain.terrainHover;
+    const i = h ? Math.round((h.z - t.origin[1]) / t.spacing) * t.cols + Math.round((h.x - t.origin[0]) / t.spacing) : -1;
+    return { shape: ed.terrain.shape, dragging: !!ed.terrain.shapeDrag, status: document.getElementById('ed-target').textContent, steps: ed.history.revision, sum: t.heights.reduce((a, b) => a + b, 0), hover: h ? { x: h.x, z: h.z } : null, here: i < 0 ? null : Math.round((t.baseY + t.heights[i] / 100) * 100) / 100, lit: document.querySelector('#ed-tr-brushes .active')?.dataset.tool ?? null };
+  }, at);
+  await clickTool(page, '[data-tool="terrain:plateau"]');
+  await page.fill('#ed-tr-flatten-y', '8');
+  await page.mouse.move(p.x + 2, p.y + 2);
+  await page.mouse.move(p.x, p.y);
+  const padBefore = await shapeState();
+  await page.mouse.down();
+  await page.mouse.move(p.x + 30, p.y + 16);
+  await page.mouse.move(p.x + 60, p.y + 30);
+  await page.waitForFunction(() => /^Plateau · \d+ × \d+ m at 8 m \(level 2\)/.test(document.getElementById('ed-target').textContent), null, { timeout: T(5000) }).catch(() => {});
+  const padHeld = await shapeState();
+  await page.mouse.up();
+  // (The height where the drag began: the pointer now meets the raised pad somewhere else.)
+  const padMade = await shapeState(padBefore.hover);
+  check(padBefore.shape === 'plateau' && padBefore.lit === 'terrain:plateau' && padHeld.dragging && /^Plateau · \d+ × \d+ m at 8 m \(level 2\)/.test(padHeld.status) && padHeld.steps === padBefore.steps && padMade.steps === padBefore.steps + 1 && padMade.here === 8, `Plateau: a drag makes a level pad at the height typed, one undo step (${JSON.stringify({ held: padHeld.status, steps: [padBefore.steps, padHeld.steps, padMade.steps], here: padMade.here })})`);
+  await page.fill('#ed-tr-flatten-y', '');
+  await clickTool(page, '[data-tool="terrain:ramp"]');
+  // The foot: a spot of open ground beside the pad that the canvas, not a panel, is under.
+  const foot = await page.evaluate(({ x, y }) => [[170, 80], [-170, 80], [170, -80], [-170, -80]].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).find((q) => document.elementFromPoint(q.x, q.y)?.tagName === 'CANVAS') ?? null, p);
+  await page.mouse.move(foot.x + 2, foot.y);
+  await page.mouse.move(foot.x, foot.y);
+  await page.waitForFunction(() => window.__editor.terrain.terrainHover, null, { timeout: T(5000) }).catch(() => {});
+  const rampBefore = await shapeState();
+  await page.mouse.down();
+  await page.mouse.move((foot.x + p.x) / 2, (foot.y + p.y) / 2);
+  await page.mouse.move(p.x + 6, p.y + 4);
+  await page.waitForFunction(() => /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · /.test(document.getElementById('ed-target').textContent), null, { timeout: T(5000) }).catch(() => {});
+  const rampHeld = await shapeState();
+  await page.mouse.up();
+  const rampMade = await shapeState();
+  check(rampBefore.shape === 'ramp' && rampHeld.dragging && /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · (players and bots can walk it|too steep to walk)/.test(rampHeld.status) && rampMade.steps === rampBefore.steps + 1 && !rampMade.dragging, `Ramp: a drag from the foot to the pad lays a grade and says how long and steep, one undo step (${JSON.stringify({ held: rampHeld.status, steps: [rampBefore.steps, rampMade.steps] })})`);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  const shapesUndone = await shapeState();
+  check(shapesUndone.sum === padBefore.sum && padMade.sum !== padBefore.sum && rampMade.sum !== padMade.sum, `two undos take the ramp and the plateau back (${JSON.stringify([padBefore.sum, padMade.sum, rampMade.sum, shapesUndone.sum])})`);
+  // An oblong terrain: width and depth (the grid 2.5 m past 320 m).
   await clickTool(page, '#ed-tr-remove');
   await page.fill('#ed-tr-new-w', '380');
   await page.fill('#ed-tr-new-d', '320');
@@ -11916,11 +12136,16 @@ async function sceneryFlow(browser) {
   await page.keyboard.press('KeyN');
   check(await page.evaluate(() => window.__editor.tool?.kind === 'envbrush'), 'N takes up the Environment brush');
   await page.selectOption('#ed-env-preset', 'temperate');
+  // Bring the spot to the middle of the view first: Ground's tool bar (terrain T6: the Paths tool is on it too) reaches
+  // further across the top edge, and 20, 20 was under it at this size, so the click never reached the map.
+  await page.evaluate(() => window.__editor.view.focus({ x: 20, y: 0, z: 20 }));
+  await frames(page, 2);
   p = await at(20, 20);
   await page.mouse.move(p.x, p.y);
+  const brushAt = await page.evaluate(([x, y]) => { const ed = window.__editor; const el = document.elementFromPoint(x, y); return { at: [Math.round(x), Math.round(y)], over: `${el?.tagName}#${el?.id}`, hover: ed.hoverPoint ? [Math.round(ed.hoverPoint.x), Math.round(ed.hoverPoint.z)] : null, tool: ed.tool?.kind, pane: ed.palettePane }; }, [p.x, p.y]);
   await page.mouse.click(p.x, p.y);
   const trees = await page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop').length);
-  check(trees >= 3, `the Environment brush plants a patch of woods (${trees} plants)`);
+  check(trees >= 3, `the Environment brush plants a patch of woods (${trees} plants; ${JSON.stringify(brushAt)}; ${await page.evaluate(() => document.getElementById('ed-toast')?.textContent ?? '')})`);
   await page.keyboard.press('Control+z');
   const undone = await page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop').length);
   check(undone === 0, 'one undo takes the whole patch back');

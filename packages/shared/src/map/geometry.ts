@@ -895,7 +895,7 @@ export function blockBox(e: Extract<MapEntity, { kind: 'block' }>): WorldBox {
   return {
     min: [x - w / 2, y, z - d / 2],
     max: [x + w / 2, y + h, z + d / 2],
-    // Cover (v71 `paint`): a solid box in the theme's cover paint, as a tile's own crates are.
+    // Cover (v74 `paint`): a solid box in the theme's cover paint, as a tile's own crates are.
     kind: e.paint === 'solids' && !e.material ? 'solid' : 'floor',
     sourceId: e.id,
     ...(e.yaw ? { yaw: e.yaw } : {}),

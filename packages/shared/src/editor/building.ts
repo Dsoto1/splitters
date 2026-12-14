@@ -1069,7 +1069,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     for (const s of st.stairs ?? []) add('stair', `${st.z}:stair:${s.bay}`, ...stairLayout(s, y0, !!wellHere && stairBays(s).some(([x, y]) => wellHere.has(bayKey(x, y))), joins.get(s.bay)).parts);
     // (MapMaker 2b) Rails round the stairwells on this storey's floor, but where the stair arrives.
     if (ruleOn(b, 'rails')) add('rail', `${st.z}:rail:0`, ...wellRails(b, st, bays, y0, (k) => slabOver(k)));
-    // (v72) Decks and flights of steps: a slab at its height, its legs, its rails; a flight's treads.
+    // (v75) Decks and flights of steps: a slab at its height, its legs, its rails; a flight's treads.
     for (const d of deckParts(b, st, bays, y0)) add(d.rule, d.site, d.part);
   }
   // (v63) The posts, within what a piece may hold: a look of many pieces falls back to a square post, then posts stop.
@@ -1349,18 +1349,18 @@ function wellRails(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string
   return out;
 }
 
-/** (v72) A deck's slab thickness, its legs' width, and a flight's riser (m). */
+/** (v75) A deck's slab thickness, its legs' width, and a flight's riser (m). */
 export const DECK = { slab: 0.25, leg: 0.2, rise: 0.25, tread: 0.5, railFrom: 1, rail: 1.1 } as const;
-/** (v72) The most a flight of steps climbs in its bay (m): 8 risers of 0.25 m on 0.5 m treads fill the bay. */
+/** (v75) The most a flight of steps climbs in its bay (m): 8 risers of 0.25 m on 0.5 m treads fill the bay. */
 export const STEPS_MAX_RISE = 2;
 
-/** (v72) A storey's decks by bay. */
+/** (v75) A storey's decks by bay. */
 export function decksOf(st: Pick<BuildingStorey, 'decks'>): Map<string, NonNullable<BuildingStorey['decks']>[number]> {
   return new Map((st.decks ?? []).map((d) => [d.bay, d] as const));
 }
 
 /**
- * (v72) Whether a walker passes between bay `k`'s deck top at `h` and its neighbour `n` on side `side` at the same
+ * (v75) Whether a walker passes between bay `k`'s deck top at `h` and its neighbour `n` on side `side` at the same
  * height: a deck there as high, a flight arriving here (it climbs toward this bay and tops out at `h`), or one leaving
  * (it starts at `h` on this side and climbs away).
  */
@@ -1374,7 +1374,7 @@ function deckMeets(decks: ReadonlyMap<string, NonNullable<BuildingStorey['decks'
 const OPPOSITE_SIDE: Record<Side, Side> = { N: 'S', S: 'N', E: 'W', W: 'E' };
 
 /**
- * (v72) Decks and steps (schema BuildingDeck): a flat deck is a slab with its top `height` over the storey's floor
+ * (v75) Decks and steps (schema BuildingDeck): a flat deck is a slab with its top `height` over the storey's floor
  * (bays of one height merged into rectangles), a thin leg under each corner of a rectangle (the Supports rule) and a
  * rail on every side nobody passes (the Rails rule; decks 1 m up or more): not toward a deck as high, a flight arriving
  * or leaving there, or a wall. A flight is risers of 0.25 m on treads of 0.5 m, ending on its bay's far side: solid to

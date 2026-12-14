@@ -1,4 +1,4 @@
-// MapMaker: decks and steps (docs/MAPMAKER_BUILD_TOOL.md "Decks and steps"; map format v72). A Deck is a bay's own
+// MapMaker: decks and steps (docs/MAPMAKER_BUILD_TOOL.md "Decks and steps"; map format v75). A Deck is a bay's own
 // floor raised to a height over its storey's floor: a slab on thin legs, railed where nobody passes. Steps are a flight
 // across a bay from one height to another, arriving on the bay beyond.
 import { describe, expect, it } from 'vitest';
@@ -55,7 +55,7 @@ const parts = (doc: MapDocument, rule: string): Block[] => {
 };
 const tops = (bs: Block[]) => bs.map((p) => Math.round((p.position[1]! + p.size[1]!) * 100) / 100);
 
-describe('decks and steps (v72)', () => {
+describe('decks and steps (v75)', () => {
   it('a map of the format before migrates as it is', () => {
     const doc = run(blank(), deckCommand(blank(), { x0: 2, y0: 2, x1: 2, y1: 2 }, 0, 1.5));
     const up = migrateMapDocument({ ...structuredClone(blank()), formatVersion: MAP_FORMAT_VERSION - 1 });

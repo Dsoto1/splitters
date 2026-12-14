@@ -231,6 +231,7 @@ export class PaletteBuilder {
       const btn = all.find((b) => b.dataset.pane === pane && b.dataset.ws === this.app.paletteWs) ?? all.find((b) => b.dataset.pane === pane);
       if (!btn) return;
       this.app.paletteWs = btn.dataset.ws!;
+      this.app.palettePane = pane;
       for (const b of all) {
         b.hidden = b.dataset.ws !== this.app.paletteWs;
         b.classList.toggle('on', b === btn);
@@ -840,7 +841,7 @@ export class PaletteBuilder {
     card(stairs, 'buildstair:spiral', 'Spiral stair', PART_ICONS.stair!, 'Spiral stair: click a bay: three quarters of a turn round a newel in 2 × 2 bays, stepped onto from the bay right of it and arriving over that bay (R turns it)', 'spiral stair stairs winding newel tower building parts way up', () => ({ ...last(), part: 'stair', stair: 'spiral' }));
     card(stairs, 'buildstair:ramp', 'Ramp', PART_ICONS.stair!, 'Ramp: click a bay: a slope up it and the next bay, one storey (R turns it); the floor above opens over it', 'ramp slope incline building parts way up', () => ({ ...last(), part: 'stair', stair: 'ramp' }));
     card(stairs, 'buildstair:ladder', 'Ladder', PART_ICONS.ladder!, 'Ladder: click a bay: a ladder up one storey (R turns it); the floor above opens over it', 'ladder building parts way up', () => ({ ...last(), part: 'stair', stair: 'ladder' }));
-    // (v72) Decks and steps: a bay's own floor raised to a height (a lookout, a stage, a scaffold's planks), and the
+    // (v75) Decks and steps: a bay's own floor raised to a height (a lookout, a stage, a scaffold's planks), and the
     // flights between heights.
     const decks = this.app.palette.group($('ed-parts'), 'parts:decks', 'Decks and steps', { note: 'A deck is a bay’s own floor raised over the level’s: drag bays. Steps climb to the deck beside them: click a bay, R turns them.' });
     for (const h of BUILD_DECK_HEIGHTS) card(decks, `builddeck:${h}`, `Deck ${h} m`, PART_ICONS.deck!, `Deck: drag bays: their own floor ${h} m over the level’s, on thin legs, railed where nobody passes (in a building or on open ground). Shift+click takes a deck out`, 'deck platform lookout stage scaffold raised floor building parts', () => ({ ...last(), part: 'deck', deck: h }));

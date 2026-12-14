@@ -236,7 +236,7 @@ export class BuildTool {
         return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + rise)}${rise > 1 ? ` (${rise} storeys, ${rise * 4} m: the floors it passes open over it)` : ''} · ${where}`, ...(stairOptionKinds(t.stair).turn ? [`Turns ${left ? 'left' : 'right'}`] : []), ...alone, ...above, ...stuck, ladder ? (this.drag ? `Release to build · drag up or down: 1 to ${LADDER_MAX_STOREYS} storeys` : `Click to build · press and drag up: through more storeys (to ${LADDER_MAX_STOREYS}) · R turns it`) : `Click to build · R turns it${stairOptionKinds(t.stair).turn ? ' · M turns it the other hand' : ''} · its look, treads and rails: the building’s card`] };
       }
       case 'deck': {
-        // (v72) A deck: the bays' own floor raised to the card's height.
+        // (v75) A deck: the bays' own floor raised to the card's height.
         const start = this.drag?.bay ?? bay;
         const rect: BayRect = { x0: start[0], y0: start[1], x1: bay[0], y1: bay[1] };
         const h = t.deck ?? BUILD_DECK_DEFAULT;
@@ -248,7 +248,7 @@ export class BuildTool {
         return { key, label: `Deck ${h} m`, result, at: { rect }, lines: [this.sizeAt(rect), `${h} m over ${levelName(level)}’s floor · on legs, railed where nobody passes`, ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a deck out'] };
       }
       case 'steps': {
-        // (v72) Steps: up to the deck ahead (or 1.5 m), from the deck behind (or the floor); R turns them.
+        // (v75) Steps: up to the deck ahead (or 1.5 m), from the deck behind (or the floor); R turns them.
         const near = SIDES.filter((q) => {
           const d = deckAt(doc, bay[0] + SIDE_DIRS[q][0], bay[1] + SIDE_DIRS[q][1], level, lib);
           return !!d && !d.steps;

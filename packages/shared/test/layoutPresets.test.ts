@@ -83,7 +83,7 @@ describe('layout tiles with boxes of their own as parts presets', () => {
         expect(after.classicStructure.tiles).toHaveLength(0);
         const blocks = after.entities.filter((e) => e.kind === 'block');
         expect(blocks).toHaveLength(want.blocks);
-        // (v71) Cover keeps the tile's cover paint: no material, `paint: 'solids'`, built as solid boxes as the tile's are.
+        // (v74) Cover keeps the tile's cover paint: no material, `paint: 'solids'`, built as solid boxes as the tile's are.
         for (const e of blocks) expect(e.kind === 'block' && e.material === null && e.paint, e.id).toBe('solids');
         const ids = new Set(blocks.map((e) => e.id));
         expect(buildMapGeometry(played(after)).filter((x) => x.sourceId && ids.has(x.sourceId)).map((x) => x.kind)).toEqual(blocks.map(() => 'solid'));
@@ -110,8 +110,8 @@ describe('layout tiles with boxes of their own as parts presets', () => {
     expect(new Set(Object.values(b.def.building.storeys[0]!.posts!))).toEqual(new Set(['pillar']));
   });
 
-  it('a block takes the floor\'s paint unless it says cover, and a material wins over both (v71)', () => {
-    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(71);
+  it('a block takes the floor\'s paint unless it says cover, and a material wins over both (v74)', () => {
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(74);
     const base = { id: 'blk_paint', kind: 'block' as const, position: [0, 0, 0] as [number, number, number], size: [2, 1, 2] as [number, number, number] };
     const plain = BlockEntity.parse(base);
     expect(plain.paint).toBeUndefined();
