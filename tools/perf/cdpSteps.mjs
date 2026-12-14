@@ -1,6 +1,6 @@
 // The CPU, allocation and garbage-collection steps of a perf run, over a page's CDP session (shared by
 // tools/perf/match-profile.mjs and client-perf.mjs's PERF_SEATS mode; moved out of match-profile.mjs unchanged).
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -18,7 +18,10 @@ export function useSourceMaps(dir) {
   const req = createRequire(import.meta.url);
   let SourceMapConsumer;
   try {
-    ({ SourceMapConsumer } = req(req.resolve('source-map-js', { paths: [process.cwd(), join(process.cwd(), 'packages/client')] })));
+    // A dependency of Vite's, so not hoisted: pnpm's own store, else wherever Node finds it.
+    const store = join(process.cwd(), 'node_modules/.pnpm');
+    const hit = existsSync(store) && readdirSync(store).find((d) => d.startsWith('source-map-js@'));
+    ({ SourceMapConsumer } = req(hit ? join(store, hit, 'node_modules/source-map-js') : 'source-map-js'));
   } catch {
     console.log('  (PERF_SOURCEMAPS: source-map-js not found; frames stay minified)');
     return;
@@ -34,7 +37,7 @@ export function useSourceMaps(dir) {
     return cache.get(file);
   };
 }
-const shortSource = (s) => s.replace(/^.*?\/(packages|node_modules)\//, '$1/').replace(/^packages\/(client|shared)\/src\//, '$1:');
+const shortSource = (s) => s.replace(/^(\.\.\/)+/, '/').replace(/^.*?\/(packages|node_modules)\//, '$1/').replace(/^packages\/(client|shared)\/src\//, '$1:');
 export const where = (cf) => {
   const name = cf.functionName || '(anonymous)';
   const m = maps?.(cf.url);

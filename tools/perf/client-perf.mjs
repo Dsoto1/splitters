@@ -41,7 +41,8 @@
 // the time from the camera's start to its end, its post-processes; the shared part before the cameras; garbage
 // collection (a CDP trace: scavenges and full collections, ms a second); and with PERF_ALLOC=1 the allocations by our
 // own functions (MB a second; PERF_ALLOC_RAW=<prefix> keeps the profile; PERF_SOURCEMAPS=<a build made with
-// `vite build --sourcemap`> names minified frames by source file and line). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods.
+// `vite build --sourcemap`> names minified frames by source file and line; PERF_CPU=1 a CPU profile, PERF_DOM=1 a DOM
+// census). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods.
 // PERF_CENSUS=1: per camera, the active-mesh walk's candidates, still and moving, and what a grid of the still ones
 // would leave it (plan A of docs/perf/2026-12-13-split-baseline.md). PERF_STILLS=<s>: the switched-on meshes not frozen that
 // didn't move in that many seconds, by name (what could be frozen). PERF_JSON=<file> appends each run's numbers as a JSON line. Software rendering: frame times are diagnostic; counts
@@ -54,7 +55,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
-import { alloc, gc, useSourceMaps } from './cdpSteps.mjs';
+import { alloc, cpu, gc, useSourceMaps } from './cdpSteps.mjs';
 useSourceMaps(process.env.PERF_SOURCEMAPS);
 
 const maps = process.argv.slice(2).length ? process.argv.slice(2) : ['norman_shores', 'apex_ring'];
@@ -504,6 +505,29 @@ async function measureSeats(id, ctx, page, errors) {
   // unacknowledged inputs and each reconcile replays them all (St. Jasper's, two seats, software rendering: minutes of
   // ~95 ms a frame in message handling). Measured once every seat's unacknowledged inputs stay under PERF_SETTLE
   // (default 30) for two checks running, at most PERF_SETTLE_MAX seconds (default 600).
+  // PERF_TRACE=<s>: first, every second for that long, each seat's unacknowledged inputs and, with the match on the
+  // page's thread (PERF_QUERY=sim=main), the sim loop's ticks, dropped ticks and slowest wake that second;
+  // PERF_THROTTLE=<n> slows the page's CPU n times (CDP) from the start: a slower machine, or one under load.
+  if (process.env.PERF_THROTTLE || process.env.PERF_TRACE) {
+    const tc = await ctx.newCDPSession(page);
+    if (process.env.PERF_THROTTLE) await tc.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.PERF_THROTTLE) });
+    const end = Date.now() + Number(process.env.PERF_TRACE ?? 0) * 1000;
+    const tt0 = Date.now();
+    await page.evaluate(() => globalThis.__simWake?.reset());
+    while (Date.now() < end && !page.isClosed()) {
+      await sleep(1000);
+      const r = await page
+        .evaluate(() => {
+          const w = globalThis.__simWake;
+          const seats = [window.__cs.local, ...(window.__couch?.seats ?? []).map((o) => o.seat.local)].map((l) => l?.pendingCount ?? 0);
+          const out = { seats, ticks: w?.ticks ?? null, dropped: w?.dropped ?? null, maxWakeMs: w ? Math.round(w.maxWakeMs) : null };
+          w?.reset();
+          return out;
+        })
+        .catch(() => null);
+      if (r) console.log(`  trace ${Math.round((Date.now() - tt0) / 1000)} s: unacknowledged ${JSON.stringify(r.seats)}${r.ticks !== null ? `; sim ticks ${r.ticks}, dropped ${r.dropped}, slowest wake ${r.maxWakeMs} ms` : ''}`);
+    }
+  }
   const settleT0 = Date.now();
   const settleMax = Number(process.env.PERF_SETTLE_MAX ?? 600) * 1000;
   const settleUnder = Number(process.env.PERF_SETTLE ?? 30);
@@ -658,7 +682,39 @@ async function measureSeats(id, ctx, page, errors) {
   stats.settledS = settledS;
   stats.pending = await page.evaluate(() => [window.__cs.local, ...(window.__couch?.seats ?? []).map((o) => o.seat.local)].map((l) => l?.pendingCount ?? 0)).catch(() => null);
   stats.dom = { layouts: perFrame('LayoutCount'), styles: perFrame('RecalcStyleCount'), layoutMs: perFrame('LayoutDuration') * 1000, styleMs: perFrame('RecalcStyleDuration') * 1000, nodes: m1.Nodes };
+  // PERF_DOM=1: what the DOM node count is made of. CDP's `Nodes` counts every node the renderer still holds,
+  // detached ones waiting for the collector included: here it is read against the nodes in the document (by the
+  // body's child, or the nearest element with an id, that holds them), and again after a full collection.
+  if (process.env.PERF_DOM === '1') {
+    const census = () =>
+      page.evaluate(() => {
+        const by = new Map();
+        const all = document.getElementsByTagName('*');
+        for (const el of all) {
+          let k = el;
+          while (k.parentElement && k.parentElement !== document.body && !k.id) k = k.parentElement;
+          const key = k === el && !el.id ? el.tagName.toLowerCase() : `${k.tagName.toLowerCase()}#${k.id || '?'}${k.className && typeof k.className === 'string' ? `.${k.className.split(' ')[0]}` : ''}`;
+          by.set(key, (by.get(key) ?? 0) + 1);
+        }
+        return { attached: all.length, top: [...by].sort((a, b) => b[1] - a[1]).slice(0, 12) };
+      });
+    const c0 = await census();
+    await cdp.send('HeapProfiler.enable');
+    await cdp.send('HeapProfiler.collectGarbage');
+    await sleep(500);
+    const m2 = await metrics();
+    const c1 = await census();
+    stats.domCensus = { nodesBefore: m1.Nodes, nodesAfterGc: m2.Nodes, attached: c0.attached, attachedAfter: c1.attached, top: c0.top };
+    console.log(`  DOM: CDP nodes ${m1.Nodes}, after a full collection ${m2.Nodes}; in the document ${c0.attached} (then ${c1.attached}); by holder: ${c0.top.map(([k, n]) => `${k} ${n}`).join(', ')}`);
+  }
   const allocs = process.env.PERF_ALLOC === '1' ? await alloc(cdp, SECONDS, process.env.PERF_ALLOC_RAW) : null;
+  // PERF_CPU=1: a CPU profile of the page's thread over the same seconds (PERF_CPU_RAW=<prefix> keeps it): the top
+  // functions by their own time, named through PERF_SOURCEMAPS when given.
+  if (process.env.PERF_CPU === '1') {
+    const c = await cpu(cdp, SECONDS, process.env.PERF_CPU_RAW);
+    console.log(`  CPU (ms a second): garbage collector ${c.gcMsPerS.toFixed(1)}, idle ${c.idleMsPerS.toFixed(1)}; top by own time:`);
+    for (const [k, v] of c.top.slice(0, 25)) console.log(`    ${v}  ${k}`);
+  }
   await cdp.detach().catch(() => {});
   const r1 = (x) => (x === undefined || x === null ? '-' : (Math.round(x * 10) / 10).toString());
   const st = stats.stats ?? {};
@@ -900,7 +956,7 @@ async function measureSeats(id, ctx, page, errors) {
     console.log(`  allocations: ${allocs.mbPerS} MB/s; by our functions:`);
     for (const [k, v] of allocs.byOurFunction.slice(0, 15)) console.log(`    ${v} MB/s  ${k}`);
   }
-  if (process.env.PERF_JSON) appendFileSync(process.env.PERF_JSON, `${JSON.stringify({ map: id, graphics: GRAPHICS, seats: SEATS, place, govern, bots: BOTS, query: QUERY, ...stats, gc: g, alloc: allocs ? { mbPerS: allocs.mbPerS, byOurFunction: allocs.byOurFunction.slice(0, 25) } : null })}\n`);
+  if (process.env.PERF_JSON) appendFileSync(process.env.PERF_JSON, `${JSON.stringify({ map: id, graphics: GRAPHICS, seats: SEATS, place, govern, bots: BOTS, query: QUERY, ...stats, gc: g, domCensus: stats.domCensus ?? null, alloc: allocs ? { mbPerS: allocs.mbPerS, byOurFunction: allocs.byOurFunction.slice(0, 25) } : null })}\n`);
   rows.push(row);
 }
 
