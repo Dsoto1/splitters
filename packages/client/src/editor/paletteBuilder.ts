@@ -154,8 +154,9 @@ export class PaletteBuilder {
       scenarioGrid(pane, group).append(b);
       this.app.palette.register(b, { key: b.dataset.tool, name: entry.label, tags: entry.search });
     }
-    // Ways up, first in Tiles: the Vertical tiles, then the climbing and lifting objects.
-    for (const def of coreCatalog.all().filter((d) => d.category === 'Vertical' && !isRetiredTile(d.id) && !isTileOptionTwin(d))) this.app.palette.alias(waysUp, `tile:${def.id}`);
+    // Ways up, first in Tiles: the Vertical tiles (as their parts presets where the Stair part draws them: phase 4),
+    // then the climbing and lifting objects.
+    for (const def of coreCatalog.all().filter((d) => d.category === 'Vertical' && !isRetiredTile(d.id) && !isTileOptionTwin(d))) this.app.palette.alias(waysUp, `${isCoveredTile(def) ? 'preset' : 'tile'}:${def.id}`);
     // (In the palette's own order, as every grid is.)
     for (const entry of SCENARIO_PALETTE) if ((WAYS_UP_OBJECTS as readonly string[]).includes(entry.key)) this.app.palette.alias(waysUp, `scenario:${entry.key}`);
     // Bot hints (MapMaker overhaul Phase 4 item 3; botHintTool.ts), last in the Entities tab.

@@ -8,7 +8,8 @@
  *
  * Covered means the parts do everything the tile does today: one plain storey of walls, openings and floor
  * (`convertibleTile`), no room options (layout, ceiling, corners, facade, dressing: `configurable` rooms keep theirs
- * until phases 2–3) and no other role (the Platform becomes another piece's floor on an upper level).
+ * until phases 2–3) and no other role (the Platform becomes another piece's floor on an upper level). Phase 4: the stair
+ * tiles the Stair part draws are covered too (`STAIR_TILES` in buildTool.ts: the tile's stair standing free on its cells).
  */
 import { coreCatalog, type TileCatalog, type TileDefinition } from '../map/catalog.ts';
 import type { MapDocument, Rotation } from '../map/schema.ts';
@@ -22,6 +23,9 @@ import { placeTileCommand } from './operations.ts';
 const KEEPS_ITS_ROLE: ReadonlySet<string> = new Set([
   // A Platform over another piece's empty upper storey becomes that piece's floor (placeTileCommand's floorOf).
   'core.platform',
+  // (Phase 4) The Stairwell's inspector is the way to its Open under and Below ground options (tiles of their own,
+  // `optionOf`): it stays a tile until the Stair part has those shapes. Convert to parts takes a plain one already.
+  'core.stairwell',
 ]);
 
 /** Whether the Build tool covers tile `def` (its preset places parts; the tile leaves the palette). */

@@ -33,6 +33,8 @@ import { toMap as frameToMap } from '../src/editor/buildTool.ts';
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
 const TILES = Object.keys(STAIR_TILES);
+/** (The Stairwell stays in the Tiles tab for its Open under and Below ground options; Convert to parts takes it.) */
+const PRESETS = TILES.filter((t) => t !== 'core.stairwell');
 const ROTS: Rotation[] = [0, 1, 2, 3];
 /** A map bay's centre (m): bay b spans 4b - 4 to 4b. */
 const centre = (b: number): number => 4 * b - 2;
@@ -42,9 +44,16 @@ const empty = (ground = false): MapDocument => {
   return { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, terrain: ground ? { ...newTerrain(160, 2), baseY: 0 } : null, entities: [] };
 };
 const placed = (doc: MapDocument, tile: string, rot: Rotation) => {
-  const r = placePresetCommand(doc, tile, 3, 3, 0, rot);
+  let r = placePresetCommand(doc, tile, 3, 3, 0, rot);
+  let after = doc;
+  if (tile === 'core.stairwell') {
+    const t = placeTileCommand(doc, tile, 3, 3, 0, rot);
+    if ('error' in t) throw new Error(t.error);
+    after = applyCommand(doc, t.command);
+    r = convertTileCommand(after, after.classicStructure.tiles[0]!.id);
+  }
   if ('error' in r) throw new Error(`${tile} r${rot}: ${r.error}`);
-  const after = applyCommand(doc, r.command);
+  after = applyCommand(after, r.command);
   const b = buildingsOn(after).find((x) => x.placement.id === r.placement)!;
   const stair = b.def.building.storeys.find((s) => s.z === 0)!.stairs![0]!;
   const toMap = ([x, y]: readonly [number, number]): [number, number] => frameToMap(b.placement, x, y);
@@ -52,9 +61,10 @@ const placed = (doc: MapDocument, tile: string, rot: Rotation) => {
 };
 
 describe('stair tiles as parts presets', () => {
-  it('the five are presets, out of the Tiles tab; the shapes still to come stay tiles', () => {
+  it('four are presets, out of the Tiles tab; the Stairwell and the shapes still to come stay tiles', () => {
     const ids = presetTiles().map((d) => d.id);
-    for (const t of TILES) {
+    expect(ids).not.toContain('core.stairwell');
+    for (const t of PRESETS) {
       expect(ids).toContain(t);
       expect(isCoveredTile(coreCatalog.get(t))).toBe(true);
     }

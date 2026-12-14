@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **MapMaker: stair tiles become parts:** Stairs, Spiral Stair, Long Ramp and Open Stairs moved from the Tiles tab to the Parts tab's Presets: placed, each is a Build tool stair you can edit, turn and join to buildings; Convert to parts takes placed ones (and a plain Stairwell). Old maps keep their tiles.
 - **Capture the Flag: a last tie-break after overtime:** if overtime ends with the captures still level, the side that carried the enemy flag longest wins, then the side with more kills; the result says which ("Red wins the round on flag time"), and a draw is left only when all three are level.
 - **Capture the Flag: the flag carrier is armoured:** while carrying the enemy flag you take half the damage others deal you; the shooters see their hits on you as armour hits.
 - **A locked start:** new players begin with 4 characters and the knife, pistol and rifle; the rest is earned: about a third of the characters in the Story, an early drip on levels, many on long-term milestones and mode challenges, and most guns for kills with their class. The post-match Next shows your nearest goals. A gun you pick up before unlocking it counts toward nothing for that gun.
