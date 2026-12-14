@@ -13559,6 +13559,8 @@ async function teamsFlow(browser) {
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
   await customSetupFlow(browser);
+  await teamColourWheelFlow(browser);
+  await teamNamesFlow(browser);
   await botCastFlow(browser);
   await setupLayoutFlow(browser);
   await setupLimitsFlow(browser);
@@ -13876,6 +13878,254 @@ async function botCastFlow(browser) {
 
 /** The owner's St. John's setup (2026-11-06): Team Deathmatch 24v24 with nine rules changed. */
 const OWNER_SETUP = { map: 'st_johns', mode: 'core.tdm', bots: 11, skill: 'hard', scoreLimit: 40, minutes: 10, teams: [24, 24], squadSpawn: false, killstreaks: false, randomChars: true, gravity: 0.4, fallDamage: true, lethality: 'tactical', ballistics: 'advanced', vehicleDamage: 'tough', botStyle: 'tactical' };
+
+/**
+ * Team colours from a free wheel (owner, 2026-12-14: Custom match teams (1), "a free wheel with a warning and a nudge";
+ * setupControls.ts colourPicker, teamColourPick.ts). A desktop with a mouse and a controller, then a phone sideways
+ * with touch: a team's swatch opens the picker; a colour dragged (tapped) onto the other team's is warned about, on
+ * the swatch, in the picker and under the cards; Nudge moves it to one that reads apart and the warning goes; the
+ * controller's left and right step the hue, A opens and closes it. The setup keeps the colour as hex. On the phone the
+ * picker stays on screen and Start stays in view. Pictures: e2e-artifacts/team-colour-wheel-*.png.
+ */
+async function teamColourWheelFlow(browser) {
+  const errors = [];
+  const sizes = [
+    { name: 'desktop', viewport: { width: 1280, height: 720 } },
+    { name: 'phone', viewport: { width: 900, height: 415 }, hasTouch: true, isMobile: true, touch: true },
+  ];
+  for (const { name, touch, ...opts } of sizes) {
+    const page = await (await browser.newContext({ ...opts, deviceScaleFactor: 2 })).newPage();
+    page.on('pageerror', (e) => errors.push(`${name}: ${process.env.E2E_STACKS ? e.stack : e.message}`));
+    await page.addInitScript(() => {
+      localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [4, 4] }));
+      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      window.__pad = pad;
+      navigator.getGamepads = () => [pad, null, null, null];
+      addEventListener('load', () => dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: pad })));
+    });
+    await page.goto(`${CLIENT}/?test=1${touch ? '&touch=1' : ''}`);
+    await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
+    if (touch) {
+      await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
+      await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+    }
+    await setupTab(page, 'match');
+    const shot = (what) => page.screenshot({ path: `${ARTIFACTS}/team-colour-wheel-${name}-${what}.png`, timeout: T(30000) }).catch(() => {});
+    const read = () =>
+      page.evaluate(() => ({
+        open: !!document.querySelector('#arcade-colour-1-pick')?.checkVisibility?.(),
+        warn: document.getElementById('arcade-colour-1-warn')?.textContent ?? null,
+        clash: document.getElementById('arcade-team-clash')?.textContent ?? null,
+        marked: !!document.querySelector('#arcade-colour-1.warn'),
+        saved: JSON.parse(localStorage.getItem('cs.arcade')).teamColors ?? null,
+        swatch: document.getElementById('arcade-colour-1')?.style.background ?? '',
+      }));
+    // The swatch opens the picker (a tap on the phone).
+    if (touch) await page.tap('#arcade-colour-1');
+    else await page.click('#arcade-colour-1');
+    await page.waitForFunction(() => document.querySelector('#arcade-colour-1-pick')?.getBoundingClientRect().height > 100, null, { timeout: T(5000) });
+    const opened = await page.evaluate(() => {
+      const r = document.getElementById('arcade-colour-1-pick').getBoundingClientRect();
+      const panel = document.getElementById('match-setup').getBoundingClientRect();
+      // Whole: inside the panel across, and its Done button (its last control) the topmost thing where it sits.
+      const d = document.getElementById('arcade-colour-1-done').getBoundingClientRect();
+      const top = document.elementFromPoint(d.left + d.width / 2, d.top + d.height / 2);
+      return { onScreen: r.left >= panel.left - 1 && r.right <= panel.right + 1 && top?.id === 'arcade-colour-1-done', sideways: document.documentElement.scrollWidth > innerWidth, presets: document.querySelectorAll('#arcade-colour-1-pick .swatch').length, wheel: !!document.getElementById('arcade-colour-1-wheel') };
+    });
+    check(opened.onScreen && !opened.sideways && opened.presets === 20 && opened.wheel, `${name}: a team's swatch opens its picker, on screen: the owner's twenty quick colours and a free wheel (${JSON.stringify(opened)})`);
+    await shot('wheel');
+    // Onto the other team's colour: the spot on the wheel where Embers' hue and saturation sit (at Tide's lightness).
+    const spot = await page.evaluate(() => {
+      const r = document.getElementById('arcade-colour-1-wheel').getBoundingClientRect();
+      // Embers #e2703a: hue 20°, saturation 74 % (hue 0 at the top, clockwise).
+      const a = (20 * Math.PI) / 180;
+      return { x: r.left + r.width / 2 + Math.sin(a) * 0.74 * (r.width / 2), y: r.top + r.height / 2 - Math.cos(a) * 0.74 * (r.height / 2), from: { x: r.left + r.width * 0.3, y: r.top + r.height * 0.7 } };
+    });
+    if (touch) await page.touchscreen.tap(spot.x, spot.y);
+    else {
+      await page.mouse.move(spot.from.x, spot.from.y);
+      await page.mouse.down();
+      await page.mouse.move(spot.x, spot.y, { steps: 4 });
+      await page.mouse.up();
+    }
+    await page.waitForFunction(() => !!document.getElementById('arcade-colour-1-warn'), null, { timeout: T(5000) }).catch(() => {});
+    const close = await read();
+    check(close.open && /Embers/.test(close.warn ?? '') && /Embers and Tide look alike/.test(close.clash ?? '') && close.marked && /^#[0-9a-f]{6}$/.test(close.saved?.[1] ?? ''), `${name}: a colour on the wheel close to another team's is kept as hex and warned about, in the picker, on the swatch and under the cards, the picker staying open (${JSON.stringify(close)})`);
+    await shot('warning');
+    if (touch) await page.tap('#arcade-colour-1-nudge');
+    else await page.click('#arcade-colour-1-nudge');
+    await page.waitForFunction(() => !document.getElementById('arcade-colour-1-warn'), null, { timeout: T(5000) }).catch(() => {});
+    const nudged = await read();
+    check(nudged.open && nudged.warn === null && nudged.clash === null && !nudged.marked && nudged.saved?.[1] !== close.saved?.[1] && /^#[0-9a-f]{6}$/.test(nudged.saved?.[1] ?? ''), `${name}: Nudge moves the colour to one that reads apart, and the warnings go (${close.saved?.[1]} → ${nudged.saved?.[1]})`);
+    await shot('nudged');
+    if (touch) {
+      // The phone: Start stays in view with the picker open, nothing sideways.
+      const fits = await page.evaluate(() => {
+        const r = document.getElementById('arcade-start').getBoundingClientRect();
+        return { start: r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1, sideways: document.documentElement.scrollWidth > innerWidth };
+      });
+      check(fits.start && !fits.sideways, `${name}: Start stays in view with the colour picker open, nothing sideways (${JSON.stringify(fits)})`);
+    } else {
+      // The controller: right on the Hue stepper turns the hue a step (and the ring stays there), A on Done closes the
+      // picker, A on the swatch opens it again.
+      const press = async (b) => {
+        await page.evaluate((i) => new Promise((r) => {
+          const btn = window.__pad.buttons[i];
+          btn.pressed = true;
+          btn.value = 1;
+          requestAnimationFrame(() => {
+            btn.pressed = false;
+            btn.value = 0;
+            r();
+          });
+        }), b);
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      };
+      const hueOf = () => page.evaluate(() => document.getElementById('arcade-colour-1-hue')?.textContent ?? '');
+      const before = await hueOf();
+      await page.focus('#arcade-colour-1-hue-minus');
+      await press(15);
+      await page.waitForFunction((b) => (document.getElementById('arcade-colour-1-hue')?.textContent ?? b) !== b, before, { timeout: T(5000) }).catch(() => {});
+      const after = await hueOf();
+      const ring = await page.evaluate(() => document.activeElement?.id);
+      const turned = (parseInt(after, 10) - parseInt(before, 10) + 360) % 360;
+      check(turned === 15 && ring === 'arcade-colour-1-hue-minus' && (await read()).open, `${name}: a controller's right on Hue turns it 15° with the picker open and the ring kept (${before} → ${after}, ring on ${ring})`);
+      await page.focus('#arcade-colour-1-done');
+      await press(0);
+      await page.waitForFunction(() => !document.querySelector('#arcade-colour-1-pick')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
+      const shut = (await read()).open;
+      await page.focus('#arcade-colour-1');
+      await press(0);
+      await page.waitForFunction(() => !!document.querySelector('#arcade-colour-1-pick')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
+      check(!shut && (await read()).open, `${name}: a controller's A on Done closes the picker and on the swatch opens it (closed ${!shut})`);
+    }
+    await page.context().close();
+  }
+  check(errors.length === 0, `team colour wheel: no page errors (${errors.join('; ')})`);
+}
+
+/**
+ * Random team names (owner, 2026-12-14: Custom match teams (2); shared content/teamIdentities.ts, frontend/randomTeam.ts,
+ * game/teamEmblems.ts, teamSymbols.ts). Desktop: six teams; Random teams gives each one of the owner's 20 (its name,
+ * colour and emblem on the card), no two of a close group and no closeness warning; a card's Random changes only that
+ * team; a name typed in full ("Viper") takes its emblem. In the match the scoreboard's narrow columns show the emblems
+ * and tags, the kill feed's names carry their team's tag and emblem. A phone sideways: the score bar shows the tags.
+ * Pictures: e2e-artifacts/team-names-*.png.
+ */
+async function teamNamesFlow(browser) {
+  const errors = [];
+  const GROUPS = [['tide', 'echo', 'surge', 'stratus'], ['ember', 'cinder', 'flint', 'talon'], ['rift', 'phantom', 'havoc'], ['apex', 'volt', 'reign']];
+  const closePair = (ids) => GROUPS.find((g) => ids.filter((id) => g.includes(id)).length > 1) ?? null;
+  const cards = (page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#arcade-team-cards .team-card')].map((c) => ({
+        name: c.querySelector('.team-name')?.value ?? '',
+        emblem: c.querySelector('.team-emb')?.dataset.emblem ?? '',
+        color: c.style.getPropertyValue('--team'),
+      })),
+    );
+  const clash = (page) => page.evaluate(() => document.getElementById('arcade-team-clash')?.textContent ?? '');
+  const inMatch = (page) => page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(90000), polling: 250 });
+  // Two kill lines through the HUD as the match shows them, a teammate's and an enemy's (the colour vision flow's way).
+  const kills = (page) =>
+    page.evaluate(() => {
+      const h = window.__cs.hud;
+      const me = window.__cs.slot;
+      const mine = h.teamIndex(me);
+      const slots = [...h.roster.values()].map((p) => p.slot);
+      const mate = slots.find((x) => x !== me && h.teamIndex(x) === mine) ?? me;
+      const foe = slots.find((x) => h.teamIndex(x) >= 0 && h.teamIndex(x) !== mine);
+      h.kill(mate, foe, 'core.rifle', me);
+      h.kill(foe, mate, 'core.smg', me);
+      return [...document.querySelectorAll('#feed span[data-rs]')].slice(0, 4).map((x) => ({ tag: x.querySelector('b.ttag')?.textContent ?? '', sym: x.querySelector('svg.tsym')?.dataset.sym ?? '' }));
+    });
+
+  // Desktop.
+  {
+    const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 })).newPage();
+    page.on('pageerror', (e) => errors.push(`desktop: ${process.env.E2E_STACKS ? e.stack : e.message}`));
+    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3, 3, 3, 3, 3] })));
+    await page.goto(`${CLIENT}/?test=1`);
+    await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
+    await setupTab(page, 'match');
+    const before = await cards(page);
+    await page.click('#arcade-team-random-all');
+    await page.waitForFunction(() => document.querySelectorAll('#arcade-team-cards .team-emb').length === 6, null, { timeout: T(5000) }).catch(() => {});
+    const all = await cards(page);
+    const ids = all.map((c) => c.emblem);
+    check(before.every((c) => !c.emblem) && ids.every(Boolean) && new Set(ids).size === 6 && all.every((c) => c.name.toLowerCase() === c.emblem), `Random teams: each of six teams one of the owner's 20, its name and emblem on the card (${all.map((c) => `${c.name} ${c.color}`).join(', ')})`);
+    check(!closePair(ids) && !(await clash(page)), `Random teams: no two of a close group, no closeness warning (${closePair(ids)?.join('/') ?? 'none'}; ${(await clash(page)) || 'no warning'})`);
+    await page.click('#arcade-team-random-1');
+    await page.waitForFunction((was) => document.querySelector('#arcade-team-cards .team-card[data-team="1"] .team-emb')?.dataset.emblem !== was, ids[1], { timeout: T(5000) }).catch(() => {});
+    const one = await cards(page);
+    const focus = await page.evaluate(() => document.activeElement?.id);
+    check(one[1].emblem && one[1].emblem !== ids[1] && one.every((c, i) => i === 1 || c.emblem === all[i].emblem) && !closePair(one.map((c) => c.emblem)) && !(await clash(page)) && focus === 'arcade-team-random-1', `a card's Random changes that team only, still apart, focus kept (${all[1].name} → ${one[1].name}; focus ${focus})`);
+    // A name typed in full takes its emblem (Viper, unless a team has it: then Rook).
+    const typed = one.some((c) => c.emblem === 'viper') ? 'Rook' : 'Viper';
+    await page.fill('#arcade-team-name-0', typed.toLowerCase());
+    await page.press('#arcade-team-name-0', 'Enter');
+    await page.waitForFunction((id) => document.querySelector('#arcade-team-cards .team-card[data-team="0"] .team-emb')?.dataset.emblem === id, typed.toLowerCase(), { timeout: T(5000) }).catch(() => {});
+    const named = await cards(page);
+    check(named[0].emblem === typed.toLowerCase(), `a name typed in full ("${typed.toLowerCase()}") takes its emblem (${named[0].emblem || 'none'})`);
+    // Back to a roll for the match: a fresh Random on team 0.
+    await page.click('#arcade-team-random-0');
+    await page.waitForFunction(() => !!document.querySelector('#arcade-team-cards .team-card[data-team="0"] .team-emb'), null, { timeout: T(5000) }).catch(() => {});
+    await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-desktop-setup.png`, timeout: T(30000) }).catch(() => {});
+    const setup = await cards(page);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').teamEmblems ?? []);
+    check(saved.join() === setup.map((c) => c.emblem).join(), `the setup keeps the teams' identities (${saved.join(', ')})`);
+    await page.click('#arcade-start');
+    await inMatch(page);
+    await playWithoutMouse(page);
+    await page.waitForFunction(() => [...window.__cs.hud.roster.values()].filter((p) => p.team).length >= 18, null, { timeout: T(20000), polling: 250 }).catch(() => {});
+    const feed = await kills(page);
+    await tapTab(page);
+    await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-gname svg.temb').length === 6, null, { timeout: T(10500) }).catch(() => {});
+    const board = await page.evaluate(() => [...document.querySelectorAll('#scoreboard .sb-gname')].map((g) => ({ sym: g.querySelector('svg.tsym')?.dataset.sym ?? '', text: g.textContent, title: g.title })));
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-desktop-scoreboard.png`, timeout: T(30000) }).catch(() => {});
+    await tapTab(page);
+    const tags = await page.evaluate(() => (window.__cs.hud.teams ?? []).map((t) => t.name));
+    const want = setup.map((c) => c.emblem);
+    check(board.length === 6 && board.every((g, i) => g.sym === want[i] && /^[A-Z]{3}$/.test(g.text) && g.title === tags[i]), `six teams on the board: each its emblem and tag, the name on hover (${board.map((g) => `${g.sym} ${g.text}`).join(', ')})`);
+    check(feed.length >= 4 && feed.every((f) => /^[A-Z]{3}$/.test(f.tag) && want.includes(f.sym)), `the kill feed's names carry their team's tag and emblem (${feed.map((f) => `${f.tag} ${f.sym}`).join(', ')})`);
+    await page.context().close();
+  }
+
+  // A phone sideways: two of the 20 straight from a saved setup; the score bar's names are their tags.
+  {
+    const page = await (await browser.newContext({ viewport: { width: 900, height: 415 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })).newPage();
+    page.on('pageerror', (e) => errors.push(`phone: ${process.env.E2E_STACKS ? e.stack : e.message}`));
+    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [4, 4], teamNames: ['Phantom', 'Volt'], teamColors: ['#b3b3ff', '#ffe600'], teamEmblems: ['phantom', 'volt'] })));
+    await page.goto(`${CLIENT}/?test=1&touch=1`);
+    await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
+    await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
+    await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+    await setupTab(page, 'match');
+    await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
+    const phoneCards = await cards(page);
+    const dice = await page.evaluate(() => [...document.querySelectorAll('#arcade-team-cards .team-random')].map((b) => Math.round(b.getBoundingClientRect().height)));
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-phone-setup.png`, timeout: T(30000) }).catch(() => {});
+    check(phoneCards.map((c) => c.emblem).join() === 'phantom,volt' && dice.length === 2 && dice.every((h) => h >= 36), `phone: the cards show the saved teams' emblems, their Random buttons big enough to tap (${phoneCards.map((c) => c.emblem).join(', ')}; ${dice.join(', ')} px)`);
+    await page.evaluate(() => document.getElementById('arcade-start').click());
+    await inMatch(page);
+    await page.evaluate(() => window.__cs.input.setTouchEngaged(true));
+    await page.waitForFunction(() => document.querySelectorAll('#scorebar small svg.temb').length === 2, null, { timeout: T(20000), polling: 250 }).catch(() => {});
+    const feed = await kills(page);
+    const bar = await page.evaluate(() => [...document.querySelectorAll('#scorebar .sb-box small')].map((s) => ({ sym: s.querySelector('svg.tsym')?.dataset.sym ?? '', shown: s.innerText.trim() })));
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-phone-hud.png`, timeout: T(30000) }).catch(() => {});
+    check(bar.length === 2 && bar.every((b) => ['PHT', 'VLT'].includes(b.shown) && ['phantom', 'volt'].includes(b.sym)), `phone: the score bar shows the teams' emblems and tags (${bar.map((b) => `${b.sym} ${b.shown}`).join(', ')})`);
+    check(feed.length >= 2 && feed.every((f) => ['PHT', 'VLT'].includes(f.tag)), `phone: the kill feed carries the tags (${feed.map((f) => f.tag).join(', ')})`);
+    await page.context().close();
+  }
+  check(errors.length === 0, `team names: no page errors (${errors.join('; ')})`);
+}
 
 /**
  * Match setup at the sizes it's made for (1280 × 720, 1920 × 1080, the owner's 2000 × 1100, a phone sideways at
