@@ -238,4 +238,5 @@ export const PORTRAIT_FRAMING: Readonly<Record<string, PortraitFraming>> = {
   'core.crushinator': {"yaw":11.5,"pitch":-5.5,"distance":1.486,"offset":[0.014,-0.103,0],"pose":"idle"},
   'core.crystalalien': {"yaw":8.5,"pitch":-1.5,"distance":1.069,"offset":[0,-0.1,0],"pose":"idle"},
   'core.hoopsafro': {"yaw":3,"pitch":-7.5,"distance":1.354,"offset":[-0.005,-0.08,-0.001],"pose":"idle"},
+  'core.coachtortoise_future': {"yaw":14.6,"pitch":-5.5,"distance":1.486,"offset":[0,0,0],"pose":"idle"},
 };

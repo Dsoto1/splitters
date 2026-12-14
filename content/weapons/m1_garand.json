@@ -9,7 +9,7 @@
   "fireMode": "semi",
   "damage": 34,
   "spread": 0.001,
-  "fireIntervalTicks": 10,
+  "fireIntervalTicks": 15,
   "range": 600,
   "magazine": 8,
   "reserveMax": 80,
@@ -43,6 +43,6 @@
   "notes": {
     "description": "An eight-round semi-automatic rifle: hard-hitting, and it reloads only when empty.",
     "model": "The owner's own WW2 M1 Garand (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the battle rifle's kit model is the fallback.",
-    "design": "Owner, 2026-11-27: a new gun on the battle_rifle family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Battle Rifle's."
+    "design": "Owner, 2026-11-27: a new gun on the battle_rifle family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Battle Rifle's. Slower between shots (owner, 2026-12-12, docs/core-feel/2026-12-12-gun-tuning.md): a round every 15 ticks (0.25 s) instead of 10, so its three body rounds take 0.50 s instead of 0.33, beside the Battle Rifle's and the Marksman's 0.60."
   }
 }

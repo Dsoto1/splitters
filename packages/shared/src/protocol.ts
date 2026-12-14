@@ -278,6 +278,11 @@ export interface PlayerSnapshot {
 
 /** State only the owning player receives: inventory and timers for HUD and prediction. */
 export interface PrivateState {
+  /**
+   * This life's start (the tick it spawned, or MapMaker's Play from here turned it): the view echoes it back in its
+   * inputs (PlayerInput `lf`) once it has taken this life's facing. Older clients ignore it.
+   */
+  lf?: number;
   /** Owned weapons as [weapon code, magazine, reserve, second-trigger rounds, heat % (heat weapons; 100+ = overheated)]. */
   inv: [number, number, number, number, number?][];
   /** Switch team: the team (index) this player moves to at their next spawn, while that waits. */
