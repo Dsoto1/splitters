@@ -32,7 +32,7 @@ export type EditCommand =
   | { kind: 'setBotCast'; before: string[] | null; after: string[] | null }
   /** The map's default weapon set (MapDocument.weaponSet); null: Standard (the document then has no `weaponSet` key). */
   | { kind: 'setWeaponSet'; before: string | null; after: string | null }
-  /** The map's match defaults (MapDocument.matchDefaults, v72); null: none (the document then has no `matchDefaults` key). */
+  /** The map's match defaults (MapDocument.matchDefaults, v74); null: none (the document then has no `matchDefaults` key). */
   | { kind: 'setMatchDefaults'; before: MatchDefaults | null; after: MatchDefaults | null }
   /** The map's combat rules (MapDocument.combatRules, v56); null: the standard (the document then has no `combatRules` key). */
   | { kind: 'setCombatRules'; before: CombatRules | null; after: CombatRules | null }

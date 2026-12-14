@@ -695,7 +695,7 @@ final hold).
 
 ## A map's match defaults
 
-(Map format v72, 2026-12-14; QUEUE "Custom match teams" part 3; shared `map/matchDefaults.ts`, client
+(Map format v74, 2026-12-14; QUEUE "Custom match teams" part 3; shared `map/matchDefaults.ts`, client
 `editor/matchDefaultsPanel.ts`.) MapMaker's Map settings → Modes and players → **Match defaults** sets what Custom match
 starts from when the map is picked:
 

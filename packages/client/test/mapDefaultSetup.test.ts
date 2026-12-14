@@ -15,7 +15,7 @@ describe('Custom match on another map: its own defaults (owner, 2026-12-14)', ()
     expect(mapDefaultSetup('arena', ['core.deathmatch', 'core.tdm'], 5, 'easy', 'core.tdm').mode).toBe('core.tdm');
   });
 
-  it('a map with match defaults (v72) starts from them; the player can still change them (nothing locked)', () => {
+  it('a map with match defaults (v74) starts from them; the player can still change them (nothing locked)', () => {
     const d = { mode: 'core.ctf' as const, teamNames: ['Tide', 'Ember'], teamColors: ['#00b7ff', '#ff5a36'], teamEmblems: ['tide', 'ember'], scoreLimit: 5, minutes: 15 };
     const s = mapDefaultSetup('sandgate', ['core.tdm', 'core.ctf'], 11, 'normal', 'core.tdm', d, 64);
     expect(s).toMatchObject({ map: 'sandgate', mode: 'core.ctf', bots: 11, teamNames: ['Tide', 'Ember'], teamColors: ['#00b7ff', '#ff5a36'], teamEmblems: ['tide', 'ember'], scoreLimit: 5, scoreAuto: false, minutes: 15, timeAuto: false });

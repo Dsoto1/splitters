@@ -654,7 +654,7 @@ export class MapProperties {
       this.app.run('Set player count', { kind: 'setMetadata', before: { recommendedPlayers: rp }, after: { recommendedPlayers: { min: Math.max(1, Math.min(96, min)), max: Math.max(1, Math.min(96, max)) } } });
     el.append(row('Min players', numberInput(rp.min, 1, (v) => setPlayers(v, rp.max))), row('Max players', numberInput(rp.max, 1, (v) => setPlayers(rp.min, v))));
     this.renderPlayerCaps(el);
-    // Match defaults (v72): what Custom match starts from on this map (matchDefaultsPanel.ts).
+    // Match defaults (v74): what Custom match starts from on this map (matchDefaultsPanel.ts).
     el.append(matchDefaultsPanel({ doc: () => this.app.doc, run: (label, cmd) => this.app.run(label, cmd) }));
     group('rules', 'Rules', 'weapons, combat rules, bots, gravity, falls, boundary');
     this.renderWeaponSet(el);
@@ -701,7 +701,7 @@ export class MapProperties {
       const note = small(`base ${coreMaterials.get(g.base)?.displayName ?? g.base} · ${1 + painted.size} ground${painted.size ? 's' : ''}`);
       note.id = 'ed-prop-ground-note';
       el.append(note);
-    } else el.append(small('No terrain: Environment → Terrain makes one.'));
+    } else el.append(small('No terrain: Ground → Terrain makes one.'));
     // Time of day and weather (MapMaker overhaul Phase 5).
     el.append(skyWeatherSection(this.skyWeatherHost));
     this.renderBloodPanel(el);
@@ -709,7 +709,7 @@ export class MapProperties {
       this.app.topBar.setWorkspace('environment');
       this.app.showPane('sky');
     });
-    sky.title = 'The sky, distant scenery, haze and the border live in Environment → Sky';
+    sky.title = 'The sky, distant scenery, haze and the border live in Ground → Sky';
     el.append(sky);
     group('saves', 'Saves and publishing', 'versions, export, publish, the map ID');
     // Versions, Export and Publish (the owner's): the File menu's, here too, for the map you have open.

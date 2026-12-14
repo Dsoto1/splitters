@@ -60,9 +60,9 @@ export class TopBar {
       b.setAttribute('aria-pressed', String(b.dataset.ws === on));
     }
     this.app.toolBar.syncTab();
-    if (this.shownWs !== this.app.paletteWs) {
+    if (this.shownWs !== this.app.modeKey) {
       const first = !this.shownWs;
-      this.shownWs = this.app.paletteWs;
+      this.shownWs = this.app.modeKey;
       if (!first && this.app.history && this.app.selCount() === 0) this.app.inspector.renderInspector();
     }
   }

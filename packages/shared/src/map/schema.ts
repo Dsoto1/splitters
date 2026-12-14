@@ -27,7 +27,7 @@ import { WEAPON_CATEGORIES } from '../sim/weapons.ts';
  * `metadata.cardCamera`, v31 MapMaker's groups and note pins, `groups` and `editorNotes`, v32 a terrain up to 321 vertices a side and the border
  * style `coast`, v33 bot hints, `botHints`, v34 the time of day and weather, `timeOfDay` and `weather`, v37 a placed tile's
  * material `family`: the tunnel kit, v39 race mode's dead track settings dropped, v44 a placed set piece's `family`, v50 the map's categories, v51 one category a map (`metadata.category`,
- * in place of v50's `metadata.categories`), v64 the weather's `clouds`, v72 the match defaults, `matchDefaults`.
+ * in place of v50's `metadata.categories`), v64 the weather's `clouds`, v74 the match defaults, `matchDefaults`.
  *
  * Maps are data, never code. Every placed item carries a stable string ID and
  * references catalog content by content ID. Domains the spec reserves
@@ -711,6 +711,11 @@ export const WaterEntity = EntityBase.extend({
   size: z.tuple([z.number().min(0.5).max(512), z.number().min(0.2).max(64), z.number().min(0.5).max(512)]).default([8, 2, 8]),
   liquid: z.enum(LIQUIDS).default('water'),
   /**
+   * A lake (map format v71; map/lakes.ts): not a box, it fills the ground below its top outward from its position
+   * until it meets higher ground. Its width and length are not used. Worked out at load, never stored.
+   */
+  lake: z.boolean().optional(),
+  /**
    * Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces"): the strength of the lamp a
    * block of a glowing material gets (0: none; absent: 1, automatic). Optional, no format number.
    */
@@ -1020,6 +1025,18 @@ export const Terrain = z
     boundary: z.boolean().default(true),
     /** Plant cover per cell, 0 (bare) to 4 (lush, with bushes); empty = chosen from each cell's material. */
     foliage: z.array(z.number().int().min(0).max(4)).default([]),
+    /** Auto-paint rules, in order: which ground a cell gets from its slope and height (map/terrainRules.ts; map format v70). */
+    paintRules: z
+      .array(
+        z.object({
+          ground: z.string().min(1).max(64),
+          slope: z.tuple([z.number().min(0).max(90), z.number().min(0).max(90)]).optional(),
+          height: z.tuple([z.number().finite(), z.number().finite()]).optional(),
+          plants: z.number().int().min(0).max(4).optional(),
+        }),
+      )
+      .max(8)
+      .optional(),
   })
   .refine((t) => t.heights.length === t.cols * t.rows, 'terrain needs cols × rows heights')
   .refine((t) => t.foliage.length === 0 || t.foliage.length === (t.cols - 1) * (t.rows - 1), 'terrain foliage needs a value for every cell')
@@ -1098,9 +1115,11 @@ export type PathStyle = (typeof PATH_STYLES)[number];
  *   with curbs, a start line and arches; a race path that is not a road only gets the arches
  *   and the start line (a race along streets drawn some other way);
  * - `route`: an invisible guide line for the AI: bots driving vehicles follow it (and roads),
- *   and NPC squads with the patrol order walk the one their encounter names. MapMaker shows it dashed.
+ *   and NPC squads with the patrol order walk the one their encounter names. MapMaker shows it dashed;
+ * - `river` (map format v72; paths.ts, map/rivers.ts): a river along the path, `width` wide: at load it carves its bed
+ *   into the terrain, level or downhill from its first point to its last, and carries water (`river`: how deep).
  */
-export const PATH_USES = ['road', 'race', 'route'] as const;
+export const PATH_USES = ['road', 'race', 'route', 'river'] as const;
 export type PathUse = (typeof PATH_USES)[number];
 /** How NPCs walk a route: round and round (an open route: back to its start, then on again), or there and back. */
 export const PATROL_STYLES = ['loop', 'back_and_forth'] as const;
@@ -1161,6 +1180,8 @@ export const MapPath = z.object({
   race: RaceSettings.optional(),
   /** Absent: smooth. */
   curve: z.enum(PATH_CURVES).optional(),
+  /** A river's water (v72; the `river` use): how deep it stands over its bed (absent: 0.6 m, wading) and its liquid (absent: water). */
+  river: z.object({ depth: z.number().min(0.2).max(6).optional(), liquid: z.enum(LIQUIDS).optional() }).optional(),
 });
 export type MapPath = z.infer<typeof MapPath>;
 
@@ -1204,7 +1225,7 @@ export const TeamSetup = z.object({
 });
 
 /**
- * The map's match defaults (v72; map/matchDefaults.ts; QUEUE "Custom match teams" part 3, owner 2026-12-14), set in
+ * The map's match defaults (v74; map/matchDefaults.ts; QUEUE "Custom match teams" part 3, owner 2026-12-14), set in
  * MapMaker's Map settings → Match defaults: what Custom match starts from when the map is picked. Every field is
  * optional (absent: as before, from the map's modes, its bots and the mode's own score and time); the player can still
  * change everything in Match setup. Only the shape is checked here; applyMatchDefaults keeps what a match can use (a
@@ -1771,7 +1792,7 @@ export const MapDocument = z.object({
   teamSetup: TeamSetup.nullable().default(null),
   /** The map's own bots (MapBotSet), or none (random bots). Absent from older maps: they load unchanged. */
   bots: MapBotSet.optional(),
-  /** Match defaults (v72, MatchDefaults): what Custom match starts from on this map. Absent: from its modes and bots. */
+  /** Match defaults (v74, MatchDefaults): what Custom match starts from on this map. Absent: from its modes and bots. */
   matchDefaults: MatchDefaults.optional(),
   /**
    * Which looks the map's random bots wear, and so their names (content/botNames.ts): character groups and/or

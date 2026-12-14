@@ -229,13 +229,22 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // bay list. v69 data is valid as is (absent: every hanging bay carried); the bump is so an older build refuses a
   // map with a bay left hanging rather than stand posts under it.
   [69, (doc) => ({ ...doc })],
-  // v70 -> v71: the MapMaker session's tiles step 4 (a Block's `paint`). Here as an identity step only so a branch on
-  // v72 runs before it lands; its own step (also identity) replaces this one at the merge.
+  // v70 -> v71: auto-paint rules (docs/MAPMAKER_TERRAIN.md, T3): the terrain's optional `paintRules`, an ordered list
+  // of which ground a cell gets from its slope and height. v70 data is valid as is (no rules: nothing repaints); the
+  // bump is so an older build refuses a map rather than drop its rules when it saves it.
   [70, (doc) => ({ ...doc })],
-  // v71 -> v72: a map's match defaults (map/matchDefaults.ts; QUEUE "Custom match teams" part 3): the optional
-  // `matchDefaults` Custom match starts from. v71 data is valid as is (absent: from the map's modes and bots); the bump is
-  // so an older build refuses a map rather than drop its defaults when it saves it.
+  // v71 -> v72: lakes (docs/MAPMAKER_TERRAIN.md, T4): a liquid's optional `lake`, which fills the ground below its
+  // level from its point instead of being a box. v71 data is valid as is (every liquid a box); the bump is so an older
+  // build refuses a map rather than play its lakes as small boxes.
   [71, (doc) => ({ ...doc })],
+  // v72 -> v73: rivers (docs/MAPMAKER_TERRAIN.md, T5): a path's `river` use and its optional `river` settings (depth,
+  // liquid). v72 data is valid as is (no path is a river); the bump is so an older build refuses a map rather than
+  // play it with its river beds uncarved and dry.
+  [72, (doc) => ({ ...doc })],
+  // v73 -> v74: a map's match defaults (map/matchDefaults.ts; QUEUE "Custom match teams" part 3): the optional
+  // `matchDefaults` Custom match starts from. v73 data is valid as is (absent: from the map's modes and bots); the bump is
+  // so an older build refuses a map rather than drop its defaults when it saves it.
+  [73, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */
