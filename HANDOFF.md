@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Split screen: guests' sights per gun, `wip/split-screen-gun-sights` (the "Splitters FABLE 5.2" session, 2026-12-14; owner: "start per-gun sights for guests while waiting"); on top of `wip/split-screen-loadout`
+- **Claim:** client `frontend/couchScreen.ts` (`picks`, `guns`, `gunSight`, `ownPicks`, `openGuns`, the list), `couchGuests.ts` (`gunPicks`), `couchSeats.ts` (`picks`), shared `net/profile.ts` (`ProfileGuest.picks`), `game/optics.ts` (`seatPicks`), `game/session.ts` (one line), `frontend/frontEnd.ts` (the couch page's `guns` and `p1Picks`), `style.css` (`.couch-gun*`), tests, e2e splitscreen4, docs.
+
 ## Split screen: guests' sights (loadout), `wip/split-screen-loadout` (the "Splitters FABLE 5.2" session, 2026-12-14; owner: "start loadout while waiting"); on top of `wip/split-screen-picker`
 - **Claim:** shared `net/profile.ts` (`ProfileGuest.sight`, `GUEST_SIGHTS`), client `couchGuests.ts` (`SIGHT_CHOICES`, `sightName`), `couchSeats.ts` (`CouchSeat.sight`), `frontend/couchScreen.ts` (the sights line), `game/optics.ts` (`sightPicks`), `game/prediction.ts` (`LocalPlayer.picks`), `game/view.ts` (`pickSlot` for the seat's own gun), `game/matchHost.ts` / `localTransport.ts` / `transport.ts` (the seat message's `op`), `game/session.ts` (two lines), tests, e2e splitscreen4, docs. Hub: no change beyond guest-sync's redeploy (the new field rides `guests`).
 

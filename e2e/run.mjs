@@ -21529,12 +21529,30 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
     await page.waitForSelector('#couch-card-2:not(.panel)', { timeout: T(5000) }).catch(() => {});
   }
   // Their sights (their loadout's line, under the class): down to it, right twice: Holographic.
+  let sightGun = null;
   if (sight) {
     await press(13);
     await press(13);
     await press(15);
     await press(15);
     await page.waitForFunction(() => /Holographic/.test(document.querySelector('#couch-card-2 .couch-sight.on')?.textContent ?? ''), null, { timeout: T(5000) }).catch(() => {});
+    // One gun by hand: a tap of A opens the list; the first gun's sight one step on; B keeps it.
+    await press(0);
+    await page.waitForSelector('#couch-guns-2 .couch-gun', { timeout: T(15000) }).catch(() => {});
+    const first = await page.evaluate(() => document.querySelector('#couch-guns-2 .couch-gun')?.dataset.gun ?? null);
+    // (On to a sight that isn't the gun's own: that one is no pick at all.)
+    for (let k = 0; k < 4; k++) {
+      await press(15);
+      if (await page.evaluate(() => document.querySelector('#couch-guns-2 .couch-gun')?.classList.contains('own') === false)) break;
+    }
+    if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-guns.png') });
+    const gunLine = await page.evaluate(() => {
+      const l = document.querySelector('#couch-guns-2 .couch-gun');
+      return { gun: l?.dataset.gun ?? null, value: l?.querySelector('.couch-control-value')?.textContent ?? '', mine: !!l?.classList.contains('mine') };
+    });
+    await press(1);
+    await page.waitForSelector('#couch-card-2:not(.panel)', { timeout: T(5000) }).catch(() => {});
+    sightGun = { first, ...gunLine, label: await page.evaluate(() => document.querySelector('#couch-card-2 .couch-sight-name')?.textContent ?? '') };
   }
   // Ready: they hold A (couchScreen.ts READY_HOLD_MS); Continue waits for it.
   const waited = await page.evaluate(() => document.getElementById('couch-screen')?.dataset.ready ?? null);
@@ -21546,6 +21564,7 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   if (shots) await page.screenshot({ path: shots });
   await page.click('#couch-go');
   await page.waitForSelector('#qp-pick', { timeout: T(10000) });
+  if (sight) return { seated, sightGun };
   return name ? { seated, named } : seated;
 }
 
@@ -21795,7 +21814,7 @@ async function splitscreen4Flow(browser) {
       localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 14, skill: 'easy', scoreLimit: 0, minutes: 20, scoreAuto: false, timeAuto: false, teams: [8, 8], fireteams: true, squadSize: 4 }));
     });
     await page.goto(`${CLIENT}/?test=1&god=1&name=Tester`);
-    await couchJoin(page, { controls: true, sight: true });
+    const { sightGun } = await couchJoin(page, { controls: true, sight: true, pics: pics ? `${pics}/splitscreen-loadout.png` : null });
     await page.click('#qp-pick');
     await page.waitForSelector('#arcade-start', { timeout: T(30000) });
     await page.click('#arcade-start');
@@ -21804,12 +21823,15 @@ async function splitscreen4Flow(browser) {
     const card = await page.evaluate(() => ({ look: window.__couch.seats[0].seat.input.mouse.padLook, name: window.__couch.seats[0].seat.hud.name(window.__couch.seats[0].slot) }));
     check(up && Math.abs(card.look - 1.2) < 1e-6 && /^Guest \d/.test(card.name), `the couch card comes into the match: Player 2 plays as their guest name with the look speed set on their card (${JSON.stringify(card)})`);
     // Their sights from the card: the host has them for their slot (the roster), their own prediction fits them.
-    const sights = await page.evaluate(() => {
+    const sights = await page.evaluate((gun) => {
       const seat = window.__couch.seats[0];
-      const picks = seat.seat.local?.picks?.() ?? {};
+      const picks = { ...(seat.seat.local?.picks?.() ?? {}) };
+      const byHand = gun ? picks[gun] ?? null : null;
+      if (gun) delete picks[gun];
       const kinds = Object.values(picks);
-      return { n: kinds.length, holo: kinds.length > 0 && kinds.every((k) => k === 'holo'), mine: Object.keys(window.__cs.local?.picks?.() ?? {}).length };
-    });
+      return { n: kinds.length, holo: kinds.length > 0 && kinds.every((k) => k === 'holo'), byHand, mine: Object.keys(window.__cs.local?.picks?.() ?? {}).length };
+    }, sightGun?.gun ?? null);
+    check(up && sightGun?.mine && sightGun.gun === sightGun.first && / · 1 by gun$/.test(sightGun.label) && sights.byHand && sights.byHand !== 'holo', `a guest's sight for one gun, set by hand on their card's list (a tap of A on Sights), comes into the match over their Sights line (${JSON.stringify({ sightGun, byHand: sights.byHand })})`);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-sights.png` });
     check(up && sights.holo && sights.mine === 0, `the couch card's Sights come into the match: Player 2's guns carry the holographic sight where they may, Player 1's keep their own (${JSON.stringify(sights)})`);
     // Two seats, two chat boxes: no two form fields share an id (Player 1's keep theirs; the browser warns on duplicates).

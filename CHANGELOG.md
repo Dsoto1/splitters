@@ -12,6 +12,7 @@ made only on a commit that passed CI on a check branch.
 - **Split screen: Ready, class and controls on each card:** Player 2 holds A to be ready (the match waits for them), picks a class to start as, and sets their own look speed, aim speed, dead zone, invert, aim assist and vibration on their card (X); all kept with their saved guest.
 - **Split screen: a character picker on each card:** tap A on a guest's character to browse every character as portraits in their card, a section at a time (LB / RB), with their recent picks first.
 - **Split screen: each guest picks their sights:** red dot, holographic, 2×, iron sights or the same as Player 1, on every gun that takes it; their own guns show it.
+- **Split screen: sights per gun for guests:** tap A on a guest's Sights line to set the sight on each gun.
 - **Split screen guests follow your account:** signed in, your saved guests (names and characters) are on your account, so every browser you sign in on has them (hub redeploy needed; until then they stay in the browser).
 - **Split screen: each player's eyes adjust to their own view:** a dark room opens up for the player in it, whatever the other player is looking at.
 - **Split screen: Player 2's own stick settings:** look speed, aim speed, dead zone and invert look, set from Player 2's own pause menu and kept for next time.

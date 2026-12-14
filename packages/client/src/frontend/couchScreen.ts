@@ -647,7 +647,8 @@ export function couchPage(d: CouchDeps): CouchPage {
       const more = make('button', { type: 'button', class: 'couch-step', textContent: '›', title: `Next sight on the ${gun.name}` });
       less.addEventListener('click', at(PAD.left));
       more.addEventListener('click', at(PAD.right));
-      const line = make('div', { class: `couch-control couch-gun${guest.guns === k ? ' on' : ''}${mine ? ' mine' : ''}` }, make('span', { class: 'couch-control-name', textContent: gun.name }), less, make('b', { class: 'couch-control-value', textContent: `${name}${sight === gun.choices[0]!.id ? ' (its own)' : ''}` }), more);
+      const own = sight === gun.choices[0]!.id;
+      const line = make('div', { class: `couch-control couch-gun${guest.guns === k ? ' on' : ''}${mine ? ' mine' : ''}${own ? ' own' : ''}`, title: own ? `${gun.name}: its own sight` : gun.name }, make('span', { class: 'couch-control-name', textContent: gun.name }), less, make('b', { class: 'couch-control-value', textContent: name }), more);
       line.dataset.gun = gun.id;
       if (guest.guns === k) lit = line;
       list.append(line);
