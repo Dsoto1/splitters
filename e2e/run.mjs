@@ -14258,6 +14258,32 @@ async function teamNamesFlow(browser) {
       })),
     );
   const clash = (page) => page.evaluate(() => document.getElementById('arcade-team-clash')?.textContent ?? '');
+  // Every card fits (the owner's six-team picture, 2026-12-14): its name not cut, who plays on one line, inside the card.
+  const fit = (page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#arcade-team-cards .team-card')].flatMap((c) => {
+        const name = c.querySelector('.team-name');
+        const who = c.querySelector('.team-who');
+        const card = c.getBoundingClientRect();
+        const out = [...c.querySelectorAll('button, .team-emb')].some((b) => { const r = b.getBoundingClientRect(); return r.width && (r.right > card.right + 1 || r.left < card.left - 1); });
+        const bad = [];
+        if (name && name.scrollWidth > name.clientWidth + 1) bad.push(`${name.value}: name cut (${name.clientWidth} of ${name.scrollWidth} px)`);
+        if (who && who.getBoundingClientRect().height > parseFloat(getComputedStyle(who).lineHeight || '18') * 1.5 + 2) bad.push(`${name?.value}: who on ${Math.round(who.getBoundingClientRect().height)} px`);
+        if (who && who.scrollWidth > who.clientWidth + 1) bad.push(`${name?.value}: "${who.textContent}" cut`);
+        if (out) bad.push(`${name?.value}: a button past the card`);
+        return bad;
+      }),
+    );
+  const teamCount = (page, n) =>
+    page.evaluate(async (n) => {
+      for (let k = 0; k < 8 && Number(document.getElementById('arcade-team-count')?.querySelector('input')?.value ?? document.getElementById('arcade-team-count')?.textContent) !== n; k++) {
+        const now = document.querySelectorAll('#arcade-team-cards .team-card').length;
+        if (now === n) break;
+        document.getElementById(now < n ? 'arcade-team-count-plus' : 'arcade-team-count-minus')?.click();
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return document.querySelectorAll('#arcade-team-cards .team-card').length;
+    }, n);
   const inMatch = (page) => page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(90000), polling: 250 });
   // Two kill lines through the HUD as the match shows them, a teammate's and an enemy's (the colour vision flow's way).
   const kills = (page) =>
@@ -14307,6 +14333,8 @@ async function teamNamesFlow(browser) {
     await page.waitForFunction(() => !!document.querySelector('#arcade-team-cards .team-card[data-team="0"] .team-emb'), null, { timeout: T(5000) }).catch(() => {});
     await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
     await page.screenshot({ path: `${ARTIFACTS}/team-names-desktop-setup.png`, timeout: T(30000) }).catch(() => {});
+    const six = await fit(page);
+    check(!six.length, `desktop, six teams: every card fits, names whole, who plays on one line (${six.join('; ') || 'all fit'})`);
     const setup = await cards(page);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').teamEmblems ?? []);
     check(saved.join() === setup.map((c) => c.emblem).join(), `the setup keeps the teams' identities (${saved.join(', ')})`);
@@ -14324,6 +14352,46 @@ async function teamNamesFlow(browser) {
     const want = setup.map((c) => c.emblem);
     check(board.length === 6 && board.every((g, i) => g.sym === want[i] && /^[A-Z]{3}$/.test(g.text) && g.title === tags[i]), `six teams on the board: each its emblem and tag, the name on hover (${board.map((g) => `${g.sym} ${g.text}`).join(', ')})`);
     check(feed.length >= 4 && feed.every((f) => /^[A-Z]{3}$/.test(f.tag) && want.includes(f.sym)), `the kill feed's names carry their team's tag and emblem (${feed.map((f) => `${f.tag} ${f.sym}`).join(', ')})`);
+    await page.context().close();
+  }
+
+  // Six and eight teams' cards on a desktop and a phone sideways: every card fits. On the phone, two teams in one
+  // colour and a third team's picker open: the picker says which two look alike (the line under the cards is behind it).
+  for (const { name, touch, ...opts } of [
+    { name: 'desktop', viewport: { width: 1280, height: 720 } },
+    { name: 'phone', viewport: { width: 900, height: 415 }, hasTouch: true, isMobile: true, touch: true },
+  ]) {
+    const page = await (await browser.newContext({ ...opts, deviceScaleFactor: 2 })).newPage();
+    page.on('pageerror', (e) => errors.push(`${name} cards: ${process.env.E2E_STACKS ? e.stack : e.message}`));
+    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3, 3, 3, 3, 3], teamNames: ['Phantom', 'Surge', 'Stratus', 'Cinder', 'Viper', 'Wraith'], teamColors: ['#b3b3ff', '#00ffd1', '#00fed2', '#ff8c42', '#7cff56', '#ffffff'], teamEmblems: ['phantom', 'surge', 'stratus', 'cinder', 'viper', 'wraith'], assign: 'fixed', playerTeam: 0 })));
+    await page.goto(`${CLIENT}/?test=1${touch ? '&touch=1' : ''}`);
+    await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
+    if (touch) {
+      await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
+      await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+    }
+    await setupTab(page, 'match');
+    await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
+    const six = await fit(page);
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-6-teams.png`, timeout: T(30000) }).catch(() => {});
+    check(!six.length, `${name}, six teams: every card fits (${six.join('; ') || 'all fit'})`);
+    // A third team's picker: the two alike are named inside it, the line under the cards hidden behind it.
+    if (touch) await page.tap('#arcade-colour-5');
+    else await page.click('#arcade-colour-5');
+    await page.waitForFunction(() => !!document.getElementById('arcade-colour-5-warn-other')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
+    const inPicker = await page.evaluate(() => ({ line: document.getElementById('arcade-colour-5-warn-other')?.textContent ?? '', under: getComputedStyle(document.getElementById('arcade-team-clash') ?? document.body).visibility }));
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-picker-clash.png`, timeout: T(30000) }).catch(() => {});
+    check(/Surge and Stratus look alike/.test(inPicker.line) && inPicker.under === 'hidden', `${name}: with another team's picker open, the picker says which two look alike (${inPicker.line || 'nothing'}; the line under the cards ${inPicker.under})`);
+    await page.click('#arcade-colour-5-done');
+    const eight = await teamCount(page, 8);
+    await page.click('#arcade-team-random-all');
+    await page.waitForFunction(() => document.querySelectorAll('#arcade-team-cards .team-emb').length === 8, null, { timeout: T(5000) }).catch(() => {});
+    await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
+    const at8 = await fit(page);
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-8-teams.png`, timeout: T(30000) }).catch(() => {});
+    check(eight === 8 && !at8.length && !(await clash(page)), `${name}, eight random teams: every card fits, no two alike (${eight} teams; ${at8.join('; ') || 'all fit'})`);
     await page.context().close();
   }
 

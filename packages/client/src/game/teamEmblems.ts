@@ -79,8 +79,8 @@ const swirl = (): string =>
     .join('') + circle(50, 50, 10);
 
 export const TEAM_EMBLEM_ART: Readonly<Record<string, EmblemArt>> = {
-  // A wave rising and curling over into a bird's head: the crest is the head (an eye, a beak to the right), the hollow
-  // under it the curl, two cuts in the body for the water's lines.
+  // A wave curling into a bird's head: three nested arcs of water sweep up and over into the head at the crest (an
+  // eye, a beak to the right).
   tide: {
     // The head: a rounded crown, a hooked beak to the right, an eye.
     fill: 'M38 24C40 12 54 4 70 5C84 6 94 14 97 26C99 34 98 42 94 48C92 42 88 38 82 37C74 40 64 41 54 39C44 37 38 31 38 24Z' + poly(58, 14, 78, 12, 72, 19) + circle(70, 21, 4),
@@ -101,7 +101,7 @@ export const TEAM_EMBLEM_ART: Readonly<Record<string, EmblemArt>> = {
     fill: poly(48, 6, 48, 44, 20, 40) + poly(52, 6, 80, 40, 52, 44) + poly(20, 45, 48, 49, 48, 96) + poly(52, 49, 80, 45, 52, 96),
     rule: 'nonzero',
   },
-  // A coiled snake, its head raised to strike: a coil at the foot, the neck rising, open jaws to the right, an eye.
+  // A coiled snake, its head raised: a wide head with open jaws and an eye above, its body coiling down beneath it.
   viper: {
     // The head raised, jaws open to strike, an eye and a fang.
     fill: 'M24 26C24 14 36 6 52 6L84 8C93 9 97 13 95 18L72 24L94 34C93 40 86 41 80 40L60 36C50 41 38 41 31 37C26 34 24 30 24 26Z' + circle(50, 16, 4) + poly(74, 25, 79, 33, 82, 26),

@@ -533,6 +533,8 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
   const cards = el('div', { class: 'team-cards', id: `${o.id}-team-cards` });
   // Match Setup, two teams and you on one: a switch-sides button between the cards stands in for Join.
   const swapSides = !!o.compact && n === 2 && s.you !== null && !!o.youLabel;
+  const many = !!o.compact && n >= 5;
+  if (many) cards.classList.add('many');
   s.sizes.forEach((size, i) => {
     const color = s.colors[i] ?? TEAM_PALETTE[i % TEAM_PALETTE.length]!;
     const card = el('div', { class: `team-card${s.you === i ? ' mine' : ''}` });
@@ -600,7 +602,16 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
     if (o.compact) {
       // "1 player (you) · 23 bots": who's on it, under its size. With more than two teams (or yours random), Join picks yours.
       who.textContent = `${mine} ${mine === 1 ? 'player' : 'players'}${s.you === i ? ' (you)' : ''} · ${bots} ${bots === 1 ? 'bot' : 'bots'}`;
+      // Five teams or more (narrow cards, owner's six-team picture, 2026-12-14): who plays in short ("You + 2 bots"), the
+      // whole line on hover, and Join a small icon, so the name keeps its room.
+      who.title = who.textContent;
+      if (many) who.textContent = s.you === i || !mine ? peopleAndBots(mine, bots) : `${mine} + ${bots} ${bots === 1 ? 'bot' : 'bots'}`;
       const join = roster.querySelector<HTMLElement>('.team-join');
+      if (join && many) {
+        join.textContent = '';
+        join.append(glyph(GLYPHS.people));
+        join.setAttribute('aria-label', `Join team ${i + 1}`);
+      }
       // The team's identity under its name, beside who plays (the name keeps the top line's room): its emblem, Random.
       const sub = el('div', { class: 'team-sub' }, ...teamTop(i), who, ...dice(i));
       card.append(el('div', { class: 'team-top' }, swatch, name, ...(join && !swapSides ? [join] : [])), ...(o.compact.sizeSteps === false ? [] : [sizeStep]), sub);
@@ -645,7 +656,9 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
       to.focus({ preventScroll: true });
     });
   }
-  if (!o.compact) return el('div', { class: 'team-editor' }, head, cards, ...note);
+  // An open colour picker covers what's under the cards: the closeness line moves into it (colourPicker) meanwhile.
+  const picking = !!pickerOpen?.startsWith(`${o.id}-`);
+  if (!o.compact) return el('div', { class: `team-editor${picking ? ' picking' : ''}` }, head, cards, ...note);
   if (swapSides) {
     // Two teams, you on one: one button between them puts you on the other (what Join does with more teams).
     const other = s.you === 0 ? 1 : 0;
@@ -663,7 +676,7 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
   const countBox = el('span', { class: 'team-count' }, label!, countStep!);
   if (o.compact.countTo) o.compact.countTo.replaceChildren(countBox);
   const foot = el('div', { class: 'team-foot' }, el('span', { class: 'team-sum', id: `${o.id}-team-sum` }, 'Total: ', totalLine), ...(o.compact.countTo ? [] : [countBox]), ...(o.compact.extra ?? []), ...rest);
-  return el('div', { class: 'team-editor compact' }, cards, foot, ...note);
+  return el('div', { class: `team-editor compact${picking ? ' picking' : ''}` }, cards, foot, ...note);
 }
 
 /** "Random teams": every team one of the owner's 20, no two close in colour. */
@@ -784,6 +797,14 @@ function colourPicker(o: TeamEditorOptions, i: number, color: string, vision: Vi
       const nudge = el('button', { type: 'button', class: 'team-nudge', id: `${id}-nudge`, textContent: 'Nudge', title: 'Move this colour the least way to one every team can tell apart' });
       nudge.addEventListener('click', () => set(i, nudgeColour(s.colors, i, vision), [`${id}-done`]));
       pick.append(el('p', { class: 'cap-note cp-warn', id: `${id}-warn`, role: 'status' }, el('span', { textContent: words ? `Hard to tell from ${other} with ${words}.` : `Too close to ${other}${/s$/i.test(other) ? "'" : "'s"} colour.` }), nudge));
+    } else if (clashes[0]) {
+      // Two other teams look alike: the line under the cards, here while the picker covers it.
+      const c = clashes[0];
+      const nameOf = (k: number) => s.names[k] || `Team ${k + 1}`;
+      const words = viewWords(c.view);
+      const nudge = el('button', { type: 'button', class: 'team-nudge', id: `${id}-nudge-other`, textContent: `Nudge ${nameOf(c.other)}`, title: `Move ${nameOf(c.other)}'s colour the least way to one every team can tell apart` });
+      nudge.addEventListener('click', () => set(c.other, nudgeColour(s.colors, c.other, vision), [`${id}-done`]));
+      pick.append(el('p', { class: 'cap-note cp-warn other', id: `${id}-warn-other`, role: 'status' }, el('span', { textContent: `${nameOf(c.team)} and ${nameOf(c.other)} look alike${words ? ` with ${words}` : ''}.` }), nudge));
     }
     const close = el('button', { type: 'button', class: 'cp-done', id: `${id}-done`, textContent: 'Done' });
     close.addEventListener('click', () => {
@@ -795,6 +816,7 @@ function colourPicker(o: TeamEditorOptions, i: number, color: string, vision: Vi
   };
   swatch.append(pick);
   swatch.addEventListener('toggle', () => {
+    swatch.closest('.team-editor')?.classList.toggle('picking', swatch.open);
     if (swatch.open) {
       pickerOpen = key;
       if (!pick.childElementCount) fill();
