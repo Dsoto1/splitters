@@ -1,0 +1,140 @@
+# Two players on one screen: the baseline (2026-12-13)
+
+The owner's ask (2026-12-13): easy, low-risk performance wins first; the whole game, with particular attention to
+two-player split screen; 60+ fps with adaptive graphics on a broad range of hardware; quality, accuracy and features
+kept; existing systems reused. "Start by establishing baseline benchmarks and validating the audit findings."
+
+Branch `wip/perf-split-1` (lane B's perf session). This page is step 1: the benchmark, the numbers, and an outside
+audit's findings checked against today's code. Quick wins come after, one commit each, with their own before and after.
+
+## The benchmark: `client-perf.mjs PERF_SEATS`
+
+`?views=N` (game/viewsProbe.ts, step 0 of docs/SPLIT_SCREEN.md) draws one camera N times. It says what the map costs per
+view, but nothing about two real players. `tools/perf/client-perf.mjs` now has a seat mode:
+
+```bash
+pnpm build
+PERF_SEATS=2 PERF_PLACE=near PERF_BOTS=32 PERF_GRAPHICS=medium PERF_SIZE=480x270 \
+  CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome node tools/perf/client-perf.mjs st_johns
+```
+
+- A bot match with `?seats=N`: each seat is its own player with its own camera, HUD, first-person gun, prediction and
+  minimap. Both players are kept alive (invulnerable, never idle) and turn a quarter turn a second, each its own way.
+- `PERF_PLACE`: `near` (seat 2 four metres from seat 1), `far` (seat 2 at the spawn farthest from seat 1), `fight`
+  (seat 1 put beside a living bot every 4 s, seat 2 beside seat 1). `PERF_GOVERN=0|1|auto` holds or frees the frame
+  governor. `PERF_SEATS=1` is the control: the same match and placement with one player.
+- It waits until every seat's unacknowledged inputs settle (see "What went wrong first"), then `PERF_WARM` seconds,
+  then measures `PERF_SECONDS`.
+- It reports: frame time (median, p95, p99, the 1 % low, frames over 50 ms), the game's JS and render (perfProbe),
+  the game's own per-system split, and **per camera**: draw calls, the draws of render targets started from it (the
+  shadow maps), active meshes, the seat's own first-person meshes in view, triangles, post-processes, its time; the
+  layouts and style recalculations a frame (CDP metrics); the page's DOM nodes; garbage collection (a CDP trace);
+  `PERF_ALLOC=1` the allocations by our own functions; `PERF_COUNT=` calls a frame of named GameView methods;
+  `PERF_JSON=<file>` every number as a JSON line.
+- Off by default and costs nothing when off: everything is added by the tool for the measured seconds and taken off
+  after. In the game only `perfProbe.frameStats` is new (called once when a run is read, never per frame).
+- `tools/perf/cdpSteps.mjs` holds the CPU, allocation and GC steps that `match-profile.mjs` had, moved unchanged so both
+  tools use the same ones.
+
+**This machine has no graphics card.** It draws in software (SwiftShader) on 4 shared cores, so a frame here is
+0.3–1.2 s and frame rates, percentiles and lows say nothing about a player's machine. They are in the table only to
+compare runs with each other. Draw calls, meshes, triangles, layouts, allocations and GC are what carry over.
+
+## The numbers
+
+Medium unless said, 480 × 270, governor held at 0 (a driven page's default), 20 s measured after 20 s warm. "Draws"
+is the whole frame; per camera it is the camera's own draws, of which "shadow" were its render targets (the one shadow
+map is drawn from the first camera's turn: the second's targets are 1 draw).
+
+**Maple Court (small map)**
+
+| Run | Players | Draws (cam 1 + cam 2) | Shadow draws | Active meshes | Triangles (M) | Mesh evaluation ms | Layouts / style recalcs a frame | DOM nodes | GC ms/s, MB/s freed |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 seat | 16 | 291 | 88 | 237 | 0.9 | 2.4 | 1.0 / 2.1 | 4,588 | 4.0, 15.7 |
+| 2 seats near | 15 | 499 (294 + 205) | 86 | 251 + 242 | 0.9 + 1.5 | 4.5 | 1.3 / 3.3 | 5,235 | 3.8, 19.1 |
+| 2 seats far (137 m) | 12 | 494 (304 + 190) | 121 | 210 + 224 | 0.9 + 1.5 | 3.5 | 1.2 / 3.1 | 6,672 | 2.6, 9.9 |
+| 2 seats, fight | 15 | 509 (312 + 197) | 119 | 226 + 232 | 0.9 + 1.5 | 3.4 | 1.1 / 3.2 | 6,053 | 2.7, 12.1 |
+| 2 seats, fight | 31 | 586 (350 + 236) | 124 | 266 + 282 | 1.0 + 1.6 | 4.9 | 1.4 / 3.2 | 6,899 | 3.3, 16.7 |
+
+**St. Jasper's (large map)**
+
+| Run | Players | Draws (cam 1 + cam 2) | Shadow draws | Active meshes | Triangles (M) | Mesh evaluation ms | Layouts / style recalcs a frame | DOM nodes | GC ms/s, MB/s freed |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 seat | 32 | 256 | 53 | 209 | 1.0 | 3.9 | 1.0 / 2.1 | 4,940 | 5.4, 37.1 |
+| 2 seats near | 31 | 612 (333 + 278) | 67 | 273 + 283 | 1.3 + 2.4 | 8.3 | 1.3 / 3.3 | 12,516 | 3.0, 12.3 |
+| 2 seats far (319 m) | 31 | 631 (376 + 255) | 72 | 315 + 260 | 1.7 + 2.7 | 6.4 | 1.1 / 3.2 | 5,705 | 1.3, 4.6 |
+| 2 seats, fight | 32 | 774 (434 + 340) | 99 | 342 + 345 | 2.0 + 3.4 | 10.9 | 1.3 / 3.1 | 16,367 | 5.0, 9.1 |
+| 2 seats, fight, Low | 32 | 636 (323 + 313) | 1 | 334 + 323 | 1.3 + 2.6 | 7.9 | 1.5 / 3.5 | 10,706 | 3.2, 14.8 |
+| 1 seat, fight, High | 31 | HIGH1 | | | | | | | |
+| 2 seats, fight, High | 32 | HIGH2 | | | | | | | |
+| 2 seats, fight, governor at its most | 32 | GOV1 | | | | | | | |
+
+Frame time here (software; for comparing runs only), St. Jasper's: one seat median 336 ms, p99 1,315 ms; two seats
+near 764 / 1,535 ms; two seats in a fight 995 / 1,142 ms. Maple Court: one seat 482 / 682 ms; two seats near
+637 / 900 ms.
+
+**Allocations** (V8's sampling heap profiler, garbage included, St. Jasper's fight, Medium): ALLOC
+
+## What the numbers say
+
+1. **A second view costs more than a view.** St. Jasper's draws 256 a frame with one player and 612–774 with two
+   (2.4–3.0×). The step 0 measure (`?views=2`, one camera twice) had predicted 2.0×. Two things add to it: each split
+   view sees more than one full view (its side-to-side field of view is held to a 21:9 screen's: main-view draws
+   266/277 per view against 203 alone), and Medium's one shadow map grows to hold both players (53 → 67–99 shadow
+   draws). Maple Court: 291 → 494–586 (1.7–2.0×).
+2. **Finding what is in view is the biggest per-view script cost.** Mesh evaluation 3.9 → 6.4–10.9 ms here (2–2.8×):
+   Babylon walks the scene's meshes once per camera. That is SPLIT_SCREEN.md section 8's `viewcull` (one shared walk),
+   not a quick win.
+3. **What is shared stays shared.** Animation, skinning, hands on guns, effects and the sim don't grow with the second
+   seat beyond run-to-run noise (characters' clips 3.4–7.2 ms across all St. Jasper's runs, one seat or two); the shadow
+   map is drawn once (camera 2's render targets: 1 draw). Allocations and GC do not grow with the second seat once the
+   match has settled (St. Jasper's 4.6–14.8 MB/s freed with two seats against 12.2–37.1 with one).
+4. **The HUDs' page work grows a little.** Layouts 1.0 → 1.1–1.5 a frame, style recalculations 2.1 → 3.1–3.5 (about
+   +0.4 ms here). The DOM grows in some two-seat runs (12,500–16,400 nodes against ~5,000): not yet explained, see
+   the audit's P1-C.
+5. **Low barely cuts draws.** Two players in a fight on Low draw 636 against Medium's 774: Low drops the shadow map
+   (99 → 1) and little else.
+
+## What went wrong first (and what it found)
+
+- The first St. Jasper's two-seat runs read ~95 ms a frame of message handling and ~55 MB/s of allocations
+  (`moveCharacterNow` 16 MB/s, `headroom` 6, `move` 3, `reconcile` 1.4). Each seat held **120 unacknowledged inputs**
+  (prediction.ts `MAX_PENDING`), and every reconcile replays them all through the character controller. Two causes:
+  - **A slow machine's start**: the match worker runs seconds behind for the first minutes of a big map in software,
+    both seats pile up inputs, then it settles to ~15. An artefact of this machine; the benchmark now waits for it
+    (`PERF_SETTLE`), up to 10 minutes.
+  - **An idle seat**: the benchmark's seats only turned, so after 90 s (`afkSeconds`) the match handed seat 2 to a bot
+    (away). The seat's own prediction keeps sending inputs nobody acknowledges, sits at 120 pending and replays all of
+    them every frame. **That is real**: a second player who puts the pad down for 90 s costs the page this for as long
+    as they're away. Told to the split-screen session (its `seatPlayer.ts`); the benchmark now keeps its seats active.
+- The first start checks used Playwright's in-page polling, which St. Jasper's slow frames starved: the tool now asks
+  from outside every 2 s.
+
+## The audit, checked
+
+An outside source review (read-only, unverified) listed these as hypotheses. Each against today's code:
+
+| Finding | Verdict | Evidence |
+|---|---|---|
+| **P0-A** The `?views=2` probe renders one camera twice; build a real two-player benchmark | **Confirmed** (built) | `game/viewsProbe.ts` repeats `cameras[0]` (`view.ts` laySeats, `measuredViews()`). The seat mode above measures `?seats=2`. |
+| **P0-B** `worldCameras()` / `worldPlanes()` rebuild arrays and frustum planes each call | **Confirmed, not hot** | `view.ts:1729-1737`: `worldPlanes` maps the cameras through `Frustum.GetPlanes` (Babylon `math.frustum.js:11`: 6 new `Plane`s and an array, after a matrix multiply). Called 1–2 times a frame (counted: 1.1 at 16 players, 2.0 with the crowd rule from 17), plus once per ragdoll start without planes: about 30 small objects a frame with two seats. Not among the top 15 allocators. A per-frame cache would save microseconds; not worth the risk to shake, FOV, zoom and respawn. |
+| **P0-C** No per-camera timing and draw attribution; post per camera; keep one shared world update | **Partly confirmed** | Nothing split a frame by camera (perfProbe sums the frame): the benchmark now does, by Babylon's per-camera observables. The world update is already shared (one `updateAvatars`, one effects step), and so is the shadow map (camera 2's targets: 1 draw). Post: Medium none; High 12 passes alone, 6 per camera split (no SSAO, FXAA, half bloom: atmosphere.ts `setCameras`). The split-screen session notes its `wip/split-screen-shadows` uploads the light buffer per camera: to measure when it lands. |
+| **P1-A** Per-frame allocations: `corpses.filter`, `debrisBodies.filter`, `new Quaternion` for debris, `new Set` in updateAvatars, `others.map` in seat setup, `poses.filter`/`find` | **Present, not hot** | All are in the code (`view.ts:3139`, `3161`, `3173`, `4368`; `session.ts:3756`, `5405`, `5408`, `5415`), each a handful of small objects a frame (the debris one per moving chunk). None is among the top allocators of either profile. Leave unless a later profile shows them. |
+| **P1-B** Batching exceptions, shader variants, upload spikes; do deviceBudget and texture caps count both cameras | **Not applicable / not measured** | Textures are the scene's, shared by both cameras: two views don't add texture memory, so `deviceBudget.ts` needs no second count. Render targets per camera (post) are the only per-view memory. Batching and shader variants: not looked at yet. |
+| **P1-C** Two HUDs and minimaps: layout, style, paint, needless DOM writes | **Confirmed, small** | Each seat's HUD writes unchanged values every frame: `hud.ts setHealth` (two texts, two bar widths), `setWeapons` (name, reserve, ammo texts), `setAds` (opacity), `setStatus` (timer text), `setStamina` (bar width). Other setters already skip unchanged values (`setPrompt`, `setTeamScore`, `setFireMode`, `setScope`, `setLowHealth`). Measured: layouts 1.0 → 1.3, style recalculations 2.1 → 3.3 a frame with two seats. The DOM's growth in some two-seat runs is open. |
+| **P2** Sim, AI, nav, networking, MapMaker, loading, memory | Later | Only from measured evidence (owner's order). The idle seat's replay above is the one networking-side finding. |
+
+## Existing systems (what to tune before building)
+
+On main: `perfSwitches.ts` (about 50 `?perfoff=` switches), `frameGovernor.ts` (one level for the frame; `?govern=`),
+`deviceBudget.ts` (texture cap and GPU memory for small devices), `perfProbe.ts` / `perfOverlay.ts` (F3) /
+`perfRecorder.ts` (recordings, traces), `frameSpread.ts`, `animLod.ts` (with the crowd rule), `propLod.ts`/
+`propFade.ts`, `ragdollBudget.ts`, the splat budget (`splatPlace.ts`), and tools/perf (perf96's gates, match-profile,
+crowd-cost, client-perf). Branches: `wip/perf-battles-4` is stale (its work landed as `-4b` on 2026-12-08; it carries
+build output: never merge); `wip/far-blasts`, `wip/core-feel-speed-1` and `-2` have landed. Nothing built and unlanded
+is worth landing. Performance round 5's open items (fewer meshes per body, far skeletons) are mesh evaluation work.
+
+SPLIT_SCREEN.md section 8's view budget is partly built: no ambient occlusion, half bloom, FXAA, heat haze held, one
+shadow map (atmosphere.ts `setCameras`, view.ts `laySeats`). Not built: the governor starting a split match at a
+quarter, props' fade and far chunks at 75 %, splat and small-effect caps per view, `viewcull`, `viewshadow`,
+`viewbudget`.
