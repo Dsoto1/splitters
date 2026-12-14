@@ -264,11 +264,12 @@ export function boxPartsTitle(app: EditorApp, parts: readonly PartPick[]): strin
 }
 
 /**
- * Delete with a box's parts picked: the parts taken out (each through eraseCommand) and the rest of the selection
+ * Delete with a box's parts picked: the parts taken out (each through eraseCommand, with the ceiling under a floor, so
+ * the slab opens) and the rest of the selection
  * deleted, all one undo step; the buildings the parts are of stay. What can't go is said (the first reason).
  */
 export function boxDeleteCommand(doc: MapDocument, parts: readonly PartPick[], sel: Selection, library: SetPieceLibrary): { command: EditCommand; done: number; refused: number; why: string | null } | { error: string } {
-  const r = erasePartsCommand(doc, parts, library);
+  const r = erasePartsCommand(doc, parts, library, { opening: true });
   // The rest: what the box picked whole (tiles, things, buildings wholly inside), not the buildings the parts are of.
   const of = new Set(parts.map((p) => p.placement));
   const rest: Selection = { tiles: sel.tiles, entities: sel.entities, ...(sel.setPieces?.some((id) => !of.has(id)) ? { setPieces: sel.setPieces.filter((id) => !of.has(id)) } : {}) };
@@ -305,7 +306,7 @@ export function boxPartsSection(app: EditorApp, parts: readonly PartPick[]): HTM
   el.id = 'ed-box-parts';
   el.className = 'ed-part-pick';
   el.append(h2(boxPartsTitle(app, parts)));
-  el.append(text('Delete takes out these floors; the rest of the building stays (its walls, its edge, the level under it).'));
+  el.append(text('Delete takes out these floors, and the ceiling under them, so the level below opens up; the rest of the building stays (its edge, its walls, the level under it).'));
   const del = button('Delete', () => app.edits.deleteSelection());
   del.id = 'ed-box-parts-delete';
   const buttons = document.createElement('div');

@@ -159,16 +159,20 @@ export function floorsInBox(
 /**
  * Delete with several parts picked (a selection box over buildings): each taken out through eraseCommand, worked out on
  * the map as the ones before leave it, all as one undo step. A part Delete can't take out is left, with its reason;
- * an error only when none could go.
+ * an error only when none could go. `opening`: a floor taken out takes the ceiling under it too where there is one (the
+ * level below's room would otherwise get its own ceiling there, at the same height, and nothing would look gone), so
+ * the slab opens (a box's floors: owner, 2026-12-14, a second floor's middle out, its edge kept).
  */
 export function erasePartsCommand(
   doc: MapDocument,
   parts: readonly Pick<BoxedPart, 'target' | 'level'>[],
   library: SetPieceLibrary = builtInSetPieces(),
+  opts: { opening?: boolean } = {},
 ): { command: EditCommand; done: number; refused: { part: Pick<BoxedPart, 'target' | 'level'>; error: string }[] } | { error: string } {
   const commands: EditCommand[] = [];
   const refused: { part: Pick<BoxedPart, 'target' | 'level'>; error: string }[] = [];
   let now = doc;
+  let done = 0;
   for (const part of parts) {
     const r = eraseCommand(now, part.target, part.level, library);
     if ('error' in r) {
@@ -177,7 +181,14 @@ export function erasePartsCommand(
     }
     commands.push(r.command);
     now = applyCommand(now, r.command);
+    done++;
+    if (!opts.opening || part.target.kind !== 'floor') continue;
+    // (Where the level below has no ceiling here, or one that can't go, the floor alone.)
+    const under = eraseCommand(now, { kind: 'ceiling', bay: part.target.bay }, part.level - 1, library);
+    if ('error' in under) continue;
+    commands.push(under.command);
+    now = applyCommand(now, under.command);
   }
   if (!commands.length) return { error: refused[0]?.error ?? 'Nothing to delete' };
-  return { command: commands.length === 1 ? commands[0]! : { kind: 'batch', commands }, done: commands.length, refused };
+  return { command: commands.length === 1 ? commands[0]! : { kind: 'batch', commands }, done, refused };
 }

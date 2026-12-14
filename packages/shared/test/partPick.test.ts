@@ -179,3 +179,20 @@ describe('a selection box over a building (Ctrl/Cmd+drag with Select)', () => {
     expect(erasePartsCommand(doc, [{ target: { kind: 'floor', bay: [0, 0] }, level: 0 }])).toEqual({ error: 'A stair stands here: Erase the stair first' });
   });
 });
+
+describe("a box's floors taken out open the slab (the ceiling under them goes too)", () => {
+  it('the level below keeps its edge ceilings and loses those under the hole; without the option only the floors go', () => {
+    const doc = twoLevels4();
+    const id = buildingsOn(doc)[0]!.placement.id;
+    const parts = floorsInBox(doc, id, 1, (x, z) => x > 1 && x < 7 && z > 1 && z < 7)!.parts;
+    const open = erasePartsCommand(doc, parts, undefined, { opening: true });
+    if ('error' in open) throw new Error(open.error);
+    const after = applyCommand(doc, open.command);
+    const ground = buildingsOn(after)[0]!.def.building.storeys.find((s) => s.z === 0)!;
+    expect(ground.noCeiling).toHaveLength(4);
+    expect(eraseCommand(after, { kind: 'ceiling', bay: [1, 1] }, 0)).toEqual({ error: 'No ceiling here' });
+    const plain = erasePartsCommand(doc, parts);
+    if ('error' in plain) throw new Error(plain.error);
+    expect(buildingsOn(applyCommand(doc, plain.command))[0]!.def.building.storeys.find((s) => s.z === 0)!.noCeiling ?? []).toHaveLength(0);
+  });
+});

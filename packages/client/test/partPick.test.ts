@@ -202,6 +202,8 @@ describe('Delete with the floors a selection box picked (Ctrl/Cmd+drag)', () => 
     const upper = buildingsOn(after, lib)[0]!.def.building.storeys.find((s) => s.z === 1)!;
     expect(upper.bays).toHaveLength(16);
     expect(upper.noFloor).toHaveLength(4);
+    // (The ceiling under the hole goes too: the level below opens up.)
+    expect(buildingsOn(after, lib)[0]!.def.building.storeys.find((s) => s.z === 0)!.noCeiling).toHaveLength(4);
   });
 
   it('through the app: one undo step, labelled with the count, nothing left selected', () => {
