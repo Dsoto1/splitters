@@ -538,8 +538,7 @@ lighter detail and plants fade at the same distances on Low as on High. The exis
 
 - **The split-screen reach** (`propLod.ts` `SPLIT_REACH`, `foliage.ts setReach`): props' detail levels and plants'
   range at 75 %. With two views it saved 8–10 % of draws on an open map with no visible change (quick win 3). On Low
-  it would apply to one view too. Proposed as `lowreach` (one switch, `?perfoff=lowreach`), pictures first: Low is
-  where players already accept less, but a prop switching detail nearer is visible.
+  it would apply to one view too. Built and measured below: too small on Low.
 - **The frame governor's start level** (`frameGovernor.ts startAt`, as `splitgovern`): its knobs cut CPU (far
   characters' animation, far shadows, effects), not draws; not a draw lever.
 - Not proposed: a shorter camera range or thicker fog on Low (it changes what a player can see, so gameplay).
@@ -553,8 +552,24 @@ would trim each view's walk by **10–17 % on Maple Court and Jungle Steps, 17�
 Freezing the still meshes nobody froze, the cheaper half, was built there and measured no gain. **Recommendation:
 shelved** until a real machine's recording shows mesh evaluation as the limit; the counts stand as the scope.
 
+#### `lowreach`: built, pictured, measured: no gain worth a switch (2026-12-14, `wip/perf-lowreach`, parked)
+
+Built as proposed (`propLod.ts viewReach`, `?lowreach=1`; set as the view starts too, since one seat never lays its
+seats out). One view on Low, the same places without and with it (`split-shots.mjs SHOTS_SEATS=1 SHOTS_TOP=40`: from
+the ground at three spawns and from 40 m over the middle):
+
+| Map | Middle spawn | Between | Longest sightline | Top-down |
+|---|---|---|---|---|
+| Maple Court, draws | 134 → 133 | 206 → 208 | 207 → 206 | 128 → 128 |
+| St. Jasper's, draws | 280 → 271 | 342 → 342 | 375 → 376 | 198 → 188 |
+| St. Jasper's, triangles (M) | 1.16 → 1.10 | 1.27 → 1.22 | 1.25 → 1.22 | 0.91 → 0.89 |
+
+Draws 0–5 % fewer, triangles 2–5 %. The pictures (looked at, side by side) show no difference from the ground and a
+tree's and the fountain's lighter levels from above. A prop at its lighter level is still a draw, and Low already
+thins its plants, so the reach has little left to take on Low. **Not worth a switch: parked, no check.**
+
 ### What this pass recommends building
 
-Only `lowreach` (section 5), after its pictures and the owner's word, as its own switch and check. Nothing else here
-earned a change: the allocations, the DOM growth and the material freezing are not per-frame waste, and the
-unacknowledged inputs and St. Jasper's stall are this machine's.
+Nothing. The allocations, the DOM growth and the material freezing are not per-frame waste; the unacknowledged
+inputs and St. Jasper's stall are this machine's; `lowreach` measured too small. What remains open is the owner's
+real-machine recording (body culling, St. Jasper's).
