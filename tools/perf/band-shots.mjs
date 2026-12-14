@@ -108,10 +108,10 @@ async function run(browser, calm) {
     if (outside) return { at: { ...me.move.pos }, yaw: window.__cs.input.yaw, how: 'spawn' };
     const c = v.scene.lights.find((l) => l.getClassName?.() === 'ClusteredLightContainer');
     let best = null;
-    const seen = { lamps: 0, floor: 0, ceiling: 0 };
+    const seen = { lamps: 0, floor: 0, ceiling: 0, physics: !!ph };
     for (const l of c?.lights ?? []) {
       seen.lamps++;
-      const p = l.position;
+      const p = l.getAbsolutePosition?.() ?? l.position;
       const down = ph.raycast({ x: p.x, y: p.y - 0.3, z: p.z }, { x: 0, y: -1, z: 0 }, 5);
       if (!down || down.normal.y < 0.85) continue;
       seen.floor++;
