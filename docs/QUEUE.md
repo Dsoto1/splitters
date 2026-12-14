@@ -98,7 +98,7 @@ Everything else keeps its place below these.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
-- `wip/bot-senses` · 26928b06b · run 49207383313 (bot hearing and sight; lowers CTF flag takes 2/10 vs 5/10, changes the KotH stand block: tell lane B)
+- `wip/mapmaker-tunnel-joins` · 9486cd9ec · run 49221976958 (a tunnel joins a building on any level; fixes basement cuts dropped in a player's own view)
 (`branch · green sha · run`; the next train takes them all in this order)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
