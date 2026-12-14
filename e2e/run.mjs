@@ -768,7 +768,7 @@ async function editorFlow(browser) {
   // read waits for the view to show the edit rather than reading straight after it.
   await openMapSettings(page);
   const chipsOf = () => page.evaluate(() => [...document.querySelectorAll('#ed-team-preset button')].map((b) => `${b.textContent}${b.classList.contains('on') || b.getAttribute('aria-pressed') === 'true' ? '*' : ''}${b.dataset.odd ? '!' : ''}`));
-  const shows = (lit, steppers) => page.waitForFunction(([lit, n]) => document.querySelector('#ed-team-preset button.on')?.dataset.value === lit && document.querySelectorAll('#ed-map-settings [data-team]').length === n, [lit, steppers], { timeout: T(5000) }).then(() => true, () => false);
+  const shows = (lit, steppers) => page.waitForFunction(([lit, n]) => document.querySelector('#ed-team-preset button.on')?.dataset.value === lit && [...document.querySelectorAll('#ed-map-settings [data-team]')].filter((e) => !e.closest('#ed-md')).length === n, [lit, steppers], { timeout: T(5000) }).then(() => true, () => false);
   const oddShown = await shows('2,2,2,2,2,2,2,2', 8);
   const oddChips = await chipsOf();
   // A click on a chip in the open view: the lit chip and the team steppers follow, the view left open.
