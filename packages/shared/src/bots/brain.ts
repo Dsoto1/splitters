@@ -4337,7 +4337,9 @@ export class BotBrain {
   private considerCheck(view: BotWorldView): void {
     const tick = view.tick;
     const g = this.glimpse;
-    if (!g || tick < this.nextCheck || g.level < NOTICE.check || tick - g.tick > this.difficulty.perceptionIntervalTicks) return;
+    // (A full meter is no longer "don't know": footsteps that filled it (hearSteps) leave a glimpse at 1, and the bot knows
+    // of them, a memory spot it chases or waits on; a check then would only add a noise to its choices.)
+    if (!g || tick < this.nextCheck || g.level < NOTICE.check || g.level >= 1 || tick - g.tick > this.difficulty.perceptionIntervalTicks) return;
     // (Not a hill keeper standing on its goal, OrderGoal.stand: it watches from there, the glance turning its look.)
     if (this.targetSlot !== null || view.orderGoal?.run || view.orderGoal?.stand || view.self.mounted || (this.heard && this.heard !== this.checkHeard && tick - this.heard.tick < TICK_RATE * 6)) return;
     this.nextCheck = tick + NOTICE.checkEvery * TICK_RATE;
