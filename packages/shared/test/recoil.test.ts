@@ -71,7 +71,12 @@ describe('mechanical recoil', () => {
       recoilShot(g2, k);
     }
     expect(g1).toEqual(g2);
-    expect(g1.rp).toBeCloseTo(k.pitch[0]! + 11 * k.pitch[1]!, 10);
+    // (The pattern's first twelve rounds: it tapers since 2026-12-12, gunTuning.test.ts; it was one kick and then
+    // 8.5 mrad a round with no end.)
+    let sum = 0;
+    for (let i = 0; i < 12; i++) sum += kickOf(k, i).pitch;
+    expect(g1.rp).toBeCloseTo(sum, 10);
+    expect(g1.rp).toBeLessThan(k.pitch[0]! + 11 * k.pitch[1]!);
   });
 
   it('makes the weapons radically different: the revolver kicks hardest, the SMG starts gentlest', () => {
