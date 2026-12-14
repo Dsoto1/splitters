@@ -387,6 +387,31 @@ with a 3 cm shaft; first person keeps the model as tuned. Beside a shield the sp
 hand, the point above the head (`SPEAR_SHIELD_3P`; owner, 2026-12-04: held level at the hip it read as a huge pole
 across the shield, and from the front as a stub). Two-handed without a shield it keeps the low guard.
 
+## Wrists on melee weapons, third person (2026-12-14)
+
+Owner, 2026-12-14, from Character Select: "those wrists though..." (Kato Emberline's battle axe, Shaka Mpande's spear
+beside his shield, Decimus Stonejaw's gladius). Measured with the grip sheet (`?mode=grips`: `__grips.pose(look,
+'loadout', 'third')` holds the look's thematic loadout as Character Select does, `__grips.wrists()` gives each wrist's
+bend off its rest, `__grips.meleeWrist(false)` puts the old hold back), the right wrist bent 177° (Kato), 165° (Elder
+Tomo's katana), 157° (Emir Tariq's scimitar), 153 to 171° (the Vikings' axes), 113 to 127° (the spears beside a
+shield: Shaka, the Zulu Warrior, the Gladiatrix). Not a rig problem: two causes in the hold (`game/shieldArm3p.ts`).
+
+- **The fist was half a turn off on an axe, a Scimitar or a katana** (edge along the model's y). The third-person guard
+  keeps those weapons' own turn, but the hand took first person's fist for a blade turned a quarter, so its fingers
+  pointed back at the elbow and its palm out. `fist3p` closes the fist for the turn the guard gives: the fingers round
+  the front, the palm in. A sword (edge along x) is turned edge-forward and keeps first person's fist.
+- **The spear beside a shield hung at the arm's full length** with the hand turned to the shaft, so the wrist folded a
+  quarter turn. It is now held in that fist, the hand up and forward (`SPEAR_SHIELD_FIST_3P`: the elbow bent, the
+  forearm reaching forward under it, as one holds a staff upright), the shaft as upright as before.
+- The elbow's bend (`straightWristPole`) now points where the forearm lines up with the fist, so the arm follows the
+  hand rather than the wrist folding to meet it.
+
+After: every right wrist on a held loadout weapon bends 27 to 55° (two-handed spears and the gladius were already
+there, 44 to 52°, and barely move). The free left hand by the thigh (about 94°) is its relaxed rest and unchanged.
+Pictures (top row before, bottom after; hand, front, side): docs/pictures/fixes-1214-wrists-kato.jpg, -shaka.jpg,
+-gladiator.jpg, -others.jpg (Elder Tomo, the Emir, both Vikings, the Zulu Warrior, the Gladiatrix), and in a match
+(-match.jpg: a bot with the spear and shield, then the gladius and shield).
+
 ## The shield arm (2026-11-29)
 
 **Since 2026-12-02 (`wip/shields-block`) a worn shield blocks as a hit shape** (docs/GUNPLAY_SPEC.md, "Shields that

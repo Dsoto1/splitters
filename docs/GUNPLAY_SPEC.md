@@ -1462,7 +1462,12 @@ categories, in this order everywhere (the wheel clockwise from the top, the keys
 melee weapons and tools (medkit, grapple, builder, medi-beam) → Melee & gadgets; energy cells or heat → Energy;
 explosives and the `lmg` family → Heavy; the other specials → Pistols if a sidearm (slot 2), else Heavy; otherwise its
 pickup `category`. A new weapon, or one whose category the Weapon Manager changes, lands in its slice with no code
-change. (`slot` stays in the data: pickups' auto-switch and bots still read it.)
+change. (`slot` stays in the data: bots still read it, and so does a pickup's switch with no gun in hand.)
+
+**Picking up a weapon** (owner, 2026-12-14: "when picking up new weapons it shouldn't just change to it. only if i dont
+have a weapon"): a new weapon, from a map pickup or a drop, goes into the inventory; the weapon in hand changes only
+when no gun is held (a melee weapon or a tool, or nothing): then a gun comes up, or a melee weapon from a higher slot
+(`sim/drops.ts pickupTakesHand`). Bots choose what they hold themselves, so nothing changes for them.
 
 - **Category keys** (default 1-8; Options → Controls → Weapons rebinds them, docs/CONTROLS.md): away from the category, the key takes out the weapon you used last in it (its first, the first time);
   again, the next one you hold in it, round to the first. Holding the key doesn't spin through it.
