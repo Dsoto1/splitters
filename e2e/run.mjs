@@ -20895,9 +20895,17 @@ async function gripsInPlay(browser) {
   const badHand = (d) => !d || d.r === null || d.r > 0.09 || d.aheadR < 0.6 || d.sideR < 0.6 || (d.palmL !== null && d.palmL < 0);
   const fmt = (d) => (d ? `${d.mode ?? ''} ${(d.r * 100).toFixed(0)} cm, along ${d.aheadR.toFixed(2)}, palm in ${d.sideR.toFixed(2)}, support palm ${d.palmL === null ? '-' : d.palmL.toFixed(2)}` : 'no hands on a gun');
   // Your own hands, measured once the switch has settled (a few tries: the gun comes up over a quarter second).
+  // Each try on a frame drawn since the last: the report reads the hands as last posed and the gun where it is now,
+  // so between a switch and the next frame it measures the old gun's hold on the new gun (the pistol just shown, the
+  // hands still on the rifle: "body 12 cm, along 0.97, palm in 0.97, support palm 0.74", the CI report exactly), or
+  // nothing just back from third person ("no hands on a gun"). A CI page went seconds without a frame there, longer
+  // than the tries took by the clock (docs/FLAKES.md).
+  const frameId = () => page.evaluate(() => window.__cs.view.scene.getFrameId());
   const own = async () => {
     let d = null;
     for (let i = 0; i < 12; i++) {
+      const f = await frameId();
+      await page.waitForFunction((f) => window.__cs.view.scene.getFrameId() >= f + 2, f, { timeout: T(30000) }).catch(() => {});
       d = await page.evaluate(() => window.__cs.view.gripReport().local);
       if (!badHand(d)) return d;
       await sleep(250);
