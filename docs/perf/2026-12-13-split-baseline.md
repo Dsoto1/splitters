@@ -442,3 +442,119 @@ the edge, the same with and without.
 
 Tradeoff: none seen; the risk is a body clipped at a screen edge if a pose leaves its box, which the box's margins and
 the pictures cover. Rollback: `?perfoff=bodycull`, or revert the commit.
+
+## The second pass: an independent review's questions (2026-12-14, `wip/perf-pass-2`, measurement only)
+
+The owner passed on an independent review of this page: validate body culling on a real machine; explain the DOM's
+growth; scope the still-mesh grid; find out whether 120 unacknowledged inputs can happen on a real machine; see why
+Low cuts so few draws; name the biggest allocator through source maps; skip micro-optimizations profiling shows don't
+matter; shadow-map work deferred. Everything below was measured on this machine (software rendering, 4 cores; the
+counts carry over, the times only as ratios), with new `client-perf.mjs` options: `PERF_SOURCEMAPS` (a build made with
+`vite build --sourcemap`; minified frames named by source file and line), `PERF_CPU`, `PERF_DOM`, `PERF_FREEZES`,
+`PERF_FAMILIES`, `PERF_TRACE` / `PERF_THROTTLE`. No game code changed.
+
+### 1. The biggest allocator, named
+
+Maple Court, two seats in a fight, 16 players, Medium: 12.4 MB/s allocated. The minified `render` (1.7 MB/s) is
+**`GameView.render`** (`view.ts:7477`): the frame itself, so its share is everything Babylon allocates while drawing.
+Under it: PBR materials working out their shader defines again (`isReadyForSubMesh` → `PrepareDefinesForLights`,
+`MaterialDefines.toString`: ~0.5 MB/s) and animation curves (`_interpolate`, `_setValue`: ~0.3 MB/s). The defines
+work is `meshSelection.ts freezeStaticMaterials` freezing materials (`Material.freeze` marks them dirty once):
+counted over 40 s on Maple Court it froze and thawed **nothing** after the start; St. Jasper's froze 15 and thawed 4
+in 20 s (its trees' bark and leaf materials thaw when a new plant mesh comes and freeze again a minute later). So it
+is the start's one freezing pass, not a churn.
+
+The next allocators are a model's creation, not the frame: `refreshBoundingInfo` from `content/models.ts instantiate`
+(1.1 MB/s: a clone copies its vertex data once; bots' respawns and picked-up guns) and `guardUnderside.ts
+undersideAt` (0.6 MB/s; 1.9 ms/s of CPU here) measuring a long gun's handguard the first time a hold is posed: cached
+per hold, but `attachments.ts holdWith` makes a new hold for each gun with an underbarrel attachment, so each such
+gun in a new hand measures again (a few ms a pickup here). The rest are a fraction of a MB/s each (`characterAnimator`
+bones' quaternions, `freshWorld`).
+
+GC on this run: minor collections 2.7–4.4 ms a second, no full collection. **Recommendation: nothing to change.**
+The one candidate, keying the handguard cache by gun model rather than by hold object, saves a few ms per pickup on a
+slow machine; it goes on the list of small fixes only if a recording shows pickup hitches.
+
+### 2. The DOM's growth: garbage waiting for a full collection, not retained
+
+CDP's `Nodes` counts every node the renderer holds, detached ones waiting for the collector included. `PERF_DOM`
+reads it against the nodes in the document, then forces a full collection:
+
+| Run | CDP nodes | After a full collection | In the document (elements) |
+|---|---|---|---|
+| Maple Court, two seats, settled | 5,761–6,662 | 5,007–5,037 | 3,675 (2,157) |
+| St. Jasper's, two seats, 150 s into its slow start | **14,905** | **6,309** | 4,026 (2,413) |
+
+So the 12,500–16,400 of the first runs were **thrown-away nodes not yet collected** (8,600 of St. Jasper's 14,905):
+a match that stays in its start (the board up, `session.ts` `boardUntil`) redraws the scoreboard every 250 ms, and
+`scoreBoard.ts` rows write their changed numbers (pings, scores) as new text nodes; with 32 players' rows that is
+thousands a minute, cleared by the next full collection. The ~1,400–2,300 nodes held outside the document after a
+full collection are the same on both maps (prepared panels and templates), not growing. **Recommendation: nothing to
+change**: a text write is microseconds, and the board is up only on Tab, at the start and at the end.
+
+### 3. 120 unacknowledged inputs: not reachable by a slow machine alone
+
+How the numbers bound it: the page sends one input a tick of real time, at most 15 a frame (a frame's time is capped
+at 0.25 s, `session.ts`); the host applies up to 2 a tick per player (`match.ts MAX_INPUTS_PER_TICK`) and holds at most
+32 (`MAX_QUEUED_INPUTS`: older ones are dropped and the acknowledgement moves past them); the page keeps at most 120
+(`prediction.ts MAX_PENDING`). A host that runs slow still acknowledges, so the count stays near 32 plus a frame's
+inputs. Measured with the match on the page's own thread (`?sim=main`), on this machine's 1–2 fps frames, the host
+starved to 4–8 ticks a second (60–150 dropped a second) for 90 s: **unacknowledged inputs 26–56, never 120**.
+
+What does reach 120 is **no acknowledgement at all for about 2 seconds**: a host whose one wake takes that long (here,
+the match worker starved of CPU by software rendering on St. Jasper's: below), or a link with a round trip near 2 s.
+The real-machine numbers: the sim takes 2–9 ms a tick at 96 players (docs/PERF_96.md), and St. Jasper's with 32 bots
+4.9 ms on average here headless (p95 7.4 ms, max 18 ms; below), so a host on its own core does not stall that long in
+play. What happens if it does: the oldest predicted inputs fall off, and each reconcile replays up to 120 steps of the
+character controller until the acknowledgements come back (the 95 ms-a-frame of message handling seen here); it
+clears once they do. **Recommendation: no change to prediction or the sim.** If owners' recordings ever show it (the
+performance overlay's "unacked input"), the place to look is the link or the host's machine, and a cap on replays per
+frame would be the change to weigh then, with evidence.
+
+### 4. St. Jasper's start stall: this machine, not the game
+
+The same match headless (`pnpm bench 32 40 maps/st_johns.json --mode=core.tdm`, this CPU): 4.9 ms a tick (p95 7.4,
+max 18; the budget is 16.7), its character moves the heaviest part (4.6 ms of CPU, against Maple Court's 1.6). In the
+browser here the stall reproduces (two seats: 120 unacknowledged inputs for 150–700 s; one run's page closed after
+the 600 s limit), with the culling on or off. Software rendering spreads every frame over all four cores, and the
+match worker, which a real machine gives a core of its own while the graphics card draws, gets what is left. So the
+stall is this machine's; the owner's split-screen recording on St. Jasper's (asked for once body culling lands) is
+what says how the map runs.
+
+### 5. Why Low cuts so few draws
+
+Maple Court, two seats in a fight, per camera (`PERF_FAMILIES`: drawn meshes by family, about one main-pass draw
+each):
+
+| | Main-pass draws a camera | Shadow draws | Foliage (`env`) | Effects (`gv`) | Props | City tiles | Scenario (`sc`) | Static | Pickups | Bodies (`meshy`) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Medium | 202 / 211 | 121 | 41–43 | 35 | 20–31 | 16–29 | 23–28 | 15 | 14–15 | 15–16 |
+| Low | 180 / 182 | 0 | 31–32 | 11 | 24–28 | 25–26 | 24–25 | 18–20 | 15 | 11–12 |
+
+Low's saving is the shadow map (a third of Medium's draws on the first camera); its main pass is only ~10 % lighter
+(fewer plants, the terrain drawn coarser). **What Low draws is the level's own content**, props, city tiles, scenario
+pieces, static meshes, pickups, foliage and the backdrop, which no quality level changes: props switch to their
+lighter detail and plants fade at the same distances on Low as on High. The existing systems that could do it:
+
+- **The split-screen reach** (`propLod.ts` `SPLIT_REACH`, `foliage.ts setReach`): props' detail levels and plants'
+  range at 75 %. With two views it saved 8–10 % of draws on an open map with no visible change (quick win 3). On Low
+  it would apply to one view too. Proposed as `lowreach` (one switch, `?perfoff=lowreach`), pictures first: Low is
+  where players already accept less, but a prop switching detail nearer is visible.
+- **The frame governor's start level** (`frameGovernor.ts startAt`, as `splitgovern`): its knobs cut CPU (far
+  characters' animation, far shadows, effects), not draws; not a draw lever.
+- Not proposed: a shorter camera range or thicker fog on Low (it changes what a player can see, so gameplay).
+
+### 6. The still-mesh grid: scoped, measured, shelved
+
+Counted on `wip/perf-viewcull` (`PERF_CENSUS`, the counts per camera): a grid of 32 m cells over the still meshes
+would trim each view's walk by **10–17 % on Maple Court and Jungle Steps, 17–23 % on St. Jasper's with two seats**
+(31 % with one): a split view is wide, so about half the cells are in it. That is perhaps 10–15 % of mesh evaluation
+(St. Jasper's: 6.4–10.9 ms here with two seats), for a medium risk (a mesh left out of a camera's list is not drawn).
+Freezing the still meshes nobody froze, the cheaper half, was built there and measured no gain. **Recommendation:
+shelved** until a real machine's recording shows mesh evaluation as the limit; the counts stand as the scope.
+
+### What this pass recommends building
+
+Only `lowreach` (section 5), after its pictures and the owner's word, as its own switch and check. Nothing else here
+earned a change: the allocations, the DOM growth and the material freezing are not per-frame waste, and the
+unacknowledged inputs and St. Jasper's stall are this machine's.
