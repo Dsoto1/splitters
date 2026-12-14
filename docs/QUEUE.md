@@ -65,6 +65,7 @@ Everything else keeps its place below these.
 
 ## In flight
 **Lane A**
+- `wip/mapmaker-box-select` (owner, 2026-12-14): Ctrl/Cmd+drag draws a selection box anywhere in the Select tool, over tiles and buildings too (a second floor's middle out in one Delete); building.
 - `wip/bot-notice`: bots notice hidden players over time (notice meter, footsteps, investigate, remembered firing spots, noticed cue). **Dropped from train check/train-20261211-223930 (run 48891044044): clumpPerf 1.44 against 1.35** (its check runs: 1.354 red, then green after the trim); main has never failed it on CI, so the branch is costlier there than local runs show. Lane A root-causes before it lands; the limit stays.
 - `wip/british-soldier` (Lt. Percival Thornbury, the Royal Engineers officer already in the game since character round (e): the branch only takes the ladder clips from his model and fixes his indoor swing): claim only.
 - `wip/mapmaker-dress-30` (MapMaker 3.0, for the next fix batch): a door with no kind takes the look's door; gable and lean-to ends are wall. Built, tests and pictures in HANDOFF.
