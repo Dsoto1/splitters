@@ -78,6 +78,11 @@ export const DOME_SHOT_RANGE = 40;
 /** Seconds a line may wait before it's dropped (match flow and objectives wait longer). */
 const STALE = { flow: 8, objective: 5, multi: 3, streak: 3.5, special: 3.5, hype: 4 } as const;
 /**
+ * The most of one frame's time (s) that counts against a waiting line: on a slow machine (frames seconds apart: two
+ * views drawn in software) a line isn't old news before a frame could say it.
+ */
+export const MAX_FRAME_S = 0.25;
+/**
  * Hype fills the kills of a spree that say nothing else: about one time in two, at most once in this many seconds, a
  * beat after the line before it, and never straight after another hype line.
  */
@@ -190,6 +195,9 @@ export class Announcer {
   ) {}
 
   /** A new match (or rejoining): forget the last one's counts. */
+  /** The clock at the last update (null: none yet). */
+  private lastUpdate: number | null = null;
+
   reset(): void {
     this.queue = [];
     this.life = this.chain = this.blastKills = this.dryDeaths = 0;
@@ -221,6 +229,10 @@ export class Announcer {
 
   /** Call every frame: say the most important waiting line once the last one is done. */
   update(now: number): void {
+    // A long frame holds the waiting lines: only MAX_FRAME_S of it counts against them.
+    const lost = this.lastUpdate === null ? 0 : now - this.lastUpdate - MAX_FRAME_S;
+    if (lost > 0) for (const p of this.queue) p.at = Math.min(now, p.at + lost);
+    this.lastUpdate = now;
     this.queue = this.queue.filter((p) => now - p.at <= STALE[p.prio]);
     if (!this.queue.length || now < this.voice.freeAt) return;
     this.queue.sort((a, b) => PRIORITY[a.prio] - PRIORITY[b.prio] || a.at - b.at);

@@ -116,6 +116,11 @@ export const HOLD_MS = 2000;
 /** The fade (ms; slower with Reduce flashing). */
 export const FADE_MS = 500;
 export const CALM_FADE_MS = 800;
+/**
+ * The most of one frame's time (ms) that counts against a caption: on a slow machine (frames seconds apart: two
+ * views drawn in software) a caption isn't gone before a frame could draw it (Options → Accessibility).
+ */
+export const MAX_FRAME_MS = 250;
 /** The screen is redrawn at most this often (ms). */
 export const RENDER_MS = 250;
 /** A count stops at this (shown as "×99"). */
@@ -215,6 +220,11 @@ export class CaptionStack {
     while (this.lines.length) this.release(this.lines.length - 1);
   }
 
+  /** A long frame: `ms` of it doesn't count against the lines (none goes past `now`). */
+  hold(ms: number, now: number): void {
+    for (const l of this.lines) l.last = Math.min(now, l.last + ms);
+  }
+
   private release(i: number): void {
     this.spare.push(this.lines.splice(i, 1)[0]!);
     this.version++;
@@ -250,6 +260,8 @@ export class SoundCaptions {
   private rows: HTMLElement[] = [];
   private drawnVersion = -1;
   private drawnAt = -Infinity;
+  /** The clock at the last update (null: none yet). */
+  private lastFrame: number | null = null;
   private readonly onMode = () => this.setMode(captionMode());
   /** Counts for the tests and the perf report: sounds heard, captions kept. */
   readonly stats = { heard: 0, kept: 0, renders: 0 };
@@ -328,6 +340,10 @@ export class SoundCaptions {
   /** Once a frame: redraws when something changed, at most every RENDER_MS. */
   update(now: number): void {
     if (this.mode === 'off') return;
+    // A long frame holds the lines: only MAX_FRAME_MS of it counts against them.
+    const lost = this.lastFrame === null ? 0 : now - this.lastFrame - MAX_FRAME_MS;
+    if (lost > 0) this.stack.hold(lost, now);
+    this.lastFrame = now;
     if (now - this.drawnAt < RENDER_MS) return;
     const calm = reduceFlashing();
     const fade = calm ? CALM_FADE_MS : FADE_MS;

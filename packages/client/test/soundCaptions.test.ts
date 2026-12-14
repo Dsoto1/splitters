@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CORE_WEAPONS } from '@tiletrigger/shared';
 import { AudioSystem, SOUNDS } from '../src/audio/audio.ts';
 import { CAPTION_MODES, parseCaptionMode } from '../src/game/captionPrefs.ts';
-import { CAPTION_RULES, CaptionStack, FADE_MS, HOLD_MS, MAX_LINES, NO_DIR, RENDER_MS, SELF_RADIUS, SoundCaptions, captionRule, captionText, directionOf } from '../src/game/soundCaptions.ts';
+import { CAPTION_RULES, CaptionStack, FADE_MS, HOLD_MS, MAX_FRAME_MS, MAX_LINES, NO_DIR, RENDER_MS, SELF_RADIUS, SoundCaptions, captionRule, captionText, directionOf } from '../src/game/soundCaptions.ts';
 
 const textOf = (id: string) => {
   const i = captionRule(id);
@@ -134,6 +134,20 @@ function captions(audio: AudioSystem, friends: number[] = []) {
 }
 
 describe('SoundCaptions', () => {
+  it('on a slow machine (frames seconds apart) a caption is still drawn: a long frame counts as at most MAX_FRAME_MS against it', () => {
+    const audio = fakeAudio();
+    const { c, at, texts } = captions(audio);
+    c.update(1000);
+    at(1100);
+    c.hear('footstep', { x: 6, y: 0, z: 0 }, 6, 30, 3);
+    // The next frame comes 3 s later: past HOLD_MS + FADE_MS since the sound, yet the line is there to draw.
+    c.update(4000);
+    expect(texts()).toEqual(['Footsteps, right']);
+    // Frames at their normal pace from there: it fades as ever.
+    for (let t = 4000; t <= 4000 + HOLD_MS + FADE_MS + MAX_FRAME_MS; t += 50) c.update(t);
+    expect(texts()).toEqual([]);
+  });
+
   it('captions what others do, not your own sounds, nor a teammate\'s steps', () => {
     const audio = fakeAudio();
     const { c, texts } = captions(audio, [5]);

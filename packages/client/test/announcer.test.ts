@@ -174,9 +174,25 @@ describe('announcer', () => {
     expect(heard).toEqual(['flag_taken']);
     a.update(COOLDOWN);
     expect(heard).toEqual(['flag_taken', 'headshot']);
+    // (Frames run on: a line nobody could say in time is dropped.)
+    run(a, COOLDOWN, 9.95);
+    a.update(9.95);
     a.kill(kill({ victim: 9, headshot: true, distance: 5 }), 10);
-    run(a, 20, 22);
+    // The voice is busy until then (a long line), so it waits past its time.
+    a.voice.freeAt = 20;
+    run(a, 10, 22);
     expect(heard.length).toBe(2);
+  });
+
+  it('a slow machine (frames seconds apart) still says a line: a long frame counts as at most MAX_FRAME_S against it', () => {
+    const { a, heard } = make(0.4);
+    a.update(0);
+    a.kill(kill({ victim: 3 }), 0.1);
+    a.kill(kill({ victim: 4 }), 0.2);
+    // The voice is busy for a while (the other player's line on a shared screen), and frames come 3 s apart.
+    a.voice.freeAt = 5;
+    for (const t of [3, 6]) a.update(t);
+    expect(heard).toContain('double_kill');
   });
 
   it('hype fills the quiet kills of a spree, about one in two, never the same twice running or a line the spree says', () => {
