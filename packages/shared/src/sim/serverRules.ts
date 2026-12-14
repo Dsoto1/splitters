@@ -227,6 +227,10 @@ const ALL_RULES: readonly RuleSpec[] = [
     read: (r) => r.emotes !== false, write: (r, v) => (v ? delete r.emotes : (r.emotes = false)),
   },
   {
+    key: 'aimassist', label: 'Aim assist', help: 'Who may use aim assist (a gentle pull onto enemies near the crosshair, a slower stick on one): everyone, players on a controller only, or nobody.', type: choice(['everyone', 'Everyone'], ['controllers', 'Controllers only'], ['off', 'Off']), apply: 'next',
+    read: (r) => r.aimAssist ?? 'everyone', write: (r, v) => (v === 'everyone' ? delete r.aimAssist : (r.aimAssist = v as 'controllers' | 'off')),
+  },
+  {
     key: 'weapons', label: 'Weapons & pickups', help: "Normal: the map's weapons and pickups. Spears only: one throwing spear each. Discs only: bouncing arena discs (no pickups either way).", type: choice(['normal', 'Normal'], ['spears', 'Spears only'], ['discs', 'Discs only']), apply: 'next',
     read: (r) => r.weapons ?? 'normal', write: (r, v) => (v === 'normal' ? delete r.weapons : (r.weapons = v as 'spears' | 'discs')),
   },
@@ -443,7 +447,7 @@ export function applyServerRules(rules: MatchRules, sr: ServerRules, map: MapDoc
 const FIELDS: Record<string, (keyof MatchRules)[]> = {
   assign: ['teamAssign'], teamnames: ['teamNames'], teamcolors: ['teamColors'], leaders: ['leaders'], fireteams: ['fireteams'], squadspawn: ['squadSpawn'], streaks: ['killstreaks'], akimbo: ['akimbo'], sizes: ['bodySizes'], stats: ['characterStats'], randomchars: ['randomCharacters'], gravity: ['gravity'], fall: ['fallDamage'],
   lethality: ['lethality'], ballistics: ['ballistics'],
-  headshots: ['headshots'], ammo: ['ammo'], reloads: ['reloads'], walls: ['wallPenetration'], damagescale: ['damageScale'], healthscale: ['healthScale'], emotes: ['emotes'], weapons: ['weapons'], classes: ['classes', 'classLimit'], vehicles: ['vehicleDamage'], flagreturn: ['flagReturnSeconds'], hill: ['hillSeconds'],
+  headshots: ['headshots'], ammo: ['ammo'], reloads: ['reloads'], walls: ['wallPenetration'], damagescale: ['damageScale'], healthscale: ['healthScale'], emotes: ['emotes'], aimassist: ['aimAssist'], weapons: ['weapons'], classes: ['classes', 'classLimit'], vehicles: ['vehicleDamage'], flagreturn: ['flagReturnSeconds'], hill: ['hillSeconds'],
   fortbuild: ['fortBuildSeconds'], fortcombat: ['fortCombatSeconds'], fortcycles: ['fortCycles'], fortbudget: ['fortBudget'],
 };
 

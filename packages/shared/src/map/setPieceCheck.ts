@@ -46,7 +46,7 @@ export function checkSetPieceDefinition(def: SetPieceDefinition, opts: { packs?:
     const near = (v: number) => [Math.floor((v + cellSize / 2 + edge) / cellSize), Math.floor((v + cellSize / 2 - edge) / cellSize)];
     return near(px).some((cx) => near(pz).some((cy) => cells.has(`${cx},${cy}`)));
   };
-  for (const pack of def.packs) if (opts.packs && !opts.packs.has(pack)) out.push(`packs: ${pack} is not a role pack (content/setpieces/roles.json)`);
+  for (const pack of def.packs) if (opts.packs && !opts.packs.has(pack)) out.push(`packs: ${pack} is not a role pack (content/styles/<id>.json)`);
   const material = (m: string, where: string) => {
     if (!coreMaterials.get(m)) out.push(`${where}: ${m} is not a material (content/materials.json)`);
   };

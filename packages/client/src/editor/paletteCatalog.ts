@@ -245,7 +245,7 @@ export function setPieceFamilyOrder(family: string): number {
 
 /**
  * Whether a set piece goes with a Style Pack (the palette's pack picker): one of the role packs it suits is that Style
- * Pack's look (roles.json `stylePack`, or the same id). A piece that names no pack (the player's own) goes with every one.
+ * Pack's look (its style file's `stylePack`, or the same id). A piece that names no pack (the player's own) goes with every one.
  */
 export function setPieceSuitsStylePack(def: Pick<SetPieceDefinition, 'packs'>, stylePack: string, packs: ReadonlyMap<string, { stylePack?: string }>): boolean {
   if (!def.packs.length) return true;

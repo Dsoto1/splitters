@@ -150,7 +150,8 @@ describe('a pitched roof’s ends', () => {
     // The way it was stored: its courses in the roof's material.
     const before = (p: SetPiecePart, i: number): SetPiecePart => (d.rules[i] === 'roof' && !tilted(p) && roleOf(p) === 'stone' ? ({ ...p, material: { role: 'roof' } } as SetPiecePart) : p);
     doc = { ...doc, setPieceDefs: doc.setPieceDefs!.map((def) => ({ ...def, parts: def.parts.map(before) })) };
-    const stored = inLook(doc, 'medieval');
+    // (In a look as a map of then holds it: on the copy. Since 3.1 the Look row is itself an edit, which redraws.)
+    const stored: MapDocument = { ...doc, setPieces: doc.setPieces!.map((p) => ({ ...p, pack: 'medieval' })) };
     const id = `sp_${b.placement.id}_${course}`;
     const roofLook = (m: MapDocument) => look(blocks(m).find((e) => e.id === `sp_${b.placement.id}_${d.parts.findIndex((p, i) => d.rules[i] === 'roof' && tilted(p) && roleOf(p) === 'roof')}`)!);
     expect(look(blocks(stored).find((e) => e.id === id)!)).toBe(roofLook(stored));

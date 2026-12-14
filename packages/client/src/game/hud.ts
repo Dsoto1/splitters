@@ -1,5 +1,5 @@
 import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, type WheelCategory, wheelCategoryOf } from './wheelCategories.ts';
-import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
+import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RoundWinWhy, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
 import { slotColor } from './view.ts';
 import { PARTY_COLOR, ffaPartyMate } from './ffaParty.ts';
 import { type PlantHint, plantHintText } from './plantHint.ts';
@@ -27,6 +27,7 @@ import { RankBook } from './rankBook.ts';
 import { ranksOn } from './ranksSetting.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
+import { awardTag, awardWho } from './awardWho.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** The root the next `new Hud()` looks its elements up in (Hud.within sets it for one construction). */
@@ -53,6 +54,9 @@ const HAZARD_DEATHS: Record<string, string> = {
   'core.wreck': 'went up with a vehicle',
   'core.roadkill': 'was run over',
 };
+/** The result banner's reason when a tie-break decided the match (round_end `why`: CTF after overtime). */
+const WIN_WHY: Record<RoundWinWhy, string> = { flag: ' on flag time', kills: ' on kills' };
+
 /** Kill-feed labels for things that aren't weapons (no model to draw an icon from). */
 const OTHER_LABELS: Record<string, string> = { 'core.overdrive': 'Overdrive', 'core.barrel': 'Barrel', 'core.wreck': '✹ Wreck', 'core.roadkill': 'Roadkill', 'core.punch': 'Punch', 'core.kick': 'Kick' };
 export const weaponLabel = (id: string) => CORE_WEAPONS[id]?.displayName ?? OTHER_LABELS[id] ?? '✕';
@@ -1084,7 +1088,7 @@ export class Hud {
     }
   }
 
-  setStatus(phase: MatchPhase, timeLeft: number, alive: boolean, winner: string | null, outcome: 'victory' | 'defeat' | null = null): void {
+  setStatus(phase: MatchPhase, timeLeft: number, alive: boolean, winner: string | null, outcome: 'victory' | 'defeat' | null = null, why: RoundWinWhy | null = null): void {
     const m = Math.floor(timeLeft / 60);
     const s = String(timeLeft % 60).padStart(2, '0');
     this.timer.textContent = phase === 'intermission' ? 'Intermission' : phase === 'waiting' || phase === 'countdown' ? '' : timeLeft ? `${m}:${s}` : '';
@@ -1099,7 +1103,7 @@ export class Hud {
     } else if (performance.now() > this.goUntil) this.countdown.hidden = this.countdownInfo.hidden = true;
     if (phase === 'waiting') this.banner.textContent = 'Waiting for players…';
     else if (phase === 'countdown') this.banner.textContent = '';
-    else if (phase === 'intermission') this.banner.textContent = outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? 'Mission failed' : winner ? `${winner} wins the round` : 'Round over';
+    else if (phase === 'intermission') this.banner.textContent = outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? 'Mission failed' : winner ? `${winner} wins the round${why ? WIN_WHY[why] : ''}` : 'Round over';
     else this.banner.textContent = alive ? '' : this.waitLabel;
   }
 
@@ -1579,6 +1583,8 @@ export class Hud {
   onPlayerCard: ((slot: number, row: HTMLElement) => void) | null = null;
   /** Whether a person is muted in chat on this device (the session's mute list), for the scoreboards' mark. */
   isMuted: ((name: string) => boolean) | null = null;
+  /** This screen's players (split screen: every seat's slot, first player first), for the boards' "You" highlight; unset: the board's local slot. */
+  localSlots: (() => readonly number[]) | null = null;
   /** The roster entry of a slot (the player card reads who they are). */
   rosterOf(slot: number): RosterEntry | undefined {
     return this.roster.get(slot);
@@ -1604,8 +1610,12 @@ export class Hud {
     const inParty = myParty ? [...this.roster.values()].filter((p) => !p.bot && p.py === myParty).length > 1 : false;
     // Fireteams: the teams' rows grouped by squad, with a points column.
     const squads = this.teams && this.squadsRaw ? readSquads(this.squadsRaw) : null;
+    // You (each split-screen seat) and the other people, highlighted as on the awards (game/awardWho.ts).
+    const locals = this.localSlots?.() ?? [localSlot];
     const row = (s: ScoreEntry): BoardRow => {
       const p = this.roster.get(s.s);
+      const who = awardWho(s.s, locals.length ? locals : [localSlot], (slot) => this.roster.get(slot));
+      const tag = awardTag(who, s.s, locals);
       const cls = this.classes.get(s.s);
       const ping = this.pings.get(s.s);
       return {
@@ -1629,6 +1639,7 @@ export class Hud {
         leader: this.leaders.has(s.s),
         dead: this.alive.get(s.s) === false,
         me: s.s === localSlot,
+        ...(who !== 'bot' ? { hl: who, ...(tag ? { tag } : {}) } : {}),
       };
     };
     const sorted = [...scores].sort((a, b) => b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);

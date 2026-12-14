@@ -1,5 +1,6 @@
-import type { LevelInfo, MatchProgress } from '@tiletrigger/shared';
+import type { LevelInfo, MatchProgress, Unlock } from '@tiletrigger/shared';
 import { reduceFlashing } from './reduceFlashing.ts';
+import { unlockPicture, type PortraitOf } from './unlockPicture.ts';
 import { VotePad } from './votePad.ts';
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -8,6 +9,24 @@ const time = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 
 /** What a new unlock is called on its card ("New character"). */
 const UNLOCK_NOUN: Record<string, string> = { character: 'character', weapon: 'weapon', map: 'map', mode: 'mode', tileset: 'tileset' };
+
+/** At most this many unlock cards on the row (a big level jump): the rest as "+N more" (each in its picker, open). */
+export const MAX_CARDS = 6;
+/** At most this many small pictures on the "Next" line. */
+const NEXT_PICS = 4;
+
+/** An unlock's card: its picture, "New weapon" and its name. */
+function unlockCard(u: Unlock, portraitOf?: PortraitOf): HTMLElement {
+  const card = document.createElement('div');
+  card.className = `mp-unlock ${u.kind}`;
+  card.dataset.key = `${u.kind}:${u.id}`;
+  const small = document.createElement('small');
+  small.textContent = `New ${UNLOCK_NOUN[u.kind]}`;
+  const name = document.createElement('b');
+  name.textContent = u.name;
+  card.append(unlockPicture(u.kind, u.id, portraitOf), small, name);
+  return card;
+}
 
 /** A choice on the card's foot (P5): Play again · Next map · Edit a copy in MapMaker · Menu, or Ready / Vote online. */
 export interface AfterAction {
@@ -40,7 +59,11 @@ export class ProgressScreen {
   /** A controller over the choices: d-pad left / right or the left stick move along them, A picks (as over the vote). */
   private readonly pad = new VotePad();
 
-  constructor(host: HTMLElement) {
+  constructor(
+    host: HTMLElement,
+    /** A character's portrait (the session's: shipped, else drawn live), for the unlock cards. */
+    private readonly portraitOf?: PortraitOf,
+  ) {
     this.el = document.createElement('div');
     this.el.id = 'match-progress';
     this.el.hidden = true;
@@ -68,10 +91,14 @@ export class ProgressScreen {
     const stat = (label: string, v: string) => `<div><b>${escapeHtml(v)}</b><span>${label}</span></div>`;
     this.el.classList.remove('level-up', 'calm');
     this.el.dataset.done = '';
+    // The order (owner, 2026-12-13: unlocks "more up front but remain integrated"): the XP, the level bar, what the
+    // match unlocked (large cards with pictures) and what comes next, then the match's numbers and the choices.
     this.el.innerHTML = `<div class="mp-head"><h3>Match XP</h3><b class="mp-gain">+${p.xp} XP</b></div>
 <div class="mp-lines">${p.lines.map((l) => `<span class="mp-line ${l.id}">${escapeHtml(l.label)} <b>+${l.xp}</b></span>`).join('')}</div>
 <div class="mp-level"><b class="mp-lvl">Level ${p.before.level}</b><div class="mp-bar" role="progressbar" aria-label="Level progress"><i class="mp-fill"></i></div><span class="mp-num"></span></div>
 <div class="mp-up" aria-live="polite"></div>
+<div class="mp-unlocks${p.unlocked.length ? ' some' : ''}"><h4>Unlocked</h4><div class="mp-cards"></div></div>
+<div class="mp-next" hidden></div>
 <div class="mp-stats">${[
       stat('Kills', String(s.kills)),
       stat('Deaths', String(s.deaths)),
@@ -82,8 +109,20 @@ export class ProgressScreen {
       ...(s.waves !== undefined ? [stat('Waves survived', String(s.waves))] : []),
       stat('Time', time(s.seconds)),
     ].join('')}</div>
-<div class="mp-unlocks"><h4>Unlocked</h4>${p.unlocked.length ? p.unlocked.map((u) => `<div class="mp-unlock ${u.kind}" data-key="${escapeHtml(`${u.kind}:${u.id}`)}"><small>New ${UNLOCK_NOUN[u.kind]}</small><b>${escapeHtml(u.name)}</b></div>`).join('') : '<span class="mp-none">Nothing new this match</span>'}</div>
 <div class="mp-actions" role="group" aria-label="After the match"></div>`;
+    const cardsBox = this.el.querySelector<HTMLElement>('.mp-cards')!;
+    if (p.unlocked.length) {
+      cardsBox.append(...p.unlocked.slice(0, MAX_CARDS).map((u) => unlockCard(u, this.portraitOf)));
+      const more = p.unlocked.length - MAX_CARDS;
+      if (more > 0) {
+        const m = document.createElement('div');
+        m.className = 'mp-unlock mp-more';
+        m.title = p.unlocked.slice(MAX_CARDS).map((u) => u.name).join(', ');
+        m.innerHTML = `<b>+${more}</b><small>more, in their pickers</small>`;
+        cardsBox.append(m);
+      }
+    } else cardsBox.innerHTML = '<span class="mp-none">Nothing new this match</span>';
+    this.drawNext(p);
     this.actionsKey = '';
     this.drawActions(actions, true);
     const fill = this.el.querySelector<HTMLElement>('.mp-fill')!;
@@ -98,21 +137,28 @@ export class ProgressScreen {
     const label = (l: LevelInfo) => (num.textContent = l.need ? `${l.into} / ${l.need} XP` : `${l.xp} XP`);
     setBar(pctOf(p.before), 0);
     label(p.before);
-    // Once the bar is done: the unlocks come in one by one, each easing in (Reduce flashing: slower), then it's done.
-    const done = () => {
-      const cards = [...this.el.querySelectorAll<HTMLElement>('.mp-unlock')];
+    // The unlocks come in one by one, each easing in (Reduce flashing: slower and further apart), as the level-up
+    // lands (no level-up: as the bar starts to fill), so they are on screen early; the screen is done once the bar and
+    // the cards are.
+    const later = (ms: number, f: () => void) => this.timers.push(window.setTimeout(f, ms));
+    let barDone = false;
+    let cardsDone = false;
+    const finish = () => barDone && cardsDone && (this.el.dataset.done = '1');
+    const reveal = () => {
+      const cards = [...this.el.querySelectorAll<HTMLElement>('.mp-unlock, .mp-next')];
       const calm = reduceFlashing();
       if (calm) this.el.classList.add('calm-cards');
       const gap = calm ? 600 : 350;
       cards.forEach((c, i) => later(i * gap, () => c.classList.add('shown')));
-      later(cards.length ? (cards.length - 1) * gap + (calm ? 1200 : 600) : 0, () => (this.el.dataset.done = '1'));
+      later(cards.length ? (cards.length - 1) * gap + (calm ? 1200 : 600) : 0, () => ((cardsDone = true), finish()));
     };
-    const later = (ms: number, f: () => void) => this.timers.push(window.setTimeout(f, ms));
+    const done = () => ((barDone = true), finish());
     // Next frame, so the starting width is drawn before it fills.
     later(50, () => {
       if (!ups) {
         setBar(pctOf(p.after), FILL_MS);
         label(p.after);
+        reveal();
         later(FILL_MS, done);
         return;
       }
@@ -124,12 +170,61 @@ export class ProgressScreen {
         this.el.querySelector('.mp-up')!.textContent = ups > 1 ? `Level up ×${ups}: level ${p.after.level}` : `Level up: level ${p.after.level}`;
         setBar(0, 0);
         label(p.after);
+        reveal();
         later(LEVEL_PAUSE_MS, () => {
           setBar(pctOf(p.after), FILL_MS * 0.6);
           later(FILL_MS * 0.6, done);
         });
       });
     });
+  }
+
+  /**
+   * "Next": the nearest goals across the ways to earn (owner, 2026-12-13): the next level with rewards and the XP still to
+   * go, and the challenges or milestones nearest done with their count; a small picture of each reward (a few).
+   */
+  private drawNext(p: MatchProgress): void {
+    const box = this.el.querySelector<HTMLElement>('.mp-next')!;
+    const n = p.next;
+    if (!n) return;
+    const rows: { head: string; what: string; unlocks: readonly Unlock[]; left: string; kind: string }[] = [];
+    if (n.level?.unlocks.length) rows.push({ head: 'Next', what: `Level ${n.level.level}`, unlocks: n.level.unlocks, left: `${n.level.xp.toLocaleString('en')} XP to go`, kind: 'level' });
+    for (const c of n.challenges) rows.push({ head: 'Goal', what: c.label, unlocks: c.unlocks, left: `${c.count.toLocaleString('en')} / ${c.goal.toLocaleString('en')}`, kind: 'challenge' });
+    if (!rows.length) return;
+    box.hidden = false;
+    for (const r of rows) {
+      const row = document.createElement('div');
+      row.className = `mp-next-row ${r.kind}`;
+      const head = document.createElement('span');
+      head.className = 'mp-next-head';
+      const small = document.createElement('small');
+      small.textContent = r.head;
+      const b = document.createElement('b');
+      b.textContent = r.what;
+      head.append(small, ' ', b);
+      const pics = document.createElement('span');
+      pics.className = 'mp-next-pics';
+      for (const u of r.unlocks.slice(0, NEXT_PICS)) {
+        const item = document.createElement('span');
+        item.className = 'mp-next-item';
+        item.title = `${u.name} (${UNLOCK_NOUN[u.kind]})`;
+        const nm = document.createElement('span');
+        nm.textContent = u.name;
+        item.append(unlockPicture(u.kind, u.id, this.portraitOf), nm);
+        pics.append(item);
+      }
+      if (r.unlocks.length > NEXT_PICS) {
+        const more = document.createElement('span');
+        more.className = 'mp-next-more';
+        more.textContent = `+${r.unlocks.length - NEXT_PICS}`;
+        pics.append(more);
+      }
+      const togo = document.createElement('span');
+      togo.className = 'mp-next-xp';
+      togo.textContent = r.left;
+      row.append(head, pics, togo);
+      box.append(row);
+    }
   }
 
   /** The foot's choices: drawn when they change; `focus`: the first (main) one takes the keyboard as the card shows. */
