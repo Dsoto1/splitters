@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **MapMaker: simple layout tiles become parts:** Dead End, Long Corridor, Crossroads and the Crates, Low Wall and Ruins courtyards moved to the Parts tab's Presets: the room is a building you can edit, its cover is Block objects, the Crossroads' pillars are Posts on its corners. Convert to parts takes placed ones.
+- **MapMaker: Seats and Floor hole:** two new parts: Seats (rows of a stand, with or without an aisle stair) and Floor hole (a 2 × 2 m hole in a floor: a pit, a drop). The Seating Tier, the Pit and the Drop Shaft are Parts presets now. (Map format v76.)
 - **MapMaker: Decks and Steps:** two new parts in the Parts tab: a Deck raises bays to a height between floors (0.5 to 3 m), on legs and railed where nobody passes; Steps climb to the deck beside them (R turns them), and from a deck on to a higher one or the level above. The Watchtower is a Parts preset built from them. (Map format v75.)
 - **MapMaker: the Corridor is a Parts preset, and converted cover keeps its colour:** a Block with no material can take the theme's cover paint (Material: Theme's cover paint), as a tile's crates and low walls do; cover made by Convert to parts or a preset has it. (Map format v71.)
 - **MapMaker: the Corridor is a Parts preset, and converted cover keeps its colour:** a Block with no material can take the theme's cover paint (Material: Theme's cover paint), as a tile's crates and low walls do; cover made by Convert to parts or a preset has it. (Map format v74.)

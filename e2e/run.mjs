@@ -3966,7 +3966,7 @@ async function editorbuildFlow(browser) {
   await look([52, 14, -44], [40, 1, -30]);
   await settle();
   await shot('preset-corner');
-  // ---- Decks and steps (map format v72): a Deck raises bays between floors; Steps climb to the deck beside them.
+  // ---- Decks and steps (map format v75): a Deck raises bays between floors; Steps climb to the deck beside them.
   await page.evaluate(() => window.__editor.setLevel(0, true));
   await look([-30, 26, 14], [-30, 0, 30]);
   await settle();
@@ -4002,6 +4002,39 @@ async function editorbuildFlow(browser) {
   await settle();
   dk = await decksNow();
   check(tookOut && dk?.decks.length === 2 && dk.decks.every((d) => !d.steps), `Shift+click takes the steps out and leaves the deck (${JSON.stringify(dk?.decks)})`);
+  // ---- Seats and floor holes (map format v76): rows of seats are a flight of big risers; a hole is a quarter of a bay's floor.
+  const seatCards = await page.evaluate(() => [...document.querySelectorAll('#ed-parts [data-tool]')].map((e) => e.dataset.tool).filter((k) => k.startsWith('buildseats:') || k === 'build:hole'));
+  check(['buildseats:full', 'buildseats:left', 'buildseats:right', 'build:hole'].every((k) => seatCards.includes(k)), `the Parts tab has Seats (with and without an aisle) and Floor hole (${seatCards.join(' ')})`);
+  await tool('seats', { seats: 'left' });
+  const seatsCard = await click(-26, 0, 30, 'Seats: a click builds four rows across the bay');
+  dk = await decksNow();
+  const rows = dk?.decks.find((d) => d.steps);
+  check(!!rows && rows.steps.seats === 'left' && rows.height === 2 && rows.steps.from === 0 && /Four rows climbing/.test(seatsCard), `rows of seats with an aisle on the left, 2 m up (${JSON.stringify(rows)}; ${seatsCard})`);
+  await tool('floor');
+  await click(-26, 0, 34, 'Floor: a bay of floor beside the seats');
+  await tool('hole');
+  const holeCard = await click(-27, 0, 35, 'Floor hole: a click cuts a quarter of the bay out of its floor');
+  const holesNow = () => page.evaluate(() => {
+    const ed = window.__editor;
+    return (ed.doc.setPieces ?? []).flatMap((p) => (ed.pieceDef(p.piece)?.building?.storeys ?? []).flatMap((st) => st.holes ?? []));
+  });
+  let holes = await holesNow();
+  check(holes.length === 1 && holes[0].at.length === 1 && /2 × 2 m hole/.test(holeCard), `one quarter of the bay's floor is cut out (${JSON.stringify(holes)}; ${holeCard})`);
+  await shot('seats-hole');
+  {
+    // Shift+click with Floor hole makes the floor whole again.
+    const h = await at(-27, 0, 35);
+    await page.mouse.move(h.x, h.y);
+    await settle();
+    const r2 = await rev();
+    await page.keyboard.down('Shift');
+    await page.mouse.click(h.x, h.y);
+    await page.keyboard.up('Shift');
+    const filled = await changed(r2);
+    await settle();
+    holes = await holesNow();
+    check(filled && holes.length === 0, `Shift+click makes the bay's floor whole again (${JSON.stringify(holes)})`);
+  }
   await page.evaluate(() => {
     window.__editor.setSelection({ tiles: [], entities: [] });
     window.__editor.setTool({ kind: 'select' });
