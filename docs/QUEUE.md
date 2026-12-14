@@ -94,11 +94,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-<<<<<<< HEAD
-- `wip/core-feel-gun-tuning` · 0ff130566 · 49169333800 (decisions 5, 6a, 18a, 19a; the owner said land it without trying it first, 2026-12-13: "just put it live")
 - `wip/split-screen-shadows` · 61a70c795 · 49168117638 (split screen: Player 2's High shadows, the split-view lamp fix for the band that flickered as you looked up and down, the `splitlamps` flow)
-=======
->>>>>>> origin/main
 - `wip/aim-slowdown-strength` · 07a69d30b · 49171883199 (controller aim assist Off / Low / Standard / High, Auto default, the host's rule, each split-screen seat its own; checked by the Blast pass session)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
