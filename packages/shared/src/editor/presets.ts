@@ -15,6 +15,7 @@ import { coreCatalog, type TileCatalog, type TileDefinition } from '../map/catal
 import type { MapDocument, Rotation } from '../map/schema.ts';
 import type { SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
+import { isTileOptionTwin } from './tileVariants.ts';
 import { convertibleTile, convertTileCommand, joinTouchingCommand } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { placeTileCommand } from './operations.ts';
@@ -23,9 +24,6 @@ import { placeTileCommand } from './operations.ts';
 const KEEPS_ITS_ROLE: ReadonlySet<string> = new Set([
   // A Platform over another piece's empty upper storey becomes that piece's floor (placeTileCommand's floorOf).
   'core.platform',
-  // (Phase 4) The Stairwell's inspector is the way to its Open under and Below ground options (tiles of their own,
-  // `optionOf`): it stays a tile until the Stair part has those shapes. Convert to parts takes a plain one already.
-  'core.stairwell',
 ]);
 
 /** Whether the Build tool covers tile `def` (its preset places parts; the tile leaves the palette). */
@@ -36,7 +34,8 @@ export function isCoveredTile(def: TileDefinition | undefined, catalog: TileCata
 
 /** Every covered tile, in the catalogue's order. */
 export function presetTiles(catalog: TileCatalog = coreCatalog): TileDefinition[] {
-  return catalog.all().filter((d) => isCoveredTile(d, catalog));
+  // (A tile's option twins are that tile with an option on: the preset is the plain tile's.)
+  return catalog.all().filter((d) => !isTileOptionTwin(d) && isCoveredTile(d, catalog));
 }
 
 /**
