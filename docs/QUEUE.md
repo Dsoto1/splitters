@@ -96,6 +96,8 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/split-screen-shadows` · 61a70c795 · 49168117638 (split screen: Player 2's High shadows, the split-view lamp fix for the band that flickered as you looked up and down, the `splitlamps` flow)
 - `wip/aim-slowdown-strength` · 07a69d30b · 49171883199 (controller aim assist Off / Low / Standard / High, Auto default, the host's rule, each split-screen seat its own; checked by the Blast pass session)
+- `wip/mode-fixes-5-swap` · 76d4ed82ba · 49169785107 (Bomb and Hostage swap sides after round N−1, so every match plays both sides)
+- `wip/new-guns-2` · f01508e2dd · 49177707937 (the 16 remaining new guns, codes 82-97)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - **St. John's, now lane B's track** (owner, 2026-11-30: "have the other account use an agent to keep working those st. johns needs and eventually the new work such as dekovan and chapel and gym"; earlier handed to the lead by lane F, owner, 2026-11-22: "try and wrap things up here"); the owner's words and answers are in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`, each step through MapMaker with a committed step list:**
