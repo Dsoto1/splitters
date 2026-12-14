@@ -1,4 +1,7 @@
+import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
 import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
+import '@babylonjs/core/Shaders/ShadersInclude/lightsFragmentFunctions';
+import '@babylonjs/core/Shaders/ShadersInclude/pbrClusteredLightingFunctions';
 import type { Scene } from '@babylonjs/core/scene';
 import { isTouchDevice } from '../touchDevice.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -95,6 +98,7 @@ export function makeLightContainer(scene: Scene, lamps: number): { container: Cl
   const caps = engine.getCaps();
   const maxTexture = Math.min(caps.maxTextureSize || 4096, caps.maxRenderTextureSize || caps.maxTextureSize || 4096);
   const plan = lightMaskPlan(lamps, maxTexture, batch, phoneLayer(scene));
+  lampsPerView(ShaderStore.IncludesShadersStore);
   sizer._GetEngineBatchSize = (e) => {
     const size = babylon(e);
     return size > 0 && plan.perLayer > 0 ? Math.min(size, plan.perLayer) : size;
@@ -131,5 +135,87 @@ export function readyOncePerRender(c: ClusteredLightContainer, scene: Scene): vo
     const ok = full();
     readyAt = ok ? id : -1;
     return ok;
+  };
+}
+
+/**
+ * Split screen (docs/SPLIT_SCREEN.md, "Lamps in a split view"): Babylon finds a pixel's tile of the lamp mask from where
+ * it sits on the whole canvas (gl_FragCoord × tiles / the canvas size), but the mask is drawn for one camera's view. In
+ * a view that doesn't start at the canvas's corner (the top half on WebGL, whose rows count up from the bottom), pixels
+ * read the wrong rows: lamps light the wrong rectangles of the walls, and the rectangles slide as the player looks up
+ * and down (the owner's St. Jasper's dorm pictures, 2026-12-13).
+ *
+ * So, on WebGL 2, the lamps' tile scale comes from the viewport being drawn (the engine's own record of it: a view
+ * drawn straight to the canvas has its offset there, one drawn into its own effect texture none), and the view's
+ * corner, in tiles, rides in the uniform's fourth slot (the mask's layer count, which the GLSL lamp functions don't
+ * read), packed as x × 4096 + y; both GLSL lamp functions take it off the tile. A single full-screen view sends 0 there
+ * and lights exactly as before. WebGPU (opt-in, `?renderer=webgpu`) reads that slot and is left as Babylon has it.
+ *
+ * And the mask itself is drawn over its whole texture for every camera (`ignoreCameraViewport`, as Babylon's own depth
+ * renderer does): it kept the camera's viewport, so the top view's mask went into the top half of the texture, whose
+ * lamp layers are stacked one above the other, and the lamps read the wrong layers there (hard-edged lit and dark
+ * blocks). A full-screen camera's viewport is the whole texture anyway.
+ */
+const TILE_FROM = 'ivec2 tilePosition=ivec2(gl_FragCoord.xy*lightData.xy);';
+const TILE_TO = 'ivec2 tilePosition=ivec2(gl_FragCoord.xy*lightData.xy-vec2(floor(lightData.w/4096.),lightData.w-floor(lightData.w/4096.)*4096.));';
+/** The GLSL includes holding Babylon's clustered lamp functions (Standard and PBR materials). */
+export const LAMP_INCLUDES = ['lightsFragmentFunctions', 'pbrClusteredLightingFunctions'] as const;
+
+/** The view's corner in tiles, packed for the shader (x × 4096 + y; whole tiles, as the seats' halves are). */
+export function packTileCorner(x: number, y: number, hscale: number, vscale: number): number {
+  return Math.round(x * hscale) * 4096 + Math.round(y * vscale);
+}
+
+/** `source` with the tile lookup taking the view's corner off (unchanged if it holds no lookup, or already has). */
+export function viewTileShader(source: string): string {
+  return source.split(TILE_FROM).join(TILE_TO);
+}
+
+type LampMask = { ignoreCameraViewport: boolean };
+/** Babylon's mask maker, wrapped so the mask it hands back is drawn over its whole texture for any camera (above). */
+export function wholeTextureMask<M extends LampMask>(update: (this: unknown, camera?: unknown) => M | null): (this: unknown, camera?: unknown) => M | null {
+  return function (this: unknown, camera?: unknown) {
+    const mask = update.call(this, camera);
+    if (mask) mask.ignoreCameraViewport = true;
+    return mask;
+  };
+}
+
+type TileContainer = {
+  _horizontalTiles: number;
+  _verticalTiles: number;
+  _tileMaskBatches: number;
+  _sliceScale: number;
+  _sliceBias: number;
+  _sliceRanges: Float32Array | number[];
+  _uniformBuffer: { updateFloat4(n: string, x: number, y: number, z: number, w: number, s: string): void; updateFloat2(n: string, x: number, y: number, s: string): void; updateFloatArray(n: string, a: Float32Array | number[], s: string): void };
+  _lastBoundLightIndex: string;
+  getEngine(): { isWebGPU?: boolean; _viewportCached?: { x: number; y: number; z: number; w: number }; getRenderWidth(): number; getRenderHeight(): number };
+};
+
+let viewTilesOn = false;
+/**
+ * Make clustered lamps light each split-screen view in its own place (above). Once; every container after it. `store`:
+ * the shader includes (Babylon's ShaderStore.IncludesShadersStore), already holding the lamp functions.
+ */
+export function lampsPerView(store: Record<string, string>): void {
+  if (viewTilesOn) return;
+  viewTilesOn = true;
+  for (const name of LAMP_INCLUDES) if (store[name]) store[name] = viewTileShader(store[name]);
+  const proto = ClusteredLightContainer.prototype as unknown as { transferToEffect(effect: unknown, index: string): unknown; _updateBatches(this: unknown, camera?: unknown): LampMask | null };
+  proto._updateBatches = wholeTextureMask(proto._updateBatches);
+  const babylon = proto.transferToEffect;
+  proto.transferToEffect = function (this: TileContainer, effect: unknown, index: string) {
+    const engine = this.getEngine();
+    const vp = engine._viewportCached;
+    if (engine.isWebGPU || !vp || !(vp.z > 0) || !(vp.w > 0)) return babylon.call(this, effect, index);
+    const hscale = this._horizontalTiles / vp.z;
+    const vscale = this._verticalTiles / vp.w;
+    const ub = this._uniformBuffer;
+    ub.updateFloat4('vLightData', hscale, vscale, this._verticalTiles, packTileCorner(vp.x, vp.y, hscale, vscale), index);
+    ub.updateFloat2('vSliceData', this._sliceScale, this._sliceBias, index);
+    ub.updateFloatArray('vSliceRanges', this._sliceRanges, index);
+    this._lastBoundLightIndex = index;
+    return this;
   };
 }

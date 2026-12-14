@@ -1,0 +1,39 @@
+{
+  "id": "core.vector_ssg",
+  "code": 85,
+  "displayName": "Vector SSG",
+  "category": "sniper",
+  "kind": "hitscan",
+  "slot": 5,
+  "family": "precision",
+  "damage": 70,
+  "fireIntervalTicks": 28,
+  "range": 1000,
+  "magazine": 8,
+  "reserveMax": 32,
+  "pickupAmmo": 16,
+  "reloadTicks": 96,
+  "reload": { "type": "magazine", "tactical": 78, "empty": 96, "out": 0.3, "in": 0.65 },
+  "raiseTicks": 26,
+  "ammo": "sniper",
+  "ballistic": { "velocity": 1250, "gravityScale": 1.6 },
+  "kick": { "pitch": [0.045], "visual": 0.9 },
+  "botDesirability": 0.6,
+  "botRange": [15, 110],
+  "view": {
+    "model": "guns/future_ssg69.glb",
+    "held": { "medium": "guns/future_ssg69.medium.glb", "high": "guns/future_ssg69.high.glb" },
+    "fallback": "weapons/sniper.glb",
+    "viewOffset": [0.2, -0.2, 0.65],
+    "tracer": "#7fe8ff",
+    "zoomFov": 0.5,
+    "hold": { "style": "long", "grip": [0, -0.05, -0.25], "support": [0, 0.035, 0.15], "shoulder": [0, -0.01, -0.56] },
+    "muzzleAt": [0, 0.045, 0.57],
+    "sound": "fire.sniper.c"
+  },
+  "notes": {
+    "description": "A quick, flat-shooting precision rifle: eight rounds, a shot every half second, little drop and kick; two body hits where the Sniper Rifle needs one and a bit.",
+    "model": "The owner's own Futuristic Steyr SSG 69 (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit sniper rifle's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the precision family's rules (docs/WEAPONS_INTAKE_1127.md #38); the Sniper Rifle's follow-up weapon: 70 a round (two to a body, the head still kills), 0.47 s between shots, 1250 m/s and a lighter drop (less lead and holdover), a 2x-ish scope."
+  }
+}

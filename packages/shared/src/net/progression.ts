@@ -12,7 +12,7 @@
  * prize bubble) are net/unlocks.ts; the post-match screen shows a match's on its Unlocked row.
  */
 import { careerRankPoints, type Career, type MatchSummary } from './career.ts';
-import type { Unlock } from './unlocks.ts';
+import type { NextGoals, Unlock } from './unlocks.ts';
 
 /** XP for taking part in a match that counts (MATCH_MIN_SECONDS or more), and for winning it. */
 export const XP_FOR = { match: 25, win: 50 } as const;
@@ -71,6 +71,8 @@ export interface MatchProgress {
   lines: XpLine[];
   /** Rewards this match unlocked (net/unlocks.ts newUnlocks). */
   unlocked: Unlock[];
+  /** The nearest goals: the next level with rewards and the XP to it, and the challenges nearest done (net/unlocks.ts nextGoals); absent with unlocks off. */
+  next?: NextGoals | null;
   /** The match's own numbers, for the screen's stats. */
   stats: { kills: number; deaths: number; assists: number; accuracy: number | null; headshots: number; bestStreak: number; seconds: number; waves?: number };
 }

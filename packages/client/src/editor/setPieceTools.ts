@@ -2,6 +2,7 @@ import {
   addSetPieceDefCommand,
   applyCommand,
   applyLookCommand,
+  dressBuildingCommand,
   buildMapGeometry,
   checkSetPieceDefinition,
   checkSetPiecePlacement,
@@ -244,8 +245,10 @@ export class SetPieceTools {
     const span = (i: 0 | 1) => Math.max(...def.footprint.cells.map((c) => c[i])) - Math.min(...def.footprint.cells.map((c) => c[i])) + 1;
     const levels = def.footprint.levels[1] - def.footprint.levels[0] + 1;
     const theme = this.app.doc.classicStructure.theme;
-    const pack = placementPack(p, theme, this.pickLib);
-    const look = pack ? `${pack.displayName}${p.pack ? (isMyLook(p.pack) ? ' (your look)' : '') : " (the map theme's)"}` : `${coreThemes.get(theme)?.displayName ?? theme} (theme)`;
+    const pack = placementPack(p, theme, this.pickLib, def);
+    // (v69) A building's own style counts as its look, as a copy's does.
+    const named = p.pack ?? def.building?.style;
+    const look = pack ? `${pack.displayName}${named ? (isMyLook(named) ? ' (your look)' : '') : " (the map theme's)"}` : `${coreThemes.get(theme)?.displayName ?? theme} (theme)`;
     // A building in its own words: bays and storeys (the house walkthrough: a 4 × 3 bay, two-storey house read "2 × 2 cells · 3 levels").
     const bld = isBuilding(def) ? buildingSize(def.building) : null;
     const floors = bld ? def.building!.storeys.filter((q) => q.bays.length).length : 0;
@@ -402,7 +405,7 @@ export class SetPieceTools {
     const check = checkSetPiecePlacement(this.app.doc, [placement], [], coreCatalog, this.app.placeLib);
     this.app.pieceHover = { def, placement, ok: check.ok, reason: check.ok ? '' : check.reason, short: check.ok ? '' : check.short, blocked: 0, card: this.structureCard(def, placement) };
     const theme = this.app.doc.classicStructure.theme;
-    const look = placement.pack ?? '';
+    const look = placement.pack ?? def.building?.style ?? '';
     const key = `${def.id}:${this.app.rotation}:${look}:${theme}:${this.myPiecesRev}:${this.myLooksRev}:${JSON.stringify(def.building).length}`;
     const { bay: _b, lift: _l, ...rest } = placement;
     void _b;
@@ -700,9 +703,14 @@ export class SetPieceTools {
     return sel;
   }
 
+  /** (v69) The look a placement names: its own, else its building's style ('' when it follows the map's theme). */
+  lookNamed(p: Pick<SetPiecePlacement, 'pack' | 'piece'> | undefined): string {
+    return p?.pack ?? this.app.pieceDef(p?.piece ?? '')?.building?.style ?? '';
+  }
+
   /** Several set pieces selected: one Look for them all (the inspector's, for a mixed selection). */
   multiLookRow(ids: readonly string[]): HTMLElement {
-    const packs = new Set(ids.map((id) => this.app.placementOf(id)?.pack ?? ''));
+    const packs = new Set(ids.map((id) => this.lookNamed(this.app.placementOf(id))));
     const only = packs.size === 1 ? [...packs][0]! : '';
     const sel = this.lookSelect(null, only, (v) => this.applyLook(ids, v), packs.size > 1);
     sel.id = 'ed-insp-pieces-look';
@@ -1207,10 +1215,11 @@ export class SetPieceTools {
     const def = p && this.app.pieceDef(p.piece);
     if (!p || !def) return;
     const d = this.lookDialogParts();
-    const current = isMyLook(p.pack) ? this.myLook(p.pack!) : undefined;
-    const pack = placementPack(p, this.app.doc.classicStructure.theme, this.lookLib);
+    const named = p.pack ?? def.building?.style;
+    const current = isMyLook(named) ? this.myLook(named!) : undefined;
+    const pack = placementPack(p, this.app.doc.classicStructure.theme, this.lookLib, def);
     d.title.textContent = 'Save as my look';
-    d.note.textContent = `The look ${def.displayName} shows now (${pack ? pack.displayName : "the theme's"}${p.overrides?.roles ? ', with your paint across it' : ''}), kept in this browser under My looks. It fits any set piece; paint on single parts stays with this piece. Roles the look leaves to the theme keep following it.`;
+    d.note.textContent = `The look ${def.displayName} shows now (${pack ? pack.displayName : "the theme's"}${p.overrides?.roles || def.building?.roles ? ', with your paint across it' : ''}), kept in this browser under My looks. It fits any set piece; paint on single parts stays with this piece. Roles the look leaves to the theme keep following it.`;
     const take = (lookId: string) => saveLookCommand(this.app.doc, id, d.name.value, lookId, this.app.setPieceLib);
     d.name.value = current ? current.displayName : `${pack?.displayName ?? def.displayName} (mine)`;
     const preview = take(current?.id ?? 'my_preview');
@@ -1291,7 +1300,7 @@ export class SetPieceTools {
     }
     const update = (label: string, after: SetPiecePlacement) => this.app.run(label, updateSetPieceCommand(this.app.doc, p, after, coreCatalog, this.app.placeLib));
     el.append(row('Piece', text(`${setPieceFamilyLabel(def.family)} · ${def.id.startsWith('local.') ? 'your own' : 'shipped'}`)));
-    const look = this.lookSelect(def, p.pack ?? '', (v) => this.applyLook([p.id], v));
+    const look = this.lookSelect(def, p.pack ?? def.building?.style ?? '', (v) => this.applyLook([p.id], v));
     look.id = 'ed-sp-insp-look';
     el.append(row('Look', look));
     const saveLook = button('Save as my look…', () => this.saveLookDialog(p.id));
@@ -1633,14 +1642,15 @@ export class SetPieceTools {
   roleSelect(p: SetPiecePlacement, def: SetPieceDefinition, role: SetPieceRole, update: (label: string, after: SetPiecePlacement) => void): HTMLSelectElement {
     const sel = document.createElement('select');
     sel.dataset.role = role;
-    const pack = placementPack(p, this.app.doc.classicStructure.theme, this.lookLib);
+    const pack = placementPack(p, this.app.doc.classicStructure.theme, this.lookLib, def);
     const fromLook = pack?.roles[role] ?? def.roles?.[role];
     const label = (v: unknown): string => {
       if (v && typeof v === 'object' && 'material' in v) return coreMaterials.get((v as SurfaceStyle).material)?.displayName ?? (v as SurfaceStyle).material;
       if (typeof v === 'string') return role === 'facade' ? (FACADE_LABELS[v as keyof typeof FACADE_LABELS] ?? v) : role === 'door' ? (DOOR_STYLE_LABELS[v as DoorStyle] ?? v) : role === 'glass' ? (v === 'none' ? 'No glass' : (GLASS_KIND_LABELS[v as GlassKind] ?? v)) : v;
       return "the theme's";
     };
-    const now = p.overrides?.roles?.[role];
+    // (v69) A building's Materials are the building's own: every copy wears them.
+    const now = p.overrides?.roles?.[role] ?? def.building?.roles?.[role];
     // Which layer it shows (painting plan, "Saved looks"): your paint, else the look, else the theme.
     sel.dataset.layer = now !== undefined ? 'paint' : fromLook !== undefined ? 'look' : 'theme';
     sel.classList.add(`layer-${sel.dataset.layer}`);
@@ -1664,6 +1674,13 @@ export class SetPieceTools {
       for (const v of values) sel.append(new Option(label(v), v, false, v === nowKey));
     }
     sel.addEventListener('change', () => {
+      if (def.building) {
+        const value = !sel.value ? null : (SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role) ? { material: sel.value, tint: null } : sel.value;
+        const r = dressBuildingCommand(this.app.doc, p.id, { roles: { [role]: value } }, this.app.placeLib);
+        if ('error' in r) this.app.toast(r.error, true);
+        else this.app.run(`Building ${ROLE_LABELS[role].toLowerCase()}`, r.command);
+        return;
+      }
       const roles: Record<string, unknown> = { ...(p.overrides?.roles ?? {}) };
       if (!sel.value) delete roles[role];
       else roles[role] = (SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role) ? { material: sel.value, tint: null } : sel.value;

@@ -99,6 +99,8 @@ export interface MatchCheckpoint {
   skill: (typeof HOST_BOT_SKILLS)[number];
   /** Objective modes' team scores (captures, rounds won, seconds held), by team ID. */
   teams?: [string, number][];
+  /** CTF: each team's seconds carrying the enemy flag (the tie-break after overtime), by team ID. */
+  carry?: [string, number][];
   players: CheckpointPlayer[];
   /** Keys the host banned (hashed), so they stay out. */
   banned?: string[];
@@ -291,6 +293,14 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
       const score = Array.isArray(e) ? int(e[1], 0, 1_000_000) : null;
       return team && score !== null ? [[team, score]] : [];
     });
+  }
+  if (Array.isArray(o.carry)) {
+    const carry = o.carry.slice(0, 16).flatMap((e): [string, number][] => {
+      const team = Array.isArray(e) ? id(e[0]) : null;
+      const secs = Array.isArray(e) && typeof e[1] === 'number' && Number.isFinite(e[1]) && e[1] >= 0 && e[1] <= 7 * 24 * 3600 ? e[1] : null;
+      return team && secs !== null ? [[team, secs]] : [];
+    });
+    if (carry.length) cp.carry = carry;
   }
   if (Array.isArray(o.banned)) cp.banned = o.banned.filter((k): k is string => typeof k === 'string' && KEY_RE.test(k)).slice(0, 256);
   const vote = parseCheckpointVote(o.vote, cp.players.length);

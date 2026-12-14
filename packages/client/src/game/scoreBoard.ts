@@ -58,6 +58,10 @@ export interface BoardRow {
   leader: boolean;
   dead: boolean;
   me: boolean;
+  /** Highlight (owner, 2026-12-13, as the awards: game/awardWho.ts): a player on this screen (split screen: each seat), another person, none for bots. */
+  hl?: 'you' | 'human';
+  /** Its tag beside the name ("You", "You · P2", "Human"). */
+  tag?: string;
 }
 
 export interface BoardGroup {
@@ -182,6 +186,7 @@ interface RowEls {
   ins: HTMLElement;
   name: HTMLElement;
   em: HTMLElement;
+  tag: HTMLElement;
   cls: HTMLElement;
   k: HTMLElement;
   a: HTMLElement;
@@ -433,12 +438,14 @@ export class ScoreBoard {
       const name = make('span', 'sb-nm');
       const em = make('i', 'sb-em');
       em.hidden = true;
-      nameCell.append(mark, ins, name, em);
+      const tag = make('i', 'sb-tag');
+      tag.hidden = true;
+      nameCell.append(mark, ins, name, em, tag);
       if (this.onRow) {
         el.classList.add('sb-click');
         el.addEventListener('click', () => this.onRow?.(r.slot, el));
       }
-      e = { el, rank: rk, mark, ins, name, em, cls: make('span', 'sb-cls'), k: make('span', 'sb-n'), a: make('span', 'sb-n sb-a'), d: make('span', 'sb-n'), obj: make('span', 'sb-n'), ping: make('span', 'sb-n sb-ping'), pts: make('span', 'sb-n sb-pts'), key: '' };
+      e = { el, rank: rk, mark, ins, name, em, tag, cls: make('span', 'sb-cls'), k: make('span', 'sb-n'), a: make('span', 'sb-n sb-a'), d: make('span', 'sb-n'), obj: make('span', 'sb-n'), ping: make('span', 'sb-n sb-ping'), pts: make('span', 'sb-n sb-pts'), key: '' };
       // Same cells as the header row.
       const f = this.cells;
       if (f.rank) el.append(rk);
@@ -450,7 +457,7 @@ export class ScoreBoard {
       if (f.ping) el.append(e.ping);
       this.rows.set(r.slot, e);
     }
-    const key = `${rank}|${r.ins ?? ''}|${r.em ?? ''}|${r.name}|${r.bot}|${r.who ?? ''}|${r.color}|${r.sym ?? -1}|${r.cls}|${r.k}|${r.a}|${r.d}|${r.obj}|${r.ping}|${r.pts ?? ''}|${r.squadLead ? 1 : 0}|${r.leader}|${r.dead}|${r.me}|${r.party ? 1 : 0}|${r.muted ? 1 : 0}`;
+    const key = `${rank}|${r.ins ?? ''}|${r.em ?? ''}|${r.name}|${r.bot}|${r.who ?? ''}|${r.color}|${r.sym ?? -1}|${r.cls}|${r.k}|${r.a}|${r.d}|${r.obj}|${r.ping}|${r.pts ?? ''}|${r.squadLead ? 1 : 0}|${r.leader}|${r.dead}|${r.me}|${r.party ? 1 : 0}|${r.muted ? 1 : 0}|${r.hl ?? ''}|${r.tag ?? ''}`;
     if (key === e.key) return e;
     e.key = key;
     const set = (el: HTMLElement, text: string) => {
@@ -499,6 +506,11 @@ export class ScoreBoard {
     set(e.ping, r.ping);
     e.el.classList.toggle('me', r.me);
     e.el.classList.toggle('dead', r.dead);
+    e.el.classList.toggle('who-you', r.hl === 'you');
+    e.el.classList.toggle('who-human', r.hl === 'human');
+    set(e.tag, r.tag ?? '');
+    e.tag.className = `sb-tag${r.hl ? ` ${r.hl}` : ''}`;
+    e.tag.hidden = !r.tag;
     return e;
   }
 }

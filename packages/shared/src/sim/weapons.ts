@@ -70,6 +70,11 @@ export interface StatusHit {
   seconds: number;
   /** Chill added per hit (1 = frozen). */
   amount?: number;
+  /**
+   * A chill whose shots freeze solid on a solid close hit (the Frost-Bore): FROST_SOLID_HITS of one blast's shards
+   * into one target within FROST_SOLID_WINDOW_SECONDS freeze it for FROST_SOLID_SECONDS (sim/frost.ts).
+   */
+  solid?: boolean;
 }
 
 /**
@@ -215,6 +220,8 @@ export interface ProjectileSpec {
   zone?: ZoneSpec;
   /** Pushes players away from the burst (m/s at the centre); rocket jumps. */
   knockback?: number;
+  /** A harpoon: a player or bot it hits (and who lives) is reeled a few metres toward the shooter (sim/reel.ts). */
+  pull?: boolean;
   /** Status put on players caught in the burst or struck. */
   status?: StatusHit;
   /** Sets oil alight where it bursts (flames, flares, explosions do by default when they have splash damage). */

@@ -1,0 +1,42 @@
+{
+  "id": "core.siege_culverin",
+  "code": 91,
+  "displayName": "Siege Culverin",
+  "category": "shotgun",
+  "kind": "hitscan",
+  "slot": 4,
+  "family": "revolver",
+  "fireMode": "semi",
+  "damage": 110,
+  "spread": 0.003,
+  "fireIntervalTicks": 40,
+  "range": 120,
+  "magazine": 1,
+  "reserveMax": 12,
+  "pickupAmmo": 4,
+  "reloadTicks": 100,
+  "raiseTicks": 24,
+  "ammo": "shells",
+  "knockback": 6,
+  "falloff": { "start": 15, "end": 45, "min": 0.5, "curve": "smooth" },
+  "kick": { "pitch": [0.16], "visual": 1.3 },
+  "handling": { "move": 0.95, "sprintExit": 10 },
+  "botDesirability": 0.6,
+  "botRange": [2, 18],
+  "view": {
+    "model": "guns/siege_culverin.glb",
+    "held": { "medium": "guns/siege_culverin.medium.glb", "high": "guns/siege_culverin.high.glb" },
+    "fallback": "weapons/revolver.glb",
+    "viewOffset": [0.21, -0.21, 0.55],
+    "tracer": "#ffcf7a",
+    "hold": { "style": "long", "grip": [0, -0.01, -0.22], "support": [0, -0.01, 0.08], "shoulder": [0, -0.02, -0.47] },
+    "muzzleAt": [0, 0.05, 0.47],
+    "sound": "fire.heavy.b",
+    "reloadSound": "reload.end.b"
+  },
+  "notes": {
+    "description": "One iron ball at a time: a body hit kills inside 15 m and knocks the target back, then a reload of its single charge.",
+    "model": "The owner's own Medieval Siege Culverin Hand Cannon (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit heavy revolver's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the Heavy Revolver's (revolver family) rules (docs/WEAPONS_INTAKE_1127.md #46); the revolver family's single heavy shot as a shouldered hand cannon: 110 a ball to 15 m (55 by 45 m), a big shove (6), one charge and 1.7 s to reload; shells."
+  }
+}
