@@ -298,3 +298,29 @@ quality question, not a performance one.
 uploads the light buffer once per camera, which the seat benchmark will measure once it lands. If it is built later,
 files: `game/atmosphere.ts` (the box per seat, the shadow matrix per camera), `game/shadowCasters.ts` (casters per
 region); risk: shadow seams and swimming at a region's edge, every flicker flow; switch: `?perfoff=viewshadow`.
+
+#### Plan A, step 1: the counts (2026-12-14; `client-perf.mjs PERF_CENSUS=1`)
+
+Per camera, two seats near each other, Medium (St. Jasper's 32 players, the others 16), averaged over 10 frames:
+
+| Map | Candidates walked | Still (frozen matrix) | Moving | Drawn | Still in view by 32 m cells | Walk with a grid |
+|---|---|---|---|---|---|---|
+| Maple Court | 440–694 | 199–220 | 241–474 | 204–366 | 125–151 | −10 to −17 % |
+| Jungle Steps | 516 | 330 | 186 | 291–294 | 242–251 (45 of 71 cells) | −15 to −17 % |
+| St. Jasper's, one seat | 577 | 364 | 213 | 267 | 186 (53 of 106 cells) | −31 % |
+| St. Jasper's, two seats | 669–720 | 364–374 | 305–346 | 259–327 | 209–249 (58–63 of 109 cells) | −17 to −23 % |
+
+**So plan A as written would trim each view's walk by about a fifth with two seats** (a split view is wide: half the
+grid's cells are in it), worth perhaps 10–15 % of mesh evaluation, for a medium risk. **Not recommended as it
+stands.** What the walk can't skip, the moving candidates, is the better target. By name (a camera's walk):
+
+- **Meshes that never move but aren't frozen.** Maple Court: 39 street tiles (`city_tile_…_Street_…Lane`) and the
+  city's facade pieces. `game/cityVisuals.ts` places them once and never freezes their world matrices, so Babylon
+  works their matrices out each frame and they count as moving (no static caches, no frozen materials). A cheap fix:
+  freeze them after they are placed (a rebuild makes them anew). More of the same likely exist elsewhere: a census of
+  "unfrozen but never moved in N seconds" would find them.
+- **The warm-up's stage** (`prewarm_gun_…`, bodies, canopies: 60–116 meshes) on St. Jasper's: still running 23
+  minutes into play here, so every camera walked it. On Maple Court it finished 35–62 s after the start with one seat
+  and 97 s with two (each camera draws the stage). On a real machine it finishes behind the loading screen; the
+  owner's recordings say (`prewarmedAtGo`). Not a proven fault; worth one look on a slow real machine.
+- The rest: doors' parts (`sc_door_…`), glass panes, the held guns and vehicles' parts, which do move.
