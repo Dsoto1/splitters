@@ -14356,14 +14356,15 @@ async function teamNamesFlow(browser) {
   }
 
   // Six and eight teams' cards on a desktop and a phone sideways: every card fits. On the phone, two teams in one
-  // colour and a third team's picker open: the picker says which two look alike (the line under the cards is behind it).
+  // oranges and a third team's picker open: the picker says which two look alike (the line under the cards is behind
+  // it), and its Nudge turns the second one's hue, as bright as it was (owner, 2026-12-14).
   for (const { name, touch, ...opts } of [
     { name: 'desktop', viewport: { width: 1280, height: 720 } },
     { name: 'phone', viewport: { width: 900, height: 415 }, hasTouch: true, isMobile: true, touch: true },
   ]) {
     const page = await (await browser.newContext({ ...opts, deviceScaleFactor: 2 })).newPage();
     page.on('pageerror', (e) => errors.push(`${name} cards: ${process.env.E2E_STACKS ? e.stack : e.message}`));
-    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3, 3, 3, 3, 3], teamNames: ['Phantom', 'Surge', 'Stratus', 'Cinder', 'Viper', 'Wraith'], teamColors: ['#b3b3ff', '#00ffd1', '#00fed2', '#ff8c42', '#7cff56', '#ffffff'], teamEmblems: ['phantom', 'surge', 'stratus', 'cinder', 'viper', 'wraith'], assign: 'fixed', playerTeam: 0 })));
+    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3, 3, 3, 3, 3], teamNames: ['Phantom', 'Surge', 'Ember', 'Cinder', 'Havoc', 'Wraith'], teamColors: ['#b3b3ff', '#00ffd1', '#ff5a36', '#ff8c42', '#a800ff', '#ffffff'], teamEmblems: ['phantom', 'surge', 'ember', 'cinder', 'havoc', 'wraith'], assign: 'fixed', playerTeam: 0 })));
     await page.goto(`${CLIENT}/?test=1${touch ? '&touch=1' : ''}`);
     await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
     await page.evaluate(() => document.getElementById('nav-play').click());
@@ -14383,7 +14384,13 @@ async function teamNamesFlow(browser) {
     await page.waitForFunction(() => !!document.getElementById('arcade-colour-5-warn-other')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
     const inPicker = await page.evaluate(() => ({ line: document.getElementById('arcade-colour-5-warn-other')?.textContent ?? '', under: getComputedStyle(document.getElementById('arcade-team-clash') ?? document.body).visibility }));
     await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-picker-clash.png`, timeout: T(30000) }).catch(() => {});
-    check(/Surge and Stratus look alike/.test(inPicker.line) && inPicker.under === 'hidden', `${name}: with another team's picker open, the picker says which two look alike (${inPicker.line || 'nothing'}; the line under the cards ${inPicker.under})`);
+    check(/Ember and Cinder look alike/.test(inPicker.line) && inPicker.under === 'hidden', `${name}: with another team's picker open, the picker says which two look alike (${inPicker.line || 'nothing'}; the line under the cards ${inPicker.under})`);
+    await page.click('#arcade-colour-5-nudge-other');
+    await page.waitForFunction(() => !document.getElementById('arcade-colour-5-warn-other'), null, { timeout: T(5000) }).catch(() => {});
+    const nudged = await page.evaluate(() => JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').teamColors?.[3] ?? '');
+    const stays = await page.evaluate(() => !!document.getElementById('arcade-colour-5-done')?.checkVisibility?.());
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-picker-nudged.png`, timeout: T(30000) }).catch(() => {});
+    check(nudged && nudged.toLowerCase() !== '#ff8c42' && !(await clash(page)) && stays, `${name}: the picker's Nudge moves Cinder clear of Ember, this picker kept open (#ff8c42 → ${nudged || 'unchanged'}; ${(await clash(page)) || 'no warning'}; ${stays ? 'open' : 'closed'})`);
     await page.click('#arcade-colour-5-done');
     const eight = await teamCount(page, 8);
     await page.click('#arcade-team-random-all');
