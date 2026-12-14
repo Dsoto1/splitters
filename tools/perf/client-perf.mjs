@@ -681,7 +681,8 @@ async function measureSeats(id, ctx, page, errors) {
         let done = 0;
         await new Promise((resolve) => {
           const obs = scene.onAfterCameraRenderObservable.add((cam) => {
-            const planes = cam._frustumPlanes;
+            // (The scene keeps the frustum of the camera just drawn; a camera fills its own only when asked.)
+            const planes = scene.frustumPlanes ?? scene._frustumPlanes;
             if (!planes) return;
             const cands = scene.getActiveMeshCandidates();
             let still = 0;
