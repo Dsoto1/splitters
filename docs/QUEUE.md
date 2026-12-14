@@ -93,6 +93,7 @@ Everything else keeps its place below these.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
+- `wip/closeup-hero` · 165f56392 · run 49183313397 (the weapons cache's 2048 rebake; pickups unchanged)
 (`branch · green sha · run`; the next train takes them all in this order)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
