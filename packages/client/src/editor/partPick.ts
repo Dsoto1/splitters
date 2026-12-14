@@ -1,5 +1,8 @@
 import {
+  applyCommand,
   bayName,
+  deleteCommand,
+  erasePartsCommand,
   buildingPartAt,
   edgeStyleAt,
   eraseCommand,
@@ -10,8 +13,10 @@ import {
   partTargetName,
   slabPartAt,
   stairOn,
+  type EditCommand,
   type EraseTarget,
   type MapDocument,
+  type Selection,
   type SetPieceLibrary,
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
@@ -242,5 +247,70 @@ export function partSection(app: EditorApp, p: PartPick): HTMLElement {
   buttons.className = 'buttons';
   buttons.append(del);
   el.append(buttons, small(PART_PICK_HELP));
+  return el;
+}
+
+/** The line under a box's parts in the inspector and the help (owner, 2026-12-14). */
+export const BOX_PARTS_HELP = 'Ctrl+drag (⌘+drag on a Mac) draws a selection box anywhere with Select, over tiles and floors too: a building only partly in the box gives the floors in it, for Delete to take out together; Shift adds.';
+
+/** "4 floors of House" (several buildings: "6 floors of 2 buildings"). */
+export function boxPartsTitle(app: EditorApp, parts: readonly PartPick[]): string {
+  const buildings = [...new Set(parts.map((p) => p.placement))];
+  const n = `${parts.length} floor${parts.length === 1 ? '' : 's'}`;
+  if (buildings.length > 1) return `${n} of ${buildings.length} buildings · ${levelName(parts[0]!.level)}`;
+  const placement = app.placementOf(buildings[0] ?? '');
+  const def = placement && app.pieceDef(placement.piece);
+  return `${n} of ${def?.displayName ?? 'the building'} · ${levelName(parts[0]?.level ?? app.level)}`;
+}
+
+/**
+ * Delete with a box's parts picked: the parts taken out (each through eraseCommand) and the rest of the selection
+ * deleted, all one undo step; the buildings the parts are of stay. What can't go is said (the first reason).
+ */
+export function boxDeleteCommand(doc: MapDocument, parts: readonly PartPick[], sel: Selection, library: SetPieceLibrary): { command: EditCommand; done: number; refused: number; why: string | null } | { error: string } {
+  const r = erasePartsCommand(doc, parts, library);
+  // The rest: what the box picked whole (tiles, things, buildings wholly inside), not the buildings the parts are of.
+  const of = new Set(parts.map((p) => p.placement));
+  const rest: Selection = { tiles: sel.tiles, entities: sel.entities, ...(sel.setPieces?.some((id) => !of.has(id)) ? { setPieces: sel.setPieces.filter((id) => !of.has(id)) } : {}) };
+  const anyRest = rest.tiles.length + rest.entities.length + (rest.setPieces?.length ?? 0) > 0;
+  if ('error' in r && !anyRest) return r;
+  const commands: EditCommand[] = [];
+  let now = doc;
+  if (!('error' in r)) {
+    commands.push(r.command);
+    now = applyCommand(doc, r.command);
+  }
+  if (anyRest) commands.push(deleteCommand(now, rest));
+  const refused = 'error' in r ? parts.length : r.refused.length;
+  const why = 'error' in r ? r.error : (r.refused[0]?.error ?? null);
+  return { command: commands.length === 1 ? commands[0]! : { kind: 'batch', commands }, done: 'error' in r ? 0 : r.done, refused, why };
+}
+
+/** Delete (the key, the tool bar, the inspector, the right-click menu) with a box's parts picked: one undo step. */
+export function deleteBoxParts(app: EditorApp): void {
+  const parts = app.boxParts;
+  if (!parts.length) return;
+  const r = boxDeleteCommand(app.doc, parts, app.selection, app.placeLib);
+  if ('error' in r) return app.toast(`Can't delete the floors: ${r.error}`, true);
+  const label = `Delete ${r.done} floor${r.done === 1 ? '' : 's'}`;
+  if (app.run(label, r.command)) {
+    app.toast(`${label}${r.refused ? ` (${r.refused} left: ${r.why})` : ''} · Ctrl+Z brings them back`, r.refused > 0);
+    app.setSelection({ tiles: [], entities: [] });
+  }
+}
+
+/** The inspector's section for a box's parts: how many, of what, Delete, and how the box picks. */
+export function boxPartsSection(app: EditorApp, parts: readonly PartPick[]): HTMLElement {
+  const el = document.createElement('div');
+  el.id = 'ed-box-parts';
+  el.className = 'ed-part-pick';
+  el.append(h2(boxPartsTitle(app, parts)));
+  el.append(text('Delete takes out these floors; the rest of the building stays (its walls, its edge, the level under it).'));
+  const del = button('Delete', () => app.edits.deleteSelection());
+  del.id = 'ed-box-parts-delete';
+  const buttons = document.createElement('div');
+  buttons.className = 'buttons';
+  buttons.append(del);
+  el.append(buttons, small(BOX_PARTS_HELP));
   return el;
 }
