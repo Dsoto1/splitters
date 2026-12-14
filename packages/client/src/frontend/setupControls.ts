@@ -1,6 +1,7 @@
 import { DAY_CYCLE_LENGTHS, POWERUP_RULES, WEATHER_CHOICES, WEATHER_PRESETS, isWeatherChoice, BOT_TYPES, botTypesOf, castOfTypes, foldBotCast, DEFAULT_TEAMS, MAX_PLAYER_SLOTS, MAX_TEAMS, MAX_TEAM_SIZE, botCastLabel, changeTeamCount, evenTeams, getWeaponSet, isWeaponSetId, peopleAndBots, setTeamSize, weaponSetList, type FitItem, type FitTopic, type GameMode, type MatchLimits, type PlayerCap, type SetupFit, type SizePreset, type TeamChange } from '@tiletrigger/shared';
 
 import { colourClash, colourClashes, cleanHex, hexToHsl, hslToHex, nudgeColour, savedVision, viewWords, wheelBackground, wheelPoint, wheelSpot, type Clash, type Vision } from './teamColourPick.ts';
+import './teamColourPick.css';
 
 /**
  * Match setup controls shared by Play → match setup and the host's pause
