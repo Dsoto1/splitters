@@ -1,5 +1,7 @@
 import { DAY_CYCLE_LENGTHS, POWERUP_RULES, WEATHER_CHOICES, WEATHER_PRESETS, isWeatherChoice, BOT_TYPES, botTypesOf, castOfTypes, foldBotCast, DEFAULT_TEAMS, MAX_PLAYER_SLOTS, MAX_TEAMS, MAX_TEAM_SIZE, botCastLabel, changeTeamCount, evenTeams, getWeaponSet, isWeaponSetId, peopleAndBots, setTeamSize, weaponSetList, type FitItem, type FitTopic, type GameMode, type MatchLimits, type PlayerCap, type SetupFit, type SizePreset, type TeamChange } from '@tiletrigger/shared';
 
+import { colourClash, colourClashes, cleanHex, hexToHsl, hslToHex, nudgeColour, savedVision, viewWords, wheelBackground, wheelPoint, wheelSpot, type Clash, type Vision } from './teamColourPick.ts';
+
 /**
  * Match setup controls shared by Play → match setup and the host's pause
  * menu (Host tab), so a change mid-match looks and works like one before it:
@@ -437,6 +439,17 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
   const opts = { people, cap, even, device: o.device };
   const emit = (patch: Partial<TeamEditorState>, stopped: string | null = null) => o.onChange({ ...s, sizes: [...s.sizes], names: [...s.names], colors: [...s.colors], ...patch }, stopped);
   const resize = (r: TeamChange) => emit({ sizes: r.sizes, you: s.you !== null && s.you >= r.sizes.length ? r.sizes.length - 1 : s.you }, r.stopped);
+  // Team colours (owner, 2026-12-14): any colour from the wheel; one too close to another team's is flagged, with a nudge.
+  const vision = savedVision();
+  const clashes = o.namesLocked ? [] : colourClashes(s.colors, vision);
+  const setColour = (team: number, hex: string, focus: string[] = [], keepOpen = true) => {
+    lastEdited.set(o.id, team);
+    pickerOpen = keepOpen ? `${o.id}-${team}` : null;
+    refocus = focus;
+    const colors = [...s.colors];
+    colors[team] = hex;
+    emit({ colors });
+  };
   const moveBot = (from: number, to: number) => {
     if (from === to) return;
     const sizes = [...s.sizes];
@@ -478,27 +491,8 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
     const card = el('div', { class: `team-card${s.you === i ? ' mine' : ''}` });
     card.dataset.team = String(i);
     card.style.setProperty('--team', color);
-    // Colour: a swatch that opens the palette.
-    const swatch = el('details', { class: 'swatches' }) as HTMLDetailsElement;
-    const sum = el('summary', { title: 'Team colour', className: 'swatch-now' });
-    sum.style.background = color;
-    sum.setAttribute('aria-label', `Team ${i + 1} colour`);
-    const pal = el('div', { class: 'swatch-grid' }, ...TEAM_PALETTE.map((c) => {
-      const b = el('button', { type: 'button', class: `swatch${c === color ? ' on' : ''}`, title: c });
-      b.style.background = c;
-      b.dataset.color = c;
-      b.addEventListener('click', () => {
-        const colors = [...s.colors];
-        colors[i] = c;
-        emit({ colors });
-      });
-      return b;
-    }));
-    swatch.append(sum, pal);
-    if (o.namesLocked) {
-      sum.style.pointerEvents = 'none';
-      why(swatch, o.namesLocked);
-    }
+    // Colour: a swatch that opens the picker (the palette, a free wheel, the warning and its nudge).
+    const swatch = colourPicker(o, i, color, vision, clashes, setColour);
     const teamName = s.names[i] || `team ${i + 1}`;
     const name = el('input', { class: 'team-name', value: s.names[i] ?? '', maxLength: 24, title: o.namesLocked ?? 'Team name', disabled: !!o.namesLocked, id: `${o.id}-team-name-${i}` });
     name.setAttribute('aria-label', `Team ${i + 1} name`);
@@ -563,6 +557,42 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
     cards.append(card);
   });
   const note = o.stopped ? [el('p', { class: 'cap-note', id: `${o.id}-team-stopped`, role: 'status', textContent: o.stopped })] : [];
+  const clash = clashes[0];
+  if (clash) {
+    // The worst pair, in a line under the cards: which two, in whose eyes, and a nudge for the one changed last.
+    const last = lastEdited.get(o.id);
+    const move = last === clash.team || last === clash.other ? last : clash.other;
+    const keep = move === clash.team ? clash.other : clash.team;
+    const nameOf = (k: number) => s.names[k] || `Team ${k + 1}`;
+    const more = clashes.length - 1;
+    const nudge = el('button', { type: 'button', class: 'team-nudge', id: `${o.id}-team-nudge`, textContent: `Nudge ${nameOf(move)}`, title: `Move ${nameOf(move)}'s colour the least way to one every team can tell apart` });
+    nudge.dataset.team = String(move);
+    nudge.addEventListener('click', () => setColour(move, nudgeColour(s.colors, move, vision), [`${o.id}-colour-${move}`], false));
+    const words = viewWords(clash.view);
+    note.push(
+      el(
+        'p',
+        { class: 'cap-note team-clash', id: `${o.id}-team-clash`, role: 'status' },
+        el('span', { textContent: `${nameOf(keep)} and ${nameOf(move)} look alike${words ? ` with ${words}` : ''}${more ? ` (and ${more} more ${more === 1 ? 'pair' : 'pairs'})` : ''}.` }),
+        nudge,
+      ),
+    );
+  }
+  // Back to the control pressed (the panel redraws on every change: a controller's ring stays where it was).
+  if (refocus.length) {
+    const ids = refocus;
+    refocus = [];
+    queueMicrotask(() => {
+      const to = ids.map((id) => document.getElementById(id)).find((e) => e);
+      if (!to) return;
+      const ring = !!document.querySelector('.pad-focus');
+      if (ring) {
+        for (const x of document.querySelectorAll('.pad-focus')) x.classList.remove('pad-focus');
+        to.classList.add('pad-focus');
+      }
+      to.focus({ preventScroll: true });
+    });
+  }
   if (!o.compact) return el('div', { class: 'team-editor' }, head, cards, ...note);
   if (swapSides) {
     // Two teams, you on one: one button between them puts you on the other (what Join does with more teams).
@@ -582,6 +612,140 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
   if (o.compact.countTo) o.compact.countTo.replaceChildren(countBox);
   const foot = el('div', { class: 'team-foot' }, el('span', { class: 'team-sum', id: `${o.id}-team-sum` }, 'Total: ', totalLine), ...(o.compact.countTo ? [] : [countBox]), ...(o.compact.extra ?? []), ...rest);
   return el('div', { class: 'team-editor compact' }, cards, foot, ...note);
+}
+
+/** The colour picker left open across the team editor's redraws (`${editor id}-${team}`). */
+let pickerOpen: string | null = null;
+/** Controls to focus once the editor has redrawn (the first that exists). */
+let refocus: string[] = [];
+/** The team whose colour changed last, per editor (the nudge under the cards moves that one). */
+const lastEdited = new Map<string, number>();
+
+/**
+ * A team's colour (owner, 2026-12-14: "a free wheel with a warning and a nudge"): its swatch opens the picker: the
+ * palette's colours in one click, a free wheel (hue round it, more colour out from the middle; drag on it with a mouse
+ * or a finger), Hue, Light and Colour steppers (a controller's left and right; a keyboard's buttons), the hex. A colour
+ * too close to another team's (teamColourPick.ts, as the Colour vision setting sees it too) says so, with a Nudge
+ * that moves it the least way to one every team can tell apart. IDs: `${id}-colour-${team}` the swatch, then
+ * `-wheel`, `-hue`, `-light`, `-sat`, `-hex`, `-warn`, `-nudge`, `-done`.
+ */
+function colourPicker(o: TeamEditorOptions, i: number, color: string, vision: Vision, clashes: readonly Clash[], set: (team: number, hex: string, focus?: string[], keepOpen?: boolean) => void): HTMLDetailsElement {
+  const s = o.state;
+  const key = `${o.id}-${i}`;
+  const id = `${o.id}-colour-${i}`;
+  const swatch = el('details', { class: 'swatches' }) as HTMLDetailsElement;
+  const sum = el('summary', { title: 'Team colour', className: 'swatch-now', id });
+  sum.style.background = color;
+  sum.setAttribute('aria-label', `Team ${i + 1} colour`);
+  swatch.append(sum);
+  if (o.namesLocked) {
+    sum.style.pointerEvents = 'none';
+    why(swatch, o.namesLocked);
+    return swatch;
+  }
+  if (clashes.some((c) => c.team === i || c.other === i)) {
+    sum.classList.add('warn');
+    sum.title = 'Team colour: looks like another team\'s';
+  }
+  const pick = el('div', { class: 'colour-pick', id: `${id}-pick` });
+  // The palette: a colour in one click (and the picker closes, as it always did).
+  const pal = el('div', { class: 'swatch-grid' }, ...TEAM_PALETTE.map((c) => {
+    const b = el('button', { type: 'button', class: `swatch${c === color ? ' on' : ''}`, title: c });
+    b.style.background = c;
+    b.dataset.color = c;
+    b.addEventListener('click', () => set(i, c, [id], false));
+    return b;
+  }));
+  // The wheel at the colour's lightness, a dot where the colour is.
+  const hsl = hexToHsl(color);
+  const wheel = el('div', { class: 'cp-wheel', id: `${id}-wheel`, title: 'Drag to pick any colour' });
+  wheel.setAttribute('aria-label', 'Colour wheel');
+  wheel.style.background = wheelBackground(hsl.l);
+  const dot = el('i', { class: 'cp-dot' });
+  const place = (h: number, sat: number, hex: string) => {
+    const p = wheelSpot(h, sat);
+    dot.style.left = `${50 + p.x * 50}%`;
+    dot.style.top = `${50 + p.y * 50}%`;
+    dot.style.background = hex;
+  };
+  place(hsl.h, hsl.s, color);
+  wheel.append(dot);
+  const hex = el('input', { class: 'cp-hex', id: `${id}-hex`, value: color, maxLength: 7, spellcheck: false });
+  hex.setAttribute('aria-label', `Team ${i + 1} colour as hex`);
+  hex.addEventListener('change', () => {
+    const c = cleanHex(hex.value);
+    if (c) set(i, c, [`${id}-hex`]);
+    else hex.value = color;
+  });
+  // A drag shows the colour on the card as it goes, and sets it on letting go (each change redraws the editor).
+  let dragging: string | null = null;
+  const at = (e: PointerEvent) => {
+    const r = wheel.getBoundingClientRect();
+    const w = wheelPoint(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, r.width / 2);
+    const c = hslToHex({ h: w.h, s: w.s, l: hsl.l });
+    dragging = c;
+    place(w.h, w.s, c);
+    sum.style.background = c;
+    hex.value = c;
+    swatch.closest<HTMLElement>('.team-card')?.style.setProperty('--team', c);
+  };
+  wheel.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    wheel.setPointerCapture?.(e.pointerId);
+    at(e);
+  });
+  wheel.addEventListener('pointermove', (e) => {
+    if (dragging !== null && (e.buttons || e.pointerType === 'touch')) at(e);
+  });
+  const done = () => {
+    if (dragging === null) return;
+    const c = dragging;
+    dragging = null;
+    if (c !== color) set(i, c);
+  };
+  wheel.addEventListener('pointerup', done);
+  wheel.addEventListener('pointercancel', done);
+  // Steppers for a controller (left and right) and fine steps: hue round the wheel, lightness, colour (saturation).
+  const H = Math.round(hsl.h);
+  const L = Math.round(hsl.l * 100);
+  const S = Math.round(hsl.s * 100);
+  const row = (label: string, box: HTMLElement) => el('div', { class: 'cp-row' }, el('span', { class: 'cp-label', textContent: label }), box);
+  const hue = stepper({ value: H, min: -15, max: 375, step: 15, fmt: (v) => `${v}°`, id: `${id}-hue`, label: 'hue', onChange: (v) => set(i, hslToHex({ h: (v + 360) % 360, s: hsl.s, l: hsl.l })) });
+  const light = stepper({ value: L, min: 15, max: 90, step: 5, fmt: (v) => `${v}%`, id: `${id}-light`, label: 'lightness', onChange: (v) => set(i, hslToHex({ h: hsl.h, s: hsl.s, l: v / 100 })) });
+  const sat = stepper({ value: S, min: 0, max: 100, step: 10, fmt: (v) => `${v}%`, id: `${id}-sat`, label: 'colour', onChange: (v) => set(i, hslToHex({ h: hsl.h, s: v / 100, l: hsl.l })) });
+  const side = el('div', { class: 'cp-side' }, row('Hue', hue), row('Light', light), row('Colour', sat), row('Hex', hex));
+  pick.append(el('div', { class: 'cp-main' }, wheel, side), pal);
+  // Too close to another team's colour: which, in whose eyes, and the nudge.
+  const mine = colourClash(s.colors, i, vision);
+  if (mine) {
+    const other = s.names[mine.other] || `Team ${mine.other + 1}`;
+    const words = viewWords(mine.view);
+    const nudge = el('button', { type: 'button', class: 'team-nudge', id: `${id}-nudge`, textContent: 'Nudge', title: 'Move this colour the least way to one every team can tell apart' });
+    nudge.addEventListener('click', () => set(i, nudgeColour(s.colors, i, vision), [`${id}-done`]));
+    pick.append(el('p', { class: 'cap-note cp-warn', id: `${id}-warn`, role: 'status' }, el('span', { textContent: words ? `Hard to tell from ${other} with ${words}.` : `Too close to ${other}'s colour.` }), nudge));
+  }
+  const close = el('button', { type: 'button', class: 'cp-done', id: `${id}-done`, textContent: 'Done' });
+  close.addEventListener('click', () => {
+    pickerOpen = null;
+    swatch.open = false;
+    sum.focus();
+  });
+  pick.append(close);
+  swatch.append(pick);
+  swatch.addEventListener('toggle', () => {
+    if (swatch.open) {
+      pickerOpen = key;
+      // Kept inside the setup: shifted left when it would run past the panel's right edge.
+      pick.style.left = '';
+      const box = (swatch.closest('#match-setup, .host-controls') ?? document.documentElement).getBoundingClientRect();
+      const r = pick.getBoundingClientRect();
+      if (r.right > box.right - 4) pick.style.left = `${Math.min(0, box.right - 4 - r.right)}px`;
+      if (r.left < box.left + 4 && !pick.style.left) pick.style.left = `${box.left + 4 - r.left}px`;
+      pick.scrollIntoView({ block: 'nearest' });
+    } else if (pickerOpen === key) pickerOpen = null;
+  });
+  if (pickerOpen === key) swatch.open = true;
+  return swatch;
 }
 
 /** A labelled on/off switch (a checkbox drawn as a switch), its tooltip saying what it does. */
