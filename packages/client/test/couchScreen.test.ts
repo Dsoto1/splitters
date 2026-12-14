@@ -138,8 +138,24 @@ describe('couch screen', () => {
     expect(press(s, 1, PAD.right, PAD.right).guests[0]!.cls).toBe('runner');
     expect(press(s, 1, PAD.right, PAD.right, PAD.right).guests[0]!.cls).toBeUndefined();
     expect(press(s, 1, PAD.left).guests[0]!.cls).toBe('runner');
-    // No classes: two lines only.
-    expect(couchPress(press(empty, 1, PAD.a), 1, PAD.down, { ...ctx, classes: [] }).state.guests[0]!.row).toBe('who');
+    // No classes: no class line (down from the character is their sights).
+    expect(couchPress(press(empty, 1, PAD.a), 1, PAD.down, { ...ctx, classes: [] }).state.guests[0]!.row).toBe('sight');
+  });
+
+  it("the sights line (their loadout): each gun's own, then the optics and Player 1's picks; kept on Continue", () => {
+    const s = press(empty, 1, PAD.a, PAD.down, PAD.down);
+    expect(s.guests[0]!.row).toBe('sight');
+    expect(s.guests[0]!.sight).toBeUndefined();
+    expect(press(s, 1, PAD.right).guests[0]!.sight).toBe('reddot');
+    expect(press(s, 1, PAD.left).guests[0]!.sight).toBe('p1');
+    expect(press(s, 1, PAD.left, PAD.right).guests[0]!.sight).toBeUndefined();
+    const done = finishCouch(press(s, 1, PAD.right, PAD.right), () => 'gnew');
+    expect(done.seats[1]!.sight).toBe('holo');
+    expect(done.saved[0]!.sight).toBe('holo');
+    // A saved guest brings theirs back; down from the sights wraps to who they are.
+    const back = press({ ...empty, saved: done.saved }, 1, PAD.a);
+    expect(back.guests[0]!.sight).toBe('holo');
+    expect(press(s, 1, PAD.down).guests[0]!.row).toBe('who');
   });
 
   it('X opens the controls panel: up and down a line, left and right change it; closing keeps a saved guest\'s at once', () => {

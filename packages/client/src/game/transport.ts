@@ -17,7 +17,7 @@ export interface Transport {
    * Split screen (docs/SPLIT_SCREEN.md): one more local player sits down at seat `i` (1 to 3). The answer is a
    * `seat` message; while seated, `seats` follows each snapshot. Absent: this transport plays one player.
    */
-  addSeat?(i: number, name: string, look?: string): void;
+  addSeat?(i: number, name: string, look?: string, op?: Record<string, string>): void;
   dropSeat?(i: number): void;
   /** Everything for the match has loaded (the start countdown waits for it). */
   sendReady(): void;

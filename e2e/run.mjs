@@ -21471,7 +21471,7 @@ async function splitscreen2Flow(browser) {
  * controller (`pad`: the page's fake one, index 0) and sits in the second card; Continue opens the Play picker, and
  * Pick map and rules… opens Match setup for the two of them. `rb`: Player 2 steps their character on once.
  */
-async function couchJoin(page, { rb = false, pics: shots = null, opened = null, name = null, controls = false, pick = false } = {}) {
+async function couchJoin(page, { rb = false, pics: shots = null, opened = null, name = null, controls = false, pick = false, sight = false } = {}) {
   await page.click('#nav-split');
   await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
   await opened?.();
@@ -21527,6 +21527,14 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
     await press(15);
     await press(1);
     await page.waitForSelector('#couch-card-2:not(.panel)', { timeout: T(5000) }).catch(() => {});
+  }
+  // Their sights (their loadout's line, under the class): down to it, right twice: Holographic.
+  if (sight) {
+    await press(13);
+    await press(13);
+    await press(15);
+    await press(15);
+    await page.waitForFunction(() => /Holographic/.test(document.querySelector('#couch-card-2 .couch-sight.on')?.textContent ?? ''), null, { timeout: T(5000) }).catch(() => {});
   }
   // Ready: they hold A (couchScreen.ts READY_HOLD_MS); Continue waits for it.
   const waited = await page.evaluate(() => document.getElementById('couch-screen')?.dataset.ready ?? null);
@@ -21787,7 +21795,7 @@ async function splitscreen4Flow(browser) {
       localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 14, skill: 'easy', scoreLimit: 0, minutes: 20, scoreAuto: false, timeAuto: false, teams: [8, 8], fireteams: true, squadSize: 4 }));
     });
     await page.goto(`${CLIENT}/?test=1&god=1&name=Tester`);
-    await couchJoin(page, { controls: true });
+    await couchJoin(page, { controls: true, sight: true });
     await page.click('#qp-pick');
     await page.waitForSelector('#arcade-start', { timeout: T(30000) });
     await page.click('#arcade-start');
@@ -21795,6 +21803,14 @@ async function splitscreen4Flow(browser) {
     // The couch screen's card in the match: their name, and their controls (look speed 1.2 from the card's panel).
     const card = await page.evaluate(() => ({ look: window.__couch.seats[0].seat.input.mouse.padLook, name: window.__couch.seats[0].seat.hud.name(window.__couch.seats[0].slot) }));
     check(up && Math.abs(card.look - 1.2) < 1e-6 && /^Guest \d/.test(card.name), `the couch card comes into the match: Player 2 plays as their guest name with the look speed set on their card (${JSON.stringify(card)})`);
+    // Their sights from the card: the host has them for their slot (the roster), their own prediction fits them.
+    const sights = await page.evaluate(() => {
+      const seat = window.__couch.seats[0];
+      const picks = seat.seat.local?.picks?.() ?? {};
+      const kinds = Object.values(picks);
+      return { n: kinds.length, holo: kinds.length > 0 && kinds.every((k) => k === 'holo'), mine: Object.keys(window.__cs.local?.picks?.() ?? {}).length };
+    });
+    check(up && sights.holo && sights.mine === 0, `the couch card's Sights come into the match: Player 2's guns carry the holographic sight where they may, Player 1's keep their own (${JSON.stringify(sights)})`);
     // Two seats, two chat boxes: no two form fields share an id (Player 1's keep theirs; the browser warns on duplicates).
     const ids = await page.evaluate(() => {
       const seen = {};

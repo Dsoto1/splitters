@@ -44,6 +44,8 @@ export interface CouchSeat {
   /** A guest's class to start as, and their controller settings (couchGuests.ts GuestControls). */
   cls?: string;
   controls?: { look: number; aim: number; deadzone: number; invert: boolean; assist: string; rumble: boolean };
+  /** A guest's sight (couchGuests.ts SIGHT_CHOICES; absent: each gun's own). */
+  sight?: string;
 }
 
 let lineup: CouchSeat[] | null = null;

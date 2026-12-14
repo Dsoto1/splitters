@@ -297,6 +297,8 @@ describe('profiles', () => {
     // A class and controls are kept when in range; out of range or unknown, left off.
     const controls = { look: 1.5, aim: 1, deadzone: 0.15, invert: true, assist: 'high', rumble: false };
     expect(store.update('a', { guests: [{ id: 'gk', name: 'K', cls: 'medic', controls }, { id: 'gj', name: 'J', cls: 'wizard', controls: { ...controls, look: 50 } }] }).guests).toEqual([{ id: 'gk', name: 'K', cls: 'medic', controls }, { id: 'gj', name: 'J' }]);
+    // A guest's sights: an optic kind or Player 1's picks; anything else left off.
+    expect(store.update('a', { guests: [{ id: 'gk', name: 'K', sight: 'holo' }, { id: 'gj', name: 'J', sight: 'p1' }, { id: 'gx', name: 'X', sight: 'laser' }] }).guests).toEqual([{ id: 'gk', name: 'K', sight: 'holo' }, { id: 'gj', name: 'J', sight: 'p1' }, { id: 'gx', name: 'X' }]);
     // Kept across restarts; not on the public card.
     store.update('a', { username: 'Toshi_92', guests: [{ id: 'gsam', name: 'Sam' }] });
     store.flush();

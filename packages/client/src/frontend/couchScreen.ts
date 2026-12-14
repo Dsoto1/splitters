@@ -11,7 +11,7 @@
  * `couchPress` is the screen's logic, pure and unit tested (test/couchScreen.test.ts); `couchPage` draws it and reads
  * the controllers. */
 import { COUCH_MAX, couchLineup, type CouchSeat } from '../couchSeats.ts';
-import { CONTROL_LABELS, CONTROL_ROWS, DEFAULT_CONTROLS, GUESTS_KEPT, KEY_ACTIONS, KEY_ROWS, controlText, guestControls, guestId, stepControl, type GuestControls, guestNameProblem, loadGuests, newGuestName, rememberGuests, saveGuests, startTyping, tidyName, typeKey, type GuestRecord, type Typing } from '../couchGuests.ts';
+import { CONTROL_LABELS, CONTROL_ROWS, DEFAULT_CONTROLS, SIGHT_CHOICES, sightName, GUESTS_KEPT, KEY_ACTIONS, KEY_ROWS, controlText, guestControls, guestId, stepControl, type GuestControls, guestNameProblem, loadGuests, newGuestName, rememberGuests, saveGuests, startTyping, tidyName, typeKey, type GuestRecord, type Typing } from '../couchGuests.ts';
 import { PAD } from '../inputMode.ts';
 import { standardPads } from '../seatPad.ts';
 
@@ -31,6 +31,8 @@ export interface CouchGuest {
   typing?: Typing;
   /** The class they start as where classes are in play, or none (they pick in the match). */
   cls?: string;
+  /** Their sight on every gun that takes it (couchGuests.ts SIGHT_CHOICES), or none: each gun's own. */
+  sight?: string;
   controls: GuestControls;
   /** Their controls panel, while it is open: the line it is on (CONTROL_ROWS). */
   panel?: number;
@@ -40,7 +42,7 @@ export interface CouchGuest {
   picking?: { sec: number; at: number };
 }
 
-export type CouchRow = 'who' | 'look' | 'class';
+export type CouchRow = 'who' | 'look' | 'class' | 'sight';
 
 export interface CouchState {
   /** Player 1's controller (they came in on it: it drives the menu, never joins), or null (keyboard and mouse). */
@@ -134,12 +136,12 @@ const freshName = (s: CouchState): string => newGuestName([...s.guests.map((g) =
 function asGuest(s: CouchState, i: number, rec: GuestRecord | null, looks: readonly string[], taken: readonly string[]): CouchGuest {
   const g = s.guests[i]!;
   if (!rec) {
-    const { cls: _, ...rest } = g;
+    const { cls: _, sight: __, ...rest } = g;
     return { ...rest, id: null, name: freshName({ ...s, guests: s.guests.filter((_, k) => k !== i) }), controls: DEFAULT_CONTROLS };
   }
   const look = rec.look && looks.includes(rec.look) && !taken.includes(rec.look) ? rec.look : g.look;
-  const { cls: _, ...rest } = g;
-  return { ...rest, id: rec.id, name: rec.name, look, controls: guestControls(rec.controls, DEFAULT_CONTROLS), ...(rec.cls ? { cls: rec.cls } : {}) };
+  const { cls: _, sight: __, ...rest } = g;
+  return { ...rest, id: rec.id, name: rec.name, look, controls: guestControls(rec.controls, DEFAULT_CONTROLS), ...(rec.cls ? { cls: rec.cls } : {}), ...(sightName(rec.sight) && rec.sight ? { sight: rec.sight } : {}) };
 }
 
 /**
@@ -179,7 +181,7 @@ export function couchPress(s: CouchState, pad: number, button: number, ctx: Couc
   if (button === PAD.y) return put({ ...guest, typing: startTyping(guest.name) });
   if (button === PAD.x) return put({ ...guest, panel: 0 });
   if (button === PAD.up || button === PAD.down) {
-    const rows: CouchRow[] = ctx.classes?.length ? ['who', 'look', 'class'] : ['who', 'look'];
+    const rows: CouchRow[] = ctx.classes?.length ? ['who', 'look', 'class', 'sight'] : ['who', 'look', 'sight'];
     const at = Math.max(0, rows.indexOf(guest.row));
     return put({ ...guest, row: rows[(at + (button === PAD.down ? 1 : -1) + rows.length) % rows.length]! });
   }
@@ -187,6 +189,12 @@ export function couchPress(s: CouchState, pad: number, button: number, ctx: Couc
   if (!dir) return same;
   // LB / RB always change the character; the d-pad's left and right change the line it is on.
   if (guest.row === 'look' || button === PAD.lb || button === PAD.rb) return put({ ...guest, look: stepLook(looks, guest.look, dir, taken(i)) });
+  if (guest.row === 'sight') {
+    const at = Math.max(0, SIGHT_CHOICES.findIndex((c) => c.id === guest.sight));
+    const sight = SIGHT_CHOICES[(at + dir + SIGHT_CHOICES.length) % SIGHT_CHOICES.length]!.id;
+    const { sight: _, ...rest } = guest;
+    return put(sight ? { ...rest, sight } : rest);
+  }
   if (guest.row === 'class') {
     // The classes, then none (they pick in the match).
     const options: (string | undefined)[] = [...(ctx.classes ?? []), undefined];
@@ -287,7 +295,7 @@ function typeName(s: CouchState, i: number, button: number, ctx: CouchCtx, put: 
   const { typing: _, ...g } = guest;
   // Renamed: kept at once, with their character (a new guest becomes a saved one).
   const id = guest.id ?? (ctx.newId ?? guestId)();
-  const saved = guest.id ? s.saved.map((rec) => (rec.id === id ? { ...rec, name } : rec)) : [{ id, name, look: guest.look, ...(guest.cls ? { cls: guest.cls } : {}), controls: { ...guest.controls } }, ...s.saved].slice(0, GUESTS_KEPT);
+  const saved = guest.id ? s.saved.map((rec) => (rec.id === id ? { ...rec, name } : rec)) : [{ id, name, look: guest.look, ...(guest.cls ? { cls: guest.cls } : {}), ...(guest.sight ? { sight: guest.sight } : {}), controls: { ...guest.controls } }, ...s.saved].slice(0, GUESTS_KEPT);
   return put({ ...g, id, name }, saved);
 }
 
@@ -327,9 +335,9 @@ export function pointKey(s: CouchState, pad: number, at: number): CouchState {
  * or on their controller), and seat 1's guests with these first (a new guest saved now).
  */
 export function finishCouch(s: CouchState, newId: () => string = guestId): { seats: CouchSeat[]; saved: GuestRecord[] } {
-  const played = s.guests.map((g) => ({ id: g.id ?? newId(), name: g.name, look: g.look, ...(g.cls ? { cls: g.cls } : {}), controls: { ...g.controls } }));
+  const played = s.guests.map((g) => ({ id: g.id ?? newId(), name: g.name, look: g.look, ...(g.cls ? { cls: g.cls } : {}), ...(g.sight ? { sight: g.sight } : {}), controls: { ...g.controls } }));
   return {
-    seats: [{ pad: s.p1Pad ?? 'none' }, ...s.guests.map((g, k) => ({ pad: g.pad, look: g.look, name: g.name, guest: played[k]!.id, ...(g.cls ? { cls: g.cls } : {}), controls: { ...g.controls } }))],
+    seats: [{ pad: s.p1Pad ?? 'none' }, ...s.guests.map((g, k) => ({ pad: g.pad, look: g.look, name: g.name, guest: played[k]!.id, ...(g.cls ? { cls: g.cls } : {}), ...(g.sight ? { sight: g.sight } : {}), controls: { ...g.controls } }))],
     saved: rememberGuests(s.saved, played),
   };
 }
@@ -343,7 +351,8 @@ export function openingState(p1Pad: number | null, pads: readonly number[], look
     const look = g.look && looks.includes(g.look) ? g.look : (looks[0] ?? '');
     const controls = guestControls(rec?.controls ?? g.controls, DEFAULT_CONTROLS);
     const cls = rec?.cls ?? g.cls;
-    s.guests.push({ pad: g.pad, look, id: rec?.id ?? null, name: rec?.name ?? freshName(s), row: 'look', controls, ready: false, ...(cls ? { cls } : {}) });
+    const sight = rec ? rec.sight : g.sight;
+    s.guests.push({ pad: g.pad, look, id: rec?.id ?? null, name: rec?.name ?? freshName(s), row: 'look', controls, ready: false, ...(cls ? { cls } : {}), ...(sight && sightName(sight) ? { sight } : {}) });
   }
   return s;
 }
@@ -583,7 +592,7 @@ export function couchPage(d: CouchDeps): CouchPage {
         b.addEventListener('click', () => {
           const g = () => state.guests.find((x) => x.pad === guest.pad);
           if (g()?.ready) return;
-          for (let k = 0; k < 3 && g() && g()!.row !== row; k++) press(guest.pad, PAD.down);
+          for (let k = 0; k < 4 && g() && g()!.row !== row; k++) press(guest.pad, PAD.down);
           press(guest.pad, dir < 0 ? PAD.left : PAD.right);
         });
         return b;
@@ -621,6 +630,7 @@ export function couchPage(d: CouchDeps): CouchPage {
           make('small', { class: 'couch-kind', textContent: guest.id ? 'Saved guest' : 'New guest' }),
           make('span', { class: `couch-row couch-look${guest.row === 'look' ? ' on' : ''}` }, step('‹', 'Previous character (their LB)', 'look', -1), lookBtn, step('›', 'Next character (their RB)', 'look', 1)),
           ...(classIds.length ? [make('span', { class: `couch-row couch-class${guest.row === 'class' ? ' on' : ''}` }, step('‹', 'Previous class', 'class', -1), make('span', { textContent: className(guest.cls) }), step('›', 'Next class', 'class', 1))] : []),
+          make('span', { class: `couch-row couch-sight${guest.row === 'sight' ? ' on' : ''}` }, step('‹', 'Previous sight', 'sight', -1), make('span', { textContent: `Sights: ${sightName(guest.sight)}`, title: "Their loadout: this sight on every gun that takes it, each gun's own, or the same picks as Player 1's" }), step('›', 'Next sight', 'sight', 1)),
           make('small', { class: 'couch-device', textContent: guest.ready ? `${padLabel(guest.pad)} · ready · B to change` : `${padLabel(guest.pad)} · ↑↓ line · ←→ change · A on character: choose · Y rename · X controls · hold A ready · B leave` }),
           make('span', { class: 'couch-acts' }, ready, rename, controls, leave),
         ),

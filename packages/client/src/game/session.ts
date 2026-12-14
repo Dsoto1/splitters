@@ -303,7 +303,7 @@ import { VISUAL_EVENTS } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
 import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
 import { ADS_FOV } from './sightPose.ts';
-import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, setRosterOptics } from './optics.ts';
+import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, setRosterOptics, sightPicks } from './optics.ts';
 import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
 import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
 import { currentFrameCap, loadFirstPersonMode } from './graphicsSettings.ts';
@@ -4291,7 +4291,10 @@ export class GameSession {
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
     if (this.minimapMap) for (const o of this.others) o.seat.hud.minimap.setMap(this.minimapMap);
-    for (const o of this.others) transport.addSeat!(o.index, seatName(o.index), couchLineup()?.[o.index]?.look);
+    for (const o of this.others) {
+      const card = couchLineup()?.[o.index];
+      transport.addSeat!(o.index, seatName(o.index), card?.look, sightPicks(card?.sight));
+    }
     this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now(), frame: this.frameNo });
     for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now(), frame: this.frameNo });
     (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
@@ -4339,6 +4342,8 @@ export class GameSession {
     local.ziplines = first.ziplines;
     local.team = () => hud.team(slot())?.id ?? (rules.mode === 'core.coop' ? 'players' : null);
     local.look = () => this.looks.get(slot());
+    // Their own sights (the host's roster has them: optics.ts picksFor), not the page player's.
+    local.picks = () => picksFor(slot());
     local.scale = this.sizeOf(slot());
     local.gravity = first.gravity;
     local.rules = first.rules;

@@ -517,8 +517,8 @@ export class LocalTransport implements Transport {
     if (inputs.length) this.toHost(seat ? { k: 'input', inputs, seat } : { k: 'input', inputs });
   }
 
-  addSeat(i: number, name: string, look?: string): void {
-    this.toHost({ k: 'seat', i, name, ...(look ? { look } : {}) });
+  addSeat(i: number, name: string, look?: string, op?: Record<string, string>): void {
+    this.toHost({ k: 'seat', i, name, ...(look ? { look } : {}), ...(op ? { op } : {}) });
   }
 
   dropSeat(i: number): void {

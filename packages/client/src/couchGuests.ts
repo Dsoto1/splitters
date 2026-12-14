@@ -13,6 +13,19 @@ import { currentAccount } from './account.ts';
 import { cachedProfile, saveProfile } from './profile.ts';
 import { updateLineupSeat } from './couchSeats.ts';
 
+/** A guest's sight choices (Loadout on their card; shared net/profile.ts GUEST_SIGHTS), in the card's order: none first, each gun's own. */
+export const SIGHT_CHOICES: readonly { id: string | undefined; name: string }[] = [
+  { id: undefined, name: "Each gun's own" },
+  { id: 'reddot', name: 'Red dot' },
+  { id: 'holo', name: 'Holographic' },
+  { id: 'x2', name: '2× optic' },
+  { id: 'irons', name: 'Iron sights' },
+  { id: 'p1', name: "Player 1's picks" },
+];
+
+/** A sight choice's name, or null when it isn't one. */
+export const sightName = (id: string | undefined): string | null => SIGHT_CHOICES.find((c) => c.id === id)?.name ?? null;
+
 export interface GuestRecord {
   id: string;
   name: string;
@@ -22,6 +35,8 @@ export interface GuestRecord {
   cls?: string;
   /** Their controller settings. */
   controls?: GuestControls;
+  /** Their sight on every gun that takes it (GUEST_SIGHTS: an optic kind, or `p1`, Player 1's picks); absent: each gun's own. */
+  sight?: string;
 }
 
 /** A guest's controller settings (the second player's own, game/mousePrefs.ts SeatStickPrefs, aim assist and rumble). */
@@ -129,7 +144,7 @@ export function parseGuests(raw: string | null): GuestRecord[] {
   const out: GuestRecord[] = [];
   for (const g of list) {
     if (!g || typeof g !== 'object') continue;
-    const { id, name, look, cls, controls } = g as Record<string, unknown>;
+    const { id, name, look, cls, controls, sight } = g as Record<string, unknown>;
     if (typeof id !== 'string' || !id || typeof name !== 'string' || !name || out.some((o) => o.id === id)) continue;
     out.push({
       id,
@@ -137,6 +152,7 @@ export function parseGuests(raw: string | null): GuestRecord[] {
       ...(typeof look === 'string' && look ? { look } : {}),
       ...(typeof cls === 'string' && cls ? { cls } : {}),
       ...(controls && typeof controls === 'object' ? { controls: guestControls(controls, DEFAULT_CONTROLS) } : {}),
+      ...(typeof sight === 'string' && sightName(sight) ? { sight } : {}),
     });
   }
   return out.slice(0, GUESTS_KEPT);

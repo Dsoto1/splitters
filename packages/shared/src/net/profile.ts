@@ -111,7 +111,12 @@ export interface ProfileGuest {
   cls?: string;
   /** Their controller settings (client couchGuests.ts GuestControls). */
   controls?: { look: number; aim: number; deadzone: number; invert: boolean; assist: string; rumble: boolean };
+  /** The sight they want on every gun that takes it (GUEST_SIGHTS; absent: each gun's own). */
+  sight?: string;
 }
+
+/** A guest's sight for every gun that takes it (an optic kind), or `p1`: the same picks as Player 1's. */
+export const GUEST_SIGHTS = ['reddot', 'holo', 'x2', 'irons', 'p1'] as const;
 
 const ASSISTS = ['auto', 'off', 'low', 'standard', 'high'];
 
@@ -132,14 +137,14 @@ export const GUEST_NAME_LEN = 16;
 /**
  * An account's guests, checked: a list of at most PROFILE_GUESTS (a longer one is refused), each an id (`g` and up to 23 letters and digits), a name (no
  * control characters, single spaces, at most GUEST_NAME_LEN, through the chat's name filter: one it masks is left out)
- * maybe a character id, a class and controller settings (each in range, else left off); repeats and malformed entries left out. Null when it isn't a list or is too long.
+ * maybe a character id, a class, controller settings and a sight (each in range, else left off); repeats and malformed entries left out. Null when it isn't a list or is too long.
  */
 export function guestsShape(raw: unknown): ProfileGuest[] | null {
   if (!Array.isArray(raw) || raw.length > PROFILE_GUESTS) return null;
   const out: ProfileGuest[] = [];
   for (const g of raw) {
     if (!g || typeof g !== 'object' || Array.isArray(g)) continue;
-    const { id, name, look, cls, controls } = g as Record<string, unknown>;
+    const { id, name, look, cls, controls, sight } = g as Record<string, unknown>;
     if (typeof id !== 'string' || !/^g[a-z0-9]{1,23}$/.test(id) || out.some((o) => o.id === id) || typeof name !== 'string') continue;
     // eslint-disable-next-line no-control-regex
     const clean = name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
@@ -151,6 +156,7 @@ export function guestsShape(raw: unknown): ProfileGuest[] | null {
       ...(typeof look === 'string' && /^[a-z0-9][a-z0-9_.-]{0,47}$/.test(look) ? { look } : {}),
       ...(typeof cls === 'string' && (CLASS_IDS as readonly string[]).includes(cls) ? { cls } : {}),
       ...(ctl ? { controls: ctl } : {}),
+      ...(typeof sight === 'string' && (GUEST_SIGHTS as readonly string[]).includes(sight) ? { sight } : {}),
     });
   }
   return out;
