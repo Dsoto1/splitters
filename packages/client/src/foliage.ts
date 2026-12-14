@@ -149,6 +149,14 @@ export class FoliageVisuals {
   private readonly detail = DETAIL[loadGraphicsQuality()] ?? DETAIL.high!;
   /** Each plant fades out at its range (envMaterials.ts EnvFadePlugin) instead of chunks thinning in steps. */
   private readonly fade = perfOn('grassfade');
+  /**
+   * The share of each kind's range drawn: 1, or less while the screen is split (setReach; propLod.ts SPLIT_REACH,
+   * `?splitreach=1`). The plants' own fade values carry the range, so a change writes them again: they fade out
+   * sooner, never pop.
+   */
+  private reach = 1;
+  /** The reach changed: count every chunk again at the next update, whether or not a camera moved. */
+  private refresh = false;
   /** Where the camera was at the last update (chunks are only looked at again after it moves a metre). */
   private lastX = Infinity;
   private lastZ = Infinity;
@@ -296,19 +304,20 @@ export class FoliageVisuals {
     // Split screen (`eyes`: every seat's camera): near any of them is near.
     const many = eyes && eyes.length > 1 ? eyes : null;
     if (many) {
-      if (!this.eyesMoved.moved(many) && this.lastX !== Infinity) return;
+      if (!this.eyesMoved.moved(many) && this.lastX !== Infinity && !this.refresh) return;
       this.eyesMoved.take(many);
       // (NaN: one seat again works everything out afresh, as a moved camera does.)
       this.lastX = Number.NaN;
     } else {
-      if ((camera.x - this.lastX) ** 2 + (camera.z - this.lastZ) ** 2 < 1) return;
+      if (!this.refresh && (camera.x - this.lastX) ** 2 + (camera.z - this.lastZ) ** 2 < 1) return;
       this.lastX = camera.x;
       this.lastZ = camera.z;
     }
+    this.refresh = false;
     const d = this.detail;
     for (const c of this.chunks) {
       const thin = THINNED.has(c.kind);
-      const range = RANGE[c.kind] * (thin ? d.range : 1);
+      const range = RANGE[c.kind] * (thin ? d.range : 1) * this.reach;
       // Distance to the chunk's nearest edge, roughly (its centre less half a diagonal).
       const dist = Math.max(0, (many ? Math.sqrt(nearestFlat2(many, c.x, c.z)) : Math.hypot(c.x - camera.x, c.z - camera.z)) - CHUNK * 0.71);
       let shown = dist < range ? 1 : 0;
@@ -350,7 +359,26 @@ export class FoliageVisuals {
   /** A kind's fade at this graphics setting: its range (m), the share kept near, and the share left at the range. */
   private fadeOf(kind: Kind): { range: number; density: number; far: number } {
     const d = this.detail;
-    return THINNED.has(kind) ? { range: RANGE[kind] * d.range, density: d.density, far: d.far } : { range: RANGE[kind], density: 1, far: 1 };
+    return THINNED.has(kind) ? { range: RANGE[kind] * d.range * this.reach, density: d.density, far: d.far } : { range: RANGE[kind] * this.reach, density: 1, far: 1 };
+  }
+
+  /** Draw each kind to `reach` of its range (1: as ever). Every plant's fade is written again, then shown afresh. */
+  setReach(reach: number): void {
+    const r = reach > 0 ? reach : 1;
+    if (r === this.reach) return;
+    this.reach = r;
+    if (this.fade) {
+      const faded = new Map<string, Float32Array>();
+      for (const s of this.sectors)
+        for (const p of s.parts) {
+          let f = faded.get(p.seed);
+          if (!f) faded.set(p.seed, (f = fadeData(p.matrices.length / 16, this.fadeOf(p.chunk.kind))));
+          p.fade = f;
+        }
+    }
+    // Every chunk counted again at the next update, every sector refilled.
+    for (const c of this.chunks) c.shown = -1;
+    this.refresh = true;
   }
 
   dispose(): void {

@@ -36,6 +36,35 @@ const CAP = [0, 60, 150];
 export const PROP_LOD_HYSTERESIS = 0.15;
 
 /**
+ * Split screen (docs/SPLIT_SCREEN.md, section 8, "What each view gives up": props' distances at 75 % with two views):
+ * with more than one view, every copy changes to its lighter levels at this share of its usual distance. Opt-in for
+ * now (`?splitreach=1`) while the owner looks at its pictures (docs/perf/2026-12-13-split-baseline.md, quick win 3).
+ */
+export const SPLIT_REACH = 0.75;
+
+/** Whether the split-screen reach is asked for (`?splitreach=1`). */
+export function splitReachOn(): boolean {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('splitreach') === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** The share of their distances props keep their detail to now: 1, or SPLIT_REACH while split (setPropLodReach). */
+let reach = 1;
+
+/** Set by GameView as the screen is split or joined (1: as ever). */
+export function setPropLodReach(r: number): void {
+  reach = r > 0 ? r : 1;
+}
+
+/** A copy's distance as the level choice reads it: farther by 1 / reach while the screen is split. */
+export function reachDistance(d: number): number {
+  return reach === 1 ? d : d / reach;
+}
+
+/**
  * The distance (m) from which a copy of bounding radius `radius` (m, as placed) draws level `level`, given the
  * distance its model was written with (`authored`): see the file comment. Level 0 is always 0.
  */
@@ -103,7 +132,7 @@ export function lodWithHysteresis(src: Mesh): void {
     const c = bs.centerWorld;
     const p = camera.globalPosition;
     const d = Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z);
-    const level = pickPropLevel(d, edges, last.get(bs) ?? -1);
+    const level = pickPropLevel(reachDistance(d), edges, last.get(bs) ?? -1);
     last.set(bs, level);
     if (level === 0) return src;
     const mesh = asc[level - 1]!.mesh;
