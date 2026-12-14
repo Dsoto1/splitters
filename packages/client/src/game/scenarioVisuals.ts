@@ -72,6 +72,7 @@ import {
   type FigurePose,
   TARGET_PARTS,
   isPhysicalBarrel,
+  riverLines,
 } from '@tiletrigger/shared';
 import { BT_COLORS, createBombsiteModel, createFlagBase, createFlagModel, createHillModel, createSectorModel, createTargetModel } from './flagVisuals.ts';
 import { buildFence } from '../borderVisuals.ts';
@@ -243,7 +244,7 @@ export class ScenarioVisuals {
     if (map) this.glass.build(map, { windowsOnly: !!this.opts.editor, skip: this.carriedBlocks });
     if (map) {
       this.liquids.map = map;
-      this.liquids.fx.liquids = mapLiquids(map.entities);
+      this.liquids.fx.liquids = mapLiquids(map.entities, map.terrain, map.paths);
     }
     entities.forEach((e, i) => {
       if (!isScenarioEntity(e)) return;
@@ -1640,6 +1641,30 @@ export class ScenarioVisuals {
     const root = new TransformNode(name, this.scene);
     const [w, h, d] = e.size;
     const look = e.tint ? { ...LIQUID_LOOKS[e.liquid], color: e.tint } : LIQUID_LOOKS[e.liquid];
+    if (e.lake) {
+      // A lake (map/lakes.ts): one surface over the cells its flood reaches, at its level; no volume (the ground holds it).
+      const l = this.liquids.lake(e);
+      // MapMaker: a float at its point, so a lake (a dry one too) can be seen and picked there.
+      if (this.opts.editor) {
+        const float = CreateCylinder(`${name}_point`, { diameter: 0.9, height: 0.5, tessellation: 12 }, this.scene);
+        float.parent = root;
+        float.position.y = h;
+        float.material = this.mat(`lakePoint${e.liquid}`, look.color, { emissive: 0.5 });
+      }
+      if (!l) return { root };
+      const [bx, by, bz] = l.box.position;
+      let mesh: Mesh;
+      if (this.liquids.shaded(e.liquid)) mesh = this.liquids.surface(name, l.box, look.color, l).mesh;
+      else {
+        mesh = new Mesh(`${name}_surface`, this.scene);
+        this.liquids.lakeGeometry(l).applyToMesh(mesh);
+        mesh.material = this.liquidMat(e.liquid, l.box.size[0], l.box.size[2], e.tint);
+      }
+      mesh.parent = root;
+      // (The root sits at the lake's point; the surface is laid out round its box's own centre.)
+      mesh.position.set(bx - e.position[0], by - e.position[1], bz - e.position[2]);
+      return { root };
+    }
     if (this.liquids.shaded(e.liquid)) {
       // Medium and high graphics: the liquid shader (waves, reflection, depth colour, foam; lava and acid flow).
       const { mesh } = this.liquids.surface(name, e, look.color);
@@ -1663,6 +1688,21 @@ export class ScenarioVisuals {
     body.position.y = h / 2 - 0.03;
     body.material = this.mat(`liquidBody${e.liquid}`, look.color, { emissive: look.glow * 0.6, alpha: look.depthAlpha });
     return { root };
+  }
+
+  private riverMeshes: Mesh[] = [];
+
+  /**
+   * The map's rivers (map/rivers.ts) drawn again: each a ribbon of water along its path. `ground` is the ground the
+   * rivers' lines are read from: the map's own terrain (as played in the game, as made in MapMaker, where the paths
+   * still lay).
+   */
+  rivers(doc: MapDocument, ground: MapDocument['terrain'], name = 'river'): void {
+    for (const m of this.riverMeshes) m.dispose();
+    this.riverMeshes = riverLines(ground, doc.paths).map((r) => {
+      const look = LIQUID_LOOKS[r.liquid];
+      return this.liquids.river(`${name}_${r.path.id}`, r, look.color, this.liquids.shaded(r.liquid) ? undefined : this.liquidMat(r.liquid, r.path.width + 1.6, 6));
+    });
   }
 
   /** A liquid's surface; `tint` overrides its colour (green acid, murky sewer water). */
