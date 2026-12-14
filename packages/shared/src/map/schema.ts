@@ -1218,9 +1218,10 @@ export const MatchDefaults = z.object({
   skill: z.enum(MATCH_DEFAULT_SKILLS).optional(),
   /** Free-for-all and co-op: bots besides the player. */
   bots: z.number().int().min(0).max(127).optional(),
-  /** Team modes: players per team, 2-8 teams (bots fill every team; the player takes a place on one). */
-  teams: z.array(z.number().int().min(1).max(48)).min(2).max(8).optional(),
-  /** Team names and colours by team order ('' where a team keeps the map's own). */
+  /**
+   * Team names and colours by team order ('' where a team keeps the map's own). How many teams and players on each
+   * (bots fill them) is the map's `teamSetup` (Map settings → Teams), already what Custom match starts from.
+   */
   teamNames: z.array(z.string().max(24)).max(8).optional(),
   teamColors: z.array(z.union([z.literal(''), z.string().regex(/^#[0-9a-f]{6}$/)])).max(8).optional(),
   /** The owner's team identities by team order (content/teamIdentities.ts ids, '' for none): their emblem and tag. */
