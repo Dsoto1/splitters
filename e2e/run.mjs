@@ -11556,11 +11556,15 @@ async function canyonFlow(browser) {
   const p = await page.evaluate(() => window.__editor.view.project({ x: 9, y: 0, z: 0 }));
   await page.mouse.move(p.x, p.y);
   await page.mouse.down();
-  // Hold until the hill has grown (headless frame rates vary), at most 6 s.
-  await page.waitForFunction(() => Math.max(...window.__editor.view.scene.meshes.filter((m) => m.name.includes('_terrain_')).map((m) => m.getBoundingInfo().boundingBox.maximumWorld.y)) > 0.5, null, { timeout: T(6000) }).catch(() => {});
+  // Hold until the hill has grown (headless frame rates vary), at most 8 s: the stroke's own heights, not the drawn
+  // meshes' bounds (since the redraw by tiles those ended the hold at the first step now and then: 10 cm, a flake on
+  // check/terrain-1b and red on check/terrain-2). What is drawn is read beside it.
+  const hillHeld = await page.waitForFunction(() => { const s = window.__editor.terrain.stroke; return !!s && Math.max(...s.now.heights) > 50; }, null, { timeout: T(8000) }).then(() => true).catch(() => false);
+  const hillDrawn = await page.evaluate(() => Math.max(...window.__editor.view.scene.meshes.filter((m) => m.name.includes('_terrain_') && m.isEnabled()).map((m) => m.getBoundingInfo().boundingBox.maximumWorld.y)));
+  const hillStroke = await page.evaluate(() => { const e = window.__editor; return { stroke: !!e.terrain.stroke, hover: !!e.terrain.terrainHover, tool: e.tool?.kind }; });
   await page.mouse.up();
   const peak = await page.evaluate(() => Math.max(...window.__editor.doc.terrain.heights));
-  check(peak > 50, `raise brush builds a hill (${peak} cm)`);
+  check(peak > 50, `raise brush builds a hill (${peak} cm; ${JSON.stringify({ held: hillHeld, drawn: Math.round(hillDrawn * 100), ...hillStroke })})`);
   await page.keyboard.press('Control+z');
   const flat = await page.evaluate(() => Math.max(...window.__editor.doc.terrain.heights));
   check(flat === 0, 'undo takes the whole stroke back');
