@@ -381,7 +381,28 @@ a real machine with a St. Jasper's two-player recording, with and without `?perf
 
 **Pictures** (`tools/perf/bodycull-shots.mjs`: one bot held in a pose at spots worked out from seat 1's camera, each
 shot on the same held frame with the culling and with every body placed as before; the picture's third panel marks
-pixels that differ): see below.
+pixels that differ). Maple Court, seat 1 on the open lawn at (56, 48), two seats split top and bottom, 960 × 540:
+`docs/pictures/perf-bodycull-edges-close.jpg` (every case, a close-up round the body: with culling | without),
+`perf-bodycull-edge-1.jpg` (half off the left edge), `-3.jpg` (half off the top), `-8.jpg` (sliding across the left
+edge): each shot with | without | pixels changed.
+
+| Case | Where it landed on seat 1's view | Camera 1 | Camera 2 (looking away) | Same picture? |
+|---|---|---|---|---|
+| 1. standing, half off the left edge, 6 m | x −1 | drawn | left out | yes (body cut by the edge) |
+| 2. crouched, half off the right edge, 6 m | x +1 | drawn | left out | yes |
+| 3. standing, half off the top edge (looking down) | y +0.95 | drawn | left out | yes (legs in from the top) |
+| 4. standing, half off the bottom edge (looking up) | y −1.01 | drawn | left out | yes |
+| 5. sniper at 60 m, side on | x 0.27 | drawn | left out | yes (behind a house from here) |
+| 6. sniper just off the left edge, gun across the view | x −1.12 | drawn (its box reaches in) | left out | yes |
+| 7. prone across the right edge, 5 m | x +1 | drawn | left out | yes |
+| 8. sliding across the left edge, 5 m | x −1 | drawn | left out | yes |
+| 9. on a ladder, right side of the view | x 0.7 | drawn | drawn (in its view too) | yes |
+| 10. well outside the view | behind, to the left | left out | left out | yes |
+
+The only pixels that differ between the two shots are the seats' own hands and guns (their idle sway) and, once, a
+puff of smoke in seat 2's view; nothing on or round a body. In 5, 6, 7 and 9 the body is hidden behind a wall or just
+off the frame from that spot, so those show only that nothing changed; the edge cases 1–4 and 8 show the body cut by
+the edge, the same with and without.
 
 Tradeoff: none seen; the risk is a body clipped at a screen edge if a pose leaves its box, which the box's margins and
 the pictures cover. Rollback: `?perfoff=bodycull`, or revert the commit.
