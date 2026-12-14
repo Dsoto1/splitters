@@ -132,7 +132,7 @@ import {
 } from '@tiletrigger/shared';
 import { withStripArrows } from './stripArrows.ts';
 import { drawCategoryTabs, drawKindTabs, KIND_LABEL } from './mapCategoriesUi.ts';
-import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, syncCareer } from '../careerStats.ts';
+import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, startFresh, syncCareer } from '../careerStats.ts';
 import { lockBadge } from './lockBadge.ts';
 import { emblemSvg } from '../game/emblemSvg.ts';
 import { setMyOptic } from '../opticPrefs.ts';
@@ -4180,7 +4180,24 @@ export class FrontEnd {
     const vouched = signedIn ? vouchedLine(cachedProfile()?.vouched ?? emptyVouched()) : '';
     const vouchNote = vouched ? [el('small', { class: 'hint prof-vouched', id: 'profile-vouched', title: "Matches other players hosted, counted by their game rather than yours", textContent: vouched })] : [];
     const localNote = local ? [el('small', { class: 'hint', id: 'profile-career-local', textContent: 'Modes, weapons and history: from this browser until the game server keeps them.' })] : [];
-    return el('section', { class: 'prof-sec prof-career' }, kicker('Career'), tabs, ...Object.values(bodies), note, ...vouchNote, ...localNote);
+    // Start fresh (owner, 2026-12-13): the career and prize finds back to nothing, every unlock but the starter kit locked again.
+    const fresh = el('button', { type: 'button', class: 'prof-fresh', id: 'profile-start-fresh', textContent: 'Start fresh…', title: 'Reset your career and unlocks to a new player\'s' });
+    const freshNote = el('small', { class: 'hint', id: 'profile-start-fresh-note' });
+    fresh.addEventListener('click', () => {
+      const ok = confirm(
+        `Start fresh?\n\nYour career (${c.matches} matches, ${c.kills} kills, your level, challenges and milestones) and the prize bubbles you found go back to zero${signedIn ? ' on your account' : ' in this browser'}, and every character, weapon, map, mode and Style Pack you unlocked locks again, but for the starter kit. Your Story progress stays.\n\nThis can't be undone.`,
+      );
+      if (!ok) return;
+      fresh.disabled = true;
+      startFresh().then(
+        () => this.go('profile'),
+        (e: Error) => {
+          fresh.disabled = false;
+          freshNote.textContent = e.message;
+        },
+      );
+    });
+    return el('section', { class: 'prof-sec prof-career' }, kicker('Career'), tabs, ...Object.values(bodies), note, ...vouchNote, ...localNote, el('div', { class: 'prof-fresh-row' }, fresh, freshNote));
   }
   private careerTab: CareerTab = 'overview';
 

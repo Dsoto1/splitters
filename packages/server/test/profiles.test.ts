@@ -120,6 +120,17 @@ describe('profiles', () => {
     expect(() => store.importCareer('a', guest)).toThrow(/already/);
   });
 
+  it('starts an account fresh: its career back to empty, its name and campaign kept', () => {
+    const store = new ProfileStore(temp());
+    const guest = { ...emptyCareer(), matches: 3, wins: 1, kills: 20, deaths: 10, shots: 500, hits: 120, seconds: 1500, weaponKills: { 'core.rifle': 15 } };
+    store.importCareer('a', guest);
+    expect(store.get('a').career.matches).toBe(3);
+    expect(store.resetCareer('a')).toMatchObject({ matches: 0, kills: 0 });
+    expect(store.get('a').career).toMatchObject({ matches: 0, wins: 0, kills: 0 });
+    // A fresh account may take a guest's career again only by playing: it has none, so the one-time move is open.
+    expect(store.importCareer('a', guest)).toMatchObject({ matches: 3 });
+  });
+
   it('keeps an emblem and an earned title, and shows a public card by username', () => {
     const dir = temp();
     const store = new ProfileStore(dir);

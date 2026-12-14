@@ -27,6 +27,7 @@ import { RankBook } from './rankBook.ts';
 import { ranksOn } from './ranksSetting.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
+import { awardTag, awardWho } from './awardWho.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** The root the next `new Hud()` looks its elements up in (Hud.within sets it for one construction). */
@@ -1582,6 +1583,8 @@ export class Hud {
   onPlayerCard: ((slot: number, row: HTMLElement) => void) | null = null;
   /** Whether a person is muted in chat on this device (the session's mute list), for the scoreboards' mark. */
   isMuted: ((name: string) => boolean) | null = null;
+  /** This screen's players (split screen: every seat's slot, first player first), for the boards' "You" highlight; unset: the board's local slot. */
+  localSlots: (() => readonly number[]) | null = null;
   /** The roster entry of a slot (the player card reads who they are). */
   rosterOf(slot: number): RosterEntry | undefined {
     return this.roster.get(slot);
@@ -1607,8 +1610,12 @@ export class Hud {
     const inParty = myParty ? [...this.roster.values()].filter((p) => !p.bot && p.py === myParty).length > 1 : false;
     // Fireteams: the teams' rows grouped by squad, with a points column.
     const squads = this.teams && this.squadsRaw ? readSquads(this.squadsRaw) : null;
+    // You (each split-screen seat) and the other people, highlighted as on the awards (game/awardWho.ts).
+    const locals = this.localSlots?.() ?? [localSlot];
     const row = (s: ScoreEntry): BoardRow => {
       const p = this.roster.get(s.s);
+      const who = awardWho(s.s, locals.length ? locals : [localSlot], (slot) => this.roster.get(slot));
+      const tag = awardTag(who, s.s, locals);
       const cls = this.classes.get(s.s);
       const ping = this.pings.get(s.s);
       return {
@@ -1632,6 +1639,7 @@ export class Hud {
         leader: this.leaders.has(s.s),
         dead: this.alive.get(s.s) === false,
         me: s.s === localSlot,
+        ...(who !== 'bot' ? { hl: who, ...(tag ? { tag } : {}) } : {}),
       };
     };
     const sorted = [...scores].sort((a, b) => b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);

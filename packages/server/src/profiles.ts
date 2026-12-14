@@ -233,6 +233,20 @@ export class ProfileStore {
     return next;
   }
 
+  /**
+   * Start fresh (the owner, 2026-12-13): this account's career back to empty, so its levels, challenges, milestones
+   * and the unlocks worked out from them start over; a title it had earned is taken off (it is no longer earned).
+   * Campaign progress, the name and the settings stay.
+   */
+  resetCareer(sub: string): Career {
+    const cur = this.bySub.get(sub) ?? { username: null, region: null, at: 0 };
+    const career = emptyCareer();
+    const title = cur.title && hasTitle(career, cur.title) ? cur.title : undefined;
+    this.bySub.set(sub, { ...cur, career, title, at: Date.now() });
+    this.save(true);
+    return career;
+  }
+
   /** Write anything waiting now (a match's write waits a moment; a shutdown or a test calls this). */
   flush(): void {
     if (!this.saveTimer) return;
@@ -270,6 +284,7 @@ export class ProfileStore {
  *   PUT  /api/v1/profile                 also { favClass } (a class id, or null)
  *   POST /api/v1/profile/match           a match summary (shared/net/career.ts) → { career }, or { error }
  *   POST /api/v1/profile/career          a guest's career, moved once onto an account with none → { career }, or { error }
+ *   POST /api/v1/profile/career/reset    start fresh: this account's career back to empty → { career }
  *   PUT  /api/v1/profile                 also { emblem } ("<id>.<colour>", or null) and { title } (an earned title id, or null)
  *   GET  /api/v1/profile/card?u=<name>   anyone: that player's public card (PublicCard), or 404
  *   PUT  /api/v1/profile                 also { campaign } (campaign progress: merged with the hub's by union)
@@ -283,7 +298,7 @@ export function profileHandler(store: ProfileStore, o: { verify: ((token: string
   return async (req: IncomingMessage, res: ServerResponse, next: () => void): Promise<void> => {
     const url = new URL(req.url ?? '/', 'http://hub');
     const path = url.pathname.replace(/\/+$/, '');
-    const routes = ['/api/v1/profile', '/api/v1/profile/check', '/api/v1/profile/match', '/api/v1/profile/career', '/api/v1/profile/card', '/api/v1/profile/vouch'];
+    const routes = ['/api/v1/profile', '/api/v1/profile/check', '/api/v1/profile/match', '/api/v1/profile/career', '/api/v1/profile/career/reset', '/api/v1/profile/card', '/api/v1/profile/vouch'];
     if (!routes.includes(path)) return next();
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, POST, OPTIONS');
@@ -318,7 +333,7 @@ export function profileHandler(store: ProfileStore, o: { verify: ((token: string
       return send(200, problem ? { ok: false, problem } : { ok: true });
     }
     if (path === '/api/v1/profile/check') return send(405, { error: 'method not allowed' });
-    const posting = path === '/api/v1/profile/match' || path === '/api/v1/profile/career' || path === '/api/v1/profile/vouch';
+    const posting = path === '/api/v1/profile/match' || path === '/api/v1/profile/career' || path === '/api/v1/profile/career/reset' || path === '/api/v1/profile/vouch';
     if (path === '/api/v1/profile' && req.method === 'GET') return send(200, store.get(user.sub));
     if (req.method !== (posting ? 'POST' : 'PUT')) return send(405, { error: 'method not allowed' });
     const chunks: Buffer[] = [];
@@ -340,6 +355,7 @@ export function profileHandler(store: ProfileStore, o: { verify: ((token: string
     try {
       if (path === '/api/v1/profile/match') return matches.allow(user.sub) ? send(200, { career: store.addMatch(user.sub, body) }) : send(429, { error: 'slow down' });
       if (path === '/api/v1/profile/career') return send(200, { career: store.importCareer(user.sub, body) });
+      if (path === '/api/v1/profile/career/reset') return writes.allow(user.sub) ? send(200, { career: store.resetCareer(user.sub) }) : send(429, { error: 'slow down' });
       if (path === '/api/v1/profile/vouch') return matches.allow(`v:${user.sub}`) ? send(200, store.vouch(user.sub, body)) : send(429, { error: 'slow down' });
       return send(200, store.update(user.sub, body as Record<string, unknown>));
     } catch (e) {
