@@ -159,6 +159,7 @@ A held Raise stepped 41 times in MapMaker on the built game, in the cloud contai
 **Built, a first version (`wip/terrain-6`, 2026-12-13, on `wip/terrain-5`; no format number).**
 - **Environment and Paths are one workspace, Ground**: the top bar has Build, Props, Gameplay, Logic, Ground. Its tabs: Terrain (it opens here), Nature, Roads (roads, streets, trails and rivers; the track and the AI and drop routes too, for now), Sky, Paint. Its tool bar has Ground paint, Terrain, Plants and Paths side by side. G still takes up the Paths tool from anywhere and opens the Roads tab; with nothing selected on that tab the inspector lists the map's paths.
 - Only the mode table and names changed (`editor/editorModes.ts`, `index.html`, `toolBarTools.ts`); no pane's contents moved, and the workspace keeps its id `environment` in the page, so lane A's Dress and Gameplay moves fit beside it.
+- **Ground's tool bar keeps its 11 tools** (owner, 2026-12-14).
 - **Not built (the rest of this slice):** Terrain split into Shape and Cover (ground paint, its rules, plants and water in one tab); structure Paint to Dress and the AI and drop routes to Gameplay (lane A's moves); time of day only in the Map card; the terrain's point spacing tucked away.
 
 ### After these
