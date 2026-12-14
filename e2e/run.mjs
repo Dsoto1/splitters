@@ -22550,7 +22550,13 @@ async function splitscreen8Flow(browser) {
   }, null, { timeout: T(10000) }).then(() => true, () => false);
   const capFirst = await page.evaluate(() => window.__cs.captions().lines);
   // (What the second player's captions hold and draw, to read a failure by.)
-  const capSecond = capShown ? null : await page.evaluate(() => { const d = window.__couch.seats[0].captions.debug(); return { mode: d.mode, shown: d.shown, lines: d.lines, renders: d.stats.renders, el: [...document.querySelectorAll('#hud')].length }; });
+  const capSecond = capShown ? null : await page.evaluate(async () => {
+    const o = window.__couch.seats[0];
+    const d = o.captions.debug();
+    const f0 = { ...o.frames };
+    await new Promise((r) => setTimeout(r, 1000));
+    return { mode: d.mode, shown: d.shown, lines: d.lines, renders: d.stats.renders, el: [...document.querySelectorAll('#hud')].length, frames: [f0, { ...o.frames }], local: !!o.seat.local, slot: o.slot, drawnAt: o.captions.drawnAt, now: performance.now(), drawnVersion: o.captions.drawnVersion, version: o.captions.stack.version, same: o === window.__couch.seats[0], seats: window.__couch.seats.length };
+  });
   check(capShown && capFirst.length === 0, `the second player's Sound captions are their own: steps to their right read "Footsteps, right" in their view, and nothing in the first player's, who is out of reach (${JSON.stringify({ caps, capShown, capFirst, capSecond, frameErrs })})`);
   // Their own gun: the first player reads it, they don't.
   await page.evaluate(() => { window.__cs.captionsHud.stack.clear(); window.__couch.seats[0].captions.stack.clear(); window.__autoInput1 = { buttons: 2 }; });
@@ -22567,7 +22573,7 @@ async function splitscreen8Flow(browser) {
     return two.length;
   }, [second, foes]);
   const announced = await page.waitForFunction(() => window.__couch.seats[0].sounds.announcer.said.includes('double_kill'), null, { timeout: T(20000) }).then(() => true, () => false);
-  const lines = await page.evaluate(() => ({ first: [...window.__cs.sfx.announcer.said], second: [...window.__couch.seats[0].sounds.announcer.said], shared: window.__cs.sfx.announcer.voice === window.__couch.seats[0].sounds.announcer.voice }));
+  const lines = await page.evaluate(() => ({ first: [...window.__cs.sfx.announcer.said], second: [...window.__couch.seats[0].sounds.announcer.said], shared: window.__cs.sfx.announcer.voice === window.__couch.seats[0].sounds.announcer.voice, frames: { ...window.__couch.seats[0].frames } }));
   check(killed === 2 && announced && !lines.first.includes('double_kill') && lines.shared && errs.length === 0, `the second player's two quick kills are their own double kill, called through the one voice the screen shares, and not the first player's (${JSON.stringify({ killed, lines, errs, frameErrs })})`);
   if (pics) {
     const fs = await import('node:fs');

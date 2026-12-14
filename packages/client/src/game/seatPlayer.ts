@@ -692,8 +692,12 @@ export class SeatPlayer {
     return pose;
   }
 
+  /** Frames this seat has played, and how many reached its HUD (browser tests read them). */
+  readonly frames = { all: 0, hud: 0 };
+
   /** This seat's part of a frame: its controller, its prediction, its camera and gun, its HUD. */
   frame(dt: number, now: number, viewTick: number): void {
+    this.frames.all++;
     const { host } = this;
     const { view } = host;
     const input = this.seat.input;
@@ -955,6 +959,7 @@ export class SeatPlayer {
       hud.setVehicle(manned?.alive ? { name: manned.def.displayName, pct: manned.health, burning: manned.def.kind === 'vehicle' && mountDamageState(manned.health / 100, manned.burning) === 'burning' } : null);
       hud.setVehicleBars(vehicleBars(mounts.values(), manned, view.cameraPosition(), (p) => view.project(p)));
     }
+    this.frames.hud++;
     this.captions.update(now);
     view.useSeat(0);
   }
