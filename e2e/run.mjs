@@ -22542,6 +22542,13 @@ async function splitscreen8Flow(browser) {
     const e = o.ear();
     // Steps 6 m to their right (they face +z: right is +x), from an enemy.
     a.play('footstep', { at: { x: e.pos.x + 6, y: e.pos.y - 1.5, z: e.pos.z }, by: foe });
+    // (A trace of the next frames, to read a failure by: the clock, this seat's HUD frames, its last draw, the stack.)
+    const trace = (window.__capTrace = [{ pushed: performance.now(), lines: o.captions.stack.lines.map((l) => Math.round(l.last)), ver: o.captions.stack.version }]);
+    const tick = () => {
+      trace.push({ t: Math.round(performance.now()), hud: o.frames.hud, drawnAt: Math.round(o.captions.drawnAt), ver: o.captions.stack.version, lines: o.captions.stack.lines.map((l) => Math.round(l.last)) });
+      if (trace.length < 30) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
     return { second: o.captions.stack.lines.map((l) => l.rule), first: firstCaps.stack.lines.length };
   }, [second, foes[0] ?? 1]);
   const capShown = await page.waitForFunction(() => {
@@ -22555,7 +22562,7 @@ async function splitscreen8Flow(browser) {
     const d = o.captions.debug();
     const f0 = { ...o.frames };
     await new Promise((r) => setTimeout(r, 1000));
-    return { mode: d.mode, shown: d.shown, lines: d.lines, renders: d.stats.renders, el: [...document.querySelectorAll('#hud')].length, frames: [f0, { ...o.frames }], local: !!o.seat.local, slot: o.slot, drawnAt: o.captions.drawnAt, now: performance.now(), drawnVersion: o.captions.drawnVersion, version: o.captions.stack.version, same: o === window.__couch.seats[0], seats: window.__couch.seats.length };
+    return { mode: d.mode, shown: d.shown, lines: d.lines, renders: d.stats.renders, el: [...document.querySelectorAll('#hud')].length, frames: [f0, { ...o.frames }], local: !!o.seat.local, slot: o.slot, drawnAt: o.captions.drawnAt, now: performance.now(), drawnVersion: o.captions.drawnVersion, version: o.captions.stack.version, same: o === window.__couch.seats[0], seats: window.__couch.seats.length, trace: window.__capTrace };
   });
   check(capShown && capFirst.length === 0, `the second player's Sound captions are their own: steps to their right read "Footsteps, right" in their view, and nothing in the first player's, who is out of reach (${JSON.stringify({ caps, capShown, capFirst, capSecond, frameErrs })})`);
   // Their own gun: the first player reads it, they don't.

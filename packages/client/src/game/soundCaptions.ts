@@ -159,6 +159,8 @@ export class CaptionStack {
   private readonly spare: CaptionLine[] = [];
   /** Bumped when the lines change (the screen redraws only then). */
   version = 0;
+  /** The clock when the lines were last aged (a frame, or a sound heard): null, never. */
+  private agedAt: number | null = null;
 
   constructor(private readonly rules: readonly CaptionRule[] = CAPTION_RULES) {}
 
@@ -169,6 +171,8 @@ export class CaptionStack {
     const text = friend && r.friend !== undefined ? r.friend : r.text;
     if (text === null) return false;
     const key = ((rule * 2 + (friend ? 1 : 0)) * 8 + dir) * 2 + (far ? 1 : 0);
+    // A sound heard deep in a long frame: that frame holds the lines as the frame itself would.
+    this.age(now);
     const lines = this.lines;
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i]!;
@@ -225,6 +229,16 @@ export class CaptionStack {
     for (const l of this.lines) l.last = Math.min(now, l.last + ms);
   }
 
+  /**
+   * The clock moves on (each frame, and each sound heard): of a gap longer than MAX_FRAME_MS since the last time, only
+   * MAX_FRAME_MS counts against the lines, so a slow machine's long frame doesn't fade a line before it is drawn.
+   */
+  age(now: number): void {
+    const lost = this.agedAt === null ? 0 : now - this.agedAt - MAX_FRAME_MS;
+    if (lost > 0) this.hold(lost, now);
+    if (this.agedAt === null || now > this.agedAt) this.agedAt = now;
+  }
+
   private release(i: number): void {
     this.spare.push(this.lines.splice(i, 1)[0]!);
     this.version++;
@@ -260,8 +274,6 @@ export class SoundCaptions {
   private rows: HTMLElement[] = [];
   private drawnVersion = -1;
   private drawnAt = -Infinity;
-  /** The clock at the last update (null: none yet). */
-  private lastFrame: number | null = null;
   private readonly onMode = () => this.setMode(captionMode());
   /** Counts for the tests and the perf report: sounds heard, captions kept. */
   readonly stats = { heard: 0, kept: 0, renders: 0 };
@@ -341,9 +353,7 @@ export class SoundCaptions {
   update(now: number): void {
     if (this.mode === 'off') return;
     // A long frame holds the lines: only MAX_FRAME_MS of it counts against them.
-    const lost = this.lastFrame === null ? 0 : now - this.lastFrame - MAX_FRAME_MS;
-    if (lost > 0) this.stack.hold(lost, now);
-    this.lastFrame = now;
+    this.stack.age(now);
     if (now - this.drawnAt < RENDER_MS) return;
     const calm = reduceFlashing();
     const fade = calm ? CALM_FADE_MS : FADE_MS;

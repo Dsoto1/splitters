@@ -148,6 +148,19 @@ describe('SoundCaptions', () => {
     expect(texts()).toEqual([]);
   });
 
+  it('on a slow machine, another sound heard inside a long frame does not drop a caption not yet drawn', () => {
+    const audio = fakeAudio();
+    const { c, at, texts } = captions(audio);
+    c.update(1000);
+    at(1100);
+    c.hear('footstep', { x: 6, y: 0, z: 0 }, 6, 30, 3);
+    // Deep in the next (long) frame, before its HUD: gunfire.
+    at(3900);
+    c.hear('fire.rifle', { x: -20, y: 1, z: 0 }, 20, 250, 3);
+    c.update(4000);
+    expect(texts()).toEqual(['Footsteps, right', 'Gunfire, left']);
+  });
+
   it('captions what others do, not your own sounds, nor a teammate\'s steps', () => {
     const audio = fakeAudio();
     const { c, texts } = captions(audio, [5]);
