@@ -4,6 +4,7 @@ import { myStoryProgress } from './campaign/storyProgress.ts';
 import { currentAccount } from './account.ts';
 import { myOptics, onOpticsChange, replaceMyOptics } from './opticPrefs.ts';
 import { myKeys, onBindingsChange, replaceMyKeys } from './game/keyBindings.ts';
+import { syncGuests } from './couchGuests.ts';
 import { cachedProfile, call, loadProfile, saveProfile, setCachedCareer } from './profile.ts';
 
 /**
@@ -171,6 +172,7 @@ export async function syncCareer(): Promise<void> {
   await sendPending(who.sub);
   syncOptics();
   syncKeys();
+  syncGuests();
 }
 
 /**

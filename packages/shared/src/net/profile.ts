@@ -4,6 +4,7 @@ import { cleanEmblemCode } from '../content/emblems.ts';
 import { isTitleId } from '../content/titles.ts';
 import { claimsOfficial } from './lobby.ts';
 import type { CampaignProgress } from '../campaign/progress.ts';
+import { nameFiltered } from './chat.ts';
 
 /**
  * Player profiles (the hub's /api/v1/profile, packages/server/src/profiles.ts):
@@ -92,6 +93,44 @@ export interface Profile {
   prefs: Record<string, string>;
   /** Story campaign progress (campaign/progress.ts): the hub merges what a browser sends with what it has (union), so no device's wins are lost. An older hub sends none. */
   campaign: CampaignProgress;
+  /**
+   * Split screen's saved guests (client couchGuests.ts; docs/SPLIT_SCREEN.md section 3): the players who sat beside
+   * you, newest first, each with a name and a character, so every browser you sign in on has them. An older hub sends
+   * none (undefined: keep this browser's).
+   */
+  guests?: ProfileGuest[];
+}
+
+/** A saved split-screen guest on the account. */
+export interface ProfileGuest {
+  id: string;
+  name: string;
+  look?: string;
+}
+
+/** Guests kept on an account (the client keeps as many). */
+export const PROFILE_GUESTS = 8;
+/** A guest name's longest. */
+export const GUEST_NAME_LEN = 16;
+
+/**
+ * An account's guests, checked: a list of at most PROFILE_GUESTS (a longer one is refused), each an id (`g` and up to 23 letters and digits), a name (no
+ * control characters, single spaces, at most GUEST_NAME_LEN, through the chat's name filter: one it masks is left out)
+ * and maybe a character id; repeats and malformed entries left out. Null when it isn't a list or is too long.
+ */
+export function guestsShape(raw: unknown): ProfileGuest[] | null {
+  if (!Array.isArray(raw) || raw.length > PROFILE_GUESTS) return null;
+  const out: ProfileGuest[] = [];
+  for (const g of raw) {
+    if (!g || typeof g !== 'object' || Array.isArray(g)) continue;
+    const { id, name, look } = g as Record<string, unknown>;
+    if (typeof id !== 'string' || !/^g[a-z0-9]{1,23}$/.test(id) || out.some((o) => o.id === id) || typeof name !== 'string') continue;
+    // eslint-disable-next-line no-control-regex
+    const clean = name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
+    if (!clean || clean.length > GUEST_NAME_LEN || nameFiltered(clean)) continue;
+    out.push({ id, name: clean, ...(typeof look === 'string' && /^[a-z0-9][a-z0-9_.-]{0,47}$/.test(look) ? { look } : {}) });
+  }
+  return out;
 }
 
 /** A profile's key bindings, checked: at most 128 actions, each "key,alt" of short letter-and-digit codes; null when it isn't a map. */

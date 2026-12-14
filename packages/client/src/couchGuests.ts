@@ -1,14 +1,16 @@
 /**
  * Split screen's saved guests (docs/SPLIT_SCREEN.md section 3, "The couch screen"; owner, 2026-12-13: "save guests
  * preferences with the main user", "edit the names for splitscreen guests"): the players who have sat next to seat 1
- * before, each with a name and a character, newest first. Kept with seat 1: in this browser, under the signed-in
- * account (or the browser's own list when nobody is signed in). On the account itself once the hub keeps them (its
- * `prefs` take short plain values only).
+ * before, each with a name and a character, newest first. Kept with seat 1: signed in, on their account (the hub's
+ * profile `guests`, shared net/profile.ts guestsShape), so every browser they sign in on has them, and in this browser
+ * under the account; signed out, in this browser's own list. An older hub keeps them in the browser only.
  *
  * The on-screen keyboard a guest types their name on with their controller is here too (`typeKey`), pure and unit
  * tested (test/couchGuests.test.ts).
  */
 import { PAD } from './inputMode.ts';
+import { currentAccount } from './account.ts';
+import { cachedProfile, saveProfile } from './profile.ts';
 
 export interface GuestRecord {
   id: string;
@@ -55,11 +57,33 @@ export function loadGuests(account: string | null): GuestRecord[] {
 }
 
 export function saveGuests(account: string | null, list: readonly GuestRecord[]): void {
+  keep(account, list);
+  // Signed in as that account: on the account too.
+  if (account && currentAccount()?.sub === account) void saveProfile({ guests: list.slice(0, GUESTS_KEPT).map((g) => ({ ...g })) }).catch(() => undefined);
+}
+
+function keep(account: string | null, list: readonly GuestRecord[]): void {
   try {
     localStorage.setItem(guestsKey(account), JSON.stringify(list.slice(0, GUESTS_KEPT)));
   } catch {
     // (Storage off: they're kept for this visit only.)
   }
+}
+
+/**
+ * As you sign in (careerStats.ts, with optic picks and keys): the account's guests are yours in this browser; an
+ * account with none takes this browser's (the account's own list, else the signed-out one). An older hub: nothing.
+ */
+export function syncGuests(): void {
+  const who = currentAccount();
+  const p = who ? cachedProfile() : null;
+  if (!who || !p?.guests) return;
+  if (p.guests.length) return keep(who.sub, p.guests);
+  const mine = loadGuests(who.sub);
+  const here = mine.length ? mine : loadGuests(null);
+  if (!here.length) return;
+  keep(who.sub, here);
+  void saveProfile({ guests: here.map((g) => ({ ...g })) }).catch(() => undefined);
 }
 
 /** Why a typed name can't be a guest's, or null: it can. `filtered`: the chat's name filter (net/chat.ts nameFiltered). */

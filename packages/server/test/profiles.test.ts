@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -6,6 +6,7 @@ import { emptyCareer, regionForTimeZone, usernameProblem, type MatchSummary } fr
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { ProfileStore, profileHandler } from '../src/profiles.ts';
+import { CHAT_WORDS_ROT13, rot13 } from '../../shared/src/net/chatWords.ts';
 import { TicketSigner, verifyTicket } from '../src/tickets.ts';
 
 const cleanup: (() => void)[] = [];
@@ -34,7 +35,7 @@ describe('profiles', () => {
   it('gives each account a unique username (whatever the case) and a region, kept across restarts', () => {
     const dir = temp();
     const store = new ProfileStore(dir);
-    expect(store.get('a')).toEqual({ username: null, region: null, favClass: null, career: emptyCareer(), emblem: null, title: null, vouched: { matches: 0, wins: 0, kills: 0, deaths: 0, seconds: 0 }, optics: {}, keys: {}, prefs: {}, campaign: { maps: [], sectors: [], convergences: [], characters: [] } });
+    expect(store.get('a')).toEqual({ username: null, region: null, favClass: null, career: emptyCareer(), emblem: null, title: null, vouched: { matches: 0, wins: 0, kills: 0, deaths: 0, seconds: 0 }, optics: {}, keys: {}, prefs: {}, campaign: { maps: [], sectors: [], convergences: [], characters: [] }, guests: [] });
     expect(store.update('a', { username: 'Toshi_92', region: 'na-east' })).toMatchObject({ username: 'Toshi_92', region: 'na-east' });
     // Taken, whatever the case; but the owner may change its own case.
     expect(store.problem('b', 'toshi_92')).toBe('that name is taken');
@@ -269,5 +270,34 @@ describe('profiles', () => {
     store.update('a', { username: 'Toshi_92', keys: { leanLeft: 'KeyP,' } });
     expect(store.get('a').keys).toEqual({ leanLeft: 'KeyP,' });
     expect(store.card('toshi_92')).not.toHaveProperty('keys');
+  });
+
+  it('an account saved before guests were kept still loads, with none', () => {
+    const dir = temp();
+    writeFileSync(join(dir, 'profiles.json'), JSON.stringify({ old: { username: 'Old_1', region: null, at: 1, keys: { fire: 'Mouse0,' } } }));
+    const p = new ProfileStore(dir).get('old');
+    expect(p.username).toBe('Old_1');
+    expect(p.keys).toEqual({ fire: 'Mouse0,' });
+    expect(p.guests).toEqual([]);
+  });
+
+  it("keeps split screen's saved guests with the account: checked, at most eight, a masked name left out", () => {
+    const dir = temp();
+    const store = new ProfileStore(dir);
+    expect(store.get('a').guests).toEqual([]);
+    const bad = rot13(CHAT_WORDS_ROT13.find(([, k]) => k === 'word')![0]);
+    const list = [{ id: 'gkim1', name: '  Kim  ', look: 'meshy_abe' }, { id: 'gjo', name: 'Jo', look: '<img>' }, { id: 'gx', name: bad }, { id: 'BAD', name: 'Caps id' }, { id: 'gkim1', name: 'Again' }, { id: 'glong', name: 'x'.repeat(17) }];
+    expect(store.update('a', { guests: list }).guests).toEqual([{ id: 'gkim1', name: 'Kim', look: 'meshy_abe' }, { id: 'gjo', name: 'Jo' }]);
+    const many = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `g${i}`, name: `G${i}` }));
+    expect(store.update('a', { guests: many(8) }).guests).toHaveLength(8);
+    // Nine are refused (and the eight kept), as is anything that isn't a list.
+    expect(() => store.update('a', { guests: many(9) })).toThrow(/bad guests/);
+    expect(store.get('a').guests).toHaveLength(8);
+    expect(() => store.update('a', { guests: { id: 'g1' } })).toThrow(/bad guests/);
+    // Kept across restarts; not on the public card.
+    store.update('a', { username: 'Toshi_92', guests: [{ id: 'gsam', name: 'Sam' }] });
+    store.flush();
+    expect(new ProfileStore(dir).get('a').guests).toEqual([{ id: 'gsam', name: 'Sam' }]);
+    expect(store.card('toshi_92')).not.toHaveProperty('guests');
   });
 });
