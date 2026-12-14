@@ -1350,7 +1350,7 @@ function wellRails(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string
 }
 
 /** (v72) A deck's slab thickness, its legs' width, and a flight's riser (m). */
-export const DECK = { slab: 0.25, leg: 0.2, rise: 0.25, tread: 0.5, railFrom: 1 } as const;
+export const DECK = { slab: 0.25, leg: 0.2, rise: 0.25, tread: 0.5, railFrom: 1, rail: 1.1 } as const;
 /** (v72) The most a flight of steps climbs in its bay (m): 8 risers of 0.25 m on 0.5 m treads fill the bay. */
 export const STEPS_MAX_RISE = 2;
 
@@ -1415,7 +1415,7 @@ function deckParts(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string
         // (The deck's side of the line: the edge's first bay is south or west of it.)
         const [first] = gridEdgeBays(e);
         const side1: 1 | -1 = bayKey(first[0], first[1]) === d.bay ? 1 : -1;
-        out.push({ rule: 'rail', site: `${st.z}:deckrail:${gridEdgeKey(e)}`, part: stairRail(e.o, line, a + 0.1, a + BAY - 0.1, side1, y0 + d.height, Math.max(1.1, STOREY - d.height - BUILD_SLAB)) });
+        out.push({ rule: 'rail', site: `${st.z}:deckrail:${gridEdgeKey(e)}`, part: stairRail(e.o, line, a + 0.1, a + BAY - 0.1, side1, y0 + d.height, DECK.rail) });
       }
     }
   }

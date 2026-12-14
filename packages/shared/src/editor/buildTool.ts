@@ -11,7 +11,7 @@
  */
 import { SIDE_DIRS, type LocalBox, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
-import { SET_PIECE_GRID, piecesFor, setPieceDoorId, type SetPieceLibrary } from '../map/setPieces.ts';
+import { SET_PIECE_GRID, piecesFor, setPieceDoorId, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { ADAPT_RULES, BlockEntity, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
@@ -2203,4 +2203,26 @@ export function doorCommand(doc: MapDocument, e: MapEdge, level: number, door: O
   const r = writeBuilding(doc, hit.b, building, library);
   if ('error' in r) return r;
   return { ...r, doorId: clean ? setPieceDoorId(r.placement, ref) : null };
+}
+
+const deckLevelsOf = new WeakMap<MapDocument, ReadonlyMap<string, number>>();
+/**
+ * (Decks) The expanded parts that are a building's deck, its legs, rails and steps, by part id, and the level each
+ * stands on (its storey): MapMaker's level view draws them with that storey, however high the deck (a slab 2 m up
+ * would go by its top to the level above and be cut away while it is being drawn).
+ */
+export function deckPartLevels(doc: MapDocument): ReadonlyMap<string, number> {
+  let out = deckLevelsOf.get(doc);
+  if (out) return out;
+  const m = new Map<string, number>();
+  for (const p of doc.setPieces ?? []) {
+    const b = doc.setPieceDefs?.find((d) => d.id === p.piece)?.building;
+    if (!b?.storeys.some((st) => st.decks?.length)) continue;
+    deriveBuilding(b).addresses.forEach((at, i) => {
+      const hit = /^(-?\d+):(?:deck|deckleg|deckrail|steps):/.exec(at[0] ?? '');
+      if (hit) m.set(setPiecePartId(p.id, i), p.z + Number(hit[1]));
+    });
+  }
+  deckLevelsOf.set(doc, (out = m));
+  return out;
 }

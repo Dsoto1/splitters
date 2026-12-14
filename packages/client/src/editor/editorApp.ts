@@ -21,6 +21,7 @@ import {
   EditHistory,
   emptySelection,
   expandSetPieces,
+  deckPartLevels,
   FLY_KEYS,
   FLY_PAUSE_KEYS,
   FREE_PLACE_KEYS,
@@ -760,6 +761,7 @@ export class EditorApp {
     const viewChanged = this.level !== this.renderedLevel || this.showAll !== this.renderedShowAll || this.outliner.flagsRev !== this.renderedFlags;
     if (docChanged || viewChanged) {
       // Set pieces drawn as their parts (the document keeps the placements); what the outliner hides left out.
+      this.view.deckLevels = deckPartLevels(this.doc);
       this.visibleBoxes = this.view.setMap(this.outliner.shown(this.viewDoc), this.level, this.showAll, this.mapBoxes());
       // Designing a floor (1d): the stairs arriving and leaving this level, the level below's walls traced on it.
       this.view.guides.update(this.doc, this.level, this.visibleBoxes, this.placeLib);
