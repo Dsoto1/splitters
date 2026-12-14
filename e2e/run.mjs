@@ -3014,8 +3014,11 @@ async function editorAssetsFitChecks(browser) {
     const bad = [];
     for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['environment', 'paint'], ['environment', 'paint:all'], ['environment', 'plants'], ['environment', 'terrain'], ['environment', 'sky']]) {
       await page.click(`#ed-modes [data-ws="${ws}"]`);
-      if (pane === 'paint:all') await page.click('#ed-mat-view [data-mv="all"]');
-      else await page.click(`#ed-pal-tabs [data-pane="${pane}"]`);
+      // (Ground opens on Terrain, terrain T6: the Paint tab first, then its All list.)
+      if (pane === 'paint:all') {
+        await page.click('#ed-pal-tabs [data-pane="paint"]');
+        await page.click('#ed-mat-view [data-mv="all"]');
+      } else await page.click(`#ed-pal-tabs [data-pane="${pane}"]`);
       await frames(page, 3);
       const r = await outside();
       seen.push(`${pane} ${r.n}`);
