@@ -399,7 +399,10 @@ export function containerMesh(seed, size, g, look, level) {
         }
       }
     }
-    if (!open) bx(face, y0 + 0.06, -0.008, face + du * 0.004, y1 - 0.06, 0.008, dark);
+    // (The seam bar 5 mm short of the header and sill at each end, so its ends and the leaves' seals' share no plane.)
+    zone = 'frame';
+    if (!open) bx(face, y0 + 0.065, -0.008, face + du * 0.004, y1 - 0.065, 0.008, dark);
+    zone = 'door';
     if (level === 0 && !open) {
       // Stencilled marks: the owner's code and number in blocks of strokes near the top of the right leaf, the data
       // plate low on the left.
