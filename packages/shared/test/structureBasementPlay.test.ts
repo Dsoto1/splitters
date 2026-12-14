@@ -65,7 +65,8 @@ describe('basements always sink', () => {
     for (const doc of [mapWith('none'), baked()]) {
       expect(doc.setPieces![0]!.ground).toBe('none');
       const cuts = mapGroundBores(played(doc)).cuts;
-      expect(cuts).toHaveLength(1);
+      // (The basement's cut first, then the ground storey's room: no ground crosses a room over the datum either.)
+      expect(cuts).toHaveLength(2);
       expect(cuts[0]!.min.map((v) => Math.round(v * 100) / 100)).toEqual([-4, -4.55, -4]);
       expect(cuts[0]!.max.map((v) => Math.round(v * 100) / 100)).toEqual([4, -0.01, 4]);
     }

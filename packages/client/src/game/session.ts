@@ -2962,7 +2962,8 @@ export class GameSession {
         this.welcomed = true;
         this.welcomeMap = msg.map;
         // The track's ambient NPC cars join the map's own mounts, as on the server.
-        const loaded = loadMap(withTrackVehicles(msg.map));
+        // (The map as played: its structures' ground cuts come with it.)
+        const loaded = loadMap(withTrackVehicles(msg.map), undefined, { played: true });
         if (!loaded.ok) {
           this.exit(`invalid map: ${loaded.issues[0]?.message}`);
           return;

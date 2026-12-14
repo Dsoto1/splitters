@@ -18,7 +18,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, groundRegion, inEditRegion, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, groundRegion, inEditRegion, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -1876,7 +1876,11 @@ export class EditorView {
     // with their open ends (amber, closed with a plain face until a portal or a Dead End goes there) and their joints
     // (green) marked; the other levels' stay on the ground over them.
     const below = level < 0 && lines.some((l) => Math.round(l.y / levelHeight) === level);
-    const key = lines.length ? `${lines.map((l) => `${l.a},${l.b},${l.y}`).join(';')}|${doc.terrain ? doc.terrain.heights.length : 0}|${this.drawnCuts}|${doc.terrain === this.drawnTerrain}|${below ? level : ''}` : '';
+    // (The ends that join a building or other blocks, marked as joints: they change with the blocks, not the passages.)
+    const cells = below ? buildOccupancy(doc).cells : null;
+    const ends = cells ? buriedOpenEnds(cells, cellSize, levelHeight).filter((e) => e.z === level) : [];
+    const joined = tunnelJoins(doc, ends);
+    const key = lines.length ? `${lines.map((l) => `${l.a},${l.b},${l.y}`).join(';')}|${doc.terrain ? doc.terrain.heights.length : 0}|${this.drawnCuts}|${doc.terrain === this.drawnTerrain}|${below ? `${level}:${[...joined].join(';')}` : ''}` : '';
     if (key === this.buriedKey && (!lines.length || doc.terrain === this.buriedOn)) return;
     this.buriedKey = key;
     this.buriedOn = doc.terrain;
@@ -1913,8 +1917,7 @@ export class EditorView {
         }
       }
     }
-    if (below) {
-      const { cells } = buildOccupancy(doc);
+    if (cells) {
       const half = cellSize / 2;
       const amber = new Color4(1, 0.72, 0.2, 1);
       const green = new Color4(0.45, 1, 0.55, 1);
@@ -1924,8 +1927,12 @@ export class EditorView {
         const cz = y * cellSize + sz * half;
         return [new Vector3(cx - sz * w, z * levelHeight + h, cz + sx * w), new Vector3(cx + sz * w, z * levelHeight + h, cz - sx * w)];
       };
-      for (const e of buriedOpenEnds(cells, cellSize, levelHeight)) {
-        if (e.z !== level) continue;
+      for (const e of ends) {
+        if (joined.has(tunnelEndKey(e))) {
+          dashes.push(across(e.x, e.y, e.z, e.side, 0.1, 1.2));
+          colors.push([green, green]);
+          continue;
+        }
         // A frame across the closed end and a cross in it.
         const [a0, b0] = across(e.x, e.y, e.z, e.side, 0.1, 1.8);
         const [a1, b1] = across(e.x, e.y, e.z, e.side, 3, 1.8);

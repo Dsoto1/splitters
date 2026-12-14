@@ -4986,6 +4986,67 @@ async function editorfreeFlow(browser) {
   after = await upper();
   check(JSON.stringify(after.edges) === JSON.stringify(before.edges) && (await parts(roomId)).walls === pBefore.walls, 'one undo step brings the wall back');
   await page.keyboard.press('Escape');
+  // ---- Ctrl+drag (⌘ on a Mac) with Select: a selection box from anywhere, over a floor too (owner, 2026-12-14: a
+  // second floor's middle took ten Option-clicks). A 4 × 4-bay room with a second floor over it; on Level 1 a box
+  // dragged from on top of the floor over the middle two by two bays picks those four floors (no move, no part pick),
+  // Delete takes them out in one undo step, and the edge's floors and the building stay.
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await look([32, 50, 31.99], [32, 0, 32]);
+  await tool('room');
+  await drag([26, 0, 26], [38, 0, 38], 'a 4 × 4-bay room');
+  const boxId = (await buildings()).at(-1).id;
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await drag([26, 4, 26], [38, 4, 38], 'a second floor over it');
+  const second = async () => (await buildings()).find((b) => b.id === boxId)?.storeys.find((s) => s.z === 1);
+  check((await second())?.bays === 16 && (await second())?.noFloor === 0, `a building with a full second floor (${JSON.stringify(await second())})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  await look([32, 34, 31.99], [32, 4, 32]);
+  const nBoxBuildings = (await buildings()).length;
+  // (Bay centres at 26, 30, 34 and 38 m: the box from 28.5 to 35.5 m holds the middle four.)
+  const b0 = await at(28.5, 4, 28.5);
+  const b1 = await at(35.5, 4, 35.5);
+  const boxOff = await pointAt([28.5, 4, 28.5], b0);
+  const startHit = await page.evaluate(() => window.__editor.hover.pick()?.id ?? null);
+  const r2 = await rev();
+  await page.keyboard.down('Control');
+  await page.mouse.down();
+  await page.mouse.move((b0.x + b1.x) / 2, (b0.y + b1.y) / 2, { steps: 4 });
+  await page.mouse.move(b1.x, b1.y, { steps: 4 });
+  await page.waitForFunction(() => !document.getElementById('ed-marquee').hidden, null, { timeout: T(5000) }).catch(() => {});
+  const drawn = await page.evaluate(() => ({ box: !document.getElementById('ed-marquee').hidden, drag: !!window.__editor.input.drag }));
+  if (shots) await page.screenshot({ path: `${shots}/editorfree-box-select-drawn.png` }).catch(() => {});
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+  await page.waitForFunction(() => window.__editor.boxParts.length > 0, null, { timeout: T(5000) }).catch(() => {});
+  const boxState = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      return { parts: ed.boxParts.map((p) => `${p.target.kind}:${p.target.bay?.join(',')}@${p.level}`), sel: ed.selPieces(), pick: !!ed.partPick, card: document.getElementById('ed-box-parts')?.textContent ?? '', ghost: !!ed.view.buildGhost?.isEnabled() };
+    });
+  let bx = await boxState();
+  check(startHit === boxId && drawn.box && !drawn.drag && (await rev()) === r2, `Ctrl+drag starting on the floor draws the box, moves nothing (${JSON.stringify({ startHit, drawn })}${boxOff})`);
+  check(bx.parts.length === 4 && bx.parts.every((p) => p.startsWith('floor:') && p.endsWith('@1')) && bx.sel.join() === boxId && !bx.pick && /^4 floors of .* · Level 1/.test(bx.card) && bx.ghost, `the box picks the middle four floors of Level 1, marked and named (${JSON.stringify(bx)})`);
+  await shot('box-select-picked');
+  r1 = await rev();
+  await page.keyboard.press('Delete');
+  check(await changed(r1), 'Delete with the box\'s floors edits the map');
+  await settle();
+  bx = await boxState();
+  const afterBox = await second();
+  const groundBox = (await buildings()).find((b) => b.id === boxId)?.storeys.find((s) => s.z === 0);
+  check(afterBox?.noFloor === 4 && afterBox.bays === 16 && groundBox?.noCeiling === 4 && (await buildings()).length === nBoxBuildings && bx.parts.length === 0 && bx.sel.length === 0, `Delete takes out the four middle floors and the ceiling under them (the slab opens), the edge's twelve and the building stay (${JSON.stringify({ afterBox, groundBox, bx })})`);
+  await shot('box-select-after');
+  if (shots) {
+    await look([32, 18, 12], [32, 2, 32]);
+    await shot('box-select-after-angle');
+  }
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await second())?.noFloor === 0 && !(await buildings()).find((b) => b.id === boxId)?.storeys.find((s) => s.z === 0)?.noCeiling, 'one undo step brings the four floors and the ceiling under them back');
+  await page.keyboard.press('Control+KeyY');
+  await settle();
+  check((await second())?.noFloor === 4, 'redo takes them out again');
+
   // (The view as before, for what follows.)
   await look([-26, 30, -36], [-26, 4, -22]);
   await page.evaluate(() => window.__editor.setLevel(0, true));

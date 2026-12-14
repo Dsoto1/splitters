@@ -228,7 +228,8 @@ describe('the ground step', () => {
       const map = played(doc);
       const cuts = mapGroundBores(map).cuts;
       const datum = structureDatum(p);
-      expect(cuts).toHaveLength(1);
+      // (The basement's cut first, then the ground storey's room: no ground crosses a room over the datum either.)
+      expect(cuts).toHaveLength(2);
       // The basement's two bays a side (x −4 … 4, z −4 … 4), from under its floor to just under the datum.
       expect(cuts[0]!.min.map((v) => Math.round(v * 100) / 100)).toEqual([-4, Math.round((datum - 4.55) * 100) / 100, -4]);
       expect(cuts[0]!.max.map((v) => Math.round(v * 100) / 100)).toEqual([4, Math.round((datum - 0.01) * 100) / 100, 4]);
@@ -239,7 +240,7 @@ describe('the ground step', () => {
     const { doc } = place(hillMap(), { ground: 'none' });
     const map = played(doc);
     const cuts = mapGroundBores(map).cuts;
-    expect(cuts).toHaveLength(1);
+    expect(cuts).toHaveLength(2);
     // A copy of the map sent to a worker (MapMaker's Test and navigation check, a browser host's match).
     expect(mapGroundBores(structuredClone(map)).cuts).toEqual(cuts);
     expect(mapGroundBores(JSON.parse(JSON.stringify(map)) as MapDocument).cuts).toEqual(cuts);
@@ -281,7 +282,7 @@ describe('the ground step', () => {
     expect(expandSetPieces(baked, lib).map.terrain).toBe(baked.terrain);
     // The basement still sinks: the same cut as under Fit (no ground sheet across the basement, none for physics).
     expect(mapGroundBores(played(baked)).cuts).toEqual(mapGroundBores(played(doc)).cuts);
-    expect(mapGroundBores(played(baked)).cuts).toHaveLength(1);
+    expect(mapGroundBores(played(baked)).cuts).toHaveLength(2);
     // And the ground choice back to Cut: one step.
     expect(applyCommand(baked, ok(groundCommand(baked, p.id, 'cut', lib))).setPieces![0]!.ground).toBe('cut');
   });

@@ -1,5 +1,5 @@
 {
-  "$comment": "Crates (tools/content/kit/crate.mjs). Each family fills its size exactly and collides as that box; its variants share the size, collision and surface and differ in structure (from their seed and settings) and look. Sizes are the Kenney props they replace, so aliases keep collision as it was.",
+  "$comment": "Crates (tools/content/kit/crate.mjs; the cargo crates, the stack, the army and ammunition crates: tools/content/kit/cargo.mjs). Each family fills its size exactly and collides as that box; its variants share the size, collision and surface and differ in structure (from their seed and settings) and look. Sizes are the Kenney props they replace, so aliases keep collision as it was.",
   "type": "crate",
   "props": [
     {
@@ -115,6 +115,125 @@
         { "index": 2, "name": "weathered", "seed": 9613, "set": { "plank": 0.1 }, "look": { "wood": "#8f8472", "batten": "#7a6e5c", "jitter": 0.14, "grime": 0.5 } },
         { "index": 3, "name": "export_blue", "seed": 9614, "set": { "brace": "x" }, "look": { "wood": "#4f6f8a", "paint": "#4f6f8a", "paintBatten": "#3f5a72", "jitter": 0.06, "grime": 0.35 } },
         { "index": 4, "name": "red_oxide", "seed": 9615, "set": { "brace": "diagonal" }, "look": { "wood": "#8a3b2c", "paint": "#8a3b2c", "paintBatten": "#6e2f24", "jitter": 0.07, "grime": 0.4 } }
+      ]
+    },
+    {
+      "id": "kit.crate.cargo",
+      "displayName": "Cargo Crate",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {"1": "First version (owner, 2026-12-13, \"start crates and barriers next\"): the in-house piece that plays the Meshy Wooden Crate (prop.cargo_wooden_crate) (docs/PROP_QUALITY.md, \"in-house rebuild\"): a 1.2 m plank crate, boards with seams inside a batten frame, an X brace on the sides, nail heads, steel corner plates, a stencil. Its size, collision and breakable data are the Meshy prop's."},
+      "size": [1.202, 1, 1.202],
+      "surface": "thin_wood",
+      "detail": "wood",
+      "breakable": {"health": 60, "debris": "#8a5a32"},
+      "generator": {"kind": "plankcrate", "batten": 0.1, "thick": 0.024, "plank": 0.13, "brace": "x", "corners": true, "stencils": [{"face": "front", "text": "FRAGILE", "h": 0.05, "at": "batten"}, {"face": "right", "text": "NO 27", "h": 0.05, "at": "batten"}]},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "brown", "seed": 14101, "look": {"wood": "#94643e", "batten": "#7a5032", "jitter": 0.08, "grime": 0.35, "wear": 0.55, "edge": 0.5, "stencil": "#24201b"}},
+        {"index": 1, "name": "pine", "seed": 14102, "look": {"wood": "#b58c5e", "batten": "#9e764a", "jitter": 0.08, "grime": 0.35, "wear": 0.45, "edge": 0.5, "stencil": "#24201b"}, "set": {"brace": "diagonal"}},
+        {"index": 2, "name": "weathered", "seed": 14103, "look": {"wood": "#8a8374", "batten": "#756e60", "jitter": 0.08, "grime": 0.5, "wear": 0.55, "edge": 0.7, "stencil": "#24201b"}},
+        {"index": 3, "name": "olive", "seed": 14104, "look": {"wood": "#a07a50", "paint": "#56603f", "paintBatten": "#4a5336", "jitter": 0.05, "grime": 0.35, "wear": 0.6, "edge": 0.6, "bare": "#a8875e", "stencil": "#e6dfc8"}},
+        {"index": 4, "name": "export_red", "seed": 14105, "look": {"wood": "#a07a50", "paint": "#7f3b2b", "paintBatten": "#6b3124", "jitter": 0.05, "grime": 0.35, "wear": 0.6, "edge": 0.6, "bare": "#a8875e", "stencil": "#e6dfc8"}, "set": {"brace": "diagonal"}}
+      ]
+    },
+    {
+      "id": "kit.crate.cargo_cube",
+      "displayName": "Cargo Crate (Cube)",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {"1": "First version (owner, 2026-12-13, \"start crates and barriers next\"): the in-house piece that plays the Meshy Wooden Crate (Cube) (prop.cargo_wooden_crate_cube) (docs/PROP_QUALITY.md, \"in-house rebuild\"): a 1.2 m cube of boards in a batten frame, an X brace, nail heads, steel corner plates, stencils. Its size, collision and breakable data are the Meshy prop's."},
+      "size": [1.213, 1.2, 1.213],
+      "surface": "thin_wood",
+      "detail": "wood",
+      "breakable": {"health": 60, "debris": "#8a5a32"},
+      "generator": {"kind": "plankcrate", "batten": 0.11, "thick": 0.024, "plank": 0.14, "brace": "x", "corners": true, "stencils": [{"face": "front", "text": "KEEP DRY", "h": 0.055, "at": "batten"}, {"face": "left", "text": "LOT 4-118", "h": 0.05, "at": "batten"}]},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "brown", "seed": 14201, "look": {"wood": "#9a6a43", "batten": "#7d5435", "jitter": 0.08, "grime": 0.35, "wear": 0.55, "edge": 0.5, "stencil": "#24201b"}},
+        {"index": 1, "name": "pine", "seed": 14202, "look": {"wood": "#b89062", "batten": "#9c7449", "jitter": 0.08, "grime": 0.35, "wear": 0.45, "edge": 0.5, "stencil": "#24201b"}},
+        {"index": 2, "name": "weathered", "seed": 14203, "look": {"wood": "#8d8677", "batten": "#787062", "jitter": 0.08, "grime": 0.5, "wear": 0.55, "edge": 0.7, "stencil": "#24201b"}, "set": {"brace": "diagonal"}},
+        {"index": 3, "name": "olive", "seed": 14204, "look": {"wood": "#a07a50", "paint": "#55603e", "paintBatten": "#485135", "jitter": 0.05, "grime": 0.35, "wear": 0.6, "edge": 0.6, "bare": "#a8875e", "stencil": "#e6dfc8"}}
+      ]
+    },
+    {
+      "id": "kit.crate.cargo_low",
+      "displayName": "Low Cargo Crate",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {"1": "First version (owner, 2026-12-13, \"start crates and barriers next\"): the in-house piece that plays the Meshy Low Wooden Crate (prop.cargo_wooden_crate_low) (docs/PROP_QUALITY.md, \"in-house rebuild\"): a long, low plank crate on skids, three cleats across its lid, nail heads, steel corner plates, a stencil. Its size, collision and breakable data are the Meshy prop's."},
+      "size": [2.549, 0.6, 1.202],
+      "surface": "thin_wood",
+      "detail": "wood",
+      "breakable": {"health": 60, "debris": "#8a5a32"},
+      "generator": {"kind": "plankcrate", "batten": 0.1, "thick": 0.024, "plank": 0.14, "brace": "none", "cleats": 3, "skids": 0.06, "corners": true, "stencils": [{"face": "front", "text": "HANDLE WITH CARE", "h": 0.07, "at": "panel", "v": 0.5}, {"face": "back", "text": "NO 14", "h": 0.07, "at": "panel", "v": 0.5}, {"face": "right", "text": "^ UP", "h": 0.06, "at": "panel", "v": 0.5}]},
+      "lods": [{"distance": 0}, {"distance": 16}, {"distance": 45}],
+      "variants": [
+        {"index": 0, "name": "tan", "seed": 14301, "look": {"wood": "#b0784a", "batten": "#946238", "jitter": 0.08, "grime": 0.35, "wear": 0.55, "edge": 0.5, "stencil": "#24201b"}},
+        {"index": 1, "name": "pine", "seed": 14302, "look": {"wood": "#bf9a6a", "batten": "#a07d50", "jitter": 0.08, "grime": 0.35, "wear": 0.45, "edge": 0.5, "stencil": "#24201b"}},
+        {"index": 2, "name": "weathered", "seed": 14303, "look": {"wood": "#8b8576", "batten": "#766f61", "jitter": 0.08, "grime": 0.5, "wear": 0.55, "edge": 0.7, "stencil": "#24201b"}},
+        {"index": 3, "name": "olive", "seed": 14304, "look": {"wood": "#a07a50", "paint": "#56603f", "paintBatten": "#4a5336", "jitter": 0.05, "grime": 0.35, "wear": 0.6, "edge": 0.6, "bare": "#a8875e", "stencil": "#e6dfc8"}}
+      ]
+    },
+    {
+      "id": "kit.crate.cargo_stack",
+      "displayName": "Cargo Crate Stack",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {"1": "First version (owner, 2026-12-13, \"start crates and barriers next\"): the in-house piece that plays the Meshy Crate Stack (prop.cargo_crate_stack) (docs/PROP_QUALITY.md, \"in-house rebuild\"): four plank crates stacked, a long one at the bottom; collides as the four crates' boxes. Its size, collision and breakable data are the Meshy prop's."},
+      "size": [2.093, 1.6, 0.873],
+      "surface": "thin_wood",
+      "detail": "wood",
+      "generator": {"kind": "cratestack", "wearScale": 0.25, "edgeScale": 0.8, "nails": false, "batten": 0.09, "thick": 0.022, "plank": 0.15, "corners": true, "crates": [
+        {"lo": [-1.0465, 0, -0.35], "hi": [1.0465, 0.6, 0.35], "cleats": 2, "tone": 0, "stencils": [{"face": "front", "text": "NO 31", "h": 0.06, "at": "panel", "v": 0.5}]},
+        {"lo": [-0.62, 0.6, -0.4365], "hi": [0.6, 1.1, 0.4365], "brace": "x", "corners": false, "tone": 0.08, "stencils": [{"face": "front", "text": "FRAGILE", "h": 0.045, "at": "batten"}]},
+        {"lo": [-0.33, 1.1, -0.3], "hi": [0.35, 1.6, 0.32], "brace": "diagonal", "tone": -0.08},
+        {"lo": [0.66, 0.6, -0.24], "hi": [1.0, 0.93, 0.2], "corners": false, "batten": 0.07, "plank": 0.1, "tone": 0.12}
+      ]},
+      "lods": [{"distance": 0}, {"distance": 16}, {"distance": 45}],
+      "variants": [
+        {"index": 0, "name": "brown", "seed": 14401, "look": {"wood": "#9a6a43", "batten": "#7d5435", "jitter": 0.08, "grime": 0.35, "wear": 0.55, "edge": 0.5, "stencil": "#24201b"}},
+        {"index": 1, "name": "pine", "seed": 14402, "look": {"wood": "#b89062", "batten": "#9c7449", "jitter": 0.08, "grime": 0.35, "wear": 0.45, "edge": 0.5, "stencil": "#24201b"}},
+        {"index": 2, "name": "weathered", "seed": 14403, "look": {"wood": "#8d8677", "batten": "#787062", "jitter": 0.08, "grime": 0.5, "wear": 0.3, "edge": 0.5, "stencil": "#24201b"}}
+      ]
+    },
+    {
+      "id": "kit.crate.army",
+      "displayName": "Army Crate",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {"1": "First version (owner, 2026-12-13, \"start crates and barriers next\"): the in-house piece that plays the Meshy Army Crate (prop.cargo_army_crate) (docs/PROP_QUALITY.md, \"in-house rebuild\"): a painted plank chest between corner posts and rims, a lid line, two latches, steel handles, hinges, steel corner caps, stencils, the paint chipped to the wood at the edges. Its size, collision and breakable data are the Meshy prop's."},
+      "size": [1.38, 1, 1.247],
+      "surface": "thin_wood",
+      "detail": "painted_wood",
+      "generator": {"kind": "armycrate", "post": 0.075, "rim": 0.08, "recess": 0.03, "plank": 0.12, "lid": 0.76, "latches": [0.25, 0.75], "handles": "steel", "stencils": [{"face": "front", "text": "SUPPLY", "h": 0.09, "v": 0.48}, {"face": "front", "text": "LOT 7-62", "h": 0.045, "v": 0.28}, {"face": "right", "text": "A-12", "h": 0.06, "v": 0.3}, {"face": "left", "text": "A-12", "h": 0.06, "v": 0.3}]},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "olive", "seed": 14501, "look": {"paint": "#566042", "post": "#a57b4c", "bare": "#a8875e", "stencil": "#e6e0c6", "jitter": 0.05, "grime": 0.35, "wear": 0.6, "edge": 0.55}},
+        {"index": 1, "name": "dark_green", "seed": 14502, "look": {"paint": "#36442e", "bare": "#9c7c55", "stencil": "#d8d2b8", "jitter": 0.05, "grime": 0.4, "wear": 0.65, "edge": 0.6}},
+        {"index": 2, "name": "desert", "seed": 14503, "look": {"paint": "#a48c62", "post": "#8c6a44", "bare": "#c2a57c", "stencil": "#2a2620", "jitter": 0.05, "grime": 0.35, "wear": 0.55, "edge": 0.5}},
+        {"index": 3, "name": "grey", "seed": 14504, "look": {"paint": "#5c6264", "bare": "#a08560", "stencil": "#f0ece0", "jitter": 0.05, "grime": 0.35, "wear": 0.6, "edge": 0.6}}
+      ]
+    },
+    {
+      "id": "kit.crate.ammo_ww2",
+      "displayName": "Ammunition Crates",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {"1": "First version (owner, 2026-12-13, \"start crates and barriers next\"): the in-house piece that plays the Meshy WWII Ammo Crate (prop.ww2_ammo_crate) (docs/PROP_QUALITY.md, \"in-house rebuild\"): a painted ammunition chest with rope handles and a smaller one with steel handles on it, latches, steel corner caps, stencils; collides as the two chests' boxes, as the Meshy one did. Its size, collision and breakable data are the Meshy prop's."},
+      "size": [1.035, 0.9, 0.625],
+      "surface": "thin_wood",
+      "detail": "painted_wood",
+      "breakable": {"health": 40, "debris": "#56603a"},
+      "generator": {"kind": "ammocrates", "wearScale": 0.35, "post": 0.05, "rim": 0.05, "recess": 0.028, "plank": 0.15, "lid": 0.75, "handles": "rope", "chests": [
+        {"lo": [-0.5175, 0, -0.3125], "hi": [0.5175, 0.6, 0.3125], "latches": [0.3, 0.7], "stencils": [{"face": "front", "text": "CARTRIDGES", "h": 0.05, "v": 0.42}]},
+        {"lo": [-0.324, 0.6, -0.301], "hi": [0.323, 0.9, 0.169], "caps": false, "lid": 0.62, "handles": "steel", "latches": [0.5], "stencils": [{"face": "front", "text": "CAL .30", "h": 0.035, "v": 0.3}]}
+      ]},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "olive", "seed": 14601, "look": {"paint": "#4d5236", "bare": "#a08058", "rope": "#a89470", "stencil": "#ddd6bd", "jitter": 0.05, "grime": 0.4, "wear": 0.65, "edge": 0.6}},
+        {"index": 1, "name": "brown", "seed": 14602, "look": {"paint": "#5c4831", "bare": "#a8875e", "rope": "#b09c78", "stencil": "#e2dbc4", "jitter": 0.06, "grime": 0.4, "wear": 0.5, "edge": 0.55}},
+        {"index": 2, "name": "field_grey", "seed": 14603, "look": {"paint": "#5b5e56", "bare": "#a08560", "rope": "#a89470", "stencil": "#e8e4d8", "jitter": 0.05, "grime": 0.4, "wear": 0.6, "edge": 0.6}}
       ]
     }
   ]

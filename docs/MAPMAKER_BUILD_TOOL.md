@@ -212,6 +212,7 @@ The building is selected as a whole by a click on it with Select; **Alt-click (O
 it** (section 14), for Delete to take out just that part.
 
 | Alt-click a building (Select) | pick the one part under the pointer: a floor, a ceiling or roof slab, a wall or opening, a stair or a post (section 14) |
+| Ctrl+drag (⌘+drag on a Mac) with Select | a selection box from anywhere, over tiles and floors too; a building only partly in it gives the floors in it, for Delete (section 15) |
 
 ## 6. Open questions for the owner
 
@@ -696,3 +697,38 @@ there either: a second Alt-click on its line went to the ring before, `editorApp
 top gives ceiling, wall, floor; the Erase rule's wall without its face; no duplicates; stepping, wrapping and starting
 again) and `editorfree` (from Level 2, the roof's edge picks Level 1's ceiling and names the wall; Alt-click again picks
 the wall; Delete takes out only it; one undo). Picture: docs/pictures/mapmaker-alt-click-again.jpg.
+
+## 15. Ctrl+drag draws a selection box anywhere (`wip/mapmaker-box-select`, 2026-12-14)
+
+**Why.** After adding a second floor over the first, the owner wanted the second floor's middle gone and its edge kept
+(a gallery round an opening). Box select only started on empty ground, and on a floor every press hits the building, so
+it took about ten Alt-clicks, one floor at a time. Owner's choice (2026-12-14): **hold Ctrl (⌘ on a Mac) and drag,
+anywhere, to draw a selection box**, over tiles too, on the level being edited. Alt-click still picks one part and steps
+through what is under the pointer.
+
+- **Ctrl+drag or ⌘+drag** with Select starts the box wherever the press is: on a tile, a building, a thing, the move
+  handle or the turning ring. It never moves, picks a part or steps through what is under the pointer. **Shift+Ctrl**
+  adds to the selection (the floors a box picked before stay picked). A Ctrl/⌘ click without a drag selects nothing,
+  as a click on empty ground does (it opens no path).
+- What it picks, on the level being edited: tiles, set pieces and things whose middle is inside the box, as box select
+  always has; a **building wholly in the box** is selected whole; a **building only partly in it** gives the **floors
+  of its bays whose middle is in the box** (`floorsInBox`, shared `editor/partPick.ts`; bays with a stair, a stairwell
+  or no floor are left out). They are marked red as an Alt-click part is, the building is selected (as for Alt-click),
+  and the inspector names them ("4 floors of Building · Level 1") with a Delete button. A plain drag on empty ground
+  works as before (a building partly in that box is still picked whole by its middle).
+- **Delete** takes out the floors and everything else the box picked whole, as one undo step (`boxDeleteCommand`,
+  client `editor/partPick.ts`; `erasePartsCommand` in shared). Each floor goes through `eraseCommand`, as an Alt-click
+  Delete does, **and the ceiling under it goes too**: without that, the level below's room gets its own ceiling at the
+  same height where the floor was (the room rule) and nothing looks gone. The edge's floors, the walls, the level's own
+  ceiling and the building stay. A floor Delete can't take out is left, and the toast says how many and why.
+- **Mac Ctrl-click:** Chrome on a Mac sends Ctrl-click as a left press (with a context-menu event that MapMaker already
+  swallows); MapMaker's own menu opens on a right press, so nothing it did is lost. Held Ctrl or ⌘ already meant "move
+  without snapping" during a Select drag of things (`FREE_PLACE_KEYS`); that still works if Ctrl goes down after the
+  drag has started (the snap reads the held key each move), but a drag can no longer *start* with Ctrl held.
+- Shown in the Select tool's hint line, the `?` keys list (Mouse: "Ctrl+drag") and the inspector's line under the
+  floors. Checks: shared `partPick.test.ts` (floors in a box, a whole building, stairs, one-step Delete, refusals, the
+  slab opening), client `partPick.test.ts` (Delete with tiles too, one undo step through the app), and `editorfree`
+  (a 4 × 4-bay room with a second floor: a Ctrl+drag from on top of the floor draws the box and moves nothing, picks
+  the middle four floors of Level 1; Delete takes them and the ceiling under them out; the building stays; one undo).
+  Picture: docs/pictures/mapmaker-box-select-before-after.jpg (left: the box's four floors picked, marked red, from
+  above on Level 1; right: after Delete, the edge left and the ground floor seen through the opening).
