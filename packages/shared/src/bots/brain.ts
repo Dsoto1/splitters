@@ -1,11 +1,11 @@
 import type { LookHitbox } from '../sim/hitbox.ts';
 import { HIGH_GROUND } from './height.ts';
-import { botBand, ttkEdge } from './weaponBands.ts';
+import { botBand, fireReach, ttkEdge } from './weaponBands.ts';
 import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles, type Vec3, hypot } from '../math.ts';
 import { TALL_SIZE, type NavWorld } from '../nav/index.ts';
 import type { Corridor } from '../nav/corridors.ts';
 import { parkourAlong, parkourInput, type ParkourKind, type ParkourLink } from '../nav/parkour.ts';
-import { LIFT_FLAG, PLAYER, STANCES, TICK_DT, TICK_RATE, stanceFor, type Locomotion, type Stance } from '../sim/constants.ts';
+import { LIFT_FLAG, PLAYER, SPRINT, STANCES, TICK_DT, TICK_RATE, stanceFor, type Locomotion, type Stance } from '../sim/constants.ts';
 import { PICKUP_RADIUS, type ItemDefinition, type ItemEffect } from '../sim/items.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
 import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, type PlayerInput } from '../sim/movement.ts';
@@ -598,6 +598,21 @@ const MAX_THINK_GAP = 8;
 /** Sprint: started facing within this of its way, kept through turns up to this (rad). */
 const SPRINT_START_RAD = 0.5;
 const SPRINT_KEEP_RAD = 0.9;
+/**
+ * Running between fights (docs/BOTS.md, "Running between fights"): on its way with nobody about (roaming, to its
+ * squad's goal, to a pickup, catching up), a long open leg is run, not walked.
+ * - `start` / `keep`: a nearly straight leg of its way this long (m) starts a run; with less than `keep` left it walks
+ *   on (into the corner, the doorway or its goal, where it looks before it goes).
+ * - `bend`: corners of its way up to this turn (rad) count as the same leg.
+ * - `known`: no run within this (m) of a spot it remembers an enemy at, or where it last saw one.
+ * - `quiet`: seconds since it last had a target, was shot at or hurt before it runs again: [the keenest, the wariest].
+ * - `from` / `reserve`: the stamina it starts a run with [keenest, wariest], and what it keeps back (above the most a
+ *   slide or a fresh sprint needs: sim SPRINT.restart, SLIDE.cost) [keenest, wariest]: a dash to cover is still there.
+ * - `noise`: a noise this fresh (s) is walked to, and on from.
+ * - `behind`: a teammate this close (m) ahead on its way: it walks behind them.
+ * - `bumped`: seconds it walks after running into something.
+ */
+const RUN = { start: 8, keep: 3, bend: 0.45, known: 30, quiet: [2.5, 7], from: [0.75, 0.95], reserve: [0.03, 0.25], noise: 6, behind: 8, bumped: 3 } as const;
 /** Pace easing per tick: up (out of a stop or a slow walk) and down (into one). */
 const PACE_UP_K = 1 - Math.exp(-TICK_DT / 0.3);
 const PACE_DOWN_K = 1 - Math.exp(-TICK_DT / 0.12);
@@ -719,6 +734,22 @@ const FIGHT_STAND_HEALTH = 0.3;
 const FIGHT_PEEL_CHANCE = 0.5;
 /** A tracked enemy perception had no ray to spare for stays tracked this long after it was last confirmed. */
 const TRACK_UNCHECKED_TICKS = TICK_RATE / 2;
+/**
+ * Holding a target through a moment out of sight (docs/BOTS.md, "Holding a target"): how long (s) an enemy it was
+ * tracking stays its contact (its target, its state, its reaction) after the last look that saw them: [the shortest,
+ * the longest], by the bot's own draw. And the height (share of the eye's) of the second sight line, to the chest,
+ * cast only at an enemy it is already tracking whose eye is hidden.
+ */
+const HOLD_SECONDS = [0.5, 0.8] as const;
+/** Long shots (weaponBands.ts fireReach): shot at or hit this lately (ticks), it answers fire past its gun's far end. */
+const LONG_PRESSED_TICKS = TICK_RATE * 2;
+const CHEST_SHARE = 0.7;
+/**
+ * A contact back in sight after a look or more without them (held, not lost): the share of its reaction it takes
+ * before it fires again (0: at once; 1: as a new sighting of someone it knows, which is what a break cost before).
+ * Its reaction to the first sighting is not shortened by this.
+ */
+const RESIGHT = 0.75;
 
 interface Candidate {
   o: CombatantView;
@@ -959,6 +990,18 @@ export class BotBrain {
   private backCheck = 0;
   /** It sprinted last tick: kept through turns up to SPRINT_KEEP_RAD (it starts only within SPRINT_START_RAD). */
   private sprintKept = false;
+  /** On a run between fights (travelRun): kept until the leg, its stamina or the quiet runs out. */
+  private running = false;
+  /** Its own share of how keen it is to run (0..1, a stream of its own: the others stay as they were). */
+  private readonly runDraw: number;
+  /** An enemy's remembered spot near by (travelRun's check, every few ticks): the answer, and when it was asked. */
+  private runNear = false;
+  private runNearAt = -Infinity;
+  /** Running and getting nowhere (something in its way): for how many ticks, and no run again until then. */
+  private runSlow = 0;
+  private noRunUntil = 0;
+  /** Ticks it ran between fights (measuring, tests). */
+  runTicks = 0;
   /** The tick being thought (or steered): the turn controller's clock. */
   private nowTick = 0;
   private readonly aim: AimModel;
@@ -988,9 +1031,23 @@ export class BotBrain {
   private readonly skillRng: () => number;
   /** When it has reacted to each enemy in sight (the tick: its skill's reaction for that sighting; reactAfter). */
   private readonly reactAt = new Map<number, number>();
+  /** Back in sight after a moment held out of sight: when it may fire at each again (RESIGHT). */
+  private readonly refireAt = new Map<number, number>();
   /** The last tick it read its side's callouts. */
   private calloutsRead = -1;
   private targetSlot: number | null = null;
+  /**
+   * Its target, out of sight for a moment (Holding a target): them as last seen, where they were then. While it is
+   * set the bot fights on as it was (state, cover, spacing) against this, looks at where they were and holds its
+   * fire: it never reads where they are now. Null: its target is in sight, or it has none.
+   */
+  private unseen: CombatantView | null = null;
+  /** How long (ticks) it holds a contact out of sight: its own draw of HOLD_SECONDS. */
+  private readonly holdTicks: number;
+  /** Looks that kept a contact out of sight, and second sight lines (to the chest) cast and clear (measuring, tests). */
+  heldLooks = 0;
+  chestRays = 0;
+  chestSeen = 0;
   private visibleSince = new Map<number, number>();
   /** Last tick each enemy in visibleSince was confirmed in sight. */
   private readonly confirmed = new Map<number, number>();
@@ -1277,6 +1334,8 @@ export class BotBrain {
     this.moveRng = createRng((seed * 2750159 + slot * 92821 + 307) >>> 0);
     this.newsRng = createRng((seed * 433494437 + slot * 2654435761 + 503) >>> 0);
     this.newsBias = this.newsRng();
+    this.runDraw = createRng((seed * 86028121 + slot * 15331 + 601) >>> 0)();
+    this.holdTicks = Math.round(TICK_RATE * (HOLD_SECONDS[0] + (HOLD_SECONDS[1] - HOLD_SECONDS[0]) * createRng((seed * 49979687 + slot * 27644437 + 701) >>> 0)()));
     // (Its own draw, so every other stream stays as it was.)
     this.jobs = new JobClock(createRng((seed * 160481183 + slot * 40503 + 709) >>> 0)());
     this.turner = new TurnController(turnSkillFrom(difficulty.turn, difficulty.turnRateRadPerSec), this.moveRng);
@@ -1437,12 +1496,15 @@ export class BotBrain {
     this.pace = 1;
     this.ease = 0;
     this.sprintKept = false;
+    this.running = false;
     this.glanceUntil = 0;
     this.glanceNext = 0;
     this.targetSlot = null;
+    this.unseen = null;
     this.portalled = false;
     this.visibleSince.clear();
     this.reactAt.clear();
+    this.refireAt.clear();
     this.confirmed.clear();
     this.unchecked.clear();
     this.lastKnown = null;
@@ -1556,6 +1618,7 @@ export class BotBrain {
     const me = view.self;
     this.nowTick = view.tick;
     this.steerable = false;
+    this.onPush = !!view.orderGoal?.push;
     if (!me.alive) {
       if (this.claimed) this.keepClaim(view, false);
       this.lifeTick = -1;
@@ -1594,8 +1657,12 @@ export class BotBrain {
     const interval = this.difficulty.perceptionIntervalTicks;
     if ((view.tick + this.slot) % interval === 0 && this.lastPerceiveTick !== view.tick) this.perceive(view);
 
-    const target = this.targetSlot === null ? undefined : view.others.find((o) => o.slot === this.targetSlot && o.alive);
+    let target = this.targetSlot === null ? undefined : view.others.find((o) => o.slot === this.targetSlot && o.alive);
     if (this.targetSlot !== null && !target) this.targetSlot = null;
+    // Out of sight for a moment (Holding a target): it fights on against them as last seen, where they were then.
+    if (!target || this.unseen?.slot !== target.slot || view.seat) this.unseen = null;
+    else target = this.unseen;
+    const sighted = this.unseen ? null : target;
     if (target) this.lastTargetTick = view.tick;
     // An enemy in a vehicle (or on a gun): a hard target (only looked up when they are sitting in something).
     this.targetMount = target?.mounted && view.mounts ? (mountOf(view.mounts, target.slot)?.mount ?? null) : null;
@@ -1603,7 +1670,8 @@ export class BotBrain {
 
     const ctx = this.aimContext(view);
     const ta = simProfile.on ? performance.now() : 0;
-    this.aim.track(ctx, target ? { slot: target.slot, pos: this.aimPos(view.seat?.weapon ?? ctx.weapon, target), stance: target.stance } : null);
+    // (The aim model only takes in a target it sees: nothing of where an unseen one has gone.)
+    this.aim.track(ctx, sighted ? { slot: sighted.slot, pos: this.aimPos(view.seat?.weapon ?? ctx.weapon, sighted), stance: sighted.stance } : null);
     if (simProfile.on) simProfile.add('botAim', performance.now() - ta);
 
     // Out of a plane (or a flyer) in the air: the canopy opens straight away (act()), not at the automatic opener's
@@ -1769,6 +1837,9 @@ export class BotBrain {
       stance,
       steady: !!(def?.view.zoomFov && !def.alt),
       weapon: def,
+      // Long shots (weaponBands.ts fireReach): past its gun's reach it taps, past its far end only when pressed.
+      reach: def && BOT_SWITCHES.longShots ? fireReach(def) : null,
+      pressed: view.tick - this.underFireTick < LONG_PRESSED_TICKS || view.tick - this.hurtTick < LONG_PRESSED_TICKS,
     };
   }
 
@@ -2399,7 +2470,8 @@ export class BotBrain {
         // Threat moved round our cover: find another.
         this.cover = null;
       }
-      if (wantCover && !this.cover && tick >= this.nextCoverSearch) {
+      // (Not against a target out of sight for a moment: where they show again is what cover has to cover.)
+      if (wantCover && !this.cover && tick >= this.nextCoverSearch && !(target && target === this.unseen)) {
         this.nextCoverSearch = tick + Math.round(TICK_RATE * (1.2 + this.rng()));
         const advance = view.squad?.advance === true || this.bound === 'move';
         this.cover = findCover({
@@ -2787,6 +2859,8 @@ export class BotBrain {
     let strafe = false;
     let sol: AimSolution | null = null;
     let lookDone = false;
+    // On its way between fights (roaming, to its squad's goal, a pickup, catching up): a leg it may run (travelRun).
+    let mayRun = false;
     // (Measuring: what it does this tick; see BotDoing.)
     let doing: BotDoing = this.state === 'engage' ? 'fight' : this.state === 'cover' || this.state === 'retreat' || this.state === 'chase' || this.state === 'investigate' || this.state === 'mount' ? this.state : 'roam';
     this.pathMiss = false;
@@ -2802,6 +2876,12 @@ export class BotBrain {
     let aimedTarget = false;
     const aimAtTarget = (t: CombatantView) => {
       aimedTarget = true;
+      // Out of sight for a moment (Holding a target): the gun stays on where they were, and it holds its fire.
+      if (t === this.unseen) {
+        this.lookAt(view, t.pos, STANCES[t.stance ?? 0].height * 0.6);
+        lookDone = true;
+        return;
+      }
       const ta = simProfile.on ? performance.now() : 0;
       sol = this.aim.solve(ctx, { slot: t.slot, pos: this.aimPos(def, t), stance: this.aimStance(def, t), size: t.size ?? 1, box: t.box ?? null, yaw: t.yaw, hitScale: t.hitScale ?? 1, bodyStance: t.stance ?? 0, lean: t.lean ?? 0 });
       if (simProfile.on) simProfile.add('botAim', performance.now() - ta);
@@ -3203,6 +3283,7 @@ export class BotBrain {
           moveYaw = horizontalDistance(me.pos, fb.pos) > 5 ? this.followPathTo(view, fb.pos, false) : null;
           if (moveYaw !== null) {
             doing = 'regroup';
+            mayRun = true;
             break;
           }
           this.fallback = null;
@@ -3216,6 +3297,8 @@ export class BotBrain {
             moveScale = r.moveScale;
             lookDone = r.moveYaw === null || horizontalDistance(me.pos, this.post!.board.spots[this.post!.spot]!.pos) < 1.6;
             doing = this.post && this.post.arrived >= 0 ? 'post' : 'postTravel';
+            // (A long way to its spot is run like any other.)
+            mayRun = doing === 'postTravel' && moveYaw !== null && moveScale >= 1 && !lookDone;
             break;
           }
         }
@@ -3335,6 +3418,8 @@ export class BotBrain {
             doing = 'singleFile';
           }
         }
+        // (At its full pace only: slowed for its squad, or clearing a room, it walks.)
+        mayRun = moveYaw !== null && !watching && moveScale >= 1;
         break;
       }
     }
@@ -3441,6 +3526,14 @@ export class BotBrain {
     }
 
     if (this.throwPlan || throwNow) doing = 'throw';
+
+    // Between fights, a long open leg of its way: at a run, facing its way (Running between fights). After the corner
+    // checks: a corner or a doorway it is checking, it walks to.
+    if (mayRun && !sprint && !target && !underFire && moveYaw !== null && moveScale >= 1 && !lookDone && !atButton && !this.throwPlan && !throwNow && tick >= this.scanUntil && !this.holdStill && this.travelRun(view, moveYaw)) {
+      sprint = true;
+      lookDone = true;
+      this.runTicks++;
+    } else this.running = false;
 
     if (!lookDone && !atButton) {
       if (tick < this.scanUntil) {
@@ -3551,7 +3644,7 @@ export class BotBrain {
 
     let buttons = 0;
     // Fire through the aim model's trigger discipline.
-    const reacted = target ? this.reacted(view, target) : true;
+    const reacted = target ? this.mayFire(view, target) : true;
     let pull = false;
     const ta = simProfile.on ? performance.now() : 0;
     // A sniper on its spot takes only a calculated shot (bots/sniper.ts goodShot): it keeps the target in its scope and
@@ -3712,7 +3805,8 @@ export class BotBrain {
         this.boarding.tries++;
       }
     }
-    this.steerable = aimedTarget && wantFire && !sprint && !dodge && !throwNow && !pressNow && !this.throwPlan && !this.pressPlan && !this.holdStill && this.state !== 'mount' && !this.link && !me.holding;
+    // (Holding a target out of sight: it steers too, its look on where they were, no fire: a crowd's bots hold often.)
+    this.steerable = aimedTarget && (wantFire || !!this.unseen) && !sprint && !dodge && !throwNow && !pressNow && !this.throwPlan && !this.pressPlan && !this.holdStill && this.state !== 'mount' && !this.link && !me.holding;
     const planting = this.plantStep(view, tick);
     if (planting) {
       // Bringing the shield up to set it down: nothing else on the trigger meanwhile.
@@ -3743,6 +3837,7 @@ export class BotBrain {
   steer(view: BotWorldView): { forward: number; right: number; yaw: number; pitch: number; fire: boolean; zoom: boolean } | null {
     const me = view.self;
     if (!this.steerable || !me.alive || this.targetSlot === null) return null;
+    const held = this.unseen;
     const tick = view.tick;
     this.nowTick = tick;
     if ((tick + this.slot) % DECIDE_TICKS === 0) return null;
@@ -3751,7 +3846,14 @@ export class BotBrain {
     if ((tick + this.slot) % this.difficulty.perceptionIntervalTicks === 0) {
       const was = this.targetSlot;
       this.perceive(view);
-      if (this.targetSlot !== was) return null;
+      if (this.targetSlot !== was || this.unseen !== held) return null;
+    }
+    if (held) {
+      // Holding a target out of sight: the look stays on where they were, the move carries on, no fire.
+      this.lookAt(view, held.pos, STANCES[held.stance ?? 0].height * 0.6);
+      const sin = Math.sin(this.yaw);
+      const cos = Math.cos(this.yaw);
+      return { forward: sin * this.moveX + cos * this.moveZ, right: cos * this.moveX - sin * this.moveZ, yaw: this.yaw, pitch: this.pitch, fire: false, zoom: false };
     }
     let target: CombatantView | undefined;
     for (const o of view.others) {
@@ -3771,7 +3873,7 @@ export class BotBrain {
     this.aim.track(ctx, aimed);
     const sol = this.aim.solve(ctx, aimed);
     this.turnToward(sol.yaw, sol.pitch);
-    const fire = this.aim.trigger(ctx, sol, this.yaw, this.pitch, this.reacted(view, target), this.shotCheck(view, ctx, sol, target)) && !this.holdingForShield(me, target, tick);
+    const fire = this.aim.trigger(ctx, sol, this.yaw, this.pitch, this.mayFire(view, target), this.shotCheck(view, ctx, sol, target)) && !this.holdingForShield(me, target, tick);
     if (simProfile.on) simProfile.add('botAim', performance.now() - ta);
     this.lastTargetTick = tick;
     // The same smoothed movement over the ground, seen from the new facing.
@@ -3780,6 +3882,12 @@ export class BotBrain {
     const def = ctx.weapon;
     return { forward: sin * this.moveX + cos * this.moveZ, right: cos * this.moveX - sin * this.moveZ, yaw: this.yaw, pitch: this.pitch, fire, zoom: !!(def?.view.zoomFov && !def.alt && sol.dist > 7) };
   }
+
+  /**
+   * Going for an objective at its last full thought (BotOrderGoal.push; a steering tick's view has no goal): it
+   * neither runs between fights (its sprint is the push's own) nor holds a target out of sight (it carries on).
+   */
+  private onPush = false;
 
   /** Scratch for steer()'s aim target. */
   private readonly aimed: AimTarget = { slot: -1, pos: { x: 0, y: 0, z: 0 }, stance: 0, size: 1 };
@@ -3975,6 +4083,86 @@ export class BotBrain {
       if (ax * ax + ay * ay + az * az < r * r) return true;
     }
     return false;
+  }
+
+  /**
+   * How keen it is to run between fights, 0..1 (RUN): its aggression, its style (berserkers, arena and reckless
+   * characters more; methodical ones, snipers and cowards less) and a draw of its own, so a side doesn't move alike.
+   */
+  private get runKeen(): number {
+    const p = this.profile;
+    let k = 0.5 + ((p.aggression - 50) / 100) * 0.6 + (this.runDraw - 0.5) * 0.4;
+    if (this.berserker || this.arena || hasTag(p, 'RECKLESS')) k += 0.2;
+    if (this.methodical || hasTag(p, 'SNIPER') || this.coward) k -= 0.2;
+    return clamp(k, 0, 1);
+  }
+
+  /** How far (m) its way goes on nearly straight from here: to the first corner that turns more than RUN.bend, a climb, or its end (at most 40). */
+  private legAhead(me: CombatantView): number {
+    let prev = me.pos;
+    let yaw: number | null = null;
+    let d = 0;
+    for (let i = this.pathIndex; i < this.path.length && d < 40; i++) {
+      const c = this.path[i]!;
+      const seg = horizontalDistance(prev, c);
+      if (seg > 0.3) {
+        // (A flight of stairs or a drop is where the next level shows: walked.)
+        if (Math.abs(c.y - prev.y) > seg * 0.6) break;
+        const y = Math.atan2(c.x - prev.x, c.z - prev.z);
+        if (yaw !== null && Math.abs(angleDelta(yaw, y)) > RUN.bend) break;
+        yaw = y;
+      }
+      d += seg;
+      prev = c;
+    }
+    return d;
+  }
+
+  /**
+   * Running between fights (RUN; owner, 2026-12-11: bots strolled between fights, sprinting 2-4 % of the time): on
+   * its way with nobody in sight, a long open leg is run. Not for a while after contact (a target, a shot at it, a
+   * hit), not to or from a fresh noise, not with an enemy half noticed (notice.ts) or a remembered spot of one near,
+   * not on a ladder, in the air or on a parkour link; and it walks the last metres into a corner, a doorway (the
+   * corner checks, which go before this) or its goal. It starts with stamina to spare and keeps some back, both by how
+   * keen it is (runKeen): each bot runs in spells of its own length.
+   */
+  private travelRun(view: BotWorldView, moveYaw: number): boolean {
+    const me = view.self;
+    const tick = view.tick;
+    const keen = this.runKeen;
+    const wary = 1 - keen;
+    // Going for an objective (a goal to keep to): its sprint is that rule's own (the long stretch there, a carrier's
+    // run). With this one's running on top, Bunker Cross's flags were taken less often (163 against 151 over 42
+    // matches with it off for them; with the hold off for them as well, 195, as before the fixes).
+    if (this.onPush || !BOT_SWITCHES.travelRun) return false;
+    if (me.grounded === false || me.climbing || me.chute || me.winded || this.link || this.pie || this.clearing || tick < this.noRunUntil) return false;
+    // Running into something (under a walk's pace for a third of a second): it walks round it, and on for a while.
+    this.runSlow = this.running && this.speed < PLAYER.runSpeed * 0.5 ? this.runSlow + 1 : 0;
+    if (this.runSlow > TICK_RATE / 3) {
+      this.runSlow = 0;
+      this.noRunUntil = tick + TICK_RATE * RUN.bumped;
+      return false;
+    }
+    const quiet = TICK_RATE * (RUN.quiet[0] + (RUN.quiet[1] - RUN.quiet[0]) * wary);
+    if (tick - this.lastTargetTick < quiet || tick - this.underFireTick < quiet || tick - this.hurtTick < quiet) return false;
+    if (this.heard && tick - this.heard.tick < TICK_RATE * RUN.noise) return false;
+    if (this.noticing && this.glimpsed(view)) return false;
+    const stamina = me.stamina ?? 1;
+    const reserve = Math.max(SPRINT.restart, SLIDE.cost) + RUN.reserve[0] + (RUN.reserve[1] - RUN.reserve[0]) * wary;
+    const from = Math.max(reserve + 0.1, RUN.from[0] + (RUN.from[1] - RUN.from[0]) * wary);
+    if (stamina < (this.running ? reserve : from)) return false;
+    if (this.legAhead(me) < (this.running ? RUN.keep : RUN.start)) return false;
+    // A spot it remembers an enemy at, or last saw one, close by (asked every few ticks).
+    if (tick - this.runNearAt >= 6) {
+      this.runNearAt = tick;
+      const lk = this.lastKnown;
+      this.runNear = (!!lk && tick - lk.tick < this.memoryTicks && horizontalDistance(me.pos, lk.pos) < RUN.known) || !!this.remembered(view, RUN.known);
+    }
+    if (this.runNear) return false;
+    // A teammate close ahead on its way: no running up their back (they'd queue at the next doorway).
+    if (this.squadmateAhead(view, moveYaw, RUN.behind)) return false;
+    this.running = true;
+    return true;
   }
 
   /** Searching and clearing at a walk, not a run (berserkers don't bother). */
@@ -4207,6 +4395,11 @@ export class BotBrain {
       return [(sin * this.moveX + cos * this.moveZ) * k, (cos * this.moveX - sin * this.moveZ) * k];
     }
     return [sin * this.moveX + cos * this.moveZ, cos * this.moveX - sin * this.moveZ];
+  }
+
+  /** May it fire at them: reacted to the sighting, and past the beat after they came back in sight (RESIGHT). */
+  private mayFire(view: Pick<BotWorldView, 'tick'>, target: CombatantView): boolean {
+    return this.reacted(view, target) && view.tick >= (this.refireAt.get(target.slot) ?? 0);
   }
 
   private reacted(view: Pick<BotWorldView, 'tick'>, target: CombatantView): boolean {
@@ -4680,7 +4873,7 @@ export class BotBrain {
     const want = lookAngles(ctx.eye, aimAt);
     // Spray around the spot rather than at a point.
     const wob = 0.04 * Math.sin(view.tick * 0.21 + this.phase);
-    const sol = { yaw: want.yaw + wob, pitch: want.pitch + wob * 0.3, dist: distance(ctx.eye, aimAt), halfAngle: 0.08 };
+    const sol = { yaw: want.yaw + wob, pitch: want.pitch + wob * 0.3, dist: distance(ctx.eye, aimAt), halfAngle: 0.08, spray: true };
     this.turnToward(sol.yaw, sol.pitch);
     return sol;
   }
@@ -5253,7 +5446,7 @@ export class BotBrain {
     let leave = false;
     // Wants out but brakes first (BAIL_SPEED): `leave` stays true, the use button waits.
     let slowing = false;
-    const gunCtx: AimContext = { ...ctx, weapon: seat.weapon ?? ctx.weapon, steady: !!seat.weapon, speed: 0, stance: 0 };
+    const gunCtx: AimContext = { ...ctx, weapon: seat.weapon ?? ctx.weapon, steady: !!seat.weapon, speed: 0, stance: 0, reach: null };
     const armed = !!seat.weapon || seat.role === 'passenger';
     const inSeatArc = (p: Vec3) => !m || inArc(m, seat, p) || (!seat.weapon && seat.role === 'passenger');
     let fireAt: CombatantView | undefined = target && armed && inSeatArc(target.pos) ? target : undefined;
@@ -5826,6 +6019,12 @@ export class BotBrain {
       if (!o.alive) {
         // (Someone respawning is someone new to notice.)
         if (this.noticing) this.notice.forget(o.slot);
+        // (And no contact to hold through a moment out of sight.)
+        if (this.visibleSince.delete(o.slot)) {
+          this.reactAt.delete(o.slot);
+          this.refireAt.delete(o.slot);
+          this.confirmed.delete(o.slot);
+        }
         continue;
       }
       if (aboard?.some((s) => s.by === o.slot)) continue;
@@ -5879,7 +6078,20 @@ export class BotBrain {
         theirEye.x -= c.dx * 0.8;
         theirEye.z -= c.dz * 0.8;
         clear = view.physics.lineOfSight(myEye, theirEye);
-      } else clear = view.sight ? view.sight.lineOfSight(tick, me.slot, myEye, o.slot, theirEye) : view.physics.lineOfSight(myEye, theirEye);
+      } else {
+        clear = view.sight ? view.sight.lineOfSight(tick, me.slot, myEye, o.slot, theirEye) : view.physics.lineOfSight(myEye, theirEye);
+        // Their eye hidden, someone it is tracking: a second line, to the chest (a head behind a beam or a branch
+        // isn't a person gone). Only then: a contact still has to start with the eye's line, and it costs a ray.
+        if (!clear && BOT_SWITCHES.holdTarget && !o.mounted && this.visibleSince.has(o.slot)) {
+          theirEye.x = o.pos.x;
+          theirEye.y = o.pos.y + (theirEye.y - o.pos.y) * CHEST_SHARE;
+          theirEye.z = o.pos.z;
+          rays++;
+          this.chestRays++;
+          clear = view.physics.lineOfSight(myEye, theirEye);
+          if (clear) this.chestSeen++;
+        }
+      }
       // Behind smoke: hidden (it doesn't stop rounds, so a bot already firing keeps its aim only while it sees).
       if (clear && view.smoke && smokeBlocks(myEye, theirEye, view.smoke)) clear = false;
       if (!clear) continue;
@@ -5895,6 +6107,10 @@ export class BotBrain {
         this.visibleSince.set(o.slot, tick);
         this.reactAt.set(o.slot, tick + this.reactAfter(o, c.dx * fx + c.dz * fz < FOV_COS, tick));
       }
+      // Back in sight after a look or more without them (held meanwhile): a beat before it fires again (RESIGHT).
+      // (Its fire only: it has taken them in already, so its state and its look stay on them.)
+      const last = this.confirmed.get(o.slot);
+      if (last !== undefined && tick - last > this.difficulty.perceptionIntervalTicks + 1) this.refireAt.set(o.slot, tick + Math.ceil(this.reactionTicks() * RESIGHT));
       this.confirmed.set(o.slot, tick);
       if (this.noticing) this.notice.full(o.slot, tick);
       this.enemies.note(o.slot, o.pos, tick, 'seen');
@@ -5906,11 +6122,22 @@ export class BotBrain {
     // Lost from sight: checked and blocked, or gone from view. Tracked enemies not checked this
     // time (further off than the ones that were) stay tracked while seen in the last half second.
     for (const c of live) if (!c.checked) this.unchecked.set(c.o.slot, tick);
+    // Nor going for an objective: it carries on as soon as nobody is in sight (BotOrderGoal.push), rather than keep
+    // its gun on a corner for half a second each time (with the running, 151 flags taken over 42 Bunker Cross matches
+    // against 195 before).
+    const hold = BOT_SWITCHES.holdTarget && !view.seat && !me.mounted && !this.onPush;
     for (const [slot] of this.visibleSince) {
       const at = this.confirmed.get(slot) ?? -Infinity;
       if (at === tick || (this.unchecked.get(slot) === tick && tick - at <= TRACK_UNCHECKED_TICKS)) continue;
+      // Out of sight for a moment (a post between them, a step behind a corner and back): still its contact, with the
+      // reaction it had, for its hold time (Holding a target). Not from a seat: a mounted gun's own rules.
+      if (hold && tick - at <= this.holdTicks) {
+        this.heldLooks++;
+        continue;
+      }
       this.visibleSince.delete(slot);
       this.reactAt.delete(slot);
+      this.refireAt.delete(slot);
       this.confirmed.delete(slot);
     }
 
@@ -5919,13 +6146,15 @@ export class BotBrain {
     if (this.noticing && view.noises) this.noteFiring(view, view.noises);
     if (best) {
       this.targetSlot = best.o.slot;
+      this.unseen = null;
       const t = best.o;
       this.lastKnown = { pos: { ...t.pos }, tick };
       this.lastKnownSlot = t.slot;
       // A callout: teammates hear where it is (memory.ts CalloutBoard; once every 2 s per enemy at most).
       view.plan?.callouts?.post(this.slot, t.slot, t.pos, tick);
-    } else {
+    } else if (!this.holdTarget(view)) {
       this.targetSlot = null;
+      this.unseen = null;
     }
     this.recall(view);
     // Hearing: gunfire and explosions from enemies we can't see.
@@ -5977,6 +6206,25 @@ export class BotBrain {
         }
       }
     }
+  }
+
+  /**
+   * Holding a target (core-feel review 2026-12-11, B2: bots lost and found the same target about twice a second, and
+   * changed state with every flicker): nobody in sight at this look, and its target is still a contact (out of sight
+   * for less than its hold time, alive, on foot): it stays the target, as last seen and where they were then
+   * (`unseen`: a copy, its place frozen at the last sighting). Nothing here or after reads where they are now, so the
+   * aim, the cover and the spacing can't follow someone through a wall. Returns whether it holds.
+   */
+  private holdTarget(view: BotWorldView): boolean {
+    const slot = this.targetSlot;
+    if (slot === null || !this.visibleSince.has(slot)) return false;
+    if (this.unseen?.slot === slot) return true;
+    const lk = this.lastKnown;
+    if (!lk || this.lastKnownSlot !== slot) return false;
+    const o = view.others.find((x) => x.slot === slot);
+    if (!o || !o.alive || o.mounted || o.object) return false;
+    this.unseen = { ...o, pos: { ...lk.pos } };
+    return true;
   }
 
   /**
@@ -6162,18 +6410,18 @@ export class BotBrain {
   }
 
   /** A teammate within 2.6 m ahead along `moveYaw` (grid query in big matches). */
-  private squadmateAhead(view: BotWorldView, moveYaw: number): boolean {
+  private squadmateAhead(view: BotWorldView, moveYaw: number, within = 2.6): boolean {
     if (!view.allies?.length) return false;
     const me = view.self.pos;
     const fx = Math.sin(moveYaw);
     const fz = Math.cos(moveYaw);
-    const near = view.alliesGrid ? view.alliesGrid.near(me.x, me.z, 2.6, this.nearScratch) : view.allies;
+    const near = view.alliesGrid ? view.alliesGrid.near(me.x, me.z, within, this.nearScratch) : view.allies;
     for (const a of near) {
       if (a.slot === view.self.slot || Math.abs(a.pos.y - me.y) > 1.5) continue;
       const dx = a.pos.x - me.x;
       const dz = a.pos.z - me.z;
       const d = hypot(dx, dz);
-      if (d < 2.6 && d > 1e-3 && (dx * fx + dz * fz) / d > 0.7) return true;
+      if (d < within && d > 1e-3 && (dx * fx + dz * fz) / d > 0.7) return true;
     }
     return false;
   }
@@ -7295,9 +7543,11 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * (pastHulls), Fireteams' CTF squad roles (squadDefend: the smallest of 4+ squads defends; off: Part 2's
  * fit-in-the-defenders rule), and the 2026-12-11 review's fixes 4 (pickupClaims: claims and reach), 5 (sniperStay: staying while it pays), 9 (engageKeep) and 10 (fightRead: bots read the fight), and fix 4's follow-up
  * (quietHunt: a squad on the enemy's side with no contact there looks for them elsewhere, director.ts ENEMY_SIDE_NEAR),
- * and the senses (2026-12-12, notice.ts): darkness (light.ts), quietGuns (LOUD) and glass (THROUGH_GLASS, sight and hearing).
+ * the senses (2026-12-12, notice.ts): darkness (light.ts), quietGuns (LOUD) and glass (THROUGH_GLASS, sight and hearing),
+ * and the core-feel pass's three (docs/BOTS.md, "How bots feel"): travelRun (running between fights), holdTarget (a
+ * contact kept through a moment out of sight, and the chest ray) and longShots (taps past the gun's reach).
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,
