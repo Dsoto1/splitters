@@ -328,7 +328,15 @@
     "kick": {
      "pitch": [
       0.01,
-      0.0085
+      0.0085,
+      0.0085,
+      0.007,
+      0.006,
+      0.005,
+      0.0045,
+      0.004,
+      0.0035,
+      0.003
      ],
      "yaw": [
       0,
@@ -819,9 +827,9 @@
      "base": 0.006,
      "move": 0.004,
      "air": 0.03,
-     "perShot": 0.0065,
+     "perShot": 0.005,
      "tight": 5,
-     "max": 0.09,
+     "max": 0.05,
      "recovery": 40,
      "ads": 0.8,
      "adsTicks": 10
@@ -1867,7 +1875,15 @@
     "kick": {
      "pitch": [
       0.01,
-      0.0085
+      0.0085,
+      0.0085,
+      0.007,
+      0.006,
+      0.005,
+      0.0045,
+      0.004,
+      0.0035,
+      0.003
      ],
      "yaw": [
       0,
@@ -5754,8 +5770,8 @@
      "curve": "smooth"
     },
     "accuracy": {
-     "perShot": 0.005,
-     "max": 0.07
+     "perShot": 0.004,
+     "max": 0.04
     },
     "botDesirability": 0.62,
     "botRange": [
@@ -5817,9 +5833,9 @@
      "base": 0.006,
      "move": 0.004,
      "air": 0.03,
-     "perShot": 0.005,
+     "perShot": 0.004,
      "tight": 5,
-     "max": 0.07,
+     "max": 0.04,
      "recovery": 40,
      "ads": 0.8,
      "adsTicks": 10
@@ -5914,7 +5930,8 @@
       0.004,
       -0.003,
       -0.005
-     ]
+     ],
+     "delay": 5
     },
     "botDesirability": 0.6,
     "botRange": [
@@ -5976,9 +5993,9 @@
      "base": 0.006,
      "move": 0.004,
      "air": 0.03,
-     "perShot": 0.0065,
+     "perShot": 0.005,
      "tight": 5,
-     "max": 0.09,
+     "max": 0.05,
      "recovery": 40,
      "ads": 0.8,
      "adsTicks": 10
@@ -5997,7 +6014,7 @@
       -0.005
      ],
      "variance": 0.004,
-     "delay": 3,
+     "delay": 5,
      "settle": 14,
      "rate": 0.3,
      "visual": 0.45
@@ -7044,12 +7061,18 @@
     "spread": 0.002,
     "fireIntervalTicks": 8,
     "range": 80,
+    "falloff": {
+     "start": 15,
+     "end": 45,
+     "min": 0.3,
+     "curve": "linear"
+    },
     "magazine": 0,
     "reserveMax": 0,
     "pickupAmmo": 0,
     "reloadTicks": 0,
     "heat": {
-     "perShot": 0.11,
+     "perShot": 0.19,
      "coolPerTick": 0.012
     },
     "recoil": {
@@ -7156,7 +7179,12 @@
      "out": 0.35,
      "in": 1
     },
-    "falloff": null,
+    "falloff": {
+     "start": 15,
+     "end": 45,
+     "min": 0.3,
+     "curve": "linear"
+    },
     "handling": {
      "move": 1,
      "sprintExit": 6
@@ -8632,9 +8660,9 @@
      "base": 0.006,
      "move": 0.004,
      "air": 0.03,
-     "perShot": 0.0065,
+     "perShot": 0.005,
      "tight": 5,
-     "max": 0.09,
+     "max": 0.05,
      "recovery": 40,
      "ads": 0.8,
      "adsTicks": 10
@@ -8905,9 +8933,9 @@
      "base": 0.006,
      "move": 0.004,
      "air": 0.03,
-     "perShot": 0.0065,
+     "perShot": 0.005,
      "tight": 5,
-     "max": 0.09,
+     "max": 0.05,
      "recovery": 40,
      "ads": 0.8,
      "adsTicks": 10
@@ -8991,6 +9019,24 @@
     },
     "raiseTicks": 12,
     "ammo": "light",
+    "kick": {
+     "pitch": [
+      0.003,
+      0.003,
+      0.003,
+      0.003,
+      0.003,
+      0.003,
+      0.0025,
+      0.0025,
+      0.002,
+      0.002,
+      0.0015,
+      0.0015,
+      0.001
+     ],
+     "delay": 4
+    },
     "botDesirability": 0.6,
     "botRange": [
      0,
@@ -9050,9 +9096,9 @@
      "base": 0.006,
      "move": 0.004,
      "air": 0.03,
-     "perShot": 0.0065,
+     "perShot": 0.005,
      "tight": 5,
-     "max": 0.09,
+     "max": 0.05,
      "recovery": 40,
      "ads": 0.8,
      "adsTicks": 10
@@ -9064,10 +9110,14 @@
       0.003,
       0.003,
       0.003,
-      0.006,
-      0.008,
-      0.01,
-      0.011
+      0.003,
+      0.0025,
+      0.0025,
+      0.002,
+      0.002,
+      0.0015,
+      0.0015,
+      0.001
      ],
      "yaw": [
       0,
@@ -9082,7 +9132,7 @@
       -0.002
      ],
      "variance": 0.004,
-     "delay": 3,
+     "delay": 4,
      "settle": 14,
      "rate": 0.3,
      "visual": 0.45
@@ -9205,7 +9255,15 @@
     "kick": {
      "pitch": [
       0.01,
-      0.0085
+      0.0085,
+      0.0085,
+      0.007,
+      0.006,
+      0.005,
+      0.0045,
+      0.004,
+      0.0035,
+      0.003
      ],
      "yaw": [
       0,
@@ -9260,7 +9318,7 @@
     "fireMode": "semi",
     "damage": 34,
     "spread": 0.001,
-    "fireIntervalTicks": 10,
+    "fireIntervalTicks": 15,
     "range": 600,
     "magazine": 8,
     "reserveMax": 80,
@@ -9414,7 +9472,7 @@
     "kind": "hitscan",
     "slot": 3,
     "family": "rifle",
-    "damage": 26,
+    "damage": 24,
     "spread": 0.0015,
     "fireIntervalTicks": 7,
     "range": 500,
@@ -9430,6 +9488,12 @@
      "in": 0.7
     },
     "ammo": "rifle",
+    "kick": {
+     "pitch": [
+      0.01,
+      0.0085
+     ]
+    },
     "botDesirability": 0.7,
     "botRange": [
      4,
