@@ -1,0 +1,37 @@
+{
+  "order": 13,
+  "id": "snow",
+  "displayName": "Snow Outpost",
+  "stylePack": "snow",
+  "themes": [
+    "core.snow_outpost",
+    "core.arctic"
+  ],
+  "roles": {
+    "stone": {
+      "material": "core.prefab_red"
+    },
+    "trim": {
+      "material": "core.prefab_white"
+    },
+    "floor": {
+      "material": "core.steel_grating"
+    },
+    "paving": {
+      "material": "core.packed_snow"
+    },
+    "roof": {
+      "material": "core.snowy_concrete"
+    },
+    "wood": {
+      "material": "core.prefab_white"
+    },
+    "metal": {
+      "material": "core.pbr_steel",
+      "tint": "#b8c0c8"
+    },
+    "facade": "prefab",
+    "door": "blast",
+    "glass": "reinforced"
+  }
+}
