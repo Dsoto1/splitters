@@ -1395,6 +1395,7 @@ html.calm #armor-break.on { animation: armor-break-calm 0.42s ease-in-out; }
 #feed svg.ins { width: 1.15em; height: 1.15em; margin-right: 4px; vertical-align: -0.22em; }
 /* Team symbols beside team colours (Colour vision; game/teamSymbols.ts): small, in the name's colour. */
 svg.tsym { display: inline-block; width: 0.72em; height: 0.72em; margin-right: 0.32em; vertical-align: -0.04em; flex: none; overflow: visible; }
+svg.tsym.temb { width: 0.95em; height: 0.95em; margin-right: 0.26em; vertical-align: -0.14em; }
 .sb-mark svg.tsym { width: 0.95em; height: 0.95em; margin: 0; vertical-align: -0.1em; }
 .sb-gname svg.tsym { width: 0.8em; height: 0.8em; }
 /* A rank-up (Ranks & badges; game/rankGlow.ts has the same curve): the badge swells and glows in the name's colour, then settles over a second. Calm (Reduce flashing): smaller, dimmer, eased in and out; never a flash. */
@@ -1405,6 +1406,11 @@ svg.tsym { display: inline-block; width: 0.72em; height: 0.72em; margin-right: 0
 /* A team kill: the warning colour on its edge and a TK tag (no reward to show). */
 #feed .tk { border-right-color: var(--warning); }
 #feed .tk-tag { color: var(--deep-space); background: var(--warning); padding: 0 4px; margin-right: 2px; border-radius: 2px; font-weight: 700; letter-spacing: 0.04em; }
+/* A team identity's three-letter tag (Custom match teams; teamSymbols.ts teamTag): beside the symbol where the name won't fit. */
+#feed b.ttag { font-size: 0.78em; font-weight: 700; letter-spacing: 0.06em; padding: 0 3px; margin-right: 4px; border: 1px solid currentColor; border-radius: 3px; opacity: 0.9; }
+.sb-box .sb-tag { display: none; }
+html.touch .sb-box .sb-tag { display: inline; }
+html.touch .sb-box .sb-long { display: none; }
 #weapon-bar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; }
 #weapon-bar span { min-width: 30px; padding: 3px 10px; background: rgba(18, 24, 39, 0.8); color: #56647c; font: 600 12px var(--font-display); text-align: center; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 #weapon-bar span.owned { color: var(--fg); }

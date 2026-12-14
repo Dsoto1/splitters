@@ -121,6 +121,7 @@ export * from './content/botThemes.ts';
 export * from './content/insignia.ts';
 export * from './content/ranks.ts';
 export * from './content/emblems.ts';
+export * from './content/teamIdentities.ts';
 export * from './content/titles.ts';
 export * from './content/props.ts';
 export * from './content/kitProps.ts';
