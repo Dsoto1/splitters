@@ -499,6 +499,7 @@ export function couchPage(d: CouchDeps): CouchPage {
         draw();
       });
       chips.append(c);
+      if (k === sec) queueMicrotask(() => c.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
     });
     const tiles = make('div', { class: 'couch-pick-grid', id: `couch-pick-${n}` });
     let lit: HTMLElement | null = null;

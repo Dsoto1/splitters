@@ -3058,8 +3058,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .couch-pick-chip { flex: none; padding: 3px 8px; font-size: 12px; text-transform: none; letter-spacing: 0; }
 .couch-pick-chip.on { background: var(--surface-2); outline: 2px solid var(--cyan); outline-offset: -2px; }
 .couch-pick-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; max-height: 236px; overflow-y: auto; padding: 3px; }
-.couch-pick-tile { position: relative; min-width: 0; padding: 0; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); overflow: hidden; }
-.couch-pick-tile .couch-pic { width: 100%; height: 100%; border-radius: 0; }
+.couch-pick-tile { position: relative; display: block; min-width: 0; height: auto; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.couch-pick-tile .couch-pic { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 0; }
 .couch-pick-tile.on { outline: 3px solid var(--cyan); outline-offset: 0; }
 .couch-pick-tile.mine { border-color: var(--success); }
 .couch-pick-tile.taken { cursor: not-allowed; }
