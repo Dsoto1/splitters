@@ -14374,7 +14374,7 @@ async function teamNamesFlow(browser) {
       await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
     }
     await setupTab(page, 'match');
-    await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
+    await page.evaluate(() => document.querySelector('#arcade-team-cards .team-name')?.scrollIntoView({ block: 'center' }));
     const six = await fit(page);
     await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-6-teams.png`, timeout: T(30000) }).catch(() => {});
     check(!six.length, `${name}, six teams: every card fits (${six.join('; ') || 'all fit'})`);
@@ -14395,10 +14395,14 @@ async function teamNamesFlow(browser) {
     const eight = await teamCount(page, 8);
     await page.click('#arcade-team-random-all');
     await page.waitForFunction(() => document.querySelectorAll('#arcade-team-cards .team-emb').length === 8, null, { timeout: T(5000) }).catch(() => {});
-    await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
+    await page.evaluate(() => document.querySelector('#arcade-team-cards .team-name')?.scrollIntoView({ block: 'center' }));
     const at8 = await fit(page);
     await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-8-teams.png`, timeout: T(30000) }).catch(() => {});
     check(eight === 8 && !at8.length && !(await clash(page)), `${name}, eight random teams: every card fits, no two alike (${eight} teams; ${at8.join('; ') || 'all fit'})`);
+    // The widest of the 20 names in every card: each still whole.
+    for (const [k, w] of ['Phantom', 'Stratus', 'Phantom', 'Vortex', 'Stratus', 'Phantom', 'Wraith', 'Stratus'].entries()) await page.fill(`#arcade-team-name-${k}`, w);
+    const wide = await fit(page);
+    check(!wide.length, `${name}, eight teams: the widest of the 20 names fit every card (${wide.join('; ') || 'all fit'})`);
     await page.context().close();
   }
 

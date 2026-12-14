@@ -602,7 +602,8 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
 .roster .more { color: var(--muted); font: 600 11px var(--font-display); letter-spacing: 0.04em; }
 .team-join { margin-left: auto; padding: 3px 8px; font-size: 11px; }
 /* Five teams or more: narrow cards keep the name's room (a smaller name, who plays in short on one line, Join an icon). */
-.team-cards.many .team-name { font-size: 15px; }
+.team-editor .team-cards.many .team-name { font-size: 15px; padding-inline: 3px; }
+.team-editor .team-cards.many .team-top { gap: 4px; }
 .team-cards.many .team-who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .team-cards.many .team-join { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; }
 .team-cards.many .team-join .glyph { width: 16px; height: 16px; }
