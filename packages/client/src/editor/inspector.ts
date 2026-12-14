@@ -127,7 +127,7 @@ export class Inspector {
   private builtFor: ReturnType<Inspector['shownKey']> | null = null;
 
   private shownKey(): { doc: MapDocument; rev: number; sel: number; ws: string; hint: boolean } {
-    return { doc: this.app.doc, rev: this.app.history.revision, sel: this.app.selectionRev, ws: this.app.paletteWs, hint: !!this.app.hints.selected() };
+    return { doc: this.app.doc, rev: this.app.history.revision, sel: this.app.selectionRev, ws: this.app.modeKey, hint: !!this.app.hints.selected() };
   }
 
   /** What the empty inspector (the line and the tab's section) was last built from, while it is what the inspector shows. */
@@ -143,7 +143,7 @@ export class Inspector {
     if (this.app.designer.on) return false;
     if (!b || this.app.selCount() !== 0 || this.app.hints.selected()) return false;
     const doc = this.app.doc;
-    if (this.app.paletteWs !== b.ws) return false;
+    if (this.app.modeKey !== b.ws) return false;
     if (doc === b.doc) return true;
     for (const k of new Set([...Object.keys(doc), ...Object.keys(b.doc)]) as Set<keyof MapDocument>) if (k !== 'entities' && doc[k] !== b.doc[k]) return false;
     return this.placedKey(doc) === b.placed;
@@ -176,7 +176,7 @@ export class Inspector {
       if (!this.app.designer.on) el.append(emptyLine(() => this.app.mapSettings.open()));
       const mode = modeSection(this.app);
       if (mode) el.append(mode);
-      this.built = { doc, ws: this.app.paletteWs, placed: this.placedKey(doc) };
+      this.built = { doc, ws: this.app.modeKey, placed: this.placedKey(doc) };
       return;
     }
     // One part of a building picked with Alt-click: what it is and its Delete first (partPick.ts).

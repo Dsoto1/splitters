@@ -698,7 +698,7 @@ export class MapProperties {
       const note = small(`base ${coreMaterials.get(g.base)?.displayName ?? g.base} · ${1 + painted.size} ground${painted.size ? 's' : ''}`);
       note.id = 'ed-prop-ground-note';
       el.append(note);
-    } else el.append(small('No terrain: Environment → Terrain makes one.'));
+    } else el.append(small('No terrain: Ground → Terrain makes one.'));
     // Time of day and weather (MapMaker overhaul Phase 5).
     el.append(skyWeatherSection(this.skyWeatherHost));
     this.renderBloodPanel(el);
@@ -706,7 +706,7 @@ export class MapProperties {
       this.app.topBar.setWorkspace('environment');
       this.app.showPane('sky');
     });
-    sky.title = 'The sky, distant scenery, haze and the border live in Environment → Sky';
+    sky.title = 'The sky, distant scenery, haze and the border live in Ground → Sky';
     el.append(sky);
     group('saves', 'Saves and publishing', 'versions, export, publish, the map ID');
     // Versions, Export and Publish (the owner's): the File menu's, here too, for the map you have open.

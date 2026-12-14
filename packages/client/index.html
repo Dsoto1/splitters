@@ -259,8 +259,7 @@
           <button id="ed-props-btn" class="tab" data-ws="props" title="Props: furniture, clutter and dressing by theme; lights and liquids">Props</button>
           <button id="ed-entities-btn" class="tab" data-ws="entities" title="Gameplay: spawns, objectives and pickups, NPCs, vehicles, doors, logic objects and traps"><span class="wide">Gameplay</span><span class="narrow">Game</span></button>
           <button id="ed-logic-btn" class="tab" data-ws="logic" title="Scenario logic: objectives, variables, timers, rules (L)">Logic</button>
-          <button id="ed-env-btn" class="tab" data-ws="environment" title="Environment: paint, plants and terrain; sky, backdrop and border"><span class="wide">Environment</span><span class="narrow">Env</span></button>
-          <button id="ed-paths-btn" class="tab" data-ws="paths" title="Paths: roads, streets and trails, the track for NPC traffic, AI routes and drop routes">Paths</button>
+          <button id="ed-env-btn" class="tab" data-ws="environment" title="Ground: terrain, plants, roads and rivers; sky, backdrop and border; paint">Ground</button>
         </div>
         <div id="ed-design-bar" class="ed-design-bar" role="group" aria-label="Structure Designer">
           <button id="ed-design-back" type="button" title="Back to the map (asks first if there are unsaved changes; the map's copies change only on Save)">◀ <span class="wide">Back to map</span><span class="narrow">Map</span></button>
@@ -299,14 +298,14 @@
             <button class="tab" data-ws="props" data-pane="props" data-cat="props" title="Props by theme: home &amp; town, industrial, sci-fi, medieval, dungeons, western, ancient" hidden>Props</button>
             <button class="tab" data-ws="entities" data-pane="entities" data-cat="gameplay" title="Gameplay: spawns, game-mode objectives and pickups" hidden>Gameplay</button>
             <button class="tab" data-ws="entities" data-pane="npcs" data-cat="npcs" title="NPCs: soldiers, squads and spawners" hidden>NPCs</button>
-            <button class="tab" data-ws="entities" data-pane="vehicles" data-cat="vehicles" title="Vehicles &amp; turrets: parked vehicles, turrets and gunships (the track for NPC traffic is in Paths)" hidden>Vehicles</button>
+            <button class="tab" data-ws="entities" data-pane="vehicles" data-cat="vehicles" title="Vehicles &amp; turrets: parked vehicles, turrets and gunships (the track for NPC traffic is in Ground → Roads)" hidden>Vehicles</button>
             <button class="tab" data-ws="entities" data-pane="scenario" data-cat="objects" title="Objects &amp; logic: doors, buttons, triggers, lifts, platforms, destructibles and traps" hidden>Objects</button>
             <button class="tab" data-ws="props" data-pane="lights" data-cat="lights" title="Lights &amp; FX: lamps, neon, fire and liquids" hidden>Lights</button>
-            <button class="tab" data-ws="environment" data-pane="paint" data-cat="paint" title="Paint: materials and tints for any surface" hidden>Paint</button>
+            <button class="tab" data-ws="environment" data-pane="terrain" data-cat="terrain" title="Terrain: sculpt and paint open ground; ramps, plateaus and the auto-paint rules" hidden>Terrain</button>
             <button class="tab" data-ws="environment" data-pane="plants" data-cat="nature" title="Nature: trees, rocks and plants, and the Environment brush" hidden>Nature</button>
-            <button class="tab" data-ws="environment" data-pane="terrain" data-cat="terrain" title="Terrain: sculpt and paint open ground" hidden>Terrain</button>
+            <button class="tab" data-ws="environment" data-pane="paths" data-cat="terrain" title="Roads &amp; rivers: roads, streets, trails and rivers, the track for NPC traffic, AI routes and drop routes" hidden>Roads</button>
             <button class="tab" data-ws="environment" data-pane="sky" data-cat="sky" title="Sky: sky, distant scenery, haze and the border round the map" hidden>Sky</button>
-            <button class="tab" data-ws="paths" data-pane="paths" data-cat="terrain" title="Paths: roads, streets, trails and walkways, the track for NPC traffic, AI routes and drop routes" hidden>Paths</button>
+            <button class="tab" data-ws="environment" data-pane="paint" data-cat="paint" title="Paint: materials and tints for any surface" hidden>Paint</button>
           </div>
           <div class="ed-search-row">
             <input id="ed-search" type="search" placeholder="Search all pieces… ( / )" autocomplete="off" spellcheck="false" aria-label="Search the palette: names, themes and packs" />
@@ -381,7 +380,8 @@
             <div id="ed-tr-brushes" class="tiles"></div>
             <label class="stack">Brush size <span id="ed-tr-radius-v">8 m</span><input id="ed-tr-radius" type="range" min="2" max="40" step="1" value="8" /></label>
             <label class="stack">Strength <span id="ed-tr-strength-v">50%</span><input id="ed-tr-strength" type="range" min="5" max="100" step="5" value="50" /></label>
-            <label class="stack" title="Flatten levels the ground to this height (m). Blank: the height under the pointer where the stroke starts">Flatten to (m)<input id="ed-tr-flatten-y" type="number" step="0.5" min="-50" max="200" placeholder="where you start" /></label>
+            <label class="stack" title="How a sculpt brush fades toward its edge. Soft: full strength only in the middle, fading out to the edge. Hard: full strength right out to the edge (a mesa, a pit with straight sides, a level pad). The ring shows it: its edge, a dashed circle where the brush is at half strength and, when it is harder, a circle round the middle it is at full strength in">Falloff <span id="ed-tr-falloff-v">Soft</span><input id="ed-tr-falloff" type="range" min="0" max="100" step="5" value="100" /></label>
+            <label class="stack" title="Flatten levels the ground to this height (m). Blank: the height under the pointer where the stroke starts. Alt-click the ground with a sculpt brush to take its height here">Flatten to (m)<input id="ed-tr-flatten-y" type="number" step="0.5" min="-50" max="200" placeholder="where you start" /></label>
             <div class="ed-tr-swap" title="Smooth the whole terrain in one undo step: small bumps and pits go, slopes, banks and hills keep their shape">
               <label class="stack">Smooth all<select id="ed-tr-smooth-all-amount"><option value="1.5">Light</option><option value="2.5" selected>Medium</option><option value="4">Strong</option></select></label>
               <button id="ed-tr-smooth-all">Smooth all</button>
@@ -389,7 +389,14 @@
             <label class="check" title="Ground under blocks standing on it (and 1.5 m round them) stays as it is, so buildings, walls and pads don't float or sink"><input id="ed-tr-smooth-hold" type="checkbox" checked /> Keep the ground under blocks</label>
             <div class="sub-h">Ground paint</div>
             <div id="ed-tr-materials" class="mats"></div>
-            <button id="ed-tr-cliffs">Paint steep slopes as rock</button>
+            <div class="sub-h" title="Rules that paint the ground by its slope and height, saved with the map. The first rule a cell fits paints it; ground that fits none goes back to the base. Ground you painted by hand in a ground no rule uses (a courtyard, a road) is never repainted">Auto-paint</div>
+            <div id="ed-tr-rules"></div>
+            <div class="ed-tr-swap">
+              <button id="ed-tr-rule-add" title="Add a rule at the end of the list">Add rule</button>
+              <button id="ed-tr-rules-starter" title="The Ground theme's starter rules (steep slopes as rock), and the map repainted by them. This replaces Paint steep slopes as rock">Starter set</button>
+            </div>
+            <label class="check" title="As a sculpt brush, a ramp, a plateau or Smooth all moves the ground, the ground it moved is repainted by the rules, in the same undo step"><input id="ed-tr-autopaint" type="checkbox" checked /> Paint as I sculpt</label>
+            <button id="ed-tr-repaint" title="Run the rules on every cell of the map, one undo step">Repaint the map</button>
             <div class="ed-tr-swap" title="The Ground theme: the base ground every cell you haven't painted shows. It is changed in Map settings, which says first what would change; what you painted stays">
               <div class="ed-note" id="ed-tr-theme"></div>
               <button id="ed-tr-theme-set">Change…</button>

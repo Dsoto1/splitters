@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
-import { mapTerrainMesh, newMapDocument, newTerrain, resampleTerrain, terrainHeightAt, type MapDocument } from '@tiletrigger/shared';
+import { applyBrush, mapTerrainMesh, newMapDocument, newTerrain, resampleTerrain, terrainHeightAt, type MapDocument } from '@tiletrigger/shared';
 import { MapStyler } from '../src/mapMeshes.ts';
 
 function doc(spacing: number): MapDocument {
@@ -51,5 +51,61 @@ describe('drawing a fine terrain', () => {
     }
     expect(maxX).toBeCloseTo(t.origin[0] + (t.cols - 1) * t.spacing, 5);
     expect(maxZ).toBeCloseTo(t.origin[1] + (t.rows - 1) * t.spacing, 5);
+  });
+});
+
+// MapMaker's sculpt strokes (terrain T1b): the ground's vertices are moved where they are, not every mesh made again.
+describe('a sculpt stroke moves the ground in place', () => {
+  const data = (scene: Scene, prefix: string) =>
+    scene.meshes
+      .filter((m) => m.name.startsWith(prefix))
+      .map((m) => ({ name: m.name, id: m.uniqueId, p: Array.from(m.getVerticesData('position')!), n: Array.from(m.getVerticesData('normal')!) }));
+  const raised = (d: MapDocument, at: number[], by: number): MapDocument => {
+    const heights = d.terrain!.heights.slice();
+    for (const i of at) heights[i] = heights[i]! + by;
+    return { ...d, terrain: { ...d.terrain!, heights } };
+  };
+  const kept = (d: MapDocument) => {
+    const scene = new Scene(new NullEngine());
+    const styler = new MapStyler(scene);
+    styler.terrainKeep = true;
+    styler.buildTerrain(d, 't');
+    return { scene, styler };
+  };
+
+  it('gives the meshes a full build would, to the bit, on the meshes it had (the soft borders too)', () => {
+    // A disc of rock painted in the middle, so there are soft borders.
+    const plain = doc(2);
+    const d: MapDocument = { ...plain, terrain: applyBrush(plain.terrain!, { brush: 'paint', x: 18, z: 16, radius: 7, strength: 1, ground: 'core.pbr_rock' }) };
+    const t = d.terrain!;
+    const { scene, styler } = kept(d);
+    const before = data(scene, 't_terrain');
+    expect(before.some((m) => m.name.startsWith('t_terrainblend_'))).toBe(true);
+    // A corner, an edge and the middle, over three frames.
+    let now = d;
+    for (const [at, by] of [[[0, 1, t.cols], 37], [[t.cols * 7 + 9, t.cols * 8 + 9, t.cols * 8 + 10], -120], [[t.cols * t.rows - 1], 55]] as [number[], number][]) {
+      now = raised(now, at, by);
+      expect(styler.patchTerrainHeights(now)).toBe(true);
+    }
+    const after = data(scene, 't_terrain');
+    const fresh = new Scene(new NullEngine());
+    new MapStyler(fresh).buildTerrain(now, 't');
+    const want = data(fresh, 't_terrain');
+    expect(after.map((m) => m.id)).toEqual(before.map((m) => m.id));
+    expect(after.map((m) => [m.name, m.p, m.n])).toEqual(want.map((m) => [m.name, m.p, m.n]));
+    expect(after.some((m, i) => m.p.some((v, j) => v !== before[i]!.p[j]))).toBe(true);
+  });
+
+  it('leaves anything else to a full build: nothing kept, a ground painted, the grid changed', () => {
+    const d = doc(2);
+    const plain = new MapStyler(new Scene(new NullEngine()));
+    plain.buildTerrain(d, 't');
+    expect(plain.patchTerrainHeights(raised(d, [5], 10))).toBe(false);
+    const { styler } = kept(d);
+    expect(styler.patchTerrainHeights({ ...d, terrain: { ...d.terrain!, materials: d.terrain!.materials.map(() => 0) } })).toBe(false);
+    expect(styler.patchTerrainHeights({ ...d, terrain: { ...d.terrain!, baseY: d.terrain!.baseY + 1 } })).toBe(false);
+    expect(styler.patchTerrainHeights({ ...d, terrain: null })).toBe(false);
+    // The same ground again, or a copy of it, is nothing to do.
+    expect(styler.patchTerrainHeights({ ...d, terrain: { ...d.terrain!, materials: d.terrain!.materials.slice() } })).toBe(true);
   });
 });
