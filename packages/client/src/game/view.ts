@@ -213,6 +213,7 @@ import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLo
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governor, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
+import { SPLIT_REACH, setPropLodReach, splitReachOn } from './propLod.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
 import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWarmup.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
@@ -1760,6 +1761,10 @@ export class GameView {
     this.skyEffects.setCameras(cameras);
     // A split match starts the frame governor a little up (frameGovernor.ts startAt; one seat: unchanged).
     governor.startAt(n);
+    // Props' levels and plants' range at SPLIT_REACH while split (`?perfoff=splitreach`: as one view; propLod.ts).
+    const reach = n > 1 && splitReachOn() ? SPLIT_REACH : 1;
+    setPropLodReach(reach);
+    this.foliage.setReach(reach);
     // Heat haze is a pass over one view: off while the screen is split (docs/SPLIT_SCREEN.md, section 8).
     if (this.heatHaze) this.heatHaze.hold = n > 1;
     if (n > 1 && !this.seatHook) {

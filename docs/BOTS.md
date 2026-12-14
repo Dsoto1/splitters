@@ -1246,6 +1246,195 @@ Measured (`BOT_TTK=1 BOT_TTK_SEEDS=32 npx vitest run packages/shared/test/botMov
 To hold it, Hard's settled wander went from 0.028 to 0.027 rad and its correction is quicker (0.1 s). Normal and easy
 were left as they came out (a little slower at the longest range).
 
+## How bots feel (core-feel review, December 2026)
+
+The core-feel review (docs/core-feel/2026-12-11-review.md, section 4) measured bot-against-bot matches and found three
+things a player notices. Each is measured with `tools/bots/feel.ts` (below, "Measuring"), same seeds before and after:
+St. Jasper's (`st_johns`) Team Deathmatch with 32 bots (seed 7; four seeds 7-10 where a number is noisy), its Capture
+the Flag with 32 (seed 42), Atomic Court 4 v 4 (seed 3), 3 minutes each, Normal.
+
+### Running between fights (B1)
+
+Bots strolled: out of a fight they sprinted 1-4 % of the time in Team Deathmatch (a player sprints at 7.8 m/s; they
+averaged 3.9). Only a far chase, a retreat, the dash to cover and an objective push asked for sprint. Now a bot on its
+way with nobody about (roaming, to its squad's goal, to a pickup, catching up with its leader, on a long way to its
+vantage spot) runs the long open legs (`BotBrain.travelRun`, the constants in `RUN`):
+
+- **A long open leg**: 8 m or more of its way nearly straight (corners that turn under 0.45 rad count as the same leg;
+  stairs and drops end it) starts a run; with under 3 m of the leg left it walks on, so it arrives at a corner, a
+  doorway or its goal at a walk, looking. The corner and doorway checks go first: a corner it is pieing, or a room it
+  is clearing, is walked.
+- **No recent contact**: not for 2.5 to 7 s (by the bot) after it last had a target, was shot at or was hurt; not with
+  a noise under 6 s old to go to or come from (investigating is walked, noticing's short checks included); not with an
+  enemy half noticed (notice.ts); not within 30 m of a spot it remembers an enemy at or last saw one.
+- **Stamina**: read from the sim (`SPRINT`, `SLIDE`), nothing hard-coded. It starts a run with 0.75 to 0.95 of the bar
+  and stops with a reserve above the most a fresh sprint or a slide needs (0.03 to 0.25 over
+  `max(SPRINT.restart, SLIDE.cost)`), so the dash to cover is still there and it never runs itself out of breath.
+  Stamina comes back only at a walk, so a bot runs in spells.
+- **Each its own**: how keen it is (`runKeen`: aggression; berserkers, arena and reckless characters more; methodical
+  ones, snipers and cowards less; and a draw of its own, a stream of its own so nothing else changes) sets the quiet
+  time, the stamina it starts with and the reserve: a side doesn't break into a run together.
+- **Not up a teammate's back**: with a teammate within 8 m ahead on its way it walks (they would queue at the next
+  doorway); slowed for its squad (a leader waiting for stragglers, a member ahead of its leader) it walks; running
+  into something (under half a walk's pace for a third of a second) it walks for 3 s.
+- A running bot faces its way, as any sprint does (no glances to the side while it runs), and its steps carry further
+  (notice.ts `STEPS`): the same trade a player makes. No slides between fights (the slide into cover stays).
+
+Before and after (out of a fight: no target; stops and stuck recoveries a bot-minute):
+
+| | sprint share | mean speed | stops | stuck |
+|---|---|---|---|---|
+| St. Jasper's TDM 32, seeds 7-10 | 1 % → 15 % | 3.9 → 4.4 m/s | 13.3 → 11.3 | 0.48 → 0.43 |
+| St. Jasper's TDM 32, seed 7 | 1 % → 17 % | 4.0 → 4.5 m/s | 9.3 → 9.6 | 0.36 → 0.58 |
+| St. Jasper's CTF 32, seed 42 | 36 % → 40 % | 5.4 → 5.7 m/s | 4.3 → 3.8 | 0.55 → 0.46 |
+| Atomic Court 4 v 4, seeds 4-8 | 4 % → 7 % | 3.7 → 3.8 m/s | 12.2 → 12.7 | 0.68 → 0.63 |
+
+One seed's stuck count swings by half either way (a match plays out differently after any change); over the seeds it
+did not rise. Kills a minute rose in Team Deathmatch (15.2 → 19.9 over the four seeds): sides meet sooner.
+
+The share is under the review's hoped-for 30-50 %: about 43 % of a bot's time out of a fight is on legs it may run at
+all (the rest is at a post, investigating, at corners, in cover, in single file or slowed for its squad), and the
+sim's stamina (0.22 a second out, 0.3 back after 0.8 s) lets even an open road be run a little over half the time. A
+longer sprint (lane B's stamina change) lifts it by itself: the brain reads the sim's numbers.
+
+### Holding a target (B2)
+
+Bots lost and found the same target about twice a second: on Atomic Court a target was held 0.4 s at the median. Sight
+is one line from eye to eye, looked along every few ticks (8 on Normal); one blocked look dropped the target, its
+reaction and, at the next decision, the bot's state. Now:
+
+- **A contact is held through a moment out of sight** (`HOLD_SECONDS`, 0.5 to 0.8 s by the bot's own draw): an enemy
+  it was tracking stays tracked (its sighting and its reaction kept) for that long after the last look that saw them.
+  If it was the target and nobody else is in sight, it stays the target (`BotBrain.holdTarget`), so the state (engage,
+  cover, retreat), the cover and the spacing carry on. Someone else in sight is fought instead, as before. Not from a
+  seat, and not for a target in a vehicle or a machine.
+- **Nothing follows them through a wall.** Held out of sight, the target the brain works with is a copy of them as
+  last seen with its place frozen at the last sighting (`unseen`); nothing after perception reads where they are. The
+  aim model takes in no positions (`aim.track(null)`), the gun stays on where they were, and it **holds its fire**. No
+  cover is searched against a target out of sight (where they show again is what it has to cover).
+- **Back in sight, a beat before it fires again** (`RESIGHT`, 0.75 of its reaction: about 0.3 s on Normal, counted from
+  the look that sees them). Its state and its look are on them at once; only the trigger waits. A break in sight
+  therefore costs about what it did (a new sighting of someone known took the whole reaction), and the first sighting's
+  reaction is not shortened at all.
+- **A second sight line, to the chest** (`CHEST_SHARE`, 0.7 of the eye's height), cast only when the eye's line is
+  blocked and only at an enemy already tracked: a head behind a beam or a branch isn't a person gone. It never makes a
+  contact (that still needs the eye's line and the noticing meter), and it costs a ray only then.
+- Smoke and bushes hide as before: a target a cloud closes over, or who steps into a bush out of tracking range, is
+  held that moment (looked at where they were, not fired at) and let go. Noticing (notice.ts) is untouched: a contact
+  still starts with a full meter.
+
+Before and after (after B1, same seeds). "Refinds": the same target again within 3 s of losing it. "Flips": a state
+left and come back to within a second, all kinds; "out of sight" counts the ones between fighting and
+chasing/holding the objective, which is the flicker. First shot by the real eye-to-eye line, measured from outside
+(`byRealLine`): after a first sight, and after a sight line that broke and came back.
+
+| | hold median | refinds | flips (out of sight) | first shot, first sight | first shot, seen again | hit rate | kills/min |
+|---|---|---|---|---|---|---|---|
+| Atomic Court 4 v 4, seed 3 | 0.40 → 0.82 s | 198 → 74 | 269 → 193 (156 → 68) | 0.30 → 0.30 s | 0.35 → 0.35 s | 29.3 → 31.9 % | 17.0 → 18.0 |
+| Atomic Court 4 v 4, seeds 4-8 | 0.40 → 0.84 s | 173 → 70 | 247 → 159 (130 → 53) | | | 34.6 → 32.9 % | 15.3 → 15.2 |
+| St. Jasper's CTF 32, seed 42 | 0.53 → 0.93 s | 257 → 97 | 858 → 744 (444 → 312) | 0.38 → 0.35 s | 0.52 → 0.40 s | 17.2 → 16.3 % | 49.3 → 50.3 |
+| St. Jasper's TDM 32, seed 7 | 0.40 → 0.93 s | 165 → 34 | 326 → 169 (156 → 55) | 0.35 → 0.38 s | 0.42 → 0.37 s | 22.3 → 22.5 % | 23.7 → 14.7 |
+
+Refinds fell by 60-80 %. Flips fell by less than the half hoped for (13-48 % in all, 30-65 % of the out-of-sight
+ones): what is left is mostly a target really gone for longer than the hold and found again inside a second (454
+fights in the CTF match ended with the target lost; 80 changes of state were a new target not yet reacted to), and
+cover taken and left. With `RESIGHT` at 0.5 the seen-again shot came 25-30 % sooner (0.25 s on Atomic Court); at 0 (the
+reaction simply kept) twice as fast (0.17 s): 0.75 keeps a re-peek about as it was. One seed's Team Deathmatch
+kills swing by a third either way (four seeds before any of this: 10 to 20 a minute).
+
+In big matches a holding bot steers between its thoughts like one with its target in sight (BotBrain.steer: the look
+on where they were, the move carried on, no fire): without it the clumped 48 v 48 cost 6-8 % more CPU a tick than
+before (clumpPerf.test.ts x1.27-1.38 against x1.22-1.29; with it x1.24-1.29, and the bots' clumped thinking over seeds
+41-47 costs what it did before: 10.5 ms summed against 10.2).
+
+### Long shots (B4)
+
+On St. Jasper's a quarter to a third of all rounds were fired at 35-60 m, where they hit 6-9 %: only a sniper on its
+spot checked its gun's reach (sniper.ts `goodShot`); everyone else burst-fired at whatever they could see. Now every
+bullet gun has a reach (`weaponBands.ts` `fireReach`, `[reach, far]`), and the trigger (`AimModel.trigger`) keeps to it:
+
+- **Up to its reach**: as before (bursts, taps, sprays up close). The reach is the hand-set `botRange`'s far end, where
+  the gun's fights are meant to happen (rifle 35 m, SMG 18, pistol 25, shotgun 9); a scoped gun's is its measured band's
+  far end when that is further (marksman rifle 137 m, sniper rifle 150).
+- **Past its reach, up to its far end**: single aimed shots. One round when its aim has settled to within 2.5 times
+  the target's half-width (or it has tracked them 1.5 times its settling time: 0.9 s on Normal), then its tier's tap
+  time plus 0.1-0.35 s before the next (`LONG_SHOTS`).
+- **Past its far end** (`FAR_SHOTS.k` 1.75 times the reach, or the measured band's far end if that is further: rifle
+  67 m, SMG 31, pistol 44, shotgun 16): it holds its fire, unless it was shot at or hit in the last 2 s; then it answers with the
+  same single shots.
+- Not for launchers and anything that throws a projectile, melee, spin-up and charge weapons, planted shields, mounted
+  guns, or covering fire at a spot (suppression is sprayed on purpose: `AimSolution.spray`).
+- Closing in and cover were there already and are unchanged: a bot further out than its preferred range (which is
+  inside its reach) closes in, and at range it looks for cover by its tactical sense. (Closing in at full pace past
+  the reach was tried and dropped: no gain measured.)
+
+Before and after (after B1 and B2; St. Jasper's, Team Deathmatch seeds 7-10 and Capture the Flag seeds 42-44):
+
+| | rounds past 35 m | hit rate 35-60 m | hit rate 20-35 m | hit rate, all | rounds a match | kills/min | stuck |
+|---|---|---|---|---|---|---|---|
+| TDM 32, four seeds | 27 % → 13 % | 8.6 → 13.5 % | 18.7 → 16.4 % | 22.4 → 23.2 % | 1824 → 1786 | 21.4 → 21.6 | 0.50 → 0.59 |
+| CTF 32, three seeds | 33 % → 15 % | 8.7 → 13.3 % | 15.1 → 15.6 % | 17.7 → 20.6 % | 5325 → 4273 | 50.0 → 46.9 | 0.55 → 0.65 |
+
+Kills a minute held in Team Deathmatch and fell 6 % in Capture the Flag (the limit asked for was 10 %). A first try
+(shots only once settled to 1.5 half-widths or tracked 2.5 settling times, 0.25-0.6 s apart) cut the long rounds to 7 %
+but cost 12 % of Team Deathmatch's kills. Atomic Court has almost no fire past 35 m (3 % of rounds before) and plays
+as it did. Stuck recoveries read a little higher over these seven matches (one seed's count swings by 0.2).
+
+### Going for an objective (after B1, B2 and B4)
+
+A bot going for an objective (`BotOrderGoal.push`: a flag attacker, a carrier, a squad on an order) neither runs
+between fights nor holds a target out of sight: its sprint is the push's own rule, and it carries on as soon as nobody
+is in sight (`BotBrain.onPush`, set at each full thought). With both, objective play fell. Bunker Cross, Capture the
+Flag 4 v 4, five minutes, seeds 1-42, flags taken / captures / matches with a capture:
+
+| Build | taken | captures | with a capture |
+|---|---|---|---|
+| before the fixes (bot-notice) | 195 | 62 | 33 |
+| B1 + B2 + B4, everyone alike | 151 | 54 | 31 |
+| ... running off for everyone / for objective runners only / for the others only | 170 / 163 / 150 | 52 / 58 / 59 | |
+| ... holding off for everyone / for objective runners only / for the others only | 175 / 160 / 152 | 54 / 56 / 51 | |
+| ... long shots off | 155 | 52 | |
+| objective runners neither run nor hold (now) | 195 | 59 | 30 |
+
+(One build's total over 42 matches moves by about 15 by chance.) So it was the runners' running and holding, each for
+about half, not the long shots. Why holding costs them was not pinned down further: letting a holding runner keep
+its sprint toward the goal instead (and hold) gave 159. (modes.test.ts's bot-only flag match has since become twelve
+matches counted together: a take in at least 10, a capture in at least 7.)
+
+The price, St. Jasper's Capture the Flag 32, seeds 42-44 (most of its bots are objective runners): targets lost and
+found again 79 a match with everyone holding, 219 now (about 257 before B2 on seed 42), state changes back within a
+second 673 to 778, median hold 0.95 to 0.66 s; stuck 0.65 to 0.50 a bot-minute, kills 46.9 to 47.0 a minute, rounds
+past 35 m 15 % both. Team Deathmatch has no such goals: its matches are tick for tick the same.
+
+### With fix 9 and noticing underneath (2026-12-12)
+
+Since these were built, main gained the bot review's fixes (docs/bots/2026-12-11-fixes3.md: fix 4 pickup claims, 5
+snipers, 9 `engageKeep`, 10 reading the fight) and this branch sits on lane A's noticing (notice.ts). Fix 9 is this
+section's B2 for a bot with an order goal: it keeps the bot's state through a short loss of its target. So each change
+here has a switch (`BOT_SWITCHES.travelRun`, `holdTarget`, `longShots`, all on; `BOT_OFF=` in `tools/bots/feel.ts` and
+bot-report), and they were measured against each other on the same seeds. With all three off a match plays as lane
+A's branch alone does (the same figures in an Atomic Court match and in twelve Bunker Cross flag matches). Means over
+seeds, three off → all on:
+
+| | sprint share | hold median | lost and found again | rounds past 35 m | kills/min |
+|---|---|---|---|---|---|
+| Atomic Court TDM 16, seeds 1-5 | | 0.37 → 0.80 s | 222 → 68 | 5 % → 2 % | 29.8 → 32.2 |
+| St. Jasper's TDM 32, seeds 1-3 | 4 % → 15 % | 0.53 → 0.93 s | 186 → 81 | 27 % → 12 % | 25.2 → 23.2 |
+| St. Jasper's CTF 32, seeds 1-3 | | | 193 → 204 | 37 % → 15 % | 43.3 → 41.7 |
+
+- **In Team Deathmatch the held target does the work**: fix 9 does not apply there (no order goals), and with
+  `holdTarget` off the figures fall back (Atomic Court: hold 0.40 s, 237 lost and found).
+- **In Capture the Flag fix 9 does it**: fights left for a moment and rejoined (engage to hold and back) are about 40
+  a match with fix 9 and over 300 without, whatever `holdTarget` is; most bots there are objective runners, which
+  neither run nor hold by this section's own rule ("Going for an objective"). The two complement each other and
+  neither undoes the other. Long shots still halve the rounds past 35 m there.
+- **A bot hit while it has no target** finds one as fast as before. St. Jasper's CTF 32, seeds 1-11: slow answers (over
+  2 s) 12.1 a match with the three off and 12.5 with them on (21 % and 24 % of 58 and 52 such hits a match); the
+  median over the matches reads 0.62 against 0.73 s because the quick cases (a target lost for a blink and found
+  again) are fewer, and one match's median swings from 0.3 to 1.5 s. (Three seeds alone read 0.50 against 0.97 s.)
+- Bunker Cross flag matches, 4 v 4, five minutes, seeds 1-24: a capture in 20 matches with the three off, 19 with them
+  on, 18 with fix 9 off; flags taken 114, 115 and 108.
+
 ## Bot debug view (Bot AI Phase D item 4)
 `?botdebug=1` on the page's address, in a match that runs in this browser (offline, MapMaker TEST, Host game: the
 LocalTransport; not a guest's or a dedicated server's, and not while a friend plays in the hosted match: it shows
@@ -1636,6 +1825,15 @@ or still playing when `--seconds` ran out) and when, and the attackers' reinforc
 (`breakthrough` in the JSON rows); the match stops once its last round is over. Several seeds print a line per map and
 size: sectors taken on average, matches broken through, and each sector's share of matches taken with its average
 fall time. It is not in the nightly scorecard's suites.
+
+**How bots feel** (`tools/bots/feel.ts`, the core-feel review's measuring script kept as a tool):
+`packages/server/node_modules/.bin/tsx tools/bots/feel.ts st_johns --bots=32 --seconds=180 --seed=7 --mode=core.tdm
+--out=dir` plays a headless match and reads the bots from outside (nothing in the sim is wrapped). Out of fights (no
+target): sprint share, mean speed, stops and stuck recoveries a bot-minute. In fights: how long a target is held,
+lose-and-refinds (the same target again within 3 s), states flipped back within a second, the first shot after a
+target, hit rate and rounds by range, kills a minute; and bot thinking a tick. It prints the summary and writes
+everything to `<out>/feel-<map>-<mode>-<bots>-<skill>-s<seed>.json`. `BOT_OFF=holdTarget,engageKeep` (any of brain.ts
+`BOT_SWITCHES`) plays with those bot changes switched off, as in bot-report.
 
 ### Scorecard (Phase A)
 
