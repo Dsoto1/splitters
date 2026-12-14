@@ -34,7 +34,9 @@ export function modeSection(app: EditorApp): HTMLElement | null {
   box.className = 'ed-mode-section';
   box.id = 'ed-mode-section';
   box.dataset.ws = ws;
-  if (ws === 'paths') {
+  // Ground's Roads tab: the map's paths.
+  if (ws === 'environment' && app.palettePane === 'paths') {
+    box.dataset.pane = 'paths';
     box.append(h2('Paths in this map'));
     const paths = doc.paths ?? [];
     if (!paths.length) box.append(small('None yet. Pick Paths, Route or Track in the palette, then click points on the map.'));
