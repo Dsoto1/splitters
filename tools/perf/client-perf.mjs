@@ -756,6 +756,36 @@ async function measureSeats(id, ctx, page, errors) {
   // gives them), the still ones (frozen world matrix) and the moving ones, the active (drawn) meshes, and the still
   // candidates in PERF_CENSUS_CELL-metre cells (default 32) whose box touches that camera's frustum. Averaged over
   // PERF_CENSUS_FRAMES frames (default 10), the views turning as in the measure.
+  // PERF_FAMILIES=1: per camera, its drawn meshes by family (the name to its first digit or separator, as `env`,
+  // `prop`, `map`, `meshy`, `pickupBatch`, `view`: what each kind of thing costs in a view), counted in submeshes (about a
+  // main-pass draw each), averaged over PERF_CENSUS_FRAMES frames (default 10).
+  if (process.env.PERF_FAMILIES === '1') {
+    const fam = await page.evaluate(async (frames) => {
+      const scene = window.__cs.view.scene;
+      const per = new Map();
+      let done = 0;
+      await new Promise((resolve) => {
+        const obs = scene.onAfterCameraRenderObservable.add((cam) => {
+          const r = per.get(cam.name) ?? { n: 0, by: new Map() };
+          r.n++;
+          const act = scene.getActiveMeshes();
+          for (let i = 0; i < act.length; i++) {
+            const m = act.data[i];
+            const k = (m.name || '(none)').split(/[0-9_.:/ ]/)[0] || m.name.slice(0, 12);
+            r.by.set(k, (r.by.get(k) ?? 0) + (m.subMeshes?.length ?? 1));
+          }
+          per.set(cam.name, r);
+          if (cam === scene.activeCameras?.[scene.activeCameras.length - 1] || !scene.activeCameras?.length) done++;
+          if (done >= frames) {
+            scene.onAfterCameraRenderObservable.remove(obs);
+            resolve();
+          }
+        });
+      });
+      return [...per].map(([name, r]) => [name, [...r.by].map(([k, v]) => [k, Math.round((v / r.n) * 10) / 10]).sort((a, b) => b[1] - a[1]).slice(0, 14)]);
+    }, Number(process.env.PERF_CENSUS_FRAMES ?? 10));
+    for (const [name, rows] of fam) console.log(`  families, ${name}: ${rows.map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  }
   if (process.env.PERF_CENSUS === '1') {
     const census = await page.evaluate(
       async ([cellSize, frames]) => {
