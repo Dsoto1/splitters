@@ -24782,7 +24782,9 @@ async function slidepeekOnline(browser, errors, pic, { SPRINT, CROUCH, LEAN_R })
   // Alice, and east of Alice 20 m of flat, empty floor with no jump pad (checked again below before she runs).
   const ALICE_AT = { pos: [-4, 0, -5], yaw: -Math.PI / 2 };
   const BOB_AT = { pos: [-10, 0, -5], yaw: Math.PI / 2 };
-  start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(port), BOT_FILL: '0', QUIET_STATS: '1', MAP_VOTE: '0', MAP: fileURLToPath(new URL('../maps/void_yard.json', import.meta.url)), E2E_START_AT: JSON.stringify({ Alice: ALICE_AT, Bob: BOB_AT }) });
+  // (AFK_SECONDS 0: no idle takeover while the pages warm up, standing still for a minute or more: a bot playing for
+  // either would walk them off their spots.)
+  start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(port), BOT_FILL: '0', QUIET_STATS: '1', MAP_VOTE: '0', AFK_SECONDS: '0', MAP: fileURLToPath(new URL('../maps/void_yard.json', import.meta.url)), E2E_START_AT: JSON.stringify({ Alice: ALICE_AT, Bob: BOB_AT }) });
   await sleep(4000);
   const join = async (name) => {
     const p = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
@@ -24799,6 +24801,11 @@ async function slidepeekOnline(browser, errors, pic, { SPRINT, CROUCH, LEAN_R })
   const bob = await join('Bob');
   // (A countdown first: both in play and alive.)
   for (const p of [alice, bob]) await p.waitForFunction(() => window.__cs.phase() === 'playing' && window.__cs.local.alive, null, { timeout: T(60000) });
+  // Both pages through the shader warm-up (GameView.prewarm), which a CPU-rendered page finishes in the background
+  // after the match shows, its main thread held for seconds at a time: Bob's page then drew no frame, or one, while
+  // Alice's 0.6 s slide went by (its snapshots merged into the next one it handled, snapshotMerge.ts), and he never
+  // drew her tipped back (docs/FLAKES.md, "slidepeek").
+  await Promise.all([alice, bob].map((p) => p.waitForFunction(() => !!window.__cs?.view?.prewarmed, null, { timeout: T(180000), polling: 1000 }).catch(() => {})));
   const at = async (p, want) => {
     const q = await p.evaluate(() => window.__cs.local.state.pos);
     return Math.hypot(q.x - want.pos[0], q.z - want.pos[2]) < 0.75 && Math.abs(q.y - want.pos[1]) < 0.5 ? '' : JSON.stringify(q);
