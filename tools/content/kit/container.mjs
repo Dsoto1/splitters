@@ -13,13 +13,31 @@
 //   doorway in its +v long side and a steel step in front of the doorway out to the footprint's edge. Hollow; collides
 //   as its walls round the openings, floor, ends, roof and the step.
 //
-// Weathering is crisp (each wall strip's own cuts, so the edges stay sharp at 1 m): rust up from the bottom rail to a
-// ragged line, streaks down from the top rail, and spots, all by `rusty`; the painted-metal detail map tiles over it.
-// Level 1 keeps the frame, the openings and the doors' outline on flat walls; level 2 is the box in the paint's colour.
+// Weathering is the kit's shared weathering material (kit/weathering.mjs), not geometry: each vertex carries a rust
+// mask (high at the bottom rail, into the corners and up the corner posts, along the door seam and hinge edges, on the
+// corrugations' ridges and the roof) and a streak mask (strongest under the top rail, fading down; more by the hinges
+// and the seam), and the client draws spots, halos and runs from the shared picture where they say. The rust masks are
+// scaled so each paint shows its share of rust (`wearTarget`: about 4 % for a fresh box, a fifth for a rusty one, a third
+// for an old one); grime darkens the paint by vertex toward the bottom and into the corners, and the far levels take
+// the colours the rust makes from afar. Level 1 keeps the frame, the openings and the doors' outline on flat walls;
+// level 2 is the box in the paint's colour, tinted by its rust.
 
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { Mesh, box, clamp01, groundShade, hex, mix3, quadN, scale3, standIn } from './geom.mjs';
+import { RUST, coverage } from './weathering.mjs';
+
+/**
+ * The share of a container's outside that shows rust, by its paint's `rusty` (0–1; `look.wear` sets it outright): a
+ * fresh box about 3–5 %, a rusty 20 ft one 15–25 %, an old one or one standing open 25–35 % (owner, 2026-12-14).
+ */
+export function wearTarget(look) {
+  if (look.wear !== undefined) return Number(look.wear);
+  const pts = [[0, 0.03], [0.35, 0.05], [0.6, 0.2], [0.8, 0.26], [1, 0.32]];
+  const x = clamp01(look.rusty ?? 0.2);
+  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) return pts[i - 1][1] + ((x - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0])) * (pts[i][1] - pts[i - 1][1]);
+  return pts[pts.length - 1][1];
+}
 
 /**
  * Settings `g`: `post` (corner post width, m), `rail` (top and bottom rail height), `pitch` (one corrugation, m),
@@ -33,7 +51,10 @@ import { Mesh, box, clamp01, groundShade, hex, mix3, quadN, scale3, standIn } fr
 export function containerMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
   const paint = hex(look.paint);
-  if (level >= 2) return standIn(size, scale3(paint, 0.85), paint);
+  if (level >= 2) {
+    const far = mix3(paint, hex(look.rust ?? RUST.mid), wearTarget(look) * 0.9);
+    return standIn(size, scale3(far, 0.85), far);
+  }
   const alongZ = d >= w;
   const L = alongZ ? d : w;
   const T = alongZ ? w : d;
@@ -70,9 +91,44 @@ export function containerMesh(seed, size, g, look, level) {
     const t = clamp01(rusty * 0.2 * (blot - 0.3 + low * 0.6));
     return scale3(mix3(c, rust, t), k0 * shade(p));
   };
-  // Rust itself: dark and orange by turns.
-  const rustDark = scale3(rust, 0.55);
-  const rustTone = (p) => scale3(mix3(rust, rustDark, clamp01(n(p[0] * 3.1, p[1] * 3.1, p[2] * 3.1) * 0.7 + 0.5)), shade(p));
+  // Once built: the rust masks scaled until the outside (not the inside, the floor) shows the paint's share of rust;
+  // the paint tinted a little toward rust where the mask is high (it reads as rust-stained between the spots, and on
+  // low graphics, which draw no weathering); `farC`, the colours the weathering averages to from afar, for the far
+  // levels to bake from (level 1 is drawn in them, with no masks of its own).
+  const finish = () => {
+    delete m.wearOf;
+    const keep = (t) => zones[m.I[t * 3]] !== 'in' && zones[m.I[t * 3]] !== 'wood';
+    const raw = m.UV.filter((_, i) => i % 2 === 0);
+    const set = (k) => raw.forEach((x, i) => (m.UV[i * 2] = Math.min(1, x * k)));
+    const want = wearTarget(look);
+    let [lo, hi] = [0, 8];
+    for (let it = 0; it < 13; it++) {
+      const k = (lo + hi) / 2;
+      set(k);
+      if (coverage(m, keep, { cm2: 30 }) < want) lo = k;
+      else hi = k;
+    }
+    set((lo + hi) / 2);
+    m.cover = coverage(m, keep, { cm2: 30 });
+    const stain = scale3(hex(RUST.mid), GAIN);
+    // (Grime greys and browns the paint a little all over, by the paint's `grime`, more where the rust gathers.)
+    const dirt = hex('#6b6254');
+    const farRust = scale3(mix3(hex(RUST.mid), hex(RUST.halo), 0.35), GAIN);
+    const far = [];
+    for (let i = 0; i < m.vertexCount; i++) {
+      const [ru, rs] = [m.UV[i * 2], m.UV[i * 2 + 1]];
+      const c0 = [m.C[i * 3], m.C[i * 3 + 1], m.C[i * 3 + 2]];
+      const lum = (c0[0] * 0.3 + c0[1] * 0.59 + c0[2] * 0.11) / (dirt[0] * 0.3 + dirt[1] * 0.59 + dirt[2] * 0.11);
+      const c = mix3(mix3(c0, scale3(dirt, lum), clamp01(grime * 0.3 + 0.25 * ru)), stain, 0.2 * ru);
+      [m.C[i * 3], m.C[i * 3 + 1], m.C[i * 3 + 2]] = c;
+      far.push(...scale3(mix3(c, farRust, ru), 1 - 0.18 * rs));
+    }
+    if (level === 0) {
+      m.wear = true;
+      m.farC = far;
+    } else m.C = far;
+    return m;
+  };
   const bx = (u0, y0, v0, u1, y1, v1, colour, skip = []) => box(m, P(Math.min(u0, u1), y0, Math.min(v0, v1)), P(Math.max(u0, u1), y1, Math.max(v0, v1)), colour, skip);
   const post = g.post;
   const rail = g.rail;
@@ -80,6 +136,34 @@ export function containerMesh(seed, size, g, look, level) {
   const frameTone = tone(scale3(frame, look.frame ? 1 : 0.82));
   const lb = Lb / 2;
   const tb = Tb / 2;
+  // Weathering masks a vertex (kit/weathering.mjs), by what part it is on (`zone`) and where: [rust, streak]. Scaled
+  // to the paint's share of rust once the model is built (`finish`).
+  const uvOf = (p) => (alongZ ? [p[2] - uc, p[0] - vc] : [p[0] - uc, p[2] - vc]);
+  const ZONE = { frame: 1, wall: 0.55, door: 0.65, hinge: 1.5, steel: 0.9, roof: 0.9, mark: 0.2, in: 0.35, wood: 0 };
+  let zone = 'frame';
+  let ridge = false;
+  const streaky = 0.2 + 0.8 * rusty;
+  const wn = noise3(seed + 7919);
+  const zones = [];
+  m.wearOf = (p, nrm) => {
+    zones.push(zone);
+    const base = ZONE[zone];
+    if (!base) return [0, 0];
+    const [u, v] = uvOf(p);
+    const y = p[1];
+    const shut = (zone === 'door' || zone === 'hinge') && !open;
+    const bottom = clamp01(1 - (y - rail) / 0.3) ** 1.5 + clamp01(1 - y / rail);
+    const corner = clamp01(1 - Math.min(lb - Math.abs(u), tb - Math.abs(v)) / 0.45);
+    const top = clamp01(1 - (h - y) / 0.3);
+    const seam = shut ? clamp01(1 - Math.abs(v) / 0.12) : 0;
+    const hinge = shut ? clamp01(1 - (tb - post - Math.abs(v)) / 0.15) : 0;
+    const vary = 0.7 + 0.6 * clamp01(wn(p[0] * 0.8, p[1] * 0.8, p[2] * 0.8) * 0.5 + 0.5);
+    const rustM = base * vary * (nrm[1] > 0.5 ? 0.12 + 0.4 * corner : 0.04 + 5 * bottom + 0.5 * corner + 0.12 * top + 0.6 * seam + 0.5 * hinge + (ridge ? 0.05 : 0));
+    // Runs down the walls from under the top rail (the masks fall off linearly between the rails' rows).
+    const fall = clamp01((y - rail) / (h - 2 * rail));
+    const streak = Math.abs(nrm[1]) < 0.3 && zone !== 'mark' && zone !== 'in' ? streaky * fall * (0.7 + 0.3 * vary + 0.6 * hinge + 0.4 * seam) : 0;
+    return [rustM, Math.min(1, streak)];
+  };
   // Corner posts and the four long rails, the frame the walls sit in.
   for (const su of [-1, 1])
     for (const sv of [-1, 1]) {
@@ -126,199 +210,21 @@ export function containerMesh(seed, size, g, look, level) {
     }
   }
   const holeAt = (sv, u) => (sv > 0 ? holes.find((o) => u > o.u0 + 1e-4 && u < o.u1 - 1e-4) : undefined);
-  // Rust (level 0): patches laid over the walls as thin decals (2.5 mm off each strip), not cuts in them: each patch
-  // follows the folds strip by strip, its edge where its own outline says (not on a strip's edge), so it crosses the
-  // corrugation without a step. Colours go by vertex: the outline a touch lighter than the paint (where it lifts), an
-  // orange-brown halo, a dark brown core at the middle. Large ones low by the bottom rail, by the corners and down the
-  // door seam; then small ones in clusters, until `rusty` × 16 % of the walls shows rust or the level's triangles
-  // reach the allowance (`g.rustTris`, default 3900: what keeps the file inside the per-kind byte budget). Every wall,
-  // end and door strip is listed as it is built (`faces`), with where it runs on its face (x) and its normal.
-  const uvOf = (p) => (alongZ ? [p[2] - uc, p[0] - vc] : [p[0] - uc, p[2] - vc]);
-  const nr = noise3(seed + 7919);
-  const faces = new Map();
-  /** A strip of `face` from x = xa to xb (face coordinates), lo..hi up, at(t, y, o) its point t along, o off it. */
-  // (`base`: the paint under it, as the strip's own quad draws it from `qlo` to `qhi`: its corners' colours, blended,
-  // so a patch's outline meets the paint around it without a seam.)
-  const listStrip = (face, xa, xb, lo, hi, at, normal, paintOf, qlo = lo, qhi = hi) => {
-    if (level > 0 || !(rusty > 0)) return;
-    if (!faces.has(face)) faces.set(face, []);
-    const c = [[0, qlo], [1, qlo], [0, qhi], [1, qhi]].map(([t, y]) => paintOf(at(t, y, 0)));
-    const base = (t, y) => {
-      const k = clamp01((y - qlo) / (qhi - qlo));
-      return mix3(mix3(c[0], c[1], t), mix3(c[2], c[3], t), k);
-    };
-    faces.get(face).push({ xa, xb, lo, hi, at, normal, base, used: [] });
-  };
-  const liftTone = hex('#c4bdb0');
-  const orange = mix3(rust, hex('#a65a28'), 0.72);
-  const core = scale3(rust, 0.42);
-  const rustPatches = () => {
-    if (level > 0 || !(rusty > 0) || !faces.size) return;
-    const allowance = (g.rustTris ?? 3900) - m.I.length / 3;
-    if (allowance <= 0) return;
-    const rp = rng(seed + 104729);
-    const info = [...faces].map(([face, list]) => {
-      const x0 = Math.min(...list.map((q) => Math.min(q.xa, q.xb)));
-      const x1 = Math.max(...list.map((q) => Math.max(q.xa, q.xb)));
-      const lo = Math.min(...list.map((q) => q.lo));
-      const hi = Math.max(...list.map((q) => q.hi));
-      return { face, list, x0, x1, lo, hi, area: (x1 - x0) * (hi - lo) };
-    });
-    const total = info.reduce((a, f) => a + f.area, 0);
-    const want = total * clamp01(rusty * 0.16);
-    let spent = 0;
-    let covered = 0;
-    // One patch on a face: the pieces it lays on each strip it crosses (or nothing, when it would overlap another or
-    // run past the allowance).
-    const lay = (f, xc, yc, ru, ry) => {
-      const k = rp.next() * 97;
-      // The outline: a rounded shape, its height along it wobbled by noise; the rust strongest over its middle.
-      const hy = (x) => ry * Math.max(0, 1 - ((x - xc) / ru) ** 2) ** 0.35 * (0.65 + 0.7 * clamp01(nr(x * 23, k, 3.1) * 0.5 + 0.5));
-      const ym = (x) => yc + ry * 0.25 * nr(x * 17, k, 7.3);
-      const pr = (x) => Math.max(0, 1 - (Math.abs(x - xc) / ru) ** 1.6) * (0.8 + 0.4 * clamp01(nr(x * 31, k, 5.9) * 0.5 + 0.5));
-      const pieces = [];
-      for (const q of f.list) {
-        const [qa, qb] = [Math.min(q.xa, q.xb), Math.max(q.xa, q.xb)];
-        const a = Math.max(qa, xc - ru);
-        const b = Math.min(qb, xc + ru);
-        if (b <= a + 0.006) continue;
-        // Columns: the piece's ends, its middle when it is wider than 6 cm, the patch's centre when it falls inside.
-        const xs = [a, b];
-        if (b - a > 0.06) xs.push((a + b) / 2);
-        if (xc > a + 0.008 && xc < b - 0.008 && xs.every((x) => Math.abs(x - xc) > 0.008)) xs.push(xc);
-        xs.sort((x0, x1) => x0 - x1);
-        const yl = Math.max(q.lo + 0.003, yc - ry * 1.5);
-        const yh = Math.min(q.hi - 0.003, yc + ry * 1.5);
-        if (yh <= yl + 0.01) continue;
-        // (Patches may overlap, so clusters run together into one ragged shape: each overlap a layer 0.7 mm further
-        // out, at most three deep.)
-        const layer = [0, 1, 2].find((L) => !q.used.some(([u0, u1, l]) => l === L && u0 < yh && u1 > yl));
-        if (layer === undefined) return false;
-        pieces.push({ q, xs, yl, yh, layer });
-      }
-      // (A small patch takes one row of rust within its outline, a larger one two.)
-      const rows = ry < 0.07 ? 3 : 4;
-      const cost = pieces.reduce((c, pc) => c + (pc.xs.length - 1) * (rows - 1) * 2, 0);
-      if (!pieces.length || spent + cost > allowance) return false;
-      for (const { q, xs, yl, yh, layer } of pieces) {
-        q.used.push([yl, yh, layer]);
-        // (2.2, 2.9 and 5.2 mm: clear of the stencils at 1.5, the door seam at 4 and the data plate at 6.)
-        const off = [0.0022, 0.0029, 0.0052][layer];
-        const tOf = (x) => (x - q.xa) / (q.xb - q.xa);
-        // Each column: its outline's bottom and top (where the paint lifts), and two rows within (the rust, by how far in
-        // from the outline the column stands).
-        const cols = xs.map((x) => {
-          const mid = Math.min(yh - 0.006, Math.max(yl + 0.006, ym(x)));
-          const half = Math.max(0.006, hy(x));
-          const yb = Math.max(yl, mid - half);
-          const yt = Math.min(yh, mid + half);
-          const ys = rows === 4 ? [yb, yb + (yt - yb) * 0.3, yb + (yt - yb) * 0.7, yt] : [yb, (yb + yt) / 2, yt];
-          const t = tOf(x);
-          const pts = ys.map((y) => q.at(t, y, off));
-          const under = ys.map((y) => q.base(t, y));
-          const v = pr(x);
-          const inner = (i, k) => {
-            const sh = shade(pts[i]);
-            const w = v * k;
-            return w > 0.5 ? mix3(scale3(orange, sh), scale3(core, sh), clamp01((w - 0.5) / 0.4)) : mix3(under[i], scale3(orange, sh), clamp01(w / 0.5) ** 0.6);
-          };
-          // (The outline only a shade lighter than the paint under it: lifting paint, not a ring.)
-          const edge = (i) => mix3(under[i], scale3(liftTone, shade(pts[i])), 0.035);
-          const ins = ys.slice(1, -1).map((_, i) => inner(i + 1, 0.85 + 0.3 * clamp01(nr(x * 29, 1.3 + 2.8 * i, 2.2) * 0.5 + 0.5)));
-          return { pts, cols: [edge(0), ...ins, edge(ys.length - 1)] };
-        });
-        for (let i = 0; i + 1 < cols.length; i++) {
-          const A = cols[i];
-          const B = cols[i + 1];
-          for (let r0 = 0; r0 + 1 < A.pts.length; r0++) {
-            const r1 = r0 + 1;
-            const cm = new Map([[A.pts[r0], A.cols[r0]], [B.pts[r0], B.cols[r0]], [B.pts[r1], B.cols[r1]], [A.pts[r1], A.cols[r1]]]);
-            quadN(m, A.pts[r0], B.pts[r0], B.pts[r1], A.pts[r1], q.normal, (p) => cm.get(p));
-          }
-        }
-      }
-      spent += cost;
-      covered += Math.PI * ru * ry * 0.85;
-      return true;
-    };
-    const pick = () => {
-      let t = rp.next() * total;
-      for (const f of info) if ((t -= f.area) <= 0) return f;
-      return info[info.length - 1];
-    };
-    const tries = (n, make) => {
-      for (let i = 0; i < n && covered < want; i++) {
-        const [f, xc, yc, ru, ry] = make();
-        lay(f, xc, yc, ru, ry);
-      }
-    };
-    // Large: low along the bottom rail, by the corners, down the door seam.
-    const big = Math.round((total / 2.5) * rusty);
-    tries(big, () => {
-      const f = pick();
-      const ry = 0.06 + 0.1 * rp.next();
-      return [f, f.x0 + (f.x1 - f.x0) * rp.next(), f.lo + ry * (0.4 + 0.5 * rp.next()), 0.1 + 0.16 * rp.next(), ry];
-    });
-    tries(Math.round(big * 0.6), () => {
-      const f = pick();
-      const ru = 0.05 + 0.1 * rp.next();
-      const end = rp.next() < 0.5 ? f.x0 + ru * 0.5 : f.x1 - ru * 0.5;
-      return [f, end, f.lo + (f.hi - f.lo) * rp.next() ** 1.6, ru, 0.1 + 0.2 * rp.next()];
-    });
-    const door = info.find((f) => f.face === 'door');
-    if (door) tries(Math.round(2 + 3 * rusty), () => [door, (rp.next() - 0.5) * 0.08, door.lo + (door.hi - door.lo) * rp.next(), 0.03 + 0.03 * rp.next(), 0.12 + 0.25 * rp.next()]);
-    // Small, in clusters of two to five round a spot.
-    for (let c = 0; c < 400 && covered < want; c++) {
-      const f = pick();
-      const cx = f.x0 + (f.x1 - f.x0) * rp.next();
-      const cy = f.lo + (f.hi - f.lo) * rp.next() ** 1.3;
-      const kids = 2 + Math.floor(rp.next() * 4);
-      tries(kids, () => [f, cx + (rp.next() - 0.5) * 0.18, cy + (rp.next() - 0.5) * 0.16, 0.025 + 0.06 * rp.next(), 0.025 + 0.06 * rp.next()]);
-      if (spent > allowance - 8) break;
-    }
-    m.rust = { cover: covered / total, tris: spent };
-  };
-  // A thin streak (2–6 cm) down a flat from `top`, fading into the paint: a decal 6.8 mm off the face (over the patches).
-  const streak = (at, a0, a1, top, len, base) => {
-    const bot = Math.max(rail + 0.05, top - len);
-    const c = (p) => mix3(base(p), rustTone(p), 0.8 * clamp01((p[1] - bot) / Math.max(0.05, top - bot)) ** 1.4);
-    quadN(m, at(a0, bot), at(a1, bot), at(a1, top), at(a0, top), at.normal, c);
-  };
   // A vertical strip of wall from (ua, va) to (ub, vb), its y segments, facing `normal`.
   const strip = (ua, va, ub, vb, segs, normal) => {
     for (const [s0, s1, c] of segs) quadN(m, P(ua, s0, va), P(ub, s0, vb), P(ub, s1, vb), P(ua, s1, va), normal, c);
   };
   // A strip's paint, with the band painted across the middle where there is one.
   const [b0, b1] = [h * 0.42, h * 0.58];
+  // (A row at 0.42 m at level 0: the rust and grime up from the bottom rail fade out by it.)
+  const LOW = [0.42];
   const wallSegs = (lo, hi) => {
-    if (!band || level > 0) return [[lo, hi, wallTone]];
-    const ys = [lo, ...[b0, b1].filter((y) => y > lo && y < hi), hi];
-    return ys.slice(1).map((y, i) => [ys[i], y, (ys[i] + y) / 2 > b0 && (ys[i] + y) / 2 < b1 ? bandTone : wallTone]);
+    const rows = level > 0 ? [] : [...LOW, ...(band ? [b0, b1] : [])];
+    const ys = [lo, ...rows.filter((y) => y > lo + 0.01 && y < hi - 0.01), hi];
+    return ys.slice(1).map((y, i) => [ys[i], y, band && (ys[i] + y) / 2 > b0 && (ys[i] + y) / 2 < b1 ? bandTone : wallTone]);
   };
   const paintAt = (p) => (band && p[1] > b0 && p[1] < b1 ? bandTone(p) : wallTone(p));
-  // A wall strip listed for rust: `face`, x along it from ua/va to ub/vb (`xOf`), outward (nu, nv) for the face.
-  const listWall = (face, ua, va, ub, vb, lo, hi, ou, ov, xOf) => {
-    let nu = -(vb - va);
-    let nv = ub - ua;
-    if (nu * ou + nv * ov < 0) [nu, nv] = [-nu, -nv];
-    const l = Math.hypot(nu, nv);
-    [nu, nv] = [nu / l, nv / l];
-    const at = (t, y, o) => P(ua + (ub - ua) * t + nu * o, y, va + (vb - va) * t + nv * o);
-    // (The band's edges inside a patch would smear: walls with a band take patches off it.)
-    const parts = band ? [[lo, Math.min(hi, b0)], [Math.max(lo, b1), hi]].filter(([a, b]) => b > a + 0.05) : [[lo, hi]];
-    for (const [a, b] of parts) listStrip(face, xOf(ua, va), xOf(ub, vb), a, b, at, D(nu, 0, nv), paintAt);
-  };
-  // Streaks down the outer flats from the top rail (by `rusty`).
-  const flatStreak = (ua, va, ub, vb, nu, nv) => {
-    if (level > 0 || r.next() >= rusty * 0.45) return;
-    const wdt = 0.02 + 0.04 * r.next();
-    const len = (0.2 + 1.0 * r.next()) * (0.4 + rusty);
-    const t0 = 0.15 + (0.7 - wdt / Math.hypot(ub - ua, vb - va)) * r.next();
-    const t1 = t0 + wdt / Math.hypot(ub - ua, vb - va);
-    const at = (t, y) => P(ua + (ub - ua) * t + nu * 0.0068, y, va + (vb - va) * t + nv * 0.0068);
-    at.normal = D(nu, 0, nv);
-    streak(at, Math.min(t1, 0.95), t0, y1, len, wallTone);
-  };
+  zone = 'wall';
   // The long walls: corrugated (a flat strip out, a slope in, a flat strip in, a slope out) between the rails; an
   // office's openings leave their strips out between the sill and the head.
   for (const sv of [-1, 1]) {
@@ -327,11 +233,9 @@ export function containerMesh(seed, size, g, look, level) {
     const part = (ua, va, ub, vb, normal, outer) => {
       const hole = holeAt(sv, (ua + ub) / 2);
       const pieces = hole ? [[y0, Math.max(y0, hole.y0)], [Math.min(y1, hole.y1), y1]].filter(([a, b]) => b > a + 1e-4) : [[y0, y1]];
-      for (const [a, b] of pieces) {
-        strip(ua, va, ub, vb, wallSegs(a, b), normal);
-        listWall(sv > 0 ? 'side+' : 'side-', ua, va, ub, vb, a, b, 0, sv, (u) => u);
-      }
-      if (outer && !hole) flatStreak(ua, va, ub, vb, 0, sv);
+      ridge = outer;
+      for (const [a, b] of pieces) strip(ua, va, ub, vb, wallSegs(a, b), normal);
+      ridge = false;
     };
     for (let i = 0; i < folds; i++) {
       const u = -lb + post + step * i;
@@ -355,9 +259,9 @@ export function containerMesh(seed, size, g, look, level) {
     const out = su * (lb - 0.008);
     const inn = out - su * deep;
     const q = (va, ua, vb, ub, normal, outer) => {
+      ridge = outer;
       strip(ua, va, ub, vb, wallSegs(y0, y1), normal);
-      listWall(su > 0 ? 'end+' : 'end-', ua, va, ub, vb, y0, y1, su, 0, (u, v) => v);
-      if (outer) flatStreak(ua, va, ub, vb, su, 0);
+      ridge = false;
     };
     for (let i = 0; i < endFolds; i++) {
       const v = -tb + post + es * i;
@@ -407,19 +311,11 @@ export function containerMesh(seed, size, g, look, level) {
       const a1 = (k + 1) / panels;
       const recess = level === 0 ? 0.012 : 0;
       const edge = level === 0 ? 0.035 / width : 0;
-      const segs = [[ya, yb, paintOf]];
+      const segs = level === 0 ? [[ya, LOW[0], paintOf], [LOW[0], yb, paintOf]] : [[ya, yb, paintOf]];
       for (const [s0, s1, c] of segs) {
         quadL(a0, s0, a0 + edge, s1, 0, c);
         quadL(a0 + edge, s0, a1 - edge, s1, -recess, c);
         quadL(a1 - edge, s0, a1, s1, 0, c);
-      }
-      if (level === 0) {
-        // Listed for rust: the two edges and the recessed middle, x across the leaf from its hinge (m).
-        const lat = (o0) => (aa, bb) => {
-          const f = (t, y, o) => at(aa + (bb - aa) * t, y, o0 + o);
-          return f;
-        };
-        for (const [aa, bb, o0] of [[a0, a0 + edge, 0], [a0 + edge, a1 - edge, -recess], [a1 - edge, a1, 0]]) listStrip(leafFace, xMap(aa), xMap(bb), ya + 0.06, yb - 0.06, lat(o0)(aa, bb), nrm(), paintOf, ya, yb);
       }
       if (recess) {
         // The panel's sides, stepping in.
@@ -433,10 +329,13 @@ export function containerMesh(seed, size, g, look, level) {
     if (level > 0) return;
     // The header and sill across the leaf's top and bottom, its rubber seal down the meeting edge.
     // (Less proud than the bars, which cross them; the seal between them, not beside them.)
+    const was = zone;
+    zone = 'frame';
     boxL(0, yb - 0.06, 0, 1, yb, 0.012, paintOf);
     boxL(0, ya, 0, 1, ya + 0.06, 0.012, paintOf);
     boxL(0.985, ya + 0.06, 0, 1, yb - 0.06, 0.008, dark);
     // Locking bars with their cams top and bottom and handles across at hand height.
+    zone = 'steel';
     const bars = Math.max(1, g.bars ?? 2);
     for (let k = 0; k < bars; k++) {
       const a = 1 - (k + 0.6) / (bars + 0.4);
@@ -445,28 +344,18 @@ export function containerMesh(seed, size, g, look, level) {
       boxL(Math.min(a, a - 0.22 / width), h * 0.42, 0.018, Math.max(a, a - 0.22 / width), h * 0.42 + 0.03, 0.03, steel);
       for (const yy of [ya + 0.07, yb - 0.12]) boxL(a - 0.04 / width, yy, 0, a + 0.04 / width, yy + 0.05, 0.026, steel);
     }
-    // Hinges down the hinge edge, a thin rust run below some; another down from the header by the meeting edge.
+    // Hinges down the hinge edge.
+    zone = 'hinge';
     for (let k = 0; k < 4; k++) {
       const yy = ya + ((yb - ya) * (k + 0.5)) / 4;
       boxL(0, yy - 0.04, 0, 0.05 / width, yy + 0.04, 0.016, steel);
-      if (r.next() < rusty * 0.8) {
-        // (Not down past the next hinge's streak.)
-        const len = Math.min((yb - ya) / 4 - 0.1, (0.12 + 0.35 * r.next()) * (0.5 + rusty));
-        const sa = (0.003 + 0.004 * r.next()) / width;
-        const lat = (a, y) => at(a, y, 0.0068);
-        lat.normal = nrm();
-        streak(lat, sa, sa + (0.02 + 0.004 * r.next()) / width, yy - 0.04, len, paintOf);
-      }
     }
-    if (r.next() < rusty * 0.7) {
-      const lat = (a, y) => at(a, y, 0.0068);
-      lat.normal = nrm();
-      streak(lat, 1 - 0.033 / width, 0.983, yb - 0.06, (0.25 + 0.6 * r.next()) * (0.4 + rusty), paintOf);
-    }
+    zone = was;
     return { boxL, quadL };
   };
   // The door end (+u, or −u for an office): two leaves, shut, or standing open.
   const du = office ? -1 : 1;
+  zone = 'door';
   {
     // (Set back so the bars and handles, 3 cm proud, stay inside the bounds.)
     const face = du * (lb - 0.032);
@@ -515,6 +404,7 @@ export function containerMesh(seed, size, g, look, level) {
       // Stencilled marks: the owner's code and number in blocks of strokes near the top of the right leaf, the data
       // plate low on the left.
       const right = legs[1];
+      zone = 'mark';
       if (right) {
         let a = 0.25;
         for (let k = 0; k < 10; k++) {
@@ -525,10 +415,12 @@ export function containerMesh(seed, size, g, look, level) {
         right.quadL(0.25, h * 0.73, 0.25 + 0.42 / half, h * 0.73 + 0.06, 0.0015, markTone);
       }
       const left = legs[0];
+      zone = 'steel';
       if (left) left.boxL(0.18, h * 0.3, 0, 0.18 + 0.3 / half, h * 0.3 + 0.2, 0.006, tone(hex('#9a9c98')));
     }
   }
   // The roof: a sheet just under the top rails' tops, with shallow ribs across it.
+  zone = 'roof';
   const roofY = h - 0.012;
   const roofTone = tone(scale3(paint, 0.9));
   quadN(m, P(-lb + post * 0.8, roofY, -tb + post * 0.8), P(lb - post * 0.8, roofY, -tb + post * 0.8), P(lb - post * 0.8, roofY, tb - post * 0.8), P(-lb + post * 0.8, roofY, tb - post * 0.8), D(0, 1, 0), roofTone);
@@ -541,13 +433,14 @@ export function containerMesh(seed, size, g, look, level) {
   }
   const FLOOR = 0.14;
   if (!hollow) {
+    zone = 'wood';
     quadN(m, P(-lb, 0, -tb), P(lb, 0, -tb), P(lb, 0, tb), P(-lb, 0, tb), D(0, -1, 0), scale3(paint, 0.3));
     // (As one box of its own unless `boxes: false`: the Kenney container it plays collided as finer boxes, the Meshy ones
     // as their bounds.)
     if (g.boxes !== false) m.boxes = [[-w / 2, 0, -d / 2, w / 2, h, d / 2]];
-    rustPatches();
-    return m;
+    return finish();
   }
+  zone = 'in';
   // Hollow: the inside of the walls and roof, flat, and a floor of planks (an office's of boards, lighter).
   const wallIn = tb - deep - 0.012;
   const inside = office ? (p) => scale3(hex(look.inside ?? '#b9b3a6'), GAIN * 0.8 * groundShade(p[1] - FLOOR, 0.4, 0.8)) : tone(mix3(scale3(paint, 0.62), rust, rusty * 0.6));
@@ -608,6 +501,7 @@ export function containerMesh(seed, size, g, look, level) {
     quadN(m, P(u, FLOOR, -wallIn), P(u, FLOOR, wallIn), P(u, ceil, wallIn), P(u, ceil, -wallIn), D(-su, 0, 0), inside);
   }
   quadN(m, P(inU0, ceil, -wallIn), P(inU1, ceil, -wallIn), P(inU1, ceil, wallIn), P(inU0, ceil, wallIn), D(0, -1, 0), office ? inside : scale3(paint, 0.35));
+  zone = 'wood';
   // Floor boards along the box, a crisp line between each.
   const boards = level === 0 ? Math.max(4, Math.round((wallIn * 2) / 0.16)) : 1;
   const wood = hex(office ? '#6a5a48' : '#5c4632');
@@ -641,6 +535,7 @@ export function containerMesh(seed, size, g, look, level) {
   }
   // An office's openings: jambs, sills and heads through the wall; bars and a hood over each window; the step.
   if (office) {
+    zone = 'frame';
     const vOut = tb;
     const jamb = tone(scale3(frame, 0.75));
     for (const o of holes) {
@@ -675,6 +570,7 @@ export function containerMesh(seed, size, g, look, level) {
       const su0 = door.u0 - 0.2;
       const su1 = door.u1 + 0.2;
       const sTone = tone(hex('#6d6f70'));
+      zone = 'steel';
       bx(su0, 0, vOut, su1, sh, T / 2 - vc, sTone, ['ny']);
       if (level === 0) for (let k = 1; k < 7; k++) {
         const v = vOut + ((T / 2 - vc - vOut) * k) / 7;
@@ -708,6 +604,5 @@ export function containerMesh(seed, size, g, look, level) {
     m.boxes = [...boxes, ...(m.leafBoxes ?? [])];
     delete m.leafBoxes;
   }
-  rustPatches();
-  return m;
+  return finish();
 }
