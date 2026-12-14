@@ -56,15 +56,16 @@ Size: S under a day, M a few days, L a week or more. "Reuses" names the existing
 - **Reuses:** the Proximity Mine; the server's lag-compensation history already keeps past positions (3 s fits it). M.
 
 ### Temporal Stasis Cube Trap (#58): freeze in time
+- **Model (owner, 2026-12-14):** the Drive's "Temporal Stasis Cube Trap" model is the owner's Gravity Inverter. One model serves both: the Gravity Inverter in the Field family's amber, the Stasis Cube recoloured in the Chrono family's blue-violet (a tint of the same model, so they're never confused at a glance; each keeps its own sound).
 - **Plays:** a placed cube. When triggered it throws a 4 m bubble where time almost stops for 2.5 s: players inside freeze in place, bullets entering slow to a crawl and then resume, and grenades hang. Shoot into the bubble to queue up a volley that hits when it ends. Afterwards there's an immunity window, as with Frost-Bore.
 - **Ballistics:** placed or thrown (short arc), triggered by proximity.
 - **Counter:** see it (it hums and slowly glows), shoot it, EMP it.
 - **Reuses:** Frost-Bore's freeze, hold and immunity (same rules, different look). Slowing projectiles inside a volume is new. M–L.
 
-### Gravity Inverter Floor Mine (#59): fall up (no model uploaded yet)
+### Gravity Inverter Floor Mine (#59): fall up (model: the Drive's "Temporal Stasis Cube Trap", amber)
 - **Plays:** a floor mine. Anyone over it when it triggers floats up for 2 s (low gravity, upward drift to about 4 m), then drops. In the air they can still shoot, but can't jump or sprint, so they're easy targets. Indoors they bump the ceiling.
 - **Counter:** visible, shootable; a Grapple or Harpoon can pull you down.
-- **Reuses:** the Gravity Grenade's area, and the movement code's air state with gravity scaled. S–M. The owner needs to upload a model (or we build it in-house: a floor plate with a ring is easy).
+- **Reuses:** the Gravity Grenade's area, and the movement code's air state with gravity scaled. S–M.
 
 ### Barrier Foam Cannon: build cover anywhere
 - **Plays:** shoots a foam glob that swells into a waist-high barrier (2 m × 1 m) where it lands. It stops bullets for 120 damage, then crumbles. 4 globs, slow recharge. Instant cover for crossing open ground, blocking a doorway, or capping a site.
@@ -111,5 +112,5 @@ Handheld Flak Pistol, Rivet DMR, Hardlight Prism Carbine and Workshop ADS Carbin
 1. Turn new weapon kinds back on (they're paused), and start with group 1?
 2. Rewind Mine: rewind enemies only, allies only, or anyone who steps on it?
 3. Pickups only at first, or in loadouts too?
-4. Gravity Inverter has no model on the Drive (searched again 2026-12-14: no gravity, inverter or floor-mine file; the Temporal Rewind Mine is the one uploaded twice): upload it from Meshy, or build it in-house (a floor plate with a ring is simple)?
+4. ~~Gravity Inverter's model~~ answered: it's the cube; the Stasis Cube is the same model recoloured (owner, 2026-12-14).
 5. Any of these you imagined differently? The names suggest much of it; the owner's picture wins.
