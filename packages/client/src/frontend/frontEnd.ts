@@ -181,7 +181,7 @@ import { QUICK_MODES, countedPlay, loadQuickPrefs, pickQuickMap, playedQuick, qu
 import type { StoryScreenOptions } from './storyScreen.ts';
 import { characterUnlocked, startingCharacters, unlockHint, unlockState, vacantCollectionPlaces, type UnlockKind } from '@tiletrigger/shared';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
-import { CAMPAIGN, hostLockReason, myStoryProgress, syncStoryProgress } from '../campaign/storyProgress.ts';
+import { CAMPAIGN, hostLockReason, myStoryProgress, resetStory, syncStoryProgress } from '../campaign/storyProgress.ts';
 import { setTutorialState, tutorialState } from '../game/tutorial.ts';
 import { loadTipState, resetTips, setTipsOn } from '../game/tips.ts';
 import { loadKeyCard, setKeyCardMode, type KeyCardMode } from '../game/keyCard.ts';
@@ -4185,7 +4185,7 @@ export class FrontEnd {
     const freshNote = el('small', { class: 'hint', id: 'profile-start-fresh-note' });
     fresh.addEventListener('click', () => {
       const ok = confirm(
-        `Start fresh?\n\nYour career (${c.matches} matches, ${c.kills} kills, your level, challenges and milestones) and the prize bubbles you found go back to zero${signedIn ? ' on your account' : ' in this browser'}, and every character, weapon, map, mode and Style Pack you unlocked locks again, but for the starter kit. Your Story progress stays.\n\nThis can't be undone.`,
+        `Start fresh?\n\nYour career (${c.matches} matches, ${c.kills} kills, your level, challenges and milestones) and the prize bubbles you found go back to zero${signedIn ? ' on your account' : ' in this browser'}, and every character, weapon, map, mode and Style Pack you unlocked locks again, but for the starter kit. Your Story progress stays (Reset Story resets it on its own).\n\nThis can't be undone.`,
       );
       if (!ok) return;
       fresh.disabled = true;
@@ -4197,7 +4197,24 @@ export class FrontEnd {
         },
       );
     });
-    return el('section', { class: 'prof-sec prof-career' }, kicker('Career'), tabs, ...Object.values(bodies), note, ...vouchNote, ...localNote, el('div', { class: 'prof-fresh-row' }, fresh, freshNote));
+    // Reset Story (owner, 2026-12-13): apart from Start fresh; Story's stages, sectors and the characters they unlocked.
+    const story = myStoryProgress();
+    const storyReset = el('button', { type: 'button', class: 'prof-fresh', id: 'profile-reset-story', textContent: 'Reset Story…', title: 'Reset your Story stages and the unlocks that come from Story' });
+    storyReset.addEventListener('click', () => {
+      const ok = confirm(
+        `Reset Story?\n\nYour Story stages (${story.maps.length} won, ${story.sectors.length} sectors repaired) go back to the start${signedIn ? ' on your account' : ' in this browser'}, and the unlocks that come from Story go with them: a character Story unlocked locks again unless you earned it another way. Your career, level and the rest of your unlocks stay.\n\nThis can't be undone.`,
+      );
+      if (!ok) return;
+      storyReset.disabled = true;
+      resetStory().then(
+        () => this.go('profile'),
+        (e: Error) => {
+          storyReset.disabled = false;
+          freshNote.textContent = e.message;
+        },
+      );
+    });
+    return el('section', { class: 'prof-sec prof-career' }, kicker('Career'), tabs, ...Object.values(bodies), note, ...vouchNote, ...localNote, el('div', { class: 'prof-fresh-row' }, fresh, storyReset, freshNote));
   }
   private careerTab: CareerTab = 'overview';
 

@@ -1,7 +1,7 @@
 import { emptyProgress, mapLock, mergeProgress, progressShape, readCampaign, recordWin, sameProgress, setUnlockCampaign, settleProgress, type CampaignData, type CampaignEvents, type CampaignProgress } from '@tiletrigger/shared';
 import campaignJson from '../../../../content/campaign.json';
 import { currentAccount } from '../account.ts';
-import { cachedProfile, loadProfile, saveProfile } from '../profile.ts';
+import { cachedProfile, call, loadProfile, saveProfile, setCachedCampaign } from '../profile.ts';
 import { testMode } from '../testMode.ts';
 
 /**
@@ -45,6 +45,26 @@ export async function syncStoryProgress(): Promise<void> {
   const merged = settleProgress(mergeProgress(readLocal(), profile.campaign), CAMPAIGN).progress;
   writeLocal(merged);
   if (!sameProgress(merged, profile.campaign)) await saveProfile({ campaign: merged }).catch(() => undefined);
+}
+
+/**
+ * Reset Story (owner, 2026-12-13: apart from Start fresh, which keeps it): no stages won, no sectors repaired or
+ * convergences found, and the characters Story unlocked lock again unless earned another way. The career stays. A
+ * guest's is this device's. Signed in, the hub resets the account's first (POST /api/v1/profile/campaign/reset; its
+ * reset time keeps other devices' old copies from merging back), then this device's copy; a hub that can't refuses
+ * and nothing changes (the Error says so).
+ */
+export async function resetStory(): Promise<void> {
+  if (!currentAccount()) return writeLocal(emptyProgress());
+  let campaign: CampaignProgress;
+  try {
+    const res = await call('profile/campaign/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    campaign = progressShape(((await res.json()) as { campaign?: unknown }).campaign) ?? emptyProgress();
+  } catch {
+    throw new Error("Your account's Story can't be reset yet: the game server doesn't offer it. Nothing was changed.");
+  }
+  setCachedCampaign(campaign);
+  writeLocal(campaign);
 }
 
 /**

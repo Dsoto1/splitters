@@ -131,6 +131,43 @@ describe('profiles', () => {
     expect(store.importCareer('a', guest)).toMatchObject({ matches: 3 });
   });
 
+  it('resets Story apart from the career: a device holding the old wins cannot merge them back', () => {
+    const dir = temp();
+    const store = new ProfileStore(dir);
+    let t = 1_000_000;
+    store.now = () => t;
+    const old = { maps: ['jade_empire/jungle_steps'], sectors: [], convergences: [], characters: ['core.chimp_aztec'] };
+    store.update('a', { username: 'Toshi_92', campaign: old });
+    store.importCareer('a', { ...emptyCareer(), matches: 3, wins: 1, kills: 20, deaths: 10, shots: 500, hits: 120, seconds: 1500 });
+    expect(store.resetCampaign('a')).toEqual({ maps: [], sectors: [], convergences: [], characters: [], resetAt: t });
+    expect(store.get('a')).toMatchObject({ username: 'Toshi_92', career: { matches: 3 }, campaign: { maps: [], characters: [], resetAt: t } });
+    // Another device's old copy (no reset time) changes nothing; a win made after the reset counts.
+    expect(store.update('a', { campaign: old }).campaign.maps).toEqual([]);
+    expect(store.update('a', { campaign: { ...old, maps: ['lockdown/runway_nine'], characters: [], resetAt: t } }).campaign.maps).toEqual(['lockdown/runway_nine']);
+    // A second reset in the same millisecond still comes after the first.
+    expect(store.resetCampaign('a').resetAt).toBe(t + 1);
+    store.flush();
+    expect(new ProfileStore(dir).get('a').campaign).toEqual({ maps: [], sectors: [], convergences: [], characters: [], resetAt: t + 1 });
+  });
+
+  it('POST /api/v1/profile/campaign/reset resets the signed-in account\'s Story, POST only', async () => {
+    const store = new ProfileStore(temp());
+    store.update('a', { campaign: { maps: ['jade_empire/jungle_steps'] } });
+    const handle = profileHandler(store, { verify: async (token) => ({ sub: token, tokenUse: 'access', exp: Math.floor(Date.now() / 1000) + 3600 }), trustProxy: false });
+    const server = createServer((req, res) => void handle(req, res, () => ((res.statusCode = 404), res.end())));
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    cleanup.push(() => server.close());
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/profile/campaign/reset`;
+    expect((await fetch(url, { method: 'POST', body: '{}' })).status).toBe(401);
+    expect((await fetch(url, { headers: { Authorization: 'Bearer a' } })).status).toBe(405);
+    const res = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer a', 'Content-Type': 'application/json' }, body: '{}' });
+    expect(res.status).toBe(200);
+    const { campaign } = (await res.json()) as { campaign: { maps: string[]; resetAt: number } };
+    expect(campaign.maps).toEqual([]);
+    expect(campaign.resetAt).toBeGreaterThan(0);
+    expect(store.get('a').campaign).toEqual(campaign);
+  });
+
   it('keeps an emblem and an earned title, and shows a public card by username', () => {
     const dir = temp();
     const store = new ProfileStore(dir);
