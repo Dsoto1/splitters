@@ -304,6 +304,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-14** `check/fix-dark-band` (green 9a2d130c, run 49314866848 on check/fix-dark-band), landed alone by CI (autoland) for Blast pass effects.
 - **2026-12-14** train check/train-20261214-135239 (a9a82c6e, run 49302073055), landed by CI (autoland) for splitters lead.
 - **2026-12-14** train check/train-20261214-121624 (779a57fe, run 49284658614), landed by CI (autoland) for splitters lead: `wip/mapmaker-tiles-phase4`.
 - **2026-12-14** train check/train-20261214-113441 (fbc143fe, run 49276969439), landed by CI (autoland) for splitters22 (lane B): `wip/perf-split-1`.
