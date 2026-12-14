@@ -14605,6 +14605,97 @@ async function weaponsetsFlow(browser) {
   check(played.ammo === 'unlimited' && played.reloads === false && played.headshots === 'normal' && played.damageScale === 1, `TEST plays the map's combat rules (${JSON.stringify(played)})`);
   check(edErrors.length === 0, `no page errors in MapMaker (${edErrors.join('; ')})`);
   await ed.context().close();
+  await matchDefaultsChecks(browser);
+}
+
+/**
+ * A map's match defaults (map format v72; QUEUE "Custom match teams" part 3): MapMaker's Map settings → Match defaults
+ * sets the mode, teams' names, colours and identities (Random), the score and time; saved, the map's Custom match starts
+ * from them, and the player can still change them; a map without defaults starts as before.
+ */
+async function matchDefaultsChecks(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2 });
+  const ed = await ctx.newPage();
+  const errors = [];
+  ed.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await ed.goto(`${CLIENT}/?mode=editor&test=1`);
+  await ed.waitForFunction(() => window.__editor, null, { timeout: T(30000) });
+  ed.once('dialog', (d) => d.accept());
+  await newMap(ed, 96);
+  await openMapSettings(ed);
+  await ed.waitForSelector('#ed-md', { timeout: T(10000) });
+  const none = await ed.evaluate(() => ({ sum: document.getElementById('ed-md-sum')?.textContent ?? '', saved: window.__editor.doc.matchDefaults ?? null, clear: document.getElementById('ed-md-clear')?.disabled }));
+  check(none.saved === null && /^None/.test(none.sum) && none.clear === true, `Map settings → Match defaults: none on a new map (${JSON.stringify(none)})`);
+  // Team Deathmatch as the map's mode, then as the default mode: the team cards show.
+  await ed.click('#ed-prop-mode [data-value="core.tdm"]');
+  await ed.waitForFunction(() => window.__editor.doc.metadata.supportedModes[0] === 'core.tdm' && document.querySelector('#ed-md-mode [data-value="core.tdm"]'), null, { timeout: T(15000) });
+  await ed.click('#ed-md-mode [data-value="core.tdm"]');
+  await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.mode === 'core.tdm' && document.getElementById('ed-md-team-random-all'), null, { timeout: T(15000) });
+  await ed.click('#ed-md-team-random-all');
+  await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.teamEmblems?.filter(Boolean).length === 2 && document.querySelectorAll('#ed-md .team-emb').length === 2, null, { timeout: T(15000) });
+  await ed.fill('#ed-md-score', '30');
+  await ed.press('#ed-md-score', 'Tab');
+  await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.scoreLimit === 30 && document.getElementById('ed-md-minutes'), null, { timeout: T(15000) });
+  await ed.fill('#ed-md-minutes', '7');
+  await ed.press('#ed-md-minutes', 'Tab');
+  await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.minutes === 7 && document.querySelector('#ed-md-skill [data-value="hard"]'), null, { timeout: T(15000) });
+  await ed.click('#ed-md-skill [data-value="hard"]');
+  await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.skill === 'hard' && /Hard bots/.test(document.getElementById('ed-md-sum')?.textContent ?? ''), null, { timeout: T(15000) });
+  const set = await ed.evaluate(() => ({ d: window.__editor.doc.matchDefaults, sum: document.getElementById('ed-md-sum').textContent }));
+  const d = set.d;
+  check(d.mode === 'core.tdm' && d.teamNames?.length === 2 && d.teamNames.every(Boolean) && d.teamColors?.every((c) => /^#[0-9a-f]{6}$/.test(c)) && d.scoreLimit === 30 && d.minutes === 7 && d.skill === 'hard' && /Team Deathmatch/.test(set.sum) && set.sum.includes(d.teamNames[0]), `the panel sets the mode, two Random teams (names, colours, identities), score 30, 7 minutes, Hard bots (${JSON.stringify(set)})`);
+  await ed.evaluate(() => document.getElementById('ed-md')?.scrollIntoView({ block: 'start' }));
+  await ed.locator('#ed-right').screenshot({ path: `${ARTIFACTS}/map-match-defaults-mapmaker.png`, timeout: T(30000) }).catch(() => {});
+  // Undo takes the last change back; redo brings it again.
+  await ed.keyboard.press('Control+KeyZ');
+  const undone = await ed.evaluate(() => window.__editor.doc.matchDefaults?.skill ?? null);
+  await ed.keyboard.press('Control+KeyY');
+  const redone = await ed.evaluate(() => window.__editor.doc.matchDefaults?.skill ?? null);
+  check(undone === null && redone === 'hard', `undo and redo take a match default back and forth (${undone} / ${redone})`);
+  // Saved to the library: the menu lists it as one of yours.
+  await ed.keyboard.press('Control+KeyS');
+  const asked = await ed.waitForSelector('#ed-save-dialog[open]', { timeout: T(5000) }).then(() => true, () => false);
+  if (asked) {
+    await ed.fill('#ed-save-name', 'Defaults Yard');
+    await ed.click('#ed-save-ok');
+  }
+  await ed.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
+  const id = await ed.evaluate(() => window.__editor.doc.metadata.id);
+  check(errors.length === 0, `no page errors in MapMaker's Match defaults (${errors.join('; ')})`);
+  await ed.close();
+
+  // Custom match: Sandgate (no defaults) as before, then the saved map: its defaults.
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.goto(`${CLIENT}/?test=1`);
+  await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+  await page.evaluate(() => document.getElementById('nav-play').click());
+  await page.waitForSelector('#arcade-team-cards, #match-setup', { state: 'attached', timeout: T(30000) });
+  await page.waitForFunction((key) => window.__front.maps.some((m) => m.key === key), `own:${id}`, { timeout: T(15000) });
+  const plain = await page.evaluate(() => {
+    window.__front.pickMap('sandgate');
+    const s = window.__front.setup;
+    return { map: s.map, names: s.teamNames ?? null, emblems: s.teamEmblems ?? null, scoreAuto: s.scoreAuto, timeAuto: s.timeAuto };
+  });
+  check(plain.map === 'sandgate' && plain.names === null && plain.emblems === null && plain.scoreAuto === true && plain.timeAuto === true, `a map without defaults starts as before (${JSON.stringify(plain)})`);
+  const picked = await page.evaluate((key) => {
+    window.__front.pickMap(key);
+    window.__front.saveSetup();
+    window.__front.refreshSetup();
+    const s = window.__front.setup;
+    return { map: s.map, mode: s.mode, names: s.teamNames, colors: s.teamColors, emblems: s.teamEmblems, score: s.scoreLimit, scoreAuto: s.scoreAuto, minutes: s.minutes, timeAuto: s.timeAuto, skill: s.skill };
+  }, `own:${id}`);
+  check(picked.map === `own:${id}` && picked.mode === 'core.tdm' && picked.names?.join() === d.teamNames.join() && picked.colors?.join() === d.teamColors.join() && picked.emblems?.join() === d.teamEmblems.join() && picked.score === 30 && picked.scoreAuto === false && picked.minutes === 7 && picked.timeAuto === false && picked.skill === 'hard', `Custom match on the saved map starts from its defaults (${JSON.stringify(picked)})`);
+  // The setup panel shows them, and the player can still change a name.
+  await setupTab(page, 'match');
+  await page.waitForFunction((n) => document.getElementById('arcade-team-name-0')?.value === n, d.teamNames[0], { timeout: T(15000) });
+  await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: `${ARTIFACTS}/map-match-defaults-custom-match.png`, timeout: T(30000) }).catch(() => {});
+  await page.fill('#arcade-team-name-0', 'Home Side');
+  await page.press('#arcade-team-name-0', 'Enter');
+  await page.waitForFunction(() => window.__front.setup.teamNames?.[0] === 'Home Side', null, { timeout: T(10000) }).then(() => check(true, 'the player can still change a default (a team name) in Match setup'), () => check(false, 'the player can still change a default (a team name) in Match setup'));
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await ctx.close();
 }
 
 /** Capture the Flag offline: flags drawn, taking the enemy flag shows on the HUD, bringing it home scores; then Fireteams' CTF squad roles (fireteamsCtfChecks). */
