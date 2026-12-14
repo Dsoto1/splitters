@@ -220,6 +220,15 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // floor raised on a base, steps at its doors. v67 data is valid as is; the bump is so an older build refuses a map
   // whose raised buildings it would leave standing in the air with no way in.
   [67, (doc) => ({ ...doc })],
+  // v68 -> v69: a building keeps its look (docs/MAPMAKER_DRESS.md step 3.1): `building.style` starts being written, with
+  // `building.roles`, `building.paint` and `building.hide` by part address and a storey's `style`. v68 data is valid as
+  // is (a copy's own look, materials and paint by part number are read as before); the bump is so an older build
+  // refuses a map whose buildings it would draw in the wrong look.
+  [68, (doc) => ({ ...doc })],
+  // v69 -> v70: supports per bay (docs/MAPMAKER_SUPPORTS_LADDERS.md part A): a building storey's optional `noSupports`
+  // bay list. v69 data is valid as is (absent: every hanging bay carried); the bump is so an older build refuses a
+  // map with a bay left hanging rather than stand posts under it.
+  [69, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

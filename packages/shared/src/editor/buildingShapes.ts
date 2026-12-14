@@ -209,7 +209,9 @@ export const STAIR = { steps: 16, width: 3 } as const;
 const RISE = STOREY / STAIR.steps;
 
 /** What a stair's socket, exits and parts are worked out from: its kind, bottom bay and way up, and (v67) its options. */
-export type StairShape = Pick<BuildingStair, 'kind' | 'bay' | 'dir'> & Partial<Pick<BuildingStair, 'turn' | 'long' | 'exit' | 'wide' | 'look' | 'open' | 'rails'>>;
+export type StairShape = Pick<BuildingStair, 'kind' | 'bay' | 'dir'> & Partial<Pick<BuildingStair, 'turn' | 'long' | 'exit' | 'wide' | 'look' | 'open' | 'rails' | 'storeys'>>;
+/** A ladder climbs up to this many storeys in one run (24 m; docs/MAPMAKER_SUPPORTS_LADDERS.md part B). */
+export const LADDER_MAX_STOREYS = 6;
 /** (v67) Kinds that turn (so can turn left), and kinds that can run over three bays. */
 export const TURNING_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['l', 'u', 'spiral']);
 export const LONG_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['straight', 'ramp']);
@@ -456,10 +458,12 @@ export function stairLayout(s: StairShape, y0: number, hang = false, join?: Stai
     case 'ladder': {
       // Against the bay's far side, facing back into the bay (you climb toward `dir`).
       const reach = BAY / 2 - 0.35;
-      parts.push({ kind: 'ladder', position: [r3(cx + dx * reach), r3(y0), r3(cz + dz * reach)], yaw: Math.atan2(-dx, -dz) + 0, height: STOREY, width: 0.9 } as SetPiecePart);
+      // (One run through every storey it climbs: the floors it passes are open over its bay, a shaft.)
+      const rise = STOREY * Math.max(1, Math.min(LADDER_MAX_STOREYS, s.storeys ?? 1));
+      parts.push({ kind: 'ladder', position: [r3(cx + dx * reach), r3(y0), r3(cz + dz * reach)], yaw: Math.atan2(-dx, -dz) + 0, height: rise, width: 0.9 } as SetPiecePart);
       const [px, pz] = [cx + dx * reach, cz + dz * reach];
       const [hw, hd] = dx !== 0 ? [0.15, 0.45] : [0.45, 0.15];
-      top = { min: [r3(px - hw), r3(y0 + STOREY - RISE), r3(pz - hd)], max: [r3(px + hw), r3(y0 + STOREY), r3(pz + hd)] };
+      top = { min: [r3(px - hw), r3(y0 + rise - RISE), r3(pz - hd)], max: [r3(px + hw), r3(y0 + rise), r3(pz + hd)] };
       break;
     }
     case 'l': {
