@@ -379,6 +379,42 @@ describe('extended arsenal', () => {
     expect(quiet.some((e) => e.e === 'arc')).toBe(false);
   });
 
+  it('the Hyper Lumen charges while held and fires on release: a tap is weak, a full charge kills only to the head', () => {
+    const shoot = (ticks: number, head: boolean) => {
+      const { d, a, others } = duel([[20, 0, 4]], 'core.lumen');
+      const t = others[0]!;
+      const at = lookAngles(eye(a.move.pos), head ? { x: t.move.pos.x, y: t.move.pos.y + 1.68, z: t.move.pos.z } : chest(t.move.pos));
+      const held = d.run(ticks, () => d.input(a, { yaw: at.yaw, pitch: at.pitch, buttons: BUTTON_ZOOM | BUTTON_FIRE }));
+      // Nothing fires while the trigger is held.
+      expect(held.some((e) => e.e === 'shot')).toBe(false);
+      const ev = d.run(2, () => d.input(a, { yaw: at.yaw, pitch: at.pitch, buttons: BUTTON_ZOOM }));
+      const shot = ev.find((e) => e.e === 'shot');
+      return { shot: shot?.e === 'shot' ? shot : undefined, t };
+    };
+    const tap = shoot(1, false);
+    expect(tap.shot?.c).toBeLessThan(0.1);
+    const tapDamage = PLAYER.maxHealth - tap.t.health;
+    expect(tapDamage).toBeGreaterThan(15);
+    expect(tapDamage).toBeLessThan(35);
+
+    const body = shoot(40, false);
+    expect(body.shot?.c).toBe(1);
+    expect(body.t.alive).toBe(true);
+    expect(PLAYER.maxHealth - body.t.health).toBeGreaterThan(tapDamage * 3);
+
+    const head = shoot(40, true);
+    expect(head.shot?.z?.[0]).toBe(1);
+    expect(head.t.alive).toBe(false);
+    // Through full armour too.
+    const armoured = duel([[20, 0, 4]], 'core.lumen');
+    const tgt = armoured.others[0]!;
+    tgt.armor = 100;
+    const hd = lookAngles(eye(armoured.a.move.pos), { x: tgt.move.pos.x, y: tgt.move.pos.y + 1.68, z: tgt.move.pos.z });
+    armoured.d.run(40, () => armoured.d.input(armoured.a, { yaw: hd.yaw, pitch: hd.pitch, buttons: BUTTON_ZOOM | BUTTON_FIRE }));
+    armoured.d.run(2, () => armoured.d.input(armoured.a, { yaw: hd.yaw, pitch: hd.pitch, buttons: BUTTON_ZOOM }));
+    expect(tgt.alive).toBe(false);
+  });
+
   it('a flare sets players burning (damage over time), the freeze ray freezes them solid', () => {
     const fire = duel([[5, 0, 4]], 'core.flare_gun');
     fire.d.run(20, () => fire.aim({ buttons: BUTTON_FIRE }));

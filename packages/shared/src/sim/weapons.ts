@@ -583,6 +583,11 @@ export interface WeaponDefinition {
   /** Hold the trigger this long before it fires (spin-up, charge). `windupResets`: charge again after every shot. */
   windupTicks?: number;
   windupResets?: boolean;
+  /**
+   * Charge on release (the Hyper Lumen Rifle X): holding the trigger charges for up to `maxTicks`; letting go fires,
+   * its damage scaled from `minScale` (a tap) to 1 (a full charge) by how long it was held (chargeScale).
+   */
+  charge?: { maxTicks: number; minScale: number };
   /** No ammunition: each shot adds heat; at 1 the weapon overheats and must cool right down. */
   heat?: { perShot: number; coolPerTick: number };
   /** Hitscan passes through this many players after the first. */
@@ -879,6 +884,12 @@ export function hitZone(feet: Vec3, y: number, height: number = PLAYER.height): 
   if (up >= height - 0.32) return 1;
   if (up < height * 0.47) return 2;
   return 0;
+}
+
+/** A charge weapon's share of its damage after `held` ticks of charge (at least one: the press itself). */
+export function chargeScale(charge: { maxTicks: number; minScale: number }, held: number): number {
+  const f = Math.min(1, Math.max(0, held) / charge.maxTicks);
+  return charge.minScale + (1 - charge.minScale) * f;
 }
 
 export function zoneMultiplier(zone: HitZone, headshot: number = HEAD_MULTIPLIER): number {
