@@ -600,7 +600,9 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
       // "1 player (you) · 23 bots": who's on it, under its size. With more than two teams (or yours random), Join picks yours.
       who.textContent = `${mine} ${mine === 1 ? 'player' : 'players'}${s.you === i ? ' (you)' : ''} · ${bots} ${bots === 1 ? 'bot' : 'bots'}`;
       const join = roster.querySelector<HTMLElement>('.team-join');
-      card.append(el('div', { class: 'team-top' }, swatch, ...teamTop(i), name, ...(join && !swapSides ? [join] : []), ...dice(i)), ...(o.compact.sizeSteps === false ? [] : [sizeStep]), who);
+      // The team's identity under its name, beside who plays (the name keeps the top line's room): its emblem, Random.
+      const sub = el('div', { class: 'team-sub' }, ...teamTop(i), who, ...dice(i));
+      card.append(el('div', { class: 'team-top' }, swatch, name, ...(join && !swapSides ? [join] : [])), ...(o.compact.sizeSteps === false ? [] : [sizeStep]), sub);
       if (o.compact.sizeSteps === false) card.classList.add('who-only');
     } else card.append(el('div', { class: 'team-top' }, swatch, ...teamTop(i), name, ...dice(i)), el('div', { class: 'team-mid' }, who, sizeStep), roster);
     cards.append(card);

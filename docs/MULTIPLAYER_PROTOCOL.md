@@ -1040,6 +1040,19 @@ docs/FLAKES.md). Inputs without `lf` (bots, older clients) are taken as
 before; older hosts ignore the field. Optional fields, so `PROTOCOL_VERSION`
 is unchanged.
 
+## 38. Team identities (December 2026)
+
+Custom match teams part 2 (owner, 2026-12-14). **`PROTOCOL_VERSION` stays 5**: an optional addition. No new message.
+
+| Field | Where | |
+|---|---|---|
+| `teamEmblems?: string[]` | `MatchRules` (the `welcome` and `rules` messages carry them whole) | The owner's team identities the teams play as, by team order: an id of shared `content/teamIdentities.ts` (`tide`, `rook`…) or `''` for a plain team. Set by Match setup (`MatchSetup.teamEmblems`: Random, or a name typed in full; `rulesFromSetup` keeps only known ids, `cleanTeamEmblems`); absent when no team has one |
+
+Team names and colours still travel as before (`teamNames`, `teamColors`): Random writes them too, so an **older
+client** shows the same names and colours with its plain symbols and full names, and an **older host** (which drops
+the field) gives everyone the plain symbols. A client reads only ids it knows (`setTeamEmblems`); the emblems are drawn
+from its own code, so nothing but the ids crosses the network. A dedicated host's rules have no `teamemblems` key yet.
+
 ## 36. Bomb and Hostage: sides swap at half (December 2026)
 
 docs/GAME_MODES.md, "Bomb and Hostage Rescue". **`PROTOCOL_VERSION` stays 5**: optional additions an older client

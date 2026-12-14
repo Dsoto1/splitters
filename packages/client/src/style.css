@@ -616,6 +616,8 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
 .roster .pip { width: 9px; height: 9px; border-radius: 50%; background: var(--team); opacity: 0.75; cursor: grab; }
 .roster .more { color: var(--muted); font: 600 11px var(--font-display); letter-spacing: 0.04em; }
 .team-join { margin-left: auto; padding: 3px 8px; font-size: 11px; }
+.team-sub { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.team-sub .team-who { flex: 1; min-width: 0; }
 .team-emb { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #0d1119; box-shadow: inset 0 0 0 1.5px var(--team); }
 .team-emb svg { width: 18px; height: 18px; }
 .team-random { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 4px; }

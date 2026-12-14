@@ -1183,6 +1183,20 @@ for tritanopia, the DaltonLens sRGB matrices; CIEDE2000), in `packages/client/te
 About 2 is just noticeable; past 20 two colours read apart at a glance. With four teams the closest pair is still past
 20 under the setting's own simulation; with eight, past 12, and the symbols carry the rest.
 
+**Team emblems** (owner, 2026-12-14; Custom match teams part 2): a team playing as one of the owner's 20 team
+identities (shared `content/teamIdentities.ts`; Match setup's Random, or the name typed in full) wears that identity's
+emblem as its symbol, wherever the symbol shows (kill feed, scoreboard, score bar, the name of whoever you hit, kill
+cam, minimap, objective lines): `teamSymbols.ts` reads the match's `MatchRules.teamEmblems` (`setTeamEmblems`, as the
+welcome arrives). The emblems are our own drawings (client `game/teamEmblems.ts`): one flat silhouette each in a
+100 × 100 box, filled paths (even-odd holes) and a few thick round-capped strokes, in the team's colour, no thin lines
+or detail that a letter-sized symbol would lose; the same paths draw on the minimap's canvas (Path2D). They keep the
+symbols' rules: drawn in the team's colour as the setting shows it, shape alone telling the teams apart; Match setup
+shows them on a dark plate so the white Wraith reads on either theme. Its three-letter tag stands in for the name where
+space is tight: the kill feed (beside each name), the scoreboard with five teams or more or under 640 px (the name on
+hover), a phone's score bar. A team without an identity keeps its plain symbol and its name. Picture:
+`docs/pictures/team-names-emblems-vs-reference.jpg` (at 84, 24 and 14 px, on dark and light, beside the owner's
+reference).
+
 **Team symbols, always on, whatever the setting** (`game/teamSymbols.ts`): ▲ ● ■ ✚ ⬢ ✖ ○ ▼ in team order (no ★ or
 ◆, which the scoreboard's leaders wear). Drawn as a small inline SVG in the text's colour beside the team colour: on
 kill feed names, the scoreboard's team headers and rows (the row's dot becomes the team's symbol), the score bar's
