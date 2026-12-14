@@ -19,6 +19,11 @@ made only on a commit that passed CI on a check branch.
 - **The Compact Carbine's spray stays tighter than the other SMGs'**, so it kills at 40 m inside its magazine.
 - MapMaker's Play from here always starts you facing the camera's way, and a respawn always starts facing the spawn's way (a busy machine could turn you back to where you were looking before).
 - **A gentler start:** a new player's first three matches, from Play or Story, are against Easy bots, then Normal as before (Play's picker says so while it lasts); Custom match's Bot skill does the same until you pick one yourself.
+- Split screen for two: the second player has their own Sound captions, from where they stand, and their own announcer for their kills; the announcers take turns in one voice, and captions sit under the Use prompt in a split view.
+- Split screen for two: the second player's rounds are drawn the moment they fire, from the gun in their hands, with one hole a shot; their hits show on their crosshair at any range, heavy shots, hits and blasts shake their own view, and each player's controller rumbles for their own game only.
+- Split screen: the second player's shots no longer drift from where they aim when their character is a different size.
+- Split screen for two: the second player has third person on foot (R3): their own camera over the shoulder with their character in view, and their rounds go where the crosshair points.
+- Split screen: a running player's character is drawn where the other player's shots are judged (the first player's was drawn a step ahead, so shots at it could miss).
 - Split screen for two: the second player hears their own game: their gun, reloads, steps and hits play as the first player's do, and sounds in the world come from the side they are on for whichever player is nearest.
 - Characters: Coach Hank Shelton has a second look, Coach Hank 3000 (a futuristic tortoise in armour with a glowing shell), on his variant picker in Character Select.
 - The game has its own icon: the Tile Trigger "TT" mark in the browser tab, on the home screen and as the installed app's icon.

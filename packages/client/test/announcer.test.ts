@@ -272,3 +272,47 @@ describe('announcer', () => {
     expect(topScorer([{ s: 1, k: 0 }], 1)).toBe(false);
   });
 });
+
+describe('split screen: an announcer each, one voice (docs/SPLIT_SCREEN.md, "Sound")', () => {
+  it('each player\'s own kills are called for them, one line at a time through the shared voice', () => {
+    const heard: string[] = [];
+    const out = { speak: (line: VoiceLine) => (heard.push(line), 1), sound: (id: SoundId) => (heard.push(id), 1) };
+    const first = new Announcer(out, () => 1, () => 0.99);
+    const second = new Announcer(out, () => 2, () => 0.99, first.voice);
+    expect(second.voice).toBe(first.voice);
+    // Both get every kill, as the session tells them: the first player's headshot, the second's double kill.
+    const both = (k: KillInfo, t: number) => {
+      first.kill(k, t);
+      second.kill(k, t);
+    };
+    both({ killer: 1, victim: 5, headshot: true }, 0);
+    both({ killer: 2, victim: 6 }, 0.1);
+    both({ killer: 2, victim: 7 }, 0.2);
+    for (let t = 0.2; t <= 12; t += 0.05) {
+      first.update(t);
+      second.update(t);
+    }
+    // The first's headshot line is the first's; the second's double kill is the second's; never both at once.
+    expect(first.said.some((l) => ['headshot', 'brain_cave', 'dome_shot'].includes(l))).toBe(true);
+    expect(first.said).not.toContain('double_kill');
+    expect(second.said).toContain('double_kill');
+    expect(second.said.some((l) => ['headshot', 'brain_cave', 'dome_shot'].includes(l))).toBe(false);
+    expect(heard.length).toBe(first.said.length + second.said.length);
+  });
+
+  it('a line from one waits for the other\'s to end', () => {
+    const heard: { line: string; t: number }[] = [];
+    let now = 0;
+    const out = { speak: (line: VoiceLine) => (heard.push({ line, t: now }), 2), sound: (id: SoundId) => (heard.push({ line: id, t: now }), 2) };
+    const first = new Announcer(out, () => 1, () => 0.99);
+    const second = new Announcer(out, () => 2, () => 0.99, first.voice);
+    first.kill({ killer: 1, victim: 5, headshot: true }, 0);
+    second.kill({ killer: 2, victim: 6, headshot: true }, 0);
+    for (now = 0; now <= 8; now += 0.05) {
+      first.update(now);
+      second.update(now);
+    }
+    expect(heard.length).toBe(2);
+    expect(heard[1]!.t - heard[0]!.t).toBeGreaterThanOrEqual(COOLDOWN - 1e-9);
+  });
+});

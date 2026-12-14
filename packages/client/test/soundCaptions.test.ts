@@ -218,3 +218,72 @@ describe('the audio system\'s hook', () => {
     expect(audio.onSound).toBeNull();
   });
 });
+
+describe('split screen: each player\'s own captions (docs/SPLIT_SCREEN.md, "Sound")', () => {
+  /** The listener (the first player, slot 1) at the origin facing +z; the second player (slot 2) 40 m east, facing +x. */
+  function shared() {
+    const audio = Object.assign(fakeAudio(0), { seatHooks: new Set() }) as unknown as AudioSystem;
+    let now = 1000;
+    const first = new SoundCaptions(audio, () => 'enemy', () => null, () => now, { self: () => 1 });
+    const second = new SoundCaptions(audio, () => 'enemy', () => null, () => now, { self: () => 2, ear: () => ({ pos: { x: 40, y: 1.6, z: 0 }, yaw: Math.PI / 2 }) });
+    first.setMode('dir');
+    second.setMode('dir');
+    const texts = (c: SoundCaptions) => c.stack.lines.map((l) => captionText(l));
+    /** A sound as the audio system tells it: the first player's captions within their range, every seat's always. */
+    const tell = (id: string, at: { x: number; y: number; z: number } | undefined, cull: number, by?: number) => {
+      const d = at ? Math.hypot(at.x, at.y - 1.6, at.z) : 0;
+      if (audio.onSound && d <= cull) audio.onSound(id, at, d, cull, by);
+      for (const h of audio.seatHooks) h(id, at, d, cull, by);
+    };
+    return { audio, first, second, texts, tell, at: (t: number) => (now = t) };
+  }
+
+  it('a further player\'s captions hang on the audio system\'s seat hooks, and let go when turned off', () => {
+    const { audio, first, second } = shared();
+    expect(audio.onSound).toBe(first.hear);
+    expect(audio.seatHooks.has(second.hear)).toBe(true);
+    second.setMode('off');
+    expect(audio.seatHooks.has(second.hear)).toBe(false);
+    expect(audio.onSound).toBe(first.hear);
+  });
+
+  it('a sound is captioned for whoever is in its reach, from where each one faces', () => {
+    const { first, second, texts, tell } = shared();
+    // Steps 6 m north of the second player: out of the first player's reach (30 m); they face east, so it is to their left.
+    tell('footstep', { x: 40, y: 0, z: 6 }, 30, 9);
+    expect(texts(first)).toEqual([]);
+    expect(texts(second)).toEqual(['Footsteps, left']);
+    // Gunfire between them, 20 m east of the first: right for the first, behind for the second.
+    tell('fire.rifle', { x: 20, y: 1.6, z: 0 }, 250, 9);
+    expect(texts(first)).toEqual(['Gunfire, right']);
+    expect(texts(second).at(-1)).toBe('Gunfire, behind');
+  });
+
+  it('their own sounds are captioned for the other player, never for themselves', () => {
+    const { first, second, texts, tell } = shared();
+    // The second player's own gun, said from where they stand (PlayOptions.heardAt).
+    tell('fire.pistol', { x: 40, y: 1.6, z: 0 }, 250, 2);
+    expect(texts(second)).toEqual([]);
+    expect(texts(first)).toEqual(['Gunfire, right']);
+    // The first player's, on a shared screen, said from their head: captioned for the second, not for themselves.
+    tell('fire.pistol', { x: 0, y: 1.6, z: 0 }, 250, 1);
+    expect(texts(first)).toEqual(['Gunfire, right']);
+    expect(texts(second)).toEqual(['Gunfire, behind']);
+  });
+
+  it('a heartbeat is captioned only for the player whose health is low', () => {
+    const { first, second, texts, tell } = shared();
+    tell('ui.heartbeat', { x: 40, y: 1.6, z: 0 }, 30, 2);
+    expect(texts(first)).toEqual([]);
+    expect(texts(second)).toEqual(['Heartbeat (low health)']);
+    // The first player's own: from nobody, unplaced (one player), or theirs (a shared screen).
+    tell('ui.heartbeat', undefined, 30, undefined);
+    tell('ui.heartbeat', { x: 0, y: 1.6, z: 0 }, 30, 1);
+    expect(texts(first)).toEqual(['Heartbeat (low health)']);
+    expect(texts(second)).toEqual(['Heartbeat (low health)']);
+    // Objective cues are everyone's.
+    tell('objective.new', undefined, 60);
+    expect(texts(first).at(-1)).toBe('Objective updated');
+    expect(texts(second).at(-1)).toBe('Objective updated');
+  });
+});
