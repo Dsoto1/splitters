@@ -242,3 +242,59 @@ machine's frames are always late, so the level's real job, not running late in a
 player's machine, can't be shown here; it needs the owner's machine (F3). Tradeoff: in the first seconds of a split
 match, far characters animate a rung slower and fewer far ones cast shadows, until the machine shows it has room.
 Rollback: `?perfoff=splitgovern`, or revert the commit.
+
+## Next: two plans, not built (lead, 2026-12-14: "scope both as a short written plan, no code yet")
+
+### A. One visibility walk for both views (`viewcull`)
+
+**Measured cost per view.** Mesh evaluation (Babylon's active-mesh walk, perfProbe `cull`) on St. Jasper's, Medium,
+32 players: one view 3.9 ms; two views 6.4 ms (far apart), 8.3 ms (near), 10.9 ms (fight): 2.5–7 ms more for the
+second view here (software timing, but this is CPU work, so the ratio carries: about +65–180 %). It is the largest
+part of a second view's script cost; animation, effects and the sim are shared already.
+
+**What is already shared.** The candidate list (`meshSelection.ts selectLiveCandidates`: the meshes switched on, less
+frozen shadow-only proxies and parked sources) is built once a frame and reused by both cameras. World matrices are
+computed once a frame. What each camera repeats is Babylon's own walk over every candidate: its frustum test, the
+level-of-detail choice, submeshes, render lists.
+
+**The change.** Shrink what each camera walks instead of walking twice: Babylon calls `getActiveMeshCandidates()`
+while `scene.activeCamera` is the camera being drawn, so the provider can answer per camera. Split the candidates once
+a frame into the **still** ones (frozen world matrix: the level, props, batches, backdrop; most of the scene) and
+the **moving** ones (characters, effects, vehicles, pickups). Put the still ones in a coarse grid (cells of about
+32 m, rebuilt only when the still set changes: a map load, a wall breaking). Per camera: the moving candidates as
+today, plus the still ones from the grid cells that camera's frustum touches. Each camera then walks roughly what it
+can see instead of the whole map; one view gains as well (St. Jasper's draws about 250 of ~1,500–2,500 candidates).
+Step 1, before building: count candidates, still versus moving, and cells per frustum (an extension of client-perf's
+seat mode), to size the saving.
+
+**Files.** `game/meshSelection.ts` (the grid and the per-camera answer), `game/view.ts` (the line that installs
+`selectLiveCandidates`, line ~1417), `game/perfSwitches.ts` (`viewcull`), tests beside `meshSelection.test.ts`. None of
+the split-screen session's in-flight lines.
+
+**Risk.** A mesh missing from a camera's list is not drawn: a still mesh whose matrix is frozen while it moves
+(doors? breakable walls' sections? the frozen-material census found such cases), meshes Babylon forces in
+(`alwaysSelectAsActiveMesh`, GPU-instance sources activated by their instances), and the photo camera and MapMaker's
+cameras. Mitigation: anything not certainly still goes in the moving list; a test compares each camera's active list
+with and without the switch on the coverage map and St. Jasper's (they must be equal); the flicker and split-screen e2e
+flows. Medium risk, medium size (one branch, its own check).
+
+**Switch off.** `?perfoff=viewcull` (the provider answers as today).
+
+### B. Medium's one shadow map for two seats
+
+**Measured cost.** Shadow draws a frame on St. Jasper's, Medium: one seat 53; two seats 67 (4 m apart), 72 (319 m
+apart), 99 (fight); Maple Court 88 → 86–124. Medium's one map covers both seats by growing its box
+(`atmosphere.ts`, `setCameras` and the box that follows the seats), so it takes in more casters and spends its texels
+over a larger area.
+
+**What a change would buy.** SPLIT_SCREEN.md section 8's design is "each view gets half of the 2048 map round its
+player": two tight boxes, one region of the map each. That draws each seat's casters separately, about 2 × 40–53 =
+80–106 shadow draws by today's one-seat counts: the same as the grown box or more. **So it is not a draw saving.** What
+it would buy is sharper shadows when the seats are far apart (the grown box's texels are spread over both places): a
+quality question, not a performance one.
+
+**Recommendation.** No performance work here. The quality question belongs to the split-screen session, whose
+`wip/split-screen-shadows` (shadows and the clustered lights' per-view lamp mask) is changing this code now; it also
+uploads the light buffer once per camera, which the seat benchmark will measure once it lands. If it is built later,
+files: `game/atmosphere.ts` (the box per seat, the shadow matrix per camera), `game/shadowCasters.ts` (casters per
+region); risk: shadow seams and swimming at a region's edge, every flicker flow; switch: `?perfoff=viewshadow`.
