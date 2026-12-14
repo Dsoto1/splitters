@@ -1,5 +1,5 @@
 {
-  "$comment": "Palms (tools/content/env/palm.mjs). See broadleaf.json for the fields.",
+  "$comment": "Palms (tools/content/env/palm.mjs) and the banana plant (tools/content/env/banana.mjs). See broadleaf.json for the fields.",
   "family": "palm",
   "species": [
     {
@@ -96,6 +96,29 @@
           "name": "dry",
           "look": { "bark": "#8a7c68", "leaves": ["#7a7a36", "#86803c", "#6e6e32"], "dead": "#8e7448", "nut": "#6a5a30", "jitter": 0.12 }
         }
+      ]
+    },
+    {
+      "category": "tree",
+      "assetVersion": 1,
+      "nav": "obstacle",
+      "role": "cover",
+      "impostor": {"distance": 90, "size": 128},
+      "lods": [
+        {"distance": 0, "sheaths": 6, "sides": 9, "rows": 4, "leafRows": 10, "cols": [0, 0.05, 0.32, 0.66, 1], "tears": true, "dead": 4, "cigar": true, "bunch": 2, "bud": 6},
+        {"distance": 18, "sheaths": 3, "sides": 6, "rows": 2, "leafRows": 6, "cols": [0, 0.5, 1], "tears": true, "dead": 2, "cigar": true, "bunch": 1, "bud": 4},
+        {"distance": 45, "sheaths": 1, "sides": 5, "rows": 2, "leafRows": 3, "cols": [0, 1], "tears": false, "dead": 0, "cigar": false, "bunch": 0, "bud": 3}
+      ],
+      "id": "env.palm.banana",
+      "displayName": "Banana Plant",
+      "notes": {"1": "First version (owner, 2026-12-13: \"make in house banana plant\"): a pseudostem of overlapping leaf sheaths, 6-10 long paddle leaves on arching midribs torn along their veins, dead leaves hanging, a bunch and purple bud on the fruiting look; in place of the Meshy community banana (mn_banana)."},
+      "nominalHeight": 3.2,
+      "placement": {"maxSlopeDegrees": 35, "minSpacing": 2, "scale": [0.8, 1.25]},
+      "generator": {"kind": "banana", "seed": 91, "height": 3.2, "stem": 1.95, "stemRadius": 0.12, "lean": [2, 6], "sheaths": 6, "leaves": [7, 9], "leafLength": 1.32, "leafWidth": 0.3, "petiole": 0.32, "elevation": [16, 76], "droop": 1.0, "tears": 9, "minShapeRadius": 0.12},
+      "variants": [
+        {"index": 0, "name": "green", "look": {"stem": "#6c7c38", "sheath": "#7c6440", "blotch": "#3e3228", "leaves": ["#4a7a26", "#55862c", "#426e24"], "young": "#9cba4a", "rib": "#a8b46a", "dead": "#8a6c40", "fruit": "#6f8e2e", "bud": "#5c1f3c", "leafSeed": 1, "bunch": 1, "tears": 0.55, "deadLeaves": 3, "burn": 0.35}},
+        {"index": 1, "name": "young", "look": {"stem": "#6c7c38", "sheath": "#7c6440", "blotch": "#3e3228", "leaves": ["#4f8228", "#5a8e2e", "#477826"], "young": "#9cba4a", "rib": "#a8b46a", "dead": "#8a6c40", "fruit": "#6f8e2e", "bud": "#5c1f3c", "leafSeed": 2, "bunch": 0, "tears": 0.25, "deadLeaves": 1, "burn": 0.15}},
+        {"index": 2, "name": "ragged", "look": {"stem": "#6c7c38", "sheath": "#7c6440", "blotch": "#3e3228", "leaves": ["#4c7426", "#587e2c", "#446a24"], "young": "#9cba4a", "rib": "#a8b46a", "dead": "#8a6c40", "fruit": "#6f8e2e", "bud": "#5c1f3c", "leafSeed": 3, "bunch": 1, "tears": 1.0, "deadLeaves": 4, "burn": 0.6}}
       ]
     }
   ]

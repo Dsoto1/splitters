@@ -173,7 +173,9 @@ export class BotDebugView {
       el.style.borderBottom = `2px solid ${this.colour(b.team)}`;
       const why = BotDebugView.stopped(b);
       const goal = b.goal ? ` ${Math.round(Math.hypot(b.goal.x - b.pos.x, b.goal.z - b.pos.z))} m` : '';
-      const text = `${this.name(b.slot)}\n${b.state}/${b.doing}${goal}${why ? `\nstopped: ${why}` : ''}`;
+      // Noticing (notice.ts): each enemy it is noticing, a bar of ten and the share filled.
+      const notice = (b.notice ?? []).slice(0, 2).map((n) => `\n? ${this.name(n.slot)} ${'#'.repeat(Math.round(n.level * 10)).padEnd(10, '.')} ${Math.round(n.level * 100)}%`).join('');
+      const text = `${this.name(b.slot)}\n${b.state}/${b.doing}${goal}${why ? `\nstopped: ${why}` : ''}${notice}`;
       if (el.textContent !== text) el.textContent = text;
     }
   }

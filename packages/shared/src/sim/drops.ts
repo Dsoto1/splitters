@@ -51,6 +51,17 @@ export interface WeaponDrop extends DropAmmo {
   fellAt?: number;
 }
 
+/**
+ * Whether a weapon just picked up (a map pickup or a drop) is taken into the hands (owner, 2026-12-14: "when picking up
+ * new weapons it shouldn't just change to it. only if i dont have a weapon"): never while a gun is held (it goes into
+ * the inventory); with only a melee weapon or a tool in hand, or nothing, a gun comes up, and another melee weapon only
+ * from a higher slot (as before).
+ */
+export function pickupTakesHand(held: Pick<WeaponDefinition, 'kind' | 'slot'> | undefined, picked: Pick<WeaponDefinition, 'kind' | 'slot'>): boolean {
+  if (held && held.kind !== 'melee') return false;
+  return !held || picked.kind !== 'melee' || picked.slot > held.slot;
+}
+
 /** The pickup item a weapon lies as (`core.weapon_<name>`), when it has one. */
 export function dropItem(def: WeaponDefinition): ItemDefinition | undefined {
   const item = getItem(`core.weapon_${def.id.replace(/^core\./, '')}`);

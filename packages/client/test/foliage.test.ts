@@ -22,6 +22,57 @@ function flat(): TerrainData {
 const kinds = (out: Map<string, Map<string, number[]>>) => new Set([...out.keys()].map((k) => k.split(':')[0]));
 const models = (out: Map<string, Map<string, number[]>>, kind: string) => [...out].filter(([k]) => k.startsWith(`${kind}:`)).flatMap(([, m]) => [...m.keys()]);
 
+const each = (out: Map<string, Map<string, number[]>>, f: (x: number, z: number, kind: string) => void) => {
+  for (const [key, byModel] of out) for (const m of byModel.values()) for (let i = 0; i < m.length; i += 16) f(m[i + 12]!, m[i + 14]!, key.split(':')[0]!);
+};
+
+describe('terrain plants keep off drawn paths and water (owner, 2026-12-14)', () => {
+  it('none on a drawn road, laid or not, within its width and the margin; a route is not drawn', () => {
+    const t = flat();
+    t.foliage = new Array(t.materials.length).fill(4);
+    const road = { id: 'r', points: [[-20, 0, -1], [20, 0, 1]] as [number, number, number][], closed: false, uses: ['road' as const], width: 4, style: 'dirt' as const, lay: false };
+    const route = { ...road, id: 'q', points: [[-1, 0, -20], [1, 0, 20]] as [number, number, number][], uses: ['route' as const] };
+    const without = place(t, [], 'paths');
+    const out = place(t, [], 'paths', [], undefined, undefined, [road, route]);
+    let near = 0;
+    let onRoute = 0;
+    each(out, (x, z) => {
+      // Distance to the road's line (z = x / 20).
+      const d = Math.abs(z - x / 20) / Math.hypot(1, 1 / 20);
+      expect(d, `a plant at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBeGreaterThan(2 + 0.5 - 1e-6);
+      if (d < 4) near++;
+      if (Math.abs(x) < 1.5) onRoute++;
+    });
+    // Beside the road the meadow still grows, and across the invisible route too.
+    expect(near).toBeGreaterThan(10);
+    expect(onRoute).toBeGreaterThan(10);
+    let before = 0;
+    each(without, (x, z) => void (Math.abs(z - x / 20) < 2 && before++));
+    expect(before).toBeGreaterThan(20);
+  });
+
+  it('no land plants in water (a river) or at its very edge; eelgrass still grows in the shallows', () => {
+    const t = flat();
+    t.foliage = new Array(t.materials.length).fill(4);
+    const river = { min: { x: -3, y: -1, z: -20 }, max: { x: 3, y: 0.3, z: 20 } };
+    const out = place(t, [], 'river', [river]);
+    let reeds = 0;
+    each(out, (x, _z, kind) => {
+      if (kind === 'reed') return void reeds++;
+      expect(Math.abs(x), `a ${kind} at x ${x.toFixed(2)}`).toBeGreaterThan(3.3 - 1e-6);
+    });
+    expect(reeds).toBeGreaterThan(5);
+  });
+
+  it('a path that moves places everything again', () => {
+    const t = flat();
+    const road = { id: 'r', points: [[-20, 0, 0], [20, 0, 0]] as [number, number, number][], closed: false, uses: ['road' as const], width: 4, style: 'dirt' as const, lay: false };
+    const prev: Placing = { t, boxes: [], seed: 's', water: '', cuts: terrainCuts(t), out: new Map() };
+    expect(changedChunks(prev, t, [], 's', [], [])).not.toBeNull();
+    expect(changedChunks(prev, t, [], 's', [], [road])).toBeNull();
+  });
+});
+
 describe('terrain plants', () => {
   it('never grow under or through placed tiles (Temple Terraces and ground tiles on grass)', () => {
     const t = flat();

@@ -635,6 +635,11 @@ export interface WeaponDefinition {
   falloff?: FalloffSpec;
   /** Running speed holding it and the time from a sprint to the first round (spec §27, §35; gunplayOf(def).handling). */
   handling?: Partial<HandlingSpec>;
+  /**
+   * How loud its shots are, as how far bots hear them: a multiple of SHOT_HEARD (bots/notice.ts LOUD; a suppressed gun's
+   * report about 0.45). Absent: its gunplay family's, else its category's. Attachments' `heard` multiply on top.
+   */
+  heard?: number;
   /** AI: 0..1 general preference and the distance band (m) it is best at. */
   botDesirability: number;
   botRange: [number, number];

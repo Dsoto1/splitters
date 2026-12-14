@@ -1983,7 +1983,7 @@ export class GameView {
     this.scenario.surface = (m, t) => styler.surfaceMaterial(doc, m, t);
     // Water bakes its depth (clear shallows, foam on the shore) from the level under it.
     this.scenario.liquids.levelBoxes = boxes;
-    void this.foliage.grow(doc.terrain, boxes, doc.metadata.id, this.liquids.filter((l) => l.liquid === 'water' || l.liquid === 'swamp'));
+    void this.foliage.grow(doc.terrain, boxes, doc.metadata.id, this.liquids.filter((l) => l.liquid === 'water' || l.liquid === 'swamp'), doc.paths ?? []);
     // (A placed Ammo Box is a crate now, drawn from the snapshot: game/ammoBoxState.ts.)
     {
       // Weapon pickups are drawn bigger, short of the nearest wall (pickupVisuals.ts pickupRoom): the map's own boxes,

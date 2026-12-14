@@ -109,7 +109,7 @@ export function schemas(root = ROOT, families = []) {
     'chain?': obj({ jumps: int, range: num, falloff: num }), 'status?': status, 'knockback?': num, 'stoppingPower?': num, 'vehicleDamage?': num,
     'headshot?': num, 'legshot?': num, 'armshot?': num, 'recoil?': obj({ bloom: num, maxBloom: num, recover: num }),
     'ballistic?': nullable(partial(ballistic)), 'accuracy?': partial(accuracy), 'kick?': partial(kick), 'reload?': reload,
-    'falloff?': falloff, 'handling?': partial(handling), 'akimbo?': trueOr(obj({ ...partial(akimbo).shape, 'as?': en(families) })), botDesirability: num, botRange: tup(2), view, 'notes?': notes,
+    'falloff?': falloff, 'handling?': partial(handling), 'heard?': num, 'akimbo?': trueOr(obj({ ...partial(akimbo).shape, 'as?': en(families) })), botDesirability: num, botRange: tup(2), view, 'notes?': notes,
   });
   const family = obj({ ballistic: nullable(obj(ballistic)), accuracy: obj(accuracy), kick: obj(kick), falloff, handling: obj(handling), 'akimbo?': partial(akimbo), head: num, legs: num, arms: num, 'notes?': notes });
   const throwableView = obj({ model: str, 'fallback?': str, 'cover?': str, 'fit?': num, 'handOnly?': bool, 'looks?': obj({ 'military?': str, 'scifi?': str }) });
