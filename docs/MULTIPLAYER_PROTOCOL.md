@@ -1040,6 +1040,15 @@ docs/FLAKES.md). Inputs without `lf` (bots, older clients) are taken as
 before; older hosts ignore the field. Optional fields, so `PROTOCOL_VERSION`
 is unchanged.
 
+## The noticed cue (December 2026)
+
+| Field | Where | |
+|---|---|---|
+| `nb: [slot, tenths][]` | `PrivateState` (`me`) | Hostile bots whose notice meter on this player is filling but not full (docs/BOTS.md, "Noticing"): each bot's slot and its level in tenths (1 to 9), the fullest first, at most two. Absent when none. Built by `Match.noticedBy` for human players only |
+
+The client's noticed cue (`game/noticedCue.ts`) draws an eye toward each of them. **An older client** ignores the field,
+and a new client on an older host shows no eye.
+
 ## 38. Team identities (December 2026)
 
 Custom match teams part 2 (owner, 2026-12-14). **`PROTOCOL_VERSION` stays 5**: an optional addition. No new message.

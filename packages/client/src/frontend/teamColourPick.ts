@@ -11,8 +11,40 @@ import { deltaE2000, hexRgb, rgbHex, simulate, type Deficiency, type Rgb } from 
 
 export type Vision = 'default' | 'redgreen' | 'tritan';
 
-/** Two team colours closer than this (CIEDE2000, normal vision) are flagged: past 20 they read apart at a glance. */
-export const CLOSE_NORMAL = 20;
+/**
+ * The picker's quick colours: the owner's team reference (2026-12-14; docs/reference/team-names-owner-2026-12-14.md),
+ * named for their tooltips (the names are colour names here: team names are another part of the work).
+ */
+export const TEAM_WHEEL_PRESETS: readonly { name: string; color: string }[] = [
+  { name: 'Tide', color: '#00b7ff' },
+  { name: 'Ember', color: '#ff5a36' },
+  { name: 'Havoc', color: '#a800ff' },
+  { name: 'Frost', color: '#7fd6ff' },
+  { name: 'Onyx', color: '#8a8a8a' },
+  { name: 'Viper', color: '#7cff56' },
+  { name: 'Rift', color: '#c084ff' },
+  { name: 'Apex', color: '#ffd166' },
+  { name: 'Echo', color: '#00e5ff' },
+  { name: 'Volt', color: '#ffe600' },
+  { name: 'Vortex', color: '#ff4d9e' },
+  { name: 'Phantom', color: '#b3b3ff' },
+  { name: 'Flint', color: '#d97945' },
+  { name: 'Talon', color: '#e53935' },
+  { name: 'Surge', color: '#00ffd1' },
+  { name: 'Wraith', color: '#ffffff' },
+  { name: 'Cinder', color: '#ff8c42' },
+  { name: 'Stratus', color: '#4da3ff' },
+  { name: 'Reign', color: '#d4af37' },
+  { name: 'Rook', color: '#5e7fff' },
+];
+
+/**
+ * Two team colours closer than this (CIEDE2000, normal vision) are flagged. Past about 20 two colours read apart at a
+ * glance; 23 also catches the close pairs of the owner's team reference (docs/reference/team-names-owner-2026-12-14.md:
+ * Echo and Surge at 22.4, Cinder and Talon at 22.7, Rift and Havoc at 20.5), and of the default palette only Embers
+ * and Crimson (21.9, the 1st and 7th teams).
+ */
+export const CLOSE_NORMAL = 23;
 /**
  * The same under a colour-vision simulation (the setting's): a dichromat's colours are squeezed together, so the bar is
  * lower; 12 still reads apart beside the team symbols (every safe pair of TEAM_SAFE_COLOURS' first two clears it).

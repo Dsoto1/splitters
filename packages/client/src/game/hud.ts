@@ -7,6 +7,7 @@ import { applyCrosshair, applyHitmarker } from './crosshair.ts';
 import { weaponIcon } from '../frontend/weaponIcons.ts';
 import { powerupLine } from './powerupLook.ts';
 import { Minimap } from './minimap.ts';
+import { opacityText, setHidden, setStyle, setText, setTitle } from './domWrites.ts';
 import { ScoreBoard, type BoardData, type BoardRow } from './scoreBoard.ts';
 import { readSquads, squadGroups, squadHonours, type SquadHonours } from './squadBoard.ts';
 import { HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade, paintVignette } from './hurtVignette.ts';
@@ -628,11 +629,12 @@ export class Hud {
   }
 
   setHealth(hp: number, armor: number, alive: boolean): void {
-    this.health.textContent = alive ? String(Math.max(0, hp)) : '';
-    this.armor.textContent = alive && armor > 0 ? String(armor) : '';
-    this.healthBar.style.width = `${alive ? Math.max(0, Math.min(100, hp)) : 0}%`;
+    // (Every frame, every seat: only what changed is written; domWrites.ts.)
+    setText(this.health, alive ? String(Math.max(0, hp)) : '');
+    setText(this.armor, alive && armor > 0 ? String(armor) : '');
+    setStyle(this.healthBar, 'width', `${alive ? Math.max(0, Math.min(100, hp)) : 0}%`);
     this.healthBar.classList.toggle('low', hp <= 30);
-    this.armorBar.style.width = `${alive ? Math.max(0, Math.min(100, armor)) : 0}%`;
+    setStyle(this.armorBar, 'width', `${alive ? Math.max(0, Math.min(100, armor)) : 0}%`);
     this.root.classList.toggle('dead', !alive);
   }
 
@@ -683,7 +685,7 @@ export class Hud {
     if (!row) return;
     row.classList.toggle('on', alive && (stamina < 1 || stance > 0));
     row.classList.toggle('winded', winded);
-    (this.$('stamina-bar')).style.width = `${Math.round(stamina * 100)}%`;
+    setStyle(this.$('stamina-bar'), 'width', `${Math.round(stamina * 100)}%`);
     const label = stance === 2 ? 'Prone' : stance === 1 ? 'Crouch' : '';
     const st = this.$('stance')!;
     if (st.textContent !== label) st.textContent = label;
@@ -694,7 +696,7 @@ export class Hud {
   setVehicle(v: { name: string; pct: number; burning?: boolean } | null): void {
     const el = this.$('vehicle-hp');
     if (!el) return;
-    el.hidden = !v;
+    setHidden(el, !v);
     if (!v) return;
     el.querySelector('span')!.textContent = v.name;
     const bar = el.querySelector('b')!;
@@ -738,7 +740,7 @@ export class Hud {
   setThrowable(t: { kind: string; count: number } | null, alive: boolean): void {
     const text = alive && t ? `${t.kind === 'mine' ? '◎' : '●'} ${t.count}` : '';
     if (this.throwEl.textContent !== text) this.throwEl.textContent = text;
-    this.throwEl.title = t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${hintKey('throw')} to aim, let go to throw)` : '';
+    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${hintKey('throw')} to aim, let go to throw)` : '');
   }
 
   /** Riding as a passenger or gunner: the seat's gun (heat) instead of your own. */
@@ -816,20 +818,20 @@ export class Hud {
     const altText = alive && altDef ? (altDef.first ? `RMB ${altDef.first}` : altDef.ammo === 'own' && !barrel ? `RMB ${altDef.label} · ${owned.get(held)?.[2] ?? 0}` : `RMB ${altDef.label}`) : '';
     if (this.altEl.textContent !== altText) this.altEl.textContent = altText;
     const ammo = owned.get(held);
-    this.weaponName.textContent = alive && def ? def.displayName : '';
-    this.ammoReserve.textContent = alive && def && ammo && (def.magazine > 0 || barrel) && !reloading ? String(ammo[1]) : '';
-    if (!alive || !def || !ammo) this.ammoCount.textContent = '';
-    else if (barrel) this.ammoCount.textContent = reloading ? 'Loading…' : String(ammo[2]);
-    else if (def.heat) this.ammoCount.textContent = ammo[3] >= 100 ? 'OVERHEAT' : `${Math.round(ammo[3])}°`;
-    else if (def.magazine === 0) this.ammoCount.textContent = '∞';
+    setText(this.weaponName, alive && def ? def.displayName : '');
+    setText(this.ammoReserve, alive && def && ammo && (def.magazine > 0 || barrel) && !reloading ? String(ammo[1]) : '');
+    if (!alive || !def || !ammo) setText(this.ammoCount, '');
+    else if (barrel) setText(this.ammoCount, reloading ? 'Loading…' : String(ammo[2]));
+    else if (def.heat) setText(this.ammoCount, ammo[3] >= 100 ? 'OVERHEAT' : `${Math.round(ammo[3])}°`);
+    else if (def.magazine === 0) setText(this.ammoCount, '∞');
     else if (pair) {
       // Two magazines over the one reserve; a gun that is reloading shows the cue in its place (the reserve stays up).
-      this.ammoReserve.textContent = String(ammo[1]);
+      setText(this.ammoReserve, String(ammo[1]));
       const low = Math.ceil(def.magazine / 4);
       const side = (mag: number, busy: boolean, hand: string) => `<span class="pair-${hand}${busy ? ' reloading' : mag <= low ? ' low' : ''}">${busy ? '↻' : mag}</span>`;
       const html = `${side(pair.mag, pair.reloading, 'l')}<i class="pair-bar">|</i>${side(ammo[0], reloading, 'r')}`;
       if (this.ammoCount.innerHTML !== html) this.ammoCount.innerHTML = html;
-    } else this.ammoCount.textContent = reloading ? 'Reloading…' : String(ammo[0]);
+    } else setText(this.ammoCount, reloading ? 'Reloading…' : String(ammo[0]));
     this.ammoCount.classList.toggle('pair', !!pair && alive && !!def && !!ammo);
     this.ammoCount.classList.toggle('reloading', !pair && (reloading || (!!def?.heat && !!ammo && ammo[3] >= 100)));
     this.ammoCount.classList.toggle('low', !pair && !!def && !!ammo && (barrel ? ammo[2] === 0 : def.magazine > 0 && ammo[0] <= Math.ceil(def.magazine / 4)));
@@ -1081,10 +1083,10 @@ export class Hud {
       this.$('crosshair')?.after(mark);
     }
     const on = dot && amount > 0.6;
-    mark.style.opacity = on ? String(Math.min(1, (amount - 0.6) / 0.3)) : '0';
+    setStyle(mark, 'opacity', on ? opacityText((amount - 0.6) / 0.3) : '0');
     const cross = this.$('crosshair');
     // Through an optic its reticle is the aim (the crosshair would sit on top of it).
-    if (cross) cross.style.opacity = this.optic.hidden ? String(1 - Math.min(1, amount * 1.6)) : '0';
+    if (cross) setStyle(cross, 'opacity', this.optic.hidden ? opacityText(1 - amount * 1.6) : '0');
   }
 
   /** Breath meter under the scope (spent: it has to recover before you can hold again). */
@@ -1099,20 +1101,23 @@ export class Hud {
   setStatus(phase: MatchPhase, timeLeft: number, alive: boolean, winner: string | null, outcome: 'victory' | 'defeat' | null = null, why: RoundWinWhy | null = null): void {
     const m = Math.floor(timeLeft / 60);
     const s = String(timeLeft % 60).padStart(2, '0');
-    this.timer.textContent = phase === 'intermission' ? 'Intermission' : phase === 'waiting' || phase === 'countdown' ? '' : timeLeft ? `${m}:${s}` : '';
+    setText(this.timer, phase === 'intermission' ? 'Intermission' : phase === 'waiting' || phase === 'countdown' ? '' : timeLeft ? `${m}:${s}` : '');
     // The start countdown: a big 3, 2, 1 (then "Go!" from flashGo).
     if (phase === 'countdown') {
       this.countdown.hidden = false;
       this.countdown.classList.remove('go');
-      this.countdown.textContent = String(Math.max(1, timeLeft));
+      setText(this.countdown, String(Math.max(1, timeLeft)));
       // Under the number: the map and mode, and the goal (it fades out with "Go!").
       this.countdownInfo.hidden = !this.countdownInfo.querySelector('b')!.textContent;
       this.countdownInfo.classList.remove('go');
-    } else if (performance.now() > this.goUntil) this.countdown.hidden = this.countdownInfo.hidden = true;
-    if (phase === 'waiting') this.banner.textContent = 'Waiting for players…';
-    else if (phase === 'countdown') this.banner.textContent = '';
-    else if (phase === 'intermission') this.banner.textContent = outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? 'Mission failed' : winner ? `${winner} wins the round${why ? WIN_WHY[why] : ''}` : 'Round over';
-    else this.banner.textContent = alive ? '' : this.waitLabel;
+    } else if (performance.now() > this.goUntil) {
+      setHidden(this.countdown, true);
+      setHidden(this.countdownInfo, true);
+    }
+    if (phase === 'waiting') setText(this.banner, 'Waiting for players…');
+    else if (phase === 'countdown') setText(this.banner, '');
+    else if (phase === 'intermission') setText(this.banner, outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? 'Mission failed' : winner ? `${winner} wins the round${why ? WIN_WHY[why] : ''}` : 'Round over');
+    else setText(this.banner, alive ? '' : this.waitLabel);
   }
 
   /** "Go!" as the countdown ends. */
@@ -1257,7 +1262,7 @@ export class Hud {
       const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
       el.innerHTML = `<b>Quick message</b><div class="msg-cols">${messages.map((m, i) => `<div><kbd>${keys[i] ?? ''}</kbd> ${escapeHtml(m)}</div>`).join('')}</div><small>1 &amp; 7 also order your team's bots · ${escapeHtml(hintKey('ping'))}: ping · ${escapeHtml(hintKey('dance'))}: dance · ${escapeHtml(hintKey('quickMessage'))}: close · ${escapeHtml(hintKey('chat'))}: type</small>`;
     }
-    el.hidden = !open;
+    setHidden(el, !open);
   }
 
   /** Active objectives, plus completed/failed ones while they fade out. */
@@ -1299,7 +1304,7 @@ export class Hud {
 
   /** Objective marker at screen position (CSS px), or hidden. */
   setMarker(at: { x: number; y: number; dist: number } | null): void {
-    this.marker.hidden = !at;
+    setHidden(this.marker, !at);
     if (!at) return;
     this.marker.style.left = `${at.x}px`;
     this.marker.style.top = `${at.y}px`;
@@ -1684,7 +1689,7 @@ export class Hud {
   }
 
   renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, botStates: string[]): void {
-    this.perf.hidden = !visible;
+    setHidden(this.perf, !visible);
     if (!visible) return;
     const out = Object.entries(lines).map(([k, v]) => `${k.padEnd(14)} ${v}`);
     if (server) {

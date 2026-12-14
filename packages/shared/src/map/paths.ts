@@ -33,6 +33,58 @@ export const PATH_LOOKS: Record<PathStyle, { label: string; surface: string; tin
   brick: { label: 'Brick walk', surface: 'core.pbr_brick_red', tint: null, ground: 'stone', lines: false },
 };
 
+/** How far past a drawn path's edge (m) the ground's own plants keep off it (owner, 2026-12-14). */
+export const PATH_PLANT_MARGIN = 0.5;
+
+/**
+ * Where the ground's own plants may not grow (owner, 2026-12-14: "bushes, trees, grass and any other foliage should
+ * not appear where paths, roads, rivers … are drawn"): on every drawn path (a road, trail, walk or race road, laid or
+ * not), its width plus `margin` either side, ends included. Null when the map draws none. Plants placed by hand (props)
+ * are the author's and stay where they are. Fast for every plant of a big map: each segment of each path's centre line
+ * is filed in the 4 m squares it reaches, and a point looks only at its own square's.
+ */
+export function onDrawnPath(paths: readonly MapPath[] | undefined, margin = PATH_PLANT_MARGIN): ((x: number, z: number) => boolean) | null {
+  const SQ = 4;
+  const segs: { ax: number; az: number; bx: number; bz: number; r2: number }[] = [];
+  const squares = new Map<number, number[]>();
+  const key = (i: number, j: number) => i * 65536 + j;
+  for (const p of paths ?? []) {
+    if (!pathDrawn(p) || p.points.length < 2) continue;
+    const g = pathGeometry(p);
+    const r = p.width / 2 + margin;
+    const n = g.samples.length;
+    const last = g.loop ? n : n - 1;
+    for (let k = 0; k < Math.max(1, last); k++) {
+      const a = g.samples[k]!;
+      const b = g.samples[(k + 1) % n] ?? a;
+      const id = segs.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, r2: r * r }) - 1;
+      for (let i = Math.floor((Math.min(a.x, b.x) - r) / SQ); i <= Math.floor((Math.max(a.x, b.x) + r) / SQ); i++)
+        for (let j = Math.floor((Math.min(a.z, b.z) - r) / SQ); j <= Math.floor((Math.max(a.z, b.z) + r) / SQ); j++) {
+          const kk = key(i, j);
+          const list = squares.get(kk);
+          if (list) list.push(id);
+          else squares.set(kk, [id]);
+        }
+    }
+  }
+  if (!segs.length) return null;
+  return (x, z) => {
+    const list = squares.get(key(Math.floor(x / SQ), Math.floor(z / SQ)));
+    if (!list) return false;
+    for (const id of list) {
+      const s = segs[id]!;
+      const dx = s.bx - s.ax;
+      const dz = s.bz - s.az;
+      const len2 = dx * dx + dz * dz;
+      const t = len2 > 0 ? Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / len2)) : 0;
+      const ex = s.ax + dx * t - x;
+      const ez = s.az + dz * t - z;
+      if (ex * ex + ez * ez <= s.r2) return true;
+    }
+    return false;
+  };
+}
+
 const smooth = (v: number): number => {
   const t = Math.max(0, Math.min(1, v));
   return t * t * (3 - 2 * t);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { applyCommand, buildMapGeometry, invertCommand, layPathsIntoTerrain, relaidPaths, pathDrawLevels, pathDrawRanks, pathIsRoad, pathRoadTier, pathGeometry, pathsExtent, terrainRaycast, loadMap, newMapDocument, newTerrain, serializeMap, terrainHeightAt, withPathsLaid, type MapDocument, type MapPath } from '../src/index.ts';
+import { applyCommand, buildMapGeometry, invertCommand, layPathsIntoTerrain, onDrawnPath, relaidPaths, pathDrawLevels, pathDrawRanks, pathIsRoad, pathRoadTier, pathGeometry, pathsExtent, terrainRaycast, loadMap, newMapDocument, newTerrain, serializeMap, terrainHeightAt, withPathsLaid, type MapDocument, type MapPath } from '../src/index.ts';
 
 /** A map on a slope (rising 1 m every 4 m east) with one dirt path across it, west to east. */
 function sloped(path: Partial<MapPath> = {}): MapDocument {
@@ -207,5 +207,31 @@ describe('pathDrawRanks', () => {
     }
     // The owner's cobbled paths do join the streets and the concrete ways.
     expect(joins).toBeGreaterThan(3);
+  });
+});
+
+describe('onDrawnPath: where the ground\'s own plants keep off (owner, 2026-12-14)', () => {
+  const road = (over: Partial<MapPath> = {}): MapPath => ({ id: 'r', points: [[0, 0, 0], [20, 0, 0]], closed: false, uses: ['road'], width: 4, style: 'dirt', lay: true, ...over });
+  it('the width plus the margin either side, round the ends too', () => {
+    const on = onDrawnPath([road()], 0.5)!;
+    expect(on(10, 0)).toBe(true);
+    expect(on(10, 2.4)).toBe(true);
+    expect(on(10, -2.4)).toBe(true);
+    expect(on(10, 2.6)).toBe(false);
+    expect(on(-2.4, 0)).toBe(true);
+    expect(on(22.6, 0)).toBe(false);
+    expect(on(50, 50)).toBe(false);
+  });
+  it('a laid or unlaid road, a race road; not a route alone; none drawn: null', () => {
+    expect(onDrawnPath([road({ lay: false })])!(10, 1)).toBe(true);
+    expect(onDrawnPath([road({ uses: ['road', 'race'] })])!(10, 1)).toBe(true);
+    expect(onDrawnPath([road({ uses: ['route'] })])).toBeNull();
+    expect(onDrawnPath(undefined)).toBeNull();
+  });
+  it('a closed path joins its last point to its first', () => {
+    const on = onDrawnPath([road({ points: [[0, 0, 0], [40, 0, 0], [40, 0, 40], [0, 0, 40]], closed: true })])!;
+    // (The smooth curve bows out between the corners: about 5 m at the middle of a side.)
+    expect(on(-4.5, 20)).toBe(true);
+    expect(on(20, 20)).toBe(false);
   });
 });
