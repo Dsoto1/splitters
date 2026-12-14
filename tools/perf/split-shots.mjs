@@ -87,7 +87,17 @@ async function shoot(browser, id, query, set) {
     const counts = await page.evaluate(
       async ([one, two]) => {
         const slots = [window.__cs.slot, window.__couch.seats[0].slot];
+        // Nobody else in the match (as client-perf's still mode): the one bot and anyone else out for good.
         await window.__sim.eval(
+          ((m, _me, keep) => {
+            for (const c of m.slots) if (c && !keep.includes(c.slot) && c.alive) Object.assign(c, { alive: false, respawnTick: 1e12 });
+            for (const s of keep) if (m.slots[s]) m.slots[s].invulnerable = true;
+            return 1;
+          }).toString(),
+          slots,
+        );
+        const place = () =>
+          window.__sim.eval(
           ((m, _me, a) => {
             for (const [s, q] of a) {
               const c = m.slots[s];
