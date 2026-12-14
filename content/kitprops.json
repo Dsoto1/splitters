@@ -1,5 +1,5 @@
 {
-  "$comment": "Kit props (docs/PROCEDURAL_ENVIRONMENT.md §11 Phase 6; docs/CONTENT_PIPELINE.md, \"Kit props\"): simple man-made props generated in code from seeds, families in content/kitprops/<type>.json, built by tools/content/kitprops.mjs. Budgets: bytes per file and triangles per level of detail by generator kind. Aliases: a retired catalogue prop and the family and variant that take its place as played (map/validate.ts loadMap; MapMaker keeps the map as made and offers Replace all); `scale` multiplies the placement's own.",
+  "$comment": "Kit props (docs/PROCEDURAL_ENVIRONMENT.md §11 Phase 6; docs/CONTENT_PIPELINE.md, \"Kit props\"): simple man-made props generated in code from seeds, families in content/kitprops/<type>.json, built by tools/content/kitprops.mjs. Budgets: bytes per file (`maxBytesByKind`: a kind's own, the shipping containers' long corrugated walls) and triangles per level of detail by generator kind. Aliases: a retired catalogue prop and the family and variant that take its place as played (map/validate.ts loadMap; MapMaker keeps the map as made and offers Replace all); `scale` multiplies the placement's own.",
   "generatorVersion": 1,
   "farLooks": [
     "appliance",
@@ -49,6 +49,9 @@
   },
   "budgets": {
     "maxBytes": 140000,
+    "maxBytesByKind": {
+      "container": 320000
+    },
     "triangles": {
       "crate": [
         700,
@@ -96,9 +99,9 @@
         80
       ],
       "container": [
-        2600,
-        500,
-        118
+        4200,
+        900,
+        120
       ],
       "table": [
         420,
@@ -1145,6 +1148,31 @@
     },
     "prop.plastic_road_barrier": {
       "model": "kit.barrier.water",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cargo_container": {
+      "model": "kit.container.dry_58",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cargo_container_rusty_red": {
+      "model": "kit.container.dry_57",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cargo_container_rusty_blue": {
+      "model": "kit.container.dry_50",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cargo_container_old_rusty": {
+      "model": "kit.container.open_doors",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cargo_container_red": {
+      "model": "kit.container.site_office",
       "variant": 0,
       "scale": 1
     }

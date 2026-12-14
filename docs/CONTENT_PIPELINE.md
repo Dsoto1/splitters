@@ -995,6 +995,82 @@ barrels and boxes first; fences and walls, then containers, come next.
   (`node tools/content/prop-lineup.mjs` with `ONLY=`, or `window.__lineup.show(['kit.crate.wood#2'], 'eye')`). A change
   to a family's size, collision or surface bumps its `assetVersion` with a note: it is a gameplay change.
 
+#### The kit's weathering
+
+One rust-and-grime material for the whole kit (owner, 2026-12-14), made in code by `tools/content/kit/weathering.mjs`
+and written by the kit build (`kitprops.mjs`) as `public/kit/weathering.webp` (384 px, lossless; locked and in
+provenance as generated, owned). A family takes it with `"wear": "steel"` (the containers now; crates and barriers
+can join the same way) and its generator gives each vertex two masks (glTF TEXCOORD_0, floats): x rust, y streaks
+(`m.wearOf(p, n)`, read by geom.mjs's quads). The material's extras carry `wear: { map, tile, macro }`, so every
+weathered family shares one material and one texture.
+
+- **The picture:** red, a rust field (broad blotch noise, clusters round cell points, fine raggedness) made uniform, so
+  a point rusts where its mask is above it and a mask of 0.2 rusts a fifth of what it covers; green, thin vertical
+  runs (uniform the same way). One repeat every 1.7 m.
+- **The client (`packages/client/src/content/kitWear.ts`, a material plugin, GLSL and WGSL; medium and high):** the
+  picture projected in world space along the axis each face looks most, so every copy shows its own patch. A sample
+  7.3 times larger varies the rust mask over metres (and darkens the paint as grime where it is high) and shifts the
+  fine one; between them no repeat shows at 20 m. Rust where the mask stands above the field: an orange-brown halo at
+  the edge, brown, a dark core where it stands far above, rough; the paint stained just round each spot. Runs stain
+  the paint brown where the streak mask stands above the streak field. Where the picture's texels grow smaller than a
+  pixel the spots give way to their average (the paint tinted as far as the mask says), so nothing shimmers. A level
+  with no masks (the baked far levels) takes only the grime. Low graphics draw none of it (the vertex tint remains).
+- **Calibration:** `rustAt` and `coverage` repeat the client's sum in JavaScript; a generator scales its rust masks
+  until `coverage` (area-weighted over the outside) is the share it wants.
+
+#### The containers (in place of the Meshy set, 2026-12-13)
+
+Owner, 2026-12-13: the Meshy shipping containers looked blurry up close (hero tier, but one 1024 px map over 6–12 m of
+box), "start on the in-house shipping containers". `tools/content/kit/container.mjs` builds them all; families in
+`content/kitprops/container.json`:
+
+- **Crisp at 1 m:** everything is geometry and vertex colour under the tiling painted-metal detail map, so edges stay
+  sharp at any distance. The door end: four recessed panels a leaf, header, sill and seal, locking bars with cams and
+  handles, hinges, stencilled marks and a data plate. Castings stand at the corners; rails run between them (no shared
+  planes: no family of the type is on the coplanar list any more).
+- **Weathering (owner, 2026-12-14: the rust decals' 4–6 % read as scattered spots, "measles", not an old box):** no
+  rust geometry. The kit's shared weathering material (below) draws rust, runs and grime where masks a vertex say: rust
+  thick at the bottom rail (a row at 0.42 m where it fades out), into the corners and up the corner posts, along the
+  door seam and the hinge edges, a little on the corrugations' ridges and on the roof; streaks strongest under the top
+  rail, fading down, more by the hinges and the seam (`zone` and position in `containerMesh`). The rust masks are then
+  scaled until the outside shows the paint's share (`wearTarget`, from `rusty`): 3.7–5 % on the clean paints, 20 %
+  rusty blue, 21.5 % rusty red, 26 % rusty, 30.5 % old blue (open doors' old blue too). Grime: by vertex, the paint
+  greyed and browned by `grime` and toward the rust, darker low and into the corners. The far levels are baked from
+  the colours the weathering averages to (`farC`); level 2 is tinted by the share.
+- **Open doors' detail:** both faces of each open leaf are built as a leaf (panels, bars, cams, hinges; the inside a
+  shade darker); the walls' insides are corrugated (the sheet's other face, 8 mm in), the plank floor grimier toward
+  the back and the walls, with a few scuffs and stains; the walls darker low and into the back corners.
+- **Builds:** closed (the default; `boxes: false` collides as its bounds with no boxes of its own, as the Meshy ones
+  did); `open` (degrees): hollow, a plank floor, its doors standing open, their tips on the footprint's edges, so the
+  box's width and length come from the footprint and the angle; each leaf collides as three boxes along it (a turned
+  box's own extents would reach past the footprint); `office`: a box `body` wide along one side of the footprint,
+  `windows` barred windows and a doorway (on whole corrugations) in its other long side, a steel step out to the
+  footprint's edge, the doors at the far end; collides as its walls round the openings, floor, ends, roof and step.
+- **Families:** `kit.container.shipping` (20 ft, the Kenney size; assetVersion 2, look only, nine paints),
+  `kit.container.shipping_40` (40 ft: two 20 ft end to end with their gap, 2.783 × 2.6 × 12.36 m), and the five that
+  play the Meshy props (aliases, variant 0 each, the Meshy prop's exact `size`):
+
+| Meshy prop | Kit family#variant | Size (m) | Collision as played |
+|---|---|---|---|
+| `prop.cargo_container` White Container | `kit.container.dry_58#0` white | 5.793 × 2.6 × 2.348 | its box, as before |
+| `prop.cargo_container_rusty_red` | `kit.container.dry_57#0` rusty_red | 5.663 × 2.6 × 2.333 | its box, as before |
+| `prop.cargo_container_rusty_blue` | `kit.container.dry_50#0` rusty_blue | 4.987 × 2.6 × 2.23 | its box, as before |
+| `prop.cargo_container_old_rusty` Old Rusty | `kit.container.open_doors#0` old_blue | 5.916 × 2.6 × 3.429 | its parts (were voxel boxes): the box 2.21 m wide inside its walls (was 2.3), 4.96 m long (was 5.36; the doors at 120° stand where the old ones did), floor 0.14 m (0.1–0.2), roof from 2.5 m (2.4) |
+| `prop.cargo_container_red` Red (Long) | `kit.container.site_office#0` red | 8.082 × 2.6 × 3.855 | its parts (were voxel boxes): the same box (z −1.927 to 1.15) and step (0.2 m, out to 1.927); three windows 1.15–2.0 m up (were 1.2–2.0) and the doorway, each edge within 35 cm of the old openings |
+
+  Paints read off the Meshy colour maps: white `#d9d9d6`, rusty blue `#3f8fcf` (rust 0.6), rusty red `#8a3236` (0.65),
+  old blue `#6f8ea3` (0.95), oxide red `#97372b` (0.35).
+- **Budgets:** the container kind 4200 / 900 / 120 triangles and its own byte cap (`budgets.maxBytesByKind`, 320 KB;
+  the long corrugated walls). The five that play the Meshy props: 3.05 MB → 0.91 MB (591–646 KB each, 6,900–7,000
+  triangles, a 1024 px map and a normal map; now 136–256 KB, 1,398–2,604 triangles at level 0), plus the shared
+  weathering picture once (101 KB) for every container.
+- **Not containers, left as they are** (the pack's other pieces): Army Crate, Wooden Crate, Wooden Crate (Cube), Low
+  Wooden Crate, Crate Stack, Sci-Fi Cargo Crate, Yellow Gantry Crane, IBC Tank.
+- **Files kept:** the Meshy container files stay in the build: MapMaker opens maps as made, and Concrete Annex, Iron
+  Compound, Iron Maw, Runway Nine and Saltmarsh Harbor (28 placements) still name them until Replace all moves them.
+- **Pictures:** `node tools/content/kit-container-pictures.mjs <url> <out>` (the lineup's `view`): each Meshy prop
+  beside its family from 1 m, both ends and 20 m (`docs/pictures/kit-containers-*.jpg`); in a match on Iron Maw: `kit-containers-map-iron-maw-*.jpg` (site office, open doors, rusty blue).
+
 #### Doors as props (the dormitory's Oak Door)
 
 A door that never opens is a prop, not a door entity: no logic, nothing each tick, so a hall of 140 rooms costs what

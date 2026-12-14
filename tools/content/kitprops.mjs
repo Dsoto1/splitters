@@ -25,6 +25,7 @@ import { surfaceTypeIds } from './surface-types.mjs';
 import { loadPropManifest } from './props-manifest.mjs';
 import { writeKitModel } from './kit/glb.mjs';
 import { farLevel } from './kit/farLook.mjs';
+import { FILE as WEAR_FILE, MACRO as WEAR_MACRO, TILE as WEAR_TILE, weatheringTexture } from './kit/weathering.mjs';
 import { binMesh, crateMesh, framedCrateMesh } from './kit/crate.mjs';
 import { drumMesh } from './kit/drum.mjs';
 import { cartonMesh } from './kit/carton.mjs';
@@ -80,14 +81,15 @@ export function validate(content, root = ROOT) {
   const catalogue = loadPropManifest();
   const categories = new Set(catalogue.props.map((p) => p.category));
   const m = content.manifest;
-  problems.push(...check(m, obj({ $comment: str, generatorVersion: int, pack: obj({ id: str, title: str, creator: str, url: str, license: str, licenseFile: str }), budgets: obj({ maxBytes: int, triangles: map(arr(int, 1)) }), 'farLooks?': arr(str, 1), aliases: map(obj({ model: str, variant: int, scale: num, 'ownSize?': en([true]) })) }), MANIFEST));
+  problems.push(...check(m, obj({ $comment: str, generatorVersion: int, pack: obj({ id: str, title: str, creator: str, url: str, license: str, licenseFile: str }), budgets: obj({ maxBytes: int, 'maxBytesByKind?': map(int), triangles: map(arr(int, 1)) }), 'farLooks?': arr(str, 1), aliases: map(obj({ model: str, variant: int, scale: num, 'ownSize?': en([true]) })) }), MANIFEST));
+  for (const k of Object.keys(m.budgets?.maxBytesByKind ?? {})) if (!KINDS[k]) problems.push(`${MANIFEST}: budgets.maxBytesByKind.${k}: not a generator kind`);
   for (const k of Object.keys(m.budgets?.triangles ?? {})) if (!KINDS[k]) problems.push(`${MANIFEST}: budgets.triangles.${k}: not a generator kind (${Object.keys(KINDS).join(', ')})`);
   const families = [];
   const ids = new Set();
   for (const { file, data } of content.types) {
     for (const k of Object.keys(data)) if (!['$comment', 'type', 'props'].includes(k)) problems.push(`${file}: unknown field "${k}"`);
     const spec = obj({
-      id: str, displayName: str, category: str, assetVersion: int, notes: map(str), size: tup(3), 'bounds?': en(['within']), 'collide?': en(['none']), 'passage?': obj({ frame: num }), surface: str, detail: str,
+      id: str, displayName: str, category: str, assetVersion: int, notes: map(str), size: tup(3), 'bounds?': en(['within']), 'collide?': en(['none']), 'passage?': obj({ frame: num }), surface: str, detail: str, 'wear?': en(['steel']),
       'breakable?': obj({ health: num, debris: str, 'blast?': obj({ radius: num, damage: num, edge: num }) }),
       generator: obj({ kind: en(Object.keys(KINDS)) }),
       lods: arr(obj({ distance: num }), 1),
@@ -168,6 +170,9 @@ export async function build(content, families) {
       const levels = f.lods.map((l, i) => ({ distance: l.distance, mesh: make(v.seed, f.size, g, v.look, i) }));
       let far;
       const made = levels.map((l) => l.mesh);
+      // (A weathered level 0 gives the colours its rust makes from afar, `farC`, for the lighter levels to bake from.)
+      const full = made[0].farC ? Object.assign(Object.create(Object.getPrototypeOf(made[0])), made[0], { C: made[0].farC }) : made[0];
+      const wear = f.wear ? { map: WEAR_FILE, tile: WEAR_TILE, macro: WEAR_MACRO } : null;
       // `tight`: a variant whose file came out over the byte budget keeps every lighter level within the generator's own
       // triangles (recoloured at most: a whole dome's level 1 grew to 900 triangles); remembered in the lock.
       const bake = (was, tight) => {
@@ -175,7 +180,7 @@ export async function build(content, families) {
         for (let i = 1; i < levels.length; i++) {
           const prev = i === 1 ? Math.min(made[0].triangles, (aliasCap.get(`${f.id}#${v.index}`) ?? Infinity) + 1) : levels[i - 1].mesh.triangles;
           const before = tight ? Math.min(prev, made[i].triangles + 1) : prev;
-          const r = farLevel(made[0], made[i], i, was[i - 1], before);
+          const r = farLevel(full, made[i], i, was[i - 1], before);
           levels[i].mesh = r.mesh;
           plans.push(tight ? { ...r.plan, tight: true } : r.plan);
         }
@@ -185,7 +190,7 @@ export async function build(content, families) {
         const was = kept.get(`${f.id}#${v.name}`) ?? [];
         // A variant kept at its own levels for its bytes (below) stays so without searching again.
         far = was[0]?.key === 'own' ? was.map((p) => ({ ...p })) : bake(was, !!was[0]?.tight);
-        const over = async () => (await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec)).length > m.budgets.maxBytes;
+        const over = async () => (await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec, wear)).length > maxBytesOf(m.budgets, f.generator.kind);
         if (!was[0]?.tight && was[0]?.key !== 'own' && (await over())) far = bake([], true);
         // Still over: the generator's own levels as they were.
         if (far.some((p) => p.how !== 'own') && (await over())) {
@@ -212,9 +217,9 @@ export async function build(content, families) {
       tris ??= t.map(() => 0);
       t.forEach((n, i) => (tris[i] = Math.max(tris[i], n)));
       const file = `kit/${type}.${name}.${v.name}.glb`;
-      const glb = await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec);
+      const glb = await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec, wear);
       files.set(file, glb);
-      lockFiles.push({ file, sha256: sha(glb), bytes: glb.length, triangles: t[0], lodTriangles: t, source: m.pack.id, src: `${f.id}#${v.name}`, generatorVersion: m.generatorVersion, assetVersion: f.assetVersion, bounds: boundsOf(levels[0].mesh), ...(far ? { far } : {}) });
+      lockFiles.push({ file, sha256: sha(glb), bytes: glb.length, triangles: t[0], lodTriangles: t, source: m.pack.id, ...(m.budgets.maxBytesByKind?.[f.generator.kind] ? { budget: f.generator.kind } : {}), src: `${f.id}#${v.name}`, generatorVersion: m.generatorVersion, assetVersion: f.assetVersion, bounds: boundsOf(levels[0].mesh), ...(far ? { far } : {}) });
       variants.push({ index: v.index, name: v.name, file });
       report.push(`${f.id}#${v.name}: ${t.join(' / ')} triangles, ${glb.length} B`);
     }
@@ -222,12 +227,21 @@ export async function build(content, families) {
     props.push({ id: f.id, file: variants[0].file, displayName: f.displayName, category: f.category, size, collision: f.collide === 'none' ? null : size, ...(boxes ? { boxes } : {}), ...(f.breakable ? { breakable: { health: f.breakable.health, ...(f.breakable.blast ? { blast: { radius: f.breakable.blast.radius, damage: f.breakable.blast.damage, edge: f.breakable.blast.edge } } : {}), debris: f.breakable.debris } } : {}) });
     render.push({ id: f.id, kind: f.generator.kind, assetVersion: f.assetVersion, surface: f.surface, lods: f.lods.map((l) => l.distance), triangles: tris, variants, ...(f.bounds === 'within' ? { within: true } : {}), ...(f.passage ? { passage: { frame: f.passage.frame } } : {}) });
   }
+  // The kit's shared weathering picture (kit/weathering.mjs), once, for every weathered family.
+  if (families.some((f) => f.wear)) {
+    const tex = await weatheringTexture();
+    files.set(WEAR_FILE, tex);
+    lockFiles.push({ file: WEAR_FILE, sha256: sha(tex), bytes: tex.length, source: m.pack.id, src: 'weathering', title: 'the kit weathering picture', generatorVersion: m.generatorVersion });
+  }
   lockFiles.sort((a, b) => (a.file < b.file ? -1 : 1));
   const aliases = Object.entries(m.aliases ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)).map(([from, a]) => ({ from, model: a.model, variant: a.variant, scale: a.scale, ...(a.ownSize ? { ownSize: true } : {}) }));
   const lock = formatLock({ $comment: 'Generated by tools/content/kitprops.mjs from content/kitprops.json and content/kitprops/*.json. Do not edit by hand.', generatorVersion: m.generatorVersion, files: lockFiles });
   const within = new Set(families.filter((f) => f.bounds === 'within').map((f) => f.id));
   return { files, lock, lockFiles, shared: renderShared(m, props, render, aliases), props, render, aliases, report, within };
 }
+
+/** A file's byte budget: its generator kind's own (`maxBytesByKind`; the lock names it as the file's `budget`), else the shared one. */
+const maxBytesOf = (budgets, kind) => budgets.maxBytesByKind?.[kind] ?? budgets.maxBytes;
 
 /** Bounds [min, max] of a level's mesh (for the check that a piece fills its size). */
 function boundsOf(mesh) {
@@ -269,7 +283,10 @@ function renderShared(m, props, render, aliases) {
 export function budgetProblems(content, out, root = ROOT) {
   const problems = [];
   const b = content.manifest.budgets;
-  for (const f of out.lockFiles) if (f.bytes > b.maxBytes) problems.push(`${f.file}: ${f.bytes} bytes, over the budget ${b.maxBytes}`);
+  for (const f of out.lockFiles) {
+    const cap = maxBytesOf(b, f.budget);
+    if (f.bytes > cap) problems.push(`${f.file}: ${f.bytes} bytes, over the budget ${cap}`);
+  }
   for (const r of out.render) {
     const caps = b.triangles[r.kind];
     if (!caps) {
