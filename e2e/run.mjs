@@ -13950,6 +13950,12 @@ async function teamColourWheelFlow(browser) {
       await page.mouse.up();
     }
     await page.waitForFunction(() => !!document.getElementById('arcade-colour-1-warn'), null, { timeout: T(5000) }).catch(() => {});
+    // With the warning in it too, the whole picker shows: its Done button (its last control) the topmost thing there.
+    const doneShows = await page.evaluate(() => {
+      const d = document.getElementById('arcade-colour-1-done')?.getBoundingClientRect();
+      return !!d && document.elementFromPoint(d.left + d.width / 2, d.top + d.height / 2)?.id === 'arcade-colour-1-done';
+    });
+    check(doneShows, `${name}: the picker with its warning shows whole (Done in view)`);
     const close = await read();
     check(close.open && /Embers/.test(close.warn ?? '') && /Embers and Tide look alike/.test(close.clash ?? '') && close.marked && /^#[0-9a-f]{6}$/.test(close.saved?.[1] ?? ''), `${name}: a colour on the wheel close to another team's is kept as hex and warned about, in the picker, on the swatch and under the cards, the picker staying open (${JSON.stringify(close)})`);
     await shot('warning');
