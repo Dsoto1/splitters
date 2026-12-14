@@ -1,0 +1,36 @@
+{
+  "order": 12,
+  "id": "harbor",
+  "displayName": "Coastal Harbor",
+  "stylePack": "harbor",
+  "themes": [
+    "core.coastal",
+    "core.harbour"
+  ],
+  "roles": {
+    "stone": {
+      "material": "core.quay_granite"
+    },
+    "trim": {
+      "material": "core.harbour_paint"
+    },
+    "floor": {
+      "material": "core.pier_decking"
+    },
+    "paving": {
+      "material": "core.harbour_setts"
+    },
+    "roof": {
+      "material": "core.pbr_slate_roof"
+    },
+    "wood": {
+      "material": "core.tarred_boards"
+    },
+    "metal": {
+      "material": "core.rusty_corrugated"
+    },
+    "facade": "harbour_render",
+    "door": "oak",
+    "glass": "breakable"
+  }
+}

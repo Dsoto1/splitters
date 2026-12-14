@@ -91,7 +91,7 @@ export function partFromHit(doc: MapDocument, placement: string, face: FaceHit |
 /** A key for a part (what it is and the level it is on), for leaving out the same part twice. */
 export function partKey(p: Pick<PartPick, 'target' | 'level'>): string {
   const t = p.target;
-  const at = t.kind === 'post' ? t.corner.join(',') : t.kind === 'edge' ? `${t.edge.bay.join(',')},${t.edge.side}` : t.bay.join(',');
+  const at = t.kind === 'post' || t.kind === 'support' ? t.corner.join(',') : t.kind === 'edge' ? `${t.edge.bay.join(',')},${t.edge.side}` : t.bay.join(',');
   return `${t.kind}:${p.level}:${at}`;
 }
 
@@ -188,7 +188,7 @@ export function cyclePick(c: PartCycle): PartPick {
 export function partTitle(doc: MapDocument, p: PartPick, building: string): string {
   const t = p.target;
   const where =
-    t.kind === 'post' ? `corner ${t.corner[0]}, ${t.corner[1]}`
+    t.kind === 'post' || t.kind === 'support' ? `corner ${t.corner[0]}, ${t.corner[1]}`
     : t.kind === 'edge' ? `bay ${bayName(doc, t.edge.bay[0], t.edge.bay[1]) ?? t.edge.bay.join(', ')}`
     : `bay ${bayName(doc, t.bay[0], t.bay[1]) ?? t.bay.join(', ')}`;
   return `${partTargetName(t, p.style)} · ${levelName(p.level)} · ${where} of ${building}`;

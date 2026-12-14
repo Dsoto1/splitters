@@ -1,0 +1,40 @@
+{
+  "order": 6,
+  "id": "frontier",
+  "displayName": "Frontier Dust",
+  "stylePack": "frontier",
+  "themes": [
+    "core.frontier",
+    "core.saloon",
+    "core.adobe"
+  ],
+  "roles": {
+    "stone": {
+      "material": "core.pbr_weathered_siding"
+    },
+    "trim": {
+      "material": "core.pbr_charred_wood"
+    },
+    "floor": {
+      "material": "core.pbr_weathered_planks"
+    },
+    "paving": {
+      "material": "core.pbr_dusty_road"
+    },
+    "roof": {
+      "material": "core.pbr_weathered_planks"
+    },
+    "wood": {
+      "material": "core.pbr_planks"
+    },
+    "metal": {
+      "material": "core.pbr_rusted_plate"
+    },
+    "facade": "false_front",
+    "door": "saloon",
+    "glass": "breakable"
+  },
+  "building": {
+    "posts": "timber"
+  }
+}
