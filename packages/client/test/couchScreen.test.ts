@@ -85,7 +85,7 @@ describe('couch screen', () => {
     const done = couchPress(s, 1, PAD.start, ctx).state;
     expect(done.guests[0]).toMatchObject({ name: 'Sam', id: expect.stringMatching(/^id/) });
     expect(done.guests[0]!.typing).toBeUndefined();
-    expect(done.saved).toEqual([{ id: done.guests[0]!.id, name: 'Sam', look: 'b' }]);
+    expect(done.saved).toEqual([{ id: done.guests[0]!.id, name: 'Sam', look: 'b', controls: DEFAULT_CONTROLS }]);
   });
 
   it("a name the filter masks, or none, isn't taken; renaming a saved guest keeps their record", () => {

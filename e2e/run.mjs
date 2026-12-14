@@ -21434,6 +21434,7 @@ async function splitscreen2Flow(browser) {
     let before = [];
     const { seated: joined, named } = await couchJoin(page, { rb: true, name: 'Sam', pics: pics ? `${pics}/splitscreen-couch.png` : null, opened: async () => (before = await cards()) });
     const savedAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.couchGuests') ?? '[]'));
+    check(named.waited === 'false' && named.ready, `Player 2 holds A to be ready: until then Continue waits for them (${JSON.stringify(named)})`);
     check(named.open && named.emptied === '' && named.done && named.card === 'Sam' && named.kind === 'Saved guest' && named.saved.length === 1 && named.saved[0].name === 'Sam' && savedAfter.length === 1 && savedAfter[0].look, `Player 2 renames themselves: Y opens their name's keyboard, B deletes, typing and Menu make them "Sam", a saved guest, kept at once and again with their character on Continue (${JSON.stringify({ named, savedAfter })})`);
     const after = await page.evaluate(() => ({ picker: !!document.getElementById('quick-play') }));
     await page.click('#qp-pick');
@@ -21468,7 +21469,7 @@ async function splitscreen2Flow(browser) {
  * controller (`pad`: the page's fake one, index 0) and sits in the second card; Continue opens the Play picker, and
  * Pick map and rules… opens Match setup for the two of them. `rb`: Player 2 steps their character on once.
  */
-async function couchJoin(page, { rb = false, pics: shots = null, opened = null, name = null } = {}) {
+async function couchJoin(page, { rb = false, pics: shots = null, opened = null, name = null, controls = false } = {}) {
   await page.click('#nav-split');
   await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
   await opened?.();
@@ -21497,6 +21498,22 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
     named = await page.evaluate(() => ({ card: document.querySelector('#couch-card-2 .couch-name')?.textContent ?? '', kind: document.querySelector('#couch-card-2 .couch-kind')?.textContent ?? '', saved: JSON.parse(localStorage.getItem('tiletrigger.couchGuests') ?? '[]') }));
     named = { open, emptied, done, ...named };
   }
+  // Their controls (X): look speed up two steps, then B.
+  if (controls) {
+    await press(2);
+    await page.waitForSelector('#couch-controls-2', { timeout: T(5000) }).catch(() => {});
+    await press(15);
+    await press(15);
+    await press(1);
+    await page.waitForSelector('#couch-card-2:not(.panel)', { timeout: T(5000) }).catch(() => {});
+  }
+  // Ready: they hold A (couchScreen.ts READY_HOLD_MS); Continue waits for it.
+  const waited = await page.evaluate(() => document.getElementById('couch-screen')?.dataset.ready ?? null);
+  await frames();
+  await page.evaluate(() => (navigator.getGamepads()[0].buttons[0].pressed = true));
+  const ready = await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).then(() => true, () => false);
+  await page.evaluate(() => (navigator.getGamepads()[0].buttons[0].pressed = false));
+  if (named) named = { ...named, waited, ready };
   if (shots) await page.screenshot({ path: shots });
   await page.click('#couch-go');
   await page.waitForSelector('#qp-pick', { timeout: T(10000) });
@@ -21749,11 +21766,14 @@ async function splitscreen4Flow(browser) {
       localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 14, skill: 'easy', scoreLimit: 0, minutes: 20, scoreAuto: false, timeAuto: false, teams: [8, 8], fireteams: true, squadSize: 4 }));
     });
     await page.goto(`${CLIENT}/?test=1&god=1&name=Tester`);
-    await couchJoin(page);
+    await couchJoin(page, { controls: true });
     await page.click('#qp-pick');
     await page.waitForSelector('#arcade-start', { timeout: T(30000) });
     await page.click('#arcade-start');
     const up = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.seat.local?.alive && document.querySelectorAll('#hud > #squad-hud:not([hidden])').length === 2, null, { timeout: T(180000) }).then(() => true, () => false);
+    // The couch screen's card in the match: their name, and their controls (look speed 1.2 from the card's panel).
+    const card = await page.evaluate(() => ({ look: window.__couch.seats[0].seat.input.mouse.padLook, name: window.__couch.seats[0].seat.hud.name(window.__couch.seats[0].slot) }));
+    check(up && Math.abs(card.look - 1.2) < 1e-6 && /^Guest \d/.test(card.name), `the couch card comes into the match: Player 2 plays as their guest name with the look speed set on their card (${JSON.stringify(card)})`);
     // (The second player can be shot, and a dead player's d-pad isn't read: nobody fires while they ping and order.)
     await holdBots(page);
     const panels = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h, i) => {

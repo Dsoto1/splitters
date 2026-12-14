@@ -204,7 +204,7 @@ function typeName(s: CouchState, i: number, button: number, ctx: CouchCtx, put: 
   const { typing: _, ...g } = guest;
   // Renamed: kept at once, with their character (a new guest becomes a saved one).
   const id = guest.id ?? (ctx.newId ?? guestId)();
-  const saved = guest.id ? s.saved.map((rec) => (rec.id === id ? { ...rec, name } : rec)) : [{ id, name, look: guest.look }, ...s.saved].slice(0, GUESTS_KEPT);
+  const saved = guest.id ? s.saved.map((rec) => (rec.id === id ? { ...rec, name } : rec)) : [{ id, name, look: guest.look, ...(guest.cls ? { cls: guest.cls } : {}), controls: { ...guest.controls } }, ...s.saved].slice(0, GUESTS_KEPT);
   return put({ ...g, id, name }, saved);
 }
 
@@ -305,7 +305,7 @@ export function couchPage(d: CouchDeps): CouchPage {
   let filtered: ((name: string) => boolean) | null = null;
   void import('@tiletrigger/shared/chat').then((m) => (filtered = m.nameFiltered), () => undefined);
   const classIds = (d.classes ?? []).map((c) => c.id);
-  const className = (id: string | undefined) => (id ? (d.classes?.find((c) => c.id === id)?.name ?? id) : 'Pick in the match');
+  const className = (id: string | undefined) => `Class: ${id ? (d.classes?.find((c) => c.id === id)?.name ?? id) : 'pick in the match'}`;
   const ctx = (): CouchCtx => ({ looks: d.looks, p1Look: d.look, filtered, classes: classIds });
   const grid = make('div', { class: 'couch-grid', id: 'couch-grid' });
   const go = make('button', { type: 'button', class: 'couch-go primary', id: 'couch-go' });
