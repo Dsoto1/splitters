@@ -3575,8 +3575,9 @@ export class GameSession {
             // Lightning by its source (content/vfx.json map.arcs): an arc sentry, an electric fence (no shooter) or a gun.
             // With flashing reduced, each source holds one steady beam (keyed by it; a fence's by where it struck).
             const source = ev.m !== undefined ? 'mount' : ev.s < 0 ? 'fence' : 'default';
-            // A gun's lightning leaves the shooter's muzzle and stays on it (yours: the gun in your hands).
-            const anchor = ev.m === undefined && ev.s >= 0 ? this.view.muzzleAnchor({ local: ev.s === this.slot, slot: ev.s }) : null;
+            // A gun's lightning leaves the shooter's muzzle and stays on it (yours: the gun in your hands); a bolt's leap
+            // (the Stormvolt's, `b`) starts where the bolt struck.
+            const anchor = ev.m === undefined && ev.s >= 0 && !ev.b ? this.view.muzzleAnchor({ local: ev.s === this.slot, slot: ev.s }) : null;
             const pts = ev.pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             const key = ev.m !== undefined ? `m${ev.m}` : ev.s >= 0 ? `s${ev.s}` : undefined;
             this.eventFx.add(() => this.view.addArc(pts, glow, source, key, anchor), pts, true);

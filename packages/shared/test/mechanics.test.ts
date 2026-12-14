@@ -365,6 +365,8 @@ describe('extended arsenal', () => {
     const ev = d.run(20, () => aim({ buttons: BUTTON_FIRE }));
     const arcs = ev.filter((e) => e.e === 'arc');
     expect(arcs.length).toBeGreaterThan(0);
+    // Drawn from where the bolt struck, not from the muzzle.
+    expect(arcs.every((e) => e.e === 'arc' && e.b === 1 && e.pts.length === 3)).toBe(true);
     const hitFirst = PLAYER.maxHealth - others[0]!.health;
     const hitSecond = PLAYER.maxHealth - others[1]!.health;
     expect(hitFirst).toBeGreaterThan(0);

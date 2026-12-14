@@ -4690,7 +4690,7 @@ export class Match {
       at = next;
     }
     if (bolt && hit.size < 2) return;
-    this.pendingEvents.push({ e: 'arc', s: shooter.slot, pts });
+    this.pendingEvents.push(bolt ? { e: 'arc', s: shooter.slot, pts, b: 1 } : { e: 'arc', s: shooter.slot, pts });
   }
 
   /** Put a status effect on a player (kill credit for its damage goes to `by`). */
