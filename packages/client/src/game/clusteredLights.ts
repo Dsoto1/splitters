@@ -150,7 +150,7 @@ export function readyOncePerRender(c: ClusteredLightContainer, scene: Scene): vo
  * So, on WebGL 2, the lamps' tile scale comes from the viewport being drawn (the engine's own record of it: a view
  * drawn straight to the canvas has its offset there, one drawn into its own effect texture none), and the view's
  * corner, in tiles, rides in the uniform's fourth slot (the mask's layer count, which the GLSL lamp functions don't
- * read), packed as x × 4096 + y; both GLSL lamp functions take it off the tile. A single full-screen view sends 0 there
+ * read), packed as x × 4096 + y; both GLSL lamp functions take it off the tile. A single full-screen view sends 0 there (always: lampViewRect)
  * and lights exactly as before. WebGPU (opt-in, `?renderer=webgpu`) reads that slot and is left as Babylon has it.
  *
  * And the mask itself is drawn over its whole texture for every camera (`ignoreCameraViewport`, as Babylon's own depth
@@ -192,8 +192,28 @@ type TileContainer = {
   _sliceRanges: Float32Array | number[];
   _uniformBuffer: { updateFloat4(n: string, x: number, y: number, z: number, w: number, s: string): void; updateFloat2(n: string, x: number, y: number, s: string): void; updateFloatArray(n: string, a: Float32Array | number[], s: string): void };
   _lastBoundLightIndex: string;
-  getEngine(): { isWebGPU?: boolean; _viewportCached?: { x: number; y: number; z: number; w: number }; getRenderWidth(): number; getRenderHeight(): number };
+  _scene?: { activeCamera?: { viewport?: CameraViewport } | null };
+  getEngine(): { isWebGPU?: boolean; _viewportCached?: ViewRect; _currentRenderTarget?: { width: number; height: number } | null; getRenderWidth(): number; getRenderHeight(): number };
 };
+
+type ViewRect = { x: number; y: number; z: number; w: number };
+type CameraViewport = { x: number; y: number; width: number; height: number };
+
+/**
+ * The rectangle (pixels: corner x, y, width z, height w) the lamps are being bound for. The engine's record of the
+ * viewport when it holds one. It doesn't always: Babylon wipes it (0, 0, 0, 0) and the first draws of a frame can bind
+ * the lamps before a viewport is set again (every bind of a full-screen frame in the hallway pictures, 2026-12-14).
+ * Then the render target being drawn (a view drawn into its own effect texture fills it), else the camera's viewport on
+ * the canvas. Never Babylon's own fallback: it put the mask's layer count where the corner goes, and the patched
+ * lookup took it for one, moving every tile 8 rows down; the bottom 8 rows of the view (a ninth of the screen) read
+ * past the mask and lost every lamp, the dark band along the bottom of the view (the owner's pictures, 2026-12-14).
+ */
+export function lampViewRect(vp: ViewRect | undefined, target: { width: number; height: number } | null | undefined, camera: CameraViewport | undefined, width: number, height: number): ViewRect {
+  if (vp && vp.z > 0 && vp.w > 0) return vp;
+  if (target && target.width > 0 && target.height > 0) return { x: 0, y: 0, z: target.width, w: target.height };
+  const c = camera ?? { x: 0, y: 0, width: 1, height: 1 };
+  return { x: c.x * width, y: c.y * height, z: Math.max(1, c.width * width), w: Math.max(1, c.height * height) };
+}
 
 let viewTilesOn = false;
 /**
@@ -209,8 +229,9 @@ export function lampsPerView(store: Record<string, string>): void {
   const babylon = proto.transferToEffect;
   proto.transferToEffect = function (this: TileContainer, effect: unknown, index: string) {
     const engine = this.getEngine();
-    const vp = engine._viewportCached;
-    if (engine.isWebGPU || !vp || !(vp.z > 0) || !(vp.w > 0)) return babylon.call(this, effect, index);
+    if (engine.isWebGPU) return babylon.call(this, effect, index);
+    const cam = this._scene?.activeCamera?.viewport;
+    const vp = lampViewRect(engine._viewportCached, engine._currentRenderTarget, cam, engine.getRenderWidth(), engine.getRenderHeight());
     const hscale = this._horizontalTiles / vp.z;
     const vscale = this._verticalTiles / vp.w;
     const ub = this._uniformBuffer;
