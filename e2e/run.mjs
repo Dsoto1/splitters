@@ -23197,9 +23197,9 @@ async function splitscreen10Flow(browser) {
     };
     const own = o.ownRounds;
     const fired = own.fired.bind(own);
-    own.fired = (...a) => ((window.__s10.fired++), fired(...a));
+    own.fired = (...a) => ((window.__s10.fired++), (window.__s10.ends = window.__s10.ends || []).push({ seq: a[0], me: (() => { const q = window.__couch.seats[0].seat.local.state.pos; return [+q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2)]; })(), end: a[2].map((e) => [+e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2)]) }), fired(...a));
     const shot = own.shot.bind(own);
-    own.shot = (q, trig, stops, marks, now) => ((window.__s10.answered++), (window.__s10.rounds += stops.length), shot(q, trig, stops, marks, now));
+    own.shot = (q, trig, stops, marks, now) => ((window.__s10.answered++), (window.__s10.rounds += stops.length), (window.__s10.said = window.__s10.said || []).push({ q, stops: stops.map((x) => x.kind === 'surface' ? [+x.at.x.toFixed(2), +x.at.y.toFixed(2), +x.at.z.toFixed(2)] : x.kind) }), shot(q, trig, stops, marks, now));
   }, second);
   const before = await page.evaluate(() => { const fx = window.__cs.view.impacts; return { holes: fx.holesInLevel - fx.holesRemoved, tally: { ...window.__couch.seats[0].ownRounds.tally } }; });
   // Three pulls, each once the gun is ready on both sides (the page's prediction and the match).
@@ -23232,7 +23232,7 @@ async function splitscreen10Flow(browser) {
   check(r.drawn.every((d) => d.local), `and no second round is drawn from their character's gun when the match's word comes (${JSON.stringify(r.drawn.filter((d) => !d.local))})`);
   // (Kept where they were drawn: their prediction aims as the match does. Their eye was a third of a metre off with a
   // character of another size until their size followed the match's, 2026-12-13.)
-  check(r.rounds >= 3 && r.holes === r.rounds && r.tally.kept === r.rounds && r.tally.dropped === 0, `one shot, one hole, where they drew it: the match's word keeps each round they drew (${JSON.stringify({ rounds: r.rounds, holes: r.holes, tally: r.tally })})`);
+  check(r.rounds >= 3 && r.holes === r.rounds && r.tally.kept === r.rounds && r.tally.dropped === 0, `one shot, one hole, where they drew it: the match's word keeps each round they drew (${JSON.stringify({ rounds: r.rounds, holes: r.holes, tally: r.tally, ends: r.ends, said: r.said })})`);
   if (pics) {
     const fs = await import('node:fs');
     fs.mkdirSync(pics, { recursive: true });
