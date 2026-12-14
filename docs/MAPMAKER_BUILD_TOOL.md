@@ -465,6 +465,15 @@ inspector is the way to Open under and Below ground. Still tiles, shapes the Sta
 Stairwell (open under), Basement Stairwell, Grand Flight, Watchtower, Fire Escape, Scaffold Bay, Seating Tier and its
 Vomitorium, Pit, Drop Shaft. Old maps keep their tiles.
 
+**The Stairwell and its options (phase 4, step 2, first part).** The **Stairwell** is a preset too (a U stair turning
+left), out of the Tiles tab. Its two options were tiles of their own, reached from the tile's inspector; as parts they
+are the Stair part's own: **Open under** is the stair's Open treads box on the Building card, and **Below ground** is
+the same preset placed a level down (pick the Basement level, then place it): a stair standing below ground has the
+ground over it cut out, as every room below ground has (it needs the room cuts of "a tunnel joins a building on any
+level"). Convert to parts takes a placed Stairwell with either option on: the open-under one becomes the U stair with
+open treads, the below-ground one the U stair a level down with its pit's sides walled, open only where the stair is
+stepped onto (`walled` in `STAIR_TILES`). Old maps keep their tiles.
+
 **The bay inspector is Tile View on a building.** The Building inspector's "Bay inspector…" (or Enter on the
 building) opens Tile View on it (`editor/bayInspector.ts`): a tab per storey, the storey's bays as a plan (north up),
 and the picked bay's four sides, each a choice (wall, no wall, an opening) made with the Build tool's commands, one

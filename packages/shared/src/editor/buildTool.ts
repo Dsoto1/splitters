@@ -1749,11 +1749,15 @@ export function renameBuildingCommand(doc: MapDocument, placementId: string, nam
  * cells, as the Stair part puts one on open ground: a floor of its own under it and where it steps off, every side
  * open, its landing on the level above, joining the buildings it touches.
  */
-export const STAIR_TILES: Readonly<Record<string, { kind: BuildingStair['kind']; dir: Side; options: StairOptions }>> = {
+export const STAIR_TILES: Readonly<Record<string, { kind: BuildingStair['kind']; dir: Side; options: StairOptions; walled?: boolean }>> = {
   // 16 steps across the whole cell, west (low) to east.
   'core.stairs': { kind: 'straight', dir: 'E', options: { wide: true } },
   // Two flights side by side: up east along the south half, back west along the north; both doors west.
   'core.stairwell': { kind: 'u', dir: 'E', options: { turn: 'left' } },
+  // Its options (tiles of their own): Open under is the Stair part's Open treads; Below ground is the same stair a
+  // level down (a stair standing below ground cuts the ground over it as every basement does).
+  'core.stairwell_open_under': { kind: 'u', dir: 'E', options: { turn: 'left', open: true } },
+  'core.stairwell_basement': { kind: 'u', dir: 'E', options: { turn: 'left' }, walled: true },
   // In from the north, out north on the floor above.
   'core.stair_spiral': { kind: 'spiral', dir: 'W', options: {} },
   // One level over two cells.
@@ -1816,7 +1820,25 @@ export function convertTileCommand(doc: MapDocument, tileId: string, catalog: Ti
     const without: MapDocument = { ...doc, classicStructure: { ...doc.classicStructure, tiles: doc.classicStructure.tiles.filter((x) => x.id !== t.id) } };
     const st = stairCommand(without, spot.bay[0], spot.bay[1], t.z, stairTile.kind, spot.dir, library, { options: stairTile.options });
     if ('error' in st) return { error: `${def.displayName} as parts: ${st.error}` };
-    return { command: { kind: 'batch', commands: [{ kind: 'removeTiles', tiles: [t] }, st.command] }, placement: st.placement };
+    const commands: EditCommand[] = [{ kind: 'removeTiles', tiles: [t] }, st.command];
+    if (stairTile.walled) {
+      // (Below ground: the pit's sides walled as the tile's are, but where the stair is stepped onto.)
+      const shape = { kind: stairTile.kind, bay: bayKey(spot.bay[0], spot.bay[1]), dir: spot.dir, ...stairOptionsFor(stairTile.kind, stairTile.options) };
+      const pit = [...stairBays(shape), stairExits(shape)[0]!];
+      const inPit = new Set(pit.map(([x, y]) => bayKey(x, y)));
+      const way = stairApproach(shape);
+      const sides: MapEdge[] = [];
+      for (const [x, y] of pit)
+        for (const side of ['N', 'E', 'S', 'W'] as Side[]) {
+          const [dx, dy] = SIDE_DIRS[side];
+          if (inPit.has(bayKey(x + dx, y + dy))) continue;
+          if (side === way.side && x === spot.bay[0] && y === spot.bay[1]) continue;
+          sides.push({ bay: [x, y], side });
+        }
+      const walls = wallCommand(applyCommand(without, st.command), sides, t.z, 'wall', library);
+      if (!('error' in walls)) commands.push(walls.command);
+    }
+    return { command: { kind: 'batch', commands }, placement: st.placement };
   }
   const { cells } = buildOccupancy(doc, catalog);
   // Frame: the tile's own cells, unturned; the placement takes the tile's anchor and turn.
