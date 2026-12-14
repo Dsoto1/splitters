@@ -545,6 +545,22 @@ async function measureSeats(id, ctx, page, errors) {
   // Layouts and style recalculations (the HUDs' DOM writes show here), from the page's own metrics.
   await cdp.send('Performance.enable');
   const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+  // PERF_FREEZES=1: materials frozen and thawed over the run (meshSelection.ts freezeStaticMaterials), by name: a
+  // material that thaws and freezes again each round makes every mesh drawn with it work out its shader again.
+  if (process.env.PERF_FREEZES === '1')
+    await page.evaluate(() => {
+      const any = window.__cs.view.scene.materials[0];
+      let proto = Object.getPrototypeOf(any);
+      while (proto && !Object.prototype.hasOwnProperty.call(proto, 'freeze')) proto = Object.getPrototypeOf(proto);
+      const log = (window.__freezes = { freeze: {}, unfreeze: {} });
+      for (const k of ['freeze', 'unfreeze']) {
+        const was = proto[k];
+        proto[k] = function (...args) {
+          log[k][this.name] = (log[k][this.name] ?? 0) + 1;
+          return was.apply(this, args);
+        };
+      }
+    });
   const m0 = await metrics();
   // The garbage collector is traced over the same seconds as the frames.
   const gcRun = gc(cdp, SECONDS);
@@ -696,7 +712,11 @@ async function measureSeats(id, ctx, page, errors) {
           const key = k === el && !el.id ? el.tagName.toLowerCase() : `${k.tagName.toLowerCase()}#${k.id || '?'}${k.className && typeof k.className === 'string' ? `.${k.className.split(' ')[0]}` : ''}`;
           by.set(key, (by.get(key) ?? 0) + 1);
         }
-        return { attached: all.length, top: [...by].sort((a, b) => b[1] - a[1]).slice(0, 12) };
+        // CDP's count takes in every node, text and comments too: counted the same way here.
+        const w = document.createTreeWalker(document, NodeFilter.SHOW_ALL);
+        let every = 1;
+        while (w.nextNode()) every++;
+        return { attached: every, elements: all.length, top: [...by].sort((a, b) => b[1] - a[1]).slice(0, 12) };
       });
     const c0 = await census();
     await cdp.send('HeapProfiler.enable');
@@ -705,7 +725,12 @@ async function measureSeats(id, ctx, page, errors) {
     const m2 = await metrics();
     const c1 = await census();
     stats.domCensus = { nodesBefore: m1.Nodes, nodesAfterGc: m2.Nodes, attached: c0.attached, attachedAfter: c1.attached, top: c0.top };
-    console.log(`  DOM: CDP nodes ${m1.Nodes}, after a full collection ${m2.Nodes}; in the document ${c0.attached} (then ${c1.attached}); by holder: ${c0.top.map(([k, n]) => `${k} ${n}`).join(', ')}`);
+    console.log(`  DOM: CDP nodes ${m1.Nodes}, after a full collection ${m2.Nodes}; in the document ${c0.attached} (${c0.elements} elements; then ${c1.attached}); elements by holder: ${c0.top.map(([k, n]) => `${k} ${n}`).join(', ')}`);
+  }
+  if (process.env.PERF_FREEZES === '1') {
+    const f = await page.evaluate(() => window.__freezes).catch(() => null);
+    const line = (o) => { const e = Object.entries(o ?? {}).sort((a, b) => b[1] - a[1]); return `${e.reduce((a, [, n]) => a + n, 0)} (${e.length} materials; most: ${e.slice(0, 8).map(([k, n]) => `${k} ${n}`).join(', ')})`; };
+    console.log(`  materials over ${SECONDS} s, ${stats.renders} frames: frozen ${line(f?.freeze)}; thawed ${line(f?.unfreeze)}`);
   }
   const allocs = process.env.PERF_ALLOC === '1' ? await alloc(cdp, SECONDS, process.env.PERF_ALLOC_RAW) : null;
   // PERF_CPU=1: a CPU profile of the page's thread over the same seconds (PERF_CPU_RAW=<prefix> keeps it): the top
