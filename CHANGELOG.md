@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Bots stop spraying at long range:** past the range their gun is good for, a bot fires single aimed shots instead of bursts, and holds its fire entirely when far beyond it unless it is being shot at (a rifle taps from 35 m; snipers and marksman rifles keep their reach).
+- **Bots keep their target through a blink:** an enemy out of sight for a moment (a post, a doorframe, a quick duck) is no longer forgotten and found again twice a second; the bot keeps its gun on where you were, without firing and without following you through the wall, and gives up after about half a second.
+- **Bots run between fights:** on a long open stretch with nobody about, a bot now sprints in spells instead of strolling, slows before corners, doorways and anywhere it knows of an enemy, and each bot runs more or less by its character.
 - **No dark band along the bottom of the view:** indoors, lamps no longer leave the bottom ninth of the screen unlit (the floor at your feet, your gun), in one player and in split screen; it stayed put as you looked up and down.
 - **MapMaker: stair tiles become parts:** Stairs, Stairwell, Spiral Stair, Long Ramp, Open Stairs, Fire Escape and Grand Flight moved from the Tiles tab to the Parts tab's Presets: placed, each is a Build tool stair you can edit, turn and join to buildings; Convert to parts takes placed ones, a Stairwell with Open under or Below ground on included. Old maps keep their tiles.
 - MapMaker terrain: the sculpt brushes have a Falloff (soft to hard: a hard brush is at full strength right out to its edge), the brush ring shows it, and Alt-click takes the height, the ground or the plants under the pointer.
