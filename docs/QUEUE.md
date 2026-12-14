@@ -123,6 +123,7 @@ Everything else keeps its place below these.
 - S · B · Iron Coast B/C defence balance ("leave for now") and an eye-level menu card for Step Temple (owner, 2026-11-05) (found in the notes, 2026-11-18; owner "1": added without changing the order above).
 
 ## Bugs
+- M · A · **Characters' wrists bend wrong when holding their own props** (owner, 2026-12-14, the character viewer: "those wrists though..."): the tribal axe warrior, the beret warlord with spear and shield, and Decimus Stonejaw (`meshy_gladiator`: gladius and shield) show folded, flattened or back-bent hands where they grip their loadout props. Find whether it's the grip pose (characterAnimator's hand fit, `hands.mjs`) or the rigs' wrist weights, check every character with a held loadout prop, in the viewer and in game; pictures before and after.
 - S · A · **Split screen stays on after leaving it** (owner, 2026-12-14): choosing split screen, going back to the main menu, then Custom match still plays split. The split-screen submenu (and leaving it) sets the player count back to one. Fix batch.
 - S · A · **Custom match settings carry over between maps** (owner, 2026-12-14: "should go back to their defaults when selecting different maps"): picking another map resets every setting to that map's defaults. Fix batch.
 - S · A · **Picking up a gun switches to it** (owner, 2026-12-14: "only if i dont have a weapon"): a pickup goes to the inventory; the hands switch only when they hold no gun. Fix batch.
