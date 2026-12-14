@@ -1482,6 +1482,19 @@ export type BuildingStair = z.infer<typeof BuildingStair>;
  */
 export const POST_LOOKS = ['square', 'round', 'quoin', 'timber', 'pillar'] as const;
 export type PostLook = (typeof POST_LOOKS)[number];
+/**
+ * (Format v73, decks and steps: docs/MAPMAKER_BUILD_TOOL.md "Decks and steps") A deck: a bay's own floor raised to
+ * `height` metres over its storey's floor (a lookout, a scaffold's planks, a stage), on thin legs, railed on its open
+ * sides. With `steps` the bay holds a flight instead: it climbs from `steps.from` to `height` toward `steps.dir`, across
+ * the bay, and arrives on the bay beyond (a deck at that height, or at 4 m the next storey's floor). One per bay.
+ */
+export const DECK_HEIGHTS = [0.5, 1, 1.5, 2, 2.5, 3] as const;
+export const BuildingDeck = z.object({
+  bay: BayKey,
+  height: z.number().min(0.5).max(4).multipleOf(0.5),
+  steps: z.object({ from: z.number().min(0).max(3.5).multipleOf(0.5), dir: z.enum(['N', 'E', 'S', 'W']) }).optional(),
+});
+export type BuildingDeck = z.infer<typeof BuildingDeck>;
 export const BuildingStorey = z.object({
   /** Its level, from the placement's level. */
   z: z.number().int().min(-8).max(8),
@@ -1503,6 +1516,8 @@ export const BuildingStorey = z.object({
    * corner it shares with a hanging bay whose supports are on stays. Kept under the building's Supports switch.
    */
   noSupports: z.array(BayKey).max(1024).optional(),
+  /** (Format v73) decks and flights of steps, one per bay (BuildingDeck). */
+  decks: z.array(BuildingDeck).max(256).optional(),
   /**
    * (Format v63, posts: docs/STRUCTURE_DESIGNER.md section 18) posts by bay corner ("bx,by": the south-west corner of
    * bay bx,by): where walls meet a post comes by itself in the building's look; a look here changes that one post,

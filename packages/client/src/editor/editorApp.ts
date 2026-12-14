@@ -15,6 +15,7 @@ import {
   builtInSetPieces,
   coreCatalog,
   EDGE_STYLE_LABELS,
+  BUILD_DECK_DEFAULT,
   BUILD_PART_LABELS,
   POST_LOOK_LABELS,
   EditHistory,
@@ -890,7 +891,7 @@ export class EditorApp {
           (tool.kind === 'terrain' && t === `terrain:${this.terrain.terrainBrush}`) ||
           (tool.kind === 'npc' && t === `npc:${tool.key}`) ||
           (tool.kind === 'bothint' && t === `bothint:${tool.hint}`) ||
-          (tool.kind === 'build' && (tool.part === 'opening' ? t === `buildopen:${tool.style}` : tool.part === 'stair' ? t === `buildstair:${tool.stair}` : tool.part === 'post' ? t === `buildpost:${tool.post ?? 'square'}` : t === `build:${tool.part}`)) ||
+          (tool.kind === 'build' && (tool.part === 'opening' ? t === `buildopen:${tool.style}` : tool.part === 'stair' ? t === `buildstair:${tool.stair}` : tool.part === 'post' ? t === `buildpost:${tool.post ?? 'square'}` : tool.part === 'deck' ? t === `builddeck:${tool.deck ?? BUILD_DECK_DEFAULT}` : t === `build:${tool.part}`)) ||
           (t === 'place' && PLACING.has(tool.kind)) ||
           t === tool.kind,
       );

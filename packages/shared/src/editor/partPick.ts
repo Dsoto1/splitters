@@ -61,6 +61,8 @@ export function buildingPartAt(
   if (inner === 'bay') return { kind: 'bay', bay };
   if (stairOn(doc, bay[0], bay[1], level, library)) return { kind: 'stair', bay };
   const hit = buildingAt(doc, bay[0], bay[1], level, library);
+  // (v73) A deck or a flight of steps on the bay.
+  if (hit?.storey.decks?.some((d) => d.bay === bayKey(hit.bay[0], hit.bay[1]))) return { kind: 'deck', bay };
   // No floor here (taken out, or a stairwell): the ceiling over it.
   if (hit && inner === 'floor' && !hasFloor(hit, bayKey(hit.bay[0], hit.bay[1]))) {
     if (ceilingBays(hit.storey, new Set(hit.storey.bays), hit.b.def.building.roof !== 'none').has(bayKey(hit.bay[0], hit.bay[1]))) return { kind: 'ceiling', bay };
@@ -105,6 +107,8 @@ export function partTargetName(t: EraseTarget, style?: string | null): string {
       return style && style !== 'wall' ? `${SIDE_WORDS[t.edge.side]} opening (${style.replace(/_/g, ' ')})` : `${SIDE_WORDS[t.edge.side]} wall`;
     case 'stair':
       return 'Stair';
+    case 'deck':
+      return 'Deck';
     case 'floor':
       return 'Floor';
     case 'ceiling':
