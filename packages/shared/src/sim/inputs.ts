@@ -75,6 +75,13 @@ export interface PlayerInput {
   /** Server tick the player was looking at when this input was made (lag compensation). */
   viewTick?: number;
   /**
+   * The life whose facing this player's view has taken (PrivateState `lf`, echoed back): the match takes this input's
+   * yaw and pitch only once it names the current life, so inputs made before the view saw a respawn or MapMaker's
+   * Play from here don't turn the new life back to the old facing (Match.applyInputs). Absent (bots, older clients):
+   * the facing is taken as before. -1: no life seen yet.
+   */
+  lf?: number;
+  /**
    * The fire mode wanted for the held weapon (index into its `fireModes`, sim/fireModes.ts), sent with every input
    * while a weapon with modes is held; absent: keep the mode it has. Older hosts ignore it (the first mode).
    * Dual wielding: with a pair of the held weapon, 1 puts the second gun away (one gun, with its sights) and
