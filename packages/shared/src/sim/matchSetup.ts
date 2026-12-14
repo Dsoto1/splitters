@@ -5,7 +5,7 @@ import { HORDE_MAX_PLAYERS } from './horde.ts';
 import { MAX_TEAMS, mapTeams } from './npc.ts';
 import { COMBAT_RULE_KEYS } from './combatKeys.ts';
 import type { CombatRules } from './combatRules.ts';
-import { BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, DEFAULT_RULES, MENU_MODES, MODE_LABELS, SCORE_LIMIT_MAX, isGameMode, isHiddenMode, isTeamMode, isTwoTeamMode, mapCanRun, type GameMode, type MatchRules } from './rules.ts';
+import { AIM_ASSIST_RULES, BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, DEFAULT_RULES, MENU_MODES, MODE_LABELS, SCORE_LIMIT_MAX, isGameMode, isHiddenMode, isTeamMode, isTwoTeamMode, mapCanRun, type AimAssistRule, type GameMode, type MatchRules } from './rules.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_SHARE } from './spawns.ts';
 import { botSetInUse, validateBotSet, type BotSet } from './botSet.ts';
 import { validBotCast } from '../content/botThemes.ts';
@@ -59,6 +59,8 @@ export interface MatchSetup extends CombatRules {
   /** Random characters each life (absent: off). */
   randomChars?: boolean;
   emotes?: boolean;
+  /** Who may use aim assist (MatchRules.aimAssist; absent: everyone). */
+  aimAssist?: AimAssistRule;
   botStyle?: 'arena' | 'tactical';
   /** Which looks random bots wear (content/botNames.ts): absent, the map's own; empty, every look; else bot types (BOT_TYPES; an old name theme reads as its type). */
   botCast?: string[];
@@ -885,6 +887,7 @@ export function rulesFromSetup(setup: MatchSetup, map: MapDocument, cap = BROWSE
   if (s.stats === false) rules.characterStats = false;
   if (s.randomChars) rules.randomCharacters = true;
   if (s.emotes === false) rules.emotes = false;
+  if (s.aimAssist === 'controllers' || s.aimAssist === 'off') rules.aimAssist = s.aimAssist;
   if (s.botStyle) rules.botStyle = s.botStyle;
   if (Array.isArray(s.botCast)) rules.botCast = validBotCast(s.botCast);
   if (s.themedNames === false) rules.themedNames = false;
@@ -1013,6 +1016,7 @@ export function normalizeSetup(raw: unknown, modes?: readonly GameMode[]): Match
     else delete out.botCast;
   }
   if (out.themedNames !== undefined && out.themedNames !== false) delete out.themedNames;
+  if (out.aimAssist !== undefined && !AIM_ASSIST_RULES.includes(out.aimAssist)) delete out.aimAssist;
   if (o.botSet !== undefined) {
     const v = validateBotSet(o.botSet)?.set;
     if (v && botSetInUse(v)) out.botSet = v;

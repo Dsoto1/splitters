@@ -1426,7 +1426,7 @@ dressing; id, segments, trim and openings read-only) from these files.
 
 Set pieces (docs/SET_PIECES_PLAN.md) are multi-cell structures placed as one, made of the ordinary map pieces: a
 carriageway through a hall, an enclosed skybridge. They are data: `content/setpieces/<family>.json` (one family a
-file) and `content/setpieces/roles.json` (the role packs), checked and built by `tools/content/setpieces.mjs` into
+file) and `content/styles/<id>.json` (the styles: the role packs, one file each since map format v69; `content/setpieces/roles.json` before), checked and built by `tools/content/setpieces.mjs` into
 `packages/shared/src/content/setPieces.generated.ts` (`SET_PIECE_DEFS`, `SET_PIECE_PACKS`). Only map loading and
 MapMaker read them (`map/setPieceLibrary.ts`, through `loadMap`): the menu's first download leaves them out
 (`node tools/ci/bundle-budget.mjs`).
@@ -1435,7 +1435,7 @@ MapMaker read them (`map/setPieceLibrary.ts`, through `loadMap`): the menu's fir
 |---|---|
 | `content/setpieces/<family>.json` | `family` (the file's name) and `pieces`: `id` (`setpiece.<name>`), `displayName`, `category` (MapMaker's Set pieces tab group), `blurb`, `packs` (the role packs it suits), `footprint` (`cells` [dx, dy] and `levels` [dz min, dz max]: what it claims on the grid), `mirror` (`free`, or `none` for a piece with a tile that isn't its own mirror image), `roles` (its own value for a role no pack gives), `ports` (`side`, `cell`, `level`, `kind` `door` or `opening`: where it meets what is built round it, facing out of the footprint), `parts`, `markers` (`doorPair`, `spot`: notes for logic and MapMaker, inert in play), `notes` |
 | `content/setpieces/aliases.json` `tiles` | Retired tiles: `tile` (a catalog tile kept loadable, out of MapMaker's palette), `piece` (the set piece that replaces it: it must cover exactly the tile's cells and levels unturned), `since`, `notes`. Generated into `SET_PIECE_TILE_ALIASES`; a map that places the tile plays the piece in its place (`map/setPieceAliases.ts`) and MapMaker's tile inspector offers Replace all. An entry is never removed. |
-| `content/setpieces/roles.json` `packs` | `id`, `displayName`, `stylePack` (the Style Pack it goes with), `themes` (maps in these themes take it when a placement names no pack; a theme has one pack at most), `roles`: `stone`, `trim`, `floor`, `paving`, `roof`, `wood`, `metal` (a library material and optional tint), `facade` (a room facade), `door` (a door style), `glass` (`breakable`, `reinforced` or `none`) |
+| `content/styles/<id>.json` | `order` (its place in the list: the first style that lists a theme is the theme's), `building` (optional, look only: `posts`, the post look a Build-tool building in this style takes), `id`, `displayName`, `stylePack` (the Style Pack it goes with), `themes` (maps in these themes take it when a placement names no pack; a theme has one pack at most), `roles`: `stone`, `trim`, `floor`, `paving`, `roof`, `wood`, `metal` (a library material and optional tint), `facade` (a room facade), `door` (a door style), `glass` (`breakable`, `reinforced` or `none`) |
 
 A part is a map piece in the piece's own frame: a **tile** (`kind: "tile"`, `tile`, `x`, `y`, `z` cells from the anchor
 cell, `rotation`, and `edges`, `glass`, `upperFloors` keyed in the tile's own frame, `surfaces`, `options`, as a map's
@@ -1476,7 +1476,7 @@ selection in MapMaker), so it plays anywhere.
    room options first: the tile, geometry and collision pipeline stays the one source of truth. A new kind of kit part
    is code (`map/catalog.ts`, `map/geometry.ts`) and an edge style is `content/tiles/edges.json` ("Tiles and edge
    styles"), never something only a set piece has.
-2. **Roles:** name roles for what should re-theme; add a role pack to `roles.json` for a new look (an id never
+2. **Roles:** name roles for what should re-theme; add a style file to `content/styles/` for a new look (an id never
    changes either: maps name packs).
 3. **Generate and check:** `node tools/content/setpieces.mjs` checks the files' shape (an unknown field is an error),
    the packs' materials, facades, door styles, themes and Style Packs, ids, families and the pieces and packs maps

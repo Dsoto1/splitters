@@ -124,10 +124,10 @@ describe('posts where walls meet (v63)', () => {
     expect(south.position[0] - south.size[0] / 2).toBeCloseTo(-3.4, 3);
   });
 
-  it('take the building’s style (quoins on stone or brick, timber on timber), can be turned off for the building, and changed per corner', () => {
-    const stone = buildingsOn(house('stone_hall'))[0]!.def.building;
+  it('take the building’s style (v69: the style names its post look; Collegiate quoins, Medieval timber), can be turned off for the building, and changed per corner', () => {
+    const stone = buildingsOn(house('collegiate'))[0]!.def.building;
     expect(deriveBuilding(stone).posts.filter((p) => p.look).every((p) => p.look === 'quoin')).toBe(true);
-    const timber = buildingsOn(house('timber_house'))[0]!.def.building;
+    const timber = buildingsOn(house('medieval'))[0]!.def.building;
     expect(deriveBuilding(timber).posts.filter((p) => p.look).every((p) => p.look === 'timber')).toBe(true);
     // Posts: none: no posts, the walls run to the corners as before (the south wall from 0 to 12).
     const none = buildingsOn(house(undefined, 'none'))[0]!.def.building;
