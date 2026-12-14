@@ -3018,7 +3018,8 @@ export class GameSession {
         this.sfx.lookOf = (slot) => this.looks.get(slot);
         this.sfx.myPos = () => this.local?.state.pos;
         this.sfx.topScorer = () => topScorer(this.scores, this.slot);
-        this.sfx.bombAttackers = () => (msg.rules.mode === 'core.bomb' ? (this.teamIds?.[0] ?? null) : null);
+        // (The attacking team this round: the first, the second once the sides swap at half: ModeHud.attackTeam.)
+        this.sfx.bombAttackers = () => (msg.rules.mode === 'core.bomb' ? (this.modeHud?.attackTeam ?? this.teamIds?.[0] ?? null) : null);
         this.hud.minimap.setMap(loaded.map);
         this.minimapMap = loaded.map;
         for (const o of this.others) o.seat.hud.minimap.setMap(loaded.map);

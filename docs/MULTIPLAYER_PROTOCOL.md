@@ -1039,3 +1039,17 @@ looked (and Play from here to yaw 0, pitch 0: the editortools flake, see
 docs/FLAKES.md). Inputs without `lf` (bots, older clients) are taken as
 before; older hosts ignore the field. Optional fields, so `PROTOCOL_VERSION`
 is unchanged.
+
+## 36. Bomb and Hostage: sides swap at half (December 2026)
+
+docs/GAME_MODES.md, "Bomb and Hostage Rescue". **`PROTOCOL_VERSION` stays 5**: optional additions an older client
+ignores. `SNAPSHOT_BINARY_VERSION` unchanged (the mode state is parsed afresh).
+
+| Field | Where | |
+|---|---|---|
+| `sd: 1` | `ModeSnapshot` (Bomb, Hostage Rescue) | The second team attacks (rescues) this round: the sides have swapped at half. Absent: the first team does (the first half, and every older host) |
+| `{ e: 'sides', a: 'swap', round, team }` | event | The sides swapped before round `round`; `team` attacks (rescues) from now on. Receivers show "Sides swap: you are now …" |
+
+**An older client** on a new host keeps the first team as the attackers after the swap: its bomb and hostage
+markers and lines speak to the wrong side for the second half (the rules, decided by the host, are right). A new
+client on an older host sees no swap, as before.

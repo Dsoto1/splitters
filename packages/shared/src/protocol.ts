@@ -495,6 +495,8 @@ export type GameEvent =
   | { e: 'hill'; a: 'move' | 'hold'; i: number; team: string | null }
   /** Elimination: `team` won round `round` (null: a draw), or round `round` started. */
   | { e: 'elim'; a: 'win' | 'start'; round: number; team: string | null }
+  /** Bomb and Hostage Rescue: the sides swapped at half, before round `round`; `team` attacks (rescues) from now on. */
+  | { e: 'sides'; a: 'swap'; round: number; team: string }
   /** Bomb mode: picked up, dropped, planted (at site entity `i`), defused or exploded; `s` who did it (null: nobody). */
   /** Hostage Rescue: hostage `i` (index in ModeSnapshot.hg) started following `s`, was left behind, or was rescued. */
   | { e: 'hostage'; a: 'follow' | 'stop' | 'rescue'; i: number; s: number | null }
@@ -683,6 +685,11 @@ export interface ModeSnapshot {
   bm?: [number, number, number, number, number, number, number, number, number];
   /** Hostage Rescue: per hostage [x, y, z, yaw, state (HOSTAGE_*), following slot (-1 none)]. */
   hg?: [number, number, number, number, number, number][];
+  /**
+   * Bomb and Hostage Rescue: the attacking (rescuing) team's index once the sides have swapped at half (1); absent: the
+   * first team attacks (the first half, and every host before the swap).
+   */
+  sd?: number;
   /**
    * Fort Wars: [phase (FORT_BUILD / FORT_COMBAT), seconds left in it, cycle (1-based), cycles,
    * points left per team (2), pieces per team (2), budget per team].

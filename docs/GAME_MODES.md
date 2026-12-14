@@ -297,6 +297,33 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
 - While only one team has players (warm-up), the dead respawn as normal.
 - After 30 s in a round, bots stop roaming and hunt the nearest enemy.
 
+## Bomb and Hostage Rescue
+
+- Rounds like Elimination (no respawns within a round; a 4 s break between rounds). **Bomb:** the attackers carry a
+  bomb to a site, plant it (E, then hold still 3 s) and keep it from being defused (5 s) until it blows (40 s fuse);
+  the defenders win by the clock (115 s with no plant), by the defuse or by downing every attacker before a plant.
+  **Hostage Rescue:** the rescuers lead hostages (E beside one) to a rescue zone, half of them (at least one) to win;
+  the guards win by the clock (150 s) or by downing every rescuer. Every round has a winner. Match Setup suggests
+  first to 4 rounds, the time by team size (docs/bots/2026-12-12-mode-fixes1.md); the modes' own standard (servers,
+  hosts) is first to 7, 25 min.
+- **Sides swap at half** (owner, 2026-12-13; sim/modes/sides.ts): the first team attacks (rescues) first. First to N
+  takes at most 2N - 1 rounds, and nobody can reach N in N - 1: after round N - 1 (first to 4: after round 3 of a
+  possible 7; first to 7: after round 6 of 13) the second team attacks for the rest of the match, so every match
+  plays both sides, a 3-0 too. First to 1 and no score limit: no swap. At the swap:
+  - the roles change and **each team keeps its rounds won**;
+  - **spawns follow the role**: the attackers always start at the map's attackers' spawn points (the first team's),
+    the defenders at the second team's (`ModeLogic.spawnTeam`; on shared spawns, each side takes the other's end);
+  - **the bots follow the role**: their goals (plant, guard, fetch, lead) are by side, and the trips their team brain
+    spreads them over are worked out again from the new ends (`ModeHost.retrip`);
+  - everyone is told: "Sides swap: you are now attacking / defending" (Hostage: "rescuing / guarding the hostages"),
+    a line like the mode's other lines (no sound or flash of its own), and the round line on the HUD shows your
+    side (Attack / Defend, Rescue / Guard). The scoreboard shows rounds won by team, unchanged by the swap.
+  - Wire: `ModeSnapshot.sd` (1 once swapped) and the `sides` event (docs/MULTIPLAYER_PROTOCOL.md, section 36).
+  - Host handoff: a checkpoint carries the team scores; every round has a winner, so the round (and so the side) is
+    the rounds won plus one, and the new host carries on on the right side. The round in play at the handoff starts
+    afresh (as before).
+- Measured: docs/bots/2026-12-13-mode-fixes5-swap.md.
+
 ## Zombies
 
 Survival on any map: you and your bot squad hold out against endless waves

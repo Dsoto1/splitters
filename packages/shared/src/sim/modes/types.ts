@@ -45,6 +45,8 @@ export interface ModeHost {
   readonly spawnPoints: readonly SpawnSpot[];
   /** Rebuild the bots' navmesh with these extra obstacles (Fort Wars, when the forts are done); false when the map is too big to do it quickly. */
   rebuildNav(extra: readonly WorldBox[]): boolean;
+  /** The mode's trips (botTrips) have changed (Bomb and Hostage: the sides swapped): work out their corridors again. */
+  retrip?(): void;
 }
 
 /** Where a Player Bot should go when it is not fighting, how close counts as there, and how it goes about it (bots/brain.ts OrderGoal). */
@@ -129,6 +131,12 @@ export interface ModeLogic {
   // Optional hooks (Breakthrough).
   /** The spawn points this player may use now (Breakthrough: its side's group for the sector in play); null: the match's usual choice. */
   spawnSpots?(c: Combatant): readonly SpawnSpot[] | null;
+  /**
+   * Whose spawn points (by team ID) `team` uses now, and whose end of the map it holds (Bomb and Hostage: after the
+   * sides swap at half, each team takes the other's, so the attackers always start where the map puts its attackers).
+   * Absent: its own.
+   */
+  spawnTeam?(team: string): string;
   /**
    * Fireteams' "Defend the objective" (sim/fireteams.ts): the mode's objective for `team` nearest `near` (the hill in
    * play, the sector's objectives), or null for none. Absent: the side's trips to hold, else any of its trips.
