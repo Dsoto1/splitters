@@ -4980,6 +4980,67 @@ async function editorfreeFlow(browser) {
   after = await upper();
   check(JSON.stringify(after.edges) === JSON.stringify(before.edges) && (await parts(roomId)).walls === pBefore.walls, 'one undo step brings the wall back');
   await page.keyboard.press('Escape');
+  // ---- Ctrl+drag (⌘ on a Mac) with Select: a selection box from anywhere, over a floor too (owner, 2026-12-14: a
+  // second floor's middle took ten Option-clicks). A 4 × 4-bay room with a second floor over it; on Level 1 a box
+  // dragged from on top of the floor over the middle two by two bays picks those four floors (no move, no part pick),
+  // Delete takes them out in one undo step, and the edge's floors and the building stay.
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await look([32, 50, 31.99], [32, 0, 32]);
+  await tool('room');
+  await drag([26, 0, 26], [38, 0, 38], 'a 4 × 4-bay room');
+  const boxId = (await buildings()).at(-1).id;
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await drag([26, 4, 26], [38, 4, 38], 'a second floor over it');
+  const second = async () => (await buildings()).find((b) => b.id === boxId)?.storeys.find((s) => s.z === 1);
+  check((await second())?.bays === 16 && (await second())?.noFloor === 0, `a building with a full second floor (${JSON.stringify(await second())})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  await look([32, 34, 31.99], [32, 4, 32]);
+  const nBoxBuildings = (await buildings()).length;
+  // (Bay centres at 26, 30, 34 and 38 m: the box from 28.5 to 35.5 m holds the middle four.)
+  const b0 = await at(28.5, 4, 28.5);
+  const b1 = await at(35.5, 4, 35.5);
+  const boxOff = await pointAt([28.5, 4, 28.5], b0);
+  const startHit = await page.evaluate(() => window.__editor.hover.pick()?.id ?? null);
+  const r2 = await rev();
+  await page.keyboard.down('Control');
+  await page.mouse.down();
+  await page.mouse.move((b0.x + b1.x) / 2, (b0.y + b1.y) / 2, { steps: 4 });
+  await page.mouse.move(b1.x, b1.y, { steps: 4 });
+  await page.waitForFunction(() => !document.getElementById('ed-marquee').hidden, null, { timeout: T(5000) }).catch(() => {});
+  const drawn = await page.evaluate(() => ({ box: !document.getElementById('ed-marquee').hidden, drag: !!window.__editor.input.drag }));
+  if (shots) await page.screenshot({ path: `${shots}/editorfree-box-select-drawn.png` }).catch(() => {});
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+  await page.waitForFunction(() => window.__editor.boxParts.length > 0, null, { timeout: T(5000) }).catch(() => {});
+  const boxState = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      return { parts: ed.boxParts.map((p) => `${p.target.kind}:${p.target.bay?.join(',')}@${p.level}`), sel: ed.selPieces(), pick: !!ed.partPick, card: document.getElementById('ed-box-parts')?.textContent ?? '', ghost: !!ed.view.buildGhost?.isEnabled() };
+    });
+  let bx = await boxState();
+  check(startHit === boxId && drawn.box && !drawn.drag && (await rev()) === r2, `Ctrl+drag starting on the floor draws the box, moves nothing (${JSON.stringify({ startHit, drawn })}${boxOff})`);
+  check(bx.parts.length === 4 && bx.parts.every((p) => p.startsWith('floor:') && p.endsWith('@1')) && bx.sel.join() === boxId && !bx.pick && /^4 floors of .* · Level 1/.test(bx.card) && bx.ghost, `the box picks the middle four floors of Level 1, marked and named (${JSON.stringify(bx)})`);
+  await shot('box-select-picked');
+  r1 = await rev();
+  await page.keyboard.press('Delete');
+  check(await changed(r1), 'Delete with the box\'s floors edits the map');
+  await settle();
+  bx = await boxState();
+  const afterBox = await second();
+  const groundBox = (await buildings()).find((b) => b.id === boxId)?.storeys.find((s) => s.z === 0);
+  check(afterBox?.noFloor === 4 && afterBox.bays === 16 && groundBox?.noCeiling === 4 && (await buildings()).length === nBoxBuildings && bx.parts.length === 0 && bx.sel.length === 0, `Delete takes out the four middle floors and the ceiling under them (the slab opens), the edge's twelve and the building stay (${JSON.stringify({ afterBox, groundBox, bx })})`);
+  await shot('box-select-after');
+  if (shots) {
+    await look([32, 18, 12], [32, 2, 32]);
+    await shot('box-select-after-angle');
+  }
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await second())?.noFloor === 0 && !(await buildings()).find((b) => b.id === boxId)?.storeys.find((s) => s.z === 0)?.noCeiling, 'one undo step brings the four floors and the ceiling under them back');
+  await page.keyboard.press('Control+KeyY');
+  await settle();
+  check((await second())?.noFloor === 4, 'redo takes them out again');
+
   // (The view as before, for what follows.)
   await look([-26, 30, -36], [-26, 4, -22]);
   await page.evaluate(() => window.__editor.setLevel(0, true));
@@ -17887,7 +17948,8 @@ function installFrameGrab(size) {
       ctx.globalAlpha = 1;
       ctx.drawImage(canvas, 0, 0, out.width, out.height);
       // The HUD's own layers over the picture (HTML: the hurt vignette, a heavy hit's and the low-health warning's
-      // darkened edge, night sight's cue, a scope's surround and shadow), each player's over their own view (split
+      // darkened edge, the noticed cue's eyes at the screen's edge (noticedCue.ts), night sight's cue, a scope's
+      // surround and shadow), each player's over their own view (split
       // screen: their box).
       const boxes = [...document.querySelectorAll('.hud-split')];
       const whole = canvas.getBoundingClientRect();
@@ -17895,7 +17957,7 @@ function installFrameGrab(size) {
       huds.forEach((hud, i) => {
         const r = boxes.length > 1 ? boxes[i]?.getBoundingClientRect() : null;
         const at = r ? [((r.left - whole.left) / whole.width) * out.width, ((r.top - whole.top) / whole.height) * out.height, (r.width / whole.width) * out.width, (r.height / whole.height) * out.height] : [0, 0, out.width, out.height];
-        for (const o of [hud.hurtOverlay(), i === 0 ? window.__cs.heavyOverlay?.() : null, hud.lowHealthOverlay?.(), hud.nightCueOverlay?.(), hud.scopeOverlay?.()]) {
+        for (const o of [hud.hurtOverlay(), i === 0 ? window.__cs.heavyOverlay?.() : null, hud.lowHealthOverlay?.(), i === 0 ? window.__cs.noticedOverlay?.() : null, hud.nightCueOverlay?.(), hud.scopeOverlay?.()]) {
           if (!o || !(o.opacity > 0.002)) continue;
           ctx.globalAlpha = Math.min(1, o.opacity);
           ctx.drawImage(o.image, ...at);
@@ -18042,7 +18104,7 @@ const FLASHING_PARTS = {
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun'], night: ['farblast'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -18663,6 +18725,29 @@ const FLASHING_DAY = {
             window.__cs.view.weather.clouds.fastForward = null;
             window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 0, fog: 0 });
           }),
+      },
+      // The noticed cue (game/noticedCue.ts; docs/BOTS.md "Noticing"): two bots' meters on you filling, one ahead-right
+      // and one behind-left, by day over the white tiles: the eyes fade in, open with the meters, then go as one bot
+      // notices you and the other loses you. Calm: never a blink, low contrast, eased.
+      {
+        name: 'noticed',
+        label: 'the noticed cue: two eyes at the edge filling with two bots\' meters by day over white tiles, then going',
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: -0.3 },
+        bots: [],
+        before: () => page.evaluate(() => window.__cs.noticedTest([])).then(() => step(45)),
+        at: {
+          // (Frames, at 30 a second: in at once, filling, nearly full, then gone with half a second left to fade.)
+          1: () => page.evaluate(() => window.__cs.noticedTest([{ dir: 0.7, level: 0.2 }, { dir: -2.4, level: 0.1 }])),
+          15: () => page.evaluate(() => window.__cs.noticedTest([{ dir: 0.7, level: 0.6 }, { dir: -2.4, level: 0.4 }])),
+          30: () => page.evaluate(() => window.__cs.noticedTest([{ dir: 0.7, level: 0.9 }, { dir: -2.4, level: 0.3 }])),
+          44: () => page.evaluate(() => window.__cs.noticedTest([])),
+        },
+        seen: () => page.evaluate(() => ({ eyes: window.__cs.noticed() })),
+        // (Both eyes were shown, opened with their meters: the fuller one further.)
+        sees: (_on, s) => s.eyes.length === 2 && s.eyes[0].shown > 0.5 && s.eyes[1].shown > 0.15 && s.eyes[0].shown > s.eyes[1].shown,
+        after: () => page.evaluate(() => window.__cs.noticedTest(null)),
       },
       {
         name: 'dusk',
@@ -19603,9 +19688,10 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
       sees: (_on, s) => s.goo >= 1 && s.acid >= 1,
     },
   ]);
-  // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS.)
+  // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS. The day
+  // scene without uniform buffers, `dayNoUbo`, is the day scene too.)
   const kind = scene ? 'day' : 'night';
-  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
+  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && p.dayNoUbo?.includes(mo.name)) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
   check(unplaced.length === 0, `every moment of the ${kind} scene is in a flow of FLASHING_PARTS (not: ${unplaced.map((mo) => mo.name).join(', ')})`);
   const moments = all.filter((mo) => names.includes(mo.name) && (!only || only.includes(mo.name)));
   check(moments.length === names.filter((name) => !only || only.includes(name)).length, `the scene has every moment asked of it (${names.join(', ')})`);
@@ -21353,6 +21439,13 @@ async function splitscreen2Flow(browser) {
     const setup = await page.evaluate(() => ({ line: document.getElementById('setup-couch-line')?.textContent ?? '', tab: !!document.getElementById('setup-tab-players') }));
     check(before.length === 4 && before[0].cls.includes('seated') && before[1].cls.includes('open') && before.slice(2).every((c) => c.cls.includes('later')), `the menu's Split screen opens the couch screen: Player 1 seated, Player 2's card open, cards 3 and 4 greyed for later (${JSON.stringify(before)})`);
     check(joined && after.picker && /^2 players on this screen/.test(setup.line) && !setup.tab, `Player 2 joins with A on their controller, Continue opens the Play picker, and Match setup says "2 players on this screen" with no Players tab (${JSON.stringify({ joined, after, setup })})`);
+    // Back to the main menu, then Custom match: one player again (owner, 2026-12-14: it still played split screen).
+    await page.click('#screen-back');
+    await page.waitForSelector('#nav-play', { timeout: T(20000) });
+    await page.click('#nav-play');
+    await page.waitForSelector('#setup-tab-match', { timeout: T(20000) });
+    const custom = await page.evaluate(() => ({ line: !!document.getElementById('setup-couch-line') }));
+    check(!custom.line, `leaving Split screen for the main menu, Custom match is one player again (no "players on this screen" line: ${JSON.stringify(custom)})`);
     await context.close();
   }
   // One seat: the page as it always was.

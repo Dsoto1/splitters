@@ -5,6 +5,34 @@ import { meleeFist } from './meleeFist.ts';
 // (Character Select takes the weapons' draw-time scale from here, with the holds: docs/LOADING.md.)
 export { scaleWeaponModel } from './weaponScale.ts';
 import { armReach } from './torsoSurface.ts';
+import { freshWorld } from './freshWorld.ts';
+
+let wristOn = true;
+/** The 2026-12-14 wrist fix (the fist's turn, the elbow under the fist, the spear's raised hold) on or off: the grip sheet's before and after (`__grips.meleeWrist(false)`). */
+export function setMeleeWrist(on: boolean): void {
+  wristOn = on;
+}
+
+/**
+ * Where the elbow goes for the hand's wrist to stay straight as it holds the weapon: back from the wrist along the line
+ * the forearm takes with the hand at its rest on it. The arm's solve bends toward it, so the forearm follows the fist
+ * (a spear stood up beside a shield, a blade low at the side) rather than leaving the wrist to fold. Null with the
+ * wrist fix off, or a hand not on its forearm.
+ */
+function straightWristPole(arm: Arm, palmTarget: Vector3): Vector3 | null {
+  const q = arm.hand.rotationQuaternion;
+  if (!wristOn || !q || !arm.handRest || arm.hand.parent !== arm.lower || arm.hand.position.lengthSquared() < 1e-10) return null;
+  const world = freshWorld(arm.hand);
+  const wrist = arm.hand.getAbsolutePosition();
+  const toPalm = palmWorld(arm).subtract(wrist);
+  // The forearm's line in the hand's frame at rest, turned with the hand as it now is.
+  const local = arm.hand.position.applyRotationQuaternion(Quaternion.Inverse(arm.handRest));
+  const line = Vector3.TransformNormal(local, world);
+  if (line.lengthSquared() < 1e-12) return null;
+  freshWorld(arm.lower);
+  const forearm = Vector3.Distance(arm.lower.getAbsolutePosition(), wrist);
+  return palmTarget.subtract(toPalm).subtract(line.normalize().scale(forearm));
+}
 
 // The shield arm's and the melee holds' third-person parts (characterAnimator ShieldArm3p): the match's view installs
 // them, and Character Select loads them when its hero holds a melee weapon or wears a shield, so they stay out of the
@@ -53,6 +81,12 @@ export const SPEAR_GUARD_3P: MeleeGuard = { ahead: 0.3, down: 0.72, out: 0.05, t
  */
 export const SPEAR_SHIELD_3P: MeleeGuard = { ahead: 0.24, down: 0.64, out: 0.2, tip: 1.3, inward: 0 };
 /**
+ * The same spear held in a fist (2026-12-14): the hand up and forward, the elbow bent and the forearm reaching forward
+ * under the fist, as one holds a staff upright at the side. Held at the arm's full hang the fist had to fold its wrist
+ * a quarter turn to close round an upright shaft.
+ */
+export const SPEAR_SHIELD_FIST_3P: MeleeGuard = { ahead: 0.42, down: 0.42, out: 0.2, tip: 1.3, inward: 0 };
+/**
  * The free left arm beside a one-handed blade with no shield: the hand relaxed by the left thigh, a little forward
  * (from the left shoulder, in the arm's reach: ahead, down, out to the left).
  */
@@ -90,6 +124,20 @@ function edgeForward(rot: Quaternion, ahead: Vector3, right: Vector3, edgeY: boo
   return best;
 }
 
+/**
+ * The right hand's fist on a melee weapon in its third-person guard. A sword (its edge along the model's x) is turned
+ * edge-forward by guardPlace, its hand's side (+y) outward, as first person turns it: meleeFist as it is. An axe, the
+ * Scimitar (edge along y) and a spear keep their turn, so the hand's side of the handle is the weapon's -x, and its
+ * front -y: the fist's fingers toward the front and its palm in. (Until 2026-12-14 they took first person's fist for a
+ * blade turned a quarter, half a turn off here: the fingers back toward the elbow and the palm out, the wrist folded
+ * double; owner, 2026-12-14: "those wrists though...", Kato Emberline's axe, Shaka Mpande's spear.)
+ */
+export function fist3p(weapon: Matrix, kind: string, edgeY: boolean): { fingers: Vector3; palm: Vector3; thumb: Vector3 } {
+  const a = gunAxes(weapon);
+  if ((kind === 'blade' || kind === 'bladeShield') && !edgeY) return meleeFist(a, {});
+  return meleeFist({ up: a.up.scale(-1), ahead: a.ahead, right: a.right.scale(-1) }, { edge: 'y' });
+}
+
 /** Which way each held blade's edge runs (SHIELD_ARM_3P.edgeY), measured once per model. */
 const edgeYOf = new WeakMap<TransformNode, boolean>();
 
@@ -113,14 +161,17 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     // The hand turned onto the weapon's grip first (as on a gun's, from where the guard puts the weapon), then the arm
     // solved to it: the fist round the handle, not the clip's gun hand beside it. A blade's edge faces the front
     // (guardPlace), its edge along the model's y or x as measured when taken (edgeY).
+    const fistOn = (w: Matrix) => (wristOn ? fist3p(w, kind, edgeY) : this.fist(w, edgeY));
     if (ik > 0) {
       const at = this.guard(space, r, rAt, grip.grip, facing, scale, 0, kind, edgeY);
       const m = Matrix.FromQuaternionToRef(at.rot, new Matrix());
       gripHand(space, r, m, 'grip', ik);
       // A one-handed blade or axe in a fist round its handle, as in first person (meleeFist; owner, 2026-12-04: the
       // gun hand's turn bent the wrist under a blade standing up): palm in, thumb up the handle, the wrist straight.
-      if (!spear) {
-        const f = this.fist(m, edgeY);
+      // So is a spear beside a shield, stood up in the right hand alone (a two-handed spear keeps the gun hand's turn,
+      // its fingers along the shaft held low across the body).
+      if (!spear || (shield && wristOn)) {
+        const f = fistOn(m);
         turnHand(space, r, f.fingers, f.palm, ik);
       }
     }
@@ -128,7 +179,7 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     // The handle in the middle of the hand as solved (as a pistol's grip: the arm may stop short of the guard's place).
     if (ik > 0) gripped.pos = palmWorld(r).add(knuckleLine(r)).subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale).applyRotationQuaternion(gripped.rot));
     if (!spear && !shield) this.rest(space, l, lAt, facing, scale, ik);
-    return { gripped, support: spear && !shield, ...(spear ? {} : { thumb: this.fist(Matrix.FromQuaternionToRef(gripped.rot, new Matrix()), edgeY).thumb }) };
+    return { gripped, support: spear && !shield, ...(spear && (!shield || !wristOn) ? {} : { thumb: fistOn(Matrix.FromQuaternionToRef(gripped.rot, new Matrix())).thumb }) };
   },
   edgeY(weapon) {
     // Its meshes' corners in the weapon's own frame (at its own scale), however the hand has turned it: third person
@@ -157,13 +208,19 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     // or a blade stood on its edge (the Scimitar): turned edge-forward, an axe's head stood in front of the face, so
     // those keep their turn.)
     const blade = (kind === 'blade' || kind === 'bladeShield') && !edgeY;
-    const g = kind === 'spear' ? SPEAR_GUARD_3P : kind === 'spearShield' ? SPEAR_SHIELD_3P : kind === 'bladeShield' ? BLADE_GUARD_3P : BLADE_READY_3P;
+    const g = kind === 'spear' ? SPEAR_GUARD_3P : kind === 'spearShield' ? (wristOn ? SPEAR_SHIELD_FIST_3P : SPEAR_SHIELD_3P) : kind === 'bladeShield' ? BLADE_GUARD_3P : BLADE_READY_3P;
     const { hand, rot } = guardPlace(g, shoulder, facing, reach, blade ? { y: edgeY } : undefined);
     if (ik > 0) {
       const ahead = new Vector3(0, 0, 1).applyRotationQuaternion(facing);
       const right = new Vector3(1, 0, 0).applyRotationQuaternion(facing);
-      const pole = shoulder.add(right.scale(0.35 * scale)).add(new Vector3(0, -0.45 * scale, 0)).add(ahead.scale(-0.25 * scale));
-      solveArm(space, arm, palmOnGrip(arm, hand, scale), pole, ik);
+      const palm = palmOnGrip(arm, hand, scale);
+      const side = shoulder.add(right.scale(0.35 * scale)).add(new Vector3(0, -0.45 * scale, 0)).add(ahead.scale(-0.25 * scale));
+      const straight = straightWristPole(arm, palm);
+      // (Kept to the side pole when the straight wrist's elbow lies on the shoulder's line to the hand: no plane to bend in.)
+      const reachLine = palm.subtract(shoulder).normalize();
+      const off = straight?.subtract(shoulder);
+      const pole = straight && off && off.subtract(reachLine.scale(Vector3.Dot(off, reachLine))).length() > 0.03 * scale ? straight : side;
+      solveArm(space, arm, palm, pole, ik);
     }
     return { rot, pos: hand.subtract(new Vector3(grip[0], grip[1], grip[2]).scale(scale).applyRotationQuaternion(rot)) };
   },

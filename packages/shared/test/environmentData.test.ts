@@ -38,10 +38,12 @@ const PHASE4 = [
 const PHASE5 = ['env.broadleaf.jungle', 'env.fern.tree_fern', 'env.shrub.elephant_ear'];
 /** The nature swap (2026-11-18/19): the dead tree, the Quaternius dead trees' replacement; the sandstone spires, the Meshy red rock spires'. */
 const NATURE_SWAP = ['env.broadleaf.dead', 'env.rock.sandstone_spires'];
+/** The Meshy banana plant's replacement (owner, 2026-12-13: "make in house banana plant"). */
+const BANANA = ['env.palm.banana'];
 
 describe('environment data', () => {
   it('every species matches the schema', () => {
-    expect(ENV_SPECIES.length).toBe(45);
+    expect(ENV_SPECIES.length).toBe(46);
     for (const s of ENV_SPECIES) expect(() => EnvironmentSpeciesSchema.parse(s), s.id).not.toThrow();
   });
 
@@ -52,6 +54,7 @@ describe('environment data', () => {
       ...PHASE4,
       ...PHASE5,
       ...NATURE_SWAP,
+      ...BANANA,
     ].sort());
     for (const s of ENV_SPECIES) {
       expect(s.variants.length, s.id).toBeGreaterThanOrEqual(2);

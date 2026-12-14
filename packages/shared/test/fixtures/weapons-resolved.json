@@ -5454,6 +5454,7 @@
      "move": 1,
      "sprintExit": 5
     },
+    "heard": 0.45,
     "botDesirability": 0.66,
     "botRange": [
      3,
