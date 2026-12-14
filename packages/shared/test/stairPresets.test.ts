@@ -1,5 +1,5 @@
 // Tiles tab phase 4, vertical pieces, step 1: the stair tiles the Stair part already draws (STAIR_TILES: Stairs,
-// Stairwell, Spiral Stair, Long Ramp, Open Stairs) are parts presets and Convert to parts takes them: the tile becomes
+// Stairwell (and its Open under and Below ground options), Spiral Stair, Long Ramp, Open Stairs) are parts presets and Convert to parts takes them: the tile becomes
 // that stair standing free on the tile's cells, climbing the tile's own way, and a bot has a route up it.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Match, initNavigation } from '../src/match.ts';
@@ -13,6 +13,7 @@ import {
   initPhysics,
   isCoveredTile,
   loadMap,
+  mapGroundBores,
   newMapDocument,
   newTerrain,
   placePresetCommand,
@@ -32,9 +33,10 @@ import { toMap as frameToMap } from '../src/editor/buildTool.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
-const TILES = Object.keys(STAIR_TILES);
-/** (The Stairwell stays in the Tiles tab for its Open under and Below ground options; Convert to parts takes it.) */
-const PRESETS = TILES.filter((t) => t !== 'core.stairwell');
+/** The Stairwell's options, tiles of their own: placed ones convert; the preset is the plain Stairwell's. */
+const TWINS = ['core.stairwell_open_under', 'core.stairwell_basement'];
+const TILES = Object.keys(STAIR_TILES).filter((t) => !TWINS.includes(t));
+const PRESETS = TILES;
 const ROTS: Rotation[] = [0, 1, 2, 3];
 /** A map bay's centre (m): bay b spans 4b - 4 to 4b. */
 const centre = (b: number): number => 4 * b - 2;
@@ -44,14 +46,8 @@ const empty = (ground = false): MapDocument => {
   return { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, terrain: ground ? { ...newTerrain(160, 2), baseY: 0 } : null, entities: [] };
 };
 const placed = (doc: MapDocument, tile: string, rot: Rotation) => {
-  let r = placePresetCommand(doc, tile, 3, 3, 0, rot);
+  const r = placePresetCommand(doc, tile, 3, 3, 0, rot);
   let after = doc;
-  if (tile === 'core.stairwell') {
-    const t = placeTileCommand(doc, tile, 3, 3, 0, rot);
-    if ('error' in t) throw new Error(t.error);
-    after = applyCommand(doc, t.command);
-    r = convertTileCommand(after, after.classicStructure.tiles[0]!.id);
-  }
   if ('error' in r) throw new Error(`${tile} r${rot}: ${r.error}`);
   after = applyCommand(after, r.command);
   const b = buildingsOn(after).find((x) => x.placement.id === r.placement)!;
@@ -61,14 +57,44 @@ const placed = (doc: MapDocument, tile: string, rot: Rotation) => {
 };
 
 describe('stair tiles as parts presets', () => {
-  it('four are presets, out of the Tiles tab; the Stairwell and the shapes still to come stay tiles', () => {
+  it('the seven are presets, out of the Tiles tab; the Stairwell\'s option tiles are not presets of their own; the shapes still to come stay tiles', () => {
     const ids = presetTiles().map((d) => d.id);
-    expect(ids).not.toContain('core.stairwell');
     for (const t of PRESETS) {
       expect(ids).toContain(t);
       expect(isCoveredTile(coreCatalog.get(t))).toBe(true);
     }
-    for (const t of ['core.stairwell_open_under', 'core.stairwell_basement', 'core.stairs_grand', 'core.tower', 'core.fire_escape', 'core.scaffold_bay', 'core.cavea', 'core.cavea_vomitorium', 'core.pit', 'core.drop']) expect(ids).not.toContain(t);
+    for (const t of [...TWINS, 'core.tower', 'core.scaffold_bay', 'core.cavea', 'core.cavea_vomitorium', 'core.pit', 'core.drop']) expect(ids).not.toContain(t);
+  });
+
+  it('a placed Stairwell with an option on converts: Open under is the stair with open treads; Below ground the stair a level down, the ground over it cut', () => {
+    const convert = (tile: string, z: number) => {
+      const doc0 = empty(true);
+      const t = placeTileCommand(doc0, tile, 3, 3, z, 0);
+      if ('error' in t) throw new Error(t.error);
+      const doc = applyCommand(doc0, t.command);
+      const c = convertTileCommand(doc, doc.classicStructure.tiles[0]!.id);
+      if ('error' in c) throw new Error(`${tile}: ${c.error}`);
+      const after = applyCommand(doc, c.command);
+      expect(after.classicStructure.tiles).toHaveLength(0);
+      return { doc: after, b: buildingsOn(after)[0]! };
+    };
+    const open = convert('core.stairwell_open_under', 0);
+    expect(open.b.def.building.storeys[0]!.stairs![0]).toMatchObject({ kind: 'u', turn: 'left', open: true });
+    const down = convert('core.stairwell_basement', -1);
+    expect(down.b.placement.z).toBe(-1);
+    expect(down.b.def.building.storeys[0]!.stairs![0]).toMatchObject({ kind: 'u', turn: 'left' });
+    expect(down.b.def.building.storeys[0]!.stairs![0]!.open).toBeUndefined();
+    // Its pit is walled as the tile's is: one side left open, where the stair is stepped onto.
+    expect(Object.values(down.b.def.building.storeys[0]!.edges ?? {}).filter((v) => v === 'open')).toHaveLength(1);
+    expect(Object.values(open.b.def.building.storeys[0]!.edges ?? {}).filter((v) => v === 'open').length).toBeGreaterThan(1);
+    const spawns = [40, 48].map((x, i) => ({ id: `sp_${i}`, kind: 'spawn', position: [x, 0, 40], yaw: 0, faction: null })) as MapDocument['entities'];
+    const r = loadMap(serializeMap({ ...down.doc, entities: spawns }));
+    if (!r.ok) throw new Error(r.issues.map((e) => e.message).join('; '));
+    expect(mapGroundBores(r.map).cuts.length).toBeGreaterThan(0);
+    // The preset a level down is the same stair.
+    const p = placePresetCommand(empty(true), 'core.stairwell', 3, 3, -1, 0);
+    if ('error' in p) throw new Error(p.error);
+    expect(buildingsOn(applyCommand(empty(true), p.command))[0]!.placement.z).toBe(-1);
   });
 
   for (const tile of TILES)
@@ -105,6 +131,16 @@ describe('stair tiles as parts presets', () => {
     const up = stairs.b.def.building.storeys.find((s) => s.z === 1)!.bays;
     expect(up).toContain(stairExits(stairs.stair)[0]!.join(','));
     expect(up).toContain(wideExit(stairs.stair)!.join(','));
+  });
+
+  it('the Grand Flight is two wide flights side by side in one building; the Fire Escape an open metal U with handrails', () => {
+    const grand = placed(empty(), 'core.stairs_grand', 0);
+    const stairs = grand.b.def.building.storeys.find((s) => s.z === 0)!.stairs!;
+    expect(stairs).toHaveLength(2);
+    for (const s of stairs) expect(s).toMatchObject({ kind: 'straight', wide: true, rails: true });
+    expect(new Set(stairs.flatMap((s) => stairBays(s).map(([x, y]) => `${x},${y}`))).size).toBe(8);
+    expect(buildingsOn(grand.doc)).toHaveLength(1);
+    expect(placed(empty(), 'core.fire_escape', 0).stair).toMatchObject({ kind: 'u', turn: 'left', open: true, look: 'metal', rails: true });
   });
 
   for (const tile of TILES)
