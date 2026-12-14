@@ -76,7 +76,7 @@ async function shoot(browser, id, query, set) {
     } catch {}
   }, GRAPHICS);
   const page = await ctx.newPage();
-  await page.goto(`${CLIENT}/?test=1&god=1&offline=${id}&gamemode=core.tdm&bots=1&seats=2${query ? `&${query}` : ''}`);
+  await page.goto(`${CLIENT}/?offline=${id}&gamemode=core.tdm&bots=1&seats=2${query ? `&${query}` : ''}`);
   let ok = false;
   for (let i = 0; i < 300 && !ok; i++) {
     ok = await page.evaluate(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0).catch(() => false);
