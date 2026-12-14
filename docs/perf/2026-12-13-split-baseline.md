@@ -65,15 +65,20 @@ map is drawn from the first camera's turn: the second's targets are 1 draw).
 | 2 seats far (319 m) | 31 | 631 (376 + 255) | 72 | 315 + 260 | 1.7 + 2.7 | 6.4 | 1.1 / 3.2 | 5,705 | 1.3, 4.6 |
 | 2 seats, fight | 32 | 774 (434 + 340) | 99 | 342 + 345 | 2.0 + 3.4 | 10.9 | 1.3 / 3.1 | 16,367 | 5.0, 9.1 |
 | 2 seats, fight, Low | 32 | 636 (323 + 313) | 1 | 334 + 323 | 1.3 + 2.6 | 7.9 | 1.5 / 3.5 | 10,706 | 3.2, 14.8 |
-| 1 seat, fight, High | 31 | HIGH1 | | | | | | | |
-| 2 seats, fight, High | 32 | HIGH2 | | | | | | | |
-| 2 seats, fight, governor at its most | 32 | GOV1 | | | | | | | |
+| 1 seat, fight, High | 32 | 456 | 181 | 286 | 2.5 | 6.8 | 1.1 / 2.2 | 5,662 | 4.3, 16.3 |
+| 2 seats, fight, High | 32 | 774 (474 + 300) | 163 | 325 + 299 | 2.5 + 3.8 | 9.2 | 1.3 / 3.4 | 5,399 | 2.6, 8.0 |
+| 2 seats, fight, governor held at its most | 32 | 650 (386 + 264) | 111 | 284 + 268 | 1.7 + 2.7 | 4.6 | 1.2 / 3.3 | 5,613 | 2.4, 12.7 |
 
 Frame time here (software; for comparing runs only), St. Jasper's: one seat median 336 ms, p99 1,315 ms; two seats
 near 764 / 1,535 ms; two seats in a fight 995 / 1,142 ms. Maple Court: one seat 482 / 682 ms; two seats near
 637 / 900 ms.
 
-**Allocations** (V8's sampling heap profiler, garbage included, St. Jasper's fight, Medium): ALLOC
+**Allocations** (V8's sampling heap profiler, garbage included, St. Jasper's fight, Medium, after settling): one seat
+**9.1 MB/s**, two seats **11.2 MB/s**. Our biggest allocator in both is a `render` in the view chunk (1.7 → 2.6 MB/s;
+minified, not pinned to one function yet), then Babylon's own (`J4` in the engine chunk, 0.4–1.2) and the effects'
+`gather` (0.6–1.0); nothing else of ours is over 0.4 MB/s. The audit's suspects (P1-A) don't appear.
+
+Frame time here (software; for comparing runs only), High: one seat median 1,094 ms, two seats 1,167 ms.
 
 ## What the numbers say
 
@@ -92,7 +97,11 @@ near 764 / 1,535 ms; two seats in a fight 995 / 1,142 ms. Maple Court: one seat 
 4. **The HUDs' page work grows a little.** Layouts 1.0 → 1.1–1.5 a frame, style recalculations 2.1 → 3.1–3.5 (about
    +0.4 ms here). The DOM grows in some two-seat runs (12,500–16,400 nodes against ~5,000): not yet explained, see
    the audit's P1-C.
-5. **Low barely cuts draws.** Two players in a fight on Low draw 636 against Medium's 774: Low drops the shadow map
+5. **High's split views are cheaper per view than Medium's.** One player at High draws 456 (181 of them shadows, 12
+   post passes); two draw 774 (1.7×): each split view drops to 6 post passes and High's cascades stay on the first view
+   (163 shadow draws). **The governor at its most** cut the two-seat fight from 774 to 650 draws (−16 %; the runs'
+   views differ a little), with mesh evaluation 10.9 → 4.6 ms.
+6. **Low barely cuts draws.** Two players in a fight on Low draw 636 against Medium's 774: Low drops the shadow map
    (99 → 1) and little else.
 
 ## What went wrong first (and what it found)
@@ -139,3 +148,27 @@ SPLIT_SCREEN.md section 8's view budget is partly built: no ambient occlusion, h
 shadow map (atmosphere.ts `setCameras`, view.ts `laySeats`). Not built: the governor starting a split match at a
 quarter, props' fade and far chunks at 75 %, splat and small-effect caps per view, `viewcull`, `viewshadow`,
 `viewbudget`.
+
+## Proposed quick wins (for the lead, before any is built)
+
+Each one commit on `wip/perf-split-1`, its own tests, before and after with this benchmark, a `?perfoff=` switch where
+it changes behaviour.
+
+1. **HUD: no write when nothing changed** (P1-C). `hud.ts` `setHealth`, `setWeapons`, `setAds`, `setStatus`,
+   `setStamina` compare with what they last wrote, as `setPrompt` and the others already do. Nothing a player sees
+   changes, and feedback is never delayed (a changed value is written the same frame). Measure: layouts and style
+   recalculations a frame, one and two seats. Expected small (about +0.4 ms a frame of page work here comes from the
+   second HUD; part of it is these writes).
+2. **The governor starts a split match at a quarter** (SPLIT_SCREEN.md section 8, "Using what exists": the owner took
+   it with the design, 2026-12-10). One rule in `frameGovernor.ts` (a start level by view count), set where the seats
+   are laid out. On a machine with room it eases back to 0 after its calm spell (4 s); on one without, the first
+   seconds of a split match don't run late while it climbs. Measured at its most here: 774 → 650 draws, mesh
+   evaluation 10.9 → 4.6 ms; at a quarter, less. What a quarter cuts is only what the governor already cuts (far
+   characters a rung slower, fewer far shadows and minor effects), never near combat feedback.
+3. **Held for now: props' fade and far chunks at 75 % with two views** (also section 8). A visual change: needs
+   pictures at every level of detail first, so not a quick win.
+
+Not proposed: caching `worldPlanes` (P0-B, microseconds), the per-frame allocation suspects (P1-A, not hot), a shared
+walk for the views (`viewcull`, the biggest per-view cost but an architectural change), Medium's shadow box for two
+far seats (the split-screen session's `atmosphere.ts`, in flight). For the split-screen session: seat 2's 120 stuck
+inputs (above), probed next.
