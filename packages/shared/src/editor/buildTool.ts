@@ -9,11 +9,11 @@
  * or under it) joins it (the shared wall stays one wall), else starts a new building. The same commands serve the
  * browser's tool and an agent's step (the queued "MapMaker's actions without the browser").
  */
-import { SIDE_DIRS, type Side } from '../map/catalog.ts';
+import { SIDE_DIRS, type LocalBox, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
 import { SET_PIECE_GRID, piecesFor, setPieceDoorId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { ADAPT_RULES, type AdaptRule, type BuildingData, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
+import { ADAPT_RULES, BlockEntity, type MapEntity, type AdaptRule, type BuildingData, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
 import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
@@ -1803,12 +1803,35 @@ function stairTileSpot(t: TilePlacement, def: { cells: readonly (readonly number
   return { bay: pick.bay, dir, more };
 }
 
-/** Tiles Convert to parts takes: a plain room's walls, openings and floor (no layout, insert, ceiling or corners), on one storey; and the stair tiles the Stair part draws (STAIR_TILES). */
+/** The most boxes of its own a tile converts with (phase 4, step 3): a layout's cover and pillars, not a building made of boxes. */
+const PLAIN_BOX_LIMIT = 8;
+
+/**
+ * Whether a tile's own shapes are ones Convert to parts carries over (phase 4, step 3): a few plain boxes, square to the
+ * tile, on or over its floor (cover blocks, low walls, ledges, pillars; none turned, tilted, see-through or a step).
+ */
+function plainBoxes(solids: readonly LocalBox[] | undefined): boolean {
+  if (!solids?.length) return true;
+  if (solids.length > PLAIN_BOX_LIMIT) return false;
+  return solids.every((b) => (b.kind ?? 'solid') === 'solid' && b.min[1] >= 0 && !b.yaw && !b.pitch && !b.roll && !b.paint && !b.lattice && !b.step);
+}
+
+/** The bay corner a tile's box stands on as a post (a storey high, at most 1.5 m square, within 1.5 m of the corner), else null. */
+function boxPostCorner(b: LocalBox): [number, number] | null {
+  if (b.surface || b.min[1] > 0.01 || b.max[1] < 3.99 || b.max[0] - b.min[0] > 1.5 || b.max[2] - b.min[2] > 1.5) return null;
+  const mx = (b.min[0] + b.max[0]) / 2;
+  const mz = (b.min[2] + b.max[2]) / 2;
+  const X = Math.round((mx + BAY) / BAY);
+  const Y = Math.round((mz + BAY) / BAY);
+  return Math.hypot(mx - (X * BAY - BAY), mz - (Y * BAY - BAY)) <= 1.5 ? [X, Y] : null;
+}
+
+/** Tiles Convert to parts takes: a plain room's walls, openings and floor (no layout, insert, ceiling or corners), on one storey, with a few plain boxes of its own (cover, pillars); and the stair tiles the Stair part draws (STAIR_TILES). */
 export function convertibleTile(t: TilePlacement, catalog: TileCatalog = coreCatalog): string | null {
   const def = catalog.get(t.tile);
   if (!def) return 'Unknown tile';
   if (STAIR_TILES[t.tile]) return null;
-  if (def.model || def.category === 'Vertical' || def.solids?.length || def.extraFloors?.length || def.bore) return `${def.displayName} has shapes of its own: phase 1 converts plain rooms (walls, openings and floors)`;
+  if (def.model || def.category === 'Vertical' || !plainBoxes(def.solids) || def.extraFloors?.length || def.bore) return `${def.displayName} has shapes of its own: phase 1 converts plain rooms (walls, openings and floors)`;
   if (def.cells.some((c) => c[2] !== 0) || !def.floors.includes(0)) return `${def.displayName} isn't one storey with a floor`;
   const o = t.options ?? {};
   if ((o.layout && o.layout !== 'empty') || o.floor || (o.ceiling && o.ceiling !== 'open') || (o.corners && o.corners !== 'square') || (o.facade && o.facade !== 'none')) return 'Room options (layout, floor insert, ceiling, corners, facade) come with phase 2 and 3';
@@ -1893,14 +1916,31 @@ export function convertTileCommand(doc: MapDocument, tileId: string, catalog: Ti
       } else edges[k1] = { style, anchor: 'corner' };
     }
   }
-  const building: BuildingData = { roof: 'none', storeys: [tidyStorey({ z: 0, bays, edges })] };
+  // (Phase 4, step 3) The tile's own boxes: one a storey high by a bay corner is that corner's post (a pillar, moved onto
+  // the bay grid); any other (cover, a low wall, a ledge) a Block of its size where it stood, in the same step.
+  const posts: Record<string, PostLook> = {};
+  const blocks: MapEntity[] = [];
+  const cs = SET_PIECE_GRID.cellSize;
+  for (const box of def.solids ?? []) {
+    const corner = boxPostCorner(box);
+    if (corner && !posts[bayKey(corner[0], corner[1])]) {
+      posts[bayKey(corner[0], corner[1])] = 'pillar';
+      continue;
+    }
+    const [mx, mz] = rotateXZ((box.min[0] + box.max[0]) / 2, (box.min[2] + box.max[2]) / 2, t.rotation);
+    const w = box.max[0] - box.min[0];
+    const d = box.max[2] - box.min[2];
+    const size: [number, number, number] = t.rotation % 2 ? [d, box.max[1] - box.min[1], w] : [w, box.max[1] - box.min[1], d];
+    blocks.push(BlockEntity.parse({ id: newId('blk'), kind: 'block', position: [t.x * cs + mx, t.z * SET_PIECE_GRID.levelHeight + box.min[1], t.y * cs + mz], size, yaw: 0, material: box.surface?.material ?? null, tint: box.surface?.tint ?? null }));
+  }
+  const building: BuildingData = { roof: 'none', storeys: [tidyStorey({ z: 0, bays, edges, ...(Object.keys(posts).length ? { posts } : {}) })] };
   const id = uniqueDefId(doc, `local.${def.id.replace(/^[a-z]+\./, '').replace(/[^a-z0-9_]/g, '_')}`);
   const sp = buildingDefinition(id, def.displayName, building);
   const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: t.x, y: t.y, z: t.z, rotation: t.rotation, mirror: false };
   const tryDoc: MapDocument = { ...doc, classicStructure: { ...doc.classicStructure, tiles: doc.classicStructure.tiles.filter((x) => x.id !== t.id) } };
   const r = commandFor(tryDoc, sp, [], [placement], library);
   if ('error' in r) return r;
-  return { command: { kind: 'batch', commands: [{ kind: 'removeTiles', tiles: [t] }, r.command] }, placement: placement.id };
+  return { command: { kind: 'batch', commands: [{ kind: 'removeTiles', tiles: [t] }, r.command, ...(blocks.length ? [{ kind: 'addEntities' as const, entities: blocks }] : [])] }, placement: placement.id };
 }
 
 /** The cell key of a map bay on a level (for tile checks). */
