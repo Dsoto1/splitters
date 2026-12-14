@@ -150,3 +150,33 @@ export function botBand(def: WeaponDefinition): readonly [number, number] {
   return splash > 0 && m[0] < splash + 1 ? [splash + 1, Math.max(m[1], splash + 3)] : m;
 }
 
+
+/**
+ * Long shots (core-feel review 2026-12-11, B4; docs/BOTS.md, "Long shots"): past `FAR_SHOTS.k` times a gun's reach,
+ * or its measured band's far end if that is further, a bot holds its fire unless it is being shot at.
+ */
+export const FAR_SHOTS = { k: 1.75 } as const;
+
+const reaches = new Map<string, readonly [number, number] | null>();
+
+/**
+ * How far (m) a bot fires this gun freely, and how far at all: [reach, far]. Up to `reach` it fires as the gun
+ * allows (bursts, taps); from there to `far` single aimed shots; past `far` it holds its fire. The reach is the
+ * hand-set `botRange`'s far end, where the gun's fights are meant to happen (St. Jasper's rifles hit 6-9 % past it);
+ * a scoped gun's is its measured band's far end when that is further (the gun is made for it: snipers already hold
+ * to it, sniper.ts). Null for guns the rule isn't for: melee, launchers and anything that throws a projectile,
+ * spin-up and charge weapons, planted shields.
+ */
+export function fireReach(def: WeaponDefinition): readonly [number, number] | null {
+  let r = reaches.get(def.id);
+  if (r !== undefined) return r;
+  if (def.kind !== 'hitscan' || def.projectile || def.windupTicks || def.deploy || def.damage <= 0) r = null;
+  else {
+    const band = botBand(def)[1];
+    const scoped = !!def.view.zoomFov && !def.alt;
+    const reach = scoped ? Math.max(def.botRange[1], band) : def.botRange[1];
+    r = [reach, Math.max(band, reach * FAR_SHOTS.k)];
+  }
+  reaches.set(def.id, r);
+  return r;
+}
