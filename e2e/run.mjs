@@ -5026,7 +5026,8 @@ async function editorfreeFlow(browser) {
   await settle();
   bx = await boxState();
   const afterBox = await second();
-  check(afterBox?.noFloor === 4 && afterBox.bays === 16 && (await buildings()).length === nBoxBuildings && bx.parts.length === 0 && bx.sel.length === 0, `Delete takes out the four middle floors, the edge's twelve and the building stay (${JSON.stringify({ afterBox, bx })})`);
+  const groundBox = (await buildings()).find((b) => b.id === boxId)?.storeys.find((s) => s.z === 0);
+  check(afterBox?.noFloor === 4 && afterBox.bays === 16 && groundBox?.noCeiling === 4 && (await buildings()).length === nBoxBuildings && bx.parts.length === 0 && bx.sel.length === 0, `Delete takes out the four middle floors and the ceiling under them (the slab opens), the edge's twelve and the building stay (${JSON.stringify({ afterBox, groundBox, bx })})`);
   await shot('box-select-after');
   if (shots) {
     await look([32, 18, 12], [32, 2, 32]);
@@ -5034,7 +5035,7 @@ async function editorfreeFlow(browser) {
   }
   await page.keyboard.press('Control+KeyZ');
   await settle();
-  check((await second())?.noFloor === 0, 'one undo step brings the four floors back');
+  check((await second())?.noFloor === 0 && !(await buildings()).find((b) => b.id === boxId)?.storeys.find((s) => s.z === 0)?.noCeiling, 'one undo step brings the four floors and the ceiling under them back');
   await page.keyboard.press('Control+KeyY');
   await settle();
   check((await second())?.noFloor === 4, 'redo takes them out again');
