@@ -2937,14 +2937,14 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* Match setup → Players: who plays on this screen and with what. */
 /* The couch screen (split screen: four seat cards; frontend/couchScreen.ts). */
 .couch-wrap { display: flex; flex-direction: column; gap: 10px; max-width: 1100px; margin: 0 auto; padding: 16px; overflow: auto; max-height: 100%; }
-.couch-sub { margin: 0; color: var(--muted); }
+.couch-sub { margin: 0 0 6px; color: var(--muted); }
 .couch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.couch-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 230px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--glass); text-align: center; }
+.couch-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 230px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-1); text-align: center; }
 .couch-card h3 { margin: 0; align-self: flex-start; font: 600 14px/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .couch-card.seated { border-color: rgba(0, 209, 255, 0.55); }
 .couch-card.seated h3 { color: var(--cyan); }
 .couch-card.open.ready { border-style: dashed; border-color: rgba(0, 209, 255, 0.4); }
-.couch-card.later { opacity: 0.45; }
+.couch-card.later > * { opacity: 0.45; }
 .couch-pic { width: 112px; height: 112px; object-fit: cover; border-radius: 50%; background: var(--surface-2); }
 .couch-name { font: 600 18px/1.2 var(--font-display); }
 .couch-look { display: flex; align-items: center; gap: 8px; }

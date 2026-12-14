@@ -849,7 +849,7 @@ export class FrontEnd {
         ];
         break;
       case 'couch':
-        acts = [main('Continue', 'Pick the match for these players (Enter, controller Menu)', () => this.couchUp?.go())];
+        acts = [hintButton('hint-ok', glyphs('↵', '☰'), 'Continue', 'Pick the match for these players (Enter, controller Menu)', () => this.couchUp?.go())];
         break;
       case 'play': {
         // A controller's own hints (data-input="pad"; the keyboard's hide then, and these with the keyboard): LB / RB
