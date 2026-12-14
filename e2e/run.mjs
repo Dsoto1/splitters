@@ -3960,7 +3960,7 @@ async function editorbuildFlow(browser) {
   await look([52, 14, -44], [40, 1, -30]);
   await settle();
   await shot('preset-corner');
-  // ---- Decks and steps (map format v73): a Deck raises bays between floors; Steps climb to the deck beside them.
+  // ---- Decks and steps (map format v72): a Deck raises bays between floors; Steps climb to the deck beside them.
   await page.evaluate(() => window.__editor.setLevel(0, true));
   await look([-30, 26, 14], [-30, 0, 30]);
   await settle();

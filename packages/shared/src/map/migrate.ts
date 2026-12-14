@@ -233,6 +233,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // converted cover). v70 data is valid as is (absent: the floor's paint); the bump is so an older build refuses a map
   // whose cover it would draw in the floor's paint.
   [70, (doc) => ({ ...doc })],
+  // v71 -> v72: decks and steps (docs/MAPMAKER_BUILD_TOOL.md "Decks and steps"): a building storey's optional `decks`
+  // list. v71 data is valid as is (absent: none); the bump is so an older build refuses a map whose decks it would
+  // leave out.
+  [71, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

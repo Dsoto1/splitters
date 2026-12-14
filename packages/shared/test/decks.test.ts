@@ -1,10 +1,13 @@
-// MapMaker: decks and steps (docs/MAPMAKER_BUILD_TOOL.md "Decks and steps"; map format v73). A Deck is a bay's own
+// MapMaker: decks and steps (docs/MAPMAKER_BUILD_TOOL.md "Decks and steps"; map format v72). A Deck is a bay's own
 // floor raised to a height over its storey's floor: a slab on thin legs, railed where nobody passes. Steps are a flight
 // across a bay from one height to another, arriving on the bay beyond.
 import { describe, expect, it } from 'vitest';
 import {
+  MAP_FORMAT_VERSION,
+  MapDocument as MapSchema,
   applyCommand,
   buildMapGeometry,
+  migrateMapDocument,
   buildingsOn,
   convertTileCommand,
   convertibleTile,
@@ -52,7 +55,14 @@ const parts = (doc: MapDocument, rule: string): Block[] => {
 };
 const tops = (bs: Block[]) => bs.map((p) => Math.round((p.position[1]! + p.size[1]!) * 100) / 100);
 
-describe('decks and steps (v73)', () => {
+describe('decks and steps (v72)', () => {
+  it('a map of the format before migrates as it is', () => {
+    const doc = run(blank(), deckCommand(blank(), { x0: 2, y0: 2, x1: 2, y1: 2 }, 0, 1.5));
+    const up = migrateMapDocument({ ...structuredClone(blank()), formatVersion: MAP_FORMAT_VERSION - 1 });
+    expect(up.doc.formatVersion).toBe(MAP_FORMAT_VERSION);
+    expect(MapSchema.safeParse(doc).success).toBe(true);
+  });
+
   it('a deck on open ground: one slab at its height, four legs, a rail on each open side, no floor under it', () => {
     const doc = run(blank(), deckCommand(blank(), { x0: 2, y0: 2, x1: 3, y1: 2 }, 0, 1.5));
     expect(buildingsOn(doc)).toHaveLength(1);

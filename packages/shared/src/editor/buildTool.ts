@@ -350,7 +350,7 @@ function tidyStorey(s: BuildingStorey): BuildingStorey {
   let edgesIn = s.edges;
   const stairKeys = new Set((s.stairs ?? []).flatMap((st) => stairBays(st).map(([x, y]) => bayKey(x, y))));
   const ceil = new Set(s.ceiling ?? []);
-  // (v73) A deck or a flight of steps keeps its bay.
+  // (v72) A deck or a flight of steps keeps its bay.
   const deckKeys = new Set((s.decks ?? []).map((d) => d.bay));
   // (v63) A post put on a corner keeps the bays round it.
   const postBays = new Set(Object.entries(s.posts ?? {}).flatMap(([k, v]) => (v === 'none' ? [] : cornerBays(...parseBay(k)))));
@@ -386,7 +386,7 @@ function tidyStorey(s: BuildingStorey): BuildingStorey {
   const ceiling = list(s.ceiling);
   const noCeiling = list(s.noCeiling);
   const noSupports = list(s.noSupports);
-  // (v73) Decks on its bays, one a bay (the last one put there), in bay order; never under a stair.
+  // (v72) Decks on its bays, one a bay (the last one put there), in bay order; never under a stair.
   const decks = [...new Map((s.decks ?? []).filter((d) => set.has(d.bay) && !stairKeys.has(d.bay)).map((d) => [d.bay, d] as const)).values()].sort((p, q) => byBay(p.bay, q.bay));
   // (v63) Posts on corners of its bays, in corner order.
   const posts = Object.fromEntries(
@@ -676,7 +676,7 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     noCeiling: Set<string>;
     /** (v70) Bays whose supports are off. */
     noSupports: Set<string>;
-    /** (v73) Decks and steps. */
+    /** (v72) Decks and steps. */
     decks: BuildingDeck[];
     /** (v63) Posts by corner. */
     posts: Map<string, PostLook | 'none'>;
@@ -1573,7 +1573,7 @@ export function eraseCommand(doc: MapDocument, target: EraseTarget, level: numbe
     if (ceilingBays(st, set, building.roof !== 'none').has(k)) st.noCeiling = [...(st.noCeiling ?? []), k];
     return writeBuilding(doc, hit.b, building, library);
   }
-  // (v73) A deck or a flight of steps: it goes, the bay under it stays.
+  // (v72) A deck or a flight of steps: it goes, the bay under it stays.
   if (target.kind === 'deck' || (target.kind === 'bay' && st.decks?.some((d) => d.bay === k))) {
     if (!st.decks?.some((d) => d.bay === k)) return { error: 'No deck or steps here' };
     st.decks = st.decks.filter((d) => d.bay !== k);
@@ -1672,7 +1672,7 @@ function ceilingsIn(b: PlacedBuilding, mapBays: readonly (readonly [number, numb
   return changed ? building : null;
 }
 
-// ---------------------------------------------------------------- Deck and Steps (v73)
+// ---------------------------------------------------------------- Deck and Steps (v72)
 
 /** The Deck part's heights (m over the storey's floor), and the one it starts on. */
 export const BUILD_DECK_HEIGHTS: readonly number[] = DECK_HEIGHTS;
@@ -1901,7 +1901,7 @@ export const STAIR_TILES: Readonly<Record<string, { kind: BuildingStair['kind'];
 };
 
 /**
- * (Phase 4, step 5) Tiles whose own shapes are decks and steps (the Deck and Steps parts, v73), in the tile's frame
+ * (Phase 4, step 5) Tiles whose own shapes are decks and steps (the Deck and Steps parts, v72), in the tile's frame
  * (bay 0,0 its south-west): the room converts as a plain one does, its decks and flights in place of its boxes.
  */
 export const DECK_TILES: Readonly<Record<string, readonly BuildingDeck[]>> = {
