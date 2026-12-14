@@ -18425,6 +18425,8 @@ const FLASHING_DAY = {
       /** The ground's height under the walk (set in `before`; the same all along it, or the check says so). */
       let floor = 0;
       let floorSpread = 0;
+      /** Where a body stands on it (measured in `before`), where the walk puts you. */
+      let stand = 0;
       /** Where the camera is, whether you stand on the ground, and what is left of an eased correction (m). */
       const camAt = () =>
         page.evaluate(() => {
@@ -18455,7 +18457,7 @@ const FLASHING_DAY = {
       for (let f = 0; f < 60; f++) {
         walk[f] = async () => {
           await read();
-          await stage({ me: [-25, floor, zAt(f)], bots: [] });
+          await stage({ me: [-25, stand, zAt(f)], bots: [] });
         };
       }
       let runs = 0;
@@ -18494,7 +18496,7 @@ const FLASHING_DAY = {
       const go = async (a, b) => {
         const n = Math.ceil(Math.abs(b - a) / 2);
         for (let i = 1; i <= n; i++) {
-          await stage({ me: [-25, floor, a + ((b - a) * i) / n], bots: [] });
+          await stage({ me: [-25, stand, a + ((b - a) * i) / n], bots: [] });
           await step(1);
         }
       };
@@ -18560,7 +18562,7 @@ const FLASHING_DAY = {
           });
           const frames = [];
           for (let f = 0; f < 30; f++) {
-            await stage({ me: [-25, floor, (z = (8 * (f + 1)) / 30)], bots: [] });
+            await stage({ me: [-25, stand, (z = (8 * (f + 1)) / 30)], bots: [] });
             const g = await grabStill(page, frameMs);
             if (g.still && f % 2 === 0) frames.push(g.still);
           }
@@ -18608,6 +18610,17 @@ const FLASHING_DAY = {
           });
           floor = g ? +g.top.toFixed(4) : 0;
           floorSpread = g ? +g.spread.toFixed(4) : Infinity;
+          // Where a body stands there: the character controller keeps it CONTROLLER_OFFSET (2 cm) over the ground
+          // (shared sim/physics.ts). Pinned at the ground's own height the match's body and your prediction's (which
+          // rests at its height) were 2 cm apart, each snapshot set you down and the next predicted tick lifted you
+          // back up, a rise the step-up ease (prediction.ts STEP_EASE) draws below you and lets in over a few ticks; a
+          // still was then taken 0-1 cm low by the phase of the ticks against the frames, and the pairs differed
+          // (docs/FLAKES.md, "shelffade"). Let go above the ground, the match's body settles where it stands.
+          await stage({ me: [-25, floor + 0.05, 16], bots: [] });
+          await sim(page, () => clearInterval(self.__flashPin));
+          await step(30);
+          const rest = await sim(page, (m, me) => ({ y: me.move.pos.y, grounded: !!me.move.grounded }));
+          stand = rest.grounded ? +rest.y.toFixed(4) : floor;
           await page.evaluate(() => {
             window.__fadeLog = undefined;
             // The day cycle held still (a sun step between two stills would change their shadows).
@@ -18625,11 +18638,11 @@ const FLASHING_DAY = {
             const l = window.__fadeLog;
             return { seen: l.seen, near: l.near, ...(l.near ? { what: l.what } : {}), fading: l.fading, fades: (window.__cs.view.propBatches?.stats().fades ?? 0) - l.fades0, far: +l.far.toFixed(1) };
           });
-          return { ...log, floor, floorSpread, stills: await stills() };
+          return { ...log, floor, stand, floorSpread, stills: await stills() };
         },
-        // On flat ground; fades both ways for the ten shelves (some 20), none near; the stills taken from the same
+        // On flat ground, standing on it (a body's rest over the ground: centimetres); fades both ways for the ten shelves (some 20), none near; the stills taken from the same
         // places, standing, and the same (under 0.2 % of the picture).
-        sees: (_on, s) => s.floorSpread <= 0.01 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
+        sees: (_on, s) => s.floorSpread <= 0.01 && s.stand >= s.floor && s.stand - s.floor < 0.05 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
         after: () =>
           page.evaluate(() => {
             const dc = window.__cs.view.dayCycle;
