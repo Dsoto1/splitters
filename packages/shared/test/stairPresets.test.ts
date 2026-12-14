@@ -57,13 +57,13 @@ const placed = (doc: MapDocument, tile: string, rot: Rotation) => {
 };
 
 describe('stair tiles as parts presets', () => {
-  it('the five are presets, out of the Tiles tab; the Stairwell\'s option tiles are not presets of their own; the shapes still to come stay tiles', () => {
+  it('the seven are presets, out of the Tiles tab; the Stairwell\'s option tiles are not presets of their own; the shapes still to come stay tiles', () => {
     const ids = presetTiles().map((d) => d.id);
     for (const t of PRESETS) {
       expect(ids).toContain(t);
       expect(isCoveredTile(coreCatalog.get(t))).toBe(true);
     }
-    for (const t of [...TWINS, 'core.stairs_grand', 'core.tower', 'core.fire_escape', 'core.scaffold_bay', 'core.cavea', 'core.cavea_vomitorium', 'core.pit', 'core.drop']) expect(ids).not.toContain(t);
+    for (const t of [...TWINS, 'core.tower', 'core.scaffold_bay', 'core.cavea', 'core.cavea_vomitorium', 'core.pit', 'core.drop']) expect(ids).not.toContain(t);
   });
 
   it('a placed Stairwell with an option on converts: Open under is the stair with open treads; Below ground the stair a level down, the ground over it cut', () => {
@@ -131,6 +131,16 @@ describe('stair tiles as parts presets', () => {
     const up = stairs.b.def.building.storeys.find((s) => s.z === 1)!.bays;
     expect(up).toContain(stairExits(stairs.stair)[0]!.join(','));
     expect(up).toContain(wideExit(stairs.stair)!.join(','));
+  });
+
+  it('the Grand Flight is two wide flights side by side in one building; the Fire Escape an open metal U with handrails', () => {
+    const grand = placed(empty(), 'core.stairs_grand', 0);
+    const stairs = grand.b.def.building.storeys.find((s) => s.z === 0)!.stairs!;
+    expect(stairs).toHaveLength(2);
+    for (const s of stairs) expect(s).toMatchObject({ kind: 'straight', wide: true, rails: true });
+    expect(new Set(stairs.flatMap((s) => stairBays(s).map(([x, y]) => `${x},${y}`))).size).toBe(8);
+    expect(buildingsOn(grand.doc)).toHaveLength(1);
+    expect(placed(empty(), 'core.fire_escape', 0).stair).toMatchObject({ kind: 'u', turn: 'left', open: true, look: 'metal', rails: true });
   });
 
   for (const tile of TILES)

@@ -460,9 +460,7 @@ and where it steps off, every side open (no walls or ceiling unless the map make
 above, joined to any building it touches. So the landing takes the bay or two past the tile's cells: with a tile or
 building in the way there the preset is refused, with the reason. A two-bay-wide stair on open ground now gets both
 bays it steps off into (it had one). Convert to parts takes a placed Stairs, Spiral Stair, Long Ramp, Open Stairs or
-plain **Stairwell** (a U stair, in and out on the same side). Still tiles, shapes the Stair part doesn't have yet
-(step 2): Grand Flight, Watchtower, Fire Escape, Scaffold Bay, Seating Tier and its Vomitorium, Pit, Drop Shaft. Old
-maps keep their tiles.
+plain **Stairwell** (a U stair, in and out on the same side). Old maps keep their tiles.
 
 **The Stairwell and its options (phase 4, step 2, first part).** The **Stairwell** is a preset too (a U stair turning
 left), out of the Tiles tab. Its two options were tiles of their own, reached from the tile's inspector; as parts they
@@ -472,6 +470,14 @@ ground over it cut out, as every room below ground has (it needs the room cuts o
 level"). Convert to parts takes a placed Stairwell with either option on: the open-under one becomes the U stair with
 open treads, the below-ground one the U stair a level down with its pit's sides walled, open only where the stair is
 stepped onto (`walled` in `STAIR_TILES`). Old maps keep their tiles.
+
+**Fire Escape and Grand Flight (phase 4, step 2, second part).** Two more tiles the Stair part draws with its options:
+the **Fire Escape** is the open metal U stair with handrails (stack one a storey from the same bay: a U carries the one
+below on up), and the **Grand Flight** is two two-bay-wide flights side by side in one building, handrails where its
+stepped parapets were (`flights: 2` in `STAIR_TILES`). Both are presets and leave the Tiles tab; Convert to parts takes
+placed ones. Their floors and landings are the building's own (concrete until painted), not the tile's steel grating.
+Still tiles, for shapes parts don't have: Watchtower (a 1.5 m lookout), Scaffold Bay (decks at 2 m and 4 m), Seating
+Tier and its Vomitorium (rows of seats), Pit (a hole smaller than a bay), Drop Shaft.
 
 **The bay inspector is Tile View on a building.** The Building inspector's "Bay inspector…" (or Enter on the
 building) opens Tile View on it (`editor/bayInspector.ts`): a tab per storey, the storey's bays as a plan (north up),
