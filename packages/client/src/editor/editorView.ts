@@ -661,11 +661,12 @@ export class EditorView {
     const water = mapLiquids(doc.entities, shown.terrain).filter((l) => l.liquid === 'water' || l.liquid === 'swamp');
     // (Keyed on each piece's outline, not on its boxes: an opening or a wall inside a building, which changes its boxes
     // but not where it stands, leaves the plants as they are; regrowing them was most of a Build tool edit on a big map.)
-    const foliageKey = shown.terrain ? `${shown.terrain.heights.length}:${standingKey(boxes)}:${water.map((l) => `${l.min.x},${l.min.z},${l.max.x},${l.max.z},${l.max.y}`).join(';')}` : '';
+    // (And on the drawn paths: plants keep off them, foliage.ts.)
+    const foliageKey = shown.terrain ? `${shown.terrain.heights.length}:${standingKey(boxes)}:${water.map((l) => `${l.min.x},${l.min.z},${l.max.x},${l.max.z},${l.max.y}`).join(';')}:${JSON.stringify(doc.paths ?? [])}` : '';
     if (shown.terrain !== this.foliageTerrain || foliageKey !== this.foliageKey) {
       this.foliageTerrain = shown.terrain;
       this.foliageKey = foliageKey;
-      void this.foliage.grow(shown.terrain, boxes, doc.metadata.id, water);
+      void this.foliage.grow(shown.terrain, boxes, doc.metadata.id, water, doc.paths ?? []);
     }
     // Below ground the ground turns to glass, so the tunnels under it show (and back at Ground it returns).
     this.glassBelow(level);

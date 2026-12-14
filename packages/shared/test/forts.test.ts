@@ -232,64 +232,87 @@ describe('Fort Wars', () => {
     }
   });
 
-  it('bots build a fort round their flag, then play Capture the Flag over it', { timeout: 120_000 }, () => {
+  // Bots build round their flag for 60 s and play 150 s of Capture the Flag over the forts, in ten matches (seeds 1-10)
+  // counted together (owner, 2026-12-13: a count over seeds with a limit, as botReact's, not a re-seed).
+  // It was one seeded match, re-seeded whenever a change moved the bots: whether 150 s of combat reach the enemy flag
+  // swings with the seed. Over seeds 1-11, before bots
+  // checked their shot line (BotBrain.clearShot) they got within 6 m in 9 runs with 3 flag takes; after, 9 runs
+  // with 8 takes, but no longer on seed 1 (the old default), so this used seed 4. Retiring six looks (2026-11-03)
+  // moved the bots' looks: a team then built no stairs in 60 s on seed 4 (3 of seeds 1-12 miss them either way,
+  // different seeds before and after), so seed 3 (seeds 3, 6 and 9 pass the whole test with this roster). CTF's
+  // roles and defenders keeping watch toward the enemy (2026-11-06; one defender a side here) hold attackers off
+  // longer: of seeds 1-6 and 9, combat reached within 6 m on 5, 6 and 9 (3 takes on 9), seed 3 10 m short; seed 9.
+  // Bot AI Phase A with the 11-06 characters (2026-11-06), seeds 1-12: within 6 m on 1-6 and 8, takes on 1, 2, 3
+  // and 6 (two on 6); 7 and 9-12 end 6.7-9.8 m short. Seed 6.
+  // Movement speed per weapon (gun handling, 2026-11-18) moved the bots again, seeds 1-9: all build walls, every
+  // team builds stairs but seed 6's first; combat within 6 m on 1, 2, 3, 6 and 9 (2.2-5.5 m), 4, 5, 7, 8 end
+  // 6.2-9.1 m short, no takes in 150 s. Seed 2. The nature swap (2026-11-18: Fort Meadow's Kenney rocks now generated
+  // boulders and an outcrop) moved them again, seeds 1-9: 1, 8 and 9 pass, 2-7 end 7.9-11.8 m short. Seed 1.
+  // New models for the Salamander Warlord, Shiba and Bandit (2026-11-22) changed their hit shapes, seeds 1-9: 3-9
+  // pass, 1 ends 7.9 m and 2 13.4 m short. Seed 3.
+  // The cast is pinned (2026-11-24: retiring looks changed the dealt cast, and with it the bots' build and fight), so
+  // a roster change no longer moves this test: six standard-size kept characters (seeds 1, 2 and 4 pass, 3 ends 7.2 m short). Seed 1.
+  // Old Timer and Hazmat Joe got new models (2026-11-28: new hit shapes; seed 1 then ended 6.9 m short): Sgt. Mackie and
+  // The Dapper in their places. Seed 1.
+  // Bots move like people (2026-11-29: eased stops, glances, a turn controller; BOTS.md), seeds 1-9: 3, 4, 7, 8 and 9
+  // pass (takes on 3, 4 and 8), 1 ends 9.7 m, 2 7.0 m, 5 7.8 m and 6 10.8 m short. Seed 4.
+  // Mantling, loadouts and attachments (lane B) and bots minding stairs (going down a flight: no corner checks, the
+  // look kept to the way it goes; 2026-11-29), seeds 1-9: 1, 2, 3, 5, 6 and 8 pass (takes on 5 and 6: three on 6),
+  // 4 ends 7.3 m, 7 6.9 m and 9 7.2 m short (main without the stairs change: 6 of 9 too, 1, 2 and 9 short). Seed 6.
+  // Bot review fixes 4, 5, 9 and 10 (2026-12-12: pickup claims and reach, holding a fight a moment, reading the
+  // fight), seeds 1-9: 1, 3, 5, 7, 8 and 9 pass, 2 ends 8.7 m and 6 8.6 m short, 4 fails in the build. Seed 1.
+  // Bot senses (2026-12-12: darkness, quieter guns, glass; with the core-feel move and guns), seeds 1-9: 2, 5, 6, 7
+  // and 9 pass (a take on 2), 1 ends 7.1 m, 3 7.0 m and 8 8.1 m short, 4 builds no stairs. The quieter guns' doing (a
+  // machine gun heard over 67 m, a pistol 38 m; BOT_SWITCHES.quietGuns off: 7 of 9, takes on 4, 6, 8 and 9); darkness
+  // and glass change nothing here. Without the senses 1, 3 and 5-9 pass. Seed 5 (passes with each switch on or off).
+  // Counted (2026-12-13), seeds 1-10: main cceb31347 builds walls and stairs on both sides in 9 (seed 4 a side without
+  // stairs), reaches within 6 m of the enemy flag in 8 (takes on 1, 4, 7, 8 and 10; 3 ends 6.9 m and 5 6.5 m short);
+  // with the bot senses (the quieter guns) built in 9 (4 again), reached in 7 (takes on 2 and 10; 1 ends 7.1 m, 3 7.0 m
+  // and 8 8.1 m short). Kills in every match (27-37). So: built in at least 7, reached in at least 5, kills in all ten;
+  // pieces on their own half and the navmesh rebuilt every time (the old one-seed history above had 3-8 of 9 reaching,
+  // hence 5). Checked by breaking it: CTF attackers sent only to within 25 m of the flag (ctfBots.ts) reach it in 2 of
+  // 10 and fail; within 12 m they still reach it in 5 (fights and chases carry them on), a near miss this count lets by.
+  // FORTS_REPORT=1 prints each match.
+  it('bots build a fort round their flag, then play Capture the Flag over it', { timeout: 300_000 }, () => {
     const rules: MatchRules = { ...DEFAULT_FORTS_RULES, fortBuildSeconds: 60, fortCombatSeconds: 180, fortBudget: 120, teamSizes: [3, 3] };
-    // Seeded: whether 150 s of combat reach the enemy flag swings with the seed. Over seeds 1-11, before bots
-    // checked their shot line (BotBrain.clearShot) they got within 6 m in 9 runs with 3 flag takes; after, 9 runs
-    // with 8 takes, but no longer on seed 1 (the old default), so this used seed 4. Retiring six looks (2026-11-03)
-    // moved the bots' looks: a team then built no stairs in 60 s on seed 4 (3 of seeds 1-12 miss them either way,
-    // different seeds before and after), so seed 3 (seeds 3, 6 and 9 pass the whole test with this roster). CTF's
-    // roles and defenders keeping watch toward the enemy (2026-11-06; one defender a side here) hold attackers off
-    // longer: of seeds 1-6 and 9, combat reached within 6 m on 5, 6 and 9 (3 takes on 9), seed 3 10 m short; seed 9.
-    // Bot AI Phase A with the 11-06 characters (2026-11-06), seeds 1-12: within 6 m on 1-6 and 8, takes on 1, 2, 3
-    // and 6 (two on 6); 7 and 9-12 end 6.7-9.8 m short. Seed 6.
-    // Movement speed per weapon (gun handling, 2026-11-18) moved the bots again, seeds 1-9: all build walls, every
-    // team builds stairs but seed 6's first; combat within 6 m on 1, 2, 3, 6 and 9 (2.2-5.5 m), 4, 5, 7, 8 end
-    // 6.2-9.1 m short, no takes in 150 s. Seed 2. The nature swap (2026-11-18: Fort Meadow's Kenney rocks now generated
-    // boulders and an outcrop) moved them again, seeds 1-9: 1, 8 and 9 pass, 2-7 end 7.9-11.8 m short. Seed 1.
-    // New models for the Salamander Warlord, Shiba and Bandit (2026-11-22) changed their hit shapes, seeds 1-9: 3-9
-    // pass, 1 ends 7.9 m and 2 13.4 m short. Seed 3.
-    // The cast is pinned (2026-11-24: retiring looks changed the dealt cast, and with it the bots' build and fight), so
-    // a roster change no longer moves this test: six standard-size kept characters (seeds 1, 2 and 4 pass, 3 ends 7.2 m short). Seed 1.
-    // Old Timer and Hazmat Joe got new models (2026-11-28: new hit shapes; seed 1 then ended 6.9 m short): Sgt. Mackie and
-    // The Dapper in their places. Seed 1.
-    // Bots move like people (2026-11-29: eased stops, glances, a turn controller; BOTS.md), seeds 1-9: 3, 4, 7, 8 and 9
-    // pass (takes on 3, 4 and 8), 1 ends 9.7 m, 2 7.0 m, 5 7.8 m and 6 10.8 m short. Seed 4.
-    // Mantling, loadouts and attachments (lane B) and bots minding stairs (going down a flight: no corner checks, the
-    // look kept to the way it goes; 2026-11-29), seeds 1-9: 1, 2, 3, 5, 6 and 8 pass (takes on 5 and 6: three on 6),
-    // 4 ends 7.3 m, 7 6.9 m and 9 7.2 m short (main without the stairs change: 6 of 9 too, 1, 2 and 9 short). Seed 6.
-    // Bot review fixes 4, 5, 9 and 10 (2026-12-12: pickup claims and reach, holding a fight a moment, reading the
-    // fight), seeds 1-9: 1, 3, 5, 7, 8 and 9 pass, 2 ends 8.7 m and 6 8.6 m short, 4 fails in the build. Seed 1.
-    const match = new Match(meadow(), rules, 1);
-    for (let i = 0; i < 6; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, undefined, { look: CAST[i]! });
-    const forts = fortsOf(match);
-    steps(match, 60 * TICK_RATE - 5);
-    expect(forts.phase).toBe(FORT_BUILD);
-    for (const t of [0, 1]) {
-      const mine = forts.pieces.filter((p) => p.team === t);
-      expect(mine.length, `team ${t} built ${mine.length}`).toBeGreaterThanOrEqual(8);
-      // Every piece is on its own half.
-      for (const p of mine) expect(forts.midfield.side(p.base) * (t === 0 ? -1 : 1)).toBeGreaterThan(0);
-      expect(mine.some((p) => p.kind === 'wall') && mine.some((p) => p.kind === 'stairs')).toBe(true);
-    }
-    // Combat: they go for each other's flags, round (or through) the forts.
-    let closest = Infinity;
-    let takes = 0;
-    let kills = 0;
-    for (let t = 0; t < 150 * TICK_RATE; t++) {
-      for (const e of match.step()) {
-        if (e.e === 'flag' && e.a === 'take') takes++;
-        if (e.e === 'kill') kills++;
+    const round = (seed: number) => {
+      const match = new Match(meadow(), rules, seed);
+      for (let i = 0; i < 6; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, undefined, { look: CAST[i]! });
+      const forts = fortsOf(match);
+      steps(match, 60 * TICK_RATE - 5);
+      expect(forts.phase).toBe(FORT_BUILD);
+      let built = true;
+      for (const t of [0, 1]) {
+        const mine = forts.pieces.filter((p) => p.team === t);
+        // Every piece is on its own half, on every seed.
+        for (const p of mine) expect(forts.midfield.side(p.base) * (t === 0 ? -1 : 1), `seed ${seed}`).toBeGreaterThan(0);
+        if (mine.length < 8 || !mine.some((p) => p.kind === 'wall') || !mine.some((p) => p.kind === 'stairs')) built = false;
       }
-      for (const c of match.combatants()) {
-        const enemy = forts.bases[1 - forts.teamIndex(c.faction)]!;
-        if (c.alive) closest = Math.min(closest, Math.hypot(c.move.pos.x - enemy.x, c.move.pos.z - enemy.z));
+      // Combat: they go for each other's flags, round (or through) the forts.
+      let closest = Infinity;
+      let takes = 0;
+      let kills = 0;
+      for (let t = 0; t < 150 * TICK_RATE; t++) {
+        for (const e of match.step()) {
+          if (e.e === 'flag' && e.a === 'take') takes++;
+          if (e.e === 'kill') kills++;
+        }
+        for (const c of match.combatants()) {
+          const enemy = forts.bases[1 - forts.teamIndex(c.faction)]!;
+          if (c.alive) closest = Math.min(closest, Math.hypot(c.move.pos.x - enemy.x, c.move.pos.z - enemy.z));
+        }
       }
-    }
-    expect(forts.phase).toBe(FORT_COMBAT);
-    // The meadow is small enough for the navmesh to be rebuilt with the forts in.
-    expect(forts.navRebuilt).toBe(true);
-    expect(takes > 0 || closest < 6, `flag takes ${takes}, closest ${closest.toFixed(1)} m`).toBe(true);
-    expect(kills).toBeGreaterThan(0);
+      expect(forts.phase).toBe(FORT_COMBAT);
+      // The meadow is small enough for the navmesh to be rebuilt with the forts in.
+      expect(forts.navRebuilt, `seed ${seed}`).toBe(true);
+      return { seed, built, reached: takes > 0 || closest < 6, takes, closest, kills };
+    };
+    const runs = [];
+    for (let seed = 1; seed <= 10; seed++) runs.push(round(seed));
+    const report = runs.map((r) => `seed ${r.seed}: ${r.built ? 'built' : 'NOT BUILT'}, ${r.takes} takes, closest ${r.closest.toFixed(1)} m, ${r.kills} kills`).join('\n');
+    if (process.env.FORTS_REPORT) process.stderr.write(`${report}\n`);
+    expect(runs.filter((r) => r.built).length, report).toBeGreaterThanOrEqual(7);
+    expect(runs.filter((r) => r.reached).length, report).toBeGreaterThanOrEqual(5);
+    expect(runs.filter((r) => r.kills > 0).length, report).toBe(10);
   });
 });

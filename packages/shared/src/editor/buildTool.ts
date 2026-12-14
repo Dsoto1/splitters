@@ -1138,13 +1138,14 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
 
 /**
  * A stair on open ground (free building, v62): it stands on a small floor of its own (its bays and the bay it steps off
- * at the top; a ladder: its bay and the one past the wall it stands against, that wall between them), every side
+ * at the top (a two-bay-wide stair: both bays); a ladder: its bay and the one past the wall it stands against, that wall between them), every side
  * open, joining any building it touches; then the stair, with its landing on the level above. One undo step.
  */
 function freeStair(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'], dir: Side, library: SetPieceLibrary, inPlace?: string, options: StairOptions = {}, storeys = 1): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins'; free: boolean; storeys?: number }> {
   // Its socket and the bay it steps off at the top (MapMaker 2b: where its kind arrives).
   const probe = { kind, bay: bayKey(bx, by), dir, ...options };
-  const bays: [number, number][] = [...new Map([...stairBays(probe), stairExits(probe)[0]!].map((p) => [bayKey(p[0], p[1]), p] as const)).values()];
+  const wide = wideExit(probe);
+  const bays: [number, number][] = [...new Map([...stairBays(probe), stairExits(probe)[0]!, ...(wide ? [wide] : [])].map((p) => [bayKey(p[0], p[1]), p] as const)).values()];
   // (The ladder tool, step 2) A ladder on open ground against a building's outer wall goes up that wall: it stands on
   // a pad of its own that joins the building, and arrives over the wall on the floor or roof it reaches.
   const outside = kind === 'ladder' && !buildingAt(doc, bx, by, level, library) ? outsideLadder(doc, bx, by, level, dir, storeys, library) : null;
@@ -1742,10 +1743,71 @@ export function renameBuildingCommand(doc: MapDocument, placementId: string, nam
 
 // ---------------------------------------------------------------- Convert to parts (question 9a: on request only)
 
-/** Tiles Convert to parts takes: a plain room's walls, openings and floor (no layout, insert, ceiling or corners), on one storey. */
+/**
+ * (Phase 4, vertical pieces) Stair tiles the Stair part already draws: the kind, the way it climbs in the tile's own
+ * frame and its options. Converted (and placed as a preset) the tile becomes that stair standing free on the tile's
+ * cells, as the Stair part puts one on open ground: a floor of its own under it and where it steps off, every side
+ * open, its landing on the level above, joining the buildings it touches.
+ */
+export const STAIR_TILES: Readonly<Record<string, { kind: BuildingStair['kind']; dir: Side; options: StairOptions; walled?: boolean; flights?: number }>> = {
+  // 16 steps across the whole cell, west (low) to east.
+  'core.stairs': { kind: 'straight', dir: 'E', options: { wide: true } },
+  // Two flights side by side: up east along the south half, back west along the north; both doors west.
+  'core.stairwell': { kind: 'u', dir: 'E', options: { turn: 'left' } },
+  // Its options (tiles of their own): Open under is the Stair part's Open treads; Below ground is the same stair a
+  // level down (a stair standing below ground cuts the ground over it as every basement does).
+  'core.stairwell_open_under': { kind: 'u', dir: 'E', options: { turn: 'left', open: true } },
+  'core.stairwell_basement': { kind: 'u', dir: 'E', options: { turn: 'left' }, walled: true },
+  // In from the north, out north on the floor above.
+  'core.stair_spiral': { kind: 'spiral', dir: 'W', options: {} },
+  // One level over two cells.
+  'core.ramp': { kind: 'ramp', dir: 'E', options: { long: true, wide: true } },
+  // Outdoor steps, no walls.
+  'core.stairs_open': { kind: 'straight', dir: 'E', options: {} },
+  // (Step 2) A steel switchback on a building's face: the open metal U with handrails (stack one a storey: a U carries on up).
+  'core.fire_escape': { kind: 'u', dir: 'E', options: { turn: 'left', open: true, look: 'metal', rails: true } },
+  // Two cells wide: two two-bay-wide flights side by side, handrails where its stepped parapets were.
+  'core.stairs_grand': { kind: 'straight', dir: 'N', options: { wide: true, rails: true }, flights: 2 },
+};
+
+/** A stair tile's stair on the map: its bottom bay (the one that keeps the whole socket on the tile's cells, starting at their edge) and the way it climbs. */
+function stairTileSpot(t: TilePlacement, def: { cells: readonly (readonly number[])[] }): { bay: [number, number]; dir: Side; more: [number, number][] } | null {
+  const spec = STAIR_TILES[t.tile];
+  if (!spec) return null;
+  const dir = rotateSide(spec.dir, t.rotation);
+  const own = new Set<string>();
+  for (const [cx, cy, cz] of def.cells) {
+    if (cz !== 0) continue;
+    const [rx, ry] = rotateXZ(cx!, cy!, t.rotation);
+    for (const [ix, iy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) own.add(bayKey(2 * (t.x + rx) + ix, 2 * (t.y + ry) + iy));
+  }
+  const fits: { bay: [number, number]; edge: boolean; socket: string[] }[] = [];
+  for (const k of [...own].sort()) {
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    const shape = { kind: spec.kind, bay: k, dir, ...stairOptionsFor(spec.kind, spec.options) };
+    if (!stairBays(shape).every(([bx, by]) => own.has(bayKey(bx, by)))) continue;
+    const way = stairApproach(shape);
+    fits.push({ bay: [x, y], edge: !way.side || !own.has(bayKey(way.bay[0], way.bay[1])), socket: stairBays(shape).map(([bx, by]) => bayKey(bx, by)) });
+  }
+  const pick = fits.find((f) => f.edge) ?? fits[0];
+  if (!pick) return null;
+  // (A tile of several flights side by side: the next ones whose sockets are clear of those taken.)
+  const taken = new Set(pick.socket);
+  const more: [number, number][] = [];
+  for (const f of fits) {
+    if (more.length + 1 >= (spec.flights ?? 1)) break;
+    if (f.edge !== pick.edge || f.socket.some((k) => taken.has(k))) continue;
+    for (const k of f.socket) taken.add(k);
+    more.push(f.bay);
+  }
+  return { bay: pick.bay, dir, more };
+}
+
+/** Tiles Convert to parts takes: a plain room's walls, openings and floor (no layout, insert, ceiling or corners), on one storey; and the stair tiles the Stair part draws (STAIR_TILES). */
 export function convertibleTile(t: TilePlacement, catalog: TileCatalog = coreCatalog): string | null {
   const def = catalog.get(t.tile);
   if (!def) return 'Unknown tile';
+  if (STAIR_TILES[t.tile]) return null;
   if (def.model || def.category === 'Vertical' || def.solids?.length || def.extraFloors?.length || def.bore) return `${def.displayName} has shapes of its own: phase 1 converts plain rooms (walls, openings and floors)`;
   if (def.cells.some((c) => c[2] !== 0) || !def.floors.includes(0)) return `${def.displayName} isn't one storey with a floor`;
   const o = t.options ?? {};
@@ -1765,6 +1827,40 @@ export function convertTileCommand(doc: MapDocument, tileId: string, catalog: Ti
   const why = convertibleTile(t, catalog);
   if (why) return { error: why };
   const def = catalog.get(t.tile)!;
+  const stairTile = STAIR_TILES[t.tile];
+  if (stairTile) {
+    const spot = stairTileSpot(t, def);
+    if (!spot) return { error: `${def.displayName} doesn't fit a stair of the Stair part here` };
+    const without: MapDocument = { ...doc, classicStructure: { ...doc.classicStructure, tiles: doc.classicStructure.tiles.filter((x) => x.id !== t.id) } };
+    const st = stairCommand(without, spot.bay[0], spot.bay[1], t.z, stairTile.kind, spot.dir, library, { options: stairTile.options });
+    if ('error' in st) return { error: `${def.displayName} as parts: ${st.error}` };
+    const commands: EditCommand[] = [{ kind: 'removeTiles', tiles: [t] }, st.command];
+    let built = applyCommand(without, st.command);
+    for (const [bx, by] of spot.more) {
+      const next = stairCommand(built, bx, by, t.z, stairTile.kind, spot.dir, library, { options: stairTile.options });
+      if ('error' in next) return { error: `${def.displayName} as parts: ${next.error}` };
+      commands.push(next.command);
+      built = applyCommand(built, next.command);
+    }
+    if (stairTile.walled) {
+      // (Below ground: the pit's sides walled as the tile's are, but where the stair is stepped onto.)
+      const shape = { kind: stairTile.kind, bay: bayKey(spot.bay[0], spot.bay[1]), dir: spot.dir, ...stairOptionsFor(stairTile.kind, stairTile.options) };
+      const pit = [...stairBays(shape), stairExits(shape)[0]!];
+      const inPit = new Set(pit.map(([x, y]) => bayKey(x, y)));
+      const way = stairApproach(shape);
+      const sides: MapEdge[] = [];
+      for (const [x, y] of pit)
+        for (const side of ['N', 'E', 'S', 'W'] as Side[]) {
+          const [dx, dy] = SIDE_DIRS[side];
+          if (inPit.has(bayKey(x + dx, y + dy))) continue;
+          if (side === way.side && x === spot.bay[0] && y === spot.bay[1]) continue;
+          sides.push({ bay: [x, y], side });
+        }
+      const walls = wallCommand(built, sides, t.z, 'wall', library);
+      if (!('error' in walls)) commands.push(walls.command);
+    }
+    return { command: { kind: 'batch', commands }, placement: st.placement };
+  }
   const { cells } = buildOccupancy(doc, catalog);
   // Frame: the tile's own cells, unturned; the placement takes the tile's anchor and turn.
   const bays: string[] = [];

@@ -461,6 +461,34 @@ end with nothing next to it comes out walled, as the tile's does, and a room bui
 it. Room and Yard (room options) and the Platform (another piece's floor on an upper level) stay in Tiles until phases
 2–3. Old maps keep their tiles; no format change.
 
+**Stair tiles as presets (phase 4, vertical pieces, step 1; `STAIR_TILES` in `editor/buildTool.ts`).** The stair tiles
+whose shape the Stair part already draws are covered too: **Stairs** (a straight flight two bays wide), **Spiral
+Stair**, **Long Ramp** (a long ramp two bays wide) and **Open Stairs** (a straight flight) are presets and leave the
+Tiles tab; the Ways up group shows their presets. Placed, the tile becomes that stair standing free on the tile's own
+cells, climbing the tile's own way, exactly as the Stair part puts a stair on open ground: a floor of its own under it
+and where it steps off, every side open (no walls or ceiling unless the map maker adds them), its landing on the level
+above, joined to any building it touches. So the landing takes the bay or two past the tile's cells: with a tile or
+building in the way there the preset is refused, with the reason. A two-bay-wide stair on open ground now gets both
+bays it steps off into (it had one). Convert to parts takes a placed Stairs, Spiral Stair, Long Ramp, Open Stairs or
+plain **Stairwell** (a U stair, in and out on the same side). Old maps keep their tiles.
+
+**The Stairwell and its options (phase 4, step 2, first part).** The **Stairwell** is a preset too (a U stair turning
+left), out of the Tiles tab. Its two options were tiles of their own, reached from the tile's inspector; as parts they
+are the Stair part's own: **Open under** is the stair's Open treads box on the Building card, and **Below ground** is
+the same preset placed a level down (pick the Basement level, then place it): a stair standing below ground has the
+ground over it cut out, as every room below ground has (it needs the room cuts of "a tunnel joins a building on any
+level"). Convert to parts takes a placed Stairwell with either option on: the open-under one becomes the U stair with
+open treads, the below-ground one the U stair a level down with its pit's sides walled, open only where the stair is
+stepped onto (`walled` in `STAIR_TILES`). Old maps keep their tiles.
+
+**Fire Escape and Grand Flight (phase 4, step 2, second part).** Two more tiles the Stair part draws with its options:
+the **Fire Escape** is the open metal U stair with handrails (stack one a storey from the same bay: a U carries the one
+below on up), and the **Grand Flight** is two two-bay-wide flights side by side in one building, handrails where its
+stepped parapets were (`flights: 2` in `STAIR_TILES`). Both are presets and leave the Tiles tab; Convert to parts takes
+placed ones. Their floors and landings are the building's own (concrete until painted), not the tile's steel grating.
+Still tiles, for shapes parts don't have: Watchtower (a 1.5 m lookout), Scaffold Bay (decks at 2 m and 4 m), Seating
+Tier and its Vomitorium (rows of seats), Pit (a hole smaller than a bay), Drop Shaft.
+
 **The bay inspector is Tile View on a building.** The Building inspector's "Bay inspector…" (or Enter on the
 building) opens Tile View on it (`editor/bayInspector.ts`): a tab per storey, the storey's bays as a plan (north up),
 and the picked bay's four sides, each a choice (wall, no wall, an opening) made with the Build tool's commands, one

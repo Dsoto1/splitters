@@ -18176,7 +18176,8 @@ function installFrameGrab(size) {
       ctx.globalAlpha = 1;
       ctx.drawImage(canvas, 0, 0, out.width, out.height);
       // The HUD's own layers over the picture (HTML: the hurt vignette, a heavy hit's and the low-health warning's
-      // darkened edge, night sight's cue, a scope's surround and shadow), each player's over their own view (split
+      // darkened edge, the noticed cue's eyes at the screen's edge (noticedCue.ts), night sight's cue, a scope's
+      // surround and shadow), each player's over their own view (split
       // screen: their box).
       const boxes = [...document.querySelectorAll('.hud-split')];
       const whole = canvas.getBoundingClientRect();
@@ -18184,7 +18185,7 @@ function installFrameGrab(size) {
       huds.forEach((hud, i) => {
         const r = boxes.length > 1 ? boxes[i]?.getBoundingClientRect() : null;
         const at = r ? [((r.left - whole.left) / whole.width) * out.width, ((r.top - whole.top) / whole.height) * out.height, (r.width / whole.width) * out.width, (r.height / whole.height) * out.height] : [0, 0, out.width, out.height];
-        for (const o of [hud.hurtOverlay(), i === 0 ? window.__cs.heavyOverlay?.() : null, hud.lowHealthOverlay?.(), hud.nightCueOverlay?.(), hud.scopeOverlay?.()]) {
+        for (const o of [hud.hurtOverlay(), i === 0 ? window.__cs.heavyOverlay?.() : null, hud.lowHealthOverlay?.(), i === 0 ? window.__cs.noticedOverlay?.() : null, hud.nightCueOverlay?.(), hud.scopeOverlay?.()]) {
           if (!o || !(o.opacity > 0.002)) continue;
           ctx.globalAlpha = Math.min(1, o.opacity);
           ctx.drawImage(o.image, ...at);
@@ -18332,7 +18333,7 @@ const FLASHING_PARTS = {
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
   // (`day` here: the `water` moment, in the shortest flow, 240 s on CI before it.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun'], night: ['farblast'], day: ['water'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast'], day: ['water'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -18987,6 +18988,29 @@ const FLASHING_DAY = {
           }),
         // The pool drawn, the sun up, and the view toward it (the glint in the picture).
         sees: (_on, s) => s.pools === 1 && s.ready && s.drawn && s.sunUp > 0.2 && s.toSun > 0.8,
+      },
+      // The noticed cue (game/noticedCue.ts; docs/BOTS.md "Noticing"): two bots' meters on you filling, one ahead-right
+      // and one behind-left, by day over the white tiles: the eyes fade in, open with the meters, then go as one bot
+      // notices you and the other loses you. Calm: never a blink, low contrast, eased.
+      {
+        name: 'noticed',
+        label: 'the noticed cue: two eyes at the edge filling with two bots\' meters by day over white tiles, then going',
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: -0.3 },
+        bots: [],
+        before: () => page.evaluate(() => window.__cs.noticedTest([])).then(() => step(45)),
+        at: {
+          // (Frames, at 30 a second: in at once, filling, nearly full, then gone with half a second left to fade.)
+          1: () => page.evaluate(() => window.__cs.noticedTest([{ dir: 0.7, level: 0.2 }, { dir: -2.4, level: 0.1 }])),
+          15: () => page.evaluate(() => window.__cs.noticedTest([{ dir: 0.7, level: 0.6 }, { dir: -2.4, level: 0.4 }])),
+          30: () => page.evaluate(() => window.__cs.noticedTest([{ dir: 0.7, level: 0.9 }, { dir: -2.4, level: 0.3 }])),
+          44: () => page.evaluate(() => window.__cs.noticedTest([])),
+        },
+        seen: () => page.evaluate(() => ({ eyes: window.__cs.noticed() })),
+        // (Both eyes were shown, opened with their meters: the fuller one further.)
+        sees: (_on, s) => s.eyes.length === 2 && s.eyes[0].shown > 0.5 && s.eyes[1].shown > 0.15 && s.eyes[0].shown > s.eyes[1].shown,
+        after: () => page.evaluate(() => window.__cs.noticedTest(null)),
       },
       {
         name: 'dusk',
@@ -19927,9 +19951,10 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
       sees: (_on, s) => s.goo >= 1 && s.acid >= 1,
     },
   ]);
-  // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS.)
+  // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS. The day
+  // scene without uniform buffers, `dayNoUbo`, is the day scene too.)
   const kind = scene ? 'day' : 'night';
-  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
+  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && p.dayNoUbo?.includes(mo.name)) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
   check(unplaced.length === 0, `every moment of the ${kind} scene is in a flow of FLASHING_PARTS (not: ${unplaced.map((mo) => mo.name).join(', ')})`);
   const moments = all.filter((mo) => names.includes(mo.name) && (!only || only.includes(mo.name)));
   check(moments.length === names.filter((name) => !only || only.includes(name)).length, `the scene has every moment asked of it (${names.join(', ')})`);
@@ -21646,6 +21671,15 @@ async function splitscreen2Flow(browser) {
     await page.waitForSelector('#setup-players-sum', { state: 'visible', timeout: T(20000) }).catch(() => {});
     const menu = await page.evaluate(() => ({ tab: document.querySelector('.setup-tab.on')?.id ?? null, sum: document.getElementById('setup-players-sum')?.textContent ?? '', seats: document.querySelectorAll('#setup-couch-seats .couch-seat').length }));
     check(menu.tab === 'setup-tab-players' && /^2 players/.test(menu.sum) && menu.seats === 2, `the menu's Split screen opens Match setup with two players, on the Players tab (${JSON.stringify(menu)})`);
+    // Back to the main menu, then Custom match: one player again (owner, 2026-12-14: it still played split screen).
+    await page.click('#screen-back');
+    await page.waitForSelector('#nav-play', { timeout: T(20000) });
+    await page.click('#nav-play');
+    await page.waitForSelector('#setup-tab-players', { timeout: T(20000) });
+    await page.click('#setup-tab-players');
+    await page.waitForSelector('#setup-players-sum', { state: 'visible', timeout: T(20000) }).catch(() => {});
+    const custom = await page.evaluate(() => document.getElementById('setup-players-sum')?.textContent ?? '');
+    check(/^1 player /.test(custom), `leaving Split screen for the main menu, Custom match is one player again ("${custom}")`);
     await context.close();
   }
   // One seat: the page as it always was.
@@ -22438,6 +22472,29 @@ async function splitlampsFlow(browser) {
     const h = png.height / 2;
     halves.push({ yaw: +yaw.toFixed(2), top: +mean(0, h).toFixed(1), bottom: +mean(h, png.height).toFixed(1) });
   }
+  // Pictures (SPLIT_PICS=<dir>): both players looking down at the floor by their feet, where the dark band was.
+  if (process.env.SPLIT_PICS) {
+    await look(0, Math.PI / 2, -0.7);
+    await look(1, Math.PI / 2, -0.7);
+    await frames(8);
+    await page.screenshot({ path: `${process.env.SPLIT_PICS}/splitlamps-down.png` });
+  }
+  // The corner each lamp bind sends (vLightData.w; clusteredLights.ts lampViewRect): a view's own, never the mask's layer
+  // count, which moved every tile down and left the bottom rows of a view unlit (the dark band, 2026-12-14).
+  const corners = await page.evaluate(async () => {
+    const c = window.__cs.view.scene.lights.find((l) => l.getClassName?.() === 'ClusteredLightContainer');
+    const ub = c._uniformBuffer;
+    const inner = ub.updateFloat4;
+    const seen = new Set();
+    ub.updateFloat4 = function (name, x, y, z, w, ...rest) {
+      if (name === 'vLightData') seen.add(w);
+      return inner.call(this, name, x, y, z, w, ...rest);
+    };
+    await new Promise((r) => { let i = 0; const f = () => (++i > 6 ? r() : requestAnimationFrame(f)); f(); });
+    ub.updateFloat4 = inner;
+    return { sent: [...seen], rows: c._verticalTiles };
+  });
+  check(corners.sent.length > 0 && corners.sent.every((w) => w === 0 || w === corners.rows), `every lamp bind sends a view's own corner (0 for the bottom view, the mask's rows for the top one), never the mask's layer count (${JSON.stringify(corners)})`);
   const eye = await page.evaluate(() => window.__cs.view.seats.map((s) => s.camera).map((c) => c?.globalPosition.asArray().map((v) => +v.toFixed(2)) ?? null));
   check(!!lamps && lamps.lamps >= 20 && lamps.layers >= 2, `Halcyon Station's lamps are clustered, more than one layer of the lamp mask (${JSON.stringify({ lamps, eye })})`);
   check(halves.some((v) => Math.max(v.top, v.bottom) > 25), `the lamps light the rooms the players look at (${JSON.stringify(halves)})`);
