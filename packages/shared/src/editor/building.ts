@@ -19,6 +19,7 @@
 import { SET_PIECE_PACKS } from '../content/setPieces.generated.ts';
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
+import { FLOOR_QUARTERS, type FloorQuarter } from '../map/schema.ts';
 import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPieceMaterialRole, SurfaceStyle, SetPiecePart, SetPiecePort } from '../map/schema.ts';
 import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairJoins, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
 
@@ -767,12 +768,19 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     // Floors: every bay but the stairwells over a stair below and the bays whose floor is taken out (v62).
     const well = wells.get(st.z) ?? new Set<string>();
     const bare = new Set(st.noFloor ?? []);
-    for (const [x0, yy0, x1, yy1, sites] of slabGroups(st.z, 'floor', [...bays].filter((k) => !well.has(k) && !bare.has(k)))) {
+    // (v76) Bays with a hole in part of their floor are laid by their quarters, below.
+    const holed = new Map((st.holes ?? []).filter((q) => bays.has(q.bay) && !well.has(q.bay) && !bare.has(q.bay) && !hatches.get(st.z)?.has(q.bay)).map((q) => [q.bay, q.at] as const));
+    for (const [x0, yy0, x1, yy1, sites] of slabGroups(st.z, 'floor', [...bays].filter((k) => !well.has(k) && !bare.has(k) && !holed.has(k)))) {
       const w = (x1 - x0 + 1) * BAY;
       const d = (yy1 - yy0 + 1) * BAY;
       add('floor', sites, block((x0 - 1) * BAY + w / 2, y0 - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'floor'));
       // (v68) The plinth: a solid base under the ground storey's floor, down to a little under the ground outside.
       if (plinth > BUILD_SLAB && st.z === 0) add('floor', `0:plinth:${bayKey(x0, yy0)}`, block((x0 - 1) * BAY + w / 2, -plinth - PLINTH_FOOT, (yy0 - 1) * BAY + d / 2, w, r3(plinth + PLINTH_FOOT - BUILD_SLAB), d, 'stone'));
+    }
+    // (v76) A floor with a hole: the bay's quarters left, two side by side as one slab.
+    for (const [k, at] of holed) {
+      const [bx, by] = parseBay(k);
+      add('floor', `${st.z}:floor:${k}`, ...holeSlabs(at).map(([qx0, qz0, qx1, qz1]) => block((bx - 1) * BAY + (qx0 + qx1) / 2, y0 - BUILD_SLAB, (by - 1) * BAY + (qz0 + qz1) / 2, qx1 - qx0, BUILD_SLAB, qz1 - qz0, 'floor')));
     }
     // A tall ladder's hatch: the floor it passes, laid over its bay but for the hole round the ladder.
     for (const [k, dir] of hatches.get(st.z) ?? []) {
@@ -1069,6 +1077,8 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     for (const s of st.stairs ?? []) add('stair', `${st.z}:stair:${s.bay}`, ...stairLayout(s, y0, !!wellHere && stairBays(s).some(([x, y]) => wellHere.has(bayKey(x, y))), joins.get(s.bay)).parts);
     // (MapMaker 2b) Rails round the stairwells on this storey's floor, but where the stair arrives.
     if (ruleOn(b, 'rails')) add('rail', `${st.z}:rail:0`, ...wellRails(b, st, bays, y0, (k) => slabOver(k)));
+    // (v75) Decks and flights of steps: a slab at its height, its legs, its rails; a flight's treads.
+    for (const d of deckParts(b, st, bays, y0)) add(d.rule, d.site, d.part);
   }
   // (v63) The posts, within what a piece may hold: a look of many pieces falls back to a square post, then posts stop.
   postPieces.forEach((q, i) => add('corner', postSites[i]!, q));
@@ -1342,6 +1352,137 @@ function wellRails(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string
       const [first] = gridEdgeBays(e);
       const side1: 1 | -1 = bayKey(first[0], first[1]) === n ? 1 : -1;
       out.push(stairRail(e.o, line, a + 0.1, a + BAY - 0.1, side1, y0, slabOver(n) ? STOREY - BUILD_SLAB : STOREY));
+    }
+  }
+  return out;
+}
+
+/** (v76) A row of seats: its riser, its depth, and the aisle stair's width beside it (m). */
+export const SEATS = { rise: 0.5, depth: 1, aisle: 1.2 } as const;
+
+/** (v76) The floor left in a bay with these quarters cut out, as rectangles in the bay (m from its south-west corner): two quarters side by side are one. */
+export function holeSlabs(cut: readonly FloorQuarter[]): [number, number, number, number][] {
+  const H = BAY / 2;
+  const left = new Set(FLOOR_QUARTERS.filter((q) => !cut.includes(q)));
+  const out: [number, number, number, number][] = [];
+  for (const [a, b] of [['SW', 'SE'], ['NW', 'NE'], ['SW', 'NW'], ['SE', 'NE']] as const) {
+    if (!left.has(a) || !left.has(b)) continue;
+    left.delete(a);
+    left.delete(b);
+    const [ax, az] = [a[1] === 'E' ? H : 0, a[0] === 'N' ? H : 0];
+    out.push(a[0] === b[0] ? [0, az, BAY, az + H] : [ax, 0, ax + H, BAY]);
+  }
+  for (const q of left) {
+    const [ax, az] = [q[1] === 'E' ? H : 0, q[0] === 'N' ? H : 0];
+    out.push([ax, az, ax + H, az + H]);
+  }
+  return out;
+}
+
+/** (v75) A deck's slab thickness, its legs' width, and a flight's riser (m). */
+export const DECK = { slab: 0.25, leg: 0.2, rise: 0.25, tread: 0.5, railFrom: 1, rail: 1.1 } as const;
+/** (v75) The most a flight of steps climbs in its bay (m): 8 risers of 0.25 m on 0.5 m treads fill the bay. */
+export const STEPS_MAX_RISE = 2;
+
+/** (v75) A storey's decks by bay. */
+export function decksOf(st: Pick<BuildingStorey, 'decks'>): Map<string, NonNullable<BuildingStorey['decks']>[number]> {
+  return new Map((st.decks ?? []).map((d) => [d.bay, d] as const));
+}
+
+/**
+ * (v75) Whether a walker passes between bay `k`'s deck top at `h` and its neighbour `n` on side `side` at the same
+ * height: a deck there as high, a flight arriving here (it climbs toward this bay and tops out at `h`), or one leaving
+ * (it starts at `h` on this side and climbs away).
+ */
+function deckMeets(decks: ReadonlyMap<string, NonNullable<BuildingStorey['decks']>[number]>, n: string, side: Side, h: number): boolean {
+  const d = decks.get(n);
+  if (!d) return false;
+  if (!d.steps) return d.height === h;
+  if (d.steps.dir === OPPOSITE_SIDE[side]) return d.height === h;
+  return d.steps.dir === side && d.steps.from === h;
+}
+const OPPOSITE_SIDE: Record<Side, Side> = { N: 'S', S: 'N', E: 'W', W: 'E' };
+
+/**
+ * (v75) Decks and steps (schema BuildingDeck): a flat deck is a slab with its top `height` over the storey's floor
+ * (bays of one height merged into rectangles), a thin leg under each corner of a rectangle (the Supports rule) and a
+ * rail on every side nobody passes (the Rails rule; decks 1 m up or more): not toward a deck as high, a flight arriving
+ * or leaving there, or a wall. A flight is risers of 0.25 m on treads of 0.5 m, ending on its bay's far side: solid to
+ * the floor when it starts there, open treads when it starts higher (from a deck).
+ */
+function deckParts(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string>, y0: number): { rule: PartRule; site: string; part: BlockPart }[] {
+  const out: { rule: PartRule; site: string; part: BlockPart }[] = [];
+  if (!st.decks?.length) return out;
+  const decks = decksOf(st);
+  const timber = buildingPostLook(b) === 'timber';
+  const flat = [...decks.values()].filter((d) => !d.steps && bays.has(d.bay));
+  for (const h of [...new Set(flat.map((d) => d.height))].sort((p, q) => p - q)) {
+    for (const [x0, yy0, x1, yy1] of bayRects(flat.filter((d) => d.height === h).map((d) => d.bay))) {
+      const w = (x1 - x0 + 1) * BAY;
+      const d = (yy1 - yy0 + 1) * BAY;
+      const [ax, az] = [(x0 - 1) * BAY, (yy0 - 1) * BAY];
+      const site = `${st.z}:deck:${bayKey(x0, yy0)}`;
+      out.push({ rule: 'floor', site, part: block(ax + w / 2, y0 + h - DECK.slab, az + d / 2, w, DECK.slab, d, 'floor') });
+      const drop = h - DECK.slab;
+      if (drop >= 0.5 && ruleOn(b, 'supports')) {
+        const g = DECK.leg / 2 + 0.05;
+        for (const [px, pz] of [[ax + g, az + g], [ax + w - g, az + g], [ax + g, az + d - g], [ax + w - g, az + d - g]] as const)
+          out.push({ rule: 'support', site: `${st.z}:deckleg:${bayKey(x0, yy0)}`, part: block(px, y0, pz, DECK.leg, r3(drop), DECK.leg, timber ? 'wood' : 'stone') });
+      }
+    }
+  }
+  if (ruleOn(b, 'rails')) {
+    for (const d of flat) {
+      if (d.height < DECK.railFrom) continue;
+      const [x, y] = parseBay(d.bay);
+      for (const side of SIDES) {
+        const n = bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]);
+        if (deckMeets(decks, n, side, d.height)) continue;
+        const e = gridEdgeOf(x, y, side);
+        if (edgeAt(st, bays, e).style !== 'none') continue;
+        const line = (e.o === 'h' ? e.y : e.x) * BAY - BAY;
+        const a = ((e.o === 'h' ? e.x : e.y) - 1) * BAY;
+        // (The deck's side of the line: the edge's first bay is south or west of it.)
+        const [first] = gridEdgeBays(e);
+        const side1: 1 | -1 = bayKey(first[0], first[1]) === d.bay ? 1 : -1;
+        out.push({ rule: 'rail', site: `${st.z}:deckrail:${gridEdgeKey(e)}`, part: stairRail(e.o, line, a + 0.1, a + BAY - 0.1, side1, y0 + d.height, DECK.rail) });
+      }
+    }
+  }
+  for (const d of decks.values()) {
+    if (!d.steps || !bays.has(d.bay)) continue;
+    const [x, y] = parseBay(d.bay);
+    const [dx, dy] = SIDE_DIRS[d.steps.dir];
+    const n = Math.round((d.height - d.steps.from) / DECK.rise);
+    if (n < 1) continue;
+    const tread = Math.min(DECK.tread, BAY / n);
+    const [cx, cz] = [x * BAY - BAY / 2, y * BAY - BAY / 2];
+    if (d.steps.seats) {
+      // (v76) Rows of seats, solid to the floor, along `u` (the climb) and across `v` (toward the climb's left); with an
+      // aisle, a stair of the flight's own risers on that side.
+      const site = `${st.z}:steps:${d.bay}`;
+      const H = BAY / 2;
+      const piece = (u: number, v0: number, v1: number, len: number, top: number): BlockPart => {
+        const [vc, vl] = [(v0 + v1) / 2, v1 - v0];
+        return dx !== 0 ? block(r3(cx + dx * u), y0, r3(cz + dx * vc), len, r3(top), r3(vl), 'stone') : block(r3(cx - dy * vc), y0, r3(cz + dy * u), r3(vl), r3(top), len, 'stone');
+      };
+      const [s0, s1] = d.steps.seats === 'left' ? [-H, H - SEATS.aisle] : d.steps.seats === 'right' ? [-H + SEATS.aisle, H] : [-H, H];
+      const rows = Math.round((d.height - d.steps.from) / SEATS.rise);
+      const depth = Math.min(SEATS.depth, BAY / rows);
+      for (let i = 1; i <= rows; i++) out.push({ rule: 'stair', site, part: piece(H - (rows - i) * depth - depth / 2, s0, s1, depth, d.steps.from + i * SEATS.rise) });
+      if (d.steps.seats !== 'full') {
+        const [a0, a1] = d.steps.seats === 'left' ? [H - SEATS.aisle, H] : [-H, -H + SEATS.aisle];
+        for (let i = 1; i <= n; i++) out.push({ rule: 'stair', site, part: piece(H - (n - i) * tread - tread / 2, a0, a1, tread, d.steps.from + i * DECK.rise) });
+      }
+      continue;
+    }
+    for (let i = 1; i <= n; i++) {
+      // Along the climb from the bay's middle: the top tread ends on the far side.
+      const u = BAY / 2 - (n - i) * tread - tread / 2;
+      const top = d.steps.from + i * DECK.rise;
+      const [base, th] = d.steps.from === 0 ? [0, top] : [top - DECK.rise, DECK.rise];
+      const part = dx !== 0 ? block(cx + dx * u, y0 + base, cz, tread, r3(th), BAY, 'stone') : block(cx, y0 + base, cz + dy * u, BAY, r3(th), tread, 'stone');
+      out.push({ rule: 'stair', site: `${st.z}:steps:${d.bay}`, part });
     }
   }
   return out;
