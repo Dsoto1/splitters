@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Characters hold an axe, a scimitar, a katana and a spear beside a shield in a proper fist, the wrist in line with the arm, instead of folded back (Kato Emberline, Shaka Mpande, the Vikings, Elder Tomo and others, in Character Select and in matches).
 - Grass, flowers and bushes no longer grow on drawn roads, trails and walks (their width and half a metre either side) or in water and at its edge; MapMaker's Environment brush keeps every plant off roads too. Trees and plants already placed in a map stay where they are.
 - Picking up a weapon no longer takes it out: it goes into your inventory, and comes up only when you have no gun in hand.
 - Custom match: picking another map puts every setting back to that map's own (teams, team names and colours, bots, rules, weapon set, weather); only the mode stays where the map has it.
