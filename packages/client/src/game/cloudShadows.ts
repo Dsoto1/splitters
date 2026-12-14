@@ -163,7 +163,11 @@ function sunLit(material: Material): boolean {
 
 function attach(material: Material): void {
   if (withPlugin.has(material) || !sunLit(material)) return;
-  withPlugin.set(material, new CloudShadowPlugin(material));
+  // A material cloned from one that has the plugin comes with its own copy (the terrain's soft paint borders are clones
+  // of the ground's materials, made again whenever MapMaker repaints the ground): a second one would declare the
+  // sampler twice, the shader would not compile and the borders drew hard-edged squares (owner, 2026-12-14).
+  const had = (material as { pluginManager?: { getPlugin(name: string): unknown } }).pluginManager?.getPlugin('CloudShadow') as CloudShadowPlugin | null | undefined;
+  withPlugin.set(material, had ?? new CloudShadowPlugin(material));
   // Frozen materials (meshSelection.ts) skip their defines: thaw it once; meshSelection freezes it again when it settles.
   const f = material as { isFrozen?: boolean; unfreeze?: () => void };
   if (f.isFrozen) f.unfreeze?.();
