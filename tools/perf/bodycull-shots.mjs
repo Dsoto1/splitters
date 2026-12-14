@@ -216,18 +216,20 @@ for (const c of CASES) {
         const m = cam.getViewMatrix().multiply(cam.getProjectionMatrix());
         return V.TransformCoordinates(new V(x, y, z), m).x;
       }, [ladder.position[0], 1.5, ladder.position[2]]);
-    // Secant steps on yaw (whichever way the game turns).
-    let x0 = await ndcX();
-    let y0 = yaw;
-    yaw += 0.2;
-    for (let k = 0; k < 5; k++) {
+    // Turned by 85 % of the view's half width each way; kept the way that puts the ladder at the right edge.
+    const hHalf = Math.atan(Math.tan(half) * (VW / (VH / 2)));
+    const yaw0 = yaw;
+    let best = { yaw, err: Infinity };
+    for (const sgn of [1, -1]) {
+      yaw = yaw0 + sgn * hHalf * 0.85;
       await look(0, yaw, pitch);
-      await sleep(900);
-      const x1 = await ndcX();
-      if (Math.abs(x1 - 0.92) < 0.04 || Math.abs(x1 - x0) < 1e-4) break;
-      const next = yaw + ((0.92 - x1) * (yaw - y0)) / (x1 - x0);
-      [x0, y0, yaw] = [x1, yaw, next];
+      await sleep(1500);
+      const x = await ndcX();
+      if (Math.abs(x - 0.9) < best.err) best = { yaw, err: Math.abs(x - 0.9) };
     }
+    yaw = best.yaw;
+    await look(0, yaw, pitch);
+    await sleep(1500);
   }
   // Where the bot goes: on the ray through (nx, ny) of seat 1's view.
   const spot = c.ladder
@@ -249,7 +251,7 @@ for (const c of CASES) {
           const t = d ? d / flat : (feet + chest - o.y) / dir.y;
           const p = o.add(dir.scale(t));
           const right = new V(dir.z, 0, -dir.x).normalize();
-          p.addInPlace(right.scale(-(shift ?? 0)));
+          p.addInPlace(right.scale(shift ?? 0));
           const toCam = Math.atan2(o.x - p.x, o.z - p.z);
           return { pos: [p.x, feet, p.z], face: face === 'cam' ? toCam : toCam + (nx <= 0 ? -Math.PI / 2 : Math.PI / 2), t };
         },
@@ -331,6 +333,21 @@ for (const c of CASES) {
     .composite(tiles.map((input, i) => ({ input, left: i * (W + 4), top: 0 })))
     .jpeg({ quality: 82 })
     .toFile(`${base}.jpg`);
+  // Close up: seat 1's view round the body (its chest's place on the view), both shots side by side, three times the size and brighter.
+  if (at?.ndc) {
+    const cw = 200;
+    const ch = 150;
+    const px = Math.round(((at.ndc[0] + 1) / 2) * A.width);
+    const py = Math.round(((1 - at.ndc[1]) / 2) * (A.height / 2));
+    const left = Math.max(0, Math.min(A.width - cw, px - cw / 2));
+    const top = Math.max(0, Math.min(A.height / 2 - ch, py - ch / 2));
+    const zoom = (b) => sharp(b).extract({ left, top, width: cw, height: ch }).resize(cw * 3, ch * 3, { kernel: 'nearest' }).modulate({ brightness: 1.8 }).toBuffer();
+    const [za, zb] = await Promise.all([zoom(on.buf), zoom(off.buf)]);
+    await sharp({ create: { width: cw * 6 + 8, height: ch * 3, channels: 3, background: '#fff' } })
+      .composite([{ input: za, left: 0, top: 0 }, { input: zb, left: cw * 3 + 8, top: 0 }])
+      .jpeg({ quality: 85 })
+      .toFile(`${base}-close.jpg`);
+  }
   const pct = (n) => ((100 * n) / (A.width * A.height)).toFixed(2);
   const row = { n: c.n, name: c.name, expectOut: !!c.out, on: on.flags, off: off.flags, changed: pct(changed), changedSeat1Side: pct(changedLeft), file: `${base}.jpg` };
   rows.push(row);
