@@ -1,5 +1,5 @@
 // Split-screen pictures and counts for a view change (docs/perf/2026-12-13-split-baseline.md, quick win 3): a two-player
-// match with no bots, both players held at fixed places, each set of places drawn once without and once with
+// match with nobody else in it (its one bot taken out), both players held at fixed places, each set of places drawn once without and once with
 // SHOTS_QUERY_B (default `splitreach=1`), the pictures saved side by side and each camera's draws, active meshes and
 // triangles counted on the same frames. The places come from the map file alone: the spawn nearest the middle, the
 // farthest one and the one between them, each looking at the middle (a long sightline) and back toward its own side.
@@ -64,7 +64,7 @@ async function shoot(browser, id, query, set) {
     } catch {}
   }, GRAPHICS);
   const page = await ctx.newPage();
-  await page.goto(`${CLIENT}/?test=1&god=1&offline=${id}&gamemode=core.tdm&bots=0&seats=2${query ? `&${query}` : ''}`);
+  await page.goto(`${CLIENT}/?test=1&god=1&offline=${id}&gamemode=core.tdm&bots=1&seats=2${query ? `&${query}` : ''}`);
   let ok = false;
   for (let i = 0; i < 300 && !ok; i++) {
     ok = await page.evaluate(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0).catch(() => false);
@@ -103,13 +103,17 @@ async function shoot(browser, id, query, set) {
             [slots[1], two],
           ],
         );
+        await place();
         window.__cs.input.yaw = one[3];
         window.__cs.input.pitch = -0.03;
         const i2 = window.__couch.seats[0].seat.input;
         i2.yaw = two[3];
         i2.pitch = -0.03;
-        // Settle: models and textures of the new place streamed in, levels chosen.
+        // Settle: models and textures of the new place streamed in, levels chosen; then put back exactly (a push,
+        // a slope) and a moment for the views to follow.
         await new Promise((r) => setTimeout(r, 12000));
+        await place();
+        await new Promise((r) => setTimeout(r, 3000));
         const scene = window.__cs.view.scene;
         const engine = scene.getEngine();
         const per = new Map();
