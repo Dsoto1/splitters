@@ -16,6 +16,8 @@
  * until the move is written.
  */
 
+import type { MatchDefaults } from '@tiletrigger/shared';
+
 /** A saved map as the lists show it (no map file read). */
 export interface LocalMapEntry {
   id: string;
@@ -28,6 +30,8 @@ export interface LocalMapEntry {
   recommendedPlayers?: { min: number; max: number };
   /** The modes the map can be played in, as saved (a map card's tags). */
   modes?: string[];
+  /** Its match defaults (v72, map/matchDefaults.ts), as saved: what Custom match starts from on it. */
+  matchDefaults?: MatchDefaults;
 }
 
 const DB_NAME = 'tiletrigger-maps';

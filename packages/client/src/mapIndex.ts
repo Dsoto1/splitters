@@ -1,4 +1,4 @@
-import { type GameMode, type MapDocument } from '@tiletrigger/shared';
+import { type GameMode, type MapDocument, type MatchDefaults } from '@tiletrigger/shared';
 import index from 'virtual:map-index';
 import { loadMapContent } from './mapContentLoader.ts';
 import { publishedMapJson } from './publishedMaps.ts';
@@ -21,6 +21,8 @@ export interface MapIndexEntry {
   modes: GameMode[];
   /** The most players the map takes in each of `modes` (mapPlayerCaps), in the same order. */
   caps?: number[];
+  /** The map's match defaults (v72, map/matchDefaults.ts), when it has any: what Custom match starts from on it. */
+  defaults?: MatchDefaults;
 }
 
 /** Every built-in map that loads (sorted by key), with its one category (none for retired maps: no list shows them). */

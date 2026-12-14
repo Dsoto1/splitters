@@ -1204,6 +1204,35 @@ export const TeamSetup = z.object({
 });
 
 /**
+ * The map's match defaults (v72; map/matchDefaults.ts; QUEUE "Custom match teams" part 3, owner 2026-12-14), set in
+ * MapMaker's Map settings → Match defaults: what Custom match starts from when the map is picked. Every field is
+ * optional (absent: as before, from the map's modes, its bots and the mode's own score and time); the player can still
+ * change everything in Match setup. Only the shape is checked here; applyMatchDefaults keeps what a match can use (a
+ * mode the map plays, sizes within the device's limit) and validateMap warns about the rest.
+ */
+export const MATCH_DEFAULT_SKILLS = ['easy', 'normal', 'hard'] as const;
+export const MatchDefaults = z.object({
+  /** The mode it opens on (a game mode id the map plays, e.g. core.tdm). */
+  mode: ContentId.optional(),
+  /** The bots' skill. */
+  skill: z.enum(MATCH_DEFAULT_SKILLS).optional(),
+  /** Free-for-all and co-op: bots besides the player. */
+  bots: z.number().int().min(0).max(127).optional(),
+  /** Team modes: players per team, 2-8 teams (bots fill every team; the player takes a place on one). */
+  teams: z.array(z.number().int().min(1).max(48)).min(2).max(8).optional(),
+  /** Team names and colours by team order ('' where a team keeps the map's own). */
+  teamNames: z.array(z.string().max(24)).max(8).optional(),
+  teamColors: z.array(z.union([z.literal(''), z.string().regex(/^#[0-9a-f]{6}$/)])).max(8).optional(),
+  /** The owner's team identities by team order (content/teamIdentities.ts ids, '' for none): their emblem and tag. */
+  teamEmblems: z.array(z.string().max(24)).max(8).optional(),
+  /** The score to win, for `mode` (absent mode: whatever mode is played): set by hand, it no longer follows the size. */
+  scoreLimit: z.number().int().min(0).max(5000).optional(),
+  /** The time limit in minutes (0: none): set by hand, it no longer follows the size. */
+  minutes: z.number().min(0).max(120).optional(),
+});
+export type MatchDefaults = z.infer<typeof MatchDefaults>;
+
+/**
  * The map's own Player Bots (sim/botSet.ts), for scenarios: names, looks, skills, styles, teams and squads
  * for its PvP bots or, in co-op, the players' side. They play unless the host picks a set of their own.
  * Only the shape is checked here; validateBotSet makes it valid when a match starts (unknown looks: random).
@@ -1741,6 +1770,8 @@ export const MapDocument = z.object({
   teamSetup: TeamSetup.nullable().default(null),
   /** The map's own bots (MapBotSet), or none (random bots). Absent from older maps: they load unchanged. */
   bots: MapBotSet.optional(),
+  /** Match defaults (v72, MatchDefaults): what Custom match starts from on this map. Absent: from its modes and bots. */
+  matchDefaults: MatchDefaults.optional(),
   /**
    * Which looks the map's random bots wear, and so their names (content/botNames.ts): character groups and/or
    * name themes, e.g. ["soldiers"] for a D-Day map. Absent or empty: every look. The host can change it (Match

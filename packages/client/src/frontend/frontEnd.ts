@@ -97,6 +97,7 @@ import {
   emptyVouched,
   type LobbyListing,
   type MapDocument,
+  type MatchDefaults,
   type MatchRules,
   mapInspiration,
   REGIONS,
@@ -357,6 +358,8 @@ export interface ArcadeMap {
   blurb: string;
   modes: GameMode[];
   bots: number;
+  /** Its match defaults (v72, MapMaker's Map settings → Match defaults) from the index, before the map has loaded. */
+  defaults?: MatchDefaults;
   /** Shown under its own heading after the built-in maps (e.g. "Your"). */
   group?: string;
   /** A Community Pick's content hash (its Report button). */
@@ -655,7 +658,7 @@ export class FrontEnd {
     // Its map retired or now a training map: the default map, and a line saying so as the menu shows.
     if (!saved) this.notice = unlistedMapNotice((raw as { map?: unknown } | null)?.map, first.metadata.name);
     // Score and time follow the match's size until the player sets them (scoreAuto, timeAuto).
-    this.setup = saved ?? mapDefaultSetup(first.key, first.modes, first.bots, 'normal');
+    this.setup = saved ?? mapDefaultSetup(first.key, first.modes, first.bots, 'normal', undefined, first.map?.matchDefaults ?? first.defaults, deviceMaxPlayers());
     // The bots' skill of a setup nobody has saved yet (a new player's), or saved while it still followed: easy for the
     // first matches, then normal (followSkill), until the player picks a skill.
     this.skillFollows = raw === null || storage(SKILL_FOLLOWS_KEY) === '1';
@@ -1767,9 +1770,12 @@ export class FrontEnd {
     // Another map: every setting back to that map's own (owner, 2026-12-14), the mode kept where it plays it; the same
     // map picked again keeps what was set.
     if (key !== this.setup.map) {
-      this.setup = mapDefaultSetup(key, m.modes, m.bots, 'normal', this.setup.mode);
-      this.evenTeams = true;
-      if (!this.pause) this.followSkill();
+      // A map with match defaults (MapMaker's Match defaults, v72) starts from them: its mode, teams, names, colours,
+      // bots, score and time; its skill stays unless the player's first matches set it (followSkill).
+      const defaults = m.map?.matchDefaults ?? m.defaults;
+      this.setup = mapDefaultSetup(key, m.modes, m.bots, 'normal', this.setup.mode, defaults, this.device().max);
+      this.evenTeams = !this.setup.teams || this.setup.teams.every((n) => n === this.setup.teams![0]);
+      if (!this.pause && !defaults?.skill) this.followSkill();
     }
     this.stopped = null;
   }

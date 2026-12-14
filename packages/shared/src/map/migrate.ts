@@ -229,6 +229,13 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // bay list. v69 data is valid as is (absent: every hanging bay carried); the bump is so an older build refuses a
   // map with a bay left hanging rather than stand posts under it.
   [69, (doc) => ({ ...doc })],
+  // v70 -> v71: the MapMaker session's tiles step 4 (a Block's `paint`). Here as an identity step only so a branch on
+  // v72 runs before it lands; its own step (also identity) replaces this one at the merge.
+  [70, (doc) => ({ ...doc })],
+  // v71 -> v72: a map's match defaults (map/matchDefaults.ts; QUEUE "Custom match teams" part 3): the optional
+  // `matchDefaults` Custom match starts from. v71 data is valid as is (absent: from the map's modes and bots); the bump is
+  // so an older build refuses a map rather than drop its defaults when it saves it.
+  [71, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

@@ -33,6 +33,7 @@ export * from './map/retired.ts';
 export * from './map/migrate.ts';
 export * from './map/validate.ts';
 export * from './map/botHints.ts';
+export * from './map/matchDefaults.ts';
 export * from './map/validateBreakthrough.ts';
 export * from './map/validateCtf.ts';
 export * from './map/sectors.ts';

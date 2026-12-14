@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, mapPlayerCaps, type MapDocument, type MatchSetup } from '@tiletrigger/shared';
+import { DEFAULT_RULES, applyMatchDefaults, defaultMode, mapPlayerCaps, type MapDocument, type MatchDefaults, type MatchSetup } from '@tiletrigger/shared';
 
 /**
  * Quick Play (main menu): one or two clicks into a match against bots, set up for you. Team Deathmatch, Deathmatch
@@ -66,10 +66,14 @@ export function quickSetup(mode: QuickMode, map: MapDocument, key: string, devic
  * defaults when selecting different maps"): the map's bots, the mode's own score and time following the size, and
  * nothing else set (teams, team names and colours, bot set, weapon set, weather, every rule: the map's own). Only the
  * mode carries over, where the map plays it (else the map's first), and the bots' skill is the given default.
+ *
+ * A map with match defaults (v72, MapMaker's Map settings → Match defaults; shared map/matchDefaults.ts) starts from
+ * them instead: its mode where it plays it (over the one carried), its bots or players per team, team names, colours
+ * and identities, skill, score and time. The player can still change every one. `cap`: the most players this device runs.
  */
-export function mapDefaultSetup(key: string, modes: readonly MatchSetup['mode'][], bots: number, skill: MatchSetup['skill'], mode?: MatchSetup['mode']): MatchSetup {
-  const m = mode && modes.includes(mode) ? mode : modes[0]!;
-  return { map: key, mode: m, bots, skill, scoreLimit: DEFAULT_RULES[m].scoreLimit, minutes: 10, scoreAuto: true, timeAuto: true };
+export function mapDefaultSetup(key: string, modes: readonly MatchSetup['mode'][], bots: number, skill: MatchSetup['skill'], mode?: MatchSetup['mode'], defaults?: MatchDefaults, cap?: number): MatchSetup {
+  const m = defaultMode(modes, defaults, mode);
+  return applyMatchDefaults({ map: key, mode: m, bots, skill, scoreLimit: DEFAULT_RULES[m].scoreLimit, minutes: 10, scoreAuto: true, timeAuto: true }, defaults, cap);
 }
 
 /**
