@@ -111,7 +111,8 @@ function stillViews(map) {
   return process.env.PERF_STILL_EXTRA_ONLY === '1' ? views.slice(views.length - JSON.parse(process.env.PERF_STILL_EXTRA ?? '[]').length) : views;
 }
 
-const preview = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort'], { stdio: 'ignore', detached: true });
+// PERF_DIST=<folder>: the build to serve (default packages/client/dist), e.g. a copy of the build before a change.
+const preview = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', ...(process.env.PERF_DIST ? ['--outDir', process.env.PERF_DIST] : [])], { stdio: 'ignore', detached: true });
 const stop = () => {
   try {
     process.kill(-preview.pid, 'SIGTERM');
