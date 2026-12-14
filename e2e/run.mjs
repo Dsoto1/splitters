@@ -25893,6 +25893,12 @@ async function chatFlow(browser) {
   const bob = await join('Bob');
   const both = await Promise.all([alice, bob].map((pg) => pg.waitForFunction(() => window.__cs.roster().filter((p) => !p.bot).length === 2, null, { polling: 200, timeout: T(60000) }).then(() => true, () => false)));
   check(both.every(Boolean), 'chat: Alice and Bob are both in the match');
+  // Both pages through the shader warm-up first (GameView.prewarm). A CPU-rendered page shows the match before it is
+  // done and finishes it in the background: 60-90 s here on one core, its main thread held 5-17 s at a time (and the
+  // other page's starved meanwhile). On CI a page went past 20 s without a word, the server closed it as silent
+  // (server.ts SILENT_MS), and it rejoined with a new, empty chat log: "a quick message reaches Bob's chat log ()",
+  // the wheel's line never taken, `chatBox` gone under the check (docs/FLAKES.md, "chat").
+  await Promise.all([alice, bob].map((pg) => pg.waitForFunction(() => !!window.__cs?.view?.prewarmed, null, { timeout: T(180000), polling: 1000 }).catch(() => {})));
 
   // Text chat: Enter opens the box with the keyboard in it; the game doesn't take the keys typed.
   await bob.keyboard.press('Enter');
