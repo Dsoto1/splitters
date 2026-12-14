@@ -15167,7 +15167,7 @@ async function arsenalFlow(browser) {
   check(/performance report/.test(report) && /^Frames +\d+ over/m.test(report) && /^GPU /m.test(report) && /^context +WebGL context not lost$/m.test(report), `the pause menu copies a performance report, with its context line (${report.split('\n')[0]}; ${report.split('\n').find((l) => l.startsWith('context'))})`);
   await page.keyboard.press('F3');
   // Fire a spread of the new weapons (scripted input: headless browsers have no pointer lock).
-  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle', 'core.stormvolt']) {
+  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle', 'core.stormvolt', 'core.lumen']) {
     await page.evaluate((w) => {
       window.__give(w);
       window.__cs.input.pitch = -0.25;
@@ -18332,7 +18332,7 @@ const FLASHING_PARTS = {
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast', 'stormvolt'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast', 'stormvolt', 'lumen'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -19484,6 +19484,23 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
       after: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
       before: () => page.evaluate(() => (window.__landsBefore = window.__cs.view.landsDrawn)),
       seen: () => page.evaluate(() => window.__cs.view.landsDrawn - window.__landsBefore),
+      sees: (_on, n) => n >= 3,
+    },
+    {
+      // The Hyper Lumen Rifle X (new kinds, group 1, 2026-12-14): a charge weapon's lingering traces, wider and longer
+      // the fuller the charge, with a pale core at a full one (Reduce flashing: no core, 60 % brightness). Held through
+      // the settle and let go three times: a full charge, then two partial ones while the first trace still shows.
+      name: 'lumen',
+      label: "the Hyper Lumen's charged traces at two bots 6 m off in the dark (a full charge, then two partial ones, the traces overlapping)",
+      weapon: 'core.lumen',
+      me: [0, 0, 8],
+      look: aim([0, 0, 8], [-1.5, 1.1, 14]),
+      bots: [[-1.5, 0, 14], [1.5, 0, 14]],
+      fire: true,
+      at: Object.fromEntries(Array.from({ length: 60 }, (_, f) => [f, () => page.evaluate((b) => (window.__autoInput = { buttons: b }), [20, 40, 58].includes(f) ? 0 : 2)])),
+      after: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
+      before: () => page.evaluate(() => (window.__tracesBefore = window.__cs.view.chargedTraces)),
+      seen: () => page.evaluate(() => window.__cs.view.chargedTraces - window.__tracesBefore),
       sees: (_on, n) => n >= 3,
     },
     {

@@ -3474,7 +3474,7 @@ export class GameSession {
                 if (victim !== null) window.setTimeout(() => this.view.landRound({ eye, to, victim, zone, strength }), Math.max(0, (dist / (ev.v ?? BULLET_SPEED)) * 1000 - 40));
                 return;
               }
-              this.eventFx.add(() => this.view.shotVisual({ eye, muzzle: muzzleNow(), to, color, victim, zone, strength, def, slot: ev.s, ...(ev.v ? { speed: ev.v } : {}), ...(ev.off ? { off: true } : {}) }), [eye, to], true);
+              this.eventFx.add(() => this.view.shotVisual({ eye, muzzle: muzzleNow(), to, color, victim, zone, strength, def, slot: ev.s, ...(ev.v ? { speed: ev.v } : {}), ...(ev.off ? { off: true } : {}), ...(ev.c !== undefined ? { charge: ev.c } : {}) }), [eye, to], true);
             });
             // Rounds that went through a surface or glanced off it leave their mark there too. Yours: the match's word
             // settles the rounds already drawn (ownRounds.ts), and only surfaces none of them reached are drawn.
@@ -4588,6 +4588,7 @@ export class GameSession {
       const label = HOLD_LABEL[h.kind];
       this.hud.setHold(label, Math.min(1, done / h.total));
     } else this.hud.setHold(null, 0);
+    this.hud.setCharge(local.chargeNow);
     const calm = reduceFlashing();
     const w = this.lowHealth.update(now, local.health / PLAYER.maxHealth, local.alive && !this.spectator, calm);
     this.hud.setLowHealth(w.edge, w.pulse);
@@ -5265,7 +5266,7 @@ export class GameSession {
           const strength = Math.min(2.5, Math.max(0.6, ((shot.alt ? shot.def.alt?.damage : undefined) ?? shot.def.damage) / 25));
           // Your rounds leave at their real speed; only tracer rounds draw a streak (the rest still land).
           const rounds = shot.seq !== undefined ? this.ownRounds.fired(shot.seq, shot.alt ? SHOT_TRIGGER.alt : shot.off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary, shot.ends, now) : [];
-          shot.ends.forEach((end, i) => this.view.shotVisual({ eye: local.eye, muzzle, to: end, color: shot.def.view.tracer, victim: null, zone: 0, strength, def: shot.def, local: true, slot: this.slot, ...(rounds[i] ? { round: rounds[i] } : {}), ...(shot.off ? { off: true } : {}), ...(shot.speed ? { speed: shot.speed, time: shot.times?.[i] ?? 0, tracer: shot.tracer !== false } : {}) }));
+          shot.ends.forEach((end, i) => this.view.shotVisual({ eye: local.eye, muzzle, to: end, color: shot.def.view.tracer, victim: null, zone: 0, strength, def: shot.def, local: true, slot: this.slot, ...(rounds[i] ? { round: rounds[i] } : {}), ...(shot.off ? { off: true } : {}), ...(shot.charge !== undefined ? { charge: shot.charge } : {}), ...(shot.speed ? { speed: shot.speed, time: shot.times?.[i] ?? 0, tracer: shot.tracer !== false } : {}) }));
           // Mechanical recoil is in the prediction (the camera shows it, below); this is the visual kick on top.
           // Only big single kicks (revolver, rifles that slam, shotguns) shake the camera, and briefly: automatics would blur your target.
           // A second trigger shakes only by its own kick (the Battle Axe's blunderbuss); a swing never does.

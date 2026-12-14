@@ -500,6 +500,12 @@ export class LocalPlayer {
     return eyePoint(this.state.pos, this.lastYaw, this.state.stance ?? 0, this.state.lean, this.scale);
   }
 
+  /** A charge weapon in hand (the Hyper Lumen): how full its charge is (0..1); null for any other gun. */
+  get chargeNow(): number | null {
+    const c = this.weapon?.charge;
+    return c && this.alive ? this.windup / c.maxTicks : null;
+  }
+
   get weapon(): WeaponDefinition | undefined {
     // As the host fits it: an extended magazine's rounds and reload (sim/attachments.ts fittedWeapon).
     const def = weaponByCode(this.held);

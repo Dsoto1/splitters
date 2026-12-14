@@ -397,12 +397,12 @@ describe('extended arsenal', () => {
     expect(tapDamage).toBeGreaterThan(15);
     expect(tapDamage).toBeLessThan(35);
 
-    const body = shoot(40, false);
+    const body = shoot(70, false);
     expect(body.shot?.c).toBe(1);
     expect(body.t.alive).toBe(true);
     expect(PLAYER.maxHealth - body.t.health).toBeGreaterThan(tapDamage * 3);
 
-    const head = shoot(40, true);
+    const head = shoot(70, true);
     expect(head.shot?.z?.[0]).toBe(1);
     expect(head.t.alive).toBe(false);
     // Through full armour too.
@@ -410,7 +410,7 @@ describe('extended arsenal', () => {
     const tgt = armoured.others[0]!;
     tgt.armor = 100;
     const hd = lookAngles(eye(armoured.a.move.pos), { x: tgt.move.pos.x, y: tgt.move.pos.y + 1.68, z: tgt.move.pos.z });
-    armoured.d.run(40, () => armoured.d.input(armoured.a, { yaw: hd.yaw, pitch: hd.pitch, buttons: BUTTON_ZOOM | BUTTON_FIRE }));
+    armoured.d.run(70, () => armoured.d.input(armoured.a, { yaw: hd.yaw, pitch: hd.pitch, buttons: BUTTON_ZOOM | BUTTON_FIRE }));
     armoured.d.run(2, () => armoured.d.input(armoured.a, { yaw: hd.yaw, pitch: hd.pitch, buttons: BUTTON_ZOOM }));
     expect(tgt.alive).toBe(false);
   });
