@@ -88,7 +88,7 @@ Everything else keeps its place below these.
 - **Owner, 2026-12-13 (lane B):** the favicon is the owner's to ship. **Split screen 3 and 4 players parked** until two players is finished and optimised (and the rest of the game); the core-feel pass is to be finished. Weapon attachments (camos, stocks, charms, scope) wait until every weapon is in the game, looking and sounding good.
 - **Owner, 2026-12-13, performance (lane B):** an outside audit (`docs/perf/` gets the verified version) is the starting point, not a spec: baseline real two-player split screen first, verify each finding, then easy low-risk wins in small checked steps with before/after numbers; 60+ fps with adaptive graphics on a broad range of hardware, quality and gameplay kept, existing systems reused, no rewrites without measurements. A new lane B session, "Tile Trigger performance pass (split screen 2p)", does it on its own machine (`wip/perf-split-1`); it folds into Performance round 5.
 - Performance (the performance session): `wip/perf-split-1` landed 2026-12-14. `wip/perf-viewcull` parked: the view grid saves only 10-15 % of mesh evaluation and freezing the never-moved meshes measured within noise; lands only if a real machine's recording shows that work matters.
-- `wip/core-feel-bots` (the core-feel session): checking (run 49348214264). The gun tuning landed (fae69ef59); speed follows.
+- `wip/core-feel-bots` (the core-feel session): green, on Ready to land. The gun tuning landed (fae69ef59); speed follows.
 - St. Jasper's flag pole (owner, 2026-12-14, under Maps): lane B places the in-house pole at the centre, off the road, in MapMaker.
 - Landed 2026-12-13/14: `wip/mode-fixes-4-ctf`, `-5-swap`, `-6-ctf`, `wip/split-screen-2n`, `-2o`, `wip/split-screen-shadows`, `wip/new-guns-2`, `wip/unlocks-up-front`, `wip/story-reset`, `wip/tortoise-variant`, `wip/aim-slowdown-strength`, `wip/frost-harpoon`, `wip/pipeline-20261213`, `wip/terrain-6` (terrain T1 to T6, lane A's train), `check/bot-choices`, `wip/core-feel-guns`, `wip/core-feel-move`, `wip/perf-split-1`. The owner's decisions behind them are under Done.
 - M · B · **Core-feel pass, the builds** (owner, 2026-12-11: "All recs good with me" on docs/core-feel/2026-12-11-review.md's 12 decisions): `wip/core-feel-guns` (no dropped clicks, spread recovery, a crosshair that shows spread, armour-break and kill feedback, the gun report repaired), `wip/core-feel-move` (slides, ladders, jump forgiveness, the roll, 8 s of sprint, a small slide-jump bonus), `wip/core-feel-bots` (sprint between fights, targets held through a blink, no spraying past range; after `wip/bot-notice`), then speed and the gun tuning. HANDOFF has the claims.
@@ -98,6 +98,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/perf-split-2` · f22b78f6c0 · 49344775460
+- `wip/core-feel-bots` · 2cb887f52 · 49348214264
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Retire Jade Sanctum** (owner, 2026-12-12, the map rework's answer 10): a second GoldenEye Temple homage beside Step Temple. Off the map list (`retired.ts`), with the tests, the coverage map and the baselines that name it; a small landing of its own.
