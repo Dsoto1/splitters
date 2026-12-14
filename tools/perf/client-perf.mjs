@@ -40,7 +40,8 @@
 // per-system split, and per camera: draw calls, active meshes, the seat's own first-person meshes in view, triangles,
 // the time from the camera's start to its end, its post-processes; the shared part before the cameras; garbage
 // collection (a CDP trace: scavenges and full collections, ms a second); and with PERF_ALLOC=1 the allocations by our
-// own functions (MB a second). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods.
+// own functions (MB a second; PERF_ALLOC_RAW=<prefix> keeps the profile; PERF_SOURCEMAPS=<a build made with
+// `vite build --sourcemap`> names minified frames by source file and line). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods.
 // PERF_CENSUS=1: per camera, the active-mesh walk's candidates, still and moving, and what a grid of the still ones
 // would leave it (plan A of docs/perf/2026-12-13-split-baseline.md). PERF_STILLS=<s>: the switched-on meshes not frozen that
 // didn't move in that many seconds, by name (what could be frozen). PERF_JSON=<file> appends each run's numbers as a JSON line. Software rendering: frame times are diagnostic; counts
@@ -53,7 +54,8 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
-import { alloc, gc } from './cdpSteps.mjs';
+import { alloc, gc, useSourceMaps } from './cdpSteps.mjs';
+useSourceMaps(process.env.PERF_SOURCEMAPS);
 
 const maps = process.argv.slice(2).length ? process.argv.slice(2) : ['norman_shores', 'apex_ring'];
 const PORT = process.env.PERF_PORT ?? '4295';
@@ -656,7 +658,7 @@ async function measureSeats(id, ctx, page, errors) {
   stats.settledS = settledS;
   stats.pending = await page.evaluate(() => [window.__cs.local, ...(window.__couch?.seats ?? []).map((o) => o.seat.local)].map((l) => l?.pendingCount ?? 0)).catch(() => null);
   stats.dom = { layouts: perFrame('LayoutCount'), styles: perFrame('RecalcStyleCount'), layoutMs: perFrame('LayoutDuration') * 1000, styleMs: perFrame('RecalcStyleDuration') * 1000, nodes: m1.Nodes };
-  const allocs = process.env.PERF_ALLOC === '1' ? await alloc(cdp, SECONDS) : null;
+  const allocs = process.env.PERF_ALLOC === '1' ? await alloc(cdp, SECONDS, process.env.PERF_ALLOC_RAW) : null;
   await cdp.detach().catch(() => {});
   const r1 = (x) => (x === undefined || x === null ? '-' : (Math.round(x * 10) / 10).toString());
   const st = stats.stats ?? {};
