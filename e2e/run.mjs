@@ -21774,6 +21774,13 @@ async function splitscreen4Flow(browser) {
     // The couch screen's card in the match: their name, and their controls (look speed 1.2 from the card's panel).
     const card = await page.evaluate(() => ({ look: window.__couch.seats[0].seat.input.mouse.padLook, name: window.__couch.seats[0].seat.hud.name(window.__couch.seats[0].slot) }));
     check(up && Math.abs(card.look - 1.2) < 1e-6 && /^Guest \d/.test(card.name), `the couch card comes into the match: Player 2 plays as their guest name with the look speed set on their card (${JSON.stringify(card)})`);
+    // Two seats, two chat boxes: no two form fields share an id (Player 1's keep theirs; the browser warns on duplicates).
+    const ids = await page.evaluate(() => {
+      const seen = {};
+      for (const el of document.querySelectorAll('input[id], select[id], textarea[id], button[id]')) seen[el.id] = (seen[el.id] ?? 0) + 1;
+      return { dup: Object.keys(seen).filter((id) => seen[id] > 1), chat: !!document.querySelector('#chat-input') && document.querySelectorAll('.chat-input').length };
+    });
+    check(up && ids.dup.length === 0 && ids.chat === 2, `with two seats, each chat box has its own fields and no form field id is used twice (${JSON.stringify(ids)})`);
     // (The second player can be shot, and a dead player's d-pad isn't read: nobody fires while they ping and order.)
     await holdBots(page);
     const panels = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h, i) => {

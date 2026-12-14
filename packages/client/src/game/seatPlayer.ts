@@ -247,7 +247,7 @@ export class SeatPlayer {
     this.chatWheel = new WeaponWheel(this.seat.hud.box, 'chat-wheel');
     this.pingWheel = new WeaponWheel(this.seat.hud.box, 'ping-wheel');
     this.squadHud = new SquadHud(this.seat.hud.box, (look) => host.portraitOf(look));
-    this.chatBox = new ChatBox(this.seat.hud.box);
+    this.chatBox = new ChatBox(this.seat.hud.box, index);
     this.bigMap = this.seat.hud.part('bigmap') as HTMLCanvasElement | null;
     if (this.bigMap) this.bigMap.hidden = true;
     input.onAction.set('bigMap', () => {

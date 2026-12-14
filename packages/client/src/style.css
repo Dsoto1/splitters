@@ -2226,10 +2226,10 @@ html.touch #weapon-wheel .ww-slice-tag kbd { display: none; }
 #chat.open .chat-line { background: none; padding: 1px 3px; transition: none; }
 #chat-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; background: rgba(12, 16, 26, 0.92); border-left: 3px solid var(--success); border-radius: 4px; }
 #chat-bar[hidden] { display: none; }
-#chat-channel { min-height: 0; padding: 4px 10px; font: 700 12px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
-#chat-channel.team { border-color: var(--success); color: #8fe3a7; }
-#chat-input { flex: 1; min-width: 0; padding: 6px 8px; font: 500 15px var(--font-display); color: var(--text); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 3px; }
-#chat-send { min-height: 0; padding: 4px 12px; font: 700 12px var(--font-display); text-transform: uppercase; }
+#chat-bar .chat-channel { min-height: 0; padding: 4px 10px; font: 700 12px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+#chat-bar .chat-channel.team { border-color: var(--success); color: #8fe3a7; }
+#chat-bar .chat-input { flex: 1; min-width: 0; padding: 6px 8px; font: 500 15px var(--font-display); color: var(--text); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 3px; }
+#chat-bar .chat-send { min-height: 0; padding: 4px 12px; font: 700 12px var(--font-display); text-transform: uppercase; }
 #chat-hint { flex-basis: 100%; color: var(--muted); font-size: 11px; }
 @media (max-height: 480px) { #chat { bottom: 100px; font-size: 13px; } #chat-log { max-height: 30vh; } }
 /* Touch: the move pad has the bottom left, and the on-screen keyboard comes up from below: the chat sits under the scorebar. */
