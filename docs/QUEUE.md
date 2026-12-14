@@ -99,6 +99,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 - `wip/closeup-hero` · 165f56392 · run 49183313397 (the weapons cache's 2048 rebake; pickups unchanged)
+- `wip/bot-senses` · 26928b06b · run 49207383313 (bot hearing and sight; lowers CTF flag takes 2/10 vs 5/10, changes the KotH stand block: tell lane B)
 (`branch · green sha · run`; the next train takes them all in this order)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
