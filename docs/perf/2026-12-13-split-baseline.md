@@ -112,11 +112,14 @@ Frame time here (software; for comparing runs only), High: one seat median 1,094
   - **A slow machine's start**: the match worker runs seconds behind for the first minutes of a big map in software,
     both seats pile up inputs, then it settles to ~15. An artefact of this machine; the benchmark now waits for it
     (`PERF_SETTLE`), up to 10 minutes.
-  - **Seat 2 stuck at 120, cause not known yet.** In runs whose start took 10+ minutes (about a frame a second), seat 2
-    stayed at 120 pending while seat 1 was at 0, and in two of them the page then closed. A first guess, the match
-    handing an idle seat to a bot after 90 s, is wrong: offline, only remote players are watched for idleness
-    (matchHost `watchAway`), as the split-screen session pointed out. A probe of seat 2's state over 15 minutes is next;
-    the runs it touched are left out of the tables. (The benchmark also resets its seats' idle time, which is harmless.)
+  - **Seat 2 "stuck" at 120: the same backlog, draining later.** In runs whose start took 10+ minutes, seat 2 read 120
+    pending while seat 1 read 0. A first guess (the match handing an idle seat to a bot) was wrong: offline, only
+    remote players are watched for idleness (matchHost `watchAway`), as the split-screen session pointed out. A probe
+    over 15 minutes (a reading every 30 s: each seat's alive flag and pending inputs, its roster entry, the match's
+    away/kind/alive/lastSeq) showed both seats at 120 for the first ~3 minutes, seat 1 draining first (one reading
+    of 0 against 120), then both at 15 with message handling at ~9 ms. Never away, never a bot, never dead. The one
+    difference: in the intermission seat 1 sends no inputs (0 pending) while seat 2 keeps sending (15), at ~2 ms a
+    frame: noted for the split-screen session. The runs this touched are left out of the tables.
 - The first start checks used Playwright's in-page polling, which St. Jasper's slow frames starved: the tool now asks
   from outside every 2 s.
 
@@ -165,10 +168,10 @@ it changes behaviour.
    seconds of a split match don't run late while it climbs. Measured at its most here: 774 → 650 draws, mesh
    evaluation 10.9 → 4.6 ms; at a quarter, less. What a quarter cuts is only what the governor already cuts (far
    characters a rung slower, fewer far shadows and minor effects), never near combat feedback.
-3. **Held for now: props' fade and far chunks at 75 % with two views** (also section 8). A visual change: needs
-   pictures at every level of detail first, so not a quick win.
+3. **Props' levels and the plants' range at 75 % with two views** (also section 8). A visual change: built on
+   `wip/perf-split-2` behind a switch that stays off, with pictures from both views for the lead and the owner
+   (lead, 2026-12-14).
 
 Not proposed: caching `worldPlanes` (P0-B, microseconds), the per-frame allocation suspects (P1-A, not hot), a shared
 walk for the views (`viewcull`, the biggest per-view cost but an architectural change), Medium's shadow box for two
-far seats (the split-screen session's `atmosphere.ts`, in flight). For the split-screen session: seat 2's 120 stuck
-inputs (above), probed next.
+far seats (the split-screen session's `atmosphere.ts`, in flight).
