@@ -174,6 +174,30 @@ async function run(browser, calm) {
       } else if (s === 'hemi') {
         for (const l of sc.lights) if (l.getClassName?.() === 'HemisphericLight') l.setEnabled(false);
         done[s] = true;
+      } else if (s === 'corner') {
+        // The split-screen tile corner (clusteredLights.ts lampsPerView): sent as 0, the canvas's own scale.
+        const c = sc.lights.find((l) => l.getClassName?.() === 'ClusteredLightContainer');
+        const inner = c.transferToEffect;
+        c.transferToEffect = function (effect, index) {
+          inner.call(this, effect, index);
+          const e = this.getEngine();
+          this._uniformBuffer.updateFloat4('vLightData', this._horizontalTiles / e.getRenderWidth(), this._verticalTiles / e.getRenderHeight(), this._verticalTiles, 0, index);
+          return this;
+        };
+        done[s] = true;
+      } else if (s === 'probe') {
+        // Not a switch: records the viewport each lamp bind sees (printed after the stills).
+        const c = sc.lights.find((l) => l.getClassName?.() === 'ClusteredLightContainer');
+        const inner = c.transferToEffect;
+        window.__lampBinds = {};
+        c.transferToEffect = function (effect, index) {
+          const vp = this.getEngine()._viewportCached;
+          const rt = this.getEngine()._currentRenderTarget;
+          const k = `${vp.x},${vp.y},${vp.z},${vp.w} rt=${rt ? rt.width + 'x' + rt.height : 'canvas'} r=${this.getEngine().getRenderWidth()}x${this.getEngine().getRenderHeight()}`;
+          window.__lampBinds[k] = (window.__lampBinds[k] ?? 0) + 1;
+          return inner.call(this, effect, index);
+        };
+        done[s] = true;
       } else if (s === 'exposure') {
         sc.imageProcessingConfiguration.exposure = 1;
         done[s] = true;
@@ -216,6 +240,7 @@ async function run(browser, calm) {
     writeFileSync(file, buf);
     console.log(`  pitch ${pitch.toFixed(2)}: ${profile(buf).join(' ')}  ${file}`);
   }
+  if (OFF.includes('probe')) console.log(`  lamp binds: ${JSON.stringify(await page.evaluate(() => window.__lampBinds))}`);
   await ctx.close();
 }
 
