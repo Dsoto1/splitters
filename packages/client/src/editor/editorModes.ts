@@ -1,6 +1,6 @@
 /**
- * MapMaker's mode tabs (MapMaker overhaul Phase 2 item 1): the top bar's Build, Props, Gameplay, Logic, Environment
- * and Paths (Test left the bar in MapMaker 2a: ▶ Play test and ▶ Here are on the top bar, Bot test in View, Measure
+ * MapMaker's mode tabs (MapMaker overhaul Phase 2 item 1): the top bar's Build, Props, Gameplay, Logic and Ground
+ * (terrain T6: Environment and Paths as one place for the ground; Test left the bar in MapMaker 2a: ▶ Play test and ▶ Here are on the top bar, Bot test in View, Measure
  * and Notes on the tool bar). Each mode has its own row of palette tabs (its panes, below) and its own part of the inspector with
  * nothing selected (modeInspector.ts). Every palette pane belongs to exactly one mode, so every tool stays reachable.
  * `ws` is the mode's id in the page (`data-ws`); Gameplay keeps the id `entities` it had as the Entities tab.
@@ -20,8 +20,9 @@ export const EDITOR_MODES: readonly EditorMode[] = [
   { ws: 'props', label: 'Props', panes: ['props', 'lights'], title: 'Props: furniture, clutter and dressing by theme; lights and liquids' },
   { ws: 'entities', label: 'Gameplay', panes: ['entities', 'npcs', 'vehicles', 'scenario'], title: 'Gameplay: spawns, objectives and pickups, NPCs, vehicles, doors, logic objects and traps' },
   { ws: 'logic', label: 'Logic', panes: [], title: 'Scenario logic: objectives, variables, timers, rules (L)' },
-  { ws: 'environment', label: 'Environment', panes: ['paint', 'plants', 'terrain', 'sky'], title: 'Environment: paint, plants and terrain; sky, backdrop and border' },
-  { ws: 'paths', label: 'Paths', panes: ['paths'], title: 'Paths: roads, streets and trails, the track for NPC traffic, AI routes and drop routes' },
+  // Ground (terrain T6, docs/MAPMAKER_TERRAIN.md): the terrain, plants, roads and rivers, the sky. Its id in the page
+  // stays `environment`. Structure Paint sits here until Dress takes it; AI and drop routes until Gameplay does.
+  { ws: 'environment', label: 'Ground', panes: ['terrain', 'plants', 'paths', 'sky', 'paint'], title: 'Ground: terrain, plants, roads and rivers; sky, backdrop and border; paint' },
 ];
 
 /** The mode a palette pane belongs to. */
