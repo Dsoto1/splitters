@@ -46,6 +46,7 @@ const PARITY: [string, unknown, GameMode, Partial<MatchSetup>, (keyof MatchRules
   ['damagescale', '1.5', 'core.deathmatch', { damageScale: 1.5 }, ['damageScale']],
   ['healthscale', '2', 'core.tdm', { healthScale: 2 }, ['healthScale']],
   ['emotes', false, 'core.deathmatch', { emotes: false }, ['emotes']],
+  ['aimassist', 'controllers', 'core.deathmatch', { aimAssist: 'controllers' }, ['aimAssist']],
   ['weapons', 'spears', 'core.deathmatch', { spears: true }, ['weapons']],
   ['classes', '2', 'core.tdm', { classes: true, classLimit: 2 }, ['classes', 'classLimit']],
   ['vehicles', 'tough', 'core.deathmatch', { vehicleDamage: 'tough' }, ['vehicleDamage']],

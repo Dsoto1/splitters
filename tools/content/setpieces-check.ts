@@ -37,7 +37,7 @@ function unknownFields(raw: unknown, parsed: unknown, path: string, out: string[
 const packs = new Map<string, SetPieceRolePack>();
 for (const p of input.packs) {
   const r = SetPieceRoleValues.safeParse(p.roles);
-  if (!r.success) problems.push(...r.error.issues.map((i) => `content/setpieces/roles.json: ${p.id}: roles.${i.path.join('.')}: ${i.message}`));
+  if (!r.success) problems.push(...r.error.issues.map((i) => `content/styles/${p.id}.json: roles.${i.path.join('.')}: ${i.message}`));
   else packs.set(p.id, { ...p, roles: r.data });
 }
 

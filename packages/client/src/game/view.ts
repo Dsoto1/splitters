@@ -7254,9 +7254,11 @@ export class GameView {
 
   /**
    * A grapple's rope from a gun's muzzle to the hook, kept on the muzzle as it moves (you're pulled in along it).
-   * `from` gives the muzzle each frame (null while no gun is drawn: then `fallback`, where the shot left).
+   * `from` gives the muzzle each frame (null while no gun is drawn: then `fallback`, where the shot left). `to` is the
+   * hook, or (a harpoon's line, the Harpoon Bolter's reel) where the one reeled in is each frame, kept where it last
+   * was while that gives null. Returns a function that takes the rope away early (the reel ended).
    */
-  addRope(from: () => Vec3 | null, fallback: Vec3, to: Vec3, color: string, width: number, ttlMs: number, hook?: string): void {
+  addRope(from: () => Vec3 | null, fallback: Vec3, to: Vec3 | (() => Vec3 | null), color: string, width: number, ttlMs: number, hook?: string): () => void {
     const mesh = CreateCylinder('rope', { diameter: width, height: 1, tessellation: 6 }, this.scene);
     const mat = new StandardMaterial('ropeMat', this.scene);
     mat.emissiveColor = Color3.FromHexString(color);
@@ -7265,10 +7267,14 @@ export class GameView {
     mesh.material = mat;
     mesh.isPickable = false;
     mesh.rotationQuaternion = Quaternion.Identity();
-    const b = new Vector3(to.x, to.y, to.z);
+    const end = typeof to === 'function' ? to : null;
+    const first = end ? (end() ?? fallback) : (to as Vec3);
+    const b = new Vector3(first.x, first.y, first.z);
     let last = fallback;
     const place = () => {
       last = from() ?? last;
+      const e = end?.();
+      if (e) b.set(e.x, e.y, e.z);
       const a = new Vector3(last.x, last.y, last.z);
       const d = b.subtract(a);
       const len = Math.max(0.01, d.length());
@@ -7296,14 +7302,19 @@ export class GameView {
     // On the muzzle as drawn this frame (followMuzzles).
     const follow = () => (mesh.isDisposed() ? this.onMuzzle.delete(follow) : place());
     this.onMuzzle.add(follow);
-    this.effects.push({
+    const fx: Fx = {
       mesh,
       born: performance.now(),
       ttl: ttlMs,
       update: (f) => {
         mesh.scaling.x = mesh.scaling.z = 1 - f * 0.6;
       },
-    });
+    };
+    this.effects.push(fx);
+    // (Ended early: gone with the next frame's effects, as if its time were up.)
+    return () => {
+      fx.born = -Infinity;
+    };
   }
 
   /**
