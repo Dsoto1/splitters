@@ -278,6 +278,36 @@ spot, turn, name and flags; a map's own set pieces' props too. Their files are g
 (the kit aliases keep a map as made there): its next Export names the species. A prop counts as retired when the swap
 table lists it and the catalogue no longer has it, so the Kenney Nature Kit can leave the same way later.
 
+**The Meshy trees and an in-house banana plant** (owner, 2026-12-13: "retire the trees, make in house banana plant";
+`wip/retire-meshy-trees`): the Meshy community Broad Oak, Slender Birch, Fir Tree and Banana Plant leave the palette
+and play as our species: `mn_oak` → Oak ×0.8, `mn_birch` → Silver Birch ×0.9, `mn_fir` → Spruce ×0.98 (their summer
+looks; heights 6.98, 9.74 and 8.71 m for the Meshy 6.93, 9.90 and 8.67), `mn_banana` → the new **Banana Plant**
+(`env.palm.banana`, ×1: 3.17 × 3.06 × 2.85 m for the Meshy 2.50 × 3.16 × 2.57; two placements in three are the
+fruiting look, one the ragged). They are in the swap table (so the Environment pane's swap moves them too) and in
+`NATURE_PLAYED_AS` (`map/natureAliases.ts`): as played (`mapAsPlayed`, the server's world included) each placement is
+its species, keeping id, spot, turn, name and flags; MapMaker keeps the map as made and the prop inspector's Replace
+all offers the species first. No map file changed (Backwoods 105 placements, Capitol Mall 88, Verdant Ziggurat 2); the
+Meshy files stay in the build while maps name them. Collision: the trees' own trunk capsules; the banana's pseudostem
+one capsule (0.12 m), leaves and bunch none (the Meshy banana collided as a 0.5 m box). Download for what plays: the
+Meshy four 1.16 MB (364,540 + 336,984 + 306,044 + 157,008 B); the Oak, Birch and Spruce were in the build already, and
+the banana's three looks add 463,208 B (176,940 / 110,872 / 175,396).
+
+The Banana Plant (`tools/content/env/banana.mjs`, generator kind `banana`, a tree with the palms): a soft pseudostem of
+six overlapping leaf sheaths (the outer ones dried brown and peeling, ragged top edges, dark blotches, fibre streaks),
+7–9 long paddle leaves on arching midribs round the crown (the youngest still a rolled "cigar" standing up, the oldest
+low and drooping), torn along their side veins from the margin in (older leaves more often and to the midrib; each torn
+strip hangs a little lower and the cut opens at the margin), margins browning with age, a pale midrib; dead leaves
+hanging brown against the stem; on the fruiting looks a stalk over the crown's edge hanging 3–5 hands of green
+bananas curving up and the purple flower bud with two bracts lifting. Vertex colour only (env.grass), wind as the palms
+(stem sway rising with height, leaves swaying and fluttering toward their tips). Three looks, each its own plant from
+its `leafSeed` (one stem): `green` (bunch, moderately torn), `young` (no fruit, barely torn) and `ragged` (bunch,
+shredded, more dead leaves). Levels: 2,756 / 822 / 200 triangles and the crossed-card stand-in from 90 m (levels at 18
+and 45 m: fewer sheaths, rows and columns, half the fingers, then one sheath and no bunch). Pictures (looked at):
+`docs/pictures/retire-trees-{oak,birch,fir,banana}.jpg` (Meshy above, ours below, from 1.5 m both sides and 20 m, in
+the environment lab's `meshy-trees`/`meshy-banana` views), `retire-trees-banana-looks.jpg`, `retire-trees-banana-lods.jpg`
+(levels 1, 2 and the stand-in forced) and in a match `retire-trees-map-{backwoods,capitol-mall,verdant-ziggurat}-*.jpg`
+(`tools/content/retire-trees-pictures.mjs` makes the sheets).
+
 **The last batch, measured** (`PERF_STILL=1`, Medium, mean of the four standard views, same machine; draws ·
 triangles · shadow casters): Dustwater 226 · 0.358 M · 179 → 226 · 0.350 M · 181; Sunken Kingdom 242 · 0.589 M · 90 →
 244 · 0.586 M · 91; Iron Maw 319 · 1.417 M · 99 → 316 · 1.417 M · 94; Sandsweep 94 · 0.215 M · 143 → 94 · 0.218 M · 146;
