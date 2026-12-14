@@ -3,6 +3,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { buildFacades, tileModels, type MapDocument } from '@tiletrigger/shared';
 import type { ModelLibrary } from '../content/models.ts';
+import { freezePlaced } from './meshSelection.ts';
 
 /**
  * The city kit in a map: facade pieces on rooms with a `facade` option (one
@@ -59,6 +60,8 @@ export class CityVisuals {
       node.rotation.y = t.yaw;
       this.nodes.push(node);
     });
+    // Placed once and never moved (a change of the map builds them anew): frozen where they stand.
+    freezePlaced(this.nodes);
     files.forEach((f, k) => this.instanceFacades(facadeFiles[k]!, byFile.get(f)!));
   }
 
@@ -92,6 +95,8 @@ export class CityVisuals {
           mesh.isPickable = false;
           mesh.alwaysSelectAsActiveMesh = false;
           mesh.thinInstanceRefreshBoundingInfo(false);
+          // (Its bays are thin instances: the mesh itself stays at the origin for good.)
+          freezePlaced([mesh]);
           this.meshes.push(mesh);
         }
       }

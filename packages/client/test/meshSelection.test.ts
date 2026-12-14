@@ -133,3 +133,53 @@ describe('materials frozen', () => {
     scene.dispose();
   });
 });
+
+describe('freezePlaced: things placed once and never moved, frozen where they stand', () => {
+  it('freezes a placed node and what is under it at their places; a rebuild is frozen anew; off leaves them be', async () => {
+    const { NullEngine } = await import('@babylonjs/core/Engines/nullEngine');
+    const { Scene } = await import('@babylonjs/core/scene');
+    const { TransformNode } = await import('@babylonjs/core/Meshes/transformNode');
+    const { CreateBox } = await import('@babylonjs/core/Meshes/Builders/boxBuilder');
+    const { Matrix } = await import('@babylonjs/core/Maths/math.vector');
+    await import('@babylonjs/core/Meshes/thinInstanceMesh');
+    const { freezePlaced } = await import('../src/game/meshSelection.ts');
+    const scene = new Scene(new NullEngine());
+    const place = (x: number) => {
+      const root = new TransformNode(`tile_${x}`, scene);
+      const box = CreateBox(`tile_${x}_box`, { size: 1 }, scene);
+      box.parent = root;
+      box.position.set(0, 2, 0);
+      root.position.set(x, 0, 0);
+      root.rotation.y = Math.PI / 2;
+      return { root, box };
+    };
+    const a = place(10);
+    freezePlaced([a.root], true);
+    expect(a.root.isWorldMatrixFrozen).toBe(true);
+    expect(a.box.isWorldMatrixFrozen).toBe(true);
+    // The child is frozen from its parent's final place, not the origin.
+    expect(a.box.getAbsolutePosition().x).toBeCloseTo(10);
+    expect(a.box.getAbsolutePosition().y).toBeCloseTo(2);
+    // A rebuild (cityVisuals.make): the old node goes, a new one is placed elsewhere and frozen there.
+    a.root.dispose();
+    const b = place(-6);
+    freezePlaced([b.root, null, undefined], true);
+    expect(b.box.isWorldMatrixFrozen).toBe(true);
+    expect(b.box.getAbsolutePosition().x).toBeCloseTo(-6);
+    // Off (`?perfoff=placedfreeze`): left as it was.
+    const c = place(3);
+    freezePlaced([c.root], false);
+    expect(c.root.isWorldMatrixFrozen).toBe(false);
+    expect(c.box.isWorldMatrixFrozen).toBe(false);
+    // A frozen thin-instance host (the glass panes, the city's facades) still follows its buffer: its bounds grow
+    // when an instance moves out.
+    const host = CreateBox('glass_panes_0', { size: 1 }, scene);
+    host.thinInstanceSetBuffer('matrix', Matrix.Identity().toArray(), 16, false);
+    freezePlaced([host], true);
+    host.thinInstanceSetBuffer('matrix', Matrix.Translation(40, 0, 0).toArray(), 16, false);
+    host.thinInstanceRefreshBoundingInfo(false);
+    expect(host.isWorldMatrixFrozen).toBe(true);
+    expect(host.getBoundingInfo().boundingBox.maximumWorld.x).toBeGreaterThan(39);
+    scene.dispose();
+  });
+});

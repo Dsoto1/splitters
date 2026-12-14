@@ -9,6 +9,7 @@ import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { freezePlaced } from './meshSelection.ts';
 import { GLASS, destructibleBox, glassBlocks, glassCracks, rayOBox, windowPanes, type GlassKind, type MapDocument, type OBox, type Vec3 } from '@tiletrigger/shared';
 import { skyReflection } from './reflections.ts';
 
@@ -275,6 +276,8 @@ export class GlassVisuals {
       // Glass catches no shadow-map work (atmosphere leaves see-through things out of casting anyway).
       mesh.receiveShadows = false;
       mesh.metadata = { glassChunk: key };
+      // (Its panes are thin instances, shown, hidden and cracked through its buffers: the mesh itself never moves.)
+      freezePlaced([mesh]);
       const chunk: Chunk = { mesh, matrices: new Float32Array(list.length * 16), colors: new Float32Array(list.length * 4), count: list.length };
       list.forEach((l, slot) => {
         const pane: Pane = { ...l, chunk, slot, frame: -1, shown: l.start, barSlots: [] };

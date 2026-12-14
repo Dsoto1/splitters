@@ -1,6 +1,8 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { isParked } from '../content/parked.ts';
+import { perfOn } from './perfSwitches.ts';
 
 /**
  * Active-mesh candidates (docs/PERF_96.md, "Performance round 2"). Babylon walks every mesh in the scene twice a
@@ -123,3 +125,23 @@ export function freezeStaticMaterials(scene: Scene, isStatic: (m: AbstractMesh) 
     frozen.clear();
   };
 }
+
+/**
+ * Things placed once and never moved, frozen where they are (docs/perf/2026-12-13-split-baseline.md, "the still
+ * meshes nobody froze"): each node of `nodes` and everything under it, its world matrix worked out now and kept. A
+ * mesh whose matrix is frozen is skipped by Babylon's per-frame matrix work, counts as still for the shadow caches,
+ * and costs every camera's walk less. For pieces whose look moves only through their thin-instance buffers (those keep
+ * working) or that are made anew when they change (a rebuild places new nodes, which are frozen in turn). Parents come
+ * before their children, so each is frozen from its parent's final place. `?perfoff=placedfreeze`: left unfrozen.
+ */
+export function freezePlaced(nodes: readonly (TransformNode | null | undefined)[], on = perfOn('placedfreeze')): void {
+  if (!on) return;
+  for (const n of nodes) {
+    if (!n || n.isDisposed()) continue;
+    n.computeWorldMatrix(true);
+    n.freezeWorldMatrix();
+    // (Babylon lists descendants parents first.)
+    for (const d of n.getDescendants(false)) (d as TransformNode).freezeWorldMatrix?.();
+  }
+}
+
