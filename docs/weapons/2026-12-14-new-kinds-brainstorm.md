@@ -48,7 +48,7 @@ Size: S under a day, M a few days, L a week or more. "Reuses" names the existing
 - **Reuses:** the Sticky Grenade's stick, the Arc Caster's arc and its look, Goo's slow. M–L (the tether's hit test along a line is new).
 
 ### Surface Temporal Rewind Mine (#57): undo
-- **Plays:** a mine. An enemy who steps on it is snapped back to where they stood 3 s earlier, along with their health and ammo from then. Your own team can use it on purpose: lay it where you'll retreat, and it rewinds you to safety. The owner chooses whether it rewinds enemies, allies or both.
+- **Plays:** a mine. An enemy who steps on it is snapped back to where they stood 3 s earlier, along with their health and ammo from then. Your own team can use it on purpose: lay it where you'll retreat, and it rewinds you to safety. **Owner, 2026-12-14: it rewinds anyone who steps on it** (enemies, allies, the one who laid it).
 - **Ballistics:** thrown like a mine, arms after 1 s, 1.5 m trigger.
 - **Counter:** it's visible on the floor (a slow blue clock face), and a shot destroys it.
 - **Fun:** a sniper rewound into the open, a flag carrier rewound 3 s back towards the enemy.
@@ -110,7 +110,7 @@ Handheld Flak Pistol, Rivet DMR, Hardlight Prism Carbine and Workshop ADS Carbin
 
 ## Questions for the owner
 1. Turn new weapon kinds back on (they're paused), and start with group 1?
-2. Rewind Mine: rewind enemies only, allies only, or anyone who steps on it?
-3. Pickups only at first, or in loadouts too?
+2. ~~Rewind Mine~~ answered (owner, 2026-12-14): anyone who steps on it.
+3. ~~Pickups or loadouts~~ answered (owner, 2026-12-14): pickups first.
 4. ~~Gravity Inverter's model~~ answered: it's the cube; the Stasis Cube is the same model recoloured (owner, 2026-12-14).
 5. Any of these you imagined differently? The names suggest much of it; the owner's picture wins.
