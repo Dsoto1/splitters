@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COUNT, SYS, perfProbe, type FrameSample } from '../src/game/perfProbe.ts';
+import { COUNT, SYS, frameStats, perfProbe, type FrameSample } from '../src/game/perfProbe.ts';
 import { frameCounts, frameSplit } from '../src/game/perfOverlay.ts';
 import { isSmallProp } from '../src/game/propVisuals.ts';
 // @ts-expect-error a plain .mjs tool
@@ -33,6 +33,23 @@ describe('the performance split', () => {
     perfProbe.add(SYS.fx, performance.now() - 5);
     expect(perfProbe.sys[SYS.fx]).toBeGreaterThanOrEqual(5);
     perfProbe.reset();
+  });
+
+  it('sums a run up: percentiles, the 1 % low and hitches', () => {
+    // 98 frames of 10 ms, one of 40 and one of 60.
+    const run = [...Array.from({ length: 98 }, () => frame({}, { dt: 10 })), frame({}, { dt: 40 }), frame({}, { dt: 60 })];
+    const s = frameStats(run);
+    expect(s.frames).toBe(100);
+    expect(s.median).toBe(10);
+    expect(s.p95).toBe(10);
+    expect(s.p99).toBe(60);
+    expect(s.max).toBe(60);
+    // The slowest 1 % (one frame) is the 60 ms one.
+    expect(s.low1).toBeCloseTo(1000 / 60);
+    expect(s.over50).toBe(1);
+    expect(s.overTwice).toBe(2);
+    expect(s.js).toBe(8);
+    expect(frameStats([]).frames).toBe(0);
   });
 });
 

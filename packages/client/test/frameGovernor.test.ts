@@ -167,3 +167,43 @@ describe('debris (big battles step 5)', () => {
     expect(governedDebris(eye, far, 1)).toBeCloseTo(0.5);
   });
 });
+
+describe('a split match starts the governor a little up (docs/perf/2026-12-13-split-baseline.md)', () => {
+  it('one view: unchanged; two: a quarter; three or four: a half', async () => {
+    const { splitStartLevel } = await import('../src/game/frameGovernor.ts');
+    expect(splitStartLevel(1)).toBe(0);
+    expect(splitStartLevel(2)).toBe(LEVEL_STEP);
+    expect(splitStartLevel(3)).toBe(2 * LEVEL_STEP);
+    expect(splitStartLevel(4)).toBe(2 * LEVEL_STEP);
+  });
+
+  it('eases to the start level, never jumps, and a machine with room eases back down', () => {
+    const g = new FrameGovernor();
+    g.startAt(1);
+    expect(g.target).toBe(0);
+    g.startAt(2);
+    expect(g.target).toBe(LEVEL_STEP);
+    expect(g.level).toBe(0);
+    // On-time frames: it eases up to the quarter, then steps back down once the calm spell has passed.
+    let t = run(g, 0, 0.3, 16);
+    expect(g.level).toBeGreaterThan(0);
+    expect(g.level).toBeLessThanOrEqual(LEVEL_STEP);
+    t = run(g, t, CALM_MS / 1000 + 2, 16);
+    expect(g.target).toBe(0);
+    run(g, t, 2, 16);
+    expect(g.level).toBe(0);
+  });
+
+  it('leaves a held level and a higher level alone', () => {
+    const held = new FrameGovernor();
+    held.held = 0;
+    held.startAt(2);
+    expect(held.target).toBe(0);
+    const busy = new FrameGovernor();
+    run(busy, 0, 3, 40);
+    const before = busy.target;
+    expect(before).toBeGreaterThan(LEVEL_STEP);
+    busy.startAt(2);
+    expect(busy.target).toBe(before);
+  });
+});
