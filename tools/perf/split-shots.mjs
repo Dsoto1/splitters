@@ -5,7 +5,7 @@
 // farthest one and the one between them, each looking at the middle (a long sightline) and back toward its own side.
 //
 //   pnpm build && node tools/perf/split-shots.mjs st_johns norman_shores
-//   SHOTS_DIR=<folder> (default ./split-shots)  SHOTS_GRAPHICS=medium  SHOTS_SIZE=1280x720  SHOTS_DIST=<build folder>
+//   SHOTS_DIR=<folder> (default ./split-shots)  SHOTS_GRAPHICS=medium  SHOTS_SIZE=960x540  SHOTS_DIST=<build folder>
 //   SHOTS_QUERY_A= (more URL parameters for the "before")  SHOTS_QUERY_B=splitreach=1  CHROMIUM=<browser binary>
 //
 // Software rendering here: the pictures and the counts are what to compare, not the time.
@@ -19,7 +19,7 @@ const PORT = process.env.SHOTS_PORT ?? '4331';
 const CLIENT = `http://127.0.0.1:${PORT}`;
 const DIR = process.env.SHOTS_DIR ?? 'split-shots';
 const GRAPHICS = process.env.SHOTS_GRAPHICS ?? 'medium';
-const [VW, VH] = (process.env.SHOTS_SIZE ?? '1280x720').split('x').map(Number);
+const [VW, VH] = (process.env.SHOTS_SIZE ?? '960x540').split('x').map(Number);
 const QA = process.env.SHOTS_QUERY_A ?? '';
 const QB = process.env.SHOTS_QUERY_B ?? 'splitreach=1';
 mkdirSync(DIR, { recursive: true });
@@ -65,11 +65,13 @@ async function shoot(browser, id, query, set) {
   }, GRAPHICS);
   const page = await ctx.newPage();
   await page.goto(`${CLIENT}/?test=1&god=1&offline=${id}&gamemode=core.tdm&bots=0&seats=2${query ? `&${query}` : ''}`);
-  for (let i = 0; i < 300; i++) {
-    const ok = await page.evaluate(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0).catch(() => false);
-    if (ok) break;
-    await sleep(2000);
+  let ok = false;
+  for (let i = 0; i < 300 && !ok; i++) {
+    ok = await page.evaluate(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0).catch(() => false);
+    if (!ok) await sleep(2000);
   }
+  if (!ok) throw new Error(`${id}: the match did not start`);
+  console.log(`${id}${query ? ` (${query})` : ''}: playing`);
   await page.addStyleTag({ content: '#hud, .hud-seat, .hud-split, #pause, #crosshair, #countdown, #loading-screen, #toast, .toast, #perf { display: none !important; }' });
   const out = [];
   for (const [k, p] of places(JSON.parse(readFileSync(new URL(`../../maps/${id}.json`, import.meta.url), 'utf8'))).entries()) {
@@ -81,7 +83,7 @@ async function shoot(browser, id, query, set) {
             for (const [s, q] of a) {
               const c = m.slots[s];
               if (!c) continue;
-              const at = m.nav.closestPoint({ x: q[0], y: q[1], z: q[2] }, { x: 4, y: 10, z: 4 }) ?? { x: q[0], y: q[1], z: q[2] };
+              const at = m.nav?.closestPoint?.({ x: q[0], y: q[1], z: q[2] }, { x: 4, y: 10, z: 4 }) ?? { x: q[0], y: q[1], z: q[2] };
               c.move = { ...c.move, pos: { x: at.x, y: at.y + 0.05, z: at.z }, velY: 0, grounded: true };
               c.health = 100;
             }
@@ -122,6 +124,7 @@ async function shoot(browser, id, query, set) {
       },
       [p.one, p.two],
     );
+    console.log(`  ${p.name}: ${JSON.stringify(counts)}`);
     const file = `${DIR}/${id}-${k + 1}-${query ? 'b' : 'a'}.png`;
     await page.screenshot({ path: file });
     out.push({ place: p.name, file, counts });
