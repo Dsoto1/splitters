@@ -22212,6 +22212,13 @@ async function splitlampsFlow(browser) {
     const h = png.height / 2;
     halves.push({ yaw: +yaw.toFixed(2), top: +mean(0, h).toFixed(1), bottom: +mean(h, png.height).toFixed(1) });
   }
+  // Pictures (SPLIT_PICS=<dir>): both players looking down at the floor by their feet, where the dark band was.
+  if (process.env.SPLIT_PICS) {
+    await look(0, Math.PI / 2, -0.7);
+    await look(1, Math.PI / 2, -0.7);
+    await frames(8);
+    await page.screenshot({ path: `${process.env.SPLIT_PICS}/splitlamps-down.png` });
+  }
   // The corner each lamp bind sends (vLightData.w; clusteredLights.ts lampViewRect): a view's own, never the mask's layer
   // count, which moved every tile down and left the bottom rows of a view unlit (the dark band, 2026-12-14).
   const corners = await page.evaluate(async () => {
