@@ -1,0 +1,116 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { TEAM_CLOSE_GROUPS, TEAM_IDENTITIES, cleanTeamEmblems, inCloseGroup, teamIdentityByName } from '@tiletrigger/shared';
+import { TEAM_EMBLEM_ART, teamEmblemBody } from '../src/game/teamEmblems.ts';
+import { setTeamEmblems, teamSymbolSvg, teamTag } from '../src/game/teamSymbols.ts';
+import { randomChoices, randomTeam, randomTeams } from '../src/frontend/randomTeam.ts';
+import { colourClash, type Vision } from '../src/frontend/teamColourPick.ts';
+
+/** A seeded generator (mulberry32), so a failing roll can be replayed. */
+const seeded = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+/** The owner's table (docs/reference/team-names-owner-2026-12-14.md). */
+const OWNER = 'Tide TID 00B7FF,Ember EMB FF5A36,Havoc HVK A800FF,Frost FRO 7FD6FF,Onyx ONX 8A8A8A,Viper VIP 7CFF56,Rift RFT C084FF,Apex APX FFD166,Echo ECO 00E5FF,Volt VLT FFE600,Vortex VTX FF4D9E,Phantom PHT B3B3FF,Flint FLN D97945,Talon TLN E53935,Surge SRG 00FFD1,Wraith WRH FFFFFF,Cinder CND FF8C42,Stratus STR 4DA3FF,Reign RGN D4AF37,Rook ROK 5E7FFF';
+
+describe("team identities: the owner's 20 teams (2026-12-14)", () => {
+  it('are the reference table: name, tag, colour, in order', () => {
+    expect(TEAM_IDENTITIES.map((t) => `${t.name} ${t.tag} ${t.color.slice(1).toUpperCase()}`).join(',')).toBe(OWNER);
+    expect(new Set(TEAM_IDENTITIES.map((t) => t.tag)).size).toBe(20);
+    for (const t of TEAM_IDENTITIES) expect(t.tag).toMatch(/^[A-Z]{3}$/);
+  });
+
+  it('a name typed in full finds its identity, any case', () => {
+    expect(teamIdentityByName('  vIpEr ')?.id).toBe('viper');
+    expect(teamIdentityByName('Vipers')).toBeUndefined();
+  });
+
+  it('a match keeps only known ids', () => {
+    expect(cleanTeamEmblems(['tide', 'nope', 'rook', 'volt'], 3)).toEqual(['tide', '', 'rook']);
+    expect(cleanTeamEmblems(['', 'x'], 2)).toBeUndefined();
+    expect(cleanTeamEmblems('tide', 2)).toBeUndefined();
+  });
+});
+
+describe('the in-house emblems', () => {
+  it('every identity has one: path data only, inside its 100 × 100 box', () => {
+    for (const t of TEAM_IDENTITIES) {
+      const a = TEAM_EMBLEM_ART[t.id];
+      expect(a, t.id).toBeTruthy();
+      for (const d of [a!.fill, a!.stroke].filter((x): x is string => !!x)) {
+        expect(d, t.id).toMatch(/^[MLCAZ0-9 .\-]+$/);
+        const nums = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+        for (const n of nums) expect(n, t.id).toBeGreaterThanOrEqual(-1), expect(n, t.id).toBeLessThanOrEqual(101);
+      }
+      expect(teamEmblemBody(t.id, '#123456')).toContain('#123456');
+    }
+    expect(Object.keys(TEAM_EMBLEM_ART).sort()).toEqual(TEAM_IDENTITIES.map((t) => t.id).sort());
+  });
+
+  afterEach(() => setTeamEmblems(null));
+
+  it("a team playing as an identity wears its emblem as its symbol and has its tag; a plain team keeps its shape", () => {
+    setTeamEmblems(['rook', '', 'nonsense']);
+    expect(teamSymbolSvg(0)).toContain('data-sym="rook"');
+    expect(teamSymbolSvg(0)).toContain('Rook emblem');
+    expect(teamTag(0)).toBe('ROK');
+    expect(teamSymbolSvg(1)).toContain('data-sym="●"');
+    expect(teamTag(1)).toBeNull();
+    expect(teamTag(2)).toBeNull();
+    expect(teamSymbolSvg(-1)).toBe('');
+    setTeamEmblems(null);
+    expect(teamSymbolSvg(0)).toContain('data-sym="▲"');
+  });
+});
+
+describe('Random: a team takes one of the 20, never close in colour to another team', () => {
+  const visions: Vision[] = ['default', 'redgreen', 'tritan'];
+
+  it('a whole match of random teams: no two of a close group, every colour apart (2 to 8 teams, normal vision)', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const n = 2 + (seed % 7);
+      const ts = randomTeams(n, 'default', seeded(seed));
+      expect(new Set(ts.map((t) => t.id)).size).toBe(n);
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) expect(inCloseGroup(ts[i]!.id, ts[j]!.id), `${ts[i]!.id} ${ts[j]!.id}`).toBe(false);
+        expect(colourClash(ts.map((t) => t.color), i, 'default'), `seed ${seed}`).toBeNull();
+      }
+    }
+  });
+
+  it('with a Colour vision setting, as that setting sees the colours too (up to 4 teams)', () => {
+    for (const v of visions.slice(1))
+      for (let seed = 1; seed <= 60; seed++) {
+        const ts = randomTeams(2 + (seed % 3), v, seeded(seed));
+        ts.forEach((_, i) => expect(colourClash(ts.map((t) => t.color), i, v), `${v} seed ${seed}`).toBeNull());
+      }
+  });
+
+  it("one team's roll: a new identity, not another team's, none of their close groups, apart from their colours", () => {
+    const now = { colors: ['#00b7ff', '#ff5a36', '#4cc25a'], emblems: ['tide', 'ember', ''] };
+    for (let seed = 1; seed <= 100; seed++) {
+      const t = randomTeam(now, 2, 'default', seeded(seed));
+      expect(['tide', 'ember']).not.toContain(t.id);
+      expect(inCloseGroup(t.id, 'tide') || inCloseGroup(t.id, 'ember')).toBe(false);
+      expect(colourClash([...now.colors.slice(0, 2), t.color], 2)).toBeNull();
+    }
+    expect(randomTeam(now, 0, 'default', seeded(3)).id).not.toBe('tide');
+    // Frost is not in Tide's group, but too close to its colour by CIEDE2000: Random parts them too.
+    expect(randomChoices(now, 2).map((t) => t.id)).not.toContain('frost');
+  });
+
+  it('the close groups are the reference\'s', () => {
+    expect(TEAM_CLOSE_GROUPS.map((g) => g.join(' '))).toEqual(['tide echo surge stratus', 'ember cinder flint talon', 'rift phantom havoc', 'apex volt reign']);
+  });
+
+  it('when nothing is far enough, the furthest free one (never a taken one)', () => {
+    const colors = TEAM_IDENTITIES.slice(0, 8).map((t) => t.color);
+    const emblems = TEAM_IDENTITIES.slice(0, 8).map((t) => t.id);
+    const t = randomTeam({ colors, emblems }, 7, 'redgreen', seeded(1));
+    expect(emblems.slice(0, 7)).not.toContain(t.id);
+    expect(t.id).not.toBe(emblems[7]);
+  });
+});

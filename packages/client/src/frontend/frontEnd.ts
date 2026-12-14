@@ -2598,7 +2598,7 @@ export class FrontEnd {
           id: 'arcade',
           // One size control (the chips and Per team): the cards show who plays; with Even teams off, each its own size too.
           compact: { extra: [yourTeam], countTo: teamCountSlot, sizeSteps: !even },
-          state: { sizes, names: sizes.map((_, i) => s.teamNames?.[i] || sides[i]!.name), colors: sizes.map((_, i) => s.teamColors?.[i] || sides[i]!.color), you },
+          state: { sizes, names: sizes.map((_, i) => s.teamNames?.[i] || sides[i]!.name), colors: sizes.map((_, i) => s.teamColors?.[i] || sides[i]!.color), emblems: sizes.map((_, i) => s.teamEmblems?.[i] ?? ''), you },
           countLocked: isTwoTeamMode(s.mode) ? `${MODE_LABEL[s.mode]} is always two teams.` : null,
           youLabel: 'You',
           cap,
@@ -2613,6 +2613,9 @@ export class FrontEnd {
             x.teamColors = next.colors.map((c, i) => (c && c !== sides[i]?.color ? c : ''));
             if (!x.teamNames.some(Boolean)) delete x.teamNames;
             if (!x.teamColors.some(Boolean)) delete x.teamColors;
+            // The owner's team identities (Random, or a name typed in full): their emblem and tag in the match.
+            x.teamEmblems = (next.emblems ?? []).slice(0, next.sizes.length).map((e) => e ?? '');
+            if (!x.teamEmblems.some(Boolean)) delete x.teamEmblems;
             if (next.you !== you && next.you !== null) {
               x.assign = 'fixed';
               x.playerTeam = next.you;

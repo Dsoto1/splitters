@@ -616,6 +616,13 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
 .roster .pip { width: 9px; height: 9px; border-radius: 50%; background: var(--team); opacity: 0.75; cursor: grab; }
 .roster .more { color: var(--muted); font: 600 11px var(--font-display); letter-spacing: 0.04em; }
 .team-join { margin-left: auto; padding: 3px 8px; font-size: 11px; }
+.team-emb { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #0d1119; box-shadow: inset 0 0 0 1.5px var(--team); }
+.team-emb svg { width: 18px; height: 18px; }
+.team-random { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 4px; }
+.team-random:hover, .team-random:focus-visible { color: var(--team); border-color: var(--line); }
+.team-random .glyph { width: 18px; height: 18px; }
+.team-random-all { display: inline-flex; align-items: center; gap: 4px; }
+.team-random-all .glyph { width: 16px; height: 16px; }
 /* Advanced rules: what's changed, a chip each (orange, as before), and Reset. */
 .rule-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .rule-chips span { padding: 3px 8px; font: 600 11px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--orange); border: 1px solid rgba(255, 179, 71, 0.45); background: rgba(255, 179, 71, 0.08); }
@@ -951,6 +958,7 @@ html.touch .colour-pick { width: 360px; }
 html.touch .cp-row .stepper button { min-width: 34px; min-height: 32px; }
 html.touch .colour-pick .swatch-grid .swatch { height: 28px; }
 html.touch .team-nudge, html.touch .cp-done { min-height: 36px; }
+html.touch .team-random { width: 36px; height: 36px; }
 /* A low window (a phone sideways): the picker in three columns, short enough for the sheet (Start stays in view). */
 @media (max-height: 600px) {
   .colour-pick, html.touch .colour-pick { display: grid; width: 620px; grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 6px 12px; align-items: start; }

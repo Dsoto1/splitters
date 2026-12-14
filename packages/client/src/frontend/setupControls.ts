@@ -1,5 +1,8 @@
 import { DAY_CYCLE_LENGTHS, POWERUP_RULES, WEATHER_CHOICES, WEATHER_PRESETS, isWeatherChoice, BOT_TYPES, botTypesOf, castOfTypes, foldBotCast, DEFAULT_TEAMS, MAX_PLAYER_SLOTS, MAX_TEAMS, MAX_TEAM_SIZE, botCastLabel, changeTeamCount, evenTeams, getWeaponSet, isWeaponSetId, peopleAndBots, setTeamSize, weaponSetList, type FitItem, type FitTopic, type GameMode, type MatchLimits, type PlayerCap, type SetupFit, type SizePreset, type TeamChange } from '@tiletrigger/shared';
 
+import { teamIdentity, teamIdentityByName } from '@tiletrigger/shared';
+import { teamEmblemBody } from '../game/teamEmblems.ts';
+import { randomTeam, randomTeams } from './randomTeam.ts';
 import { colourClash, colourClashes, cleanHex, hexToHsl, hslToHex, nudgeColour, savedVision, viewWords, wheelBackground, wheelPoint, wheelSpot, type Clash, type Vision } from './teamColourPick.ts';
 
 /**
@@ -275,6 +278,7 @@ export const GLYPHS = {
   planet: 'M12 6.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z M3.5 15.5c-1.5 2.3 2.4 3.3 8.5 1.5s10-5.3 8.5-7.5c-.5-.8-1.8-1-3.5-.8',
   mountain: 'M2.5 19.5 9 8l3.5 6 2.5-4 6.5 9.5Z M7.3 11.2l1.7 1.3 1.7-1.3',
   bolt: 'M13.5 3 5.5 13.5H12L10.5 21l8-10.5H12Z',
+  dice: 'M5 4.5h14a.5.5 0 0 1 .5.5v14a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5Z M8.5 8.5h.01 M15.5 8.5h.01 M12 12h.01 M8.5 15.5h.01 M15.5 15.5h.01',
 } as const;
 
 /**
@@ -373,6 +377,11 @@ export interface TeamEditorState {
   /** Names and colours as shown (the map's where the player set none). */
   names: string[];
   colors: string[];
+  /**
+   * The owner's team identities the teams play as (shared content/teamIdentities.ts ids, '' for none): their emblem on
+   * the card. Random sets one with its name and colour; a name typed in full takes its emblem; another name drops it.
+   */
+  emblems?: string[];
   /** The team you're on (fixed assignment), else null: balanced or random. */
   you: number | null;
 }
@@ -437,7 +446,8 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
   const people = s.sizes.map((_, i) => (o.people?.[i] ?? 0) + (s.you === i ? 1 : 0));
   const humans = people.reduce((a, b) => a + b, 0);
   const opts = { people, cap, even, device: o.device };
-  const emit = (patch: Partial<TeamEditorState>, stopped: string | null = null) => o.onChange({ ...s, sizes: [...s.sizes], names: [...s.names], colors: [...s.colors], ...patch }, stopped);
+  const emblems = s.sizes.map((_, i) => s.emblems?.[i] ?? '');
+  const emit = (patch: Partial<TeamEditorState>, stopped: string | null = null) => o.onChange({ ...s, sizes: [...s.sizes], names: [...s.names], colors: [...s.colors], emblems: [...emblems], ...patch }, stopped);
   const resize = (r: TeamChange) => emit({ sizes: r.sizes, you: s.you !== null && s.you >= r.sizes.length ? r.sizes.length - 1 : s.you }, r.stopped);
   // Team colours (owner, 2026-12-14): any colour from the wheel; one too close to another team's is flagged, with a nudge.
   const vision = savedVision();
@@ -449,6 +459,24 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
     const colors = [...s.colors];
     colors[team] = hex;
     emit({ colors });
+  };
+  // Random (owner, 2026-12-14): one of the owner's 20 teams (name, tag, colour, emblem), never close to another team's colour.
+  const rollTeam = (i: number) => {
+    const t = randomTeam({ colors: s.colors, emblems }, i, vision);
+    const names = [...s.names];
+    const colors = [...s.colors];
+    const next = [...emblems];
+    names[i] = t.name;
+    colors[i] = t.color;
+    next[i] = t.id;
+    lastEdited.set(o.id, i);
+    refocus = [`${o.id}-team-random-${i}`];
+    emit({ names, colors, emblems: next });
+  };
+  const rollAll = () => {
+    const ts = randomTeams(s.sizes.length, vision);
+    refocus = [`${o.id}-team-random-all`];
+    emit({ names: ts.map((t) => t.name), colors: ts.map((t) => t.color), emblems: ts.map((t) => t.id) });
   };
   const moveBot = (from: number, to: number) => {
     if (from === to) return;
@@ -481,8 +509,26 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
           }),
         ]
       : []),
+    ...(o.namesLocked ? [] : [randomAllButton(o.id, rollAll)]),
     el('span', { class: 'team-total', id: `${o.id}-team-total`, textContent: `${s.sizes.join('v')} · ${s.you !== null || !humans ? peopleAndBots(humans, total - humans) : `${humans} ${humans === 1 ? 'player' : 'players'} + ${total - humans} bots`}` }),
   );
+  // A team identity's emblem on a dark plate before the name (readable in either theme, white Wraith too), its tag in the tip.
+  const teamTop = (i: number): HTMLElement[] => {
+    const t = teamIdentity(emblems[i]);
+    if (!t) return [];
+    const plate = el('span', { class: 'team-emb', id: `${o.id}-team-emb-${i}`, title: `${t.name} · ${t.tag}` });
+    plate.dataset.emblem = t.id;
+    plate.innerHTML = `<svg viewBox="0 0 100 100" role="img" aria-label="${t.name} emblem">${teamEmblemBody(t.id, t.color)}</svg>`;
+    return [plate];
+  };
+  const dice = (i: number): HTMLElement[] => {
+    if (o.namesLocked) return [];
+    const b = el('button', { type: 'button', class: 'team-random', id: `${o.id}-team-random-${i}`, title: 'Random team: a name, tag, colour and emblem from the list, never close to another team\'s colour' }, glyph(GLYPHS.dice));
+    b.setAttribute('aria-label', `Random team ${i + 1}`);
+    b.dataset.tip = 'Random team';
+    b.addEventListener('click', () => rollTeam(i));
+    return [b];
+  };
   const cards = el('div', { class: 'team-cards', id: `${o.id}-team-cards` });
   // Match Setup, two teams and you on one: a switch-sides button between the cards stands in for Join.
   const swapSides = !!o.compact && n === 2 && s.you !== null && !!o.youLabel;
@@ -499,7 +545,10 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
     name.addEventListener('change', () => {
       const names = [...s.names];
       names[i] = name.value.trim();
-      emit({ names });
+      // A name typed in full takes its identity's emblem (not its colour); any other name is a plain team.
+      const next = [...emblems];
+      next[i] = teamIdentityByName(names[i]!)?.id ?? '';
+      emit({ names, emblems: next });
     });
     const mine = people[i]!;
     const bots = Math.max(0, size - mine);
@@ -551,9 +600,9 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
       // "1 player (you) · 23 bots": who's on it, under its size. With more than two teams (or yours random), Join picks yours.
       who.textContent = `${mine} ${mine === 1 ? 'player' : 'players'}${s.you === i ? ' (you)' : ''} · ${bots} ${bots === 1 ? 'bot' : 'bots'}`;
       const join = roster.querySelector<HTMLElement>('.team-join');
-      card.append(el('div', { class: 'team-top' }, swatch, name, ...(join && !swapSides ? [join] : [])), ...(o.compact.sizeSteps === false ? [] : [sizeStep]), who);
+      card.append(el('div', { class: 'team-top' }, swatch, ...teamTop(i), name, ...(join && !swapSides ? [join] : []), ...dice(i)), ...(o.compact.sizeSteps === false ? [] : [sizeStep]), who);
       if (o.compact.sizeSteps === false) card.classList.add('who-only');
-    } else card.append(el('div', { class: 'team-top' }, swatch, name), el('div', { class: 'team-mid' }, who, sizeStep), roster);
+    } else card.append(el('div', { class: 'team-top' }, swatch, ...teamTop(i), name, ...dice(i)), el('div', { class: 'team-mid' }, who, sizeStep), roster);
     cards.append(card);
   });
   const note = o.stopped ? [el('p', { class: 'cap-note', id: `${o.id}-team-stopped`, role: 'status', textContent: o.stopped })] : [];
@@ -612,6 +661,13 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
   if (o.compact.countTo) o.compact.countTo.replaceChildren(countBox);
   const foot = el('div', { class: 'team-foot' }, el('span', { class: 'team-sum', id: `${o.id}-team-sum` }, 'Total: ', totalLine), ...(o.compact.countTo ? [] : [countBox]), ...(o.compact.extra ?? []), ...rest);
   return el('div', { class: 'team-editor compact' }, cards, foot, ...note);
+}
+
+/** "Random teams": every team one of the owner's 20, no two close in colour. */
+function randomAllButton(id: string, onClick: () => void): HTMLElement {
+  const b = el('button', { type: 'button', class: 'team-random-all link', id: `${id}-team-random-all`, title: 'Every team a random name, tag, colour and emblem from the list, no two close in colour' }, glyph(GLYPHS.dice), 'Random teams');
+  b.addEventListener('click', onClick);
+  return b;
 }
 
 /** The colour picker left open across the team editor's redraws (`${editor id}-${team}`). */
