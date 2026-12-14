@@ -241,10 +241,14 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // liquid). v72 data is valid as is (no path is a river); the bump is so an older build refuses a map rather than
   // play it with its river beds uncarved and dry.
   [72, (doc) => ({ ...doc })],
-  // v73 -> v74: a map's match defaults (map/matchDefaults.ts; QUEUE "Custom match teams" part 3): the optional
-  // `matchDefaults` Custom match starts from. v73 data is valid as is (absent: from the map's modes and bots); the bump is
-  // so an older build refuses a map rather than drop its defaults when it saves it.
+  // v73 -> v74 and v74 -> v75: PLACEHOLDERS for the MapMaker session's tiles Block `paint` (v74) and building decks
+  // (v75), so this branch runs before they land; their own steps (identity) replace these two at the merge.
   [73, (doc) => ({ ...doc })],
+  [74, (doc) => ({ ...doc })],
+  // v75 -> v76: a map's match defaults (map/matchDefaults.ts; QUEUE "Custom match teams" part 3): the optional
+  // `matchDefaults` Custom match starts from. v75 data is valid as is (absent: from the map's modes and bots); the bump is
+  // so an older build refuses a map rather than drop its defaults when it saves it.
+  [75, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */
