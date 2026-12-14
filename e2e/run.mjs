@@ -13559,6 +13559,7 @@ async function teamsFlow(browser) {
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
   await customSetupFlow(browser);
+  await teamColourWheelFlow(browser);
   await botCastFlow(browser);
   await setupLayoutFlow(browser);
   await setupLimitsFlow(browser);
@@ -13876,6 +13877,133 @@ async function botCastFlow(browser) {
 
 /** The owner's St. John's setup (2026-11-06): Team Deathmatch 24v24 with nine rules changed. */
 const OWNER_SETUP = { map: 'st_johns', mode: 'core.tdm', bots: 11, skill: 'hard', scoreLimit: 40, minutes: 10, teams: [24, 24], squadSpawn: false, killstreaks: false, randomChars: true, gravity: 0.4, fallDamage: true, lethality: 'tactical', ballistics: 'advanced', vehicleDamage: 'tough', botStyle: 'tactical' };
+
+/**
+ * Team colours from a free wheel (owner, 2026-12-14: Custom match teams (1), "a free wheel with a warning and a nudge";
+ * setupControls.ts colourPicker, teamColourPick.ts). A desktop with a mouse and a controller, then a phone sideways
+ * with touch: a team's swatch opens the picker; a colour dragged (tapped) onto the other team's is warned about, on
+ * the swatch, in the picker and under the cards; Nudge moves it to one that reads apart and the warning goes; the
+ * controller's left and right step the hue, A opens and closes it. The setup keeps the colour as hex. On the phone the
+ * picker stays on screen and Start stays in view. Pictures: e2e-artifacts/team-colour-wheel-*.png.
+ */
+async function teamColourWheelFlow(browser) {
+  const errors = [];
+  const sizes = [
+    { name: 'desktop', viewport: { width: 1280, height: 720 } },
+    { name: 'phone', viewport: { width: 900, height: 415 }, hasTouch: true, isMobile: true, touch: true },
+  ];
+  for (const { name, touch, ...opts } of sizes) {
+    const page = await (await browser.newContext({ ...opts, deviceScaleFactor: 2 })).newPage();
+    page.on('pageerror', (e) => errors.push(`${name}: ${process.env.E2E_STACKS ? e.stack : e.message}`));
+    await page.addInitScript(() => {
+      localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [4, 4] }));
+      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      window.__pad = pad;
+      navigator.getGamepads = () => [pad, null, null, null];
+      addEventListener('load', () => dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: pad })));
+    });
+    await page.goto(`${CLIENT}/?test=1${touch ? '&touch=1' : ''}`);
+    await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
+    if (touch) {
+      await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
+      await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+    }
+    await setupTab(page, 'match');
+    const shot = (what) => page.screenshot({ path: `${ARTIFACTS}/team-colour-wheel-${name}-${what}.png`, timeout: T(30000) }).catch(() => {});
+    const read = () =>
+      page.evaluate(() => ({
+        open: !!document.querySelector('#arcade-colour-1-pick')?.checkVisibility?.(),
+        warn: document.getElementById('arcade-colour-1-warn')?.textContent ?? null,
+        clash: document.getElementById('arcade-team-clash')?.textContent ?? null,
+        marked: !!document.querySelector('#arcade-colour-1.warn'),
+        saved: JSON.parse(localStorage.getItem('cs.arcade')).teamColors ?? null,
+        swatch: document.getElementById('arcade-colour-1')?.style.background ?? '',
+      }));
+    // The swatch opens the picker (a tap on the phone).
+    if (touch) await page.tap('#arcade-colour-1');
+    else await page.click('#arcade-colour-1');
+    await page.waitForFunction(() => document.querySelector('#arcade-colour-1-pick')?.getBoundingClientRect().height > 100, null, { timeout: T(5000) });
+    const opened = await page.evaluate(() => {
+      const r = document.getElementById('arcade-colour-1-pick').getBoundingClientRect();
+      const panel = document.getElementById('match-setup').getBoundingClientRect();
+      // Whole: inside the panel across, and its Done button (its last control) the topmost thing where it sits.
+      const d = document.getElementById('arcade-colour-1-done').getBoundingClientRect();
+      const top = document.elementFromPoint(d.left + d.width / 2, d.top + d.height / 2);
+      return { onScreen: r.left >= panel.left - 1 && r.right <= panel.right + 1 && top?.id === 'arcade-colour-1-done', sideways: document.documentElement.scrollWidth > innerWidth, presets: document.querySelectorAll('#arcade-colour-1-pick .swatch').length, wheel: !!document.getElementById('arcade-colour-1-wheel') };
+    });
+    check(opened.onScreen && !opened.sideways && opened.presets === 8 && opened.wheel, `${name}: a team's swatch opens its picker, on screen: the palette and a free wheel (${JSON.stringify(opened)})`);
+    await shot('wheel');
+    // Onto the other team's colour: the spot on the wheel where Embers' hue and saturation sit (at Tide's lightness).
+    const spot = await page.evaluate(() => {
+      const r = document.getElementById('arcade-colour-1-wheel').getBoundingClientRect();
+      // Embers #e2703a: hue 20°, saturation 74 % (hue 0 at the top, clockwise).
+      const a = (20 * Math.PI) / 180;
+      return { x: r.left + r.width / 2 + Math.sin(a) * 0.74 * (r.width / 2), y: r.top + r.height / 2 - Math.cos(a) * 0.74 * (r.height / 2), from: { x: r.left + r.width * 0.3, y: r.top + r.height * 0.7 } };
+    });
+    if (touch) await page.touchscreen.tap(spot.x, spot.y);
+    else {
+      await page.mouse.move(spot.from.x, spot.from.y);
+      await page.mouse.down();
+      await page.mouse.move(spot.x, spot.y, { steps: 4 });
+      await page.mouse.up();
+    }
+    await page.waitForFunction(() => !!document.getElementById('arcade-colour-1-warn'), null, { timeout: T(5000) }).catch(() => {});
+    const close = await read();
+    check(close.open && /Embers/.test(close.warn ?? '') && /Embers and Tide look alike/.test(close.clash ?? '') && close.marked && /^#[0-9a-f]{6}$/.test(close.saved?.[1] ?? ''), `${name}: a colour on the wheel close to another team's is kept as hex and warned about, in the picker, on the swatch and under the cards, the picker staying open (${JSON.stringify(close)})`);
+    await shot('warning');
+    if (touch) await page.tap('#arcade-colour-1-nudge');
+    else await page.click('#arcade-colour-1-nudge');
+    await page.waitForFunction(() => !document.getElementById('arcade-colour-1-warn'), null, { timeout: T(5000) }).catch(() => {});
+    const nudged = await read();
+    check(nudged.open && nudged.warn === null && nudged.clash === null && !nudged.marked && nudged.saved?.[1] !== close.saved?.[1] && /^#[0-9a-f]{6}$/.test(nudged.saved?.[1] ?? ''), `${name}: Nudge moves the colour to one that reads apart, and the warnings go (${close.saved?.[1]} → ${nudged.saved?.[1]})`);
+    await shot('nudged');
+    if (touch) {
+      // The phone: Start stays in view with the picker open, nothing sideways.
+      const fits = await page.evaluate(() => {
+        const r = document.getElementById('arcade-start').getBoundingClientRect();
+        return { start: r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1, sideways: document.documentElement.scrollWidth > innerWidth };
+      });
+      check(fits.start && !fits.sideways, `${name}: Start stays in view with the colour picker open, nothing sideways (${JSON.stringify(fits)})`);
+    } else {
+      // The controller: right on the Hue stepper turns the hue a step (and the ring stays there), A on Done closes the
+      // picker, A on the swatch opens it again.
+      const press = async (b) => {
+        await page.evaluate((i) => new Promise((r) => {
+          const btn = window.__pad.buttons[i];
+          btn.pressed = true;
+          btn.value = 1;
+          requestAnimationFrame(() => {
+            btn.pressed = false;
+            btn.value = 0;
+            r();
+          });
+        }), b);
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      };
+      const hueOf = () => page.evaluate(() => document.getElementById('arcade-colour-1-hue')?.textContent ?? '');
+      const before = await hueOf();
+      await page.focus('#arcade-colour-1-hue-minus');
+      await press(15);
+      await page.waitForFunction((b) => (document.getElementById('arcade-colour-1-hue')?.textContent ?? b) !== b, before, { timeout: T(5000) }).catch(() => {});
+      const after = await hueOf();
+      const ring = await page.evaluate(() => document.activeElement?.id);
+      const turned = (parseInt(after, 10) - parseInt(before, 10) + 360) % 360;
+      check(turned === 15 && ring === 'arcade-colour-1-hue-minus' && (await read()).open, `${name}: a controller's right on Hue turns it 15° with the picker open and the ring kept (${before} → ${after}, ring on ${ring})`);
+      await page.focus('#arcade-colour-1-done');
+      await press(0);
+      await page.waitForFunction(() => !document.querySelector('#arcade-colour-1-pick')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
+      const shut = (await read()).open;
+      await page.focus('#arcade-colour-1');
+      await press(0);
+      await page.waitForFunction(() => !!document.querySelector('#arcade-colour-1-pick')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
+      check(!shut && (await read()).open, `${name}: a controller's A on Done closes the picker and on the swatch opens it (closed ${!shut})`);
+    }
+    await page.context().close();
+  }
+  check(errors.length === 0, `team colour wheel: no page errors (${errors.join('; ')})`);
+}
 
 /**
  * Match setup at the sizes it's made for (1280 × 720, 1920 × 1080, the owner's 2000 × 1100, a phone sideways at

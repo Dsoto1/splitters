@@ -722,7 +722,7 @@ function colourPicker(o: TeamEditorOptions, i: number, color: string, vision: Vi
     const words = viewWords(mine.view);
     const nudge = el('button', { type: 'button', class: 'team-nudge', id: `${id}-nudge`, textContent: 'Nudge', title: 'Move this colour the least way to one every team can tell apart' });
     nudge.addEventListener('click', () => set(i, nudgeColour(s.colors, i, vision), [`${id}-done`]));
-    pick.append(el('p', { class: 'cap-note cp-warn', id: `${id}-warn`, role: 'status' }, el('span', { textContent: words ? `Hard to tell from ${other} with ${words}.` : `Too close to ${other}'s colour.` }), nudge));
+    pick.append(el('p', { class: 'cap-note cp-warn', id: `${id}-warn`, role: 'status' }, el('span', { textContent: words ? `Hard to tell from ${other} with ${words}.` : `Too close to ${other}${/s$/i.test(other) ? "'" : "'s"} colour.` }), nudge));
   }
   const close = el('button', { type: 'button', class: 'cp-done', id: `${id}-done`, textContent: 'Done' });
   close.addEventListener('click', () => {
