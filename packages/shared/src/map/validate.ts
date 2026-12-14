@@ -9,6 +9,7 @@ import { getProp } from '../content/props.ts';
 import { getEnvSpecies, isEnvModel } from '../content/environment.ts';
 import { MAX_BREAK_WALLS, breakWallEdges, buildOccupancy, isBuriedPassage, cellHasFloor, cellKey, cellSides, dynamicBlockIds, edgeSegments, edgeStoreys, propBoxes, resolveEdge, rotateSide, tallEdgeBlock, tunnelEndsFace, yawXZ, type CellOccupant, type WorldBox } from './geometry.ts';
 import { mapGroundBores } from './groundBore.ts';
+import type { GroundCut } from './terrainCuts.ts';
 import { withPathsLaid } from './paths.ts';
 import { EDGE_STYLE_LABELS, SIDE_DIRS } from './tileOptions.ts';
 import { PLAYER } from '../sim/constants.ts';
@@ -62,8 +63,9 @@ export type LoadResult =
  * `opts.forEditing`: the map as made, for MapMaker and publishing (see below). `opts.openWithErrors` (MapMaker's
  * Import and drafts): a map that reads and fits the format opens even when validation finds errors (no spawn point
  * yet, an unfinished mode): MapMaker lists them and is where they get fixed; play and publishing still refuse it.
+ * `opts.played`: the JSON is a map as played, sent by a match (a welcome): its structures' ground cuts are kept.
  */
-export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatalog, opts: { forEditing?: boolean; openWithErrors?: boolean; library?: SetPieceLibrary } = {}): LoadResult {
+export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatalog, opts: { forEditing?: boolean; openWithErrors?: boolean; library?: SetPieceLibrary; played?: boolean } = {}): LoadResult {
   let raw: unknown = json;
   // Size first, before any parsing: a map is at most RESOURCE_BUDGETS.mapBytes of JSON wherever it comes from.
   const bytes = typeof json === 'string' ? utf8Length(json) : utf8Length(JSON.stringify(json) ?? '');
@@ -119,8 +121,26 @@ export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatal
   // A retired prop plays as the kit family that replaced it (propAliases.ts: the family has its size, so collision is
   // unchanged), set pieces' props included; MapMaker keeps it as made.
   // A retired vehicle plays as the one that replaced it (mountAliases.ts); MapMaker keeps it as made.
-  const map = opts.forEditing ? parsed.data : mapAsPlayed(parsed.data, library, catalog);
+  // A map as played read again (a joining player's welcome: its set pieces already expanded) keeps the ground cuts its
+  // structures made (terrainCuts.ts StructureGroundCuts): the schema knows nothing of them, and without them the
+  // player's own view drew the ground across basements and rooms the match had cut it out of.
+  // Only where the caller says so (`opts.played`: the welcome): a map file never carries them.
+  const cuts = !opts.played || opts.forEditing || parsed.data.setPieces !== undefined ? null : playedGroundCuts(raw);
+  const map = opts.forEditing ? parsed.data : mapAsPlayed(cuts ? ({ ...parsed.data, basementCuts: cuts } as MapDocument) : parsed.data, library, catalog);
   return { ok: true, map, issues, migratedFrom: migrated.fromVersion };
+}
+
+/** The ground cuts a map as played carries (`basementCuts`), read from untrusted JSON: boxes of finite numbers, at most 4096; else null. */
+function playedGroundCuts(raw: unknown): GroundCut[] | null {
+  const list = (raw as { basementCuts?: unknown } | null)?.basementCuts;
+  if (!Array.isArray(list) || !list.length || list.length > 4096) return null;
+  const vec = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
+  const out: GroundCut[] = [];
+  for (const c of list as { min?: unknown; max?: unknown }[]) {
+    if (!c || !vec(c.min) || !vec(c.max)) return null;
+    out.push({ min: [c.min[0], c.min[1], c.min[2]], max: [c.max[0], c.max[1], c.max[2]] });
+  }
+  return out;
 }
 
 /**

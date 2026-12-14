@@ -13,6 +13,7 @@ import {
   initPhysics,
   loadMap,
   mapAsPlayed,
+  mapGroundBores,
   mapTerrainMesh,
   newMapDocument,
   newTerrain,
@@ -165,4 +166,22 @@ it('blocks laid by hand count too: a floor at the passage\'s height past its end
   expect(caps({ ...floor, entities: [...floor.entities, block('blk_w', [4.2, -4, 8], [0.3, 3, 2])] })).toBe(2);
   // A floor a storey lower is no floor to step onto.
   expect(caps({ ...base, entities: [block('blk_f', [8, -8.3, 8], [8, 0.3, 8])] })).toBe(2);
+});
+
+it('a player\'s own view keeps the structures\' ground cuts: the map as played, read again from a welcome', () => {
+  const doc = meeting(-1);
+  const withSpawns: MapDocument = { ...doc, entities: [{ id: 'sp_a', kind: 'spawn', position: [10, 0, 10], yaw: 0, faction: null }] as MapDocument['entities'] };
+  const map = played(withSpawns);
+  const cuts = mapGroundBores(map).cuts;
+  // The basement's cut and the ground storey's room, with the tunnel's own bore.
+  expect(cuts.length).toBeGreaterThanOrEqual(3);
+  const wire = JSON.parse(JSON.stringify(map)) as unknown;
+  const again = loadMap(wire, undefined, { played: true });
+  expect(again.ok && mapGroundBores(again.map).cuts).toEqual(cuts);
+  // A map file is never read that way: what it says of cuts is dropped.
+  const asFile = loadMap(wire);
+  expect(asFile.ok && mapGroundBores(asFile.map).cuts.length).toBe(1);
+  // Nonsense in their place is dropped too.
+  const bad = loadMap({ ...(wire as object), basementCuts: [{ min: [0, 0], max: ['a', 0, 0] }] }, undefined, { played: true });
+  expect(bad.ok && mapGroundBores(bad.map).cuts.length).toBe(1);
 });
