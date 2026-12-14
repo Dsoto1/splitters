@@ -8,6 +8,34 @@ docs/EXPERIENCE_REVIEW.md, "Styles as data" in docs/MAPMAKER_PARTS.md, the three
 docs/MAPMAKER_PAINTING_PLAN.md, and docs/STRUCTURE_DESIGNER.md section 10 (one-copy styles are phase 4's). The rule
 holds: build on the systems we have; nothing new beside an old one left derelict.
 
+## 0. Built so far
+
+- **3.0** (`wip/mapmaker-dress-30`, 2026-12-12): a door with no kind takes the style's door; the ends of a Gable or
+  Lean-to roof are wall.
+- **3.1** (`wip/mapmaker-dress-31`, map format v69, 2026-12-12): the building keeps its look.
+  - **Stored with the building:** its style (`building.style`), Materials (`building.roles`), paint
+    (`building.paint`) and parts left out (`building.hide`), the last two by the part's address; a storey's style
+    (`storeys[].style`, read by the game; its picker is step 3.3's). Every linked copy wears them; the Structure
+    Designer's Save keeps them (fault 5); a look put on a building is its style, kept on a map in another theme.
+  - **Addresses** (`deriveBuilding` → `addresses`): `<storey>:<what>:<where>`, `#n` for the nth part made there.
+    `1:wall:h3,2` is the wall on grid edge h3,2 of storey 1; `0:floor:2,1` the floor of bay 2,1. Walls are one bay side
+    each; a floor or ceiling slab answers to one address a bay and splits only where its bays' paint differs. Paint is
+    written into the parts as they are derived, so the game still reads parts only (`setPieceParts`).
+  - **Old data:** a copy's own look (`pack`), Materials and paint by part number are read as before and stay on top.
+    Paint and hidden parts held by number move to the building, by address, the first time the building is edited
+    (any Build-tool edit, a look, Materials or paint), while the numbers still point at the right parts. Where two
+    copies painted the same part differently, the copy being edited wins.
+  - **Posts follow the style** (fault 2): a style file names its post look (`building.posts`: Collegiate quoins,
+    Medieval and Frontier timber), replacing the guess from the style's name. The card's Posts row still wins.
+  - **One file a style:** `content/styles/<id>.json` (was `content/setpieces/roles.json`), the same ids and order.
+  - **Left for later steps, on purpose:** a building with no style of its own follows the map's theme for its
+    materials but has square posts (derivation is per building and does not know the map; give it a style or use the
+    Posts row); "My styles" hold roles only (a `building` section for them comes with 3.2's style cards); the words
+    on the cards are still "Look" and "Materials" (3.2); a storey's style has no picker yet (3.3).
+  - **Proved by** `packages/shared/test/dressPaint.test.ts` (the hall of section 1 with its 15 walls painted, through
+    a second door, an inner wall, a room added, a posts change, a roof change and a storey added; a floor painted a bay
+    at a time; old paint by number; the ladder of section 3; Save in the designer; posts).
+
 ## 1. Where we are
 
 **It mostly exists.** A building drawn with the Build tool already wears a look: its parts name five material roles
