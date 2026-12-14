@@ -687,7 +687,10 @@ export class CharacterAnimator {
   private readonly blend = { on: false, now: 0, evals: 0 };
   /** Each skeleton's skin matrices at its last two recorded evaluations, when they were (ms), and the frame last drawn. */
   private readonly skinPoses = new Map<Skeleton, { prev: Float32Array; last: Float32Array; prevAt: number; at: number; eval: number; shown: number }>();
-  /** The held gun's place in the root at its last two recorded evaluations. */
+  /**
+   * The held gun's place in the root at its last two recorded evaluations; `eval` is the pose (poseCount) last recorded,
+   * so a pose applied without smoothing (nearer, every frame) is known as unrecorded (blendNode).
+   */
   private readonly gunPose = { node: null as TransformNode | null, prevPos: new Vector3(), prevRot: new Quaternion(), lastPos: new Vector3(), lastRot: new Quaternion(), prevAt: -1e9, at: -1e9, eval: -1 };
   /** The pair's second gun's, likewise. */
   private readonly gunPose2 = { node: null as TransformNode | null, prevPos: new Vector3(), prevRot: new Quaternion(), lastPos: new Vector3(), lastRot: new Quaternion(), prevAt: -1e9, at: -1e9, eval: -1 };
@@ -770,14 +773,20 @@ export class CharacterAnimator {
       g.at = -1e9;
     }
     const b = this.blend;
-    if (evaluated && g.eval !== b.evals) {
+    // Recorded once per pose applied. Between evaluations, a pose applied since the last record means evaluations ran
+    // without smoothing (nearer, every frame): the gun is still where that newest pose put it (nothing blends it then),
+    // and the skin shows that pose (blendSkin takes its matrices from the bones in the same case), so its place now is
+    // recorded rather than the older record drawn. Drawn from the older one, a bot back in a smoothed band (stepping
+    // back past 15 m, the view's zoom coming off) held its gun where it was evaluations ago, the hands 15-45 cm off it
+    // until its next evaluation (characters3, "bots' hands are drawn on their guns near and far"; docs/FLAKES.md).
+    if (g.eval !== this.poseCount) {
       g.prevPos.copyFrom(g.lastPos);
       g.prevRot.copyFrom(g.lastRot);
       g.lastPos.copyFrom(w.position);
       g.lastRot.copyFrom(w.rotationQuaternion);
       g.prevAt = g.at;
       g.at = b.now;
-      g.eval = b.evals;
+      g.eval = this.poseCount;
     }
     const a = blendAt(b.now, g.prevAt, g.at);
     if (a >= 1) {
