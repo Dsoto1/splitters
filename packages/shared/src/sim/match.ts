@@ -86,7 +86,7 @@ import { thematicLoadout, withThematic } from './characterLoadouts.ts';
 import { SHIELD_BLAST_WEAR, SHIELD_CRACKED, SHIELD_FALLBACK, SHIELD_RAISE_MOVE, SHIELD_SPLINTERED, offhandShield, raisableShield, shieldGuard, sideShield } from './offhand.ts';
 import { rayShield, shieldShape } from './shieldShape.ts';
 import { setAllowsDrop, setLoadout, setPickupPool, setSpawnWeapons, weaponSetInPlay, type WeaponSetDef } from './weaponSets.ts';
-import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, takeDropAmmo, type WeaponDrop } from './drops.ts';
+import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, pickupTakesHand, takeDropAmmo, type WeaponDrop } from './drops.ts';
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
 import { eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
 import { HOLD_HEAL_SCALE, HOLD_HEAL_SLACK, HOLD_KINDS, isHoldHealTool, startHold, stepHold, type HoldCancel, type HoldUse } from './holdUse.ts';
@@ -7826,7 +7826,8 @@ export class Match {
     if (owned) return takeDropAmmo(owned, d);
     c.weapons.set(code, { def: d.def, mag: Math.min(d.def.magazine, d.mag), reserve: Math.min(d.def.reserveMax, d.reserve), alt: d.alt });
     d.mag = d.reserve = d.alt = 0;
-    if (d.def.slot > (weaponByCode(c.current)?.slot ?? 0)) this.switchTo(c, code);
+    // Into the inventory; in hand only with no gun held (pickupTakesHand).
+    if (pickupTakesHand(weaponByCode(c.current), d.def)) this.switchTo(c, code);
     // Taken whole: it goes (a heat weapon has no ammo to run out of).
     d.until = -1;
     return true;
@@ -8024,8 +8025,8 @@ export class Match {
           return true;
         }
         c.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: Math.min(def.reserveMax, ammoGiven(def.pickupAmmo, this.combat.ammo)), alt: def.alt?.ammo === 'own' ? (def.alt.pickup ?? 0) : 0 });
-        // New guns come up immediately, like most arena shooters.
-        if (def.slot > (weaponByCode(c.current)?.slot ?? 0)) this.switchTo(c, weaponCode(def));
+        // Into the inventory; it comes up only when no gun is held (owner, 2026-12-14; pickupTakesHand).
+        if (pickupTakesHand(weaponByCode(c.current), def)) this.switchTo(c, weaponCode(def));
         return true;
       }
       case 'jetpack':

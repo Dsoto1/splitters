@@ -21386,6 +21386,15 @@ async function splitscreen2Flow(browser) {
     await page.waitForSelector('#setup-players-sum', { state: 'visible', timeout: T(20000) }).catch(() => {});
     const menu = await page.evaluate(() => ({ tab: document.querySelector('.setup-tab.on')?.id ?? null, sum: document.getElementById('setup-players-sum')?.textContent ?? '', seats: document.querySelectorAll('#setup-couch-seats .couch-seat').length }));
     check(menu.tab === 'setup-tab-players' && /^2 players/.test(menu.sum) && menu.seats === 2, `the menu's Split screen opens Match setup with two players, on the Players tab (${JSON.stringify(menu)})`);
+    // Back to the main menu, then Custom match: one player again (owner, 2026-12-14: it still played split screen).
+    await page.click('#screen-back');
+    await page.waitForSelector('#nav-play', { timeout: T(20000) });
+    await page.click('#nav-play');
+    await page.waitForSelector('#setup-tab-players', { timeout: T(20000) });
+    await page.click('#setup-tab-players');
+    await page.waitForSelector('#setup-players-sum', { state: 'visible', timeout: T(20000) }).catch(() => {});
+    const custom = await page.evaluate(() => document.getElementById('setup-players-sum')?.textContent ?? '');
+    check(/^1 player /.test(custom), `leaving Split screen for the main menu, Custom match is one player again ("${custom}")`);
     await context.close();
   }
   // One seat: the page as it always was.

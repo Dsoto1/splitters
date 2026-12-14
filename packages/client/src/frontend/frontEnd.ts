@@ -54,7 +54,6 @@ import {
   getVariant,
   isCoopMode,
   isTwoTeamMode,
-  mapPickTeams,
   matchingPreset,
   modeOptions,
   normalizeSetup,
@@ -160,7 +159,7 @@ import { communityMapRow, communityPanel, reportButton } from './communityUi.ts'
 import type { AudioSystem } from '../audio/audio.ts';
 import { mapThumbs, thumbPair, type MapThumbs } from './mapThumbs.ts';
 import type { MapMeta } from '../mapIndex.ts';
-import { couchSeats, seatName, setCouchSeats } from '../couchSeats.ts';
+import { couchSeats, seatName, seatsAfterMenuMove, setCouchSeats } from '../couchSeats.ts';
 import { defaultPads, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, segmented, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, teamEditor, weaponSetSelect, type ChoiceOption } from './setupControls.ts';
 import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from './savedSetups.ts';
@@ -177,7 +176,7 @@ import { nextInDirection, type Dir } from './padNav.ts';
 import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
 import { MODE_SHORT, lineIcon, modeIcon } from './modeIcons.ts';
-import { QUICK_MODES, countedPlay, loadQuickPrefs, pickQuickMap, playedQuick, quickSetup, quickSkill, quickSkillNote, saveQuickPrefs, steadyNext, type QuickMode } from './quickPlay.ts';
+import { QUICK_MODES, countedPlay, loadQuickPrefs, pickQuickMap, playedQuick, mapDefaultSetup, quickSetup, quickSkill, quickSkillNote, saveQuickPrefs, steadyNext, type QuickMode } from './quickPlay.ts';
 import type { StoryScreenOptions } from './storyScreen.ts';
 import { characterUnlocked, startingCharacters, unlockHint, unlockState, vacantCollectionPlaces, type UnlockKind } from '@tiletrigger/shared';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
@@ -656,7 +655,7 @@ export class FrontEnd {
     // Its map retired or now a training map: the default map, and a line saying so as the menu shows.
     if (!saved) this.notice = unlistedMapNotice((raw as { map?: unknown } | null)?.map, first.metadata.name);
     // Score and time follow the match's size until the player sets them (scoreAuto, timeAuto).
-    this.setup = saved ?? { map: first.key, mode: first.modes[0]!, bots: first.bots, skill: 'normal', scoreLimit: BASE_RULES[first.modes[0]!].scoreLimit, minutes: 10, scoreAuto: true, timeAuto: true };
+    this.setup = saved ?? mapDefaultSetup(first.key, first.modes, first.bots, 'normal');
     // The bots' skill of a setup nobody has saved yet (a new player's), or saved while it still followed: easy for the
     // first matches, then normal (followSkill), until the player picks a skill.
     this.skillFollows = raw === null || storage(SKILL_FOLLOWS_KEY) === '1';
@@ -805,6 +804,8 @@ export class FrontEnd {
     if (screen !== 'play') this.sheetOpen = false;
     // Custom match: a new player's bot skill as their first matches stand now (followSkill).
     else if (!this.pause) this.followSkill();
+    // Back on the main menu, one player on this screen again (the Split screen entry or the Players tab makes it two).
+    if (couchSeats() > 1 && seatsAfterMenuMove(couchSeats(), this.screen, screen) === 1) setCouchSeats(1);
     if (screen !== 'characters') {
       this.charSheet = false;
       this.charQuery = '';
@@ -1191,7 +1192,7 @@ export class FrontEnd {
     { id: 'nav-go', label: 'Play', line: 'A quick match against bots', act: () => (setCouchSeats(1), this.openQuickPlay()), group: 'play' },
     { id: 'nav-story', label: 'Story', line: 'The campaign, map by map', act: () => (setCouchSeats(1), this.openStory()), group: 'play' },
     // (Was Local; its screen's rework is P2.)
-    { id: 'nav-play', label: 'Custom match', line: 'Your map, mode, bots and rules', act: () => this.go('play'), group: 'play' },
+    { id: 'nav-play', label: 'Custom match', line: 'Your map, mode, bots and rules', act: () => (setCouchSeats(1), this.go('play')), group: 'play' },
     // Split screen (owner, 2026-12-12: its own entry, not hidden in Match setup's Players tab): Custom match with two
     // players on this screen, opened on who plays with what. (Two on a screen online goes in Online, with step 4.)
     // (Not on a phone or tablet without a controller: splitScreenHere.)
@@ -1763,13 +1764,13 @@ export class FrontEnd {
   private pickMap(key: string): void {
     const m = this.maps.find((x) => x.key === key);
     if (!m) return;
-    const old = this.currentMap().map;
-    const mode = m.modes.includes(this.setup.mode) ? this.setup.mode : m.modes[0]!;
-    // Teams on the old map's own layout (Map's pick) take the new map's own; a layout of your own stays.
-    const theirs = !!old && !!this.setup.teams && this.setup.teams.join() === mapPickTeams(old, this.setup.mode, this.device().max).join();
-    // Another mode: a score set for the old one means nothing there, so it follows the suggestion again.
-    this.setup = { ...this.setup, map: key, mode, bots: m.bots, ...(mode === this.setup.mode ? {} : { scoreLimit: BASE_RULES[mode].scoreLimit, scoreAuto: true }) };
-    if (theirs) delete this.setup.teams;
+    // Another map: every setting back to that map's own (owner, 2026-12-14), the mode kept where it plays it; the same
+    // map picked again keeps what was set.
+    if (key !== this.setup.map) {
+      this.setup = mapDefaultSetup(key, m.modes, m.bots, 'normal', this.setup.mode);
+      this.evenTeams = true;
+      if (!this.pause) this.followSkill();
+    }
     this.stopped = null;
   }
 

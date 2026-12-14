@@ -62,6 +62,17 @@ export function quickSetup(mode: QuickMode, map: MapDocument, key: string, devic
 }
 
 /**
+ * Custom match on a map as it comes (owner, 2026-12-14: "all the custom match settings should go back to their
+ * defaults when selecting different maps"): the map's bots, the mode's own score and time following the size, and
+ * nothing else set (teams, team names and colours, bot set, weapon set, weather, every rule: the map's own). Only the
+ * mode carries over, where the map plays it (else the map's first), and the bots' skill is the given default.
+ */
+export function mapDefaultSetup(key: string, modes: readonly MatchSetup['mode'][], bots: number, skill: MatchSetup['skill'], mode?: MatchSetup['mode']): MatchSetup {
+  const m = mode && modes.includes(mode) ? mode : modes[0]!;
+  return { map: key, mode: m, bots, skill, scoreLimit: DEFAULT_RULES[m].scoreLimit, minutes: 10, scoreAuto: true, timeAuto: true };
+}
+
+/**
  * What the Play picker remembers in this browser: the mode and map played last (its "Again"), and each mode's next
  * map, picked once and kept until that mode is played (so the picker names the same map from one visit to the next,
  * front-end polish (2), "PLAY's map steady between loads").

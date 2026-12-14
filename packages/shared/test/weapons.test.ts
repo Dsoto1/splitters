@@ -105,7 +105,14 @@ describe('weapons', () => {
     standAt(a, [-2, 0, -2]);
     standAt(b, [2, 0, 2]);
     d.run(10, d.idle(a, b));
-    expect(a.current).toBe(getWeapon('core.shotgun').slot); // picked up and auto-switched
+    // Picked up into the inventory; the pistol in hand stays (owner, 2026-12-14), so switch to it.
+    expect(a.weapons.has(getWeapon('core.shotgun').slot)).toBe(true);
+    expect(a.current).not.toBe(getWeapon('core.shotgun').slot);
+    d.run(2, () => {
+      d.input(a, { weapon: getWeapon('core.shotgun').slot });
+      d.input(b, {});
+    });
+    expect(a.current).toBe(getWeapon('core.shotgun').slot);
     d.run(getWeapon('core.shotgun').raiseTicks + 2, () => {
       d.input(a, { ...d.aimAt(a, b), buttons: BUTTON_FIRE });
       d.input(b, {});
@@ -141,7 +148,12 @@ describe('grenade launcher', () => {
     const b = match.addHuman('b')!;
     standAt(a, [-3, 0, -3]);
     standAt(b, target);
-    d.run(5 + getWeapon('core.launcher').raiseTicks, d.idle(a, b));
+    d.run(5, d.idle(a, b));
+    // (Picked up into the inventory, the pistol still in hand: switched to by hand.)
+    d.run(2 + getWeapon('core.launcher').raiseTicks, () => {
+      d.input(a, { weapon: 6 });
+      d.input(b, {});
+    });
     expect(a.current).toBe(6);
     return { match, d, a, b };
   }
@@ -182,7 +194,11 @@ describe('grenade launcher', () => {
     const t = match2.addHuman('t')!;
     standAt(s, [2.5, 0, 2.5]);
     standAt(t, [5.0, 0, 2.5]);
-    d2.run(40, d2.idle(s, t));
+    d2.run(5, d2.idle(s, t));
+    d2.run(2 + getWeapon('core.launcher').raiseTicks, () => {
+      d2.input(s, { weapon: 6 });
+      d2.input(t, {});
+    });
     // Grenade into the wall between them (wall section at x 3.5..4.5, z 1.5..4): t is within radius but behind the wall.
     d2.run(1, () => {
       d2.input(s, { ...lookAngles(eye(s.move.pos), { x: 3.5, y: 1, z: 2.5 }), buttons: BUTTON_FIRE });

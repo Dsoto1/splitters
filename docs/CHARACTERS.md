@@ -797,7 +797,7 @@ weapon or wears a shield, so the menu's first load keeps its budget):
   (`BLADE_GUARD_3P`), the shield arm as "The shield arm" places it.
 - **Spear** (its hold's `support`: the front hand's place on the shaft, 42 cm ahead of the grip): two-handed and low
   (`SPEAR_GUARD_3P`), the rear (right) hand by the hip, the shaft forward across the body and a little up, the point
-  ahead. Beside a shield the right hand alone, underarm (`SPEAR_SHIELD_3P`).
+  ahead. Beside a shield the right hand alone, underarm (`SPEAR_SHIELD_3P`; since 2026-12-14 in a fist, the hand up and forward: `SPEAR_SHIELD_FIST_3P`, docs/ARSENAL.md, "Wrists on melee weapons").
 - The guard follows the body's facing and a third of the aim's pitch (carried, not aimed); walking and running keep it;
   a swing lets go of it (its clip plays, the weapon in the hand) and comes back to it.
 - **Sizes:** each melee model is built to its real length (content/guns.json `length`: Spear 2.0 m, Katana 1.0,
