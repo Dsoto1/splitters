@@ -34,10 +34,10 @@ for (let i = 0; i < 120; i++) {
   await sleep(250);
 }
 
-// Seat 1 stands at the west end of the spawn row looking east along it; seat 2 behind it, looking away.
+// Seat 1 stands at a spawn on the open lawn (56, 48) looking east (BCS_EXPLORE picked it); seat 2 behind it, looking away.
 const map = JSON.parse(readFileSync(new URL('../../maps/maple_court.json', import.meta.url), 'utf8'));
 const ladder = map.entities.find((e) => e.kind === 'ladder');
-const ROW = { one: [20, 0, 128], yaw: Math.PI / 2, two: [14, 0, 128] };
+const ROW = { one: [56, 0, 48], yaw: Math.PI / 2 + Number(process.env.BCS_TURN ?? 0), two: [50, 0, 48] };
 /**
  * nx, ny: where the bot's chest goes on seat 1's view (-1..1, the edges at ±1); d: its distance along the ground (else
  * where the ray meets chest height); pitch: seat 1 looking down (−) or up (+); face: 'cam' (toward seat 1) or 'across'
@@ -70,7 +70,7 @@ await ctx.addInitScript(() => {
 });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
-await page.goto(`${CLIENT}/?test=1&god=1&offline=maple_court&gamemode=core.tdm&bots=2&seats=2`);
+await page.goto(`${CLIENT}/?test=1&god=1&offline=maple_court&gamemode=core.tdm&bots=4&seats=2`);
 let ok = false;
 for (let i = 0; i < 300 && !ok; i++) {
   ok = await page.evaluate(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0).catch(() => false);
@@ -93,7 +93,7 @@ const slots = await page.evaluate(async () => {
   const subject = await window.__sim.eval(
     ((m, _me, keep) => {
       let pick = -1;
-      for (const c of m.slots) {
+      for (const c of m.combatants()) {
         if (!c || keep.includes(c.slot)) continue;
         if (pick < 0 && c.kind === 'bot') {
           pick = c.slot;
@@ -171,6 +171,24 @@ const upSign = await page.evaluate(() => {
   return Math.sign(cam.getDirection(cam.position.constructor.Forward()).y) || 1;
 });
 
+// BCS_EXPLORE=1: seat 1's view from each spawn at eight headings (to pick an open spot), then stop.
+if (process.env.BCS_EXPLORE) {
+  const spawns = map.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
+  const pick = process.env.BCS_EXPLORE.split(",").map(Number);
+  for (const [i, sp] of spawns.entries()) {
+    if (!pick.includes(i)) continue;
+    for (let h = 0; h < 8; h++) {
+      await pin(slots.seats[0], sp, (h * Math.PI) / 4);
+      await look(0, (h * Math.PI) / 4, 0);
+      await sleep(1800);
+      await page.screenshot({ path: `${DIR}/explore-${i}-${h}.png`, clip: { x: 0, y: 0, width: VW, height: VH / 2 } });
+    }
+    console.log(`explored spawn ${i} at ${sp.join(', ')}`);
+  }
+  await browser.close();
+  stop();
+  process.exit(0);
+}
 const rows = [];
 for (const c of CASES) {
   let yaw = ROW.yaw;
@@ -222,6 +240,9 @@ for (const c of CASES) {
           const a = V.TransformCoordinates(new V(nx, ny, 0.2), inv);
           const b = V.TransformCoordinates(new V(nx, ny, 0.6), inv);
           const dir = b.subtract(a).normalize();
+          // (Which way the unprojected points run depends on the depth range: the ray goes the way the camera looks.)
+          const fwd = cam.getDirection(V.Forward());
+          if (dir.x * fwd.x + dir.y * fwd.y + dir.z * fwd.z < 0) dir.scaleInPlace(-1);
           const o = cam.globalPosition;
           const feet = window.__cs.view.avatars.get(window.__cs.slot)?.root.position.y ?? o.y - 1.6;
           const flat = Math.hypot(dir.x, dir.z);
@@ -261,6 +282,19 @@ for (const c of CASES) {
     const buf = await page.screenshot();
     return { flags, buf };
   };
+  // Where the body stands, and where its chest falls on seat 1's view (x, y in -1..1).
+  const at = await page.evaluate((subject) => {
+    const view = window.__cs.view;
+    const root = view.avatars.get(subject)?.root;
+    const cam = view.seats[0].camera;
+    if (!root) return null;
+    const V = cam.position.constructor;
+    const p = root.position;
+    const q = V.TransformCoordinates(new V(p.x, p.y + 1, p.z), cam.getViewMatrix().multiply(cam.getProjectionMatrix()));
+    const r = (v) => Math.round(v * 100) / 100;
+    return { body: [r(p.x), r(p.y), r(p.z)], cam: [r(cam.globalPosition.x), r(cam.globalPosition.y), r(cam.globalPosition.z)], ndc: [r(q.x), r(q.y)] };
+  }, slots.subject);
+  console.log(`  ${c.n}: asked ${spot.pos.map((v) => Math.round(v * 100) / 100).join(', ')}; ${JSON.stringify(at)}`);
   await page.evaluate(() => (window.__cs.view.scene.animationsEnabled = false));
   await sleep(400);
   const on = await shot(true);

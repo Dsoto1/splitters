@@ -336,3 +336,52 @@ each), a switch `?perfoff=bodycull`. Risk: a body clipped at the edge of the scr
 reach, a dive, a mount): pictures at the screen's edges and the characters and split-screen e2e flows; the crowd
 rule stays as it is. Expected: 6–15 fewer body draws a camera with two seats, the same for one seat in small
 matches; measured with this tool before and after.
+
+## Per-camera body culling (2026-12-14, `wip/perf-bodycull`; `?perfoff=bodycull` turns it off)
+
+**What it does.** Each camera now leaves out the bodies outside its own view. A body's skinned meshes still skip
+Babylon's bounds test (`alwaysSelectAsActiveMesh`: their bind-pose bounds don't follow the pose); instead
+`game/meshSelection.ts` `BodyCull` gives each body a fixed, generous box round where it stands, sized once from its own
+bind pose (`measureBody`: the look's scale and a creature's size included) and grown for any pose (`bodyBox`: 1.35 × its
+height up for arms up a ladder, its height or span × 1.25 out for prone, a slide or a long gun, 0.4 m all round). The
+active-mesh candidate provider (`selectLiveCandidates`, already shared by both cameras) answers each camera's own pick
+with the frame's candidates less the skinned meshes of bodies whose box is wholly outside that camera's frustum. Not
+left out, ever: ragdolls and bodies falling dead, a seat's own body, riders (seated or in a seat), bodies under a canopy
+or on a zipline, your own hidden body; bodies the crowd rule already hid are off anyway. Shadow maps keep their own
+caster lists (they still draw a body out of view whose shadow is), held guns and the rest under a body keep Babylon's
+own bounds test. One view gains too, with 16 or fewer players (bodies behind you). Not in `content/characters.ts`:
+the box lives with the candidates, so the exemptions are one place in `view.ts` (`updateAvatars`) and nothing about a
+body's meshes changes. Unit tests: `test/bodyCull.test.ts` (the box holds a ladder, a long sniper's hands, prone and
+slide poses at look scales 0.6–2; a body half off each edge of a real frustum is kept, one behind or clear of an edge is
+left out; a scene's active meshes with two bodies, a camera turned round, and an exempt body).
+
+**Measured** (`client-perf.mjs PERF_SEATS=2 PERF_BODIES=1`, Medium, same build with and without `?perfoff=bodycull`,
+nothing else running). Bodies drawn though outside a camera's view, camera 1 / camera 2:
+
+| Run | Off | On |
+|---|---|---|
+| Maple Court, fight, 16 players | 8.8 / 8.4 | 0.7 / 0.8 |
+| Maple Court, 150 m apart, 16 players | 10.5 / 9.6 | 0.7 / 1.6 |
+| Maple Court, fight, 32 players (crowd rule on) | 7.1 / 12.0 | 1.2 / 1.1 |
+| Jungle Steps, fight, 16 players (two pairs) | 7.6 / 7.7, 9.2 / 8.9 | 1.0 / 2.1, 0.9 / 1.0 |
+| Jungle Steps, fight, 32 players | 8.7 / 11.4 | 2.1 / 3.0 |
+
+What is left (about 1–3 a camera) is bodies whose generous box touches the view though their chest's 1.2 m sphere (the
+tool's test) doesn't. So **about 6–10 skinned draws fewer a camera**, a full skinned draw each. The scene's total draws
+move more from run to run (a fight's placement differs each time) than this saving, so the totals and frame times
+(software rendering here, 4 cores) show no reliable difference; the counts are what carry to a real machine.
+
+**St. Jasper's: not measured; one lean to check.** On this machine a two-seat St. Jasper's match often doesn't settle:
+the page falls minutes behind at the start, holds 120 unacknowledged inputs a seat and closes after about 20 minutes.
+Alternated on the same build: with culling on it stalled 4 times out of 4; off, it settled twice (384 s, 209 s, the
+first two runs) and then stalled twice too (one clean, one beside a low-priority prepush). A plain probe of the same
+build with culling on, without the benchmark's turning and placing, settled in about 150 s with no page errors and the
+culling working. So both stall here and no cause in the change was found, but 4/4 against 2/4 is a lean: **to check on
+a real machine with a St. Jasper's two-player recording, with and without `?perfoff=bodycull`**, once it lands.
+
+**Pictures** (`tools/perf/bodycull-shots.mjs`: one bot held in a pose at spots worked out from seat 1's camera, each
+shot on the same held frame with the culling and with every body placed as before; the picture's third panel marks
+pixels that differ): see below.
+
+Tradeoff: none seen; the risk is a body clipped at a screen edge if a pose leaves its box, which the box's margins and
+the pictures cover. Rollback: `?perfoff=bodycull`, or revert the commit.
