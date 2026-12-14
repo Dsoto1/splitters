@@ -102,11 +102,6 @@ Everything else keeps its place below these.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
-- `wip/mapmaker-tunnel-joins` · 9486cd9ec · run 49221976958 (a tunnel joins a building on any level; fixes basement cuts dropped in a player's own view)
-- `wip/mapmaker-box-select` · 4e8a15db9 · run 49230253198 (MapMaker Ctrl/Cmd+drag box select of floors)
-- `wip/kit-containers` · 0df8fa2cf · run 49230252303 (chain: covered by the trees tip's run)
-- `wip/kit-crates-barriers` · d4ab0d3a3 · run 49230252303 (chain: covered by the trees tip's run)
-- `wip/retire-meshy-trees` · 67b14209c · run 49230252303
 (`branch · green sha · run`; the next train takes them all in this order)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
@@ -307,6 +302,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-14** train check/train-20261214-081255 (9330ba45, run 49242047038), landed by CI (autoland) for splitters lead: `wip/mapmaker-tunnel-joins` (a tunnel joins a building on any level; fixes basement cuts dropped in a player's own view); `wip/mapmaker-box-select` (MapMaker Ctrl/Cmd+drag box select of floors); `wip/kit-containers` (chain: covered by the trees tip's run); `wip/kit-crates-barriers` (chain: covered by the trees tip's run); `wip/retire-meshy-trees`.
 - **2026-12-14** train check/train-20261214-055225 (868f35ea, run 49223055382), landed by CI (autoland) for splitters lead: `wip/closeup-hero` (the weapons cache's 2048 rebake; pickups unchanged).
 - **2026-12-14** train check/train-20261214-030128 (1bd4705d, run 49202549163), landed by CI (autoland) for splitters22 (lane B): `wip/split-screen-shadows` (split screen: Player 2's High shadows, the split-view lamp fix for the band that flickered as you looked up and down, the `splitlamps` flow); `wip/aim-slowdown-strength` (controller aim assist Off / Low / Standard / High, Auto default, the host's rule, each split-screen seat its own; checked by the Blast pass session); `wip/mode-fixes-5-swap` (Bomb and Hostage swap sides after round N−1, so every match plays both sides); `wip/new-guns-2` (the 16 remaining new guns, codes 82-97); `wip/mode-fixes-6-ctf` (CTF: tie-break by flag-carry time then kills; the flag carrier takes 50 % less damage; checked by the Blast pass session); `wip/frost-harpoon` (Frost-Bore freezes solid after 4 shards of one blast within 1 s; the Harpoon pulls a hit enemy up to 3.5 m; Harpoon 90 damage; no turning inside freeze-blast ice; holds `wip/new-guns-2`, so it goes after it); `wip/unlocks-up-front` (unlock cards with pictures and earlier, award portraits, you and human highlights on awards and the scoreboard, locked starting roster with level, Story, milestone and challenge unlocks, guns unlocked personally, Start fresh; compact phone cards); `wip/story-reset` (Reset Story, its own button beside Start fresh; holds `wip/unlocks-up-front`, so it goes after it); `wip/split-screen-shadows`.
 - **2026-12-14** train check/train-20261214-013240 (87f3682a, run 49192433812), landed by CI (autoland) for splitters lead.
