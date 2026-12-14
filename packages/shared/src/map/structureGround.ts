@@ -169,8 +169,8 @@ function rectDistance(rects: readonly Rect[], x: number, z: number): number {
   return best;
 }
 
-/** How far over a room's floor the ground is taken out from (structurePad): ground a finger over the slab's top is the slab's to hide. */
-export const ROOM_CLEAR = 0.05;
+/** Where a ground storey's cut starts, from its floor (structurePad): a little under the slab's top, so no hairline of a slope shows over it; ground the pad laid (STRUCTURE_UNDER below) stays whole. */
+export const ROOM_CLEAR = -0.02;
 
 /** One copy's shaping of the ground: heights (cm over the terrain's base) by vertex, and its basements' cuts. */
 interface Pad {
@@ -192,8 +192,8 @@ export function structurePad(t: TerrainData, p: Placed & Pick<SetPiecePlacement,
   for (const b of fp.basements) for (const [ax, az, bx, bz] of b.rects) out.cuts.push({ min: [ax, datum + b.z * L - 0.55, az], max: [bx, datum - 0.01, bz] });
   // Nor does ground cross a room over the datum (owner, 2026-12-13, a tunnel joins a building on any level): where a
   // hill, or the earth banked over a buried tunnel beside the building, would lie inside a floored storey, the surface
-  // is taken out from just over its floor to its top (an upper storey's from its floor's own height: no sliver left
-  // between two storeys' cuts). Ground at or under the ground floor stays (the usual case: nothing cut).
+  // is taken out from its floor to its top (an upper storey's from its floor's own height: no sliver left
+  // between two storeys' cuts). Ground the pad laid under the ground floor stays (the usual case: nothing cut).
   for (const r of fp.rooms) for (const [ax, az, bx, bz] of r.rects) out.cuts.push({ min: [ax, datum + r.z * L + (r.z > 0 ? -0.01 : ROOM_CLEAR), az], max: [bx, datum + (r.z + 1) * L - 0.01, bz] });
   if (mode !== 'fit' && mode !== 'cut') return out;
   const rects = [...fp.ground, ...fp.basements.flatMap((b) => b.rects)];
