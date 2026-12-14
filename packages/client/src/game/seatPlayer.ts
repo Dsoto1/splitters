@@ -11,6 +11,7 @@ import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { Hud } from './hud.ts';
 import { InputState } from './input.ts';
+import { loadSeatStickPrefs } from './mousePrefs.ts';
 import { zoomLookScale } from './lookFilter.ts';
 import { gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import type { SeatSounds } from './sessionAudio.ts';
@@ -187,6 +188,8 @@ export class SeatPlayer {
     this.seat = new Seat(index, hudBox);
     const input = new InputState(host.canvas, { padOnly: true, index });
     input.padChoice = pad;
+    // Their own stick settings (look speeds, dead zone, invert: docs/SPLIT_SCREEN.md, section 9), not the first player's.
+    input.mouse = { ...input.mouse, ...loadSeatStickPrefs(index, input.mouse) };
     this.seat.input = input;
     this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
     this.sounds = host.sounds(() => this.seat.slot, () => this.seat.local?.eye);

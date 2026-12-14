@@ -359,6 +359,8 @@ Built 2026-12-13 (`wip/split-screen-eyes`; owner: "start per-seat eye adaptation
 
 Sensitivity, pad look speed, deadzone, invert Y, aim assist, crosshair, the touch layout on a controller phone, tilt aim, vibration. Seat 1's are today's saved options. A guest seat's are kept on the machine under the guest's name, so the same family member finds theirs next time.
 
+**Built for two players (2026-12-13, `wip/split-screen-seat-look`):** Player 2 has their own stick look speed, stick aim speed, stick dead zone and invert look. They start as Player 1's and are kept under `tiletrigger.stick.seat2` once Player 2 changes them. The pause menu shows the settings of whoever paused ("Stick settings below are Player 2's own"); mouse settings stay Player 1's. Tests: seatStickPrefs.test.ts; the `splitscreen` flow changes Player 2's look speed and invert from their pause menu and checks Player 1's are untouched.
+
 ### Per screen
 
 Graphics tier, render scale, frame cap, sound volumes, colour vision, text size, and **Reduce flashing**.
