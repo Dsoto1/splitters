@@ -7,7 +7,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { pickPropLevel, propLodEdges } from './propLod.ts';
+import { pickPropLevel, propLodEdges, reachDistance } from './propLod.ts';
 import { bySquare, smallCasts } from './shadowCasters.ts';
 import { mergeItems, shownIndices } from './propMerge.ts';
 import { PROP_FADE_ATTRIBUTE, PROP_FADE_MS, fadeInValue, fadeOutValue, withPropFade } from './propFade.ts';
@@ -465,7 +465,7 @@ export class PropBatches {
       }
       for (const c of g.copies) {
         const d = many ? nearestDist(many, c.x, c.y, c.z) : Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z);
-        const level = pickPropLevel(d, c.edges, c.level);
+        const level = pickPropLevel(reachDistance(d), c.edges, c.level);
         if (level === c.level) continue;
         // Fades: between two levels it has drawn at, or in from nothing the first time a late copy draws (a merged
         // copy: when its square is made, below). A merged copy whose square isn't drawn yet has nothing to fade.
