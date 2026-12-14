@@ -149,6 +149,7 @@ A held Raise stepped 41 times in MapMaker on the built game, in the cloud contai
 - **Fixed on the way:** water in MapMaker went undrawn after a terrain edit at the map's edge rebuilt the backdrop (its material kept the old sky picture, never ready again). Water now takes the backdrop's sky of the moment each frame (`followSky` in `waterVisuals.ts`); this also covers boxes and lakes.
 - Checks: `packages/shared/test/rivers.test.ts` (6 tests: the carve and its banks, uphill stretches, the sim's water before and after laying, a lake joining, saving and the v72 migration, the step op and warnings); a check in the e2e flow `canyon`; pictures from above and from the bank.
 - **Not built:** a current (question 4: none in the first version); a waterfall where the bed drops (the ribbon just slopes); bots treat a river as any water (they wade shallow water, path round deep); on a slope across the river the lower bank can sit under the water's edge (the ribbon is level across: shape the bank with the brushes); a river's surface is not redrawn while a brush stroke over it is still held.
+- **Flicker check:** no new moment. A river is drawn by the same water shader as every liquid (`ttLiquid`: same waves, glint and speed; only the direction the waves travel is the river's), so it is not a new kind of bright moment; water itself has no moment in the `flashing` flows today. If one is wanted it should cover all water (a lake by day with the sun's glint), not the river alone.
 
 ### T6 The Ground workspace (S-M, no format number)
 
