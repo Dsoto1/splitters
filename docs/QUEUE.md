@@ -99,6 +99,10 @@ Everything else keeps its place below these.
 
 ## Ready to land
 - `wip/mapmaker-tunnel-joins` · 9486cd9ec · run 49221976958 (a tunnel joins a building on any level; fixes basement cuts dropped in a player's own view)
+- `wip/mapmaker-box-select` · 4e8a15db9 · run 49230253198 (MapMaker Ctrl/Cmd+drag box select of floors)
+- `wip/kit-containers` · 0df8fa2cf · run 49230252303 (chain: covered by the trees tip's run)
+- `wip/kit-crates-barriers` · d4ab0d3a3 · run 49230252303 (chain: covered by the trees tip's run)
+- `wip/retire-meshy-trees` · 67b14209c · run 49230252303
 (`branch · green sha · run`; the next train takes them all in this order)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
