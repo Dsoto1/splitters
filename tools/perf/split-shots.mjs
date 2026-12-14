@@ -72,6 +72,15 @@ async function shoot(browser, id, query, set) {
   }
   if (!ok) throw new Error(`${id}: the match did not start`);
   console.log(`${id}${query ? ` (${query})` : ''}: playing`);
+  // Settled: right after a big map starts, the page's thread is busy for minutes (streaming, catching up with the match)
+  // and every call waits behind it. Go on once a call comes back within 5 s twice running (at most 20 minutes).
+  for (let calm = 0, t0 = Date.now(); calm < 2 && Date.now() - t0 < 20 * 60 * 1000; ) {
+    const t = Date.now();
+    await page.evaluate(() => 1);
+    calm = Date.now() - t < 5000 ? calm + 1 : 0;
+    if (calm < 2) await sleep(5000);
+  }
+  console.log(`${id}: settled`);
   await page.addStyleTag({ content: '#hud, .hud-seat, .hud-split, #pause, #crosshair, #countdown, #loading-screen, #toast, .toast, #perf { display: none !important; }' });
   const out = [];
   for (const [k, p] of places(JSON.parse(readFileSync(new URL(`../../maps/${id}.json`, import.meta.url), 'utf8'))).entries()) {
