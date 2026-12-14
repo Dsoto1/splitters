@@ -1,5 +1,5 @@
 // Pictures for the dark band that moves as the view looks up and down (owner, 2026-12-14; HANDOFF "Dark band"):
-// one player, full screen, in a lamp-lit corridor of a map (St. Jasper's by default), the view held at a run of pitches
+// one player, full screen, in a lamp-lit corridor of a map (St. John's by default), the view held at a run of pitches
 // from looking down to looking up, the page's clock stepped (e2e/frameClock.mjs) so each still is what a player sees.
 // Each still also gets a brightness profile down the screen (the mean of each band of rows), printed, to compare.
 //
@@ -95,7 +95,7 @@ async function run(browser, calm) {
   await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 });
   if (!process.env.BS_HUD) await page.addStyleTag({ content: '#hud, .hud, #crosshair, canvas ~ div { visibility: hidden !important; }' });
   // The place: BS_SPOT, else a corridor under the map's clustered lamps (indoors: a ceiling within 4 m; the longest way
-  // along it at least 10 m, the walls either side within 2 m), else where they spawned.
+  // along it at least 10 m, the walls either side at most 5 m apart), else where they spawned.
   const spot = await page.evaluate(([given, outside]) => {
     const m = window.__match;
     const me = m.slots[window.__cs.slot];
@@ -108,26 +108,31 @@ async function run(browser, calm) {
     if (outside) return { at: { ...me.move.pos }, yaw: window.__cs.input.yaw, how: 'spawn' };
     const c = v.scene.lights.find((l) => l.getClassName?.() === 'ClusteredLightContainer');
     let best = null;
+    const seen = { lamps: 0, floor: 0, ceiling: 0 };
     for (const l of c?.lights ?? []) {
+      seen.lamps++;
       const p = l.position;
       const down = ph.raycast({ x: p.x, y: p.y - 0.3, z: p.z }, { x: 0, y: -1, z: 0 }, 5);
       if (!down || down.normal.y < 0.85) continue;
+      seen.floor++;
       const floor = { x: p.x, y: p.y - 0.3 - down.dist, z: p.z };
       const eye = { x: floor.x, y: floor.y + 1.6, z: floor.z };
       if (!ph.raycast(eye, { x: 0, y: 1, z: 0 }, 4)) continue;
+      seen.ceiling++;
       for (let i = 0; i < 16; i++) {
         const a = (i / 16) * Math.PI * 2;
         const along = ph.raycast(eye, { x: Math.sin(a), y: 0, z: Math.cos(a) }, 40)?.dist ?? 40;
-        const l1 = ph.raycast(eye, { x: Math.cos(a), y: 0, z: -Math.sin(a) }, 3)?.dist ?? 3;
-        const r1 = ph.raycast(eye, { x: -Math.cos(a), y: 0, z: Math.sin(a) }, 3)?.dist ?? 3;
-        if (along < 10 || l1 > 2 || r1 > 2) continue;
+        const l1 = ph.raycast(eye, { x: Math.cos(a), y: 0, z: -Math.sin(a) }, 4)?.dist ?? 4;
+        const r1 = ph.raycast(eye, { x: -Math.cos(a), y: 0, z: Math.sin(a) }, 4)?.dist ?? 4;
+        if (along < 10 || l1 + r1 > 5) continue;
         const score = along - Math.abs(l1 - r1) * 4;
         if (!best || score > best.score) best = { at: { x: floor.x, y: floor.y + 0.05, z: floor.z }, yaw: a, score, along, how: 'corridor' };
       }
     }
-    return best ?? { at: { ...me.move.pos }, yaw: window.__cs.input.yaw, how: 'spawn' };
+    return best ?? { at: { ...me.move.pos }, yaw: window.__cs.input.yaw, how: 'spawn', seen };
   }, [process.env.BS_SPOT ?? '', !!process.env.BS_OUTSIDE]);
   console.log(`  place: ${JSON.stringify(spot)}`);
+  await page.evaluate(() => window.__frameClock.freeze());
   await page.evaluate(([at]) => {
     const me = window.__match.slots[window.__cs.slot];
     setInterval(() => {
