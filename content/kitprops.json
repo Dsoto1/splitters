@@ -686,6 +686,36 @@
         2400,
         900,
         400
+      ],
+      "plankcrate": [
+        3400,
+        120,
+        40
+      ],
+      "cratestack": [
+        2000,
+        240,
+        60
+      ],
+      "armycrate": [
+        3100,
+        200,
+        30
+      ],
+      "ammocrates": [
+        2500,
+        360,
+        40
+      ],
+      "castbarrier": [
+        2400,
+        450,
+        110
+      ],
+      "waterbarrier": [
+        1800,
+        400,
+        100
       ]
     }
   },
@@ -1075,6 +1105,51 @@
       "variant": 0,
       "scale": 1,
       "ownSize": true
+    },
+    "prop.cargo_wooden_crate": {
+      "model": "kit.crate.cargo",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cargo_wooden_crate_cube": {
+      "model": "kit.crate.cargo_cube",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cargo_wooden_crate_low": {
+      "model": "kit.crate.cargo_low",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cargo_crate_stack": {
+      "model": "kit.crate.cargo_stack",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cargo_army_crate": {
+      "model": "kit.crate.army",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.ww2_ammo_crate": {
+      "model": "kit.crate.ammo_ww2",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.jersey_barrier_hazard": {
+      "model": "kit.barrier.jersey_hazard",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hazard_block_barrier": {
+      "model": "kit.barrier.hazard_block",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.plastic_road_barrier": {
+      "model": "kit.barrier.water",
+      "variant": 0,
+      "scale": 1
     },
     "prop.cargo_container": {
       "model": "kit.container.dry_58",
