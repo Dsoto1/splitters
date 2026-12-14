@@ -21810,6 +21810,7 @@ async function splitscreen4Flow(browser) {
       const kinds = Object.values(picks);
       return { n: kinds.length, holo: kinds.length > 0 && kinds.every((k) => k === 'holo'), mine: Object.keys(window.__cs.local?.picks?.() ?? {}).length };
     });
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-sights.png` });
     check(up && sights.holo && sights.mine === 0, `the couch card's Sights come into the match: Player 2's guns carry the holographic sight where they may, Player 1's keep their own (${JSON.stringify(sights)})`);
     // Two seats, two chat boxes: no two form fields share an id (Player 1's keep theirs; the browser warns on duplicates).
     const ids = await page.evaluate(() => {

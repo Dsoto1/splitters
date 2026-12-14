@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Split screen: guests' sights (loadout), `wip/split-screen-loadout` (the "Splitters FABLE 5.2" session, 2026-12-14; owner: "start loadout while waiting"); on top of `wip/split-screen-picker`
+- **Claim:** shared `net/profile.ts` (`ProfileGuest.sight`, `GUEST_SIGHTS`), client `couchGuests.ts` (`SIGHT_CHOICES`, `sightName`), `couchSeats.ts` (`CouchSeat.sight`), `frontend/couchScreen.ts` (the sights line), `game/optics.ts` (`sightPicks`), `game/prediction.ts` (`LocalPlayer.picks`), `game/view.ts` (`pickSlot` for the seat's own gun), `game/matchHost.ts` / `localTransport.ts` / `transport.ts` (the seat message's `op`), `game/session.ts` (two lines), tests, e2e splitscreen4, docs. Hub: no change beyond guest-sync's redeploy (the new field rides `guests`).
+
 ## Split screen: the couch screen's character picker, `wip/split-screen-picker` (the "Splitters FABLE 5.2" session, 2026-12-14; owner: "we have over 200 characters, how will they choose quickly?", picked a picker in each seat's card); on top of `wip/split-screen-ready`
 - **Claim:** client `frontend/couchScreen.ts` (`picking`, `pickSections`, `openPicker`, `couchTap`, the picker's drawing), `frontend/frontEnd.ts` (one line: Character Select's sections for the couch page), `style.css` (`.couch-pick-*`), tests `couchScreen.test.ts`, e2e `run.mjs` (`couchJoin` `pick`, a splitscreen2 check), docs SPLIT_SCREEN, CHANGELOG. Lands after `wip/split-screen-ready`.
 
