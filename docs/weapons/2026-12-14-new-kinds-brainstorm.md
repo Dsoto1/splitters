@@ -56,7 +56,7 @@ Size: S under a day, M a few days, L a week or more. "Reuses" names the existing
 - **Reuses:** the Proximity Mine; the server's lag-compensation history already keeps past positions (3 s fits it). M.
 
 ### Temporal Stasis Cube Trap (#58): freeze in time
-- **Model (owner, 2026-12-14):** the Drive's "Temporal Stasis Cube Trap" model is the owner's Gravity Inverter. One model serves both: the Gravity Inverter in the Field family's amber, the Stasis Cube recoloured in the Chrono family's blue-violet (a tint of the same model, so they're never confused at a glance; each keeps its own sound).
+- **Model (owner, 2026-12-14):** the Drive's "Temporal Stasis Cube Trap" model is the owner's Gravity Inverter. One model serves both: the Gravity Inverter in the Field family's amber, the Stasis Cube recoloured in the Chrono family's blue-violet (a tint of the same model, so they're never confused at a glance; each keeps its own sound). Later the same day the owner said they'll make a new model for the Stasis Cube; the recolour stands in until it arrives on the Drive.
 - **Plays:** a placed cube. When triggered it throws a 4 m bubble where time almost stops for 2.5 s: players inside freeze in place, bullets entering slow to a crawl and then resume, and grenades hang. Shoot into the bubble to queue up a volley that hits when it ends. Afterwards there's an immunity window, as with Frost-Bore.
 - **Ballistics:** placed or thrown (short arc), triggered by proximity.
 - **Counter:** see it (it hums and slowly glows), shoot it, EMP it.
