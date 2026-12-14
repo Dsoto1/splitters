@@ -81,10 +81,10 @@ describe('Random: a team takes one of the 20, never close in colour to another t
     }
   });
 
-  it('with a Colour vision setting, as that setting sees the colours too (up to 4 teams)', () => {
+  it('with a Colour vision setting, as that setting sees the colours too (up to 7 teams)', () => {
     for (const v of visions.slice(1))
       for (let seed = 1; seed <= 60; seed++) {
-        const ts = randomTeams(2 + (seed % 3), v, seeded(seed));
+        const ts = randomTeams(2 + (seed % 6), v, seeded(seed));
         ts.forEach((_, i) => expect(colourClash(ts.map((t) => t.color), i, v), `${v} seed ${seed}`).toBeNull());
       }
   });

@@ -53,9 +53,28 @@ export function randomTeam(now: TeamsNow, i: number, vision: Vision = 'default',
   return free.reduce((best, t) => (margin(t.color, now, i, vision) > margin(best.color, now, i, vision) ? t : best), free[0]!);
 }
 
-/** Every team at once (Random teams): each in turn, so each keeps apart from those before it. */
+/**
+ * Every team at once (Random teams): each in turn, keeping apart from those before it. A turn can run out of
+ * identities far enough from all the rest (seven or eight teams), so the draw starts again, up to TRIES times; failing
+ * that, the draw whose closest pair is furthest apart.
+ */
 export function randomTeams(count: number, vision: Vision = 'default', rng: () => number = Math.random): TeamIdentity[] {
-  const out: TeamIdentity[] = [];
-  for (let i = 0; i < count; i++) out.push(randomTeam({ colors: out.map((t) => t.color), emblems: out.map((t) => t.id) }, i, vision, rng));
-  return out;
+  let best: TeamIdentity[] = [];
+  let bestGap = -Infinity;
+  for (let k = 0; k < TRIES; k++) {
+    const out: TeamIdentity[] = [];
+    let clean = true;
+    for (let i = 0; i < count; i++) {
+      const now = { colors: out.map((t) => t.color), emblems: out.map((t) => t.id) };
+      if (!randomChoices(now, i, vision).length) clean = false;
+      out.push(randomTeam(now, i, vision, rng));
+    }
+    if (clean) return out;
+    const gap = Math.min(...out.map((t, i) => margin(t.color, { colors: out.map((x) => x.color) }, i, vision)));
+    if (gap > bestGap) [best, bestGap] = [out, gap];
+  }
+  return best;
 }
+
+/** Draws Random teams makes before settling for the best it has. */
+const TRIES = 24;
