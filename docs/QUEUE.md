@@ -97,8 +97,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/perf-split-2` · f22b78f6c0 · 49344775460
-- `wip/core-feel-bots` · 2cb887f52 · 49348214264
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Retire Jade Sanctum** (owner, 2026-12-12, the map rework's answer 10): a second GoldenEye Temple homage beside Step Temple. Off the map list (`retired.ts`), with the tests, the coverage map and the baselines that name it; a small landing of its own.
@@ -299,6 +297,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-14** train check/train-20261214-192132 (40176c2c, run 49371595116), landed by CI (autoland) for splitters22 (lane B): `wip/perf-split-2`; `wip/core-feel-bots`.
 - **2026-12-14** `wip/fix-dark-band` (urgent, alone; check/fix-dark-band run 49314866848, autoland → 8e9d723b2): the dark band along the bottom of the view and at the far end of hallways is gone (lampsPerView now always sends the view's own corner; the light proxy's rare wrong strip for lamps behind and beside the camera is exact). Fix batch: flashing5 lootlight's failing mode is a framing difference (rings about 2,400 px against about 900 px when passing; day_pickup_2 then reads 1.27-1.28 against the 1.3 minimum): pin the moment's camera framing (main and the fix read 1.55/1.59 with the same framing).
 - **2026-12-14** train check/train-20261214-160735 (f9fe86c2, run 49330919946), landed by CI (autoland) for map rework session (terrain): `wip/terrain-6` (the map rework's session, MapMaker terrain T1 to T6 in one branch: it carries `wip/terrain-1` to `wip/terrain-5`, so the train takes this one alone; brushes' Falloff and ring, the redraw by tiles, ramps and plateaus, auto-paint rules (format v71), lakes to a height (v72), rivers along a path (v73), Environment and Paths as one Ground workspace, and the fix for square paint borders (the cloud-shadow plugin doubled on cloned materials; on main too). Origin/main 83804f62 merged. Green on attempt 2: attempt 1 red only on perf (mapmaker) "Save with 10 copies", the listed flake; measured here on one machine, branch and main the same (medians 365 to 400 ms). **This entry is on the branch's QUEUE only: a landing session names the branch.**).
 - **2026-12-14** `check/fix-dark-band` (green 9a2d130c, run 49314866848 on check/fix-dark-band), landed alone by CI (autoland) for Blast pass effects.
