@@ -218,10 +218,12 @@ export function oklchRgb(L: number, C: number, h: number): Rgb {
 }
 
 /**
- * The nudge: team `i`'s colour moved the least way (CIEDE2000 from where it was) to one that reads apart from every
- * other team's in every view the setting checks. It tries hue turns either way and lighter or darker (in OKLCH, so
- * steps look even), and a little more colour for a grey. If no colour clears every bar (eight teams under a strict
- * setting can crowd the wheel), the one closest to clearing them is given. Already clear: the colour unchanged.
+ * The nudge: team `i`'s colour turned to one that reads apart from every other team's in every view the setting checks.
+ * Hue first (owner, 2026-12-14: a bright orange should become another bright colour, not a dark mustard): the least
+ * turn either way that clears every bar, keeping its lightness and colourfulness (OKLCH, so the steps look even).
+ * Only when no hue does: lightness alone (and a little more colour for a grey), the least change. Failing both (eight
+ * teams under a strict setting can crowd the wheel), the turn and lightness closest to clearing them. Already clear:
+ * the colour unchanged.
  */
 export function nudgeColour(colors: readonly string[], i: number, vision: Vision = 'default'): string {
   const own = colors[i]!;
@@ -242,18 +244,37 @@ export function nudgeColour(colors: readonly string[], i: number, vision: Vision
     });
     return sum;
   };
-  let best: { hex: string; short: number; moved: number } | null = null;
+  const at = (L: number, C: number, h: number): string => rgbHex(oklchRgb(L, C, h));
+  const clears = (hex: string) => shortOf(hexRgb(hex)) < 1e-6;
+  // 1. Hue: the least turn, either way, at its own lightness and colour (a grey has no hue to turn: it skips this).
+  if (C0 >= 0.04)
+    for (let dh = 5; dh <= 180; dh += 5) {
+      const turned = [at(L0, C0, h0 + dh), at(L0, C0, h0 - dh)].filter(clears);
+      if (turned.length) return turned.sort((x, y) => deltaE2000(ownRgb, hexRgb(x)) - deltaE2000(ownRgb, hexRgb(y)))[0]!;
+    }
+  // 2. Lightness alone (a grey also tries a little colour at its own hue), the least change.
   const chromas = C0 < 0.06 ? [C0, 0.08, 0.14] : [C0];
+  let light: { hex: string; moved: number } | null = null;
+  for (const C of chromas)
+    for (let dl = -0.32; dl <= 0.321; dl += 0.02) {
+      const L = L0 + dl;
+      if (L < 0.3 || L > 0.95) continue;
+      const hex = at(L, C, h0);
+      if (!clears(hex)) continue;
+      const moved = deltaE2000(ownRgb, hexRgb(hex));
+      if (!light || moved < light.moved) light = { hex, moved };
+    }
+  if (light) return light.hex;
+  // 3. Nothing clears: hue and lightness together, closest to clearing, then the least move.
+  let best: { hex: string; short: number; moved: number } | null = null;
   for (const C of chromas)
     for (let dh = -180; dh <= 180; dh += 5)
       for (let dl = -0.32; dl <= 0.321; dl += 0.02) {
         const L = L0 + dl;
         if (L < 0.3 || L > 0.95) continue;
-        const rgb = oklchRgb(L, C, h0 + dh);
-        const hex = rgbHex(rgb);
+        const hex = at(L, C, h0 + dh);
         const back = hexRgb(hex);
         const short = shortOf(back);
-        // Clearing every bar first, then the least move; short of clearing, the nearest to it.
         if (best && short > best.short + 1e-6) continue;
         const moved = deltaE2000(ownRgb, back);
         if (!best || short < best.short - 1e-6 || moved < best.moved) best = { hex, short, moved };

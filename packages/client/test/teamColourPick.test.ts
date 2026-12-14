@@ -88,6 +88,25 @@ describe('the nudge', () => {
     }
   });
 
+  it('turns the hue first and keeps the colour as bright (owner, 2026-12-14: orange to another bright colour, not a dark mustard)', () => {
+    // An orange beside another orange: the nudge turns it round the wheel at the same lightness and colourfulness.
+    const colors = ['#ff5a36', '#ff8c42'];
+    const out = nudgeColour(colors, 1);
+    expect(clear([colors[0]!, out], 1, 'default')).toBe(true);
+    const [L0, a0, b0] = oklab(hexRgb(colors[1]!));
+    const [L1, a1, b1] = oklab(hexRgb(out));
+    expect(Math.abs(L1 - L0)).toBeLessThan(0.03);
+    expect(Math.hypot(a1, b1)).toBeGreaterThan(Math.hypot(a0, b0) * 0.8);
+    // And for every pair of the owner's reference colours that clash, the nudged colour keeps its lightness.
+    for (const a of TEAM_WHEEL_PRESETS)
+      for (const b of TEAM_WHEEL_PRESETS) {
+        if (a === b || !colourClash([a.color, b.color], 1)) continue;
+        const n = nudgeColour([a.color, b.color], 1);
+        expect(clear([a.color, n], 1, 'default'), `${a.name} / ${b.name}`).toBe(true);
+        if (Math.hypot(...oklab(hexRgb(b.color)).slice(1)) >= 0.04) expect(Math.abs(oklab(hexRgb(n))[0] - oklab(hexRgb(b.color))[0]), `${a.name} / ${b.name} → ${n}`).toBeLessThan(0.03);
+      }
+  });
+
   it('gives a grey some colour or light when that is what separates it', () => {
     const colors = ['#b8b8b8', '#bcbcbc'];
     const out = nudgeColour(colors, 1);
