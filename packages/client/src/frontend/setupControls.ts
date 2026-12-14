@@ -453,10 +453,9 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
   // Team colours (owner, 2026-12-14): any colour from the wheel; one too close to another team's is flagged, with a nudge.
   const vision = savedVision();
   const clashes = o.namesLocked ? [] : colourClashes(s.colors, vision);
-  // `openOn`: whose picker stays open (the one the change came from: a nudge of another team keeps this picker).
-  const setColour = (team: number, hex: string, focus: string[] = [], keepOpen = true, openOn = team) => {
+  const setColour = (team: number, hex: string, focus: string[] = [], keepOpen = true) => {
     lastEdited.set(o.id, team);
-    pickerOpen = keepOpen ? `${o.id}-${openOn}` : null;
+    pickerOpen = keepOpen ? `${o.id}-${team}` : null;
     refocus = focus;
     const colors = [...s.colors];
     colors[team] = hex;
@@ -702,7 +701,7 @@ const lastEdited = new Map<string, number>();
  * that moves it the least way to one every team can tell apart. IDs: `${id}-colour-${team}` the swatch, then
  * `-wheel`, `-hue`, `-light`, `-sat`, `-hex`, `-warn`, `-nudge`, `-done`.
  */
-function colourPicker(o: TeamEditorOptions, i: number, color: string, vision: Vision, clashes: readonly Clash[], set: (team: number, hex: string, focus?: string[], keepOpen?: boolean, openOn?: number) => void): HTMLDetailsElement {
+function colourPicker(o: TeamEditorOptions, i: number, color: string, vision: Vision, clashes: readonly Clash[], set: (team: number, hex: string, focus?: string[], keepOpen?: boolean) => void): HTMLDetailsElement {
   const s = o.state;
   const key = `${o.id}-${i}`;
   const id = `${o.id}-colour-${i}`;
@@ -799,13 +798,12 @@ function colourPicker(o: TeamEditorOptions, i: number, color: string, vision: Vi
       nudge.addEventListener('click', () => set(i, nudgeColour(s.colors, i, vision), [`${id}-done`]));
       pick.append(el('p', { class: 'cap-note cp-warn', id: `${id}-warn`, role: 'status' }, el('span', { textContent: words ? `Hard to tell from ${other} with ${words}.` : `Too close to ${other}${/s$/i.test(other) ? "'" : "'s"} colour.` }), nudge));
     } else if (clashes[0]) {
-      // Two other teams look alike: the line under the cards, here while the picker covers it.
+      // Two other teams look alike: the line under the cards (behind this picker), said here short, with no button:
+      // their nudge is in their own picker and under the cards.
       const c = clashes[0];
       const nameOf = (k: number) => s.names[k] || `Team ${k + 1}`;
       const words = viewWords(c.view);
-      const nudge = el('button', { type: 'button', class: 'team-nudge', id: `${id}-nudge-other`, textContent: `Nudge ${nameOf(c.other)}`, title: `Move ${nameOf(c.other)}'s colour the least way to one every team can tell apart` });
-      nudge.addEventListener('click', () => set(c.other, nudgeColour(s.colors, c.other, vision), [`${id}-done`], true, i));
-      pick.append(el('p', { class: 'cap-note cp-warn other', id: `${id}-warn-other`, role: 'status' }, el('span', { textContent: `${nameOf(c.team)} and ${nameOf(c.other)} look alike${words ? ` with ${words}` : ''}.` }), nudge));
+      pick.append(el('p', { class: 'cap-note other', id: `${id}-warn-other`, role: 'status', textContent: `${nameOf(c.team)} and ${nameOf(c.other)} look alike${words ? ` with ${words}` : ''}.` }));
     }
     const close = el('button', { type: 'button', class: 'cp-done', id: `${id}-done`, textContent: 'Done' });
     close.addEventListener('click', () => {

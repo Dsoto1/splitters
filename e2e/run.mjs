@@ -14378,20 +14378,32 @@ async function teamNamesFlow(browser) {
     const six = await fit(page);
     await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-6-teams.png`, timeout: T(30000) }).catch(() => {});
     check(!six.length, `${name}, six teams: every card fits (${six.join('; ') || 'all fit'})`);
-    // A third team's picker: the two alike are named inside it, the line under the cards hidden behind it.
+    // A third team's picker: the two alike are named inside it, short and with no button (their nudge is theirs), the
+    // line under the cards hidden behind it.
     if (touch) await page.tap('#arcade-colour-5');
     else await page.click('#arcade-colour-5');
     await page.waitForFunction(() => !!document.getElementById('arcade-colour-5-warn-other')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
-    const inPicker = await page.evaluate(() => ({ line: document.getElementById('arcade-colour-5-warn-other')?.textContent ?? '', under: getComputedStyle(document.getElementById('arcade-team-clash') ?? document.body).visibility }));
+    const inPicker = await page.evaluate(() => {
+      const p = document.getElementById('arcade-colour-5-pick');
+      return { line: document.getElementById('arcade-colour-5-warn-other')?.textContent ?? '', buttons: [...(p?.querySelectorAll('.team-nudge') ?? [])].length, own: !!document.getElementById('arcade-colour-5-warn'), under: getComputedStyle(document.getElementById('arcade-team-clash') ?? document.body).visibility };
+    });
     await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-picker-clash.png`, timeout: T(30000) }).catch(() => {});
-    check(/Ember and Cinder look alike/.test(inPicker.line) && inPicker.under === 'hidden', `${name}: with another team's picker open, the picker says which two look alike (${inPicker.line || 'nothing'}; the line under the cards ${inPicker.under})`);
-    await page.click('#arcade-colour-5-nudge-other');
-    await page.waitForFunction(() => !document.getElementById('arcade-colour-5-warn-other'), null, { timeout: T(5000) }).catch(() => {});
-    const nudged = await page.evaluate(() => JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').teamColors?.[3] ?? '');
-    const stays = await page.evaluate(() => !!document.getElementById('arcade-colour-5-done')?.checkVisibility?.());
-    await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-picker-nudged.png`, timeout: T(30000) }).catch(() => {});
-    check(nudged && nudged.toLowerCase() !== '#ff8c42' && !(await clash(page)) && stays, `${name}: the picker's Nudge moves Cinder clear of Ember, this picker kept open (#ff8c42 → ${nudged || 'unchanged'}; ${(await clash(page)) || 'no warning'}; ${stays ? 'open' : 'closed'})`);
+    check(/^Ember and Cinder look alike\.$/.test(inPicker.line) && !inPicker.buttons && !inPicker.own && inPicker.under === 'hidden', `${name}: another team's picker names the two alike, short, with no nudge of theirs; the line under the cards behind it hidden (${JSON.stringify(inPicker)})`);
     await page.click('#arcade-colour-5-done');
+    // Cinder's own picker: its warning and Nudge, to a bright colour (owner, 2026-12-14: not a dark mustard).
+    if (touch) await page.tap('#arcade-colour-3');
+    else await page.click('#arcade-colour-3');
+    await page.waitForFunction(() => !!document.getElementById('arcade-colour-3-warn')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
+    const own = await page.evaluate(() => document.getElementById('arcade-colour-3-warn')?.textContent ?? '');
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-nudge-before.png`, timeout: T(30000) }).catch(() => {});
+    check(/Ember/.test(own), `${name}: Cinder's picker warns it is too close to Ember (${own || 'nothing'})`);
+    await page.click('#arcade-colour-3-nudge');
+    await page.waitForFunction(() => !document.getElementById('arcade-colour-3-warn'), null, { timeout: T(5000) }).catch(() => {});
+    const nudged = await page.evaluate(() => JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').teamColors?.[3] ?? '');
+    const stays = await page.evaluate(() => !!document.getElementById('arcade-colour-3-done')?.checkVisibility?.());
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-nudge-after.png`, timeout: T(30000) }).catch(() => {});
+    check(nudged && nudged.toLowerCase() !== '#ff8c42' && !(await clash(page)) && stays, `${name}: Cinder's Nudge moves it clear of Ember, its picker kept open (#ff8c42 → ${nudged || 'unchanged'}; ${(await clash(page)) || 'no warning'}; ${stays ? 'open' : 'closed'})`);
+    await page.click('#arcade-colour-3-done');
     const eight = await teamCount(page, 8);
     await page.click('#arcade-team-random-all');
     await page.waitForFunction(() => document.querySelectorAll('#arcade-team-cards .team-emb').length === 8, null, { timeout: T(5000) }).catch(() => {});
