@@ -23,6 +23,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import type { BoundingSphere } from '@babylonjs/core/Culling/boundingSphere';
 import type { Nullable } from '@babylonjs/core/types';
+import { perfOn } from './perfSwitches.ts';
 
 /** tan(half the default vertical field of view): view.ts DEFAULT_FOV, 1.35 rad. */
 const TAN_HALF_FOV = Math.tan(1.35 / 2);
@@ -34,6 +35,31 @@ const FLOOR = [0, 20, 45];
 const CAP = [0, 60, 150];
 /** A copy changes level only once it is this share past the boundary (no flicker at the edge). */
 export const PROP_LOD_HYSTERESIS = 0.15;
+
+/**
+ * Split screen (docs/SPLIT_SCREEN.md, section 8, "What each view gives up": props' distances at 75 % with two views):
+ * with more than one view, every copy changes to its lighter levels at this share of its usual distance. On by default
+ * since the owner saw its pictures (docs/perf/2026-12-13-split-baseline.md, quick win 3); `?perfoff=splitreach` turns it off.
+ */
+export const SPLIT_REACH = 0.75;
+
+/** Whether the split-screen reach is on (`?perfoff=splitreach` turns it off). */
+export function splitReachOn(): boolean {
+  return perfOn('splitreach');
+}
+
+/** The share of their distances props keep their detail to now: 1, or SPLIT_REACH while split (setPropLodReach). */
+let reach = 1;
+
+/** Set by GameView as the screen is split or joined (1: as ever). */
+export function setPropLodReach(r: number): void {
+  reach = r > 0 ? r : 1;
+}
+
+/** A copy's distance as the level choice reads it: farther by 1 / reach while the screen is split. */
+export function reachDistance(d: number): number {
+  return reach === 1 ? d : d / reach;
+}
 
 /**
  * The distance (m) from which a copy of bounding radius `radius` (m, as placed) draws level `level`, given the
@@ -103,7 +129,7 @@ export function lodWithHysteresis(src: Mesh): void {
     const c = bs.centerWorld;
     const p = camera.globalPosition;
     const d = Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z);
-    const level = pickPropLevel(d, edges, last.get(bs) ?? -1);
+    const level = pickPropLevel(reachDistance(d), edges, last.get(bs) ?? -1);
     last.set(bs, level);
     if (level === 0) return src;
     const mesh = asc[level - 1]!.mesh;
