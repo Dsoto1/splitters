@@ -206,7 +206,7 @@ import { Seat } from './seat.ts';
 import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { splitHud } from './couch.ts';
-import { couchSeats, seatName } from '../couchSeats.ts';
+import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { MountState, type ClientMount } from './mountState.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
@@ -4165,7 +4165,8 @@ export class GameSession {
     const transport = this.opts.transport;
     const n = transport.addSeat ? couchSeats() : 1;
     if (n <= 1) return;
-    const pads = defaultPads(n, standardPads());
+    // (The couch screen's controllers when it chose them, else in order.)
+    const pads = lineupPads(n, standardPads()) ?? defaultPads(n, standardPads());
     this.input.padChoice = pads[0]!;
     // (Their key hints go by their own device from here: inputMode.ts hintMode.)
     setFirstPad(pads[0]!);
@@ -4212,7 +4213,7 @@ export class GameSession {
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
     if (this.minimapMap) for (const o of this.others) o.seat.hud.minimap.setMap(this.minimapMap);
-    for (const o of this.others) transport.addSeat!(o.index, seatName(o.index));
+    for (const o of this.others) transport.addSeat!(o.index, seatName(o.index), couchLineup()?.[o.index]?.look);
     this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now(), frame: this.frameNo });
     for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now(), frame: this.frameNo });
     (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
