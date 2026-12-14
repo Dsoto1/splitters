@@ -12,7 +12,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **slidepeek** (0c9663334a): Bob's page drew no frame during Alice's 0.6 s slide while still warming up; in 16 of 17 failing jobs the retry (shaders cached) passed. Waits for `view.prewarmed`, server `AFK_SECONDS=0`.
 - **physicsfx:** already fixed by aa908c0a0 (landed 2026-12-11); every "debris 0" failure is on a commit without it.
 - **characters3: not fixed.** Its shapes ("back to the pistol: body 12 cm, along 0.97, palm in 0.97, support palm 0.74", same numbers 5 times, last 2026-12-11; "third person and back: no hands", last 2026-12-12; bots' hands far off) did not reproduce locally, and the warm-up was over before the hand checks there, so it isn't the same cause. Open for whoever takes it next.
-- **Status:** see the bottom line of this section for the prepush and the push; the lead pushes the check run.
+- **Status:** local runs after the fixes: flashing4 5 of 5, chat 5 of 5, slidepeek 5 of 5, physicsfx 3 of 3 (with CI's timeouts: the canyon's load passed 60 s on a desk under load), characters3 2 of 2. `pnpm typecheck` and `pnpm test:changed` pass; prepush passed with main 206373a882. Pushed; the lead pushes the check run.
 
 ## Urgent fix: the dark band that moves as the view looks up and down, `wip/fix-dark-band` (lane B, the blast-pass session, 2026-12-14; owner via lane B's lead: "make it an urgent fix")
 - **The report:** a dark band along the bottom of the view and deep in hallways, more indoors than out, changing as the view pitches; one player full screen as well as split screen (owner's pictures: St. Jasper's terrazzo corridor; a castle looking up). A seizure-safety (Reduce flashing) fix.
