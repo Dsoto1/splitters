@@ -116,6 +116,12 @@ export const NATURE_SWAP_TABLE: Readonly<Record<string, readonly NatureTarget[]>
   'prop.log_big': [t('env.deadwood.log', 'bare', 1.4, undefined, Math.PI / 2)], // it lay along x
   'prop.stump_old': [t('env.deadwood.log', 'moss', 1.2)],
   'prop.stump_cut': [t('env.deadwood.log', 'bare', 1.2)],
+  // The Meshy community trees and banana plant (owner, 2026-12-13: "retire the trees, make in house banana plant"):
+  // retired from the palette and kept in the build, they play as these (map/natureAliases.ts, NATURE_PLAYED_AS).
+  'prop.mn_oak': [t('env.broadleaf.oak', 'summer', 0.8)],
+  'prop.mn_birch': [t('env.broadleaf.birch', 'summer', 0.9)],
+  'prop.mn_fir': [t('env.conifer.spruce', 'summer', 0.98)],
+  'prop.mn_banana': [t('env.palm.banana', 'green', 1.0, 2), t('env.palm.banana', 'ragged', 1.0, 1)],
 };
 
 /**

@@ -25,6 +25,7 @@ import { broadleafMesh, broadleafShapes, broadleafSkeleton } from './env/tree.mj
 import { coniferMesh, coniferShapes, coniferSkeleton } from './env/conifer.mjs';
 import { eelgrassMesh, fernMesh, flowerMesh, grassMesh, leafPlantMesh, rosetteMesh, shrubMesh, shrubSkeleton } from './env/plants.mjs';
 import { palmMesh, palmShapes, palmSkeleton } from './env/palm.mjs';
+import { bananaMesh, bananaShapes, bananaSkeleton } from './env/banana.mjs';
 import { cactusMesh, cactusShapes, cactusSkeleton } from './env/cactus.mjs';
 import { hedgeMesh, hedgeShapes, hedgeSkeleton } from './env/hedge.mjs';
 import { boulderHull, boulderMesh, boulderSurface, cliffMesh, cliffShapes, outcropMesh, outcropShapes, outcropStructure, pebblesMesh, rockShapes, slabHull } from './env/rock.mjs';
@@ -39,7 +40,7 @@ const SHARED = 'packages/shared/src/content/environment.generated.ts';
 const CLIENT = 'packages/client/src/content/environment.generated.ts';
 
 export const CATEGORIES = ['tree', 'plant', 'groundcover', 'rock', 'boulder', 'cliff', 'deadwood'];
-const KINDS = { broadleaf: 'tree', conifer: 'tree', palm: 'tree', cactus: 'tree', shrub: 'plant', hedge: 'plant', grass: 'groundcover', flower: 'groundcover', fern: 'groundcover', eelgrass: 'groundcover', rosette: 'groundcover', leafplant: 'plant', pebbles: 'rock', boulder: 'boulder', slab: 'boulder', outcrop: 'boulder', cliff: 'cliff', log: 'deadwood' };
+const KINDS = { broadleaf: 'tree', conifer: 'tree', palm: 'tree', banana: 'tree', cactus: 'tree', shrub: 'plant', hedge: 'plant', grass: 'groundcover', flower: 'groundcover', fern: 'groundcover', eelgrass: 'groundcover', rosette: 'groundcover', leafplant: 'plant', pebbles: 'rock', boulder: 'boulder', slab: 'boulder', outcrop: 'boulder', cliff: 'cliff', log: 'deadwood' };
 const { num, int, str, bool, en, tup, arr, obj, map } = shape;
 const ID = /^env\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
 // (+ 0 turns -0 into 0: a table entry must read back from JSON, which has no -0.)
@@ -149,6 +150,8 @@ export async function build(content, species) {
             const mesh = palmMesh(g.seed, structure, g, l, look, atlas);
             return { distance: l.distance, parts: [{ material: 'env.bark', mesh: mesh.bark }, { material: 'env.leaf', mesh: mesh.leaf }] };
           });
+        case 'banana':
+          return s.lods.map((l) => ({ distance: l.distance, parts: [{ material: 'env.grass', mesh: bananaMesh(g.seed, structure, g, l, look).plant }] }));
         case 'cactus':
           return s.lods.map((l) => ({ distance: l.distance, parts: [{ material: 'env.bark', mesh: cactusMesh(g.seed, structure, g, l, look).bark }] }));
         case 'hedge':
@@ -199,6 +202,9 @@ export async function build(content, species) {
     } else if (g.kind === 'palm') {
       structure = palmSkeleton(g.seed, g);
       shapes = palmShapes(structure, g);
+    } else if (g.kind === 'banana') {
+      structure = bananaSkeleton(g.seed, g);
+      shapes = bananaShapes(structure, g);
     } else if (g.kind === 'cactus') {
       structure = cactusSkeleton(g.seed, g);
       shapes = cactusShapes(structure, { ...g, surface: s.surface ?? 'bark' });

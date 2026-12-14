@@ -28,8 +28,8 @@ export const SCATTER_SETS = {
   forest: { label: 'Pine forest', models: [['env.conifer.pine_tall', 5], ['env.conifer.spruce', 4]], spacing: 5, scale: [0.8, 1.25] },
   woods: { label: 'Leafy woods', models: [['env.broadleaf.oak', 5], ['env.broadleaf.maple', 4]], spacing: 6, scale: [0.8, 1.2] },
   autumn: { label: 'Autumn woods', models: [['env.broadleaf.oak#1', 3], ['env.broadleaf.maple#1', 3], ['env.broadleaf.oak', 1]], spacing: 6, scale: [0.8, 1.2] },
-  mixed: { label: 'Fir & birch forest', models: [['prop.mn_fir', 3], ['prop.mn_birch', 2], ['prop.mn_oak', 1], ['prop.mn_shrub', 2], ['prop.mn_fern', 2]], spacing: 5, scale: [0.85, 1.2] },
-  jungle: { label: 'Jungle', models: [['env.palm.coconut', 2], ['env.palm.leaning', 2], ['env.broadleaf.acacia', 1], ['prop.mn_banana', 2], ['env.fern.bracken', 2], ['prop.mn_fern', 2], ['env.shrub.laurel', 2]], spacing: 3.5, scale: [0.8, 1.3] },
+  mixed: { label: 'Fir & birch forest', models: [['env.conifer.spruce', 3], ['env.broadleaf.birch', 2], ['env.broadleaf.oak', 1], ['prop.mn_shrub', 2], ['prop.mn_fern', 2]], spacing: 5, scale: [0.85, 1.2] },
+  jungle: { label: 'Jungle', models: [['env.palm.coconut', 2], ['env.palm.leaning', 2], ['env.broadleaf.acacia', 1], ['env.palm.banana', 2], ['env.fern.bracken', 2], ['prop.mn_fern', 2], ['env.shrub.laurel', 2]], spacing: 3.5, scale: [0.8, 1.3] },
   undergrowth: { label: 'Undergrowth', models: [['prop.mn_shrub', 3], ['prop.mn_fern', 3], ['env.fern.bracken', 1]], spacing: 1.8, scale: [0.75, 1.2] },
   bushes: { label: 'Bushes', models: [['env.shrub.broadleaf', 5], ['env.shrub.laurel', 3], ['env.shrub.broadleaf#1', 1]], spacing: 2.2, scale: [0.8, 1.3] },
   // Our own grass, flowers, fern, shrub, pebbles and eelgrass (the Kenney grass, flowers, fern, small bush and stones and

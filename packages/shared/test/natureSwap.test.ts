@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  NATURE_PLAYED_AS,
   NATURE_SWAP_TABLE,
   applyCommand,
   isRetiredNatureProp,
@@ -113,6 +114,35 @@ describe('the nature swap (Quaternius nature and kit rocks to our species)', () 
     const flat = { ...newMapDocument('Flat'), entities: [prop('r', 'prop.boulder_jagged')] };
     expect(natureSwapCommand(flat).rockLook).toBe('listed');
     expect(natureSwapCommand(flat, 'sandstone').command!.after[0]!).toMatchObject({ model: 'env.rock.sandstone' });
+  });
+
+  it('the retired Meshy trees and banana play as our species; MapMaker keeps them as placed', () => {
+    expect([...NATURE_PLAYED_AS].sort()).toEqual(['prop.mn_banana', 'prop.mn_birch', 'prop.mn_fir', 'prop.mn_oak']);
+    for (const id of NATURE_PLAYED_AS) {
+      // Kept in the build (their files stay while maps name them), not a retired pack.
+      expect(getProp(id), id).toBeDefined();
+      expect(isRetiredNatureProp(id), id).toBe(false);
+      expect(NATURE_SWAP_TABLE[id], id).toBeDefined();
+    }
+    const base = newMapDocument('Meshy');
+    const doc: MapDocument = {
+      ...base,
+      entities: [...base.entities, prop('m_oak', 'prop.mn_oak', { scale: 1.1, name: 'Big oak' }), prop('m_birch', 'prop.mn_birch'), prop('m_fir', 'prop.mn_fir', { solid: false }), prop('m_banana', 'prop.mn_banana')],
+    } as MapDocument;
+    const made = loadMap(serializeMap(doc), undefined, { forEditing: true });
+    const played = loadMap(serializeMap(doc));
+    expect(made.ok && played.ok).toBe(true);
+    if (!made.ok || !played.ok) return;
+    expect(made.map.entities.find((e) => e.id === 'm_oak')).toMatchObject({ model: 'prop.mn_oak', scale: 1.1 });
+    const at = (id: string) => played.map.entities.find((e) => e.id === id) as PropEntity;
+    expect(at('m_oak')).toMatchObject({ model: 'env.broadleaf.oak', scale: 0.88, name: 'Big oak', position: [1, 2, 3], yaw: 0.5 });
+    expect(at('m_birch')).toMatchObject({ model: 'env.broadleaf.birch', scale: 0.9 });
+    expect(at('m_fir')).toMatchObject({ model: 'env.conifer.spruce', scale: 0.98, solid: false });
+    expect(at('m_banana').model).toBe('env.palm.banana');
+    // About as tall as the Meshy plant, and the banana's trunk still stops shots.
+    const banana = getEnvSpecies('env.palm.banana')!;
+    expect(Math.abs(banana.variants[0]!.size[1] - getProp('prop.mn_banana')!.size[1])).toBeLessThan(0.4);
+    expect(banana.variants[0]!.shapes.some((sh) => sh.blocks === 'all')).toBe(true);
   });
 
   it('the Quaternius nature pack left the build: older maps load its props as our species, in MapMaker too', () => {

@@ -7,6 +7,8 @@ import {
   buildingsOn,
   edgeStyleAt,
   eraseCommand,
+  erasePartsCommand,
+  floorsInBox,
   mapBayCentre,
   newMapDocument,
   partTargetName,
@@ -107,5 +109,90 @@ describe('Delete with one part picked: eraseCommand on just that part (one undo 
     const after = run(doc, eraseCommand(doc, target, 2));
     expect(edgeStyleAt(after, { bay: [2, 1], side: 'E' }, 2)).toBeNull();
     expect(edgeStyleAt(after, { bay: [2, 1], side: 'E' }, 1)).toBe('wall');
+  });
+});
+
+/** A 4 × 4 bay building two levels high, a stair from the ground at bay (0, 0) (the owner's second floor, 2026-12-14). */
+function twoLevels4(): MapDocument {
+  const rect = { x0: 0, y0: 0, x1: 3, y1: 3 };
+  let doc = run(blank(), roomCommand(blank(), rect, 0));
+  doc = run(doc, roomCommand(doc, rect, 1));
+  doc = run(doc, stairCommand(doc, 0, 0, 0));
+  expect(buildingsOn(doc)).toHaveLength(1);
+  return doc;
+}
+
+describe('a selection box over a building (Ctrl/Cmd+drag with Select)', () => {
+  const doc = twoLevels4();
+  const id = buildingsOn(doc)[0]!.placement.id;
+  /** The middle two by two bays: (1, 1) to (2, 2), centres at 2 and 6 m. */
+  const middle = (x: number, z: number) => x > 1 && x < 7 && z > 1 && z < 7;
+
+  it('partly in the box: the floors of its bays in it on that level, not all', () => {
+    const r = floorsInBox(doc, id, 1, middle)!;
+    expect(r.all).toBe(false);
+    expect(r.parts.map((p) => p.target).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))).toEqual([
+      { kind: 'floor', bay: [1, 1] },
+      { kind: 'floor', bay: [1, 2] },
+      { kind: 'floor', bay: [2, 1] },
+      { kind: 'floor', bay: [2, 2] },
+    ]);
+    expect(r.parts.every((p) => p.level === 1 && p.placement === id)).toBe(true);
+  });
+
+  it('wholly in the box: all (picked whole); no storey on the level: null', () => {
+    expect(floorsInBox(doc, id, 1, () => true)!.all).toBe(true);
+    expect(floorsInBox(doc, id, 3, () => true)).toBeNull();
+  });
+
+  it('a stairwell or a stair has no floor to pick', () => {
+    // (The stair at bay (0, 0) on the ground: its bays there, and its well on level 1.)
+    const ground = floorsInBox(doc, id, 0, () => true)!;
+    expect(ground.parts.some((p) => p.target.kind === 'floor' && p.target.bay[0] === 0 && p.target.bay[1] === 0)).toBe(false);
+    const up = floorsInBox(doc, id, 1, () => true)!;
+    expect(up.parts.length).toBeLessThan(16);
+  });
+
+  it('Delete takes the middle floors out in one step, the edge and the building kept', () => {
+    const parts = floorsInBox(doc, id, 1, middle)!.parts;
+    const r = erasePartsCommand(doc, parts);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.done).toBe(4);
+    expect(r.refused).toEqual([]);
+    const after = applyCommand(doc, r.command);
+    expect(buildingsOn(after)).toHaveLength(1);
+    const upper = buildingsOn(after)[0]!.def.building.storeys.find((s) => s.z === 1)!;
+    expect(upper.bays).toHaveLength(16);
+    expect(upper.noFloor).toHaveLength(4);
+    // The edge's floors are still there to pick; the middle's are gone.
+    expect(floorsInBox(after, id, 1, middle)!.parts).toEqual([]);
+    expect(floorsInBox(after, id, 1, () => true)!.parts.length).toBe(floorsInBox(doc, id, 1, () => true)!.parts.length - 4);
+  });
+
+  it('a part that cannot go is left with its reason; none at all is an error', () => {
+    const parts = [...floorsInBox(doc, id, 1, middle)!.parts, { target: { kind: 'floor' as const, bay: [0, 0] as [number, number] }, level: 0 }];
+    const r = erasePartsCommand(doc, parts);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.done).toBe(4);
+    expect(r.refused).toHaveLength(1);
+    expect(r.refused[0]!.error).toMatch(/stair/i);
+    expect(erasePartsCommand(doc, [{ target: { kind: 'floor', bay: [0, 0] }, level: 0 }])).toEqual({ error: 'A stair stands here: Erase the stair first' });
+  });
+});
+
+describe("a box's floors taken out open the slab (the ceiling under them goes too)", () => {
+  it('the level below keeps its edge ceilings and loses those under the hole; without the option only the floors go', () => {
+    const doc = twoLevels4();
+    const id = buildingsOn(doc)[0]!.placement.id;
+    const parts = floorsInBox(doc, id, 1, (x, z) => x > 1 && x < 7 && z > 1 && z < 7)!.parts;
+    const open = erasePartsCommand(doc, parts, undefined, { opening: true });
+    if ('error' in open) throw new Error(open.error);
+    const after = applyCommand(doc, open.command);
+    const ground = buildingsOn(after)[0]!.def.building.storeys.find((s) => s.z === 0)!;
+    expect(ground.noCeiling).toHaveLength(4);
+    expect(eraseCommand(after, { kind: 'ceiling', bay: [1, 1] }, 0)).toEqual({ error: 'No ceiling here' });
+    const plain = erasePartsCommand(doc, parts);
+    if ('error' in plain) throw new Error(plain.error);
+    expect(buildingsOn(applyCommand(doc, plain.command))[0]!.def.building.storeys.find((s) => s.z === 0)!.noCeiling ?? []).toHaveLength(0);
   });
 });

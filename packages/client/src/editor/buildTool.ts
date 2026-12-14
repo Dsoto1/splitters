@@ -347,6 +347,15 @@ export class BuildTool {
         marks.setPreview(key, previewOutline(at), (pick.level + (t.kind === 'ceiling' ? 1 : 0)) * h, false, this.app.view.ground ?? null);
         return this.app.view.setBuildGhost(key, () => markBoxes(at, pick.level, t.kind === 'ceiling'), false, true);
       }
+      // (Select) Floors a selection box took from a building partly in it: each marked the same way.
+      const boxed = this.app.boxParts;
+      if (boxed.length) {
+        const key = `box|${JSON.stringify(boxed)}`;
+        const bays = boxed.flatMap((p) => (p.target.kind === 'floor' ? [p.target.bay] : []));
+        const level = boxed[0]!.level;
+        marks.setPreview(key, bays.flatMap((bay) => previewOutline({ bay })), level * this.app.doc.classicStructure.levelHeight, false, this.app.view.ground ?? null);
+        return this.app.view.setBuildGhost(key, () => bays.flatMap((bay) => markBoxes({ bay }, level)), false, true);
+      }
       marks.setPreview(null, [], 0, true, null);
       return this.app.view.setBuildGhost(null, () => [], true);
     }
