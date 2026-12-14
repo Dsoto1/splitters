@@ -1073,7 +1073,7 @@ the scenes its moments need:
 | `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight, fireball, binbunfx, chemburst | |
 | `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
-| `flashing6` | | clouds, cloudsun, without uniform buffers (a Mac Chrome user agent) |
+| `flashing6` | | clouds, cloudsun, without uniform buffers (a Mac Chrome user agent); water (the sun's glint on moving water: every liquid, lake and river is drawn by the one shader) |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
