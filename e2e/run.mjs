@@ -3960,6 +3960,42 @@ async function editorbuildFlow(browser) {
   await look([52, 14, -44], [40, 1, -30]);
   await settle();
   await shot('preset-corner');
+  // ---- Decks and steps (map format v73): a Deck raises bays between floors; Steps climb to the deck beside them.
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await look([-30, 26, 14], [-30, 0, 30]);
+  await settle();
+  const deckCards = await page.evaluate(() => [...document.querySelectorAll('#ed-parts [data-tool]')].map((e) => e.dataset.tool).filter((k) => k.startsWith('builddeck:') || k === 'build:steps'));
+  check(deckCards.includes('builddeck:1.5') && deckCards.includes('builddeck:3') && deckCards.includes('build:steps'), `the Parts tab has the Deck heights and Steps (${deckCards.join(' ')})`);
+  await tool('deck', { deck: 1.5 });
+  const deckDrag = await drag([-34, 0, 30], [-30, 0, 30], 'Deck: a drag raises two bays');
+  const decksNow = () => page.evaluate(() => {
+    const ed = window.__editor;
+    for (const p of ed.doc.setPieces ?? []) {
+      const st = ed.pieceDef(p.piece)?.building?.storeys.find((q) => q.decks?.length);
+      if (st) return { rotation: p.rotation ?? 0, decks: st.decks, noFloor: st.noFloor?.length ?? 0, parts: ed.pieceDef(p.piece).parts.length };
+    }
+    return null;
+  });
+  let dk = await decksNow();
+  check(!!dk && dk.decks.length === 2 && dk.decks.every((d) => d.height === 1.5 && !d.steps) && dk.noFloor === 2 && /1\.5 m over/.test(deckDrag.card), `two bays of deck 1.5 m up, standing by themselves on open ground (${JSON.stringify(dk)}; ${deckDrag.card})`);
+  await tool('steps');
+  const stepsCard = await click(-26, 0, 30, 'Steps: a click beside the deck builds a flight up to it');
+  dk = await decksNow();
+  const flight = dk?.decks.find((d) => d.steps);
+  check(!!flight && flight.height === 1.5 && flight.steps.from === 0 && dk.decks.length === 3 && /Climb west from the floor to the deck 1\.5 m up/.test(stepsCard), `the steps turn to the deck beside them and climb to its height (${JSON.stringify(flight)}; ${stepsCard})`);
+  await shot('deck-steps');
+  // Shift+click with Steps takes the flight out; the deck stays.
+  const q = await at(-26, 0, 30);
+  await page.mouse.move(q.x, q.y);
+  await settle();
+  const r1 = await rev();
+  await page.keyboard.down('Shift');
+  await page.mouse.click(q.x, q.y);
+  await page.keyboard.up('Shift');
+  const tookOut = await changed(r1);
+  await settle();
+  dk = await decksNow();
+  check(tookOut && dk?.decks.length === 2 && dk.decks.every((d) => !d.steps), `Shift+click takes the steps out and leaves the deck (${JSON.stringify(dk?.decks)})`);
   await page.evaluate(() => {
     window.__editor.setSelection({ tiles: [], entities: [] });
     window.__editor.setTool({ kind: 'select' });
