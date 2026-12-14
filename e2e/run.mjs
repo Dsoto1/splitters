@@ -18973,7 +18973,7 @@ const FLASHING_DAY = {
           page.evaluate(() => {
             const sun = window.__cs.view.scene.getLightByName('sun');
             // (Yaw 0 looks along +z, a quarter turn along +x: toward where the sun stands.)
-            if (sun) Object.assign(window.__cs.input, { yaw: Math.atan2(-sun.direction.x, -sun.direction.z), pitch: -0.3 });
+            if (sun) Object.assign(window.__cs.input, { yaw: Math.atan2(-sun.direction.x, -sun.direction.z), pitch: -0.5 });
           }),
         seen: () =>
           page.evaluate(() => {
