@@ -324,3 +324,28 @@ stands.** What the walk can't skip, the moving candidates, is the better target.
   and 97 s with two (each camera draws the stage). On a real machine it finishes behind the loading screen; the
   owner's recordings say (`prewarmedAtGo`). Not a proven fault; worth one look on a slow real machine.
 - The rest: doors' parts (`sc_door_…`), glass panes, the held guns and vehicles' parts, which do move.
+
+#### The still meshes nobody froze: built, measured, no measurable gain (2026-12-14, `wip/perf-viewcull`)
+
+A census of the switched-on meshes whose matrices aren't frozen (`client-perf.mjs PERF_STILLS=20`, two seats) found,
+besides pooled effects that sit still between uses (chips, blood drops, the effects' pieces: not to freeze), these
+placed once and never moved: Maple Court's 39 street tiles and the city's facade pieces, and the glass chunks.
+`meshSelection.ts freezePlaced` freezes them where `cityVisuals.ts` and `glassVisuals.ts` place them (a rebuild makes
+new nodes, frozen in turn; thin instances keep working: `meshSelection.test.ts`); `?perfoff=placedfreeze` leaves them.
+
+Same build, the switch off and on, two seats near each other, runs alone on the machine:
+
+| | Moving candidates a camera | Still | Mesh evaluation (ms here) | Shadow draws |
+|---|---|---|---|---|
+| Maple Court, off (two runs) | 283 / 249 | 206 / 213 | 3.6 / 3.3 | 80 / 84 |
+| Maple Court, on (two runs) | 215 / 222 | 286 / 273 | 3.9 / 3.7 | 85 / 81 |
+| St. Jasper's, off | 170 | 393 | 5.4 | 86 |
+| St. Jasper's, on | 140 | 411 | 11.8 | 78 |
+
+**The meshes move from "moving" to "still" as meant (60–70 a camera on Maple Court, 30 on St. Jasper's), but the
+time doesn't follow:** mesh evaluation stays within the runs' spread on Maple Court (the "on" runs happened to have
+more in view: 275–283 drawn against 215–223), and St. Jasper's single pair swings far more than any freeze could
+explain. Babylon already skips the matrix work of a node whose transform hasn't changed, so freezing these few saves
+little. (An earlier pair that read −0.5 ms ran beside a second benchmark by mistake and is left out.)
+**Recommendation: don't spend a check on it;** keep it on its branch, to land only if a real machine's recording shows
+the walk's matrix work mattering. Plan A stays shelved.
