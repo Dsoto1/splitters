@@ -97,6 +97,7 @@ import { thumbnailSection, type ThumbHost } from './makerThumb.ts';
 import { teamLayoutChoices } from './teamLayouts.ts';
 import { ALSO_MODES, BOUNDARY_CHOICES, BOUNDARY_HEIGHT, BOUNDARY_MARGIN, MAIN_MODES } from './newMapSetup.ts';
 import { removedModesRow } from './removedModes.ts';
+import { matchDefaultsPanel } from './matchDefaultsPanel.ts';
 import { skyWeatherSection, type SkyWeatherHost } from './skyWeatherSection.ts';
 import { changeGroundTheme, changeStructureTheme } from './themeChangeDialog.ts';
 import { groundThemeLabel } from './editorParts.ts';
@@ -598,7 +599,7 @@ export class MapProperties {
     el.append(cardShotSection(this.cardHost));
     // Note pins (MapMaker overhaul Phase 3 item 7): every note, to go to or delete.
     el.append(this.app.notes.section());
-    group('modes', 'Modes and players', 'which modes, how many players');
+    group('modes', 'Modes and players', 'which modes, how many players, match defaults');
     const current = doc.metadata.supportedModes[0] ?? 'core.deathmatch';
     // The main mode (the map's pick, what TEST plays) changes; the modes it also offers stay.
     const mode = chips('Mode', 'ed-prop-mode', MAIN_MODES, current, (v) => this.app.run('Change mode', { kind: 'setMetadata', before: { supportedModes: doc.metadata.supportedModes }, after: { supportedModes: withMainMode([v, ...doc.metadata.supportedModes.slice(1)], v) } }));
@@ -653,6 +654,8 @@ export class MapProperties {
       this.app.run('Set player count', { kind: 'setMetadata', before: { recommendedPlayers: rp }, after: { recommendedPlayers: { min: Math.max(1, Math.min(96, min)), max: Math.max(1, Math.min(96, max)) } } });
     el.append(row('Min players', numberInput(rp.min, 1, (v) => setPlayers(v, rp.max))), row('Max players', numberInput(rp.max, 1, (v) => setPlayers(rp.min, v))));
     this.renderPlayerCaps(el);
+    // Match defaults (v72): what Custom match starts from on this map (matchDefaultsPanel.ts).
+    el.append(matchDefaultsPanel({ doc: () => this.app.doc, run: (label, cmd) => this.app.run(label, cmd) }));
     group('rules', 'Rules', 'weapons, combat rules, bots, gravity, falls, boundary');
     this.renderWeaponSet(el);
     this.renderCombatRules(el);

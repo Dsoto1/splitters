@@ -87,3 +87,15 @@ describe('MapMaker: warnings and the summary', () => {
     expect(matchDefaultsSummary({ mode: 'core.tdm', teamNames: ['Tide', 'Ember'], scoreLimit: 50, minutes: 12 })).toBe('Team Deathmatch, Tide v Ember, score 50, 12 min');
   });
 });
+
+describe('MapMaker command: setMatchDefaults', () => {
+  it('sets, undoes and clears (no key left behind)', async () => {
+    const { applyCommand, invertCommand } = await import('../src/index.ts');
+    const doc = newMapDocument('Cmd');
+    const cmd = { kind: 'setMatchDefaults' as const, before: null, after: { mode: 'core.tdm', minutes: 8 } };
+    const on = applyCommand(doc, cmd);
+    expect(on.matchDefaults).toEqual({ mode: 'core.tdm', minutes: 8 });
+    const back = applyCommand(on, invertCommand(cmd));
+    expect('matchDefaults' in back).toBe(false);
+  });
+});
