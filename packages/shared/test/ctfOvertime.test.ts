@@ -4,7 +4,7 @@ import { CTF_OVERTIME_TEXT, CtfMode, Match, ctfOvertimeSeconds, initNavigation, 
 import { makeMap } from './helpers.ts';
 
 // CTF overtime (owner, 2026-12-13): the clock running out with the captures level plays on; the next capture wins,
-// and if nobody captures in overtime the side whose flag was away less wins.
+// and if nobody captures in overtime the tie-break decides (ctfTieBreak.test.ts: flag time, then kills).
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -100,9 +100,9 @@ describe('CTF overtime', () => {
     expect(ctf.overtimeEnd).toBeNull();
   });
 
-  it('nobody captures in overtime: the side whose flag was away less wins', () => {
+  it('nobody captures in overtime: the side that carried the enemy flag longer wins, on flag time', () => {
     const { match, a, b } = setup();
-    // A's flag spends a few seconds away (taken, dropped, sent home by a defender).
+    // B carries A's flag for a few seconds (taken, dropped, sent home by a defender).
     place(b, -1, 0);
     steps(match, 1);
     place(b, 8, -2);
@@ -116,14 +116,15 @@ describe('CTF overtime', () => {
     let ev = toTheClock(match);
     expect(roundEnd(ev)).toBeUndefined();
     ev = steps(match, 120 * TICK_RATE + 1);
-    expect(roundEnd(ev)).toMatchObject({ team: B.id });
-    expect(ev.some((e) => e.e === 'msg' && e.text.startsWith('Overtime over: '))).toBe(true);
+    expect(roundEnd(ev)).toMatchObject({ team: B.id, why: 'flag' });
+    expect(ev.some((e) => e.e === 'msg' && e.text.startsWith(`Overtime over: ${B.name} win on flag time`))).toBe(true);
   });
 
-  it('nobody captures and neither flag was ever away: a draw', () => {
+  it('nobody captures, neither flag was ever carried and the kills are level: a draw', () => {
     const { match } = setup();
     toTheClock(match);
     const ev = steps(match, 120 * TICK_RATE + 1);
     expect(roundEnd(ev)).toMatchObject({ team: null });
+    expect(roundEnd(ev)!.why).toBeUndefined();
   });
 });

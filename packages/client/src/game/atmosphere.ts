@@ -5,6 +5,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
@@ -157,11 +158,10 @@ export class Atmosphere {
     this.casterDepthTest = perfOn('cascadedepth');
     const view = { frame: -1, eye: new Vector3(), fwd: new Vector3(), ahead: new Vector3(0, 0, 1), lightY: -1 };
     if (map) {
-      map.getCustomRenderList = (pass, list, length) => {
-        if (!list) return null;
+      /** This frame's casters (`near`, and `nearMoving` without the static ones), sorted once a frame from `list`. */
+      const sortCasters = (list: readonly AbstractMesh[], length: number): void => {
         const frame = scene.getFrameId();
-        const pick = () => (cache && !cache.drawsStatic(pass) ? nearMoving : near);
-        if (frame === nearFrame) return pick();
+        if (frame === nearFrame) return;
         nearFrame = frame;
         near.length = 0;
         nearMoving.length = 0;
@@ -233,7 +233,17 @@ export class Atmosphere {
           near.push(m);
           if (!(cache ? cache.isStatic(m) : isStaticCaster(m))) nearMoving.push(m);
         }
-        return pick();
+      };
+      map.getCustomRenderList = (pass, list, length) => {
+        if (!list) return null;
+        sortCasters(list, length);
+        return cache && !cache.drawsStatic(pass) ? nearMoving : near;
+      };
+      // A further seat's own cascades (setCameras) draw the same casters, every one of them (the static cache is this map's).
+      this.castersNow = () => {
+        const list = map.renderList;
+        if (list) sortCasters(list, list.length);
+        return near;
       };
       s.customAllowRendering = (sub) => {
         const m = sub.getRenderingMesh();
@@ -351,6 +361,10 @@ export class Atmosphere {
 
   /** The cameras the world is drawn for: the one it was made with, or every seat's (setCameras). */
   private cameras: Camera[] = [];
+  /** This frame's shadow casters, as the first view's map draws them (High: a further seat's cascades take them). */
+  private castersNow: () => readonly AbstractMesh[] = () => [];
+  /** High, split screen: each further seat's own cascades, fitted to its own view (setCameras). */
+  private readonly seatShadows = new Map<Camera, CascadedShadowGenerator>();
   /** Medium: the shadow box's half-size now (BOX; larger while it holds several seats' views). */
   private boxHalf = BOX;
   /** High's anti-aliasing and bloom as made for one view (setCameras gives a split screen less). */
@@ -360,7 +374,8 @@ export class Atmosphere {
    * The cameras the world is drawn for (split screen: one a seat; the first is the one this was made with). With more
    * than one, every view gets the tone mapping and post effects, at the view budget (docs/SPLIT_SCREEN.md, section 8:
    * no ambient occlusion, bloom at half strength, FXAA for multisampling), and Medium's one shadow map covers every
-   * seat's view (follow). High's cascades stay fitted to the first seat's view. One camera again: as made.
+   * seat's view (follow). High: each further seat gets cascades of its own, fitted to its view (seatCascades); the
+   * first view's stay fitted to it. One camera again: as made.
    */
   setCameras(cameras: readonly Camera[]): void {
     const was = this.cameras.length ? this.cameras : [this.camera];
@@ -368,6 +383,7 @@ export class Atmosphere {
     this.cameras = next;
     this.boxAt = null;
     const many = next.length > 1;
+    this.seatCascades(many ? next.filter((cam) => cam !== this.camera) : []);
     const p = this.pipeline;
     if (p) {
       for (const cam of was) if (!next.includes(cam)) p.removeCamera(cam);
@@ -394,6 +410,64 @@ export class Atmosphere {
         this.dropAmbientOcclusion(e);
       }
     }
+  }
+
+  /**
+   * High, split screen: cascades for each further seat's camera, fitted to its own view. The one cascaded map follows
+   * the first seat's view, and a second player elsewhere on the map had almost no shadows (owner, 2026-12-13). Babylon
+   * keeps a light's shadow generators by camera and each view reads its own; every map is drawn once a frame, so a
+   * seat costs one more shadow pass. Its casters are the first map's (castersNow, already sorted by the nearest
+   * seat), drawn in full: the static shadow cache is the first map's alone. The same settings, so no material changes.
+   */
+  private seatCascades(cams: readonly Camera[]): void {
+    const main = this.shadows;
+    if (!(main instanceof CascadedShadowGenerator)) return;
+    for (const [cam, gen] of this.seatShadows) {
+      if (cams.includes(cam)) continue;
+      gen.dispose();
+      this.seatShadows.delete(cam);
+    }
+    for (const cam of cams) {
+      if (this.seatShadows.has(cam)) continue;
+      const gen = new CascadedShadowGenerator(2048, this.sun, undefined, cam);
+      gen.numCascades = main.numCascades;
+      gen.lambda = main.lambda;
+      gen.shadowMaxZ = main.shadowMaxZ;
+      gen.stabilizeCascades = main.stabilizeCascades;
+      gen.cascadeBlendPercentage = main.cascadeBlendPercentage;
+      gen.usePercentageCloserFiltering = main.usePercentageCloserFiltering;
+      gen.filteringQuality = main.filteringQuality;
+      gen.bias = main.bias;
+      gen.normalBias = main.normalBias;
+      gen.darkness = main.darkness;
+      gen.transparencyShadow = main.transparencyShadow;
+      const map = gen.getShadowMap();
+      if (map) {
+        // The casters come from the first map each frame. Its own list is a placeholder of one empty mesh: Babylon
+        // watches a list's array (two maps on one array undid each other), and a material compiled while this seat's
+        // view is drawn gets its shadow code only if the map's list isn't empty (with none, it went without shadows in
+        // both views).
+        map.renderList = [this.seatShadowKeep()];
+        map.getCustomRenderList = () => this.castersNow() as AbstractMesh[];
+      }
+      this.seatShadows.set(cam, gen);
+    }
+  }
+
+  private keep: Mesh | null = null;
+  /** The seats' maps' placeholder (seatCascades): no geometry, never drawn, outside the world. */
+  private seatShadowKeep(): Mesh {
+    if (!this.keep || this.keep.isDisposed()) {
+      this.keep = new Mesh('seatShadowKeep', this.scene);
+      this.keep.setEnabled(false);
+      this.keep.isPickable = false;
+    }
+    return this.keep;
+  }
+
+  /** Split screen at High: how many seats have cascades of their own (tests). */
+  get seatCascadeCount(): number {
+    return this.seatShadows.size;
   }
 
   /** Ambient occlusion is detached while the screen is split (setCameras). */
@@ -646,6 +720,10 @@ export class Atmosphere {
     this.cache?.dispose();
     this.pipeline?.dispose();
     this.ssao?.dispose();
+    for (const gen of this.seatShadows.values()) gen.dispose();
+    this.seatShadows.clear();
+    this.keep?.dispose();
+    this.keep = null;
     this.shadows?.dispose();
   }
 }

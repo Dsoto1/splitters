@@ -215,6 +215,8 @@ export class InputState {
   private padBProne = false;
   /** A controller has been used since the page loaded (its sticks and triggers count). */
   padActive = false;
+  /** Set by the session each frame: the right stick's turn speed multiplier from aim assist (aimAssist.ts stickSlowdown; 1: none). */
+  padSlow = 1;
   /** Weapon wheel: whether it's open, and where it points (x right, y down; length up to 1). */
   wheelOpen = false;
   /** Which wheel is open: the weapon wheel or (Fireteams) the order wheel. Only one at a time. */
@@ -815,6 +817,8 @@ export class InputState {
       this.pollPad(dt, scale, invert);
       return;
     }
+    // Frozen solid (the session sets lookHeld): the mouse, keys and sticks don't turn you (the host holds your look too).
+    const held: [number, number] | null = this.lookHeld ? [this.yaw, this.pitch] : null;
     this.yaw += move.dx * MOUSE_SENSITIVITY * scale;
     this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - move.dy * MOUSE_SENSITIVITY * scale * invert));
     // A finger dragging on the right of the screen (touchControls.ts).
@@ -827,7 +831,11 @@ export class InputState {
       this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + key('lookUp', 'lookDown') * KEY_TURN * 0.7 * scale * invert * dt));
     }
     this.pollPad(dt, scale, invert);
+    if (held) [this.yaw, this.pitch] = held;
   }
+
+  /** Frozen solid (by chill, shared sim/frost.ts, or in a freeze blast's ice): the look holds still until you thaw. Set by the session each frame. */
+  lookHeld = false;
 
   /** Told once per pad (by id) that its layout isn't standard, so the game ignores it. Set by the session (a HUD message). */
   onNotice: ((text: string) => void) | null = null;
@@ -868,8 +876,10 @@ export class InputState {
     if (this.wheelOpen) {
       if (Math.hypot(rx, ry) > 0.35) this.aimWheel(rx * 1.5, ry * 1.5);
     } else {
-      this.yaw += rx * Math.abs(rx) * STICK_TURN * scale * dt;
-      this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - ry * Math.abs(ry) * STICK_TURN * 0.7 * scale * invert * dt));
+      // Aim assist's slowdown while the crosshair is on an enemy (the stick only: never the mouse).
+      const slow = this.padSlow;
+      this.yaw += rx * Math.abs(rx) * STICK_TURN * scale * slow * dt;
+      this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - ry * Math.abs(ry) * STICK_TURN * 0.7 * scale * slow * invert * dt));
     }
     p.fire = !!down[PAD.rt];
     p.zoom = !!down[PAD.lt];
