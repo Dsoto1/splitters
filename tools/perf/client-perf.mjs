@@ -42,7 +42,8 @@
 // collection (a CDP trace: scavenges and full collections, ms a second); and with PERF_ALLOC=1 the allocations by our
 // own functions (MB a second). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods.
 // PERF_CENSUS=1: per camera, the active-mesh walk's candidates, still and moving, and what a grid of the still ones
-// would leave it (plan A of docs/perf/2026-12-13-split-baseline.md). PERF_JSON=<file> appends each run's numbers as a JSON line. Software rendering: frame times are diagnostic; counts
+// would leave it (plan A of docs/perf/2026-12-13-split-baseline.md). PERF_STILLS=<s>: the switched-on meshes not frozen that
+// didn't move in that many seconds, by name (what could be frozen). PERF_JSON=<file> appends each run's numbers as a JSON line. Software rendering: frame times are diagnostic; counts
 // (draws, meshes, triangles), allocations and GC are what compare.
 //
 // SwiftShader renders on the CPU, so its frame rate is far below a real GPU's;
@@ -761,6 +762,42 @@ async function measureSeats(id, ctx, page, errors) {
     stats.census = census;
     console.log(`  census, moving candidates by name (a camera's walk): ${census.moving.map(([k, v]) => `${k} ${v}`).join(', ')}`);
     for (const c of census.cams) console.log(`  census ${c.name}: ${c.candidates} candidates (${c.still} still, ${c.moving} moving), ${c.active} active; still in view by ${process.env.PERF_CENSUS_CELL ?? 32} m cells: ${c.stillInView} (${c.cellsInView} of ${c.cells} cells); walk ${c.candidates} -> ${c.walkedAfter} (-${c.walkCut} %)`);
+  }
+  // PERF_STILLS=<s> (docs/perf/2026-12-13-split-baseline.md, "the still meshes nobody froze"): every switched-on mesh
+  // whose world matrix is not frozen, its matrix read at the start and then every second for that many seconds; the
+  // ones that never changed are listed by name (digits stripped) with their count.
+  if (Number(process.env.PERF_STILLS ?? 0) > 0) {
+    const stills = await page.evaluate(async (secs) => {
+      const scene = window.__cs.view.scene;
+      const first = new Map();
+      const moved = new Set();
+      const read = () => {
+        for (const m of scene.meshes) {
+          if (m.isWorldMatrixFrozen || !m.isEnabled()) continue;
+          const a = m.getWorldMatrix().m;
+          const before = first.get(m);
+          if (!before) first.set(m, Float32Array.from(a));
+          else if (!moved.has(m)) for (let i = 0; i < 16; i++) if (Math.abs(a[i] - before[i]) > 1e-5) { moved.add(m); break; }
+        }
+      };
+      read();
+      for (let t = 0; t < secs; t++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        read();
+      }
+      const by = new Map();
+      let n = 0;
+      for (const m of first.keys()) {
+        if (moved.has(m) || m.isDisposed()) continue;
+        n++;
+        const k = (m.name || '(none)').replace(/[0-9]+/g, '#').slice(0, 40);
+        by.set(k, (by.get(k) ?? 0) + 1);
+      }
+      return { unfrozen: first.size, still: n, moved: moved.size, top: [...by].sort((a, b) => b[1] - a[1]).slice(0, 25) };
+    }, Number(process.env.PERF_STILLS));
+    stats.stills = stills;
+    console.log(`  stills: ${stills.unfrozen} unfrozen meshes switched on, ${stills.moved} moved, ${stills.still} never did over ${process.env.PERF_STILLS} s:`);
+    for (const [k, v] of stills.top) console.log(`    ${v}  ${k}`);
   }
   if (allocs) {
     console.log(`  allocations: ${allocs.mbPerS} MB/s; by our functions:`);
