@@ -420,6 +420,14 @@ export class AimModel {
       this.held = pull;
       return pull;
     }
+    if (def?.cone) {
+      // A blast of force (the Repulsion Cannon): wind it up only with them close (three quarters of its reach) and
+      // in front, and keep the trigger down through the wind-up (letting go starts it again).
+      const near = sol.dist < def.cone.range * 0.75;
+      pull = reacted && near && (this.held || (Math.abs(angleDelta(yaw, sol.yaw)) < 0.3 && (!clear || clear())));
+      this.held = pull;
+      return pull;
+    }
     // Long shots: past the gun's reach single aimed shots, past its far end none unless it is being shot at.
     const reach = sol.spray ? null : ctx.reach;
     const long = !!reach && sol.dist > reach[0];

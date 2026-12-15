@@ -50,6 +50,7 @@ QUEUE Features, lane B (the owner's next priority after gun handling, 2026-11-18
 
 ### Optic picks on the account (owner, 2026-11-22, "3a")
 
+- Split screen's saved guests (client `couchGuests.ts`; docs/SPLIT_SCREEN.md section 3) are kept on the account: `Profile.guests` (optional; shared `guestsShape`: at most 8, each an id, a filtered name of at most 16, maybe a character), `PUT /api/v1/profile { guests }` (the list replaces the hub's). Synced as key bindings are. Not on the public card. Same profiles file, no AWS change: redeploy the hub.
 - The loadout's optic picks (`opticPrefs.ts`, `hello.op`, MULTIPLAYER_PROTOCOL §27) are kept on the account too: `Profile.optics` (the same list; the hub checks its shape, the match which optic fits which gun), `PUT /api/v1/profile { optics }`. As you sign in (`careerStats.ts` syncOptics) the account's picks become this browser's; an account with none takes this browser's; every change after is saved to the account. Not on the public card.
 
 ### Progression (built 2026-11-29, `wip/progression`; owner, 2026-11-28)
