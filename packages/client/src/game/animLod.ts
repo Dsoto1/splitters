@@ -91,6 +91,20 @@ const FARTHEST_1: AnimStep = { ms: 100, frames: 4, detail: 'cached', smooth: fal
  * about 1.5 times larger in its view; on the screen it is about 0.76 of the size one player would see). Opt-in
  * (`?splitanim=1`) until the lead and the owner have seen it.
  */
+/**
+ * `?skinonce=1`: a skeleton's bone matrices worked out once a frame instead of again for each camera and the shadow
+ * pass (characterAnimator.ts). Opt-in (2026-12-15): on by default it made flashing5's lootlight moment read its rings
+ * off a view that hadn't settled (CI train run 49560779988; docs/perf/2026-12-15-skinonce-lootlight.md), cause not yet
+ * named. Off, characters are skinned as on main.
+ */
+export function skinOnceOn(): boolean {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('skinonce') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function splitAnimOn(): boolean {
   try {
     return typeof location !== 'undefined' && new URLSearchParams(location.search).get('splitanim') === '1';
