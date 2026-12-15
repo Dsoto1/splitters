@@ -4,11 +4,25 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**15 December 2026 · 19:34 UTC · Three continuity and recovery audits complete · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · 19:56 UTC · Worker, roster and mixed-version audits complete · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
-## New results · Host migration, browser interruptions and MapMaker
+## New results · Workers, rosters and mixed releases
+
+**15 Dec · 19:56 UTC.** Three parallel investigations completed on [main 3a2b25e9](https://github.com/Dsoto1/splitters/commit/3a2b25e944c39a076ad95b14a5716018caf7daa1). The highest priority is **BT03**. A human joining in place of a bot erased that side’s earned kills and changed the winner in both score controls. The [master list](MASTER.md#workers-rosters-and-mixed-releases) and [11 new entries](FINDINGS.md#workers-rosters-and-mixed-releases) distinguish suggested routing, existing lane work and what needs verification.
+
+| Completed | Results and next checks |
+|---|---|
+| [Bot and player transitions](BOT-TRANSITIONS.md) · Two identical runs at 41 checkpoints, four additional co-op controls | Preserve CTF tie-break kills, verify A’s TDM ledger and reconcile spectator and held-seat capacity. Check awards and co-op score ownership separately. |
+| [Worker recovery](WORKER-RECOVERY.md) · 42 short trials, three longer startup cases and 33 lifecycle pairs | A step exception left the worker taking commands without advancing. A failed command consumed its successor. Explicit disposal cleared the tracked objects. Test terminal failure, queue recovery and cancellation. |
+| [Mixed releases](MIXED-VERSIONS.md) · Six builds, four documents, 144 admissions, five replacements and four reconnect paths | 36 guests failed map validation after host admission. 260 common-field snapshot checks passed. Negotiate map support before replacing a connection and preserve permanent refusal reasons. |
+
+**Scope and blockers.** No gameplay launches, live service tests, deployment, WIP execution or CI submissions. The tests use isolated code paths and synthetic peers. Worker failures were induced. The release matrix models old and new tabs across updates and rollback. Neither failure rates in use nor a hardware performance diagnosis follow from these cases.
+
+**Next steps.** Phase 3 remains at 0 of 4 with the [hourly watch](PHASE3.md) active. Culling is integrated. The full recorder including T01 is outside main. Both leads have assigned the previous 13 findings. B reports MapMaker implementation approved. Production hub deployment requires a separate decision. See [current checks](MASTER.md#what-needs-to-land).
+
+## Previous results · Host migration, browser interruptions and MapMaker
 
 Three parallel investigations ran in isolated fixtures on [main 3a2b25e9](https://github.com/Dsoto1/splitters/commit/3a2b25e944c39a076ad95b14a5716018caf7daa1). No live matches, production accounts, shipped map edits or Phase 3 measurements. The [master list](MASTER.md#continuity-recovery-and-input) and [findings register](FINDINGS.md#continuity-recovery-and-input) track the 13 entries, including overlaps and one open measurement question.
 
@@ -18,7 +32,7 @@ Three parallel investigations ran in isolated fixtures on [main 3a2b25e9](https:
 | [MapMaker recovery](MAP-RECOVERY.md) · 20 isolated browser cases. A delayed save, an import and two tabs each exposed lost drafts. | Protect newer work first. Recheck the [E01 recovery change](https://github.com/Dsoto1/splitters/blob/683f1f878653b2f304d18dbbe5237fb38c0e1a75/packages/client/src/editor/mapSaving.ts#L478-L522), old-tab saves and fallback failures after integration. Account save work is separate. |
 | [Browser interruptions](BROWSER-RESUME.md) · 36 keyboard trials, 12 release controls, 24 touch trials and two long freezes. Jump survived 30 and 180 seconds. | Clear queued gameplay actions and cancelled gestures. Old controls cleared after disposal. Confirm message age on return before attributing a visible stall. |
 
-**Blockers and next steps.** Phase 3 remains at 0 of 4. The [hourly watch](PHASE3.md) is active. Culling is on main. The recorder with T01 is still outside it, including the [T01b, T04 and N11](https://github.com/Dsoto1/splitters/commit/05319b9e5977554892ef5c9686389927dda2a2bc) follow-up. Keep the integrated-build requirement. The owner approved save implementation and CI improvements. Production hub deployment still needs separate approval. The v77/v78 train stopped on a [unit timeout](https://github.com/Dsoto1/splitters/actions/runs/49617213451/job/152802733039). See [current checks and dependencies](MASTER.md).
+**At the preceding review.** Phase 3 remains at 0 of 4. The [hourly watch](PHASE3.md) is active. Culling is on main. The recorder with T01 is still outside it, including the [T01b, T04 and N11](https://github.com/Dsoto1/splitters/commit/05319b9e5977554892ef5c9686389927dda2a2bc) follow-up. Keep the integrated-build requirement. The owner approved save implementation and CI improvements. Production hub deployment still needs separate approval. The first v77/v78 attempt stopped on a [unit timeout](https://github.com/Dsoto1/splitters/actions/runs/49617213451/job/152802733039). See [current checks and dependencies](MASTER.md).
 
 ## Previous results · CI and engineering throughput
 
