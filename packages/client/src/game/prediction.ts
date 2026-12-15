@@ -135,6 +135,8 @@ export interface PredictedShot {
   speed?: number;
   times?: number[];
   tracer?: boolean;
+  /** A charge weapon's shot (the Hyper Lumen): how full the charge was, 0-1 (the host's shot event `c`). */
+  charge?: number;
 }
 
 /** Crouched and prone steady the aim (the server's STANCE_SPREAD). */
@@ -496,6 +498,12 @@ export class LocalPlayer {
     // On a mount at full size, as the host has it (eyeScaleOf).
     if (!this.state.lean) return { x: this.state.pos.x, y: this.state.pos.y + eyeHeightOf(this.state, eyeScaleOf(this.scale, this.mounted)), z: this.state.pos.z };
     return eyePoint(this.state.pos, this.lastYaw, this.state.stance ?? 0, this.state.lean, this.scale);
+  }
+
+  /** A charge weapon in hand (the Hyper Lumen): how full its charge is (0..1); null for any other gun. */
+  get chargeNow(): number | null {
+    const c = this.weapon?.charge;
+    return c && this.alive ? this.windup / c.maxTicks : null;
   }
 
   get weapon(): WeaponDefinition | undefined {
@@ -881,7 +889,7 @@ export class LocalPlayer {
       if (swing || shoot) this.cancelReload(paired ? 1 : 0);
     }
     // As the server: a press of a semi or burst trigger while the gun cycles is kept and fires once it is ready.
-    this.fireBuffer = triggerBuffer(this.fireBuffer, (pressed & BUTTON_FIRE) !== 0, !this.seatGun && !paired && firing.mode !== 'auto' && !def.windupTicks && this.raiseTicks === 0, this.fireCooldown > 0 || this.burstLeft > 0);
+    this.fireBuffer = triggerBuffer(this.fireBuffer, (pressed & BUTTON_FIRE) !== 0, !this.seatGun && !paired && firing.mode !== 'auto' && !def.windupTicks && !def.charge && this.raiseTicks === 0, this.fireCooldown > 0 || this.burstLeft > 0);
     const first = this.trigger(def, ammo, input, fireDown, ready, firing, paired);
     const shot = first.shot;
     let fired = first.fired;
@@ -970,6 +978,26 @@ export class LocalPlayer {
       this.burstLeft--;
       this.burstTimer = this.burstEvery || (def.burst?.intervalTicks ?? 1);
       return { shot: this.primaryShot(def, input, ammo, firing), fired: true };
+    }
+    if (def.charge && !this.seatGun) {
+      // Charge on release, as the host (Match, `def.charge`): held, it charges; let go, it fires, scaled by the charge.
+      const up = this.fireCooldown === 0 && this.raiseTicks === 0 && this.reloadTicks === 0 && this.statusSpeed !== 0 && ammo[3] < 100 && (def.magazine === 0 || ready(ammo) > 0);
+      if (fireDown && up && !this.semiLatch) {
+        this.windup = Math.min(def.charge.maxTicks, this.windup + 1);
+        return none;
+      }
+      const held = this.windup;
+      this.windup = 0;
+      if (fireDown || held === 0 || !up) return none;
+      if (def.heat) ammo[3] = Math.min(100, ammo[3] + def.heat.perShot * 100);
+      if (def.magazine > 0) {
+        ammo[0]--;
+        this.logGun(['spend', 0, 1]);
+      }
+      this.fireCooldown = firing.interval;
+      const shot = this.primaryShot(def, input, ammo, firing);
+      shot.charge = Math.min(1, held / def.charge.maxTicks);
+      return { shot, fired: true };
     }
     if (this.fireCooldown > 0 || (this.raiseTicks > 0 && !this.seatGun) || this.reloadTicks > 0 || this.statusSpeed === 0) return none;
     if (fireDown || this.fireBuffer > 0) {

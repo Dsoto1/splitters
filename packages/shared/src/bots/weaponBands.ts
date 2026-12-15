@@ -170,7 +170,7 @@ const reaches = new Map<string, readonly [number, number] | null>();
 export function fireReach(def: WeaponDefinition): readonly [number, number] | null {
   let r = reaches.get(def.id);
   if (r !== undefined) return r;
-  if (def.kind !== 'hitscan' || def.projectile || def.windupTicks || def.deploy || def.damage <= 0) r = null;
+  if (def.kind !== 'hitscan' || def.projectile || def.windupTicks || def.charge || def.deploy || def.damage <= 0) r = null;
   else {
     const band = botBand(def)[1];
     const scoped = !!def.view.zoomFov && !def.alt;

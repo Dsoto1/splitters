@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **New weapon: the Hyper Lumen Rifle X** (a map pickup for now): hold to charge, let go to fire; a full charge to the head kills, and its violet trace gives you away. A thin bar under the crosshair shows the charge.
 - **Your own bullet holes hold still on a slow frame:** when the game stalls for a moment after you fire, the hole your shot left no longer vanishes and reappears.
 - **Split screen has its own screen:** the menu's Split screen shows four player cards; Player 2 presses A on their controller to join and picks a character from what Player 1 has unlocked, then Continue opens the Play picker. Match setup's Players tab is gone.
 - **Split screen: saved guests with names you can change:** Player 2 comes back as the guest they were last time (name and character) or picks another saved guest; Y opens a keyboard on their card to rename them with their controller. Guests are kept with Player 1, and the match shows their name.
