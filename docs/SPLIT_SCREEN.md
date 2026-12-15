@@ -270,7 +270,7 @@ The player's chosen tier (Low, Medium, High) stays the ceiling. Split screen app
 | SSAO | High | off | off |
 | Bloom, anti-aliasing | High | bloom at half strength, FXAA | FXAA only |
 | Heat haze, sky reflections | the tier's | reflections stay, haze off | both off |
-| Terrain | the tier's | the tier's | Low's half step past 60 m |
+| Terrain | the tier's | the tier's | Low's step (a terrain finer than 2 m at every other vertex) |
 | Props' fade distance, far chunks | the tier's | 75 % | 50 % |
 | Characters casting shadows | 12 | 6 per view | 4 per view |
 | First person | body or arms | arms only | arms only |
@@ -285,9 +285,9 @@ Never cut, in any view: enemies and their animation within 8 m, hits and their f
 - **Bloom.** Half with two views, off with three or four.
 - **High's per-seat shadow maps.** 1024 px with three or four views, against 2048.
 - **Effects.** Effects away from every seat share a smaller cap: half with two views, a quarter with three or four. Within 15 m of any seat the full cap stands. The "near" test now asks every seat's camera, where it asked only the first.
+- **Terrain** (`wip/split-screen-terrain-far`; owner: "start the terrain far step while waiting"). With three or four views a terrain finer than 2 m is drawn at Low's step, every other vertex (`viewBudget.ts` `terrainStep`, `buildMap`'s `views` from the couch's seats); it collides at full, as on Low. Only Iron Coast has such a terrain (1.25 m): 155,648 triangles at full, 38,912 at the step, so up to 117 k fewer a view and 467 k fewer a four-view frame when the terrain fills each view; draws unchanged. The table said "past 60 m", but that would cost more than it saves: the level, terrain included, is merged into 128 m chunks the views share (`levelMerge.ts`), so each view's own near ring means a second merged level (twice the load-time merge and the level's memory) or terrain out of the merge (more draws, and four views are short of draws, not triangles). So the whole terrain takes the step; near it hardly shows, as Low's note says of a grid made finer from a coarser one. Pictures (Iron Coast, Medium, four seats on the beach, no bots, two loads with the clock frozen): `splitscreen-budget-4views-budget-ironcoast.png` against `…-perfoff-ironcoast.png`; 3.5 % of pixels differ (`…-ironcoast-diff.png`), the far hills' shading and faint lines in the near sand; side by side the two are hard to tell apart.
 - **Already there before this:** no ambient occlusion in split, FXAA, arms only in first person, heat haze held, High's height fog folded into the scene's.
 - **Not yet:**
-  - Terrain at Low's step past 60 m needs a second terrain mesh or rings.
   - A far-chunk distance: merged chunks have no distance rule to scale today.
   - The water mirror (High): measure whether it renders once a view before cutting it.
   - Render scale one step down when the floor is missed.
