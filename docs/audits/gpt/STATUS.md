@@ -1,10 +1,24 @@
 # GPT audit status
 
-**15 December 2026 · Effects, frame pacing and audio reports published · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · Match integrity, character scheduling and graphics recovery reports published · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
-## New results · Effects, frame pacing and audio
+## New results · Match integrity, character scheduling and graphics recovery
+
+Three parallel investigations on [main 3a2b25e9](https://github.com/Dsoto1/splitters/tree/3a2b25e944c39a076ad95b14a5716018caf7daa1) are complete. **Prioritize host scoring and team changes together.** In an isolated 32 versus 32 Team Deathmatch fixture with two local humans, the host went from B leading 7–6 to awarding A a 13–0 win after one spectator return. No further points were earned. Keeping the headcount at 32 per side did not protect the result.
+
+| Report | Reproduced | Recommended next assignment |
+|---|---|---|
+| [Team changes and HUD](HUD.md) · HU01–HU08 | A transfer applied on the last tick. Cancelling after a balancing bot moved left a 3–3 game at 4–2. The board could reverse the leader. A same-instance restart could award a win at zero new kills. The minimap could omit the nearest opponent. | **P0 · Simulation** Preserve earned points, team identity and pending pairs across roster changes. Reset match state cleanly. Apply the [proposed early cutoff](HUD.md#team-lock) at request and commitment. **P1 · HUD** Consume authoritative totals and lock state on both seats. Verify map and label fixes separately. |
+| [Graphics recovery](GRAPHICS-RECOVERY.md) · GR01–GR05 | A merged prop went from 1,760 visible pixels to zero on each of two WebGL restores. Rebuilding recovered all pixels. The retained-data control stayed visible. A reappearing body could miss its fallback. | **P1 · Renderer** Rebuild discarded geometry and verify pixels and shadows. **P2** Recheck characters on reentry. Track wrapper retention, the hidden-tab warning and opt-in engine cleanup separately. |
+| [Stalls and queued characters](HITCHES.md) · A04a–A04c | A 250 ms simulated gap admitted 15 real bodies. A delayed shared dependency let 16 finish without another turn. Retired requests consumed the entire first batch. Neither long Jasper stall had a burst of permits in its recording row. | **P1 · Character scheduling** Bound expensive work after a pause. Track completion separately from admission. **P2** Gate on readiness and cancel stale builds. Keep the original stalls unattributed. |
+
+**Evidence and limits.** The checks used isolated modules, controlled inputs, standalone software WebGL and five existing owner recordings. Separately, 91 repository tests passed across 14 targeted suites. No game session, device performance measurement or integrated fix verification ran. The team cutoff values are proposals. The confirmed scoring errors concern host results in fixtures. They establish neither player misconduct nor individual account rewards.
+
+**Outstanding work.** The hourly [Phase 3 watch](PHASE3.md) remains active. Body culling is enabled, but the full recorder with T01 still needs to land on main. The four checks below retain their existing prerequisites. The audit adds documentation only. Diagnostics and raw captures stay outside Git.
+
+## Previous results · Effects, frame pacing and audio
 
 **Three parallel investigations completed on [main 3a2b25e9](https://github.com/Dsoto1/splitters/tree/3a2b25e944c39a076ad95b14a5716018caf7daa1).** Keep the existing controller and cleanup work in place. The audio owner can address AU01 independently. Coordinate FX01 and FX02 with the split-screen renderer owner. Pair GV01 with that work for regression coverage before using the same timing signal to drive more quality decisions.
 
