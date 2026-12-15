@@ -92,6 +92,7 @@ export const SIGHT_EXCLUDED: Readonly<Record<string, string>> = {
   'core.laser_rifle': 'no sights on the model: a flat-topped kit gun',
   'core.lever_action': 'scope: the view is the scope overlay, the gun is hidden',
   'core.lmg': 'a rotary gun held at the hip: the nubs on its top rail stand well above the barrels, not a sight line for them',
+  'core.lumen': 'its own tube sight on its top is its only sight, with no posts: aims through it, its window in content/optics.json (looked at on the sight sheet, 2026-12-14)',
   'core.marksman': 'scope: the view is the scope overlay, the gun is hidden',
   'core.medi_beam': 'melee or a tool: no aiming down sights',
   'core.medkit': 'melee or a tool: no aiming down sights',

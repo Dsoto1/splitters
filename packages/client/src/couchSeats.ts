@@ -28,8 +28,8 @@ export function seatsAfterMenuMove(n: number, from: string, to: string): number 
   return to === 'home' && from !== 'home' ? 1 : n;
 }
 
-/** A seat's name in the match: the first is the player's own; the others are numbered until they can pick. */
-export const seatName = (i: number): string => `Player ${i + 1}`;
+/** A seat's name in the match: the first is the player's own; the others are the couch screen's guests, else numbered. */
+export const seatName = (i: number): string => (i > 0 && lineup?.[i]?.name) || `Player ${i + 1}`;
 
 
 /** A seat as the couch screen set it (docs/SPLIT_SCREEN.md section 3): its controller and its character. */
@@ -38,6 +38,9 @@ export interface CouchSeat {
   pad: 'none' | number;
   /** Its character (the first seat's is the player's own: absent). */
   look?: string;
+  /** A guest's name and saved record (couchGuests.ts; the first seat's are the player's own: absent). */
+  name?: string;
+  guest?: string;
 }
 
 let lineup: CouchSeat[] | null = null;
