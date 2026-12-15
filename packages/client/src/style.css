@@ -3032,6 +3032,10 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .couch-card h3 { margin: 0; align-self: flex-start; font: 600 14px/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .couch-card.seated { border-color: rgba(0, 209, 255, 0.55); }
 .couch-card.seated h3 { color: var(--cyan); }
+/* Each seat's colour (couch.ts SEAT_COLORS), as its view's frame in the match. */
+#couch-card-2.seated h3 { color: #ff9f1c; }
+#couch-card-3.seated h3 { color: #ff5fa2; }
+#couch-card-4.seated h3 { color: #5be37d; }
 .couch-card.open.ready { border-style: dashed; border-color: rgba(0, 209, 255, 0.4); }
 .couch-card.later > * { opacity: 0.45; }
 .couch-pic { width: 112px; height: 112px; object-fit: cover; border-radius: 50%; background: var(--surface-2); }
