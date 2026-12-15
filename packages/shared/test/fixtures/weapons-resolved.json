@@ -12040,8 +12040,8 @@
      "fallback": "weapons/plasma.glb",
      "viewOffset": [
       0.21,
-      -0.22,
-      0.5
+      -0.29,
+      0.62
      ],
      "tracer": "#c8d4e0",
      "hold": {

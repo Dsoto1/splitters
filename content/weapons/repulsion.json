@@ -28,7 +28,7 @@
     "model": "guns/repulsion.glb",
     "held": { "medium": "guns/repulsion.medium.glb", "high": "guns/repulsion.high.glb" },
     "fallback": "weapons/plasma.glb",
-    "viewOffset": [0.21, -0.22, 0.5],
+    "viewOffset": [0.21, -0.29, 0.62],
     "tracer": "#c8d4e0",
     "hold": { "style": "long", "grip": [0, -0.09, -0.27], "support": [0, -0.01, 0.2], "shoulder": [0, 0.04, -0.42] },
     "muzzleAt": [0, 0.1, 0.4],
