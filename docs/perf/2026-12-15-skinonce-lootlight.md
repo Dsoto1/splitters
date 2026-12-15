@@ -26,6 +26,10 @@ main's trains, read about 800–1,000 px at a mean of 1.8–1.9. `check/perf-spl
   from prediction, not from a bone. The only colliders placed from bones are ragdolls. The next suspect is a bone
   that something changes between the shadow pass and a camera (a per-camera hook): with skinonce the camera would
   draw the shadow pass's pose. That fits a moved own-body or arms pose; it doesn't yet explain the camera.
+  Ruled out for this failure since: the per-camera hooks (`beforeSeatDrawn`) are installed only in split screen,
+  and flashing5 runs one seat. The result also varies from run to run under the frozen clock (the match runs on the
+  page there), so something keeps real time: assets decoded off the page's thread landing on different frames is the
+  next thing to check, with skinonce's cheaper frames shifting when they land.
 
 ## What changed
 
