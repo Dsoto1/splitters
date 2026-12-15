@@ -11992,6 +11992,34 @@ async function canyonFlow(browser) {
   const lakeHigh = await lakeDrawn(lakeLow + 1);
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
+  // The palette's Lake card (the pit is still there, its lake undone): clicked on the pit's floor it makes a lake
+  // filled 1.5 m over the ground there, and the toast says what it filled. Undo takes it away.
+  const pitAt = await page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const at = { x: t.origin[0] + 9 * t.spacing, y: t.baseY + t.heights[9 * t.cols + 9] / 100, z: t.origin[1] + 9 * t.spacing };
+    ed.view.focus(at);
+    return at;
+  });
+  await frames(page, 2);
+  await clickTool(page, '[data-tool="scenario:water:lake"]');
+  const pitPx = await page.evaluate((q) => window.__editor.view.projectInView(q), pitAt);
+  await page.mouse.move(pitPx.x + 3, pitPx.y + 2);
+  await page.mouse.move(pitPx.x, pitPx.y);
+  await page.mouse.click(pitPx.x, pitPx.y);
+  const card = await page.waitForFunction((at) => {
+    const ed = window.__editor;
+    const e = ed.doc.entities.find((x) => x.kind === 'water' && x.lake && x.id !== 'lake_e2e');
+    if (!e) return false;
+    const m = ed.view.scene.meshes.find((x) => x.name === `ed_${e.id}_surface` && !x.isDisposed() && x.isEnabled());
+    if (!m || !m.getTotalIndices()) return false;
+    const t = ed.doc.terrain;
+    const ground = (x, z) => t.baseY + t.heights[Math.round((z - t.origin[1]) / t.spacing) * t.cols + Math.round((x - t.origin[0]) / t.spacing)] / 100;
+    return { depth: +(e.position[1] + e.size[1] - ground(e.position[0], e.position[2])).toFixed(2), cells: m.getTotalIndices() / 6, off: +Math.hypot(e.position[0] - at.x, e.position[2] - at.z).toFixed(1), liquid: e.liquid, toast: document.querySelector('#ed-toast')?.textContent ?? '' };
+  }, pitAt, { timeout: T(8000) }).then((h) => h.jsonValue()).catch(() => null);
+  check(!!card && card.depth === 1.5 && card.cells >= 4 && card.cells <= 36 && card.off < 4 && card.liquid === 'water' && /Lake: \d+ cells filled/.test(card.toast), `the palette's Lake card puts a lake that fills the pit 1.5 m over the ground under the pointer, and says what it filled (${JSON.stringify(card)})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  if (card) await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   const lakeGone = await lakeDrawn(0);
   check(lakeLow === 16 && lakeHigh === 36 && lakeGone === 'gone', `a lake fills its pit to its level, only the flooded cells drawn, spreads when the level is raised, and undo takes it away (${JSON.stringify({ lakeLow, lakeHigh, lakeGone })})`);
