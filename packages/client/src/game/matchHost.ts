@@ -46,6 +46,7 @@ import { CHAT_SYSTEM, ChatRelay, chatHears, joinName } from '@tiletrigger/shared
 import { Zipper } from '@tiletrigger/shared/peerZip';
 import { openNavStore } from './navCache.ts';
 import { perfOn } from './perfSwitches.ts';
+import type { StartStage } from './startProgress.ts';
 import type { BotDebugFrame, PrebuiltNav } from '@tiletrigger/shared/match';
 
 /** How often (ticks) the bot debug view gets a frame while on: four a second. */
@@ -152,6 +153,8 @@ export interface MatchHostSink {
   objectsOnly?(): void;
   /** The match stopped for good (its loop threw: MatchHost.loop): the page ends it, saying why. */
   failed?(error: string): void;
+  /** Where the start is (MatchHost.start): the page's loading screen says it (startProgress.ts). */
+  stage?(stage: StartStage): void;
 }
 
 /**
@@ -296,6 +299,7 @@ export class MatchHost {
 
   /** Load the simulation, start the match and its loop. Resolves once the welcome has gone out. */
   async start(): Promise<void> {
+    this.sink.stage?.('physics');
     // The match module pulls in Recast; load it only when a local match starts.
     const [mod] = await Promise.all([import('@tiletrigger/shared/match'), initPhysics()]);
     await mod.initNavigation();
@@ -321,6 +325,7 @@ export class MatchHost {
         from = 'the navmesh kept from an earlier match';
       }
     }
+    this.sink.stage?.('navmesh');
     const match = new Match(this.map, rules, test ? test.seed : Math.floor(Math.random() * 1e6), { startGate: true, nav, ...(this.opts.lean ? { lean: true } : {}), ...(this.opts.drive ? { drive: this.opts.drive } : {}), ...(this.opts.akimbo ? { akimbo: true } : {}), ...(this.opts.splashNet === false ? { splashNet: false } : {}) });
     this.loadMs = Math.round(performance.now() - t0);
     // Bullets test the map's props by their real shape as the renderer loads their models (boxes until then; nothing waits).
@@ -370,6 +375,7 @@ export class MatchHost {
     if (!cp && this.opts.spectate) bots.spectate(me.slot, control.fill);
     this.onMatch?.(match, me, mod);
 
+    this.sink.stage?.('made');
     this.sink.local({ t: 'welcome', protocol: PROTOCOL_VERSION, slot: me.slot, maxSlots: MAX_PLAYER_SLOTS, tickRate: TICK_RATE, snapshotInterval: SNAPSHOT_INTERVAL_TICKS, map: this.map, rules, sc: match.scenario.fullState(), spectate: 1, ts: 1, ch: 1 });
     this.sink.local({ t: 'roster', players: match.roster() });
     this.sink.local({ t: 'host', state: control.state() });
@@ -1328,6 +1334,8 @@ export type FromSimHost =
   | { k: 'guest'; id: number; slot: number | null }
   | { k: 'facts'; facts: HostFacts }
   | { k: 'failed'; error: string }
+  /** Where the match's start is (startProgress.ts): before the welcome only. */
+  | { k: 'stage'; stage: StartStage }
   | { k: 'eval'; req: number; ok: boolean; value?: unknown; error?: string }
   | { k: 'botdebug'; f: BotDebugFrame };
 
@@ -1357,6 +1365,7 @@ export function sinkTo(post: (m: FromSimHost, transfer?: Transferable[]) => void
     },
     objectsOnly: () => void (binary = null),
     failed: (error) => post({ k: 'failed', error }),
+    stage: (stage) => post({ k: 'stage', stage }),
     send: (id, text) => {
       const zip = zips.get(id);
       if (!zip) return post({ k: 'send', id, text });

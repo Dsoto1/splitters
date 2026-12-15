@@ -418,6 +418,25 @@ so it looks and feels right"; the fix batch of 2026-11-18):
    controller), steady, no flash (`GameSession.showFightHint`, `.fight-hint`); a click, a key or A / Start takes the
    mouse. Esc there opens the pause menu, as in play; once in play, losing the mouse pauses as before.
 
+### A start that takes long (2026-12-15, GPT audit WK03)
+
+Before the welcome, a local match (offline, MapMaker's Test, Host game) says where its start is, and the loading
+screen's detail line shows it (`game/startProgress.ts`):
+
+| Stage (`{ k: "stage" }` from the match) | Line |
+|---|---|
+| `warmup`: behind One-tap Play's navmesh warm-up (the worker started at the menu) | Preparing the map |
+| `warmed`: that warm-up is over | Starting the match |
+| `physics`: the match code, physics and navigation loading | Starting the match: physics |
+| `navmesh`: the match being made (its navmesh, unless one is kept) | Starting the match: the bots' paths |
+| `made`: made; the welcome is next | Starting the match: almost ready |
+
+The worker's entry (`simWorker.ts`) says `warmup` or `physics` as the `start` arrives (not when its queue reaches it:
+the queue is what it waits behind), and `warmed` when the last warm-up ahead of it ends; `MatchHost.start` says the
+rest (the same on the page's own thread). A page from before this ignores the message (its `receive` has no case for
+it) and a worker from before never sends it, so the line is just empty. Nothing ends a start by itself: a 36 s start
+that succeeds is a real case.
+
 ### What downloads first (fix batch of 2026-11-27, `content/loadOrder.ts`)
 
 A first visit's line is shared by everything asked for at once, and the browser serves requests in the order asked.

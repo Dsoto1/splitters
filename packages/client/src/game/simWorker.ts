@@ -14,6 +14,10 @@ const core = import('./simWorkerCore.ts');
 let host: MatchHost | null = null;
 /** The match has welcomed the page (its start resolved). */
 let welcomed = false;
+/** One-tap Play's navmesh warm-ups not yet over (a `start` behind one waits for it in the queue). */
+let warming = 0;
+/** A `start` has come and waits in the queue (the page is on its loading screen). */
+let startWaiting = false;
 /** Messages are handled one after another, in arrival order, once the core is loaded. It never rejects (see run). */
 let queue: Promise<unknown> = core.then(
   () => undefined,
@@ -86,5 +90,19 @@ async function run(m: ToSimHost): Promise<void> {
 
 scope.onmessage = (e: MessageEvent<ToSimHost>) => {
   const m = e.data;
-  queue = queue.then(() => run(m));
+  // The page's loading screen hears where the start is (startProgress.ts): behind a warm-up (Preparing the map), or
+  // starting. Said as the start arrives, not when the queue reaches it: the queue is what it would wait behind.
+  if (m.k === 'warmnav') warming++;
+  if (m.k === 'start') {
+    startWaiting = true;
+    post({ k: 'stage', stage: warming ? 'warmup' : 'physics' });
+  }
+  queue = queue.then(async () => {
+    if (m.k === 'start') startWaiting = false;
+    try {
+      await run(m);
+    } finally {
+      if (m.k === 'warmnav' && --warming === 0 && startWaiting) post({ k: 'stage', stage: 'warmed' });
+    }
+  });
 };

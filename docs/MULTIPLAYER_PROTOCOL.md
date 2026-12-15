@@ -653,6 +653,10 @@ without copying it. Measured first (docs/PERF_FLAVIUS_MEMORY_2026-11-16.md, "Sna
   new host, a new client on an old host and any hub between them (the hub never sees gameplay messages: section 1)
   speak exactly what they spoke before.
 
+**Start stages (match worker → page, 2026-12-15).** Before its welcome a local match sends
+`{ k: "stage", stage }` (`warmup`, `warmed`, `physics`, `navmesh`, `made`) for the loading screen (docs/LOADING.md, "A
+start that takes long"). Optional both ways: an older page ignores it, an older worker never sends it.
+
 **Negotiation (page ⇄ its match worker).** The page's `start` message says `snap: <version>` when it reads binary
 snapshots of that version (`ToSimHost`, `game/matchHost.ts`). The match host sends this player's snapshots as
 `{ k: "snap", b: ArrayBuffer }` (the buffer in the transfer list) only when `snap` is the version it writes;

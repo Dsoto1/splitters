@@ -10,6 +10,8 @@ let calls: string[] = [];
 /** Throw (once) when handed this command. */
 let throwOn: string | null = null;
 let posted: FromSimHost[] = [];
+/** A navmesh warm-up the test finishes itself (null: done at once). */
+let warmHeld: Promise<void> | null = null;
 
 const label = (m: Exclude<ToSimHost, { k: 'start' }>): string => (m.k === 'input' ? String(m.inputs[0]!.seq) : m.k === 'seat' ? `seat ${m.i}` : m.k);
 
@@ -26,7 +28,7 @@ function fakeCore() {
     sinkTo: () => ({}),
     initPhysics: () => Promise.resolve(),
     loadMatch: () => Promise.resolve({ initNavigation: () => undefined }),
-    warmNav: () => Promise.resolve(),
+    warmNav: () => warmHeld ?? Promise.resolve(),
     dispatchToHost: (_h: unknown, m: Exclude<ToSimHost, { k: 'start' }>) => {
       const c = label(m);
       calls.push(c);
@@ -72,6 +74,7 @@ beforeEach(() => {
   calls = [];
   throwOn = null;
   posted = [];
+  warmHeld = null;
   reported = [];
   startHeld = false;
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -141,6 +144,43 @@ describe('match worker queue', () => {
     send({ k: 'ready' });
     await settle();
     expect(calls).toEqual([]);
-    expect(posted).toEqual([{ k: 'failed', error: expect.stringMatching(/^the match code didn't load: /) }]);
+    expect(posted.filter((m) => m.k !== 'stage')).toEqual([{ k: 'failed', error: expect.stringMatching(/^the match code didn't load: /) }]);
+  });
+});
+
+describe("the match worker's start stages (WK03 progress)", () => {
+  const stages = () => posted.flatMap((m) => ((m as { k: string }).k === 'stage' ? [(m as unknown as { stage: string }).stage] : []));
+
+  it('a start with no warm-up waiting says it is starting at once', async () => {
+    const send = await loadWorker();
+    send(start);
+    await settle();
+    expect(stages()).toEqual(['physics']);
+  });
+
+  it("a start behind a one-tap Play warm-up says so, then says when the warm-up is over", async () => {
+    let finish!: () => void;
+    warmHeld = new Promise((r) => (finish = r));
+    const send = await loadWorker();
+    send({ k: 'warm' });
+    send({ k: 'warmnav', map: {} as never, rules: {} as never });
+    await settle();
+    // Nothing said while nobody waits for a match (the worker is a spare).
+    expect(stages()).toEqual([]);
+    send(start);
+    await settle();
+    expect(stages()).toEqual(['warmup']);
+    finish();
+    await settle();
+    expect(stages()).toEqual(['warmup', 'warmed']);
+  });
+
+  it('a warm-up that ended before the start: just starting', async () => {
+    const send = await loadWorker();
+    send({ k: 'warmnav', map: {} as never, rules: {} as never });
+    await settle();
+    send(start);
+    await settle();
+    expect(stages()).toEqual(['physics']);
   });
 });

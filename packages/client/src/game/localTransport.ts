@@ -13,6 +13,7 @@ import { checkTicket, helloTicket } from './ticketCheck.ts';
 import type { BotDebugFrame } from '@tiletrigger/shared/match';
 import { PlayTracker } from './communityPlays.ts';
 import { opticsHello } from '../opticPrefs.ts';
+import type { StartStage } from './startProgress.ts';
 
 export type { RemoteLink } from './transport.ts';
 
@@ -374,6 +375,9 @@ export class LocalTransport implements Transport {
     return true;
   }
 
+  /** Where the match's start is, as it goes (startProgress.ts; the session's loading screen), until the welcome. */
+  onStage?: (stage: StartStage) => void;
+
   /** How long a running match may stand still before it is ended (TickWatch; tests set less). */
   stallMs = SIM_STALL_MS;
   private tickWatch?: TickWatch;
@@ -517,6 +521,9 @@ export class LocalTransport implements Transport {
       }
       case 'failed':
         return this.fail(`local match failed: ${m.error}`);
+      case 'stage':
+        if (!this.welcomed) this.onStage?.(m.stage);
+        return;
       case 'botdebug':
         return this.onBotDebug?.(m.f);
       case 'eval': {
