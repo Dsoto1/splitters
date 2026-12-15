@@ -207,6 +207,7 @@ import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
 import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
+import { takeLifeFacing } from './lifeFacing.ts';
 import { splitHud } from './couch.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
@@ -3243,8 +3244,9 @@ export class GameSession {
         // The match's end (a graceful end, owner 2026-11-29): the host takes no more input from here, so prediction stops
         // at once (no move, no shot, the step back to where the host ended you eased, not snapped: LocalPlayer.halt),
         // and starts again with the next round.
-        if (msg.phase === 'intermission') this.local?.halt();
-        else if (phaseWas === 'intermission') this.local?.resume();
+        // (Every seat on this screen: the further seats' players stop and start with the first. N04.)
+        if (msg.phase === 'intermission') for (const l of this.seatLocals()) l.halt();
+        else if (phaseWas === 'intermission') for (const l of this.seatLocals()) l.resume();
         // The match starts without us (its start gate stopped waiting on a slow load): the countdown is shown, not hidden
         // under the loading screen; what is still loading comes in during play.
         if (msg.phase === 'countdown' && phaseWas === 'waiting' && this.loadingUp && this.map) this.endLoading();
@@ -3359,22 +3361,21 @@ export class GameSession {
         const me = msg.players.find((p) => p.s === this.slot);
         if (me && this.local) {
           if (!me.alive && this.local.alive && this.classesOn) this.input.classMenu = true;
-          if (me.alive && !this.local.alive) {
-            this.input.yaw = me.yaw;
-            // The first life looks where the server put it (MapMaker's Play from here: up or down as the camera
-            // looked; otherwise level); every later one level.
-            this.input.pitch = this.livedBefore ? 0 : me.pitch;
+          // A new life (by its ID, so one whose death a merged burst hid counts: lifeFacing.ts) looks where the server
+          // put it; the first up or down as MapMaker's camera looked (Play from here), every later one level.
+          const fresh = takeLifeFacing(this.input, me, msg.me?.lf, this.local.lifeSeen, this.local.alive, this.livedBefore);
+          if (fresh) {
             this.livedBefore = true;
             this.weaponAsk.clear();
           }
           this.trackVehicle(msg.me?.vp);
-          // Once a frame (the newest snapshot's, at the frame's start), unless the player lived or died: then now, as the
+          // Once a frame (the newest snapshot's, at the frame's start), unless the player lived (a new life) or died: then now, as the
           // checks above and a fresh life's gun state read it. Also now while driving a predicted vehicle: its prediction
           // is close, not exact, so it drifts for as long as it goes uncorrected (on a slow page with several snapshots
           // a frame the e2e buggy's worst correction grew from under 1.5 m to 2.6-4.5 m). `?perfoff=reconcileframe`:
           // every snapshot, as before.
           this.toReconcile = [me, msg.ack, msg.me, msg.tick];
-          if ((me.alive === 1) !== this.local.alive || this.local.vehicle || !perfOn('reconcileframe')) this.reconcileLocal();
+          if (fresh || (me.alive === 1) !== this.local.alive || this.local.vehicle || !perfOn('reconcileframe')) this.reconcileLocal();
           this.damageNumbers.take(msg.me?.dd, performance.now());
           this.noticedBy = msg.me?.nb ?? [];
           // A switch the server has made is done: stop asking for it, or every input would take back the server's
@@ -4232,6 +4233,12 @@ export class GameSession {
    * this session's own player, as ever; a match with one seat has none here and runs as it always did.
    */
   private others: SeatPlayer[] = [];
+  /** Every seat's predicted player on this screen: the first's, then the further seats' (those that have one yet). */
+  private seatLocals(): LocalPlayer[] {
+    const all = this.local ? [this.local] : [];
+    for (const o of this.others) if (o.seat.local) all.push(o.seat.local);
+    return all;
+  }
   /** The scenario's marked objective (the first active one that points at something), for every seat's marker. */
   private objectivePoint: Vec3 | null = null;
   /** The map the minimaps draw (a seat that sits down later gets it too). */
