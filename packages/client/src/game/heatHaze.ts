@@ -49,7 +49,19 @@ export const HEAT_HAZE = {
   ease: 0.25,
   /** The pass stays attached this long after the last heat leaves the view (no attach and detach every frame). */
   linger: 0.6,
+  /**
+   * A wave of force (the Repulsion Cannon; HeatHaze.wave): its ripple front runs out along the cone in `travel` s and
+   * fades over `fade` s more; it bends up to `ampPx` pixels (1 + `nearBoost` times that while its front leaves the muzzle) (a distortion, nothing brightened), its ripples `wavesPerM`
+   * a metre of the cone. Seen down the cone (the shooter's own view), a ring of ripples round the aim.
+   */
+  wave: { travel: 0.3, fade: 0.15, ampPx: 7, nearBoost: 0.8, wavesPerM: 1.4, start: 0.6 },
 } as const;
+
+/** A wave's strength and how far out its front is (0..1) at `age` s: full while it runs out, then fading. */
+export function waveFront(age: number, w: { travel: number; fade: number } = HEAT_HAZE.wave): { s: number; front: number } {
+  if (age < 0 || age >= w.travel + w.fade) return { s: 0, front: 1 };
+  return { s: age <= w.travel ? 1 : 1 - (age - w.travel) / w.fade, front: Math.min(1, age / w.travel) };
+}
 
 /** A column of hot air: its foot (world), half its width and its height (metres), its strength (0..1). */
 export interface HeatColumn {
@@ -201,6 +213,7 @@ varying vec2 vUV;
 uniform sampler2D textureSampler;
 uniform vec4 spotA[${HEAT_HAZE.max}];
 uniform vec4 spotB[${HEAT_HAZE.max}];
+uniform vec4 spotC[${HEAT_HAZE.max}];
 uniform float count;
 uniform float phase;
 uniform float aspect;
@@ -212,12 +225,32 @@ void main(void) {
     if (float(i) >= count) break;
     vec4 a = spotA[i];
     vec4 b = spotB[i];
+    vec4 c = spotC[i];
+    if (c.x > 1.5) {
+      // A wave seen down its cone: rings of ripples round its middle, the front closing in as it runs away.
+      vec2 dr = q - a.xy;
+      float rl = length(dr);
+      float r = rl / b.x;
+      float wr = (1.0 - smoothstep(0.75, 1.0, r)) * exp(-pow((r - (1.0 - c.y)) / 0.22, 2.0));
+      if (wr <= 0.0) continue;
+      off += (dr / max(rl, 1e-5)) * sin(r * b.z - phase * 6.0 + b.w) * wr * b.y;
+      continue;
+    }
     vec2 axis = a.zw - a.xy;
     float len = max(length(axis), 1e-5);
     vec2 up = axis / len;
     vec2 side = vec2(-up.y, up.x);
     vec2 d = q - a.xy;
     float t = dot(d, up) / len;
+    if (c.x > 0.5) {
+      // A wave across the screen: a band widening along the cone, its ripple front at c.y of the way out.
+      float sw = dot(d, side) / (b.x * (0.25 + 0.75 * clamp(t, 0.0, 1.0)));
+      float ww = (1.0 - smoothstep(0.6, 1.0, abs(sw))) * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.92, 1.0, t)) * exp(-pow((t - c.y) / 0.14, 2.0));
+      if (ww <= 0.0) continue;
+      float pw = t * b.z - phase * 6.0 + b.w;
+      off += (up * sin(pw) + side * cos(pw * 1.3) * 0.3) * (ww * b.y);
+      continue;
+    }
     float s = dot(d, side) / b.x;
     float w = (1.0 - smoothstep(0.35, 1.0, abs(s))) * smoothstep(-0.12, 0.15, t) * (1.0 - smoothstep(0.45, 1.0, t));
     if (w <= 0.0) continue;
@@ -286,6 +319,7 @@ export class HeatHaze {
   private attachedTo: Camera | null = null;
   private readonly fireSpots = new Map<string, FireEntry>();
   private readonly blasts: { x: number; y: number; z: number; radius: number; born: number }[] = [];
+  private readonly waves: { from: Vec3; dir: Vec3; range: number; angle: number; born: number }[] = [];
   private readonly exhausts = new Map<string, { node: TransformNode; offset: [number, number, number]; s: number; seen: number }>();
   private readonly sources = new Map<string, Source>();
   private lasting: LastingWalk | null = null;
@@ -294,6 +328,7 @@ export class HeatHaze {
   private lastHeat = -1e9;
   private readonly a = new Float32Array(HEAT_HAZE.max * 4);
   private readonly b = new Float32Array(HEAT_HAZE.max * 4);
+  private readonly c = new Float32Array(HEAT_HAZE.max * 4);
   private count = 0;
   readonly stats: HeatHazeStats = { columns: 0, sources: 0, attached: false, frames: 0, ms: 0, maxMs: 0 };
   /** The columns drawn now, in texture space (0..1, y up; halfW across): the pictures frame them. */
@@ -349,6 +384,15 @@ export class HeatHaze {
     this.blasts.push({ x: at.x, y: at.y, z: at.z, radius, born: performance.now() });
     if (this.blasts.length > 16) this.blasts.shift();
   }
+
+  /** A wave of force went off (the Repulsion Cannon): from `from` along `dir` (unit), `range` m, `angle` degrees wide. */
+  wave(from: Vec3, dir: Vec3, range: number, angle = 40): void {
+    this.waves.push({ from: { ...from }, dir: { ...dir }, range, angle, born: performance.now() });
+    if (this.waves.length > 8) this.waves.shift();
+  }
+
+  /** Waves drawn this frame (tests, pictures). */
+  wavesShown = 0;
 
   /**
    * A vehicle's exhaust this frame: `node` its drawn root, `offset` the pipe in its frame (+Z forward), `s` its strength
@@ -452,12 +496,23 @@ export class HeatHaze {
       if (sc) placed.push(Object.assign(sc, { key }));
     }
     for (const [key, src] of this.sources) if (now - src.used > 2000) this.sources.delete(key);
-    const chosen = pickColumns(placed);
-    this.count = chosen.length;
-    for (let i = 0; i < chosen.length; i++) {
-      const c = chosen[i]!;
+    // Waves of force: the newest first, ahead of the columns (they last a moment).
+    const waves = this.placeWaves(now, vp, p5, aspect, height, cam);
+    const chosen = pickColumns(placed, HEAT_HAZE.max - waves.length);
+    this.count = waves.length + chosen.length;
+    this.wavesShown = waves.length;
+    for (let i = 0; i < waves.length; i++) {
+      const w = waves[i]!;
+      this.a.set(w.a, i * 4);
+      this.b.set([w.b[0]!, w.b[1]! * motion.amp, w.b[2]!, w.b[3]!], i * 4);
+      this.c.set(w.c, i * 4);
+    }
+    for (let j = 0; j < chosen.length; j++) {
+      const c = chosen[j]!;
+      const i = j + waves.length;
       this.a.set([c.bx, c.by, c.tx, c.ty], i * 4);
       this.b.set([c.halfW, c.ampPx * motion.amp, c.k, c.seed], i * 4);
+      this.c.set([0, 0, 0, 0], i * 4);
     }
     this.shown = chosen.map((c) => ({ bx: c.bx / aspect, by: c.by, tx: c.tx / aspect, ty: c.ty, halfW: c.halfW / aspect }));
     this.stats.columns = this.count;
@@ -469,6 +524,42 @@ export class HeatHaze {
     const ms = performance.now() - t0;
     this.stats.ms += ms;
     this.stats.maxMs = Math.max(this.stats.maxMs, ms);
+  }
+
+  /**
+   * The waves on the screen now, as the shader takes them: a band from the cone's start to its end (spotC.x 1), or,
+   * seen down the cone (its length on the screen under its width: the shooter's own view), a ring round its far end's
+   * point (spotC.x 2). spotC.y: how far out the front is.
+   */
+  private placeWaves(now: number, vp: ArrayLike<number>, p5: number, aspect: number, heightPx: number, cam: Vec3): { a: number[]; b: number[]; c: number[] }[] {
+    const out: { a: number[]; b: number[]; c: number[] }[] = [];
+    const W = HEAT_HAZE.wave;
+    const proj = (p: Vec3) => {
+      const w = p.x * vp[3]! + p.y * vp[7]! + p.z * vp[11]! + vp[15]!;
+      return { x: ((p.x * vp[0]! + p.y * vp[4]! + p.z * vp[8]! + vp[12]!) / w) * 0.5 + 0.5, y: ((p.x * vp[1]! + p.y * vp[5]! + p.z * vp[9]! + vp[13]!) / w) * 0.5 + 0.5, w };
+    };
+    for (let i = this.waves.length - 1; i >= 0 && out.length < 3; i--) {
+      const v = this.waves[i]!;
+      const f = waveFront((now - v.born) / 1000);
+      if (f.s <= 0) {
+        if (now - v.born > (W.travel + W.fade) * 1000) this.waves.splice(i, 1);
+        continue;
+      }
+      const at = (m: number): Vec3 => ({ x: v.from.x + v.dir.x * m, y: v.from.y + v.dir.y * m, z: v.from.z + v.dir.z * m });
+      if (Math.hypot(v.from.x - cam.x, v.from.z - cam.z) > HEAT_HAZE.range) continue;
+      const p0 = proj(at(W.start));
+      const p1 = proj(at(v.range));
+      if (p1.w <= 0.05) continue;
+      const halfW = (Math.tan(((v.angle / 2) * Math.PI) / 180) * v.range * p5 * 0.5) / p1.w;
+      // Stronger while its front is still near the muzzle (the one firing sees their own shot leave), easing to ampPx.
+      const amp = W.ampPx * f.s * (1 + W.nearBoost * (1 - f.front) ** 2);
+      const k = Math.max(1, v.range * W.wavesPerM) * 2 * Math.PI;
+      const seed = (v.born % 1000) / 159;
+      const lenPx = p0.w > 0.05 ? Math.hypot((p1.x - p0.x) * aspect, p1.y - p0.y) * heightPx : 0;
+      if (lenPx < halfW * heightPx * 1.5) out.push({ a: [p1.x * aspect, p1.y, 0, 0], b: [Math.max(halfW, 0.05), amp, k, seed], c: [2, f.front, 0, 0] });
+      else out.push({ a: [p0.x * aspect, p0.y, p1.x * aspect, p1.y], b: [halfW, amp, k, seed], c: [1, f.front, 0, 0] });
+    }
+    return out;
   }
 
   /** Whether the middle of a column can be seen from the camera (nothing solid in between). */
@@ -510,12 +601,13 @@ export class HeatHaze {
   private pass(): PostProcess {
     const engine = this.scene.getEngine();
     if (!this.pp) {
-      const pp = new PostProcess(NAME, NAME, ['spotA', 'spotB', 'count', 'phase', 'aspect', 'texel'], [], 1, null, Texture.BILINEAR_SAMPLINGMODE, engine, false);
+      const pp = new PostProcess(NAME, NAME, ['spotA', 'spotB', 'spotC', 'count', 'phase', 'aspect', 'texel'], [], 1, null, Texture.BILINEAR_SAMPLINGMODE, engine, false);
       pp.onApply = (effect) => {
         const w = engine.getRenderWidth();
         const h = engine.getRenderHeight();
         effect.setFloatArray4('spotA', this.a);
         effect.setFloatArray4('spotB', this.b);
+        effect.setFloatArray4('spotC', this.c);
         effect.setFloat('count', this.count);
         effect.setFloat('phase', this.phase);
         effect.setFloat('aspect', w / Math.max(1, h));
@@ -537,6 +629,7 @@ export class HeatHaze {
     this.pp = null;
     this.fireSpots.clear();
     this.blasts.length = 0;
+    this.waves.length = 0;
     this.exhausts.clear();
     this.sources.clear();
   }

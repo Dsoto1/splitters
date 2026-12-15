@@ -104,6 +104,7 @@ export const SIGHT_EXCLUDED: Readonly<Record<string, string>> = {
   'core.p90': 'a bullpup: its top rail\'s rear stands over the stock (rear-on-stock): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)',
   'core.plasma': 'a holographic sight stands on its top rail (content/optics.json): the low flip-up nubs at the rail\'s ends are not used',
   'core.railgun': 'scope: the view is the scope overlay, the gun is hidden',
+  'core.repulsion': 'the Repulsion Cannon has no sights: its top is a row of glass valves and the round tank behind them, nothing to line up (blocked): aims with the placement it had, over its top; a short-range cone, aimed by the crosshair (looked at on the sight sheet, 2026-12-15)',
   'core.riot_shield': 'melee or a tool: no aiming down sights',
   'core.sawed_off': 'no rear sight on the model: a bare top rail with a bead at its front end, carrying the red dot',
   'core.scimitar': 'melee or a tool: no aiming down sights',
