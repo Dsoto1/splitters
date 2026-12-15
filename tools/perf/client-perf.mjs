@@ -46,6 +46,7 @@
 // census). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods; PERF_COUNT_ANIM=setDormant,play,...
 // those of CharacterAnimator (setDormant: real changes only).
 // PERF_CAMERA_ORDER=reverse draws the views the other way round (T03: each view's accounting mustn't change).
+// PERF_UNASSIGNED=1 prints the stacks of the draws the accounting leaves unassigned (counted).
 // PERF_CENSUS=1: per camera, the active-mesh walk's candidates, still and moving, and what a grid of the still ones
 // would leave it (plan A of docs/perf/2026-12-13-split-baseline.md). PERF_STILLS=<s>: the switched-on meshes not frozen that
 // didn't move in that many seconds, by name (what could be frozen). PERF_JSON=<file> appends each run's numbers as a JSON line. Software rendering: frame times are diagnostic; counts
@@ -571,7 +572,7 @@ async function measureSeats(id, ctx, page, errors) {
   // Per-camera accounting (cameraAccount.mjs, GPT audit T03): its source into the page.
   await page.evaluate(`window.__cameraAccount = ${cameraAccount.toString()}`);
   const stats = await page.evaluate(
-    async ([seconds, names, animNames, cameraOrder]) => {
+    async ([seconds, names, animNames, cameraOrder, unassignedOn]) => {
       const view = window.__cs.view;
       const scene = view.scene;
       const engine = scene.getEngine();
@@ -611,10 +612,21 @@ async function measureSeats(id, ctx, page, errors) {
       // accountant reads a running total of its own.
       let allDraws = 0;
       const addAll = counter?.addCount;
-      if (counter && addAll) counter.addCount = (n, f) => ((allDraws += n), addAll(n, f));
+      // PERF_UNASSIGNED=1: where the unassigned draws come from (the stack of each, counted).
+      const unassignedStacks = new Map();
+      let accountant = null;
+      if (counter && addAll)
+        counter.addCount = (n, f) => {
+          allDraws += n;
+          if (unassignedOn && accountant?.outside()) {
+            const st = (new Error().stack ?? '').split('\n').slice(2, 12).map((l) => l.trim()).join(' < ');
+            unassignedStacks.set(st, (unassignedStacks.get(st) ?? 0) + n);
+          }
+          return addAll(n, f);
+        };
       // PERF_CAMERA_ORDER=reverse: the views drawn the other way round (T03: each view's own numbers mustn't change).
       if (cameraOrder === 'reverse' && scene.activeCameras?.length > 1) scene.activeCameras.reverse();
-      const accountant = window.__cameraAccount(scene, () => allDraws);
+      accountant = window.__cameraAccount(scene, () => allDraws);
       // Per camera: draws, time, active meshes (and the seat's own first-person ones: layer bits above the default
       // mask), triangles. Shared: from the frame's render start to the first camera (animations, skinning, shadows
       // queued once).
@@ -716,7 +728,7 @@ async function measureSeats(id, ctx, page, errors) {
         sharedMs: shared / Math.max(1, frames),
         cameras: per,
         // T03: the scene's shared targets (drawn before any camera), draws no pass owns, and the cameras' order(s).
-        account: { sharedTargets: account.sharedTargets, sharedTargetTris: account.sharedTargetTris, unassigned: account.unassigned, unassignedWhere: account.unassignedWhere, drawsPerFrame: account.drawsPerFrame, orders: account.orders },
+        account: { sharedTargets: account.sharedTargets, sharedTargetTris: account.sharedTargetTris, unassigned: account.unassigned, unassignedWhere: account.unassignedWhere, unassignedStacks: [...unassignedStacks].sort((a, b) => b[1] - a[1]).slice(0, 4), drawsPerFrame: account.drawsPerFrame, orders: account.orders },
         calls: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / Math.max(1, frames)])),
         callsPerS: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / seconds])),
         longTasks,
@@ -731,7 +743,7 @@ async function measureSeats(id, ctx, page, errors) {
         governor: window.__governor ? { level: window.__governor.level, held: window.__governor.held, ups: window.__governor.ups } : null,
       };
     },
-    [SECONDS, counted, (process.env.PERF_COUNT_ANIM ?? '').split(',').filter(Boolean), process.env.PERF_CAMERA_ORDER ?? ''],
+    [SECONDS, counted, (process.env.PERF_COUNT_ANIM ?? '').split(',').filter(Boolean), process.env.PERF_CAMERA_ORDER ?? '', process.env.PERF_UNASSIGNED === '1'],
   );
   const g = await gcRun;
   const m1 = await metrics();
@@ -800,6 +812,7 @@ async function measureSeats(id, ctx, page, errors) {
   // T03 (cameraAccount.mjs): each view's own main draws and triangles, its own targets (shadow maps), its post quads;
   // the shared targets, the unassigned draws and the cameras' order. `legacy` is the old cumulative reading.
   if (stats.account) console.log(`  accounting: ${stats.cameras.map((c) => `${c.name}: main ${r1(c.mainDraws)} draws ${r1(c.tris / 1e6)} M tris, own targets ${r1(c.ownTargets)} draws ${r1((c.ownTargetTris ?? 0) / 1e6)} M, post ${r1(c.postDraws)} (legacy ${r1(c.legacyTris / 1e6)} M)`).join(' | ')}; shared targets ${r1(stats.account.sharedTargets)} draws ${r1(stats.account.sharedTargetTris / 1e6)} M; unassigned ${r1(stats.account.unassigned)} (before the cameras ${r1(stats.account.unassignedWhere?.before ?? 0)}, between ${r1(stats.account.unassignedWhere?.between ?? 0)}, after ${r1(stats.account.unassignedWhere?.after ?? 0)}); order ${Object.entries(stats.account.orders).map(([k, v]) => `${k} ×${v}`).join(', ')}`);
+  for (const [st, n] of stats.account?.unassignedStacks ?? []) console.log(`  unassigned draw (${n}): ${st}`);
   console.log(`  system ms a frame: ${Object.entries(stats.sys).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}; sim ${r1(stats.sim)}, net in ${r1(stats.msg)}`);
   if (stats.counts) console.log(`  counts a frame: ${Object.entries(stats.counts).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}`);
   console.log(`  roster (the host's count): ${stats.roster?.humans ?? '?'} humans, ${stats.roster?.bots ?? '?'} bots; avatars drawn ${stats.players}`);

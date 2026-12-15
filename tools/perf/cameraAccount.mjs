@@ -33,6 +33,7 @@ export function cameraAccount(scene, draws) {
   let mark = 0;
   let ownedSinceMark = 0;
   let cameraSeen = false;
+  let inFrame = false;
   let inCam = null;
   let camAt = null;
   let targetAt = null;
@@ -44,6 +45,7 @@ export function cameraAccount(scene, draws) {
     [scene.onBeforeRenderObservable, () => {
       frame.n++;
       start = draws();
+      inFrame = true;
       mark = start;
       ownedSinceMark = 0;
       cameraSeen = false;
@@ -101,11 +103,14 @@ export function cameraAccount(scene, draws) {
       frame.draws += total;
       frame.unassigned += total - owned;
       frame.where.after += draws() - mark - ownedSinceMark;
+      inFrame = false;
       const key = order.join(' > ');
       frame.orders.set(key, (frame.orders.get(key) ?? 0) + 1);
     }],
   ].map(([o, f]) => [o, o.add(f)]);
   return {
+    /** Whether a draw now would be unassigned (in a frame, outside every camera and target pass). */
+    outside: () => inFrame && !inCam && !targetAt,
     result() {
       const n = Math.max(1, frame.n);
       return {
