@@ -130,3 +130,62 @@ describe('a page that falls behind its match (the 96-player warm-up stall)', () 
 it('the late threshold is a second of snapshots', () => {
   expect(LATE_SNAPSHOTS).toBe(30);
 });
+
+describe('a stall measured by the age of what waits (GPT audit BR03; docs/perf/2026-12-15-br03-resume.md)', () => {
+  /** The page's task queue run by hand, and a clock (ms, as the worker's `at` stamps: timeOrigin + now). */
+  const harness = () => {
+    const got: ServerMessage[] = [];
+    const tasks: (() => void)[] = [];
+    let now = 100_000;
+    const q = new SnapshotCoalescer(
+      (m) => got.push(m),
+      (fn) => tasks.push(fn),
+      () => now,
+    );
+    return { got, q, runTasks: () => { while (tasks.length) tasks.shift()!(); }, at: (t: number) => (now = t) };
+  };
+  const shot = (tick: number) => ({ e: 'shot', s: 3, w: 1, tick }) as unknown as GameEvent;
+  const visuals = (got: ServerMessage[]) => got.flatMap((m) => (m.t === 'snapshot' ? m.ev.filter((e) => e.e === 'shot').map((e) => (e as unknown as { tick: number }).tick) : []));
+
+  /**
+   * The main thread held 3.3 s: 100 snapshots wait, posted 33 ms apart, with another message (the seats, a stats line)
+   * every 30 of them, as in play (live: counted late in 2 of 6 runs; 55 effects started in the first frame after).
+   */
+  function stall() {
+    const h = harness();
+    h.at(200_000);
+    const sent = Array.from({ length: 100 }, (_, i) => ({ m: { ...snap(2 * (i + 1)), ev: [shot(2 * (i + 1))] }, at: 200_000 - 3300 + i * 33 }));
+    sent.forEach(({ m, at }, i) => {
+      h.q.push(m, at);
+      if (i % 30 === 29) h.q.push({ t: 'roster', players: [] }, at);
+    });
+    h.runTasks();
+    return { ...h, sent };
+  }
+
+  it('a 3 s stall split by other messages into groups of 30 is counted late', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { q } = stall();
+    expect(q.backlog.late).toBe(1);
+  });
+
+  it("the visual events of snapshots over a second old don't all go off after it; the last second's do", () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { got, sent } = stall();
+    const fresh = sent.filter((s) => 200_000 - s.at < 1000).map((s) => s.m.tick);
+    expect(visuals(got)).toEqual(fresh);
+    // Nothing lasting is lost: every spawn-like event, every tick, in order.
+    expect(got.filter((m) => m.t === 'snapshot').at(-1)).toMatchObject({ tick: 200 });
+  });
+
+  it('a page keeping up (each snapshot handled within its frame) loses nothing and counts nothing', () => {
+    const h = harness();
+    for (let i = 1; i <= 60; i++) {
+      h.at(100_000 + i * 33 + 20);
+      h.q.push({ ...snap(2 * i), ev: [shot(2 * i)] }, 100_000 + i * 33);
+      h.runTasks();
+    }
+    expect(visuals(h.got)).toHaveLength(60);
+    expect(h.q.backlog.late).toBe(0);
+  });
+});
