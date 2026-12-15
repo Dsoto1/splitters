@@ -20,6 +20,8 @@ One number per change, in landing order. Main is at **v76** (3a2b25e944). Before
 | v79 | Waterfalls and a river's current (`current`) | **`wip/terrain-waterfalls-v79` 72959333e3** (code 3aeddb183d; built by lane B's lead's helper: waterfalls with match defaults merged in, steps 76→77 passages, 77→78 match defaults, 78→79 current). The old `wip/terrain-waterfalls` 67d720c68d (v77) **must not land** | the map rework's cloud session (lane A) adopts it | built; local checks pass (typecheck, 6603 unit tests, `mapFormat77to79.test.ts` 8/8, e2e canyon, editorbuild, weaponsets); not checked; lands after v78 |
 | v78 (carried) | (no new number) Again / picker sizes, T02, I02, I04 | `wip/fix-picker-owner` b150c755a4 (built on match defaults) | lane A's lead | lands with or after v78 |
 
+**Other reserved numbers.** `SNAPSHOT_BINARY_VERSION` (the network snapshot's binary layout, `packages/shared`): main is at **9**; **10** is `wip/group1-sounds` 0c225150e (lane B, weapons session). No other unlanded branch changes it (scan of every `wip/` and `check/` branch, 2026-12-15). The next one takes 11 and writes its row here first.
+
 **Why collisions matter: the map schema drops fields it doesn't know** (plain zod objects, no passthrough), so a build that reads another branch's number as its own silently loses that branch's fields on load and save. While v77 was doubled, a passages or match-defaults build opening a map saved at v77 by the old waterfalls build would have dropped its river `current`; such a map (none is in `maps/`) needs checking by hand.
 
 Collision check (every branch above main's number):
