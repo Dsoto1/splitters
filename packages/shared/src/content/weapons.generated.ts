@@ -4140,7 +4140,66 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       sound: 'fire.flak',
     },
   },
+  // description: Fires lightning bolts in threes; a bolt that hits jumps to one more enemy nearby. Strong into groups.
+  // design: A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): a 3-bolt burst of fast cyan bolts (120 m/s, no drop), 18 a bolt (two bursts to a body), and a bolt that hits jumps once to the nearest other enemy within 5 m for half (the Arc Caster's chain, from a bolt instead of a beam). Strong into a group, ordinary against one. Vents heat instead of reloading: about five bursts from cold. A map pickup only for now (rolls: false).
+  // model: The owner's own Meshy Stormvolt Blaster (Meshy, owned; owner's Drive, 2026-11-10); the kit arc caster is the fallback.
+  // hold: Started from the Blaster X-42's; to be set with the grip tool against the model.
+  'core.stormvolt': {
+    id: 'core.stormvolt',
+    displayName: 'Stormvolt Blaster',
+    category: 'special',
+    kind: 'projectile',
+    slot: 9,
+    fireMode: 'burst',
+    burst: { count: 3, intervalTicks: 4 },
+    spread: 0.007,
+    fireIntervalTicks: 22,
+    range: 0,
+    magazine: 0,
+    reserveMax: 0,
+    pickupAmmo: 0,
+    reloadTicks: 0,
+    heat: { perShot: 0.06, coolPerTick: 0.008 },
+    projectile: {
+      speed: 120,
+      gravity: 0,
+      fuseSeconds: 1.2,
+      splashRadius: 0,
+      splashDamage: 0,
+      splashEdgeDamage: 0,
+      selfDamageScale: 0,
+      visual: 'voltBolt',
+      impactDamage: 18,
+    },
+    chain: { jumps: 1, range: 5, falloff: 0.5 },
+    recoil: { bloom: 0.004, maxBloom: 0.02, recover: 0.003 },
+    kick: {
+      pitch: [0.007, 0.006, 0.005],
+      yaw: [0.002, -0.002],
+      variance: 0.002,
+      delay: 3,
+      settle: 12,
+      rate: 0.25,
+      visual: 0.5,
+    },
+    botDesirability: 0.68,
+    botRange: [6, 35],
+    damage: 0,
+    pellets: 1,
+    raiseTicks: 20,
+    view: {
+      model: 'guns/stormvolt.glb',
+      held: { medium: 'guns/stormvolt.medium.glb', high: 'guns/stormvolt.high.glb' },
+      fallback: 'weapons/arc_caster.glb',
+      viewOffset: [0.21, -0.21, 0.54],
+      tracer: '#7fe6ff',
+      hold: { style: 'long', grip: [0, -0.07, -0.15], support: [0, -0.04, 0.2], shoulder: [0, 0.04, -0.38] },
+      muzzleAt: [0, 0.05, 0.4],
+      sound: 'fire.arc.1.fast',
+      impactSound: 'fire.arc.c',
+    },
+  },
 };
 
 /** Network codes (wire and inventory key): never changed, never reused (content/codes.lock.json). */
-export const WEAPON_CODES: Readonly<Record<string, number>> = { 'core.knife': 1, 'core.pistol': 2, 'core.rifle': 3, 'core.shotgun': 4, 'core.sniper': 5, 'core.launcher': 6, 'core.smg': 7, 'core.rockets': 8, 'core.plasma': 9, 'core.pulse_pistol': 10, 'core.hand_cannon': 11, 'core.gilded_pistol': 12, 'core.flare_gun': 13, 'core.machine_pistol': 14, 'core.burst_rifle': 15, 'core.laser_rifle': 16, 'core.marksman': 17, 'core.sawed_off': 18, 'core.auto_shotgun': 19, 'core.flak': 20, 'core.railgun': 21, 'core.disc_launcher': 22, 'core.bubble_blaster': 23, 'core.goo_gun': 24, 'core.oil_slicker': 25, 'core.lmg': 26, 'core.nailgun': 27, 'core.swarm': 28, 'core.guided': 29, 'core.singularity': 30, 'core.arc_caster': 31, 'core.freeze_ray': 33, 'core.mount_mg': 34, 'core.mount_rockets': 35, 'core.tank_cannon': 36, 'core.speeder_guns': 37, 'core.sentry_gun': 38, 'core.sentry_arc': 39, 'core.medkit': 40, 'core.grapple': 41, 'core.spear': 42, 'core.builder': 43, 'core.arena_disc': 44, 'core.blast_rockets': 45, 'core.medi_beam': 46, 'core.revolver': 47, 'core.battle_axe': 48, 'core.battle_rifle': 49, 'core.desert_carbine': 50, 'core.twin_rifle': 51, 'core.compact_carbine': 52, 'core.woodland_smg': 53, 'core.amarillo': 54, 'core.nova6': 55, 'core.lever_action': 56, 'core.runebreaker': 57, 'core.flintlock_pistol': 58, 'core.crossbow': 59, 'core.blaster_x42': 60, 'core.laser_blaster': 61, 'core.hornet': 62, 'core.katana': 63, 'core.scimitar': 64, 'core.baseball_bat': 65, 'core.space_shield': 66, 'core.heart_taser': 67, 'core.gladiator_shield': 68, 'core.riot_shield': 69, 'core.zulu_shield': 70, 'core.gladius': 71, 'core.heat_rpg': 72, 'core.covert_pistol': 73, 'core.duty_pistol': 74, 'core.scorpion_evo': 75, 'core.micro_uzi': 76, 'core.p90': 77, 'core.apc9': 78, 'core.jungle_carbine': 79, 'core.m1_garand': 80, 'core.squad_rifle': 81, 'core.laser_cutter': 82, 'core.flechette_launcher': 83, 'core.hunting_rifle': 84, 'core.vector_ssg': 85, 'core.anti_materiel': 86, 'core.revolving_rifle': 87, 'core.blunderbuss': 88, 'core.net_scattergun': 89, 'core.dragon_pistol': 90, 'core.siege_culverin': 91, 'core.scorpio_carbine': 92, 'core.harpoon_bolter': 93, 'core.volley_carbine': 94, 'core.obsidian_rifle': 95, 'core.bamboo_rockets': 96, 'core.frost_bore': 97 };
+export const WEAPON_CODES: Readonly<Record<string, number>> = { 'core.knife': 1, 'core.pistol': 2, 'core.rifle': 3, 'core.shotgun': 4, 'core.sniper': 5, 'core.launcher': 6, 'core.smg': 7, 'core.rockets': 8, 'core.plasma': 9, 'core.pulse_pistol': 10, 'core.hand_cannon': 11, 'core.gilded_pistol': 12, 'core.flare_gun': 13, 'core.machine_pistol': 14, 'core.burst_rifle': 15, 'core.laser_rifle': 16, 'core.marksman': 17, 'core.sawed_off': 18, 'core.auto_shotgun': 19, 'core.flak': 20, 'core.railgun': 21, 'core.disc_launcher': 22, 'core.bubble_blaster': 23, 'core.goo_gun': 24, 'core.oil_slicker': 25, 'core.lmg': 26, 'core.nailgun': 27, 'core.swarm': 28, 'core.guided': 29, 'core.singularity': 30, 'core.arc_caster': 31, 'core.freeze_ray': 33, 'core.mount_mg': 34, 'core.mount_rockets': 35, 'core.tank_cannon': 36, 'core.speeder_guns': 37, 'core.sentry_gun': 38, 'core.sentry_arc': 39, 'core.medkit': 40, 'core.grapple': 41, 'core.spear': 42, 'core.builder': 43, 'core.arena_disc': 44, 'core.blast_rockets': 45, 'core.medi_beam': 46, 'core.revolver': 47, 'core.battle_axe': 48, 'core.battle_rifle': 49, 'core.desert_carbine': 50, 'core.twin_rifle': 51, 'core.compact_carbine': 52, 'core.woodland_smg': 53, 'core.amarillo': 54, 'core.nova6': 55, 'core.lever_action': 56, 'core.runebreaker': 57, 'core.flintlock_pistol': 58, 'core.crossbow': 59, 'core.blaster_x42': 60, 'core.laser_blaster': 61, 'core.hornet': 62, 'core.katana': 63, 'core.scimitar': 64, 'core.baseball_bat': 65, 'core.space_shield': 66, 'core.heart_taser': 67, 'core.gladiator_shield': 68, 'core.riot_shield': 69, 'core.zulu_shield': 70, 'core.gladius': 71, 'core.heat_rpg': 72, 'core.covert_pistol': 73, 'core.duty_pistol': 74, 'core.scorpion_evo': 75, 'core.micro_uzi': 76, 'core.p90': 77, 'core.apc9': 78, 'core.jungle_carbine': 79, 'core.m1_garand': 80, 'core.squad_rifle': 81, 'core.laser_cutter': 82, 'core.flechette_launcher': 83, 'core.hunting_rifle': 84, 'core.vector_ssg': 85, 'core.anti_materiel': 86, 'core.revolving_rifle': 87, 'core.blunderbuss': 88, 'core.net_scattergun': 89, 'core.dragon_pistol': 90, 'core.siege_culverin': 91, 'core.scorpio_carbine': 92, 'core.harpoon_bolter': 93, 'core.volley_carbine': 94, 'core.obsidian_rifle': 95, 'core.bamboo_rockets': 96, 'core.frost_bore': 97, 'core.stormvolt': 98 };
