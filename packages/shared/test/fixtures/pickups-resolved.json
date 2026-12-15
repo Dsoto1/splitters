@@ -1869,6 +1869,21 @@
    },
    "category": "special",
    "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_lumen",
+    "displayName": "Hyper Lumen Rifle X",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.lumen"
+    },
+    "respawnSeconds": 30,
+    "botValue": 0.8,
+    "rolls": false
+   },
+   "category": "special",
+   "found": true
   }
  ],
  "rules": {
