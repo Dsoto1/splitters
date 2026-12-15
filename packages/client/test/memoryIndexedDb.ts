@@ -18,18 +18,28 @@ export function memoryStorage(): Storage {
   };
 }
 
-export function memoryIndexedDb(opts: { failWrites?: boolean } = {}) {
+/**
+ * `failWrites`: every write transaction aborts (a full disk). `gate(names, mode)`: a promise the transaction waits for
+ * before it runs (a test holds it open, as another tab's long transaction would). `abortIf(names, mode)`: that write
+ * transaction aborts and writes nothing (asked as it is made). As in a browser, a transaction waits for the earlier ones
+ * that share a store with it when either writes, so holding one holds those after it.
+ */
+export function memoryIndexedDb(opts: { failWrites?: boolean; gate?: (names: string[], mode: string) => Promise<unknown> | undefined; abortIf?: (names: string[], mode: string) => boolean } = {}) {
   const stores = new Map<string, Map<string, unknown>>();
   const keys = new Map<string, string>();
   let version = 0;
-  const request = <T>(result: () => T) => {
+  const request = <T>(start: Promise<unknown>, result: () => T) => {
     const r: { result?: T; onsuccess?: () => void } = {};
-    queueMicrotask(() => {
-      r.result = result();
-      r.onsuccess?.();
-    });
+    void start.then(() =>
+      queueMicrotask(() => {
+        r.result = result();
+        r.onsuccess?.();
+      }),
+    );
     return r;
   };
+  /** Transactions not finished yet: a later one sharing a store (either writing) waits for them. */
+  const active = new Set<{ names: string[]; mode: string; done: Promise<void> }>();
   const writes = { count: 0 };
   const db = {
     objectStoreNames: { contains: (n: string) => stores.has(n) },
@@ -39,27 +49,37 @@ export function memoryIndexedDb(opts: { failWrites?: boolean } = {}) {
     },
     transaction: (names: string[], mode: string) => {
       for (const n of names) if (!stores.has(n)) throw new Error(`NotFoundError: ${n}`);
+      const aborting = mode === 'readwrite' && (!!opts.failWrites || !!opts.abortIf?.(names, mode));
+      const before = [...active].filter((a) => (a.mode === 'readwrite' || mode === 'readwrite') && a.names.some((n) => names.includes(n))).map((a) => a.done);
+      const start = Promise.all([...before, opts.gate?.(names, mode)]);
+      let finish!: () => void;
+      const entry = { names, mode, done: new Promise<void>((r) => (finish = r)) };
+      active.add(entry);
       const t: { oncomplete?: () => void; onerror?: () => void; onabort?: () => void; error: Error | null; objectStore: (n: string) => unknown } = {
         error: null,
         objectStore: (n: string) => {
           if (!names.includes(n)) throw new Error(`NotFoundError: ${n} not in this transaction`);
           const s = stores.get(n)!;
           const key = keys.get(n)!;
-          const writing = mode === 'readwrite' && !opts.failWrites;
+          const writing = mode === 'readwrite' && !aborting;
           return {
-            get: (k: string) => request(() => structuredClone(s.get(k))),
-            getAll: () => request(() => [...s.values()].map((v) => structuredClone(v))),
-            put: (v: Record<string, string>) => request(() => (writing ? (writes.count++, s.set(v[key]!, structuredClone(v))) : undefined)),
-            delete: (k: string) => request(() => (writing ? s.delete(k) : undefined)),
+            get: (k: string) => request(start, () => structuredClone(s.get(k))),
+            getAll: () => request(start, () => [...s.values()].map((v) => structuredClone(v))),
+            put: (v: Record<string, string>) => request(start, () => (writing ? (writes.count++, s.set(v[key]!, structuredClone(v))) : undefined)),
+            delete: (k: string) => request(start, () => (writing ? s.delete(k) : undefined)),
           };
         },
       };
-      setTimeout(() => {
-        if (mode === 'readwrite' && opts.failWrites) {
-          t.error = new Error('QuotaExceededError');
-          t.onabort?.();
-        } else t.oncomplete?.();
-      }, 0);
+      void start.then(() =>
+        setTimeout(() => {
+          active.delete(entry);
+          finish();
+          if (aborting) {
+            t.error = new Error(opts.failWrites ? 'QuotaExceededError' : 'AbortError');
+            t.onabort?.();
+          } else t.oncomplete?.();
+        }, 0),
+      );
       return t;
     },
   };
