@@ -295,7 +295,7 @@ const PG7_ROCKET_MODEL = 'guns/pg7_rocket.glb';
 /** The Gravity Inverter's amber (its model's lights, its ring and the floaters' column: view.floatLift). */
 const FLOAT_AMBER = '#ffa62b';
 /** How strong a floater's column is drawn (a faint wrap, never bright). */
-const FLOAT_COLUMN_ALPHA = 0.1;
+const FLOAT_COLUMN_ALPHA = 0.06;
 const THROWN_KINDS: ReadonlyMap<string, ThrowableKind> = new Map(Object.values(THROWABLE_DEFS).flatMap((t) => (t.view && !t.view.handOnly && t.kind !== 'mine' ? [[t.projectile.visual, t.kind]] : [])));
 /** How a throwable lies in your hands while you line up a throw: held like a pistol's grip, the support hand round it. */
 const THROW_HOLD: WeaponHold = { style: 'pistol', grip: [0, -0.012, -0.012], support: [-0.03, -0.022, 0], rake: 0 };
@@ -2584,7 +2584,7 @@ export class GameView {
           column.setEnabled(true);
           column.position.set(a.root.position.x, a.root.position.y + 1.05, a.root.position.z);
           const t = f * ttl;
-          column.visibility = FLOAT_COLUMN_ALPHA * Math.min(1, t / 150) * Math.min(1, (ttl - t) / 400);
+          column.visibility = FLOAT_COLUMN_ALPHA * Math.min(1, t / 300) * Math.min(1, (ttl - t) / 400);
         },
       });
     }
