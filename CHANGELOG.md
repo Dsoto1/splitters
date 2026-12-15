@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **A slow match start can be left:** after 15 seconds the loading screen says "Still starting… (N s)" with a Back to menu button (Back to MapMaker in MapMaker's Test) that keyboard, mouse and controller reach; the start is never ended for you.
 - **The loading screen says what a match's start is doing:** under the bar, "Preparing the map" while One-tap Play's map preparation finishes, then "Starting the match" with its step (physics, the bots' paths, almost ready), offline, in MapMaker's Test and when you host.
 - **A match that stops running now takes you back to the menu:** if an offline, MapMaker TEST or hosted match broke or its background worker stopped after it had started, the game froze in place with the match gone; now it ends once and the menu says what happened.
 - **Your own matches no longer lose the command after an error:** when something in an offline, MapMaker TEST or hosted match failed on one of your commands, the next one (Ready, a seat change, a friend's message) was quietly dropped; it now goes through.

@@ -437,6 +437,13 @@ rest (the same on the page's own thread). A page from before this ignores the me
 it) and a worker from before never sends it, so the line is just empty. Nothing ends a start by itself: a 36 s start
 that succeeds is a real case.
 
+After 15 s without the welcome (`START_SLOW_MS`), a row under the line says **"Still starting… (N s)"**, counted in
+whole seconds (a steady step once a second, no blinking), beside a **Back to menu** button ("Back to MapMaker", "Back to
+the Armory" where the session goes back there; `watchSlowStart`). The button takes the focus, so Enter or Space presses
+it and Tab reaches it; a controller's A or B presses it too. It ends the session like any way out ("Start cancelled"),
+which closes the transport (a worker's start is terminated before its welcome). Nothing presses it for the player: no
+automatic abort.
+
 ### What downloads first (fix batch of 2026-11-27, `content/loadOrder.ts`)
 
 A first visit's line is shared by everything asked for at once, and the browser serves requests in the order asked.

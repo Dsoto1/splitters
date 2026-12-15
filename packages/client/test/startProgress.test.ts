@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_RULES, type ServerMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { LocalTransport } from '../src/game/localTransport.ts';
-import { startStageLine, type StartStage } from '../src/game/startProgress.ts';
+import { START_SLOW_MS, slowStartBack, slowStartLine, startStageLine, type StartStage } from '../src/game/startProgress.ts';
 
 // A local match's start, told to the page as it goes (GPT audit WK03): the loading screen's detail line says what the
 // start is doing, a one-tap Play warm-up ("Preparing the map") apart from the match's own start.
@@ -50,5 +50,25 @@ describe('start stages', () => {
     expect(lines[0]).toBe('Preparing the map');
     for (const l of lines.slice(1)) expect(l).toMatch(/^Starting the match/);
     expect(new Set(lines).size).toBe(lines.length);
+  });
+});
+
+describe('a start that takes long', () => {
+  it('nothing until 15 s without a welcome, then a steady count of whole seconds (no automatic end)', () => {
+    expect(START_SLOW_MS).toBeGreaterThanOrEqual(15_000);
+    expect(START_SLOW_MS).toBeLessThanOrEqual(20_000);
+    expect(slowStartLine(0)).toBeNull();
+    expect(slowStartLine(START_SLOW_MS - 1)).toBeNull();
+    expect(slowStartLine(START_SLOW_MS)).toBe(`Still starting… (${START_SLOW_MS / 1000} s)`);
+    expect(slowStartLine(START_SLOW_MS + 999)).toBe(slowStartLine(START_SLOW_MS));
+    expect(slowStartLine(36_400)).toBe('Still starting… (36 s)');
+    expect(slowStartLine(10 * 60_000)).toBe('Still starting… (600 s)');
+  });
+
+  it("the way back names where it goes: the menu, or the session's own way back (MapMaker, the Armory)", () => {
+    expect(slowStartBack('Leave match')).toBe('Back to menu');
+    expect(slowStartBack('Leave tutorial')).toBe('Back to menu');
+    expect(slowStartBack('Back to MapMaker')).toBe('Back to MapMaker');
+    expect(slowStartBack('Back to the Armory')).toBe('Back to the Armory');
   });
 });

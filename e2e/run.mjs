@@ -21942,6 +21942,47 @@ async function crashreportFlow(browser) {
   const after = await page.evaluate(() => ({ status: document.getElementById('menu-status')?.textContent ?? null, sim: !!window.__sim }));
   check(ended && !after.sim, `a match whose loop throws ends once, back to the menu with the reason, and isn't started again (${JSON.stringify(after)})`);
   await page.context().close();
+  // A start that takes long (GPT audit WK03): the match code held back, so the match never welcomes. The loading screen
+  // says where the start is, then after 15 s how long it has taken and a way back, which the keyboard (run 1) and a
+  // controller (run 2) reach; it never ends by itself.
+  for (const how of ['keyboard', 'controller']) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const held = [];
+    await ctx.route('**/assets/simWorkerCore-*.js', (route) => void held.push(route));
+    const slow = await ctx.newPage();
+    const slowErrors = [];
+    slow.on('pageerror', (e) => slowErrors.push(e.message));
+    if (how === 'controller')
+      await slow.addInitScript(() => {
+        const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+        window.__pad = pad;
+        navigator.getGamepads = () => [pad, null, null, null];
+      });
+    await slow.goto(`${CLIENT}/?offline&test=1&hub=127.0.0.1:${HUB_PORT}`);
+    const line = await slow
+      .waitForFunction(() => /^Starting the match/.test(document.querySelector('#loading-screen .ls-detail')?.textContent ?? ''), null, { timeout: T(30000) })
+      .then(() => slow.evaluate(() => document.querySelector('#loading-screen .ls-detail').textContent), () => null);
+    if (process.env.E2E_SHOTS && how === 'keyboard') await slow.screenshot({ path: `${process.env.E2E_SHOTS}/slowstart-stage.png` });
+    const shown = await slow.waitForFunction(() => !!document.getElementById('ls-back')?.offsetParent, null, { timeout: T(40000) }).then(() => true, () => false);
+    const seen = await slow.evaluate(() => ({ count: document.querySelector('#ls-slow .ls-slow-count')?.textContent ?? null, button: document.getElementById('ls-back')?.textContent ?? null, focused: document.activeElement?.id ?? null }));
+    if (process.env.E2E_SHOTS) await slow.screenshot({ path: `${process.env.E2E_SHOTS}/slowstart-back-${how}.png` });
+    check(held.length > 0 && !!line && shown && /^Still starting… \((1[5-9]|[2-9]\d) s\)$/.test(seen.count ?? '') && seen.button === 'Back to menu' && seen.focused === 'ls-back', `a held start says where it is ("${line}"), then after 15 s "Still starting… (N s)" and Back to menu, which has the focus (${how}: ${JSON.stringify(seen)})`);
+    if (how === 'keyboard') await slow.keyboard.press('Enter');
+    else {
+      await slow.evaluate(() => (window.__pad.buttons[0].pressed = true));
+      await slow.waitForFunction(() => !document.getElementById('ls-back'), null, { timeout: T(5000) }).catch(() => {});
+      await slow.evaluate(() => (window.__pad.buttons[0].pressed = false));
+    }
+    const back = await slow
+      .waitForFunction(() => /Start cancelled/.test(document.getElementById('menu-status')?.textContent ?? '') && !window.__sim && !document.getElementById('ls-back') && !document.getElementById('loading-screen')?.offsetParent, null, { timeout: T(10000) })
+      .then(() => true, () => false);
+    const left = await slow.evaluate(() => ({ status: document.getElementById('menu-status')?.textContent ?? null, sim: !!window.__sim, button: !!document.getElementById('ls-back'), loading: !!document.getElementById('loading-screen')?.offsetParent }));
+    if (process.env.E2E_SHOTS && how === 'keyboard') await slow.screenshot({ path: `${process.env.E2E_SHOTS}/slowstart-left.png` });
+    check(back, `${how}: Back to menu leaves the start: the menu, saying so, and the match's transport closed (${JSON.stringify(left)})`);
+    check(slowErrors.length === 0, `no page errors while the start was held (${slowErrors.join('; ')})`);
+    for (const r of held) await r.abort().catch(() => {});
+    await ctx.close();
+  }
 }
 
 /**

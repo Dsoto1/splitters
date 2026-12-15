@@ -202,7 +202,7 @@ import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape,
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
-import { hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
+import { PAD, hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
@@ -219,7 +219,7 @@ import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
 import { ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
-import { startStageLine } from './startProgress.ts';
+import { slowStartBack, startStageLine, watchSlowStart } from './startProgress.ts';
 import { BotDebugView, botDebugWanted } from './botDebugView.ts';
 import { SYS, netProbe, perfProbe } from './perfProbe.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -1661,6 +1661,9 @@ export class GameSession {
       // The link closed by itself: after the welcome that's a lost connection (a sleeping phone, a network blip), not a refusal.
       (reason) => this.exit(reason, this.welcomed && !this.rejected ? 'lost' : undefined),
     );
+    // A local start that takes long (WK03): after a while, how long so far and a way back; it never ends by itself.
+    if (opts.transport instanceof LocalTransport)
+      watchSlowStart({ since: performance.now(), started: () => this.welcomed || this.closed, back: () => this.exit('Start cancelled'), label: slowStartBack(opts.exitLabel), signal, onPad: onPadPress, padBack: [PAD.a, PAD.b] });
   }
 
   /** The match took us in (welcome), and the server refused or removed us (reject): how an exit is reported. */

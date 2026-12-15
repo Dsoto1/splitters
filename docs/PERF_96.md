@@ -47,9 +47,11 @@ the core that also renders, and a slow frame made the next one slower.
 - **A start that takes long** (2026-12-15, GPT audit WK03): nothing ends a
   pending start by itself (a 36 s start that succeeds is a real case), and
   the friends' every-2-s link-up reports kept for a fallback's replay are
-  kept once per friend (`keepEarly`; the worker still gets each one). Still
-  open: progress, a Cancel on the loading screen, and telling a navmesh
-  warm-up from the match's own load.
+  kept once per friend (`keepEarly`; the worker still gets each one). The
+  start says where it is (a `stage` message: "Preparing the map" behind a
+  One-tap Play warm-up, then "Starting the match: …"), and after 15 s the
+  loading screen offers a way back (docs/LOADING.md, "A start that takes
+  long").
 - **No catch-up spiral**: a wake runs at most `MAX_CATCH_UP_TICKS` (4) ticks,
   then drops the backlog (reported as `lateTicks` in stats); a hidden tab may
   run up to 150 a wake so the match keeps real time while nothing renders.
