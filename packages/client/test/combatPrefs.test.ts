@@ -265,10 +265,20 @@ describe('camera shake', () => {
     const src = (f: string) => readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8');
     const session = src('session.ts');
     const view = src('view.ts');
-    // Every shake call in the session passes one of cameraShake.ts's amounts.
+    // Every shake call passes one of cameraShake.ts's amounts: the session's (blasts and crashes), a shot's
+    // (ownShot.ts, every player on the screen), and a further player's own blasts and crashes (seatPlayer.ts jolt,
+    // handed blastShake or crashShake).
     const calls = session.match(/this\.view\.shake\(([^;]*)\);/g) ?? [];
-    expect(calls.length).toBeGreaterThanOrEqual(3);
+    expect(calls.length).toBeGreaterThanOrEqual(2);
     for (const c of calls) expect(c).toMatch(/view\.shake\((blastShake|crashShake|jolt)\b/);
+    const own = src('ownShot.ts');
+    expect(own.match(/view\.shake\(([^;]*)\);/g)).toEqual(['view.shake(jolt);']);
+    expect(own).toMatch(/const jolt = shotShake\(/);
+    const seat = src('seatPlayer.ts');
+    expect(seat.match(/view\.shake\(([^;]*)\);/g)).toEqual(['view.shake(shake(n));']);
+    const jolts = seat.match(/this\.jolt\([^;]*\);/g) ?? [];
+    expect(jolts.length).toBe(2);
+    for (const j of jolts) expect(j).toMatch(/\(near\) => (blastShake|crashShake)\(/);
     // The view's shake and hit kick read the setting; its camera is posed only in setCamera.
     expect(/this\.shakeAmount = addShake\(/.test(view)).toBe(true);
     expect(/addKick\(.*, amount\);/.test(view)).toBe(true);

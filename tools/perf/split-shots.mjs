@@ -7,6 +7,8 @@
 //   pnpm build && node tools/perf/split-shots.mjs st_johns norman_shores
 //   SHOTS_DIR=<folder> (default ./split-shots)  SHOTS_GRAPHICS=medium  SHOTS_SIZE=960x540  SHOTS_DIST=<build folder>
 //   SHOTS_QUERY_A=perfoff=splitreach (URL parameters for the "before")  SHOTS_QUERY_B= (the "after")  SHOTS_ONLY=3  CHROMIUM=<browser binary>
+//   SHOTS_SEATS=1: one player (the first of each pair of places), for a one-view change (Low's reach: `?lowreach=1`)
+//   SHOTS_TOP=<m>: a fourth place, the first player held that high over the spawns' middle looking down (top-down)
 //
 // Software rendering here: the pictures and the counts are what to compare, not the time.
 import { spawn } from 'node:child_process';
@@ -25,6 +27,8 @@ const QB = process.env.SHOTS_QUERY_B ?? '';
 /** SHOTS_ONLY=3 (or 1,3): only those of the three sets of places. */
 /** SHOTS_TEST=0: without `?test=1` (a big map with two views hung there on this machine). */
 const TEST = process.env.SHOTS_TEST !== '0';
+const SEATS = Number(process.env.SHOTS_SEATS ?? 2);
+const TOP = Number(process.env.SHOTS_TOP ?? 0);
 const ONLY = process.env.SHOTS_ONLY ? process.env.SHOTS_ONLY.split(',').map(Number) : null;
 mkdirSync(DIR, { recursive: true });
 
@@ -62,6 +66,13 @@ function places(map) {
       const look = (p, q) => Math.atan2(q[0] - p[0], q[2] - p[2]);
       return { name: `longest sightline, ${Math.round(Math.hypot(a[0] - b[0], a[2] - b[2]))} m between the two spawns farthest apart, each looking at the other`, one: [...a, look(a, b)], two: [...b, look(b, a)] };
     })(),
+    ...(TOP > 0
+      ? [(() => {
+          const ys = spawns.map((p) => p[1]).sort((a, b) => a - b);
+          const y = ys[Math.floor(ys.length / 2)] + TOP;
+          return { name: `top-down, ${TOP} m over the spawns' middle`, one: [cx, y, cz, 0, -1.35], two: [...pick[0], toMid(pick[0])], hold: true };
+        })()]
+      : []),
   ]
     .map((v, i) => ({ ...v, n: i + 1 }))
     .filter((v) => !ONLY || ONLY.includes(v.n));
@@ -78,10 +89,10 @@ async function shoot(browser, id, query, set) {
     } catch {}
   }, GRAPHICS);
   const page = await ctx.newPage();
-  await page.goto(`${CLIENT}/?${TEST ? 'test=1&god=1&' : ''}offline=${id}&gamemode=core.tdm&bots=1&seats=2${query ? `&${query}` : ''}`);
+  await page.goto(`${CLIENT}/?${TEST ? 'test=1&god=1&' : ''}offline=${id}&gamemode=core.tdm&bots=1&seats=${SEATS}${query ? `&${query}` : ''}`);
   let ok = false;
   for (let i = 0; i < 300 && !ok; i++) {
-    ok = await page.evaluate(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0).catch(() => false);
+    ok = await page.evaluate((two) => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (!two || window.__couch?.seats?.[0]?.slot >= 0), SEATS > 1).catch(() => false);
     if (!ok) await sleep(2000);
   }
   if (!ok) throw new Error(`${id}: the match did not start`);
@@ -100,8 +111,8 @@ async function shoot(browser, id, query, set) {
   for (const p of places(JSON.parse(readFileSync(new URL(`../../maps/${id}.json`, import.meta.url), 'utf8')))) {
     const k = p.n - 1;
     const res = await page.evaluate(
-      async ([one, two]) => {
-        const slots = [window.__cs.slot, window.__couch.seats[0].slot];
+      async ([one, two, hold]) => {
+        const slots = window.__couch?.seats?.length ? [window.__cs.slot, window.__couch.seats[0].slot] : [window.__cs.slot];
         // Nobody else in the match (as client-perf's still mode): the one bot and anyone else out for good.
         await window.__sim.eval(
           ((m, _me, keep) => {
@@ -118,25 +129,30 @@ async function shoot(browser, id, query, set) {
               const c = m.slots[s];
               if (!c) continue;
               const at = m.nav?.closestPoint?.({ x: q[0], y: q[1], z: q[2] }, { x: 4, y: 10, z: 4 }) ?? { x: q[0], y: q[1], z: q[2] };
-              c.move = { ...c.move, pos: { x: at.x, y: at.y + 0.05, z: at.z }, velY: 0, grounded: true };
+              // (Held in the air for a top-down picture: put back where asked, not on the ground.)
+              c.move = { ...c.move, pos: q[5] ? { x: q[0], y: q[1], z: q[2] } : { x: at.x, y: at.y + 0.05, z: at.z }, velY: 0, grounded: !q[5] };
               c.health = 100;
             }
             return 1;
           }).toString(),
           [
-            [slots[0], one],
-            [slots[1], two],
+            [slots[0], [...one.slice(0, 4), 0, hold ? 1 : 0]],
+            ...(slots[1] !== undefined ? [[slots[1], two]] : []),
           ],
         );
-        const i2 = window.__couch.seats[0].seat.input;
+        const i2 = window.__couch?.seats?.[0]?.seat.input;
         const pose = async () => {
           await place();
           window.__cs.input.yaw = one[3];
-          window.__cs.input.pitch = -0.03;
-          i2.yaw = two[3];
-          i2.pitch = -0.03;
+          window.__cs.input.pitch = one[4] ?? -0.03;
+          if (i2) {
+            i2.yaw = two[3];
+            i2.pitch = -0.03;
+          }
         };
         await pose();
+        // Held up there: put back several times a second for as long as this place is measured and drawn.
+        const holding = hold ? setInterval(() => void place(), 120) : null;
         // Settle: models and textures of the new place streamed in, levels chosen; then put back exactly (a push,
         // a slope) and a moment for the views to follow.
         await new Promise((r) => setTimeout(r, 12000));
@@ -166,10 +182,11 @@ async function shoot(browser, id, query, set) {
         await pose();
         await new Promise((r) => setTimeout(r, 2500));
         const cams = window.__cs.view.seats.map((x) => x.camera.globalPosition);
-        const off = [one, two].map((q, i) => Math.round(Math.hypot(cams[i].x - q[0], cams[i].z - q[2])));
+        const off = [one, two].slice(0, cams.length).map((q, i) => Math.round(Math.hypot(cams[i].x - q[0], cams[i].z - q[2])));
+        if (holding) clearInterval(holding);
         return { off, cams: [...per.values()].map((r) => ({ draws: Math.round(r.draws / r.n), active: Math.round(r.active / r.n), tris: Math.round(r.tris / r.n) })) };
       },
-      [p.one, p.two],
+      [p.one, p.two, !!p.hold],
     );
     const counts = res.cams;
     // (More than 4 m from its place on the ground: the player was moved; the pair is marked.)
