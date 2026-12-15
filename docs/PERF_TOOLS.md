@@ -1,5 +1,8 @@
 # Performance tools
 
+Before starting a performance investigation, read docs/perf/TRIED.md: ideas already measured and turned down, with
+the evidence and what would reopen them.
+
 Three levels on a player's machine (the overlay, a match recording, a trace) and live figures on the
 dedicated host. They measure where each frame's (and each tick's) time goes on real hardware: CI renders
 on the CPU and can't see it. Nothing is uploaded anywhere: recordings and traces are files the browser
@@ -141,7 +144,8 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
 
 `format: "tiletrigger-perf-recording"`, version 1:
 
-- `machine`, `settings`, `match`: browser, cores, GPU, graphics / render scale / frame cap, map, mode,
+- `machine`, `settings`, `match`: browser, cores, GPU, graphics / render scale / frame cap (and from 2026-12-15
+  `perfOff`, the savings the page's `?perfoff=` turned off: a with-and-without pair says which is which), map, mode,
   players and whether it was a server.
 - `perSecond`: one row a second, fields named in `secondFields`: frames, frame avg / p95 / max, each
   system's average and slowest frame (`characters`, `charAnim`, `charSkin`, `effects`, `ragdolls`,

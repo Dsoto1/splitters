@@ -230,7 +230,7 @@ import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
-import { freezeStaticMaterials, neverChangesMaterial, selectLiveCandidates } from './meshSelection.ts';
+import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
@@ -454,6 +454,8 @@ interface Avatar {
   culled?: boolean;
   /** Your own body while you look through your own eyes: kept loaded, not drawn. */
   hiddenSelf?: boolean;
+  /** Its bind pose's size, for the box a camera leaves it out by (meshSelection.ts BodyCull), measured once loaded. */
+  cullExt?: BodyExtents;
   /** Your own hidden body drawn into the shadow map only, animated (shadowSelf.ts; showShadowSelf). */
   shadowSelf?: boolean;
   /** Its hit shapes drawn over it (the Show hitboxes dev setting). */
@@ -1299,6 +1301,8 @@ export class GameView {
   private readonly avatars = new Map<number, Avatar>();
   /** More remote players than ANIM_LOD_CROWD (the last updateAvatars): big-match savings apply. */
   private crowd = false;
+  /** The bodies each camera may leave out this frame (meshSelection.ts BodyCull; `?perfoff=bodycull`: none). */
+  private bodyCull: BodyCull | undefined;
   /** The most remote players and NPCs seen at once this match (the body pool's size: bodyPool.ts). */
   private mostPoses = 0;
   /** updateAvatars calls so far: the animation LOD's frame count (animLod.ts). */
@@ -1414,7 +1418,9 @@ export class GameView {
     trackAnimatedTargets(this.scene);
     // The meshes switched on, once a frame, for Babylon's two walks over every mesh (meshSelection.ts).
     if (perfOn('meshsel')) {
-      selectLiveCandidates(this.scene, perfOn('parkedsel'));
+      // (And each camera leaves out the bodies outside its own view: BodyCull.)
+      if (perfOn('bodycull')) this.bodyCull = new BodyCull();
+      selectLiveCandidates(this.scene, perfOn('parkedsel'), this.bodyCull);
       // The level's and the props' materials frozen once settled (they never change in a match).
       freezeStaticMaterials(this.scene, neverChangesMaterial);
     }
@@ -4336,6 +4342,7 @@ export class GameView {
     this.seatSlots[0] = localSlot;
     for (let i = 0; i < this.seats.length; i++) this.seats[i]!.canopySlot = i === 0 || this.seatSlots[i]! >= 0 ? this.seatSlots[i]! : 0;
     this.avatarFrame++;
+    this.bodyCull?.clear();
     // Grass bending round the characters standing in it, yours too (environment/grassBend.ts; cosmetic, this machine only).
     const bend = grassBendIn(this.scene);
     if (bend?.treads) for (const p of poses) if (p.alive && p.grounded && !seated.has(p.slot)) bend.tread(p.x, p.z, treadRadius(p.stance));
@@ -4556,6 +4563,13 @@ export class GameView {
         a.root.setEnabled(!out);
         // Its bones aren't drawn: pause its clips and skip the aim and grip until it is back in view.
         if (a.anim instanceof CharacterAnimator) a.anim.setDormant(out);
+      }
+      // Each camera leaves this body out while its box is outside that camera's view (meshSelection.ts BodyCull). Not
+      // ragdolls or bodies falling dead, a seat's own body, riders, nor under a canopy or on a zipline: always drawn.
+      if (this.bodyCull && p.alive && a.anim && !a.ragdoll && !a.fall && !a.culled && mine < 0 && !seated.has(p.slot) && !sitting.has(p.slot) && !a.canopy?.node.isEnabled() && !a.trolley?.isEnabled()) {
+        const at = a.root.position;
+        a.cullExt ??= measureBody(a.root.getChildMeshes(false), a.root) ?? undefined;
+        if (a.cullExt) this.bodyCull.place(a.root, at.x, at.y, at.z, a.cullExt);
       }
       // (After a lost context came back, also while its body's maps are being rebuilt: contextRestored.)
       a.placeholder.setEnabled(p.alive && (!a.anim || !!a.rebuilding));
