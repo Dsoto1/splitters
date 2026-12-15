@@ -294,6 +294,9 @@ Never cut, in any view: enemies and their animation within 8 m, hits and their f
   - Draw calls: 650 against 838 a frame (−22 %).
   - Triangles: 2.2 M against 3.0 M (−27 %).
   - The median frame: 15 % shorter. In software this is a hint only.
+- **Pictures** (Iron Compound, High, 8 bots, software rendering; 3D only, no HUD):
+  - The same frame drawn twice, two views. The page's clock is frozen, and the frame is drawn with the budget, then with nothing given up: `docs/pictures/splitscreen-budget-2views-budget-close.png` and `…-perfoff-close.png`. 0.14 % of the pixels change: bloom's halo round the pickup rings and the far trees' coarser level of detail (`splitscreen-budget-2views-diff.png`, the difference times 8).
+  - As played, budget on and `?perfoff=viewbudget`, two and four views: `splitscreen-budget-{2,4}views-{budget,perfoff}-wide.png`. The seats wander, so each pair shows a different spot.
 
 ### Using what exists
 
