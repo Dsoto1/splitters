@@ -2473,6 +2473,58 @@ export class GameView {
     }
   }
 
+  /** Repulsion waves seen (tests, pictures, the flicker check). */
+  forceWaves = 0;
+
+  /**
+   * The Repulsion Cannon's wave (the `wave` event): a shimmer of bent air rolling out along its cone (heatHaze.ts, wave
+   * mode; Medium and High), dull dust kicked up where the cone runs over the floor, the grass bowed away, and anyone in
+   * it (alive, so a kill flies the right way, or a body already down) shoved along it. Nothing bright: the wave is only
+   * distortion and dust, so Reduce flashing needs nothing more of it.
+   */
+  forceWave(from: Vec3, dir: Vec3, range: number, angle = 40): void {
+    this.forceWaves++;
+    const len = Math.hypot(dir.x, dir.y, dir.z) || 1;
+    const d = { x: dir.x / len, y: dir.y / len, z: dir.z / len };
+    this.heatHaze?.wave(from, d, range, angle);
+    const cos = Math.cos((angle / 2) * (Math.PI / 180));
+    const inCone = (p: Vec3): number => {
+      const v = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
+      const dist = Math.hypot(v.x, v.y, v.z);
+      if (dist > range || dist < 0.01) return 0;
+      if ((v.x * d.x + v.y * d.y + v.z * d.z) / dist < cos) return 0;
+      // Full strength up to 2 m, a third at its end (as the sim's coneBlast).
+      return dist <= 2 ? 1 : 1 - (2 / 3) * ((dist - 2) / Math.max(0.1, range - 2));
+    };
+    const push = (k: number) => ({ x: d.x * 9 * k, y: 4 * k + d.y * 9 * k, z: d.z * 9 * k });
+    for (const [slot, a] of this.avatars) {
+      const k = inCone({ x: a.root.position.x, y: a.root.position.y + 1, z: a.root.position.z });
+      if (k > 0) this.pushPlayer(slot, push(k), 9);
+    }
+    for (const m of this.movingRagdolls()) {
+      const k = inCone({ x: m.a.root.position.x, y: m.a.root.position.y + 0.3, z: m.a.root.position.z });
+      if (k > 0) m.body.shove(push(k));
+    }
+    // Dust along the floor under the cone, every metre or so from 1.5 m out, a little each side.
+    const flat = Math.hypot(d.x, d.z);
+    if (flat < 0.2) return;
+    const fx = d.x / flat;
+    const fz = d.z / flat;
+    for (let r = 1.5; r <= range; r += 1.2) {
+      const half = Math.tan((angle / 2) * (Math.PI / 180)) * r * 0.7;
+      for (const side of [-1, 0, 1]) {
+        const p = { x: from.x + d.x * r - fz * half * side, y: from.y + d.y * r, z: from.z + d.z * r + fx * half * side };
+        const down = this.physics?.raycast({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0, y: -1, z: 0 }, 2.6);
+        if (!down) continue;
+        const ground = { x: p.x, y: p.y + 0.5 - down.dist, z: p.z };
+        const s = this.surfaceUnder({ x: ground.x, y: ground.y + 0.2, z: ground.z });
+        const dust = s ? impactStyle(s).dust : null;
+        if (dust) this.impacts.puff({ x: ground.x, y: ground.y + 0.15, z: ground.z }, dust, 0.5 + r * 0.06, 1.4, 0.5);
+      }
+      this.environment?.materials.blast(from.x + d.x * r, from.z + d.z * r, 1.2 + r * 0.3, 0.6);
+    }
+  }
+
   /** Where a player's chest is drawn (for blood on kills). */
   chestOf(slot: number): Vec3 | null {
     const a = this.avatars.get(slot);

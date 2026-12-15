@@ -3581,6 +3581,14 @@ export class GameSession {
             const pts = ev.pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             const key = ev.m !== undefined ? `m${ev.m}` : ev.s >= 0 ? `s${ev.s}` : undefined;
             this.eventFx.add(() => this.view.addArc(pts, glow, source, key, anchor), pts, true);
+          } else if (ev.e === 'wave') {
+            // The Repulsion Cannon's wave: from the gun's muzzle where it's drawn (else the eye), along its aim.
+            const muzzle = this.view.muzzleAnchor({ local: ev.s === this.slot, slot: ev.s })?.();
+            const from = muzzle ?? { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
+            const d = { x: ev.d[0], y: ev.d[1], z: ev.d[2] };
+            const r = ev.r;
+            // (The shooter's kick and rumble come with its `shot` event, as any gun's.)
+            this.eventFx.add(() => this.view.forceWave(from, d, r), from, true);
           } else if (ev.e === 'explode' && ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
             // A small splash (a flame, a goo blob, an acid bubble's pop: fxMap.ts smallSplash): its own small impact, a
             // stream's merged (splashMerge.ts); no blast, so no shake, rumble or thrown bodies (docs/LOOK.md, "Small splashes").

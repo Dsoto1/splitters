@@ -504,7 +504,7 @@ export class HeatHaze {
     for (let i = 0; i < waves.length; i++) {
       const w = waves[i]!;
       this.a.set(w.a, i * 4);
-      this.b.set([w.b[0], w.b[1] * motion.amp, w.b[2], w.b[3]], i * 4);
+      this.b.set([w.b[0]!, w.b[1]! * motion.amp, w.b[2]!, w.b[3]!], i * 4);
       this.c.set(w.c, i * 4);
     }
     for (let j = 0; j < chosen.length; j++) {
