@@ -33,6 +33,7 @@ export function setupOfMatch(r: MatchRules, s: HostState, key: string): MatchSet
   if (teams) out.teams = teams;
   put('teamNames', r.teamNames);
   put('teamColors', r.teamColors);
+  put('teamEmblems', r.teamEmblems);
   if (r.teamAssign === 'random' || r.teamAssign === 'fixed') out.assign = r.teamAssign;
   if (r.teamAssign === 'fixed') out.playerTeam = r.hostTeam ?? 0;
   put('leaders', r.leaders === 'vip' ? 'vip' : r.leaders ? 'on' : undefined);

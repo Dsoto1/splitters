@@ -22,6 +22,13 @@ export type RoundWinWhy = 'flag' | 'kills';
 
 export const PROTOCOL_VERSION = 5;
 
+/**
+ * The reason a host gives a connection it retires because the same browser (or account) joined again from another
+ * tab or window: sent as the `reject`, and as the close reason. Final for that tab: it goes back to the menu and says
+ * so (client rejoinPolicy.ts), so two tabs never trade the place back and forth.
+ */
+export const REPLACED_REASON = 'replaced by a new connection';
+
 export type Tuple3 = [number, number, number];
 
 export type ClientMessage =
@@ -428,6 +435,11 @@ export type GameEvent =
       /** A person's shot: the input that fired it (its seq), so their own page pairs it with the round it drew. */ q?: number;
       /** A charge weapon's shot (the Hyper Lumen): how full the charge was, 0-1 (older clients ignore it). */ c?: number;
     }
+  /**
+   * A cone of force went off (the Repulsion Cannon; Match.coneBlast): from the shooter's eye `from`, along `d` (a unit
+   * vector), `r` m long. Clients draw its ripple and push bodies lying in it (older clients ignore it).
+   */
+  | { e: 'wave'; s: number; from: Tuple3; d: Tuple3; r: number }
   /** A bullet that was in flight landed: on a player (`hit`), a surface, or nowhere (`gone`, out of range). */
   | { e: 'impact'; s: number; w: string; from: Tuple3; to: Tuple3; hit: number | null; z?: number; ar?: 1; pn?: Tuple3[]; gone?: 1; /** A person's round: the input that fired it. */ q?: number }
   /**

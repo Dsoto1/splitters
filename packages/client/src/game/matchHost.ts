@@ -10,6 +10,7 @@ import {
   rulesForMap,
   MAX_PLAYER_SLOTS,
   PROTOCOL_VERSION,
+  REPLACED_REASON,
   SNAPSHOT_INTERVAL_TICKS,
   TICK_RATE,
   encodeSnapshots,
@@ -579,7 +580,7 @@ export class MatchHost {
   private pageLoaded = false;
 
   /** One more local player sits down: takes a bot's place, on the page's own player's team where there are teams. */
-  seatJoin(i: number, name: string, look?: string): void {
+  seatJoin(i: number, name: string, look?: string, op?: Record<string, string>): void {
     const { match, me, bots, control } = this;
     if (!match || !me || !bots || !control || this.stopped) return;
     const refuse = (reason: string) => this.sink.local({ t: 'seat', i, slot: null, reason });
@@ -595,6 +596,8 @@ export class MatchHost {
     const c = bots.join(cleanSeatName(name, i), look, control.fill, me.party);
     if (!c) return refuse('The match is full');
     this.seats.set(i, c);
+    // Their sights (the couch card's: optics.ts sightPicks), checked as anyone's.
+    if (op) match.setOptics(c.slot, op);
     if (me.invulnerable) c.invulnerable = true;
     if (this.pageLoaded) match.ready(c.slot);
     this.sink.local({ t: 'seat', i, slot: c.slot });
@@ -693,8 +696,10 @@ export class MatchHost {
   }
 
   /** This browser's own player's optic choices changed (pause menu → Settings → Optic): everyone gets the roster again. */
-  setOptics(op: Record<string, string>): void {
-    if (this.match && this.me && this.match.setOptics(this.me.slot, op)) this.rosterToAll();
+  /** A player's optic choices changed mid-match: the page's own, or (`seat`) a split-screen seat's. */
+  setOptics(op: Record<string, string>, seat?: number): void {
+    const who = seat ? this.seats.get(seat) : this.me;
+    if (this.match && who && this.match.setOptics(who.slot, op)) this.rosterToAll();
   }
 
   /** A friend spectates by choice, or joins play again. */
@@ -891,8 +896,16 @@ export class MatchHost {
         return this.drop(id);
       }
       r.pk = msg.pk;
+      // Back after a dropped link: their kept place. Else the friend takes over a bot where it stands, on the team that needs a player.
+      // Signed in with a username: that's their name (a verified account); else the name they typed, as a guest.
+      const name = r.account?.name ?? joinName(msg.name);
+      const key = r.account ? `sub:${r.account.sub}` : msg.pk ? `pk:${msg.pk}` : null;
+      // The same browser (or account) again (GPT audit N07; the dedicated server's hello has the same order): find its
+      // old link first, check this one may join (the ban list above, the friend cap, the join rate), and only then
+      // retire the old one. A handoff takes the old place even when the game is full.
+      const old = key ? [...this.remotes.values()].find((o) => o !== r && o.slot !== null && (o.account ? `sub:${o.account.sub}` : o.pk ? `pk:${o.pk}` : null) === key) : undefined;
       // The host's upload carries every friend's snapshots: BROWSER_HOST_MAX_GUESTS of them at most (bots fill the rest).
-      if (this.guests >= BROWSER_HOST_MAX_GUESTS) {
+      if (this.guests - (old ? 1 : 0) >= BROWSER_HOST_MAX_GUESTS) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: `match full (a player-hosted game takes up to ${BROWSER_HOST_MAX_GUESTS} friends)` }));
         return this.drop(id);
       }
@@ -900,17 +913,13 @@ export class MatchHost {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: 'Too many people are joining right now: try again in a minute' }));
         return this.drop(id);
       }
-      // Back after a dropped link: their kept place. Else the friend takes over a bot where it stands, on the team that needs a player.
-      // Signed in with a username: that's their name (a verified account); else the name they typed, as a guest.
-      const name = r.account?.name ?? joinName(msg.name);
-      const key = r.account ? `sub:${r.account.sub}` : msg.pk ? `pk:${msg.pk}` : null;
-      // The same browser (or account) again: this link replaces the old one, whose place it takes back (one place per browser).
-      const old = key ? [...this.remotes.values()].find((o) => o !== r && o.slot !== null && (o.account ? `sub:${o.account.sub}` : o.pk ? `pk:${o.pk}` : null) === key) : undefined;
+      // The old link goes, its place kept for this one; its tab is told why and stays out (rejoinPolicy.ts).
       if (old) {
         console.warn(`${name}'s new link replaces their old one`);
         this.remotes.delete(old.id);
         bots.hold(old.slot!, 'dropped', key, control.fill);
         this.sink.guest(old.id, null);
+        this.sink.send(old.id, JSON.stringify({ t: 'reject', reason: REPLACED_REASON } satisfies ServerMessage));
         this.sink.close(old.id, 0);
       }
       // A place kept by a handoff is held under the hashed key (the old host's checkpoint never carried keys themselves).
@@ -1248,15 +1257,15 @@ export type ToSimHost =
   /** `seat`: which local player's (split screen; absent: seat 0, the page's own player). */
   | { k: 'input'; inputs: PlayerInput[]; seat?: number }
   /** Split screen: one more local player sits down at seat `i` (1 to 3), or (`off`) leaves it. */
-  | { k: 'seat'; i: number; name: string; look?: string }
+  | { k: 'seat'; i: number; name: string; look?: string; op?: Record<string, string> }
   | { k: 'seatoff'; i: number }
   | { k: 'ready' }
   /** The page's own player spectates by choice (on) or joins play again. */
   | { k: 'spectate'; on: boolean; seat?: number }
   /** The page's own player switches team at their next spawn (i: the team; absent: the next; -1: stay). */
   | { k: 'team'; i?: number; seat?: number }
-  /** The page's own player's optic choices (opticPrefs.ts), changed mid-match. */
-  | { k: 'optics'; op: Record<string, string> }
+  /** The page's own player's optic choices (opticPrefs.ts), changed mid-match; `seat`: a split-screen seat's. */
+  | { k: 'optics'; op: Record<string, string>; seat?: number }
   /** The page's own player's line of text chat (`tm`: to their team). */
   | { k: 'chat'; x: string; tm?: 1 }
   | { k: 'cmd'; cmd: Exclude<HostCommand, { c: 'map' } | RotationCommand> }
@@ -1392,7 +1401,7 @@ export function dispatchToHost(host: MatchHost, m: Exclude<ToSimHost, { k: 'star
     case 'input':
       return host.input(m.inputs, m.seat);
     case 'seat':
-      return host.seatJoin(m.i, m.name, m.look);
+      return host.seatJoin(m.i, m.name, m.look, m.op);
     case 'seatoff':
       return host.seatLeave(m.i);
     case 'ready':
@@ -1402,7 +1411,7 @@ export function dispatchToHost(host: MatchHost, m: Exclude<ToSimHost, { k: 'star
     case 'team':
       return host.switchTeam(m.i, m.seat);
     case 'optics':
-      return host.setOptics(m.op);
+      return host.setOptics(m.op, m.seat);
     case 'chat':
       return host.chatLocal(m.x, m.tm === 1);
     case 'cmd': {

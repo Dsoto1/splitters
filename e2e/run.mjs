@@ -768,7 +768,7 @@ async function editorFlow(browser) {
   // read waits for the view to show the edit rather than reading straight after it.
   await openMapSettings(page);
   const chipsOf = () => page.evaluate(() => [...document.querySelectorAll('#ed-team-preset button')].map((b) => `${b.textContent}${b.classList.contains('on') || b.getAttribute('aria-pressed') === 'true' ? '*' : ''}${b.dataset.odd ? '!' : ''}`));
-  const shows = (lit, steppers) => page.waitForFunction(([lit, n]) => document.querySelector('#ed-team-preset button.on')?.dataset.value === lit && document.querySelectorAll('#ed-map-settings [data-team]').length === n, [lit, steppers], { timeout: T(5000) }).then(() => true, () => false);
+  const shows = (lit, steppers) => page.waitForFunction(([lit, n]) => document.querySelector('#ed-team-preset button.on')?.dataset.value === lit && [...document.querySelectorAll('#ed-map-settings [data-team]')].filter((e) => !e.closest('#ed-md')).length === n, [lit, steppers], { timeout: T(5000) }).then(() => true, () => false);
   const oddShown = await shows('2,2,2,2,2,2,2,2', 8);
   const oddChips = await chipsOf();
   // A click on a chip in the open view: the lit chip and the team steppers follow, the view left open.
@@ -4004,12 +4004,23 @@ async function editorbuildFlow(browser) {
   check(tookOut && dk?.decks.length === 2 && dk.decks.every((d) => !d.steps), `Shift+click takes the steps out and leaves the deck (${JSON.stringify(dk?.decks)})`);
   // ---- Seats and floor holes (map format v76): rows of seats are a flight of big risers; a hole is a quarter of a bay's floor.
   const seatCards = await page.evaluate(() => [...document.querySelectorAll('#ed-parts [data-tool]')].map((e) => e.dataset.tool).filter((k) => k.startsWith('buildseats:') || k === 'build:hole'));
-  check(['buildseats:full', 'buildseats:left', 'buildseats:right', 'build:hole'].every((k) => seatCards.includes(k)), `the Parts tab has Seats (with and without an aisle) and Floor hole (${seatCards.join(' ')})`);
+  check(['buildseats:full', 'buildseats:left', 'buildseats:right', 'buildseats:passage_left', 'buildseats:passage_right', 'build:hole'].every((k) => seatCards.includes(k)), `the Parts tab has Seats (with and without an aisle), Passage under seats and Floor hole (${seatCards.join(' ')})`);
   await tool('seats', { seats: 'left' });
   const seatsCard = await click(-26, 0, 30, 'Seats: a click builds four rows across the bay');
   dk = await decksNow();
   const rows = dk?.decks.find((d) => d.steps);
   check(!!rows && rows.steps.seats === 'left' && rows.height === 2 && rows.steps.from === 0 && /Four rows climbing/.test(seatsCard), `rows of seats with an aisle on the left, 2 m up (${JSON.stringify(rows)}; ${seatsCard})`);
+  {
+    // (v77) A passage under seats: a stair with the passage beside it, in the bay east of the rows.
+    await tool('seats', { seats: 'passage_right' });
+    const passCard = await click(-22, 0, 30, 'Passage under seats: a click builds the stair and its passage');
+    const pass = await page.evaluate(() => {
+      const ed = window.__editor;
+      return (ed.doc.setPieces ?? []).flatMap((p) => (ed.pieceDef(p.piece)?.building?.storeys ?? []).flatMap((st) => st.decks ?? [])).filter((d) => d.steps?.seats === 'passage_right');
+    });
+    check(pass.length === 1 && pass[0].height === 2 && /A stair climbing .* a passage 1\.6 m wide on the right/.test(passCard), `a stair with a passage on its right (${JSON.stringify(pass)}; ${passCard})`);
+    await shot('seats-passage');
+  }
   await tool('floor');
   await click(-26, 0, 34, 'Floor: a bay of floor beside the seats');
   await tool('hole');
@@ -13850,6 +13861,8 @@ async function teamsFlow(browser) {
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
   await customSetupFlow(browser);
+  await teamColourWheelFlow(browser);
+  await teamNamesFlow(browser);
   await botCastFlow(browser);
   await setupLayoutFlow(browser);
   await setupLimitsFlow(browser);
@@ -14167,6 +14180,355 @@ async function botCastFlow(browser) {
 
 /** The owner's St. John's setup (2026-11-06): Team Deathmatch 24v24 with nine rules changed. */
 const OWNER_SETUP = { map: 'st_johns', mode: 'core.tdm', bots: 11, skill: 'hard', scoreLimit: 40, minutes: 10, teams: [24, 24], squadSpawn: false, killstreaks: false, randomChars: true, gravity: 0.4, fallDamage: true, lethality: 'tactical', ballistics: 'advanced', vehicleDamage: 'tough', botStyle: 'tactical' };
+
+/**
+ * Team colours from a free wheel (owner, 2026-12-14: Custom match teams (1), "a free wheel with a warning and a nudge";
+ * setupControls.ts colourPicker, teamColourPick.ts). A desktop with a mouse and a controller, then a phone sideways
+ * with touch: a team's swatch opens the picker; a colour dragged (tapped) onto the other team's is warned about, on
+ * the swatch, in the picker and under the cards; Nudge moves it to one that reads apart and the warning goes; the
+ * controller's left and right step the hue, A opens and closes it. The setup keeps the colour as hex. On the phone the
+ * picker stays on screen and Start stays in view. Pictures: e2e-artifacts/team-colour-wheel-*.png.
+ */
+async function teamColourWheelFlow(browser) {
+  const errors = [];
+  const sizes = [
+    { name: 'desktop', viewport: { width: 1280, height: 720 } },
+    { name: 'phone', viewport: { width: 900, height: 415 }, hasTouch: true, isMobile: true, touch: true },
+  ];
+  for (const { name, touch, ...opts } of sizes) {
+    const page = await (await browser.newContext({ ...opts, deviceScaleFactor: 2 })).newPage();
+    page.on('pageerror', (e) => errors.push(`${name}: ${process.env.E2E_STACKS ? e.stack : e.message}`));
+    await page.addInitScript(() => {
+      localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [4, 4] }));
+      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      window.__pad = pad;
+      navigator.getGamepads = () => [pad, null, null, null];
+      addEventListener('load', () => dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: pad })));
+    });
+    await page.goto(`${CLIENT}/?test=1${touch ? '&touch=1' : ''}`);
+    await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
+    if (touch) {
+      await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
+      await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+    }
+    await setupTab(page, 'match');
+    const shot = (what) => page.screenshot({ path: `${ARTIFACTS}/team-colour-wheel-${name}-${what}.png`, timeout: T(30000) }).catch(() => {});
+    const read = () =>
+      page.evaluate(() => ({
+        open: !!document.querySelector('#arcade-colour-1-pick')?.checkVisibility?.(),
+        warn: document.getElementById('arcade-colour-1-warn')?.textContent ?? null,
+        clash: document.getElementById('arcade-team-clash')?.textContent ?? null,
+        marked: !!document.querySelector('#arcade-colour-1.warn'),
+        saved: JSON.parse(localStorage.getItem('cs.arcade')).teamColors ?? null,
+        swatch: document.getElementById('arcade-colour-1')?.style.background ?? '',
+      }));
+    // The swatch opens the picker (a tap on the phone).
+    if (touch) await page.tap('#arcade-colour-1');
+    else await page.click('#arcade-colour-1');
+    await page.waitForFunction(() => document.querySelector('#arcade-colour-1-pick')?.getBoundingClientRect().height > 100, null, { timeout: T(5000) });
+    const opened = await page.evaluate(() => {
+      const r = document.getElementById('arcade-colour-1-pick').getBoundingClientRect();
+      const panel = document.getElementById('match-setup').getBoundingClientRect();
+      // Whole: inside the panel across, and its Done button (its last control) the topmost thing where it sits.
+      const d = document.getElementById('arcade-colour-1-done').getBoundingClientRect();
+      const top = document.elementFromPoint(d.left + d.width / 2, d.top + d.height / 2);
+      return { onScreen: r.left >= panel.left - 1 && r.right <= panel.right + 1 && top?.id === 'arcade-colour-1-done', sideways: document.documentElement.scrollWidth > innerWidth, presets: document.querySelectorAll('#arcade-colour-1-pick .swatch').length, wheel: !!document.getElementById('arcade-colour-1-wheel') };
+    });
+    check(opened.onScreen && !opened.sideways && opened.presets === 20 && opened.wheel, `${name}: a team's swatch opens its picker, on screen: the owner's twenty quick colours and a free wheel (${JSON.stringify(opened)})`);
+    await shot('wheel');
+    // Onto the other team's colour: the spot on the wheel where Embers' hue and saturation sit (at Tide's lightness).
+    const spot = await page.evaluate(() => {
+      const r = document.getElementById('arcade-colour-1-wheel').getBoundingClientRect();
+      // Embers #e2703a: hue 20°, saturation 74 % (hue 0 at the top, clockwise).
+      const a = (20 * Math.PI) / 180;
+      return { x: r.left + r.width / 2 + Math.sin(a) * 0.74 * (r.width / 2), y: r.top + r.height / 2 - Math.cos(a) * 0.74 * (r.height / 2), from: { x: r.left + r.width * 0.3, y: r.top + r.height * 0.7 } };
+    });
+    if (touch) await page.touchscreen.tap(spot.x, spot.y);
+    else {
+      await page.mouse.move(spot.from.x, spot.from.y);
+      await page.mouse.down();
+      await page.mouse.move(spot.x, spot.y, { steps: 4 });
+      await page.mouse.up();
+    }
+    await page.waitForFunction(() => !!document.getElementById('arcade-colour-1-warn'), null, { timeout: T(5000) }).catch(() => {});
+    // With the warning in it too, the whole picker shows: its Done button (its last control) the topmost thing there.
+    // (Its placement must not wait on the <details> toggle event: CI's Chromium gave the redrawn picker none, 2026-12-15.)
+    const doneAt = await page.evaluate(() => {
+      const d = document.getElementById('arcade-colour-1-done')?.getBoundingClientRect();
+      const top = d && document.elementFromPoint(d.left + d.width / 2, d.top + d.height / 2);
+      const p = document.getElementById('arcade-colour-1-pick')?.getBoundingClientRect();
+      const box = (r) => r && [r.left, r.top, r.right, r.bottom].map(Math.round);
+      return { shows: top?.id === 'arcade-colour-1-done', top: top ? `${top.tagName.toLowerCase()}#${top.id}` : null, done: box(d), pick: box(p), view: [innerWidth, innerHeight], scroll: document.querySelector('#match-setup .setup-body')?.scrollTop ?? null };
+    });
+    check(doneAt.shows, `${name}: the picker with its warning shows whole (Done in view)${doneAt.shows ? '' : ` (${JSON.stringify(doneAt)})`}`);
+    const close = await read();
+    check(close.open && /Embers/.test(close.warn ?? '') && /Embers and Tide look alike/.test(close.clash ?? '') && close.marked && /^#[0-9a-f]{6}$/.test(close.saved?.[1] ?? ''), `${name}: a colour on the wheel close to another team's is kept as hex and warned about, in the picker, on the swatch and under the cards, the picker staying open (${JSON.stringify(close)})`);
+    await shot('warning');
+    if (touch) await page.tap('#arcade-colour-1-nudge');
+    else await page.click('#arcade-colour-1-nudge');
+    await page.waitForFunction(() => !document.getElementById('arcade-colour-1-warn'), null, { timeout: T(5000) }).catch(() => {});
+    const nudged = await read();
+    check(nudged.open && nudged.warn === null && nudged.clash === null && !nudged.marked && nudged.saved?.[1] !== close.saved?.[1] && /^#[0-9a-f]{6}$/.test(nudged.saved?.[1] ?? ''), `${name}: Nudge moves the colour to one that reads apart, and the warnings go (${close.saved?.[1]} → ${nudged.saved?.[1]})`);
+    await shot('nudged');
+    if (touch) {
+      // The phone: Start stays in view with the picker open, nothing sideways.
+      const fits = await page.evaluate(() => {
+        const r = document.getElementById('arcade-start').getBoundingClientRect();
+        return { start: r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1, sideways: document.documentElement.scrollWidth > innerWidth };
+      });
+      check(fits.start && !fits.sideways, `${name}: Start stays in view with the colour picker open, nothing sideways (${JSON.stringify(fits)})`);
+    } else {
+      // The controller: right on the Hue stepper turns the hue a step (and the ring stays there), A on Done closes the
+      // picker, A on the swatch opens it again.
+      const press = async (b) => {
+        await page.evaluate((i) => new Promise((r) => {
+          const btn = window.__pad.buttons[i];
+          btn.pressed = true;
+          btn.value = 1;
+          requestAnimationFrame(() => {
+            btn.pressed = false;
+            btn.value = 0;
+            r();
+          });
+        }), b);
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      };
+      const hueOf = () => page.evaluate(() => document.getElementById('arcade-colour-1-hue')?.textContent ?? '');
+      const before = await hueOf();
+      await page.focus('#arcade-colour-1-hue-minus');
+      await press(15);
+      await page.waitForFunction((b) => (document.getElementById('arcade-colour-1-hue')?.textContent ?? b) !== b, before, { timeout: T(5000) }).catch(() => {});
+      const after = await hueOf();
+      const ring = await page.evaluate(() => document.activeElement?.id);
+      const turned = (parseInt(after, 10) - parseInt(before, 10) + 360) % 360;
+      check(turned === 15 && ring === 'arcade-colour-1-hue-minus' && (await read()).open, `${name}: a controller's right on Hue turns it 15° with the picker open and the ring kept (${before} → ${after}, ring on ${ring})`);
+      await page.focus('#arcade-colour-1-done');
+      await press(0);
+      await page.waitForFunction(() => !document.querySelector('#arcade-colour-1-pick')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
+      const shut = (await read()).open;
+      await page.focus('#arcade-colour-1');
+      await press(0);
+      await page.waitForFunction(() => !!document.querySelector('#arcade-colour-1-pick')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
+      check(!shut && (await read()).open, `${name}: a controller's A on Done closes the picker and on the swatch opens it (closed ${!shut})`);
+    }
+    await page.context().close();
+  }
+  check(errors.length === 0, `team colour wheel: no page errors (${errors.join('; ')})`);
+}
+
+/**
+ * Random team names (owner, 2026-12-14: Custom match teams (2); shared content/teamIdentities.ts, frontend/randomTeam.ts,
+ * game/teamEmblems.ts, teamSymbols.ts). Desktop: six teams; Random teams gives each one of the owner's 20 (its name,
+ * colour and emblem on the card), no two of a close group and no closeness warning; a card's Random changes only that
+ * team; a name typed in full ("Viper") takes its emblem. In the match the scoreboard's narrow columns show the emblems
+ * and tags, the kill feed's names carry their team's tag and emblem. A phone sideways: the score bar shows the tags.
+ * Pictures: e2e-artifacts/team-names-*.png.
+ */
+async function teamNamesFlow(browser) {
+  const errors = [];
+  const GROUPS = [['tide', 'echo', 'surge', 'stratus'], ['ember', 'cinder', 'flint', 'talon'], ['rift', 'phantom', 'havoc'], ['apex', 'volt', 'reign']];
+  const closePair = (ids) => GROUPS.find((g) => ids.filter((id) => g.includes(id)).length > 1) ?? null;
+  const cards = (page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#arcade-team-cards .team-card')].map((c) => ({
+        name: c.querySelector('.team-name')?.value ?? '',
+        emblem: c.querySelector('.team-emb')?.dataset.emblem ?? '',
+        color: c.style.getPropertyValue('--team'),
+      })),
+    );
+  const clash = (page) => page.evaluate(() => document.getElementById('arcade-team-clash')?.textContent ?? '');
+  // Every card fits (the owner's six-team picture, 2026-12-14): its name not cut, who plays on one line, inside the card.
+  const fit = (page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#arcade-team-cards .team-card')].flatMap((c) => {
+        const name = c.querySelector('.team-name');
+        const who = c.querySelector('.team-who');
+        const card = c.getBoundingClientRect();
+        const out = [...c.querySelectorAll('button, .team-emb')].some((b) => { const r = b.getBoundingClientRect(); return r.width && (r.right > card.right + 1 || r.left < card.left - 1); });
+        const bad = [];
+        if (name && name.scrollWidth > name.clientWidth + 1) bad.push(`${name.value}: name cut (${name.clientWidth} of ${name.scrollWidth} px)`);
+        if (who && who.getBoundingClientRect().height > parseFloat(getComputedStyle(who).lineHeight || '18') * 1.5 + 2) bad.push(`${name?.value}: who on ${Math.round(who.getBoundingClientRect().height)} px`);
+        if (who && who.scrollWidth > who.clientWidth + 1) bad.push(`${name?.value}: "${who.textContent}" cut`);
+        if (out) bad.push(`${name?.value}: a button past the card`);
+        return bad;
+      }),
+    );
+  const teamCount = (page, n) =>
+    page.evaluate(async (n) => {
+      for (let k = 0; k < 8 && Number(document.getElementById('arcade-team-count')?.querySelector('input')?.value ?? document.getElementById('arcade-team-count')?.textContent) !== n; k++) {
+        const now = document.querySelectorAll('#arcade-team-cards .team-card').length;
+        if (now === n) break;
+        document.getElementById(now < n ? 'arcade-team-count-plus' : 'arcade-team-count-minus')?.click();
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return document.querySelectorAll('#arcade-team-cards .team-card').length;
+    }, n);
+  const inMatch = (page) => page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(90000), polling: 250 });
+  // Two kill lines through the HUD as the match shows them, a teammate's and an enemy's (the colour vision flow's way).
+  const kills = (page) =>
+    page.evaluate(() => {
+      const h = window.__cs.hud;
+      const me = window.__cs.slot;
+      const mine = h.teamIndex(me);
+      const slots = [...h.roster.values()].map((p) => p.slot);
+      const mate = slots.find((x) => x !== me && h.teamIndex(x) === mine) ?? me;
+      const foe = slots.find((x) => h.teamIndex(x) >= 0 && h.teamIndex(x) !== mine);
+      h.kill(mate, foe, 'core.rifle', me);
+      h.kill(foe, mate, 'core.smg', me);
+      return [...document.querySelectorAll('#feed span[data-rs]')].slice(0, 4).map((x) => ({ tag: x.querySelector('b.ttag')?.textContent ?? '', sym: x.querySelector('svg.tsym')?.dataset.sym ?? '' }));
+    });
+
+  // Desktop.
+  {
+    const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 })).newPage();
+    page.on('pageerror', (e) => errors.push(`desktop: ${process.env.E2E_STACKS ? e.stack : e.message}`));
+    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3, 3, 3, 3, 3] })));
+    await page.goto(`${CLIENT}/?test=1`);
+    await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
+    await setupTab(page, 'match');
+    const before = await cards(page);
+    await page.click('#arcade-team-random-all');
+    await page.waitForFunction(() => document.querySelectorAll('#arcade-team-cards .team-emb').length === 6, null, { timeout: T(5000) }).catch(() => {});
+    const all = await cards(page);
+    const ids = all.map((c) => c.emblem);
+    check(before.every((c) => !c.emblem) && ids.every(Boolean) && new Set(ids).size === 6 && all.every((c) => c.name.toLowerCase() === c.emblem), `Random teams: each of six teams one of the owner's 20, its name and emblem on the card (${all.map((c) => `${c.name} ${c.color}`).join(', ')})`);
+    check(!closePair(ids) && !(await clash(page)), `Random teams: no two of a close group, no closeness warning (${closePair(ids)?.join('/') ?? 'none'}; ${(await clash(page)) || 'no warning'})`);
+    await page.click('#arcade-team-random-1');
+    await page.waitForFunction((was) => document.querySelector('#arcade-team-cards .team-card[data-team="1"] .team-emb')?.dataset.emblem !== was, ids[1], { timeout: T(5000) }).catch(() => {});
+    const one = await cards(page);
+    const focus = await page.evaluate(() => document.activeElement?.id);
+    check(one[1].emblem && one[1].emblem !== ids[1] && one.every((c, i) => i === 1 || c.emblem === all[i].emblem) && !closePair(one.map((c) => c.emblem)) && !(await clash(page)) && focus === 'arcade-team-random-1', `a card's Random changes that team only, still apart, focus kept (${all[1].name} → ${one[1].name}; focus ${focus})`);
+    // A name typed in full takes its emblem (Viper, unless a team has it: then Rook).
+    const typed = one.some((c) => c.emblem === 'viper') ? 'Rook' : 'Viper';
+    await page.fill('#arcade-team-name-0', typed.toLowerCase());
+    await page.press('#arcade-team-name-0', 'Enter');
+    await page.waitForFunction((id) => document.querySelector('#arcade-team-cards .team-card[data-team="0"] .team-emb')?.dataset.emblem === id, typed.toLowerCase(), { timeout: T(5000) }).catch(() => {});
+    const named = await cards(page);
+    check(named[0].emblem === typed.toLowerCase(), `a name typed in full ("${typed.toLowerCase()}") takes its emblem (${named[0].emblem || 'none'})`);
+    // Back to a roll for the match: a fresh Random on team 0.
+    await page.click('#arcade-team-random-0');
+    await page.waitForFunction(() => !!document.querySelector('#arcade-team-cards .team-card[data-team="0"] .team-emb'), null, { timeout: T(5000) }).catch(() => {});
+    await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-desktop-setup.png`, timeout: T(30000) }).catch(() => {});
+    const six = await fit(page);
+    check(!six.length, `desktop, six teams: every card fits, names whole, who plays on one line (${six.join('; ') || 'all fit'})`);
+    const setup = await cards(page);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').teamEmblems ?? []);
+    check(saved.join() === setup.map((c) => c.emblem).join(), `the setup keeps the teams' identities (${saved.join(', ')})`);
+    await page.click('#arcade-start');
+    await inMatch(page);
+    await playWithoutMouse(page);
+    await page.waitForFunction(() => [...window.__cs.hud.roster.values()].filter((p) => p.team).length >= 18, null, { timeout: T(20000), polling: 250 }).catch(() => {});
+    const feed = await kills(page);
+    await tapTab(page);
+    await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-gname svg.temb').length === 6, null, { timeout: T(10500) }).catch(() => {});
+    const board = await page.evaluate(() => [...document.querySelectorAll('#scoreboard .sb-gname')].map((g) => ({ sym: g.querySelector('svg.tsym')?.dataset.sym ?? '', text: g.textContent, title: g.title })));
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-desktop-scoreboard.png`, timeout: T(30000) }).catch(() => {});
+    await tapTab(page);
+    const tags = await page.evaluate(() => (window.__cs.hud.teams ?? []).map((t) => t.name));
+    const want = setup.map((c) => c.emblem);
+    check(board.length === 6 && board.every((g, i) => g.sym === want[i] && /^[A-Z]{3}$/.test(g.text) && g.title === tags[i]), `six teams on the board: each its emblem and tag, the name on hover (${board.map((g) => `${g.sym} ${g.text}`).join(', ')})`);
+    check(feed.length >= 4 && feed.every((f) => /^[A-Z]{3}$/.test(f.tag) && want.includes(f.sym)), `the kill feed's names carry their team's tag and emblem (${feed.map((f) => `${f.tag} ${f.sym}`).join(', ')})`);
+    await page.context().close();
+  }
+
+  // Six and eight teams' cards on a desktop and a phone sideways: every card fits. On the phone, two teams in one
+  // oranges and a third team's picker open: the picker says which two look alike (the line under the cards is behind
+  // it), and its Nudge turns the second one's hue, as bright as it was (owner, 2026-12-14).
+  for (const { name, touch, ...opts } of [
+    { name: 'desktop', viewport: { width: 1280, height: 720 } },
+    { name: 'phone', viewport: { width: 900, height: 415 }, hasTouch: true, isMobile: true, touch: true },
+  ]) {
+    const page = await (await browser.newContext({ ...opts, deviceScaleFactor: 2 })).newPage();
+    page.on('pageerror', (e) => errors.push(`${name} cards: ${process.env.E2E_STACKS ? e.stack : e.message}`));
+    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3, 3, 3, 3, 3], teamNames: ['Phantom', 'Surge', 'Ember', 'Cinder', 'Havoc', 'Wraith'], teamColors: ['#b3b3ff', '#00ffd1', '#ff5a36', '#ff8c42', '#a800ff', '#ffffff'], teamEmblems: ['phantom', 'surge', 'ember', 'cinder', 'havoc', 'wraith'], assign: 'fixed', playerTeam: 0 })));
+    await page.goto(`${CLIENT}/?test=1${touch ? '&touch=1' : ''}`);
+    await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
+    if (touch) {
+      await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
+      await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+    }
+    await setupTab(page, 'match');
+    await page.evaluate(() => document.querySelector('#arcade-team-cards .team-name')?.scrollIntoView({ block: 'center' }));
+    const six = await fit(page);
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-6-teams.png`, timeout: T(30000) }).catch(() => {});
+    check(!six.length, `${name}, six teams: every card fits (${six.join('; ') || 'all fit'})`);
+    // A third team's picker: the two alike are named inside it, short and with no button (their nudge is theirs), the
+    // line under the cards hidden behind it.
+    if (touch) await page.tap('#arcade-colour-5');
+    else await page.click('#arcade-colour-5');
+    await page.waitForFunction(() => !!document.getElementById('arcade-colour-5-warn-other')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
+    const inPicker = await page.evaluate(() => {
+      const p = document.getElementById('arcade-colour-5-pick');
+      return { line: document.getElementById('arcade-colour-5-warn-other')?.textContent ?? '', buttons: [...(p?.querySelectorAll('.team-nudge') ?? [])].length, own: !!document.getElementById('arcade-colour-5-warn'), under: getComputedStyle(document.getElementById('arcade-team-clash') ?? document.body).visibility };
+    });
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-picker-clash.png`, timeout: T(30000) }).catch(() => {});
+    check(/^Ember and Cinder look alike\.$/.test(inPicker.line) && !inPicker.buttons && !inPicker.own && inPicker.under === 'hidden', `${name}: another team's picker names the two alike, short, with no nudge of theirs; the line under the cards behind it hidden (${JSON.stringify(inPicker)})`);
+    await page.click('#arcade-colour-5-done');
+    // Cinder's own picker: its warning and Nudge, to a bright colour (owner, 2026-12-14: not a dark mustard).
+    if (touch) await page.tap('#arcade-colour-3');
+    else await page.click('#arcade-colour-3');
+    await page.waitForFunction(() => !!document.getElementById('arcade-colour-3-warn')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
+    const own = await page.evaluate(() => document.getElementById('arcade-colour-3-warn')?.textContent ?? '');
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-nudge-before.png`, timeout: T(30000) }).catch(() => {});
+    check(/Ember/.test(own), `${name}: Cinder's picker warns it is too close to Ember (${own || 'nothing'})`);
+    await page.click('#arcade-colour-3-nudge');
+    await page.waitForFunction(() => !document.getElementById('arcade-colour-3-warn'), null, { timeout: T(5000) }).catch(() => {});
+    const nudged = await page.evaluate(() => JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').teamColors?.[3] ?? '');
+    const stays = await page.evaluate(() => !!document.getElementById('arcade-colour-3-done')?.checkVisibility?.());
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-nudge-after.png`, timeout: T(30000) }).catch(() => {});
+    check(nudged && nudged.toLowerCase() !== '#ff8c42' && !(await clash(page)) && stays, `${name}: Cinder's Nudge moves it clear of Ember, its picker kept open (#ff8c42 → ${nudged || 'unchanged'}; ${(await clash(page)) || 'no warning'}; ${stays ? 'open' : 'closed'})`);
+    await page.click('#arcade-colour-3-done');
+    const eight = await teamCount(page, 8);
+    await page.click('#arcade-team-random-all');
+    await page.waitForFunction(() => document.querySelectorAll('#arcade-team-cards .team-emb').length === 8, null, { timeout: T(5000) }).catch(() => {});
+    await page.evaluate(() => document.querySelector('#arcade-team-cards .team-name')?.scrollIntoView({ block: 'center' }));
+    const at8 = await fit(page);
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-8-teams.png`, timeout: T(30000) }).catch(() => {});
+    check(eight === 8 && !at8.length && !(await clash(page)), `${name}, eight random teams: every card fits, no two alike (${eight} teams; ${at8.join('; ') || 'all fit'})`);
+    // The widest of the 20 names in every card: each still whole.
+    for (const [k, w] of ['Phantom', 'Stratus', 'Phantom', 'Vortex', 'Stratus', 'Phantom', 'Wraith', 'Stratus'].entries()) await page.fill(`#arcade-team-name-${k}`, w);
+    const wide = await fit(page);
+    check(!wide.length, `${name}, eight teams: the widest of the 20 names fit every card (${wide.join('; ') || 'all fit'})`);
+    await page.context().close();
+  }
+
+  // A phone sideways: two of the 20 straight from a saved setup; the score bar's names are their tags.
+  {
+    const page = await (await browser.newContext({ viewport: { width: 900, height: 415 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })).newPage();
+    page.on('pageerror', (e) => errors.push(`phone: ${process.env.E2E_STACKS ? e.stack : e.message}`));
+    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [4, 4], teamNames: ['Phantom', 'Volt'], teamColors: ['#b3b3ff', '#ffe600'], teamEmblems: ['phantom', 'volt'] })));
+    await page.goto(`${CLIENT}/?test=1&touch=1`);
+    await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
+    await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
+    await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+    await setupTab(page, 'match');
+    await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
+    const phoneCards = await cards(page);
+    const dice = await page.evaluate(() => [...document.querySelectorAll('#arcade-team-cards .team-random')].map((b) => Math.round(b.getBoundingClientRect().height)));
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-phone-setup.png`, timeout: T(30000) }).catch(() => {});
+    check(phoneCards.map((c) => c.emblem).join() === 'phantom,volt' && dice.length === 2 && dice.every((h) => h >= 36), `phone: the cards show the saved teams' emblems, their Random buttons big enough to tap (${phoneCards.map((c) => c.emblem).join(', ')}; ${dice.join(', ')} px)`);
+    await page.evaluate(() => document.getElementById('arcade-start').click());
+    await inMatch(page);
+    await page.evaluate(() => window.__cs.input.setTouchEngaged(true));
+    await page.waitForFunction(() => document.querySelectorAll('#scorebar small svg.temb').length === 2, null, { timeout: T(20000), polling: 250 }).catch(() => {});
+    const feed = await kills(page);
+    const bar = await page.evaluate(() => [...document.querySelectorAll('#scorebar .sb-box small')].map((s) => ({ sym: s.querySelector('svg.tsym')?.dataset.sym ?? '', shown: s.innerText.trim() })));
+    await page.screenshot({ path: `${ARTIFACTS}/team-names-phone-hud.png`, timeout: T(30000) }).catch(() => {});
+    check(bar.length === 2 && bar.every((b) => ['PHT', 'VLT'].includes(b.shown) && ['phantom', 'volt'].includes(b.sym)), `phone: the score bar shows the teams' emblems and tags (${bar.map((b) => `${b.sym} ${b.shown}`).join(', ')})`);
+    check(feed.length >= 2 && feed.every((f) => ['PHT', 'VLT'].includes(f.tag)), `phone: the kill feed carries the tags (${feed.map((f) => f.tag).join(', ')})`);
+    await page.context().close();
+  }
+  check(errors.length === 0, `team names: no page errors (${errors.join('; ')})`);
+}
 
 /**
  * Match setup at the sizes it's made for (1280 × 720, 1920 × 1080, the owner's 2000 × 1100, a phone sideways at
@@ -14646,6 +15008,108 @@ async function weaponsetsFlow(browser) {
   check(played.ammo === 'unlimited' && played.reloads === false && played.headshots === 'normal' && played.damageScale === 1, `TEST plays the map's combat rules (${JSON.stringify(played)})`);
   check(edErrors.length === 0, `no page errors in MapMaker (${edErrors.join('; ')})`);
   await ed.context().close();
+  await matchDefaultsChecks(browser);
+}
+
+/**
+ * A map's match defaults (map format v78; QUEUE "Custom match teams" part 3): MapMaker's Map settings → Match defaults
+ * sets the mode, teams' names, colours and identities (Random), the score and time; saved, the map's Custom match starts
+ * from them, and the player can still change them; a map without defaults starts as before.
+ */
+async function matchDefaultsChecks(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2 });
+  const ed = await ctx.newPage();
+  const errors = [];
+  ed.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await ed.goto(`${CLIENT}/?mode=editor&test=1`);
+  await ed.waitForFunction(() => window.__editor, null, { timeout: T(30000) });
+  ed.once('dialog', (d) => d.accept());
+  await newMap(ed, 96);
+  await openMapSettings(ed);
+  await ed.waitForSelector('#ed-md', { timeout: T(10000) });
+  const none = await ed.evaluate(() => ({ sum: document.getElementById('ed-md-sum')?.textContent ?? '', saved: window.__editor.doc.matchDefaults ?? null, clear: document.getElementById('ed-md-clear')?.disabled }));
+  check(none.saved === null && /^None/.test(none.sum) && none.clear === true, `Map settings → Match defaults: none on a new map (${JSON.stringify(none)})`);
+  // Team Deathmatch as the map's mode, then as the default mode: the team cards show.
+  await ed.click('#ed-prop-mode [data-value="core.tdm"]');
+  await ed.waitForFunction(() => window.__editor.doc.metadata.supportedModes[0] === 'core.tdm' && document.querySelector('#ed-md-mode [data-value="core.tdm"]'), null, { timeout: T(15000) });
+  await ed.click('#ed-md-mode [data-value="core.tdm"]');
+  await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.mode === 'core.tdm' && document.getElementById('ed-md-team-random-all'), null, { timeout: T(15000) });
+  await ed.click('#ed-md-team-random-all');
+  await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.teamEmblems?.filter(Boolean).length === 2 && document.querySelectorAll('#ed-md .team-emb').length === 2, null, { timeout: T(15000) });
+  await ed.fill('#ed-md-score', '30');
+  await ed.press('#ed-md-score', 'Tab');
+  await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.scoreLimit === 30 && document.getElementById('ed-md-minutes'), null, { timeout: T(15000) });
+  await ed.fill('#ed-md-minutes', '7');
+  await ed.press('#ed-md-minutes', 'Tab');
+  await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.minutes === 7 && document.querySelector('#ed-md-skill [data-value="hard"]'), null, { timeout: T(15000) });
+  await ed.click('#ed-md-skill [data-value="hard"]');
+  await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.skill === 'hard' && /Hard bots/.test(document.getElementById('ed-md-sum')?.textContent ?? ''), null, { timeout: T(15000) });
+  const set = await ed.evaluate(() => ({ d: window.__editor.doc.matchDefaults, sum: document.getElementById('ed-md-sum').textContent }));
+  const d = set.d;
+  check(d.mode === 'core.tdm' && d.teamNames?.length === 2 && d.teamNames.every(Boolean) && d.teamColors?.every((c) => /^#[0-9a-f]{6}$/.test(c)) && d.scoreLimit === 30 && d.minutes === 7 && d.skill === 'hard' && /Team Deathmatch/.test(set.sum) && set.sum.includes(d.teamNames[0]), `the panel sets the mode, two Random teams (names, colours, identities), score 30, 7 minutes, Hard bots (${JSON.stringify(set)})`);
+  await ed.evaluate(() => {
+    document.getElementById('ed-md')?.scrollIntoView({ block: 'start' });
+    document.getElementById('ed-right').scrollTop -= 48;
+  });
+  await ed.locator('#ed-right').screenshot({ path: `${ARTIFACTS}/map-match-defaults-mapmaker.png`, timeout: T(30000) }).catch(() => {});
+  // Undo takes the last change back; redo brings it again.
+  await ed.keyboard.press('Control+KeyZ');
+  const undone = await ed.evaluate(() => window.__editor.doc.matchDefaults?.skill ?? null);
+  await ed.keyboard.press('Control+KeyY');
+  const redone = await ed.evaluate(() => window.__editor.doc.matchDefaults?.skill ?? null);
+  check(undone === null && redone === 'hard', `undo and redo take a match default back and forth (${undone} / ${redone})`);
+  // Saved to the library: the menu lists it as one of yours.
+  await ed.keyboard.press('Control+KeyS');
+  const asked = await ed.waitForSelector('#ed-save-dialog[open]', { timeout: T(5000) }).then(() => true, () => false);
+  if (asked) {
+    await ed.fill('#ed-save-name', 'Defaults Yard');
+    await ed.click('#ed-save-ok');
+  }
+  await ed.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
+  const id = await ed.evaluate(() => window.__editor.doc.metadata.id);
+  check(errors.length === 0, `no page errors in MapMaker's Match defaults (${errors.join('; ')})`);
+  await ed.close();
+
+  // Custom match: Sandgate (no defaults) as before, then the saved map: its defaults.
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.goto(`${CLIENT}/?test=1`);
+  await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+  await page.evaluate(() => document.getElementById('nav-play').click());
+  await page.waitForSelector('#arcade-team-cards, #match-setup', { state: 'attached', timeout: T(30000) });
+  await page.waitForFunction((key) => window.__front.maps.some((m) => m.key === key), `own:${id}`, { timeout: T(15000) });
+  const plain = await page.evaluate(() => {
+    window.__front.pickMap('sandgate');
+    const s = window.__front.setup;
+    return { map: s.map, names: s.teamNames ?? null, emblems: s.teamEmblems ?? null, scoreAuto: s.scoreAuto, timeAuto: s.timeAuto };
+  });
+  check(plain.map === 'sandgate' && plain.names === null && plain.emblems === null && plain.scoreAuto === true && plain.timeAuto === true, `a map without defaults starts as before (${JSON.stringify(plain)})`);
+  const picked = await page.evaluate((key) => {
+    window.__front.pickMap(key);
+    window.__front.saveSetup();
+    window.__front.refreshSetup();
+    const s = window.__front.setup;
+    return { map: s.map, mode: s.mode, names: s.teamNames, colors: s.teamColors, emblems: s.teamEmblems, score: s.scoreLimit, scoreAuto: s.scoreAuto, minutes: s.minutes, timeAuto: s.timeAuto, skill: s.skill };
+  }, `own:${id}`);
+  check(picked.map === `own:${id}` && picked.mode === 'core.tdm' && picked.names?.join() === d.teamNames.join() && picked.colors?.join() === d.teamColors.join() && picked.emblems?.join() === d.teamEmblems.join() && picked.score === 30 && picked.scoreAuto === false && picked.minutes === 7 && picked.timeAuto === false && picked.skill === 'easy', `Custom match on the saved map starts from its defaults, a new player's Easy bots winning over its Hard (owner 2026-12-15, 3b) (${JSON.stringify(picked)})`);
+  // Past the first matches, the map's own skill (3b).
+  const later = await page.evaluate((key) => {
+    localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ mode: null, last: null, next: {}, plays: 3 }));
+    window.__front.pickMap('sandgate');
+    window.__front.pickMap(key);
+    return window.__front.setup.skill;
+  }, `own:${id}`);
+  check(later === 'hard', `past a new player's first matches, the map's Hard bots (${later})`);
+  // The setup panel shows them, and the player can still change a name.
+  await setupTab(page, 'match');
+  await page.waitForFunction((n) => document.getElementById('arcade-team-name-0')?.value === n, d.teamNames[0], { timeout: T(15000) });
+  await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: `${ARTIFACTS}/map-match-defaults-custom-match.png`, timeout: T(30000) }).catch(() => {});
+  await page.fill('#arcade-team-name-0', 'Home Side');
+  await page.press('#arcade-team-name-0', 'Enter');
+  await page.waitForFunction(() => window.__front.setup.teamNames?.[0] === 'Home Side', null, { timeout: T(10000) }).then(() => check(true, 'the player can still change a default (a team name) in Match setup'), () => check(false, 'the player can still change a default (a team name) in Match setup'));
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await ctx.close();
 }
 
 /** Capture the Flag offline: flags drawn, taking the enemy flag shows on the HUD, bringing it home scores; then Fireteams' CTF squad roles (fireteamsCtfChecks). */
@@ -15233,7 +15697,7 @@ async function arsenalFlow(browser) {
   check(/performance report/.test(report) && /^Frames +\d+ over/m.test(report) && /^GPU /m.test(report) && /^context +WebGL context not lost$/m.test(report), `the pause menu copies a performance report, with its context line (${report.split('\n')[0]}; ${report.split('\n').find((l) => l.startsWith('context'))})`);
   await page.keyboard.press('F3');
   // Fire a spread of the new weapons (scripted input: headless browsers have no pointer lock).
-  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle', 'core.stormvolt', 'core.lumen']) {
+  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle', 'core.stormvolt', 'core.lumen', 'core.repulsion']) {
     await page.evaluate((w) => {
       window.__give(w);
       window.__cs.input.pitch = -0.25;
@@ -18399,7 +18863,7 @@ const FLASHING_PARTS = {
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
   // (`day` here: the `water` moment, in the shortest flow, 240 s on CI before it.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast', 'stormvolt', 'lumen'], day: ['water'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion'], night: ['farblast', 'stormvolt', 'lumen'], day: ['water'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -19090,6 +19554,29 @@ const FLASHING_DAY = {
         // (Both eyes were shown, opened with their meters: the fuller one further.)
         sees: (_on, s) => s.eyes.length === 2 && s.eyes[0].shown > 0.5 && s.eyes[1].shown > 0.15 && s.eyes[0].shown > s.eyes[1].shown,
         after: () => page.evaluate(() => window.__cs.noticedTest(null)),
+      },
+      {
+        // The Repulsion Cannon (new kinds, group 1, 2026-12-14: docs/weapons/2026-12-14-group1-plan.md): its three
+        // blasts of force by day over the grass and the white tiles, at two bots 3 m off: the bent air rolling out
+        // along the cone (the heat haze's wave mode), dust off the floor, the grass bowed, the bots thrown. Only
+        // distortion and dull dust: nothing brightens.
+        name: 'repulsion',
+        label: "the Repulsion Cannon's three blasts of force by day at two bots 3 m off (the air bending along its cone, dust, bowed grass, the bots thrown)",
+        weapon: 'core.repulsion',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: -0.12 },
+        bots: [[-24.4, 0, -21.5], [-23.3, 0, -22]],
+        fire: true,
+        before: () => page.evaluate(() => ((window.__wavesBefore = window.__cs.view.forceWaves), (window.__hazeWaves = 0))),
+        stepAt: (f) =>
+          page.evaluate((ms) => {
+            window.__hazeWaves = Math.max(window.__hazeWaves, window.__cs.view.heatHaze?.wavesShown ?? 0);
+            return window.__frameClock.step(ms);
+          }, frameMs),
+        after: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
+        seen: () => page.evaluate(() => ({ waves: window.__cs.view.forceWaves - window.__wavesBefore, haze: window.__hazeWaves, hasHaze: !!window.__cs.view.heatHaze })),
+        // Three blasts, each drawn (where the haze runs, its wave was on screen).
+        sees: (_on, s) => s.waves >= 3 && (!s.hasHaze || s.haze >= 1),
       },
       {
         name: 'dusk',
@@ -21602,6 +22089,27 @@ async function splitscreenFlow(browser) {
       sticks.label === "Stick settings below are Player 2's own" && sticks.theirs.padLook === 2.2 && sticks.theirs.invertY === !sticks.before.invertY && sticks.saved?.padLook === 2.2 && sticks.saved.invertY === sticks.theirs.invertY && sticks.first.padLook === sticks.before.padLook && sticks.first.invertY === sticks.before.invertY,
       `paused by the second player, the stick rows are theirs (a line over them says so): Stick look and Invert look change their controller's and are kept for their seat, the first player's stay (${JSON.stringify(sticks)})`,
     );
+    // Their own sights (Loadout…, paused by them): the Gunsmith for the gun in their hands, a pick theirs alone, the
+    // host's for their seat; the first player's picks stay.
+    const loadOpen = await page.evaluate(() => {
+      document.querySelector('#pause .tab[data-tab="settings"]').click();
+      const row = document.getElementById('pause-loadout-row');
+      const gun = window.__couch.seats[0].seat.local?.weapon?.id ?? null;
+      if (!row.hidden) document.getElementById('pause-loadout').click();
+      return { shown: !row.hidden, gun, mine: JSON.stringify(window.__cs.local.picks()) };
+    });
+    await page.waitForSelector('#pause-gunsmith .gunsmith-choice', { timeout: T(15000) }).catch(() => {});
+    const loadPick = await page.evaluate(() => {
+      const note = document.querySelector('#pause-gunsmith .gunsmith-hint')?.textContent ?? '';
+      const slot = document.querySelector('#pause-gunsmith .gunsmith-slot.on')?.dataset.slot ?? null;
+      const pick = [...document.querySelectorAll('#pause-gunsmith .gunsmith-choice')].find((c) => !c.classList.contains('on') && c.dataset.choice);
+      pick?.click();
+      return { note, slot, chose: pick?.dataset.choice ?? null };
+    });
+    const loadTaken = await page.waitForFunction(([gun, k]) => !!gun && !!k && Object.values(window.__couch.seats[0].seat.local.picks()).includes(k), [loadOpen.gun, loadPick.chose], { timeout: T(10000) }).then(() => true, () => false);
+    const loadAfter = await page.evaluate(() => ({ theirs: window.__couch.seats[0].seat.local.picks(), mine: JSON.stringify(window.__cs.local.picks()) }));
+    check(loadOpen.shown && /Player 2's loadout/.test(loadPick.note) && loadPick.chose && loadTaken && loadAfter.mine === loadOpen.mine, `paused by the second player, Loadout… is theirs: the Gunsmith for the gun in their hands says so, and a sight picked there is their seat's in the match, the first player's picks unchanged (${JSON.stringify({ loadOpen, loadPick, loadTaken, loadAfter })})`);
+    await page.evaluate(() => document.getElementById('pause-gunsmith-back')?.click());
     await tap(9);
     const resumed = await page.waitForFunction(() => document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
     check(held && paused && heading === 'Paused by Player 2' && guard.on && /Player 1/.test(guard.note) && resumed, `the second player's Menu pauses for both and the menu says so; their press can't turn Reduce flashing off; their Menu resumes (${JSON.stringify({ held, paused, heading, guard, resumed })})`);
@@ -21816,15 +22324,23 @@ async function splitscreen2Flow(browser) {
     const page = await context.newPage();
     livePages.add(page);
     await page.addInitScript(() => {
-      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      // (As Chromium names an Xbox controller; it rumbles into window.__rumbles.)
+      window.__rumbles = [];
+      const vibrationActuator = { playEffect: (type, p) => (window.__rumbles.push({ type, ms: p.duration, strong: p.strongMagnitude }), Promise.resolve('complete')) };
+      const pad = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), vibrationActuator };
       navigator.getGamepads = () => [pad, null, null, null];
     });
     await page.goto(`${CLIENT}/?test=1`);
     await page.waitForSelector('#nav-split', { timeout: T(60000) });
     const cards = async () => page.evaluate(() => [...document.querySelectorAll('#couch-grid .couch-card')].map((c) => ({ id: c.id, cls: c.className, look: c.querySelector('.couch-look')?.textContent?.trim() ?? '' })));
     let before = [];
-    const { seated: joined, named } = await couchJoin(page, { rb: true, name: 'Sam', pics: pics ? `${pics}/splitscreen-couch.png` : null, opened: async () => (before = await cards()) });
+    const { seated: joined, named } = await couchJoin(page, { rb: true, pick: true, rumbleTest: true, name: 'Sam', pics: pics ? `${pics}/splitscreen-couch.png` : null, opened: async () => (before = await cards()) });
     const savedAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.couchGuests') ?? '[]'));
+    check(named.waited === 'false' && named.ready, `Player 2 holds A to be ready: until then Continue waits for them (${JSON.stringify(named)})`);
+    const tt = named.tested;
+    check(/Controller 1 · Xbox Wireless Controller/.test(tt?.device ?? '') && /Xbox Wireless Controller/.test(tt.name) && tt.row === 'rumble' && tt.rumbles.length === 1 && tt.rumbles[0].type === 'dual-rumble' && tt.rumbles[0].ms >= 150 && /Buzz/.test(tt.note) && tt.vibration === 'On', `Player 2's card names their controller ("Xbox Wireless Controller", not its numbers), and A on Controls → Vibration rumbles that controller once and says so, leaving Vibration on (${JSON.stringify(tt)})`);
+    const pk = named.picked;
+    check(pk?.open && pk.before.chips[0] === 'Recent' && pk.before.chips.length > 2 && pk.want.on === 0 && pk.want.look && pk.closed && pk.card === pk.want.name && named.saved[0]?.look === pk.want.look, `a tap of A on Player 2's character opens their card's character picker (Recent, then Character Select's sections); RB, the d-pad and A pick a character nobody has (${JSON.stringify(pk)})`);
     check(named.open && named.emptied === '' && named.done && named.card === 'Sam' && named.kind === 'Saved guest' && named.saved.length === 1 && named.saved[0].name === 'Sam' && savedAfter.length === 1 && savedAfter[0].look, `Player 2 renames themselves: Y opens their name's keyboard, B deletes, typing and Menu make them "Sam", a saved guest, kept at once and again with their character on Continue (${JSON.stringify({ named, savedAfter })})`);
     const after = await page.evaluate(() => ({ picker: !!document.getElementById('quick-play') }));
     await page.click('#qp-pick');
@@ -21859,7 +22375,7 @@ async function splitscreen2Flow(browser) {
  * controller (`pad`: the page's fake one, index 0) and sits in the second card; Continue opens the Play picker, and
  * Pick map and rules… opens Match setup for the two of them. `rb`: Player 2 steps their character on once.
  */
-async function couchJoin(page, { rb = false, pics: shots = null, opened = null, name = null } = {}) {
+async function couchJoin(page, { rb = false, pics: shots = null, opened = null, name = null, controls = false, pick = false, sight = false, rumbleTest = false } = {}) {
   await page.click('#nav-split');
   await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
   await opened?.();
@@ -21874,6 +22390,25 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   await press(0);
   const seated = await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).then(() => true, () => false);
   if (rb) await press(5);
+  // Their character picker (couchScreen.ts): a tap of A on the character line opens it; RB the next section; the
+  // d-pad to the first character nobody has; A picks it.
+  let picked = null;
+  if (pick) {
+    await press(0);
+    const open = await page.waitForSelector('#couch-pick-2', { timeout: T(5000) }).then(() => true, () => false);
+    const before = await page.evaluate(() => ({ chips: [...document.querySelectorAll('#couch-card-2 .couch-pick-chip')].map((c) => c.textContent), tiles: document.querySelectorAll('#couch-pick-2 .couch-pick-tile').length }));
+    await press(5);
+    const want = await page.evaluate(() => {
+      const tiles = [...document.querySelectorAll('#couch-pick-2 .couch-pick-tile')];
+      const k = tiles.findIndex((t) => !t.classList.contains('taken'));
+      return { k, look: tiles[k]?.dataset.look ?? null, name: (tiles[k]?.title ?? '').replace(/ \(.*$/, ''), on: tiles.findIndex((t) => t.classList.contains('on')) };
+    });
+    if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-picker.png') });
+    for (let k = 0; k < want.k; k++) await press(15);
+    await press(0);
+    const closed = await page.waitForSelector('#couch-card-2:not(.picking) .couch-look-name', { timeout: T(5000) }).then(() => true, () => false);
+    picked = { open, before, want, closed, card: await page.evaluate(() => document.querySelector('#couch-card-2 .couch-look-name')?.textContent ?? '') };
+  }
   // Renamed (couchGuests.ts): Y opens their name's keyboard, B deletes, the real keyboard types, Menu is done.
   let named = null;
   if (name) {
@@ -21888,9 +22423,74 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
     named = await page.evaluate(() => ({ card: document.querySelector('#couch-card-2 .couch-name')?.textContent ?? '', kind: document.querySelector('#couch-card-2 .couch-kind')?.textContent ?? '', saved: JSON.parse(localStorage.getItem('tiletrigger.couchGuests') ?? '[]') }));
     named = { open, emptied, done, ...named };
   }
+  // Their controls (X): look speed up two steps, then B.
+  if (controls) {
+    await press(2);
+    await page.waitForSelector('#couch-controls-2', { timeout: T(5000) }).catch(() => {});
+    await press(15);
+    await press(15);
+    await press(1);
+    await page.waitForSelector('#couch-card-2:not(.panel)', { timeout: T(5000) }).catch(() => {});
+  }
+  // Their controller's name on the card, and its test (X, up to Vibration, A): a short rumble on their controller.
+  let tested = null;
+  if (rumbleTest) {
+    const device = await page.evaluate(() => document.querySelector('#couch-card-2 .couch-device')?.textContent ?? '');
+    await press(2);
+    await page.waitForSelector('#couch-controls-2', { timeout: T(5000) }).catch(() => {});
+    await press(12);
+    const before = await page.evaluate(() => window.__rumbles?.length ?? 0);
+    await press(0);
+    await page.waitForFunction(() => !!document.getElementById('couch-test-2')?.textContent, null, { timeout: T(5000) }).catch(() => {});
+    tested = await page.evaluate((before) => ({
+      name: document.querySelector('#couch-card-2 .couch-pad-name')?.textContent ?? '',
+      note: document.getElementById('couch-test-2')?.textContent ?? '',
+      rumbles: (window.__rumbles ?? []).slice(before),
+      row: document.querySelector('#couch-controls-2 .couch-control.on')?.dataset.row ?? null,
+      vibration: document.querySelector('#couch-controls-2 [data-row="rumble"] .couch-control-value')?.textContent ?? '',
+    }), before);
+    if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-test.png') });
+    await press(1);
+    await page.waitForSelector('#couch-card-2:not(.panel)', { timeout: T(5000) }).catch(() => {});
+    tested = { device, ...tested };
+  }
+  // Their sights (their loadout's line, under the class): down to it, right twice: Holographic.
+  let sightGun = null;
+  if (sight) {
+    await press(13);
+    await press(13);
+    await press(15);
+    await press(15);
+    await page.waitForFunction(() => /Holographic/.test(document.querySelector('#couch-card-2 .couch-sight.on')?.textContent ?? ''), null, { timeout: T(5000) }).catch(() => {});
+    // One gun by hand: a tap of A opens the list; the first gun's sight one step on; B keeps it.
+    await press(0);
+    await page.waitForSelector('#couch-guns-2 .couch-gun', { timeout: T(15000) }).catch(() => {});
+    const first = await page.evaluate(() => document.querySelector('#couch-guns-2 .couch-gun')?.dataset.gun ?? null);
+    // (On to a sight that isn't the gun's own: that one is no pick at all.)
+    for (let k = 0; k < 4; k++) {
+      await press(15);
+      if (await page.evaluate(() => document.querySelector('#couch-guns-2 .couch-gun')?.classList.contains('own') === false)) break;
+    }
+    if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-guns.png') });
+    const gunLine = await page.evaluate(() => {
+      const l = document.querySelector('#couch-guns-2 .couch-gun');
+      return { gun: l?.dataset.gun ?? null, value: l?.querySelector('.couch-control-value')?.textContent ?? '', mine: !!l?.classList.contains('mine') };
+    });
+    await press(1);
+    await page.waitForSelector('#couch-card-2:not(.panel)', { timeout: T(5000) }).catch(() => {});
+    sightGun = { first, ...gunLine, label: await page.evaluate(() => document.querySelector('#couch-card-2 .couch-sight-name')?.textContent ?? '') };
+  }
+  // Ready: they hold A (couchScreen.ts READY_HOLD_MS); Continue waits for it.
+  const waited = await page.evaluate(() => document.getElementById('couch-screen')?.dataset.ready ?? null);
+  await frames();
+  await page.evaluate(() => (navigator.getGamepads()[0].buttons[0].pressed = true));
+  const ready = await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).then(() => true, () => false);
+  await page.evaluate(() => (navigator.getGamepads()[0].buttons[0].pressed = false));
+  if (named) named = { ...named, waited, ready, picked, tested };
   if (shots) await page.screenshot({ path: shots });
   await page.click('#couch-go');
   await page.waitForSelector('#qp-pick', { timeout: T(10000) });
+  if (sight) return { seated, sightGun };
   return name ? { seated, named } : seated;
 }
 
@@ -22140,11 +22740,33 @@ async function splitscreen4Flow(browser) {
       localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 14, skill: 'easy', scoreLimit: 0, minutes: 20, scoreAuto: false, timeAuto: false, teams: [8, 8], fireteams: true, squadSize: 4 }));
     });
     await page.goto(`${CLIENT}/?test=1&god=1&name=Tester`);
-    await couchJoin(page);
+    const { sightGun } = await couchJoin(page, { controls: true, sight: true, pics: pics ? `${pics}/splitscreen-loadout.png` : null });
     await page.click('#qp-pick');
     await page.waitForSelector('#arcade-start', { timeout: T(30000) });
     await page.click('#arcade-start');
     const up = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.seat.local?.alive && document.querySelectorAll('#hud > #squad-hud:not([hidden])').length === 2, null, { timeout: T(180000) }).then(() => true, () => false);
+    // The couch screen's card in the match: their name, and their controls (look speed 1.2 from the card's panel).
+    const card = await page.evaluate(() => ({ look: window.__couch.seats[0].seat.input.mouse.padLook, name: window.__couch.seats[0].seat.hud.name(window.__couch.seats[0].slot) }));
+    check(up && Math.abs(card.look - 1.2) < 1e-6 && /^Guest \d/.test(card.name), `the couch card comes into the match: Player 2 plays as their guest name with the look speed set on their card (${JSON.stringify(card)})`);
+    // Their sights from the card: the host has them for their slot (the roster), their own prediction fits them.
+    const sights = await page.evaluate((gun) => {
+      const seat = window.__couch.seats[0];
+      const picks = { ...(seat.seat.local?.picks?.() ?? {}) };
+      const byHand = gun ? picks[gun] ?? null : null;
+      if (gun) delete picks[gun];
+      const kinds = Object.values(picks);
+      return { n: kinds.length, holo: kinds.length > 0 && kinds.every((k) => k === 'holo'), byHand, mine: Object.keys(window.__cs.local?.picks?.() ?? {}).length };
+    }, sightGun?.gun ?? null);
+    check(up && sightGun?.mine && sightGun.gun === sightGun.first && / · 1 by gun$/.test(sightGun.label) && sights.byHand && sights.byHand !== 'holo', `a guest's sight for one gun, set by hand on their card's list (a tap of A on Sights), comes into the match over their Sights line (${JSON.stringify({ sightGun, byHand: sights.byHand })})`);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-sights.png` });
+    check(up && sights.holo && sights.mine === 0, `the couch card's Sights come into the match: Player 2's guns carry the holographic sight where they may, Player 1's keep their own (${JSON.stringify(sights)})`);
+    // Two seats, two chat boxes: no two form fields share an id (Player 1's keep theirs; the browser warns on duplicates).
+    const ids = await page.evaluate(() => {
+      const seen = {};
+      for (const el of document.querySelectorAll('input[id], select[id], textarea[id], button[id]')) seen[el.id] = (seen[el.id] ?? 0) + 1;
+      return { dup: Object.keys(seen).filter((id) => seen[id] > 1), chat: !!document.querySelector('#chat-input') && document.querySelectorAll('.chat-input').length };
+    });
+    check(up && ids.dup.length === 0 && ids.chat === 2, `with two seats, each chat box has its own fields and no form field id is used twice (${JSON.stringify(ids)})`);
     // (The second player can be shot, and a dead player's d-pad isn't read: nobody fires while they ping and order.)
     await holdBots(page);
     const panels = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h, i) => {
@@ -22448,7 +23070,7 @@ async function splitscreen5Flow(browser) {
  * eyes, whether a cockpit's interior and their own character are drawn for their camera, the gun in their hands,
  * and their HUD.
  */
-async function splitRide(browser, map) {
+async function splitRide(browser, map, { assist = null } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   livePages.add(page);
@@ -22459,6 +23081,9 @@ async function splitRide(browser, map) {
     window.__pad = pad;
     navigator.getGamepads = () => [pad, null, null, null];
   });
+  // (`assist`: the second player's aim assist, e.g. 'off' for a flow that measures their camera against the facing it
+  // gave them: on a controller Auto is Standard, which turns their view onto an enemy near their crosshair.)
+  if (assist) await page.addInitScript((a) => localStorage.setItem('tiletrigger.aimAssist.seat2', a), assist);
   await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=core.tdm&seats=2`);
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
   await holdBots(page);
@@ -23138,7 +23763,9 @@ async function splitscreen8Flow(browser) {
  */
 async function splitscreen9Flow(browser) {
   const pics = process.env.SPLIT_PICS;
-  const { context, page, errs, second, tap, put, look, noted, state } = await splitRide(browser, 'iron_compound');
+  // (Their aim assist off: the R3 step measures their camera from the facing it gave them, and a bot held near their
+  // line of sight would turn them onto it: side 0.45 and up 0.44 against 0.6 and 0.35, with one 12 m down their lane.)
+  const { context, page, errs, second, tap, put, look, noted, state } = await splitRide(browser, 'iron_compound', { assist: 'off' });
   // Open, level ground from the level as the second player's prediction has it (their camera's rays are cast in it):
   // lanes with 16 m clear ahead and room behind for the camera, and places with a wall about a metre behind.
   const ground = await page.evaluate(() => {
@@ -23177,9 +23804,16 @@ async function splitscreen9Flow(browser) {
   const wall = ground.walls[0];
   check(!!lane1 && !!lane2 && !!wall, `Iron Compound has open ground for both players to run on and a wall to stand against (${JSON.stringify({ lanes: ground.lanes.length, walls: ground.walls.length, lane1, lane2, wall })})`);
   if (!lane1 || !lane2 || !wall) return void (await context.close());
+  /**
+   * Until neither player has a step left in the match's queue: `__autoInput` at rest stops new ones, not those already
+   * sent, and a slow page applies them after a `put`, carrying the player on past where they were put (0.26 to 0.78 m on
+   * CI; lane A's measurement).
+   */
+  const drained = () => simWait(page, (m, me, who) => ![me, m.slots[who]].some((c) => c.queue.some((i) => i.forward || i.right)), second, T(30000));
   /** Both players at the start of their lanes, standing, looking down them. */
   const lineUp = async () => {
     await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; });
+    if (!(await drained())) return false;
     await sim(page, (m) => { for (const c of m.combatants()) if (c.mount) m.leaveMount(c, true); });
     await put(null, lane1.at);
     await put(second, lane2.at);
@@ -23296,15 +23930,22 @@ async function splitscreen9Flow(browser) {
 
   // A wall close behind them: their camera comes in, and their body, which would fill their view, is left out of it
   // (the first player still sees them).
+  // (A wall spot nobody else stands near: the bots are held wherever they had walked to, which on a slow runner can be
+  // the spot itself, and a body there shoulders the second player off it for good.)
   await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; });
-  await put(second, wall.at);
-  await look(1, wall.yaw, 0);
-  const squeezed = await page.waitForFunction(([at]) => { const o = window.__couch.seats[0]; const p = o.seat.local.state.pos; return Math.hypot(p.x - at[0], p.z - at[2]) < 0.3 && o.seat.local.state.grounded && o.viewState().close && !o.viewState().body; }, [wall.at], { timeout: T(30000) }).then(() => true, () => false);
+  const others = await sim(page, (m, me, who) => m.combatants().filter((c) => c.alive && c !== me && c !== m.slots[who]).map((c) => [c.move.pos.x, c.move.pos.z]), second);
+  const crowd = (at) => Math.min(99, ...others.map(([x, z]) => Math.hypot(x - at[0], z - at[2])));
+  const spot = ground.walls.find((w) => crowd(w.at) > 2) ?? wall;
+  const ranOut = await drained();
+  await put(second, spot.at);
+  await look(1, spot.yaw, 0);
+  const squeezed = await page.waitForFunction(([at]) => { const o = window.__couch.seats[0]; const p = o.seat.local.state.pos; return Math.hypot(p.x - at[0], p.z - at[2]) < 0.3 && o.seat.local.state.grounded && o.viewState().close && !o.viewState().body; }, [spot.at], { timeout: T(30000) }).then(() => true, () => false);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const stood = await page.evaluate(() => { const o = window.__couch.seats[0]; const s = o.seat.local.state; return { pos: [+s.pos.x.toFixed(2), +s.pos.y.toFixed(2), +s.pos.z.toFixed(2)], grounded: s.grounded }; });
   v = await views();
   check(
-    squeezed && first1 && !v.first.third && v.second.tp.thirdPerson && v.second.fromEyes < 1.6 && !v.second.body && !v.second.arms && (await seenByFirst()),
-    `with a wall close behind, their camera comes in and their own body is left out of their view (the first player, back in first person, still sees them) (${JSON.stringify({ squeezed, first1, tp: v.second.tp, fromEyes: v.second.fromEyes, body: v.second.body, arms: v.second.arms, wall })})`,
+    ranOut && squeezed && first1 && !v.first.third && v.second.tp.thirdPerson && v.second.fromEyes < 1.6 && !v.second.body && !v.second.arms && (await seenByFirst()),
+    `with a wall close behind, their camera comes in and their own body is left out of their view (the first player, back in first person, still sees them) (${JSON.stringify({ ranOut, squeezed, stood, first1, tp: v.second.tp, fromEyes: v.second.fromEyes, body: v.second.body, arms: v.second.arms, spot, nearest: +crowd(spot.at).toFixed(2), nearestAtFirst: +crowd(wall.at).toFixed(2) })})`,
   );
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-third-wall.png` });
 
