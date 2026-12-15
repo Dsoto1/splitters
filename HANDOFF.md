@@ -5,6 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Split screen: the view budget's render scale step, `wip/split-screen-render-step` (the "Splitters FABLE 5.2" session, 2026-12-15; owner: "start the render scale step while waiting"); on top of `wip/split-screen-terrain-far`
+- **Claim:** client `game/floorScale.ts` (new: `FloorWatch`), `game/graphicsSettings.ts` (`setRenderRatioCap`, `effectiveRenderRatio`), `main.ts` (`applyRenderScale`), `game/session.ts` (`floorWatch`: sitCouch, the frame, dropCouch), `game/perfSwitches.ts` (`splitscale`), `test/floorScale.test.ts`, docs/SPLIT_SCREEN.md (the budget block), CHANGELOG.
+- **State:** built; unit tests pass; checked live next.
+
 ## Split screen: the view budget's terrain step, `wip/split-screen-terrain-far` (the "Splitters FABLE 5.2" session, 2026-12-15; owner: "start the terrain far step while waiting"); on top of `wip/split-screen-budget`
 - **Claim:** client `game/viewBudget.ts` (`terrainStep`, was `terrainFarFrom`), `game/view.ts` (`buildMap`'s `views`), `game/session.ts` (one line: the couch's seats into buildMap), `test/viewBudget.test.ts`, docs/SPLIT_SCREEN.md (the budget block).
 - **State:** built: three or four views draw a terrain finer than 2 m at Low's step (only Iron Coast has one), the whole terrain, not past 60 m: the level is merged into 128 m chunks shared by the views. Measured (exact counts from the grid) and pictures taken: docs/SPLIT_SCREEN.md, the budget block, "Terrain".
