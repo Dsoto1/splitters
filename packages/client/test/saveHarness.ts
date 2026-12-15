@@ -16,8 +16,8 @@ type Listener = (e: { key: string | null; newValue: string | null; oldValue: str
 export class Device {
   readonly data = new Map<string, string>();
   readonly listeners: { tab: Tab; fn: Listener }[] = [];
-  /** Set to make every write throw (a full or blocked storage). */
-  failWrites = false;
+  /** Set to make writes throw (a full or blocked storage): every one, or those whose key it says. */
+  failWrites: boolean | ((key: string) => boolean) = false;
   private changed(key: string | null, oldValue: string | null, newValue: string | null): void {
     // A storage event fires in the device's documents, later (a task). (A browser skips the one that wrote; these
     // tabs get their own too, which the code must take calmly.)
@@ -27,7 +27,7 @@ export class Device {
     return {
       getItem: (k: string) => this.data.get(k) ?? null,
       setItem: (k: string, v: string) => {
-        if (this.failWrites) throw new DOMException('full', 'QuotaExceededError');
+        if (this.failWrites === true || (typeof this.failWrites === 'function' && this.failWrites(k))) throw new DOMException('full', 'QuotaExceededError');
         const old = this.data.get(k) ?? null;
         this.data.set(k, String(v));
         this.changed(k, old, String(v));

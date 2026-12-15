@@ -28,19 +28,33 @@ export const PENDING_MAX = 500;
 /** How long to wait before trying the hub again after a failure (unreachable, busy: 429), step by step. */
 export const RETRY_MS = [5_000, 15_000, 30_000, 60_000, 120_000, 300_000] as const;
 
+/**
+ * What this page couldn't write to storage (full or blocked; SV07): kept here, by key, and read before storage, so a
+ * match, a prize or a career isn't lost while the page is open (a signed-in match still goes to the hub) and the
+ * profile says it isn't saved in this browser. Each later write tries storage again.
+ */
+const notWritten = new Map<string, unknown>();
+/** Whether something of yours is kept only in this page (storage full or blocked). */
+export const unsavedHere = (): boolean => notWritten.size > 0;
+
 function read(key: string): unknown {
+  if (notWritten.has(key)) return notWritten.get(key);
   try {
     return JSON.parse(localStorage.getItem(key) ?? 'null') as unknown;
   } catch {
     return null;
   }
 }
-function write(key: string, v: unknown): void {
+/** Whether it reached storage (else this page keeps it: notWritten). */
+function write(key: string, v: unknown): boolean {
   try {
     if (v === null) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(v));
+    notWritten.delete(key);
+    return true;
   } catch {
-    // Storage blocked: this page only.
+    notWritten.set(key, v);
+    return false;
   }
 }
 
@@ -94,8 +108,8 @@ function moveOldKeys(): void {
       const ids = new Set(here.items.map((x) => x.id));
       const items = [...old.items.filter((x) => !ids.has(x.id)), ...here.items];
       const overflow = (old.overflow ?? 0) + (here.overflow ?? 0);
-      write(key, { sub: old.sub, items, ...(overflow ? { overflow } : {}) } satisfies Pending);
-      if (pendingShape(read(key))?.items.length !== items.length) return; // Couldn't write: the old key stays.
+      // Couldn't write: the old key stays (and this page holds the list meanwhile).
+      if (!write(key, { sub: old.sub, items, ...(overflow ? { overflow } : {}) } satisfies Pending)) return;
     }
     write(PENDING_KEY, null);
   }
@@ -105,8 +119,7 @@ function moveOldKeys(): void {
     if (career) {
       const key = `${MIRROR_KEY}.${mirror.sub as string}`;
       const here = readCareer(read(key));
-      if (!here || here.matches < career.matches) write(key, career);
-      if (!readCareer(read(key))) return;
+      if ((!here || here.matches < career.matches) && !write(key, career)) return;
     }
     write(MIRROR_KEY, null);
   }
@@ -115,8 +128,7 @@ function moveOldKeys(): void {
     if (typeof finds.sub === 'string') {
       const key = `${ACCOUNT_FINDS_KEY}.${finds.sub}`;
       const all = cleanFinds([...cleanFinds(read(key)), ...cleanFinds(finds.finds)]);
-      write(key, all);
-      if (cleanFinds(read(key)).length !== all.length) return;
+      if (!write(key, all)) return;
     }
     write(ACCOUNT_FINDS_KEY, null);
   }
@@ -193,7 +205,8 @@ export function unsentNote(): string {
   const u = unsentMatches();
   const waiting = u.count ? ` ${u.count} match${u.count === 1 ? '' : 'es'} from this browser still to be sent (counted already).` : '';
   const full = u.overflow ? ` ${u.overflow} more couldn't be kept here while the server was away.` : '';
-  return waiting + full;
+  const page = unsavedHere() ? " This browser's storage is full or blocked: keep this page open until they're sent." : '';
+  return waiting + full + page;
 }
 
 async function post(path: string, body: unknown): Promise<Career> {
@@ -385,7 +398,7 @@ export async function startFresh(): Promise<void> {
 export function recordMatch(played: MatchSummary, owner: string | null = matchOwner()): void {
   // A weapon still locked for you counts toward none of its lines until you unlock it (shared net/unlocks.ts trackedSummary).
   const m = unlocksActive() ? trackedSummary(played, myUnlockProgress()) : played;
-  if (!owner) return write(CAREER_KEY, addMatch(localCareer(), m));
+  if (!owner) return void write(CAREER_KEY, addMatch(localCareer(), m));
   write(own(owner).mirror, addMatch(mirrorFor(owner), m));
   appendPending(owner, m);
   // Sent while that account is signed in here (now, or at its next sign-in).
@@ -432,8 +445,7 @@ async function adoptGuestCareer(sub: string, profile: Profile): Promise<void> {
   // Only onto an account with none that never started fresh (SV06: a reset account isn't a new one).
   if (!waiting && (has.matches > 0 || profile.careerResetAt)) return;
   const t = waiting ?? { id: newId(), for: sub };
-  write(TRANSFER_KEY, t);
-  if (readTransfer()?.id !== t.id) return; // Storage blocked: no transfer that couldn't be followed up.
+  if (!write(TRANSFER_KEY, t)) return void notWritten.delete(TRANSFER_KEY); // Storage blocked: no move that couldn't be followed up.
   let career: Career;
   try {
     career = await post('profile/career', { ...guest, importId: t.id, for: t.for });
@@ -450,8 +462,7 @@ async function adoptGuestCareer(sub: string, profile: Profile): Promise<void> {
   // the guest's list only once the account's has them (storage full: both keep them).
   const finds = cleanFinds(read(FINDS_KEY));
   const all = cleanFinds([...accountFinds(sub), ...finds]);
-  if (finds.length) write(own(sub).finds, all);
-  if (all.every((k) => accountFinds(sub).includes(k))) {
+  if (!finds.length || write(own(sub).finds, all)) {
     write(FINDS_KEY, null);
     write(CAREER_KEY, null);
     write(TRANSFER_KEY, null);

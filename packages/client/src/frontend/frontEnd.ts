@@ -4178,13 +4178,13 @@ export class FrontEnd {
     const note = el('small', {
       class: 'hint',
       textContent:
-        where === 'account'
-          ? `Kept on your ToshiroPlay account.${unsentNote()}`
+        (where === 'account'
+          ? 'Kept on your ToshiroPlay account.'
           : signedIn
             ? 'Kept in this browser until your account can be reached.'
             : c.matches
               ? 'Kept in this browser. Sign in and it moves onto your account (once).'
-              : 'Play a match to the end and it counts here. Kept in this browser; sign in to keep it on your account.',
+              : 'Play a match to the end and it counts here. Kept in this browser; sign in to keep it on your account.') + unsentNote(),
     });
     // Phase 3: Overview (the totals), Modes, Weapons, History; tabs, the one picked remembered for this page.
     const overview = el('div', { class: 'prof-tab-body', id: 'profile-career-overview' }, grid);
