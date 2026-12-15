@@ -415,6 +415,53 @@ describe('extended arsenal', () => {
     expect(tgt.alive).toBe(false);
   });
 
+  it('the Repulsion Cannon winds up, then throws everyone in its cone back and up, harder up close; not behind or beside it', () => {
+    const { match, d, a, others, aim } = duel([[3, 0, 4], [7, 0, 4], [-3, 0, 4], [2, 0, 9]], 'core.repulsion');
+    const [near, far, behind, beside] = others as [Combatant, Combatant, Combatant, Combatant];
+    // A quarter second of wind-up first: nothing yet.
+    const early = d.run(10, () => aim({ buttons: BUTTON_FIRE }));
+    expect(early.some((e) => e.e === 'wave')).toBe(false);
+    const ev = d.run(8, () => aim({ buttons: BUTTON_FIRE }));
+    const wave = ev.find((e) => e.e === 'wave');
+    expect(wave?.e === 'wave' && wave.r).toBe(8);
+    expect(near.move.vx ?? 0).toBeGreaterThan(5);
+    expect(near.move.velY).toBeGreaterThan(2);
+    expect(far.move.vx ?? 0).toBeGreaterThan(1);
+    expect(far.move.vx ?? 0).toBeLessThan(near.move.vx ?? 0);
+    expect(near.health).toBeLessThan(PLAYER.maxHealth);
+    expect(PLAYER.maxHealth - near.health).toBeLessThanOrEqual(15);
+    for (const c of [behind, beside]) {
+      expect(Math.abs(c.move.vx ?? 0) + Math.abs(c.move.vz ?? 0)).toBe(0);
+      expect(c.health).toBe(PLAYER.maxHealth);
+    }
+    // Three charges, then nothing until one comes back (4 s).
+    const held = heldWeapon(a);
+    expect(held.mag).toBe(2);
+    d.run(200, () => aim({ buttons: BUTTON_FIRE }));
+    expect(held.mag).toBe(0);
+    const waves = (n: number) => d.run(n, () => aim({ buttons: BUTTON_FIRE })).filter((e) => e.e === 'wave').length;
+    expect(waves(20)).toBe(0);
+    d.run(4 * 60, () => aim());
+    expect(held.mag).toBeGreaterThanOrEqual(1);
+    expect(waves(60)).toBeGreaterThanOrEqual(1);
+    void match;
+  });
+
+  it('the Repulsion Cannon throws a mine lying in its cone: a planted mine comes loose', () => {
+    const { match, d, a, aim } = duel([[20, 0, 4]], 'core.repulsion');
+    a.throwable = { kind: 'mine', count: 1 };
+    // Drop a mine 2-3 m ahead and let it settle.
+    d.run(2, () => aim({ pitch: -0.9, buttons: BUTTON_THROW }));
+    d.run(90, () => aim({ pitch: -0.9 }));
+    const mine = (match as unknown as { projectiles: { pos: { x: number }; vel: { x: number }; stuck?: boolean }[] }).projectiles[0]!;
+    expect(mine.stuck).toBe(true);
+    const x = mine.pos.x;
+    d.run(18, () => aim({ pitch: -0.5, buttons: BUTTON_FIRE }));
+    expect(mine.stuck).toBe(false);
+    d.run(10, () => aim({ pitch: -0.5 }));
+    expect(mine.pos.x).toBeGreaterThan(x + 0.5);
+  });
+
   it('a flare sets players burning (damage over time), the freeze ray freezes them solid', () => {
     const fire = duel([[5, 0, 4]], 'core.flare_gun');
     fire.d.run(20, () => fire.aim({ buttons: BUTTON_FIRE }));

@@ -1702,6 +1702,15 @@ export class GameView {
   }
 
   /** The seat whose own character `slot` is (-1: nobody's here). */
+  /**
+   * Whose optic and attachment picks the seat drawing now holds in first person: none for the page's own player (theirs,
+   * opticPrefs.ts), a split-screen seat's slot (theirs from the roster: optics.ts picksFor).
+   */
+  private get pickSlot(): number | undefined {
+    const i = this.seat.index;
+    return i && (this.seatSlots[i] ?? -1) >= 0 ? this.seatSlots[i] : undefined;
+  }
+
   private seatOfSlot(slot: number): number {
     return slot < 0 ? -1 : this.seatSlots.indexOf(slot);
   }
@@ -2496,6 +2505,53 @@ export class GameView {
       const up = speed * Math.max(0.5, 0.9 + 0.35 * (d.y / Math.max(0.3, dist)));
       this.pushPlayer(slot, { x: (d.x / flat) * out, y: up, z: (d.z / flat) * out }, force);
     }
+  }
+
+  /** Repulsion waves seen (tests, pictures, the flicker check). */
+  forceWaves = 0;
+
+  /**
+   * The Repulsion Cannon's wave (the `wave` event): a shimmer of bent air rolling out along its cone (heatHaze.ts, wave
+   * mode; Medium and High), dull dust kicked up where the cone runs over the floor, the grass bowed away, and anyone in
+   * it (alive, so a kill flies the right way, or a body already down) shoved along it. Nothing bright: the wave is only
+   * distortion and dust, so Reduce flashing needs nothing more of it.
+   */
+  forceWave(from: Vec3, dir: Vec3, range: number, angle = 40): void {
+    this.forceWaves++;
+    const len = Math.hypot(dir.x, dir.y, dir.z) || 1;
+    const d = { x: dir.x / len, y: dir.y / len, z: dir.z / len };
+    this.heatHaze?.wave(from, d, range, angle);
+    const cos = Math.cos((angle / 2) * (Math.PI / 180));
+    const inCone = (p: Vec3): number => {
+      const v = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
+      const dist = Math.hypot(v.x, v.y, v.z);
+      if (dist > range || dist < 0.01) return 0;
+      if ((v.x * d.x + v.y * d.y + v.z * d.z) / dist < cos) return 0;
+      // Full strength up to 2 m, a third at its end (as the sim's coneBlast).
+      return dist <= 2 ? 1 : 1 - (2 / 3) * ((dist - 2) / Math.max(0.1, range - 2));
+    };
+    const push = (k: number) => ({ x: d.x * 9 * k, y: 4 * k + d.y * 9 * k, z: d.z * 9 * k });
+    for (const [slot, a] of this.avatars) {
+      const k = inCone({ x: a.root.position.x, y: a.root.position.y + 1, z: a.root.position.z });
+      if (k > 0) this.pushPlayer(slot, push(k), 9);
+    }
+    for (const m of this.movingRagdolls()) {
+      const k = inCone({ x: m.a.root.position.x, y: m.a.root.position.y + 0.3, z: m.a.root.position.z });
+      if (k > 0) m.body.shove(push(k));
+    }
+    // Dust off the floor where the cone meets it, rolling on along it (a fan of the blasts' own low dust: patchFire.ts
+    // drift 'fan'), and the grass bowed as it passes.
+    const flat = Math.hypot(d.x, d.z);
+    if (flat < 0.2) return;
+    const fwd = { x: d.x / flat, z: d.z / flat };
+    const start = { x: from.x + fwd.x * 1.2, y: from.y, z: from.z + fwd.z * 1.2 };
+    const down = this.physics?.raycast({ x: start.x, y: start.y + 0.3, z: start.z }, { x: 0, y: -1, z: 0 }, 3);
+    if (!down) return;
+    const ground = { x: start.x, y: start.y + 0.3 - down.dist, z: start.z };
+    const s = this.surfaceUnder({ x: ground.x, y: ground.y + 0.2, z: ground.z });
+    const dust = (s ? impactStyle(s).dust : null) ?? '#8a7f70';
+    this.fires.drift(`wave${this.forceWaves}`, { kind: 'fan', at: ground, radius: 0.4, dir: fwd, angle, seconds: 1.1, count: 12, size: [0.6, 1.7], life: [1.1, 1.1], alpha: 0.38, color: dust, speed: range * 0.9 });
+    for (let r = 2; r <= range; r += 2) this.environment?.materials.blast(from.x + d.x * r, from.z + d.z * r, 1 + r * 0.3, 0.6);
   }
 
   /** Where a player's chest is drawn (for blood on kills). */
@@ -3448,9 +3504,9 @@ export class GameView {
     this.viewmodel?.setEnabled(false);
     this.viewmodel = undefined;
     if (!def) return;
-    const carried = opticFor(def);
+    const carried = opticFor(def, this.pickSlot);
     // Its attachments (game/attachments.ts: your loadout's picks): a gun kept with others is built again.
-    const att = attachmentSig(def);
+    const att = attachmentSig(def, this.pickSlot);
     const show = (v: { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; edgeY: boolean; optic: CarriedOptic | null }) => {
       ({ muzzleX: this.muzzleX, muzzleZ: this.muzzleZ, muzzleY: this.muzzleY, sightTop: this.sightTop, stockZ: this.stockZ } = v);
       this.viewOptic = v.optic;
@@ -3476,8 +3532,8 @@ export class GameView {
       // The optic it carries, when that is built in code (opticHousing.ts): the housing and the glass with its mark.
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
       // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
-      attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
-      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
+      attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def, this.pickSlot), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
       if (this.viewmodels.has(def.id)) this.dropViewmodel(def.id);
       this.viewmodels.set(def.id, v);
@@ -3600,7 +3656,7 @@ export class GameView {
     this.viewOpticsSeen = opticsVersion();
     for (const [id, v] of [...this.viewmodels]) {
       const def = CORE_WEAPONS[id];
-      if (!def || (opticFor(def)?.id === v.optic?.id && (v.att ?? '///') === attachmentSig(def))) continue;
+      if (!def || (opticFor(def, this.pickSlot)?.id === v.optic?.id && (v.att ?? '///') === attachmentSig(def, this.pickSlot))) continue;
       const shown = id === this.viewWeapon;
       this.dropViewmodel(id);
       if (shown) {
@@ -3690,7 +3746,7 @@ export class GameView {
         if (this.seat.gone || this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, (v as { optic?: CarriedOptic | null }).optic ?? null, this.opticModels, this.atmosphere.quality);
-        attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
+        attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
         takeOverViewmodel(old, node);
@@ -4030,7 +4086,7 @@ export class GameView {
             if (this.seat.gone || this.viewmodels2.get(def.id) !== made || this.scene.isDisposed) return node.dispose();
             node.parent = root;
             for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
-            attachOptic(this.scene, node, def, true, this.viewmodels.get(def.id)?.optic ?? opticFor(def), this.opticModels, this.atmosphere.quality);
+            attachOptic(this.scene, node, def, true, this.viewmodels.get(def.id)?.optic ?? opticFor(def, this.pickSlot), this.opticModels, this.atmosphere.quality);
             node.setEnabled(false);
             made.node = node;
           }),

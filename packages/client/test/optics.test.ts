@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CORE_WEAPONS, getWeapon, gunplayOf, holdoverMarks, flightTo } from '@tiletrigger/shared';
 import { OPTIC_KINDS, OPTIC_NONE, WEAPON_OPTICS, type OpticKindId } from '@tiletrigger/shared/optics';
 import { SIGHT_FITS } from '@tiletrigger/shared/sightFit';
-import { GLASS_SHARE, HIP_FOV, IRONS_DEPTH, IRONS_MAX, MARK_COLOUR, MARK_GAIN, MARK_GAIN_CALM, PICTURE_MAX, RING_TICK, aimedFov, builtHousing, eyepieceOf, glassAt, glassCentre, glassHalf, hasGlass, onMark, opticChoices, opticFor, opticNone, opticOf, opticsVersion, pictureScale, setRosterOptics } from '../src/game/optics.ts';
+import { GLASS_SHARE, HIP_FOV, IRONS_DEPTH, IRONS_MAX, MARK_COLOUR, MARK_GAIN, MARK_GAIN_CALM, PICTURE_MAX, RING_TICK, aimedFov, builtHousing, eyepieceOf, glassAt, glassCentre, glassHalf, hasGlass, onMark, opticChoices, opticFor, opticNone, opticOf, opticsVersion, pictureScale, seatPicks, setRosterOptics, sightPicks } from '../src/game/optics.ts';
 import { ADS_FOV, SIGHT_TOLERANCE_DEG, aimPlacement, offAxis, placed, sightPicture } from '../src/game/sightPose.ts';
 import { LENS_SHARE, opticFrame } from '../src/game/opticView.ts';
 import { HOLDOVER_DISTANCES, holdoverFor } from '../src/game/holdover.ts';
@@ -89,7 +89,7 @@ const CHOICES: Record<string, OpticKindId[]> = {
   'core.frost_bore': ['irons', 'reddot', 'holo'],
 };
 /** The hand-held guns that keep the aim they had (no sights, no optic), each with its reason in content/optics.json `none`. */
-const KEEP_THEIR_AIM = ['core.blast_rockets', 'core.flare_gun', 'core.guided', 'core.heart_taser', 'core.heat_rpg', 'core.hornet', 'core.launcher', 'core.lmg', 'core.oil_slicker', 'core.rockets', 'core.stormvolt', 'core.swarm'];
+const KEEP_THEIR_AIM = ['core.blast_rockets', 'core.flare_gun', 'core.guided', 'core.heart_taser', 'core.heat_rpg', 'core.hornet', 'core.launcher', 'core.lmg', 'core.oil_slicker', 'core.repulsion', 'core.rockets', 'core.stormvolt', 'core.swarm'];
 /**
  * Every weapon's aimed magnification over the hip view. A zoom is a feel and balance number: the optics pass changed
  * none of them (the sights' 0.72 of the hip field of view is 1.52x), and a change here is the owner's to approve.
@@ -485,5 +485,32 @@ describe('optic choice in the loadout (docs/GUNPLAY_SPEC.md §15, "Optic choice"
     expect(opticsVersion()).toBe(v + 1);
     expect(opticFor(rifle, 3)!.id).toBe('x2');
   });
-});
 
+  it("a split-screen guest's sights: that optic on every gun that may take it (not where it's the gun's own), Player 1's picks, or none", () => {
+    const holo = sightPicks('holo', {})!;
+    const takes = Object.entries(WEAPON_OPTICS).filter(([, w]) => w.default !== 'holo' && (w.allowed as readonly string[]).includes('holo')).map(([id]) => id);
+    expect(takes.length).toBeGreaterThan(0);
+    expect(Object.keys(holo).sort()).toEqual(takes.sort());
+    expect(Object.values(holo).every((k) => k === 'holo')).toBe(true);
+    expect(sightPicks('p1', { 'core.m4': 'reddot' })).toEqual({ 'core.m4': 'reddot' });
+    expect(sightPicks('p1', {})).toBeUndefined();
+    expect(sightPicks(undefined, { 'core.m4': 'reddot' })).toBeUndefined();
+    // Nothing takes a kind no gun lists.
+    expect(sightPicks('laser', {})).toBeUndefined();
+  });
+
+  it("a guest's picks for the match: their Sights line's, their own per gun over it, none a gun can't carry or its own", () => {
+    const [id, w] = Object.entries(WEAPON_OPTICS).find(([, x]) => x.allowed.length > 2)!;
+    const other = w.allowed.find((k) => k !== w.default)!;
+    expect(seatPicks(undefined, { [id]: other }, {})).toEqual({ [id]: other });
+    expect(seatPicks(undefined, { [id]: w.default }, {})).toBeUndefined();
+    expect(seatPicks(undefined, { [id]: 'laser' }, {})).toBeUndefined();
+    expect(seatPicks(undefined, { 'core.nothing': 'reddot' }, {})).toBeUndefined();
+    const line = seatPicks('holo', undefined, {});
+    expect(line).toEqual(sightPicks('holo', {}));
+    const over = seatPicks('holo', { [id]: other }, {})!;
+    expect(over[id]).toBe(other);
+    // An attachment's pick (`<gun>-<slot>`) is the host's to check; a key that is neither is left out.
+    expect(seatPicks(undefined, { [`${id}-mz`]: 'supp', junk: 'x' }, {})).toEqual({ [`${id}-mz`]: 'supp' });
+  });
+});

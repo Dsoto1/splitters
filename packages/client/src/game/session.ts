@@ -259,6 +259,7 @@ import { sendPlayReport } from '../communityMaps.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
 import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
+import { rememberSeatControls, rememberSeatPicks } from '../couchGuests.ts';
 import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
 import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
 
@@ -303,7 +304,7 @@ import { VISUAL_EVENTS } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
 import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
 import { ADS_FOV } from './sightPose.ts';
-import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, setRosterOptics } from './optics.ts';
+import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
 import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
 import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
 import { currentFrameCap, loadFirstPersonMode } from './graphicsSettings.ts';
@@ -1263,7 +1264,7 @@ export class GameSession {
     $('pause-loadout').addEventListener(
       'click',
       () => {
-        const def = this.local?.alive ? this.local.weapon : undefined;
+        const def = this.pauserWeapon();
         if (def) void this.openLoadout(def.id);
       },
       { signal },
@@ -1392,6 +1393,8 @@ export class GameSession {
       if (by) {
         by.seat.input.mouse = { ...by.seat.input.mouse, ...stick };
         saveSeatStickPrefs(by.index, stick);
+        // (A couch guest keeps them on their record: couchGuests.ts.)
+        rememberSeatControls(by.index, { look: stick.padLook, aim: stick.padZoom, deadzone: stick.padDeadzone, invert: stick.invertY });
         this.input.mouse = { ...this.input.mouse, sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, aimAssist: this.input.mouse.aimAssist };
       } else {
         this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, ...stick, aimAssist: this.input.mouse.aimAssist };
@@ -1418,6 +1421,7 @@ export class GameSession {
         if (by) {
           by.seat.input.mouse = { ...by.seat.input.mouse, aimAssist: choice };
           saveSeatAimAssist(by.index, choice);
+          rememberSeatControls(by.index, { assist: choice });
         } else {
           this.input.mouse = { ...this.input.mouse, aimAssist: choice };
           saveMousePrefs(this.input.mouse);
@@ -1918,6 +1922,37 @@ export class GameSession {
     this.drawLoadoutLink();
   }
 
+  /** Split screen: each further seat's optic and attachment picks (theirs, kept here as their pause menu changes them). */
+  private readonly seatOptics = new Map<number, Record<string, string>>();
+
+  /**
+   * Whose picks the pause menu's Loadout… changes: a guest's when they paused (sent to the host for their seat and kept
+   * on their saved guest), else yours (opticPrefs.ts).
+   */
+  private pickStore(by: SeatPlayer | null): import('../frontend/gunsmithPanel.ts').PickStore | undefined {
+    if (!by) return undefined;
+    const i = by.index;
+    return {
+      whose: seatName(i),
+      picks: () => this.seatOptics.get(i) ?? {},
+      set: (key, kind, defaultKind) => {
+        const op = { ...this.seatOptics.get(i) };
+        if (!kind || kind === defaultKind) delete op[key];
+        else op[key] = kind;
+        this.seatOptics.set(i, op);
+        this.opts.transport.sendOptics?.({ ...op }, i);
+        rememberSeatPicks(i, op);
+      },
+    };
+  }
+
+  /** The gun in the hands of whoever paused (split screen: a guest's), or none. */
+  private pauserWeapon(): WeaponDefinition | undefined {
+    const by = this.pauser();
+    const local = by ? by.seat.local : this.local;
+    return local?.alive ? local.weapon : undefined;
+  }
+
   /** The gun the pause menu's Loadout… panel is open on (null: closed). */
   private loadoutFor: string | null = null;
   /** The Loadout… panel's open slot, kept between redraws. */
@@ -1931,7 +1966,7 @@ export class GameSession {
    */
   private drawLoadoutLink(): void {
     const row = $('pause-loadout-row');
-    const def = this.local?.alive ? this.local.weapon : undefined;
+    const def = this.pauserWeapon();
     const has = !!def && (opticChoices(def).length > 0 || attachmentChoices(def.id).length > 0);
     row.hidden = !has;
     // Warm the panel's code as the link shows, so Loadout… opens at once (the first load can take seconds mid-match).
@@ -1942,8 +1977,9 @@ export class GameSession {
   private async openLoadout(id: string): Promise<void> {
     const { gunsmithPicks } = await import('../frontend/gunsmithPanel.ts');
     const panel = $('pause-gunsmith');
-    const def = this.local?.alive ? this.local.weapon : undefined;
+    const def = this.pauserWeapon();
     if (!def || def.id !== id || this.closed) return;
+    const store = this.pickStore(this.pauser());
     this.loadoutFor = id;
     const draw = (focus: { slot?: string; choice?: string } = {}) => {
       const back = Object.assign(document.createElement('button'), { type: 'button', id: 'pause-gunsmith-back', className: 'back', textContent: '◀ Back' });
@@ -1951,7 +1987,7 @@ export class GameSession {
       const head = document.createElement('div');
       head.className = 'pause-gunsmith-head';
       head.append(back, Object.assign(document.createElement('h4'), { className: 'pause-h', textContent: `Gunsmith · ${def.displayName}` }));
-      const { cards, list, note } = gunsmithPicks(def, this.loadoutState, (f) => draw(f));
+      const { cards, list, note } = gunsmithPicks(def, this.loadoutState, (f) => draw(f), store);
       panel.replaceChildren(head, cards, list, note);
       panel.querySelector<HTMLElement>(focus.choice ? `.gunsmith-choice[data-choice="${focus.choice}"]` : focus.slot ? '.gunsmith-choice.on' : '.gunsmith-slot.on')?.focus({ preventScroll: true });
     };
@@ -3613,6 +3649,14 @@ export class GameSession {
             const pts = ev.pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             const key = ev.m !== undefined ? `m${ev.m}` : ev.s >= 0 ? `s${ev.s}` : undefined;
             this.eventFx.add(() => this.view.addArc(pts, glow, source, key, anchor), pts, true);
+          } else if (ev.e === 'wave') {
+            // The Repulsion Cannon's wave: from the gun's muzzle where it's drawn (else the eye), along its aim.
+            const muzzle = this.view.muzzleAnchor({ local: ev.s === this.slot, slot: ev.s })?.();
+            const from = muzzle ?? { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
+            const d = { x: ev.d[0], y: ev.d[1], z: ev.d[2] };
+            const r = ev.r;
+            // (The shooter's kick and rumble come with its `shot` event, as any gun's.)
+            this.eventFx.add(() => this.view.forceWave(from, d, r), from, true);
           } else if (ev.e === 'explode' && ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
             // A small splash (a flame, a goo blob, an acid bubble's pop: fxMap.ts smallSplash): its own small impact, a
             // stream's merged (splashMerge.ts); no blast, so no shake, rumble or thrown bodies (docs/LOOK.md, "Small splashes").
@@ -4308,7 +4352,12 @@ export class GameSession {
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
     if (this.minimapMap) for (const o of this.others) o.seat.hud.minimap.setMap(this.minimapMap);
-    for (const o of this.others) transport.addSeat!(o.index, seatName(o.index), couchLineup()?.[o.index]?.look);
+    for (const o of this.others) {
+      const card = couchLineup()?.[o.index];
+      const op = seatPicks(card?.sight, card?.picks);
+      this.seatOptics.set(o.index, op ?? {});
+      transport.addSeat!(o.index, seatName(o.index), card?.look, op);
+    }
     this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now(), frame: this.frameNo });
     for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now(), frame: this.frameNo });
     (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
@@ -4358,6 +4407,8 @@ export class GameSession {
     local.ziplines = first.ziplines;
     local.team = () => hud.team(slot())?.id ?? (rules.mode === 'core.coop' ? 'players' : null);
     local.look = () => this.looks.get(slot());
+    // Their own sights (the host's roster has them: optics.ts picksFor), not the page player's.
+    local.picks = () => picksFor(slot());
     local.scale = this.sizeOf(slot());
     local.gravity = first.gravity;
     local.rules = first.rules;
