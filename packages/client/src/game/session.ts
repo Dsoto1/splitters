@@ -307,7 +307,8 @@ import { ADS_FOV } from './sightPose.ts';
 import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
 import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
 import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
-import { currentFrameCap, loadFirstPersonMode } from './graphicsSettings.ts';
+import { currentFrameCap, loadFirstPersonMode, setRenderRatioCap } from './graphicsSettings.ts';
+import { FLOOR_RATIO, FloorWatch } from './floorScale.ts';
 import { bothGunsFired, gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import { VehicleCamera } from './vehicleCamera.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
@@ -4288,6 +4289,8 @@ export class GameSession {
   private couchPanel: HTMLCanvasElement | null = null;
   /** Three or four players on this screen: each view a quarter (mapToggle.ts). */
   private quarter = false;
+  /** Three or four views: whether frames miss the floor with every cut made (floorScale.ts), or null. */
+  private floorWatch: FloorWatch | null = null;
 
   /** The match is loaded and the first player is in: the screen's other players sit down (a match on this machine only). */
   /**
@@ -4321,6 +4324,7 @@ export class GameSession {
     this.undoSplit = undo;
     this.couchPanel = panel;
     this.view.setSeats(n);
+    this.floorWatch = n >= 3 && perfOn('splitscale') ? new FloorWatch(n) : null;
     this.quarter = quarterView(n);
     this.hud.minimap.show(mapsAtStart(this.quarter).mini);
     const host: SeatHost = {
@@ -4402,6 +4406,8 @@ export class GameSession {
     this.undoSplit = null;
     this.couchPanel = null;
     setCalmViews(false);
+    this.floorWatch = null;
+    setRenderRatioCap(null);
     this.quarter = false;
     this.hud.minimap.show(true);
     this.input.padChoice = 'first';
@@ -5226,6 +5232,8 @@ export class GameSession {
     this.frameMs = now - this.last;
     // The frame governor: late frames cut optional work the player can't see (frameGovernor.ts).
     governor.frame(now, this.frameMs, frameBudgetMs(currentFrameCap()));
+    // Three or four views still missing the floor with every cut made: one step coarser (floorScale.ts).
+    if (this.floorWatch?.frame(now, this.frameMs, governor.level)) setRenderRatioCap(FLOOR_RATIO);
     // What this frame's messages started on screen, nearest first, within the frame's share (eventFx.ts).
     if (this.eventFx.waiting) {
       const tFx = perfProbe.on ? performance.now() : 0;
