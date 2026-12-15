@@ -116,6 +116,8 @@ export class AimModel {
   private pauseUntil = 0;
   private nextTap = 0;
   private held = false;
+  /** A charge weapon: ticks the trigger has been held for the shot being charged. */
+  private charged = 0;
   private head = false;
   private nextPointPick = 0;
   /** Aim at the upper body until this tick (the chest is behind something low). */
@@ -403,6 +405,21 @@ export class AimModel {
     const tol = sol.halfAngle + 0.012;
     const lined = Math.abs(angleDelta(yaw, sol.yaw)) < tol && Math.abs(pitch - sol.pitch) < tol * 1.6;
     let pull = false;
+    if (def?.charge) {
+      // Charge on release (the Hyper Lumen): hold while lined up (or while bringing the aim back to them, once
+      // started), and let go once charged enough: a quick shot up close, more further out, a full charge far off.
+      const max = def.charge.maxTicks;
+      const want = Math.round(sol.dist < 20 ? max * 0.2 : sol.dist < 45 ? max * 0.6 : max);
+      if (this.charged > 0 && this.charged >= want) {
+        this.charged = 0;
+        this.nextTap = ctx.tick + def.fireIntervalTicks + 1;
+      } else if (reacted && (this.charged > 0 || (lined && ctx.tick >= this.nextTap && (!clear || clear())))) {
+        pull = true;
+        this.charged++;
+      } else this.charged = 0;
+      this.held = pull;
+      return pull;
+    }
     // Long shots: past the gun's reach single aimed shots, past its far end none unless it is being shot at.
     const reach = sol.spray ? null : ctx.reach;
     const long = !!reach && sol.dist > reach[0];

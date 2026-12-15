@@ -53,6 +53,7 @@ export function drawOwnShot(view: ShotView, rounds: OwnRounds, shot: PredictedSh
       slot: o.slot,
       ...(drawn[i] ? { round: drawn[i] } : {}),
       ...(shot.off ? { off: true } : {}),
+      ...(shot.charge !== undefined ? { charge: shot.charge } : {}),
       ...(shot.speed ? { speed: shot.speed, time: shot.times?.[i] ?? 0, tracer: shot.tracer !== false } : {}),
     }),
   );

@@ -2778,16 +2778,17 @@ export class GameView {
    * damage, more on a head), or a hole, sparks and dust on a wall. Bodies
    * lying in the way take the hit too and are knocked about.
    */
-  shotVisual(o: { eye: Vec3; muzzle: Vec3 | null; to: Vec3; color: string; victim: number | null; zone: number; strength: number; def?: WeaponDefinition; local?: boolean; slot?: number; speed?: number; time?: number; tracer?: boolean; land?: boolean; off?: boolean; round?: OwnRound }): void {
+  shotVisual(o: { eye: Vec3; muzzle: Vec3 | null; to: Vec3; color: string; victim: number | null; zone: number; strength: number; def?: WeaponDefinition; local?: boolean; slot?: number; speed?: number; time?: number; tracer?: boolean; land?: boolean; off?: boolean; round?: OwnRound; charge?: number }): void {
     if (o.def?.view.beam) {
       // A beam stays on the gun's muzzle while it shows, however you move (muzzleAnchor.ts); with no gun drawn it
       // starts just under the eye. Its far end stays where the shot landed.
       const anchor = this.muzzleAnchor(o);
       const from = anchor?.() ?? o.muzzle ?? { x: o.eye.x, y: o.eye.y - 0.08, z: o.eye.z };
-      // Reduce flashing: a fast-firing beam (the Arc Caster, lasers) holds one steady beam instead of one per shot.
+      // Reduce flashing: a fast-firing beam (the Arc Caster, lasers) holds one steady beam instead of one per shot (not a
+      // charge weapon's: its trace is calmed in addShot).
       // (Split screen: each local player's own beam is its own.)
-      if (reduceFlashing() && o.def.fireIntervalTicks <= 15) this.steadyArcs.hit(`beam:${o.local ? `${o.off ? 'me2' : 'me'}${this.seat.index || ''}` : `${o.slot ?? 'other'}${o.off ? ':2' : ''}`}`, [from, o.to], o.def.view.tracer, undefined, anchor);
-      else this.addShot(o.def, from, o.to, o.color, undefined, anchor);
+      if (reduceFlashing() && o.def.fireIntervalTicks <= 15 && !o.def.charge) this.steadyArcs.hit(`beam:${o.local ? `${o.off ? 'me2' : 'me'}${this.seat.index || ''}` : `${o.slot ?? 'other'}${o.off ? ':2' : ''}`}`, [from, o.to], o.def.view.tracer, undefined, anchor);
+      else this.addShot(o.def, from, o.to, o.color, undefined, anchor, o.charge);
       this.landOwn(o);
       return;
     }
@@ -2926,6 +2927,8 @@ export class GameView {
 
   /** Projectile landings drawn (tests, the flicker check). */
   landsDrawn = 0;
+  /** Charge weapons' traces drawn (addShot; tests). */
+  chargedTraces = 0;
 
   /** Whether a roof or the floor above covers `at` (straight up, within 40 m; the weather's and the indoor fill's test): a blast there rings in the room echo (sessionAudio). */
   roofOver(at: Vec3): boolean {
@@ -7410,8 +7413,16 @@ export class GameView {
   }
 
   /** A shot's trail: beam weapons draw beams (kept on `anchor`'s muzzle), everything else tracers. */
-  addShot(def: WeaponDefinition | undefined, from: Vec3, to: Vec3, color: string, ttlMs = 90, anchor?: MuzzleAnchor | null): void {
-    if (def?.id === 'core.railgun') {
+  addShot(def: WeaponDefinition | undefined, from: Vec3, to: Vec3, color: string, ttlMs = 90, anchor?: MuzzleAnchor | null, charge?: number): void {
+    if (def?.charge) {
+      // A charge weapon (the Hyper Lumen): a trace that lingers, wider and longer the fuller the charge (a tap: thin and
+      // brief), with a pale core at a full charge. Reduce flashing: no core, the trace at 60 % brightness.
+      const c = Math.min(1, Math.max(0, charge ?? 1));
+      const calm = reduceFlashing();
+      this.chargedTraces++;
+      this.addBeam(from, to, calm ? dimHex(def.view.tracer, 0.6) : def.view.tracer, 0.025 + 0.085 * c, 220 + 780 * c, anchor);
+      if (!calm && c > 0.5) this.addBeam(from, to, '#efe6ff', 0.02 + 0.02 * c, 200, anchor);
+    } else if (def?.id === 'core.railgun') {
       // A thick glowing rail that lingers, with a hot white core that snaps off first.
       this.addBeam(from, to, def.view.tracer, 0.14, 750, anchor);
       this.addBeam(from, to, '#ffffff', 0.04, 220, anchor);
@@ -7779,4 +7790,10 @@ function seeThrough(m: { material: Material | null }, on: boolean): void {
 /** What a player's gun is built with: its optic and its attachments (the gun in their hands is built again when it changes). */
 function avatarOpticKey(def: WeaponDefinition, slot: number): string {
   return `${opticFor(def, slot)?.id ?? ''}|${attachmentSig(def, slot)}`;
+}
+
+/** A hex colour at `k` of its brightness (Reduce flashing's calmer traces). */
+function dimHex(hex: string, k: number): string {
+  const c = Color3.FromHexString(hex);
+  return new Color3(c.r * k, c.g * k, c.b * k).toHexString();
 }

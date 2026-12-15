@@ -144,7 +144,7 @@ import {
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
 import { GLASS, glassAt } from './glass.ts';
-import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, deployBoxes, deployExtent, resolveHitscan, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
+import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, deployBoxes, deployExtent, resolveHitscan, chargeScale, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
 import { FROST_SOLID_TICKS, FROZEN_HELD_BUTTONS, FREEZE_IMMUNE_CHILL_CAP, freezeImmune, immuneAfter, tallyFrostHit, type FrostTally } from './frost.ts';
 import { HARPOON_HEAVY_SIZE, HARPOON_PULL_MAX_TICKS, HARPOON_PULL_SPEED, reelLength, reelProgress, reelVelocity, type Reel } from './reel.ts';
 import { IMPACT, blastKnockback, blastThrow, hitImpact, impactSpeed, newImpact, stepImpact, stoppingPower, type ImpactState } from './impact.ts';
@@ -4095,9 +4095,20 @@ export class Match {
       }
       // No dropped clicks: a person's press of a semi or burst trigger while the gun cycles is kept (133 ms) and fires
       // the moment the gun is ready, held or not (gunplay.ts triggerBuffer; the prediction runs the same step).
-      c.fireBuffer = triggerBuffer(c.fireBuffer, (pressed & BUTTON_FIRE) !== 0, c.kind === 'human' && !gun && !paired && firing.mode !== 'auto' && !def.windupTicks && c.raiseTicks === 0, c.fireCooldown > 0 || c.burstLeft > 0);
+      c.fireBuffer = triggerBuffer(c.fireBuffer, (pressed & BUTTON_FIRE) !== 0, c.kind === 'human' && !gun && !paired && firing.mode !== 'auto' && !def.windupTicks && !def.charge && c.raiseTicks === 0, c.fireCooldown > 0 || c.burstLeft > 0);
       let fired = false;
-      if (c.burstLeft > 0) {
+      if (def.charge && !gun) {
+        // Charge on release (the Hyper Lumen): held, it charges (c.windup counts the ticks); let go, it fires, its
+        // damage scaled by the charge (chargeScale). Anything that stops the gun (a reload, a swap, a freeze) drops it.
+        if (fireDown && ready && !c.semiLatch && !held.overheated && (def.magazine === 0 || roundsReady(held) > 0)) c.windup = Math.min(def.charge.maxTicks, c.windup + 1);
+        else if (!fireDown && c.windup > 0 && ready && (def.magazine === 0 || roundsReady(held) > 0) && spendRound(held)) {
+          const t = chargedTrigger(def, firing, c.windup);
+          c.windup = 0;
+          c.fireCooldown = firing.interval;
+          this.fire(c, t, input.viewTick ?? 0);
+          fired = true;
+        } else c.windup = 0;
+      } else if (c.burstLeft > 0) {
         // The rest of a burst follows on its own timer.
         if (--c.burstTimer <= 0) {
           if (!frozen && c.reloadTicks === 0 && spendRound(held)) {
@@ -4572,7 +4583,7 @@ export class Match {
       if (shot.hitSlot !== null) struck.push({ slot: shot.hitSlot, dir, zone, dist: shot.distance, keep: GLASS.passDamage ** broke });
       else if (world) bodies.push({ handle: world.handle, dist: world.dist, at: shot.end, dir });
     }
-    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to, hit: hits, ...(zones.some((z) => z) ? { z: zones } : {}), ...(def.alt ? { alt: 1 as const } : {}), ...(def.off ? { off: 1 as const } : {}), ...this.shotSeq(shooter) });
+    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to, hit: hits, ...(zones.some((z) => z) ? { z: zones } : {}), ...(def.alt ? { alt: 1 as const } : {}), ...(def.off ? { off: 1 as const } : {}), ...(def.charged !== undefined ? { c: Math.round(def.charged * 100) / 100 } : {}), ...this.shotSeq(shooter) });
     // A second trigger can bring its own falloff and head multiple (the Battle Axe's blunderbuss).
     const falloff = def.falloff ?? gp.falloff;
     for (const { slot, dir, zone, dist, keep } of struck) {
@@ -9931,6 +9942,8 @@ interface Trigger {
   pair?: AkimboSpec;
   off?: true;
   falloff?: FalloffSpec;
+  /** A charge weapon's shot: how full the charge was (0-1; the shot event's `c`). (Not `charge`: a WeaponDefinition's field.) */
+  charged?: number;
 }
 
 /** Leader variant (rules.leaders 'vip'): extra points for downing an enemy team's leader. */
@@ -10019,6 +10032,14 @@ function primaryTrigger(def: WeaponDefinition, firing?: Firing): Trigger {
     ...(def.recoil ? { recoil: def.recoil } : {}),
     ...(def.headshot !== undefined ? { headshot: def.headshot } : {}),
   };
+}
+
+/** A charge weapon's shot on release after `held` ticks: its damage scaled, the charge (0-1) carried to the shot event. */
+function chargedTrigger(def: WeaponDefinition, firing: Firing, held: number): Trigger {
+  const t = primaryTrigger(def, firing);
+  t.damage = def.damage * chargeScale(def.charge!, held);
+  t.charged = Math.min(1, held / def.charge!.maxTicks);
+  return t;
 }
 
 /** A round from one gun of a pair: the weapon's own trigger with the pair's trade; `off`: the second gun's. */

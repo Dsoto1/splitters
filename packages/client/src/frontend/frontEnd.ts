@@ -1500,6 +1500,7 @@ export class FrontEnd {
       lookName: (id) => this.lookName(id),
       portrait: (id) => this.portraits.get(id),
       p1Pad: this.couchP1Pad,
+      account: currentAccount()?.sub ?? null,
       go: (seats) => {
         setCouchSeats(seats.length);
         setCouchLineup(seats.length > 1 ? seats : null);

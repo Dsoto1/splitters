@@ -1421,6 +1421,30 @@ export class Hud {
   private holdEl: HTMLElement | null = null;
 
   /**
+   * A charge weapon's charge (the Hyper Lumen; 0..1, null hides it): a thin bar under the crosshair that fills as the
+   * trigger is held, brighter once full. Steady: no blink, no pulse.
+   */
+  setCharge(progress: number | null): void {
+    if (progress === null || progress <= 0) {
+      if (this.chargeEl && !this.chargeEl.hidden) this.chargeEl.hidden = true;
+      return;
+    }
+    if (!this.chargeEl) {
+      this.chargeEl = document.createElement('div');
+      this.chargeEl.id = 'charge-bar';
+      this.chargeEl.innerHTML = '<i></i>';
+      (this.$('hud') ?? document.body).append(this.chargeEl);
+    }
+    this.chargeEl.hidden = false;
+    const p = Math.min(1, progress);
+    const w = `${Math.round(p * 100)}%`;
+    const fill = this.chargeEl.firstElementChild as HTMLElement;
+    if (fill.style.width !== w) fill.style.width = w;
+    this.chargeEl.classList.toggle('full', p >= 1);
+  }
+  private chargeEl: HTMLElement | null = null;
+
+  /**
    * The low-health warning's HUD parts (lowHealth.ts): the health bar's slow pulse (`pulse` 0..1, at most once a
    * second, low contrast) and the screen edge's darkening (`edge` 0..1, a near-black, not a red).
    */
