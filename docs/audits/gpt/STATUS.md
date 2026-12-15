@@ -4,11 +4,26 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**15 December 2026 · 19:56 UTC · Worker, roster and mixed-version audits complete · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · 20:14 UTC · Landing, camera and match-ending audits complete · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
-## New results · Workers, rosters and mixed releases
+## Current results · Match endings, camera counters and landing order
+
+**15 Dec · 20:14 UTC.** Three parallel investigations completed. Fixture baseline [3a2b25e9](https://github.com/Dsoto1/splitters/commit/3a2b25e944c39a076ad95b14a5716018caf7daa1). The map train [passed on retry](https://github.com/Dsoto1/splitters/actions/runs/49617213451) and reached [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456) during the review. Later main was compared in source only. A separate screenshot follow-up is recorded below.
+
+| Completed | Evidence and remaining work |
+|---|---|
+| [Match endings](MATCH-ENDINGS.md) · 98 executions | ME01 produced a 41–40 win on the board and a loss in the same team’s career summary. Fix the scoring boundary first. ME02 and ME03 need explicit order for simultaneous events. |
+| [Camera calibration](PERFORMANCE-CALIBRATION.md) · two matching 528-frame runs | T03 credited an empty view with 12 triangles. A02 flagged a masked body with no draws. Reconcile pass counts and submitted frames before judging per-seat savings or visible poses. |
+| [Landing risk](LANDING-RISK.md) · 38 WIP heads at 20:06 UTC | LR01 and LR02 identify save and rejoin overlaps. LR03 separates comments and imports from actual coverage. Check B’s newer recovery implementation in both save paths. |
+| [White ring and cube](WATER-MARKER.md) · WM01 | Reproduced on isolated water effects at zero active particles. Check the reported map view separately. |
+
+**Open and blocked.** Both lanes took the prior eleven items. [B’s admission proposal](https://github.com/Dsoto1/splitters/blob/0b5f29d77355f45336fd790d32b4390cf8a2d5b2/docs/ADMISSION_COMPATIBILITY.md#L70-L131) needs owner review for MV01 and MV02. The release, camera-test and rejoin changes are in a [combined check](https://github.com/Dsoto1/splitters/actions/runs/49635217748). The watch is active at 0 of 4. Culling is on main. The full recorder including T01 remains outside it. No Phase 3 measurements or WIP code execution.
+
+**Next steps.** Verify one scoring boundary across consumers. Coordinate the save and admission handoffs. Keep the hourly gate on the integrated recorder, then run the memory and per-camera depth checks. Run route and lifecycle checks as their fixes land. See [Master](MASTER.md) for live delivery status.
+
+## Previous results · Workers, rosters and mixed releases
 
 **15 Dec · 19:56 UTC.** Three parallel investigations completed on [main 3a2b25e9](https://github.com/Dsoto1/splitters/commit/3a2b25e944c39a076ad95b14a5716018caf7daa1). The highest priority is **BT03**. A human joining in place of a bot erased that side’s earned kills and changed the winner in both score controls. The [master list](MASTER.md#workers-rosters-and-mixed-releases) and [11 new entries](FINDINGS.md#workers-rosters-and-mixed-releases) distinguish suggested routing, existing lane work and what needs verification.
 
@@ -165,7 +180,7 @@ These are recommendations for the existing owners. No implementation assignments
 
 ## Phase 3 · Independent verification
 
-**Waiting for the recorder on main.** At 3a2b25e9, [body culling is enabled](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/packages/client/src/game/view.ts#L1420-L1424). [The probe](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/packages/client/src/game/perfProbe.ts#L150-L166) still pairs the previous interval with the current work. The full recorder with T01 remains outside this history. The hourly watch stays active. **No Phase 3 game measurements or fix verdicts yet.** [Evidence, calibration results and exact replay conditions](PHASE3.md).
+**Waiting for the recorder on main.** Through [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456), [body culling is enabled](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/packages/client/src/game/view.ts#L1420-L1424). [The probe](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/packages/client/src/game/perfProbe.ts#L150-L166) still pairs the previous interval with the current work. The full recorder with T01 remains outside this history. The hourly watch stays active. **No Phase 3 game measurements or fix verdicts yet.** [Evidence, calibration results and exact replay conditions](PHASE3.md).
 
 | Requested check | Completed so far | Next step on the integrated build |
 |---|---|---|
