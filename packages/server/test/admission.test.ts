@@ -175,7 +175,7 @@ describe('MV01 / MV02: a guest whose map reader is older than the map the server
 
   it('MV01: no `mf` (an older build) against a server above MF_INTRODUCED: refused before a seat, told to update', async () => {
     const map = yard4();
-    map.formatVersion = MF_INTRODUCED + 1;
+    (map as { formatVersion: number }).formatVersion = MF_INTRODUCED + 1;
     await start(map);
     const old = join('Old', 'p_oldkey12345');
     expect(old.welcome()).toBeUndefined();
