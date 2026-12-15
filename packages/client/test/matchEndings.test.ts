@@ -189,3 +189,37 @@ describe('ME01: the whole final tick counts, then the result', () => {
     });
   }
 });
+
+/** `c` is on 0.01 health, burning, its last burn tick credited to `by`. */
+function burning(c: Combatant, by: Combatant): void {
+  c.health = 0.01;
+  c.burnTicks = 1;
+  c.statusBy = by.slot;
+  c.statusWeapon = 'core.flamethrower';
+}
+
+describe('ME03: reciprocal status at the cap counts both ways', () => {
+  for (const reversed of [false, true]) {
+    const order = reversed ? 'slots 3, 2, 1, 0' : 'slots 0, 1, 2, 3';
+    it(`R1 and R2 one short, each burning on the other's fire: both score, a draw (TDM 40-40, DM 15-15), ${order}`, () => {
+      for (const mode of ['tdm', 'dm'] as const) {
+        const { m, R } = fixture(mode, reversed);
+        burning(R[1]!, R[2]!);
+        burning(R[2]!, R[1]!);
+        const ev = finalTick(m, R);
+        expectEnding(m, mode, R, ev, { board: mode === 'tdm' ? [40, 40] : [0, 15, 15, 0], winner: null, kills: [0, 1, 1, 0], deaths: [0, 1, 1, 0] });
+      }
+    });
+
+    it(`control: three points short and the clock running out, the same burns: both score, a draw, ${order}`, () => {
+      for (const mode of ['tdm', 'dm'] as const) {
+        const { m, R } = fixture(mode, reversed, { scoreLimit: (mode === 'tdm' ? TDM_CAP : DM_CAP) + 2 });
+        inner(m).phaseEndTick = m.tick + 1;
+        burning(R[1]!, R[2]!);
+        burning(R[2]!, R[1]!);
+        const ev = finalTick(m, R);
+        expectEnding(m, mode, R, ev, { board: mode === 'tdm' ? [40, 40] : [0, 15, 15, 0], winner: null, kills: [0, 1, 1, 0], deaths: [0, 1, 1, 0] });
+      }
+    });
+  }
+});
