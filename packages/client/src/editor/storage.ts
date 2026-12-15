@@ -1,4 +1,4 @@
-import { SetPieceLookDef, loadMap, newId, parseSetPiece, playableModes, serializeMap, stampMapRelease, type MapDocument, type SetPieceDefinition, type ValidationIssue } from '@tiletrigger/shared';
+import { MAX_FACTIONS, RESOURCE_BUDGETS, SetPieceLookDef, loadMap, logicFormatProblem, mapFormatIssues, newId, utf8Length, parseSetPiece, playableModes, serializeMap, stampMapRelease, type MapDocument, type SetPieceDefinition, type ValidationIssue } from '@tiletrigger/shared';
 import {
   deleteDraft,
   deleteLocalMap,
@@ -57,15 +57,48 @@ export function listDrafts(): Draft[] {
 
 /** A draft's map (read as untrusted data: one that no longer loads is null). */
 export async function openDraft(id: string): Promise<MapDocument | null> {
-  const text = await readDraftText(id);
-  if (!text) return null;
-  const r = loadMap(text, undefined, { forEditing: true, openWithErrors: true });
-  return r.ok ? r.map : null;
+  const r = await readDraft(id);
+  return 'map' in r ? r.map : null;
 }
 
-/** Keep this map's unsaved changes as its draft (replacing its older draft). Resolves false when storage refused it. */
-export function writeDraft(map: MapDocument): Promise<boolean> {
-  return writeDraftText(map.metadata.id, map.metadata.name, JSON.stringify(map));
+/** A draft's map, or why it does not open. */
+export async function readDraft(id: string): Promise<{ map: MapDocument } | { issues: ValidationIssue[] }> {
+  const text = await readDraftText(id);
+  if (!text) return { issues: [{ severity: 'error', code: 'storage.missing', message: 'draft not found in local storage' }] };
+  const r = loadMap(text, undefined, { forEditing: true, openWithErrors: true });
+  return r.ok ? { map: r.map } : { issues: r.issues };
+}
+
+/** A write refused because the file would not open again (audit E01): nothing was written, the last readable copy stays. */
+export interface UnreadableWrite {
+  unreadable: ValidationIssue[];
+}
+
+export const isUnreadable = (r: unknown): r is UnreadableWrite => !!r && typeof r === 'object' && 'unreadable' in r;
+
+/**
+ * A draft's quick check (it is written 400 ms after each edit, so not the whole schema: that takes ~90 ms on Iron Coast;
+ * Save runs it): the file's size and the lists MapMaker's panels add to (logic, factions). Empty when it fits.
+ */
+function draftFormatIssues(map: MapDocument, text: string): ValidationIssue[] {
+  const issue = (message: string): ValidationIssue[] => [{ severity: 'error', code: 'schema', message }];
+  const bytes = utf8Length(text);
+  if (bytes > RESOURCE_BUDGETS.mapBytes) return [{ severity: 'error', code: 'budget.bytes', message: `the map is ${(bytes / 1048576).toFixed(1)} MB: at most ${RESOURCE_BUDGETS.mapBytes / 1048576} MB` }];
+  const logic = logicFormatProblem(map.logic);
+  if (logic) return issue(`logic.${logic}`);
+  if (map.factions.length > MAX_FACTIONS) return issue(`factions: Too big: expected array to have <=${MAX_FACTIONS} items`);
+  return [];
+}
+
+/**
+ * Keep this map's unsaved changes as its draft (replacing its older draft). Resolves false when storage refused it,
+ * and `{ unreadable }` (nothing written: the older draft stays) when the draft would not open again.
+ */
+export async function writeDraft(map: MapDocument): Promise<boolean | UnreadableWrite> {
+  const text = JSON.stringify(map);
+  const unreadable = draftFormatIssues(map, text);
+  if (unreadable.length) return { unreadable };
+  return writeDraftText(map.metadata.id, map.metadata.name, text);
 }
 
 /** Drop a map's draft (it was saved, or its changes were discarded on purpose). */
@@ -80,10 +113,28 @@ export function mapVersions(id: string): VersionEntry[] {
 
 /** A version's map, or null (gone, or no longer loads). */
 export async function openVersion(key: string): Promise<MapDocument | null> {
+  const r = await readVersion(key);
+  return 'map' in r ? r.map : null;
+}
+
+/** A version's map, or why it does not open. */
+export async function readVersion(key: string): Promise<{ map: MapDocument } | { issues: ValidationIssue[] }> {
   const text = await readVersionText(key);
-  if (!text) return null;
+  if (!text) return { issues: [{ severity: 'error', code: 'storage.missing', message: 'version not found in local storage' }] };
   const r = loadMap(text, undefined, { forEditing: true, openWithErrors: true });
-  return r.ok ? r.map : null;
+  return r.ok ? { map: r.map } : { issues: r.issues };
+}
+
+/**
+ * A saved map's newest version that opens (its last saves, newest first), for a save that no longer does (audit E01):
+ * null when none of them opens.
+ */
+export async function newestReadableVersion(id: string): Promise<{ map: MapDocument; savedAt: string } | null> {
+  for (const v of listVersions(id)) {
+    const r = await readVersion(v.key);
+    if ('map' in r) return { map: r.map, savedAt: v.savedAt };
+  }
+  return null;
 }
 
 /** Whether this map has been saved to the local library. */
@@ -97,14 +148,18 @@ export function listLibrary(): LibraryEntry[] {
 }
 
 /**
- * Save to the local library, stamping updatedAt. Resolves to the stored document, or null if storage refused it.
+ * Save to the local library, stamping updatedAt. Resolves to the stored document, null if storage refused it, or
+ * `{ unreadable }` when the file would not open again (audit E01: nothing is written; the last save stays as it was).
  * `version`: also kept as one of the map's versions (MapMaker's Save; Open… → Versions…).
  */
-export async function saveToLibrary(map: MapDocument, version = false): Promise<MapDocument | null> {
+export async function saveToLibrary(map: MapDocument, version = false): Promise<MapDocument | UnreadableWrite | null> {
   const stamped: MapDocument = { ...map, metadata: { ...map.metadata, updatedAt: new Date().toISOString() } };
   const m = stamped.metadata;
+  const text = serializeMap(stamped);
+  const unreadable = mapFormatIssues(text);
+  if (unreadable.length) return { unreadable };
   const entry: LocalMapEntry = { id: m.id, name: m.name, updatedAt: m.updatedAt, description: m.description, author: m.author, recommendedPlayers: m.recommendedPlayers, modes: playableModes(stamped) };
-  return (await (version ? writeLocalMapVersion : writeLocalMap)(entry, serializeMap(stamped))) ? stamped : null;
+  return (await (version ? writeLocalMapVersion : writeLocalMap)(entry, text)) ? stamped : null;
 }
 
 /** A saved map: as played, or `forEditing` (MapMaker: paths kept out of the ground, see loadMap). */
@@ -125,7 +180,8 @@ export async function duplicateInLibrary(id: string): Promise<MapDocument | null
   if (!('map' in r)) return null;
   const { release: _r, ...metadata } = r.map.metadata;
   const name = `${metadata.name} copy`.slice(0, 80);
-  return saveToLibrary({ ...r.map, metadata: { ...metadata, id: newId('map'), name, parentId: r.map.metadata.id } });
+  const saved = await saveToLibrary({ ...r.map, metadata: { ...metadata, id: newId('map'), name, parentId: r.map.metadata.id } });
+  return isUnreadable(saved) ? null : saved;
 }
 
 /** Rename a saved map (its file and the list). */
@@ -133,7 +189,8 @@ export async function renameInLibrary(id: string, name: string): Promise<MapDocu
   const r = await openFromLibrary(id, true);
   const v = name.trim().slice(0, 80);
   if (!('map' in r) || !v) return null;
-  return saveToLibrary({ ...r.map, metadata: { ...r.map.metadata, name: v } });
+  const saved = await saveToLibrary({ ...r.map, metadata: { ...r.map.metadata, name: v } });
+  return isUnreadable(saved) ? null : saved;
 }
 
 /**
