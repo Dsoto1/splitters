@@ -41,7 +41,7 @@ interface Stored {
 /** A refusal that says the request came too late (HTTP 409): a match from before Start fresh (SV06). */
 export class Conflict extends Error {}
 
-/** Match receipts kept per account (ids of ~40 bytes: ~20 KB at most); docs/SAVE_INTEGRITY.md, "Match receipts". */
+/** Match receipts kept per account (ids of ~40 bytes: ~20 KB at most); docs/SAVE_INTEGRITY.md, "The hub's stored profile". */
 export const RECEIPTS_MAX = 500;
 /** Guest-career moves remembered per account (SV05). */
 export const IMPORTS_MAX = 20;

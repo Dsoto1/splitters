@@ -10,6 +10,11 @@ made only on a commit that passed CI on a check branch.
 - Fixed: signed-in matches always reach your account: a fresh page could stop sending wins altogether (they showed but were never saved, and the oldest were dropped after 20); waiting matches are now retried until the server takes them, up to 500 are kept, and your profile says how many are still to be sent.
 - Fixed: two tabs, or two accounts on one browser, no longer erase each other's saves: a match finished in one tab can't be lost or counted twice because of another, each account keeps its own waiting matches and prize finds, and Start fresh only touches the account that asked.
 - Fixed: Story progress belongs to its own account: another account's Reset Story on a shared computer no longer wipes your Story; progress played signed out moves onto the first account that signs in, once.
+- Fixed: a match is never counted twice when its reply is lost or two tabs send it, and a win the server confirmed survives a server restart (the server now writes before it answers).
+- Fixed: a match that ends after your sign-in ran out still goes to the account you started it with, and a signed-out career moves onto exactly one account, even when the connection drops mid-move.
+- Fixed: Start fresh can't be undone by an older match arriving late, and Start fresh or Reset Story with a dropped connection tells you whether it happened instead of guessing.
+- Fixed: when the browser's storage is full or blocked, wins and Story progress stay on the page (and still reach your account), and your profile says what isn't saved.
+- Fixed: careers from before rank points keep their XP when the next match is played.
 - **MapMaker: long sculpting sessions use far less memory:** undo remembers only the patch of ground a stroke changed, not the whole terrain for every step (500 strokes on Iron Coast: 288 MB down to 3 MB).
 - **Split screen: each card names its controller, and you can test it:** "Controller 2 · Xbox Wireless Controller" on the card; A on Controls → Vibration gives that controller a short rumble.
 - **No more T-posing characters at a match's start:** while guns and props were still loading, characters could stand with their arms out for a second or more; they now start moving on the first frame and never show before their first pose.

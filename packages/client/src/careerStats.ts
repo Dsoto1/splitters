@@ -205,7 +205,7 @@ export function unsentNote(): string {
   const u = unsentMatches();
   const waiting = u.count ? ` ${u.count} match${u.count === 1 ? '' : 'es'} from this browser still to be sent (counted already).` : '';
   const full = u.overflow ? ` ${u.overflow} more couldn't be kept here while the server was away.` : '';
-  const page = unsavedHere() ? " This browser's storage is full or blocked: keep this page open until they're sent." : '';
+  const page = unsavedHere() ? " Some progress couldn't be saved in this browser (storage full or blocked): it is kept only while this page is open." : '';
   return waiting + full + page;
 }
 
