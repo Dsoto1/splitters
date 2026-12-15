@@ -10051,6 +10051,10 @@ async function offlineFlow(browser) {
       return listeners.length;
     };
     const oldScreens = async () => {
+      // (The page draws a frame first: the screen's own requestAnimationFrame callbacks (its scroll restored, the
+      // setup's picture drawn) hold it until the next frame, and with all drawing in SwiftShader, as on CI, a whole
+      // visit and Back can come before one; a screen kept past a frame is a real leak.)
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
       for (let k = 0; k < 2; k++) await cdp.send('HeapProfiler.collectGarbage');
       const proto = (await cdp.send('Runtime.evaluate', { expression: 'HTMLDivElement.prototype' })).result.objectId;
       const { objects } = await cdp.send('Runtime.queryObjects', { prototypeObjectId: proto });
