@@ -38,7 +38,7 @@ import { installInputMode } from './inputMode.ts';
 import { isTouchDevice, markTouchDevice } from './touchDevice.ts';
 import { forgetLiveMatch, liveMatchOnLoad, rememberLiveMatch, type LiveMatch } from './liveMatch.ts';
 import { CALLBACK_PATH, handleAuthCallback } from './account.ts';
-import { addFind, matchOwner, myCareer, myEmblem, myFavClass, myFinds, myRankPoints, myTitle, myUnlockProgress, recordMatch, unlocksActive } from './careerStats.ts';
+import { addFind, startMatch, myCareer, myEmblem, myFavClass, myFinds, myRankPoints, myTitle, myUnlockProgress, recordMatch, unlocksActive } from './careerStats.ts';
 import { recordStoryWin } from './campaign/storyProgress.ts';
 import { loadSignaling, type HostLink, type Transport } from './game/transport.ts';
 import type { Handoff } from './game/peerLink.ts';
@@ -1128,7 +1128,7 @@ class App {
     $('menu').hidden = true;
     this.mode = 'game';
     // The match is the account's that is signed in now, whoever is when it ends (careerStats.ts matchOwner: SV05).
-    const owner = matchOwner();
+    const owner = startMatch();
     const session: GameSession = new m.GameSession({
       engine: this.engine,
       rendererKind: this.kind,

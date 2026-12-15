@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { MatchSummary } from '@tiletrigger/shared';
-import { ProfileStore, RECEIPTS_MAX } from '../src/profiles.ts';
+import { Conflict, ProfileStore, RECEIPTS_MAX } from '../src/profiles.ts';
 
-/** Match receipts (docs/SAVE_INTEGRITY.md, SV03): a match sent again after a lost reply counts once. */
+/** The hub side of save integrity (docs/SAVE_INTEGRITY.md): match receipts (SV03), guest moves (SV05), start-fresh generations (SV06). */
 const cleanup: (() => void)[] = [];
 afterEach(() => {
   for (const f of cleanup.splice(0)) f();
@@ -60,5 +60,33 @@ describe("a guest career's move (SV05)", () => {
     expect(() => s.importCareer('b', { ...career, importId: 'move-0001', for: 'a' })).toThrow(/another account/);
     expect(s.importCareer('c', career).matches).toBe(1);
     expect(() => s.importCareer('c', career)).toThrow(/career already/);
+  });
+});
+
+describe('Start fresh generations (SV06)', () => {
+  it('stamps each start fresh, strictly later; a match from before it (by its `since` and its end) is refused with 409', async () => {
+    const s = new ProfileStore(temp());
+    let t = 1_000_000;
+    s.now = () => t;
+    s.takeMatch('a', win('one'));
+    expect(s.get('a').careerResetAt).toBeUndefined();
+    expect(s.startFresh('a')).toMatchObject({ careerResetAt: 1_000_000, career: { matches: 0 } });
+    expect(s.startFresh('a').careerResetAt).toBe(1_000_001);
+    expect(s.get('a').careerResetAt).toBe(1_000_001);
+    const old = { ...win('old', 'match-0009'), since: 0, at: 900 };
+    expect(() => s.takeMatch('a', old)).toThrow(Conflict);
+    // Played after it on a page that hadn't heard (its end is later): counts. An older browser (no since): counts.
+    t = 2_000_000;
+    expect(s.takeMatch('a', { ...win('new', 'match-0010'), since: 0, at: 1_500 }).career.matches).toBe(1);
+    expect(s.takeMatch('a', { ...win('old browser'), at: 900 }).career.matches).toBe(2);
+    expect(s.takeMatch('a', { ...win('knew it', 'match-0011'), since: 1_000_001, at: 900 }).career.matches).toBe(3);
+  });
+
+  it("a reset account isn't a new one: no guest career moves onto it", () => {
+    const s = new ProfileStore(temp());
+    s.startFresh('a');
+    const career = { matches: 1, wins: 1, kills: 15, deaths: 3, shots: 60, hits: 28, headshots: 1, bestStreak: 5, seconds: 110, weaponKills: { 'core.rifle': 15 }, points: 150, modes: {}, weaponRounds: {}, history: [] };
+    expect(() => s.importCareer('a', career)).toThrow(/started fresh/);
+    expect(s.importCareer('b', career).matches).toBe(1);
   });
 });

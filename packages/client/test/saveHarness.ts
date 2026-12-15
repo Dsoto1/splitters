@@ -105,6 +105,10 @@ export interface Hub {
   /** Release every held response. */
   release(): void;
   requests: { tab: string; method: string; path: string; status: number }[];
+  /** Hold a request before the hub sees it until released, when this says so. */
+  holdBeforeIf: ((r: { tab: string; method: string; path: string }) => boolean) | null;
+  /** Lose a request before the hub sees it (the client sees a network error), when this says so. */
+  failBeforeIf: ((r: { tab: string; method: string; path: string }) => boolean) | null;
   /** Drop a reply after the hub handled it (the client sees a network error), when this says so. */
   dropIf: ((r: { tab: string; method: string; path: string }) => boolean) | null;
   /**
@@ -136,6 +140,8 @@ export function makeHub(): Hub {
     release: () => hub.held.splice(0).forEach((r) => r()),
     requests: [],
     dropIf: null,
+    holdBeforeIf: null,
+    failBeforeIf: null,
     restart: (o = {}) => {
       // (A killed process: what it held in memory and hadn't written is gone.)
       if (o.crash) clearTimeout((hub.store as unknown as { saveTimer: ReturnType<typeof setTimeout> | null }).saveTimer ?? undefined);
@@ -150,6 +156,9 @@ export function makeHub(): Hub {
     const auth = (init.headers as Record<string, string> | undefined)?.Authorization ?? '';
     const tab = auth.split('.')[1] ?? '';
     if (hub.down.has(tab)) throw new TypeError('fetch failed');
+    const before = { tab, method: init.method ?? 'GET', path: url.pathname.replace('/api/v1/', '') };
+    if (hub.failBeforeIf?.(before)) throw new TypeError('fetch failed');
+    if (hub.holdBeforeIf?.(before)) await new Promise<void>((go) => hub.held.push(go));
     const body = init.body ? [Buffer.from(String(init.body))] : [];
     const req = Object.assign(
       (async function* () {

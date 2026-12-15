@@ -34,7 +34,12 @@ interface Stored {
   receipts?: string[];
   /** The ids of the last few guest careers moved onto this account (SV05): the same move again is answered as done. */
   imports?: string[];
+  /** When this account last started fresh (ms, the hub's clock; SV06): absent for one that never did. */
+  careerResetAt?: number;
 }
+
+/** A refusal that says the request came too late (HTTP 409): a match from before Start fresh (SV06). */
+export class Conflict extends Error {}
 
 /** Match receipts kept per account (ids of ~40 bytes: ~20 KB at most); docs/SAVE_INTEGRITY.md, "Match receipts". */
 export const RECEIPTS_MAX = 500;
@@ -84,7 +89,7 @@ export class ProfileStore {
 
   get(sub: string): Profile {
     const p = this.bySub.get(sub);
-    return { username: p?.username ?? null, region: p?.region ?? null, favClass: p?.favClass ?? null, career: readCareer(p?.career) ?? emptyCareer(), emblem: cleanEmblemCode(p?.emblem), title: p?.title && isTitleId(p.title) ? p.title : null, vouched: readVouched(p?.vouched), optics: opticShape(p?.optics, true) ?? {}, keys: keysShape(p?.keys) ?? {}, prefs: prefsShape(p?.prefs) ?? {}, campaign: progressShape(p?.campaign) ?? emptyProgress(), guests: guestsShape(p?.guests) ?? [] };
+    return { username: p?.username ?? null, region: p?.region ?? null, favClass: p?.favClass ?? null, career: readCareer(p?.career) ?? emptyCareer(), emblem: cleanEmblemCode(p?.emblem), title: p?.title && isTitleId(p.title) ? p.title : null, vouched: readVouched(p?.vouched), optics: opticShape(p?.optics, true) ?? {}, keys: keysShape(p?.keys) ?? {}, prefs: prefsShape(p?.prefs) ?? {}, campaign: progressShape(p?.campaign) ?? emptyProgress(), guests: guestsShape(p?.guests) ?? [], ...(p?.careerResetAt ? { careerResetAt: p.careerResetAt } : {}) };
   }
 
   /** A player's public card by username (any case), or null when no account has that name. */
@@ -241,6 +246,12 @@ export class ProfileStore {
     const cur = this.bySub.get(sub) ?? { username: null, region: null, at: 0 };
     const receipts = Array.isArray(cur.receipts) ? cur.receipts.filter((r): r is string => typeof r === 'string') : [];
     if (id && receipts.includes(id)) return { career: readCareer(cur.career) ?? emptyCareer(), receipt: id, duplicate: true };
+    // SV06: a match played before this account started fresh (the browser says which start it knew, `since`, and the
+    // match ended before the reset by its own clock) doesn't count. Older browsers send no `since`: counted, as before.
+    const since = (summary as { since?: unknown }).since;
+    const reset = cur.careerResetAt ?? 0;
+    const ended = (summary as MatchSummary).at;
+    if (reset && typeof since === 'number' && since < reset && (typeof ended !== 'number' || ended * 1000 < reset)) throw new Conflict('your career was reset after this match');
     // Its history line's time: the browser's own (a match that waited for the hub ended earlier), within the last
     // HISTORY_AGE_DAYS and not ahead of the hub's clock; else now.
     const now = Math.floor(Date.now() / 1000);
@@ -267,6 +278,8 @@ export class ProfileStore {
     const imports = Array.isArray(cur.imports) ? cur.imports.filter((r): r is string => typeof r === 'string') : [];
     if (importId && imports.includes(importId)) return readCareer(cur.career) ?? emptyCareer();
     if ((readCareer(cur.career)?.matches ?? 0) > 0) throw new Error('this account has a career already');
+    // SV06: an account that started fresh isn't a new one: a guest career here doesn't move onto it by itself.
+    if (cur.careerResetAt) throw new Error('this account has started fresh: its career is its own');
     const next = readCareer(career)!;
     this.bySub.set(sub, { ...cur, career: next, ...(importId ? { imports: [...imports, importId].slice(-IMPORTS_MAX) } : {}), at: Date.now() });
     this.save(true);
@@ -279,12 +292,18 @@ export class ProfileStore {
    * Campaign progress, the name and the settings stay.
    */
   resetCareer(sub: string): Career {
+    return this.startFresh(sub).career;
+  }
+
+  /** Start fresh, stamped (SV06): strictly after any start before it. */
+  startFresh(sub: string): { career: Career; careerResetAt: number } {
     const cur = this.bySub.get(sub) ?? { username: null, region: null, at: 0 };
     const career = emptyCareer();
     const title = cur.title && hasTitle(career, cur.title) ? cur.title : undefined;
-    this.bySub.set(sub, { ...cur, career, title, at: Date.now() });
+    const careerResetAt = Math.max(this.now(), (cur.careerResetAt ?? 0) + 1);
+    this.bySub.set(sub, { ...cur, career, title, careerResetAt, at: Date.now() });
     this.save(true);
-    return career;
+    return { career, careerResetAt };
   }
 
   /**
@@ -338,7 +357,8 @@ export class ProfileStore {
  *   PUT  /api/v1/profile                 also { favClass } (a class id, or null)
  *   POST /api/v1/profile/match           a match summary (shared/net/career.ts), optionally with its `id` → { career, receipt?, duplicate? }, or { error }
  *   POST /api/v1/profile/career          a guest's career, moved once onto an account with none → { career }, or { error }
- *   POST /api/v1/profile/career/reset    start fresh: this account's career back to empty → { career }
+ *   POST /api/v1/profile/career/reset    start fresh: this account's career back to empty → { career, careerResetAt }
+ *   POST /api/v1/profile/match           also `since` (the start-fresh time the browser knew): from before the last → 409
  *   POST /api/v1/profile/campaign/reset  reset Story: this account's campaign progress back to none → { campaign }
  *   PUT  /api/v1/profile                 also { emblem } ("<id>.<colour>", or null) and { title } (an earned title id, or null)
  *   GET  /api/v1/profile/card?u=<name>   anyone: that player's public card (PublicCard), or 404
@@ -411,12 +431,12 @@ export function profileHandler(store: ProfileStore, o: { verify: ((token: string
     try {
       if (path === '/api/v1/profile/match') return matches.allow(user.sub) ? send(200, store.takeMatch(user.sub, body)) : send(429, { error: 'slow down' });
       if (path === '/api/v1/profile/career') return send(200, { career: store.importCareer(user.sub, body) });
-      if (path === '/api/v1/profile/career/reset') return writes.allow(user.sub) ? send(200, { career: store.resetCareer(user.sub) }) : send(429, { error: 'slow down' });
+      if (path === '/api/v1/profile/career/reset') return writes.allow(user.sub) ? send(200, store.startFresh(user.sub)) : send(429, { error: 'slow down' });
       if (path === '/api/v1/profile/campaign/reset') return writes.allow(`c:${user.sub}`) ? send(200, { campaign: store.resetCampaign(user.sub) }) : send(429, { error: 'slow down' });
       if (path === '/api/v1/profile/vouch') return matches.allow(`v:${user.sub}`) ? send(200, store.vouch(user.sub, body)) : send(429, { error: 'slow down' });
       return send(200, store.update(user.sub, body as Record<string, unknown>));
     } catch (e) {
-      return send(400, { error: (e as Error).message });
+      return send(e instanceof Conflict ? 409 : 400, { error: (e as Error).message });
     }
   };
 }

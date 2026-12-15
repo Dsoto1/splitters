@@ -29,6 +29,7 @@ function readProfile(v: unknown): Profile {
     campaign: progressShape(o.campaign) ?? emptyProgress(),
     // (An older hub sends none: undefined, and this browser keeps its own.)
     ...(o.guests !== undefined ? { guests: guestsShape(o.guests) ?? [] } : {}),
+    ...(typeof o.careerResetAt === 'number' && o.careerResetAt > 0 ? { careerResetAt: Math.floor(o.careerResetAt) } : {}),
   };
 }
 

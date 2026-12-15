@@ -1,4 +1,4 @@
-import { addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, readCareer, trackedSummary, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
+import { type Profile, addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, readCareer, trackedSummary, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
 import { testMode } from './testMode.ts';
 import { myStoryProgress, syncStoryProgress } from './campaign/storyProgress.ts';
 import { currentAccount } from './account.ts';
@@ -80,9 +80,9 @@ function mirrorFor(sub: string): Career {
  * id inside) move to their account's keys the first time any is read, and again whenever an older page still open
  * writes one: matches appended, finds joined, the mirror with more matches kept. Nothing is dropped.
  */
-function own(sub: string): { pending: string; mirror: string; finds: string } {
+function own(sub: string): { pending: string; mirror: string; finds: string; started: string } {
   moveOldKeys();
-  return { pending: `${PENDING_KEY}.${sub}`, mirror: `${MIRROR_KEY}.${sub}`, finds: `${ACCOUNT_FINDS_KEY}.${sub}` };
+  return { pending: `${PENDING_KEY}.${sub}`, mirror: `${MIRROR_KEY}.${sub}`, finds: `${ACCOUNT_FINDS_KEY}.${sub}`, started: `${CAREER_KEY}.started.${sub}` };
 }
 function moveOldKeys(): void {
   const pending = read(PENDING_KEY) as { sub?: unknown } | null;
@@ -126,7 +126,7 @@ function moveOldKeys(): void {
  * A match waiting for the hub, with an id of its own (SV02), so sending one takes off exactly that one, from the list
  * as it is in storage then: another tab may have added or sent some meanwhile.
  */
-type Waiting = { id: string; m: MatchSummary };
+type Waiting = { id: string; m: MatchSummary; since?: number };
 /** As stored: `items` (each with its id); `matches` is the list before ids (read once, given ids, written as items). */
 type Pending = { sub: string; items: Waiting[]; overflow?: number };
 const newId = (): string => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -150,8 +150,24 @@ function setPending(sub: string, items: Waiting[], overflow = 0): void {
 /** One more match waiting: kept when there's room (the oldest are never pushed out), else counted as not kept. */
 function appendPending(sub: string, m: MatchSummary): void {
   const had = readPending(sub) ?? { sub, items: [], overflow: 0 };
+  const since = knownStart(sub);
   if (had.items.length >= PENDING_MAX) setPending(sub, had.items, (had.overflow ?? 0) + 1);
-  else setPending(sub, [...had.items, { id: newId(), m }], had.overflow ?? 0);
+  else setPending(sub, [...had.items, { id: newId(), m, ...(since !== undefined ? { since } : {}) }], had.overflow ?? 0);
+}
+
+/**
+ * When this account last started fresh, as this browser knows it (SV06; 0: never, undefined: not known here yet):
+ * the loaded profile's, else the one kept from the last time it was (`tiletrigger.career.started.<account>`). Each
+ * waiting match carries it (`since`), so a hub that has seen a newer start fresh doesn't count a match from before.
+ */
+function knownStart(sub: string): number | undefined {
+  const p = currentAccount()?.sub === sub ? cachedProfile() : null;
+  if (p) return p.careerResetAt ?? 0;
+  const v = read(own(sub).started);
+  return typeof v === 'number' && v >= 0 ? v : undefined;
+}
+function keepStart(sub: string, at: number | undefined): void {
+  write(own(sub).started, at ?? 0);
 }
 /** Ids this page took off the list (a storage event about them is no news here). */
 const ackedHere = new Set<string>();
@@ -191,7 +207,8 @@ async function post(path: string, body: unknown): Promise<Career> {
  */
 const refused = (e: unknown): boolean => {
   const status = (e as { status?: unknown })?.status;
-  if (typeof status === 'number') return status === 400 || status === 413;
+  // (409: from before the account started fresh, SV06.)
+  if (typeof status === 'number') return status === 400 || status === 409 || status === 413;
   return /range|short|unknown|bad|more than|must be|send a/.test((e as Error)?.message ?? '');
 };
 
@@ -262,7 +279,7 @@ async function drain(sub: string): Promise<void> {
       }
       try {
         // With its id (SV03): a hub that has it already answers without counting it again.
-        setCachedCareer(await post('profile/match', { ...head.m, id: head.id }));
+        setCachedCareer(await post('profile/match', { ...head.m, id: head.id, ...(head.since !== undefined ? { since: head.since } : {}) }));
         retryStep = 0;
       } catch (e) {
         if (!refused(e)) return retryLater(sub);
@@ -334,13 +351,29 @@ export async function startFresh(): Promise<void> {
     write(FINDS_KEY, null);
     return;
   }
+  const before = await refreshProfile();
+  if (!before) throw new Error("Your account can't be reached right now. Nothing was changed.");
   let career: Career;
+  let started: number | undefined;
   try {
-    career = await post('profile/career/reset', {});
-  } catch {
-    throw new Error("Your account's career can't be reset yet: the game server doesn't offer it. Nothing was changed.");
+    const res = await call('profile/career/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const body = (await res.json()) as { career?: unknown; careerResetAt?: unknown };
+    career = readCareer(body.career) ?? emptyCareer();
+    started = typeof body.careerResetAt === 'number' ? body.careerResetAt : undefined;
+  } catch (e) {
+    // No answer, or a refusal: what the hub has now says whether it happened (SV06); never asked again by itself.
+    const after = await refreshProfile();
+    const happened = after && ((after.careerResetAt ?? 0) > (before.careerResetAt ?? 0) || (before.careerResetAt === undefined && before.career.matches > 0 && after.career.matches === 0));
+    if (!after) throw new Error("We couldn't tell whether your career was reset (the connection dropped). Check your profile again once you're back online before trying again.");
+    if (!happened) {
+      const status = (e as { status?: unknown }).status;
+      throw new Error(status === 404 ? "Your account's career can't be reset yet: the game server doesn't offer it. Nothing was changed." : "Your career wasn't reset (the game server didn't answer). Nothing was changed.");
+    }
+    career = after.career;
+    started = after.careerResetAt;
   }
   setCachedCareer(career);
+  keepStart(who.sub, started);
   // This account's copies only (SV04): another account's waiting matches and finds here stay as they are.
   const keys = own(who.sub);
   write(keys.mirror, null);
@@ -367,6 +400,16 @@ export function recordMatch(played: MatchSummary, owner: string | null = matchOw
 export const matchOwner = (): string | null => currentAccount()?.sub ?? null;
 
 /**
+ * A match starts (main.ts): whose it is (matchOwner), and the account's profile asked again meanwhile, so a start
+ * fresh made on another device is known before the match is queued (SV06: it is stamped with it).
+ */
+export function startMatch(): string | null {
+  const owner = matchOwner();
+  if (owner) void refreshProfile().then((p) => p && currentAccount()?.sub === owner && keepStart(owner, p.careerResetAt));
+  return owner;
+}
+
+/**
  * The guest's career moving onto an account (`tiletrigger.career.transfer`: its id and the account it is for; SV05),
  * kept from before it is sent until the hub's answer is known. While one waits for an answer (a lost reply: the hub
  * may have taken it), it is offered to no other account: the next sign-in of the account it was for sends it again
@@ -380,12 +423,14 @@ function readTransfer(): Transfer | null {
   return t && typeof t.id === 'string' && typeof t.for === 'string' ? t : null;
 }
 
-async function adoptGuestCareer(sub: string, has: Career): Promise<void> {
+async function adoptGuestCareer(sub: string, profile: Profile): Promise<void> {
+  const has = profile.career;
   const guest = localCareer();
   const waiting = readTransfer();
   if (guest.matches === 0) return void (waiting && write(TRANSFER_KEY, null));
   if (waiting && waiting.for !== sub) return; // Another account's, not answered yet.
-  if (!waiting && has.matches > 0) return; // Only onto an account with none.
+  // Only onto an account with none that never started fresh (SV06: a reset account isn't a new one).
+  if (!waiting && (has.matches > 0 || profile.careerResetAt)) return;
   const t = waiting ?? { id: newId(), for: sub };
   write(TRANSFER_KEY, t);
   if (readTransfer()?.id !== t.id) return; // Storage blocked: no transfer that couldn't be followed up.
@@ -422,7 +467,8 @@ export async function syncCareer(): Promise<void> {
   if (!who) return;
   const p = cachedProfile() ?? (await loadProfile());
   if (!p) return;
-  await adoptGuestCareer(who.sub, p.career);
+  keepStart(who.sub, p.careerResetAt);
+  await adoptGuestCareer(who.sub, p);
   await sendPending(who.sub);
   // This browser's Story copy and the account's in step too (a guest's copy moves onto the account once: SV10).
   await syncStoryProgress();
