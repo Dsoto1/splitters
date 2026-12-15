@@ -3334,7 +3334,7 @@ full, host and prediction counting the same ticks: `packages/client/test/recharg
   through the wind-up (`packages/shared/test/botCharge.test.ts`); `botRange` 0-8 m.
 - **Flicker check:** the day scene's `repulsion` moment (flashing6, without uniform buffers): blasts at two bots 3 m off,
   0 transitions/s with the setting on and off, at Low and at High (with the haze). Pictures:
-  docs/pictures/repulsion-wave.jpg.
+  docs/pictures/repulsion-wave.jpg; the pips in a normal match (3, 2 after a blast, 3 again after 4 s): docs/pictures/repulsion-pips.jpg.
 
 ---
 
