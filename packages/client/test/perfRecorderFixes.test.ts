@@ -183,3 +183,41 @@ describe("a second's long tasks (perfRecorder longTaskMs)", () => {
     expect(ms).toBeLessThan(1500);
   });
 });
+
+describe("a frame's interval goes with its own work (GPT audit T01)", () => {
+  it('closes each frame at the next start: the 88 ms frame gets the 90 ms interval, not the cheap frame after it', () => {
+    perfProbe.use('record', true);
+    const frames: [number, number][] = [
+      [100, 105],
+      [116, 204],
+      [206, 211],
+      [222, 227],
+    ];
+    for (const [s, e] of frames) {
+      perfProbe.beginFrame(s);
+      perfProbe.render = (e - s) * 0.5;
+      perfProbe.endFrame(e, { draws: s });
+    }
+    perfProbe.beginFrame(238);
+    const got = perfProbe.frames.map((f) => ({ dt: f.dt, work: f.js + f.render, gap: f.gap, start: f.start, counts: f.counts }));
+    expect(got).toEqual([
+      { dt: 16, work: 5, gap: 11, start: 100, counts: { draws: 100 } },
+      { dt: 90, work: 88, gap: 2, start: 116, counts: { draws: 116 } },
+      { dt: 16, work: 5, gap: 11, start: 206, counts: { draws: 206 } },
+      { dt: 16, work: 5, gap: 11, start: 222, counts: { draws: 222 } },
+    ]);
+  });
+
+  it('counts messages handled inside the frame once, as net in, not also as its JS', () => {
+    perfProbe.use('record', true);
+    perfProbe.beginFrame(1000);
+    perfProbe.msg += 6;
+    perfProbe.render = 4;
+    perfProbe.endFrame(1020);
+    perfProbe.msg += 2;
+    perfProbe.beginFrame(1030);
+    const f = perfProbe.frames[0]!;
+    expect(f.msg).toBe(8);
+    expect(f.js).toBe(10);
+  });
+});
