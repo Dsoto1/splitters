@@ -24,3 +24,9 @@ From lane A's lead, 15 December 2026. Reports: `wip/gpt-engine-audit` 189b3adc9.
 - ME03: reciprocal burn/status kills both count (a draw when level).
 
 The branch writes these into docs/GAME_MODES.md.
+
+## Owner decisions, evening (2026-12-15: "Ur recs")
+
+- **LR02 / HC02 reader version: approved.** Browser clients add one optional integer `hv` to the existing `hello` (1 = team ledger and time left, 2 = overtime `ot`, 3 = kept kills `kt`); the host uses it only to prefer a successor that reads the whole checkpoint. Older hosts drop it, older clients send none (read as 0); protocol version stays 5, no new message types. On `wip/host-continuity` dfa895d11 (inside `wip/match-endings` 6f60373d6).
+- **WK03: option 1 approved.** A new worker → page start-stage message plus a page-only "Still starting… (N s)" Back to menu button; no automatic abort. `wip/sim-start-progress`.
+- **WK01 stall limit: 15 s kept** (`SIM_STALL_MS`; a hidden tab or a stalled page restarts the wait).
