@@ -585,7 +585,9 @@ export class EditHistory {
       this.onChange?.({ command, doc: after });
       return;
     }
-    const entry: HistoryEntry = { label, command: storeCommand(command, before.terrain ?? null).stored, before: withoutTerrain(before), after: withoutTerrain(after) };
+    // (A whole document put in is kept with the document it really replaced, whatever the command's `before` says.)
+    const stored: StoredCommand = command.kind === 'setDocument' ? { kind: 'setDocument', before, after: command.after } : storeCommand(command, before.terrain ?? null).stored;
+    const entry: HistoryEntry = { label, command: stored, before: withoutTerrain(before), after: withoutTerrain(after) };
     if (this.stroke.open) this.stroke.entry = entry;
     this.undoStack.push(entry);
     if (this.undoStack.length > this.limit) this.undoStack.shift();
@@ -599,7 +601,8 @@ export class EditHistory {
     const entry = this.undoStack.pop();
     if (!entry) return undefined;
     const back = replayStored(entry.command, this.current.terrain ?? null, false);
-    this.current = withTerrain(entry.before, back.terrain);
+    // (A whole document put in, Restore version, comes back as the very document it was: the command holds it.)
+    this.current = entry.command.kind === 'setDocument' ? entry.command.before : withTerrain(entry.before, back.terrain);
     this.redoStack.push(entry);
     this.revision++;
     this.onChange?.({ command: back.command, doc: this.current, undo: true });
@@ -611,7 +614,7 @@ export class EditHistory {
     const entry = this.redoStack.pop();
     if (!entry) return undefined;
     const again = replayStored(entry.command, this.current.terrain ?? null, true);
-    this.current = withTerrain(entry.after, again.terrain);
+    this.current = entry.command.kind === 'setDocument' ? entry.command.after : withTerrain(entry.after, again.terrain);
     this.undoStack.push(entry);
     this.revision++;
     this.onChange?.({ command: again.command, doc: this.current });
