@@ -1,5 +1,9 @@
 # GPT audit status
 
+**[Open the Tile Trigger master list](MASTER.md)** · [Find a fix by audit ID](FINDINGS.md) · [Roadmap, owner decisions and shelved items](PLAN.md)
+
+The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
+
 **15 December 2026 · Match integrity, character scheduling and graphics recovery reports published · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
