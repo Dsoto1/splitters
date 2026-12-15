@@ -27,7 +27,17 @@ interface Stored {
   guests?: unknown;
   /** Story campaign progress (shared campaign/progress.ts), merged by union with each save. */
   campaign?: CampaignProgress;
+  /**
+   * The ids of the last RECEIPTS_MAX matches this account was credited with (oldest first; docs/SAVE_INTEGRITY.md,
+   * SV03): a match sent again with one of them (its reply was lost) is answered as taken, not counted again.
+   */
+  receipts?: string[];
 }
+
+/** Match receipts kept per account (ids of ~40 bytes: ~20 KB at most); docs/SAVE_INTEGRITY.md, "Match receipts". */
+export const RECEIPTS_MAX = 500;
+/** A match's id as a browser makes it (a UUID, or its fallback of letters, digits and dashes). */
+const MATCH_ID = /^[A-Za-z0-9-]{8,64}$/;
 
 /** How long the hub remembers the tickets it gave for a join code (a host's report comes at a match's end). */
 const TICKET_MEMORY_MS = 6 * 3600_000;
@@ -211,18 +221,31 @@ export class ProfileStore {
    * out of bounds. (How often an account may send one is the handler's: a few a minute.)
    */
   addMatch(sub: string, summary: unknown): Career {
+    return this.takeMatch(sub, summary).career;
+  }
+
+  /**
+   * A match summary, once (SV03): with an `id` (newer browsers), one already credited to this account answers with
+   * the career as it is (`duplicate`), so a browser that lost the reply can send it again safely. Without one (older
+   * browsers) every delivery counts, as before.
+   */
+  takeMatch(sub: string, summary: unknown): { career: Career; receipt?: string; duplicate?: true } {
     const why = matchProblem(summary);
     if (why) throw new Error(why);
+    const id = (summary as { id?: unknown }).id;
+    if (id !== undefined && (typeof id !== 'string' || !MATCH_ID.test(id))) throw new Error('bad match id');
     const cur = this.bySub.get(sub) ?? { username: null, region: null, at: 0 };
+    const receipts = Array.isArray(cur.receipts) ? cur.receipts.filter((r): r is string => typeof r === 'string') : [];
+    if (id && receipts.includes(id)) return { career: readCareer(cur.career) ?? emptyCareer(), receipt: id, duplicate: true };
     // Its history line's time: the browser's own (a match that waited for the hub ended earlier), within the last
     // HISTORY_AGE_DAYS and not ahead of the hub's clock; else now.
     const now = Math.floor(Date.now() / 1000);
     const said = (summary as MatchSummary).at;
     const at = typeof said === 'number' && said <= now + 60 && said >= now - HISTORY_AGE_DAYS * 86_400 ? Math.min(said, now) : now;
     const career = addMatch(readCareer(cur.career) ?? emptyCareer(), cleanSummary(summary as MatchSummary), at);
-    this.bySub.set(sub, { ...cur, career, at: Date.now() });
+    this.bySub.set(sub, { ...cur, career, ...(id ? { receipts: [...receipts, id].slice(-RECEIPTS_MAX) } : {}), at: Date.now() });
     this.save(true);
-    return career;
+    return { career, ...(id ? { receipt: id } : {}) };
   }
 
   /**
@@ -303,7 +326,7 @@ export class ProfileStore {
  *   PUT  /api/v1/profile                 { username?, region? } → the profile, or { error }
  *   GET  /api/v1/profile/check?name=…    { ok, problem? }: whether this account could take the name
  *   PUT  /api/v1/profile                 also { favClass } (a class id, or null)
- *   POST /api/v1/profile/match           a match summary (shared/net/career.ts) → { career }, or { error }
+ *   POST /api/v1/profile/match           a match summary (shared/net/career.ts), optionally with its `id` → { career, receipt?, duplicate? }, or { error }
  *   POST /api/v1/profile/career          a guest's career, moved once onto an account with none → { career }, or { error }
  *   POST /api/v1/profile/career/reset    start fresh: this account's career back to empty → { career }
  *   POST /api/v1/profile/campaign/reset  reset Story: this account's campaign progress back to none → { campaign }
@@ -376,7 +399,7 @@ export function profileHandler(store: ProfileStore, o: { verify: ((token: string
     }
     if (typeof body !== 'object' || body === null) return send(400, { error: 'send a JSON object' });
     try {
-      if (path === '/api/v1/profile/match') return matches.allow(user.sub) ? send(200, { career: store.addMatch(user.sub, body) }) : send(429, { error: 'slow down' });
+      if (path === '/api/v1/profile/match') return matches.allow(user.sub) ? send(200, store.takeMatch(user.sub, body)) : send(429, { error: 'slow down' });
       if (path === '/api/v1/profile/career') return send(200, { career: store.importCareer(user.sub, body) });
       if (path === '/api/v1/profile/career/reset') return writes.allow(user.sub) ? send(200, { career: store.resetCareer(user.sub) }) : send(429, { error: 'slow down' });
       if (path === '/api/v1/profile/campaign/reset') return writes.allow(`c:${user.sub}`) ? send(200, { campaign: store.resetCampaign(user.sub) }) : send(429, { error: 'slow down' });

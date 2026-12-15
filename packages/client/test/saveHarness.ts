@@ -105,6 +105,13 @@ export interface Hub {
   /** Release every held response. */
   release(): void;
   requests: { tab: string; method: string; path: string; status: number }[];
+  /** Drop a reply after the hub handled it (the client sees a network error), when this says so. */
+  dropIf: ((r: { tab: string; method: string; path: string }) => boolean) | null;
+  /**
+   * The hub process stops and starts again on the same directory: `crash` without writing what it holds (a killed
+   * process), else as systemd stops it (SIGTERM: flushed). Fresh rate limits.
+   */
+  restart(o?: { crash?: boolean }): void;
   /** A store read from the same directory after a flush: what a restarted hub would have. */
   reopened(): ProfileStore;
 }
@@ -117,8 +124,9 @@ export function makeHub(): Hub {
   // The tabs of earlier tests are closed: signed out, so their timers do nothing.
   for (const t of allTabs.splice(0)) t.sub = null;
   const dir = mkdtempSync(join(tmpdir(), 'tt-saves-'));
+  const open = (store: ProfileStore) => profileHandler(store, { verify: async (t) => ({ sub: t.split('.')[0]!, tokenUse: 'access', exp: Math.floor(Date.now() / 1000) + 3600 }), trustProxy: false });
   const store = new ProfileStore(dir);
-  const handler = profileHandler(store, { verify: async (t) => ({ sub: t.split('.')[0]!, tokenUse: 'access', exp: Math.floor(Date.now() / 1000) + 3600 }), trustProxy: false });
+  let handler = open(store);
   const hub: Hub = {
     store,
     dir,
@@ -127,7 +135,15 @@ export function makeHub(): Hub {
     held: [],
     release: () => hub.held.splice(0).forEach((r) => r()),
     requests: [],
-    reopened: () => (store.flush(), new ProfileStore(dir)),
+    dropIf: null,
+    restart: (o = {}) => {
+      // (A killed process: what it held in memory and hadn't written is gone.)
+      if (o.crash) clearTimeout((hub.store as unknown as { saveTimer: ReturnType<typeof setTimeout> | null }).saveTimer ?? undefined);
+      else hub.store.flush();
+      hub.store = new ProfileStore(dir);
+      handler = open(hub.store);
+    },
+    reopened: () => (hub.store.flush(), new ProfileStore(dir)),
   };
   globalThis.fetch = (async (input: string | URL, init: RequestInit = {}) => {
     const url = new URL(String(input));
@@ -152,6 +168,7 @@ export function makeHub(): Hub {
     const r = { tab, method: init.method ?? 'GET', path: url.pathname.replace('/api/v1/', ''), status: out.status };
     hub.requests.push(r);
     if (hub.holdIf?.(r)) await new Promise<void>((go) => hub.held.push(go));
+    if (hub.dropIf?.(r)) throw new TypeError('the reply was lost');
     return new Response(out.status === 204 ? null : out.text, { status: out.status, headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;
   return hub;

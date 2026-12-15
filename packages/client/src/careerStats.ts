@@ -261,7 +261,8 @@ async function drain(sub: string): Promise<void> {
         return waitFor(sub, Math.max(0, (l?.until ?? Date.now()) - Date.now()) + 500);
       }
       try {
-        setCachedCareer(await post('profile/match', head.m));
+        // With its id (SV03): a hub that has it already answers without counting it again.
+        setCachedCareer(await post('profile/match', { ...head.m, id: head.id }));
         retryStep = 0;
       } catch (e) {
         if (!refused(e)) return retryLater(sub);
