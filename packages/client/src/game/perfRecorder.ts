@@ -113,6 +113,8 @@ interface MainBlock {
   dur: number;
   /** Long animation frames: how long the main thread was blocked, its scripts (the longest), and when rendering began. */
   blocking?: number;
+  scriptMs?: number;
+  scriptCount?: number;
   scripts?: string[];
   render?: number;
 }
@@ -154,11 +156,15 @@ export function watchMainThread(keepMs = 5000): { blocks: (from: number, to: num
   watch('longtask', (e) => ({ start: e.startTime, dur: e.duration }));
   watch('long-animation-frame', (e) => {
     const l = e as PerformanceEntry & { blockingDuration?: number; renderStart?: number; scripts?: { duration: number; invoker?: string; sourceFunctionName?: string; sourceURL?: string }[] };
-    const scripts = [...(l.scripts ?? [])].sort((a, b) => b.duration - a.duration).slice(0, 3);
+    const all = l.scripts ?? [];
+    const scripts = [...all].sort((a, b) => b.duration - a.duration).slice(0, 3);
     return {
       start: e.startTime,
       dur: e.duration,
       blocking: round(l.blockingDuration ?? 0, 1),
+      // Every script the browser listed (it lists those over 5 ms), not only the three longest named below.
+      scriptMs: round(all.reduce((t, x) => t + x.duration, 0), 1),
+      scriptCount: all.length,
       scripts: scripts.map((x) => `${round(x.duration, 0)} ms ${x.sourceFunctionName || x.invoker || '?'} ${(x.sourceURL ?? '').split('/').pop() ?? ''}`.trim()),
       ...(l.renderStart ? { render: round(l.renderStart - e.startTime, 1) } : {}),
     };
@@ -230,10 +236,12 @@ export class PerfRecorder {
   }
 
   /** After each rendered frame (the probe's last sample and what it drew). */
-  noteFrame(c: DrawCounts): void {
+  noteFrame(drawn: DrawCounts): void {
     const f = perfProbe.last;
     if (!f) return;
     perfProbe.last = null;
+    // (Its own frame's counts: the probe hands over the frame before this one, closed as this one started.)
+    const c = (f.counts as DrawCounts | undefined) ?? drawn;
     this.frames++;
     const split = frameSplit(f);
     this.histAdd('frame', f.dt);
@@ -264,12 +272,16 @@ export class PerfRecorder {
     // The browser's long tasks and long animation frames over this frame: main-thread time there (and, for the frames,
     // the longest scripts); none over a long "outside" means the main thread was waiting, not working.
     // (Read a second later, in `settle`: the browser reports this frame only once it has ended.)
-    const end = performance.now();
+    // The frame's own span: from its start to the next frame's start (before 2026-12-15: the span before the frame that
+    // reported it).
+    const end = f.start !== undefined ? f.start + f.dt : performance.now();
     const hitch = {
       t: round((performance.now() - this.t0) / 1000, 2),
       dt: round(f.dt, 1),
       busy: round(busy, 1),
       outside: round(Math.max(0, f.dt - busy), 1),
+      // After the frame's end, until the next frame started (ms): idle, or the browser's and other tasks' time.
+      gap: f.gap !== undefined ? round(f.gap, 1) : null,
       // The worn-down tab's toll at the time (fix 3d): its last second, and whether the match has said a reload helps.
       tab: { outsideMs: round(x.outsideMs, 1), slowing: tabSlowingTold() },
       split: Object.fromEntries(SPLIT_KEYS.map((k) => [k, round(split[k], 2)])),
@@ -303,7 +315,7 @@ export class PerfRecorder {
       const mainLong = blocks.filter((b) => b.blocking === undefined).reduce((t, b) => t + Math.min(p.to, b.start + b.dur) - Math.max(p.from, b.start), 0);
       // (`renderStart`: ms into the long frame when its rendering began; the time before it was tasks. Recordings before
       // 2026-12-15 called it `render`, which reads like the render's length: it isn't.)
-      p.hitch.main = { longTasks: round(mainLong, 1), frames: blocks.filter((b) => b.blocking !== undefined).map((b) => ({ dur: round(b.dur, 1), blocking: b.blocking, ...(b.render !== undefined ? { renderStart: b.render } : {}), scripts: b.scripts })) };
+      p.hitch.main = { longTasks: round(mainLong, 1), frames: blocks.filter((b) => b.blocking !== undefined).map((b) => ({ dur: round(b.dur, 1), blocking: b.blocking, ...(b.render !== undefined ? { renderStart: b.render } : {}), scriptMs: b.scriptMs, scriptCount: b.scriptCount, scripts: b.scripts })) };
     }
     this.pending = left;
   }
