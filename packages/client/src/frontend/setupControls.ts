@@ -814,23 +814,31 @@ function colourPicker(o: TeamEditorOptions, i: number, color: string, vision: Vi
     pick.append(close);
   };
   swatch.append(pick);
+  // Kept inside the setup: shifted left when it would run past the panel's right edge, then scrolled into view whole.
+  const place = () => {
+    if (!swatch.open || !swatch.isConnected) return;
+    pick.style.left = '';
+    const box = (swatch.closest('#match-setup, .host-controls') ?? document.documentElement).getBoundingClientRect();
+    const r = pick.getBoundingClientRect();
+    if (r.right > box.right - 4) pick.style.left = `${Math.min(0, box.right - 4 - r.right)}px`;
+    if (r.left < box.left + 4 && !pick.style.left) pick.style.left = `${box.left + 4 - r.left}px`;
+    pick.scrollIntoView({ block: 'nearest' });
+  };
   swatch.addEventListener('toggle', () => {
     swatch.closest('.team-editor')?.classList.toggle('picking', swatch.open);
     if (swatch.open) {
       pickerOpen = key;
       if (!pick.childElementCount) fill();
-      // Kept inside the setup: shifted left when it would run past the panel's right edge.
-      pick.style.left = '';
-      const box = (swatch.closest('#match-setup, .host-controls') ?? document.documentElement).getBoundingClientRect();
-      const r = pick.getBoundingClientRect();
-      if (r.right > box.right - 4) pick.style.left = `${Math.min(0, box.right - 4 - r.right)}px`;
-      if (r.left < box.left + 4 && !pick.style.left) pick.style.left = `${box.left + 4 - r.left}px`;
-      pick.scrollIntoView({ block: 'nearest' });
+      place();
     } else if (pickerOpen === key) pickerOpen = null;
   });
   if (pickerOpen === key) {
     fill();
     swatch.open = true;
+    // Kept open across a redraw: placed once the redrawn editor is on the page (the setup's scroll put back), not left
+    // to the toggle event: a <details> opened before it is in the document may get none, or get it while still off the
+    // page (CI's Chromium 141, 2026-12-15: the picker stayed unshifted, past the panel's right edge, its Done off screen).
+    queueMicrotask(place);
   }
   return swatch;
 }

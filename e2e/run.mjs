@@ -14254,11 +14254,15 @@ async function teamColourWheelFlow(browser) {
     }
     await page.waitForFunction(() => !!document.getElementById('arcade-colour-1-warn'), null, { timeout: T(5000) }).catch(() => {});
     // With the warning in it too, the whole picker shows: its Done button (its last control) the topmost thing there.
-    const doneShows = await page.evaluate(() => {
+    // (Its placement must not wait on the <details> toggle event: CI's Chromium gave the redrawn picker none, 2026-12-15.)
+    const doneAt = await page.evaluate(() => {
       const d = document.getElementById('arcade-colour-1-done')?.getBoundingClientRect();
-      return !!d && document.elementFromPoint(d.left + d.width / 2, d.top + d.height / 2)?.id === 'arcade-colour-1-done';
+      const top = d && document.elementFromPoint(d.left + d.width / 2, d.top + d.height / 2);
+      const p = document.getElementById('arcade-colour-1-pick')?.getBoundingClientRect();
+      const box = (r) => r && [r.left, r.top, r.right, r.bottom].map(Math.round);
+      return { shows: top?.id === 'arcade-colour-1-done', top: top ? `${top.tagName.toLowerCase()}#${top.id}` : null, done: box(d), pick: box(p), view: [innerWidth, innerHeight], scroll: document.querySelector('#match-setup .setup-body')?.scrollTop ?? null };
     });
-    check(doneShows, `${name}: the picker with its warning shows whole (Done in view)`);
+    check(doneAt.shows, `${name}: the picker with its warning shows whole (Done in view)${doneAt.shows ? '' : ` (${JSON.stringify(doneAt)})`}`);
     const close = await read();
     check(close.open && /Embers/.test(close.warn ?? '') && /Embers and Tide look alike/.test(close.clash ?? '') && close.marked && /^#[0-9a-f]{6}$/.test(close.saved?.[1] ?? ''), `${name}: a colour on the wheel close to another team's is kept as hex and warned about, in the picker, on the swatch and under the cards, the picker staying open (${JSON.stringify(close)})`);
     await shot('warning');
