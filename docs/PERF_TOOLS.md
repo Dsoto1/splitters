@@ -243,7 +243,8 @@ perf checks; lower the number as draws come out.
 (`tools/perf/cameraAccount.mjs`, GPT audit T03) that owns every draw and index of a frame once: each view's **main**
 pass (draws, triangles), its **own targets** (the shadow map drawn in its turn), its **post** quads, the **shared
 targets** drawn before any view, and **unassigned** draws (outside all of these: before the cameras, between them,
-after them). Its `legacy` figure is the old reading, `getActiveIndices()` at the camera's end: a whole-frame running
+after them). The cloud layer's shade picture (a procedural texture, one quad every other frame below High) is the
+0.5 unassigned draws a frame before the cameras; `PERF_UNASSIGNED=1` prints the stack of any unassigned draw. Its `legacy` figure is the old reading, `getActiveIndices()` at the camera's end: a whole-frame running
 count, so the second view's includes the first's and the shadow map's. Don't add the legacy figures per seat (the
 split baseline's triangle columns are legacy). `PERF_CAMERA_ORDER=reverse` draws the views the other way round: a view's
 main numbers shouldn't move with the order (the shadow map moves with the first view).

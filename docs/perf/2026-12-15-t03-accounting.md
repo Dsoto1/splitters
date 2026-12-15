@@ -42,8 +42,10 @@ run's two views, not the runs.
 - The shadow map moves with the first view (97.6 or 83.1 draws, 0.2–0.3 M); the second view's own target is 1 draw.
 - No post-process quads at Medium.
 - **Unassigned: 0.5 draws a frame, all before the first camera** (0 between, 0 after), in both orders: one draw every
-  other frame, after `onBeforeRender` and outside any target pass. Small; not yet named (a texture refreshed every
-  second frame is the likely kind). The accountant now says where such draws fall, so the next one is found by place.
+  other frame. Named with `PERF_UNASSIGNED=1` on an unminified build: the cloud layer's shade picture
+  (`cloudLayer.ts`, `cloud_shade`, a `ProceduralTexture` of one quad, `refreshRate` 2 below High, 1 at High), drawn by
+  Babylon's procedural-texture stage (`_beforeClear`) before the cameras and outside the render-target observables.
+  A shared pass of one quad: expected, not a leak. At High it would read 1 a frame.
 
 Earlier run (same map, far: seats 123 m apart): main 184.1 + 167.3 draws, 0.5 + 0.4 M; legacy 0.8 + 1.3 M; unassigned
 0.5.
