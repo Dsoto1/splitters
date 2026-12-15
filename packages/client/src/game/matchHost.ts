@@ -10,6 +10,7 @@ import {
   rulesForMap,
   MAX_PLAYER_SLOTS,
   PROTOCOL_VERSION,
+  REPLACED_REASON,
   SNAPSHOT_INTERVAL_TICKS,
   TICK_RATE,
   encodeSnapshots,
@@ -915,8 +916,16 @@ export class MatchHost {
         return this.drop(id);
       }
       r.pk = msg.pk;
+      // Back after a dropped link: their kept place. Else the friend takes over a bot where it stands, on the team that needs a player.
+      // Signed in with a username: that's their name (a verified account); else the name they typed, as a guest.
+      const name = r.account?.name ?? joinName(msg.name);
+      const key = r.account ? `sub:${r.account.sub}` : msg.pk ? `pk:${msg.pk}` : null;
+      // The same browser (or account) again (GPT audit N07; the dedicated server's hello has the same order): find its
+      // old link first, check this one may join (the ban list above, the friend cap, the join rate), and only then
+      // retire the old one. A handoff takes the old place even when the game is full.
+      const old = key ? [...this.remotes.values()].find((o) => o !== r && o.slot !== null && (o.account ? `sub:${o.account.sub}` : o.pk ? `pk:${o.pk}` : null) === key) : undefined;
       // The host's upload carries every friend's snapshots: BROWSER_HOST_MAX_GUESTS of them at most (bots fill the rest).
-      if (this.guests >= BROWSER_HOST_MAX_GUESTS) {
+      if (this.guests - (old ? 1 : 0) >= BROWSER_HOST_MAX_GUESTS) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: `match full (a player-hosted game takes up to ${BROWSER_HOST_MAX_GUESTS} friends)` }));
         return this.drop(id);
       }
@@ -924,17 +933,13 @@ export class MatchHost {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: 'Too many people are joining right now: try again in a minute' }));
         return this.drop(id);
       }
-      // Back after a dropped link: their kept place. Else the friend takes over a bot where it stands, on the team that needs a player.
-      // Signed in with a username: that's their name (a verified account); else the name they typed, as a guest.
-      const name = r.account?.name ?? joinName(msg.name);
-      const key = r.account ? `sub:${r.account.sub}` : msg.pk ? `pk:${msg.pk}` : null;
-      // The same browser (or account) again: this link replaces the old one, whose place it takes back (one place per browser).
-      const old = key ? [...this.remotes.values()].find((o) => o !== r && o.slot !== null && (o.account ? `sub:${o.account.sub}` : o.pk ? `pk:${o.pk}` : null) === key) : undefined;
+      // The old link goes, its place kept for this one; its tab is told why and stays out (rejoinPolicy.ts).
       if (old) {
         console.warn(`${name}'s new link replaces their old one`);
         this.remotes.delete(old.id);
         bots.hold(old.slot!, 'dropped', key, control.fill);
         this.sink.guest(old.id, null);
+        this.sink.send(old.id, JSON.stringify({ t: 'reject', reason: REPLACED_REASON } satisfies ServerMessage));
         this.sink.close(old.id, 0);
       }
       // A place kept by a handoff is held under the hashed key (the old host's checkpoint never carried keys themselves).
