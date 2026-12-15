@@ -1,13 +1,37 @@
-# MapMaker: keeping every save and draft (design for review)
+# MapMaker: keeping every save and draft
 
-Status: **design, for the owner's review before it is built** (lane B, branch `wip/fix-map-recovery`). It answers GPT's
+Status: **built** (owner approved the design 2026-12-15; lane B, branch `wip/fix-map-recovery`; "What changed from
+the design" below lists where the build differs). It answers GPT's
 audit "MapMaker · Keeping and recovering work" (MR01–MR06, `docs/audits/gpt/MAP-RECOVERY.md` on `wip/gpt-engine-audit`)
 and builds on E01 (`wip/fix-mapmaker-logic-caps`: a save or draft that would not open again is refused; an unreadable
 save opens its newest readable version).
 
-## What goes wrong today
+## What changed from the design
 
-All reproduced in `packages/client/test/mapRecovery.test.ts` (each loss is an `it.fails`; the fix turns it into `it`).
+- **Drafts are per document, not per session.** A row is keyed `<map id>~<document>` (the document: this page and
+  the n-th map it opened), and records its session. A tab that opens the same map twice (Open → edit → another map →
+  Open the saved copy again) keeps both sets of changes; one row per session would have let the second overwrite the
+  first. A reload finds the session's newest draft of the map by its session.
+- **Reload with a draft older than the save**: no two-button question at start. MapMaker opens the changes (as
+  before) and says a newer save exists and that Save will ask; the Save then offers Save as a copy / Replace it /
+  Cancel, so nothing is lost and nothing blocks the start.
+- **The draft a map was opened from** (Open… → an unsaved draft, a reload, another tab's draft) is cleared by the Save
+  that holds it, inside the same write, and only if it is still exactly as it was opened (its time unchanged): a tab
+  still writing it keeps it.
+- **Switching maps when the draft can't be stored** asks **Stay** (first, the default and Esc), **Export, then
+  continue**, **Discard them and continue**.
+- **A Save that lands after the maker switched maps** saves, says so, and leaves the new map's state alone; a refused
+  one says it wasn't saved (its changes are the draft kept on the way out).
+- **Both library writers build the card in one place** (`storage.ts libraryEntry`), so the map format v78 match
+  defaults reach it from Duplicate, Rename and MapMaker's checked Save alike (GPT LANDING-RISK LR01).
+- **Edit a copy in MapMaker** on one of your own maps (the menu's map cards) opens it as Open… does (its saved copy
+  is the base), no longer as played.
+- **e2e**: `mapmakerRecovery` drives New, Import and the conflict question for real; the fallback's quota and two
+  pages stay in the unit tests (`mapRecovery.test.ts`, `libraryWriters.test.ts`).
+
+## What went wrong before the fix
+
+All reproduced in `packages/client/test/mapRecovery.test.ts` (each loss was an `it.fails`; the fix turned them into `it`).
 The tests run the real MapSaving, storage.ts and localMaps.ts on the in-memory IndexedDB, which can now hold a
 transaction open or abort one, ordered as a browser orders them. "Main" is 3a2b25e944, "E01" is 683f1f8786 merged with it.
 
@@ -36,16 +60,16 @@ Three things travel with the map being edited (in MapSaving, not in the map file
 
 Rules:
 
-1. **Drafts belong to the session.** A draft row is keyed `<map id>~<session>` and carries the map id, the session,
-   the base revision and the editor's history revision it covers. Two tabs never share a draft. (MR03)
+1. **Drafts belong to the document being edited.** A draft row is keyed `<map id>~<document>` and carries the map
+   id, the session, the base revision and the editor's history revision it covers. Two tabs never share a draft. (MR03)
 2. **Save is checked inside its write.** The one IndexedDB transaction that writes the map and its version also reads
    the stored row and the session's draft. It goes ahead only if the stored copy is still the base revision (or there
    is none and this copy has no base), and the stored format is not newer than this build's. Otherwise nothing is
    written and MapMaker asks (below). Transactions on the same stores run one after another, so no other write can
    slip in between the check and the write. (MR01, MR03, MR05)
 3. **A draft is cleared only for what the save covered, in the same transaction**: the session's draft goes only if
-   its history revision is not newer than the one saved. A later edit's draft stays, its timer stays scheduled. Other
-   sessions' drafts are never cleared by a save. (MR01)
+   its history revision is not newer than the one saved. A later edit's draft stays, its timer stays scheduled. Another
+   tab's draft is never cleared by a save, unless this map was opened from it and it is unchanged since. (MR01)
 4. **Switching waits for the draft.** Open, New, Import, Restore (of another map) and Quit call one
    `leaveCurrent()` that awaits the draft write. Only when it is stored does the next map replace this one, and only
    then does MapMaker say "kept as a draft". If it fails, the current map and its Undo stay. (MR02)
@@ -71,12 +95,13 @@ Rules:
 No IndexedDB version bump and no new stores: older builds still open the database (an upgrade would block tabs left
 open on an older build, and a blocked open falls back to localStorage today, which is MR06's way in).
 
-- **Draft rows** (`draftMeta`, `draftFiles`): new rows keyed `<map id>~<session>` with `mapId`, `session`,
-  `base` (`updatedAt`, `bytes`) and `editRev`. Rows already there (keyed by the bare map id) stay as they are and are
+- **Draft rows** (`draftMeta`, `draftFiles`): new rows keyed `<map id>~<document>` with `mapId`, `session`, `doc`,
+  `base` (`updatedAt`, `bytes`) and `editRev`; a copy recovered from the fallback also has a `note`. Rows already there (keyed by the bare map id) stay as they are and are
   read as session "earlier": listed in Open… as before, never cleared by a Save.
-- **Map rows** (`meta`): a new `formatVersion` field, written by each save; missing means "read the file".
-- **Version rows** (`versionMeta`): an optional `note` (`"couldn't be opened"`, `"another tab's save"`, `"saved while
-  storage was unavailable"`).
+- **Map rows** (`meta`): a new `formatVersion` field, written by each save; missing means "read the file". (Main's
+  `matchDefaults` field, v78, is carried by both writers.)
+- **Version rows** (`versionMeta`): an optional `note` (`"couldn't be opened"`); noted versions don't count toward
+  the 10 kept.
 - **localStorage fallback** (`cs.maps.index`, `cs.map.<id>`): a list entry may name its file's key
   (`cs.map.<id>.<n>`); entries without one read `cs.map.<id>` as today.
 
@@ -96,10 +121,12 @@ Save clears only the bare-id row, so it can't delete them.
 - **Save over a newer format**: "This map was saved by a newer version of Tile Trigger, and this one can't open it.
   It is left as it is." Buttons: **Save as a copy**, **Cancel**.
 - **Switching maps when the draft can't be stored**: "Your changes to "Alpha" couldn't be kept in this browser's
-  storage." Buttons: **Export**, **Discard them and continue**, **Stay** (default). No "kept as a draft" toast until it is.
-- **Reload with a draft older than the saved copy**: "You have unsaved changes from 13:58, and a newer save from
-  14:02." Buttons: **Open the save**, **Open the changes** (the other is kept in Open…).
-- **Open…**: drafts from another tab or an earlier session say so ("Unsaved draft (Alpha, 13:58) · another tab"),
+  storage." Buttons: **Stay** (default), **Export, then continue**, **Discard them and continue**. No "kept as a
+  draft" toast until it is.
+- **Reload with a draft older than the saved copy**: the changes open, and MapMaker says "…your unsaved changes are
+  here, and a newer save (14:02) is in your maps. Save asks before replacing it".
+- **Past 10 drafts**: said once ("12 unsaved drafts are kept in Open…: delete the ones you no longer need there").
+- **Open…**: drafts from another tab or an earlier visit say so ("… · another tab or an earlier visit"),
   and a recovered fallback copy reads "saved while browser storage was unavailable".
 - An unfinished saved map simply opens, its problems in the issues list, as an import does.
 
@@ -111,25 +138,23 @@ Save clears only the bare-id row, so it can't delete them.
   `openWithErrors` for the editor; drafts written with session and base.
 - `packages/client/src/editor/mapSaving.ts`: identity, base and session; `leaveCurrent()`; the dialogs' wiring;
   resume's choice; Save a copy.
-- `packages/client/src/editor/topBar.ts` (Import), `editorApp.ts` (page-hide flush, session lock), the editor's HTML
-  (two small dialogs), `editorResume.ts` (the session id).
-- Tests: `mapRecovery.test.ts` flipped to `it`, plus cases for reverse order, switching documents mid-save, a distinct
-  imported id and old-build rows. One e2e flow (below).
+- `packages/client/src/editor/topBar.ts` (Import), `main.ts` (Edit a copy in MapMaker), the editor's HTML (one
+  question dialog, `ed-ask-dialog`), `editorResume.ts` (the session id and its Web Lock).
+- Tests: `mapRecovery.test.ts` (every finding, now `it`, and the fix's own cases: the other save order, Save as a
+  copy, Cancel, a distinct imported id, switching maps mid-save, an old build's draft, the same map opened twice, the
+  draft count, a replaced unreadable file's bytes), `libraryWriters.test.ts` (LR01), and two tests updated for rules
+  5 and 8 (`localMaps.test.ts`'s fallback key, `mapDrafts.test.ts`'s draft cap). The fake IndexedDB
+  (`memoryIndexedDb.ts`) holds and aborts transactions in a browser's order.
+- e2e: the flow `mapmakerRecovery` (e2e/run.mjs; e2e/flowMap.mjs runs it for MapMaker, localMaps.ts and
+  editorResume.ts).
 
-Size: about 450–600 lines of code and 300 of tests; two to three days, one branch, one check run. Lane B owns it;
-lane A shares no file with it (MR05 needs no map format change, so no format number is claimed).
-
-## e2e step (not written yet)
-
-Unit tests can't reach the New dialog, the Import file input, a real browser's localStorage quota or a tab's
-page-hide. One flow, `mapmakerRecovery`: abort the draft transaction (a page script wraps IndexedDB) and click New,
-then Import, and check the map and its Undo stay; fill localStorage to the brim and Save in the fallback; open two
-pages on one origin and save in both.
+No map format change and no IndexedDB version bump. Lane B owns it.
 
 ## Risks
 
 - **Web Locks and BroadcastChannel** are in every current browser; without them, a duplicated tab could share a
-  session id (both copies are still kept by rule 2's check; only their drafts would share a row, as today).
+  session id (harmless now that drafts are keyed by document; only resume could pick the other copy's newest draft).
+  A held Web Lock keeps the page out of the browser's back/forward cache once MapMaker has opened.
 - **Saves can now be refused** (conflict, newer format). That is the point, but a wrong base (a bug) would stop
   every Save of a map: the dialog's Save as a copy always works, so nothing is stuck.
 - **More drafts kept** (per session, no silent cap): Open… gets longer for people who close tabs with unsaved work.
