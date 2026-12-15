@@ -179,6 +179,15 @@ the old host's rotation and vote setting (the successor's own apply from the nex
   sees the flag on the carrier's back.
 - To **capture**, bring the flag to your own base **while your own flag is
   home**. Each capture scores 1.
+- **Same moment, fixed order** (owner, 2026-12-15; audit ME02): in a tick,
+  every flag return and every theft (a flag taken) happens first, then the
+  captures, then the clock and overtime's tie-break. So a teammate returning
+  your flag as you reach base lets your capture count (on regulation's last
+  tick that can force overtime), and an opponent taking your flag from its base
+  as you arrive stops it, whichever player the game happens to look at first.
+  A flag going home on its own that tick counts as a return; one due a tick
+  later does not. Reaching the capture limit ends the match at the end of the
+  tick (both sides reaching it then: a draw).
 - If the carrier dies or leaves, the flag **drops** where they fell and stays
   on the ground. A defender who touches it sends it **home**. Otherwise it
   goes home on its own after 30 s (`MatchRules.flagReturnSeconds`). A flag

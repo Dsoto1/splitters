@@ -224,8 +224,10 @@ export class CtfMode implements ModeLogic {
         this.event('return', f, null);
       }
     }
-    for (const c of host.combatants()) {
-      if (!c.alive || c.mount || !c.faction) continue;
+    // Same-tick touches (owner, 2026-12-15; audit ME02): every return and theft of this tick first, then the captures,
+    // then the clock and overtime's tie-break, so the players' slot order never decides a capture at a deadline.
+    const players = host.combatants().filter((c) => c.alive && !c.mount && !!c.faction);
+    for (const c of players) {
       for (const f of this.flags) {
         if (f.state === FLAG_CARRIED || !touching(c.move.pos, f.pos, FLAG_TOUCH_RADIUS)) continue;
         if (f.team === c.faction) {
@@ -235,11 +237,13 @@ export class CtfMode implements ModeLogic {
           }
         } else if (this.flagOf(c.faction) && !this.carried(c)) this.take(f, c);
       }
+    }
+    for (const c of players) {
       // Bring it home while your own flag is there.
       const held = this.carried(c);
       const own = this.flagOf(c.faction);
       if (held && own && own.state === FLAG_HOME && touching(c.move.pos, own.base, FLAG_CAPTURE_RADIUS)) this.capture(held, c);
-      if (host.rules.scoreLimit > 0 && (this.captures.get(c.faction) ?? 0) >= host.rules.scoreLimit) host.scoreLimitReached();
+      if (host.rules.scoreLimit > 0 && (this.captures.get(c.faction!) ?? 0) >= host.rules.scoreLimit) host.scoreLimitReached();
     }
     this.stepOvertime();
   }
