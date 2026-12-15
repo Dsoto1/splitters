@@ -8,7 +8,7 @@ the owner's yes before it is built.** Sections 1, 2 and 4 change no protocol.
 ## 0. Reproductions (branch `wip/fix-admission`)
 
 Each case is an `it.fails`. Made a plain `it`, each one fails at its last assertion (the loss) and not at setup. Each
-was run on origin/main 3a2b25e9 and on N07 (`wip/fix-rejoin-full` d428e22e). It failed the same way, at the same line,
+was run on origin/main 3a2b25e9 and on N07 (`wip/fix-rejoin-full` d428e22e), and again after main 43d6a48f (v78) was merged in. It failed the same way, at the same line,
 on both. N07 changes none of these results. The controls pass on both.
 
 | Finding | Test (file › name) | Main | N07 |
@@ -31,7 +31,7 @@ over (N07); transport failures still retry; a first join with a format error goe
 
 MV01 and MV02 stand in an older reader by a number. The hello field `mf` is the newest map format the guest reads.
 `migrateMapDocument(welcome.map, MIGRATIONS, mf)` is the guest's real reader, run on what the host really sent. That
-reader throws `map format v76 is newer than this game supports (v73)`. No old revision is loaded.
+reader throws `map format vN is newer than this game supports (vN-3)`. No old revision is loaded.
 
 ## 1. BT01: a spectator whose link closes (no protocol change)
 
@@ -82,8 +82,8 @@ menu version is never compared.
 1. Hello gains `mf?: number`: the newest map format this build reads (its `MAP_FORMAT_VERSION`). Both senders
    (`peerLink.ts`, `netTransport.ts`) send it. The parser (`clientMessages.ts`) keeps it when it is an integer from 1
    to 9999. Today's hosts drop unknown fields, so a new guest still joins an old host as before.
-2. A new refusal reason with a stable prefix, e.g. `MAP_FORMAT_REASON` = `"map format v77 needs a newer game"`,
-   followed by the menu wording: "This host runs a newer map format (v77; your game reads up to v76). Reload the page
+2. A new refusal reason with a stable prefix, e.g. `MAP_FORMAT_REASON` = `"map format v79 needs a newer game"`,
+   followed by the menu wording: "This host runs a newer map format (v79; your game reads up to v78). Reload the page
    to update, or pick another game." The server closes with a new code, 4013 `format`. Old clients show any reject as
    "Disconnected: <reason>" and go to the menu, so they get a clear message without any client change.
 3. Listings (`LobbyListing`, the server's `/info`) gain `mf?: number`, the format the game sends. The game browser
@@ -120,13 +120,16 @@ landing after MV01, or skipped: once the next format bump lands, that band is em
 tab (an older build's tab with the same key is refused, the open tab keeps playing); the listing label; `mf`-less
 guests above and at `MF_INTRODUCED`.
 
-**Order against map format reservations.** HANDOFF: main is at v76, and v77 to v79 are reserved by lane A branches.
-Every format bump makes MV01 bite, because each one splits players into "updated" and "not yet". **`mf` must ship
-first, while main is still at v76 (`MF_INTRODUCED = 76`).** Then lane A's v77 to v79 meet guests who are either
-refused cleanly or admitted correctly. If v77 lands first, `MF_INTRODUCED` becomes 77, and v76 tabs that send no `mf`
-stay in the "unknown" band against v77 hosts: today's failure, for that one bump. I'll ask the map-format owners
-(lane A, and the terrain and MapMaker sessions in HANDOFF) to hold v77 until MV01 lands, or accept that one bump
-uncovered.
+**Order against map format reservations.** Main is at **v78** (43d6a48f: lane A's train landed v77, passages,
+and v78, match defaults). The next reserved bump is **v79 (waterfalls)**. Every format bump makes MV01 bite, because
+each one splits players into "updated" and "not yet". **`mf` must ship while main is still at v78
+(`MF_INTRODUCED = 78`)**, so that v79 and every later bump meets guests that are either refused cleanly or admitted
+correctly. **Tabs on v76 or v77 builds are already uncovered against v78 hosts:** they send no `mf`, they sit in the
+"unknown" band (at or below 78), and they get today's failure (welcomed, seated, then "invalid map"). Nothing can fix
+that from the host side; it ends as those tabs reload. MV03's client fix only helps builds that have it. If v79 lands
+before `mf`, `MF_INTRODUCED` becomes 79 and v78 tabs join that uncovered group for one more bump. Ask the map-format
+owners (lane A, and the terrain and MapMaker sessions in HANDOFF) to hold v79 until MV01 lands, or accept that one
+bump uncovered.
 
 A later refinement, separate and not needed now: many bumps are identity migrations (optional new fields). A map
 could carry the lowest format that reads it ("min reader"), so an older guest could still join a map that uses none
@@ -163,9 +166,9 @@ consulted.
 | 1. MV03 | `rejoinPolicy.ts` | 15 | flip 3, add 1 | no | N07 |
 | 2. BT01 | `match.ts` `hold` | 5 | flip 5, add reconnect and replace cases about 30 | no | N07 (tests) |
 | 3. BT02 | `match.ts` helper, `matchHost.ts` (hello, `seatJoin`), `server.ts` cap line | 20 | flip 5, add expiry, spectator, seat about 60 | no | 2 (same count) |
-| 4. MV01 + MV02 | `protocol.ts`, `clientMessages.ts`, `peerLink.ts`, `netTransport.ts`, `matchHost.ts`, `server.ts`, `rejoinPolicy.ts` (prefix), MULTIPLAYER_PROTOCOL.md | 70 | flip 4, add reload, rollback, `mf`-less above and at bound about 80 | **yes, optional fields** | owner's yes; before v77 |
+| 4. MV01 + MV02 | `protocol.ts`, `clientMessages.ts`, `peerLink.ts`, `netTransport.ts`, `matchHost.ts`, `server.ts`, `rejoinPolicy.ts` (prefix), MULTIPLAYER_PROTOCOL.md | 70 | flip 4, add reload, rollback, `mf`-less above and at bound about 80 | **yes, optional fields** | owner's yes; before v79 |
 | 5. Listing label | `lobby.ts` (shared and server), `hub.ts`, the game browser card, `/info` | 40 | about 30 | yes (optional listing field) | 4 |
 | 6. (optional) MV02 provisional handoff for `mf`-less guests | `matchHost.ts`, `server.ts` | 60 | about 60 | no | 4 |
 
 Landings 1 to 3 are fixes for lane A's daily batch, or each can land alone. Landing 4 is the urgent one for ordering
-(before lane A's v77), as soon as the owner agrees to the optional `mf` field and policy A.
+(before v79, waterfalls), as soon as the owner agrees to the optional `mf` field and policy A.
