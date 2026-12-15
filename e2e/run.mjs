@@ -21788,7 +21788,10 @@ async function splitscreen2Flow(browser) {
     const hud = await views();
     check(hud.length === 2 && hud.every((v) => v.minimap && /flag/i.test(v.status) && v.markers.length > 0 && v.markers.every((m) => /\d+ m/.test(m[0]) && m[1])) && errs.length === 0, `Capture the Flag with two players: each view has its own minimap, the flags' state and markers inside it (${JSON.stringify({ hud, errs })})`);
     // Hurt badly, the second player gets the warning at the edge of their view; the first, unhurt, does not.
-    // An enemy right in front of them: their hit floats its damage in their view only.
+    // An enemy right in front of them: their hit floats its damage in their view only. The bots held first: a live one
+    // could take the round, turn their view (a controller's aim assist) or kill them at 15 health and put them elsewhere,
+    // and its number would sit outside their view.
+    await holdBots(page);
     const stage = async () => sim(page, (m, me, a) => {
       const c = m.slots[a.slot];
       const foe = m.slots.find((s) => s && s !== c && s.slot !== me.slot && s.faction !== c.faction && s.health > 0) ?? m.slots.find((s) => s && s !== c && s.faction !== c.faction);
@@ -21826,8 +21829,10 @@ async function splitscreen2Flow(browser) {
     const other = await page.evaluate(() => window.__dmg2[0]);
     await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
     const low = (await views()).map((v) => v.low);
+    // (Where they and the enemy stood at the end, for a failure.)
+    const where = await sim(page, (m, me, slot) => { const c = m.slots[slot]; const r = (p) => p && [+p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1)]; return { alive: c.alive, at: r(c.move.pos), yaw: +c.yaw.toFixed(2), foes: m.slots.filter((s) => s && s.faction !== c.faction && s.maxHealth === 100000).map((s) => r(s.move.pos)) }; }, second).catch(() => null);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-ctf.png` });
-    check(warned && low[0] === 0 && low[1] > 0.1 && numbered.length > 0 && numbered.every((n) => n.inside && Number(n.text) > 0) && other.length === 0 && errs.length === 0, `the second player's low-health warning and damage numbers show in their view only (${JSON.stringify({ warned, low, numbered, other, errs })})`);
+    check(warned && low[0] === 0 && low[1] > 0.1 && numbered.length > 0 && numbered.every((n) => n.inside && Number(n.text) > 0) && other.length === 0 && errs.length === 0, `the second player's low-health warning and damage numbers show in their view only (${JSON.stringify({ warned, low, numbered, other, where, errs })})`);
     await context.close();
   }
   // The main menu's Split screen entry: the couch screen (four cards, the last two waiting for later), Player 2 joins
@@ -21894,11 +21899,20 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   await opened?.();
   // (The screen notes what each controller holds on its first frame; a press counts after that.)
   const frames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+  // A tap: down for one of the screen's frames, let go in the frame that saw it (its own request for the frame is always
+  // made before ours, so it reads the button first). Down for three frames, a slow page's tap of A lasted past
+  // READY_HOLD_MS (600 ms) and counted as the hold to be ready, and a ready player's Y opens nothing.
   const press = async (b) => {
     await frames();
-    await page.evaluate((b) => (navigator.getGamepads()[0].buttons[b].pressed = true), b);
+    await page.evaluate((b) => new Promise((r) => {
+      const btn = navigator.getGamepads()[0].buttons[b];
+      btn.pressed = true;
+      requestAnimationFrame(() => {
+        btn.pressed = false;
+        r();
+      });
+    }), b);
     await frames();
-    await page.evaluate((b) => (navigator.getGamepads()[0].buttons[b].pressed = false), b);
   };
   await press(0);
   const seated = await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).then(() => true, () => false);
