@@ -1,8 +1,18 @@
 # GPT audit status
 
-**15 December 2026 · M1 recordings analyzed · Phase 4 prepared · Phase 3 awaiting integration · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · Frame budgets and trace controls completed · Phase 4 prepared · Phase 3 awaiting integration · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
+
+## New evidence for the next Mac session
+
+| Completed investigation | Evidence | Decision for the existing owners |
+|---|---|---|
+| [Frame budgets](M1-BUDGET.md) | Even setting all intervals over 50 ms to zero and keeping the full valid count leaves 35.02 ms on Maple B and 37.12 ms on Jasper B. Both exceed the 33.33 ms budget for 30 FPS. | Measure per-camera draw families on both maps, then hand placement cost and counts on Maple. Keep ordinary frame pacing separate from freeze diagnosis. |
+| [Recorder and workload checks](M1-INTEGRITY.md) | The 366 valid hitches contain 361 browser event matches, including 85 possible repeat copies. A new local host check rejected 26 adverse roster and timing cases. | Keep every valid hitch. Use stable event identity before counting unique browser stalls. Confirm 2 assigned humans and 61 bots from the host and keep a 64-player control separate. |
+| [Chrome trace analysis](M1-FREEZE.md) | The reader separated worker and window callbacks on a non-game Chromium page. An independent calculation matched 271.118 ms of timed coverage inside a 577.476 ms test window. | A device trace spanning the freeze and recovery is still needed to identify its cause. Keep unknown time visible. |
+
+**Outstanding evidence.** The budget calculations use the original 0.10.0 captures. The new browser checks used stand-ins. No game ran for this preparation. Integrated roster, recorder and culling behavior still need direct checks. An existing device trace can be analyzed against its own build. For new comparisons, follow [lane B’s proposed single Mac session](https://github.com/Dsoto1/splitters/blob/6d6338570f3db665f32dd2053e8173d39c9d87b3/docs/perf/2026-12-15-gpt-m1-review.md#L93-L113) after integration. Keep normal timing, DevTools Performance and allocation profiling in separate runs. All raw captures and diagnostic scripts stay outside Git.
 
 ## Owner’s original M1 Pro recordings · Reconciled
 
