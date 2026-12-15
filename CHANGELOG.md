@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: two small memory leaks: each force field, gravity zone and (on Low graphics) water surface kept a spare texture until the page closed, and every visit to Custom match stayed in memory after you left it.
 - **Your own bullet holes hold still on a slow frame:** when the game stalls for a moment after you fire, the hole your shot left no longer vanishes and reappears.
 - **Split screen has its own screen:** the menu's Split screen shows four player cards; Player 2 presses A on their controller to join and picks a character from what Player 1 has unlocked, then Continue opens the Play picker. Match setup's Players tab is gone.
 - **Split screen: each player's eyes adjust to their own view:** a dark room opens up for the player in it, whatever the other player is looking at.

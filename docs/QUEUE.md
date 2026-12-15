@@ -66,6 +66,7 @@ Everything else keeps its place below these.
 
 ## In flight
 **Lane A**
+- `wip/fixes-20261215` (fix batch, helper of lane A's lead): two memory leaks from lane B's perf review (docs/perf/2026-12-15-gpt-phase2-review.md items 3 and 4): every scrolling surface (low-graphics liquids, force fields, gravity motes) its own texture instead of a leaking clone; the Custom match screen let go after Back. Built and checked locally; the lead pushes `check/`.
 - `wip/mapmaker-box-select` (owner, 2026-12-14): Ctrl/Cmd+drag draws a selection box anywhere in the Select tool, over tiles and buildings too (a second floor's middle out in one Delete); built, to check.
 - `wip/bot-notice`: bots notice hidden players over time (notice meter, footsteps, investigate, remembered firing spots, noticed cue). **Dropped from train check/train-20261211-223930 (run 48891044044): clumpPerf 1.44 against 1.35** (its check runs: 1.354 red, then green after the trim); main has never failed it on CI, so the branch is costlier there than local runs show. Lane A root-causes before it lands; the limit stays.
 - `wip/british-soldier` (Lt. Percival Thornbury, the Royal Engineers officer already in the game since character round (e): the branch only takes the ladder clips from his model and fixes his indoor swing): claim only.
