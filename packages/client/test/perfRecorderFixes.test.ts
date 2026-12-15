@@ -7,6 +7,12 @@ import { summarise, STALE_FIRST_MS } from '../../../tools/perf/compare.mjs';
 
 const frame = (dt: number): FrameSample => ({ dt, sim: 0, ticks: 0, batch: 0, msg: 0, js: dt * 0.5, render: dt * 0.3, sys: [], n: [] });
 
+// (The build's constants: the package's own Vite config defines them, the workspace's test run doesn't.)
+const versions = () => {
+  vi.stubGlobal('__APP_VERSION__', '0.0.0');
+  vi.stubGlobal('__ASSET_VERSION__', 'test');
+};
+
 afterEach(() => {
   vi.unstubAllGlobals();
   for (const who of [...perfProbe.users]) perfProbe.use(who, false);
@@ -54,6 +60,7 @@ describe("a recording's new fields", () => {
     vi.stubGlobal('innerWidth', 1920);
     vi.stubGlobal('innerHeight', 958);
     vi.stubGlobal('devicePixelRatio', 2);
+    versions();
     const { PerfRecorder } = await import('../src/game/perfRecorder.ts');
     const { snapshotTotals } = await import('../src/game/snapshotMerge.ts');
     const rec = new PerfRecorder(() => ({ map: 'm', mode: 'core.tdm', players: 59, match: 'local', renderer: 'WebGL2', pos: null, server: null, shaders: 0, outsideMs: 0, seats: 2, renderSize: [3840, 1916], scaling: 0.5, gpuTimer: false, pending: [3, 15] }));
@@ -162,6 +169,7 @@ describe("a second's long tasks (perfRecorder longTaskMs)", () => {
     vi.stubGlobal('innerWidth', 640);
     vi.stubGlobal('innerHeight', 360);
     vi.stubGlobal('devicePixelRatio', 1);
+    versions();
     const { PerfRecorder } = await import('../src/game/perfRecorder.ts');
     const rec = new PerfRecorder(() => ({ map: 'm', mode: 'core.tdm', players: 7, match: 'local', renderer: 'WebGL2', pos: null, server: null, shaders: 0, outsideMs: 0 }));
     const t0 = performance.now();
