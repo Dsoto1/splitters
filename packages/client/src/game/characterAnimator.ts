@@ -16,7 +16,7 @@ import { pairHold3p } from './pairView.ts';
 import { EVERY_FRAME, StepClock, blendAt, skinOnceOn, torsoMeasures, type AnimStep } from './animLod.ts';
 import { perfOn } from './perfSwitches.ts';
 import { SYS, perfProbe } from './perfProbe.ts';
-import { rigidAlike } from './poseCheck.ts';
+import { palettePlausible, rigidAlike } from './poseCheck.ts';
 import { TorsoSurface, armReach, reachAlong } from './torsoSurface.ts';
 import { guardOf } from './guardUnderside.ts';
 import { freshWorld, gripFitOn } from './freshWorld.ts';
@@ -2160,11 +2160,43 @@ export class CharacterAnimator {
   private bindProbe: { sk: Skeleton; arms: number[]; legs: number[] }[] | null = null;
 
   /**
+   * Frames this body was really drawn in a view (one of its skinned meshes rendered by a camera's main pass: Babylon's
+   * mesh `onAfterRenderObservable`, which a shadow map doesn't fire), and the last such draw: its scene frame, the
+   * camera (the seat) and the mesh. The pose check counts a hold only over these frames (GPT audit A02: a body masked
+   * from the camera, drawn in 0 of 41 frames, was reported held in its bind pose for 30). Watched from the check's
+   * first look at the body; nothing is added before.
+   */
+  private submit: { frames: number; frame: number; camera: string | null; mesh: string | null; watching: boolean } = { frames: 0, frame: -1, camera: null, mesh: null, watching: false };
+
+  /** Frames drawn in a view so far (the pose check takes the difference between its looks), and the last draw. */
+  submissions(): { frames: number; frame: number; camera: string | null; mesh: string | null } {
+    if (!this.submit.watching) {
+      this.submit.watching = true;
+      const sub = this.submit;
+      for (const m of this.ch.meshes) {
+        // (Meshes that render themselves: Babylon's Mesh, not an instance or a bare AbstractMesh.)
+        const own = m as unknown as { skeleton?: unknown; onAfterRenderObservable?: { add(f: () => void): unknown } };
+        if (!own.skeleton || !own.onAfterRenderObservable) continue;
+        own.onAfterRenderObservable.add(() => {
+          const f = this.scene.getFrameId();
+          if (sub.frame === f) return;
+          sub.frame = f;
+          sub.frames++;
+          sub.camera = this.scene.activeCamera?.name ?? null;
+          sub.mesh = m.name;
+        });
+      }
+    }
+    const { frames, frame, camera, mesh } = this.submit;
+    return { frames, frame, camera, mesh };
+  }
+
+  /**
    * Whether the skin as last drawn is the bind pose (the T-pose), from its skin matrices: the upper and lower arms
    * turned as the chest is (and, for `legs`, the thighs and calves as the pelvis), which no clip's pose does. Null:
    * no skeleton or no matrices yet. A few matrix entries per call; the pose check calls it a few times a second.
    */
-  drawnBindPose(): { arms: boolean; legs: boolean } | null {
+  drawnBindPose(): { arms: boolean; legs: boolean; invalid?: boolean } | null {
     if (!this.bindProbe) {
       this.bindProbe = [];
       const sks = new Set<Skeleton>();
@@ -2183,17 +2215,23 @@ export class CharacterAnimator {
         if (arms[0]! >= 0 && arms.filter((x) => x >= 0).length >= 3) this.bindProbe.push({ sk, arms, legs });
       }
     }
-    let out: { arms: boolean; legs: boolean } | null = null;
+    let out: { arms: boolean; legs: boolean; invalid?: boolean } | null = null;
     for (const p of this.bindProbe) {
       const raw = p.sk as unknown as { _transformMatrices: Float32Array | null; needInitialSkinMatrix: boolean };
       let m: Float32Array | null = raw._transformMatrices;
       if (raw.needInitialSkinMatrix) m = (this.ch.meshes.find((x) => x.skeleton === p.sk) as unknown as { _bonesTransformMatrices?: Float32Array } | undefined)?._bonesTransformMatrices ?? null;
       if (!m) continue;
+      // A palette that isn't a pose at all (zero or not-a-number matrices: a skin not yet worked out, a broken one) is
+      // told apart from the bind pose: both look "rigid" to the comparison (A02).
+      if (!palettePlausible(m, p.arms)) {
+        out ??= { arms: false, legs: false, invalid: true };
+        continue;
+      }
       const arms = rigidAlike(m, p.arms);
       if (arms === null) continue;
       const legs = rigidAlike(m, p.legs) ?? false;
       // Any skeleton of the body drawn so is enough to show (its parts and gear share one, as a rule).
-      if (!out || (arms && !out.arms)) out = { arms, legs };
+      if (!out || out.invalid || (arms && !out.arms)) out = { arms, legs };
     }
     return out;
   }

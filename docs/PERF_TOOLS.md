@@ -237,6 +237,17 @@ draw calls, both with players spread over the map and in one square (586 and 589
 (docs/core-feel/2026-12-11-review.md), so the count is what holds the frame rate. CI runs it with the other
 perf checks; lower the number as draws come out.
 
+## Split screen: each view's own draws and triangles
+
+`PERF_SEATS=2 node tools/perf/client-perf.mjs <map>` prints, after `per camera:`, an `accounting:` line
+(`tools/perf/cameraAccount.mjs`, GPT audit T03) that owns every draw and index of a frame once: each view's **main**
+pass (draws, triangles), its **own targets** (the shadow map drawn in its turn), its **post** quads, the **shared
+targets** drawn before any view, and **unassigned** draws (outside all of these: before the cameras, between them,
+after them). Its `legacy` figure is the old reading, `getActiveIndices()` at the camera's end: a whole-frame running
+count, so the second view's includes the first's and the shadow map's. Don't add the legacy figures per seat (the
+split baseline's triangle columns are legacy). `PERF_CAMERA_ORDER=reverse` draws the views the other way round: a view's
+main numbers shouldn't move with the order (the shadow map moves with the first view).
+
 ## A map's render counts, repeatably (still cameras)
 
 `tools/perf/client-perf.mjs` plays a map offline in headless Chromium and prints a table row for it. It has two ways

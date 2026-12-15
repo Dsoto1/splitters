@@ -45,6 +45,7 @@
 // `vite build --sourcemap`> names minified frames by source file and line; PERF_CPU=1 a CPU profile, PERF_DOM=1 a DOM
 // census). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods; PERF_COUNT_ANIM=setDormant,play,...
 // those of CharacterAnimator (setDormant: real changes only).
+// PERF_CAMERA_ORDER=reverse draws the views the other way round (T03: each view's accounting mustn't change).
 // PERF_CENSUS=1: per camera, the active-mesh walk's candidates, still and moving, and what a grid of the still ones
 // would leave it (plan A of docs/perf/2026-12-13-split-baseline.md). PERF_STILLS=<s>: the switched-on meshes not frozen that
 // didn't move in that many seconds, by name (what could be frozen). PERF_JSON=<file> appends each run's numbers as a JSON line. Software rendering: frame times are diagnostic; counts
@@ -58,6 +59,7 @@ import { loadavg } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { alloc, cpu, gc, useSourceMaps } from './cdpSteps.mjs';
+import { cameraAccount } from './cameraAccount.mjs';
 useSourceMaps(process.env.PERF_SOURCEMAPS);
 
 const maps = process.argv.slice(2).length ? process.argv.slice(2) : ['norman_shores', 'apex_ring'];
@@ -566,8 +568,10 @@ async function measureSeats(id, ctx, page, errors) {
   const m0 = await metrics();
   // The garbage collector is traced over the same seconds as the frames.
   const gcRun = gc(cdp, SECONDS);
+  // Per-camera accounting (cameraAccount.mjs, GPT audit T03): its source into the page.
+  await page.evaluate(`window.__cameraAccount = ${cameraAccount.toString()}`);
   const stats = await page.evaluate(
-    async ([seconds, names, animNames]) => {
+    async ([seconds, names, animNames, cameraOrder]) => {
       const view = window.__cs.view;
       const scene = view.scene;
       const engine = scene.getEngine();
@@ -602,6 +606,15 @@ async function measureSeats(id, ctx, page, errors) {
       const counter = engine._drawCalls;
       const add = counter?.addCount?.bind(counter);
       if (counter && add) counter.addCount = (n, f) => ((frameDraws += n), add(n, f));
+      // Every draw and index of a frame owned once: shared targets, each camera's own targets, post-process quads and
+      // main view, and anything unassigned (cameraAccount.mjs; T03). `frameDraws` is reset each frame below, so the
+      // accountant reads a running total of its own.
+      let allDraws = 0;
+      const addAll = counter?.addCount;
+      if (counter && addAll) counter.addCount = (n, f) => ((allDraws += n), addAll(n, f));
+      // PERF_CAMERA_ORDER=reverse: the views drawn the other way round (T03: each view's own numbers mustn't change).
+      if (cameraOrder === 'reverse' && scene.activeCameras?.length > 1) scene.activeCameras.reverse();
+      const accountant = window.__cameraAccount(scene, () => allDraws);
       // Per camera: draws, time, active meshes (and the seat's own first-person ones: layer bits above the default
       // mask), triangles. Shared: from the frame's render start to the first camera (animations, skinning, shadows
       // queued once).
@@ -677,6 +690,8 @@ async function measureSeats(id, ctx, page, errors) {
       p.use('seats', false);
       lt.disconnect();
       for (const [o, h] of obs) o.remove(h);
+      const account = accountant.result();
+      accountant.stop();
       if (counter && add) counter.addCount = add;
       for (const u of undo) u();
       const st = window.__perfStats ? window.__perfStats(f) : null;
@@ -684,7 +699,10 @@ async function measureSeats(id, ctx, page, errors) {
       const avg = (get) => f.reduce((a, x) => a + get(x), 0) / Math.max(1, f.length);
       const per = [...cams.values()].map((r) => {
         const n = Math.max(1, r.frames);
-        return { name: r.name, frames: r.frames, draws: r.draws / n, ms: r.ms / n, targetMs: r.targetMs / n, targetDraws: r.targetDraws / n, active: r.active / n, own: r.own / n, tris: r.tris / n, post: r.post };
+        // (`tris`: the camera's own main-view triangles, from the accountant; `legacyTris`: the old reading, the counter
+        // at the camera's end, which runs on through the frame: kept apart, not summed. T03.)
+        const a = account.cameras.find((x) => x.name === r.name);
+        return { name: r.name, frames: r.frames, draws: r.draws / n, ms: r.ms / n, targetMs: r.targetMs / n, targetDraws: r.targetDraws / n, active: r.active / n, own: r.own / n, tris: a ? a.mainTris : 0, legacyTris: r.tris / n, mainDraws: a?.main ?? null, ownTargets: a?.targets ?? null, ownTargetTris: a?.targetTris ?? null, postDraws: a?.post ?? null, post: r.post };
       });
       return {
         frames: f.length,
@@ -697,6 +715,8 @@ async function measureSeats(id, ctx, page, errors) {
         msg: avg((x) => x.msg),
         sharedMs: shared / Math.max(1, frames),
         cameras: per,
+        // T03: the scene's shared targets (drawn before any camera), draws no pass owns, and the cameras' order(s).
+        account: { sharedTargets: account.sharedTargets, sharedTargetTris: account.sharedTargetTris, unassigned: account.unassigned, unassignedWhere: account.unassignedWhere, drawsPerFrame: account.drawsPerFrame, orders: account.orders },
         calls: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / Math.max(1, frames)])),
         callsPerS: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / seconds])),
         longTasks,
@@ -711,7 +731,7 @@ async function measureSeats(id, ctx, page, errors) {
         governor: window.__governor ? { level: window.__governor.level, held: window.__governor.held, ups: window.__governor.ups } : null,
       };
     },
-    [SECONDS, counted, (process.env.PERF_COUNT_ANIM ?? '').split(',').filter(Boolean)],
+    [SECONDS, counted, (process.env.PERF_COUNT_ANIM ?? '').split(',').filter(Boolean), process.env.PERF_CAMERA_ORDER ?? ''],
   );
   const g = await gcRun;
   const m1 = await metrics();
@@ -777,6 +797,9 @@ async function measureSeats(id, ctx, page, errors) {
   const row = `| ${id} | ${GRAPHICS} | ${SEATS} | ${SEATS > 1 ? place : '-'} | ${govern} | ${stats.players} | ${r1(st.median)} | ${r1(st.p95)} | ${r1(st.p99)} | ${r1(st.low1)} | ${st.over50 ?? '-'} | ${r1(st.js)} | ${r1(st.render)} | ${r1(draws)} | ${stats.cameras.map((c) => r1(c.draws)).join(' + ')} | ${stats.cameras.map((c) => r1(c.active)).join(' + ')} | ${stats.cameras.map((c) => r1(c.tris / 1e6)).join(' + ')} M | ${r1(g.MinorGC?.msPerS ?? 0)} / ${r1(g.MajorGC?.msPerS ?? 0)} | ${stats.frames} |`;
   console.log(row, errors.length ? `errors: ${errors.slice(0, 3).join('; ')}` : '');
   console.log(`  per camera: ${stats.cameras.map((c) => `${c.name}: ${r1(c.ms)} ms (targets ${r1(c.targetMs)} ms, ${r1(c.targetDraws)} draws), ${r1(c.draws)} draws, ${r1(c.active)} active (own ${r1(c.own)}), ${c.post} post`).join(' | ')}; shared before the cameras ${r1(stats.sharedMs)} ms; seats ${stats.seatGap ?? '-'} m apart`);
+  // T03 (cameraAccount.mjs): each view's own main draws and triangles, its own targets (shadow maps), its post quads;
+  // the shared targets, the unassigned draws and the cameras' order. `legacy` is the old cumulative reading.
+  if (stats.account) console.log(`  accounting: ${stats.cameras.map((c) => `${c.name}: main ${r1(c.mainDraws)} draws ${r1(c.tris / 1e6)} M tris, own targets ${r1(c.ownTargets)} draws ${r1((c.ownTargetTris ?? 0) / 1e6)} M, post ${r1(c.postDraws)} (legacy ${r1(c.legacyTris / 1e6)} M)`).join(' | ')}; shared targets ${r1(stats.account.sharedTargets)} draws ${r1(stats.account.sharedTargetTris / 1e6)} M; unassigned ${r1(stats.account.unassigned)} (before the cameras ${r1(stats.account.unassignedWhere?.before ?? 0)}, between ${r1(stats.account.unassignedWhere?.between ?? 0)}, after ${r1(stats.account.unassignedWhere?.after ?? 0)}); order ${Object.entries(stats.account.orders).map(([k, v]) => `${k} ×${v}`).join(', ')}`);
   console.log(`  system ms a frame: ${Object.entries(stats.sys).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}; sim ${r1(stats.sim)}, net in ${r1(stats.msg)}`);
   if (stats.counts) console.log(`  counts a frame: ${Object.entries(stats.counts).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}`);
   console.log(`  roster (the host's count): ${stats.roster?.humans ?? '?'} humans, ${stats.roster?.bots ?? '?'} bots; avatars drawn ${stats.players}`);

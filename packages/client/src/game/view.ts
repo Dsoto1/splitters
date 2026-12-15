@@ -4925,6 +4925,8 @@ export class GameView {
 
   /** The pose check (poseCheck.ts): this match's watcher and when it last looked. */
   private readonly poseWatch = new PoseWatch();
+  /** Each body's drawn-frame count at the pose check's last look (CharacterAnimator.submissions). */
+  private readonly poseSubmitted = new WeakMap<CharacterAnimator, number>();
   private poseCheckAt = 0;
   /** The pose check's report: a player's name, the slot the spectator camera follows (-1: none) and the match (the session sets them). */
   poseCheckName: (slot: number) => string = (slot) => `slot ${slot}`;
@@ -4947,14 +4949,21 @@ export class GameView {
       const at = anim.ch.root.getAbsolutePosition();
       const visible = a.root.isEnabled() && anim.ch.root.isEnabled() && !a.culled && (a.shown ?? 1) > 0.2 && inView(planes, at.x, at.y + 0.9, at.z, 1);
       const alive = !corpse && !!a.alive;
-      const bind = visible ? anim.drawnBindPose() : null;
+      // Frames this body was really drawn in a view since the last look (GPT audit A02: a hold counts only those), and
+      // its last draw: which camera (the seat), which scene frame and which mesh.
+      const sub = anim.submissions();
+      const submitted = sub.frames - (this.poseSubmitted.get(anim) ?? sub.frames);
+      this.poseSubmitted.set(anim, sub.frames);
+      const bind = visible && submitted > 0 ? anim.drawnBindPose() : null;
       samples.push({
         key: a,
         visible,
         alive,
-        bind: bind ? bind.arms : null,
+        bind: bind && !bind.invalid ? bind.arms : null,
         poses: anim.poses,
-        details: () => this.poseDetails(a, anim, corpse, now, bind),
+        submitted,
+        invalid: !!bind?.invalid,
+        details: () => ({ ...this.poseDetails(a, anim, corpse, now, bind), submission: { seat: sub.camera, frame: sub.frame, mesh: sub.mesh, life: anim.lives } }),
       });
     };
     for (const a of this.avatars.values()) add(a, false);
@@ -4963,7 +4972,7 @@ export class GameView {
   }
 
   /** What a pose check report says of a body (only built when one is written). */
-  private poseDetails(a: Avatar, anim: CharacterAnimator, corpse: boolean, now: number, bind: { arms: boolean; legs: boolean } | null): Record<string, unknown> {
+  private poseDetails(a: Avatar, anim: CharacterAnimator, corpse: boolean, now: number, bind: { arms: boolean; legs: boolean; invalid?: boolean } | null): Record<string, unknown> {
     let spec: AvatarSpec = {};
     try {
       spec = JSON.parse(a.specKey) as AvatarSpec;
