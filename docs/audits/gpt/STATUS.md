@@ -1,10 +1,22 @@
 # GPT audit status
 
-**15 December 2026 · Frame budgets and trace controls completed · Phase 4 prepared · Phase 3 awaiting integration · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · St. Jasper’s capture reviewed · M02 reproduced · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
-## New evidence for the next Mac session
+## St. Jasper’s · Console error reproduced on the recorded version
+
+Reviewed the screenshot and three owner recordings against [main 6842bdc8](https://github.com/Dsoto1/splitters/tree/6842bdc8ba80bcee9e5d90aa4a61658d440963ad). The checks used offline analysis and isolated callbacks, setup rules and queues. No game was launched. The raw captures and report code remain private.
+
+| Priority and evidence | Completed | Next step |
+|---|---|---|
+| P1 · [M02 model cleanup](M02.md) | The console column points to the successful load callback. Two late completions after disposal caused two unhandled errors and left two loose scene nodes in Babylon. A local control eliminated both failures. | The client owner can fix both promise paths now. Test delayed success, rejection, mixed outcomes, valid hidden objects and replacement before callbacks run. Verify disposal exactly once. |
+| P1 · [T02 roster](M1-JASPER.md) | All 436 complete frames showed two passes. Both host samples recorded 22 bots. With two humans that would match Jasper’s 12v12 default. Explicit 32v32 produced a target of 64 in the setup check. | Track selected size through map changes, final rules and actual assigned seats. Confirm 62 bots and two humans for the requested 32v32 control. Keep the 63-person audit fixture separate. |
+| P1 diagnosis · [N01 warning and hitch](M1-JASPER.md) | A queue burst reproduced the 31-snapshot warning. Interleaved seat updates prevented merging. The game logged a 527.5 ms hitch. Chrome began recording 26.531 s after the game export ended and spent 1,084 ms starting the CPU profiler. | The warning, exception and hitch have no proven common cause. Match session and seat changes to worker delivery, and capture a hitch inside both recordings with profiler startup identified separately. |
+
+**Blockers.** Neither detailed trace covers the 527.5 ms hitch. The [Phase 3 recorder prerequisite](PHASE3.md) is still outstanding on this revision of main. Two measured major collections in the device trace provide timing only. Allocation survival, depth queries, simulation replay and cleanup checks remain pending their integration gates.
+
+## Earlier preparation for the Mac session
 
 | Completed investigation | Evidence | Decision for the existing owners |
 |---|---|---|

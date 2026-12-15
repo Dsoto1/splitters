@@ -2,7 +2,7 @@
 
 [Audit status](STATUS.md) · [Historical timing](M1-BASELINE.md) · [T01](AUDIT.md#finding-t01) and [M01](PHASE2-MEMORY.md) · P1 diagnosis · High severity if reproduced
 
-**Ready for a trace from the affected device.** The offline analyzer distinguished a worker reply from a window message in a controlled Chromium capture. Both had the same event name. The owner’s freeze trace is still missing. No cause, M1 behavior, hardware frame rate or game performance improvement is established.
+**Device evidence received.** The [later Jasper recording](M1-JASPER.md) shows Chrome starting its CPU profiler and two major collections. Its window excludes both the 527.5 ms hitch and the earlier 1,452.6 ms stall. Their causes remain unresolved. The controlled Chromium experiment below used a separate non-game page.
 
 ## Using a real trace
 
