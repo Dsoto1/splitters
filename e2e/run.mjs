@@ -21513,7 +21513,15 @@ async function gripsInPlay(browser) {
   await page.addInitScript(() => (window.__freshCheck = true));
   await page.goto(`${CLIENT}/?offline=canyon&gamemode=core.deathmatch&bots=12&look=core.dapper&test=1&god=1`);
   await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__cs.view.gripReport().local, null, { timeout: T(120000) });
-  await fight(page).catch(() => {});
+  // Into play, then touch play in place of the pointer lock (playWithoutMouse): this page plays for minutes at a frame
+  // or two a second, and a browser that floods a locked page with mouse moves (chrome-headless-shell) grows its memory
+  // the whole time; on CI's runners that ended in "The runner has received a shutdown signal" mid-flow (5 runs,
+  // 2026-12-07 to 12-13). Keys and the mouse wheel work the same in touch play.
+  const play = async () => {
+    await fight(page).catch(() => {});
+    await playWithoutMouse(page);
+  };
+  await play();
   // No end to the round: with a dozen bots a Deathmatch round reaches its score limit in about two minutes (headless,
   // seeded), and the next round spawns everyone afresh with the spawn loadout, the rifle in hand: a gun the flow had
   // just handed over was gone with no key pressed (the scope check's marksman, run 42679874806; the Laser Rifle's
@@ -21552,7 +21560,7 @@ async function gripsInPlay(browser) {
     await sim(page, (m, me) => m.kill(me, null, 'core.respawn'));
     await page.waitForFunction(() => !window.__cs.local.alive, null, { timeout: T(10000) }).catch(() => {});
     await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(30000) });
-    await fight(page).catch(() => {});
+    await play();
   });
   check(misses.length === 0, `in a match, your own hands are drawn on the gun through switches, looking up and down, third person and a respawn (${misses.join('; ') || 'all'})`);
   // Scoped when the gun's sharper held copy comes in (Medium and High fetch it once you hold the gun; on a big map that
