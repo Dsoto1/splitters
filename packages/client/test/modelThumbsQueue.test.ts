@@ -65,7 +65,7 @@ describe('ModelThumbnails', () => {
   for (const order of ['body first', 'a tire after the failure'] as const) {
     it(`a mount whose tire file fails leaves no model in the picture scene (${order})`, async () => {
       const { thumbs, inner } = setup();
-      vi.spyOn(ModelThumbnails.prototype as never, 'renderMeshes' as never).mockImplementation((async () => 'png') as never);
+      vi.spyOn(ModelThumbnails.prototype as unknown as Record<string, () => Promise<string>>, 'renderMeshes').mockImplementation(async () => 'png');
       let tires = 0;
       inner.models.instantiate = async (path: string, name: string) => {
         if (path === 'tire.glb') {
