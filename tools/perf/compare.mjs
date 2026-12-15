@@ -102,7 +102,7 @@ export function summarise(rec, worstN = 8) {
     file: rec.match?.map,
     app: rec.app,
     machine: `${rec.machine?.gpu ?? '?'}; ${rec.machine?.cores ?? '?'} cores`,
-    settings: `${rec.settings?.graphics}, render scale ${rec.settings?.renderScale}, cap ${rec.settings?.frameCap ?? 'none'}`,
+    settings: `${rec.settings?.graphics}, render scale ${rec.settings?.renderScale}, cap ${rec.settings?.frameCap ?? 'none'}${rec.settings?.perfOff?.length ? `, perfoff=${rec.settings.perfOff.join(',')}` : ''}`,
     match: `${rec.match?.map}, ${rec.match?.mode}, ${rec.match?.players} players (${rec.match?.match})`,
     seconds: rec.seconds,
     frames: rec.frames,

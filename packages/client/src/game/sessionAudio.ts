@@ -887,6 +887,8 @@ export class SessionAudio {
         }
         // An electric fence zapping someone (chain-lightning arcs are heard as the gun's own sound).
         else if (ev.s === -1 && ev.pts[0]) this.audio.play('trap.shock', { at: tuple(ev.pts[0]) });
+        // A lightning bolt leaping on (the Stormvolt's: the gun was heard as it fired): a zap where it struck.
+        else if (ev.b && ev.pts[0]) this.audio.play('trap.shock', { at: tuple(ev.pts[0]), gain: 0.7 });
         break;
       case 'trap': {
         const e = this.entities[ev.i];

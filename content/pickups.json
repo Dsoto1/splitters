@@ -152,6 +152,8 @@
     { "id": "core.weapon_volley_carbine", "effect": { "kind": "weapon", "weapon": "core.volley_carbine" }, "respawnSeconds": 25 },
     { "id": "core.weapon_obsidian_rifle", "effect": { "kind": "weapon", "weapon": "core.obsidian_rifle" }, "respawnSeconds": 25 },
     { "id": "core.weapon_bamboo_rockets", "effect": { "kind": "weapon", "weapon": "core.bamboo_rockets" }, "respawnSeconds": 35 },
-    { "id": "core.weapon_frost_bore", "effect": { "kind": "weapon", "weapon": "core.frost_bore" }, "respawnSeconds": 30 }
+    { "id": "core.weapon_frost_bore", "effect": { "kind": "weapon", "weapon": "core.frost_bore" }, "respawnSeconds": 30 },
+    { "id": "core.weapon_stormvolt", "effect": { "kind": "weapon", "weapon": "core.stormvolt" }, "respawnSeconds": 30, "rolls": false },
+    { "id": "core.weapon_lumen", "effect": { "kind": "weapon", "weapon": "core.lumen" }, "respawnSeconds": 30, "rolls": false }
   ]
 }

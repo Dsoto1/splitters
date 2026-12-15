@@ -41,7 +41,7 @@ export const solidsRay = (solids: readonly WorldBox[]): ExtraRay | undefined => 
 
 /** What the navmesh's ledge-drop links need from the match (NavWorld.build `drops`). */
 export function dropOptions(map: MapDocument, physics: PhysicsWorld, geometry: readonly WorldBox[], phys: { gravity: number; fallDamage: boolean }): DropOptions {
-  const liquids = mapLiquids(map.entities);
+  const liquids = mapLiquids(map.entities, map.terrain, map.paths);
   return {
     physics,
     gravity: phys.gravity,

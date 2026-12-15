@@ -631,7 +631,7 @@ export const BlockEntity = EntityBase.extend({
   /** Width and depth down to 5 cm (glass panes); sheets that thin collide like any block. */
   size: z.tuple([z.number().min(0.05).max(64), z.number().min(0.1).max(32), z.number().min(0.05).max(64)]).default([4, 0.5, 4]),
   yaw: Yaw,
-  /** A material from the library (null: the theme's solid material). */
+  /** A material from the library (null: one of the theme's paints; `paint` says which, the floor's by default). */
   material: ContentId.nullable().default(null),
   tint: z
     .string()
@@ -650,6 +650,12 @@ export const BlockEntity = EntityBase.extend({
    * block of a glowing material gets (0: none; absent: 1, automatic). Optional, no format number.
    */
   glowLight: z.number().min(0).max(3).optional(),
+  /**
+   * (Format v74) Which of the theme's paints a block with no material takes: absent, the floor's (as blocks always
+   * have); `solids`, the cover paint a tile's own crates and low walls take, and the block is built as a `solid` box
+   * as they are. Convert to parts gives it to a tile's cover (editor/buildTool.ts convertTileCommand).
+   */
+  paint: z.enum(['solids']).optional(),
   /**
    * Tilt (v20): pitch turns the block about its own X axis (its +Z end rises
    * for positive values), roll about its own Z axis (+X end rises). Radians,
@@ -710,6 +716,11 @@ export const WaterEntity = EntityBase.extend({
   kind: z.literal('water'),
   size: z.tuple([z.number().min(0.5).max(512), z.number().min(0.2).max(64), z.number().min(0.5).max(512)]).default([8, 2, 8]),
   liquid: z.enum(LIQUIDS).default('water'),
+  /**
+   * A lake (map format v71; map/lakes.ts): not a box, it fills the ground below its top outward from its position
+   * until it meets higher ground. Its width and length are not used. Worked out at load, never stored.
+   */
+  lake: z.boolean().optional(),
   /**
    * Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces"): the strength of the lamp a
    * block of a glowing material gets (0: none; absent: 1, automatic). Optional, no format number.
@@ -1020,6 +1031,18 @@ export const Terrain = z
     boundary: z.boolean().default(true),
     /** Plant cover per cell, 0 (bare) to 4 (lush, with bushes); empty = chosen from each cell's material. */
     foliage: z.array(z.number().int().min(0).max(4)).default([]),
+    /** Auto-paint rules, in order: which ground a cell gets from its slope and height (map/terrainRules.ts; map format v70). */
+    paintRules: z
+      .array(
+        z.object({
+          ground: z.string().min(1).max(64),
+          slope: z.tuple([z.number().min(0).max(90), z.number().min(0).max(90)]).optional(),
+          height: z.tuple([z.number().finite(), z.number().finite()]).optional(),
+          plants: z.number().int().min(0).max(4).optional(),
+        }),
+      )
+      .max(8)
+      .optional(),
   })
   .refine((t) => t.heights.length === t.cols * t.rows, 'terrain needs cols × rows heights')
   .refine((t) => t.foliage.length === 0 || t.foliage.length === (t.cols - 1) * (t.rows - 1), 'terrain foliage needs a value for every cell')
@@ -1098,9 +1121,11 @@ export type PathStyle = (typeof PATH_STYLES)[number];
  *   with curbs, a start line and arches; a race path that is not a road only gets the arches
  *   and the start line (a race along streets drawn some other way);
  * - `route`: an invisible guide line for the AI: bots driving vehicles follow it (and roads),
- *   and NPC squads with the patrol order walk the one their encounter names. MapMaker shows it dashed.
+ *   and NPC squads with the patrol order walk the one their encounter names. MapMaker shows it dashed;
+ * - `river` (map format v72; paths.ts, map/rivers.ts): a river along the path, `width` wide: at load it carves its bed
+ *   into the terrain, level or downhill from its first point to its last, and carries water (`river`: how deep).
  */
-export const PATH_USES = ['road', 'race', 'route'] as const;
+export const PATH_USES = ['road', 'race', 'route', 'river'] as const;
 export type PathUse = (typeof PATH_USES)[number];
 /** How NPCs walk a route: round and round (an open route: back to its start, then on again), or there and back. */
 export const PATROL_STYLES = ['loop', 'back_and_forth'] as const;
@@ -1161,6 +1186,8 @@ export const MapPath = z.object({
   race: RaceSettings.optional(),
   /** Absent: smooth. */
   curve: z.enum(PATH_CURVES).optional(),
+  /** A river's water (v72; the `river` use): how deep it stands over its bed (absent: 0.6 m, wading) and its liquid (absent: water). */
+  river: z.object({ depth: z.number().min(0.2).max(6).optional(), liquid: z.enum(LIQUIDS).optional() }).optional(),
 });
 export type MapPath = z.infer<typeof MapPath>;
 
@@ -1476,6 +1503,31 @@ export type BuildingStair = z.infer<typeof BuildingStair>;
  */
 export const POST_LOOKS = ['square', 'round', 'quoin', 'timber', 'pillar'] as const;
 export type PostLook = (typeof POST_LOOKS)[number];
+/**
+ * (Format v75, decks and steps: docs/MAPMAKER_BUILD_TOOL.md "Decks and steps") A deck: a bay's own floor raised to
+ * `height` metres over its storey's floor (a lookout, a scaffold's planks, a stage), on thin legs, railed on its open
+ * sides. With `steps` the bay holds a flight instead: it climbs from `steps.from` to `height` toward `steps.dir`, across
+ * the bay, and arrives on the bay beyond (a deck at that height, or at 4 m the next storey's floor). One per bay.
+ */
+export const DECK_HEIGHTS = [0.5, 1, 1.5, 2, 2.5, 3] as const;
+export const BuildingDeck = z.object({
+  bay: BayKey,
+  height: z.number().min(0.5).max(4).multipleOf(0.5),
+  /**
+   * (Format v76) `seats`: the flight is rows of seats (risers of 0.5 m, a metre deep: a stand's tiers), solid to the
+   * floor: `full` across the whole bay, `left` or `right` with an aisle stair 1.2 m wide on that side of the climb.
+   */
+  steps: z.object({ from: z.number().min(0).max(3.5).multipleOf(0.5), dir: z.enum(['N', 'E', 'S', 'W']), seats: z.enum(['full', 'left', 'right']).optional() }).optional(),
+});
+/**
+ * (Format v76, floor holes: docs/MAPMAKER_BUILD_TOOL.md "Seats and floor holes") A hole in part of a bay's floor: the
+ * bay's quarters (2 x 2 m each, by the bay's corner they sit in) whose floor is cut out. All four is `noFloor`.
+ */
+export const FLOOR_QUARTERS = ['SW', 'SE', 'NW', 'NE'] as const;
+export type FloorQuarter = (typeof FLOOR_QUARTERS)[number];
+export const BuildingFloorHole = z.object({ bay: BayKey, at: z.array(z.enum(FLOOR_QUARTERS)).min(1).max(3) });
+export type BuildingFloorHole = z.infer<typeof BuildingFloorHole>;
+export type BuildingDeck = z.infer<typeof BuildingDeck>;
 export const BuildingStorey = z.object({
   /** Its level, from the placement's level. */
   z: z.number().int().min(-8).max(8),
@@ -1497,6 +1549,10 @@ export const BuildingStorey = z.object({
    * corner it shares with a hanging bay whose supports are on stays. Kept under the building's Supports switch.
    */
   noSupports: z.array(BayKey).max(1024).optional(),
+  /** (Format v75) decks and flights of steps, one per bay (BuildingDeck). */
+  decks: z.array(BuildingDeck).max(256).optional(),
+  /** (Format v76) holes in part of a bay's floor, one entry per bay (BuildingFloorHole). */
+  holes: z.array(BuildingFloorHole).max(256).optional(),
   /**
    * (Format v63, posts: docs/STRUCTURE_DESIGNER.md section 18) posts by bay corner ("bx,by": the south-west corner of
    * bay bx,by): where walls meet a post comes by itself in the building's look; a look here changes that one post,

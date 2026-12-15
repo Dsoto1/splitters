@@ -75,7 +75,7 @@
     "flashingSplit": 290,
     "flashingSplit2": 290,
     "flashingSplit3": 330,
-    "flashingSplit4": 420,
+    "flashingSplit4": 380,
     "newplayer": 210,
     "story": 90,
     "fireteams": 130,
@@ -123,6 +123,7 @@
     "splitscreen8": 160,
     "splitscreen9": 170,
     "splitscreen10": 90,
+    "splitscreen11": 300,
     "splitlamps": 80
   }
 }

@@ -447,7 +447,7 @@ async function editorFlow(browser) {
     await page.mouse.click(p.x, p.y);
   };
 
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  await clickTool(page, '[data-tool="tile:core.room"]');
   await page.keyboard.press('KeyR');
   await clickWorld(8, 0);
   await clickTool(page, '[data-tool="tile:core.room_pillar"]');
@@ -1060,8 +1060,8 @@ async function editoruxFlow(browser) {
   await shot('palette-1280');
   await page.setViewportSize({ width: 1400, height: 820 });
   await page.evaluate(() => document.activeElement?.blur());
-  // Build: a corridor east, a barrel on it, a pickup and a squad from the NPCs tab.
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  // Build: a room east (a Room tile: the Corridor is a parts preset since Tiles phase 4), a barrel on it, a pickup and a squad from the NPCs tab.
+  await clickTool(page, '[data-tool="tile:core.room"]');
   await page.click('#ed-tb-rotate');
   check(await page.evaluate(() => window.__editor.rotation === 1), 'toolbar Rotate turns the piece being placed');
   await page.click('#ed-tb-rotate');
@@ -1069,7 +1069,7 @@ async function editoruxFlow(browser) {
   await page.click('#ed-tb-rotate');
   await clickAt(8, 0, 0);
   await clickAt(16, 0, 0);
-  check((await page.getAttribute('#ed-tb-place', 'class')).includes('active') && (await page.textContent('#ed-tb-place')).includes('Corridor'), 'Place is lit and names the piece');
+  check((await page.getAttribute('#ed-tb-place', 'class')).includes('active') && (await page.textContent('#ed-tb-place')).includes('Room'), 'Place is lit and names the piece');
   // A barrel on the second corridor's floor. Placed by command: the prop tool lands a prop on the corridor's roof
   // under the pointer, and before the corridor is there, over nothing, it is refused (ghostWhy.ts).
   await page.evaluate(() => window.__editor.history.execute('Place Barrel', { kind: 'addEntities', entities: [{ id: 'prop_e2e_barrel', kind: 'prop', position: [16, 0, 0], model: 'kit.drum.steel', yaw: 0, scale: 1, solid: true, tint: null }] }));
@@ -2231,10 +2231,10 @@ async function editorTourChecks(browser) {
   check(t.step === 'room' && t.count === 'Step 1 of 5' && (t.lit.includes('build:room') || t.lit.includes('build')), `Let's go: draw a room, the Build tool's Room card (or its Parts tab) lit (${JSON.stringify(t)})`);
   await shot('tour-2-room');
   // Editing isn't blocked: the wrong thing waits; the right one moves it on.
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  await clickTool(page, '[data-tool="tile:core.platform"]');
   // A new map has a room (of parts, MapMaker 2a) and a spawn: the tour asks for another of each.
   await clickAt(-8, 0, 0);
-  check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 1, 'a corridor is placed but the tour still waits for a room');
+  check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 1, 'a Platform tile is placed but the tour still waits for a room');
   await page.keyboard.press('Control+KeyZ');
   // The Build tool's Room: a click builds a one-bay room (bay 3, 0: x 12-16, z 0-4).
   await clickTool(page, '[data-tool="build:room"]');
@@ -2349,7 +2349,7 @@ async function editorInterfaceChecks(browser) {
   await newMap(page, 96);
   await frames(page, 3);
   // ---- Mode tabs: each shows its own palette tabs; every pane is in one of them.
-  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['paint', 'plants', 'terrain', 'sky'], paths: ['paths'] };
+  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['terrain', 'plants', 'paths', 'sky', 'paint'] };
   const seen = {};
   for (const ws of Object.keys(modes)) {
     await page.click(`#ed-modes [data-ws="${ws}"]`);
@@ -2357,15 +2357,18 @@ async function editorInterfaceChecks(browser) {
     seen[ws] = await page.evaluate(() => [...document.querySelectorAll('#ed-pal-tabs .tab')].filter((b) => !b.hidden).map((b) => b.dataset.pane));
   }
   check(Object.entries(modes).every(([ws, panes]) => JSON.stringify(seen[ws]) === JSON.stringify(panes)), `each mode tab shows its own palette tabs (${JSON.stringify(seen)})`);
-  check(await page.evaluate(() => ['Build', 'Props', 'Gameplay', 'Logic', 'Environment', 'Paths'].every((l, i) => document.querySelectorAll('#ed-modes .tab')[i]?.textContent.includes(l === 'Gameplay' ? 'Game' : l)) && document.querySelectorAll('#ed-modes .tab').length === 6), 'the top bar has Build, Props, Gameplay, Logic, Environment and Paths (Test left the workspace bar: MapMaker 2a)');
+  check(await page.evaluate(() => ['Build', 'Props', 'Gameplay', 'Logic', 'Ground'].every((l, i) => document.querySelectorAll('#ed-modes .tab')[i]?.textContent.includes(l === 'Gameplay' ? 'Game' : l)) && document.querySelectorAll('#ed-modes .tab').length === 5), 'the top bar has Build, Props, Gameplay, Logic and Ground (terrain T6: Environment and Paths are one workspace)');
   // Test is the top bar's ▶ Play test and ▶ Here; Bot test and the plan view are in View (MapMaker 2a).
   await page.click('#ed-view-btn');
   const testHomes = await page.evaluate(() => ({ play: !!document.getElementById('ed-test')?.offsetParent, here: !!document.getElementById('ed-test-here')?.offsetParent, botTest: !!document.getElementById('ed-view-bottest')?.offsetParent, plan: !!document.getElementById('ed-plan')?.offsetParent, pane: !!document.getElementById('ed-tp-play') }));
   await page.click('#ed-view-btn');
   check(testHomes.play && testHomes.here && testHomes.botTest && testHomes.plan && !testHomes.pane, `Test's tools have homes off the workspace bar: ▶ Play test and ▶ Here on the top bar, Bot test and Plan view in View (${JSON.stringify(testHomes)})`);
-  await page.click('#ed-modes [data-ws="paths"]');
+  await page.click('#ed-modes [data-ws="environment"]');
   await frames(page, 2);
-  check(await page.isVisible('[data-tool="path"]') && await page.isVisible('[data-tool="path-race"]') && (await page.getAttribute('#ed-mode-section', 'data-ws')) === 'paths', 'the Paths mode holds the paths, the track and the drop routes, and its inspector lists the paths');
+  const groundOpens = await page.evaluate(() => ({ pane: document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane, pathsTool: !!document.getElementById('ed-tb-paths')?.offsetParent, terrainTool: !!document.getElementById('ed-tb-terrain')?.offsetParent, section: document.getElementById('ed-mode-section')?.dataset.pane ?? null }));
+  await page.click('#ed-pal-tabs [data-ws="environment"][data-pane="paths"]');
+  await frames(page, 2);
+  check(groundOpens.pane === 'terrain' && groundOpens.pathsTool && groundOpens.terrainTool && groundOpens.section === null && await page.isVisible('[data-tool="path"]') && await page.isVisible('[data-tool="path-race"]') && (await page.getAttribute('#ed-mode-section', 'data-pane')) === 'paths', `Ground opens on Terrain with the Terrain and Paths tools on its bar, and its Roads tab holds the paths, the track and the drop routes, the inspector listing the paths (${JSON.stringify(groundOpens)})`);
   await shot('mode-paths');
   await page.click('#ed-modes [data-ws="props"]');
   await frames(page, 2);
@@ -2700,8 +2703,8 @@ async function editorLayoutChecks(browser) {
     build: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     props: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     entities: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
-    environment: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
-    paths: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
+    // (Ground, terrain T6: Environment and Paths as one workspace, the Paths tool on its bar.)
+    environment: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     // (Test left the workspace bar, MapMaker 2a: Measure is on Build's and Gameplay's bars, Notes on Gameplay's, Bot test and Plan in View and the ⋯ menu.)
   };
   const everyTool = ['select', 'place', 'erase', 'paint', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
@@ -2850,9 +2853,9 @@ async function editorThemeViewChecks(browser) {
   const order = await page.evaluate(() => {
     const idx = (k) => [...document.querySelectorAll('#ed-tiles [data-key]')].findIndex((c) => c.dataset.key === k);
     const sandbag = document.querySelector('[data-key="prop:prop.sandbag_wall"]');
-    return { barracks: idx('tile:military.barracks'), corridor: idx('tile:core.corridor'), sandbagFirst: !!sandbag?.classList.contains('theme-first') };
+    return { barracks: idx('tile:military.barracks'), corridor: idx('tile:core.shop'), sandbagFirst: !!sandbag?.classList.contains('theme-first') };
   });
-  check(mil.view === '@themes' && /Military Compound/.test(mil.note) && mil.runsLead && mil.mixed && mil.marked.includes('tile:military.barracks') && !mil.marked.includes('tile:core.corridor') && order.sandbagFirst && order.barracks >= 0 && order.barracks < order.corridor && mil.shown === proto.shown, `This map's themes follows a theme change at once: Military Compound's pieces first in each group, marked, nothing hidden (${JSON.stringify({ ...mil, marked: mil.marked.length, order })})`);
+  check(mil.view === '@themes' && /Military Compound/.test(mil.note) && mil.runsLead && mil.mixed && mil.marked.includes('tile:military.barracks') && !mil.marked.includes('tile:core.shop') && order.sandbagFirst && order.barracks >= 0 && order.barracks < order.corridor && mil.shown === proto.shown, `This map's themes follows a theme change at once: Military Compound's pieces first in each group, marked, nothing hidden (${JSON.stringify({ ...mil, marked: mil.marked.length, order })})`);
   await page.click('#ed-pal-tabs [data-pane="tiles"]');
   await page.evaluate(() => (document.getElementById('ed-palette').scrollTop = 0));
   await shot('default');
@@ -3012,8 +3015,11 @@ async function editorAssetsFitChecks(browser) {
     const bad = [];
     for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['environment', 'paint'], ['environment', 'paint:all'], ['environment', 'plants'], ['environment', 'terrain'], ['environment', 'sky']]) {
       await page.click(`#ed-modes [data-ws="${ws}"]`);
-      if (pane === 'paint:all') await page.click('#ed-mat-view [data-mv="all"]');
-      else await page.click(`#ed-pal-tabs [data-pane="${pane}"]`);
+      // (Ground opens on Terrain, terrain T6: the Paint tab first, then its All list.)
+      if (pane === 'paint:all') {
+        await page.click('#ed-pal-tabs [data-pane="paint"]');
+        await page.click('#ed-mat-view [data-mv="all"]');
+      } else await page.click(`#ed-pal-tabs [data-pane="${pane}"]`);
       await frames(page, 3);
       const r = await outside();
       seen.push(`${pane} ${r.n}`);
@@ -3960,6 +3966,75 @@ async function editorbuildFlow(browser) {
   await look([52, 14, -44], [40, 1, -30]);
   await settle();
   await shot('preset-corner');
+  // ---- Decks and steps (map format v75): a Deck raises bays between floors; Steps climb to the deck beside them.
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await look([-30, 26, 14], [-30, 0, 30]);
+  await settle();
+  const deckCards = await page.evaluate(() => [...document.querySelectorAll('#ed-parts [data-tool]')].map((e) => e.dataset.tool).filter((k) => k.startsWith('builddeck:') || k === 'build:steps'));
+  check(deckCards.includes('builddeck:1.5') && deckCards.includes('builddeck:3') && deckCards.includes('build:steps'), `the Parts tab has the Deck heights and Steps (${deckCards.join(' ')})`);
+  await tool('deck', { deck: 1.5 });
+  const deckDrag = await drag([-34, 0, 30], [-30, 0, 30], 'Deck: a drag raises two bays');
+  const decksNow = () => page.evaluate(() => {
+    const ed = window.__editor;
+    for (const p of ed.doc.setPieces ?? []) {
+      const st = ed.pieceDef(p.piece)?.building?.storeys.find((q) => q.decks?.length);
+      if (st) return { rotation: p.rotation ?? 0, decks: st.decks, noFloor: st.noFloor?.length ?? 0, parts: ed.pieceDef(p.piece).parts.length };
+    }
+    return null;
+  });
+  let dk = await decksNow();
+  check(!!dk && dk.decks.length === 2 && dk.decks.every((d) => d.height === 1.5 && !d.steps) && dk.noFloor === 2 && /1\.5 m over/.test(deckDrag.card), `two bays of deck 1.5 m up, standing by themselves on open ground (${JSON.stringify(dk)}; ${deckDrag.card})`);
+  await tool('steps');
+  const stepsCard = await click(-26, 0, 30, 'Steps: a click beside the deck builds a flight up to it');
+  dk = await decksNow();
+  const flight = dk?.decks.find((d) => d.steps);
+  check(!!flight && flight.height === 1.5 && flight.steps.from === 0 && dk.decks.length === 3 && /Climb west from the floor to the deck 1\.5 m up/.test(stepsCard), `the steps turn to the deck beside them and climb to its height (${JSON.stringify(flight)}; ${stepsCard})`);
+  await shot('deck-steps');
+  // Shift+click with Steps takes the flight out; the deck stays.
+  const q = await at(-26, 0, 30);
+  await page.mouse.move(q.x, q.y);
+  await settle();
+  const r1 = await rev();
+  await page.keyboard.down('Shift');
+  await page.mouse.click(q.x, q.y);
+  await page.keyboard.up('Shift');
+  const tookOut = await changed(r1);
+  await settle();
+  dk = await decksNow();
+  check(tookOut && dk?.decks.length === 2 && dk.decks.every((d) => !d.steps), `Shift+click takes the steps out and leaves the deck (${JSON.stringify(dk?.decks)})`);
+  // ---- Seats and floor holes (map format v76): rows of seats are a flight of big risers; a hole is a quarter of a bay's floor.
+  const seatCards = await page.evaluate(() => [...document.querySelectorAll('#ed-parts [data-tool]')].map((e) => e.dataset.tool).filter((k) => k.startsWith('buildseats:') || k === 'build:hole'));
+  check(['buildseats:full', 'buildseats:left', 'buildseats:right', 'build:hole'].every((k) => seatCards.includes(k)), `the Parts tab has Seats (with and without an aisle) and Floor hole (${seatCards.join(' ')})`);
+  await tool('seats', { seats: 'left' });
+  const seatsCard = await click(-26, 0, 30, 'Seats: a click builds four rows across the bay');
+  dk = await decksNow();
+  const rows = dk?.decks.find((d) => d.steps);
+  check(!!rows && rows.steps.seats === 'left' && rows.height === 2 && rows.steps.from === 0 && /Four rows climbing/.test(seatsCard), `rows of seats with an aisle on the left, 2 m up (${JSON.stringify(rows)}; ${seatsCard})`);
+  await tool('floor');
+  await click(-26, 0, 34, 'Floor: a bay of floor beside the seats');
+  await tool('hole');
+  const holeCard = await click(-27, 0, 35, 'Floor hole: a click cuts a quarter of the bay out of its floor');
+  const holesNow = () => page.evaluate(() => {
+    const ed = window.__editor;
+    return (ed.doc.setPieces ?? []).flatMap((p) => (ed.pieceDef(p.piece)?.building?.storeys ?? []).flatMap((st) => st.holes ?? []));
+  });
+  let holes = await holesNow();
+  check(holes.length === 1 && holes[0].at.length === 1 && /2 × 2 m hole/.test(holeCard), `one quarter of the bay's floor is cut out (${JSON.stringify(holes)}; ${holeCard})`);
+  await shot('seats-hole');
+  {
+    // Shift+click with Floor hole makes the floor whole again.
+    const h = await at(-27, 0, 35);
+    await page.mouse.move(h.x, h.y);
+    await settle();
+    const r2 = await rev();
+    await page.keyboard.down('Shift');
+    await page.mouse.click(h.x, h.y);
+    await page.keyboard.up('Shift');
+    const filled = await changed(r2);
+    await settle();
+    holes = await holesNow();
+    check(filled && holes.length === 0, `Shift+click makes the bay's floor whole again (${JSON.stringify(holes)})`);
+  }
   await page.evaluate(() => {
     window.__editor.setSelection({ tiles: [], entities: [] });
     window.__editor.setTool({ kind: 'select' });
@@ -9298,20 +9373,20 @@ async function editorWorkflowChecks(browser) {
 async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
   await page.evaluate(() => window.__editor.view.focus({ x: 0, y: 0, z: -16 }));
   await settle();
-  // The ghost says why: a corridor over a corridor is refused, and the note beside the pointer names it and its level.
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  // The ghost says why: a room tile over a room tile is refused, and the note beside the pointer names it and its level.
+  await clickTool(page, '[data-tool="tile:core.room"]');
   await clickAt(-8, 0, -16);
   const placed = (await doc()).classicStructure.tiles.some((t) => t.x === -1 && t.y === -2 && t.z === 0);
   const p = await at(-8, 0, -16);
   await page.mouse.move(p.x + 3, p.y + 2);
   await settle();
   const why = await page.evaluate(() => ({ cls: document.getElementById('ed-tip').className, text: document.getElementById('ed-tip').textContent, shown: !document.getElementById('ed-tip').hidden, status: document.getElementById('ed-target').textContent, ghost: window.__editor.tileGhostAt?.check }));
-  check(placed && why.shown && /tone-bad/.test(why.cls) && why.text.includes('Overlaps the Corridor on Ground') && /^Overlaps Corridor on Ground: pick a free cell/.test(why.status), `a refused ghost says why beside the pointer (${why.text}; ${why.status.slice(0, 60)})`);
+  check(placed && why.shown && /tone-bad/.test(why.cls) && why.text.includes('Overlaps the Room on Ground') && /^Overlaps Room on Ground: pick a free cell/.test(why.status), `a refused ghost says why beside the pointer (${why.text}; ${why.status.slice(0, 60)})`);
   await shot('ghost-why');
   // Past the build limit (a level past the top).
   const limit = await page.evaluate(() => {
     const ed = window.__editor;
-    const c = ed.tileGhost('core.corridor', [0, 0, 17]);
+    const c = ed.tileGhost('core.room', [0, 0, 17]);
     return c.ok ? '' : c.short;
   });
   check(limit === 'Past the build limit (16 levels up or down)', `the ghost names the build limit (${limit})`);
@@ -11746,11 +11821,15 @@ async function canyonFlow(browser) {
   const p = await page.evaluate(() => window.__editor.view.project({ x: 9, y: 0, z: 0 }));
   await page.mouse.move(p.x, p.y);
   await page.mouse.down();
-  // Hold until the hill has grown (headless frame rates vary), at most 6 s.
-  await page.waitForFunction(() => Math.max(...window.__editor.view.scene.meshes.filter((m) => m.name.includes('_terrain_')).map((m) => m.getBoundingInfo().boundingBox.maximumWorld.y)) > 0.5, null, { timeout: T(6000) }).catch(() => {});
+  // Hold until the hill has grown (headless frame rates vary), at most 8 s: the stroke's own heights, not the drawn
+  // meshes' bounds (since the redraw by tiles those ended the hold at the first step now and then: 10 cm, a flake on
+  // check/terrain-1b and red on check/terrain-2). What is drawn is read beside it.
+  const hillHeld = await page.waitForFunction(() => { const s = window.__editor.terrain.stroke; return !!s && Math.max(...s.now.heights) > 50; }, null, { timeout: T(8000) }).then(() => true).catch(() => false);
+  const hillDrawn = await page.evaluate(() => Math.max(...window.__editor.view.scene.meshes.filter((m) => m.name.includes('_terrain_') && m.isEnabled()).map((m) => m.getBoundingInfo().boundingBox.maximumWorld.y)));
+  const hillStroke = await page.evaluate(() => { const e = window.__editor; return { stroke: !!e.terrain.stroke, hover: !!e.terrain.terrainHover, tool: e.tool?.kind }; });
   await page.mouse.up();
   const peak = await page.evaluate(() => Math.max(...window.__editor.doc.terrain.heights));
-  check(peak > 50, `raise brush builds a hill (${peak} cm)`);
+  check(peak > 50, `raise brush builds a hill (${peak} cm; ${JSON.stringify({ held: hillHeld, drawn: Math.round(hillDrawn * 100), ...hillStroke })})`);
   await page.keyboard.press('Control+z');
   const flat = await page.evaluate(() => Math.max(...window.__editor.doc.terrain.heights));
   check(flat === 0, 'undo takes the whole stroke back');
@@ -11787,7 +11866,217 @@ async function canyonFlow(browser) {
     return { y: e.position[1], ground };
   });
   check(!!marker && marker.ground > 1 && Math.abs(marker.y - marker.ground) < 0.3, `an Attackers' Spawn placed on raised ground stands on it (${JSON.stringify(marker)})`);
-  // An oblong terrain: width and depth (the grid 2.5 m past 320 m). (Placing the spawn opened its pane: back to Terrain.)
+  // (Terrain T1, docs/MAPMAKER_TERRAIN.md) The ring shows what a sculpt brush does and Falloff hardens it; Alt-click
+  // takes what is under the pointer: the height into "Flatten to", the ground for Ground paint. (Placing the spawn
+  // opened its pane: back to Terrain.)
+  await clickTool(page, '[data-tool="terrain:flatten"]');
+  await page.mouse.move(p.x + 3, p.y + 2);
+  await page.mouse.move(p.x, p.y);
+  await page.waitForFunction(() => window.__editor.terrain.terrainHover && window.__editor.view.scene.getMeshByName('brushRing'), null, { timeout: T(5000) }).catch(() => {});
+  const ringPoints = () => page.evaluate(() => window.__editor.view.scene.getMeshByName('brushRing')?.getTotalVertices() ?? 0);
+  const setFalloff = (pct) => page.evaluate((v) => { const el = document.getElementById('ed-tr-falloff'); el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, pct);
+  const falloffLabel = () => page.textContent('#ed-tr-falloff-v');
+  const ring = { soft: await ringPoints(), softLabel: await falloffLabel() };
+  await setFalloff(50);
+  Object.assign(ring, { half: await ringPoints(), halfLabel: await falloffLabel() });
+  await setFalloff(0);
+  Object.assign(ring, { hard: await ringPoints(), hardLabel: await falloffLabel() });
+  // A circle is 65 points, a dashed one 64 and the middle's tick 2: soft, the edge and (dashed) half strength; between,
+  // the full-strength core too; hard, the edge alone.
+  check(ring.soft === 131 && ring.half === 196 && ring.hard === 67 && ring.softLabel === 'Soft' && ring.halfLabel === '50%' && ring.hardLabel === 'Hard', `the brush ring shows Falloff: half strength, the full-strength core, the edge (${JSON.stringify(ring)})`);
+  // Alt-click takes the height (no stroke, nothing to undo).
+  const stepsBefore = await page.evaluate(() => window.__editor.history.revision);
+  await page.keyboard.down('Alt');
+  await page.mouse.click(p.x, p.y);
+  await page.keyboard.up('Alt');
+  const took = await page.evaluate(() => ({ field: document.getElementById('ed-tr-flatten-y').value, here: window.__editor.terrain.terrainHover?.y ?? null, steps: window.__editor.history.revision }));
+  check(took.field !== '' && took.here !== null && Math.abs(Number(took.field) - took.here) < 0.011 && took.here > 1 && took.steps === stepsBefore, `Alt-click with a sculpt brush takes the height under the pointer into Flatten to, with no stroke (${JSON.stringify(took)})`);
+  await page.fill('#ed-tr-flatten-y', '');
+  // A hard Raise lifts everything inside it alike (a mesa), and nothing outside.
+  await clickTool(page, '[data-tool="terrain:raise"]');
+  await page.mouse.move(p.x, p.y);
+  const mesaFrom = await page.evaluate(() => ({ c: window.__editor.terrain.terrainHover, r: window.__editor.terrain.brushRadius, heights: [...window.__editor.doc.terrain.heights] }));
+  // (Terrain T1b: while the brush is held the ground's meshes stay the ones they were, their vertices moved in place.)
+  const groundDrawn = () => page.evaluate(() => {
+    const meshes = window.__editor.view.scene.meshes.filter((m) => m.name.startsWith('edmap_terrain_'));
+    let top = -Infinity;
+    let sum = 0;
+    for (const m of meshes) { const pos = m.getVerticesData('position'); for (let i = 1; i < pos.length; i += 3) { sum += pos[i]; if (pos[i] > top) top = pos[i]; } }
+    const s = window.__editor.terrain.stroke;
+    const t = s?.shown ?? window.__editor.shownGround;
+    return { ids: meshes.map((m) => m.uniqueId).join(','), n: meshes.length, sum: Math.round(sum * 100), top: Math.round(top * 100), ground: Math.round(t.baseY * 100) + Math.max(...t.heights), held: !!s };
+  });
+  const drawnBefore = await groundDrawn();
+  await page.mouse.down();
+  await page.waitForFunction((was) => { const now = window.__editor.terrain.stroke?.now.heights; return !!now && now.some((h, i) => h - was[i] > 40); }, mesaFrom.heights, { timeout: T(6000) }).catch(() => {});
+  const drawnHeld = await groundDrawn();
+  await page.mouse.up();
+  check(drawnHeld.held && drawnHeld.n > 0 && drawnHeld.ids === drawnBefore.ids && drawnHeld.top === drawnHeld.ground && drawnHeld.sum > drawnBefore.sum, `a held sculpt brush moves the ground's own meshes, none made again, and they show the ground as sculpted (${JSON.stringify({ before: { sum: drawnBefore.sum, n: drawnBefore.n }, held: { sum: drawnHeld.sum, top: drawnHeld.top, ground: drawnHeld.ground, same: drawnHeld.ids === drawnBefore.ids } })})`);
+  const mesa = await page.evaluate(({ c, r, heights }) => {
+    const t = window.__editor.doc.terrain;
+    const inside = [];
+    const outside = [];
+    for (let i = 0; i < t.heights.length; i++) {
+      const d = Math.hypot(t.origin[0] + (i % t.cols) * t.spacing - c.x, t.origin[1] + Math.floor(i / t.cols) * t.spacing - c.z);
+      if (d <= r / 2) inside.push(t.heights[i] - heights[i]);
+      else if (d >= r * 1.5) outside.push(t.heights[i] - heights[i]);
+    }
+    return { points: inside.length, least: Math.min(...inside), most: Math.max(...inside), outside: Math.max(...outside.map(Math.abs)) };
+  }, mesaFrom);
+  check(mesa.points >= 9 && mesa.least > 40 && mesa.least === mesa.most && mesa.outside === 0, `a hard Raise lifts all the ground inside it by the same height and none outside (${JSON.stringify(mesa)})`);
+  // Terrain T3, auto-paint: a terrain made here has its Ground theme's starter rules, so a cliff sculpted is rock as
+  // the stroke ends, in the stroke's own undo step; the Terrain tab lists the rule.
+  const ruleState = () => page.evaluate(() => {
+    const t = window.__editor.doc.terrain;
+    const cc = t.cols - 1;
+    const rock = (t.grounds ?? []).indexOf(t.paintRules?.[0]?.ground) + 1;
+    let painted = 0, gentle = 0;
+    for (let i = 0; i < t.materials.length; i++) {
+      if (!rock || t.materials[i] !== rock) continue;
+      painted++;
+      const c = i % cc, r = (i - c) / cc;
+      const hs = [t.heights[r * t.cols + c], t.heights[r * t.cols + c + 1], t.heights[(r + 1) * t.cols + c], t.heights[(r + 1) * t.cols + c + 1]];
+      if (Math.atan((Math.max(...hs) - Math.min(...hs)) / 100 / t.spacing) * 180 / Math.PI < 35) gentle++;
+    }
+    return { rules: t.paintRules ?? [], rows: document.querySelectorAll('#ed-tr-rules .ed-rule').length, painted, gentle, steps: window.__editor.history.revision, sum: t.heights.reduce((a, b) => a + b, 0), y: window.__editor.terrain.terrainHover?.y ?? null };
+  });
+  const rulesBefore = await ruleState();
+  await clickTool(page, '[data-tool="terrain:flatten"]');
+  await page.fill('#ed-tr-flatten-y', String(Math.round((rulesBefore.y ?? 0) + 8)));
+  await page.mouse.move(p.x + 1, p.y);
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await page.waitForFunction((was) => { const s = window.__editor.terrain.stroke; return !!s && s.now.heights.reduce((a, b) => a + b, 0) - was > 4000; }, rulesBefore.sum, { timeout: T(8000) }).catch(() => {});
+  await page.mouse.up();
+  const rulesMade = await ruleState();
+  // The rock's border fades into the grass: the soft paint borders' materials compile (a clone of the ground's material
+  // took the cloud shadows' shader piece twice and never did: square-edged paint; owner, 2026-12-14).
+  const softBorders = await page.waitForFunction(() => { const b = window.__editor.view.scene.meshes.filter((m) => m.name.includes('_terrainblend_') && m.isEnabled()); return b.length >= 2 && b.every((m) => m.material.isReady(m)) ? b.length : false; }, null, { timeout: T(8000) }).then((h) => h.jsonValue()).catch(() => 0);
+  check(softBorders >= 2, `painted ground fades into its neighbour: the soft borders are drawn (${softBorders} border layers ready)`);
+  await page.keyboard.press('Control+z');
+  const rulesUndone = await ruleState();
+  check(rulesBefore.rules.length === 1 && rulesBefore.rows === 1 && rulesMade.painted > rulesBefore.painted + 3 && rulesMade.gentle === 0 && rulesMade.steps === rulesBefore.steps + 1 && rulesUndone.painted === rulesBefore.painted && rulesUndone.sum === rulesBefore.sum, `Auto-paint: a new terrain has its starter rule, and a cliff sculpted is painted rock as the stroke ends, in the same undo step (${JSON.stringify({ before: [rulesBefore.rules.length, rulesBefore.rows, rulesBefore.painted], made: [rulesMade.painted, rulesMade.gentle, rulesMade.steps - rulesBefore.steps], undone: rulesUndone.painted })})`);
+  await page.fill('#ed-tr-flatten-y', '');
+  await clickTool(page, '[data-tool="terrain:raise"]');
+  await page.mouse.move(p.x, p.y);
+  // Terrain T4, a lake: a liquid marked Lake fills the pit it stands in up to its level, drawn only where it floods;
+  // a higher level spreads it; undo takes it away.
+  const lakeDrawn = (want) => page.waitForFunction((want) => {
+    // (A thing an undo takes away is kept hidden for a redo: shown is what counts.)
+    const m = window.__editor.view.scene.meshes.find((x) => x.name === 'ed_lake_e2e_surface' && !x.isDisposed() && x.isEnabled());
+    const n = m ? m.getTotalIndices() / 6 : 0;
+    return want === 0 ? (n === 0 ? 'gone' : false) : n >= want ? n : false;
+  }, want, { timeout: T(8000) }).then((h) => h.jsonValue()).catch(() => -1);
+  const lakeSet = (level) => page.evaluate((level) => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const had = ed.doc.entities.find((e) => e.id === 'lake_e2e');
+    if (!had) {
+      // A bowl 3 m deep and 12 m across in a far corner of the terrain, clear of the flow's other ground: a metre deeper each ring in.
+      const heights = t.heights.slice();
+      const c0 = 6, r0 = 6;
+      const low = Math.min(...[0, 1, 2, 3, 4, 5].flatMap((j) => [0, 1, 2, 3, 4, 5].map((i) => heights[(r0 + j) * t.cols + c0 + i])));
+      for (let j = 1; j <= 5; j++) for (let i = 1; i <= 5; i++) heights[(r0 + j) * t.cols + c0 + i] = low - 100 * (3 - Math.max(Math.abs(i - 3), Math.abs(j - 3)));
+      ed.run('Pit', { kind: 'setTerrain', before: t, after: { ...t, heights } });
+    }
+    const now = ed.doc.terrain;
+    const x = now.origin[0] + 9 * now.spacing, z = now.origin[1] + 9 * now.spacing;
+    const bed = now.baseY + now.heights[9 * now.cols + 9] / 100;
+    const e = { id: 'lake_e2e', kind: 'water', position: [x, bed - 0.5, z], size: [8, level + 0.5, 8], liquid: 'water', lake: true };
+    ed.run('Lake', had ? { kind: 'updateEntities', before: [had], after: [e] } : { kind: 'addEntities', entities: [e] });
+    return { pitCells: 16, spacing: now.spacing };
+  }, level);
+  await lakeSet(1.5);
+  const lakeLow = await lakeDrawn(16);
+  await lakeSet(2.5);
+  const lakeHigh = await lakeDrawn(lakeLow + 1);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  const lakeGone = await lakeDrawn(0);
+  check(lakeLow === 16 && lakeHigh === 36 && lakeGone === 'gone', `a lake fills its pit to its level, only the flooded cells drawn, spreads when the level is raised, and undo takes it away (${JSON.stringify({ lakeLow, lakeHigh, lakeGone })})`);
+  // Terrain T5, a river: a path marked River carves its bed in the ground as shown (the map's own ground stays as
+  // made) and carries water down it, drawn (its material ready: it follows the backdrop's sky of the moment); undo
+  // takes the water and the bed away.
+  const riverState = () => page.evaluate(() => {
+    const ed = window.__editor;
+    const v = ed.view;
+    const t = ed.doc.terrain, s = v.shownTerrain;
+    const i = 12 * t.cols + 10;
+    const m = v.scene.meshes.find((x) => x.name === 'edriver_river_e2e_surface' && !x.isDisposed() && x.isEnabled());
+    return { made: t.heights[i], shown: s.heights[i], quads: m ? m.getTotalIndices() / 6 : 0, ready: !!m && !!m.material && m.material.isReady(m) };
+  });
+  const riverBefore = await riverState();
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const z = t.origin[1] + 12 * t.spacing;
+    const river = { id: 'river_e2e', points: [[t.origin[0] + 4 * t.spacing, 0, z], [t.origin[0] + 16 * t.spacing, 0, z]], closed: false, uses: ['river'], width: 6, style: 'gravel', lay: true };
+    ed.run('River', { kind: 'setPaths', before: ed.doc.paths ?? null, after: [...(ed.doc.paths ?? []), river] });
+  });
+  await page.waitForFunction(() => { const m = window.__editor.view.scene.meshes.find((x) => x.name === 'edriver_river_e2e_surface' && !x.isDisposed()); return !!m && !!m.material && m.material.isReady(m); }, null, { timeout: T(8000) }).catch(() => {});
+  const riverMade = await riverState();
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => !window.__editor.view.scene.meshes.some((x) => x.name === 'edriver_river_e2e_surface' && !x.isDisposed() && x.isEnabled()), null, { timeout: T(8000) }).catch(() => {});
+  const riverUndone = await riverState();
+  check(riverBefore.quads === 0 && riverMade.quads > 8 && riverMade.ready && riverMade.made === riverBefore.made && riverMade.shown <= riverBefore.shown - 40 && riverUndone.quads === 0 && riverUndone.shown === riverBefore.shown, `a river carves its bed in the ground as shown, not in the map's own ground, its water drawn down it, and undo takes both away (${JSON.stringify({ before: riverBefore, made: riverMade, undone: riverUndone })})`);
+  await page.mouse.move(p.x, p.y);
+  await page.keyboard.press('Control+z');
+  await setFalloff(100);
+  // Alt-click with Ground paint takes the ground under the pointer.
+  await clickTool(page, '#ed-tr-materials [data-ground="core.pbr_gravel"]');
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.click(p.x, p.y);
+  await clickTool(page, '#ed-tr-materials [data-ground="core.packed_snow"]');
+  await page.mouse.move(p.x, p.y);
+  await page.keyboard.down('Alt');
+  await page.mouse.click(p.x, p.y);
+  await page.keyboard.up('Alt');
+  const ground = await page.evaluate(() => ({ brush: window.__editor.terrain.terrainBrush, ground: window.__editor.terrain.terrainMaterial, chip: document.querySelector('#ed-tr-materials .active')?.dataset.ground ?? null, falloff: window.__editor.terrain.brushFalloff }));
+  check(ground.brush === 'paint' && ground.ground === 'core.pbr_gravel' && ground.chip === 'core.pbr_gravel' && ground.falloff === 1, `Alt-click with Ground paint takes the ground under the pointer (${JSON.stringify(ground)})`);
+  // Terrain T2: Plateau and Ramp are laid by a drag, one undo step each, and say what they make as they are dragged.
+  const shapeState = (at = null) => page.evaluate((at) => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const h = at ?? ed.terrain.terrainHover;
+    const i = h ? Math.round((h.z - t.origin[1]) / t.spacing) * t.cols + Math.round((h.x - t.origin[0]) / t.spacing) : -1;
+    return { shape: ed.terrain.shape, dragging: !!ed.terrain.shapeDrag, status: document.getElementById('ed-target').textContent, steps: ed.history.revision, sum: t.heights.reduce((a, b) => a + b, 0), hover: h ? { x: h.x, z: h.z } : null, here: i < 0 ? null : Math.round((t.baseY + t.heights[i] / 100) * 100) / 100, lit: document.querySelector('#ed-tr-brushes .active')?.dataset.tool ?? null };
+  }, at);
+  await clickTool(page, '[data-tool="terrain:plateau"]');
+  await page.fill('#ed-tr-flatten-y', '8');
+  await page.mouse.move(p.x + 2, p.y + 2);
+  await page.mouse.move(p.x, p.y);
+  const padBefore = await shapeState();
+  await page.mouse.down();
+  await page.mouse.move(p.x + 30, p.y + 16);
+  await page.mouse.move(p.x + 60, p.y + 30);
+  await page.waitForFunction(() => /^Plateau · \d+ × \d+ m at 8 m \(level 2\)/.test(document.getElementById('ed-target').textContent), null, { timeout: T(5000) }).catch(() => {});
+  const padHeld = await shapeState();
+  await page.mouse.up();
+  // (The height where the drag began: the pointer now meets the raised pad somewhere else.)
+  const padMade = await shapeState(padBefore.hover);
+  check(padBefore.shape === 'plateau' && padBefore.lit === 'terrain:plateau' && padHeld.dragging && /^Plateau · \d+ × \d+ m at 8 m \(level 2\)/.test(padHeld.status) && padHeld.steps === padBefore.steps && padMade.steps === padBefore.steps + 1 && padMade.here === 8, `Plateau: a drag makes a level pad at the height typed, one undo step (${JSON.stringify({ held: padHeld.status, steps: [padBefore.steps, padHeld.steps, padMade.steps], here: padMade.here })})`);
+  await page.fill('#ed-tr-flatten-y', '');
+  await clickTool(page, '[data-tool="terrain:ramp"]');
+  // The foot: a spot of open ground beside the pad that the canvas, not a panel, is under.
+  const foot = await page.evaluate(({ x, y }) => [[170, 80], [-170, 80], [170, -80], [-170, -80]].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).find((q) => document.elementFromPoint(q.x, q.y)?.tagName === 'CANVAS') ?? null, p);
+  await page.mouse.move(foot.x + 2, foot.y);
+  await page.mouse.move(foot.x, foot.y);
+  await page.waitForFunction(() => window.__editor.terrain.terrainHover, null, { timeout: T(5000) }).catch(() => {});
+  const rampBefore = await shapeState();
+  await page.mouse.down();
+  await page.mouse.move((foot.x + p.x) / 2, (foot.y + p.y) / 2);
+  await page.mouse.move(p.x + 6, p.y + 4);
+  await page.waitForFunction(() => /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · /.test(document.getElementById('ed-target').textContent), null, { timeout: T(5000) }).catch(() => {});
+  const rampHeld = await shapeState();
+  await page.mouse.up();
+  const rampMade = await shapeState();
+  check(rampBefore.shape === 'ramp' && rampHeld.dragging && /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · (players and bots can walk it|too steep to walk)/.test(rampHeld.status) && rampMade.steps === rampBefore.steps + 1 && !rampMade.dragging, `Ramp: a drag from the foot to the pad lays a grade and says how long and steep, one undo step (${JSON.stringify({ held: rampHeld.status, steps: [rampBefore.steps, rampMade.steps] })})`);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  const shapesUndone = await shapeState();
+  check(shapesUndone.sum === padBefore.sum && padMade.sum !== padBefore.sum && rampMade.sum !== padMade.sum, `two undos take the ramp and the plateau back (${JSON.stringify([padBefore.sum, padMade.sum, rampMade.sum, shapesUndone.sum])})`);
+  // An oblong terrain: width and depth (the grid 2.5 m past 320 m).
   await clickTool(page, '#ed-tr-remove');
   await page.fill('#ed-tr-new-w', '380');
   await page.fill('#ed-tr-new-d', '320');
@@ -11877,11 +12166,16 @@ async function sceneryFlow(browser) {
   await page.keyboard.press('KeyN');
   check(await page.evaluate(() => window.__editor.tool?.kind === 'envbrush'), 'N takes up the Environment brush');
   await page.selectOption('#ed-env-preset', 'temperate');
+  // Bring the spot to the middle of the view first: Ground's tool bar (terrain T6: the Paths tool is on it too) reaches
+  // further across the top edge, and 20, 20 was under it at this size, so the click never reached the map.
+  await page.evaluate(() => window.__editor.view.focus({ x: 20, y: 0, z: 20 }));
+  await frames(page, 2);
   p = await at(20, 20);
   await page.mouse.move(p.x, p.y);
+  const brushAt = await page.evaluate(([x, y]) => { const ed = window.__editor; const el = document.elementFromPoint(x, y); return { at: [Math.round(x), Math.round(y)], over: `${el?.tagName}#${el?.id}`, hover: ed.hoverPoint ? [Math.round(ed.hoverPoint.x), Math.round(ed.hoverPoint.z)] : null, tool: ed.tool?.kind, pane: ed.palettePane }; }, [p.x, p.y]);
   await page.mouse.click(p.x, p.y);
   const trees = await page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop').length);
-  check(trees >= 3, `the Environment brush plants a patch of woods (${trees} plants)`);
+  check(trees >= 3, `the Environment brush plants a patch of woods (${trees} plants; ${JSON.stringify(brushAt)}; ${await page.evaluate(() => document.getElementById('ed-toast')?.textContent ?? '')})`);
   await page.keyboard.press('Control+z');
   const undone = await page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop').length);
   check(undone === 0, 'one undo takes the whole patch back');
@@ -14939,7 +15233,7 @@ async function arsenalFlow(browser) {
   check(/performance report/.test(report) && /^Frames +\d+ over/m.test(report) && /^GPU /m.test(report) && /^context +WebGL context not lost$/m.test(report), `the pause menu copies a performance report, with its context line (${report.split('\n')[0]}; ${report.split('\n').find((l) => l.startsWith('context'))})`);
   await page.keyboard.press('F3');
   // Fire a spread of the new weapons (scripted input: headless browsers have no pointer lock).
-  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle']) {
+  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle', 'core.stormvolt', 'core.lumen']) {
     await page.evaluate((w) => {
       window.__give(w);
       window.__cs.input.pitch = -0.25;
@@ -18105,7 +18399,8 @@ const FLASHING_PARTS = {
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast'] },
+  // (`day` here: the `water` moment, in the shortest flow, 240 s on CI before it.)
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast', 'stormvolt', 'lumen'], day: ['water'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -18141,11 +18436,14 @@ const FLASHING_DAY = {
       for (const [i, [item, x, z]] of [['ammo_light', -25.2, -24.2], ['armor_small', -23.6, -24.2], ['health_small', -25.2, -25.8], ['weapon_rifle', -23.6, -25.8]].entries()) entities.push({ id: `day_pickup_${i}`, kind: 'pickup', item: `core.${item}`, position: [x, 0.1, z], respawnSeconds: null });
       // A row of ten stocked shop shelves (the `shelves` moment: no pop between their near and far looks as you walk up).
       for (let i = 0; i < 10; i++) entities.push({ id: `day_shelf_${i}`, kind: 'prop', model: 'kit.shelf.gondola', position: [-34 + 2 * i, 0, 38], yaw: 0, scale: 1, solid: true, tint: null });
+      // A shallow pool on open ground, 30 m across (the `water` moment: every liquid, lakes and rivers too, is drawn by
+      // the one water shader, game/waterVisuals.ts; its top 10 cm over the ground, so you stand in it).
+      entities.push({ id: 'day_pool', kind: 'water', position: [-70, -0.15, -22], size: [30, 0.25, 30], liquid: 'water' });
       // A slow day cycle (96 min: the sun steps every 5 s, a few degrees an hour), for the `dusk` moment.
       const ok = ed.run('Flicker check day scene', { kind: 'batch', commands: [{ kind: 'addTiles', tiles }, { kind: 'addEntities', entities }, { kind: 'setDayCycle', before: null, after: 96 }] });
-      return { cycle: ed.doc.dayCycle ?? null, ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, sky: ed.doc.backdrop?.sky ?? 'day' };
+      return { cycle: ed.doc.dayCycle ?? null, ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, pools: ed.doc.entities.filter((e) => e.id === 'day_pool').length, sky: ed.doc.backdrop?.sky ?? 'day' };
     }),
-  made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.sky !== 'night',
+  made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.pools === 1 && m.sky !== 'night',
   moments: ({ page, stage, step, frameMs, blast }) => {
     // Sprinting (8 m/s): out over the first second, back in over the second.
     const zAt = (f) => (f < 30 ? -13 - (8 * f) / 30 : -21 + (8 * (f - 30)) / 30);
@@ -18201,6 +18499,8 @@ const FLASHING_DAY = {
       /** The ground's height under the walk (set in `before`; the same all along it, or the check says so). */
       let floor = 0;
       let floorSpread = 0;
+      /** Where a body stands on it (measured in `before`), where the walk puts you. */
+      let stand = 0;
       /** Where the camera is, whether you stand on the ground, and what is left of an eased correction (m). */
       const camAt = () =>
         page.evaluate(() => {
@@ -18231,7 +18531,7 @@ const FLASHING_DAY = {
       for (let f = 0; f < 60; f++) {
         walk[f] = async () => {
           await read();
-          await stage({ me: [-25, floor, zAt(f)], bots: [] });
+          await stage({ me: [-25, stand, zAt(f)], bots: [] });
         };
       }
       let runs = 0;
@@ -18270,7 +18570,7 @@ const FLASHING_DAY = {
       const go = async (a, b) => {
         const n = Math.ceil(Math.abs(b - a) / 2);
         for (let i = 1; i <= n; i++) {
-          await stage({ me: [-25, floor, a + ((b - a) * i) / n], bots: [] });
+          await stage({ me: [-25, stand, a + ((b - a) * i) / n], bots: [] });
           await step(1);
         }
       };
@@ -18336,7 +18636,7 @@ const FLASHING_DAY = {
           });
           const frames = [];
           for (let f = 0; f < 30; f++) {
-            await stage({ me: [-25, floor, (z = (8 * (f + 1)) / 30)], bots: [] });
+            await stage({ me: [-25, stand, (z = (8 * (f + 1)) / 30)], bots: [] });
             const g = await grabStill(page, frameMs);
             if (g.still && f % 2 === 0) frames.push(g.still);
           }
@@ -18384,6 +18684,17 @@ const FLASHING_DAY = {
           });
           floor = g ? +g.top.toFixed(4) : 0;
           floorSpread = g ? +g.spread.toFixed(4) : Infinity;
+          // Where a body stands there: the character controller keeps it CONTROLLER_OFFSET (2 cm) over the ground
+          // (shared sim/physics.ts). Pinned at the ground's own height the match's body and your prediction's (which
+          // rests at its height) were 2 cm apart, each snapshot set you down and the next predicted tick lifted you
+          // back up, a rise the step-up ease (prediction.ts STEP_EASE) draws below you and lets in over a few ticks; a
+          // still was then taken 0-1 cm low by the phase of the ticks against the frames, and the pairs differed
+          // (docs/FLAKES.md, "shelffade"). Let go above the ground, the match's body settles where it stands.
+          await stage({ me: [-25, floor + 0.05, 16], bots: [] });
+          await sim(page, () => clearInterval(self.__flashPin));
+          await step(30);
+          const rest = await sim(page, (m, me) => ({ y: me.move.pos.y, grounded: !!me.move.grounded }));
+          stand = rest.grounded ? +rest.y.toFixed(4) : floor;
           await page.evaluate(() => {
             window.__fadeLog = undefined;
             // The day cycle held still (a sun step between two stills would change their shadows).
@@ -18401,11 +18712,11 @@ const FLASHING_DAY = {
             const l = window.__fadeLog;
             return { seen: l.seen, near: l.near, ...(l.near ? { what: l.what } : {}), fading: l.fading, fades: (window.__cs.view.propBatches?.stats().fades ?? 0) - l.fades0, far: +l.far.toFixed(1) };
           });
-          return { ...log, floor, floorSpread, stills: await stills() };
+          return { ...log, floor, stand, floorSpread, stills: await stills() };
         },
-        // On flat ground; fades both ways for the ten shelves (some 20), none near; the stills taken from the same
+        // On flat ground, standing on it (a body's rest over the ground: centimetres); fades both ways for the ten shelves (some 20), none near; the stills taken from the same
         // places, standing, and the same (under 0.2 % of the picture).
-        sees: (_on, s) => s.floorSpread <= 0.01 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
+        sees: (_on, s) => s.floorSpread <= 0.01 && s.stand >= s.floor && s.stand - s.floor < 0.05 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
         after: () =>
           page.evaluate(() => {
             const dc = window.__cs.view.dayCycle;
@@ -18729,6 +19040,37 @@ const FLASHING_DAY = {
             window.__cs.view.weather.clouds.fastForward = null;
             window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 0, fog: 0 });
           }),
+      },
+      // Water by day (owner, 2026-12-14: "add the water moment for all water"; game/waterVisuals.ts, the one shader
+      // every liquid, lake and river is drawn by): standing in a shallow pool 30 m across, looking over it toward the sun
+      // and a little down, so the sun's glint (the sharp sparkle and the softer sheen) and the moving waves fill the lower
+      // half of the picture, as High graphics draws it. Waves move slowly: never a flash.
+      {
+        name: 'water',
+        label: "the sun's glint on moving water by day: standing in a shallow pool 30 m across, looking over it toward the sun",
+        slow: true,
+        weapon: 'core.arc_caster',
+        me: [-70, 0, -22],
+        look: { yaw: Math.PI, pitch: -0.3 },
+        bots: [],
+        before: () =>
+          page.evaluate(() => {
+            const sun = window.__cs.view.scene.getLightByName('sun');
+            // (Yaw 0 looks along +z, a quarter turn along +x: toward where the sun stands.)
+            if (sun) Object.assign(window.__cs.input, { yaw: Math.atan2(-sun.direction.x, -sun.direction.z), pitch: -0.5 });
+          }),
+        seen: () =>
+          page.evaluate(() => {
+            const scene = window.__cs.view.scene;
+            const sun = scene.getLightByName('sun');
+            const cam = scene.activeCamera;
+            const f = cam.getForwardRay(1).direction;
+            const flat = Math.hypot(sun.direction.x, sun.direction.z) || 1;
+            const pools = scene.meshes.filter((m) => m.name.includes('day_pool') && m.name.endsWith('_surface') && m.isEnabled());
+            return { pools: pools.length, ready: pools.every((m) => m.material?.isReady(m)), drawn: pools.some((m) => cam.isInFrustum(m)), sunUp: +(-sun.direction.y).toFixed(2), toSun: +((-sun.direction.x * f.x - sun.direction.z * f.z) / flat).toFixed(2) };
+          }),
+        // The pool drawn, the sun up, and the view toward it (the glint in the picture).
+        sees: (_on, s) => s.pools === 1 && s.ready && s.drawn && s.sunUp > 0.2 && s.toSun > 0.8,
       },
       // The noticed cue (game/noticedCue.ts; docs/BOTS.md "Noticing"): two bots' meters on you filling, one ahead-right
       // and one behind-left, by day over the white tiles: the eyes fade in, open with the meters, then go as one bot
@@ -19245,6 +19587,39 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
       seen: () => page.evaluate(() => ({ ...window.__cs.view.flashLights.stats })),
       // Its lamps lit (Low's two at once: your gun's and the bot's or the blast's).
       sees: (_on, s) => s.peak >= 2 && s.made >= 2,
+    },
+    {
+      // The Stormvolt Blaster (new kinds, group 1, 2026-12-14: docs/weapons/2026-12-14-group1-plan.md): its cyan bolts
+      // and, from each that strikes, the leap to the other bot (an arc event drawn from where it struck).
+      name: 'stormvolt',
+      label: "the Stormvolt Blaster's bursts of lightning bolts on two bots 6 m off, each bolt leaping to the other bot 3 m away (cyan streaks, sparks, the leap's arc)",
+      weapon: 'core.stormvolt',
+      me: [0, 0, 8],
+      look: aim([0, 0, 8], [-1.5, 1.1, 14]),
+      bots: [[-1.5, 0, 14], [1.5, 0, 14]],
+      // A burst trigger: three pulls (a burst each), 0.8 s apart, not a held trigger (that fires one burst).
+      at: Object.fromEntries(Array.from({ length: 60 }, (_, f) => [f, () => page.evaluate((b) => (window.__autoInput = { buttons: b }), f % 24 < 3 ? 2 : 0)])),
+      after: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
+      before: () => page.evaluate(() => (window.__landsBefore = window.__cs.view.landsDrawn)),
+      seen: () => page.evaluate(() => window.__cs.view.landsDrawn - window.__landsBefore),
+      sees: (_on, n) => n >= 3,
+    },
+    {
+      // The Hyper Lumen Rifle X (new kinds, group 1, 2026-12-14): a charge weapon's lingering traces, wider and longer
+      // the fuller the charge, with a pale core at a full one (Reduce flashing: no core, 60 % brightness). Held through
+      // the settle and let go three times: a full charge, then two partial ones while the first trace still shows.
+      name: 'lumen',
+      label: "the Hyper Lumen's charged traces at two bots 6 m off in the dark (a full charge, then two partial ones, the traces overlapping)",
+      weapon: 'core.lumen',
+      me: [0, 0, 8],
+      look: aim([0, 0, 8], [-1.5, 1.1, 14]),
+      bots: [[-1.5, 0, 14], [1.5, 0, 14]],
+      fire: true,
+      at: Object.fromEntries(Array.from({ length: 60 }, (_, f) => [f, () => page.evaluate((b) => (window.__autoInput = { buttons: b }), [20, 40, 58].includes(f) ? 0 : 2)])),
+      after: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
+      before: () => page.evaluate(() => (window.__tracesBefore = window.__cs.view.chargedTraces)),
+      seen: () => page.evaluate(() => window.__cs.view.chargedTraces - window.__tracesBefore),
+      sees: (_on, n) => n >= 3,
     },
     {
       // A no-splash projectile's impact (game/projectileLand.ts): the Blaster X-42's bolts landing on the wall 3.5 m
@@ -20660,9 +21035,17 @@ async function gripsInPlay(browser) {
   const badHand = (d) => !d || d.r === null || d.r > 0.09 || d.aheadR < 0.6 || d.sideR < 0.6 || (d.palmL !== null && d.palmL < 0);
   const fmt = (d) => (d ? `${d.mode ?? ''} ${(d.r * 100).toFixed(0)} cm, along ${d.aheadR.toFixed(2)}, palm in ${d.sideR.toFixed(2)}, support palm ${d.palmL === null ? '-' : d.palmL.toFixed(2)}` : 'no hands on a gun');
   // Your own hands, measured once the switch has settled (a few tries: the gun comes up over a quarter second).
+  // Each try on a frame drawn since the last: the report reads the hands as last posed and the gun where it is now,
+  // so between a switch and the next frame it measures the old gun's hold on the new gun (the pistol just shown, the
+  // hands still on the rifle: "body 12 cm, along 0.97, palm in 0.97, support palm 0.74", the CI report exactly), or
+  // nothing just back from third person ("no hands on a gun"). A CI page went seconds without a frame there, longer
+  // than the tries took by the clock (docs/FLAKES.md).
+  const frameId = () => page.evaluate(() => window.__cs.view.scene.getFrameId());
   const own = async () => {
     let d = null;
     for (let i = 0; i < 12; i++) {
+      const f = await frameId();
+      await page.waitForFunction((f) => window.__cs.view.scene.getFrameId() >= f + 2, f, { timeout: T(30000) }).catch(() => {});
       d = await page.evaluate(() => window.__cs.view.gripReport().local);
       if (!badHand(d)) return d;
       await sleep(250);
@@ -20672,7 +21055,15 @@ async function gripsInPlay(browser) {
   await page.addInitScript(() => (window.__freshCheck = true));
   await page.goto(`${CLIENT}/?offline=canyon&gamemode=core.deathmatch&bots=12&look=core.dapper&test=1&god=1`);
   await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__cs.view.gripReport().local, null, { timeout: T(120000) });
-  await fight(page).catch(() => {});
+  // Into play, then touch play in place of the pointer lock (playWithoutMouse): this page plays for minutes at a frame
+  // or two a second, and a browser that floods a locked page with mouse moves (chrome-headless-shell) grows its memory
+  // the whole time; on CI's runners that ended in "The runner has received a shutdown signal" mid-flow (5 runs,
+  // 2026-12-07 to 12-13). Keys and the mouse wheel work the same in touch play.
+  const play = async () => {
+    await fight(page).catch(() => {});
+    await playWithoutMouse(page);
+  };
+  await play();
   // No end to the round: with a dozen bots a Deathmatch round reaches its score limit in about two minutes (headless,
   // seeded), and the next round spawns everyone afresh with the spawn loadout, the rifle in hand: a gun the flow had
   // just handed over was gone with no key pressed (the scope check's marksman, run 42679874806; the Laser Rifle's
@@ -20711,7 +21102,7 @@ async function gripsInPlay(browser) {
     await sim(page, (m, me) => m.kill(me, null, 'core.respawn'));
     await page.waitForFunction(() => !window.__cs.local.alive, null, { timeout: T(10000) }).catch(() => {});
     await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(30000) });
-    await fight(page).catch(() => {});
+    await play();
   });
   check(misses.length === 0, `in a match, your own hands are drawn on the gun through switches, looking up and down, third person and a respawn (${misses.join('; ') || 'all'})`);
   // Scoped when the gun's sharper held copy comes in (Medium and High fetch it once you hold the gun; on a big map that
@@ -22462,6 +22853,29 @@ async function splitlampsFlow(browser) {
     const h = png.height / 2;
     halves.push({ yaw: +yaw.toFixed(2), top: +mean(0, h).toFixed(1), bottom: +mean(h, png.height).toFixed(1) });
   }
+  // Pictures (SPLIT_PICS=<dir>): both players looking down at the floor by their feet, where the dark band was.
+  if (process.env.SPLIT_PICS) {
+    await look(0, Math.PI / 2, -0.7);
+    await look(1, Math.PI / 2, -0.7);
+    await frames(8);
+    await page.screenshot({ path: `${process.env.SPLIT_PICS}/splitlamps-down.png` });
+  }
+  // The corner each lamp bind sends (vLightData.w; clusteredLights.ts lampViewRect): a view's own, never the mask's layer
+  // count, which moved every tile down and left the bottom rows of a view unlit (the dark band, 2026-12-14).
+  const corners = await page.evaluate(async () => {
+    const c = window.__cs.view.scene.lights.find((l) => l.getClassName?.() === 'ClusteredLightContainer');
+    const ub = c._uniformBuffer;
+    const inner = ub.updateFloat4;
+    const seen = new Set();
+    ub.updateFloat4 = function (name, x, y, z, w, ...rest) {
+      if (name === 'vLightData') seen.add(w);
+      return inner.call(this, name, x, y, z, w, ...rest);
+    };
+    await new Promise((r) => { let i = 0; const f = () => (++i > 6 ? r() : requestAnimationFrame(f)); f(); });
+    ub.updateFloat4 = inner;
+    return { sent: [...seen], rows: c._verticalTiles };
+  });
+  check(corners.sent.length > 0 && corners.sent.every((w) => w === 0 || w === corners.rows), `every lamp bind sends a view's own corner (0 for the bottom view, the mask's rows for the top one), never the mask's layer count (${JSON.stringify(corners)})`);
   const eye = await page.evaluate(() => window.__cs.view.seats.map((s) => s.camera).map((c) => c?.globalPosition.asArray().map((v) => +v.toFixed(2)) ?? null));
   check(!!lamps && lamps.lamps >= 20 && lamps.layers >= 2, `Halcyon Station's lamps are clustered, more than one layer of the lamp mask (${JSON.stringify({ lamps, eye })})`);
   check(halves.some((v) => Math.max(v.top, v.bottom) > 25), `the lamps light the rooms the players look at (${JSON.stringify(halves)})`);
@@ -22781,6 +23195,12 @@ async function splitscreen8Flow(browser) {
   // read and not the first player's (out of their reach); their own gun is captioned for the first player, never for
   // them; a heartbeat only for whoever's health is low.
   await look(1, 0, 0);
+  // (Their ear turns with their next frame: on a slow machine a frame can take seconds, and a sound heard before it
+  // would be placed from where they faced before.)
+  await page.waitForFunction(() => {
+    const e = window.__couch.seats[0].ear();
+    return !!e && Math.abs(Math.atan2(Math.sin(e.yaw), Math.cos(e.yaw))) < 0.05;
+  }, null, { timeout: T(20000) }).catch(() => {});
   const caps = await page.evaluate(([who, foe]) => {
     const a = window.__audio;
     const o = window.__couch.seats[0];
@@ -22812,7 +23232,7 @@ async function splitscreen8Flow(browser) {
     const d = o.captions.debug();
     const f0 = { ...o.frames };
     await new Promise((r) => setTimeout(r, 1000));
-    return { mode: d.mode, shown: d.shown, lines: d.lines, renders: d.stats.renders, el: [...document.querySelectorAll('#hud')].length, frames: [f0, { ...o.frames }], local: !!o.seat.local, slot: o.slot, drawnAt: o.captions.drawnAt, now: performance.now(), drawnVersion: o.captions.drawnVersion, version: o.captions.stack.version, same: o === window.__couch.seats[0], seats: window.__couch.seats.length, trace: window.__capTrace };
+    return { mode: d.mode, shown: d.shown, lines: d.lines, heard: d.log.slice(-3).map((h) => ({ text: h.text, dir: h.dir, yaw: +h.yaw.toFixed(2) })), renders: d.stats.renders, el: [...document.querySelectorAll('#hud')].length, frames: [f0, { ...o.frames }], local: !!o.seat.local, slot: o.slot, drawnAt: o.captions.drawnAt, now: performance.now(), drawnVersion: o.captions.drawnVersion, version: o.captions.stack.version, same: o === window.__couch.seats[0], seats: window.__couch.seats.length, trace: window.__capTrace };
   });
   check(capShown && capFirst.length === 0, `the second player's Sound captions are their own: steps to their right read "Footsteps, right" in their view, and nothing in the first player's, who is out of reach (${JSON.stringify({ caps, capShown, capFirst, capSecond, frameErrs })})`);
   // Their own gun: the first player reads it, they don't.
@@ -23242,9 +23662,9 @@ async function splitscreen10Flow(browser) {
     };
     const own = o.ownRounds;
     const fired = own.fired.bind(own);
-    own.fired = (...a) => ((window.__s10.fired++), fired(...a));
+    own.fired = (...a) => ((window.__s10.fired++), (window.__s10.ends = window.__s10.ends || []).push({ seq: a[0], me: (() => { const q = window.__couch.seats[0].seat.local.state.pos; return [+q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2)]; })(), end: a[2].map((e) => [+e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2)]) }), fired(...a));
     const shot = own.shot.bind(own);
-    own.shot = (q, trig, stops, marks, now) => ((window.__s10.answered++), (window.__s10.rounds += stops.length), shot(q, trig, stops, marks, now));
+    own.shot = (q, trig, stops, marks, now) => ((window.__s10.answered++), (window.__s10.rounds += stops.length), (window.__s10.said = window.__s10.said || []).push({ q, stops: stops.map((x) => x.kind === 'surface' ? [+x.at.x.toFixed(2), +x.at.y.toFixed(2), +x.at.z.toFixed(2)] : x.kind) }), shot(q, trig, stops, marks, now));
   }, second);
   const before = await page.evaluate(() => { const fx = window.__cs.view.impacts; return { holes: fx.holesInLevel - fx.holesRemoved, tally: { ...window.__couch.seats[0].ownRounds.tally } }; });
   // Three pulls, each once the gun is ready on both sides (the page's prediction and the match).
@@ -23277,7 +23697,7 @@ async function splitscreen10Flow(browser) {
   check(r.drawn.every((d) => d.local), `and no second round is drawn from their character's gun when the match's word comes (${JSON.stringify(r.drawn.filter((d) => !d.local))})`);
   // (Kept where they were drawn: their prediction aims as the match does. Their eye was a third of a metre off with a
   // character of another size until their size followed the match's, 2026-12-13.)
-  check(r.rounds >= 3 && r.holes === r.rounds && r.tally.kept === r.rounds && r.tally.dropped === 0, `one shot, one hole, where they drew it: the match's word keeps each round they drew (${JSON.stringify({ rounds: r.rounds, holes: r.holes, tally: r.tally })})`);
+  check(r.rounds >= 3 && r.holes === r.rounds && r.tally.kept === r.rounds && r.tally.dropped === 0, `one shot, one hole, where they drew it: the match's word keeps each round they drew (${JSON.stringify({ rounds: r.rounds, holes: r.holes, tally: r.tally, ends: r.ends, said: r.said })})`);
   if (pics) {
     const fs = await import('node:fs');
     fs.mkdirSync(pics, { recursive: true });
@@ -25285,7 +25705,9 @@ async function slidepeekOnline(browser, errors, pic, { SPRINT, CROUCH, LEAN_R })
   // Alice, and east of Alice 20 m of flat, empty floor with no jump pad (checked again below before she runs).
   const ALICE_AT = { pos: [-4, 0, -5], yaw: -Math.PI / 2 };
   const BOB_AT = { pos: [-10, 0, -5], yaw: Math.PI / 2 };
-  start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(port), BOT_FILL: '0', QUIET_STATS: '1', MAP_VOTE: '0', MAP: fileURLToPath(new URL('../maps/void_yard.json', import.meta.url)), E2E_START_AT: JSON.stringify({ Alice: ALICE_AT, Bob: BOB_AT }) });
+  // (AFK_SECONDS 0: no idle takeover while the pages warm up, standing still for a minute or more: a bot playing for
+  // either would walk them off their spots.)
+  start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(port), BOT_FILL: '0', QUIET_STATS: '1', MAP_VOTE: '0', AFK_SECONDS: '0', MAP: fileURLToPath(new URL('../maps/void_yard.json', import.meta.url)), E2E_START_AT: JSON.stringify({ Alice: ALICE_AT, Bob: BOB_AT }) });
   await sleep(4000);
   const join = async (name) => {
     const p = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
@@ -25302,6 +25724,11 @@ async function slidepeekOnline(browser, errors, pic, { SPRINT, CROUCH, LEAN_R })
   const bob = await join('Bob');
   // (A countdown first: both in play and alive.)
   for (const p of [alice, bob]) await p.waitForFunction(() => window.__cs.phase() === 'playing' && window.__cs.local.alive, null, { timeout: T(60000) });
+  // Both pages through the shader warm-up (GameView.prewarm), which a CPU-rendered page finishes in the background
+  // after the match shows, its main thread held for seconds at a time: Bob's page then drew no frame, or one, while
+  // Alice's 0.6 s slide went by (its snapshots merged into the next one it handled, snapshotMerge.ts), and he never
+  // drew her tipped back (docs/FLAKES.md, "slidepeek").
+  await Promise.all([alice, bob].map((p) => p.waitForFunction(() => !!window.__cs?.view?.prewarmed, null, { timeout: T(180000), polling: 1000 }).catch(() => {})));
   const at = async (p, want) => {
     const q = await p.evaluate(() => window.__cs.local.state.pos);
     return Math.hypot(q.x - want.pos[0], q.z - want.pos[2]) < 0.75 && Math.abs(q.y - want.pos[1]) < 0.5 ? '' : JSON.stringify(q);
@@ -26396,6 +26823,12 @@ async function chatFlow(browser) {
   const bob = await join('Bob');
   const both = await Promise.all([alice, bob].map((pg) => pg.waitForFunction(() => window.__cs.roster().filter((p) => !p.bot).length === 2, null, { polling: 200, timeout: T(60000) }).then(() => true, () => false)));
   check(both.every(Boolean), 'chat: Alice and Bob are both in the match');
+  // Both pages through the shader warm-up first (GameView.prewarm). A CPU-rendered page shows the match before it is
+  // done and finishes it in the background: 60-90 s here on one core, its main thread held 5-17 s at a time (and the
+  // other page's starved meanwhile). On CI a page went past 20 s without a word, the server closed it as silent
+  // (server.ts SILENT_MS), and it rejoined with a new, empty chat log: "a quick message reaches Bob's chat log ()",
+  // the wheel's line never taken, `chatBox` gone under the check (docs/FLAKES.md, "chat").
+  await Promise.all([alice, bob].map((pg) => pg.waitForFunction(() => !!window.__cs?.view?.prewarmed, null, { timeout: T(180000), polling: 1000 }).catch(() => {})));
 
   // Text chat: Enter opens the box with the keyboard in it; the game doesn't take the keys typed.
   await bob.keyboard.press('Enter');

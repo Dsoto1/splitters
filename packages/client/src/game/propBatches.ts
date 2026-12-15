@@ -7,7 +7,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { pickPropLevel, propLodEdges } from './propLod.ts';
+import { pickPropLevel, propLodEdges, reachDistance } from './propLod.ts';
 import { bySquare, smallCasts } from './shadowCasters.ts';
 import { mergeItems, shownIndices } from './propMerge.ts';
 import { PROP_FADE_ATTRIBUTE, PROP_FADE_MS, fadeInValue, fadeOutValue, withPropFade } from './propFade.ts';
@@ -410,17 +410,6 @@ export class PropBatches {
   private readonly eyesMoved = new EyesMoved();
   private readonly eyesJumped = new EyesMoved();
 
-  /** How far props keep their detail, times their own edges (split screen's view budget: viewBudget.ts propReach). */
-  private reach = 1;
-
-  /** Split screen's view budget: every copy's level edges times `r` (0.5: each level ends at half the distance). */
-  setReach(r: number): void {
-    if (r === this.reach) return;
-    this.reach = r;
-    // Everything worked out afresh on the next update, as when the camera moves.
-    this.lastX = Infinity;
-  }
-
   update(camera: Vector3, now = performance.now(), eyes?: readonly Vector3[]): void {
     if (this.fadingGroups.size) this.stepFades(now);
     // Split screen (`eyes`: every seat's camera): a copy's level, and a small one's shadow, by the nearest of them.
@@ -475,8 +464,8 @@ export class PropBatches {
         if (g.fades) for (const f of g.fades) this.fillFade(f, g, now);
       }
       for (const c of g.copies) {
-        const d = (many ? nearestDist(many, c.x, c.y, c.z) : Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z)) / this.reach;
-        const level = pickPropLevel(d, c.edges, c.level);
+        const d = many ? nearestDist(many, c.x, c.y, c.z) : Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z);
+        const level = pickPropLevel(reachDistance(d), c.edges, c.level);
         if (level === c.level) continue;
         // Fades: between two levels it has drawn at, or in from nothing the first time a late copy draws (a merged
         // copy: when its square is made, below). A merged copy whose square isn't drawn yet has nothing to fade.

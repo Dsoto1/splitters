@@ -83,3 +83,24 @@ describe('prop levels of detail by size on screen (owner, 2026-11-16: a shop she
     expect(other.getLOD(cam)).toBe(low);
   });
 });
+
+describe('props in a split screen keep their detail to SPLIT_REACH of the distance (on by default; ?perfoff=splitreach turns it off)', () => {
+  it('reads a copy as farther by 1 / reach while split, and as ever with one view', async () => {
+    const { SPLIT_REACH, pickPropLevel, reachDistance, setPropLodReach, splitReachOn } = await import('../src/game/propLod.ts');
+    // On unless `?perfoff=splitreach`.
+    expect(splitReachOn()).toBe(true);
+    const edges = [0, 20, 45];
+    try {
+      setPropLodReach(1);
+      expect(reachDistance(16)).toBe(16);
+      expect(pickPropLevel(reachDistance(16), edges, -1)).toBe(0);
+      setPropLodReach(SPLIT_REACH);
+      // 16 m reads as 21.3 m: past the first edge (20 m), so the lighter level from 15 m instead of 20.
+      expect(reachDistance(16)).toBeCloseTo(16 / 0.75);
+      expect(pickPropLevel(reachDistance(16), edges, -1)).toBe(1);
+      expect(pickPropLevel(reachDistance(14), edges, -1)).toBe(0);
+    } finally {
+      setPropLodReach(1);
+    }
+  });
+});

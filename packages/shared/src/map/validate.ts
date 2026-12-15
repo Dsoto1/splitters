@@ -10,10 +10,12 @@ import { getEnvSpecies, isEnvModel } from '../content/environment.ts';
 import { MAX_BREAK_WALLS, breakWallEdges, buildOccupancy, isBuriedPassage, cellHasFloor, cellKey, cellSides, dynamicBlockIds, edgeSegments, edgeStoreys, propBoxes, resolveEdge, rotateSide, tallEdgeBlock, tunnelEndsFace, yawXZ, type CellOccupant, type WorldBox } from './geometry.ts';
 import { mapGroundBores } from './groundBore.ts';
 import type { GroundCut } from './terrainCuts.ts';
-import { withPathsLaid } from './paths.ts';
+import { pathRiver, withPathsLaid } from './paths.ts';
+import { riverUphill } from './rivers.ts';
 import { EDGE_STYLE_LABELS, SIDE_DIRS } from './tileOptions.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { DEFAULT_GROUND_THEME, isGroundMaterial, terrainHeightAt } from './terrain.ts';
+import { lakeFlood, lakeLevel } from './lakes.ts';
 import { borderRect, hasBorder } from './border.ts';
 import { botHintIssues } from './botHints.ts';
 import { floatingProps, terrainUnderFloors, withGroundAsPlayed } from './settle.ts';
@@ -302,6 +304,39 @@ function floodedBoreIssues(map: MapDocument, catalog: TileCatalog): ValidationIs
   return issues;
 }
 
+/** Lakes (map/lakes.ts) that make no water, or whose water reaches the terrain's edge: warnings. */
+function lakeIssues(map: MapDocument): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  for (const e of map.entities) {
+    if (e.kind !== 'water' || !e.lake) continue;
+    if (!map.terrain) {
+      issues.push({ severity: 'warning', code: 'lake.noTerrain', message: `the lake ${e.id} has no terrain to fill: it makes no ${e.liquid} (untick Lake for a box)`, targetId: e.id });
+      continue;
+    }
+    const f = lakeFlood(map.terrain, e.position[0], e.position[2], lakeLevel(e));
+    if (!f) issues.push({ severity: 'warning', code: 'lake.dry', message: `the lake ${e.id} is dry: the ground where it stands is at or above its level (move it into the basin, or raise its level)`, targetId: e.id });
+    else if (f.spills) issues.push({ severity: 'warning', code: 'lake.spills', message: `the lake ${e.id} reaches the edge of the terrain: its ${e.liquid} would run off the map (lower its level, or raise the ground at the edge)`, targetId: e.id });
+  }
+  return issues;
+}
+
+/** Rivers (map/rivers.ts) with no ground to carve, or drawn uphill for a stretch: warnings. */
+function riverIssues(map: MapDocument): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  for (const p of map.paths ?? []) {
+    if (!pathRiver(p)) continue;
+    if (!map.terrain) {
+      issues.push({ severity: 'warning', code: 'river.noTerrain', message: `the river ${p.id} has no terrain to run over: it makes no water (add a terrain in Ground → Terrain)`, targetId: p.id });
+      continue;
+    }
+    // (Once laid, its bed is in the ground: nothing to measure against.)
+    if (!p.lay) continue;
+    const up = riverUphill(map.terrain, p).reduce((a, u) => a + u.to - u.from, 0);
+    if (up > 0) issues.push({ severity: 'warning', code: 'river.uphill', message: `the river ${p.id} is drawn uphill for ${Math.round(up)} m: its water stays level there and its bed is cut deeper (draw it downhill, or lower the ground ahead of it)`, targetId: p.id });
+  }
+  return issues;
+}
+
 /**
  * MapMaker's groups (v31) name the map's own things, each thing in one group at most: anything else is a warning
  * (MapMaker keeps them tidy; play ignores groups).
@@ -404,7 +439,7 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
     if (b.kind === 'block' && b.material && !coreMaterials.get(b.material)) issues.push({ severity: 'error', code: 'material.unknown', message: `block ${b.id} uses unknown material "${b.material}"`, targetId: b.id });
   }
   if (map.classicStructure.tiles.length === 0 && !map.terrain && blocks.length === 0) {
-    issues.push({ severity: 'error', code: 'tile.none', message: 'nothing to stand on: add terrain (Environment → Terrain), a structure tile or a block' });
+    issues.push({ severity: 'error', code: 'tile.none', message: 'nothing to stand on: add terrain (Ground → Terrain), a structure tile or a block' });
   }
 
   issues.push(...budgetIssues(map));
@@ -468,6 +503,8 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
   issues.push(...buriedMouthIssues(map, cells, catalog));
   issues.push(...boreProfileIssues(cells));
   issues.push(...floodedBoreIssues(map, catalog));
+  issues.push(...lakeIssues(map));
+  issues.push(...riverIssues(map));
   issues.push(...moundedRunIssues(map, cells, catalog));
   for (const t of map.classicStructure.tiles) {
     if (t.family && !catalog.familiesOf(t.tile).some((d) => d.familyOf!.family === t.family)) {
