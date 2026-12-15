@@ -103,7 +103,7 @@ export function listLibrary(): LibraryEntry[] {
 export async function saveToLibrary(map: MapDocument, version = false): Promise<MapDocument | null> {
   const stamped: MapDocument = { ...map, metadata: { ...map.metadata, updatedAt: new Date().toISOString() } };
   const m = stamped.metadata;
-  const entry: LocalMapEntry = { id: m.id, name: m.name, updatedAt: m.updatedAt, description: m.description, author: m.author, recommendedPlayers: m.recommendedPlayers, modes: playableModes(stamped) };
+  const entry: LocalMapEntry = { id: m.id, name: m.name, updatedAt: m.updatedAt, description: m.description, author: m.author, recommendedPlayers: m.recommendedPlayers, modes: playableModes(stamped), ...(stamped.matchDefaults ? { matchDefaults: stamped.matchDefaults } : {}) };
   return (await (version ? writeLocalMapVersion : writeLocalMap)(entry, serializeMap(stamped))) ? stamped : null;
 }
 
