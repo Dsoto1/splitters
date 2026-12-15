@@ -105,7 +105,9 @@ only as a separate 64-participant control (two players and 62 bots).
 2. **Owner, one Mac session on the integrated build** (after lane B's train). Combine what is pending instead of
    asking three times:
    - the benchmark pair (`docs/perf/2026-12-15-owner-benchmark.md`, body culling on/off);
-   - a DevTools Performance trace of a two-seat St. Jasper's match, 60 s from the start;
+   - a DevTools Performance trace of a two-seat St. Jasper's match, 60 s from the start. Start recording a few
+     seconds before the moment that matters: the profiler's own start paused the page 1.08 s in the owner's later
+     trace (GPT's M1-JASPER.md). Ignore any stall in the trace's first seconds;
    - the 60 s allocation profile from M01.
 
    Run the Phase 3 workload (two players, 61 bots) and, separately, the 64-participant control.
