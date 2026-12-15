@@ -309,7 +309,7 @@ function moved(at: number, button: number): number {
 }
 
 /** What a press on the keyboard does: the d-pad moves, A presses the key, B deletes, Menu is done, X a space. */
-export type KeyResult = { typing: Typing; done?: false; forget?: false } | { typing: Typing; done: true } | { typing: Typing; forget: true };
+export type KeyResult = { typing: Typing; done?: false; forget?: false } | { typing: Typing; done: true; forget?: false } | { typing: Typing; forget: true; done?: false };
 
 export function typeKey(t: Typing, button: number): KeyResult {
   if (button === PAD.up || button === PAD.down || button === PAD.left || button === PAD.right) return { typing: { text: t.text, at: moved(t.at, button) } };

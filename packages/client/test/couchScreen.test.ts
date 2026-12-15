@@ -222,6 +222,18 @@ describe('couch screen', () => {
     expect(s.saved[0]!.controls).toMatchObject({ look: 1.2, invert: true, rumble: false });
   });
 
+  it('A on Vibration asks the screen to test their controller; it changes nothing', () => {
+    let s = press(empty, 1, PAD.a, PAD.x, PAD.up); // the panel, up from Look speed: Vibration
+    expect(s.guests[0]!.panel).toBe(5);
+    const r = couchPress(s, 1, PAD.a, ctx);
+    expect(r.act).toBe('test');
+    expect(r.state).toBe(s);
+    // Only Vibration's A tests; elsewhere A still changes the line, and nobody else's controller tests it.
+    s = press(s, 1, PAD.down); // Look speed
+    expect(couchPress(s, 1, PAD.a, ctx).act).toBeNull();
+    expect(couchPress(s, 2, PAD.a, ctx).act).not.toBe('test');
+  });
+
   it('a saved guest brings back their class and controls', () => {
     const controls = { ...DEFAULT_CONTROLS, deadzone: 0.2 };
     const s = press({ ...empty, saved: [{ id: 'kim', name: 'Kim', cls: 'runner', controls }] }, 1, PAD.a);

@@ -3098,3 +3098,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .screen.characters:not(.armory) .char-tile span { font-size: 10px; letter-spacing: 0.02em; }
 }
 html.touch .char-jump .bumper-btn { display: none; }
+/* The couch screen's controller test (Controls → Vibration: Test). */
+.couch-pad-name { display: block; margin-bottom: 4px; }
+.couch-test { margin-left: 8px; }
+.couch-test-note { min-height: 1.2em; margin: 4px 0 0; color: var(--cyan); }

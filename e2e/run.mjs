@@ -21446,16 +21446,21 @@ async function splitscreen2Flow(browser) {
     const page = await context.newPage();
     livePages.add(page);
     await page.addInitScript(() => {
-      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      // (As Chromium names an Xbox controller; it rumbles into window.__rumbles.)
+      window.__rumbles = [];
+      const vibrationActuator = { playEffect: (type, p) => (window.__rumbles.push({ type, ms: p.duration, strong: p.strongMagnitude }), Promise.resolve('complete')) };
+      const pad = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), vibrationActuator };
       navigator.getGamepads = () => [pad, null, null, null];
     });
     await page.goto(`${CLIENT}/?test=1`);
     await page.waitForSelector('#nav-split', { timeout: T(60000) });
     const cards = async () => page.evaluate(() => [...document.querySelectorAll('#couch-grid .couch-card')].map((c) => ({ id: c.id, cls: c.className, look: c.querySelector('.couch-look')?.textContent?.trim() ?? '' })));
     let before = [];
-    const { seated: joined, named } = await couchJoin(page, { rb: true, pick: true, name: 'Sam', pics: pics ? `${pics}/splitscreen-couch.png` : null, opened: async () => (before = await cards()) });
+    const { seated: joined, named } = await couchJoin(page, { rb: true, pick: true, rumbleTest: true, name: 'Sam', pics: pics ? `${pics}/splitscreen-couch.png` : null, opened: async () => (before = await cards()) });
     const savedAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.couchGuests') ?? '[]'));
     check(named.waited === 'false' && named.ready, `Player 2 holds A to be ready: until then Continue waits for them (${JSON.stringify(named)})`);
+    const tt = named.tested;
+    check(/Controller 1 · Xbox Wireless Controller/.test(tt?.device ?? '') && /Xbox Wireless Controller/.test(tt.name) && tt.row === 'rumble' && tt.rumbles.length === 1 && tt.rumbles[0].type === 'dual-rumble' && tt.rumbles[0].ms >= 150 && /Buzz/.test(tt.note) && tt.vibration === 'On', `Player 2's card names their controller ("Xbox Wireless Controller", not its numbers), and A on Controls → Vibration rumbles that controller once and says so, leaving Vibration on (${JSON.stringify(tt)})`);
     const pk = named.picked;
     check(pk?.open && pk.before.chips[0] === 'Recent' && pk.before.chips.length > 2 && pk.want.on === 0 && pk.want.look && pk.closed && pk.card === pk.want.name && named.saved[0]?.look === pk.want.look, `a tap of A on Player 2's character opens their card's character picker (Recent, then Character Select's sections); RB, the d-pad and A pick a character nobody has (${JSON.stringify(pk)})`);
     check(named.open && named.emptied === '' && named.done && named.card === 'Sam' && named.kind === 'Saved guest' && named.saved.length === 1 && named.saved[0].name === 'Sam' && savedAfter.length === 1 && savedAfter[0].look, `Player 2 renames themselves: Y opens their name's keyboard, B deletes, typing and Menu make them "Sam", a saved guest, kept at once and again with their character on Continue (${JSON.stringify({ named, savedAfter })})`);
@@ -21492,7 +21497,7 @@ async function splitscreen2Flow(browser) {
  * controller (`pad`: the page's fake one, index 0) and sits in the second card; Continue opens the Play picker, and
  * Pick map and rules… opens Match setup for the two of them. `rb`: Player 2 steps their character on once.
  */
-async function couchJoin(page, { rb = false, pics: shots = null, opened = null, name = null, controls = false, pick = false, sight = false } = {}) {
+async function couchJoin(page, { rb = false, pics: shots = null, opened = null, name = null, controls = false, pick = false, sight = false, rumbleTest = false } = {}) {
   await page.click('#nav-split');
   await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
   await opened?.();
@@ -21549,6 +21554,28 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
     await press(1);
     await page.waitForSelector('#couch-card-2:not(.panel)', { timeout: T(5000) }).catch(() => {});
   }
+  // Their controller's name on the card, and its test (X, up to Vibration, A): a short rumble on their controller.
+  let tested = null;
+  if (rumbleTest) {
+    const device = await page.evaluate(() => document.querySelector('#couch-card-2 .couch-device')?.textContent ?? '');
+    await press(2);
+    await page.waitForSelector('#couch-controls-2', { timeout: T(5000) }).catch(() => {});
+    await press(12);
+    const before = await page.evaluate(() => window.__rumbles?.length ?? 0);
+    await press(0);
+    await page.waitForFunction(() => !!document.getElementById('couch-test-2')?.textContent, null, { timeout: T(5000) }).catch(() => {});
+    tested = await page.evaluate((before) => ({
+      name: document.querySelector('#couch-card-2 .couch-pad-name')?.textContent ?? '',
+      note: document.getElementById('couch-test-2')?.textContent ?? '',
+      rumbles: (window.__rumbles ?? []).slice(before),
+      row: document.querySelector('#couch-controls-2 .couch-control.on')?.dataset.row ?? null,
+      vibration: document.querySelector('#couch-controls-2 [data-row="rumble"] .couch-control-value')?.textContent ?? '',
+    }), before);
+    if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-test.png') });
+    await press(1);
+    await page.waitForSelector('#couch-card-2:not(.panel)', { timeout: T(5000) }).catch(() => {});
+    tested = { device, ...tested };
+  }
   // Their sights (their loadout's line, under the class): down to it, right twice: Holographic.
   let sightGun = null;
   if (sight) {
@@ -21581,7 +21608,7 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   await page.evaluate(() => (navigator.getGamepads()[0].buttons[0].pressed = true));
   const ready = await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).then(() => true, () => false);
   await page.evaluate(() => (navigator.getGamepads()[0].buttons[0].pressed = false));
-  if (named) named = { ...named, waited, ready, picked };
+  if (named) named = { ...named, waited, ready, picked, tested };
   if (shots) await page.screenshot({ path: shots });
   await page.click('#couch-go');
   await page.waitForSelector('#qp-pick', { timeout: T(10000) });

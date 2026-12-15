@@ -13,7 +13,8 @@
 import { COUCH_MAX, couchLineup, type CouchSeat } from '../couchSeats.ts';
 import { CONTROL_LABELS, CONTROL_ROWS, DEFAULT_CONTROLS, SIGHT_CHOICES, sightName, GUESTS_KEPT, KEY_ACTIONS, KEY_ROWS, controlText, guestControls, guestId, stepControl, type GuestControls, guestNameProblem, loadGuests, newGuestName, rememberGuests, saveGuests, startTyping, tidyName, typeKey, type GuestRecord, type Typing } from '../couchGuests.ts';
 import { PAD } from '../inputMode.ts';
-import { standardPads } from '../seatPad.ts';
+import { padNameAt, standardPads } from '../seatPad.ts';
+import { testRumble, type RumbleTest } from '../game/rumble.ts';
 
 /** The cards on the screen, whether or not that many can play yet. */
 export const COUCH_CARDS = 4;
@@ -159,7 +160,8 @@ export const READY_HOLD_MS = 600;
 export const allReady = (s: CouchState): boolean => s.guests.every((g) => g.ready);
 
 /** What a press asks of the screen beyond its own state: go on to the Play picker (everyone ready), or say who isn't. */
-export type CouchAct = 'go' | 'wait' | null;
+/** What a press asks of the screen: finish (`go`, or `wait` to say who isn't ready), or test the pressing controller's rumble. */
+export type CouchAct = 'go' | 'wait' | 'test' | null;
 
 /** The next pick in `looks` from `from` in `dir`, skipping what `taken` holds (another player's), or `from` if none. */
 export function stepLook(looks: readonly string[], from: string, dir: 1 | -1, taken: readonly string[] = []): string {
@@ -266,6 +268,8 @@ function controlsPanel(s: CouchState, i: number, button: number, put: (g: CouchG
     return put(g, saved);
   }
   if (button === PAD.up || button === PAD.down) return put({ ...guest, panel: (at + (button === PAD.down ? 1 : -1) + n) % n });
+  // A on Vibration tests it: a short rumble on their controller (left and right still turn it on and off).
+  if (button === PAD.a && CONTROL_ROWS[at] === 'rumble') return { state: s, act: 'test' };
   const dir = button === PAD.left || button === PAD.lb ? -1 : button === PAD.right || button === PAD.rb || button === PAD.a ? 1 : 0;
   if (!dir) return { state: s, act: null };
   return put({ ...guest, controls: stepControl(guest.controls, CONTROL_ROWS[at]!, dir) });
@@ -521,7 +525,28 @@ export function couchPage(d: CouchDeps): CouchPage {
     void d.portrait(look).then((src) => (img.src = src), () => undefined);
     return img;
   };
-  const padLabel = (pad: number) => `Controller ${standardPads().indexOf(pad) + 1 || pad + 1}`;
+  const padLabel = (pad: number) => {
+    const name = padNameAt(pad);
+    return `Controller ${standardPads().indexOf(pad) + 1 || pad + 1}${name ? ` · ${name}` : ''}`;
+  };
+  /** The last rumble test on each controller: what it said, and until when (ms, performance.now). */
+  const tests = new Map<number, { text: string; until: number }>();
+  const TEST_TEXT: Record<RumbleTest, string> = { ok: 'Buzz! That is your controller', off: 'Vibration is off', none: "This controller can't vibrate here" };
+  const test = (pad: number) => {
+    const guest = state.guests.find((g) => g.pad === pad);
+    if (!guest) return;
+    const r = testRumble(pad, guest.controls.rumble);
+    // Off for this player, or for everyone (Options → Accessibility: Controller vibration).
+    const text = r === 'off' && guest.controls.rumble ? 'Vibration is off in Options → Accessibility' : TEST_TEXT[r];
+    tests.set(pad, { text, until: performance.now() + 2500 });
+    draw();
+    setTimeout(() => {
+      if ((tests.get(pad)?.until ?? 0) <= performance.now() + 50) {
+        tests.delete(pad);
+        if (state.guests.some((g) => g.pad === pad && g.panel !== undefined)) draw();
+      }
+    }, 2600);
+  };
   /** The real keyboard types into the open name of this player's card (the last one opened by a click). */
   let keyed: number | null = null;
   const keyboard = (guest: CouchGuest, n: number): HTMLElement => {
@@ -577,11 +602,26 @@ export function couchPage(d: CouchDeps): CouchPage {
       more.addEventListener('click', at(PAD.right));
       const line = make('div', { class: `couch-control${guest.panel === k ? ' on' : ''}` }, make('span', { class: 'couch-control-name', textContent: CONTROL_LABELS[row] }), less, make('b', { class: 'couch-control-value', textContent: controlText(guest.controls, row) }), more);
       line.dataset.row = row;
+      if (row === 'rumble') {
+        const t = make('button', { type: 'button', class: 'couch-rename link couch-test', textContent: 'Test', title: 'A short rumble on this controller' });
+        t.addEventListener('click', at(PAD.a));
+        line.append(t);
+      }
       list.append(line);
     });
     const done = make('button', { type: 'button', class: 'couch-rename link', textContent: 'Done' });
     done.addEventListener('click', () => press(guest.pad, PAD.b));
-    return make('div', { class: 'couch-panel' }, list, make('small', { class: 'couch-device', textContent: '↑↓ line · ←→ change · B done' }), done);
+    const said = tests.get(guest.pad);
+    const note = make('p', { class: 'couch-test-note', id: `couch-test-${n}`, role: 'status', textContent: said && said.until > performance.now() ? said.text : '' });
+    return make(
+      'div',
+      { class: 'couch-panel' },
+      make('small', { class: 'couch-device couch-pad-name', textContent: padLabel(guest.pad) }),
+      list,
+      note,
+      make('small', { class: 'couch-device', textContent: '↑↓ line · ←→ change · A on Vibration: test · B done' }),
+      done,
+    );
   };
   /** A card's character picker: the section chips (their LB / RB), then the section's portraits (theirs lit, other players' greyed). */
   const picker = (guest: CouchGuest, n: number): HTMLElement => {
@@ -787,6 +827,7 @@ export function couchPage(d: CouchDeps): CouchPage {
       draw();
     }
     if (r.act === 'go' || r.act === 'wait') finish();
+    else if (r.act === 'test') test(pad);
   };
 
   // The controllers, read every frame while the screen is up: a button counts as it goes down (one held from the

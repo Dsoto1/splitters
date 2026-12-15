@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defaultPads, seatPad, splitScreenOffered, standardPads } from '../src/seatPad.ts';
+import { defaultPads, padName, padNameAt, seatPad, splitScreenOffered, standardPads } from '../src/seatPad.ts';
 
 const pad = (index: number, mapping = 'standard', connected = true) => ({ index, mapping, connected }) as unknown as Gamepad;
 const withPads = (pads: (Gamepad | null)[]) => vi.stubGlobal('navigator', { getGamepads: () => pads });
@@ -55,5 +55,33 @@ describe('split screen offered on this device', () => {
     expect(splitScreenOffered(false, 2)).toBe(true);
     expect(splitScreenOffered(true, 0)).toBe(false);
     expect(splitScreenOffered(true, 1)).toBe(true);
+  });
+});
+
+describe("a controller's name on the couch screen", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("the browser's name without its numbers, the maker where it gives none, or nothing", () => {
+    // Chromium, Firefox, Safari.
+    expect(padName('Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)')).toBe('Xbox Wireless Controller');
+    expect(padName('045e-0b13-Xbox Wireless Controller')).toBe('Xbox Wireless Controller');
+    expect(padName('DualSense Wireless Controller')).toBe('DualSense Wireless Controller');
+    expect(padName('DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)')).toBe('DualSense Wireless Controller');
+    // A name that says nothing: the maker by its vendor id.
+    expect(padName('Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)')).toBe('PlayStation controller');
+    expect(padName('054c-09cc-Wireless Controller')).toBe('PlayStation controller');
+    expect(padName('Unknown Gamepad (Vendor: 057e Product: 2009)')).toBe('Nintendo controller');
+    expect(padName('Unknown Gamepad (Vendor: 1234 Product: 5678)')).toBeNull();
+    expect(padName('')).toBeNull();
+    expect(padName(undefined)).toBeNull();
+    // A long name is cut to fit a card.
+    expect(padName('Super Ultra Professional Wireless Gaming Controller Edition')!.length).toBeLessThanOrEqual(32);
+  });
+
+  it('padNameAt reads the browser\'s controller at that index', () => {
+    vi.stubGlobal('navigator', { getGamepads: () => [null, { index: 1, id: '045e-0b13-Xbox Wireless Controller' }] });
+    expect(padNameAt(1)).toBe('Xbox Wireless Controller');
+    expect(padNameAt(0)).toBeNull();
+    expect(padNameAt(3)).toBeNull();
   });
 });
