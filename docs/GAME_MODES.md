@@ -183,7 +183,15 @@ the old host's rotation and vote setting (the successor's own apply from the nex
   match clock counts it down. A mode tells the match through
   `ModeLogic.overtime`. The HUD says "Overtime! The next capture wins" (a
   `msg` event, with the message sound), and how overtime ended when it runs
-  out.
+  out. A host handoff in overtime stays in overtime (December 2026, audit
+  HC01): the checkpoint says so (`ot`) with overtime's seconds left, and the
+  successor carries it on (`CtfMode.resumeOvertime`): the next capture still
+  wins and the tie-break still decides when it runs out, through any number
+  of handoffs, with at least a second left however old the checkpoint. A
+  handoff in tied regulation time goes to overtime once, as without one. (An
+  older successor, which ignores `ot`, plays overtime's seconds as normal
+  time, then a fresh overtime if still level: hosts name such a successor
+  only when no newer one is in, MULTIPLAYER_PROTOCOL.md section 14.)
 - **The tie-break** (owner, 2026-12-13): if nobody captures in overtime, the
   side whose players carried the enemy flag longest over the match wins
   (`CtfMode.carryTicks`, counted every tick a living carrier holds it; a flag

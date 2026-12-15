@@ -1,13 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BOT_DIFFICULTIES, DEFAULT_RULES, TICK_RATE, handoffKey, initPhysics, parseCheckpoint, type GameEvent, type MapDocument, type MatchCheckpoint } from '@tiletrigger/shared';
-import { BotFiller, Match, initNavigation, type Combatant } from '@tiletrigger/shared/match';
+import { BOT_DIFFICULTIES, DEFAULT_CTF_RULES, DEFAULT_RULES, DEFAULT_TEAMS, TICK_RATE, handoffKey, initPhysics, parseCheckpoint, type Faction, type GameEvent, type MapDocument, type MatchCheckpoint } from '@tiletrigger/shared';
+import { BotFiller, CTF_OVERTIME_TEXT, Match, initNavigation, type Combatant, type CtfMode } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
-import { MatchHost, type MatchHostSink } from '../src/game/matchHost.ts';
+import { MatchHost, restoreCheckpoint, type MatchHostSink } from '../src/game/matchHost.ts';
 
 /**
  * Host continuity (GPT audit, docs/audits/gpt/HOST-CONTINUITY.md HC01, HC02, HC04): a match handed on to a successor
  * carries on as it would have with the old host. The old host's real checkpoint (MatchHost.checkpoint), through JSON
- * and the successor's parser (parseCheckpoint), restored on a fresh Match the way the host restores one (MatchHost.start),
+ * and the successor's parser (parseCheckpoint), restored on a fresh Match as the host restores one (restoreCheckpoint),
  * then both matches play on through the same real events and must agree on the score and the winner.
  */
 
@@ -56,8 +56,7 @@ function successorOf(map: MapDocument, cp: MatchCheckpoint, age = 0): { m: Match
   const bots = new BotFiller(m, BOT_DIFFICULTIES[restore.skill]);
   const placed = new Map<number, Combatant>();
   const me = restore.players.find((p) => p.succ === 1)!;
-  bots.restore(restore, restore.fill, { name: me.name, look: me.look }, placed);
-  m.resume(restore.phase, restore.timeLeft, restore.teams, restore.carry, restore.tl === 1);
+  restoreCheckpoint(m, bots, restore, restore.fill, { name: me.name, look: me.look }, placed);
   for (const p of restore.players) if (p.key && !p.succ) expect(bots.reclaim(p.key, p.name)).not.toBeNull();
   // The same person in both matches, by name.
   const bySlot = (slotWas: number, was: Match) => m.combatants().find((c) => c.name === was.slots[slotWas]!.name)!;
@@ -118,5 +117,168 @@ describe('HC02: Team Deathmatch points survive a handoff after a team switch', (
     expect(w1?.team).toBe(m.teams![1]!.id);
     expect(w2?.team).toBe(w1?.team);
     expect(scores(next.m)).toEqual(scores(m));
+  });
+});
+
+// ------------------------------------------------------------------------------------------------ HC01: CTF overtime
+
+const [A, B] = DEFAULT_TEAMS as [Faction, Faction];
+
+/** Three rooms in a row (x 0..16, packages/shared/test/ctfOvertime.test.ts): A's flag and spawns west, B's east. */
+function ctfMap(): MapDocument {
+  const map = makeMap(
+    [
+      { id: 'room_a', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 },
+      { id: 'room_m', tile: 'core.room', x: 1, y: 0, z: 0, rotation: 0 },
+      { id: 'room_b', tile: 'core.room', x: 2, y: 0, z: 0, rotation: 0 },
+    ],
+    [[-2, 0, -2], [-2, 0, 2], [18, 0, -2], [18, 0, 2]],
+  );
+  map.metadata.supportedModes = ['core.ctf'];
+  map.entities.forEach((e, i) => {
+    if (e.kind === 'spawn') e.faction = i < 2 ? A.id : B.id;
+  });
+  map.entities.push({ id: 'flag_a', kind: 'flag', position: [-1, 0, 0], yaw: 0, team: A.id }, { id: 'flag_b', kind: 'flag', position: [17, 0, 0], yaw: 0, team: B.id });
+  return map;
+}
+const place = (c: Combatant, x: number, z = 0) => {
+  c.move = { pos: { x, y: 0, z }, velY: 0, grounded: true };
+};
+const ctfOf = (m: Match) => m.mode as unknown as CtfMode;
+const phaseEnd = (m: Match) => m as unknown as { phaseEndTick: number };
+const overtimeMsgs = (ev: GameEvent[]) => ev.filter((e) => e.e === 'msg' && e.text === CTF_OVERTIME_TEXT).length;
+
+/** A ten-minute CTF match, 0-0: Ann (A, the host) and Bea (B, the successor) in the middle room. */
+function ctf() {
+  const map = ctfMap();
+  const m = new Match(map, { ...DEFAULT_CTF_RULES, timeLimitSeconds: 600 }, SEED);
+  const a = m.addHuman('Ann', undefined, A.id)!;
+  const b = m.addHuman('Bea', undefined, B.id)!;
+  place(a, 6, 2);
+  place(b, 8, 2);
+  run(m, 2);
+  const filler = new BotFiller(m);
+  return { map, m, a, b, filler };
+}
+/** Runs `m` to the end of regulation time (the clock set to run out in two ticks). */
+const toOvertime = (m: Match): GameEvent[] => {
+  phaseEnd(m).phaseEndTick = m.tick + 2;
+  return run(m, 3);
+};
+/** Bea takes A's flag and brings it home: a capture for B. */
+const captureB = (m: Match, bea: Combatant): GameEvent[] => {
+  place(bea, -1, 0);
+  const ev = run(m, 1);
+  place(bea, 17, 0.4);
+  return [...ev, ...run(m, 2)];
+};
+/** The same person in the successor's match. */
+const same = (next: Match, c: Combatant) => next.combatants().find((x) => x.name === c.name)!;
+
+describe('HC01: CTF overtime survives a handoff', () => {
+  it('a tied match handed on in overtime (120 s, flags home): the next capture ends it once, on both', () => {
+    const { map, m, a, b, filler } = ctf();
+    const ev = toOvertime(m);
+    expect(overtimeMsgs(ev)).toBe(1);
+    expect(m.timeLeftSeconds()).toBe(120);
+    const cp = checkpointOf(map, m, filler, 2, b.slot);
+    expect(cp.timeLeft).toBe(120);
+    const next = successorOf(map, cp).m;
+    expect(next.timeLeftSeconds()).toBe(120);
+    expect(scores(next)).toEqual([0, 0]);
+    place(same(next, a), 6, 2);
+    const e1 = captureB(m, b);
+    const e2 = captureB(next, same(next, b));
+    for (const [mm, e] of [[m, e1], [next, e2]] as const) {
+      expect(roundEnd(e)).toHaveLength(1);
+      expect(roundEnd(e)[0]).toMatchObject({ team: B.id });
+      expect(mm.phase).toBe('intermission');
+      expect(scores(mm)).toEqual([0, 1]);
+    }
+  });
+
+  it('one second of overtime left, flag time 121 to 120 ticks: the tie-break goes to A on both, no second overtime', () => {
+    const { map, m, a, b, filler } = ctf();
+    toOvertime(m);
+    const ot = ctfOf(m);
+    ot.carryTicks.set(A.id, 121);
+    ot.carryTicks.set(B.id, 120);
+    ot.overtimeEnd = m.tick + TICK_RATE;
+    const cp = checkpointOf(map, m, filler, 2, b.slot);
+    expect(cp.timeLeft).toBe(1);
+    expect(cp.carry).toEqual([[A.id, 2.02], [B.id, 2]]);
+    const next = successorOf(map, cp).m;
+    expect([...ctfOf(next).carryTicks]).toEqual([[A.id, 121], [B.id, 120]]);
+    place(a, 6, 2);
+    place(same(next, a), 6, 2);
+    place(same(next, b), 8, 2);
+    const e1 = run(m, TICK_RATE + 1);
+    const e2 = run(next, TICK_RATE + 1);
+    expect(roundEnd(e1)).toEqual([expect.objectContaining({ team: A.id, why: 'flag' })]);
+    expect(roundEnd(e2)).toEqual(roundEnd(e1).map((e) => expect.objectContaining({ team: e.team, why: e.why })));
+    expect(overtimeMsgs(e2)).toBe(0);
+  });
+
+  it('a takeover that uses up the last second (checkpoint 3 s old) still ends on the tie-break', () => {
+    const { map, m, b, filler } = ctf();
+    toOvertime(m);
+    const ot = ctfOf(m);
+    ot.carryTicks.set(A.id, 121);
+    ot.carryTicks.set(B.id, 120);
+    ot.overtimeEnd = m.tick + TICK_RATE;
+    const next = successorOf(map, checkpointOf(map, m, filler, 2, b.slot), 3).m;
+    const ev = run(next, TICK_RATE + 1);
+    expect(roundEnd(ev)).toEqual([expect.objectContaining({ team: A.id, why: 'flag' })]);
+    expect(overtimeMsgs(ev)).toBe(0);
+  });
+
+  it('a tied checkpoint in regulation (1 s left) starts overtime exactly once with the successor', () => {
+    const { map, m, b, filler } = ctf();
+    phaseEnd(m).phaseEndTick = m.tick + TICK_RATE;
+    const cp = checkpointOf(map, m, filler, 2, b.slot);
+    expect(cp.timeLeft).toBe(1);
+    expect(cp.ot).toBeUndefined();
+    const next = successorOf(map, cp).m;
+    const ev = run(next, TICK_RATE * 5);
+    expect(overtimeMsgs(ev)).toBe(1);
+    expect(roundEnd(ev)).toHaveLength(0);
+    expect(next.timeLeftSeconds()).toBe(116);
+    expect(ctfOf(next).overtimeEnd).not.toBeNull();
+  });
+
+  it('a checkpoint without `ot` (from an older host) plays its seconds as regulation, as before: overtime again if still level', () => {
+    const { map, m, b, filler } = ctf();
+    toOvertime(m);
+    const cp = checkpointOf(map, m, filler, 2, b.slot);
+    expect(cp.ot).toBe(1);
+    expect(parseCheckpoint(JSON.stringify({ ...cp, ot: 2 }))?.ot).toBeUndefined();
+    const { ot: _, ...older } = cp;
+    const next = successorOf(map, older).m;
+    expect(ctfOf(next).overtimeEnd).toBeNull();
+    expect(next.timeLeftSeconds()).toBe(120);
+  });
+
+  it('a second handoff keeps overtime too, and the capture then ends it once', () => {
+    const { map, m, a, b, filler } = ctf();
+    toOvertime(m);
+    const first = successorOf(map, checkpointOf(map, m, filler, 2, b.slot)).m;
+    run(first, TICK_RATE * 10);
+    expect(first.timeLeftSeconds()).toBe(110);
+    // The successor hosts now (Bea); Ann is its friend, and the successor it names.
+    const firstFiller = new BotFiller(first);
+    const people = first.combatants().filter((c) => c.kind === 'human');
+    const bea = people.find((c) => c.name === 'Bea')!;
+    const ann = people.find((c) => c.name === 'Ann')!;
+    // (checkpointOf makes the first person the host: Bea first.)
+    const host = new MatchHost(map, { name: 'Bea', botFill: 2, difficulty: 'normal', selfKey: 'pk:Bea' } as ConstructorParameters<typeof MatchHost>[1], sink);
+    Object.assign(host as unknown as Record<string, unknown>, { match: first, control: { fill: 2 }, bots: firstFiller, me: bea, remotes: new Map([[1, { id: 1, slot: ann.slot, early: null, pk: 'Ann' }]]) });
+    const cp2 = parseCheckpoint(JSON.stringify(host.checkpoint(ann.slot)))!;
+    expect(cp2.timeLeft).toBe(110);
+    const second = successorOf(map, cp2).m;
+    expect(second.timeLeftSeconds()).toBe(110);
+    place(same(second, a), 6, 2);
+    const ev = captureB(second, same(second, b));
+    expect(roundEnd(ev)).toEqual([expect.objectContaining({ team: B.id })]);
+    expect(second.phase).toBe('intermission');
   });
 });

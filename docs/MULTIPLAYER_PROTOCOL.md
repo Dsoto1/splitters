@@ -425,6 +425,11 @@ A browser-hosted match with friends in no longer has to end with its host
   `Match.checkpointSquads`); the successor makes the squads again as they were, with their points
   (`Match.restoreSquads`, from `BotFiller.restore`), so neither restarts from zero (Fireteams follow-ups,
   2026-11-10). Older successors ignore both (the squads' points started from zero there before).
+  In CTF overtime (December 2026), `ot: 1`: `timeLeft` is overtime's seconds left (`Match.inOvertime`), and the
+  successor carries overtime on with them (`Match.resume`, `ModeLogic.resumeOvertime`: the match's own time is up),
+  so the next capture still ends the match and the tie-break still decides at its end. Without `ot` (an older host),
+  or with a successor older than `hv` 2, which ignores it, `timeLeft` plays as regulation time and the mode starts
+  overtime again if the captures are still level when it runs out (before December 2026, every handoff in overtime).
 - **The host goes** (`bye`, or a drop after the reconnect try): the successor,
   if its checkpoint is at most 30 s old and for the map it has, starts the
   match from it (`LocalMatchOptions.restore`: `BotFiller.restore`,
@@ -821,7 +826,7 @@ browser host and offline matches (`game/matchHost.ts`).
 | `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off" |
 | `tw` | snapshot | Team modes (not Zombies), December 2026: `{ tl?: 1, ts?: number[] }`. `tl` 1: the teams are locked for the rest of the match (the pause menu shows "Teams locked for this match"); `ts`: Team Deathmatch's points per team in team order, from the host's ledger (`Match.teamScores`), for the board and scorebar to show instead of adding up who is on each team now. Older clients ignore it |
 | `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there and adds up who is on each team now, so a switch moves points); `tl: 1` keeps the lock with the successor |
-| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`. A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
+| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
 
 The rules (`Match.switchTeam`): team modes only, people only (not a bot playing an away player's place); the move is
 made at the player's next spawn (a death they take as usual, or the next round in Elimination, Bomb and Hostage, where

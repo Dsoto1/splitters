@@ -8923,17 +8923,20 @@ export class Match {
   /**
    * Host handoff: carry on a match restored from a checkpoint in `phase`, with `timeLeft` seconds of it to
    * go: no start gate, countdown or round_start. Objective modes get their team scores back. A checkpoint
-   * from before the round began just starts as a new match does.
+   * from before the round began just starts as a new match does. `overtime` (the checkpoint's `ot`): the round was
+   * in overtime (CTF) and `timeLeft` is overtime's; the match's own time is up, and the mode carries overtime on.
    */
-  resume(phase: MatchPhase, timeLeft: number, teams?: readonly [string, number][], carry?: readonly [string, number][], locked?: boolean): void {
+  resume(phase: MatchPhase, timeLeft: number, teams?: readonly [string, number][], carry?: readonly [string, number][], locked?: boolean, overtime?: boolean): void {
     if (phase === 'playing') {
       this.phase = 'playing';
-      // The team lock's clock: the play already gone (a timed match), else from now; a lock the old host had stays.
-      this.liveFrom = this.rules.timeLimitSeconds > 0 ? this.tick - Math.max(0, this.rules.timeLimitSeconds - timeLeft) * TICK_RATE : this.tick;
+      const ot = !!overtime && this.rules.timeLimitSeconds > 0 && !!this.mode?.resumeOvertime;
+      // The team lock's clock: the play already gone (a timed match; all of it in overtime), else from now; a lock the old host had stays.
+      this.liveFrom = this.rules.timeLimitSeconds > 0 ? this.tick - Math.max(0, this.rules.timeLimitSeconds - (ot ? 0 : timeLeft)) * TICK_RATE : this.tick;
       for (const c of this.combatants()) c.spawnedAt = this.tick;
       this.mode?.reset();
       this.zombies?.reset();
-      this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? this.tick + Math.max(1, timeLeft) * TICK_RATE : Infinity;
+      this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? (ot ? this.tick : this.tick + Math.max(1, timeLeft) * TICK_RATE) : Infinity;
+      if (ot) this.mode!.resumeOvertime!(timeLeft);
     } else if (phase === 'intermission') {
       this.phase = 'intermission';
       this.phaseEndTick = this.tick + Math.max(1, timeLeft) * TICK_RATE;
@@ -9042,6 +9045,11 @@ export class Match {
       return;
     }
     this.pendingEvents.push({ e: 'round_start' });
+  }
+
+  /** Host handoff: the round plays on in overtime (CTF), so the clock (timeLeftSeconds) is overtime's: the checkpoint's `ot`. */
+  inOvertime(): boolean {
+    return this.phase === 'playing' && !!this.mode?.inOvertime?.();
   }
 
   timeLeftSeconds(): number {

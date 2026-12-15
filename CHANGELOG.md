@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Capture the Flag overtime survives the host leaving:** a match handed on to a friend in overtime stays in overtime, so the next capture still wins and the flag-time tie-break still decides when it runs out (before, the new host played on as if it were normal time).
 - **When a browser host leaves, the score stays as it was:** the friend named to take over is one whose game keeps everything the match carries (Team Deathmatch points earned before someone switched side, the team lock); an older game is picked only when no one else can.
 - **Team matches can't be decided by switching side:** teams lock for the rest of a match after 2 minutes (or a quarter of the time or score limit), Team Deathmatch points stay with the team that earned them whoever switches, spectates or leaves, a restart starts 0-0, and spectators come back on their own team.
 - **MapMaker: long sculpting sessions use far less memory:** undo remembers only the patch of ground a stroke changed, not the whole terrain for every step (500 strokes on Iron Coast: 288 MB down to 3 MB).

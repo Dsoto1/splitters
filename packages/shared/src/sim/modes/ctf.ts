@@ -126,6 +126,16 @@ export class CtfMode implements ModeLogic {
     return true;
   }
 
+  /** Host handoff: in overtime now. */
+  inOvertime(): boolean {
+    return this.overtimeEnd !== null;
+  }
+
+  /** Host handoff: overtime goes on with `seconds` left (the checkpoint's clock, moved on by its age). */
+  resumeOvertime(seconds: number): void {
+    this.overtimeEnd = this.host.tick + Math.max(1, seconds) * TICK_RATE;
+  }
+
   /** In overtime the match clock shows overtime's seconds left. */
   clock(): number | null {
     return this.overtimeEnd === null ? null : Math.max(0, Math.ceil((this.overtimeEnd - this.host.tick) / TICK_RATE));

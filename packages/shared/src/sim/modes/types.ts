@@ -163,6 +163,10 @@ export interface ModeLogic {
    * overtime, and the mode ends it itself (CTF: the next capture wins); false or absent, the round ends now.
    */
   overtime?(): boolean;
+  /** Host handoff: the round is in overtime now (the clock, `clock()`, is overtime's), for the checkpoint (`ot`). */
+  inOvertime?(): boolean;
+  /** Host handoff: carry on in overtime with `seconds` of it left (a checkpoint's `ot`), no message: it began with the old host. */
+  resumeOvertime?(seconds: number): void;
   /** A multiple on the damage this player takes (after their own armour stat; CTF: the flag carrier's armour). Absent: 1. */
   damageTaken?(victim: Combatant, attacker: Combatant | null): number;
   /** Host handoff (CTF): each team's seconds carrying the enemy flag, the tie-break after overtime. */

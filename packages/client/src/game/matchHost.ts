@@ -254,6 +254,16 @@ const SUCCESSOR_KEEP_SECONDS = 30;
  * in a Web Worker (simWorker.ts), so the simulation and rendering use
  * different cores, or on the page's own thread where workers aren't available.
  */
+/**
+ * Host handoff: fill a fresh match from a checkpoint (BotFiller.restore: everyone in their place) and carry its clock,
+ * team scores, lock and overtime on (Match.resume). Returns the successor's own player. MatchHost.start; tests.
+ */
+export function restoreCheckpoint(match: MatchT, bots: InstanceType<MatchModule['BotFiller']>, cp: MatchCheckpoint, fill: number, me: { name: string; look?: string }, placed: Map<number, Combatant>): Combatant {
+  const mine = bots.restore(cp, fill, me, placed)!;
+  match.resume(cp.phase, cp.timeLeft, cp.teams, cp.carry, cp.tl === 1, cp.ot === 1);
+  return mine;
+}
+
 export class MatchHost {
   private stopped = false;
   private timer?: ReturnType<typeof setTimeout>;
@@ -338,8 +348,7 @@ export class MatchHost {
     if (cp) {
       // Handed on: everyone where the old host's checkpoint had them (the others' places kept for them), the clock and team scores too.
       const placed = new Map<number, Combatant>();
-      me = bots.restore(cp, fill, { name: this.opts.name, ...(this.opts.look ? { look: this.opts.look } : {}) }, placed)!;
-      match.resume(cp.phase, cp.timeLeft, cp.teams, cp.carry, cp.tl === 1);
+      me = restoreCheckpoint(match, bots, cp, fill, { name: this.opts.name, ...(this.opts.look ? { look: this.opts.look } : {}) }, placed);
       this.resumeVote(match, me, cp, placed);
       for (const key of cp.banned ?? []) this.banned.add(key);
       if (cp.listing) this.listing = { name: cp.listing.name };
@@ -1148,6 +1157,7 @@ export class MatchHost {
       skill: bots.skill.id,
       ...(teams?.length ? { teams } : {}),
       ...(match.teams && match.teamsLocked() ? { tl: 1 as const } : {}),
+      ...(match.inOvertime() ? { ot: 1 as const } : {}),
       ...(carry?.length ? { carry } : {}),
       players: match.checkpointPlayers(keyOf, successor),
       ...((squads) => (squads ? { squads } : {}))(match.checkpointSquads()),
