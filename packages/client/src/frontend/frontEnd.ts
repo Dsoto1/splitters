@@ -148,7 +148,7 @@ import { installTooltips } from './tooltip.ts';
 import { deviceMaxPlayers, isTouchDevice } from '../touchDevice.ts';
 import { FIRST_PERSON_LABELS, FIRST_PERSON_MODES, FRAME_CAPS, GRAPHICS_QUALITIES, RENDER_SCALES, RENDER_SCALE_LABELS, currentFrameCap, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, saveFirstPersonMode, saveFrameCap, saveGraphicsQuality, saveRenderScale, type FirstPersonMode, type FrameCap, type GraphicsQuality, type RenderScale } from '../game/graphicsSettings.ts';
 import { loadPerfOverlay, savePerfOverlay } from '../game/perfPrefs.ts';
-import { REDUCE_FLASHING_EVENT, reduceFlashing, saveReduceFlashing } from '../game/reduceFlashing.ts';
+import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing } from '../game/reduceFlashing.ts';
 import { ranksOn, saveRanksOn } from '../game/ranksSetting.ts';
 import { MIN_TOUCH_OPACITY, TOUCH_SIZES, TOUCH_SIZE_LABELS, saveTouchLayout, touchLayout, type TouchSize } from '../game/touchLayout.ts';
 import { AIM_LABELS, AIM_MODES, CROUCH_LABELS, CROUCH_MODES, SHAKE_LABELS, SHAKE_LEVELS, combatPrefs, saveCombatPrefs, type AimMode, type CrouchMode, type ShakeLevel } from '../game/combatPrefs.ts';
@@ -4389,7 +4389,7 @@ export class FrontEnd {
     ranksBox.id = 'opt-ranks';
     ranksBox.addEventListener('change', () => saveRanksOn(ranksBox.checked));
     // Reduce flashing (game/reduceFlashing.ts): on by default; the pause menu has it too.
-    const calmFlashes = el('input', { type: 'checkbox', checked: reduceFlashing() });
+    const calmFlashes = el('input', { type: 'checkbox', checked: reduceFlashingSetting() });
     calmFlashes.id = 'opt-reduce-flashing';
     calmFlashes.addEventListener('change', () => saveReduceFlashing(calmFlashes.checked));
     // Colour vision (game/colourVision.ts, its key written out here to keep that file out of the menu): read as a match

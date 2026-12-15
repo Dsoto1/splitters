@@ -18083,9 +18083,10 @@ function stillDiff(a, b, rect = [0, 0, a.w, a.h], tol = 10) {
 }
 
 const flashingFlow = (part) => async (browser) => {
-  const { night, day, dayNoUbo, splitNight, splitDay } = FLASHING_PARTS[part];
+  const { night, day, dayNoUbo, splitNight, splitDay, quadNight } = FLASHING_PARTS[part];
   if (splitNight) await flashingScene(browser, null, splitNight, { seats: 2 });
   if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { seats: 2 });
+  if (quadNight) await flashingScene(browser, null, quadNight, { seats: 4 });
   if (night) await flashingScene(browser, null, night);
   if (day) await flashingScene(browser, FLASHING_DAY, day);
   if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { noUbo: true });
@@ -18110,6 +18111,9 @@ const FLASHING_PARTS = {
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
   flashingSplit2: { splitNight: ['arc', 'fight'] },
   flashingSplit3: { splitDay: ['lowhealth', 'turns'] },
+  // (Four players on the page, docs/SPLIT_SCREEN.md step 3: the calm effects with the setting off too, so both runs
+  // are held to the limit.)
+  flashingSplit4: { quadNight: ['blast', 'muzzle'] },
 };
 
 /**
@@ -19691,7 +19695,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS. The day
   // scene without uniform buffers, `dayNoUbo`, is the day scene too.)
   const kind = scene ? 'day' : 'night';
-  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && p.dayNoUbo?.includes(mo.name)) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
+  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && p.dayNoUbo?.includes(mo.name)) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name) || (kind !== 'day' && p.quadNight?.includes(mo.name))));
   check(unplaced.length === 0, `every moment of the ${kind} scene is in a flow of FLASHING_PARTS (not: ${unplaced.map((mo) => mo.name).join(', ')})`);
   const moments = all.filter((mo) => names.includes(mo.name) && (!only || only.includes(mo.name)));
   check(moments.length === names.filter((name) => !only || only.includes(name)).length, `the scene has every moment asked of it (${names.join(', ')})`);
@@ -19737,7 +19741,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
       await setFlashing(on);
       await mo.before?.();
       // (`fire`: the trigger held; a number names the buttons, both triggers of a pair.)
-      if (mo.fire) await page.evaluate((b) => (window.__autoInput = window.__autoInput1 = { buttons: b }), mo.fire === true ? 2 : mo.fire);
+      if (mo.fire) await page.evaluate((b) => (window.__autoInput = window.__autoInput1 = window.__autoInput2 = window.__autoInput3 = { buttons: b }), mo.fire === true ? 2 : mo.fire);
       // The switch (and the trigger) settle in: a third of a second before the recording.
       clockErrors.push(...(await step(10)));
       await page.evaluate(() => {
@@ -19749,7 +19753,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
         clockErrors.push(...(await (mo.stepAt ? mo.stepAt(f) : step(1))));
       }
       await page.evaluate(() => (window.__flick.on = false));
-      if (mo.fire) await page.evaluate(() => (window.__autoInput = window.__autoInput1 = { buttons: 0 }));
+      if (mo.fire) await page.evaluate(() => (window.__autoInput = window.__autoInput1 = window.__autoInput2 = window.__autoInput3 = { buttons: 0 }));
       // What the moment must have shown by its end (a moment's own check: `seen` reads the page, `sees` judges it).
       if (mo.seen) {
         const s = await mo.seen();
@@ -19776,7 +19780,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
       }
       runs[on ? 'on' : 'off'] = { ...r, activity, drift, frames: frames.length };
       const strip = await frameStrip(frames);
-      if (strip) writeFileSync(`${ARTIFACTS}/flashing-${mo.name}${noUbo ? '-mac' : ''}${split ? '-split' : ''}-${on ? 'on' : 'off'}.png`, strip);
+      if (strip) writeFileSync(`${ARTIFACTS}/flashing-${mo.name}${noUbo ? '-mac' : ''}${split ? (seats > 2 ? `-split${seats}` : '-split') : ''}-${on ? 'on' : 'off'}.png`, strip);
       console.log(`flashing ${mo.name} ${on ? 'on ' : 'off'}: ${flickerSummary(r)}; screen brightness ${Math.min(...r.meanL).toFixed(3)}-${Math.max(...r.meanL).toFixed(3)}`);
     }
     await mo.after?.();
@@ -19789,8 +19793,10 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
     // (With the setting on a moment may change little from one frame to the next: that is the point.)
     check(on.frames === RECORD && off.frames === RECORD && (off.activity > 0.003 || (mo.slow && off.drift > 0.003)), `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on${mo.slow ? `; first to last frame ${(off.drift * 100).toFixed(1)} % off, ${(on.drift * 100).toFixed(1)} % on` : ''})`);
     check(on.pass, `${mo.label}, Reduce flashing on: ${flickerSummary(on)}${on.reasons.length ? ` (FAILS: ${on.reasons.join('; ')})` : ''}`);
+    // Three and four views take the calm effects whatever the setting (reduceFlashing.ts setCalmViews).
+    if (seats > 2) check(off.pass, `${mo.label}, ${seats} views with Reduce flashing off: calm all the same, ${flickerSummary(off)}${off.reasons.length ? ` (FAILS: ${off.reasons.join('; ')})` : ''}`);
   }
-  writeFileSync(`${ARTIFACTS}/flashing-${scene ? scene.name : 'night'}${noUbo ? '-mac' : ''}${split ? '-split' : ''}-${names[0]}.json`, JSON.stringify(report));
+  writeFileSync(`${ARTIFACTS}/flashing-${scene ? scene.name : 'night'}${noUbo ? '-mac' : ''}${split ? (seats > 2 ? `-split${seats}` : '-split') : ''}-${names[0]}.json`, JSON.stringify(report));
   check(clockErrors.length === 0 && errors.length === 0, `no page errors while recording (${[...clockErrors, ...errors].slice(0, 4).join(' | ')})`);
   await ctx.close();
 }

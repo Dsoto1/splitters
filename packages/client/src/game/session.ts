@@ -187,7 +187,7 @@ import { myParty } from './party.ts';
 import { GameplayFxWatch } from './gameplayFxWatch.ts';
 import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
-import { REDUCE_FLASHING_EVENT, reduceFlashing, saveReduceFlashing } from './reduceFlashing.ts';
+import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
 import { SoundCaptions, type CaptionEar, type Relation } from './soundCaptions.ts';
 import { syncPrefs } from './prefSync.ts';
@@ -1505,9 +1505,9 @@ export class GameSession {
     window.addEventListener(RANKS_EVENT, () => (ranksBox.checked = ranksOn()), { signal });
     // Reduce flashing (also Options → Accessibility): on unless switched off, applied at once (reduceFlashing.ts).
     const flashBox = $('reduce-flashing') as HTMLInputElement;
-    flashBox.checked = reduceFlashing();
+    flashBox.checked = reduceFlashingSetting();
     flashBox.addEventListener('change', () => saveReduceFlashing(flashBox.checked), { signal });
-    window.addEventListener(REDUCE_FLASHING_EVENT, () => (flashBox.checked = reduceFlashing()), { signal });
+    window.addEventListener(REDUCE_FLASHING_EVENT, () => (flashBox.checked = reduceFlashingSetting()), { signal });
     // Combat accessibility (also Options → Accessibility; combatPrefs.ts): aim held or toggled, camera shake, controller vibration.
     const aimSel = $('aim-mode') as HTMLSelectElement;
     const shakeSel = $('camera-shake') as HTMLSelectElement;
@@ -4305,6 +4305,8 @@ export class GameSession {
     // (Their key hints go by their own device from here: inputMode.ts hintMode.)
     setFirstPad(pads[0]!);
     const { boxes, panel, undo } = splitHud(n);
+    // Three and four: the calm effects whatever the setting (reduceFlashing.ts setCalmViews).
+    setCalmViews(n >= 3);
     this.undoSplit = undo;
     this.couchPanel = panel;
     this.view.setSeats(n);
@@ -4385,6 +4387,7 @@ export class GameSession {
     this.undoSplit?.();
     this.undoSplit = null;
     this.couchPanel = null;
+    setCalmViews(false);
     this.input.padChoice = 'first';
     setFirstPad('first');
     this.input.onMenu = null;
