@@ -3151,7 +3151,8 @@ export class GameSession {
         }
         // A lean range warms the effects a weapon, an impact or a pickup plays, not a match's moments (fxMap.ts rangeEffects).
         if (this.opts.range && perfOn('rangelean')) this.view.effectsWanted = rangeEffects(loaded.map);
-        this.view.buildMap(loaded.map, geometry);
+        // (The couch's views, for the view budget's terrain step: sitCouch lays them out after.)
+        this.view.buildMap(loaded.map, geometry, this.opts.transport.addSeat ? couchSeats() : 1);
         // Prize bubbles: the ones you found already aren't drawn for you (career finds, careerStats.ts).
         {
           const found = new Set(this.opts.career?.finds?.() ?? []);

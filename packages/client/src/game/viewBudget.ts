@@ -17,8 +17,11 @@ export interface ViewBudget {
   propReach: number;
   /** How far the level's far chunks are drawn, times the tier's. */
   chunkReach: number;
-  /** Terrain past this many metres at Low's step (half the tier's detail); Infinity: the tier's everywhere. */
-  terrainFarFrom: number;
+  /**
+   * A terrain finer than 2 m drawn at every this-th vertex (Low's step, 2: a quarter of its triangles), the whole terrain:
+   * the views can't each have their own while the level is merged into 128 m chunks (docs/SPLIT_SCREEN.md). 1: the tier's.
+   */
+  terrainStep: number;
   /** Characters casting shadows, per view (the tier's 12 with one view). */
   castersPerView: number;
   /** High's cascaded shadow map size for a further seat's view (px). */
@@ -29,9 +32,9 @@ export interface ViewBudget {
   effects: number;
 }
 
-const ONE: ViewBudget = { bloom: 1, haze: true, reflections: true, propReach: 1, chunkReach: 1, terrainFarFrom: Infinity, castersPerView: 12, seatShadowSize: 2048, firstPersonBody: true, effects: 1 };
-const TWO: ViewBudget = { bloom: 0.5, haze: false, reflections: true, propReach: 0.75, chunkReach: 0.75, terrainFarFrom: Infinity, castersPerView: 6, seatShadowSize: 2048, firstPersonBody: false, effects: 0.5 };
-const FOUR: ViewBudget = { bloom: 0, haze: false, reflections: false, propReach: 0.5, chunkReach: 0.5, terrainFarFrom: 60, castersPerView: 4, seatShadowSize: 1024, firstPersonBody: false, effects: 0.25 };
+const ONE: ViewBudget = { bloom: 1, haze: true, reflections: true, propReach: 1, chunkReach: 1, terrainStep: 1, castersPerView: 12, seatShadowSize: 2048, firstPersonBody: true, effects: 1 };
+const TWO: ViewBudget = { bloom: 0.5, haze: false, reflections: true, propReach: 0.75, chunkReach: 0.75, terrainStep: 1, castersPerView: 6, seatShadowSize: 2048, firstPersonBody: false, effects: 0.5 };
+const FOUR: ViewBudget = { bloom: 0, haze: false, reflections: false, propReach: 0.5, chunkReach: 0.5, terrainStep: 2, castersPerView: 4, seatShadowSize: 1024, firstPersonBody: false, effects: 0.25 };
 
 /** The budget for `views` views on one screen (1 to 4); `on`: false draws every view at one view's (`?perfoff=viewbudget`). */
 export function viewBudget(views: number, on = true): ViewBudget {

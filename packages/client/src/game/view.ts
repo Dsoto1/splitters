@@ -1953,11 +1953,13 @@ export class GameView {
     return cam;
   }
 
-  buildMap(doc: MapDocument, boxes: readonly WorldBox[]): void {
+  /** `views`: the views the match will have (the couch's seats): three or four draw the terrain at Low's step (viewBudget.ts). */
+  buildMap(doc: MapDocument, boxes: readonly WorldBox[], views = 1): void {
     this.ziplines = mapZiplines(doc.entities);
     const styler = new MapStyler(this.scene);
-    // A terrain finer than 2 m is drawn at half its resolution on Low graphics (phones); it collides at full.
-    styler.terrainDrawStep = loadGraphicsQuality() === 'low' ? 2 : 1;
+    // A terrain finer than 2 m is drawn at half its resolution on Low graphics (phones), and with three or four views
+    // (the view budget); it collides at full.
+    styler.terrainDrawStep = loadGraphicsQuality() === 'low' ? 2 : viewBudget(views, perfOn('viewbudget')).terrainStep;
     // Soft paint borders are a second, see-through layer over the border cells: not on Low.
     styler.terrainBlend = loadGraphicsQuality() !== 'low';
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).

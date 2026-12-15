@@ -6,10 +6,10 @@ import { seatShadowCuts, withinSeatCut } from '../src/game/viewSeats.ts';
 
 describe('the view budget', () => {
   it('one view is the game as it always was; two and four give up what the table says', () => {
-    expect(viewBudget(1)).toMatchObject({ bloom: 1, propReach: 1, castersPerView: 12, seatShadowSize: 2048, effects: 1 });
-    expect(viewBudget(2)).toMatchObject({ bloom: 0.5, propReach: 0.75, castersPerView: 6, seatShadowSize: 2048, effects: 0.5 });
+    expect(viewBudget(1)).toMatchObject({ bloom: 1, propReach: 1, castersPerView: 12, seatShadowSize: 2048, effects: 1, terrainStep: 1 });
+    expect(viewBudget(2)).toMatchObject({ bloom: 0.5, propReach: 0.75, castersPerView: 6, seatShadowSize: 2048, effects: 0.5, terrainStep: 1 });
     expect(viewBudget(3)).toEqual(viewBudget(4));
-    expect(viewBudget(4)).toMatchObject({ bloom: 0, propReach: 0.5, castersPerView: 4, seatShadowSize: 1024, effects: 0.25 });
+    expect(viewBudget(4)).toMatchObject({ bloom: 0, propReach: 0.5, castersPerView: 4, seatShadowSize: 1024, effects: 0.25, terrainStep: 2 });
   });
   it('?perfoff=viewbudget: every view at one view\'s budget', () => {
     expect(viewBudget(4, false)).toEqual(viewBudget(1));
