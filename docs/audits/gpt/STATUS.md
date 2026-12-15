@@ -1,10 +1,24 @@
 # GPT audit status
 
-**15 December 2026 · Controller, loading and Chrome reports published · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · Effects, frame pacing and audio reports published · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
-## New results · Split-screen controls, asset cleanup and frame delivery
+## New results · Effects, frame pacing and audio
+
+**Three parallel investigations completed on [main 3a2b25e9](https://github.com/Dsoto1/splitters/tree/3a2b25e944c39a076ad95b14a5716018caf7daa1).** Keep the existing controller and cleanup work in place. The audio owner can address AU01 independently. Coordinate FX01 and FX02 with the split-screen renderer owner. Pair GV01 with that work for regression coverage before using the same timing signal to drive more quality decisions.
+
+| Report | Reproduced | Recommended next check |
+|---|---|---|
+| [Effects by seat](FX-FAIRNESS.md) · FX01–FX02 | Under deliberate overload, all 192 effects near Player 1 ran on time. Near Player 2, one ran on time, 127 ran late and 64 expired. The first camera also affected admission and update frequency after scheduling. | **P1 · FX01** Test distance to every active camera and schedule each job once. In the two-view control, peak scripted work rose from 3.5 to 6 ms. Measure that tradeoff. **P2 · FX02** Verify downstream detail separately. |
+| [Pacing and quality](FRAME-GOVERNOR.md) · GV01–GV02 | At the default 60 cap, perfect 90 Hz and 144 Hz inputs admitted 3,600 draws in 60 s yet reached maximum cuts. All late gaps followed deliberate skips. A 5 s excluded pause could also advance a decision on one new sample. | **P1 · GV01** Distinguish scheduled skips from frames delayed by work. In automated combined tests use `?govern=auto&fxbudget=auto`. **P2 · GV02** Require fresh evidence after a pause. The cap interaction does not explain the uncapped Jasper trace. |
+| [Audio and captions](AUDIO.md) · AU01–AU05 | Remote airborne and zipline motion triggered footstep cues. In one 96-event burst the 90 rejected sounds still requested 450 audio nodes. Failed decodes persisted. Speech could outlast shutdown. A 65th rider key erased the cooldown history. | **P1 · AU01** Reset stride tracking off the ground and on ziplines. **P2 · AU02–AU03** Preserve caption delivery, check admission before constructing nodes and retry failed assets safely. **P3 · AU04–AU05** Confirm speech policy and bound rider history. |
+
+**Evidence and limits.** Repeated isolated module checks, controlled callbacks and separate replays of existing owner timestamps. Eight existing suites passed, 131 tests in all, covering the governor, pacer, event queue, audio, loops, captions, split listeners and announcer. The healthy audio control kept the buffer count at 126 IDs over 20 cycles and left no outgoing links on 300 simulated sources after cleanup. These tests establish decisions and call counts. Player-visible frequency, native memory and hardware costs remain open. Raw traces and diagnostic code remain outside Git.
+
+**Blocker and next steps.** The hourly [Phase 3 watch](PHASE3.md) remains active. Body culling is on. The full recorder including T01 is still absent on this main revision. The four integrated verifications below remain pending. There were no gameplay measurements, production changes or changes to another agent's branch.
+
+## Previous results · Split-screen controls, asset cleanup and frame delivery
 
 **Recommended order.** Fix controller assignment first. Character cleanup, failed map loading and editor thumbnails can proceed independently with their respective owners. Coordinate menu changes with T02 and character changes with the renderer owner. No agent branches or shared coordination files were changed.
 
