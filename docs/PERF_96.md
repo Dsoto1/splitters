@@ -21,6 +21,13 @@ the core that also renders, and a slow frame made the next one slower.
   `MatchHost` on the page's thread with the same messages. Browser tests that
   poke `window.__match` synchronously use that mode; everything else reaches
   the match through `window.__sim.eval(src, arg)` (both modes).
+- **A page command that throws** (2026-12-15, GPT audit WK02): the worker
+  handles each message, its failure included, before the next
+  (`simWorker.ts` `run`), so the command after it is handled exactly once.
+  That command is lost and the match goes on; the error goes to the console,
+  and after the welcome also out as the worker's error (the page raises it,
+  the crash report offers it). A `start` that throws, or whose match code
+  didn't load, fails the match (`failed`: the page closes it with the reason).
 - **No catch-up spiral**: a wake runs at most `MAX_CATCH_UP_TICKS` (4) ticks,
   then drops the backlog (reported as `lateTicks` in stats); a hidden tab may
   run up to 150 a wake so the match keeps real time while nothing renders.
