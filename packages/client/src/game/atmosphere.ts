@@ -24,6 +24,7 @@ import { highEffects, isRenderTargetFailure, thisDevice, type HighEffects } from
 import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
 import { SMALL_REACH_IN, castsAtDepth, castsInLayer, shadowReach, smallCasts } from './shadowCasters.ts';
 import { EyesMoved, nearestDist, sharedShadowBox } from './viewSeats.ts';
+import { type ViewBudget, viewBudget } from './viewBudget.ts';
 
 export * from './graphicsSettings.ts';
 
@@ -38,8 +39,6 @@ const AHEAD = 0.4;
  */
 const BOX_SHARED_MAX = 135;
 const BOX_STEP = 10;
-/** Split screen: bloom at this share of its strength (section 8's two-view column). */
-const SPLIT_BLOOM = 0.5;
 /** A caster smaller across than this many texels of its shadow map is left out of that map. */
 const MIN_TEXELS = 6;
 
@@ -377,6 +376,13 @@ export class Atmosphere {
    * seat's view (follow). High: each further seat gets cascades of its own, fitted to its view (seatCascades); the
    * first view's stay fitted to it. One camera again: as made.
    */
+  /** What each view draws with the views there are now (viewBudget.ts; the game's view sets it before setCameras). */
+  private budget: ViewBudget = viewBudget(2);
+
+  setBudget(b: ViewBudget): void {
+    this.budget = b;
+  }
+
   setCameras(cameras: readonly Camera[]): void {
     const was = this.cameras.length ? this.cameras : [this.camera];
     const next = cameras.length ? [...cameras] : [this.camera];
@@ -389,7 +395,10 @@ export class Atmosphere {
       for (const cam of was) if (!next.includes(cam)) p.removeCamera(cam);
       for (const cam of next) if (!was.includes(cam)) p.addCamera(cam);
       this.oneView ??= { samples: p.samples, fxaa: p.fxaaEnabled, bloom: p.bloomWeight };
-      p.bloomWeight = this.oneView.bloom * (many ? SPLIT_BLOOM : 1);
+      // (The view budget's share of bloom, viewBudget.ts: half with two views, none with three or four.)
+      const bloom = many ? this.budget.bloom : 1;
+      p.bloomWeight = this.oneView.bloom * bloom;
+      if (p.bloomEnabled !== bloom > 0) p.bloomEnabled = bloom > 0;
       const samples = many ? 1 : this.oneView.samples;
       const fxaa = many ? true : this.oneView.fxaa;
       if (p.samples !== samples) p.samples = samples;
@@ -422,14 +431,16 @@ export class Atmosphere {
   private seatCascades(cams: readonly Camera[]): void {
     const main = this.shadows;
     if (!(main instanceof CascadedShadowGenerator)) return;
+    const size = this.budget.seatShadowSize;
     for (const [cam, gen] of this.seatShadows) {
-      if (cams.includes(cam)) continue;
+      // (Kept while its seat plays at the size the budget gives it; three and four views: a quarter of the texels.)
+      if (cams.includes(cam) && gen.mapSize === size) continue;
       gen.dispose();
       this.seatShadows.delete(cam);
     }
     for (const cam of cams) {
       if (this.seatShadows.has(cam)) continue;
-      const gen = new CascadedShadowGenerator(2048, this.sun, undefined, cam);
+      const gen = new CascadedShadowGenerator(size, this.sun, undefined, cam);
       gen.numCascades = main.numCascades;
       gen.lambda = main.lambda;
       gen.shadowMaxZ = main.shadowMaxZ;

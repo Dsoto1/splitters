@@ -223,7 +223,8 @@ import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts'
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
 import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
-import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor } from './viewSeats.ts';
+import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
+import { type ViewBudget, viewBudget } from './viewBudget.ts';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
@@ -1304,6 +1305,12 @@ export class GameView {
   private avatarFrame = 0;
   /** The living characters in view this frame, as squared distances, nearest first (updateAvatars). */
   private readonly nearInView: number[] = [];
+  /** Split screen: the characters in view this frame, for each seat's own shadow casters (seatShadowCuts). */
+  private readonly nearPoints: { x: number; z: number }[] = [];
+  private readonly seatCuts: number[] = [];
+  private readonly cutScratch: number[] = [];
+  /** What each view draws with this many views (viewBudget.ts; docs/SPLIT_SCREEN.md section 8); set by laySeats. */
+  budget: ViewBudget = viewBudget(1);
   private readonly pickups = new Map<string, PickupVisual>();
   /** The pickups' shapes and models as thin instances (pickupBatch.ts; `?perfoff=pickupbatch`: GPU instances, as before). */
   private pickupBatch: PickupBatch | null = null;
@@ -1759,8 +1766,13 @@ export class GameView {
     else this.scene.activeCameras = measuredViews() > 1 ? viewRects(measuredViews()).map(() => cameras[0]!) : [];
     this.scene.activeCamera = cameras[0]!;
     this.splats.exclude = this.seats.map((seat) => seat.viewRoot);
+    // The view budget (viewBudget.ts): what each view gives up with this many (`?perfoff=viewbudget`: nothing).
+    this.budget = viewBudget(n, perfOn('viewbudget'));
+    this.atmosphere.setBudget(this.budget);
     this.atmosphere.setCameras(cameras);
     this.skyEffects.setCameras(cameras);
+    this.vfx.share = this.budget.effects;
+    this.vfx.eyes = n > 1 ? () => this.eyesNow() : null;
     // A split match starts the frame governor a little up (frameGovernor.ts startAt; one seat: unchanged).
     governor.startAt(n);
     // Heat haze is a pass over one view: off while the screen is split (docs/SPLIT_SCREEN.md, section 8).
@@ -3394,9 +3406,11 @@ export class GameView {
     if (split) {
       const eyes = this.seats.map((seat) => seat.camera.position);
       this.foliage.update(eyes[0]!, eyes);
+      this.environment?.setReach(this.budget.propReach);
       this.environment?.update(eyes[0]!, eyes);
     } else {
       this.foliage.update(this.camera.position);
+      this.environment?.setReach(this.budget.propReach);
       this.environment?.update(this.camera.position);
     }
     this.updateEffects();
@@ -4381,17 +4395,23 @@ export class GameView {
     // ranks (animLod.ts crowdStep). One array kept from frame to frame.
     const near = this.nearInView;
     near.length = 0;
+    // Split screen (the view budget, viewBudget.ts castersPerView): each seat's own nearest cast, not the screen's.
+    const bySeat = eyes && perfOn('viewbudget') ? this.nearPoints : null;
+    if (bySeat) bySeat.length = 0;
     if (eye) {
       for (const p of poses) {
         if ((split ? this.seatOfSlot(p.slot) >= 0 : p.slot === localSlot) || !p.alive) continue;
         if (planes && !inAnyView(planes, p.x, p.y + 0.9, p.z, CULL_RADIUS)) continue;
         near.push(flat2(p.x, p.z));
+        bySeat?.push(p);
       }
       near.sort(byNumber);
       // (Fewer while the frame governor cuts: 6 at its full level; frameGovernor.ts.)
       const casting = governedShadowCharacters(SHADOW_CHARACTERS);
       if (near.length > casting) shadowCut = near[casting - 1]!;
+      if (bySeat && eyes) seatShadowCuts(eyes, bySeat, governedShadowCharacters(this.budget.castersPerView), this.seatCuts, this.cutScratch);
     }
+    const casts = (d2: number, x: number, z: number): boolean => (bySeat && eyes ? withinSeatCut(eyes, this.seatCuts, x, z) : d2 <= shadowCut);
     const crowdRule = crowd && near.length > CROWD_KEEP && perfOn('animcrowd') && perfOn('animlod4');
     // A crowd's shadows reach less far while the frame governor cuts (30 m, 18 m at its full level).
     const crowdShadowReach = governed(CROWD_SHADOW_REACH, 0.4);
@@ -4500,7 +4520,7 @@ export class GameView {
       // Shadows from the nearest few living characters (and anyone within SHADOW_ALWAYS); in crowds none past
       // CROWD_SHADOW_REACH, the dead and dying included (a body far off waiting for its ragdoll cast one before).
       const d2 = flat2(p.x, p.z);
-      if ((crowd && d2 > crowdShadowReach ** 2) || (p.alive && d2 > shadowCut && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
+      if ((crowd && d2 > crowdShadowReach ** 2) || (p.alive && !casts(d2, p.x, p.z) && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
       else this.atmosphere.shadowless.delete(a.root);
       if (a.hiddenSelf) {
         // Back to third person: draw it again (it was kept loaded while hidden).
@@ -7499,6 +7519,7 @@ export class GameView {
     // Prop batches' levels of detail (and small props' near shadows) follow the camera (split screen: the nearest seat's).
     const cam = this.scene.activeCamera;
     if (this.propBatches && cam) {
+      this.propBatches.setReach(this.budget.propReach);
       if (split) this.propBatches.update(cam.globalPosition, now, this.eyesNow());
       else this.propBatches.update(cam.globalPosition);
     }
