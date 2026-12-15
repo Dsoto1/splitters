@@ -11,7 +11,7 @@ import { cachedProfile, call, loadProfile, refreshProfile, saveProfile, setCache
  * Career stats and the favourite class (docs/PLAYER_PROFILES_PLAN.md, Phase 1; shared/net/career.ts).
  * - A guest's career lives in this browser (`tiletrigger.career`).
  * - Signed in, it lives on the hub with the profile: each match is sent there (POST /api/v1/profile/match). One the
- *   hub can't take now (offline, busy, an older hub) waits in this browser (`tiletrigger.career.pending`, by account,
+ *   hub can't take now (offline, busy, an older hub) waits in this browser (`tiletrigger.career.pending.<account>`,
  *   at most PENDING_MAX) and is tried again with backoff (RETRY_MS), at the next sign-in, match or when the browser
  *   comes back online. A full list keeps the matches it has and counts the newer ones it couldn't keep (unsentMatches:
  *   the profile says so); none is dropped quietly (docs/SAVE_INTEGRITY.md, SV01).
@@ -58,7 +58,7 @@ export function myCareer(): { career: Career; where: 'account' | 'browser' } {
 /**
  * Your career with its Phase 3 detail (modes, guns, history). Signed in, the hub keeps them; a hub from before them
  * keeps only the totals, so then the detail comes from this browser's copy of the matches played here signed in
- * (`tiletrigger.career.mirror`, by account) and `local` says so.
+ * (`tiletrigger.career.mirror.<account>`) and `local` says so.
  */
 export function myCareerDetail(): { career: Career; where: 'account' | 'browser'; local: boolean } {
   const mine = myCareer();
@@ -69,8 +69,57 @@ export function myCareerDetail(): { career: Career; where: 'account' | 'browser'
 
 const MIRROR_KEY = 'tiletrigger.career.mirror';
 function mirrorFor(sub: string): Career {
-  const v = read(MIRROR_KEY) as { sub?: unknown; career?: unknown } | null;
-  return (v?.sub === sub ? readCareer(v.career) : null) ?? emptyCareer();
+  return readCareer(read(own(sub).mirror)) ?? emptyCareer();
+}
+
+/**
+ * Each account's records in this browser under keys of its own (SV04: the matches waiting, the mirror and the prize
+ * finds each kept one account, so the next account to play here overwrote them, and Start fresh on one erased
+ * another's): `<key>.<account>`. A guest's stay where they were (`tiletrigger.career`, `tiletrigger.finds`).
+ * The keys from before (`tiletrigger.career.pending`, `.mirror`, `tiletrigger.finds.account`: one account each, its
+ * id inside) move to their account's keys the first time any is read, and again whenever an older page still open
+ * writes one: matches appended, finds joined, the mirror with more matches kept. Nothing is dropped.
+ */
+function own(sub: string): { pending: string; mirror: string; finds: string } {
+  moveOldKeys();
+  return { pending: `${PENDING_KEY}.${sub}`, mirror: `${MIRROR_KEY}.${sub}`, finds: `${ACCOUNT_FINDS_KEY}.${sub}` };
+}
+function moveOldKeys(): void {
+  const pending = read(PENDING_KEY) as { sub?: unknown } | null;
+  if (pending !== null) {
+    const old = typeof pending.sub === 'string' ? pendingShape(pending) : null;
+    if (old) {
+      const key = `${PENDING_KEY}.${old.sub}`;
+      const here = pendingShape(read(key)) ?? { sub: old.sub, items: [] };
+      const ids = new Set(here.items.map((x) => x.id));
+      const items = [...old.items.filter((x) => !ids.has(x.id)), ...here.items];
+      const overflow = (old.overflow ?? 0) + (here.overflow ?? 0);
+      write(key, { sub: old.sub, items, ...(overflow ? { overflow } : {}) } satisfies Pending);
+      if (pendingShape(read(key))?.items.length !== items.length) return; // Couldn't write: the old key stays.
+    }
+    write(PENDING_KEY, null);
+  }
+  const mirror = read(MIRROR_KEY) as { sub?: unknown; career?: unknown } | null;
+  if (mirror !== null) {
+    const career = typeof mirror.sub === 'string' ? readCareer(mirror.career) : null;
+    if (career) {
+      const key = `${MIRROR_KEY}.${mirror.sub as string}`;
+      const here = readCareer(read(key));
+      if (!here || here.matches < career.matches) write(key, career);
+      if (!readCareer(read(key))) return;
+    }
+    write(MIRROR_KEY, null);
+  }
+  const finds = read(ACCOUNT_FINDS_KEY) as { sub?: unknown; finds?: unknown } | null;
+  if (finds !== null) {
+    if (typeof finds.sub === 'string') {
+      const key = `${ACCOUNT_FINDS_KEY}.${finds.sub}`;
+      const all = cleanFinds([...cleanFinds(read(key)), ...cleanFinds(finds.finds)]);
+      write(key, all);
+      if (cleanFinds(read(key)).length !== all.length) return;
+    }
+    write(ACCOUNT_FINDS_KEY, null);
+  }
 }
 
 /**
@@ -81,24 +130,26 @@ type Waiting = { id: string; m: MatchSummary };
 /** As stored: `items` (each with its id); `matches` is the list before ids (read once, given ids, written as items). */
 type Pending = { sub: string; items: Waiting[]; overflow?: number };
 const newId = (): string => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-function readPending(): Pending | null {
-  const p = read(PENDING_KEY) as { sub?: unknown; items?: unknown; matches?: unknown; overflow?: unknown } | null;
-  if (!p || typeof p.sub !== 'string') return null;
+function pendingShape(raw: unknown): Pending | null {
+  const p = raw as { sub?: unknown; items?: unknown; matches?: unknown; overflow?: unknown } | null;
+  if (!p || typeof p !== 'object' || typeof p.sub !== 'string') return null;
   const items = Array.isArray(p.items) ? p.items.filter((x): x is Waiting => typeof x?.id === 'string' && typeof x.m === 'object' && x.m !== null) : [];
   const old = Array.isArray(p.matches) ? (p.matches as MatchSummary[]).map((m) => ({ id: newId(), m })) : [];
   return { sub: p.sub, items: [...items, ...old], ...(typeof p.overflow === 'number' && p.overflow > 0 ? { overflow: p.overflow } : {}) };
 }
+const readPending = (sub: string): Pending | null => {
+  const p = pendingShape(read(own(sub).pending));
+  return p?.sub === sub ? p : null;
+};
 function pendingFor(sub: string): Waiting[] {
-  const p = readPending();
-  return p?.sub === sub ? p.items.slice(0, PENDING_MAX) : [];
+  return readPending(sub)?.items.slice(0, PENDING_MAX) ?? [];
 }
 function setPending(sub: string, items: Waiting[], overflow = 0): void {
-  write(PENDING_KEY, items.length || overflow ? ({ sub, items, ...(overflow ? { overflow } : {}) } satisfies Pending) : null);
+  write(own(sub).pending, items.length || overflow ? ({ sub, items, ...(overflow ? { overflow } : {}) } satisfies Pending) : null);
 }
 /** One more match waiting: kept when there's room (the oldest are never pushed out), else counted as not kept. */
 function appendPending(sub: string, m: MatchSummary): void {
-  const p = readPending();
-  const had = p?.sub === sub ? p : { sub, items: [], overflow: 0 };
+  const had = readPending(sub) ?? { sub, items: [], overflow: 0 };
   if (had.items.length >= PENDING_MAX) setPending(sub, had.items, (had.overflow ?? 0) + 1);
   else setPending(sub, [...had.items, { id: newId(), m }], had.overflow ?? 0);
 }
@@ -107,8 +158,8 @@ const ackedHere = new Set<string>();
 /** The hub has match `id` (or refused it for good): off the list as it is in storage now. */
 function ackPending(sub: string, id: string): void {
   ackedHere.add(id);
-  const p = readPending();
-  if (p?.sub === sub) setPending(sub, p.items.filter((x) => x.id !== id), p.overflow ?? 0);
+  const p = readPending(sub);
+  if (p) setPending(sub, p.items.filter((x) => x.id !== id), p.overflow ?? 0);
 }
 
 /**
@@ -117,8 +168,8 @@ function ackPending(sub: string, id: string): void {
  */
 export function unsentMatches(): { count: number; max: number; overflow: number } {
   const who = currentAccount();
-  const p = who ? readPending() : null;
-  return p && p.sub === who?.sub ? { count: Math.min(p.items.length, PENDING_MAX), max: PENDING_MAX, overflow: p.overflow ?? 0 } : { count: 0, max: PENDING_MAX, overflow: 0 };
+  const p = who ? readPending(who.sub) : null;
+  return p ? { count: Math.min(p.items.length, PENDING_MAX), max: PENDING_MAX, overflow: p.overflow ?? 0 } : { count: 0, max: PENDING_MAX, overflow: 0 };
 }
 
 /** For the profile's note: what still waits in this browser for the hub, or nothing when all of it is there. */
@@ -246,7 +297,7 @@ function otherTab(key: string | null, oldValue: string | null, newValue: string 
     if (waitingForLease.delete(who.sub) && pendingFor(who.sub).length) void sendPending(who.sub);
     return;
   }
-  if (key !== PENDING_KEY) return;
+  if (key !== `${PENDING_KEY}.${who.sub}`) return;
   const ids = (raw: string | null) => {
     try {
       const v = JSON.parse(raw ?? 'null') as { sub?: unknown; items?: { id?: unknown }[] } | null;
@@ -289,9 +340,11 @@ export async function startFresh(): Promise<void> {
     throw new Error("Your account's career can't be reset yet: the game server doesn't offer it. Nothing was changed.");
   }
   setCachedCareer(career);
-  write(MIRROR_KEY, null);
-  setPending(who.sub, []);
-  write(ACCOUNT_FINDS_KEY, null);
+  // This account's copies only (SV04): another account's waiting matches and finds here stay as they are.
+  const keys = own(who.sub);
+  write(keys.mirror, null);
+  write(keys.pending, null);
+  write(keys.finds, null);
 }
 
 /** A match ended (game/careerTally.ts made the summary): onto your account's career, else this browser's. */
@@ -300,7 +353,7 @@ export function recordMatch(played: MatchSummary): void {
   const m = unlocksActive() ? trackedSummary(played, myUnlockProgress()) : played;
   const who = currentAccount();
   if (!who) return write(CAREER_KEY, addMatch(localCareer(), m));
-  write(MIRROR_KEY, { sub: who.sub, career: addMatch(mirrorFor(who.sub), m) });
+  write(own(who.sub).mirror, addMatch(mirrorFor(who.sub), m));
   appendPending(who.sub, m);
   void sendPending(who.sub);
 }
@@ -322,8 +375,10 @@ export async function syncCareer(): Promise<void> {
       // The guest's prize finds go with their career (kept in this browser for the account: the hub keeps none).
       const finds = cleanFinds(read(FINDS_KEY));
       if (finds.length) {
-        write(ACCOUNT_FINDS_KEY, { sub: who.sub, finds: cleanFinds([...accountFinds(who.sub), ...finds]) });
-        write(FINDS_KEY, null);
+        const all = cleanFinds([...accountFinds(who.sub), ...finds]);
+        write(own(who.sub).finds, all);
+        // Off the guest's list only once the account's has them (storage full: both keep them).
+        if (all.every((k) => accountFinds(who.sub).includes(k))) write(FINDS_KEY, null);
       }
     } catch {
       // Not now (an older hub, offline): the guest career stays here and tries again next time.
@@ -427,14 +482,13 @@ export function emblemAndTitle(): { em?: string; tt?: string } {
 
 /**
  * Prize bubbles found (unlock keys), kept with the career: a guest's in this browser (`tiletrigger.finds`); signed in,
- * in this browser for that account (`tiletrigger.finds.account`, by account: the hub keeps no finds yet, so another
+ * in this browser for that account (`tiletrigger.finds.account.<account>`: the hub keeps no finds yet, so another
  * device doesn't know them). The guest's move onto the account at the first sign-in, with the career.
  */
 const FINDS_KEY = 'tiletrigger.finds';
 const ACCOUNT_FINDS_KEY = 'tiletrigger.finds.account';
 function accountFinds(sub: string): string[] {
-  const v = read(ACCOUNT_FINDS_KEY) as { sub?: unknown; finds?: unknown } | null;
-  return v?.sub === sub ? cleanFinds(v.finds) : [];
+  return cleanFinds(read(own(sub).finds));
 }
 
 /** Your prize finds. */
@@ -450,7 +504,7 @@ export function addFind(key: string): boolean {
   if (had.includes(key)) return false;
   const finds = cleanFinds([...had, key]);
   const who = currentAccount();
-  if (who) write(ACCOUNT_FINDS_KEY, { sub: who.sub, finds });
+  if (who) write(own(who.sub).finds, finds);
   else write(FINDS_KEY, finds);
   return true;
 }
