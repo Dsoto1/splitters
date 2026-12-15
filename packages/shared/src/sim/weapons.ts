@@ -588,6 +588,13 @@ export interface WeaponDefinition {
    * its damage scaled from `minScale` (a tap) to 1 (a full charge) by how long it was held (chargeScale).
    */
   charge?: { maxTicks: number; minScale: number };
+  /**
+   * A cone of force instead of a round (the Repulsion Cannon): everyone within `range` m and `angle` degrees (the cone's
+   * full width) in sight is thrown `push` m/s away and `lift` m/s up, full at 2 m, a third at `range` (Match.coneBlast).
+   */
+  cone?: { range: number; angle: number; push: number; lift: number };
+  /** The magazine refills by itself, a round every `every` seconds (no reload, no reserve: the Repulsion Cannon). */
+  recharge?: { every: number };
   /** No ammunition: each shot adds heat; at 1 the weapon overheats and must cool right down. */
   heat?: { perShot: number; coolPerTick: number };
   /** Hitscan passes through this many players after the first. */
