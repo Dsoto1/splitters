@@ -18426,13 +18426,64 @@ function stillDiff(a, b, rect = [0, 0, a.w, a.h], tol = 10) {
 }
 
 const flashingFlow = (part) => async (browser) => {
-  const { night, day, dayNoUbo, dayHigh, splitNight, splitDay } = FLASHING_PARTS[part];
+  const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay } = FLASHING_PARTS[part];
   if (splitNight) await flashingScene(browser, null, splitNight, { seats: 2 });
   if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { seats: 2 });
   if (night) await flashingScene(browser, null, night);
   if (day) await flashingScene(browser, FLASHING_DAY, day);
   if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { noUbo: true });
   if (dayHigh) await flashingScene(browser, FLASHING_DAY, dayHigh, { quality: 'high' });
+  if (fall) await flashingScene(browser, FLASHING_FALL, fall, { quality: 'high' });
+};
+
+/**
+ * The flicker check's waterfall scene (map/rivers.ts falls; waterVisuals.ts FALLS): a terrain 96 m square under the
+ * whole map, its west part 6 m up, and a river 10 m wide running east over the cliff. A scene of its own: a map with
+ * a terrain has no other ground, so the day scene's moments would lose theirs. Played on High graphics.
+ */
+const FLASHING_FALL = {
+  name: 'fall',
+  kind: 'fall',
+  what: "the check's waterfall scene: a terrain with a cliff 6 m high and a river 10 m wide over it",
+  make: (page) =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const cols = 49;
+      const terrain = { origin: [-48, -48], spacing: 2, cols, rows: cols, baseY: 0, heights: Array.from({ length: cols * cols }, (_, i) => (i % cols <= 20 ? 600 : 0)), materials: new Array((cols - 1) * (cols - 1)).fill(0), groundTheme: 'ground.meadow', grounds: [], boundary: false, foliage: [] };
+      const river = { id: 'fall', points: [[-40, 0, 28], [36, 0, 28]], closed: false, uses: ['river'], width: 10, style: 'gravel', lay: true };
+      const ok = ed.run('Flicker check waterfall scene', { kind: 'batch', commands: [{ kind: 'setTerrain', before: ed.doc.terrain ?? null, after: terrain }, { kind: 'setPaths', before: ed.doc.paths ?? null, after: [...(ed.doc.paths ?? []), river] }] });
+      return { ok, terrain: !!ed.doc.terrain, rivers: (ed.doc.paths ?? []).filter((q) => q.id === 'fall').length, sky: ed.doc.backdrop?.sky ?? 'day' };
+    }),
+  made: (m) => m.ok && m.terrain && m.rivers === 1 && m.sky !== 'night',
+  moments: ({ page }) => [
+  // A waterfall by day (map/rivers.ts falls; waterVisuals.ts FALLS): standing in the river 8 m below a fall 6 m high
+  // and 10 m wide, looking up it, so its white face with the streaks running down and the churn at its foot fill
+  // most of the picture. The face is mostly white with the streaks a soft change in it: never a flash.
+  {
+    name: 'waterfall',
+    label: 'a waterfall by day: standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face',
+    slow: true,
+    weapon: 'core.arc_caster',
+    me: [2, 0, 28],
+    look: { yaw: -Math.PI / 2, pitch: 0.12 },
+    bots: [],
+    seen: async () => {
+      // (A picture of the fall as played, for whoever looks at the change.)
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/waterfall-played.png` });
+      return page.evaluate(() => {
+        const scene = window.__cs.view.scene;
+        const cam = scene.activeCamera;
+        const m = scene.meshes.find((x) => x.name === 'river_fall_surface' && x.isEnabled());
+        const f = m?.getVerticesData('fall') ?? [];
+        let face = 0;
+        for (let k = 0; k < f.length; k += 2) if (f[k] === 1) face++;
+        return { river: !!m, face, ready: !!m && !!m.material?.isReady(m), drawn: !!m && cam.isInFrustum(m), toFall: +(-cam.getForwardRay(1).direction.x).toFixed(2), eye: +cam.globalPosition.x.toFixed(1) };
+      });
+    },
+    // The fall's face on the ribbon, drawn, and the view up it from below.
+    sees: (_on, s) => s.river && s.face >= 10 && s.ready && s.drawn && s.toFall > 0.9 && s.eye > -2 && s.eye < 8,
+  },
+  ],
 };
 
 /**
@@ -18449,8 +18500,9 @@ const FLASHING_PARTS = {
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
   // (`dayHigh`: the day scene on High graphics, for the water moments: on Low, the flows' default, water is a plain
-  // surface with no glint, foam or white water. Until 2026-12-15 `water` was played on Low and measured only that.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion'], night: ['farblast', 'stormvolt', 'lumen'], dayHigh: ['water', 'waterfall'] },
+  // surface with no glint, foam or white water. Until 2026-12-15 `water` was played on Low and measured only that.
+  // `fall`: the waterfall scene, FLASHING_FALL, on High too.)
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion'], night: ['farblast', 'stormvolt', 'lumen'], dayHigh: ['water'], fall: ['waterfall'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -18486,16 +18538,11 @@ const FLASHING_DAY = {
       // A shallow pool on open ground, 30 m across (the `water` moment: every liquid, lakes and rivers too, is drawn by
       // the one water shader, game/waterVisuals.ts; its top 10 cm over the ground, so you stand in it).
       entities.push({ id: 'day_pool', kind: 'water', position: [-70, -0.15, -22], size: [30, 0.25, 30], liquid: 'water' });
-      // A patch of terrain well west of everything, 48 m square, its west half 6 m up: a cliff, and a river 10 m wide
-      // over it (the `waterfall` moment: map/rivers.ts falls, drawn by the water shader's FALLS).
-      const cols = 25;
-      const terrain = { origin: [-184, -46], spacing: 2, cols, rows: cols, baseY: 0, heights: Array.from({ length: cols * cols }, (_, i) => (i % cols <= 11 ? 600 : 0)), materials: new Array((cols - 1) * (cols - 1)).fill(0), groundTheme: 'ground.meadow', grounds: [], boundary: false, foliage: [] };
-      const river = { id: 'day_fall', points: [[-180, 0, -22], [-140, 0, -22]], closed: false, uses: ['river'], width: 10, style: 'gravel', lay: true };
       // A slow day cycle (96 min: the sun steps every 5 s, a few degrees an hour), for the `dusk` moment.
-      const ok = ed.run('Flicker check day scene', { kind: 'batch', commands: [{ kind: 'addTiles', tiles }, { kind: 'addEntities', entities }, { kind: 'setDayCycle', before: null, after: 96 }, { kind: 'setTerrain', before: ed.doc.terrain ?? null, after: terrain }, { kind: 'setPaths', before: ed.doc.paths ?? null, after: [...(ed.doc.paths ?? []), river] }] });
-      return { cycle: ed.doc.dayCycle ?? null, ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, pools: ed.doc.entities.filter((e) => e.id === 'day_pool').length, rivers: (ed.doc.paths ?? []).filter((q) => q.id === 'day_fall').length, sky: ed.doc.backdrop?.sky ?? 'day' };
+      const ok = ed.run('Flicker check day scene', { kind: 'batch', commands: [{ kind: 'addTiles', tiles }, { kind: 'addEntities', entities }, { kind: 'setDayCycle', before: null, after: 96 }] });
+      return { cycle: ed.doc.dayCycle ?? null, ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, pools: ed.doc.entities.filter((e) => e.id === 'day_pool').length, sky: ed.doc.backdrop?.sky ?? 'day' };
     }),
-  made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.pools === 1 && m.rivers === 1 && m.sky !== 'night',
+  made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.pools === 1 && m.sky !== 'night',
   moments: ({ page, stage, step, frameMs, blast }) => {
     // Sprinting (8 m/s): out over the first second, back in over the second.
     const zAt = (f) => (f < 30 ? -13 - (8 * f) / 30 : -21 + (8 * (f - 30)) / 30);
@@ -19123,33 +19170,6 @@ const FLASHING_DAY = {
           }),
         // The pool drawn by the water shader, the sun up, and the view toward it (the glint in the picture).
         sees: (_on, s) => s.pools === 1 && s.shader && s.ready && s.drawn && s.sunUp > 0.2 && s.toSun > 0.8,
-      },
-      // A waterfall by day (map/rivers.ts falls; waterVisuals.ts FALLS): standing in the river 8 m below a fall 6 m high
-      // and 10 m wide, looking up it, so its white face with the streaks running down and the churn at its foot fill
-      // most of the picture. The face is mostly white with the streaks a soft change in it: never a flash.
-      {
-        name: 'waterfall',
-        label: 'a waterfall by day: standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face',
-        slow: true,
-        weapon: 'core.arc_caster',
-        me: [-151, 0, -22],
-        look: { yaw: -Math.PI / 2, pitch: 0.12 },
-        bots: [],
-        seen: async () => {
-          // (A picture of the fall as played, for whoever looks at the change.)
-          if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/waterfall-played.png` });
-          return page.evaluate(() => {
-            const scene = window.__cs.view.scene;
-            const cam = scene.activeCamera;
-            const m = scene.meshes.find((x) => x.name === 'river_day_fall_surface' && x.isEnabled());
-            const f = m?.getVerticesData('fall') ?? [];
-            let face = 0;
-            for (let k = 0; k < f.length; k += 2) if (f[k] === 1) face++;
-            return { river: !!m, face, ready: !!m && !!m.material?.isReady(m), drawn: !!m && cam.isInFrustum(m), toFall: +(-cam.getForwardRay(1).direction.x).toFixed(2), eye: +cam.globalPosition.x.toFixed(1) };
-          });
-        },
-        // The fall's face on the ribbon, drawn, and the view up it from below.
-        sees: (_on, s) => s.river && s.face >= 10 && s.ready && s.drawn && s.toFall > 0.9 && s.eye > -158 && s.eye < -146,
       },
       // The noticed cue (game/noticedCue.ts; docs/BOTS.md "Noticing"): two bots' meters on you filling, one ahead-right
       // and one behind-left, by day over the white tiles: the eyes fade in, open with the meters, then go as one bot
@@ -20174,7 +20194,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
   ]);
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS. The day
   // scene without uniform buffers, `dayNoUbo`, is the day scene too.)
-  const kind = scene ? 'day' : 'night';
+  const kind = scene ? (scene.kind ?? 'day') : 'night';
   const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && (p.dayNoUbo?.includes(mo.name) || p.dayHigh?.includes(mo.name))) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
   check(unplaced.length === 0, `every moment of the ${kind} scene is in a flow of FLASHING_PARTS (not: ${unplaced.map((mo) => mo.name).join(', ')})`);
   const moments = all.filter((mo) => names.includes(mo.name) && (!only || only.includes(mo.name)));
