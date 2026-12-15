@@ -4,7 +4,7 @@
  */
 
 /** The most players on one screen that can be played now (the design's four come with step 3). */
-export const COUCH_MAX = 2;
+export const COUCH_MAX = 4;
 
 let chosen: number | null = null;
 
