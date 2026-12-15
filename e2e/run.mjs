@@ -23105,6 +23105,18 @@ async function splitscreen11Flow(browser) {
     check(first.length === 4 && first[0].startsWith('seated') && first.slice(1).every((c) => c.startsWith('open')) && /Waiting for the player before/.test(waits), `the couch screen opens all four cards: card 3 waits for Player 2 (${JSON.stringify(r)})`);
     check(joined.every(Boolean) && ready.every(Boolean) && new Set(looks).size === looks.length && looks.length >= 3, `three controllers join cards 2, 3 and 4 in turn, each with a character of their own, and each holds A to be ready (${JSON.stringify(r)})`);
     check(/^4 players on this screen/.test(line), `Continue and the Play picker: Match setup says "4 players on this screen" (${JSON.stringify(r)})`);
+    // Start match: the four play, each with the character they picked and its portrait in their own view's HUD.
+    await page.click('#arcade-start');
+    await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__couch?.seats?.length === 3 && window.__couch.seats.every((o) => o.slot >= 0), null, { timeout: T(240000) }).catch(() => {});
+    await page.waitForFunction(() => [...document.querySelectorAll('#hud #hud-portrait')].filter((im) => im.complete && im.naturalWidth > 0 && getComputedStyle(im).display !== 'none').length === 4, null, { timeout: T(20000) }).catch(() => {});
+    const played = await page.evaluate(() => ({
+      slots: [window.__cs.slot, ...(window.__couch?.seats ?? []).map((o) => o.slot)],
+      portraits: [...document.querySelectorAll('#hud #hud-portrait')].map((im) => (im.complete && im.naturalWidth > 0 && getComputedStyle(im).display !== 'none' ? im.getAttribute('src').split('?')[0].split('/').pop() : null)),
+    }));
+    const lookBy = await sim(page, (m) => Object.fromEntries(m.combatants().map((c) => [c.slot, c.look])));
+    played.looks = played.slots.map((s) => lookBy[s] ?? null);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-four-portraits.png` });
+    check(played.looks.length === 4 && new Set(played.looks).size === 4 && played.portraits.every((p, i) => !!p && !!played.looks[i] && p === `${played.looks[i]}.webp`), `Start match: the four play their own characters, each portrait in their own view's HUD (${JSON.stringify(played)})`);
     check(errs.length === 0, `the couch screen with four: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
   }
@@ -23138,7 +23150,8 @@ async function splitscreen11Flow(browser) {
         huds: huds.map((h) => ({ box: box(h), shown: !!h && !h.hidden })),
         slots: new Set([window.__cs.slot, ...(c?.seats ?? []).map((o) => o.slot)]).size,
         tags: huds.map((h) => h?.querySelector(':scope > .seat-tag')?.textContent ?? ''),
-        portraits: huds.map((h) => { const im = h?.querySelector('#hud-portrait'); return im && im.complete && im.naturalWidth > 0 && getComputedStyle(im).display !== 'none' ? im.getAttribute('src').slice(-24) : null; }),
+        portraits: huds.map((h) => { const im = h?.querySelector('#hud-portrait'); return im && im.complete && im.naturalWidth > 0 && getComputedStyle(im).display !== 'none' ? im.getAttribute('src') : null; }),
+        slotList: [window.__cs.slot, ...(c?.seats ?? []).map((o) => o.slot)],
         score: box(document.querySelector('#hud:not(.hud-seat) #scorebar')),
         panel: (() => {
           const cv = document.getElementById('couch-panel-map');
@@ -23151,7 +23164,8 @@ async function splitscreen11Flow(browser) {
         })(),
       };
     }, n);
-    Object.assign(r, await sim(page, (m) => ({ humans: m.combatants().filter((c) => !c.bot).length, all: m.combatants().length })));
+    Object.assign(r, await sim(page, (m) => ({ humans: m.combatants().filter((c) => !c.bot).length, all: m.combatants().length, lookBy: Object.fromEntries(m.combatants().map((c) => [c.slot, c.look])) })));
+    r.looks = r.slotList.map((s) => r.lookBy[s] ?? null);
     if (pics) {
       const fs = await import('node:fs');
       fs.mkdirSync(pics, { recursive: true });
@@ -23161,7 +23175,9 @@ async function splitscreen11Flow(browser) {
     check(r.huds.length === n && r.huds.every((h) => h.shown && h.box && h.box[2] > 600 && h.box[2] < 660 && h.box[3] > 340 && h.box[3] < 380), `${n} players: each seat's HUD is a quarter of the screen (${JSON.stringify(r.huds)})`);
     const mid = r.score && [r.score[0] + r.score[2] / 2, r.score[1] + r.score[3] / 2];
     check(r.tags.join() === Array.from({ length: n }, (_, i) => i + 1).join() && mid && Math.abs(mid[0] - 640) < 4 && Math.abs(mid[1] - 360) < 4, `${n} players: each view carries its seat's number, and the scores and timer sit where the views meet (${JSON.stringify({ tags: r.tags, score: r.score })})`);
-    check(r.portraits.every(Boolean) && new Set(r.portraits).size === n, `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify(r.portraits)})`);
+    // (A portrait's file is named for its character: core.dale's ends "dale.webp".)
+    const own = r.portraits.map((src, i) => !!src && !!r.looks[i] && src.split('?')[0].endsWith(`${r.looks[i].split('.').pop()}.webp`));
+    check(own.every(Boolean), `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify({ portraits: r.portraits.map((p) => p?.split('?')[0].split('/').pop()), looks: r.looks })})`);
     check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
     check(errs.length === 0, `${n} players: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
