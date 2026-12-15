@@ -2,7 +2,7 @@
 
 **Phase 2 · 15 December 2026 · [Status](STATUS.md) · [Active match](PHASE2-MEMORY.md) · [Original finding](AUDIT.md#finding-m01)**
 
-**P1 investigation · High confidence in the counts and observed retaining paths.** The worker and disposed scene checks passed at the later checkpoints. The texture cache grew on every return. The growth of the script heap requires its own allocation comparison. The first and latest setup screens are a separate, bounded P2 finding.
+**P1 investigation · High confidence in the counts and observed retaining paths.** The worker and disposed scene checks passed at the later checkpoints. A separate browser test reproduced one extra cache entry per Babylon raw texture clone. See M01b.2 for the small regression fixture. The growth of the script heap requires its own allocation comparison. The first and latest setup screens are a separate, bounded P2 finding.
 
 This series uses [the same production client](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f) and Linux host as the active match census, Chromium 156.0.8078.79, Playwright 1.56.1 and Babylon 9.32.0. The setup and checkpoint controls below differ from the Jasper measurements.
 
@@ -73,7 +73,7 @@ Each exit sample used the worker’s combatant count for the population check. C
 | 9 | 2,999 | No | 33,491 | 16 | 0 |
 | 10 | 3,504 | No | 38,714 | 16 | 0 |
 
-## Custom match retains its first and latest screens
+## M01b.1 · Custom match retains its first and latest screens
 
 **P2 · reproduced in the browser · high confidence for this build · small, bounded cleanup.** A separate fresh page visited Custom match and clicked Back ten times, without launching any match. A weak reference to each `.screen.play` root allowed a direct test of which screens survived. Every checkpoint requested two GCs. This reproduced the document and listener jump without involving a game scene. The exact intermediate peaks can vary with load.
 
@@ -102,6 +102,41 @@ The complete terminal snapshot after the late return contained 3,009,507 nodes. 
 - **Loaded textures.** A path through `Window → __deviceBudget → closure context → engine → _internalTexturesCache` reached 22 entries. Slots 0–11 also had texture-wrapper links. Slots 12–21 were distinct internal objects with no incoming strong links observed except the cache array and its backing store. Each had an empty URL, no retained upload buffer or view, mipmaps enabled, a ready flag and `_hardwareTexture → _webGLTexture → WebGLTexture`. The trace therefore isolates a recurring category of retained WebGL handles. The path through the budget hook does not imply the hook created the entries or that removing the hook would release them.
 
 The engine’s cache estimate went from 10.1 MiB after visit 2 to 10.8 after visit 10. It stayed 10.8 at the late check. The game rounds to tenths using dimensions, format and mipmap assumptions in [`packages/client/src/memoryReadout.ts`](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/memoryReadout.ts#L62-L115). This is independent of the script heap change. A handle count does not by itself measure memory resident on the graphics device.
+
+## M01b.2 · P2 · Cloning the ripple texture leaves one extra WebGL texture in the engine cache
+
+**Confirmed in a warmed match and a standalone Babylon.js control · high confidence · limited measured size.** The ten-match rise is consistent with this path. The separate provenance run pinpointed the allocation. It opened one new tab with the same map, graphics, teams and draw suppression. WeakMap records associated Babylon texture factories and cache insertions with stack strings, IDs and wrapper observations. The worker reported 16 combatants, tick 2,999, playing, prewarm complete and zero pending scene items at exit.
+
+- In the separate trace, the engine began with 11 loaded entries. The two render targets were 4 × 4 sinks. A 128 × 64 dynamic environment texture with an owning wrapper accounted for one of the two additional entries at home. The other was the raw ripple clone’s abandoned internal texture.
+- [Maple Court has one water volume](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/maps/maple_court.json#L6916-L6929). The observed route was [GameView.buildMap](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/game/view.ts#L2077) → `ScenarioVisuals.build` → `create` → [water → liquidMat → ripples](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/game/scenarioVisuals.ts#L1668-L1748). Low uses the fallback surface at line 1685. Line 1745 creates a 128 × 128 mipmapped RGBA `RawTexture`. Line 1713 calls `tex.clone()` so the new wrapper can scroll and scale independently.
+- In the [locked version](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/pnpm-lock.yaml#L141), [Babylon.js 9.32.0 RawTexture](https://unpkg.com/@babylonjs/core@9.32.0/Materials/Textures/rawTexture.js) calls `createRawTexture` at line 44. Lines 69–76 of `clone` construct a second wrapper with null data, creating a fresh internal texture. [The WebGL factory](https://unpkg.com/@babylonjs/core@9.32.0/Engines/Extensions/engine.rawTexture.pure.js) uploads and caches it at lines 174–203. The clone then replaces its internal pointer with the original’s and increments the original’s reference count, leaving the temporary internal in the cache.
+- In that run ID 52 was the original, at two references with data. ID 53 was allocated inside `RawTexture.clone`, with null data, one reference, source 3 (Raw), format 5 (RGBA), type 0, mipmaps on, empty URL and a WebGL handle. ID 52 left the cache. ID 53 had no observed wrapper or release and remained at slot 12 through both post-exit checks. These IDs are local to the provenance run. The ten-match snapshot shows the same shape for its ten extra entries. That snapshot alone cannot identify each allocation site.
+
+**Independent regression fixture.** A fresh, separate Chromium WebGL2 context imported the installed engine, scene and texture modules only. No game or draw override ran. On a single engine, each row created one scene and one 128 × 128 mipmapped RGBA base texture. After making copies, the fixture disposed every wrapper including the base, then the scene. IDs below belong to this fixture.
+
+| Copies per scene | Cache before | After wrapper disposal | After scene disposal | New IDs left in cache |
+|---|---:|---:|---:|---|
+| 0 clones | 0 | 0 | 0 | None |
+| 1 clone | 0 | 1 | 1 | 2 |
+| 4 clones | 1 | 5 | 5 | 4–7 |
+| 10 clones | 5 | 15 | 15 | 9–18 |
+| 4 independent textures | 15 | 15 | 15 | None |
+
+The extra entries were ready internal textures with one reference and WebGL handles. At four bytes per texel with the readout’s mip approximation, each costs about 85.3 KiB, or 0.83 MiB for ten. This small observed leak does not establish the cause of the 16.71 MiB delayed script-heap delta. The control establishes a cost per clone on this dependency and backend. Other maps, quality tiers and rendering backends need their own checks.
+
+**Suggested repair and acceptance · Small local change or moderate dependency work.** Verify a Babylon version that avoids the unused allocation, or give each fallback surface a separately owned texture from the same ripple pixels while preserving independent UV scale and scrolling. Keep the engine cache intact. For a dependency fix, require zero extra IDs on every fixture row after disposal. For an application workaround, keep the unmodified clone fixture as the upstream reproduction and require the replacement path to return to its starting count. Repeat ten warmed Low matches and check that no new ownerless 128 × 128 raw handle survives each return. Include multiple fallback surfaces and a dry map, then visually check independent flow, scale and shaded-water tiers with real drawing enabled.
+
+## Where to test this resource path
+
+A read-only scan of the 90 tracked top-level `maps/*.json` documents at the measured revision found 34 files matching at least one predicate below. This is a source inventory of candidate fixtures. Some files are test maps. Counts overlap across columns and exclude nested paths, map expansion, river construction and editor refreshes. They cannot predict live allocations.
+
+| Raw entity predicate | Files | Entities | Candidate control |
+|---|---:|---:|---|
+| `kind === 'water'` without a lake flag | 32 | 95 | `maple_court` has one. `sunken_kingdom` has ten. |
+| `kind === 'block'` with `field` truthy and `behaviour === 'solid'` | 5 | 12 | `express_lobby` and `serene_city` have four each. |
+| `kind === 'zone'` with explicit gravity other than 1 | 3 | 5 | `halcyon_station` and `obsidian_orb` have two each. |
+
+[WaterVisuals.shaded](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/game/waterVisuals.ts#L251-L253) selects the shader above Low. [ScenarioVisuals](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/game/scenarioVisuals.ts#L1657-L1719) also calls `liquidMat` for unshaded lakes and rivers. Its [pattern helper](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/game/scenarioVisuals.ts#L1768-L1795) clones 64 × 64 raw textures for [field bands](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/game/scenarioVisuals.ts#L1800-L1815) and [gravity motes](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/game/scenarioVisuals.ts#L1845-L1859). The pattern paths are source-supported candidates only. A focused test should preserve each surface’s independent scale, scroll rate and wrap state while checking internal texture identity and disposal. Compare Low with Medium on the same map, then exercise fields and gravity zones separately. St. Jasper’s has none of the three raw signatures. This small Low-path resource issue cannot explain the large Medium Jasper readings.
 
 ## Existing cleanup and scope
 
