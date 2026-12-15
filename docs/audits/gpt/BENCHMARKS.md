@@ -218,4 +218,6 @@ To isolate C05, call the exported load, validate and build functions in `tools/c
 
 All differing little-endian words were the second component of NORMAL. Sixteen were `0x00000000` on disk and `0x80000000` in Node 24 output, ten the reverse. The output length was unchanged. The content tool also warned about older grip-fit measurements. Those were left intact.
 
+**Final verification.** Running `pnpm content:check` separately under Node 22.24.0 with the same dependencies returned exit 0 and `content OK`, including byte-identical results for 104 environment files and 821 kit-prop files. After that result I stopped the superseded Node 24 pre-push run while it was still in kit props. The full pre-push sequence did not pass. The standalone Vite build had already passed. Under Node 22 the separate `pnpm ci:plan`, `pnpm e2e:changed` and `pnpm test:changed --maxWorkers=1` checks found no flows or unit files mapped to the documentation diff. All focused tests above were selected explicitly.
+
 While verification ran, main advanced from `066948e49c` to `cf93faba35` in the water-moment train. Its diff touched the E2E runner and coordination or design documents. The audit branch remains pinned to the tested parent. Publication is a documentation handoff for oversight, with no readiness claim for a check branch or landing.

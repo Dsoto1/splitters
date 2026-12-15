@@ -27,7 +27,7 @@ The [report](AUDIT.md) contains 32 findings and proposals with priorities, evide
 
 ## Publication checks
 
-The four package type checks passed. The initial Node 24 pre-push run reported a content mismatch. [C05](AUDIT.md#finding-c05) isolates 26 signed-zero differences across nine conifer GLBs. Node 22, as used in CI, matched all 104 environment assets. The [ledger](BENCHMARKS.md) explains the check results. No generated file changed.
+The four package type checks passed. The initial Node 24 pre-push run reported a content mismatch. [C05](AUDIT.md#finding-c05) isolates 26 signed-zero differences across nine conifer GLBs. A separate full `pnpm content:check` on Node 22.24.0, matching CI’s major version, passed. The Node 24 run was stopped after that result. No complete pre-push pass is claimed. The change selector found zero associated unit tests or browser flows. The [ledger](BENCHMARKS.md) explains the check results. No generated file changed.
 
 Main advanced to `cf93faba35` during verification. This review retains the tested base and has no check or landing request.
 
