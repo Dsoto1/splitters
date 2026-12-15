@@ -16,7 +16,7 @@ const CARRIES: Record<OpticKindId, string[]> = {
   // The Woodland SMG down its own iron sights (owner, 2026-11-27: a red dot stood on its rear sight, "two sights stacked").
   irons: ['core.amarillo', 'core.apc9', 'core.auto_shotgun', 'core.bamboo_rockets', 'core.blunderbuss', 'core.bubble_blaster', 'core.compact_carbine', 'core.covert_pistol', 'core.disc_launcher', 'core.duty_pistol', 'core.flintlock_pistol', 'core.freeze_ray', 'core.frost_bore', 'core.gilded_pistol', 'core.hand_cannon', 'core.harpoon_bolter', 'core.hunting_rifle', 'core.laser_blaster', 'core.m1_garand', 'core.machine_pistol', 'core.nailgun', 'core.obsidian_rifle', 'core.pistol', 'core.pulse_pistol', 'core.revolver', 'core.revolving_rifle', 'core.rifle', 'core.runebreaker', 'core.scorpio_carbine', 'core.shotgun', 'core.siege_culverin', 'core.smg', 'core.squad_rifle', 'core.woodland_smg'],
   // The weapons intake's guns (owner, 2026-11-22, "2a"): in their models' own sights.
-  reddot: ['core.blaster_x42', 'core.burst_rifle', 'core.desert_carbine', 'core.dragon_pistol', 'core.flechette_launcher', 'core.goo_gun', 'core.jungle_carbine', 'core.laser_cutter', 'core.laser_rifle', 'core.micro_uzi', 'core.net_scattergun', 'core.p90', 'core.sawed_off', 'core.scorpion_evo', 'core.singularity', 'core.twin_rifle', 'core.volley_carbine'],
+  reddot: ['core.blaster_x42', 'core.burst_rifle', 'core.desert_carbine', 'core.dragon_pistol', 'core.flechette_launcher', 'core.goo_gun', 'core.jungle_carbine', 'core.laser_cutter', 'core.laser_rifle', 'core.lumen', 'core.micro_uzi', 'core.net_scattergun', 'core.p90', 'core.sawed_off', 'core.scorpion_evo', 'core.singularity', 'core.twin_rifle', 'core.volley_carbine'],
   holo: ['core.arc_caster', 'core.arena_disc', 'core.flak', 'core.plasma'],
   scope: ['core.nova6'],
   sniper: [],
@@ -165,7 +165,7 @@ describe('optics by gun (docs/GUNPLAY_SPEC.md §15)', () => {
     const built = (k: OpticKindId) => ['tube', 'frame', 'magtube'].includes(OPTIC_KINDS[k].housing);
     const own = Object.keys(file.weapons).filter((id) => file.weapons[id]!.hasSight === 'optic').sort();
     // (The Battle Rifle, Marksman, Sniper, Railgun, Lever-Action and Crossbow's new models have no scope: ours stands on their rails; the Plasma Rifle's has no sight box: a holographic sight stands on its rail.)
-    expect(own).toEqual(['core.arc_caster', 'core.blaster_x42', 'core.desert_carbine', 'core.laser_cutter', 'core.nova6', 'core.twin_rifle']);
+    expect(own).toEqual(['core.arc_caster', 'core.blaster_x42', 'core.desert_carbine', 'core.laser_cutter', 'core.lumen', 'core.nova6', 'core.twin_rifle']);
     for (const [id, e] of Object.entries(file.weapons)) {
       expect(['optic', 'irons', false], `${id}: hasSight`).toContain(e.hasSight);
       const w = WEAPON_OPTICS[id]!;
