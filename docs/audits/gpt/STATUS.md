@@ -1,12 +1,45 @@
 # GPT audit status
 
-**15 December 2026 · Phase 3 awaiting integration · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · Three new investigations complete · Phase 3 awaiting integration · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
-Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All phase 2 publications are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
+Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
+
+## Three parallel investigations · Completed independently of Phase 3
+
+All three used the same detached [main at 6842bdc8](https://github.com/Dsoto1/splitters/tree/6842bdc8ba80bcee9e5d90aa4a61658d440963ad). The evidence comes from isolated module fixtures, a production bundle analysis and tracked asset sizes. No games ran, and the fixtures used no live network connections or browsers. Hosted multiplayer has two reports so the bandwidth model and recovery cases can be reviewed separately.
+
+| Investigation | Strongest evidence | First decision |
+|---|---|---|
+| [Split-screen input and backlog](ARCH-SPLIT.md) | In a 32-pair burst Player 1 reconciled 32 times and Player 2 once. A solo burst across a respawn acknowledged the new life while retaining the old facing. A simple split merge repeated the failure on both seats. | Protect the first sample of each life and all seat transitions before reducing replay work. |
+| [Hosted upload](ARCH-NETWORK.md) | Both compression paths round-tripped 60,390 synthetic messages. At 96 combatants and 16 recipients, modeled snapshot upload was 1.50 Mbit/s spread and 3.32 packed. With eight players and eight spectators the host formula showed 142.84 of 285.68 KiB/s. | Count aggregate application bytes including spectators. Keep compression and the held-slot list. |
+| [Hosted joins, recovery and prediction](ARCH-RECOVERY.md) | Same-player replacement succeeded at 15 of 16 places and failed at 16 until the old link closed. Two simulated tabs repeatedly exchanged slot 0. A separate slot reuse test returned an old position for up to three samples after an absence. | Distinguish deliberate replacement from connection loss. Keep interpolation history separated across a confirmed departure. |
+| [Startup and loading](ARCH-LOADING.md) | A single delayed portrait allowed the menu probe to pass while the normal overlay still intercepted clicks. The first menu scheduled 259 shipped portraits. Direct St. Jasper’s entry could wait on Sandgate. | Measure ordinary time to accepted input before changing preloads. Test the requested map independently of the featured map. |
+
+**Build and regression controls.** The entry and its static imports passed the repository’s 810,000-byte gzip budget at 788,048 bytes. The menu with Sandgate reached 1,382,922 gzip bytes. The offline Jasper path reached 5,092,354. These totals count distinct JavaScript files for each path. The browser can defer requests and reuse cached files.
+
+On the same revision 24 client tests passed across `interpolation`, `snapshotMerge`, `liveMatch` and `rejoinPolicy`. Three shared tests passed under the `interest management` filter in `bigMatch.test.ts`. Seven other tests in that file were excluded. These selected suites cover existing behavior. The new failures came from the independent fixtures in the reports.
+
+### Suggested order for engineering review
+
+These are recommendations for the existing owners. No implementation assignments, coordination changes or new branch claims were made. Severity reflects the consequence in the fixture. Frequency in real sessions is still unknown.
+
+| Priority and severity | Work to consider | Dependencies and acceptance |
+|---|---|---|
+| P0 · High correctness risk | N03 · Preserve facing across a merged respawn | Add the solo and two-seat failure cases to the session owner’s tests before any dispatch optimization. Require the new life and its first facing together. |
+| P0 · High correctness risk | N07 · Decide how to transfer one occupied place | One owner across admission and reconnect handling. Confirm a single transfer, no automatic retry by the displaced tab and unchanged limits for other players. |
+| P0 · Moderate correctness risk | N09 · Stop carrying a previous occupant’s pose across a gap | Interpolation tests can proceed independently. Preserve continuous holds, normal delayed playback and new arrivals. Confirm again after any merge changes. |
+| P1 · High measurement value | N05 and L01 · Correct upload accounting and the startup benchmark | Separate host statistics and tooling tests can proceed in parallel. Coordinate server edits with N07. Verify counting connections and an ordinary menu with one delayed image. |
+| P1 · Moderate performance risk | N01, N02 and N04 · Count work per seat and stop all predictors at intermission | Keep session changes with the N03 owner. Require parity at round boundaries and evidence of real bursts before changing dispatch. |
+| P2 · Moderate | N06, N08 and N10 · Bound retries and quantify traffic and queue pressure | Pair retry cleanup with N07. Distinguish discarded inputs from delayed ones. Preserve admission limits pending representative traces. |
+| P2 · Moderate | L02–04 · Explore image scheduling, direct entry and bundle reachability | Wait for L01’s interaction marker. Coordinate app startup edits with reconnect changes in the same file. Protect immediate Character Select and editor entry. |
+
+**Still open.** Live incidence, player-visible timing, sustained network throughput and device-specific impact require separate measurements. These results establish reproducible conditions to check. They do not qualify any Claude branch or change the Phase 3 prerequisites.
+
+**Publication checks.** The repository’s change selectors found zero associated tests or browser flows. The focused unit runs above were selected independently. The production bundle analysis used a larger Node heap after the default heap ran out and examined public assets separately from the emitted code.
 
 ## Phase 3 · Independent verification
 
-**Waiting for the recorder on main.** At [051c48a5](https://github.com/Dsoto1/splitters/tree/051c48a5144a284e00f601dfa31e1ceec4780ca9) body culling is enabled. The revised recorder with T01 remains outside this history. **No Phase 3 game measurements or fix verdicts yet.** [Evidence, calibration results and exact replay conditions](PHASE3.md).
+**Waiting for the recorder on main.** At 6842bdc8, [body culling is enabled](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/view.ts#L1419-L1424). [The probe](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/perfProbe.ts#L150-L166) still pairs the previous interval with the current work. The full recorder with T01 remains outside this history. The hourly watch stays active. **No Phase 3 game measurements or fix verdicts yet.** [Evidence, calibration results and exact replay conditions](PHASE3.md).
 
 | Requested check | Completed so far | Next step on the integrated build |
 |---|---|---|
@@ -28,7 +61,7 @@ The audit branch is documentation only. Each result will name its own integrated
 
 ## Coordination and baseline
 
-The measured package sources and maps are [main at 066948e49c](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f). [Main advanced to 051c48a5](https://github.com/Dsoto1/splitters/compare/066948e49c04dbc02879c09ba0fcf03947039b7f...051c48a5144a284e00f601dfa31e1ceec4780ca9) during the audit. That train changed the client, including body culling, split-screen handling, session, audio and recorder work. The shared simulation, server, lockfile and liquid material sources used here were unchanged between those pins. Keep the browser results tied to the measured version.
+The Phase 2 package sources and maps are [main at 066948e49c](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f). [Main advanced to 051c48a5](https://github.com/Dsoto1/splitters/compare/066948e49c04dbc02879c09ba0fcf03947039b7f...051c48a5144a284e00f601dfa31e1ceec4780ca9) during the audit. That train changed the client, including body culling, split-screen handling, session, audio and recorder work. The shared simulation, server, lockfile and liquid material sources used here were unchanged between those pins. Keep the browser results tied to the measured version.
 
 The [lane B review](https://github.com/Dsoto1/splitters/blob/70028dc056ea687022d6e18774a80395781d75dc/docs/perf/2026-12-15-gpt-audit-review.md) and [later queue snapshot](https://github.com/Dsoto1/splitters/blob/2a6a1ab6d5919c647c91b1450b96f46bc5fbcabb/docs/QUEUE.md) assign S03/S04 to the existing bots helper and show first-pose work in progress. [T01 recorder alignment](https://github.com/Dsoto1/splitters/commit/2cde239039ad8f1387835462021891bc4bbacb27) and [A05 per-seat sizing](https://github.com/Dsoto1/splitters/commit/b242f4e19c7b171cbd23c1fa121e86d5cf73e587) are visible in lane B history. The references identify owners and active work. These measurements do not qualify their changes.
 

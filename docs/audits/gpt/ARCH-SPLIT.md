@@ -1,0 +1,81 @@
+# Split-screen snapshot delivery and prediction
+
+[Audit status](STATUS.md) · [Prior N01](AUDIT.md#finding-n01) · [Prior N02](AUDIT.md#finding-n02) · [Examined main revision](https://github.com/Dsoto1/splitters/tree/6842bdc8ba80bcee9e5d90aa4a61658d440963ad)
+
+**Preserve life changes before collapsing any more messages.** A burst that spanned death and respawn left the solo client acknowledging the new life with the old view direction. The current two-seat delivery path preserved the new facing. A simple attempt to combine paired messages transferred the solo failure to both seats.
+
+The current two-seat path also repeats work. With 32 snapshot pairs delivered before one frame, Player 1 reconciled 32 times and Player 2 reconciled once. Both reached the correct final tick and acknowledgement. This is a count of work in isolated modules. The experiment measured neither controller latency nor how frequently real frames see these bursts.
+
+| Finding | Priority | Confidence | Scope of next work |
+|---|---|---|---|
+| N03 · A collapsed life transition loses the spawn facing | P0 · correctness | High in the fixture, live frequency unknown | Medium · preserve transition order in the existing solo path and require the same for split |
+| N01 and N02 · Extra-seat state forces two different flushes | P1 · potential performance cost | High in the control flow, time impact unknown | Small for counters, medium to large for dispatch changes |
+| N04 · Prediction stops for only one seat at intermission | P1 · correctness | High for the queue divergence, visible impact unknown | Small · apply phase transitions to every local predictor |
+
+## N03 · Retaining the spawn event alone loses information
+
+The [primary player](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/session.ts#L3359-L3377) and [additional seats](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/seatPlayer.ts#L377-L408) copy the host's facing when the incoming body is alive and the local predictor was dead. Separately, [reconciliation](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/prediction.ts#L1117-L1129) records the private life identifier whenever the body is alive. [The next input](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/prediction.ts#L542-L557) echoes that identifier. [The host accepts facing once the identifier reaches the new life](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/shared/src/sim/match.ts#L3829-L3833). The two updates can come apart when a merge removes the dead body sample.
+
+**Test.** Begin alive with input yaw zero. Feed 96 snapshots two ticks apart without running the queue marker. Include 90 dead snapshots from ticks 6 through 184, then a spawn event for each affected slot at tick 186. Keep the new life identifier at 186 and yaw at 0.93 radians through tick 192. Four pending inputs per seat and fixed acknowledgements isolate the facing change. Call the actual predictor's next tick with no look movement. All paths delivered each spawn event once and echoed life 186 on the next input.
+
+| Path | Public snapshot ticks delivered | Next input yaw per player (radians) |
+|---|---|---|
+| Current solo | 2, 192 | **0** |
+| Current split | All 96 | 0.93, 0.93 |
+| Experimental split, one private message paired with each surviving public snapshot | 2, 192 | **0, 0** |
+| Experimental split, flush old and immediately deliver new on each life change | 2, 4, 6, 184, 186, 192 | 0.93, 0.93 |
+
+Object and binary delivery agreed. In an additional sensitivity test the host yaw rose from 0.93 at the first living sample to 0.96 at the last. Flushing only the preceding run left 0.96 in both inputs. Preserving the transition sample itself matched the two-seat reference at 0.93. That variation tests sample identity. The constant-yaw case establishes the defect without relying on a changing host direction.
+
+**Next step.** Preserve the first changed sample for every local life or slot, including loss of a private state. Check the life identifier even when both visible endpoints are alive. A tick with a spawn event can be the only witness if no dead sample was transmitted. Verify the first accepted input, aim, class prompt, inventory and prediction reset across actual respawns, spectating, reassignment and travel. Preserve the player's own look once they have taken the new facing. This fixture exercises delivery and input generation, without simulating respawn timing or asserting that any specific match exhibited the problem.
+
+## N01 and N02 · The primary seat replays inputs for every pair
+
+1. [The host](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/matchHost.ts#L411-L418) emits one public snapshot with Player 1's private state, followed by one `seats` message containing all additional private states. [The local transport](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/localTransport.ts#L393-L420) routes both through [the same coalescer](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/snapshotMerge.ts#L94-L135). The second message flushes any waiting snapshot.
+2. [GameSession.onMessage](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/session.ts#L2969-L2981) reconciles Player 1 before **any** non-snapshot, including [the seats dispatch](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/session.ts#L3853-L3855). This defeats the separate [frame deferral](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/session.ts#L5144-L5147) even when no snapshots would merge.
+3. Each extra player pairs body and private state by tick. In stable on-foot play only the newest reconciliation waits for [that player's frame](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/seatPlayer.ts#L708-L718). A life edge or predicted vehicle can force immediate reconciliation. [Prediction](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/prediction.ts#L1187-L1216) replays the remaining movement inputs each time.
+
+**Cadence control.** Feed 32 snapshots total. Divide them into equal groups and run queued markers plus a frame boundary after each group. Seed 68 pending inputs per seat, advance each acknowledgement by two per snapshot and add no more inputs. Each seat ends with four pending. This is a stress vector for the reader. The client caps history at [120](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/prediction.ts#L618-L623), while the host has a [different 32-entry queue](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/shared/src/sim/match.ts#L2520-L2540). The fixture imposes an acknowledgement sequence independently of that queue.
+
+| Snapshots per group | Solo public deliveries | Split public deliveries | Solo reconciles | Split reconciles P1 / P2 | Split movement replays P1 / P2 |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 32 | 32 | 32 | 32 / 32 | 1,120 / 1,120 |
+| 2 | 32 | 32 | 16 | 32 / 16 | 1,120 / 544 |
+| 4 | 16 | 32 | 8 | 32 / 8 | 1,120 / 256 |
+| 8 | 8 | 32 | 4 | 32 / 4 | 1,120 / 112 |
+| 16 | 4 | 32 | 2 | 32 / 2 | 1,120 / 40 |
+| 32 | 2 | 32 | 1 | 32 / 1 | 1,120 / 4 |
+
+The two-snapshot row isolates the second flush. Both paths delivered every public snapshot, yet Player 1 in split reconciled twice as often as solo. The 1,120 calls are the sum of 66, 64, …, 4 after successive acknowledgements. A four-snapshot burst starting with 16 pending and advancing the acknowledgement by four produced 24 / 0 calls. A separate 32-snapshot burst with eight pending and unchanged acknowledgements produced 256 / 8. These are calls to a movement stub, with no timings.
+
+**Scale and instrumentation.** In one group of 32 the solo counters `merged / most / late` read 31 / 31 / 1, counting the surviving held message. Split read 0 / 0 / 0. All 32 binary snapshots were decoded and their buffers returned in each case. A zero merge count says nothing about how many messages the session handled or their age. With three and four synthetic seats the work counts were 32 / 1 / 1 and 32 / 1 / 1 / 1 reconciliations. Each split case sent 32 private messages containing 32, 64 or 96 total entries. [This build exposes two seats](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/couchSeats.ts#L7-L19). Larger cases test protocol fan-out only.
+
+**Frame between halves.** Force a frame boundary after every public message and before the private one in four pairs. After the first pair's public message Player 1 had reconciled tick 2 and Player 2 had no sample. Next came 4 / 2, 6 / 4 and 8 / 6. Both reached tick 8 after the final private message. This schedule demonstrates a possible one-snapshot skew. It does not establish a persistent delay, a lost input or a displayed frame mismatch.
+
+### What a safe change has to preserve
+
+- **Observe first.** Count public messages decoded, complete pairs, incomplete pair age, reconciles and replayed commands per seat per frame. Distinguish queue age from the [count-based warning](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/snapshotMerge.ts#L123-L134). Compare normal cadence with a catch-up burst using a common clock.
+- **Join only complete same-tick states.** A scratch adapter waited for each private message before releasing the public packet, then dispatched private state with each surviving public message. In the stable 32-pair case it delivered two pairs and reduced primary reconciles to two, with 70 / 4 movement calls. It still decoded 32 public snapshots. This variant failed N03. It also held both players back if a frame arrived between the halves. Test ordered fallback for a missing partner, seat changes, decode failure and worker shutdown.
+- **Own the data.** The [72-entry ring](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/localTransport.ts#L26-L33) advances on [delivery](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/localTransport.ts#L300-L309). Saving a decoded player reference without [committing](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/shared/src/net/snapshotBinary.ts#L476-L491) let the next decode change its X sentinel from 2 to 4. With one commit per delivery, the first player stayed at 2 through delivery 72 and read 146 on decode 73. With reuse off it stayed at 2. Preserve needed identity fields before the next decode or hold the raw packet until pairing. This is a constraint on future buffering.
+- **Keep event order and state boundaries.** Notices inserted after pairs 8, 16 and 24 arrived between complete pairs in the adapter. A separate 32-snapshot binary [merge control](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/snapshotMerge.ts#L8-L48) retained all 32 ordered spawn events and just the first and last visual land events, the expected late policy. It preserved scenario entries, objective and timer state, Fort pieces with mode data present throughout, and one held player. Additional checks must preserve mount changes, intermission, disconnect, reassignment, damage reports and control ordering. Never combine private states across occupants.
+
+## N04 · Intermission leaves Player 2 predicting
+
+[GameSession](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/session.ts#L3243-L3247) halts its own local predictor on intermission and resumes it on exit. [Additional seats](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/seatPlayer.ts#L765-L817) zero movement but still tick. [LocalPlayer.halt](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/prediction.ts#L439-L464) prevents replay at the next reconciliation and [the halted tick](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/prediction.ts#L568-L573) continues producing a command without retaining it. [The host](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/shared/src/sim/match.ts#L2542-L2552) acknowledges and drops inputs for everyone.
+
+| One snapshot, six inputs queued per seat, acknowledgement advances by two | Stopped P1 / P2 | Pending after reconciliation | Pending after one neutral tick |
+|---|---|---|---|
+| Playing | No / No | 4 / 4 | 5 / 5 |
+| Intermission | Yes / **No** | 0 / **4** | 0 / **5** |
+
+Binary and object snapshot runs agreed. A separate call through the secondary player's frame up to `sendInputs` received a nonzero directional sample, sent zero forward and right, and still left five pending. This confirms that neutralization alone leaves prediction active. It does not show unbounded queue growth or a visible correction. The host continues acknowledging inputs.
+
+**Next step.** Apply halt and resume to every active local predictor, including a seat created during intermission. Retain input sequence and host idle handling. Verify no new pending movement, no repeated corrections and normal control after round start. Cover an airborne player, a driver, a spectator and a seat reassigned at the round boundary.
+
+## How to repeat the isolated checks
+
+Use Node 24.22.3 and esbuild 0.28.2 with the frozen workspace dependencies. Bundle the referenced client modules as ESM for the browser, with empty CSS and environment imports, an empty map glob and unused virtual map modules external. Provide inert DOM, HUD, audio, renderer, interpolation and collider dependencies. Use [sinkTo](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/matchHost.ts#L1321-L1340) and [LocalTransport.startWorker](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/localTransport.ts#L289-L309) with a fake worker, structured cloning and real buffer transfers. Route to actual GameSession and SeatPlayer prototype methods with initialized test fields. Use real LocalPlayer instances, counting movement calls with a state-preserving replacement. The tests omit full constructors for the two UI classes. No game, server or browser match runs.
+
+1. For each seat index `j` starting at zero, use slot `9j`, sequence base `1000j` and consecutive pending inputs from base + 1. Give each body X = snapshot index, alive = 1, grounded = 1 and standard empty event, projectile, pickup, score and NPC arrays. Give each private state one inventory entry and zero timers.
+2. For snapshot index `i` from one, set tick = `2i` and ack = base + min(pending at start, `2i`). Send the public snapshot and, for split, a single same-tick `seats` array with every additional seat's index, slot, ack and private state. Advance the queued marker only at each specified boundary. Call transport flush, primary reconciliation and then extra-seat reconciliation. Assert slot, tick, X and ack on every call.
+3. Sweep burst lengths 1, 2, 3, 4, 8, 16, 31, 32, 60 and 96 with one to four seats. Use min(120, twice the length + 4) pending inputs. All 40 binary and object pairs produced identical reconciliation traces. Then repeat the cadence and transition schedules above. In N03 use snapshot indices 3 through 92 for dead bodies and inject the new life on index 93. Guard experiments use fixture identity tags available before decoding. A production implementation would need its own ownership and lifetime checks.
