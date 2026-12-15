@@ -280,7 +280,7 @@ The player's chosen tier (Low, Medium, High) stays the ceiling. Split screen app
 Never cut, in any view: enemies and their animation within 8 m, hits and their feedback, the crosshair, pickups, objective markers, anything a player needs to win a fight. This is the governor's existing rule.
 
 **Built 2026-12-15 (`wip/split-screen-budget`; owner: "start the split screen view budget while waiting"):** the table is `game/viewBudget.ts`, chosen by `laySeats` for the views there are (`GameView.budget`; `?perfoff=viewbudget` draws every view at one view's, to measure it). What it does today:
-- **Props' and models' reach.** A placed prop's level-of-detail edges, and the environment models' (trees, rocks), are times `propReach`: 75 % with two views, 50 % with three or four (`PropBatches.setReach`, `EnvironmentVisuals.setReach`).
+- **Props', plants' and models' reach.** A placed prop's level-of-detail edges and the plants' range go through main's split reach (`propLod.ts` `setPropLodReach`, `foliage.ts` `setReach`, `?perfoff=splitreach`), now at the budget's `propReach`: 75 % with two views, 50 % with three or four. The environment models' (trees, rocks) are times the same (`EnvironmentVisuals.setReach`). With `?perfoff=viewbudget`, props and plants keep main's 75 %.
 - **Shadow casters by seat.** Each view casts its own nearest characters, 6 a view with two and 4 a view with three or four (`seatShadowCuts`). Before, the screen's nearest 12 cast, and a seat in a crowd could take every one, leaving the other seat's fight without shadows. Anyone within 10 m still casts. The frame governor still halves the count, never below 4.
 - **Bloom.** Half with two views, off with three or four.
 - **High's per-seat shadow maps.** 1024 px with three or four views, against 2048.
@@ -289,10 +289,9 @@ Never cut, in any view: enemies and their animation within 8 m, hits and their f
 - **Not yet:**
   - Terrain at Low's step past 60 m needs a second terrain mesh or rings.
   - A far-chunk distance: merged chunks have no distance rule to scale today.
-  - Foliage's reach is baked into its fade data.
   - The water mirror (High): measure whether it renders once a view before cutting it.
   - Render scale one step down when the floor is missed.
-- **Measured.** Maple Court, Medium, four seats, 16 players, software rendering (`PERF_SEATS=4`, which `tools/perf/client-perf.mjs` now takes). The table, against `?perfoff=viewbudget` on the same build:
+- **Measured** (before main's split reach landed, so props at full reach in the off run). Maple Court, Medium, four seats, 16 players, software rendering (`PERF_SEATS=4`, which `tools/perf/client-perf.mjs` now takes). The table, against `?perfoff=viewbudget` on the same build:
   - Draw calls: 650 against 838 a frame (−22 %).
   - Triangles: 2.2 M against 3.0 M (−27 %).
   - The median frame: 15 % shorter. In software this is a hint only.
