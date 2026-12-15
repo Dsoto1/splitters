@@ -447,7 +447,7 @@ async function editorFlow(browser) {
     await page.mouse.click(p.x, p.y);
   };
 
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  await clickTool(page, '[data-tool="tile:core.room"]');
   await page.keyboard.press('KeyR');
   await clickWorld(8, 0);
   await clickTool(page, '[data-tool="tile:core.room_pillar"]');
@@ -1060,8 +1060,8 @@ async function editoruxFlow(browser) {
   await shot('palette-1280');
   await page.setViewportSize({ width: 1400, height: 820 });
   await page.evaluate(() => document.activeElement?.blur());
-  // Build: a corridor east, a barrel on it, a pickup and a squad from the NPCs tab.
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  // Build: a room east (a Room tile: the Corridor is a parts preset since Tiles phase 4), a barrel on it, a pickup and a squad from the NPCs tab.
+  await clickTool(page, '[data-tool="tile:core.room"]');
   await page.click('#ed-tb-rotate');
   check(await page.evaluate(() => window.__editor.rotation === 1), 'toolbar Rotate turns the piece being placed');
   await page.click('#ed-tb-rotate');
@@ -1069,7 +1069,7 @@ async function editoruxFlow(browser) {
   await page.click('#ed-tb-rotate');
   await clickAt(8, 0, 0);
   await clickAt(16, 0, 0);
-  check((await page.getAttribute('#ed-tb-place', 'class')).includes('active') && (await page.textContent('#ed-tb-place')).includes('Corridor'), 'Place is lit and names the piece');
+  check((await page.getAttribute('#ed-tb-place', 'class')).includes('active') && (await page.textContent('#ed-tb-place')).includes('Room'), 'Place is lit and names the piece');
   // A barrel on the second corridor's floor. Placed by command: the prop tool lands a prop on the corridor's roof
   // under the pointer, and before the corridor is there, over nothing, it is refused (ghostWhy.ts).
   await page.evaluate(() => window.__editor.history.execute('Place Barrel', { kind: 'addEntities', entities: [{ id: 'prop_e2e_barrel', kind: 'prop', position: [16, 0, 0], model: 'kit.drum.steel', yaw: 0, scale: 1, solid: true, tint: null }] }));
@@ -2231,10 +2231,10 @@ async function editorTourChecks(browser) {
   check(t.step === 'room' && t.count === 'Step 1 of 5' && (t.lit.includes('build:room') || t.lit.includes('build')), `Let's go: draw a room, the Build tool's Room card (or its Parts tab) lit (${JSON.stringify(t)})`);
   await shot('tour-2-room');
   // Editing isn't blocked: the wrong thing waits; the right one moves it on.
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  await clickTool(page, '[data-tool="tile:core.platform"]');
   // A new map has a room (of parts, MapMaker 2a) and a spawn: the tour asks for another of each.
   await clickAt(-8, 0, 0);
-  check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 1, 'a corridor is placed but the tour still waits for a room');
+  check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 1, 'a Platform tile is placed but the tour still waits for a room');
   await page.keyboard.press('Control+KeyZ');
   // The Build tool's Room: a click builds a one-bay room (bay 3, 0: x 12-16, z 0-4).
   await clickTool(page, '[data-tool="build:room"]');
@@ -2853,9 +2853,9 @@ async function editorThemeViewChecks(browser) {
   const order = await page.evaluate(() => {
     const idx = (k) => [...document.querySelectorAll('#ed-tiles [data-key]')].findIndex((c) => c.dataset.key === k);
     const sandbag = document.querySelector('[data-key="prop:prop.sandbag_wall"]');
-    return { barracks: idx('tile:military.barracks'), corridor: idx('tile:core.corridor'), sandbagFirst: !!sandbag?.classList.contains('theme-first') };
+    return { barracks: idx('tile:military.barracks'), corridor: idx('tile:core.shop'), sandbagFirst: !!sandbag?.classList.contains('theme-first') };
   });
-  check(mil.view === '@themes' && /Military Compound/.test(mil.note) && mil.runsLead && mil.mixed && mil.marked.includes('tile:military.barracks') && !mil.marked.includes('tile:core.corridor') && order.sandbagFirst && order.barracks >= 0 && order.barracks < order.corridor && mil.shown === proto.shown, `This map's themes follows a theme change at once: Military Compound's pieces first in each group, marked, nothing hidden (${JSON.stringify({ ...mil, marked: mil.marked.length, order })})`);
+  check(mil.view === '@themes' && /Military Compound/.test(mil.note) && mil.runsLead && mil.mixed && mil.marked.includes('tile:military.barracks') && !mil.marked.includes('tile:core.shop') && order.sandbagFirst && order.barracks >= 0 && order.barracks < order.corridor && mil.shown === proto.shown, `This map's themes follows a theme change at once: Military Compound's pieces first in each group, marked, nothing hidden (${JSON.stringify({ ...mil, marked: mil.marked.length, order })})`);
   await page.click('#ed-pal-tabs [data-pane="tiles"]');
   await page.evaluate(() => (document.getElementById('ed-palette').scrollTop = 0));
   await shot('default');
@@ -3966,6 +3966,75 @@ async function editorbuildFlow(browser) {
   await look([52, 14, -44], [40, 1, -30]);
   await settle();
   await shot('preset-corner');
+  // ---- Decks and steps (map format v75): a Deck raises bays between floors; Steps climb to the deck beside them.
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await look([-30, 26, 14], [-30, 0, 30]);
+  await settle();
+  const deckCards = await page.evaluate(() => [...document.querySelectorAll('#ed-parts [data-tool]')].map((e) => e.dataset.tool).filter((k) => k.startsWith('builddeck:') || k === 'build:steps'));
+  check(deckCards.includes('builddeck:1.5') && deckCards.includes('builddeck:3') && deckCards.includes('build:steps'), `the Parts tab has the Deck heights and Steps (${deckCards.join(' ')})`);
+  await tool('deck', { deck: 1.5 });
+  const deckDrag = await drag([-34, 0, 30], [-30, 0, 30], 'Deck: a drag raises two bays');
+  const decksNow = () => page.evaluate(() => {
+    const ed = window.__editor;
+    for (const p of ed.doc.setPieces ?? []) {
+      const st = ed.pieceDef(p.piece)?.building?.storeys.find((q) => q.decks?.length);
+      if (st) return { rotation: p.rotation ?? 0, decks: st.decks, noFloor: st.noFloor?.length ?? 0, parts: ed.pieceDef(p.piece).parts.length };
+    }
+    return null;
+  });
+  let dk = await decksNow();
+  check(!!dk && dk.decks.length === 2 && dk.decks.every((d) => d.height === 1.5 && !d.steps) && dk.noFloor === 2 && /1\.5 m over/.test(deckDrag.card), `two bays of deck 1.5 m up, standing by themselves on open ground (${JSON.stringify(dk)}; ${deckDrag.card})`);
+  await tool('steps');
+  const stepsCard = await click(-26, 0, 30, 'Steps: a click beside the deck builds a flight up to it');
+  dk = await decksNow();
+  const flight = dk?.decks.find((d) => d.steps);
+  check(!!flight && flight.height === 1.5 && flight.steps.from === 0 && dk.decks.length === 3 && /Climb west from the floor to the deck 1\.5 m up/.test(stepsCard), `the steps turn to the deck beside them and climb to its height (${JSON.stringify(flight)}; ${stepsCard})`);
+  await shot('deck-steps');
+  // Shift+click with Steps takes the flight out; the deck stays.
+  const q = await at(-26, 0, 30);
+  await page.mouse.move(q.x, q.y);
+  await settle();
+  const r1 = await rev();
+  await page.keyboard.down('Shift');
+  await page.mouse.click(q.x, q.y);
+  await page.keyboard.up('Shift');
+  const tookOut = await changed(r1);
+  await settle();
+  dk = await decksNow();
+  check(tookOut && dk?.decks.length === 2 && dk.decks.every((d) => !d.steps), `Shift+click takes the steps out and leaves the deck (${JSON.stringify(dk?.decks)})`);
+  // ---- Seats and floor holes (map format v76): rows of seats are a flight of big risers; a hole is a quarter of a bay's floor.
+  const seatCards = await page.evaluate(() => [...document.querySelectorAll('#ed-parts [data-tool]')].map((e) => e.dataset.tool).filter((k) => k.startsWith('buildseats:') || k === 'build:hole'));
+  check(['buildseats:full', 'buildseats:left', 'buildseats:right', 'build:hole'].every((k) => seatCards.includes(k)), `the Parts tab has Seats (with and without an aisle) and Floor hole (${seatCards.join(' ')})`);
+  await tool('seats', { seats: 'left' });
+  const seatsCard = await click(-26, 0, 30, 'Seats: a click builds four rows across the bay');
+  dk = await decksNow();
+  const rows = dk?.decks.find((d) => d.steps);
+  check(!!rows && rows.steps.seats === 'left' && rows.height === 2 && rows.steps.from === 0 && /Four rows climbing/.test(seatsCard), `rows of seats with an aisle on the left, 2 m up (${JSON.stringify(rows)}; ${seatsCard})`);
+  await tool('floor');
+  await click(-26, 0, 34, 'Floor: a bay of floor beside the seats');
+  await tool('hole');
+  const holeCard = await click(-27, 0, 35, 'Floor hole: a click cuts a quarter of the bay out of its floor');
+  const holesNow = () => page.evaluate(() => {
+    const ed = window.__editor;
+    return (ed.doc.setPieces ?? []).flatMap((p) => (ed.pieceDef(p.piece)?.building?.storeys ?? []).flatMap((st) => st.holes ?? []));
+  });
+  let holes = await holesNow();
+  check(holes.length === 1 && holes[0].at.length === 1 && /2 × 2 m hole/.test(holeCard), `one quarter of the bay's floor is cut out (${JSON.stringify(holes)}; ${holeCard})`);
+  await shot('seats-hole');
+  {
+    // Shift+click with Floor hole makes the floor whole again.
+    const h = await at(-27, 0, 35);
+    await page.mouse.move(h.x, h.y);
+    await settle();
+    const r2 = await rev();
+    await page.keyboard.down('Shift');
+    await page.mouse.click(h.x, h.y);
+    await page.keyboard.up('Shift');
+    const filled = await changed(r2);
+    await settle();
+    holes = await holesNow();
+    check(filled && holes.length === 0, `Shift+click makes the bay's floor whole again (${JSON.stringify(holes)})`);
+  }
   await page.evaluate(() => {
     window.__editor.setSelection({ tiles: [], entities: [] });
     window.__editor.setTool({ kind: 'select' });
@@ -9304,20 +9373,20 @@ async function editorWorkflowChecks(browser) {
 async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
   await page.evaluate(() => window.__editor.view.focus({ x: 0, y: 0, z: -16 }));
   await settle();
-  // The ghost says why: a corridor over a corridor is refused, and the note beside the pointer names it and its level.
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  // The ghost says why: a room tile over a room tile is refused, and the note beside the pointer names it and its level.
+  await clickTool(page, '[data-tool="tile:core.room"]');
   await clickAt(-8, 0, -16);
   const placed = (await doc()).classicStructure.tiles.some((t) => t.x === -1 && t.y === -2 && t.z === 0);
   const p = await at(-8, 0, -16);
   await page.mouse.move(p.x + 3, p.y + 2);
   await settle();
   const why = await page.evaluate(() => ({ cls: document.getElementById('ed-tip').className, text: document.getElementById('ed-tip').textContent, shown: !document.getElementById('ed-tip').hidden, status: document.getElementById('ed-target').textContent, ghost: window.__editor.tileGhostAt?.check }));
-  check(placed && why.shown && /tone-bad/.test(why.cls) && why.text.includes('Overlaps the Corridor on Ground') && /^Overlaps Corridor on Ground: pick a free cell/.test(why.status), `a refused ghost says why beside the pointer (${why.text}; ${why.status.slice(0, 60)})`);
+  check(placed && why.shown && /tone-bad/.test(why.cls) && why.text.includes('Overlaps the Room on Ground') && /^Overlaps Room on Ground: pick a free cell/.test(why.status), `a refused ghost says why beside the pointer (${why.text}; ${why.status.slice(0, 60)})`);
   await shot('ghost-why');
   // Past the build limit (a level past the top).
   const limit = await page.evaluate(() => {
     const ed = window.__editor;
-    const c = ed.tileGhost('core.corridor', [0, 0, 17]);
+    const c = ed.tileGhost('core.room', [0, 0, 17]);
     return c.ok ? '' : c.short;
   });
   check(limit === 'Past the build limit (16 levels up or down)', `the ghost names the build limit (${limit})`);
@@ -15164,7 +15233,7 @@ async function arsenalFlow(browser) {
   check(/performance report/.test(report) && /^Frames +\d+ over/m.test(report) && /^GPU /m.test(report) && /^context +WebGL context not lost$/m.test(report), `the pause menu copies a performance report, with its context line (${report.split('\n')[0]}; ${report.split('\n').find((l) => l.startsWith('context'))})`);
   await page.keyboard.press('F3');
   // Fire a spread of the new weapons (scripted input: headless browsers have no pointer lock).
-  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle']) {
+  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle', 'core.stormvolt']) {
     await page.evaluate((w) => {
       window.__give(w);
       window.__cs.input.pitch = -0.25;
@@ -18329,7 +18398,8 @@ const FLASHING_PARTS = {
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast'] },
+  // (`day` here: the `water` moment, in the shortest flow, 240 s on CI before it.)
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast', 'stormvolt'], day: ['water'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -18362,11 +18432,14 @@ const FLASHING_DAY = {
       for (const [i, [item, x, z]] of [['ammo_light', -25.2, -24.2], ['armor_small', -23.6, -24.2], ['health_small', -25.2, -25.8], ['weapon_rifle', -23.6, -25.8]].entries()) entities.push({ id: `day_pickup_${i}`, kind: 'pickup', item: `core.${item}`, position: [x, 0.1, z], respawnSeconds: null });
       // A row of ten stocked shop shelves (the `shelves` moment: no pop between their near and far looks as you walk up).
       for (let i = 0; i < 10; i++) entities.push({ id: `day_shelf_${i}`, kind: 'prop', model: 'kit.shelf.gondola', position: [-34 + 2 * i, 0, 38], yaw: 0, scale: 1, solid: true, tint: null });
+      // A shallow pool on open ground, 30 m across (the `water` moment: every liquid, lakes and rivers too, is drawn by
+      // the one water shader, game/waterVisuals.ts; its top 10 cm over the ground, so you stand in it).
+      entities.push({ id: 'day_pool', kind: 'water', position: [-70, -0.15, -22], size: [30, 0.25, 30], liquid: 'water' });
       // A slow day cycle (96 min: the sun steps every 5 s, a few degrees an hour), for the `dusk` moment.
       const ok = ed.run('Flicker check day scene', { kind: 'batch', commands: [{ kind: 'addTiles', tiles }, { kind: 'addEntities', entities }, { kind: 'setDayCycle', before: null, after: 96 }] });
-      return { cycle: ed.doc.dayCycle ?? null, ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, sky: ed.doc.backdrop?.sky ?? 'day' };
+      return { cycle: ed.doc.dayCycle ?? null, ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, pools: ed.doc.entities.filter((e) => e.id === 'day_pool').length, sky: ed.doc.backdrop?.sky ?? 'day' };
     }),
-  made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.sky !== 'night',
+  made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.pools === 1 && m.sky !== 'night',
   moments: ({ page, stage, step, frameMs, blast }) => {
     // Sprinting (8 m/s): out over the first second, back in over the second.
     const zAt = (f) => (f < 30 ? -13 - (8 * f) / 30 : -21 + (8 * (f - 30)) / 30);
@@ -18422,6 +18495,8 @@ const FLASHING_DAY = {
       /** The ground's height under the walk (set in `before`; the same all along it, or the check says so). */
       let floor = 0;
       let floorSpread = 0;
+      /** Where a body stands on it (measured in `before`), where the walk puts you. */
+      let stand = 0;
       /** Where the camera is, whether you stand on the ground, and what is left of an eased correction (m). */
       const camAt = () =>
         page.evaluate(() => {
@@ -18452,7 +18527,7 @@ const FLASHING_DAY = {
       for (let f = 0; f < 60; f++) {
         walk[f] = async () => {
           await read();
-          await stage({ me: [-25, floor, zAt(f)], bots: [] });
+          await stage({ me: [-25, stand, zAt(f)], bots: [] });
         };
       }
       let runs = 0;
@@ -18491,7 +18566,7 @@ const FLASHING_DAY = {
       const go = async (a, b) => {
         const n = Math.ceil(Math.abs(b - a) / 2);
         for (let i = 1; i <= n; i++) {
-          await stage({ me: [-25, floor, a + ((b - a) * i) / n], bots: [] });
+          await stage({ me: [-25, stand, a + ((b - a) * i) / n], bots: [] });
           await step(1);
         }
       };
@@ -18557,7 +18632,7 @@ const FLASHING_DAY = {
           });
           const frames = [];
           for (let f = 0; f < 30; f++) {
-            await stage({ me: [-25, floor, (z = (8 * (f + 1)) / 30)], bots: [] });
+            await stage({ me: [-25, stand, (z = (8 * (f + 1)) / 30)], bots: [] });
             const g = await grabStill(page, frameMs);
             if (g.still && f % 2 === 0) frames.push(g.still);
           }
@@ -18605,6 +18680,17 @@ const FLASHING_DAY = {
           });
           floor = g ? +g.top.toFixed(4) : 0;
           floorSpread = g ? +g.spread.toFixed(4) : Infinity;
+          // Where a body stands there: the character controller keeps it CONTROLLER_OFFSET (2 cm) over the ground
+          // (shared sim/physics.ts). Pinned at the ground's own height the match's body and your prediction's (which
+          // rests at its height) were 2 cm apart, each snapshot set you down and the next predicted tick lifted you
+          // back up, a rise the step-up ease (prediction.ts STEP_EASE) draws below you and lets in over a few ticks; a
+          // still was then taken 0-1 cm low by the phase of the ticks against the frames, and the pairs differed
+          // (docs/FLAKES.md, "shelffade"). Let go above the ground, the match's body settles where it stands.
+          await stage({ me: [-25, floor + 0.05, 16], bots: [] });
+          await sim(page, () => clearInterval(self.__flashPin));
+          await step(30);
+          const rest = await sim(page, (m, me) => ({ y: me.move.pos.y, grounded: !!me.move.grounded }));
+          stand = rest.grounded ? +rest.y.toFixed(4) : floor;
           await page.evaluate(() => {
             window.__fadeLog = undefined;
             // The day cycle held still (a sun step between two stills would change their shadows).
@@ -18622,11 +18708,11 @@ const FLASHING_DAY = {
             const l = window.__fadeLog;
             return { seen: l.seen, near: l.near, ...(l.near ? { what: l.what } : {}), fading: l.fading, fades: (window.__cs.view.propBatches?.stats().fades ?? 0) - l.fades0, far: +l.far.toFixed(1) };
           });
-          return { ...log, floor, floorSpread, stills: await stills() };
+          return { ...log, floor, stand, floorSpread, stills: await stills() };
         },
-        // On flat ground; fades both ways for the ten shelves (some 20), none near; the stills taken from the same
+        // On flat ground, standing on it (a body's rest over the ground: centimetres); fades both ways for the ten shelves (some 20), none near; the stills taken from the same
         // places, standing, and the same (under 0.2 % of the picture).
-        sees: (_on, s) => s.floorSpread <= 0.01 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
+        sees: (_on, s) => s.floorSpread <= 0.01 && s.stand >= s.floor && s.stand - s.floor < 0.05 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
         after: () =>
           page.evaluate(() => {
             const dc = window.__cs.view.dayCycle;
@@ -18950,6 +19036,37 @@ const FLASHING_DAY = {
             window.__cs.view.weather.clouds.fastForward = null;
             window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 0, fog: 0 });
           }),
+      },
+      // Water by day (owner, 2026-12-14: "add the water moment for all water"; game/waterVisuals.ts, the one shader
+      // every liquid, lake and river is drawn by): standing in a shallow pool 30 m across, looking over it toward the sun
+      // and a little down, so the sun's glint (the sharp sparkle and the softer sheen) and the moving waves fill the lower
+      // half of the picture, as High graphics draws it. Waves move slowly: never a flash.
+      {
+        name: 'water',
+        label: "the sun's glint on moving water by day: standing in a shallow pool 30 m across, looking over it toward the sun",
+        slow: true,
+        weapon: 'core.arc_caster',
+        me: [-70, 0, -22],
+        look: { yaw: Math.PI, pitch: -0.3 },
+        bots: [],
+        before: () =>
+          page.evaluate(() => {
+            const sun = window.__cs.view.scene.getLightByName('sun');
+            // (Yaw 0 looks along +z, a quarter turn along +x: toward where the sun stands.)
+            if (sun) Object.assign(window.__cs.input, { yaw: Math.atan2(-sun.direction.x, -sun.direction.z), pitch: -0.5 });
+          }),
+        seen: () =>
+          page.evaluate(() => {
+            const scene = window.__cs.view.scene;
+            const sun = scene.getLightByName('sun');
+            const cam = scene.activeCamera;
+            const f = cam.getForwardRay(1).direction;
+            const flat = Math.hypot(sun.direction.x, sun.direction.z) || 1;
+            const pools = scene.meshes.filter((m) => m.name.includes('day_pool') && m.name.endsWith('_surface') && m.isEnabled());
+            return { pools: pools.length, ready: pools.every((m) => m.material?.isReady(m)), drawn: pools.some((m) => cam.isInFrustum(m)), sunUp: +(-sun.direction.y).toFixed(2), toSun: +((-sun.direction.x * f.x - sun.direction.z * f.z) / flat).toFixed(2) };
+          }),
+        // The pool drawn, the sun up, and the view toward it (the glint in the picture).
+        sees: (_on, s) => s.pools === 1 && s.ready && s.drawn && s.sunUp > 0.2 && s.toSun > 0.8,
       },
       // The noticed cue (game/noticedCue.ts; docs/BOTS.md "Noticing"): two bots' meters on you filling, one ahead-right
       // and one behind-left, by day over the white tiles: the eyes fade in, open with the meters, then go as one bot
@@ -19466,6 +19583,22 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
       seen: () => page.evaluate(() => ({ ...window.__cs.view.flashLights.stats })),
       // Its lamps lit (Low's two at once: your gun's and the bot's or the blast's).
       sees: (_on, s) => s.peak >= 2 && s.made >= 2,
+    },
+    {
+      // The Stormvolt Blaster (new kinds, group 1, 2026-12-14: docs/weapons/2026-12-14-group1-plan.md): its cyan bolts
+      // and, from each that strikes, the leap to the other bot (an arc event drawn from where it struck).
+      name: 'stormvolt',
+      label: "the Stormvolt Blaster's bursts of lightning bolts on two bots 6 m off, each bolt leaping to the other bot 3 m away (cyan streaks, sparks, the leap's arc)",
+      weapon: 'core.stormvolt',
+      me: [0, 0, 8],
+      look: aim([0, 0, 8], [-1.5, 1.1, 14]),
+      bots: [[-1.5, 0, 14], [1.5, 0, 14]],
+      // A burst trigger: three pulls (a burst each), 0.8 s apart, not a held trigger (that fires one burst).
+      at: Object.fromEntries(Array.from({ length: 60 }, (_, f) => [f, () => page.evaluate((b) => (window.__autoInput = { buttons: b }), f % 24 < 3 ? 2 : 0)])),
+      after: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
+      before: () => page.evaluate(() => (window.__landsBefore = window.__cs.view.landsDrawn)),
+      seen: () => page.evaluate(() => window.__cs.view.landsDrawn - window.__landsBefore),
+      sees: (_on, n) => n >= 3,
     },
     {
       // A no-splash projectile's impact (game/projectileLand.ts): the Blaster X-42's bolts landing on the wall 3.5 m
@@ -20879,9 +21012,17 @@ async function gripsInPlay(browser) {
   const badHand = (d) => !d || d.r === null || d.r > 0.09 || d.aheadR < 0.6 || d.sideR < 0.6 || (d.palmL !== null && d.palmL < 0);
   const fmt = (d) => (d ? `${d.mode ?? ''} ${(d.r * 100).toFixed(0)} cm, along ${d.aheadR.toFixed(2)}, palm in ${d.sideR.toFixed(2)}, support palm ${d.palmL === null ? '-' : d.palmL.toFixed(2)}` : 'no hands on a gun');
   // Your own hands, measured once the switch has settled (a few tries: the gun comes up over a quarter second).
+  // Each try on a frame drawn since the last: the report reads the hands as last posed and the gun where it is now,
+  // so between a switch and the next frame it measures the old gun's hold on the new gun (the pistol just shown, the
+  // hands still on the rifle: "body 12 cm, along 0.97, palm in 0.97, support palm 0.74", the CI report exactly), or
+  // nothing just back from third person ("no hands on a gun"). A CI page went seconds without a frame there, longer
+  // than the tries took by the clock (docs/FLAKES.md).
+  const frameId = () => page.evaluate(() => window.__cs.view.scene.getFrameId());
   const own = async () => {
     let d = null;
     for (let i = 0; i < 12; i++) {
+      const f = await frameId();
+      await page.waitForFunction((f) => window.__cs.view.scene.getFrameId() >= f + 2, f, { timeout: T(30000) }).catch(() => {});
       d = await page.evaluate(() => window.__cs.view.gripReport().local);
       if (!badHand(d)) return d;
       await sleep(250);
@@ -25256,7 +25397,9 @@ async function slidepeekOnline(browser, errors, pic, { SPRINT, CROUCH, LEAN_R })
   // Alice, and east of Alice 20 m of flat, empty floor with no jump pad (checked again below before she runs).
   const ALICE_AT = { pos: [-4, 0, -5], yaw: -Math.PI / 2 };
   const BOB_AT = { pos: [-10, 0, -5], yaw: Math.PI / 2 };
-  start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(port), BOT_FILL: '0', QUIET_STATS: '1', MAP_VOTE: '0', MAP: fileURLToPath(new URL('../maps/void_yard.json', import.meta.url)), E2E_START_AT: JSON.stringify({ Alice: ALICE_AT, Bob: BOB_AT }) });
+  // (AFK_SECONDS 0: no idle takeover while the pages warm up, standing still for a minute or more: a bot playing for
+  // either would walk them off their spots.)
+  start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(port), BOT_FILL: '0', QUIET_STATS: '1', MAP_VOTE: '0', AFK_SECONDS: '0', MAP: fileURLToPath(new URL('../maps/void_yard.json', import.meta.url)), E2E_START_AT: JSON.stringify({ Alice: ALICE_AT, Bob: BOB_AT }) });
   await sleep(4000);
   const join = async (name) => {
     const p = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
@@ -25273,6 +25416,11 @@ async function slidepeekOnline(browser, errors, pic, { SPRINT, CROUCH, LEAN_R })
   const bob = await join('Bob');
   // (A countdown first: both in play and alive.)
   for (const p of [alice, bob]) await p.waitForFunction(() => window.__cs.phase() === 'playing' && window.__cs.local.alive, null, { timeout: T(60000) });
+  // Both pages through the shader warm-up (GameView.prewarm), which a CPU-rendered page finishes in the background
+  // after the match shows, its main thread held for seconds at a time: Bob's page then drew no frame, or one, while
+  // Alice's 0.6 s slide went by (its snapshots merged into the next one it handled, snapshotMerge.ts), and he never
+  // drew her tipped back (docs/FLAKES.md, "slidepeek").
+  await Promise.all([alice, bob].map((p) => p.waitForFunction(() => !!window.__cs?.view?.prewarmed, null, { timeout: T(180000), polling: 1000 }).catch(() => {})));
   const at = async (p, want) => {
     const q = await p.evaluate(() => window.__cs.local.state.pos);
     return Math.hypot(q.x - want.pos[0], q.z - want.pos[2]) < 0.75 && Math.abs(q.y - want.pos[1]) < 0.5 ? '' : JSON.stringify(q);
@@ -26367,6 +26515,12 @@ async function chatFlow(browser) {
   const bob = await join('Bob');
   const both = await Promise.all([alice, bob].map((pg) => pg.waitForFunction(() => window.__cs.roster().filter((p) => !p.bot).length === 2, null, { polling: 200, timeout: T(60000) }).then(() => true, () => false)));
   check(both.every(Boolean), 'chat: Alice and Bob are both in the match');
+  // Both pages through the shader warm-up first (GameView.prewarm). A CPU-rendered page shows the match before it is
+  // done and finishes it in the background: 60-90 s here on one core, its main thread held 5-17 s at a time (and the
+  // other page's starved meanwhile). On CI a page went past 20 s without a word, the server closed it as silent
+  // (server.ts SILENT_MS), and it rejoined with a new, empty chat log: "a quick message reaches Bob's chat log ()",
+  // the wheel's line never taken, `chatBox` gone under the check (docs/FLAKES.md, "chat").
+  await Promise.all([alice, bob].map((pg) => pg.waitForFunction(() => !!window.__cs?.view?.prewarmed, null, { timeout: T(180000), polling: 1000 }).catch(() => {})));
 
   // Text chat: Enter opens the box with the keyboard in it; the game doesn't take the keys typed.
   await bob.keyboard.press('Enter');

@@ -97,6 +97,7 @@ export const SHIPPED_WEAPON_ICONS: Readonly<Record<string, string>> = {
   'guns/space_shield.glb': 'guns_space_shield.webp?v=8090b56d67',
   'guns/squad_rifle.glb': 'guns_squad_rifle.webp?v=dfb0b69f63',
   'guns/steyr_ssg69.glb': 'guns_steyr_ssg69.webp?v=3f9383c53e',
+  'guns/stormvolt.glb': 'guns_stormvolt.webp?v=f15e46e426',
   'guns/sunburst_grenade.glb': 'guns_sunburst_grenade.webp?v=d35e89ad9f',
   'guns/swarm_launcher.glb': 'guns_swarm_launcher.webp?v=49cae58229',
   'guns/tripod_mg.glb': 'guns_tripod_mg.webp?v=07d9006397',

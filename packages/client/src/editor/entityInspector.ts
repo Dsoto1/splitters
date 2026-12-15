@@ -323,9 +323,12 @@ export class EntityInspector {
           if (!blockTakesDoorways(e)) el.append(small('Its doorways show only on a plain solid block standing level.'));
         }
         const mats = document.createElement('select');
-        mats.append(new Option("Theme's solid material", '', false, e.material === null));
+        // No material: one of the theme's paints, the floor's or (v74) the cover's, as a tile's crates and low walls.
+        mats.id = 'ed-block-material';
+        mats.append(new Option("Theme's floor paint", '', false, e.material === null && !e.paint));
+        mats.append(new Option("Theme's cover paint", '@solids', false, e.material === null && e.paint === 'solids'));
         for (const m of coreMaterials.all()) mats.append(new Option(m.displayName, m.id, false, m.id === e.material));
-        mats.addEventListener('change', () => update('Block material', { material: mats.value || null }));
+        mats.addEventListener('change', () => update('Block material', mats.value === '@solids' ? { material: null, paint: 'solids' } : { material: mats.value || null, paint: undefined }));
         el.append(row('Material', mats));
         if (e.material && coreMaterials.get(e.material)?.emissive && e.behaviour === 'solid' && !e.field && !e.glass) glowLight(e.glowLight);
         if (e.behaviour === 'crumble' || e.behaviour === 'trapdoor') {

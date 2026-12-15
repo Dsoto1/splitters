@@ -3272,6 +3272,20 @@ them to reload or to an ammo box. A dedicated server sets them as Match rules (`
 
 Only after the conventional gunplay foundation is excellent should production expand aggressively into strange weapons/ammunition.
 
+### As built: the Stormvolt Blaster (new kinds, group 1, 2026-12-14)
+
+The first of the new kinds (docs/weapons/2026-12-14-group1-plan.md): `core.stormvolt`, code 98, the owner's own Meshy
+model (content provenance: Meshy, owned). A burst trigger (3 bolts, 4 ticks apart, a pull every 22 ticks) firing
+lightning bolts: projectiles at 120 m/s with no drop (`voltBolt`, the Blaster X-42's streak retinted electric cyan, unlit
+and steady like the beams), 18 each. A bolt that strikes a player **leaps on** to the nearest other enemy within 5 m in
+sight, for half its damage (`chain` `{ jumps: 1, range: 5, falloff: 0.5 }`, Match.chainLightning with `bolt`): the
+leap's arc is drawn from where the bolt struck, not from the muzzle (protocol `arc` `b`), and a bolt with nobody to leap
+to draws no arc. A bolt on a shield, a wall or a vehicle does not leap. No magazine: heat (0.06 a bolt, cooling 0.008 a
+tick). Irons only: its only sight is a front post (content/sight-fit.json excludes it; content/optics.json `none`).
+Bots: desirability 0.68, `botRange` 6-35 m. A map pickup only (`rolls: false`) until the owner has played it. Flicker
+check: the night scene's `stormvolt` moment (flashing6): three bursts into two bots 3 m apart; with Reduce flashing on,
+the leap is one steady beam.
+
 ---
 
 # 51. Initial Benchmark Weapons
