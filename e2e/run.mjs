@@ -73,6 +73,9 @@ let failures = 0;
 const MAIN_THREAD_FLOWS = new Set(['setpieces', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'ctf', 'forts', 'breakthrough', 'roulette', 'zombies', 'classes', 'vehicles', 'traffic', ...FLASHING_FLOWS, ...MAP_FLOWS]);
 
 /** Run `fn(match, me, arg)` where the page's match runs (its worker, or the page), and return what it returns. */
+/** The Gravity Inverter's projectile (content/throwables.json), for the flicker check's `inverter` moment to plant one. */
+const INVERTER_SPEC = JSON.parse(readFileSync(new URL('../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'inverter').projectile;
+
 async function sim(page, fn, arg) {
   return page.evaluate(([src, a]) => window.__sim.eval(src, a), [fn.toString(), arg]);
 }
@@ -15248,6 +15251,12 @@ async function arsenalFlow(browser) {
     });
   }
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  // A Gravity Inverter thrown (throwable 14): it flies, lands and is drawn as its own model with its ring.
+  await sim(page, (m, me) => (me.throwable = { kind: 'inverter', count: 2 }));
+  await page.evaluate(() => ((window.__cs.input.pitch = -0.4), (window.__autoInput = { buttons: 0, once: 64 })));
+  const inverter = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => /^inverter_\d+_ring$/.test(m.name)), null, { timeout: T(8000) }).then(() => true, () => false);
+  check(inverter, 'a Gravity Inverter thrown is drawn where it lands, with its ring');
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
   await page.waitForFunction(() => window.__zonesSeen.size > 0 || window.__cs.view.scene.transformNodes.some((n) => n.name.startsWith('zone_')), null, { timeout: T(4000) }).catch(() => {});
   const zones = await page.evaluate(() => [...window.__zonesSeen, ...window.__cs.view.scene.transformNodes.filter((n) => n.name.startsWith('zone_')).map((n) => n.name.slice(5))]);
   check(zones.length > 0, `hazards are drawn on the ground (${[...new Set(zones)].join(', ')})`);
@@ -18399,7 +18408,7 @@ const FLASHING_PARTS = {
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
   // (`day` here: the `water` moment, in the shortest flow, 240 s on CI before it.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion'], night: ['farblast', 'stormvolt', 'lumen'], day: ['water'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion', 'inverter'], night: ['farblast', 'stormvolt', 'lumen'], day: ['water'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -19115,6 +19124,37 @@ const FLASHING_DAY = {
         sees: (_on, s) => s.waves >= 3 && (!s.hasHaze || s.haze >= 1),
       },
       {
+        // The Gravity Inverter (new kinds, group 1, 2026-12-15: docs/weapons/2026-12-14-group1-plan.md, section 4): a
+        // bot 3 m ahead standing on one as it arms, by day: its amber ring easing in, then the lift (a soft ring over
+        // the ground, a faint amber column round the bot floating up 4 m and down). Steady and dim: nothing flashes.
+        name: 'inverter',
+        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its ring easing in, the lift: a soft ring, a faint amber column round the bot floating up and down)',
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: 0.15 },
+        bots: [[-24.4, 0, -21.5]],
+        before: () =>
+          sim(
+            page,
+            (m, me, spec) => {
+              const bot = m.combatants().find((c) => c.bot);
+              // Planted under the bot, arming a quarter second in (Match.stepProjectiles lifts it then).
+              m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, spec, weapon: 'core.inverter', pos: { x: bot.move.pos.x, y: bot.move.pos.y + 0.06, z: bot.move.pos.z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: m.tick + 15 });
+            },
+            INVERTER_SPEC,
+          ).then(() => page.evaluate(() => ((window.__liftsBefore = window.__cs.view.floatLifts), (window.__liftTop = 0)))),
+        stepAt: (f) =>
+          sim(page, (m) => Math.max(0, ...m.combatants().filter((c) => c.bot).map((c) => c.move.pos.y))).then((y) =>
+            page.evaluate(([ms, y]) => {
+              window.__liftTop = Math.max(window.__liftTop, y);
+              return window.__frameClock.step(ms);
+            }, [frameMs, y]),
+          ),
+        seen: () => page.evaluate(() => ({ lifts: window.__cs.view.floatLifts - window.__liftsBefore, top: +window.__liftTop.toFixed(2) })),
+        // It went off under the bot, drawn, and the bot rose (pinned bots float as the match lifts them).
+        sees: (_on, s) => s.lifts >= 1 && s.top > 1.5,
+      },
+      {
         name: 'dusk',
         label: 'dusk under the day cycle: four hours of sunset gliding by in 1.5 s, lamps easing on, night sight easing in with its eyes-adjusting cue',
         weapon: 'core.arc_caster',
@@ -19404,7 +19444,9 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
     sim(page, (m, me, mo) => {
       clearInterval(self.__flashPin);
       const put = (c, p) => {
-        c.move = { ...c.move, pos: { x: p[0], y: p[1], z: p[2] }, velY: 0, vx: 0, vz: 0, grounded: true };
+        // (Lifted by a Gravity Inverter: held over its place, its height and rise left to the float.)
+        if (c.float) c.move = { ...c.move, pos: { x: p[0], y: c.move.pos.y, z: p[2] }, vx: 0, vz: 0 };
+        else c.move = { ...c.move, pos: { x: p[0], y: p[1], z: p[2] }, velY: 0, vx: 0, vz: 0, grounded: true };
       };
       const bots = m.combatants().filter((c) => c.bot);
       const pin = () => {

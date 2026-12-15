@@ -3612,6 +3612,10 @@ export class GameSession {
             const r = ev.r;
             // (The shooter's kick and rumble come with its `shot` event, as any gun's.)
             this.eventFx.add(() => this.view.forceWave(from, d, r), from, true);
+          } else if (ev.e === 'float') {
+            // A Gravity Inverter went off (or was shot: `pop`): its ring, and the floaters' amber column.
+            const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
+            this.eventFx.add(() => this.view.floatLift(at, ev.t, (ev.n / TICK_RATE) * 1000, ev.pop === 1), at, true);
           } else if (ev.e === 'explode' && ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
             // A small splash (a flame, a goo blob, an acid bubble's pop: fxMap.ts smallSplash): its own small impact, a
             // stream's merged (splashMerge.ts); no blast, so no shake, rumble or thrown bodies (docs/LOOK.md, "Small splashes").
