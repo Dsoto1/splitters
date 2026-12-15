@@ -23,6 +23,7 @@ import { CHARACTER_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP
 import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
 import { FLICKER_LIMITS, analyseFrames, frameStats, summary as flickerSummary } from './flicker.mjs';
+import { annotationEnv, flowAnnotation } from './annotate.mjs';
 
 /**
  * A port for one of the run's servers: the E2E_*_PORT variable's when set; on CI the fixed one as ever; on a desk a
@@ -27974,6 +27975,9 @@ try {
       failures = before;
       const procsBefore = procs.length;
       if (attempt) console.log(`RETRY ${name} (attempt ${attempt + 1}) after: ${tries.at(-1).join(' | ')}`);
+      // On GitHub, the retry is a warning at once (e2e/annotate.mjs): the first failed check, readable from the run's
+      // page while the other shards still run. Provisional: the retry may pass.
+      if (attempt && process.env.GITHUB_ACTIONS) console.log(flowAnnotation('retry', name, tries, annotationEnv()));
       // The run's browser, launched again if it has gone: closed to end a flow past its limit (runBounded), or down
       // under the last flow (killed for memory, crashed). Without one every flow after it would fail at its first page.
       if (!browser.isConnected()) {
@@ -28014,8 +28018,9 @@ try {
     const seconds = (Date.now() - t0) / 1000;
     results.push({ flow: name, status, seconds, attempts: tries.length, fails: tries.filter((t) => t.length) });
     console.log(`FLOW ${name} ${status} in ${seconds.toFixed(0)} s${tries.length > 1 ? ` (${tries.length} attempts)` : ''}`);
-    // On GitHub, a failed flow is also an annotation, readable from the run's summary and the API without the log.
-    if (status === 'FAIL' && process.env.GITHUB_ACTIONS) console.log(`::error title=e2e ${name}::${tries.flat().join(' | ').replace(/[\r\n%]/g, ' ').slice(0, 900)}`);
+    // On GitHub, a failed flow is also an annotation, readable from the run's summary and the API without the log
+    // (e2e/annotate.mjs: the first failed check, observed and expected where it says them, the shard and the sha).
+    if (status === 'FAIL' && process.env.GITHUB_ACTIONS) console.log(flowAnnotation('fail', name, tries, annotationEnv()));
   }
   await browser.close();
 } catch (e) {
