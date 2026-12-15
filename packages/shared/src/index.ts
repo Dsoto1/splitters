@@ -77,6 +77,7 @@ export * from './sim/reel.ts';
 export * from './sim/smallSplash.ts';
 export * from './sim/trajectory.ts';
 export * from './sim/mounts.ts';
+export * from './sim/mountSlopes.ts';
 export * from './sim/resupply.ts';
 export * from './sim/holdUse.ts';
 export * from './sim/suspension.ts';
