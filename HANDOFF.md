@@ -6,6 +6,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
 
+## Urgent: controllers keep their seats (GPT audit I01 P0, with I03), `wip/fix-pad-lineup` (the "Splitters FABLE 5.2" session, 2026-12-15; lead: "Urgent P0 for you"); from origin/main 3a2b25e94, lands alone as an urgent fix
+- **Claim:** client `couchSeats.ts` (`lineupPads` → seats keep their chosen pads, missing ones listed), new `game/padOwners.ts` (each seat's pad by index and id; a lost one waits for A on a free pad), `game/session.ts` (sitCouch's seating and the frame's pad check only: stays out of the blip/ping spots core-feel claimed), `game/input.ts` (`pollPad`: held state cleared on disconnect, a reconnected pad's first reading is a baseline), `frontend/couchScreen.ts` (the poll: a pad dropped or replaced at its index leaves its card, no inherited Ready), `test/` (new padOwners/lineup tests, the couch screen's), CHANGELOG, docs/SPLIT_SCREEN.md (section 3). Not seatPlayer.ts, hud.ts, modeHud.ts.
+- **State:** starting. wip/split-screen-four (seating for 3 and 4) will need a merge after this lands.
+
 ## Map format reservations (both lanes: the one list; owner, 2026-12-15)
 One number per change, in landing order. Main is at **v76** (3a2b25e944). Before claiming a number, read this list in **both** lanes' notes (`wip/notes-b` and lane A's notes branch) and run the collision check below; write the row here before any code. Lane A's lead hands out numbers (as since v69); a lane B session asks lane A's lead (through the owner, or a note in lane B's train) and writes the row once it's given. A number is final only when its branch lands; a branch that lands out of order renumbers before its check, never after.
 
