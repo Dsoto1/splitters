@@ -35,6 +35,11 @@ is off unless asked for, and the two behaviours with it on. Its measured saving 
 St. Jasper's match, docs/perf/2026-12-15-gpt-audit-review.md) waits until the cause is named. The limit
 (`LOOT_RING_MIN`) is untouched.
 
+**Not only a test problem.** The camera standing 1.41–1.55 m instead of a steady 1.587 m is the player's eye height in
+play, not just in the measurement. skinonce stays off by default until the mechanism is named and fixed, so its gain
+is off for players too. The owner's Mac session (docs/perf/2026-12-15-gpt-m1-review.md, item 2) measures two-seat play
+both without and with `?skinonce=1`.
+
 ## Next (lane B perf)
 
 1. Name the cause: with `?skinonce=1`, log which skeletons are prepared in the shadow pass and which bones change
