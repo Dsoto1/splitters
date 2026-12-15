@@ -1803,6 +1803,8 @@ export class GameView {
   private beforeSeatDrawn(cam: Camera): void {
     const seat = this.seats.find((s) => s.camera === cam);
     if (!seat) return;
+    // Its own eye's exposure (the first seat's: this.eye).
+    (seat.index === 0 ? this.eye : this.seatEyes[seat.index - 1])?.wear();
     // What rides with the camera (rain, snow, fog banks, the clouds) round this one.
     this.weather.placeForView();
     // Their own turret as their own view has it: in front of them like a held gun, or left out (ducked behind it).
@@ -1970,6 +1972,7 @@ export class GameView {
     this.dayCycle = null;
     this.eye?.dispose();
     this.eye = null;
+    this.seatEyes = [];
     const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models);
     backdropVisuals.cycling = !!cycle;
     this.backdropVisuals = backdropVisuals;
@@ -2756,12 +2759,26 @@ export class GameView {
    * The muzzle an effect leaves, asked each frame it draws (muzzleAnchor.ts): yours (`local`) is the first-person
    * gun's, else your character's held gun in third person (`slot`, yours); anyone else's is their character's held
    * gun. Null when there's no gun to follow (a turret, a fence).
+   * Split screen: "yours" is the gun of the seat that is current as this is called (or of `seat`), and stays that
+   * seat's whichever seat is current when the effect is drawn.
    */
-  muzzleAnchor(o: { local?: boolean; slot?: number; off?: boolean }): MuzzleAnchor | null {
+  muzzleAnchor(o: { local?: boolean; slot?: number; off?: boolean; seat?: number }): MuzzleAnchor | null {
     const slot = o.slot !== undefined && o.slot >= 0 ? o.slot : null;
     // Yours in third person: your drawn character's gun (not while it's hidden for first person, or scoped in).
-    if (o.local) return () => this.localMuzzle(o.off) ?? (slot === null || (this.avatars.get(slot)?.hiddenSelf ?? true) ? null : this.muzzleOf(slot, o.off));
+    if (o.local) {
+      const seat = (o.seat !== undefined ? this.seats[o.seat] : undefined) ?? this.seat;
+      return () => (seat.gone ? null : this.withSeat(seat, () => this.localMuzzle(o.off))) ?? (slot === null || (this.avatars.get(slot)?.hiddenSelf ?? true) ? null : this.muzzleOf(slot, o.off));
+    }
     return slot === null ? null : () => this.muzzleOf(slot, o.off);
+  }
+
+  /**
+   * Split screen: the muzzle of the gun in seat `i`'s own hands as drawn (its first-person gun; null while none is
+   * shown: third person, a seat's gun, dead), whichever seat is current.
+   */
+  seatMuzzle(i: number, off = false): Vec3 | null {
+    const seat = this.seats[i];
+    return seat && !seat.gone ? this.withSeat(seat, () => this.localMuzzle(off)) : null;
   }
 
   /**
@@ -2777,7 +2794,8 @@ export class GameView {
       const anchor = this.muzzleAnchor(o);
       const from = anchor?.() ?? o.muzzle ?? { x: o.eye.x, y: o.eye.y - 0.08, z: o.eye.z };
       // Reduce flashing: a fast-firing beam (the Arc Caster, lasers) holds one steady beam instead of one per shot.
-      if (reduceFlashing() && o.def.fireIntervalTicks <= 15) this.steadyArcs.hit(`beam:${o.local ? (o.off ? 'me2' : 'me') : `${o.slot ?? 'other'}${o.off ? ':2' : ''}`}`, [from, o.to], o.def.view.tracer, undefined, anchor);
+      // (Split screen: each local player's own beam is its own.)
+      if (reduceFlashing() && o.def.fireIntervalTicks <= 15) this.steadyArcs.hit(`beam:${o.local ? `${o.off ? 'me2' : 'me'}${this.seat.index || ''}` : `${o.slot ?? 'other'}${o.off ? ':2' : ''}`}`, [from, o.to], o.def.view.tracer, undefined, anchor);
       else this.addShot(o.def, from, o.to, o.color, undefined, anchor);
       this.landOwn(o);
       return;
@@ -3803,7 +3821,8 @@ export class GameView {
     const thirdPerson = slot !== undefined && !this.viewRoot.isEnabled(false);
     // Your own swing in third person plays its clip on your character, as others see it (the melee event's
     // avatarAction; your own event is left out there): it never did, with or without a shield worn.
-    if (thirdPerson && def.kind === 'melee' && !barrel) this.avatars.get(slot)?.anim?.trigger('melee');
+    // (Split screen: a further player's swing comes with the match's word, as their punches do; here it would play twice.)
+    if (thirdPerson && def.kind === 'melee' && !barrel && this.seat.index === 0) this.avatars.get(slot)?.anim?.trigger('melee');
     if (thirdPerson && (def.kind !== 'melee' || alt) && !def.view.beam) {
       const a = this.avatars.get(slot);
       if (a?.muzzle && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
@@ -5918,7 +5937,10 @@ export class GameView {
     if (node) this.setPropShown(node, false);
   }
 
-  /** `localSlot`: yours, so a stream you fire leaves your first-person gun (streamBlend.ts). */
+  /**
+   * `localSlot`: yours, so a stream you fire leaves your first-person gun (streamBlend.ts). (Split screen: a further
+   * player's leaves the gun in their own hands too; in third person their character's, as anyone's.)
+   */
   updateProjectiles(positions: ReadonlyMap<number, ProjectileSample>, localSlot = -1): void {
     const now = performance.now();
     const calm = reduceFlashing();
@@ -5929,7 +5951,8 @@ export class GameView {
         p = { node: this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
         const shooter = pos[4];
-        if (shooter >= 0 && STREAM_VISUALS.has(visual)) p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: shooter === localSlot, slot: shooter }), now);
+        const own = shooter === localSlot ? 0 : this.seats.length > 1 ? this.seatOfSlot(shooter) : -1;
+        if (shooter >= 0 && STREAM_VISUALS.has(visual)) p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: own >= 0, slot: shooter, ...(own > 0 ? { seat: own } : {}) }), now);
         this.projectiles.set(id, p);
       }
       // Its heading from where the host had it (a stream piece is drawn off that path for its first moments).
@@ -7530,7 +7553,17 @@ export class GameView {
     this.casings?.flush();
     // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
     this.heatHaze?.update(now);
-    if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
+    if (cam && this.physics) (this.eye ??= this.makeEye()).update(now, cam);
+    // Split screen: the other seats' eyes, each from its own camera; a lift goes on only while its view is drawn.
+    if (split && this.eye && this.physics) {
+      this.seatEyes.length = Math.min(this.seatEyes.length, this.seats.length - 1);
+      for (let i = 1; i < this.seats.length; i++) {
+        const e = (this.seatEyes[i - 1] ??= this.makeEye());
+        e.apply = false;
+        e.enabled = this.eye.enabled;
+        e.update(now, this.seats[i]!.camera);
+      }
+    }
     try {
       this.scene.render();
     } catch (e) {
@@ -7542,6 +7575,13 @@ export class GameView {
     // Split screen: between frames the scene's camera is the first seat's again (it is left on the last one drawn),
     // so the world's work that asks for "the camera" always gets the same one.
     if (split && this.scene.activeCamera !== this.seats[0]!.camera) this.scene.activeCamera = this.seats[0]!.camera;
+    // (And the world's exposure the first seat's: its eye's lift, left on the last view's by beforeSeatDrawn.)
+    if (split) this.eye?.wear();
+  }
+
+  /** A view's eye adaptation (eyeAdaptation.ts) on the physics world and the match's time of day. */
+  private makeEye(): EyeAdaptation {
+    return eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality);
   }
 
   /**
@@ -7554,6 +7594,8 @@ export class GameView {
   dayCycle: DayCycleView | null = null;
   /** Eye adaptation (eyeAdaptation.ts; tests and the pictures read it): see render. */
   eye: EyeAdaptation | null = null;
+  /** Split screen: the other seats' eyes (seat 2's first), each worn while its own view is drawn (beforeSeatDrawn). */
+  seatEyes: EyeAdaptation[] = [];
   /** The backdrop of the map built last (the day cycle moves its sky). */
   backdropVisuals: BackdropVisuals | null = null;
 

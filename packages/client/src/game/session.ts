@@ -51,7 +51,6 @@ import {
   builtInLook,
   viewDirection,
   thirdPersonCamera,
-  thirdPersonAim,
   angleDelta,
   type ZoneSnapshot,
   BUTTON_FIRE,
@@ -190,11 +189,11 @@ import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, saveReduceFlashing } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
-import { SoundCaptions } from './soundCaptions.ts';
+import { SoundCaptions, type CaptionEar, type Relation } from './soundCaptions.ts';
 import { syncPrefs } from './prefSync.ts';
 import { RANKS_EVENT, ranksOn, saveRanksOn } from './ranksSetting.ts';
 import { COMBAT_PREFS_EVENT, combatPrefs, saveCombatPrefs, type AimMode, type ShakeLevel } from './combatPrefs.ts';
-import { CRASH_REACH, blastReach, blastShake, crashShake, rollScale, shotShake } from './cameraShake.ts';
+import { CRASH_REACH, blastReach, blastShake, crashShake, rollScale } from './cameraShake.ts';
 import { blastRumble, fireRumble, hitRumble, rumble, vibrationSupported } from './rumble.ts';
 import { ROOM_LIGHTS_EVENT, roomLightsOn, saveRoomLights } from './roomLights.ts';
 import { BULLET_SPEED } from './impactVisuals.ts';
@@ -210,14 +209,14 @@ import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { splitHud } from './couch.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
-import { couchSeats, seatName } from '../couchSeats.ts';
+import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { noticedCueOn } from './combatReadoutPrefs.ts';
 import { NoticedCue, type NoticedEntry } from './noticedCue.ts';
 import { MountState, type ClientMount } from './mountState.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
-import { ownBodyDrawn } from './ownBody.ts';
+import { ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
 import { BotDebugView, botDebugWanted } from './botDebugView.ts';
 import { SYS, netProbe, perfProbe } from './perfProbe.ts';
@@ -259,6 +258,7 @@ import { currentAccount } from '../account.ts';
 import { sendPlayReport } from '../communityMaps.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
+import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
 import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
 import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
 
@@ -286,6 +286,7 @@ import { Interpolator, type RemotePose } from './interpolation.ts';
 import { LocalPlayer } from './prediction.ts';
 import { TriggerLatch, shotDelay } from './triggerLatch.ts';
 import { OwnRounds, shotStops } from './ownRounds.ts';
+import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
 import { SessionAudio } from './sessionAudio.ts';
 import type { Ear } from '../audio/ears.ts';
@@ -627,6 +628,15 @@ export class GameSession {
   }
 
   /** Hit confirmation on the crosshair for your shot: head, armor or body, told apart by shape (and by sound, in SessionAudio). */
+  /** Whose side a sound's maker is on, from the player in `me` (Sound captions: a teammate's caption as friendly). */
+  private relationOf(me: () => number): Relation {
+    return (slot) => {
+      if (this.allied) return slot < NPC_ID_BASE ? 'friend' : 'enemy';
+      const mine = this.hud.team(me());
+      return mine && mine.id === this.hud.team(slot)?.id ? 'friend' : 'enemy';
+    };
+  }
+
   /** The drag a weapon's rounds fly with under this match's ballistics, so drawn rounds slow as the host's do. */
   private dragOf(def: WeaponDefinition | undefined): number {
     const b = def ? gunplayOf(def).ballistic : null;
@@ -636,26 +646,22 @@ export class GameSession {
   /** A round of `def` fired from `from` hit you: the view's hit kick (view.hitKick), a pellet its share of the blast. */
   private kickMe(def: WeaponDefinition | undefined, from: { x: number; z: number }): void {
     if (!def) return;
-    const me = this.view.cameraPosition();
-    const dx = from.x - me.x;
-    const dz = from.z - me.z;
-    const len = Math.hypot(dx, dz) || 1;
-    // Right of the view is (cos yaw, -sin yaw): + when the round came from the right.
-    const side = ((dx * Math.cos(this.input.yaw) - dz * Math.sin(this.input.yaw)) / len);
-    const power = stoppingPower(def) / Math.max(1, def.pellets);
-    this.view.hitKick(power, side);
-    rumble(hitRumble(power * Math.max(1, Math.min(3, def.pellets / 3))), this.input.padActive);
+    // (ownShot.ts: one rule for every player on the screen.)
+    const k = hitKickOf(def, from, this.view.cameraPosition(), this.input.yaw);
+    this.view.hitKick(k.power, k.side);
+    rumble(hitRumble(k.rumble), this.input.padActive, this.input.padChoice);
   }
 
-  private hitFeedback(hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean): void {
+  /** (`hud`: whose shot it was. Split screen: a further player's own HUD, by the same rule.) */
+  private hitFeedback(hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean, hud: Hud = this.hud): void {
     const target = hits.find((h): h is number => h !== null && h !== undefined);
     if (target === undefined) return;
     const head = zones?.some((z, i) => z === 1 && hits[i] !== null && hits[i] !== undefined) ?? false;
     // Under spawn protection (its shield takes the round, no damage): a ring, by shape and sound (GUNPLAY_SPEC §21).
     // A round on a shield's face (zone 4: docs/GUNPLAY_SPEC.md "Shields that block") shows it too: it mostly didn't hurt.
     const shield = hits.every((h, i) => h === null || h === undefined || this.shieldedSlots.has(h) || zones?.[i] === SHIELD_ZONE);
-    this.hud.hit(shield ? 'shield' : head ? 'head' : armor ? 'armor' : 'body');
-    this.hud.showTarget(this.targetLabel(target), this.hp.get(target) ?? 1, target >= NPC_ID_BASE ? '#e74c3c' : (this.hud.team(target)?.color ?? '#ff8a3d'), target >= NPC_ID_BASE ? -1 : this.hud.teamIndex(target));
+    hud.hit(shield ? 'shield' : head ? 'head' : armor ? 'armor' : 'body');
+    hud.showTarget(this.targetLabel(target), this.hp.get(target) ?? 1, target >= NPC_ID_BASE ? '#e74c3c' : (hud.team(target)?.color ?? '#ff8a3d'), target >= NPC_ID_BASE ? -1 : hud.teamIndex(target));
   }
   /** Players under spawn protection in the last snapshot (FX_PROTECTED): your hits on them show the shield marker. */
   private shieldedSlots = new Set<number>();
@@ -810,19 +816,6 @@ export class GameSession {
       for (const d of this.carriedDefsOf.defs) if (d.deploy) this.covers?.warm(d.deploy.model);
     }
     return this.carriedDefsOf.defs;
-  }
-
-  /**
-   * Your own pair in third person (dual wielding): how far into its reload dip each gun is (the gun you held, the
-   * second), as first person dips them: one hand reloads at a time, so only the gun whose turn it is goes down.
-   */
-  private ownPairDip(local: LocalPlayer): readonly [number, number] | undefined {
-    const weapon = local.weapon;
-    if (!local.paired || !weapon) return undefined;
-    const [turn1, turn2] = local.pairReloading();
-    const first = turn1 ? reloadDipAmount(local.reloadTicks, local.reload?.total ?? weapon.reloadTicks) : 0;
-    const second = turn2 ? reloadDipAmount(local.reloadTicks2, local.reload2?.total ?? weapon.reloadTicks) : 0;
-    return first || second ? [first, second] : undefined;
   }
 
   /** A remote player's next punch: jab and cross in turn. */
@@ -1116,11 +1109,7 @@ export class GameSession {
     this.sfx = new SessionAudio(opts.audio, () => this.slot);
     this.sfx.shielded = (slot) => this.shieldedSlots.has(slot);
     // A teammate's sounds caption as friendly (co-op: every player); free-for-all and NPCs are anyone else's.
-    this.captions = new SoundCaptions(opts.audio, (slot) => {
-      if (this.allied) return slot < NPC_ID_BASE ? 'friend' : 'enemy';
-      const mine = this.hud.team(this.slot);
-      return mine && mine.id === this.hud.team(slot)?.id ? 'friend' : 'enemy';
-    });
+    this.captions = new SoundCaptions(opts.audio, this.relationOf(() => this.slot), undefined, undefined, { self: () => this.slot });
     if (testMode()) this.captions.log = [];
     // Signed in: this browser's Sound captions in step with the account's before the match (prefSync.ts).
     syncPrefs();
@@ -1371,22 +1360,38 @@ export class GameSession {
     const invert = $('mouse-invert') as HTMLInputElement;
     const assist = $('aim-assist') as HTMLSelectElement;
     const assistLabel = $('aim-assist-label');
+    // The stick rows are each player's own (split screen: the menu shows and changes the one who paused it, and a line
+    // over them says whose); the mouse rows are the first player's, whose the mouse is.
+    const stickOwner = $('stick-owner');
     const showMouse = () => {
+      const by = this.pauser();
+      const stick = (by?.seat.input ?? this.input).mouse;
+      stickOwner.hidden = !this.others.length;
+      stickOwner.textContent = `Stick settings below are ${seatName(this.pausedBy)}'s own`;
       sens.value = String(this.input.mouse.sensitivity);
       sensVal.textContent = `${this.input.mouse.sensitivity.toFixed(1)}×`;
       zoomSens.value = String(this.input.mouse.zoomSensitivity);
       zoomSensVal.textContent = `${this.input.mouse.zoomSensitivity.toFixed(2)}×`;
-      padLook.value = String(this.input.mouse.padLook);
-      padLookVal.textContent = `${this.input.mouse.padLook.toFixed(2)}×`;
-      padZoom.value = String(this.input.mouse.padZoom);
-      padZoomVal.textContent = `${this.input.mouse.padZoom.toFixed(2)}×`;
-      padDead.value = String(this.input.mouse.padDeadzone);
-      padDeadVal.textContent = this.input.mouse.padDeadzone.toFixed(2);
-      invert.checked = this.input.mouse.invertY;
+      padLook.value = String(stick.padLook);
+      padLookVal.textContent = `${stick.padLook.toFixed(2)}×`;
+      padZoom.value = String(stick.padZoom);
+      padZoomVal.textContent = `${stick.padZoom.toFixed(2)}×`;
+      padDead.value = String(stick.padDeadzone);
+      padDeadVal.textContent = stick.padDeadzone.toFixed(2);
+      invert.checked = stick.invertY;
     };
+    this.showMouse = showMouse;
     showMouse();
     const mouseChanged = () => {
-      this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: this.input.mouse.aimAssist };
+      const stick: SeatStickPrefs = { padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked };
+      const by = this.pauser();
+      if (by) {
+        by.seat.input.mouse = { ...by.seat.input.mouse, ...stick };
+        saveSeatStickPrefs(by.index, stick);
+        this.input.mouse = { ...this.input.mouse, sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, aimAssist: this.input.mouse.aimAssist };
+      } else {
+        this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, ...stick, aimAssist: this.input.mouse.aimAssist };
+      }
       saveMousePrefs(this.input.mouse);
       showMouse();
     };
@@ -1531,7 +1536,7 @@ export class GameSession {
     vibStrength.addEventListener('change', () => {
       saveCombatPrefs({ vibrationStrength: Number(vibStrength.value) });
       // A taste of the new strength.
-      rumble(hitRumble(0.6), this.input.padActive);
+      rumble(hitRumble(0.6), this.input.padActive, this.input.padChoice);
     }, { signal });
     window.addEventListener(COMBAT_PREFS_EVENT, showCombat, { signal });
     // Room lights (also Options → Display): the map's lamps light the rooms, applied at once (roomLights.ts).
@@ -1884,6 +1889,7 @@ export class GameSession {
       this.pausedBy = this.pauseAsk && (performance.now() - this.pauseAsk.at < 1500 || this.frameNo - this.pauseAsk.frame <= 2) ? this.pauseAsk.seat : 0;
       this.pauseAsk = null;
       $('pause-heading').textContent = this.others.length ? `Paused by ${seatName(this.pausedBy)}` : 'Paused';
+      this.showMouse();
       this.showAssist();
       for (const n of document.querySelectorAll('#pause .pause-refused')) n.remove();
       this.pauseMenu.opening();
@@ -3041,9 +3047,10 @@ export class GameSession {
         this.hud.setCountdownInfo(`${loaded.map.metadata.name} · ${modeName}`, matchGoal(msg.rules));
         this.sfx.myTeam = () => this.hud.team(this.slot)?.id ?? null;
         // The announcer: a new match's counts, and what it asks of the match.
-        this.sfx.announcer.reset();
+        this.sfx.resetAnnouncers();
         this.sfx.lookOf = (slot) => this.looks.get(slot);
         this.sfx.myPos = () => this.local?.state.pos;
+        this.sfx.myHead = () => (this.local?.alive ? this.local.eye : undefined);
         this.sfx.topScorer = () => topScorer(this.scores, this.slot);
         // (The attacking team this round: the first, the second once the sides swap at half: ModeHud.attackTeam.)
         this.sfx.bombAttackers = () => (msg.rules.mode === 'core.bomb' ? (this.modeHud?.attackTeam ?? this.teamIds?.[0] ?? null) : null);
@@ -3423,10 +3430,14 @@ export class GameSession {
           if (ev.e === 'shot') {
             const def = CORE_WEAPONS[ev.w];
             const mine = ev.s === this.slot;
+            // Split screen: a further player's rounds were drawn as they fired too, by their own prediction, and their
+            // own record settles them (`own`: this screen drew this shot already; null: someone else's).
+            const seated = mine ? undefined : this.others.find((o) => o.slot === ev.s);
+            const own = mine ? this.ownRounds : (seated?.ownRounds ?? null);
             const eye = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
             // (Where their gun's muzzle is, read when the visual runs: game/eventFx.ts.)
             let muzzleRead: ReturnType<GameView['muzzleOf']> | null | undefined;
-            const muzzleNow = () => (muzzleRead === undefined ? (muzzleRead = mine ? null : this.view.muzzleOf(ev.s, !!ev.off)) : muzzleRead);
+            const muzzleNow = () => (muzzleRead === undefined ? (muzzleRead = own ? null : this.view.muzzleOf(ev.s, !!ev.off)) : muzzleRead);
             const color = def?.view.tracer ?? '#ffd36b';
             const strength = Math.min(2.5, Math.max(0.6, ((ev.alt ? def?.alt?.damage : undefined) ?? def?.damage ?? 20) / 25));
             if (def?.grapple) {
@@ -3435,9 +3446,11 @@ export class GameSession {
               const t = ev.to[0];
               // It stays on the muzzle while the hook pulls you in.
               const slot = ev.s;
-              const muzzleNow = () => (mine ? (this.view.localMuzzle() ?? this.view.muzzleOf(slot)) : this.view.muzzleOf(slot));
+              // (Split screen: a further player's from the gun in their own hands, as the first's.)
+              const hands = mine ? 0 : (seated?.index ?? -1);
+              const muzzleNow = () => (hands >= 0 ? (this.view.seatMuzzle(hands) ?? this.view.muzzleOf(slot)) : this.view.muzzleOf(slot));
               if (t) this.view.addRope(muzzleNow, { x: eye.x, y: eye.y - 0.25, z: eye.z }, { x: t[0], y: t[1], z: t[2] }, color, 0.025, 450, def.view.hookModel);
-              // Your gun shows its claw gone until it can fire again (view.spent).
+              // Your gun shows its claw gone until it can fire again (view.spent). (A further player's: seatPlayer.ts event.)
               if (mine && def.view.spent) this.view.spendViewmodel(def, (def.fireIntervalTicks / 60) * 1000);
               continue;
             }
@@ -3447,7 +3460,7 @@ export class GameSession {
               if (flying.has(i)) {
                 // Still in the air: someone else's round flies on from their muzzle until it meets the level
                 // (drawn here, at its real speed and drop); the server's impact event lands it. Yours is already drawn.
-                if (!mine && ev.v && this.local) {
+                if (!own && ev.v && this.local) {
                   const physics = this.local.physics;
                   const v = ev.v;
                   this.eventFx.add(() => {
@@ -3479,7 +3492,7 @@ export class GameSession {
                 this.view.flinchPlayer(victim, d, zone, Math.max(strength, def ? stoppingPower(def) * 2.2 : 0));
               }
               // Your own rounds are already in the air (drawn when you fired); only your hits land here.
-              if (mine) {
+              if (own) {
                 // Land the hit when your round gets there (it left the muzzle about one round trip ago).
                 const dist = Math.hypot(to.x - eye.x, to.y - eye.y, to.z - eye.z);
                 if (victim !== null) window.setTimeout(() => this.view.landRound({ eye, to, victim, zone, strength }), Math.max(0, (dist / (ev.v ?? BULLET_SPEED)) * 1000 - 40));
@@ -3490,19 +3503,23 @@ export class GameSession {
             // Rounds that went through a surface or glanced off it leave their mark there too. Yours: the match's word
             // settles the rounds already drawn (ownRounds.ts), and only surfaces none of them reached are drawn.
             const marks = (ev.pn ?? []).map((p) => ({ x: p[0], y: p[1], z: p[2] }));
-            const fresh = mine ? this.ownRounds.shot(ev.q, ev.alt ? SHOT_TRIGGER.alt : ev.off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary, shotStops(ev), marks, performance.now()) : null;
+            const fresh = own ? own.shot(ev.q, ev.alt ? SHOT_TRIGGER.alt : ev.off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary, shotStops(ev), marks, performance.now()) : null;
             for (const to of fresh ?? marks) this.eventFx.add(() => this.view.landRound({ eye, to, victim: null, zone: 0, strength }), to, false);
             if (mine) {
               this.hitFeedback(ev.hit, ev.z, !!ev.ar);
             } else {
               this.view.avatarAction(ev.s, 'shoot');
               const together = pairedShots.has(ev.s);
-              if (def && (def.kind !== 'melee' || ev.alt)) this.eventFx.add(() => this.view.remoteFlash(ev.s, def, !!ev.alt, !!ev.off, false, together), eye, true);
+              // (A further player of this screen: their gun flashed as they fired, in every view (view.kick); here it
+              // flashed a second time a moment later, and past what a pair's shared flash allows with Reduce flashing on.)
+              if (!seated && def && (def.kind !== 'melee' || ev.alt)) this.eventFx.add(() => this.view.remoteFlash(ev.s, def, !!ev.alt, !!ev.off, false, together), eye, true);
             }
           } else if (ev.e === 'impact') {
             // A bullet that was in flight landed.
             const def = CORE_WEAPONS[ev.w];
             const mine = ev.s === this.slot;
+            // (Split screen: a further player's round, drawn by their own prediction and settled by their own record.)
+            const own = mine ? this.ownRounds : (this.others.find((o) => o.slot === ev.s)?.ownRounds ?? null);
             const from = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
             const to = { x: ev.to[0], y: ev.to[1], z: ev.to[2] };
             const strength = Math.min(2.5, Math.max(0.6, (def?.damage ?? 20) / 25));
@@ -3519,7 +3536,7 @@ export class GameSession {
             }
             const marks = (ev.pn ?? []).map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             // Yours: the match's word settles the round drawn when you fired (ownRounds.ts); surfaces it never reached are drawn.
-            const fresh = mine ? this.ownRounds.impact(ev.q, ev.gone ? { kind: 'gone' } : ev.hit !== null ? { kind: 'body' } : { kind: 'surface', at: to }, marks, performance.now()) : null;
+            const fresh = own ? own.impact(ev.q, ev.gone ? { kind: 'gone' } : ev.hit !== null ? { kind: 'body' } : { kind: 'surface', at: to }, marks, performance.now()) : null;
             const hit = ev.hit;
             if (fresh) {
               for (const p of fresh) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength }), p, false);
@@ -3527,7 +3544,7 @@ export class GameSession {
             } else {
               for (const p of marks) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength }), p, false);
               // Your own misses already landed where your predicted round hit the level.
-              if (!ev.gone && (hit !== null || !mine)) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength }), to, false);
+              if (!ev.gone && (hit !== null || !own)) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength }), to, false);
             }
             if (mine) this.hitFeedback([ev.hit], [zone], !!ev.ar);
           } else if (ev.e === 'land') {
@@ -3614,22 +3631,20 @@ export class GameSession {
               this.view.blast(at, r);
             }, at, false);
             // Blasts shake the camera of anyone near: a vehicle going up is felt from much further away.
-            const cam = this.view.cameraPosition();
-            const reach = blastReach(ev.r, ev.m !== undefined);
-            const near = 1 - Math.hypot(cam.x - at.x, cam.y - at.y, cam.z - at.z) / reach;
+            // (Split screen: each further player's own camera and controller, by the same rule: seatPlayer.ts event.)
+            const near = nearness(this.view.cameraPosition(), at, blastReach(ev.r, ev.m !== undefined));
             if (near > 0) {
               this.view.shake(blastShake(near, ev.m !== undefined));
-              rumble(blastRumble(near), this.input.padActive);
+              rumble(blastRumble(near), this.input.padActive, this.input.padChoice);
             }
           } else if (ev.e === 'crash') {
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
             const n = ev.n;
             this.eventFx.add(() => this.view.impacts.sparkBurst(at, Math.round(6 + n * 18), 2 + n * 5), at, true);
-            const cam = this.view.cameraPosition();
-            const near = 1 - Math.hypot(cam.x - at.x, cam.y - at.y, cam.z - at.z) / CRASH_REACH;
+            const near = nearness(this.view.cameraPosition(), at, CRASH_REACH);
             if (near > 0) {
               this.view.shake(crashShake(near, ev.n));
-              rumble(blastRumble(near * ev.n * 0.6), this.input.padActive);
+              rumble(blastRumble(near * ev.n * 0.6), this.input.padActive, this.input.padChoice);
             }
           } else if (ev.e === 'hold') {
             // A hold to use stopped short (sim/holdUse.ts): say why.
@@ -3928,6 +3943,8 @@ export class GameSession {
   /** Frames drawn (the pause's asker is told by frames as well as by the clock: a slow frame must not lose it). */
   private frameNo = 0;
   private pausedBy = 0;
+  /** The pause menu's look rows, for whoever paused (set as the pause menu is wired). */
+  private showMouse: () => void = () => {};
   /** The pause menu's Aim assist row, for whoever paused (set as the pause menu is wired). */
   private showAssist: () => void = () => {};
   private boardUntil = 0;
@@ -4234,7 +4251,8 @@ export class GameSession {
     const transport = this.opts.transport;
     const n = transport.addSeat ? couchSeats() : 1;
     if (n <= 1) return;
-    const pads = defaultPads(n, standardPads());
+    // (The couch screen's controllers when it chose them, else in order.)
+    const pads = lineupPads(n, standardPads()) ?? defaultPads(n, standardPads());
     this.input.padChoice = pads[0]!;
     // (Their key hints go by their own device from here: inputMode.ts hintMode.)
     setFirstPad(pads[0]!);
@@ -4268,6 +4286,13 @@ export class GameSession {
       freeBounds: () => this.freeBounds,
       muted: (slot) => this.mutes.has(this.hud.rosterOf(slot)?.name),
       health: (slot) => this.hp.get(slot),
+      hitFeedback: (hud, hits, zones, armor) => this.hitFeedback(hits, zones, armor, hud),
+      sizeOf: (slot) => this.sizeOf(slot),
+      captions: (box: HTMLElement, who: CaptionEar) => {
+        const c = new SoundCaptions(this.opts.audio, this.relationOf(() => who.self()), () => box, undefined, who);
+        if (testMode()) c.log = [];
+        return c;
+      },
       aimAssist: (input, slot, eye, dt, now) => this.aimAssist(input, slot, eye, dt, now),
       sounds: (slot, head) => this.sfx.seat(slot, head),
       frameTime: () => this.frameEwma,
@@ -4279,7 +4304,7 @@ export class GameSession {
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
     if (this.minimapMap) for (const o of this.others) o.seat.hud.minimap.setMap(this.minimapMap);
-    for (const o of this.others) transport.addSeat!(o.index, seatName(o.index));
+    for (const o of this.others) transport.addSeat!(o.index, seatName(o.index), couchLineup()?.[o.index]?.look);
     this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now(), frame: this.frameNo });
     for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now(), frame: this.frameNo });
     (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
@@ -5277,21 +5302,12 @@ export class GameSession {
             if (len > 0.01) this.spray.shot(shot.def.id, { x: d.x / len, y: d.y / len, z: d.z / len }, (cmd.seq * 1000) / TICK_RATE);
           }
           this.view.kick(shot.def, shot.alt, this.slot, { off: !!shot.off, tick: cmd.seq, paired: local.paired || !!shot.off, together: !!shot1 && !!shot2 });
-          // Your gun's muzzle as drawn: the viewmodel's in first person (the second gun's for its own rounds), your
-          // character's in third (view.shotVisual).
-          const muzzle = this.view.localMuzzle(!!shot.off);
-          const strength = Math.min(2.5, Math.max(0.6, ((shot.alt ? shot.def.alt?.damage : undefined) ?? shot.def.damage) / 25));
-          // Your rounds leave at their real speed; only tracer rounds draw a streak (the rest still land).
-          const rounds = shot.seq !== undefined ? this.ownRounds.fired(shot.seq, shot.alt ? SHOT_TRIGGER.alt : shot.off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary, shot.ends, now) : [];
-          shot.ends.forEach((end, i) => this.view.shotVisual({ eye: local.eye, muzzle, to: end, color: shot.def.view.tracer, victim: null, zone: 0, strength, def: shot.def, local: true, slot: this.slot, ...(rounds[i] ? { round: rounds[i] } : {}), ...(shot.off ? { off: true } : {}), ...(shot.speed ? { speed: shot.speed, time: shot.times?.[i] ?? 0, tracer: shot.tracer !== false } : {}) }));
-          // Mechanical recoil is in the prediction (the camera shows it, below); this is the visual kick on top.
-          // Only big single kicks (revolver, rifles that slam, shotguns) shake the camera, and briefly: automatics would blur your target.
-          // A second trigger shakes only by its own kick (the Battle Axe's blunderbuss); a swing never does.
-          const visual = shot.alt ? (shot.def.alt?.kick?.visual ?? 0) : shot.def.kind === 'melee' ? 0 : (gunplayOf(shot.def).kick?.visual ?? 0);
-          const jolt = shotShake(visual);
-          if (jolt > 0) this.view.shake(jolt);
+          // Your rounds, drawn at once from your gun's muzzle as drawn (the viewmodel's in first person, the second
+          // gun's for its own rounds, your character's in third) and kept for the match's word; a big single kick
+          // shakes the camera on top of the prediction's mechanical recoil (ownShot.ts: every player on the screen's).
+          const visual = drawOwnShot(this.view, this.ownRounds, shot, { eye: local.eye, slot: this.slot, now });
           // Controller vibration (Options → Accessibility): a buzz a round for automatics, a thump for heavy shots.
-          if (shot.def.kind !== 'melee' || shot.alt) rumble(fireRumble(visual || 0.4, shot.def.fireIntervalTicks <= 8), this.input.padActive);
+          if (shot.def.kind !== 'melee' || shot.alt) rumble(fireRumble(visual || 0.4, shot.def.fireIntervalTicks <= 8), this.input.padActive, this.input.padChoice);
         }
       }
       if (netProbe.on) for (const i of this.outbox) netProbe.inputAt.set(i.seq, now);
@@ -5547,37 +5563,36 @@ export class GameSession {
     this.view.scenario.liquids.fx.track(poses, shells);
     this.modeHud?.frame(poses, local?.alive ? local.eye : null, this.input.yaw, now);
     this.forts?.frame(local?.alive ? local.eye : null, this.input.yaw, this.input.pitch, !!local?.alive && building, poses.filter((p) => p.slot !== this.slot), local?.alive ? local.state.pos : null);
-    // Your own character drawn where prediction has you (not the delayed server copy): in third person, and in
-    // full-body first person (under the camera).
-    const mine = local?.alive && !this.seat ? poses.find((p) => p.slot === this.slot) : undefined;
-    if (mine && local) Object.assign(mine, { x: this.drawnPos.x, y: this.drawnPos.y, z: this.drawnPos.z, yaw: this.input.yaw, pitch: this.input.pitch, stance: local.state.stance ?? 0, grounded: local.state.grounded, weapon: local.held, chute: local.state.chute ?? 0, sprinting: !!local.state.sprint, sliding: !!local.state.slide, dodge: local.state.dodge ? (local.state.roll ? 2 : 1) : undefined, dodgeTicks: local.state.dodge, lean: local.state.lean ?? 0, zip: local.state.zip, zipSpeed: Math.abs(local.state.zv ?? 0), pair: local.paired, pairDip: this.ownPairDip(local), shield: local.alive && !this.seat ? (sideShield(local.weapon ?? undefined, this.carriedDefs(local.inventory)) ?? undefined) : undefined, shieldUp: local.alive && !this.seat && local.shieldUp });
     // Drawn as others see you: on foot in third person, and in a seat in the chase view (ownBody.ts).
     const bodyDrawn = ownBodyDrawn({ alive: !!local?.alive, seated: !!this.seat, rideView: this.rideView, thirdPerson: this.thirdPerson, tpClose: this.tpClose });
+    // Your own character drawn where prediction has you (not the delayed server copy): in third person, and in
+    // full-body first person (under the camera).
+    // Split screen: only while you watch it yourself (third person). In first person the screen's other players see
+    // your character where the match's delayed copy has it, as they see everyone's: their rounds are judged against
+    // what they were shown (lag compensation), and a body drawn ahead of that could not be hit where it was drawn.
+    const mine = local?.alive && !this.seat ? poses.find((p) => p.slot === this.slot) : undefined;
+    if (mine && local && (bodyDrawn || !this.others.length)) Object.assign(mine, ownPose(local, this.drawnPos, this.input.yaw, this.input.pitch), { shield: local.alive && !this.seat ? (sideShield(local.weapon ?? undefined, this.carriedDefs(local.inventory)) ?? undefined) : undefined, shieldUp: local.alive && !this.seat && local.shieldUp });
     const self = bodyDrawn ? mine : undefined;
     // In a seat: the pose riderPlacement put on your seat of the vehicle as drawn (seated and holding as every rider
     // is), turned where you look now rather than where the server last had you.
     const rider = bodyDrawn && this.seat ? poses.find((p) => p.slot === this.slot && p.alive) : undefined;
     if (rider) Object.assign(rider, { yaw: this.input.yaw, pitch: this.input.pitch });
     if (self && local) {
-      // The gun points where your rounds go: at what the crosshair is on (the host aims them from the same camera),
-      // not along the view, beside it: aiming down the sights magnified that miss.
-      const aim = thirdPersonAim((o, d, max) => local.physics.raycastWorld(o, d, max), local.eye, this.input.yaw, this.input.pitch);
+      // The gun points where your rounds go: at what the crosshair is on (ownBody.ts ownAim).
+      const aim = ownAim(local, this.input.yaw, this.input.pitch);
       self.pitch = aim.pitch;
-      self.aimYaw = angleDelta(this.input.yaw, aim.yaw);
-      this.tpAim = { yaw: self.aimYaw, pitch: aim.pitch };
+      self.aimYaw = aim.aimYaw;
+      this.tpAim = { yaw: aim.aimYaw, pitch: aim.pitch };
     }
     // Your own canopy in first person (third person draws it over your character).
     this.view.updateLocalCanopy(local?.alive && !self && !this.seat && local.state.chute ? this.drawnPos : null, this.input.yaw, local?.state.chute ?? 0);
     this.view.updateLocalTrolley(local?.alive && !self && !this.seat && local.state.zip !== undefined ? this.drawnPos : null, local?.state.zip, local?.scale ?? 1);
-    // Split screen: another player riding with the chase camera sees their own character too (drawn for every view:
-    // GameView.setSeatSlots), on its seat and turned where they look now.
+    // Split screen: another player in third person, or riding with the chase camera, sees their own character too
+    // (drawn for every view: GameView.setSeatSlots): on foot where their prediction has them, in a seat turned where
+    // they look now (seatPlayer.ts poseBody).
     if (this.others.length) {
       this.view.setSeatSlots([this.slot, ...this.others.map((o) => (o.bodyDrawn ? -1 : o.slot))]);
-      for (const o of this.others) {
-        const look = o.bodyDrawn ? o.seat.input : null;
-        const body = look ? poses.find((p) => p.slot === o.slot && p.alive) : undefined;
-        if (look && body) Object.assign(body, { yaw: look.yaw, pitch: look.pitch });
-      }
+      for (const o of this.others) o.poseBody(poses);
     }
     // Hostage Rescue: the hostages walk about like everyone else.
     const hostages = this.modeHud?.hostagePoses() ?? [];

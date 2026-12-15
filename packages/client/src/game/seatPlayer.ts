@@ -1,6 +1,11 @@
-import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, CLASS_IDS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type RoundWinWhy, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera, type RoundWinWhy } from '@tiletrigger/shared';
 import { mapsAtStart, mapsHint, nextMaps } from './mapToggle.ts';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
+import { CRASH_REACH, blastReach, blastShake, crashShake } from './cameraShake.ts';
+import { OwnRounds } from './ownRounds.ts';
+import type { CaptionEar, SoundCaptions } from './soundCaptions.ts';
+import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
+import { blastRumble, fireRumble, hitRumble, rumble } from './rumble.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import type { MinimapBlip } from './minimap.ts';
@@ -12,6 +17,7 @@ import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { Hud } from './hud.ts';
 import { InputState } from './input.ts';
+import { loadSeatStickPrefs } from './mousePrefs.ts';
 import { loadSeatAimAssist } from './aimAssist.ts';
 import { zoomLookScale } from './lookFilter.ts';
 import { gunPan, reloadDipAmount, shotGun } from './pairView.ts';
@@ -32,7 +38,8 @@ import type { PadChoice } from '../seatPad.ts';
 import { PAD_HINTS } from './keyBindings.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
 import type { ClientMount } from './mountState.ts';
-import { ownBodyDrawn, type RideView } from './ownBody.ts';
+import { ownAim, ownBodyDrawn, ownPose, type RideView } from './ownBody.ts';
+import type { RemotePose } from './interpolation.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
 import { VehicleCamera } from './vehicleCamera.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
@@ -77,6 +84,12 @@ export interface SeatHost {
   /** Muted on this device (their chat and quick messages are not shown). */
   muted(slot: number): boolean;
   health(slot: number): number | undefined;
+  /** A hit of this seat's own shot, on their HUD (the first player's rule: head, armor, a shield's ring; the target's name and health). */
+  hitFeedback(hud: Hud, hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean): void;
+  /** A player's size as the match plays it (their character's, Roulette's tiny roll): their eye and body follow it. */
+  sizeOf(slot: number): number;
+  /** Their own Sound captions, in their view's HUD, measured from them (soundCaptions.ts). */
+  captions(box: HTMLElement, who: CaptionEar): SoundCaptions;
   /** Aim assist for this seat (session.ts aimAssist): its own strength, the host's rule, its pull and stick slowdown. */
   aimAssist(input: InputState, slot: number, eye: Vec3, dt: number, now: number): void;
   /**
@@ -105,9 +118,10 @@ const KEPT = 12;
  * come back. Since then: the class screen, the low-health warning, the minimap, the mode's status and markers, damage
  * numbers, the weapon wheel, spectating, the kill cam and free camera, pings and the squad panel, the chat log and
  * whole map, the order, quick-chat and ping wheels, the Use prompt, and a seat in a turret or vehicle (their own
- * camera, the seat's gun, their driving predicted), and their own ears (their gun, steps and hits centred; the world
- * placed from whichever local player is nearest). Not yet here (the first seat's code in session.ts still has them
- * only for itself): third person, and their own rounds drawn at once.
+ * camera, the seat's gun, their driving predicted), their own ears (their gun, steps and hits centred; the world
+ * placed from whichever local player is nearest), third person on foot (R3: their own camera over the shoulder,
+ * their character where their prediction has them), and their own rounds drawn as they fire, from the gun in their
+ * hands (ownShot.ts; a heavy shot, a hit taken and a blast near them shake their own view and their own controller).
  */
 export class SeatPlayer {
   readonly seat: Seat;
@@ -161,6 +175,13 @@ export class SeatPlayer {
    */
   private readonly vehicleCam = new VehicleCamera({ remember: false });
   private rideView: RideView = null;
+  /**
+   * Third person on foot (R3, theirs alone; kept while they sit in this seat), its camera squeezed in against a wall
+   * (their own body would fill their view: not drawn there), and their gun's last turn onto the crosshair point.
+   */
+  private thirdPerson = false;
+  private tpClose = false;
+  private tpAim: { yaw: number; pitch: number } | null = null;
   /** What a toggled aim lets go on: the weapon held and whether they sit (as the first player's: session.ts aimState). */
   private aimState = '';
   /** A hold to use in progress (sim/holdUse.ts): its ring runs on between snapshots by the clock. */
@@ -185,6 +206,10 @@ export class SeatPlayer {
   private heard: Ear | null = null;
   /** Quick melee held last tick (a melee weapon in hand swings with its own sound at the press, as the first player's). */
   private meleeHeld = false;
+  /** Their rounds as drawn, settled by the match's word on where they went (ownRounds.ts: one shot, one hole; the session's shot and impact events ask it). */
+  readonly ownRounds: OwnRounds;
+  /** Their own Sound captions (Options → Accessibility), in their view: what they would hear, from where they face. */
+  readonly captions: SoundCaptions;
 
   constructor(
     readonly index: number,
@@ -195,11 +220,15 @@ export class SeatPlayer {
     this.seat = new Seat(index, hudBox);
     const input = new InputState(host.canvas, { padOnly: true, index });
     input.padChoice = pad;
+    // Their own stick settings (look speeds, dead zone, invert: docs/SPLIT_SCREEN.md, section 9), not the first player's.
+    input.mouse = { ...input.mouse, ...loadSeatStickPrefs(index, input.mouse) };
     // Their own aim assist (one may play with the keyboard, the other with a controller: owner, 2026-12-13).
     input.mouse = { ...input.mouse, aimAssist: loadSeatAimAssist(index) };
     this.seat.input = input;
     this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
     this.sounds = host.sounds(() => this.seat.slot, () => this.seat.local?.eye);
+    this.ownRounds = new OwnRounds({ removeHole: (r) => host.view.impacts.removeHole(r), moveHole: (r, by) => host.view.impacts.moveHole(r, by) });
+    this.captions = host.captions(this.seat.hud.box, { self: () => this.slot, ear: () => this.ear() });
     // (Their Use prompt names their controller's button, whatever the first player plays with.)
     this.seat.hud.useKey = () => padKey('use');
     this.wheel = new CategoryWheel(this.seat.hud.box);
@@ -231,6 +260,14 @@ export class SeatPlayer {
         const view = this.vehicleCam.toggle(r.def);
         this.seat.hud.pickup(view === 'chase' ? `Chase camera (${k} for the cockpit)` : `Cockpit view (${k} for the chase camera)`);
       } else this.seat.hud.pickup('Riders look out from their seat (the driver can use the chase camera)');
+    });
+    // R3 on foot (and on a turret or in a plane, for when they are back on foot): first and third person, theirs
+    // alone (as the first player's H: session.ts).
+    input.onAction.set('thirdPerson', () => {
+      const r = this.seat.local?.alive ? this.rideMount() : undefined;
+      if (r && r.def.kind === 'vehicle' && !r.def.airplane) return;
+      this.thirdPerson = !this.thirdPerson;
+      this.seat.hud.pickup(this.thirdPerson ? `Third-person view (${padKey('thirdPerson')} to go back)` : 'First-person view');
     });
   }
 
@@ -274,6 +311,8 @@ export class SeatPlayer {
     this.holdUse = null;
     this.vehicleCam.reset();
     this.rideView = null;
+    this.tpClose = false;
+    this.tpAim = null;
     // (A wheel left open by the player who sat here goes with them.)
     this.seat.input?.closeWheel(false);
     for (const w of [this.wheel, this.orderWheel, this.chatWheel, this.pingWheel]) w.hide();
@@ -409,11 +448,35 @@ export class SeatPlayer {
   }
 
   /**
-   * Their own character is drawn as everyone sees it, in their own view too (ownBody.ts): in a seat with the chase
-   * camera. (Third person on foot is not theirs yet.)
+   * Their own character is drawn as everyone sees it, in their own view too (ownBody.ts): on foot in third person,
+   * and in a seat with the chase camera.
    */
   get bodyDrawn(): boolean {
-    return ownBodyDrawn({ alive: !!this.seat.local?.alive, seated: !!this.ride, rideView: this.rideView, thirdPerson: false, tpClose: false });
+    return ownBodyDrawn({ alive: !!this.seat.local?.alive, seated: !!this.ride, rideView: this.rideView, thirdPerson: this.thirdPerson, tpClose: this.tpClose });
+  }
+
+  /**
+   * Their own character as their view draws it, laid over their entry in the frame's poses (the session calls it
+   * before the characters are posed; as the first player's: session.ts). On foot in third person: where their
+   * prediction has them, not the snapshots' delayed copy (their camera follows the prediction), the gun turned onto
+   * what their crosshair is on. In a seat's chase view: turned where they look now. In first person their entry stays
+   * the match's delayed copy: the screen's other players see them where their rounds are judged.
+   */
+  poseBody(poses: readonly RemotePose[]): void {
+    const local = this.seat.local;
+    const body = local && this.bodyDrawn ? poses.find((p) => p.slot === this.slot && p.alive) : undefined;
+    this.tpAim = null;
+    if (!local || !body) return;
+    const input = this.seat.input;
+    if (this.ride) return void Object.assign(body, { yaw: input.yaw, pitch: input.pitch });
+    const aim = ownAim(local, input.yaw, input.pitch);
+    Object.assign(body, ownPose(local, this.drawnPos, input.yaw, aim.pitch), { aimYaw: aim.aimYaw });
+    this.tpAim = { yaw: aim.aimYaw, pitch: aim.pitch };
+  }
+
+  /** For checks: their view on foot (third person, its camera squeezed in, their body drawn, their gun's turn onto the crosshair point). */
+  viewState(): { thirdPerson: boolean; close: boolean; body: boolean; aim: { yaw: number; pitch: number } | null } {
+    return { thirdPerson: this.thirdPerson, close: this.tpClose, body: this.bodyDrawn, aim: this.tpAim };
   }
 
   /** The vehicle they ride (its engine is round them, as the first player's: loopAudio.ts), or -1. */
@@ -464,14 +527,70 @@ export class SeatPlayer {
     }
     else if (ev.e === 'shot') {
       const hits = ev.hit;
+      const def = CORE_WEAPONS[ev.w];
       if (ev.s === me) {
-        const any = hits.some((h) => h !== null && h !== undefined);
-        if (any) hud.hit(ev.z?.some((zone, i) => zone === 1 && hits[i] !== null && hits[i] !== undefined) ? 'head' : (ev as { ar?: unknown }).ar ? 'armor' : 'body');
+        // Their hit, on their crosshair (the first player's rule: session.ts hitFeedback).
+        this.host.hitFeedback(hud, hits, ev.z, !!ev.ar);
+        // Their grapple launcher shows its claw gone until it can fire again (view.spent), as the first player's.
+        if (def?.grapple && def.view.spent) this.onView((view) => view.spendViewmodel(def, (def.fireIntervalTicks / TICK_RATE) * 1000));
       } else if (hits.includes(me)) {
         this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
         this.lastHitBy = { slot: ev.s, from: { x: ev.from[0], y: ev.from[1], z: ev.from[2] }, at: performance.now() };
+        // (A pellet its share: once for each that hit, as the first player's.)
+        for (const h of hits) if (h === me) this.kickMe(def, this.hurtFrom);
       }
+    } else if (ev.e === 'impact') {
+      // A round that was still flying landed: their hit (before, only a hit within the round's first moment showed
+      // on their crosshair: past about 15 m there was no marker), or the round that hit them.
+      if (ev.s === me) this.host.hitFeedback(hud, [ev.hit], [ev.z ?? 0], !!ev.ar);
+      else if (ev.hit === me) {
+        this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
+        this.kickMe(CORE_WEAPONS[ev.w], this.hurtFrom);
+      }
+    } else if (ev.e === 'explode') {
+      // A blast shakes the camera of anyone near, and their controller (a vehicle going up is felt from further).
+      this.hurtFrom = { x: ev.p[0], z: ev.p[2], at: performance.now() };
+      const vehicle = ev.m !== undefined;
+      this.jolt({ x: ev.p[0], y: ev.p[1], z: ev.p[2] }, blastReach(ev.r, vehicle), (near) => blastShake(near, vehicle), (near) => near);
+    } else if (ev.e === 'crash') {
+      const n = ev.n;
+      this.jolt({ x: ev.p[0], y: ev.p[1], z: ev.p[2] }, CRASH_REACH, (near) => crashShake(near, n), (near) => near * n * 0.6);
     }
+  }
+
+  /** `fn` with this seat as the view's current one (outside its own part of the frame), then the first again. */
+  private onView<T>(fn: (view: GameView) => T): T {
+    const { view } = this.host;
+    view.useSeat(this.index);
+    try {
+      return fn(view);
+    } finally {
+      view.useSeat(0);
+    }
+  }
+
+  /** A round of `def` fired from `from` hit them: their own view's hit kick and their own controller's thump (ownShot.ts hitKickOf). */
+  private kickMe(def: WeaponDefinition | undefined, from: { x: number; z: number }): void {
+    const input = this.seat.input;
+    if (!def || !input) return;
+    const k = this.onView((view) => {
+      const kick = hitKickOf(def, from, view.cameraPosition(), input.yaw);
+      view.hitKick(kick.power, kick.side);
+      return kick;
+    });
+    rumble(hitRumble(k.rumble), input.padActive, input.padChoice);
+  }
+
+  /** A blast or crash at `at`, felt out to `reach`: their own camera shakes and their own controller rumbles, by how near they are. */
+  private jolt(at: Vec3, reach: number, shake: (near: number) => number, strength: (near: number) => number): void {
+    const input = this.seat.input;
+    if (!input || this.slot < 0 || !this.seat.local) return;
+    const near = this.onView((view) => {
+      const n = nearness(view.cameraPosition(), at, reach);
+      if (n > 0) view.shake(shake(n));
+      return n;
+    });
+    if (near > 0) rumble(blastRumble(strength(near)), input.padActive, input.padChoice);
   }
 
   /**
@@ -583,8 +702,12 @@ export class SeatPlayer {
     return pose;
   }
 
+  /** Frames this seat has played, and how many reached its HUD (browser tests read them). */
+  readonly frames = { all: 0, hud: 0 };
+
   /** This seat's part of a frame: its controller, its prediction, its camera and gun, its HUD. */
   frame(dt: number, now: number, viewTick: number): void {
+    this.frames.all++;
     const { host } = this;
     const { view } = host;
     const input = this.seat.input;
@@ -592,6 +715,10 @@ export class SeatPlayer {
     const local = this.seat.local;
     if (!local || this.slot < 0) return;
     this.reconcile();
+    // Their size as the match plays it, as the first player's is kept (session.ts): their character, known only once
+    // the roster names it, and Roulette's rolls. It was set once, as they sat down, before their character was known:
+    // a bigger or smaller character's eye was off by up to a third of a metre, and with it where their rounds went.
+    local.scale = host.sizeOf(this.slot);
     view.useSeat(this.index);
     const phase = host.phase();
 
@@ -647,6 +774,8 @@ export class SeatPlayer {
       }
       // Look-to-steer (Options): the driver's vehicle steers toward where they look.
       if (rode && this.vehicleCam.steersByLook(rode.def, this.ride![1]!)) sample.buttons |= BUTTON_STEER_LOOK;
+      // Third person on foot: the host sends their rounds from the eye toward what their crosshair is on.
+      if (this.thirdPerson && !this.ride && local.alive) sample.buttons |= BUTTON_THIRD_PERSON;
       if (local.alive && autoReloadOn()) sample.buttons |= BUTTON_AUTO_RELOAD;
       // (On foot only: a seat's gun fires as its trigger is pulled.)
       if (local.alive && !this.ride) sample.buttons = this.triggerLatch.apply(sample.buttons, local.raiseTicks > 0, !!local.state.sprint, local.weapon?.fireIntervalTicks ?? 0, local.paired);
@@ -674,12 +803,15 @@ export class SeatPlayer {
       this.sounds.step(local, before, local.speedTicks > 0 ? SPEED_BOOST : 1, !!this.ride);
       const ammo = local.inventory.get(local.held);
       if (local.alive && sample.buttons & BUTTON_FIRE && ammo && ammo[0] === 0 && ammo[1] === 0 && local.weapon?.magazine) this.sounds.dryFire(now);
-      // The gun in this seat's hands kicks and sounds with its own rounds; the round itself, its flash and where it
-      // lands are drawn from the match's word, as every other player's are (not predicted yet for this seat).
+      // The gun in this seat's hands kicks, flashes and sounds with its own rounds, and each round is drawn at once
+      // from that gun's muzzle and kept for the match's word (ownShot.ts: the first player's rule); a big single kick
+      // shakes their own camera, and their own controller rumbles.
       for (const shot of shot2 ? [shot1, shot2] : [shot1]) {
         if (!shot) continue;
         this.sounds.shot(shot.def, shot.alt, shotDelay(this.acc, host.frameTime()), gunPan(local.paired || !!shot.off, shotGun(shot, true)));
         view.kick(shot.def, shot.alt, this.slot, { off: !!shot.off, tick: cmd.seq, paired: local.paired || !!shot.off, together: !!shot1 && !!shot2 });
+        const visual = drawOwnShot(view, this.ownRounds, shot, { eye: local.eye, slot: this.slot, now });
+        if (shot.def.kind !== 'melee' || shot.alt) rumble(fireRumble(visual || 0.4, shot.def.fireIntervalTicks <= 8), input.padActive, input.padChoice);
       }
     }
     host.transport.sendInputs(this.outbox.splice(0), this.index);
@@ -725,7 +857,14 @@ export class SeatPlayer {
       this.drawnSpeed += ((v > 20 ? 0 : v) - this.drawnSpeed) * Math.min(1, dt * 10);
       this.drawnPos = drawn;
       const head = { x: drawn.x, y: drawn.y + this.eyeOffset, z: drawn.z };
-      if (local.alive) {
+      if (local.alive && this.thirdPerson) {
+        // Over the right shoulder, pulled in where a wall is in the way (shared/sim/thirdPerson.ts: the host aims
+        // their rounds from the same camera).
+        const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, input.yaw, input.pitch);
+        // Squeezed in against a wall: their own body would fill their view, so it isn't drawn there.
+        this.tpClose = cam.dist < 1.6;
+        view.setCamera(cam.pos, input.yaw, input.pitch, fov);
+      } else if (local.alive) {
         const aimed = local.aimAngles(input.yaw, input.pitch);
         view.setCamera(head, aimed.yaw, aimed.pitch, fov);
         view.firstPersonEye = true;
@@ -757,7 +896,7 @@ export class SeatPlayer {
       moving,
       raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0,
       reload: reloadFrac,
-      hidden: zoomed || !local.alive || this.rideView === 'chase',
+      hidden: zoomed || !local.alive || (this.thirdPerson && !ride) || this.rideView === 'chase',
       ads: this.adsAmount,
       speed: this.drawnSpeed,
       pair: pairView,
@@ -768,7 +907,7 @@ export class SeatPlayer {
     });
 
     hud.setScope(zoomed, [], 'fine');
-    hud.setAds(this.adsAmount, !!weapon);
+    hud.setAds(this.thirdPerson ? 0 : this.adsAmount, !!weapon);
     hud.setHealth(local.health, local.armor, local.alive);
     const lost = this.lastHealth + this.lastArmor - local.health - local.armor;
     if (local.alive && lost > 0) {
@@ -830,6 +969,8 @@ export class SeatPlayer {
       hud.setVehicle(manned?.alive ? { name: manned.def.displayName, pct: manned.health, burning: manned.def.kind === 'vehicle' && mountDamageState(manned.health / 100, manned.burning) === 'burning' } : null);
       hud.setVehicleBars(vehicleBars(mounts.values(), manned, view.cameraPosition(), (p) => view.project(p)));
     }
+    this.frames.hud++;
+    this.captions.update(now);
     view.useSeat(0);
   }
 
@@ -937,6 +1078,7 @@ export class SeatPlayer {
 
   dispose(): void {
     this.sounds.leave();
+    this.captions.dispose();
     this.seat.local?.vehicle?.dispose();
     this.seat.input.dispose();
     this.wheel.hide();
