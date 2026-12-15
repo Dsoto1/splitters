@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Urgent fix M02: late model loads throw after disposal, `wip/fix-late-model-load` (lane B helper, 2026-12-15; audit M02 on `wip/gpt-engine-audit`)
+- **Claim:** client `game/attachments.ts` (`attachAttachments`' `put` only: the pending count held apart from the disposable metadata, a late model disposed when its holder or the attachments are gone), new test `packages/client/test/lateModelLoad.test.ts`, CHANGELOG (one line). No view.ts, perf or split-screen files.
+
 ## Split screen: the couch screen, slice 2 (saved guests, editable names), `wip/split-screen-guests` (the "Splitters FABLE 5.2" session, 2026-12-14; owner: "saved guests with editable names"); on top of `wip/split-screen-couch`
 - **Claim:** client new `couchGuests.ts` (records, the name keyboard), `frontend/couchScreen.ts` (guests on the cards, Y and the keyboard, `finishCouch`), `couchSeats.ts` (`CouchSeat.name`/`guest`, `seatName` reads the lineup), `frontend/frontEnd.ts` (one line: the account for the couch page), `style.css` (couch rows and keyboard), tests `couchGuests.test.ts`, `couchScreen.test.ts`, e2e `run.mjs` (`couchJoin`'s `name`, one `splitscreen2` check), docs (SPLIT_SCREEN section 3, CHANGELOG). No protocol, hub or map change: guests are kept in the browser per account; on the account needs a hub field (next, with lane B's lead).
 
