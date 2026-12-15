@@ -26,6 +26,7 @@ import { isDocPath } from '../../e2e/flowMap.mjs';
 import { DOC_FILES, resolveDocConflict } from './docMerge.mjs';
 import { differingPaths, sameCode } from './greenTree.mjs';
 import { describeLock, freeLock, noteLock, readLock } from './landingLock.mjs';
+import { carriedHold, describeHold, heldCommits, mergedHold, readHolds } from './holds.mjs';
 import { latestRun, readyEntries, repoSlug, runRefusal } from './train.mjs';
 
 const short = (s) => String(s ?? '').slice(0, 8);
@@ -192,6 +193,14 @@ export function autoland({ root, getRun, trigger = null, landRemote = 'origin', 
   const tell = (why) => (noteLock(root, { expectTip: lockNow.tip, note: why }) ? { act: 'noted', why } : { act: 'none', why: `${why} (the lock says so already, or moved)` });
   if (d.act === 'none') return d;
   if (d.act === 'note') return tell(d.why);
+  // Holds (docs/ci/holds.json): a train that holds a held commit doesn't land, even green (a hold added while it was
+  // checked, or a dependent the train didn't know about). A holds file that doesn't read lands nothing.
+  const holds = readHolds(root);
+  if (holds.errors.length) return tell(`the holds file doesn't read (${holds.errors.join('; ')}): fix it, then run Autoland again`);
+  const byName = mergedHold(root, d.sha, holds.holds);
+  if (byName) return tell(`${branch} merged held ${byName.id}: ${describeHold(byName.hold)}. Drop it from the train and run the train again`);
+  const carried = carriedHold(root, d.sha, heldCommits(root, holds.holds));
+  if (carried) return tell(`${branch} holds held ${carried.id} (${carried.sha.slice(0, 8)}): ${describeHold(carried.hold)}. Drop it from the train and run the train again`);
   let landed;
   try {
     landed = landIt(root, { branch, sha: d.sha, run, holder: lock.holder, landRemote, date: now.toISOString().slice(0, 10) });

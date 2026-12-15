@@ -68,7 +68,8 @@ node tools/ci/trainTimer.mjs              # one look, as the workflow does it
 
 **Its own train, red.** Autoland writes why it didn't land a train into the lock; on its next look the timer acts on that:
 - red on the first attempt: the failed jobs run once more (the one re-run a known flake gets); a passing re-run lands by Autoland as usual;
-- red twice: the lock is freed and that Train timer run fails, which is the signal (Actions shows it red, with the train's run linked). The free commit records the set (`Timer set: branch@sha …`), and the timer doesn't start that same set again: it waits until a branch is fixed, leaves the list, or a new one is ready. A session drops or fixes the failing branch as for any red train (CLAUDE.md, "A red train");
+- red twice, and exactly one branch's own change selects every failed flow (below, "A red train: one policy"): that branch is dropped (the free commit says `Dropped: branch@sha`, so it doesn't ride again at that commit) and the rest start a new train in the same look;
+- red twice otherwise: the lock is freed and that Train timer run fails, which is the signal (Actions shows it red, with the train's run linked). The free commit records the set (`Timer set: branch@sha …`), and the timer doesn't start that same set again: it waits until a branch is fixed, leaves the list, or a new one is ready. A session drops or fixes the failing branch as for any red train (CLAUDE.md, "A red train");
 - main moved with code under it: the lock is freed and a new train starts in the same look;
 - anything else (a docs conflict, a failed push, Autoland not set up): freed, and the run fails.
 
@@ -81,6 +82,31 @@ A session's own branch still goes on the list only when it should land: the time
 **Token.** It pushes the lock and the `check/train-*` branch with `AUTOLAND_TOKEN` (above, "Tokens and settings"): a push with `GITHUB_TOKEN` would start no CI run on the train. Without the secret it stops and says so. It never pushes main; Autoland does.
 
 Tested in tools/ci/test/trainTimer.test.mjs (the decision for every case; whole looks on scratch repositories: waiting, the hold line, a session's lock, a conflict left out, red then re-run then given up, the same set not tried again, a changed set starting a new train).
+
+## Holds: `docs/ci/holds.json`
+
+GPT's CI audit (CI05, 2026-12-15): the v77 hold on `wip/terrain-waterfalls` was a line of prose in QUEUE that `--ready` couldn't read, so nothing kept a green entry for it out of a train. Holds are now one file:
+
+```json
+{ "holds": [ { "branch": "wip/x", "sha": "abc1234", "dependents": ["wip/y", "def5678"],
+               "reason": "why it must not land", "next": "what clears it", "owner": "who", "since": "2026-12-15" } ] }
+```
+
+- **Who reads it.** `train.mjs --ready` (a held entry is `NOT YET` with the hold's reason), every train (`train.mjs` by hand refuses a held branch or a listed dependent; the timer leaves them out), and Autoland (a green train that holds a held commit doesn't land: a hold added while it was checked). Not only by name: a train refuses a branch whose merge brings a held commit in (a dependent nobody listed), and Autoland refuses a train that merged a held branch by name.
+- **Where.** main's copy, plus any hold a `wip/notes-*` branch added since it left main: a hold is notes, rides the next train, and counts at once. A hold a notes branch only still carries (main has taken it off) doesn't count. It is under `docs/`, so adding or clearing a hold runs no CI.
+- **Clearing.** Take the entry out once its `next` step is done and the branch is green again (a fresh check). A held commit that reached main holds nothing more.
+- **A file that doesn't read** (bad JSON; a hold with no branch or sha, or no reason) stops every train, `--ready` and Autoland until it is fixed: a typo never drops a hold.
+
+Tested in tools/ci/test/holds.test.mjs (a held branch in the ready list, a dependent listed and not, a hold removed, a notes branch's hold, main moving, Autoland and a late hold).
+
+## A red train: one policy (`tools/ci/redTrain.mjs`)
+
+The same for a session's train and the timer's (CI05):
+
+1. **Red on its first attempt:** the failed jobs run once more (the one re-run a known transient gets).
+2. **Red again:** the failed flows are read from the e2e jobs' annotations (`e2e <flow> FAILED`). A branch is implicated when its own change (its diff from the train's base, through e2e/flowMap.mjs's rules) selects a failed flow. **Exactly one implicated, and only e2e flows failed:** that branch is dropped, recorded in the lock's free commit (`Dropped: branch@sha8`; `--ready` and the timer then skip it at that commit; a new push rides again), and the rest go in a new train. **Anything else** (several branches or none implicated, a unit/build/perf job red, no flow named): nothing is dropped by guess; the lane leads review it.
+
+A session runs it on its own train with `node tools/ci/train.mjs --after-red --holder X` (says what it would do) and `--apply` (does it: the re-run, or the drop and the new train under the same holder). The timer does it in its look.
 
 ## Notes ride the next landing (owner, 2026-12-02)
 
