@@ -23319,15 +23319,21 @@ async function splitscreen9Flow(browser) {
 
   // A wall close behind them: their camera comes in, and their body, which would fill their view, is left out of it
   // (the first player still sees them).
+  // (A wall spot nobody else stands near: the bots are held wherever they had walked to, which on a slow runner can be
+  // the spot itself, and a body there shoulders the second player off it for good.)
   await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; });
-  await put(second, wall.at);
-  await look(1, wall.yaw, 0);
-  const squeezed = await page.waitForFunction(([at]) => { const o = window.__couch.seats[0]; const p = o.seat.local.state.pos; return Math.hypot(p.x - at[0], p.z - at[2]) < 0.3 && o.seat.local.state.grounded && o.viewState().close && !o.viewState().body; }, [wall.at], { timeout: T(30000) }).then(() => true, () => false);
+  const others = await sim(page, (m, me, who) => m.combatants().filter((c) => c.alive && c !== me && c !== m.slots[who]).map((c) => [c.move.pos.x, c.move.pos.z]), second);
+  const crowd = (at) => Math.min(99, ...others.map(([x, z]) => Math.hypot(x - at[0], z - at[2])));
+  const spot = ground.walls.find((w) => crowd(w.at) > 2) ?? wall;
+  await put(second, spot.at);
+  await look(1, spot.yaw, 0);
+  const squeezed = await page.waitForFunction(([at]) => { const o = window.__couch.seats[0]; const p = o.seat.local.state.pos; return Math.hypot(p.x - at[0], p.z - at[2]) < 0.3 && o.seat.local.state.grounded && o.viewState().close && !o.viewState().body; }, [spot.at], { timeout: T(30000) }).then(() => true, () => false);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const stood = await page.evaluate(() => { const o = window.__couch.seats[0]; const s = o.seat.local.state; return { pos: [+s.pos.x.toFixed(2), +s.pos.y.toFixed(2), +s.pos.z.toFixed(2)], grounded: s.grounded }; });
   v = await views();
   check(
     squeezed && first1 && !v.first.third && v.second.tp.thirdPerson && v.second.fromEyes < 1.6 && !v.second.body && !v.second.arms && (await seenByFirst()),
-    `with a wall close behind, their camera comes in and their own body is left out of their view (the first player, back in first person, still sees them) (${JSON.stringify({ squeezed, first1, tp: v.second.tp, fromEyes: v.second.fromEyes, body: v.second.body, arms: v.second.arms, wall })})`,
+    `with a wall close behind, their camera comes in and their own body is left out of their view (the first player, back in first person, still sees them) (${JSON.stringify({ squeezed, stood, first1, tp: v.second.tp, fromEyes: v.second.fromEyes, body: v.second.body, arms: v.second.arms, spot, nearest: +crowd(spot.at).toFixed(2), nearestAtFirst: +crowd(wall.at).toFixed(2) })})`,
   );
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-third-wall.png` });
 
