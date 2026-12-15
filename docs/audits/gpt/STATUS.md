@@ -4,23 +4,25 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**15 December 2026 · 21:11 UTC · Three design reviews complete · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · 22:27 UTC · Three design reviews complete · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
 ## Current review · MapMaker, terrain and Switchwater
 
-[Visual roadmap](PLAN.md#visual-roadmap) · [Proposals](PLAN.md#proposed-for-review) · [Rules worth revisiting](PLAN.md#rules-worth-revisiting)
+[Visual roadmap](PLAN.md#visual-roadmap) · [Design decisions](PLAN.md#proposed-for-review) · [Adopted rules](PLAN.md#rules-worth-revisiting)
+
+**Tracker review · 22:27 UTC.** [0.11.0 on main](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676) passed [release CI](https://github.com/Dsoto1/splitters/actions/runs/49647120966). The [public client check](MASTER.md#how-to-read-and-refresh-this-list) still showed 0.10.0 at 22:27 UTC. Lake and Ramp are in a combined check. [BR03](PLAN.md#owner-decisions-and-evidence) needs a decision about late messages. The lead recorded the [six approved policy changes](https://github.com/Dsoto1/splitters/blob/f284171172d0232dca3a67aa4de72397c47d029a/docs/coordination/2026-12-15-policy-reassessment.md#L1-L5). Feature starts remain paused.
 
 **Completed.** Three parallel source reviews at [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). The [changes since the design review](https://github.com/Dsoto1/splitters/compare/43d6a48fc7054d708ec0a5efc022886d4926d456...16500426c294e6a869b9d9dc9a52b2f6e7a53676) add the release, camera test and rejoin work at [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). The editor and terrain sources cited in the proposals are unchanged across that comparison. The main menu baseline image changed. Review the proposed interaction against the integrated picker before any implementation.
 
 | Proposal | Conclusion and open evidence |
 |---|---|
-| [Terrain joins](WORLD-COHESION.md) | A path overlap can change apparent height at a distant door. Check a dry section before editing terrain. The calculation needs visual and traversal tests. |
-| [Home and MapMaker](EXPERIENCE-PROPOSAL.md) | Separate start actions and reveal hidden pieces. UX01 needs a live check. Verified the design prototype independently of the game. |
-| [Switchwater](SWITCHWATER.md) | Two permanent routes with a timed bridge as an optional test. Hold map construction for integrated save recovery and explicit permission. |
+| [Terrain joins](WORLD-COHESION.md) | A path overlap can change apparent height at a distant door. After v79, work with the terrain team to check a dry crossing for changes in appearance and traversal. |
+| [Home and MapMaker](EXPERIENCE-PROPOSAL.md) | [Menu and editor assignments](https://github.com/Dsoto1/splitters/blob/f284171172d0232dca3a67aa4de72397c47d029a/docs/QUEUE.md#L166-L167). A trims the menu before the label. B takes search and [reproduced UX01](https://github.com/Dsoto1/splitters/blob/c0b2d51630af0ec69bbee9408f5d4f8b03d30de1/HANDOFF.md#L13-L15). Fix ownership remains open. |
+| [Switchwater](SWITCHWATER.md) | Two permanent routes with a timed bridge as an optional test. Check [both lanes’ conditions](PLAN.md#proposed-for-review) after recovery verifies. Construction remains on hold. |
 
-**Next and blocked.** No assignments or changes to the existing order. [A’s latest save instructions](https://github.com/Dsoto1/splitters/blob/60fa920c0a8444ca1fdbfe4c63c1822872547490/docs/QUEUE.md#L161) record approval of the account save rollout. Preserve the pre-train backup. The hourly [Phase 3 watch](PHASE3.md) remains active at 0 of 4. Body culling is enabled. The recorder with T01 still needs to land on main. No game measurements, WIP execution, asset creation or map edits in this review.
+**Next and blocked.** Confirm the served build, watch [the landing queue](MASTER.md#what-needs-to-land) and keep the backup ahead of A’s save train. The hourly [Phase 3 watch](PHASE3.md) remains active at 0 of 4. Body culling is enabled. The recorder with T01 still needs to land on main. No game measurements, WIP execution, asset creation or map edits in this review.
 
 ## Earlier results · Match endings, camera counters and landing order
 
