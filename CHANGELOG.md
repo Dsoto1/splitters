@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Coming back to a tab no longer fires a stray action:** a key pressed just before switching tabs, minimizing or letting go of the mouse (Space, F, V…) no longer jumps, uses or dodges once you click back in.
+- **Phones: a touch the system cancels doesn't jump or throw:** a swipe-in gesture or call cancelling your thumb on the pad's middle no longer counts as a tap, and a cancelled Throw is called off.
 - **Split screen: a controller that drops out no longer passes to someone else:** only that player's seat waits (the match pauses and says so) until A is pressed on their controller or a free one, and a button held through the unplug does nothing.
 - **MapMaker: long sculpting sessions use far less memory:** undo remembers only the patch of ground a stroke changed, not the whole terrain for every step (500 strokes on Iron Coast: 288 MB down to 3 MB).
 - **Split screen: each card names its controller, and you can test it:** "Controller 2 · Xbox Wireless Controller" on the card; A on Controls → Vibration gives that controller a short rumble.
