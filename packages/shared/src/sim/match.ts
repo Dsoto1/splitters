@@ -9795,7 +9795,11 @@ export class BotFiller {
    */
   hold(slot: number, why: 'afk' | 'dropped', key: string | null, fill: number, holdSeconds: number = AWAY.holdSeconds): boolean {
     const c = this.match.slots[slot];
-    if (!c) return false;
+    // A spectator has no body to keep: their link closing frees their place (GPT audit BT01; it used to stay listed for good).
+    if (!c) {
+      if (this.match.isSpectator(slot)) this.leave(slot, fill);
+      return false;
+    }
     if (why === 'dropped' && (!key || holdSeconds <= 0)) {
       this.leave(slot, fill);
       return false;
