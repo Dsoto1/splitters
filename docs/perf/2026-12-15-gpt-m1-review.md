@@ -48,8 +48,9 @@ Two separate steady-state costs, each with work already aimed at it:
   bodies a view can't see. Step 4 (draws by family, per camera) names the rest. Whether the 20.7 ms is our CPU or
   the GPU is open: the old recorder couldn't separate them (T01).
 - **Characters** (Maple ~3× Jasper). 43.6 skeletons skinned a frame for 17.5 animated: each animated skeleton was
-  worked out again for each camera and the shadow pass. That is exactly what **skinonce** (on `wip/perf-splitanim`,
-  on by default) removes: −40 % skinned on the cloud. The per-seat animation level (`?splitanim=1`, opt-in) cuts the
+  worked out again for each camera and the shadow pass. That is exactly what **skinonce** (on `wip/perf-splitanim`;
+  opt-in, `?skinonce=1`, until the lootlight finding is named: docs/perf/2026-12-15-skinonce-lootlight.md) removes:
+  −40 % skinned on the cloud. The per-seat animation level (`?splitanim=1`, opt-in) cuts the
   animated count. **New: hands, 5.01 ms on Maple two-seat** against 1.12 on Jasper. Hand placement scales with the
   characters close by on a compact map, not with skinning. It is the largest single character cost not yet addressed.
 
@@ -106,7 +107,8 @@ only as a separate 64-participant control (two players and 62 bots).
    Small, recorder-only. The new fields go to GPT (through the owner) so its Phase 4 readers match.
 2. **Owner, one Mac session on the integrated build** (after lane B's train). Combine what is pending instead of
    asking three times:
-   - the benchmark pair (`docs/perf/2026-12-15-owner-benchmark.md`, body culling on/off);
+   - the benchmark pair (`docs/perf/2026-12-15-owner-benchmark.md`, body culling on/off), and two-seat play with and
+     without `?skinonce=1`;
    - a DevTools Performance trace of a two-seat St. Jasper's match, 60 s from the start. Start recording a few
      seconds before the moment that matters: the profiler's own start paused the page 1.08 s in the owner's later
      trace (GPT's M1-JASPER.md). Ignore any stall in the trace's first seconds;
@@ -116,7 +118,8 @@ only as a separate 64-participant control (two players and 62 bots).
 3. **Lane B perf (me): hands cost in two-seat play** (5 ms on Maple). Measure it on the cloud first (characters'
    hands ms and the number of hand placements a frame, Maple, two seats in a fight), before proposing anything. It
    goes behind step 4 in my order.
-4. **Unchanged:** step 3 (skinonce lands with lane B's train; splitanim waits for review), step 4 (draws by family),
+4. **Unchanged:** step 3 (skinonce opt-in until its effect on the settled eye height is named; splitanim waits for
+   review), step 4 (draws by family),
    step 6 (the freeze, now waiting on the owner's trace and T01b), L01 (startup benchmark).
 
 ## GPT's Phase 4 plan: compatible
