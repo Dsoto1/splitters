@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -69,8 +69,23 @@ function body() {
   return { sk, raw, scene, computed: () => computed };
 }
 
-describe('a skeleton is worked out once a frame (characterAnimator.ts, perf switch skinonce)', () => {
+describe('a skeleton is worked out once a frame (characterAnimator.ts, `?skinonce=1`, opt-in)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('is off unless asked for: every pass works it out, as on main', () => {
+    const { sk, raw, computed, scene } = body();
+    const start = computed();
+    raw._frameId++;
+    scene.onBeforeRenderObservable.notifyObservers(scene);
+    for (let pass = 0; pass < 3; pass++) {
+      raw._renderId++;
+      sk.prepare();
+    }
+    scene.onAfterRenderObservable.notifyObservers(scene);
+    expect(computed() - start).toBe(3);
+  });
+
   it('not again for the second camera or after the shadow maps (Babylon moves its render id on for each)', () => {
+    vi.stubGlobal('location', { search: '?skinonce=1' });
     const { sk, raw, computed, scene } = body();
     const start = computed();
     // One scene render: before-render, the shadow pass and two cameras (three render ids), after-render.
@@ -97,6 +112,7 @@ describe('a skeleton is worked out once a frame (characterAnimator.ts, perf swit
   });
 
   it('still works it out when asked to (a forced read mid-pose)', () => {
+    vi.stubGlobal('location', { search: '?skinonce=1' });
     const { sk, raw, computed } = body();
     raw._frameId++;
     raw._renderId++;
