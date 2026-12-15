@@ -24,9 +24,9 @@ Before using a map format number, add a line here (on main, or on your branch wi
 | Version | Change | Branch · owner | Status |
 |---|---|---|---|
 | v76 | storey holes, seats | (on main) | landed |
-| v77 | passage under seating (`seats` passage_left/right) | `wip/mapmaker-tiles-phase4g` · Splitters FABLE 5.2 | carried by `wip/map-match-defaults`; lands in its train |
-| v78 | map match defaults (`matchDefaults`) | `wip/map-match-defaults` · lane A lead | checked (green a4dc0451d; re-merged e28be6405), next lane A train |
-| v79 | river `current`, waterfalls | `wip/terrain-waterfalls` · the map rework's cloud session | built at v77 (67d720c68); renumber to v79 after v78 lands, then check |
+| v77 | passage under seating (`seats` passage_left/right) | `wip/mapmaker-tiles-phase4g` · Splitters FABLE 5.2 | landed 43d6a48fc (lane A train) |
+| v78 | map match defaults (`matchDefaults`) | `wip/map-match-defaults` · lane A lead | landed 43d6a48fc (lane A train, run 49617213451 after one re-run of a unit timeout) |
+| v79 | river `current`, waterfalls | `wip/terrain-waterfalls-v79` · lane B helper (the map rework session takes or merges it) | built; merge main 43d6a48fc, check. Old `wip/terrain-waterfalls` 67d720c68 (v77) stays held |
 | v80 | free | | |
 All three are identity migrations (optional fields). A map saved by a pre-renumber waterfalls build reads as v77 and keeps `current` through v78 → v79 (to be verified on the renumbered branch).
 
