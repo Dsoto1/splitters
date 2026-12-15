@@ -148,6 +148,7 @@ export class ModelLibrary {
    */
   async instantiateStatic(path: string, name: string): Promise<TransformNode> {
     const sources = await this.staticSources(path);
+    if (this.scene.isDisposed) return this.gone(name);
     if (!sources) return this.instantiate(path, name, true);
     const root = new TransformNode(name, this.scene);
     for (const src of sources) {
@@ -170,7 +171,7 @@ export class ModelLibrary {
     if (!p) {
       // A file that didn't load is a failure (passed on, and forgotten so a later ask tries it again, as `load` does), not
       // a model that can't be merged: copied unmerged, it would only be loaded again and fail again.
-      p = this.load(path).then((c) => this.mergeModel(path, c).catch(() => null));
+      p = this.load(path).then((c) => (this.scene.isDisposed ? null : this.mergeModel(path, c).catch(() => null)));
       const mine = p;
       p.catch(() => this.merged.get(path) === mine && this.merged.delete(path));
       this.merged.set(path, p);
@@ -203,6 +204,7 @@ export class ModelLibrary {
       this.whole.set(path, p);
     }
     const src = await p;
+    if (this.scene.isDisposed) return this.gone(name);
     if (!src) return this.instantiateStatic(path, name);
     const root = new TransformNode(name, this.scene);
     const inst = src.createInstance(`${name}_${src.name}`);
@@ -421,12 +423,24 @@ export class ModelLibrary {
   }
 
   /**
+   * A copy asked for in a scene that went (the match left, or MapMaker's Test closed, while its file came in): an empty
+   * root, disposed at once. Nothing live is made in the dead scene, and its caller (who checks `isDisposed`, or parents
+   * it to a node of that dead scene) gets no rejection to handle and no wait that never ends.
+   */
+  private gone(name: string): TransformNode {
+    const node = new TransformNode(name, this.scene);
+    node.dispose();
+    return node;
+  }
+
+  /**
    * A new copy of the model under its own root node. With `instanced`, its
    * meshes are GPU instances of the first copy (one draw call for all of
    * them; materials can't then differ per copy).
    */
   async instantiate(path: string, name: string, instanced = false): Promise<TransformNode> {
     const container = await this.load(path);
+    if (this.scene.isDisposed) return this.gone(name);
     // A skinned model is its own copy (a skeleton to move), never a GPU instance.
     const skinned = container.skeletons.length > 0;
     if (instanced && !skinned) this.instanceLods(path, container);
