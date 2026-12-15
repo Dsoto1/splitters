@@ -113,20 +113,19 @@ async function run(dir, port, kind, route) {
   } catch (e) {
     failures.push(`first click: ${e.message.split('\n')[0]}`);
   }
-  // (Back to the menu for the old sequence's idle time; the prefetch's chance.)
-  if (route === 'custom') await page.goBack().catch(() => {});
-  await page.waitForTimeout(IDLE * 1000); // wait-ok: the player reading the menu, what the prefetch is for
+  // (The idle time on the route's own screen now: the prefetch's chance, as on the menu before.)
+  await page.waitForTimeout(IDLE * 1000); // wait-ok: the player reading the screen, what the prefetch is for
   const jsAtPlay = sum(loaded.filter((l) => l.type === 'Script'));
   let t0 = null;
   try {
     if (route === 'quick') {
-      if (!(await page.$('#quick-play'))) await page.click('#nav-go', { timeout: 180000 });
+      if (!(await page.isVisible('#quick-play'))) await page.click('#nav-go', { timeout: 180000 });
       const go = await page.waitForSelector('#qp-again, #quick-play .qp-mode:not(:disabled)', { timeout: 180000 });
       t0 = await page.evaluate(() => performance.now());
       await go.click({ timeout: 180000 });
     } else {
-      if (!(await page.$('#arcade-start'))) await page.click('#nav-play', { timeout: 180000 });
-      await page.waitForSelector('#arcade-start', { timeout: 180000 });
+      if (!(await page.isVisible('#arcade-start'))) await page.click('#nav-play', { timeout: 180000 });
+      await page.waitForSelector('#arcade-start', { state: 'visible', timeout: 180000 });
       t0 = await page.evaluate(() => performance.now());
       await page.click('#arcade-start', { timeout: 180000 });
     }
