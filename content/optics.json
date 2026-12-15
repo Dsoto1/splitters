@@ -184,6 +184,7 @@
       "allowed": ["reddot", "holo"],
       "window": { "at": [0, 0.149, -0.192], "half": [0.026, 0.026], "round": true, "lens": [-0.19, 0.03], "reason": "the model's own scope tube (no sights under it): its eyepiece measured across the barrel (x -0.03 to 0.03, y 0.118 to 0.18 at z -0.185), looked through at 1x with a red dot; the tube (z -0.19 to 0.03) is the lens, hidden by the window's clip while aimed" }
     },
+    "core.lumen": { "hasSight": "optic", "default": "reddot", "allowed": ["reddot"], "window": { "at": [0.008, 0.19, -0.13], "half": [0.019, 0.019], "round": true, "lens": [-0.13, 0.03], "reason": "the Hyper Lumen model's own tube sight on its top: its round opening measured from behind (x -0.012 to 0.029, y 0.170 to 0.210), its glass at both ends of the tube (z -0.12 and 0.01-0.02); aimed through it with a red dot (no other optic offered: the new kinds stay as made until the owner has played them, 2026-12-14)" } },
     "core.laser_cutter": {
       "hasSight": "optic",
       "default": "reddot",
@@ -247,6 +248,7 @@
     "core.oil_slicker": "sprays a lobbed stream: a sight on the bore would point over where it lands",
     "core.lmg": "a rotary gun fired from the hip: its top rail rides over the barrels' housing, well above the bore",
     "core.flare_gun": "a flare pistol: fired from the hand, its flare lobbed",
+    "core.stormvolt": "the Stormvolt Blaster: a front post over the muzzle shroud and the coil housing behind it, no rear sight (content/sight-fit.json): aimed over its top, the post under the dot; no optic offered (the new kinds stay as made until the owner has played them, 2026-12-14)",
     "core.hornet": "a spiked crest over its whole top (the Hornet Needler): fired from the hand, its stingers home"
   }
 }

@@ -213,6 +213,7 @@ import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLo
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governor, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
+import { SPLIT_REACH, setPropLodReach, splitReachOn } from './propLod.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
 import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWarmup.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
@@ -229,7 +230,7 @@ import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
-import { freezeStaticMaterials, neverChangesMaterial, selectLiveCandidates } from './meshSelection.ts';
+import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
@@ -453,6 +454,8 @@ interface Avatar {
   culled?: boolean;
   /** Your own body while you look through your own eyes: kept loaded, not drawn. */
   hiddenSelf?: boolean;
+  /** Its bind pose's size, for the box a camera leaves it out by (meshSelection.ts BodyCull), measured once loaded. */
+  cullExt?: BodyExtents;
   /** Your own hidden body drawn into the shadow map only, animated (shadowSelf.ts; showShadowSelf). */
   shadowSelf?: boolean;
   /** Its hit shapes drawn over it (the Show hitboxes dev setting). */
@@ -1298,6 +1301,8 @@ export class GameView {
   private readonly avatars = new Map<number, Avatar>();
   /** More remote players than ANIM_LOD_CROWD (the last updateAvatars): big-match savings apply. */
   private crowd = false;
+  /** The bodies each camera may leave out this frame (meshSelection.ts BodyCull; `?perfoff=bodycull`: none). */
+  private bodyCull: BodyCull | undefined;
   /** The most remote players and NPCs seen at once this match (the body pool's size: bodyPool.ts). */
   private mostPoses = 0;
   /** updateAvatars calls so far: the animation LOD's frame count (animLod.ts). */
@@ -1413,7 +1418,9 @@ export class GameView {
     trackAnimatedTargets(this.scene);
     // The meshes switched on, once a frame, for Babylon's two walks over every mesh (meshSelection.ts).
     if (perfOn('meshsel')) {
-      selectLiveCandidates(this.scene, perfOn('parkedsel'));
+      // (And each camera leaves out the bodies outside its own view: BodyCull.)
+      if (perfOn('bodycull')) this.bodyCull = new BodyCull();
+      selectLiveCandidates(this.scene, perfOn('parkedsel'), this.bodyCull);
       // The level's and the props' materials frozen once settled (they never change in a match).
       freezeStaticMaterials(this.scene, neverChangesMaterial);
     }
@@ -1470,6 +1477,13 @@ export class GameView {
     this.characters.order = this.creatures.order = this.models.order = this.loadOrder;
     useLoadOrder(this.scene, this.loadOrder);
     this.foliage = new FoliageVisuals(this.scene, this.models);
+    // The scene's animation clock starts with the first frame, whatever is still loading (GPT audit A01): Babylon's
+    // animate() leaves every clip unplayed until its clock has started, and starts it only once no load is pending, so
+    // the characters of a match that began while guns and props still streamed in stood in their bind pose (the T-pose)
+    // for seconds, counted as posed and shown (the owner's 20 pose-check reports: fresh, first-life bodies).
+    this.scene.onBeforeAnimationsObservable.add(() => {
+      if (!(this.scene as unknown as { _animationTimeLast?: number })._animationTimeLast) this.scene.resetLastAnimationTimeFrame();
+    });
     this.splats = new Splats(this.scene, () => this.physics);
     this.splats.layerMask = this.camera.layerMask;
     this.zoneVisuals.splats = this.splats;
@@ -1763,6 +1777,10 @@ export class GameView {
     this.skyEffects.setCameras(cameras);
     // A split match starts the frame governor a little up (frameGovernor.ts startAt; one seat: unchanged).
     governor.startAt(n);
+    // Props' levels and plants' range at SPLIT_REACH while split (`?perfoff=splitreach`: as one view; propLod.ts).
+    const reach = n > 1 && splitReachOn() ? SPLIT_REACH : 1;
+    setPropLodReach(reach);
+    this.foliage.setReach(reach);
     // Heat haze is a pass over one view: off while the screen is split (docs/SPLIT_SCREEN.md, section 8).
     if (this.heatHaze) this.heatHaze.hold = n > 1;
     if (n > 1 && !this.seatHook) {
@@ -1952,6 +1970,7 @@ export class GameView {
     buildRoadMeshes(this.scene, doc, styler);
     // Paths (MapMaker's roads, streets and trails), on the ground as played (loadMap laid them in).
     mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler));
+    this.scenario.rivers(doc, doc.terrain);
     // The match's day cycle (setDayCycle, before the build): the sky, its city and the border are built at the clock's
     // start time, ready to move (dayCycleView.ts).
     const cycle = this.dayCycleSetup;
@@ -1975,7 +1994,7 @@ export class GameView {
     this.border.cycling = !!cycle;
     this.border.update(lookDoc, boxes);
     this.city.setMap(doc);
-    this.liquids = mapLiquids(doc.entities);
+    this.liquids = mapLiquids(doc.entities, doc.terrain, doc.paths);
     this.surfaces = surfaceMap(doc);
     this.physics?.free();
     // A new map: the last one's splats go with it.
@@ -2775,16 +2794,17 @@ export class GameView {
    * damage, more on a head), or a hole, sparks and dust on a wall. Bodies
    * lying in the way take the hit too and are knocked about.
    */
-  shotVisual(o: { eye: Vec3; muzzle: Vec3 | null; to: Vec3; color: string; victim: number | null; zone: number; strength: number; def?: WeaponDefinition; local?: boolean; slot?: number; speed?: number; time?: number; tracer?: boolean; land?: boolean; off?: boolean; round?: OwnRound }): void {
+  shotVisual(o: { eye: Vec3; muzzle: Vec3 | null; to: Vec3; color: string; victim: number | null; zone: number; strength: number; def?: WeaponDefinition; local?: boolean; slot?: number; speed?: number; time?: number; tracer?: boolean; land?: boolean; off?: boolean; round?: OwnRound; charge?: number }): void {
     if (o.def?.view.beam) {
       // A beam stays on the gun's muzzle while it shows, however you move (muzzleAnchor.ts); with no gun drawn it
       // starts just under the eye. Its far end stays where the shot landed.
       const anchor = this.muzzleAnchor(o);
       const from = anchor?.() ?? o.muzzle ?? { x: o.eye.x, y: o.eye.y - 0.08, z: o.eye.z };
-      // Reduce flashing: a fast-firing beam (the Arc Caster, lasers) holds one steady beam instead of one per shot.
+      // Reduce flashing: a fast-firing beam (the Arc Caster, lasers) holds one steady beam instead of one per shot (not a
+      // charge weapon's: its trace is calmed in addShot).
       // (Split screen: each local player's own beam is its own.)
-      if (reduceFlashing() && o.def.fireIntervalTicks <= 15) this.steadyArcs.hit(`beam:${o.local ? `${o.off ? 'me2' : 'me'}${this.seat.index || ''}` : `${o.slot ?? 'other'}${o.off ? ':2' : ''}`}`, [from, o.to], o.def.view.tracer, undefined, anchor);
-      else this.addShot(o.def, from, o.to, o.color, undefined, anchor);
+      if (reduceFlashing() && o.def.fireIntervalTicks <= 15 && !o.def.charge) this.steadyArcs.hit(`beam:${o.local ? `${o.off ? 'me2' : 'me'}${this.seat.index || ''}` : `${o.slot ?? 'other'}${o.off ? ':2' : ''}`}`, [from, o.to], o.def.view.tracer, undefined, anchor);
+      else this.addShot(o.def, from, o.to, o.color, undefined, anchor, o.charge);
       this.landOwn(o);
       return;
     }
@@ -2923,6 +2943,8 @@ export class GameView {
 
   /** Projectile landings drawn (tests, the flicker check). */
   landsDrawn = 0;
+  /** Charge weapons' traces drawn (addShot; tests). */
+  chargedTraces = 0;
 
   /** Whether a roof or the floor above covers `at` (straight up, within 40 m; the weather's and the indoor fill's test): a blast there rings in the room echo (sessionAudio). */
   roofOver(at: Vec3): boolean {
@@ -4358,6 +4380,7 @@ export class GameView {
     this.seatSlots[0] = localSlot;
     for (let i = 0; i < this.seats.length; i++) this.seats[i]!.canopySlot = i === 0 || this.seatSlots[i]! >= 0 ? this.seatSlots[i]! : 0;
     this.avatarFrame++;
+    this.bodyCull?.clear();
     // Grass bending round the characters standing in it, yours too (environment/grassBend.ts; cosmetic, this machine only).
     const bend = grassBendIn(this.scene);
     if (bend?.treads) for (const p of poses) if (p.alive && p.grounded && !seated.has(p.slot)) bend.tread(p.x, p.z, treadRadius(p.stance));
@@ -4578,6 +4601,13 @@ export class GameView {
         a.root.setEnabled(!out);
         // Its bones aren't drawn: pause its clips and skip the aim and grip until it is back in view.
         if (a.anim instanceof CharacterAnimator) a.anim.setDormant(out);
+      }
+      // Each camera leaves this body out while its box is outside that camera's view (meshSelection.ts BodyCull). Not
+      // ragdolls or bodies falling dead, a seat's own body, riders, nor under a canopy or on a zipline: always drawn.
+      if (this.bodyCull && p.alive && a.anim && !a.ragdoll && !a.fall && !a.culled && mine < 0 && !seated.has(p.slot) && !sitting.has(p.slot) && !a.canopy?.node.isEnabled() && !a.trolley?.isEnabled()) {
+        const at = a.root.position;
+        a.cullExt ??= measureBody(a.root.getChildMeshes(false), a.root) ?? undefined;
+        if (a.cullExt) this.bodyCull.place(a.root, at.x, at.y, at.z, a.cullExt);
       }
       // (After a lost context came back, also while its body's maps are being rebuilt: contextRestored.)
       a.placeholder.setEnabled(p.alive && (!a.anim || !!a.rebuilding));
@@ -7399,8 +7429,16 @@ export class GameView {
   }
 
   /** A shot's trail: beam weapons draw beams (kept on `anchor`'s muzzle), everything else tracers. */
-  addShot(def: WeaponDefinition | undefined, from: Vec3, to: Vec3, color: string, ttlMs = 90, anchor?: MuzzleAnchor | null): void {
-    if (def?.id === 'core.railgun') {
+  addShot(def: WeaponDefinition | undefined, from: Vec3, to: Vec3, color: string, ttlMs = 90, anchor?: MuzzleAnchor | null, charge?: number): void {
+    if (def?.charge) {
+      // A charge weapon (the Hyper Lumen): a trace that lingers, wider and longer the fuller the charge (a tap: thin and
+      // brief), with a pale core at a full charge. Reduce flashing: no core, the trace at 60 % brightness.
+      const c = Math.min(1, Math.max(0, charge ?? 1));
+      const calm = reduceFlashing();
+      this.chargedTraces++;
+      this.addBeam(from, to, calm ? dimHex(def.view.tracer, 0.6) : def.view.tracer, 0.025 + 0.085 * c, 220 + 780 * c, anchor);
+      if (!calm && c > 0.5) this.addBeam(from, to, '#efe6ff', 0.02 + 0.02 * c, 200, anchor);
+    } else if (def?.id === 'core.railgun') {
       // A thick glowing rail that lingers, with a hot white core that snaps off first.
       this.addBeam(from, to, def.view.tracer, 0.14, 750, anchor);
       this.addBeam(from, to, '#ffffff', 0.04, 220, anchor);
@@ -7768,4 +7806,10 @@ function seeThrough(m: { material: Material | null }, on: boolean): void {
 /** What a player's gun is built with: its optic and its attachments (the gun in their hands is built again when it changes). */
 function avatarOpticKey(def: WeaponDefinition, slot: number): string {
   return `${opticFor(def, slot)?.id ?? ''}|${attachmentSig(def, slot)}`;
+}
+
+/** A hex colour at `k` of its brightness (Reduce flashing's calmer traces). */
+function dimHex(hex: string, k: number): string {
+  const c = Color3.FromHexString(hex);
+  return new Color3(c.r * k, c.g * k, c.b * k).toHexString();
 }

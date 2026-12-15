@@ -208,6 +208,7 @@ import { Seat } from './seat.ts';
 import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { SEAT_COLORS, splitHud } from './couch.ts';
+import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { noticedCueOn } from './combatReadoutPrefs.ts';
@@ -1116,10 +1117,15 @@ export class GameSession {
     this.showStats = opts.showStats || loadPerfOverlay();
     this.input.onToggle.set('F3', () => this.setShowStats(!this.showStats));
     // The big map (M): the whole map, larger, in the middle of the screen (again to put it away).
+    // In a quarter view (three or four players on one screen) the corner minimap starts hidden and M steps through
+    // minimap, big map, nothing (mapToggle.ts).
     this.input.onAction.set('bigMap', () => {
       if (!this.bigMap) return;
-      this.bigMap.hidden = !this.bigMap.hidden;
-      if (!this.bigMap.hidden) this.hud.pickup(`Map (${hintKey('bigMap')} to put it away)`);
+      const next = nextMaps({ mini: this.hud.minimap.shown, big: !this.bigMap.hidden }, this.quarter);
+      this.hud.minimap.show(next.mini);
+      this.bigMap.hidden = !next.big;
+      const hint = mapsHint(next, this.quarter, hintKey('bigMap'));
+      if (hint) this.hud.pickup(hint);
     });
     if (opts.exitOnF5) this.input.onToggle.set('F5', () => this.exit());
     // Watching: the camera key (Space) switches between following someone and the free camera (or skips the kill cam).
@@ -3220,7 +3226,7 @@ export class GameSession {
         this.local.gravity = matchPhysics(msg.rules, loaded.map).gravity;
         this.local.rules = { ...(msg.rules.ballistics ? { ballistics: msg.rules.ballistics } : {}) };
         this.local.combat = combatRulesOf(msg.rules, loaded.map);
-        this.local.liquids = mapLiquids(loaded.map.entities);
+        this.local.liquids = mapLiquids(loaded.map.entities, loaded.map.terrain, loaded.map.paths);
         this.local.gravityZones = mapGravityZones(loaded.map.entities);
         this.local.portals = mapPortals(loaded.map.entities);
         // Spawns, portals, jump pads and ziplines read off everyone's movement, for their effects (content/vfx.json map.gameplay).
@@ -3532,7 +3538,7 @@ export class GameSession {
                 if (victim !== null) window.setTimeout(() => this.view.landRound({ eye, to, victim, zone, strength }), Math.max(0, (dist / (ev.v ?? BULLET_SPEED)) * 1000 - 40));
                 return;
               }
-              this.eventFx.add(() => this.view.shotVisual({ eye, muzzle: muzzleNow(), to, color, victim, zone, strength, def, slot: ev.s, ...(ev.v ? { speed: ev.v } : {}), ...(ev.off ? { off: true } : {}) }), [eye, to], true);
+              this.eventFx.add(() => this.view.shotVisual({ eye, muzzle: muzzleNow(), to, color, victim, zone, strength, def, slot: ev.s, ...(ev.v ? { speed: ev.v } : {}), ...(ev.off ? { off: true } : {}), ...(ev.c !== undefined ? { charge: ev.c } : {}) }), [eye, to], true);
             });
             // Rounds that went through a surface or glanced off it leave their mark there too. Yours: the match's word
             // settles the rounds already drawn (ownRounds.ts), and only surfaces none of them reached are drawn.
@@ -3637,8 +3643,9 @@ export class GameSession {
             // Lightning by its source (content/vfx.json map.arcs): an arc sentry, an electric fence (no shooter) or a gun.
             // With flashing reduced, each source holds one steady beam (keyed by it; a fence's by where it struck).
             const source = ev.m !== undefined ? 'mount' : ev.s < 0 ? 'fence' : 'default';
-            // A gun's lightning leaves the shooter's muzzle and stays on it (yours: the gun in your hands).
-            const anchor = ev.m === undefined && ev.s >= 0 ? this.view.muzzleAnchor({ local: ev.s === this.slot, slot: ev.s }) : null;
+            // A gun's lightning leaves the shooter's muzzle and stays on it (yours: the gun in your hands); a bolt's leap
+            // (the Stormvolt's, `b`) starts where the bolt struck.
+            const anchor = ev.m === undefined && ev.s >= 0 && !ev.b ? this.view.muzzleAnchor({ local: ev.s === this.slot, slot: ev.s }) : null;
             const pts = ev.pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             const key = ev.m !== undefined ? `m${ev.m}` : ev.s >= 0 ? `s${ev.s}` : undefined;
             this.eventFx.add(() => this.view.addArc(pts, glow, source, key, anchor), pts, true);
@@ -4278,6 +4285,8 @@ export class GameSession {
   private undoSplit: (() => void) | null = null;
   /** Three on this screen: the shared panel's map in the fourth quarter (couch.ts splitHud). */
   private couchPanel: HTMLCanvasElement | null = null;
+  /** Three or four players on this screen: each view a quarter (mapToggle.ts). */
+  private quarter = false;
 
   /** The match is loaded and the first player is in: the screen's other players sit down (a match on this machine only). */
   /**
@@ -4311,6 +4320,8 @@ export class GameSession {
     this.undoSplit = undo;
     this.couchPanel = panel;
     this.view.setSeats(n);
+    this.quarter = quarterView(n);
+    this.hud.minimap.show(mapsAtStart(this.quarter).mini);
     const host: SeatHost = {
       view: this.view,
       transport,
@@ -4346,6 +4357,7 @@ export class GameSession {
       aimAssist: (input, slot, eye, dt, now) => this.aimAssist(input, slot, eye, dt, now),
       sounds: (slot, head) => this.sfx.seat(slot, head),
       frameTime: () => this.frameEwma,
+      quarter: () => this.quarter,
       spectateRule: (pureSpectator) => {
         const local = this.opts.transport instanceof LocalTransport;
         return spectateRule({ teamMode: !!this.rules && isTeamMode(this.rules.mode), pureSpectator, offline: local, runsMatch: local || this.hostState !== null });
@@ -4389,6 +4401,8 @@ export class GameSession {
     this.undoSplit = null;
     this.couchPanel = null;
     setCalmViews(false);
+    this.quarter = false;
+    this.hud.minimap.show(true);
     this.input.padChoice = 'first';
     setFirstPad('first');
     this.input.onMenu = null;
@@ -4687,6 +4701,7 @@ export class GameSession {
       const label = HOLD_LABEL[h.kind];
       this.hud.setHold(label, Math.min(1, done / h.total));
     } else this.hud.setHold(null, 0);
+    this.hud.setCharge(local.chargeNow);
     const calm = reduceFlashing();
     const w = this.lowHealth.update(now, local.health / PLAYER.maxHealth, local.alive && !this.spectator, calm);
     this.hud.setLowHealth(w.edge, w.pulse);

@@ -11693,6 +11693,285 @@
     "legs": 0.75,
     "arms": 0.9
    }
+  },
+  {
+   "code": 98,
+   "id": "core.stormvolt",
+   "def": {
+    "id": "core.stormvolt",
+    "displayName": "Stormvolt Blaster",
+    "category": "special",
+    "kind": "projectile",
+    "slot": 9,
+    "fireMode": "burst",
+    "burst": {
+     "count": 3,
+     "intervalTicks": 4
+    },
+    "spread": 0.007,
+    "fireIntervalTicks": 22,
+    "range": 0,
+    "magazine": 0,
+    "reserveMax": 0,
+    "pickupAmmo": 0,
+    "reloadTicks": 0,
+    "heat": {
+     "perShot": 0.06,
+     "coolPerTick": 0.008
+    },
+    "projectile": {
+     "speed": 120,
+     "gravity": 0,
+     "fuseSeconds": 1.2,
+     "splashRadius": 0,
+     "splashDamage": 0,
+     "splashEdgeDamage": 0,
+     "selfDamageScale": 0,
+     "visual": "voltBolt",
+     "impactDamage": 18
+    },
+    "chain": {
+     "jumps": 1,
+     "range": 5,
+     "falloff": 0.5
+    },
+    "recoil": {
+     "bloom": 0.004,
+     "maxBloom": 0.02,
+     "recover": 0.003
+    },
+    "kick": {
+     "pitch": [
+      0.007,
+      0.006,
+      0.005
+     ],
+     "yaw": [
+      0.002,
+      -0.002
+     ],
+     "variance": 0.002,
+     "delay": 3,
+     "settle": 12,
+     "rate": 0.25,
+     "visual": 0.5
+    },
+    "botDesirability": 0.68,
+    "botRange": [
+     6,
+     35
+    ],
+    "damage": 0,
+    "pellets": 1,
+    "raiseTicks": 20,
+    "view": {
+     "model": "guns/stormvolt.glb",
+     "held": {
+      "medium": "guns/stormvolt.medium.glb",
+      "high": "guns/stormvolt.high.glb"
+     },
+     "fallback": "weapons/arc_caster.glb",
+     "viewOffset": [
+      0.21,
+      -0.21,
+      0.54
+     ],
+     "tracer": "#7fe6ff",
+     "hold": {
+      "style": "long",
+      "grip": [
+       0,
+       -0.07,
+       -0.15
+      ],
+      "support": [
+       0,
+       -0.04,
+       0.2
+      ],
+      "shoulder": [
+       0,
+       0.04,
+       -0.38
+      ]
+     },
+     "muzzleAt": [
+      0,
+      0.05,
+      0.4
+     ],
+     "sound": "fire.arc.1.fast",
+     "impactSound": "fire.arc.c"
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": {
+     "pitch": [
+      0.007,
+      0.006,
+      0.005
+     ],
+     "yaw": [
+      0.002,
+      -0.002
+     ],
+     "variance": 0.002,
+     "delay": 3,
+     "settle": 12,
+     "rate": 0.25,
+     "visual": 0.5
+    },
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 1,
+     "sprintExit": 6
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
+  },
+  {
+   "code": 99,
+   "id": "core.lumen",
+   "def": {
+    "id": "core.lumen",
+    "displayName": "Hyper Lumen Rifle X",
+    "category": "special",
+    "kind": "hitscan",
+    "slot": 9,
+    "damage": 95,
+    "pellets": 1,
+    "spread": 0,
+    "fireIntervalTicks": 14,
+    "range": 300,
+    "magazine": 0,
+    "reserveMax": 0,
+    "pickupAmmo": 0,
+    "reloadTicks": 0,
+    "raiseTicks": 24,
+    "heat": {
+     "perShot": 0.2,
+     "coolPerTick": 0.006
+    },
+    "charge": {
+     "maxTicks": 60,
+     "minScale": 0.25
+    },
+    "headshot": 2.2,
+    "handling": {
+     "move": 0.93,
+     "sprintExit": 10
+    },
+    "recoil": {
+     "bloom": 0,
+     "maxBloom": 0,
+     "recover": 0
+    },
+    "kick": {
+     "pitch": [
+      0.03
+     ],
+     "yaw": [
+      0.008,
+      -0.008
+     ],
+     "variance": 0.006,
+     "delay": 3,
+     "settle": 10,
+     "rate": 0.15,
+     "visual": 0.9
+    },
+    "botDesirability": 0.66,
+    "botRange": [
+     20,
+     90
+    ],
+    "view": {
+     "model": "guns/lumen.glb",
+     "held": {
+      "medium": "guns/lumen.medium.glb",
+      "high": "guns/lumen.high.glb"
+     },
+     "fallback": "weapons/railgun.glb",
+     "viewOffset": [
+      0.21,
+      -0.21,
+      0.55
+     ],
+     "tracer": "#c9a6ff",
+     "hold": {
+      "style": "long",
+      "grip": [
+       0,
+       -0.05,
+       -0.19
+      ],
+      "support": [
+       0,
+       -0.02,
+       0.22
+      ],
+      "shoulder": [
+       0,
+       0.03,
+       -0.45
+      ]
+     },
+     "muzzleAt": [
+      0,
+      0.077,
+      0.475
+     ],
+     "sound": "fire.railgun",
+     "impactSound": "fire.railgun.d",
+     "beam": true
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": {
+     "pitch": [
+      0.03
+     ],
+     "yaw": [
+      0.008,
+      -0.008
+     ],
+     "variance": 0.006,
+     "delay": 3,
+     "settle": 10,
+     "rate": 0.15,
+     "visual": 0.9
+    },
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 0.93,
+     "sprintExit": 10
+    },
+    "head": 2.2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
   }
  ],
  "bySlot": [
@@ -11785,7 +12064,9 @@
   "core.plasma",
   "core.arc_caster",
   "core.freeze_ray",
-  "core.blaster_x42"
+  "core.blaster_x42",
+  "core.stormvolt",
+  "core.lumen"
  ],
  "throwables": [
   {

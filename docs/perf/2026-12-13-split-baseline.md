@@ -243,6 +243,42 @@ player's machine, can't be shown here; it needs the owner's machine (F3). Tradeo
 match, far characters animate a rung slower and fewer far ones cast shadows, until the machine shows it has room.
 Rollback: `?perfoff=splitgovern`, or revert the commit.
 
+### 3. Props' levels and the plants' range at 75 % with two views (`wip/perf-split-2`; `?perfoff=splitreach` turns it off)
+
+Built behind a switch that stayed off until the owner had seen the pictures; the owner then said to turn it on (lead,
+2026-12-14): on whenever two or more seats play, one seat unchanged. `propLod.ts`
+`reachDistance` reads a copy as farther by 1 / 0.75 in both level choices (the prop batches and GPU-instance sources);
+`FoliageVisuals.setReach` draws each plant kind to 75 % of its range and writes its plants' fade values again, so they
+fade out sooner rather than pop. Measured with `tools/perf/split-shots.mjs`: the same frame with and without the
+switch, two players at fixed places and headings, nobody else in the match, Medium, 960 × 540.
+
+**Not measured: Norman Shores, two views (unproven, this machine; to check on real hardware).** With two seats the
+page and the match worker stopped answering for 10+ minutes after the start (a trivial page call queued 138–450 s, a
+match command timed out at 60 s), then the page closed. Likely this machine (software rendering and the match on 4
+cores, perhaps the bots' navmesh build), but not proven: a look on a real machine with `?seats=2` on Norman Shores
+should say. Jungle Steps stands in as the open map.
+
+**Jungle Steps** (`docs/pictures/perf-splitreach-jungle_steps-1.jpg` to `-3.jpg`: before | after | pixels changed by
+more than 24 of 255; both cameras checked to stand where they were put):
+
+| Places | Draws, both views | Triangles (M) | Pixels changed | What changed |
+|---|---|---|---|---|
+| middle and far spawns, toward the middle | 684 → 617 (−10 %) | 3.97 → 3.53 | 0.10 % | a pickup's spinning ring and weapon (they move anyway) |
+| between spawn toward the middle, middle spawn away | 474 → 430 (−9 %) | 3.23 → 2.85 | 0.07 % | specks along far tree edges on the hillside |
+| longest sightline, the spawns 85 m apart looking at each other | 682 → 630 (−8 %) | 3.98 → 3.54 | 0.18 % | thin outlines on the far tree canopy (far trees on their lighter level), the pickups |
+
+Nothing pops; side by side nobody here could tell them apart (the lead agrees). Even Jungle Steps' longest line meets a
+wall at about 30 m, so a truly open distance isn't shown.
+
+**St. Jasper's: to take on a real machine.** With two views the page stopped answering once the players were placed,
+at 960 × 540, 640 × 360 and 480 × 270 (as on Norman Shores; this machine, unproven). On a machine with a graphics
+card: `pnpm build`, then `SHOTS_TEST=0 node tools/perf/split-shots.mjs st_johns` (pictures and counts in
+`split-shots/`).
+
+Tradeoff: with two views, props change to their lighter levels from 75 % of their usual distance and plants draw to
+75 % of their range (fading out sooner, never popping). Benefit: about 8–10 % fewer draws and 10–14 % fewer triangles
+across both views on an open map. Rollback: `?perfoff=splitreach` (the switch for measuring), or revert the commit.
+
 ## Next: two plans, not built (lead, 2026-12-14: "scope both as a short written plan, no code yet")
 
 ### A. One visibility walk for both views (`viewcull`)
@@ -298,3 +334,246 @@ quality question, not a performance one.
 uploads the light buffer once per camera, which the seat benchmark will measure once it lands. If it is built later,
 files: `game/atmosphere.ts` (the box per seat, the shadow matrix per camera), `game/shadowCasters.ts` (casters per
 region); risk: shadow seams and swimming at a region's edge, every flicker flow; switch: `?perfoff=viewshadow`.
+
+## Characters with two views: measured (2026-12-14, `wip/perf-bodies`, measurement only)
+
+`client-perf.mjs PERF_BODIES=1`, two seats, Medium; per camera, averaged over 10 frames.
+
+**What a body costs.** Each body's skinned parts are already merged into one draw per material
+(`content/mergeParts.ts mergeSkinnedParts`): 1.1–1.9 draws a body in the main pass, at every distance. Its
+low-detail copy works: Babylon picks `<look>_lod` past 18 m (12.6 m in a crowd; asked directly with `getLOD` for
+bodies 46–104 m off). (The census's "low-detail share" read 0 %: Babylon lists the full mesh as active while it draws
+its low-detail copy, so that column is dropped.) Held guns in others' hands: 0.2–2.1 draws a frame.
+
+**What is wasted: bodies drawn in a view that can't see them.** A body's meshes skip Babylon's own frustum test
+(`alwaysSelectAsActiveMesh`, `characters.ts`; skinned bounds go stale as a body animates). Out of view, the game
+hides a body only in a crowd (more than 16 players) and only when it is outside *every* seat's view
+(`view.ts`, `inAnyView`). So with two seats, each camera draws the bodies the other seat sees; with 16 or fewer
+players, every body in every camera:
+
+| Run | Bodies drawn a camera | Drawn though outside that camera's view (draws) |
+|---|---|---|
+| Maple Court, fight, 16 players | ~16 / ~15 | 9.5 / 11.2 |
+| Maple Court, 137 m apart, 16 players | ~13 / ~13 | 10.6 / 8.9 |
+| Maple Court, fight, 32 players (crowd rule on) | ~18 / ~18 | 6.3 / 11.1 |
+| St. Jasper's, fight, 32 players (crowd rule on) | ~18 / ~18 | 6.0 / 14.9 |
+
+So **a third to four fifths of the body draws in a split view are of bodies that view can't see**, each a full
+skinned draw (vertex skinning on the graphics card, two passes where they cast). One view gains too with 16 or fewer
+players (bodies behind the player).
+
+**Options checked:** the low-detail switch already works; merging a body's parts is done; instancing skinned bodies
+needs baked animation (QUEUE Features, "Far characters cheaper", L). **Recommendation: let each camera cull bodies
+itself.** Give each body's meshes a fixed, generous box (its size scaled to the look, its reach, a weapon's length)
+instead of `alwaysSelectAsActiveMesh`, so Babylon's own frustum test, run per camera, leaves out the bodies that
+camera can't see; ragdolls, your own and seated bodies keep always-selected (their pose leaves any box). Files:
+`content/characters.ts` (the box in place of the flag), `game/view.ts` (the ragdoll and own-body cases, one place
+each), a switch `?perfoff=bodycull`. Risk: a body clipped at the edge of the screen if its box is too small (a long
+reach, a dive, a mount): pictures at the screen's edges and the characters and split-screen e2e flows; the crowd
+rule stays as it is. Expected: 6–15 fewer body draws a camera with two seats, the same for one seat in small
+matches; measured with this tool before and after.
+
+## Per-camera body culling (2026-12-14, `wip/perf-bodycull`; `?perfoff=bodycull` turns it off)
+
+**What it does.** Each camera now leaves out the bodies outside its own view. A body's skinned meshes still skip
+Babylon's bounds test (`alwaysSelectAsActiveMesh`: their bind-pose bounds don't follow the pose); instead
+`game/meshSelection.ts` `BodyCull` gives each body a fixed, generous box round where it stands, sized once from its own
+bind pose (`measureBody`: the look's scale and a creature's size included) and grown for any pose (`bodyBox`: 1.35 × its
+height up for arms up a ladder, its height or span × 1.25 out for prone, a slide or a long gun, 0.4 m all round). The
+active-mesh candidate provider (`selectLiveCandidates`, already shared by both cameras) answers each camera's own pick
+with the frame's candidates less the skinned meshes of bodies whose box is wholly outside that camera's frustum. Not
+left out, ever: ragdolls and bodies falling dead, a seat's own body, riders (seated or in a seat), bodies under a canopy
+or on a zipline, your own hidden body; bodies the crowd rule already hid are off anyway. Shadow maps keep their own
+caster lists (they still draw a body out of view whose shadow is), held guns and the rest under a body keep Babylon's
+own bounds test. One view gains too, with 16 or fewer players (bodies behind you). Not in `content/characters.ts`:
+the box lives with the candidates, so the exemptions are one place in `view.ts` (`updateAvatars`) and nothing about a
+body's meshes changes. Unit tests: `test/bodyCull.test.ts` (the box holds a ladder, a long sniper's hands, prone and
+slide poses at look scales 0.6–2; a body half off each edge of a real frustum is kept, one behind or clear of an edge is
+left out; a scene's active meshes with two bodies, a camera turned round, and an exempt body).
+
+**Measured** (`client-perf.mjs PERF_SEATS=2 PERF_BODIES=1`, Medium, same build with and without `?perfoff=bodycull`,
+nothing else running). Bodies drawn though outside a camera's view, camera 1 / camera 2:
+
+| Run | Off | On |
+|---|---|---|
+| Maple Court, fight, 16 players | 8.8 / 8.4 | 0.7 / 0.8 |
+| Maple Court, 150 m apart, 16 players | 10.5 / 9.6 | 0.7 / 1.6 |
+| Maple Court, fight, 32 players (crowd rule on) | 7.1 / 12.0 | 1.2 / 1.1 |
+| Jungle Steps, fight, 16 players (two pairs) | 7.6 / 7.7, 9.2 / 8.9 | 1.0 / 2.1, 0.9 / 1.0 |
+| Jungle Steps, fight, 32 players | 8.7 / 11.4 | 2.1 / 3.0 |
+
+What is left (about 1–3 a camera) is bodies whose generous box touches the view though their chest's 1.2 m sphere (the
+tool's test) doesn't. So **about 6–10 skinned draws fewer a camera**, a full skinned draw each. The scene's total draws
+move more from run to run (a fight's placement differs each time) than this saving, so the totals and frame times
+(software rendering here, 4 cores) show no reliable difference; the counts are what carry to a real machine.
+
+**St. Jasper's: not measured; one lean to check.** On this machine a two-seat St. Jasper's match often doesn't settle:
+the page falls minutes behind at the start, holds 120 unacknowledged inputs a seat and closes after about 20 minutes.
+Alternated on the same build: with culling on it stalled 4 times out of 4; off, it settled twice (384 s, 209 s, the
+first two runs) and then stalled twice too (one clean, one beside a low-priority prepush). A plain probe of the same
+build with culling on, without the benchmark's turning and placing, settled in about 150 s with no page errors and the
+culling working. So both stall here and no cause in the change was found, but 4/4 against 2/4 is a lean: **to check on
+a real machine with a St. Jasper's two-player recording, with and without `?perfoff=bodycull`**, once it lands.
+
+**Pictures** (`tools/perf/bodycull-shots.mjs`: one bot held in a pose at spots worked out from seat 1's camera, each
+shot on the same held frame with the culling and with every body placed as before; the picture's third panel marks
+pixels that differ). Maple Court, seat 1 on the open lawn at (56, 48), two seats split top and bottom, 960 × 540:
+`docs/pictures/perf-bodycull-edges-close.jpg` (every case, a close-up round the body: with culling | without),
+`perf-bodycull-edge-1.jpg` (half off the left edge), `-3.jpg` (half off the top), `-8.jpg` (sliding across the left
+edge): each shot with | without | pixels changed.
+
+| Case | Where it landed on seat 1's view | Camera 1 | Camera 2 (looking away) | Same picture? |
+|---|---|---|---|---|
+| 1. standing, half off the left edge, 6 m | x −1 | drawn | left out | yes (body cut by the edge) |
+| 2. crouched, half off the right edge, 6 m | x +1 | drawn | left out | yes |
+| 3. standing, half off the top edge (looking down) | y +0.95 | drawn | left out | yes (legs in from the top) |
+| 4. standing, half off the bottom edge (looking up) | y −1.01 | drawn | left out | yes |
+| 5. sniper at 60 m, side on | x 0.27 | drawn | left out | yes (behind a house from here) |
+| 6. sniper just off the left edge, gun across the view | x −1.12 | drawn (its box reaches in) | left out | yes |
+| 7. prone across the right edge, 5 m | x +1 | drawn | left out | yes |
+| 8. sliding across the left edge, 5 m | x −1 | drawn | left out | yes |
+| 9. on a ladder, right side of the view | x 0.7 | drawn | drawn (in its view too) | yes |
+| 10. well outside the view | behind, to the left | left out | left out | yes |
+
+The only pixels that differ between the two shots are the seats' own hands and guns (their idle sway) and, once, a
+puff of smoke in seat 2's view; nothing on or round a body. In 5, 6, 7 and 9 the body is hidden behind a wall or just
+off the frame from that spot, so those show only that nothing changed; the edge cases 1–4 and 8 show the body cut by
+the edge, the same with and without.
+
+Tradeoff: none seen; the risk is a body clipped at a screen edge if a pose leaves its box, which the box's margins and
+the pictures cover. Rollback: `?perfoff=bodycull`, or revert the commit.
+
+## The second pass: an independent review's questions (2026-12-14, `wip/perf-pass-2`, measurement only)
+
+The review accepted these conclusions (2026-12-15). The rejected ideas are listed with their evidence in
+docs/perf/TRIED.md; the research topics it added are in docs/QUEUE.md (Features, "Performance research topics"); the
+next task waits on the owner's real-machine check (docs/perf/2026-12-15-owner-benchmark.md).
+
+The owner passed on an independent review of this page: validate body culling on a real machine; explain the DOM's
+growth; scope the still-mesh grid; find out whether 120 unacknowledged inputs can happen on a real machine; see why
+Low cuts so few draws; name the biggest allocator through source maps; skip micro-optimizations profiling shows don't
+matter; shadow-map work deferred. Everything below was measured on this machine (software rendering, 4 cores; the
+counts carry over, the times only as ratios), with new `client-perf.mjs` options: `PERF_SOURCEMAPS` (a build made with
+`vite build --sourcemap`; minified frames named by source file and line), `PERF_CPU`, `PERF_DOM`, `PERF_FREEZES`,
+`PERF_FAMILIES`, `PERF_TRACE` / `PERF_THROTTLE`. No game code changed.
+
+### 1. The biggest allocator, named
+
+Maple Court, two seats in a fight, 16 players, Medium: 12.4 MB/s allocated. The minified `render` (1.7 MB/s) is
+**`GameView.render`** (`view.ts:7477`): the frame itself, so its share is everything Babylon allocates while drawing.
+Under it: PBR materials working out their shader defines again (`isReadyForSubMesh` → `PrepareDefinesForLights`,
+`MaterialDefines.toString`: ~0.5 MB/s) and animation curves (`_interpolate`, `_setValue`: ~0.3 MB/s). The defines
+work is `meshSelection.ts freezeStaticMaterials` freezing materials (`Material.freeze` marks them dirty once):
+counted over 40 s on Maple Court it froze and thawed **nothing** after the start; St. Jasper's froze 15 and thawed 4
+in 20 s (its trees' bark and leaf materials thaw when a new plant mesh comes and freeze again a minute later). So it
+is the start's one freezing pass, not a churn.
+
+The next allocators are a model's creation, not the frame: `refreshBoundingInfo` from `content/models.ts instantiate`
+(1.1 MB/s: a clone copies its vertex data once; bots' respawns and picked-up guns) and `guardUnderside.ts
+undersideAt` (0.6 MB/s; 1.9 ms/s of CPU here) measuring a long gun's handguard the first time a hold is posed: cached
+per hold, but `attachments.ts holdWith` makes a new hold for each gun with an underbarrel attachment, so each such
+gun in a new hand measures again (a few ms a pickup here). The rest are a fraction of a MB/s each (`characterAnimator`
+bones' quaternions, `freshWorld`).
+
+GC on this run: minor collections 2.7–4.4 ms a second, no full collection. **Recommendation: nothing to change.**
+The one candidate, keying the handguard cache by gun model rather than by hold object, saves a few ms per pickup on a
+slow machine; it goes on the list of small fixes only if a recording shows pickup hitches.
+
+### 2. The DOM's growth: garbage waiting for a full collection, not retained
+
+CDP's `Nodes` counts every node the renderer holds, detached ones waiting for the collector included. `PERF_DOM`
+reads it against the nodes in the document, then forces a full collection:
+
+| Run | CDP nodes | After a full collection | In the document (elements) |
+|---|---|---|---|
+| Maple Court, two seats, settled | 5,761–6,662 | 5,007–5,037 | 3,675 (2,157) |
+| St. Jasper's, two seats, 150 s into its slow start | **14,905** | **6,309** | 4,026 (2,413) |
+
+So the 12,500–16,400 of the first runs were **thrown-away nodes not yet collected** (8,600 of St. Jasper's 14,905):
+a match that stays in its start (the board up, `session.ts` `boardUntil`) redraws the scoreboard every 250 ms, and
+`scoreBoard.ts` rows write their changed numbers (pings, scores) as new text nodes; with 32 players' rows that is
+thousands a minute, cleared by the next full collection. The ~1,400–2,300 nodes held outside the document after a
+full collection are the same on both maps (prepared panels and templates), not growing. **Recommendation: nothing to
+change**: a text write is microseconds, and the board is up only on Tab, at the start and at the end.
+
+### 3. 120 unacknowledged inputs: not reachable by a slow machine alone
+
+How the numbers bound it: the page sends one input a tick of real time, at most 15 a frame (a frame's time is capped
+at 0.25 s, `session.ts`); the host applies up to 2 a tick per player (`match.ts MAX_INPUTS_PER_TICK`) and holds at most
+32 (`MAX_QUEUED_INPUTS`: older ones are dropped and the acknowledgement moves past them); the page keeps at most 120
+(`prediction.ts MAX_PENDING`). A host that runs slow still acknowledges, so the count stays near 32 plus a frame's
+inputs. Measured with the match on the page's own thread (`?sim=main`), on this machine's 1–2 fps frames, the host
+starved to 4–8 ticks a second (60–150 dropped a second) for 90 s: **unacknowledged inputs 26–56, never 120**.
+
+What does reach 120 is **no acknowledgement at all for about 2 seconds**: a host whose one wake takes that long (here,
+the match worker starved of CPU by software rendering on St. Jasper's: below), or a link with a round trip near 2 s.
+The real-machine numbers: the sim takes 2–9 ms a tick at 96 players (docs/PERF_96.md), and St. Jasper's with 32 bots
+4.9 ms on average here headless (p95 7.4 ms, max 18 ms; below), so a host on its own core does not stall that long in
+play. What happens if it does: the oldest predicted inputs fall off, and each reconcile replays up to 120 steps of the
+character controller until the acknowledgements come back (the 95 ms-a-frame of message handling seen here); it
+clears once they do. **Recommendation: no change to prediction or the sim.** If owners' recordings ever show it (the
+performance overlay's "unacked input"), the place to look is the link or the host's machine, and a cap on replays per
+frame would be the change to weigh then, with evidence.
+
+### 4. St. Jasper's start stall: this machine, not the game
+
+The same match headless (`pnpm bench 32 40 maps/st_johns.json --mode=core.tdm`, this CPU): 4.9 ms a tick (p95 7.4,
+max 18; the budget is 16.7), its character moves the heaviest part (4.6 ms of CPU, against Maple Court's 1.6). In the
+browser here the stall reproduces (two seats: 120 unacknowledged inputs for 150–700 s; one run's page closed after
+the 600 s limit), with the culling on or off. Software rendering spreads every frame over all four cores, and the
+match worker, which a real machine gives a core of its own while the graphics card draws, gets what is left. So the
+stall is this machine's; the owner's split-screen recording on St. Jasper's (asked for once body culling lands) is
+what says how the map runs.
+
+### 5. Why Low cuts so few draws
+
+Maple Court, two seats in a fight, per camera (`PERF_FAMILIES`: drawn meshes by family, about one main-pass draw
+each):
+
+| | Main-pass draws a camera | Shadow draws | Foliage (`env`) | Effects (`gv`) | Props | City tiles | Scenario (`sc`) | Static | Pickups | Bodies (`meshy`) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Medium | 202 / 211 | 121 | 41–43 | 35 | 20–31 | 16–29 | 23–28 | 15 | 14–15 | 15–16 |
+| Low | 180 / 182 | 0 | 31–32 | 11 | 24–28 | 25–26 | 24–25 | 18–20 | 15 | 11–12 |
+
+Low's saving is the shadow map (a third of Medium's draws on the first camera); its main pass is only ~10 % lighter
+(fewer plants, the terrain drawn coarser). **What Low draws is the level's own content**, props, city tiles, scenario
+pieces, static meshes, pickups, foliage and the backdrop, which no quality level changes: props switch to their
+lighter detail and plants fade at the same distances on Low as on High. The existing systems that could do it:
+
+- **The split-screen reach** (`propLod.ts` `SPLIT_REACH`, `foliage.ts setReach`): props' detail levels and plants'
+  range at 75 %. With two views it saved 8–10 % of draws on an open map with no visible change (quick win 3). On Low
+  it would apply to one view too. Built and measured below: too small on Low.
+- **The frame governor's start level** (`frameGovernor.ts startAt`, as `splitgovern`): its knobs cut CPU (far
+  characters' animation, far shadows, effects), not draws; not a draw lever.
+- Not proposed: a shorter camera range or thicker fog on Low (it changes what a player can see, so gameplay).
+
+### 6. The still-mesh grid: scoped, measured, shelved
+
+Counted on `wip/perf-viewcull` (`PERF_CENSUS`, the counts per camera): a grid of 32 m cells over the still meshes
+would trim each view's walk by **10–17 % on Maple Court and Jungle Steps, 17–23 % on St. Jasper's with two seats**
+(31 % with one): a split view is wide, so about half the cells are in it. That is perhaps 10–15 % of mesh evaluation
+(St. Jasper's: 6.4–10.9 ms here with two seats), for a medium risk (a mesh left out of a camera's list is not drawn).
+Freezing the still meshes nobody froze, the cheaper half, was built there and measured no gain. **Recommendation:
+shelved** until a real machine's recording shows mesh evaluation as the limit; the counts stand as the scope.
+
+#### `lowreach`: built, pictured, measured: no gain worth a switch (2026-12-14, `wip/perf-lowreach`, parked)
+
+Built as proposed (`propLod.ts viewReach`, `?lowreach=1`; set as the view starts too, since one seat never lays its
+seats out). One view on Low, the same places without and with it (`split-shots.mjs SHOTS_SEATS=1 SHOTS_TOP=40`: from
+the ground at three spawns and from 40 m over the middle):
+
+| Map | Middle spawn | Between | Longest sightline | Top-down |
+|---|---|---|---|---|
+| Maple Court, draws | 134 → 133 | 206 → 208 | 207 → 206 | 128 → 128 |
+| St. Jasper's, draws | 280 → 271 | 342 → 342 | 375 → 376 | 198 → 188 |
+| St. Jasper's, triangles (M) | 1.16 → 1.10 | 1.27 → 1.22 | 1.25 → 1.22 | 0.91 → 0.89 |
+
+Draws 0–5 % fewer, triangles 2–5 %. The pictures (looked at, side by side) show no difference from the ground and a
+tree's and the fountain's lighter levels from above. A prop at its lighter level is still a draw, and Low already
+thins its plants, so the reach has little left to take on Low. **Not worth a switch: parked, no check.**
+
+### What this pass recommends building
+
+Nothing. The allocations, the DOM growth and the material freezing are not per-frame waste; the unacknowledged
+inputs and St. Jasper's stall are this machine's; `lowreach` measured too small. What remains open is the owner's
+real-machine recording (body culling, St. Jasper's).

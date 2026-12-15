@@ -189,6 +189,15 @@ to full detail at a sprint (`prop-fade-walk-fade.png`; with `E2E_FLASH_QUERY=&pe
   changed mid-match applies from the next map). The normal-map lookup is taken on every pixel and then chosen (it sat
   in a branch: undefined mip level on some phone GPUs). WebGL2 (the merged level); WebGPU draws the level unmerged.
 
+### Lamps' tiles: no dark band at the view's edge
+
+Map lamps light a pixel only if the lamp mask says the lamp reaches that pixel's screen tile (Babylon's clustered
+lights; game/clusteredLights.ts). Two faults left the edge of the view unlit, fixed 2026-12-14 (docs/SPLIT_SCREEN.md,
+"The dark band along the bottom of a view"): the view's corner fell back to the mask's layer count when the engine
+held no viewport, moving every tile 8 rows down (the bottom ninth of the screen got no lamp, in full screen and split:
+`lampViewRect`); and a lamp behind and beside the camera got the wrong strip of tiles (`lampSpan`). Pictures:
+docs/pictures/dark-band-*.jpg (`node tools/perf/band-shots.mjs`).
+
 ### Depth buffer
 
 WebGL2 keeps reverse depth on, though it buys little there: the canvas's depth buffer is 24-bit fixed point and
@@ -1073,7 +1082,7 @@ the scenes its moments need:
 | `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight, fireball, binbunfx, chemburst | |
 | `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
-| `flashing6` | | clouds, cloudsun, without uniform buffers (a Mac Chrome user agent) |
+| `flashing6` | | clouds, cloudsun, without uniform buffers (a Mac Chrome user agent); water (the sun's glint on moving water: every liquid, lake and river is drawn by the one shader) |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |

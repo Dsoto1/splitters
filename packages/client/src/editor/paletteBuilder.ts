@@ -6,6 +6,7 @@ import {
   coreThemes,
   EDGE_STYLE_LABELS,
   BUILD_OPENINGS,
+  BUILD_DECK_HEIGHTS,
   BUILD_PART_LABELS,
   ENV_SPECIES,
   envModelFile,
@@ -154,9 +155,12 @@ export class PaletteBuilder {
       scenarioGrid(pane, group).append(b);
       this.app.palette.register(b, { key: b.dataset.tool, name: entry.label, tags: entry.search });
     }
-    // Ways up, first in Tiles: the Vertical tiles, then the climbing and lifting objects.
-    for (const def of coreCatalog.all().filter((d) => d.category === 'Vertical' && !isRetiredTile(d.id) && !isTileOptionTwin(d))) this.app.palette.alias(waysUp, `tile:${def.id}`);
-    // (In the palette's own order, as every grid is.)
+    // Ways up, first in Tiles: the Vertical tiles (as their parts presets where the Stair part draws them: phase 4),
+    // then the climbing and lifting objects.
+    // (In the palette's own order, as every grid is: the tiles, then the presets, then the objects.)
+    const vertical = coreCatalog.all().filter((d) => d.category === 'Vertical' && !isRetiredTile(d.id) && !isTileOptionTwin(d));
+    for (const def of vertical) if (!isCoveredTile(def)) this.app.palette.alias(waysUp, `tile:${def.id}`);
+    for (const def of vertical) if (isCoveredTile(def)) this.app.palette.alias(waysUp, `preset:${def.id}`);
     for (const entry of SCENARIO_PALETTE) if ((WAYS_UP_OBJECTS as readonly string[]).includes(entry.key)) this.app.palette.alias(waysUp, `scenario:${entry.key}`);
     // Bot hints (MapMaker overhaul Phase 4 item 3; botHintTool.ts), last in the Entities tab.
     const hintGrid = this.app.palette.group($('ed-entities'), 'gameplay:bothints', 'Bot hints', { note: 'Spots for bots on top of what they work out: chokepoints, sniper, camp and staging spots, jump links (Y). Shown in MapMaker only.' });
@@ -227,6 +231,7 @@ export class PaletteBuilder {
       const btn = all.find((b) => b.dataset.pane === pane && b.dataset.ws === this.app.paletteWs) ?? all.find((b) => b.dataset.pane === pane);
       if (!btn) return;
       this.app.paletteWs = btn.dataset.ws!;
+      this.app.palettePane = pane;
       for (const b of all) {
         b.hidden = b.dataset.ws !== this.app.paletteWs;
         b.classList.toggle('on', b === btn);
@@ -786,6 +791,10 @@ export class PaletteBuilder {
       ceiling: icon('<rect x="8" y="12" width="40" height="7" fill="#cfd6e4"/><path d="M12 19v26M44 19v26" stroke="#5f6b80" stroke-width="2" stroke-dasharray="3 3"/>'),
       roof: icon('<rect x="8" y="22" width="40" height="7" fill="#c9a27a"/><rect x="8" y="15" width="4" height="7" fill="#cfd6e4"/><rect x="44" y="15" width="4" height="7" fill="#cfd6e4"/><path d="M12 29v16M44 29v16" stroke="#5f6b80" stroke-width="2" stroke-dasharray="3 3"/>'),
       ladder: icon('<path d="M18 8v40M38 8v40M18 16h20M18 26h20M18 36h20" stroke="#cfd6e4" stroke-width="4" fill="none"/>'),
+      deck: icon('<rect x="8" y="20" width="40" height="6" fill="#c9a27a"/><path d="M12 26v20M44 26v20" stroke="#cfd6e4" stroke-width="3"/><path d="M8 12h40M8 12v8M48 12v8" stroke="#8fa0b8" stroke-width="2" fill="none"/>'),
+      seats: icon('<path d="M8 46h10v-10h12v-10h12v-10h10v30z" fill="#cfd6e4"/><rect x="8" y="34" width="10" height="3" fill="#c9a27a"/><rect x="18" y="24" width="12" height="3" fill="#c9a27a"/><rect x="30" y="14" width="12" height="3" fill="#c9a27a"/>'),
+      hole: icon('<rect x="8" y="10" width="40" height="36" fill="#cfd6e4"/><rect x="20" y="20" width="16" height="16" fill="#1b2130"/>'),
+      steps: icon('<path d="M8 46h10v-8h10v-8h10v-8h10v24z" fill="#cfd6e4"/><rect x="38" y="18" width="12" height="4" fill="#c9a27a"/>'),
       erase: icon('<path d="M14 14l28 28M42 14L14 42" stroke="#ff7a6e" stroke-width="6"/>'),
       post: icon('<rect x="23" y="10" width="10" height="36" fill="#e3d3b4"/><path d="M8 46h40" stroke="#5f6b80" stroke-width="3"/>'),
       pillar: icon('<rect x="19" y="8" width="18" height="6" fill="#e3d3b4"/><rect x="23" y="14" width="10" height="26" fill="#cfd6e4"/><rect x="19" y="40" width="18" height="6" fill="#e3d3b4"/>'),
@@ -834,6 +843,16 @@ export class PaletteBuilder {
     card(stairs, 'buildstair:spiral', 'Spiral stair', PART_ICONS.stair!, 'Spiral stair: click a bay: three quarters of a turn round a newel in 2 × 2 bays, stepped onto from the bay right of it and arriving over that bay (R turns it)', 'spiral stair stairs winding newel tower building parts way up', () => ({ ...last(), part: 'stair', stair: 'spiral' }));
     card(stairs, 'buildstair:ramp', 'Ramp', PART_ICONS.stair!, 'Ramp: click a bay: a slope up it and the next bay, one storey (R turns it); the floor above opens over it', 'ramp slope incline building parts way up', () => ({ ...last(), part: 'stair', stair: 'ramp' }));
     card(stairs, 'buildstair:ladder', 'Ladder', PART_ICONS.ladder!, 'Ladder: click a bay: a ladder up one storey (R turns it); the floor above opens over it', 'ladder building parts way up', () => ({ ...last(), part: 'stair', stair: 'ladder' }));
+    // (v75) Decks and steps: a bay's own floor raised to a height (a lookout, a stage, a scaffold's planks), and the
+    // flights between heights.
+    const decks = this.app.palette.group($('ed-parts'), 'parts:decks', 'Decks and steps', { note: 'A deck is a bay’s own floor raised over the level’s: drag bays. Steps climb to the deck beside them: click a bay, R turns them.' });
+    for (const h of BUILD_DECK_HEIGHTS) card(decks, `builddeck:${h}`, `Deck ${h} m`, PART_ICONS.deck!, `Deck: drag bays: their own floor ${h} m over the level’s, on thin legs, railed where nobody passes (in a building or on open ground). Shift+click takes a deck out`, 'deck platform lookout stage scaffold raised floor building parts', () => ({ ...last(), part: 'deck', deck: h }));
+    card(decks, 'build:steps', BUILD_PART_LABELS.steps, PART_ICONS.steps!, 'Steps: click a bay beside a deck: a flight across the bay up to it (R turns them). From a deck they climb on: to a higher deck, or to the level above. 2 m a flight at most. Shift+click takes them out', 'steps flight stairs deck platform building parts way up', () => ({ ...last(), part: 'steps' }));
+    // (v76) Seats: a stand's rows, a flight of big risers; and a hole in part of a bay's floor.
+    card(decks, 'buildseats:full', 'Seats', PART_ICONS.seats!, 'Seats: click a bay: four rows of seats climbing 2 m across it (R turns them), solid to the floor. Behind a deck or more rows they climb on from its height. Shift+click takes them out', 'seats seating rows tiers stand bleachers arena building parts', () => ({ ...last(), part: 'seats', seats: 'full' }));
+    card(decks, 'buildseats:left', 'Seats (aisle left)', PART_ICONS.seats!, 'Seats with an aisle stair 1.2 m wide on the left of the climb: two bays side by side, aisles together, make a stand with a stair up its middle', 'seats seating rows tiers stand aisle stair arena building parts', () => ({ ...last(), part: 'seats', seats: 'left' }));
+    card(decks, 'buildseats:right', 'Seats (aisle right)', PART_ICONS.seats!, 'Seats with an aisle stair 1.2 m wide on the right of the climb', 'seats seating rows tiers stand aisle stair arena building parts', () => ({ ...last(), part: 'seats', seats: 'right' }));
+    card(decks, 'build:hole', BUILD_PART_LABELS.hole, PART_ICONS.hole!, 'Floor hole: click a floor: a 2 × 2 m hole in it (a quarter of a bay): a pit, a drop to the level below. Four together take the bay’s floor out. Shift+click makes the bay’s floor whole again', 'hole pit drop shaft floor opening gap building parts', () => ({ ...last(), part: 'hole' }));
     const posts = this.app.palette.group($('ed-parts'), 'parts:posts', 'Posts', { note: 'Click a bay corner: where walls meet it is that corner’s post; on open ground it stands on its own.' });
     // (v63) The Post part: a post, pillar or column on a bay corner, anywhere (docs/STRUCTURE_DESIGNER.md section 18).
     card(posts, 'buildpost:square', 'Post', PART_ICONS.post!, 'Post: click a bay corner: a square post there (where walls meet, that corner’s post; on open ground it stands on its own). Shift+click takes a post out', 'post corner pole building parts', () => ({ ...last(), part: 'post', post: 'square' }));
