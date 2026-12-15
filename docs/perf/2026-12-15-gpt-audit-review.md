@@ -51,7 +51,7 @@ Verdicts against current main. "Done/in flight" means already addressed on a bra
 | N02 | The 1-second warning counts quantity | **Confirmed** | And its cause on the owner's machine remains unresolved. |
 | A01 | First pose: clips skipped while loads are pending, body shown anyway | **Confirmed (source)** | Babylon `animate()` returns before the first clock start while `_pendingData` is non-empty; `afterAnimations` still counts a pose (`characterAnimator.ts:2035`). Matches the 20 reports (fresh, first life, mostly jump, far, smoothed, under 4 s). The likely root cause of the owner's T-pose. |
 | A02 | The pose watcher samples one camera, counts render ids, `rigidAlike` true for zero/NaN | **Confirmed** | `checkPoses` uses `scene.activeCamera` only. |
-| A03 | Skeleton matrices repeated across cameras | **Confirmed; built** | `skinonce` on `wip/perf-splitanim`: skeletons skinned per frame 23–28 → 13.8–16 (−40 %), section 6. |
+| A03 | Skeleton matrices repeated across cameras | **Confirmed; built** | `skinonce` on `wip/perf-splitanim`: skeletons skinned per frame 23–28 → 13.8–16 (−40 %) with two seats ("Measured" below). |
 | A04 | A long frame releases many body builds at once | **Plausible, unmeasured** | Policy confirmed by reading (`floor(dt/16)` turns); field impact needs a recording with the new recorder. |
 | A05 | Nearest distance and narrowest FOV combined | **Confirmed; folding into step 3** | Replace with the largest real per-seat share (each seat's distance, FOV and view height). |
 | A06 | Baked distant animation | **Agree: research only** | After A03/A05 are measured. |
@@ -130,6 +130,23 @@ The approved six steps stand; the audit adds two urgent correctness fixes and re
 | A05 share | Less animation work in split | Far bodies step a rung slower in motion | No visible pop; animated per frame and hands ms down on `PERF_SEATS=2`; owner sees it. |
 | N01 | A backlog applied once in split | Seat state out of step | Replay invariants; no prediction divergence. |
 | Body culling | Fewer body draws per camera | Clipped limbs at edges | Owner's on/off pair on the M1. |
+
+## Measured: once-a-frame skinning and the split share (cloud machine, Maple Court, 32 players)
+
+Same build, `client-perf.mjs PERF_SEATS`, Medium, runs alternated; counts a frame from the probe (`animated`: bodies
+whose clips were evaluated, `skinned`: skeleton computations). Counts carry over to a real machine; the times here
+swing ±30 % between identical runs, so only the counts are read.
+
+| Run | Skinned a frame (pair 1 / pair 2) | Animated a frame (pair 1 / pair 2) |
+|---|---|---|
+| Two seats, before (`?perfoff=skinonce`) | 23.0 / 28.1 | 11.6 / 10.3 |
+| Two seats, `skinonce` | 13.8 / 16.0 (**−40 %**) | 9.2 / 9.9 (same within noise) |
+| Two seats, `skinonce` + `?splitanim=1` | 13.6 / 15.2 | 7.4 / 7.6 (**−25 %**) |
+| One seat, before / `skinonce` | 4.2 / 3.7 | 1.6 / 1.3 |
+
+Skinning time (ms here) fell 2.2–2.4 → 1.2–1.8. On the M1 the split frame's skinning was 1.9 ms and hands 5.0 ms;
+animation-level work (clips, aim, hands) is what the split share reduces. The share will be redone as A05 (largest
+real per-seat share) before its check.
 
 ## 7. For GPT's next independent investigation
 
