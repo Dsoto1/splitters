@@ -12,6 +12,7 @@ import { validBotCast } from '../content/botThemes.ts';
 import { isWeaponSetId } from './weaponSetDefs.ts';
 import { isWeatherChoice } from '../map/weather.ts';
 import { cleanDayCycle } from '../map/dayCycle.ts';
+import { cleanTeamEmblems } from '../content/teamIdentities.ts';
 import { fireteamMode, fireteamSize } from './fireteams.ts';
 import { POWERUP_KINDS } from './powerupRules.ts';
 
@@ -43,6 +44,8 @@ export interface MatchSetup extends CombatRules {
   /** Team names and colours by team order (empty entries: the map's). */
   teamNames?: string[];
   teamColors?: string[];
+  /** The owner's team identities by team order ('' for none; content/teamIdentities.ts): Match setup's Random. */
+  teamEmblems?: string[];
   /** How people are put on teams (absent: balanced). */
   assign?: TeamAssign;
   /** assign 'fixed': the team you join, by order from 0. */
@@ -965,6 +968,8 @@ export function rulesFromSetup(setup: MatchSetup, map: MapDocument, cap = BROWSE
   const colors = (s.teamColors ?? []).slice(0, sizes.length).map((c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : ''));
   if (names.some(Boolean)) rules.teamNames = names;
   if (colors.some(Boolean)) rules.teamColors = colors;
+  const emblems = cleanTeamEmblems(s.teamEmblems, sizes.length);
+  if (emblems) rules.teamEmblems = emblems;
   if (s.assign === 'random') rules.teamAssign = 'random';
   if (s.assign === 'fixed') {
     rules.teamAssign = 'fixed';
@@ -1003,7 +1008,7 @@ export function normalizeSetup(raw: unknown, modes?: readonly GameMode[]): Match
     if (Array.isArray(o.teams)) out.teams = validateTeamSizes(o.teams, 'core.tdm', undefined, BROWSER_MAX_PLAYERS).sizes;
     else delete out.teams;
   }
-  for (const k of ['teamNames', 'teamColors'] as const) if (out[k] !== undefined && !Array.isArray(out[k])) delete out[k];
+  for (const k of ['teamNames', 'teamColors', 'teamEmblems'] as const) if (out[k] !== undefined && !Array.isArray(out[k])) delete out[k];
   if (out.assign !== undefined && out.assign !== 'random' && out.assign !== 'fixed' && out.assign !== 'balanced') delete out.assign;
   if (out.playerTeam !== undefined) out.playerTeam = Math.round(num(out.playerTeam, 0, MAX_TEAMS - 1, 0));
   // A weapon set this build doesn't have (a setup saved by another version): the map's default instead.
