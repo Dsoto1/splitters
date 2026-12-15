@@ -605,7 +605,8 @@ export function couchPage(d: CouchDeps): CouchPage {
       if (row === 'rumble') {
         const t = make('button', { type: 'button', class: 'couch-rename link couch-test', textContent: 'Test', title: 'A short rumble on this controller' });
         t.addEventListener('click', at(PAD.a));
-        line.append(t);
+        // (Beside the line's name, so the row keeps its four columns.)
+        line.querySelector('.couch-control-name')!.append(t);
       }
       list.append(line);
     });

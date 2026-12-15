@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Split screen: the controller's name and a rumble test on the couch screen, `wip/split-screen-pad-test` (the "Splitters FABLE 5.2" session, 2026-12-15; owner: "start the controller name and rumble test"); on top of `wip/split-screen-seat-sights`
+- **Claim:** client `seatPad.ts` (`padName`, `padNameAt`), `game/rumble.ts` (`TEST_RUMBLE`, `testRumble`), `frontend/couchScreen.ts` (the device line's name; Controls → Vibration: A or Test; `CouchAct` 'test'), `couchGuests.ts` (`KeyResult`, the typecheck fix also on `wip/split-screen-guests`), `style.css` (`.couch-pad-name`, `.couch-test*`), tests (`seatPad`, `combatPrefs`, `couchScreen`), e2e `splitscreen2` (`couchJoin` `rumbleTest`), docs.
+
 ## Split screen: a guest's sights from their pause menu, `wip/split-screen-seat-sights` (the "Splitters FABLE 5.2" session, 2026-12-14; owner: "start mid-match sight changes for guests while waiting"); on top of `wip/split-screen-gun-sights`
 - **Claim:** client `frontend/gunsmithPanel.ts` (`PickStore`), `game/session.ts` (`seatOptics`, `pickStore`, `pauserWeapon`; Loadout… for whoever paused), `game/matchHost.ts` / `localTransport.ts` / `transport.ts` (the optics message's `seat`), `couchGuests.ts` (`rememberSeatPicks`), `game/optics.ts` (`seatPicks` keeps attachment keys), tests, e2e splitscreen, docs.
 
