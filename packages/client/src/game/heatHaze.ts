@@ -51,10 +51,10 @@ export const HEAT_HAZE = {
   linger: 0.6,
   /**
    * A wave of force (the Repulsion Cannon; HeatHaze.wave): its ripple front runs out along the cone in `travel` s and
-   * fades over `fade` s more; it bends up to `ampPx` pixels (a distortion, nothing brightened), its ripples `wavesPerM`
+   * fades over `fade` s more; it bends up to `ampPx` pixels (1 + `nearBoost` times that while its front leaves the muzzle) (a distortion, nothing brightened), its ripples `wavesPerM`
    * a metre of the cone. Seen down the cone (the shooter's own view), a ring of ripples round the aim.
    */
-  wave: { travel: 0.3, fade: 0.15, ampPx: 7, wavesPerM: 1.4, start: 0.6 },
+  wave: { travel: 0.3, fade: 0.15, ampPx: 7, nearBoost: 0.8, wavesPerM: 1.4, start: 0.6 },
 } as const;
 
 /** A wave's strength and how far out its front is (0..1) at `age` s: full while it runs out, then fading. */
@@ -551,7 +551,8 @@ export class HeatHaze {
       const p1 = proj(at(v.range));
       if (p1.w <= 0.05) continue;
       const halfW = (Math.tan(((v.angle / 2) * Math.PI) / 180) * v.range * p5 * 0.5) / p1.w;
-      const amp = W.ampPx * f.s;
+      // Stronger while its front is still near the muzzle (the one firing sees their own shot leave), easing to ampPx.
+      const amp = W.ampPx * f.s * (1 + W.nearBoost * (1 - f.front) ** 2);
       const k = Math.max(1, v.range * W.wavesPerM) * 2 * Math.PI;
       const seed = (v.born % 1000) / 159;
       const lenPx = p0.w > 0.05 ? Math.hypot((p1.x - p0.x) * aspect, p1.y - p0.y) * heightPx : 0;
