@@ -1,4 +1,4 @@
-# M01: what fills the heap between full collections (St. Jasper's, two seats, 63 players)
+# M01: what fills the heap between full collections (St. Jasper's, two seats; 63 players on the cloud, 64 on the Mac)
 
 Lane B perf session, 2026-12-15. GPT phase 2 rank 1 (docs/perf/2026-12-15-gpt-phase2-review.md): in a two-seat,
 63-combatant St. Jasper's match, which allocations survive the minor collections and fill the old space until a full
@@ -6,15 +6,18 @@ collection clears it. Measurement only; no game code changed.
 
 ## Answer
 
-- **On the owner's Mac** (the four recordings of 2026-12-15, docs/perf/2026-12-15-real-hardware.md), the heap
+- **On the owner's Mac** (the four recordings of 2026-12-15, docs/perf/2026-12-15-real-hardware.md; 64-participant
+  matches by the host's count, not the 63 their header shows), the heap
   grows **10–17 MB a second between full collections on St. Jasper's: 350–400 KB a frame**. A full collection
   comes every **22–34 s** and clears **0.3–0.7 GB**, down to a floor of **1.3–1.5 GB**. Maple Court: 8.5–12.8 MB/s,
   floor 0.8–1.0 GB.
 - **Every one of the 14 full collections in the four recordings costs a hitch** in its second: the worst frame is
   1.5–2.4 times that recording's usual worst frame, 15–40 ms longer with one seat and 25–70 ms longer with two.
   None is a freeze.
-- **The 1.45 s freeze in the two-seat St. Jasper's recording is not a full collection.** It came 2 s after one (at
-  7 s the heap fell 2,061 → 1,803 MB). The freeze's own second (9 s) freed nothing (1,803 → 1,817 MB). The real-hardware
+- **The 1.45 s freeze in the two-seat St. Jasper's recording is unlikely to be a full collection, but this doesn't rule
+  one out.** It came 2 s after one (at 7 s the heap fell 2,061 → 1,803 MB). The freeze's own second (9 s) freed
+  nothing (1,803 → 1,817 MB). The heap is read once a second, so a collection inside the pause whose space was filled
+  again before the next reading can't be excluded (GPT's M1-BASELINE.md says the same). The real-hardware
   report's first suspect, "a collection's pause on a 1.8–2 GB heap", is withdrawn. The freeze stays unnamed until
   step 6's trace (the T01 recorder's `scriptMs`, long tasks and LoAF scripts).
 - **What survives, named** on the cloud machine with V8's sampling heap profiler, keeping only what the scavenges
@@ -82,7 +85,8 @@ interpolated poses and the tail). At the Mac's frame rates that is ~8 MB/s at 51
 
 ## What would name the rest (proposals, not started)
 
-1. **A profile on the Mac** (owner, about 5 minutes; Chrome only): St. Jasper's, two seats, 63 players, the match
+1. **A profile on the Mac** (owner, about 5 minutes; Chrome only): St. Jasper's, two seats, 63 players (two players
+   and 61 bots, the Phase 3 workload), the match
    running. DevTools → Memory → "Allocation sampling", tick "Include objects discarded by minor GC" off and "major GC"
    on (or the defaults, then send both). Record 60 s, then Save the profile. The profile is source-mapped against
    the build (`PERF_SOURCEMAPS`) and summarised with the same tools (`tools/perf/cdpSteps.mjs sumSampling`).
@@ -106,7 +110,7 @@ In order of named size, frame-driven first (those scale with the Mac's frame rat
   groups started at weight 0 instead of stopping and starting them is how `trigger` already works for shots. Widening
   it is an animation change (pictures and motion review), so last.
 
-The 1.45 s freeze is not on this list: it is not a collection.
+The 1.45 s freeze is not on this list: no collection is shown in it, and a trace is what names it.
 
 ## Tools added (wip/perf-splitanim)
 

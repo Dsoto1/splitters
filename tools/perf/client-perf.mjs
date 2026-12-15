@@ -706,6 +706,8 @@ async function measureSeats(id, ctx, page, errors) {
         // How far apart the seats' cameras were at the end (m): near, far or fight as asked.
         seatGap: (([a, b]) => (a && b ? Math.round(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) * 10) / 10 : null))((view.seats ?? []).map((x) => x.camera.globalPosition)),
         players: window.__cs.view.avatars?.size ?? null,
+        // The host's own count (its last stats message: match.combatants() by kind), not the avatars drawn.
+        roster: (({ humans, bots } = window.__cs.serverStats?.() ?? {}) => ({ humans: humans ?? null, bots: bots ?? null }))(),
         governor: window.__governor ? { level: window.__governor.level, held: window.__governor.held, ups: window.__governor.ups } : null,
       };
     },
@@ -777,6 +779,7 @@ async function measureSeats(id, ctx, page, errors) {
   console.log(`  per camera: ${stats.cameras.map((c) => `${c.name}: ${r1(c.ms)} ms (targets ${r1(c.targetMs)} ms, ${r1(c.targetDraws)} draws), ${r1(c.draws)} draws, ${r1(c.active)} active (own ${r1(c.own)}), ${c.post} post`).join(' | ')}; shared before the cameras ${r1(stats.sharedMs)} ms; seats ${stats.seatGap ?? '-'} m apart`);
   console.log(`  system ms a frame: ${Object.entries(stats.sys).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}; sim ${r1(stats.sim)}, net in ${r1(stats.msg)}`);
   if (stats.counts) console.log(`  counts a frame: ${Object.entries(stats.counts).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}`);
+  console.log(`  roster (the host's count): ${stats.roster?.humans ?? '?'} humans, ${stats.roster?.bots ?? '?'} bots; avatars drawn ${stats.players}`);
   console.log(`  settled after ${stats.settledS} s; unacknowledged inputs at the end ${JSON.stringify(stats.pending)}`);
   console.log(`  DOM a frame: ${r1(stats.dom.layouts)} layouts (${r1(stats.dom.layoutMs)} ms), ${r1(stats.dom.styles)} style recalculations (${r1(stats.dom.styleMs)} ms), ${stats.dom.nodes} nodes`);
   console.log(`  calls a frame: ${JSON.stringify(stats.calls)} (a second: ${JSON.stringify(stats.callsPerS)}); long tasks ${stats.longTasks}; GC ${JSON.stringify(g)}; governor ${JSON.stringify(stats.governor)}`);
