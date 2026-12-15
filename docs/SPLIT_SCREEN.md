@@ -65,6 +65,8 @@ Shared, drawn once:
 
 Sizes: the HUD scales with the view's height, not the window's. The minimap goes from 180 px to 120 px in a quarter view. Text never goes below the size it has on a phone today.
 
+**The minimap in quarter views** (owner, 2026-12-14: "mini map should be off by default for 4 player split and be a toggle the user can press to bring it up"). With three or four players each view starts without its corner minimap, and the map button (M; a tap of View on a pad) steps through minimap, big map, nothing, each seat on its own; the line it shows names the next step ("Minimap (tap View for the big map)"). Nothing is drawn while it is hidden. One and two players are as before: the minimap stays up and the button shows and hides the big map. Built ahead of step 3 (`game/mapToggle.ts`, unit-tested in `mapToggle.test.ts`; `Session` and `SeatPlayer` ask `quarterView` of the seat count): it takes effect when three and four players open (`COUCH_MAX`), and step 3's flow checks it then.
+
 Today the HUD is one set of page elements with fixed ids, covering the window (`#hud`, `#crosshair`, `#minimap`, `#feed`, `#scoreboard`, `#pause` in `packages/client/index.html`; `Hud` in `game/hud.ts`). Each view needs its own HUD inside its own box; that is step 1 of the build.
 
 ### Menus and who controls what
