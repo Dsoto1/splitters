@@ -135,3 +135,48 @@ describe('the render scale through a change of pixel ratio (GPT audit DS01)', ()
     watch.dispose();
   });
 });
+
+describe('a choice whose write to storage fails (GPT audit DS04)', () => {
+  /** localStorage that holds `auto` and, while `blocked`, throws on every write. */
+  function store() {
+    const data = new Map<string, string>([['tiletrigger.renderScale', 'auto']]);
+    const s = {
+      blocked: true,
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (s.blocked) throw new DOMException('quota', 'QuotaExceededError');
+        data.set(k, v);
+      },
+      data,
+    };
+    return s;
+  }
+
+  it('Performance applies at once for the visit (1080×675 at 1440×900, ratio 2), Options is told it was not saved, and a later save stores it', async () => {
+    const ls = store();
+    const { w } = fakeWindow(2);
+    useGlobals(Object.assign(w, { localStorage: ls }));
+    vi.stubGlobal('localStorage', ls);
+    const gs = await import('../src/game/graphicsSettings.ts');
+    // The old path: the setting read straight from storage after the failed write, so it stayed Auto (1800×1125).
+    expect(effectiveRenderRatio(ls.getItem('tiletrigger.renderScale') as RenderScale, 2) * 1440).toBe(1800);
+    const { e, canvas } = engineOn(2);
+    [canvas.clientWidth, canvas.clientHeight] = [1440, 900];
+    const watch = watchDisplayScale(e, { scale: gs.loadRenderScale, win: w as unknown as Window });
+    expect([canvas.width, canvas.height]).toEqual([1800, 1125]);
+    // Performance chosen with writes rejected: not stored, but live.
+    expect(gs.saveRenderScale('performance')).toBe(false);
+    expect(gs.saveFrameCap(30)).toBe(false);
+    expect(gs.loadRenderScale()).toBe('performance');
+    expect([canvas.width, canvas.height]).toEqual([1080, 675]);
+    expect(gs.unsavedSettings()).toEqual(expect.arrayContaining(['tiletrigger.renderScale', 'tiletrigger.frameCap']));
+    expect(ls.data.get('tiletrigger.renderScale')).toBe('auto');
+    // Writes work again: the next choice is stored and nothing is left unsaved for it.
+    ls.blocked = false;
+    expect(gs.saveRenderScale('performance')).toBe(true);
+    expect(ls.data.get('tiletrigger.renderScale')).toBe('performance');
+    expect(gs.unsavedSettings()).not.toContain('tiletrigger.renderScale');
+    expect([canvas.width, canvas.height]).toEqual([1080, 675]);
+    watch.dispose();
+  });
+});

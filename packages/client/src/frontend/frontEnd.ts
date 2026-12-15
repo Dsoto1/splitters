@@ -4373,11 +4373,15 @@ export class FrontEnd {
     const musicVol = level(() => this.audio.getMusicVolume(), (v) => this.audio.setMusicVolume(v), 'cs.music');
     const announcerVol = level(() => this.audio.getAnnouncerVolume(), (v) => this.audio.setAnnouncerVolume(v), 'cs.announcer');
     const graphics = el('select', {}, ...GRAPHICS_QUALITIES.map((q) => el('option', { value: q, textContent: { low: 'Low — fastest', medium: 'Medium — sun shadows', high: 'High — far shadows, ambient occlusion, bloom' }[q], selected: q === loadGraphicsQuality() })));
-    graphics.addEventListener('change', () => saveGraphicsQuality(graphics.value as GraphicsQuality));
+    // A choice that couldn't be stored (a private window, a full or blocked store) still applies for this visit; the
+    // note says so (graphicsSettings.ts writeSetting; GPT audit DS04).
+    const unsavedNote = el('p', { class: 'opt-note', id: 'options-unsaved', role: 'status', hidden: true, textContent: "Couldn't save this setting: it applies until you close the page." });
+    const saved = (stored: boolean) => (unsavedNote.hidden = stored);
+    graphics.addEventListener('change', () => saved(saveGraphicsQuality(graphics.value as GraphicsQuality)));
     const renderScale = el('select', {}, ...RENDER_SCALES.map((r) => el('option', { value: r, textContent: RENDER_SCALE_LABELS[r], selected: r === loadRenderScale() })));
-    renderScale.addEventListener('change', () => saveRenderScale(renderScale.value as RenderScale));
+    renderScale.addEventListener('change', () => saved(saveRenderScale(renderScale.value as RenderScale)));
     const frameCap = el('select', {}, ...FRAME_CAPS.map((c) => el('option', { value: String(c), textContent: c ? `${c} fps` : 'Unlimited (screen rate)', selected: c === currentFrameCap() })));
-    frameCap.addEventListener('change', () => saveFrameCap(Number(frameCap.value) as FrameCap));
+    frameCap.addEventListener('change', () => saved(saveFrameCap(Number(frameCap.value) as FrameCap)));
     const firstPerson = el('select', {}, ...FIRST_PERSON_MODES.map((m) => el('option', { value: m, textContent: FIRST_PERSON_LABELS[m], selected: m === loadFirstPersonMode() })));
     firstPerson.addEventListener('change', () => saveFirstPersonMode(firstPerson.value as FirstPersonMode));
     const perfOverlay = el('input', { type: 'checkbox', checked: loadPerfOverlay() });
@@ -4609,6 +4613,7 @@ export class FrontEnd {
         row('Graphics', graphics, 'Applies from your next match. Medium suits most computers; drop to Low if the game stutters, try High on a strong graphics card.'),
         row('Room lights', toggle(roomLights), 'On by default: lamps light the rooms around them. Off, they still glow but the sun and sky light everything: try it if dark squares show on lit walls (and tell us). On a phone at Low graphics lamps only glow, and rooms are lit a little brighter instead. Also in the pause menu (Settings).'),
         row('Render scale', renderScale, 'Pixels drawn per screen point. Native on a Retina screen is four times the work; Auto is barely softer and much cooler and quieter on laptops.'),
+        unsavedNote,
         row('Frame cap', frameCap, 'Most frames drawn a second. 60 is smooth and keeps laptops cool.'),
         row('First person', firstPerson, 'Full body: look down and see your character, legs and feet. Arms only: just your arms on the gun. The gun handles the same either way.'),
         row('Performance overlay', toggle(perfOverlay), 'Frame time and what each frame costs, top left in a match (F3). If the game runs slowly, Pause → Settings → Copy performance report gives a report to send.'),
