@@ -157,6 +157,7 @@ export const OPTIC_NONE: Readonly<Record<string, string>> = {
   'core.mount_mg': 'mounted: never held in the hand',
   'core.mount_rockets': 'mounted: never held in the hand',
   'core.oil_slicker': 'sprays a lobbed stream: a sight on the bore would point over where it lands',
+  'core.repulsion': 'the Repulsion Cannon: no sights, valves and a tank along its top (content/sight-fit.json): a short-range cone aimed over its top; no optic offered (the new kinds stay as made until the owner has played them, 2026-12-14)',
   'core.riot_shield': 'melee or a tool: no aiming down sights',
   'core.rockets': 'a tube launcher: aimed over the tube, as launchers are',
   'core.scimitar': 'melee or a tool: no aiming down sights',

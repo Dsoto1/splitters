@@ -99,7 +99,8 @@
     "core.bamboo_rockets": 96,
     "core.frost_bore": 97,
     "core.stormvolt": 98,
-    "core.lumen": 99
+    "core.lumen": 99,
+    "core.repulsion": 100
   },
   "throwables": {
     "frag": 0,
