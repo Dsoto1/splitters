@@ -173,7 +173,7 @@ import { ALLY_MARKER_COLOURS, CROSSHAIR_COLOURS, CROSSHAIR_STYLES, HITMARKER_STY
 import type { PortraitRenderer } from './portraits.ts';
 import { SHIPPED_PORTRAITS } from './portraitIndex.ts';
 import { bindFullscreenButton, browserTookEscape, fullscreenSupported, isFullscreen, releasePointer, toggleFullscreen } from '../fullscreen.ts';
-import { PAD, glyphs, hintMode, onPadPress, onPadScroll } from '../inputMode.ts';
+import { PAD, glyphs, hintMode, lastPadIndex, menuPadOk, menuPadOwner, onPadPress, onPadScroll } from '../inputMode.ts';
 import { nextInDirection, type Dir } from './padNav.ts';
 import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
@@ -697,8 +697,8 @@ export class FrontEnd {
     window.addEventListener('keydown', this.keyHandler);
     window.addEventListener('gamepadconnected', () => this.padsChanged());
     window.addEventListener('gamepaddisconnected', () => this.padsChanged());
-    onPadPress((b) => this.onPad(b));
-    onPadScroll((px) => this.padScroll(px));
+    onPadPress((b, pad) => this.onPad(b, pad));
+    onPadScroll((px, pad) => menuPadOk(pad, this.menuPadOwner()) && this.padScroll(px));
     this.go('home');
     (window as unknown as { __front: FrontEnd }).__front = this;
     void loadProfile().then((p) => {
@@ -1099,14 +1099,21 @@ export class FrontEnd {
     if (box) box.scrollTop += px;
   }
 
-  /** A controller in the menus: the d-pad moves, A presses, B goes back, LB / RB switch. */
-  private onPad(button: number): void {
-    // The couch screen: the menu's controller is Player 1's only if they came in on it; the others' are the screen's
-    // own (couchScreen.ts), and Player 1's Menu goes on.
-    if (this.screen === 'couch' && !document.querySelector('dialog[open]')) {
-      if (this.couchP1Pad === null || seatPad()?.index !== this.couchP1Pad) return;
-      if (button === PAD.start) return this.couchUp?.go();
-    }
+  /**
+   * Whose controller works the menus now (inputMode.ts menuPadOwner): anyone's with one player; on the couch screen,
+   * and on the picker and Custom match once a guest is in the lineup, Player 1's alone (I02).
+   */
+  private menuPadOwner(): number | null | undefined {
+    return menuPadOwner({ couchScreen: this.screen === 'couch', couchP1Pad: this.couchP1Pad, seats: couchSeats(), lineup: couchLineup() });
+  }
+
+  /** A controller in the menus (`pad`: its index): the d-pad moves, A presses, B goes back, LB / RB switch. */
+  private onPad(button: number, pad: number): void {
+    // Split screen: Player 1 picks the match. The couch screen's other controllers are its own (couchScreen.ts: their
+    // cards, their Menu to go on once everyone is ready); on the picker and Custom match after it they do nothing here.
+    if (!menuPadOk(pad, this.menuPadOwner())) return;
+    // The couch screen: Player 1's Menu goes on.
+    if (this.screen === 'couch' && !document.querySelector('dialog[open]') && button === PAD.start) return this.couchUp?.go();
     if (this.root.hidden || (!document.querySelector('dialog[open]') && this.armory?.pad(button))) return;
     // A window over the menu (the Bots window): B closes what's on top, A presses, the d-pad moves inside it.
     // Match Setup has its own (padPlay): a grid and a panel moved over in two dimensions.
@@ -1476,7 +1483,8 @@ export class FrontEnd {
     if (!splitScreenHere()) return void this.go('play');
     // Player 1's controller: the one they came in on (the menu's), else they are on the keyboard and mouse.
     // (Not a controller the screen's last match gave another player: they pressed on it last.)
-    const pad = hintMode() === 'pad' ? (seatPad()?.index ?? null) : null;
+    // (The pad pressed last: with two connected, the first in the browser's list may be another player's.)
+    const pad = hintMode() === 'pad' ? (lastPadIndex() ?? seatPad()?.index ?? null) : null;
     this.couchP1Pad = pad !== null && couchLineup()?.some((s, i) => i > 0 && s.pad === pad) ? null : pad;
     this.go('couch');
   }
