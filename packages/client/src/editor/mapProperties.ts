@@ -698,7 +698,7 @@ export class MapProperties {
       const note = small(`base ${coreMaterials.get(g.base)?.displayName ?? g.base} · ${1 + painted.size} ground${painted.size ? 's' : ''}`);
       note.id = 'ed-prop-ground-note';
       el.append(note);
-    } else el.append(small('No terrain: Ground → Terrain makes one.'));
+    } else el.append(small('No terrain: Ground → Shape makes one.'));
     // Time of day and weather (MapMaker overhaul Phase 5).
     el.append(skyWeatherSection(this.skyWeatherHost));
     this.renderBloodPanel(el);

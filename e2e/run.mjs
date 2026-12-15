@@ -2349,7 +2349,7 @@ async function editorInterfaceChecks(browser) {
   await newMap(page, 96);
   await frames(page, 3);
   // ---- Mode tabs: each shows its own palette tabs; every pane is in one of them.
-  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['terrain', 'plants', 'paths', 'sky', 'paint'] };
+  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['terrain', 'cover', 'paths', 'sky', 'paint'] };
   const seen = {};
   for (const ws of Object.keys(modes)) {
     await page.click(`#ed-modes [data-ws="${ws}"]`);
@@ -2659,7 +2659,7 @@ async function editorLayoutChecks(browser) {
   await shot('view-menu');
   await page.keyboard.press('Escape');
   const closed = await page.evaluate(() => ({ open: !document.getElementById('ed-view-menu').hidden, focus: document.activeElement?.id, tool: window.__editor.tool.kind }));
-  check(menuShown.open && menuShown.expanded === 'true' && firstFocus === 'ed-grid-full' && secondFocus === 'ed-overlaps' && JSON.stringify(menuShown.items) === JSON.stringify(['ed-grid:true', 'ed-grid-full:false', 'ed-overlaps:false', 'ed-breakwall-marks:true', 'ed-plan:false', 'ed-walkable:false', 'ed-view-fights:false', 'ed-view-bottest:false', 'ed-view-pins:true', 'ed-glass-auto:true', 'ed-glass-on:false', 'ed-glass-off:false', 'ed-view-tod-sky:true', 'ed-view-tod-dawn:false', 'ed-view-tod-morning:false', 'ed-view-tod-noon:false', 'ed-view-tod-afternoon:false', 'ed-view-tod-dusk:false', 'ed-view-tod-night:false', 'ed-layer-tile:true', 'ed-layer-prop:true', 'ed-layer-pickup:true', 'ed-layer-logic:true', 'ed-layer-spawn:true']) && !closed.open && closed.focus === 'ed-view-btn', `the View menu opens from its button with the arrow keys, lists grid, full grid, overlaps, breakable walls, plan view and the map layers, and Esc closes it to its button (${JSON.stringify({ menuShown, firstFocus, secondFocus, closed })})`);
+  check(menuShown.open && menuShown.expanded === 'true' && firstFocus === 'ed-grid-full' && secondFocus === 'ed-overlaps' && JSON.stringify(menuShown.items) === JSON.stringify(['ed-grid:true', 'ed-grid-full:false', 'ed-overlaps:false', 'ed-breakwall-marks:true', 'ed-plan:false', 'ed-walkable:false', 'ed-view-fights:false', 'ed-view-bottest:false', 'ed-view-pins:true', 'ed-glass-auto:true', 'ed-glass-on:false', 'ed-glass-off:false', 'ed-layer-tile:true', 'ed-layer-prop:true', 'ed-layer-pickup:true', 'ed-layer-logic:true', 'ed-layer-spawn:true']) && !closed.open && closed.focus === 'ed-view-btn', `the View menu opens from its button with the arrow keys, lists grid, full grid, overlaps, breakable walls, plan view and the map layers, and Esc closes it to its button (${JSON.stringify({ menuShown, firstFocus, secondFocus, closed })})`);
   await viewItem(page, 'ed-overlaps');
   const overlapsOn = await page.evaluate(() => window.__editor.checks.overlapsOn && document.getElementById('ed-overlaps').getAttribute('aria-checked') === 'true');
   await viewItem(page, 'ed-overlaps');
@@ -2904,7 +2904,7 @@ async function editorThemeViewChecks(browser) {
   check(allMats.view === 'all' && allMats.heads.length === 0 && allMats.mats.length === allMats.total && recent.heads.join() === 'theme,packs,recent' && recent.mats.at(-1) === 'core.checker' && (await page.evaluate(() => window.__editor.paint.paintStyle.material)) === 'core.checker', `All lists every material; one picked there shows under Recent in This map's themes (${JSON.stringify({ all: allMats.mats.length, total: allMats.total, recent: recent.heads })})`);
 
   // Ground paint: the Base chip, then the Ground theme's grounds (a new terrain is Meadow: Grass first), then the others.
-  await page.click('#ed-pal-tabs [data-pane="terrain"]');
+  await page.click('#ed-pal-tabs [data-pane="cover"]');
   await settle();
   const ground = await page.evaluate(() => [...document.getElementById('ed-tr-materials').children].map((c) => c.dataset.ground ?? `# ${c.textContent}`));
   check(ground[0] === 'base' && ground[1] === '# Ground theme: Meadow' && ground[2] === 'core.pbr_grass' && ground.includes('# Other grounds') && ground.filter((g) => !g.startsWith('#')).length === 22, `Ground paint lists the base, then the Ground theme's grounds first, then every other ground (${ground.join(', ')})`);
@@ -12150,8 +12150,8 @@ async function sceneryFlow(browser) {
   await page.waitForFunction(() => window.__editor.view.scene.meshes.some((m) => m.name === 'border_cliffs'), null, { timeout: T(10000) }).catch(() => {});
   const mixed = await page.evaluate(() => ({ sides: window.__editor.doc.backdrop?.borderSides, cliffs: window.__editor.view.scene.meshes.some((m) => m.name === 'border_cliffs') }));
   check(mixed.sides?.north === 'cliffs' && mixed.cliffs, `MapMaker mixes border styles per side (${JSON.stringify(mixed.sides)})`);
-  // Back from Sky to the Terrain pane for its plants.
-  await page.click('#ed-pal-tabs [data-pane="terrain"]');
+  // Back from Sky to the Cover pane for its plants.
+  await page.click('#ed-pal-tabs [data-pane="cover"]');
   await page.click('[data-foliage="4"]');
   const at = async (x, z) => page.evaluate(([x, z]) => window.__editor.view.project({ x, y: 0, z }), [x, z]);
   let p = await at(0, 0);

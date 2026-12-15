@@ -127,7 +127,7 @@ export const EDITOR_KEYS: readonly KeyBinding[] = [
   tool('terrain', 'T', 'KeyT', 'Terrain (again: the next brush)'),
   { action: 'raceTrack', group: 'Tools', keys: 'Shift+G', what: 'Paths, on the track (NPC traffic)', codes: ['KeyG'], shift: true },
   tool('paths', 'G', 'KeyG', 'Paths: roads, walks and tracks'),
-  tool('envBrush', 'N', 'KeyN', "Environment brush: paint our trees, plants and rocks (the Nature tab's mix)"),
+  tool('envBrush', 'N', 'KeyN', "Environment brush: paint our trees, plants and rocks (Ground → Cover's mix)"),
   tool('logic', 'L', 'KeyL', 'Open or close the logic panel'),
   { action: 'rotateFine', group: 'Selection', keys: 'Shift+R', what: 'Turn the selection or the piece being placed a finer step', codes: ['KeyR'], shift: true },
   { action: 'rotate', group: 'Selection', keys: 'R', what: 'Turn the selection or the piece being placed', codes: ['KeyR'], shift: false },
