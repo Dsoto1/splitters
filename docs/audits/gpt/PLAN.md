@@ -2,7 +2,7 @@
 
 [Master list](MASTER.md) · [Owner decisions](#owner-decisions-and-evidence) · [Bugs](#bugs-and-test-gaps) · [Features](#feature-backlog) · [Maps](#maps-and-campaign) · [On hold](#on-hold)
 
-**15 December 2026 · 20:14 UTC.** This page tracks intent and remaining work. See the master list for integration status and the GPT audits. Earlier links retain their original pins. The map changes are now on [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). **Verify** means the request is older, has conflicting evidence or needs reproduction. Grouped requests keep their order within each list. A and B are the lanes named in the queue.
+**15 December 2026 · 20:21 UTC.** This page tracks intent and remaining work. See the master list for integration status and the GPT audits. Earlier links retain their original pins. The map changes are now on [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). **Verify** means the request is older, has conflicting evidence or needs reproduction. Grouped requests keep their order within each list. A and B are the lanes named in the queue.
 
 ## What comes first
 
@@ -15,6 +15,7 @@
 
 | When | What would unblock work |
 |---|---|
+| **Before A implements ME01, ME02 and ME03** | **Match endings need an owner decision.** [A’s rule options](https://github.com/Dsoto1/splitters/blob/e0cc00667e10b3fd065e5e6e0716b5160e621fd6/docs/QUEUE.md#L143-L145) favor counting the whole tick before declaring a result. Reciprocal scores at the cap would both count and draw if level. The alternative freezes scores at the first finish. For CTF, A recommends processing returns and thefts before checking captures. See [the mirrored cases](MATCH-ENDINGS.md). |
 | **Before the next format change** | **Review [B’s admission proposal](https://github.com/Dsoto1/splitters/blob/0b5f29d77355f45336fd790d32b4390cf8a2d5b2/docs/ADMISSION_COMPATIBILITY.md#L70-L131) before MV01/MV02 implementation.** B proposes an optional `mf` field to advertise the map format a guest can read. Sending it while the client is v78 lets v79 hosts reject incompatible older guests before seating. A missing field cannot establish compatibility for v76/v77 tabs on a v78 host. Decide whether to keep a working connection until an unknown replacement is ready. [B’s scope](https://github.com/Dsoto1/splitters/blob/c33fb8f546df4a0afd7183130fb14e3d8fa8852b/HANDOFF.md#L34-L37) leaves the other three fixes independent. |
 | **Before hub deployment** | [Implementation approved](https://github.com/Dsoto1/splitters/blob/9fdc2de8be5bb3ae7b292e755ad3d8a0f8c0a073/docs/QUEUE.md#L149). A has published [SV09 measurements and deployment plan](https://github.com/Dsoto1/splitters/blob/1fc0cd87fa9a53b858d52a3b1dc4bdc8264b64f7/docs/SAVE_INTEGRITY.md#L109-L146). Production deployment remains a separate owner decision. Require a checked candidate, compatibility with old clients, backup, verification and rollback. Confirm the 500-receipt limit and SV11’s client reread after a lost reply. |
 | After launch recovery | [Lane A handles hosting changes](https://github.com/Dsoto1/splitters/blob/d8b1bc65655dc69da643f357f84c76b495ab3bb8/docs/QUEUE.md#L142-L144) for LD01 and LD04. The owner runs deployment after the candidate is checked. Verify old tabs and rollback separately. |
@@ -30,7 +31,7 @@
 
 ## Bugs and test gaps
 
-[Match-ending review](MATCH-ENDINGS.md) proposes resolving a complete tick before declaring the result. The immediate requirement is one consistent finish for scores, results and career totals. The ordering of simultaneous returns, thefts and scoring needs a rules decision. No change to owner priorities.
+[A’s proposed order](https://github.com/Dsoto1/splitters/blob/e0cc00667e10b3fd065e5e6e0716b5160e621fd6/docs/coordination/2026-12-15-gpt-audit-set-5.md#L13-L18) places `wip/match-endings` on top of `wip/match-integrity` after the rule decision. The acceptance check is one consistent result across the board, banner and career summary. Keep the CTF changes behind the host succession and bot replacement work. [B’s measurement plan](https://github.com/Dsoto1/splitters/blob/a16f520d02093f5bac51b00d15a197ec3e4ea1fe/docs/QUEUE.md#L153) places camera calibration before BR03 and recorder acceptance.
 
 | Area | Remaining work |
 |---|---|

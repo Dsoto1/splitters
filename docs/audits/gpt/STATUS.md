@@ -4,7 +4,7 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**15 December 2026 · 20:14 UTC · Landing, camera and match-ending audits complete · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · 20:21 UTC · Landing, camera and match-ending audits complete · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
@@ -20,6 +20,8 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 | [White ring and cube](WATER-MARKER.md) · WM01 | Reproduced on isolated water effects at zero active particles. Check the reported map view separately. |
 
 **Open and blocked.** Both lanes took the prior eleven items. [B’s admission proposal](https://github.com/Dsoto1/splitters/blob/0b5f29d77355f45336fd790d32b4390cf8a2d5b2/docs/ADMISSION_COMPATIBILITY.md#L70-L131) needs owner review for MV01 and MV02. The release, camera-test and rejoin changes are in a [combined check](https://github.com/Dsoto1/splitters/actions/runs/49635217748). The watch is active at 0 of 4. Culling is on main. The full recorder including T01 remains outside it. No Phase 3 measurements or WIP code execution.
+**Tracker review · 20:21 UTC.** [A’s assignments](https://github.com/Dsoto1/splitters/blob/e0cc00667e10b3fd065e5e6e0716b5160e621fd6/docs/coordination/2026-12-15-gpt-audit-set-5.md#L5-L11) and [B’s queue](https://github.com/Dsoto1/splitters/blob/a16f520d02093f5bac51b00d15a197ec3e4ea1fe/docs/QUEUE.md#L151-L156) cover all nine items above. The owner needs to choose among [A’s rule options](https://github.com/Dsoto1/splitters/blob/e0cc00667e10b3fd065e5e6e0716b5160e621fd6/docs/QUEUE.md#L143-L145) before implementation. B published the [white marker fix](https://github.com/Dsoto1/splitters/commit/ac136004b1176524af31b22c4106f5f2420a7db8) on its branch and claimed camera calibration. [B’s first measurements](https://github.com/Dsoto1/splitters/blob/9b0c7d6b09f518dec37340613f92c676886ebf7a/docs/perf/2026-12-15-l01-startup.md#L22-L45) on the branch put input release 1.34–1.47 s after ordinary menu readiness in one run per route. Main CI passed. The linked client identified `43d6a48` (0.10.0) at 20:21 UTC. [Master list](MASTER.md) tracks the checks and outstanding owner decisions.
+
 
 **Next steps.** Verify one scoring boundary across consumers. Coordinate the save and admission handoffs. Keep the hourly gate on the integrated recorder, then run the memory and per-camera depth checks. Run route and lifecycle checks as their fixes land. See [Master](MASTER.md) for live delivery status.
 
