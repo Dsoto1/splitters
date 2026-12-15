@@ -43,7 +43,8 @@
 // own functions (MB a second; PERF_ALLOC=survivors then also profiles, over PERF_SURVIVE_S seconds (default 60) with a GC
 // trace beside it, only what outlived the scavenges: what fills the old space between full collections; PERF_ALLOC_RAW=<prefix> keeps the profiles; PERF_SOURCEMAPS=<a build made with
 // `vite build --sourcemap`> names minified frames by source file and line; PERF_CPU=1 a CPU profile, PERF_DOM=1 a DOM
-// census). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods.
+// census). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods; PERF_COUNT_ANIM=setDormant,play,...
+// those of CharacterAnimator (setDormant: real changes only).
 // PERF_CENSUS=1: per camera, the active-mesh walk's candidates, still and moving, and what a grid of the still ones
 // would leave it (plan A of docs/perf/2026-12-13-split-baseline.md). PERF_STILLS=<s>: the switched-on meshes not frozen that
 // didn't move in that many seconds, by name (what could be frozen). PERF_JSON=<file> appends each run's numbers as a JSON line. Software rendering: frame times are diagnostic; counts
@@ -566,7 +567,7 @@ async function measureSeats(id, ctx, page, errors) {
   // The garbage collector is traced over the same seconds as the frames.
   const gcRun = gc(cdp, SECONDS);
   const stats = await page.evaluate(
-    async ([seconds, names]) => {
+    async ([seconds, names, animNames]) => {
       const view = window.__cs.view;
       const scene = view.scene;
       const engine = scene.getEngine();
@@ -582,6 +583,20 @@ async function measureSeats(id, ctx, page, errors) {
           return f.apply(this, a);
         };
         undo.push(() => delete view[n]);
+      }
+      // PERF_COUNT_ANIM=setDormant,play,...: the same for CharacterAnimator methods (wrapped on its prototype; setDormant
+      // counts only real changes): how often a frame, or a second, bodies fall asleep, wake and start clips.
+      const animProto = (() => {
+        for (const a of view.avatars?.values() ?? []) if (a.anim) return Object.getPrototypeOf(a.anim);
+        return null;
+      })();
+      for (const n of animNames) {
+        const f = animProto?.[n];
+        if (typeof f !== 'function') continue;
+        const k = `anim.${n}`;
+        calls[k] = 0;
+        animProto[n] = n === 'setDormant' ? function (on, ...a) { if (on !== this.dormant) calls[k]++; return f.call(this, on, ...a); } : function (...a) { calls[k]++; return f.apply(this, a); };
+        undo.push(() => { animProto[n] = f; });
       }
       let frameDraws = 0;
       const counter = engine._drawCalls;
@@ -683,6 +698,7 @@ async function measureSeats(id, ctx, page, errors) {
         sharedMs: shared / Math.max(1, frames),
         cameras: per,
         calls: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / Math.max(1, frames)])),
+        callsPerS: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / seconds])),
         longTasks,
         heapGrowMB: ((performance.memory?.usedJSHeapSize ?? 0) - heap0) / 1048576,
         meshes: scene.meshes.length,
@@ -693,7 +709,7 @@ async function measureSeats(id, ctx, page, errors) {
         governor: window.__governor ? { level: window.__governor.level, held: window.__governor.held, ups: window.__governor.ups } : null,
       };
     },
-    [SECONDS, counted],
+    [SECONDS, counted, (process.env.PERF_COUNT_ANIM ?? '').split(',').filter(Boolean)],
   );
   const g = await gcRun;
   const m1 = await metrics();
@@ -763,7 +779,7 @@ async function measureSeats(id, ctx, page, errors) {
   if (stats.counts) console.log(`  counts a frame: ${Object.entries(stats.counts).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}`);
   console.log(`  settled after ${stats.settledS} s; unacknowledged inputs at the end ${JSON.stringify(stats.pending)}`);
   console.log(`  DOM a frame: ${r1(stats.dom.layouts)} layouts (${r1(stats.dom.layoutMs)} ms), ${r1(stats.dom.styles)} style recalculations (${r1(stats.dom.styleMs)} ms), ${stats.dom.nodes} nodes`);
-  console.log(`  calls a frame: ${JSON.stringify(stats.calls)}; long tasks ${stats.longTasks}; GC ${JSON.stringify(g)}; governor ${JSON.stringify(stats.governor)}`);
+  console.log(`  calls a frame: ${JSON.stringify(stats.calls)} (a second: ${JSON.stringify(stats.callsPerS)}); long tasks ${stats.longTasks}; GC ${JSON.stringify(g)}; governor ${JSON.stringify(stats.governor)}`);
   // PERF_CENSUS=1 (docs/perf/2026-12-13-split-baseline.md, plan A step 1): what each camera's active-mesh walk goes
   // through, and what a grid of the still meshes would leave it. Per camera: the candidates (as the game's provider
   // gives them), the still ones (frozen world matrix) and the moving ones, the active (drawn) meshes, and the still
