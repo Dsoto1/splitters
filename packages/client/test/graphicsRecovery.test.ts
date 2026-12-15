@@ -15,7 +15,7 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { PropBatches } from '../src/game/propBatches.ts';
 import { Atmosphere } from '../src/game/atmosphere.ts';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { bodyDrawable, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored, resetContextLosses } from '../src/game/contextLosses.ts';
+import { bodyDrawable, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored, refillThinInstances, resetContextLosses } from '../src/game/contextLosses.ts';
 
 /**
  * A lost WebGL context and its return (GPT graphics-recovery audit, GR01): Babylon rebuilds every vertex and index
@@ -49,6 +49,19 @@ function recordingEngine(): { engine: NullEngine; uploads: WeakMap<DataBuffer, U
       return buf;
     };
   }
+  // A dynamic buffer filled after it was made (thin instances): what it holds now, as far as the update reached.
+  const update = e.updateDynamicVertexBuffer!.bind(engine);
+  e.updateDynamicVertexBuffer = (buf: unknown, data: unknown, byteOffset?: unknown, byteLength?: unknown) => {
+    update(buf, data, byteOffset, byteLength);
+    const arr = Array.from(data as ArrayLike<number>);
+    const n = typeof byteLength === 'number' ? byteLength / 4 : arr.length;
+    const at = typeof byteOffset === 'number' ? byteOffset / 4 : 0;
+    const was = uploads.get(buf as DataBuffer);
+    const now = was?.data ? [...was.data] : new Array<number>(was?.size ?? n).fill(0);
+    for (let i = 0; i < n; i++) now[at + i] = arr[i]!;
+    uploads.set(buf as DataBuffer, { data: now, size: now.length });
+    return undefined as unknown as DataBuffer;
+  };
   return { engine, uploads };
 }
 
@@ -151,6 +164,34 @@ describe('after a lost WebGL context comes back (GR01)', () => {
       expect(inList[0]!.isDisposed()).toBe(false);
     }
     atmosphere.dispose();
+  });
+});
+
+describe('after a lost WebGL context comes back: thin instances', () => {
+  it('a thin-instance buffer updated for its first copies (the trees, batches with levels of detail) is filled again, not zeros', () => {
+    const { engine, uploads } = recordingEngine();
+    const s = new Scene(engine);
+    const tree = CreateBox('tree', {}, s);
+    const matrices = new Float32Array(4 * 16);
+    const colors = new Float32Array(4 * 4).fill(0.5);
+    for (let i = 0; i < 4; i++) matrices.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 10 * i, 0, 5, 1], 16 * i);
+    tree.thinInstanceSetBuffer('matrix', matrices, 16, false);
+    tree.thinInstanceSetBuffer('color', colors, 4, false);
+    // Three of the four drawn (as a batch or the environment's renderer fills its buffer: Babylon then keeps no data).
+    tree.thinInstanceCount = 3;
+    tree.thinInstanceBufferUpdated('matrix');
+    const store = (tree as unknown as { _thinInstanceDataStorage: { matrixBuffer: { getBuffer(): DataBuffer } } })._thinInstanceDataStorage;
+    const onCardNow = () => uploads.get(store.matrixBuffer.getBuffer())?.data?.slice(0, 3 * 16).map((v) => +v.toFixed(3)) ?? null;
+    const drawnBefore = onCardNow();
+    expect(drawnBefore).toEqual([...matrices.slice(0, 3 * 16)]);
+    for (let loss = 1; loss <= 2; loss++) {
+      loseAndRestore(engine);
+      // What Babylon alone gives back: a buffer of the right size and nothing in it.
+      expect(onCardNow()?.some((v) => v !== 0) ?? false, `loss ${loss}, before the refill`).toBe(false);
+      expect(refillThinInstances(s)).toBe(1);
+      expect(onCardNow(), `loss ${loss}`).toEqual(drawnBefore);
+      expect(tree.thinInstanceCount).toBe(3);
+    }
   });
 });
 

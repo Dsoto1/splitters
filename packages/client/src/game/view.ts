@@ -208,7 +208,7 @@ import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
 
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
-import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
+import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored, refillThinInstances } from './contextLosses.ts';
 import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
@@ -5562,11 +5562,15 @@ export class GameView {
    * maps are transcoded again from their files on the way (seconds on a slow machine, more with many looks), and
    * a mesh whose maps aren't in isn't drawn at all: every character vanished until then (2026-11-27). Meanwhile each
    * one's capsule stands in, as while its files first load; the bullet holes' buffers are set again whole
-   * (ImpactVisuals.restored) and the static shadow cache's depth copy made again (its framebuffers were the old
-   * context's: ShadowCache.restored). The performance report records the loss (contextLosses.ts).
+   * (ImpactVisuals.restored), every other thin instance's buffers filled again from Babylon's own arrays
+   * (refillThinInstances), the static shadow proxies made again from their sources and the static shadow cache's depth
+   * copy made again (its framebuffers were the old context's: Atmosphere.restored, ShadowCache.restored); merged prop
+   * squares are made again by their PropBatches. The performance report records the loss (contextLosses.ts).
    */
   private contextRestored(): void {
     noteContextRestored();
+    // Thin instances updated in part came back as zeros (the trees, batches with levels of detail): filled again.
+    refillThinInstances(this.scene);
     this.impacts.restored();
     this.atmosphere.restored();
     this.restoringSince = performance.now();
