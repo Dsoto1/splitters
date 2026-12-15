@@ -101,7 +101,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/perf-recorder` · 4951cc20ab · 49483264448 (the performance recorder's fixes; carries perf-pass-2)
-- `wip/terrain-undo-patch` · 70d7f1bc · 49456579671 (the map rework's cloud session; undo by patch; this entry is on the branch's QUEUE only: a landing session names the branch)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Retire Jade Sanctum** (owner, 2026-12-12, the map rework's answer 10): a second GoldenEye Temple homage beside Step Temple. Off the map list (`retired.ts`), with the tests, the coverage map and the baselines that name it; a small landing of its own.
@@ -316,6 +315,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-15** train check/train-20261215-124538 (2c91cb0d, run 49543358211), landed by CI (autoland) for map rework session (terrain): `wip/terrain-undo-patch` (the map rework's cloud session; undo by patch; this entry is on the branch's QUEUE only: a landing session names the branch).
 - **2026-12-15** train check/train-20261215-082024 (c6465ca3, run 49496412475), landed by CI (autoland) for splitters22 (lane B): `wip/fix-first-pose` (no T-pose at a match's start; audit A01).
 - **2026-12-15** train check/train-20261215-073551 (b550cd5d, run 49489430270), landed by CI (autoland) for train timer: `wip/fix-chars3-crash` (characters3's browser-closed crash; attempt 2 after a unit timeout elsewhere).
 - **2026-12-15** train check/train-20261215-051040 (0ab6a3fe, run 49468900495), landed by CI (autoland) for splitters22 (lane B): `wip/split-screen-guests` (split screen: saved guests for players 2-4); `wip/weapon-lumen` (group 1 weapon 2: the Hyper Lumen, a pickup).
