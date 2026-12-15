@@ -407,7 +407,17 @@ A browser-hosted match with friends in no longer has to end with its host
   late answer still counts while no one else is ready). Then
   every friend gets `{ t: "successor", code, slot, name }` (again whenever it
   changes, `code: ""` when there's none, and on joining).
-- **Checkpoint**: every 3 s, to the successor only,
+- **Checkpoint**: every 3 s, to the successor only (and, December 2026, at
+  once, in the same tick, whenever what decides the match changes: a team
+  score, the leading player's kills in free-for-all, overtime starting, the
+  round ending; `MatchHost.standing`, at most once per wake of the host's
+  loop; about 0.05-0.12 ms and 2-7 KB for 8-32 players, so a host lost right
+  after a capture doesn't take it along, audit HC04. What happened after the
+  last checkpoint that got out is still lost if the host dies abruptly: positions,
+  health and ammo up to 3 s, never a score from an earlier tick. A host leaving
+  on purpose sends no final checkpoint before its `bye`: the match runs in a
+  worker and the goodbye is sent synchronously by the page, also as the tab
+  closes),
   `{ t: "checkpoint", cp }` (`MatchCheckpoint`): map ID, live rules, phase and
   seconds left, fill, bot skill, objective team scores, and every player
   (people and bots): name, team, kills / deaths / self-kills / objective

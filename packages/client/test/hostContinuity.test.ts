@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest';
-import { BOT_DIFFICULTIES, DEFAULT_CTF_RULES, DEFAULT_RULES, DEFAULT_TEAMS, TICK_RATE, handoffKey, initPhysics, parseCheckpoint, type Faction, type GameEvent, type MapDocument, type MatchCheckpoint } from '@tiletrigger/shared';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { BOT_DIFFICULTIES, DEFAULT_CTF_RULES, DEFAULT_RULES, DEFAULT_TEAMS, TICK_RATE, handoffKey, initPhysics, parseCheckpoint, SnapshotStream, type Faction, type GameEvent, type MapDocument, type MatchCheckpoint } from '@tiletrigger/shared';
 import { BotFiller, CTF_OVERTIME_TEXT, Match, initNavigation, type Combatant, type CtfMode } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { MatchHost, restoreCheckpoint, type MatchHostSink } from '../src/game/matchHost.ts';
@@ -280,5 +280,77 @@ describe('HC01: CTF overtime survives a handoff', () => {
     const ev = captureB(second, same(second, b));
     expect(roundEnd(ev)).toEqual([expect.objectContaining({ team: B.id })]);
     expect(second.phase).toBe('intermission');
+  });
+});
+
+// ------------------------------------------------------------------------------------------- HC04: checkpoint freshness
+
+describe('HC04: the successor hears of a score at once, not at the next 3 s checkpoint', () => {
+  afterEach(() => vi.useRealTimers());
+
+  /**
+   * The old host's real loop (MatchHost.loop, on fake timers: one tick per 1/60 s advanced) around a CTF match with
+   * 12 regulation ticks left at 0-0, Bea (B) its ready successor, sent a checkpoint just now.
+   */
+  function hosted() {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    const { map, m, a, b, filler } = ctf();
+    const sent: { id: number; text: string }[] = [];
+    const quiet = new Proxy({}, { get: (_t, k) => (k === 'send' ? (id: number, text: string) => sent.push({ id, text }) : () => undefined) }) as MatchHostSink;
+    const host = new MatchHost(map, { name: 'Ann', botFill: 2, difficulty: 'normal', selfKey: 'pk:Ann' } as ConstructorParameters<typeof MatchHost>[1], quiet);
+    const remote = { id: 1, slot: b.slot, early: null, stream: new SnapshotStream(), heardAt: Date.now(), pk: 'Bea', rtt: 40 };
+    const inner = host as unknown as Record<string, unknown> & { asked: Set<number>; sendCheckpoint(): void; loop(m: Match): void; stop(): void };
+    Object.assign(inner, { match: m, control: { fill: 2, state: () => ({}) }, bots: filler, me: a, remotes: new Map([[1, remote]]), successor: { id: 1, code: 'ABC234', askedAt: Date.now(), since: Date.now() } });
+    inner.asked.add(1);
+    phaseEnd(m).phaseEndTick = m.tick + 12;
+    inner.sendCheckpoint();
+    inner.loop(m);
+    const tick = (n = 1) => vi.advanceTimersByTime((1000 / TICK_RATE) * n + 0.01);
+    const checkpoints = () => sent.filter((x) => x.id === 1 && x.text.startsWith('{"t":"checkpoint"')).map((x) => parseCheckpoint((JSON.parse(x.text) as { cp: unknown }).cp)!);
+    return { map, m, a, b, host: inner, tick, checkpoints };
+  }
+
+  it('a capture: a checkpoint goes out in the same tick (once), and one dropped right after it keeps the win', () => {
+    const { map, m, b, host, tick, checkpoints } = hosted();
+    try {
+      expect(checkpoints()).toHaveLength(1);
+      // Two quiet ticks: nothing new to send (the 3 s checkpoint isn't due).
+      tick(2);
+      expect(checkpoints()).toHaveLength(1);
+      // Drop right before the capture: the successor's latest is 0-0 (what never reached it is lost, as for any abrupt loss).
+      expect(checkpoints().at(-1)!.teams).toEqual([[A.id, 0], [B.id, 0]]);
+      place(b, -1, 0);
+      tick();
+      place(b, 17, 0.4);
+      tick(2);
+      expect(m.teamScores().get(B.id)).toBe(1);
+      // The capture's tick sent one checkpoint with it (taking the flag changed no score: none for that).
+      expect(checkpoints()).toHaveLength(2);
+      const after = checkpoints().at(-1)!;
+      expect(after.teams).toEqual([[A.id, 0], [B.id, 1]]);
+      // The original runs out its clock: Tide wins; and the round's end is sent too (intermission).
+      const left = phaseEnd(m).phaseEndTick - m.tick;
+      tick(left + 1);
+      expect(m.phase).toBe('intermission');
+      expect(checkpoints().at(-1)!.phase).toBe('intermission');
+      // Dropped right after the capture: the successor has the lead, and the same winner when its clock runs out.
+      const next = successorOf(map, after).m;
+      expect(scores(next)).toEqual([0, 1]);
+      const ev = run(next, after.timeLeft * TICK_RATE + 1);
+      expect(roundEnd(ev)).toEqual([expect.objectContaining({ team: B.id })]);
+    } finally {
+      host.stop();
+    }
+  });
+
+  it('overtime starting is sent at once too (`ot`)', () => {
+    const { m, host, tick, checkpoints } = hosted();
+    try {
+      tick(13);
+      expect(ctfOf(m).overtimeEnd).not.toBeNull();
+      expect(checkpoints().at(-1)!.ot).toBe(1);
+    } finally {
+      host.stop();
+    }
   });
 });

@@ -456,6 +456,9 @@ export class MatchHost {
           if (!bots.settling) this.announce({ t: 'host', state: this.control.state() });
         }
       }
+      // Host handoff: a score, overtime or the round's end goes to the successor at once (at most once a wake), not at
+      // the next 3 s checkpoint, so a host lost right after it doesn't take it along (audit HC04).
+      if (n && this.successor?.code && this.standing(match) !== this.standingSent) this.sendCheckpoint();
       if (n) {
         const ms = performance.now() - w0;
         simWake.wakes++;
@@ -1022,6 +1025,8 @@ export class MatchHost {
   private readonly passedOver = new Set<number>();
   private readonly asked = new Set<number>();
   private checkpointAt = 0;
+  /** The standing (MatchHost.standing) the successor's latest checkpoint had. */
+  private standingSent = '';
   /** The successor message friends were last sent ('' before any). */
   private successorSent = '';
   /** The game browser listing (the page tells us), for the successor to carry on. */
@@ -1128,7 +1133,24 @@ export class MatchHost {
     const cp = this.checkpoint(r.slot);
     if (!cp) return;
     this.checkpointAt = Date.now();
+    this.standingSent = this.standing(this.match!);
     this.sink.send(r.id, JSON.stringify({ t: 'checkpoint', cp } satisfies ServerMessage));
+  }
+
+  /**
+   * What decides the match, as a successor must not miss it (audit HC04): the phase, overtime, the team scores (team
+   * modes), else the leading player's kills. A change sends a checkpoint in that wake; other changes (positions,
+   * health, ammo, the other players' kills in free-for-all) wait for the next 3 s one. Cheap: a few numbers a wake.
+   */
+  private standing(match: MatchT): string {
+    if (match.teams) {
+      let s = '';
+      for (const n of match.teamScores().values()) s += `${n},`;
+      return `${match.phase}|${match.inOvertime() ? 1 : 0}|${s}`;
+    }
+    let top = 0;
+    for (const c of match.combatants()) if (c.kills > top) top = c.kills;
+    return `${match.phase}|${match.inOvertime() ? 1 : 0}|${top}`;
   }
 
   /** A checkpoint of the match for a successor at `successor` (net/handoff.ts): people by hashed key only. */
