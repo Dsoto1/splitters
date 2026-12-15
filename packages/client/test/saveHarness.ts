@@ -69,6 +69,7 @@ type Mods = {
   career: typeof import('../src/careerStats.ts');
   story: typeof import('../src/campaign/storyProgress.ts');
   profile: typeof import('../src/profile.ts');
+  guests: typeof import('../src/couchGuests.ts');
 };
 
 export class Tab {
@@ -201,6 +202,7 @@ export async function openTab(hub: Hub, device: Device, sub: string | null): Pro
       career: await import('../src/careerStats.ts'),
       story: await import('../src/campaign/storyProgress.ts'),
       profile: await import('../src/profile.ts'),
+      guests: await import('../src/couchGuests.ts'),
     };
   } finally {
     importing = null;
