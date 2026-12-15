@@ -24,6 +24,27 @@ It reads QUEUE's "Ready to land" entries (`` `branch` · sha · run ``) from ori
 
 Each entry prints `LANDABLE` or `NOT YET` with the reason, then the landable branches in list order. `--run` starts a train on exactly those (taking the landing lock, as any train; `--no-push` builds the candidate only).
 
+## Ready to land lines carry their ready time
+
+GPT's CI audit (CI04, 2026-12-15) measured branch green → main at a median 122.6 min and p90 289 min, but couldn't see when a branch was declared ready. So a Ready to land line now ends its fixed part with the UTC minute it went on the list:
+
+```
+- `wip/a` · 1234567ab · 49000000001 · ready 2026-12-15T14:05Z (lane A, notes)
+- `wip/a · 1234567ab · 49000000001 · ready 2026-12-15T14:05Z` (lane A, notes)
+```
+
+- `ready` and a UTC time `YYYY-MM-DDTHH:MMZ`, after the run, inside or after the backticks; notes follow as before. A line without it still reads (it is optional for the tools, expected of the leads).
+- `--ready` prints each landable entry's wait (`ready 1 h 5 min ago`, or `no ready time on its line`), and Autoland writes `[ready→main N min]` after each entry in its Done line: the scorecard's ready → main time (docs/ci/2026-12-15-throughput-trial.md).
+- The fast path (below, "Trains first", item 4) is reported, not left to memory: `--ready` marks an entry `code-equal to its green check on current main` (main gained only docs since its green commit left it) or names the code paths main changed since; with exactly one landable branch that is code-equal it prints `FAST PATH: …` (run the train now: CI skips it, Autoland lands it in minutes). A one-branch train (`--no-push` too) says whether the candidate's code equals the branch's tip.
+
+## Before pushing a check: `tools/ci/canCheck.mjs`
+
+```
+node tools/ci/canCheck.mjs --branch check/<name>   # GO (exit 0), WAIT (1, with why), CAN'T TELL (2)
+```
+
+Run it right before `git push origin HEAD:check/<name>` (CLAUDE.md, "Landing", items 1 and 7). WAIT when a train (or a hand landing) holds the landing lock, or when 4 check runs are in flight: CI push runs on `check/` branches that are queued, waiting or in progress, both lanes and trains (run 46932668681, stuck queued since 2026-12-08, is left out). A push to a branch whose own run is still going replaces it, so `--branch` keeps it out of the count. A train itself is never stopped by the count (trains first); `train.mjs` prints how many check runs are in flight and warns at 4, since its jobs will queue behind them. Tested in tools/ci/test/canCheck.test.mjs.
+
 ## Green trains land themselves: the Autoland workflow
 
 Owner, 2026-12-01 ("1 and 2 sound good"; a green train once sat an hour holding the lock while its holder was away). `.github/workflows/autoland.yml` runs `tools/ci/autoland.mjs` each time a CI push run on a `check/` branch completes (and from Actions → Autoland → Run workflow; never on a schedule). It reads the landing lock and lands the branch the lock names, the way the lead does by hand.

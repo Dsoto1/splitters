@@ -55,6 +55,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOC_FILES, resolveDocConflict } from './docMerge.mjs';
 import { E2E_CODE_FILES, E2E_FILES, checkE2e, resolveE2eConflict } from './e2eMerge.mjs';
+import { isDocPath } from '../../e2e/flowMap.mjs';
+import { checkVerdict, liveRuns, slugAt } from './canCheck.mjs';
 import { applyHolds, carriedHold, describeHold, heldCommits, holdOn, readHolds } from './holds.mjs';
 import { LockError, describeLock, freeLock, readLock, takeLock } from './landingLock.mjs';
 import { DROPPED_PREFIX, droppedKeys, redTrainStep, runFailures, trainBranches, trainNotes } from './redTrain.mjs';
@@ -116,6 +118,19 @@ export function repoSlug(url) {
 const READY_LINE = /^\s*-\s+`([^`\s·]+)`?\s*·\s*([0-9a-f]{7,40})\s*·\s*(?:run\s+)?(?:\[(?:run\s+)?(\d{6,})\]\([^)\s]*\)|(\d{6,}))`?/;
 
 /**
+ * The ready time after an entry's run (docs/PROCESS.md, "Ready to land lines"): `· ready 2026-12-15T14:05Z`, inside or
+ * after the backticks. Returns { readyAt (a Date, or null), notes (the rest) }.
+ */
+export function readyTime(rest) {
+  const m = /^\s*·\s*ready\s+(\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?Z)`?/.exec(rest);
+  const readyAt = m ? new Date(m[1]) : null;
+  return { readyAt: readyAt && !Number.isNaN(readyAt.getTime()) ? readyAt : null, notes: (m ? rest.slice(m[0].length) : rest).replace(/^`/, '').trim() };
+}
+
+/** A Ready to land line, with its ready time: `- \`branch\` · sha9 · run · ready <UTC minute>`. */
+export const readyLine = ({ branch, sha, run, at = new Date(), notes = '' }) => `- \`${branch}\` · ${String(sha).slice(0, 9)} · ${run} · ready ${at.toISOString().slice(0, 16)}Z${notes ? ` ${notes}` : ''}`;
+
+/**
  * QUEUE's "Ready to land" entries: `- \`branch\` · sha · run (notes)`, in list order. An entry line that doesn't
  * read that way comes back with `error`.
  */
@@ -133,7 +148,8 @@ export function readyEntries(queue) {
       continue;
     }
     const branch = trainBranch(m[1]);
-    out.push(branch ? { branch, sha: m[2], run: Number(m[3] ?? m[4]), notes: line.slice(m[0].length).trim(), line: line.trim() } : { line: line.trim(), error: `${m[1]}: not a wip/, check/ or claude/ branch` });
+    const { readyAt, notes } = readyTime(line.slice(m[0].length));
+    out.push(branch ? { branch, sha: m[2], run: Number(m[3] ?? m[4]), ...(readyAt ? { readyAt } : {}), notes, line: line.trim() } : { line: line.trim(), error: `${m[1]}: not a wip/, check/ or claude/ branch` });
   }
   return out;
 }
@@ -200,6 +216,14 @@ export function train(branches, { push, holder, autoland = true, skipConflicts =
   if (!push) return candidate(names, { push, skipConflicts, held });
   if (!holder) die('a train takes the landing lock: name yourself with --holder "<session>" (or LANDING_LOCK_HOLDER)');
   const branch = trainBranchName(now());
+  // Trains go first (CLAUDE.md, "Landing", item 7), so a full runner queue doesn't stop one; it is said, since the
+  // train's jobs will wait behind those runs.
+  const runSlug = process.env.TRAIN_SKIP_RUN_COUNT ? null : slugAt(ROOT);
+  const live = runSlug ? liveRuns(runSlug) : null;
+  if (live) {
+    const v = checkVerdict({ lock: { held: false }, runs: live, now: now() });
+    console.log(v.ok ? `Check runs in flight: ${live.length}.` : `WARNING: ${v.why.replace(/\. Wait for one to finish$/, '')}: this train's jobs will queue behind them.`);
+  }
   const took = lockCall(() => takeLock(ROOT, { holder, train: branch, now: now(), autoland }));
   console.log(took.taken ? `Took the landing lock for ${branch}.` : `You hold the landing lock already (${branch}).`);
   try {
@@ -267,6 +291,14 @@ function candidate(names, { push, branch, autoland = true, skipConflicts = false
     }
     const sha = git(['rev-parse', 'HEAD'], dir);
     if (!merged.length) die(`every branch conflicts with origin/main: no train (${skipped.map((s) => s.branch).join(', ')})`);
+    if (merged.length === 1) {
+      const tip = git(['rev-parse', `refs/remotes/origin/${merged[0]}`], dir);
+      const diff = git(['diff', '--name-only', '--no-renames', tip, sha], dir).split('\n').filter(Boolean);
+      const code = diff.filter((p) => !isDocPath(p));
+      console.log(code.length
+        ? `One branch: the candidate differs from ${merged[0]}'s tip in code (${code.slice(0, 5).join(', ')}${code.length > 5 ? ', …' : ''}: main moved), so CI checks it in full.`
+        : `One branch: the candidate's code equals ${merged[0]}'s tip (${tip.slice(0, 8)}): if that commit went green on its check branch, CI skips this train (the fast path).`);
+    }
     if (!push) {
       console.log(`Candidate ${sha} (not pushed: --no-push)`);
       return { branch: null, sha, merged, skipped };
@@ -317,7 +349,7 @@ export function checkReady(entries) {
     if (latest && latest.head_sha !== sha && run.head_branch !== entry.branch) gitOk(['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${run.head_branch}:refs/remotes/origin/${run.head_branch}`]);
     const latestDocsOnly = !!latest && latest.head_sha !== sha && docsOnly(latest.head_sha);
     const greenAt = run?.updated_at ? new Date(run.updated_at) : null;
-    return { entry, ...readyVerdict({ entry, run, latest, tip, onMain, docsSince, latestDocsOnly }), greenAt, tip };
+    return { entry, ...readyVerdict({ entry, run, latest, tip, onMain, docsSince, latestDocsOnly }), greenAt, tip, green: sha ?? null };
   });
 }
 
@@ -333,12 +365,38 @@ function ready() {
   if (holds.errors.length) die(`the holds file doesn't read, so nothing is landable (fix it first):\n  ${holds.errors.join('\n  ')}`);
   const landable = [];
   const dropped = droppedFromLock();
-  for (const { entry, ok, why } of withDropped(applyHolds(checkReady(entries), holds.holds), dropped)) {
-    console.log(`${ok ? 'LANDABLE' : 'NOT YET '}  ${entry.branch ?? entry.line.slice(0, 60)}  ${why}`);
+  const equal = [];
+  for (const { entry, ok, why, green } of withDropped(applyHolds(checkReady(entries), holds.holds), dropped)) {
+    const extra = [];
+    if (ok) {
+      extra.push(entry.readyAt ? `ready ${lockAgeOf(entry.readyAt)} ago` : 'no ready time on its line');
+      const code = mainCodeSince(green);
+      if (code && !code.length) {
+        extra.push('code-equal to its green check on current main');
+        equal.push(entry.branch);
+      } else if (code) extra.push(`main changed code since (${code.slice(0, 3).join(', ')}${code.length > 3 ? ', …' : ''})`);
+    }
+    console.log(`${ok ? 'LANDABLE' : 'NOT YET '}  ${entry.branch ?? entry.line.slice(0, 60)}  ${why}${extra.length ? `; ${extra.join('; ')}` : ''}`);
     if (ok && !landable.includes(entry.branch)) landable.push(entry.branch);
   }
   console.log(landable.length ? `\nLandable, in list order: ${landable.join(' ')}` : '\nNothing landable yet.');
+  // The fast path (docs/PROCESS.md, "Trains first", item 4): one ready branch whose green commit holds main's code.
+  if (landable.length === 1 && equal.includes(landable[0])) console.log(`FAST PATH: ${landable[0]} is the only landable branch and its green commit already holds main's code: a train of it alone is code-equal to its green check, so CI skips it and Autoland lands it in minutes. Run it now (--ready --run), don't wait for a second branch.`);
   return landable;
+}
+
+/** How long ago, as the lock says it. */
+const lockAgeOf = (at) => {
+  const min = Math.max(0, Math.round((now().getTime() - at.getTime()) / 60000));
+  return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
+};
+
+/** The non-docs paths main changed since `green` left it ([] when main is under it or moved only by docs), or null. */
+export function mainCodeSince(green, root = ROOT) {
+  if (!green || !gitOk(['cat-file', '-e', `${green}^{commit}`], root)) return null;
+  const base = spawnSync('git', ['merge-base', 'refs/remotes/origin/main', green], { cwd: root, encoding: 'utf8' }).stdout.trim();
+  if (!base) return null;
+  return git(['diff', '--name-only', '--no-renames', base, 'refs/remotes/origin/main'], root).split('\n').filter((p) => p && !isDocPath(p));
 }
 
 /** The `branch@sha8` keys dropped from red trains (the lock's recent commits; tools/ci/redTrain.mjs). */
