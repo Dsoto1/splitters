@@ -1062,3 +1062,13 @@ ignores. `SNAPSHOT_BINARY_VERSION` unchanged (the mode state is parsed afresh).
 **An older client** on a new host keeps the first team as the attackers after the swap: its bomb and hostage
 markers and lines speak to the wrong side for the second half (the rules, decided by the host, are right). A new
 client on an older host sees no swap, as before.
+
+## 38. New weapon kinds: a bolt's leap, a charged shot and a wave of force (December 2026)
+
+docs/weapons/2026-12-14-group1-plan.md. **`PROTOCOL_VERSION` stays 5**: optional event fields an older client ignores.
+
+| Field | Where | |
+|---|---|---|
+| `b: 1` | the `arc` event | A projectile's leap (the Stormvolt Blaster's bolt jumping on to another enemy): `pts` starts where the bolt struck, not at the shooter's muzzle. An older client draws the arc from the shooter's gun |
+| `c` | the `shot` event | A charge weapon's shot (the Hyper Lumen Rifle X): how full the charge was, 0-1 (two decimals). An older client draws a full charge's trace |
+| `wave` | a new event `{ e: 'wave', s, from, d, r }` | A blast of force (the Repulsion Cannon): shooter, where it left from, its direction (unit) and reach in metres. An older client ignores it (the blast's `shot` event, with no ends, still plays the gun) |

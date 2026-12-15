@@ -816,7 +816,12 @@ export class Hud {
     else if (barrel) setText(this.ammoCount, reloading ? 'Loading…' : String(ammo[2]));
     else if (def.heat) setText(this.ammoCount, ammo[3] >= 100 ? 'OVERHEAT' : `${Math.round(ammo[3])}°`);
     else if (def.magazine === 0) setText(this.ammoCount, '∞');
-    else if (pair) {
+    else if (def.recharge) {
+      // Charges that come back by themselves (the Repulsion Cannon): a pip each, filled while ready; no reserve.
+      setText(this.ammoReserve, '');
+      const html = `<span class="charges">${'<i class="on"></i>'.repeat(Math.min(def.magazine, ammo[0]))}${'<i></i>'.repeat(Math.max(0, def.magazine - ammo[0]))}</span>`;
+      if (this.ammoCount.innerHTML !== html) this.ammoCount.innerHTML = html;
+    } else if (pair) {
       // Two magazines over the one reserve; a gun that is reloading shows the cue in its place (the reserve stays up).
       setText(this.ammoReserve, String(ammo[1]));
       const low = Math.ceil(def.magazine / 4);
@@ -824,9 +829,11 @@ export class Hud {
       const html = `${side(pair.mag, pair.reloading, 'l')}<i class="pair-bar">|</i>${side(ammo[0], reloading, 'r')}`;
       if (this.ammoCount.innerHTML !== html) this.ammoCount.innerHTML = html;
     } else setText(this.ammoCount, reloading ? 'Reloading…' : String(ammo[0]));
+    const title = alive && def?.recharge ? `One blast comes back every ${def.recharge.every} s` : '';
+    if (this.ammoCount.title !== title) this.ammoCount.title = title;
     this.ammoCount.classList.toggle('pair', !!pair && alive && !!def && !!ammo);
     this.ammoCount.classList.toggle('reloading', !pair && (reloading || (!!def?.heat && !!ammo && ammo[3] >= 100)));
-    this.ammoCount.classList.toggle('low', !pair && !!def && !!ammo && (barrel ? ammo[2] === 0 : def.magazine > 0 && ammo[0] <= Math.ceil(def.magazine / 4)));
+    this.ammoCount.classList.toggle('low', !pair && !!def && !def.recharge && !!ammo && (barrel ? ammo[2] === 0 : def.magazine > 0 && ammo[0] <= Math.ceil(def.magazine / 4)));
     const key = `${alive}|${held}|${[...owned.keys()].join(',')}`;
     if (key === this.lastWeaponBar) return;
     this.lastWeaponBar = key;
@@ -1411,6 +1418,30 @@ export class Hud {
     if (fill.getAttribute('stroke-dashoffset') !== left) fill.setAttribute('stroke-dashoffset', left);
   }
   private holdEl: HTMLElement | null = null;
+
+  /**
+   * A charge weapon's charge (the Hyper Lumen; 0..1, null hides it): a thin bar under the crosshair that fills as the
+   * trigger is held, brighter once full. Steady: no blink, no pulse.
+   */
+  setCharge(progress: number | null): void {
+    if (progress === null || progress <= 0) {
+      if (this.chargeEl && !this.chargeEl.hidden) this.chargeEl.hidden = true;
+      return;
+    }
+    if (!this.chargeEl) {
+      this.chargeEl = document.createElement('div');
+      this.chargeEl.id = 'charge-bar';
+      this.chargeEl.innerHTML = '<i></i>';
+      (this.$('hud') ?? document.body).append(this.chargeEl);
+    }
+    this.chargeEl.hidden = false;
+    const p = Math.min(1, progress);
+    const w = `${Math.round(p * 100)}%`;
+    const fill = this.chargeEl.firstElementChild as HTMLElement;
+    if (fill.style.width !== w) fill.style.width = w;
+    this.chargeEl.classList.toggle('full', p >= 1);
+  }
+  private chargeEl: HTMLElement | null = null;
 
   /**
    * The low-health warning's HUD parts (lowHealth.ts): the health bar's slow pulse (`pulse` 0..1, at most once a

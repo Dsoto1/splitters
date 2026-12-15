@@ -3286,6 +3286,56 @@ Bots: desirability 0.68, `botRange` 6-35 m. A map pickup only (`rolls: false`) u
 check: the night scene's `stormvolt` moment (flashing6): three bursts into two bots 3 m apart; with Reduce flashing on,
 the leap is one steady beam.
 
+### As built: the Hyper Lumen Rifle X (new kinds, group 1, 2026-12-14)
+
+`core.lumen`, code 99, the owner's own Meshy model. A marksman beam you **charge on release**: a new weapon field
+`charge { maxTicks, minScale }` (`{ 60, 0.25 }`: 1 s to full). Holding the trigger charges (the combatant's `windup`
+counts the ticks); letting go fires, its damage `chargeScale`: from a quarter at a tap to all of it at a full charge. A
+shot is still a shot: a reload, a swap or a freeze while charging drops the charge, and nothing fires while the trigger
+is held. 95 to the body at a full charge (no kill on 100 health), ×2.2 to the head (209: a kill through full armour);
+the owner: a full charge kills only with a headshot. A tap does about 24. The host and the client's prediction count
+the same ticks and fire on the same one (`packages/client/test/chargePrediction.test.ts`); the `shot` event carries
+the charge as `c` (0-1, optional). Heat, no magazine: 0.2 a shot, cooling 0.006 a tick (five shots from cold).
+
+- **Trace:** a pale violet beam that lingers, wider and longer the fuller the charge (0.025 + 0.085 × charge wide, 220
+  + 780 × charge ms), with a pale core past half a charge. Reduce flashing: no core, the trace at 60 % brightness (a
+  charge weapon never takes the fast beams' steady-beam path). Your own trace follows your prediction, which stops at
+  the level, not at players: it runs on past the player it hits, as every beam gun's does.
+- **HUD:** a thin bar under the crosshair fills while charging, brighter once full; steady (no blink). Split-screen
+  seats show their own.
+- **Sight:** the model's own tube sight, looked through with a red dot (content/optics.json window; content/sight-fit.json
+  excludes it); no other optic offered.
+- **Bots** (bots/aim.ts): hold while lined up and let go once charged enough: a fifth of a charge under 20 m, three
+  fifths to 45 m, a full one further (`packages/shared/test/botCharge.test.ts`); `fireReach` leaves charge weapons out.
+  `botRange` 20-90 m.
+- **Flicker check:** the night scene's `lumen` moment (flashing6): a full charge, then two partial ones while the first
+  trace still shows. Pictures: docs/pictures/lumen-charge.jpg.
+
+### As built: the Repulsion Cannon (new kinds, group 1, 2026-12-15)
+
+`core.repulsion`, code 100, the owner's own Meshy model. A blast of force in a cone, no rounds: two new weapon fields,
+`cone { range, angle, push, lift }` (`{ 8, 40, 9, 4 }`) and `recharge { every }` (`{ 4 }`). Owner: 3 blasts, one back
+every 4 s. Its magazine is the 3 charges (no reserve, no reload; a charge comes back every 4 s by itself while it isn't
+full, host and prediction counting the same ticks: `packages/client/test/rechargePrediction.test.ts`). A 15-tick wind-up
+(a quarter second; letting go starts it again), then 36 ticks between blasts.
+
+- **The blast** (sim `match.ts` `coneBlast`): everyone within 8 m and 20° of the aim, in line of sight, is thrown out
+  along the line from the shooter and up (full strength to 2 m, a third at 8 m) and takes 15 × that; a shield held
+  toward it takes 40 % of the push (braced). Thrown grenades and armed mines in the cone fly on with it, a stuck mine
+  coming loose. No shot is traced: the `shot` event has no ends (the shooter's kick and sound) and a new `wave` event
+  carries where it went off, its direction and reach.
+- **The look** (client `view.ts` `forceWave`): nearly invisible, "like Banshee": the air bends in bands rolling out
+  along the cone (the heat haze's wave mode, `heatHaze.ts`; Medium and High), dull dust off the floor rolling on along
+  it (patchFire's `fan` drift, the blasts' own dust), the grass bowed, and bodies in it (alive or already down) shoved
+  along it. Nothing brightens, so Reduce flashing needs nothing more (the haze's own calm motion applies).
+- **HUD:** three pips in the ammo counter, filled while ready.
+- **Sight:** none (valves and the tank on top: content/optics.json `none`, content/sight-fit.json excludes it).
+- **Bots** (bots/aim.ts): wind it up only with someone inside three quarters of its reach (6 m) and in front, and hold
+  through the wind-up (`packages/shared/test/botCharge.test.ts`); `botRange` 0-8 m.
+- **Flicker check:** the day scene's `repulsion` moment (flashing6, without uniform buffers): blasts at two bots 3 m off,
+  0 transitions/s with the setting on and off, at Low and at High (with the haze). Pictures:
+  docs/pictures/repulsion-wave.jpg; the pips in a normal match (3, 2 after a blast, 3 again after 4 s): docs/pictures/repulsion-pips.jpg.
+
 ---
 
 # 51. Initial Benchmark Weapons

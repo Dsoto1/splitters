@@ -28,8 +28,8 @@ export function seatsAfterMenuMove(n: number, from: string, to: string): number 
   return to === 'home' && from !== 'home' ? 1 : n;
 }
 
-/** A seat's name in the match: the first is the player's own; the others are numbered until they can pick. */
-export const seatName = (i: number): string => `Player ${i + 1}`;
+/** A seat's name in the match: the first is the player's own; the others are the couch screen's guests, else numbered. */
+export const seatName = (i: number): string => (i > 0 && lineup?.[i]?.name) || `Player ${i + 1}`;
 
 
 /** A seat as the couch screen set it (docs/SPLIT_SCREEN.md section 3): its controller and its character. */
@@ -38,6 +38,16 @@ export interface CouchSeat {
   pad: 'none' | number;
   /** Its character (the first seat's is the player's own: absent). */
   look?: string;
+  /** A guest's name and saved record (couchGuests.ts; the first seat's are the player's own: absent). */
+  name?: string;
+  guest?: string;
+  /** A guest's class to start as, and their controller settings (couchGuests.ts GuestControls). */
+  cls?: string;
+  controls?: { look: number; aim: number; deadzone: number; invert: boolean; assist: string; rumble: boolean };
+  /** A guest's sight (couchGuests.ts SIGHT_CHOICES; absent: each gun's own). */
+  sight?: string;
+  /** A guest's own sight per gun, over `sight` (couchGuests.ts GuestRecord.picks). */
+  picks?: Record<string, string>;
 }
 
 let lineup: CouchSeat[] | null = null;
@@ -45,6 +55,14 @@ let lineup: CouchSeat[] | null = null;
 /** The couch screen's seats for the next match, or null (nobody chose: the controllers go in order, seatPad.ts defaultPads). */
 export function couchLineup(): readonly CouchSeat[] | null {
   return lineup;
+}
+
+/** Seat `i`'s place in the lineup changed in the match (a guest's controls set in their pause menu). */
+export function updateLineupSeat(i: number, patch: Partial<CouchSeat>): CouchSeat | null {
+  const seat = lineup?.[i];
+  if (!seat) return null;
+  Object.assign(seat, patch);
+  return seat;
 }
 
 export function setCouchLineup(seats: CouchSeat[] | null): void {

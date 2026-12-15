@@ -4199,7 +4199,90 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       impactSound: 'fire.arc.c',
     },
   },
+  // description: A marksman beam you charge: hold to charge, let go to fire. A full charge to the head kills; the trace gives you away.
+  // design: A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): charge on release (`charge`: up to 60 ticks, 1 s; let go to fire, damage from a quarter at a tap to all at a full charge). 95 at full to the body (no kill on 100 health), ×2.2 to the head (209: a kill through full armour); the owner: a full charge kills only with a headshot. A tap does about 24. The trace lingers, pale violet, its width and life scaled by the charge. Vents heat instead of reloading: five shots from cold. A map pickup only for now (rolls: false).
+  // model: The owner's own Meshy Hyper Lumen Rifle X (Meshy, owned; owner's Drive, 2026-11-11); the kit railgun is the fallback.
+  // hold: Measured on the model: the pistol grip at z -0.19, the handguard's underside about 0 from z 0.12 to 0.36, the butt at -0.475.
+  'core.lumen': {
+    id: 'core.lumen',
+    displayName: 'Hyper Lumen Rifle X',
+    category: 'special',
+    kind: 'hitscan',
+    slot: 9,
+    damage: 95,
+    pellets: 1,
+    spread: 0,
+    fireIntervalTicks: 14,
+    range: 300,
+    magazine: 0,
+    reserveMax: 0,
+    pickupAmmo: 0,
+    reloadTicks: 0,
+    raiseTicks: 24,
+    heat: { perShot: 0.2, coolPerTick: 0.006 },
+    charge: { maxTicks: 60, minScale: 0.25 },
+    headshot: 2.2,
+    handling: { move: 0.93, sprintExit: 10 },
+    recoil: { bloom: 0, maxBloom: 0, recover: 0 },
+    kick: { pitch: [0.03], yaw: [0.008, -0.008], variance: 0.006, delay: 3, settle: 10, rate: 0.15, visual: 0.9 },
+    botDesirability: 0.66,
+    botRange: [20, 90],
+    view: {
+      model: 'guns/lumen.glb',
+      held: { medium: 'guns/lumen.medium.glb', high: 'guns/lumen.high.glb' },
+      fallback: 'weapons/railgun.glb',
+      viewOffset: [0.21, -0.21, 0.55],
+      tracer: '#c9a6ff',
+      hold: { style: 'long', grip: [0, -0.05, -0.19], support: [0, -0.02, 0.22], shoulder: [0, 0.03, -0.45] },
+      muzzleAt: [0, 0.077, 0.475],
+      sound: 'fire.railgun',
+      impactSound: 'fire.railgun.d',
+      beam: true,
+    },
+  },
+  // description: A cone of force: shoves everyone in front of you back and up, off ledges and out of cover. Three blasts that come back by themselves.
+  // design: A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): an 8 m, 40° cone (`cone`): everyone in it in sight is thrown back and up (9 m/s out, 4 up at 2 m or nearer, a third of that at 8 m) and takes 15 (as much less with the distance); a shield held toward it braces (less than half the throw). Thrown grenades and armed mines in the cone fly too (a planted mine comes loose). A quarter-second wind-up first (a rising wail: hear it, keep away). Three blasts, one back every 4 s by itself (`recharge`): no reloads, no reserve. Nearly invisible (owner: "like Banshee"): the air ripples out along the cone. A map pickup only for now (rolls: false).
+  // model: The owner's own Meshy Repulsion Cannon (Meshy, owned; owner's Drive, the newer upload of 2026-11-27); the kit plasma gun is the fallback.
+  // hold: Measured on the model: the pistol grip at z -0.27, the barrel's underside about 0.01-0.03 from z 0.16 to 0.36, the back of the receiver at -0.4 (no stock).
+  'core.repulsion': {
+    id: 'core.repulsion',
+    displayName: 'Repulsion Cannon',
+    category: 'special',
+    kind: 'hitscan',
+    slot: 9,
+    damage: 15,
+    pellets: 1,
+    spread: 0,
+    fireIntervalTicks: 36,
+    range: 8,
+    magazine: 3,
+    reserveMax: 0,
+    pickupAmmo: 3,
+    reloadTicks: 0,
+    raiseTicks: 24,
+    windupTicks: 15,
+    windupResets: true,
+    cone: { range: 8, angle: 40, push: 9, lift: 4 },
+    recharge: { every: 4 },
+    handling: { move: 0.92, sprintExit: 12 },
+    recoil: { bloom: 0, maxBloom: 0, recover: 0 },
+    kick: { pitch: [0.06], yaw: [0.01, -0.01], variance: 0.01, delay: 3, settle: 14, rate: 0.12, visual: 1.4 },
+    botDesirability: 0.62,
+    botRange: [0, 8],
+    view: {
+      model: 'guns/repulsion.glb',
+      held: { medium: 'guns/repulsion.medium.glb', high: 'guns/repulsion.high.glb' },
+      fallback: 'weapons/plasma.glb',
+      viewOffset: [0.21, -0.29, 0.62],
+      tracer: '#c8d4e0',
+      hold: { style: 'long', grip: [0, -0.09, -0.27], support: [0, -0.01, 0.2], shoulder: [0, 0.04, -0.42] },
+      muzzleAt: [0, 0.1, 0.4],
+      sound: 'fire.railgun',
+      impactSound: 'fire.railgun.d',
+      muzzle: { effect: 'none' },
+    },
+  },
 };
 
 /** Network codes (wire and inventory key): never changed, never reused (content/codes.lock.json). */
-export const WEAPON_CODES: Readonly<Record<string, number>> = { 'core.knife': 1, 'core.pistol': 2, 'core.rifle': 3, 'core.shotgun': 4, 'core.sniper': 5, 'core.launcher': 6, 'core.smg': 7, 'core.rockets': 8, 'core.plasma': 9, 'core.pulse_pistol': 10, 'core.hand_cannon': 11, 'core.gilded_pistol': 12, 'core.flare_gun': 13, 'core.machine_pistol': 14, 'core.burst_rifle': 15, 'core.laser_rifle': 16, 'core.marksman': 17, 'core.sawed_off': 18, 'core.auto_shotgun': 19, 'core.flak': 20, 'core.railgun': 21, 'core.disc_launcher': 22, 'core.bubble_blaster': 23, 'core.goo_gun': 24, 'core.oil_slicker': 25, 'core.lmg': 26, 'core.nailgun': 27, 'core.swarm': 28, 'core.guided': 29, 'core.singularity': 30, 'core.arc_caster': 31, 'core.freeze_ray': 33, 'core.mount_mg': 34, 'core.mount_rockets': 35, 'core.tank_cannon': 36, 'core.speeder_guns': 37, 'core.sentry_gun': 38, 'core.sentry_arc': 39, 'core.medkit': 40, 'core.grapple': 41, 'core.spear': 42, 'core.builder': 43, 'core.arena_disc': 44, 'core.blast_rockets': 45, 'core.medi_beam': 46, 'core.revolver': 47, 'core.battle_axe': 48, 'core.battle_rifle': 49, 'core.desert_carbine': 50, 'core.twin_rifle': 51, 'core.compact_carbine': 52, 'core.woodland_smg': 53, 'core.amarillo': 54, 'core.nova6': 55, 'core.lever_action': 56, 'core.runebreaker': 57, 'core.flintlock_pistol': 58, 'core.crossbow': 59, 'core.blaster_x42': 60, 'core.laser_blaster': 61, 'core.hornet': 62, 'core.katana': 63, 'core.scimitar': 64, 'core.baseball_bat': 65, 'core.space_shield': 66, 'core.heart_taser': 67, 'core.gladiator_shield': 68, 'core.riot_shield': 69, 'core.zulu_shield': 70, 'core.gladius': 71, 'core.heat_rpg': 72, 'core.covert_pistol': 73, 'core.duty_pistol': 74, 'core.scorpion_evo': 75, 'core.micro_uzi': 76, 'core.p90': 77, 'core.apc9': 78, 'core.jungle_carbine': 79, 'core.m1_garand': 80, 'core.squad_rifle': 81, 'core.laser_cutter': 82, 'core.flechette_launcher': 83, 'core.hunting_rifle': 84, 'core.vector_ssg': 85, 'core.anti_materiel': 86, 'core.revolving_rifle': 87, 'core.blunderbuss': 88, 'core.net_scattergun': 89, 'core.dragon_pistol': 90, 'core.siege_culverin': 91, 'core.scorpio_carbine': 92, 'core.harpoon_bolter': 93, 'core.volley_carbine': 94, 'core.obsidian_rifle': 95, 'core.bamboo_rockets': 96, 'core.frost_bore': 97, 'core.stormvolt': 98 };
+export const WEAPON_CODES: Readonly<Record<string, number>> = { 'core.knife': 1, 'core.pistol': 2, 'core.rifle': 3, 'core.shotgun': 4, 'core.sniper': 5, 'core.launcher': 6, 'core.smg': 7, 'core.rockets': 8, 'core.plasma': 9, 'core.pulse_pistol': 10, 'core.hand_cannon': 11, 'core.gilded_pistol': 12, 'core.flare_gun': 13, 'core.machine_pistol': 14, 'core.burst_rifle': 15, 'core.laser_rifle': 16, 'core.marksman': 17, 'core.sawed_off': 18, 'core.auto_shotgun': 19, 'core.flak': 20, 'core.railgun': 21, 'core.disc_launcher': 22, 'core.bubble_blaster': 23, 'core.goo_gun': 24, 'core.oil_slicker': 25, 'core.lmg': 26, 'core.nailgun': 27, 'core.swarm': 28, 'core.guided': 29, 'core.singularity': 30, 'core.arc_caster': 31, 'core.freeze_ray': 33, 'core.mount_mg': 34, 'core.mount_rockets': 35, 'core.tank_cannon': 36, 'core.speeder_guns': 37, 'core.sentry_gun': 38, 'core.sentry_arc': 39, 'core.medkit': 40, 'core.grapple': 41, 'core.spear': 42, 'core.builder': 43, 'core.arena_disc': 44, 'core.blast_rockets': 45, 'core.medi_beam': 46, 'core.revolver': 47, 'core.battle_axe': 48, 'core.battle_rifle': 49, 'core.desert_carbine': 50, 'core.twin_rifle': 51, 'core.compact_carbine': 52, 'core.woodland_smg': 53, 'core.amarillo': 54, 'core.nova6': 55, 'core.lever_action': 56, 'core.runebreaker': 57, 'core.flintlock_pistol': 58, 'core.crossbow': 59, 'core.blaster_x42': 60, 'core.laser_blaster': 61, 'core.hornet': 62, 'core.katana': 63, 'core.scimitar': 64, 'core.baseball_bat': 65, 'core.space_shield': 66, 'core.heart_taser': 67, 'core.gladiator_shield': 68, 'core.riot_shield': 69, 'core.zulu_shield': 70, 'core.gladius': 71, 'core.heat_rpg': 72, 'core.covert_pistol': 73, 'core.duty_pistol': 74, 'core.scorpion_evo': 75, 'core.micro_uzi': 76, 'core.p90': 77, 'core.apc9': 78, 'core.jungle_carbine': 79, 'core.m1_garand': 80, 'core.squad_rifle': 81, 'core.laser_cutter': 82, 'core.flechette_launcher': 83, 'core.hunting_rifle': 84, 'core.vector_ssg': 85, 'core.anti_materiel': 86, 'core.revolving_rifle': 87, 'core.blunderbuss': 88, 'core.net_scattergun': 89, 'core.dragon_pistol': 90, 'core.siege_culverin': 91, 'core.scorpio_carbine': 92, 'core.harpoon_bolter': 93, 'core.volley_carbine': 94, 'core.obsidian_rifle': 95, 'core.bamboo_rockets': 96, 'core.frost_bore': 97, 'core.stormvolt': 98, 'core.lumen': 99, 'core.repulsion': 100 };
