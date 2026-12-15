@@ -1,4 +1,5 @@
 import { coreCatalog, type TileCatalog } from './catalog.ts';
+import { matchDefaultsIssues } from './matchDefaults.ts';
 import { isCastId } from '../content/botThemes.ts';
 import { SURFACE_SLOTS, coreMaterials, coreThemes, groundThemes } from './materials.ts';
 import { RETIRED_ITEMS, getItem, isRetiredItem } from '../sim/items.ts';
@@ -188,6 +189,8 @@ export function validateMap(map: MapDocument, catalog: TileCatalog = coreCatalog
   issues.push(...retiredMountIssues(map));
   // Bot hints (v33): warnings only (map/botHints.ts; the navmesh's own check is the navigation validator's).
   if (map.botHints?.length) issues.push(...botHintIssues(map));
+  // Match defaults (v78): warnings only (map/matchDefaults.ts).
+  if (map.matchDefaults) issues.push(...matchDefaultsIssues(map));
   return issues;
 }
 

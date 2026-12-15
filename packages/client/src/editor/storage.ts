@@ -152,18 +152,25 @@ export function listLibrary(): LibraryEntry[] {
 }
 
 /**
+ * A saved map's card, from the stamped document: the one place both library writers (saveToLibrary and MapMaker's
+ * checked Save) build it, so neither leaves a field out (GPT LANDING-RISK LR01: the v78 match defaults).
+ */
+export function libraryEntry(stamped: MapDocument): LocalMapEntry {
+  const m = stamped.metadata;
+  return { id: m.id, name: m.name, updatedAt: m.updatedAt, description: m.description, author: m.author, recommendedPlayers: m.recommendedPlayers, modes: playableModes(stamped), ...(stamped.matchDefaults ? { matchDefaults: stamped.matchDefaults } : {}) };
+}
+
+/**
  * Save to the local library, stamping updatedAt. Resolves to the stored document, null if storage refused it, or
  * `{ unreadable }` when the file would not open again (audit E01: nothing is written; the last save stays as it was).
  * `version`: also kept as one of the map's versions (MapMaker's Save; Open… → Versions…).
  */
 export async function saveToLibrary(map: MapDocument, version = false): Promise<MapDocument | UnreadableWrite | null> {
   const stamped: MapDocument = { ...map, metadata: { ...map.metadata, updatedAt: new Date().toISOString() } };
-  const m = stamped.metadata;
   const text = serializeMap(stamped);
   const unreadable = mapFormatIssues(text);
   if (unreadable.length) return { unreadable };
-  const entry: LocalMapEntry = { id: m.id, name: m.name, updatedAt: m.updatedAt, description: m.description, author: m.author, recommendedPlayers: m.recommendedPlayers, modes: playableModes(stamped) };
-  return (await (version ? writeLocalMapVersion : writeLocalMap)(entry, text)) ? stamped : null;
+  return (await (version ? writeLocalMapVersion : writeLocalMap)(libraryEntry(stamped), text)) ? stamped : null;
 }
 
 /** A save refused because of what is stored (nothing was written): another copy since this one was opened, or a newer format. */
@@ -182,12 +189,10 @@ export const isRefused = (r: unknown): r is RefusedSave => !!r && typeof r === '
  */
 export async function saveToLibraryChecked(map: MapDocument, check: Omit<SaveCheck, 'maxFormat'>): Promise<MapDocument | UnreadableWrite | RefusedSave | null> {
   const stamped: MapDocument = { ...map, metadata: { ...map.metadata, updatedAt: new Date().toISOString() } };
-  const m = stamped.metadata;
   const text = serializeMap(stamped);
   const unreadable = mapFormatIssues(text);
   if (unreadable.length) return { unreadable };
-  const entry: LocalMapEntry = { id: m.id, name: m.name, updatedAt: m.updatedAt, description: m.description, author: m.author, recommendedPlayers: m.recommendedPlayers, modes: playableModes(stamped) };
-  const r = await saveLocalMapChecked(entry, text, { ...check, maxFormat: MAP_FORMAT_VERSION });
+  const r = await saveLocalMapChecked(libraryEntry(stamped), text, { ...check, maxFormat: MAP_FORMAT_VERSION });
   if (r.ok) return stamped;
   return r.reason === 'storage' ? null : { refused: r.reason, ...(r.stored ? { stored: r.stored } : {}) };
 }

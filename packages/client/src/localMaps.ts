@@ -16,10 +16,12 @@
  * until the move is written.
  *
  * Keeping every copy (docs/MAPMAKER_SAVE_RECOVERY.md; GPT audit MR01-MR06): drafts belong to an editing session (a
- * MapMaker tab), keyed `<map id>~<session>`; a Save is one checked write (the stored copy must still be the one the
+ * MapMaker tab; one row per document it edits, keyed `<map id>~<document>`); a Save is one checked write (the stored copy must still be the one the
  * edit started from, and in a format this build reads) that also clears the draft it covered; no draft is dropped
  * without a word; the localStorage fallback writes each save under a new key and its move back keeps a differing copy.
  */
+
+import type { MatchDefaults } from '@tiletrigger/shared';
 
 /** A saved map as the lists show it (no map file read). */
 export interface LocalMapEntry {
@@ -37,6 +39,8 @@ export interface LocalMapEntry {
   formatVersion?: number;
   /** The localStorage fallback: the key holding this map's file (each save a new one); missing: `cs.map.<id>`. */
   key?: string;
+  /** Its match defaults (v78, map/matchDefaults.ts), as saved: what Custom match starts from on it. */
+  matchDefaults?: MatchDefaults;
 }
 
 const DB_NAME = 'tiletrigger-maps';
@@ -221,7 +225,9 @@ export function formatVersionOf(text: string): number | null {
 function entryFromText(id: string, text: string, fallback?: LocalMapEntry): LocalMapEntry {
   const format = formatVersionOf(text);
   try {
-    const m = (JSON.parse(text) as { metadata?: Record<string, unknown> }).metadata ?? {};
+    const doc = JSON.parse(text) as { metadata?: Record<string, unknown>; matchDefaults?: unknown };
+    const m = doc.metadata ?? {};
+    const defaults = doc.matchDefaults && typeof doc.matchDefaults === 'object' ? (doc.matchDefaults as MatchDefaults) : fallback?.matchDefaults;
     const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
     const rp = m.recommendedPlayers as { min?: unknown; max?: unknown } | undefined;
     return {
@@ -234,6 +240,7 @@ function entryFromText(id: string, text: string, fallback?: LocalMapEntry): Loca
       ...(rp && typeof rp.min === 'number' && typeof rp.max === 'number' ? { recommendedPlayers: { min: rp.min, max: rp.max } } : {}),
       ...(Array.isArray(m.supportedModes) ? { modes: m.supportedModes.filter((x): x is string => typeof x === 'string') } : {}),
       ...(format !== null ? { formatVersion: format } : {}),
+      ...(defaults ? { matchDefaults: defaults } : {}),
     };
   } catch {
     return { id, name: fallback?.name ?? id, updatedAt: fallback?.updatedAt ?? new Date(0).toISOString(), bytes: text.length };
