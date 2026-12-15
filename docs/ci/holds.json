@@ -1,13 +1,3 @@
 {
-  "holds": [
-    {
-      "branch": "wip/terrain-waterfalls",
-      "sha": "67d720c68",
-      "dependents": [],
-      "reason": "map format v77 collides with wip/map-match-defaults (v77 seating passage + v78); must not land at v77 even if its check (run 49607348203) is green",
-      "next": "after wip/map-match-defaults lands, the map rework session merges main, renumbers to v79 and checks again; then clear this hold",
-      "owner": "map rework session",
-      "since": "2026-12-15"
-    }
-  ]
+  "holds": []
 }
