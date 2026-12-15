@@ -48,3 +48,43 @@ export function saveMousePrefs(p: MousePrefs): void {
     // Private windows: the setting lasts for this session.
   }
 }
+
+/** The stick settings each split-screen seat keeps for itself (docs/SPLIT_SCREEN.md, section 9). */
+export type SeatStickPrefs = Pick<MousePrefs, 'padLook' | 'padZoom' | 'padDeadzone' | 'invertY'>;
+
+/**
+ * A seat's stick settings from what was saved for it (`raw`, parsed JSON or nothing): each one clamped as the first
+ * player's are; one never saved is the first player's (`from`), so a new seat starts where the first player's
+ * controller is, as before seats had their own.
+ */
+export function seatStickPrefs(raw: unknown, from: SeatStickPrefs): SeatStickPrefs {
+  const p = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof SeatStickPrefs, unknown>>;
+  const num = (v: unknown, lo: number, hi: number, dflt: number) => (v === undefined || v === null || !Number.isFinite(Number(v)) ? dflt : Math.min(hi, Math.max(lo, Number(v))));
+  return {
+    padLook: num(p.padLook, 0.2, 3, from.padLook),
+    padZoom: num(p.padZoom, 0.2, 3, from.padZoom),
+    padDeadzone: num(p.padDeadzone, 0.05, 0.3, from.padDeadzone),
+    invertY: typeof p.invertY === 'boolean' ? p.invertY : from.invertY,
+  };
+}
+
+/** Where a split-screen seat's stick settings are kept (`index`: the seat, 1 for the second player). */
+const seatStickKey = (index: number) => `tiletrigger.stick.seat${index + 1}`;
+
+/** Seat `index`'s own stick settings (seats after the first; the first seat's are its mouse settings). */
+export function loadSeatStickPrefs(index: number, from: SeatStickPrefs): SeatStickPrefs {
+  try {
+    const saved = localStorage.getItem(seatStickKey(index));
+    return seatStickPrefs(saved ? JSON.parse(saved) : null, from);
+  } catch {
+    return seatStickPrefs(null, from);
+  }
+}
+
+export function saveSeatStickPrefs(index: number, p: SeatStickPrefs): void {
+  try {
+    localStorage.setItem(seatStickKey(index), JSON.stringify({ padLook: p.padLook, padZoom: p.padZoom, padDeadzone: p.padDeadzone, invertY: p.invertY }));
+  } catch {
+    // Private windows: the setting lasts for this session.
+  }
+}

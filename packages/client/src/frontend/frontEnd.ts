@@ -160,8 +160,9 @@ import { communityMapRow, communityPanel, reportButton } from './communityUi.ts'
 import type { AudioSystem } from '../audio/audio.ts';
 import { mapThumbs, thumbPair, type MapThumbs } from './mapThumbs.ts';
 import type { MapMeta } from '../mapIndex.ts';
-import { couchSeats, seatName, seatsAfterMenuMove, setCouchSeats } from '../couchSeats.ts';
-import { defaultPads, splitScreenOffered, standardPads } from '../seatPad.ts';
+import { couchLineup, couchSeats, seatsAfterMenuMove, setCouchLineup, setCouchSeats } from '../couchSeats.ts';
+import { couchPage, type CouchPage } from './couchScreen.ts';
+import { seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, segmented, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, teamEditor, weaponSetSelect, type ChoiceOption } from './setupControls.ts';
 import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from './savedSetups.ts';
 import type { MenuScene } from './menuScene.ts';
@@ -172,7 +173,7 @@ import { ALLY_MARKER_COLOURS, CROSSHAIR_COLOURS, CROSSHAIR_STYLES, HITMARKER_STY
 import type { PortraitRenderer } from './portraits.ts';
 import { SHIPPED_PORTRAITS } from './portraitIndex.ts';
 import { bindFullscreenButton, browserTookEscape, fullscreenSupported, isFullscreen, releasePointer, toggleFullscreen } from '../fullscreen.ts';
-import { PAD, glyphs, onPadPress, onPadScroll } from '../inputMode.ts';
+import { PAD, glyphs, hintMode, onPadPress, onPadScroll } from '../inputMode.ts';
 import { nextInDirection, type Dir } from './padNav.ts';
 import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
@@ -298,9 +299,9 @@ function saveBrowsePrefs(p: MapBrowsePrefs): void {
  * Match setup's tabs (the owner's mock-up of 2026-11-11): the numbered essentials, then what used to be the
  * sections under them (Bots, Advanced rules) and the saved setups with the party presets.
  */
-type SetupTab = 'match' | 'players' | 'bots' | 'rules' | 'presets';
+type SetupTab = 'match' | 'bots' | 'rules' | 'presets';
 /** (Players: who shares this screen, docs/SPLIT_SCREEN.md; chosen before the match, so not in the pause menu's copy.) */
-const SETUP_TABS: readonly (readonly [SetupTab, string, string])[] = [['match', 'Match setup', GLYPHS.gamepad], ['players', 'Players', GLYPHS.people], ['bots', 'Bots & AI', GLYPHS.bot], ['rules', 'Rules', GLYPHS.rules], ['presets', 'Presets', GLYPHS.layers]];
+const SETUP_TABS: readonly (readonly [SetupTab, string, string])[] = [['match', 'Match setup', GLYPHS.gamepad], ['bots', 'Bots & AI', GLYPHS.bot], ['rules', 'Rules', GLYPHS.rules], ['presets', 'Presets', GLYPHS.layers]];
 
 /** The Match Setup tab's rows that stay one line until opened (one open at a time on small screens). */
 const SETUP_ROWS = ['setup-variants-row'] as const;
@@ -397,7 +398,7 @@ type NavGroup = 'play' | 'make' | 'collect';
 /** Options' cog, a small line icon (24 × 24, the text colour). Our own drawing. */
 const COG = 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M10.3 3h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2.2L3.9 8.3l1.7-2.9 2.3.9 1.7-.9Z';
 
-type ScreenId = 'home' | 'story' | 'play' | 'characters' | 'online' | 'options' | 'profile' | 'armory';
+type ScreenId = 'home' | 'story' | 'play' | 'characters' | 'online' | 'options' | 'profile' | 'armory' | 'couch';
 /** Profile's career tabs (player profiles, Phase 3). */
 type CareerTab = 'overview' | 'modes' | 'weapons' | 'history';
 
@@ -808,7 +809,8 @@ export class FrontEnd {
     // Custom match: a new player's bot skill as their first matches stand now (followSkill).
     else if (!this.pause) this.followSkill();
     // Back on the main menu, one player on this screen again (the Split screen entry or the Players tab makes it two).
-    if (couchSeats() > 1 && seatsAfterMenuMove(couchSeats(), this.screen, screen) === 1) setCouchSeats(1);
+    // (Not when the couch screen opens the Play picker, which sits on the main menu: closing it does.)
+    if (couchSeats() > 1 && !this.quickOpen && seatsAfterMenuMove(couchSeats(), this.screen, screen) === 1) setCouchSeats(1);
     if (screen !== 'characters') {
       this.charSheet = false;
       this.charQuery = '';
@@ -851,6 +853,9 @@ export class FrontEnd {
           hintButton('hint-options', glyphs('O', '☰'), 'Options', 'Options (O, controller Menu)', () => this.go('options')),
           main('Select', 'Open the highlighted item (Enter, controller A)', () => this.navItems[this.navIndex]!.act()),
         ];
+        break;
+      case 'couch':
+        acts = [hintButton('hint-ok', glyphs('↵', '☰'), 'Continue', 'Pick the match for these players (Enter, controller Menu)', () => this.couchUp?.go())];
         break;
       case 'play': {
         // A controller's own hints (data-input="pad"; the keyboard's hide then, and these with the keyboard): LB / RB
@@ -910,7 +915,7 @@ export class FrontEnd {
   /** Where Back goes from this screen (for its tooltip): the main menu, or the screen that opened Character Select. */
   private backTarget(): string {
     const to = this.screen === 'characters' ? this.charFrom : 'home';
-    const names: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'the main menu', armory: 'the main menu' };
+    const names: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'the main menu', armory: 'the main menu', couch: 'the main menu' };
     return names[to];
   }
 
@@ -995,7 +1000,7 @@ export class FrontEnd {
       }
       case PAD.lt:
       case PAD.rt: {
-        const order = SETUP_TABS.map(([t]) => t).filter((t) => t !== 'players' || this.playersTab());
+        const order = SETUP_TABS.map(([t]) => t);
         const next = order[(order.indexOf(this.setupTab) + (button === PAD.rt ? 1 : order.length - 1)) % order.length]!;
         this.showSetupTab(next);
         if (narrowSetup() && !this.sheetOpen) this.setSheet(true);
@@ -1096,6 +1101,12 @@ export class FrontEnd {
 
   /** A controller in the menus: the d-pad moves, A presses, B goes back, LB / RB switch. */
   private onPad(button: number): void {
+    // The couch screen: the menu's controller is Player 1's only if they came in on it; the others' are the screen's
+    // own (couchScreen.ts), and Player 1's Menu goes on.
+    if (this.screen === 'couch' && !document.querySelector('dialog[open]')) {
+      if (this.couchP1Pad === null || seatPad()?.index !== this.couchP1Pad) return;
+      if (button === PAD.start) return this.couchUp?.go();
+    }
     if (this.root.hidden || (!document.querySelector('dialog[open]') && this.armory?.pad(button))) return;
     // A window over the menu (the Bots window): B closes what's on top, A presses, the d-pad moves inside it.
     // Match Setup has its own (padPlay): a grid and a panel moved over in two dimensions.
@@ -1159,6 +1170,8 @@ export class FrontEnd {
         return this.story();
       case 'play':
         return this.arcade();
+      case 'couch':
+        return this.couch();
       case 'characters':
         return this.characters();
       case 'online':
@@ -1439,14 +1452,6 @@ export class FrontEnd {
   }
 
   /**
-   * Match setup's Players tab (split screen): not in the pause menu's copy (chosen before the match), and not on a phone
-   * or tablet without a controller (owner, 2026-12-11; splitScreenHere).
-   */
-  private playersTab(): boolean {
-    return !this.pause && splitScreenHere();
-  }
-
-  /**
    * A controller connected or gone (gamepadconnected / gamepaddisconnected): on a phone or tablet, split screen comes
    * and goes with it, on the main menu (its entry) and in Match setup (the Players tab). Gone, this screen is one
    * player again (a seat after the first plays with a controller).
@@ -1466,12 +1471,55 @@ export class FrontEnd {
     }
   }
 
-  /** The menu's Split screen: Match setup for two players on this screen, on its Players tab. */
+  /** The menu's Split screen: the couch screen (who plays, on what, as whom), then the Play picker. */
   private openSplit(): void {
     if (!splitScreenHere()) return void this.go('play');
-    setCouchSeats(2);
-    this.setupTab = 'players';
-    this.go('play');
+    // Player 1's controller: the one they came in on (the menu's), else they are on the keyboard and mouse.
+    // (Not a controller the screen's last match gave another player: they pressed on it last.)
+    const pad = hintMode() === 'pad' ? (seatPad()?.index ?? null) : null;
+    this.couchP1Pad = pad !== null && couchLineup()?.some((s, i) => i > 0 && s.pad === pad) ? null : pad;
+    this.go('couch');
+  }
+
+  /** Player 1's controller on the couch screen (openSplit), or null: the keyboard and mouse. */
+  private couchP1Pad: number | null = null;
+  private couchUp: CouchPage | null = null;
+
+  /**
+   * The couch screen (docs/SPLIT_SCREEN.md section 3): four seat cards; Continue sets this screen's players and opens
+   * the Play picker (any match there, or Pick map and rules…, plays with them).
+   */
+  private couch(): HTMLElement {
+    const looks = this.roster()
+      .map((c) => c.id)
+      .filter((id) => !this.lockHint('character', id));
+    const page = couchPage({
+      name: this.displayName,
+      look: this.look,
+      looks,
+      lookName: (id) => this.lookName(id),
+      portrait: (id) => this.portraits.get(id),
+      p1Pad: this.couchP1Pad,
+      go: (seats) => {
+        setCouchSeats(seats.length);
+        setCouchLineup(seats.length > 1 ? seats : null);
+        this.openQuickPlay();
+      },
+    });
+    this.couchUp = page;
+    return el('div', { class: 'screen couch-wrap' }, this.head('Split screen'), page.root);
+  }
+
+  /**
+   * Match setup's line for split screen (it replaced the Players tab; owner, 2026-12-14): how many play on this
+   * screen, and Change (the couch screen). Nothing with one player, or in the pause menu's copy.
+   */
+  private couchLine(): HTMLElement[] {
+    const n = couchSeats();
+    if (this.pause || n <= 1 || !splitScreenHere()) return [];
+    const change = el('button', { type: 'button', class: 'link couch-change', id: 'setup-couch-change', textContent: 'Change' });
+    change.addEventListener('click', () => this.openSplit());
+    return [el('p', { class: 'pane-sum couch-line', id: 'setup-couch-line' }, el('span', { textContent: `${n} players on this screen · ` }), change)];
   }
 
   private openQuickPlay(): void {
@@ -1481,6 +1529,8 @@ export class FrontEnd {
 
   private closeQuickPlay(): void {
     this.quickOpen = false;
+    // Back from the Play picker the couch screen opened: one player on this screen again.
+    if (couchSeats() > 1) setCouchSeats(1);
     this.go('home');
   }
 
@@ -1782,40 +1832,6 @@ export class FrontEnd {
   }
 
   /** Change the setup, remember it and redraw the panel. `stopped`: why the change stopped short of what was asked (a limit). */
-  /**
-   * Match setup's Players tab (docs/SPLIT_SCREEN.md, step 2): how many play on this screen, and what each plays with.
-   * Two for now, top and bottom; a setting of this screen, not of the match (it isn't saved with a setup).
-   */
-  private playersPane(): HTMLElement[] {
-    const n = couchSeats();
-    const pads = standardPads();
-    const devices = defaultPads(n, pads);
-    const padName = (i: number) => `controller ${pads.indexOf(i) + 1}`;
-    const deviceOf = (seat: number): string => {
-      const d = devices[seat]!;
-      if (seat === 0) return d === 'none' || d === 'first' ? (n > 1 || !pads.length ? 'keyboard and mouse' : 'keyboard and mouse, or the controller') : `keyboard and mouse, or ${padName(d)}`;
-      return d === 'none' ? 'needs a controller: connect one and press a button on it' : padName(d as number);
-    };
-    const missing = n > 1 && devices.slice(1).some((d) => d === 'none');
-    return [
-      el('p', { class: 'pane-sum', id: 'setup-players-sum', textContent: n === 1 ? '1 player on this screen' : `${n} players on this screen · top and bottom` }),
-      settingRow(
-        'Players on this screen',
-        'Split screen: two players share this screen, one view above the other, each with their own controls and HUD, on the same team where there are teams. Matches on this machine (offline and Host game). Three and four players come later.',
-        choice([['1', '1'], ['2', '2']], String(n), (v) => {
-          setCouchSeats(Number(v));
-          this.refreshSetup();
-        }, 'arcade-seats'),
-      ),
-      el(
-        'div',
-        { class: 'couch-seats', id: 'setup-couch-seats' },
-        ...Array.from({ length: n }, (_, i) => el('p', { class: `couch-seat${i > 0 && devices[i] === 'none' ? ' wants' : ''}` }, el('b', { textContent: i === 0 ? 'Player 1 (you)' : seatName(i) }), el('span', { textContent: deviceOf(i) }))),
-      ),
-      ...(missing ? [el('p', { class: 'setup-hint', id: 'setup-couch-hint', textContent: 'Player 2 plays with a controller. Without one they stand still; connect it and press any button, then open this tab again.' })] : []),
-    ];
-  }
-
   private change(f: (s: ArcadeSetup) => void, stopped: string | null = null): void {
     f(this.setup);
     // Score and time that follow the size: stored as what they'll play (the setup saves as it reads).
@@ -2764,8 +2780,7 @@ export class FrontEnd {
 
     // ---- the four tabs: every pane is in the page, the open one showing (ids stay findable; a redraw keeps the keyboard's place)
     const panes: Record<SetupTab, HTMLElement[]> = {
-      match: [essentials, settings, teamsSec, variantRow],
-      players: this.pause ? [] : this.playersPane(),
+      match: [...this.couchLine(), essentials, settings, teamsSec, variantRow],
       bots: [
         el('p', { class: 'pane-sum', id: 'setup-bots-sum', textContent: botsSummary }),
         settingRow('Bot skill', 'Easy bots aim slowly and miss often; hard ones react fast, use cover and lead their shots.', choice([['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], s.skill, (v) => (this.pause || this.ownSkill(), this.change((x) => (x.skill = v as ArcadeSetup['skill']))), 'arcade-skill')),
@@ -2795,9 +2810,8 @@ export class FrontEnd {
       rules: [el('p', { class: 'pane-sum', id: 'setup-advanced-sum', textContent: advSummary }), ...advanced],
       presets: [...this.savedList(), el('h4', { class: 'pane-title', textContent: 'Party presets' }), party],
     };
-    if (this.setupTab === 'players' && !this.playersTab()) this.setupTab = 'match';
-    const setupTabs = SETUP_TABS.filter(([t]) => t !== 'players' || this.playersTab());
-    const paneIds: Record<SetupTab, string> = { match: 'setup-match', players: 'setup-players', bots: 'setup-bots', rules: 'setup-advanced', presets: 'setup-presets' };
+    const setupTabs = SETUP_TABS;
+    const paneIds: Record<SetupTab, string> = { match: 'setup-match', bots: 'setup-bots', rules: 'setup-advanced', presets: 'setup-presets' };
     const tabBar = el('div', { class: 'setup-tabs', id: 'setup-tabs', role: 'tablist' }, ...setupTabs.map(([t, label, icon]) => {
       // Rules: how many are changed from the standard ones, on its tab.
       const n = t === 'rules' ? changed.length : 0;
