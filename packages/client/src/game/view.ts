@@ -225,7 +225,8 @@ import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type Pos
 import { perfOn } from './perfSwitches.ts';
 import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
 import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
-import { type ViewBudget, viewBudget } from './viewBudget.ts';
+import { type ViewBudget, squareWithin, viewBudget } from './viewBudget.ts';
+import { GLASS_CHUNK } from './glassVisuals.ts';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
@@ -1811,6 +1812,8 @@ export class GameView {
       for (const m of this.seat.camera.getChildMeshes(false)) if (m.layerMask !== 0) m.layerMask = DEFAULT_MASK;
       for (const root of this.ownRoots(this.seat)) for (const m of root.getChildMeshes(false)) if (m.layerMask !== 0) m.layerMask = DEFAULT_MASK;
       for (const a of this.avatars.values()) this.maskAvatar(a, -1);
+      // (And all the glass.)
+      for (const c of this.glassChunks) c.mesh.isVisible = true;
     }
   }
 
@@ -1820,9 +1823,38 @@ export class GameView {
   private fogHeld: { mode: number; color: Color3; density: number } | null = null;
   private skyHeld: { mat: StandardMaterial; level: number; glow: Color3 } | null = null;
 
+  /**
+   * The glass's chunks (glassVisuals.ts: a mesh a tint and 32 m square, `metadata.glassChunk` "tint|cx|cz"), with their
+   * squares' corners; found again when the scene's meshes change in number (a map built, glass made).
+   */
+  private glassChunks: { mesh: AbstractMesh; x0: number; z0: number }[] = [];
+  private glassSeen = -1;
+
+  /**
+   * Each view draws the glass within the budget's `glassReach` of its camera (viewBudget.ts; owner, 2026-12-15, "go with
+   * glass only for the far-chunk distance"): a chunk whose square is wholly past it is left out of that view. Far
+   * windows are see-through glass already: what goes is their tint and a glint. Infinity (one view): all drawn.
+   */
+  private glassForView(cam: Camera): void {
+    if (this.glassSeen !== this.scene.meshes.length) {
+      this.glassSeen = this.scene.meshes.length;
+      this.glassChunks = [];
+      for (const mesh of this.scene.meshes) {
+        const key = (mesh.metadata as { glassChunk?: string } | null)?.glassChunk;
+        if (!key) continue;
+        const [, cx, cz] = key.split('|');
+        this.glassChunks.push({ mesh, x0: Number(cx) * GLASS_CHUNK, z0: Number(cz) * GLASS_CHUNK });
+      }
+    }
+    const reach = this.budget.glassReach;
+    const p = cam.globalPosition;
+    for (const c of this.glassChunks) c.mesh.isVisible = squareWithin(c.x0, c.z0, GLASS_CHUNK, p.x, p.z, reach);
+  }
+
   private beforeSeatDrawn(cam: Camera): void {
     const seat = this.seats.find((s) => s.camera === cam);
     if (!seat) return;
+    this.glassForView(cam);
     // Its own eye's exposure (the first seat's: this.eye).
     (seat.index === 0 ? this.eye : this.seatEyes[seat.index - 1])?.wear();
     // What rides with the camera (rain, snow, fog banks, the clouds) round this one.

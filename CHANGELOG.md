@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen: each view draws window glass only to 150 m with two players and 100 m with three or four.
 - Split screen: with three or four players, a machine that still can't hold 30 frames a second with every other cut made draws at 75 % render scale for the rest of the match.
 - Split screen: with three or four players, Iron Coast's fine terrain is drawn at the Low setting's detail, a quarter of its triangles.
 - **Split screen runs lighter per view:** with more players on one screen, props and trees switch to their simpler models nearer, bloom and far-off effects are reduced, and every player's view gets shadows from the characters nearest them.
