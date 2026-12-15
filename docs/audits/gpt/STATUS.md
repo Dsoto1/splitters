@@ -10,7 +10,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 ## New results · Progression, resolution and release changes
 
-Three parallel investigations completed on [main 3a2b25e9](https://github.com/Dsoto1/splitters/tree/3a2b25e944c39a076ad95b14a5716018caf7daa1). **Prioritize preserving saves across accounts and retries.** These are recommendations awaiting triage. Existing lane owners retain their work. No real accounts or player data were used.
+Three parallel investigations completed on [main 3a2b25e9](https://github.com/Dsoto1/splitters/tree/3a2b25e944c39a076ad95b14a5716018caf7daa1). **Prioritize preserving saves across accounts and retries.** [Lane A](https://github.com/Dsoto1/splitters/blob/d8b1bc65655dc69da643f357f84c76b495ab3bb8/docs/QUEUE.md#L139-L144) is reproducing the four P0 save cases and has queued launch recovery. [Lane B](https://github.com/Dsoto1/splitters/blob/acce35f59f08e9dfd7a368a5b67c7b1a9fa1b650/HANDOFF.md#L25-L31) claimed display changes and proposed sharing settings handling with LD05. As of 15 Dec 18:26 UTC, all 21 findings have owners. The three new branches have no published tips yet. Five hub cases await a proposal and owner approval. No real accounts or player data were used.
 
 | Report | Evidence | Next step |
 |---|---|---|

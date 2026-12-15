@@ -12,18 +12,20 @@ The [main log](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14
 | R01 | [Body culling per camera](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L329) is enabled. | Repeat the paired device comparison. Earlier recordings predate this change. |
 | E03 | [Terrain undo](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L96) stores the edited rectangle for small strokes. The team measured 288 MB down to 3 MB for 500 Iron Coast strokes. | This addresses sculpt history. The Logic save limits below are separate. |
 
-## New reports awaiting triage
+## Save, launch and display findings
 
-These priorities reflect the audit's assessment. No implementation or assignment is inferred from a report. [Master list](MASTER.md) tracks delivery status.
+**15 Dec · 18:26 UTC.** [Lane A’s claims](https://github.com/Dsoto1/splitters/blob/d8b1bc65655dc69da643f357f84c76b495ab3bb8/HANDOFF.md#L23-L25) and [lane B’s display claim](https://github.com/Dsoto1/splitters/blob/acce35f59f08e9dfd7a368a5b67c7b1a9fa1b650/docs/QUEUE.md#L137) cover all 21 IDs. No implementation tip was visible for these claims. The [master list](MASTER.md#save-launch-and-display-work) gives dependencies and order.
 
-| IDs | Reproduced on the pinned main revision | First acceptance check |
+| IDs | Current work and evidence | Acceptance check |
 |---|---|---|
-| [SV10](PROGRESSION.md#story-saves-across-accounts) · P0 | One account’s Story reset propagated to another account and its original device. | Keep account owners separate while still rejecting the same account’s pre-reset copies. |
-| [SV01, SV02, SV04](PROGRESSION.md) · P0 | An empty queue stalled sending. An old acknowledgement erased a later win. A second account displaced the first account’s records. | Save the first and 21st match, drain from two tabs and switch accounts without dropping results or prizes. |
-| [SV03, SV05–SV09, SV11–SV12](PROGRESSION.md) · P1–P2 | Retry duplicates, guest adoption, resets, quota errors, legacy XP and confirmation before disk flush. | One award per win even after an uncertain reply. Test reset ordering, old records and durability before changing retries. |
-| [DS01–DS03](DISPLAY.md) · P1 | Scale drift after display changes, stale sample selection, driver rounding and temporary target retention. | Compare requested and effective resolution and samples. Budget both live and cached targets. Coordinate with [render-step](https://github.com/Dsoto1/splitters/blob/735ad2cb2b9dd6641ad77be2ed514cd8c9096d19/HANDOFF.md#L8-L10). |
-| [LD01–LD03](LAUNCH.md) · P1 | Old import paths broke across releases, early failures bypassed the timer and route rejections left the menu hidden. | Verify a cold route in a previous tab, rollback, safe retry before startup and direct entry after a failed download. |
-| [LD04–LD05](LAUNCH.md) and [DS04](DISPLAY.md) · P2 | Cached bytes mixed across releases. Partial or rejected settings writes left unintended scales. | Keep assets consistent and preserve explicit settings during failure and recovery. |
+| [SV10](PROGRESSION.md#story-saves-across-accounts) · P0 | A · [Reproducing](https://github.com/Dsoto1/splitters/blob/d8b1bc65655dc69da643f357f84c76b495ab3bb8/docs/QUEUE.md#L140). One account’s reset removed another account’s Story progress on two devices. | Keep owners separate and continue to reject pre-reset saves from the same account. |
+| [SV01, SV02, SV04](PROGRESSION.md) · P0 | A · Same investigation. Empty startup stalled uploads, an old reply erased a later win and a second account displaced rewards. | Save the first and 21st match, drain from two tabs and switch accounts without dropping results or prizes. |
+| [SV07, SV08, SV12](PROGRESSION.md) · P1–P2 | A · [Client follow-up](https://github.com/Dsoto1/splitters/blob/d8b1bc65655dc69da643f357f84c76b495ab3bb8/docs/QUEUE.md#L141) after the P0s. Storage failures and legacy XP can cost unlocks. | Recover after write rejection and compare preview, saved XP and unlocks after reload. |
+| [SV03, SV05, SV06, SV09, SV11](PROGRESSION.md) · P1–P2 | A · [Hub design needs owner approval](https://github.com/Dsoto1/splitters/blob/d8b1bc65655dc69da643f357f84c76b495ab3bb8/docs/QUEUE.md#L141). Duplicate awards, guest transfers, resets and early confirmation. | Require one credit per result. Exercise lost replies, expiry, late saves and a restart around confirmation. |
+| [DS01–DS03](DISPLAY.md) · P1 | B · [Claimed, depends on render-step](https://github.com/Dsoto1/splitters/blob/acce35f59f08e9dfd7a368a5b67c7b1a9fa1b650/HANDOFF.md#L25-L29). Scale drift, stale sample counts, driver rounding and temporary target retention. | Compare requested and realized dimensions and samples. Count live and cached buffers during resizing and after disposal. |
+| [DS04](DISPLAY.md) and [LD05](LAUNCH.md) · P2 | B owns the scale setting, A the first-launch write. [Shared handling proposed](https://github.com/Dsoto1/splitters/blob/acce35f59f08e9dfd7a368a5b67c7b1a9fa1b650/HANDOFF.md#L30-L31). | Deny each write, restore storage and check the live scale, the menu and a fresh visit. Preserve deliberate choices. |
+| [LD02, LD03](LAUNCH.md) · P1 | A · [Next helper slot](https://github.com/Dsoto1/splitters/blob/d8b1bc65655dc69da643f357f84c76b495ab3bb8/docs/QUEUE.md#L142). Early startup failure and rejected direct routes left the page unusable. | Verify retry before entry, Back after a failed import and cancellation of a late response. |
+| [LD01, LD04](LAUNCH.md) · P1–P2 | A · [Hosting work follows](https://github.com/Dsoto1/splitters/blob/d8b1bc65655dc69da643f357f84c76b495ab3bb8/docs/QUEUE.md#L143). Old URLs broke and named asset bytes mixed across versions. | Test cold routes in old tabs, warm caches and rollback. Confirm served bytes after the owner’s deployment. |
 
 ## Match results, controls and reliability
 
