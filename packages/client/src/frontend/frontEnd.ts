@@ -96,6 +96,8 @@ import {
   vouchedLine,
   emptyVouched,
   type LobbyListing,
+  needsNewerGame,
+  MAP_FORMAT_VERSION,
   type MapDocument,
   type MatchDefaults,
   type MatchRules,
@@ -3893,8 +3895,10 @@ export class FrontEnd {
     const saveHubBtn = el('button', { class: 'tab', textContent: 'Use' });
     saveHubBtn.addEventListener('click', () => (saveHub(hub.value), void load()));
     const row = (g: LobbyListing) => {
-      const join = el('button', { class: 'primary', textContent: g.players >= g.max ? 'Full' : 'Join' });
-      join.disabled = g.players >= g.max;
+      // A game on a map format this build can't read (GPT audit MV01): shown, not hidden, so the player knows to reload.
+      const newer = needsNewerGame(g.mf);
+      const join = el('button', { class: 'primary', textContent: newer ? 'Update' : g.players >= g.max ? 'Full' : 'Join' });
+      join.disabled = newer || g.players >= g.max;
       join.addEventListener('click', () => this.hooks.joinCode(g.code, this.displayName));
       const dedicated = g.hostType === 'dedicated';
       const hosted = el('span', { class: `gb-tag${dedicated ? ' dedicated' : ''}`, textContent: dedicated ? 'Dedicated host' : 'Player-hosted' });
@@ -3902,6 +3906,11 @@ export class FrontEnd {
         ? "Runs on a player's always-on computer (Tile Trigger Host Service), not in a browser tab: it keeps going when people come and go. Community-run, not an official server: its owner decides what happens."
         : "Runs in the host's browser: it ends if they leave, and the host's game decides what happens (play with people you trust for anything serious).";
       const tags = [hosted];
+      if (newer) {
+        const update = el('span', { class: 'gb-tag update', textContent: 'Needs a newer game version' });
+        update.dataset.tip = `This game runs a newer map format (v${g.mf}; yours reads up to v${MAP_FORMAT_VERSION}). Reload the page to update.`;
+        tags.push(update);
+      }
       if (g.community) {
         const community = el('span', { class: 'gb-tag community', textContent: 'Community map' });
         community.dataset.tip = "Made by a player in MapMaker, not one of the game's own maps (checked when it loads: it can't run code or bring outside files).";

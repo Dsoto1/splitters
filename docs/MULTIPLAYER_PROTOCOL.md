@@ -357,6 +357,11 @@ paired version:
   when the host sends a newer format, and let in as before (it checks the map
   itself) at or below it. Older clients show the reason and go to the menu, as
   for any reject.
+  Listings and `/info` carry `mf` too (optional; the hub validates it as a
+  whole number 1–9999 and passes it on): the game browser shows a game whose
+  `mf` is above this build's `MAP_FORMAT_VERSION` as "Needs a newer game
+  version", with Join disabled (`needsNewerGame`), rather than hiding it. A
+  listing without `mf` (an older host) is shown as before.
 - **The same `pk` (or `sub`) again** (2026-12-15, GPT audit N07): a `hello`
   whose key matches a connection already playing is that browser coming back
   (a drop the host hasn't noticed yet) or a second tab. The host finds that

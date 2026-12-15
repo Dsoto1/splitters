@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Game browser: "Needs a newer game version"** on a listed game that plays a newer map format than your game reads (Join becomes Update: reload the page), instead of letting you try to join and be turned away.
 - **Joining a game your version can't play:** a host on a newer map format now turns your game away before you join, with "this host runs a newer map format… Reload the page to update", instead of letting you in and then failing to load the map; and an out-of-date second tab can no longer knock your working tab out of the game.
 - **Back into a full game after a dropped connection:** your browser now takes its old place even when the server is full, instead of being sent to the menu with "server full"; if someone else got in first, the menu says the server filled up and to try again. Opening the game in a second tab moves you there and the first tab says so, and someone the server refuses can no longer knock you out with your browser's key.
 - **MapMaker: stair tiles become parts:** Stairs, Stairwell, Spiral Stair, Long Ramp, Open Stairs, Fire Escape and Grand Flight moved from the Tiles tab to the Parts tab's Presets: placed, each is a Build tool stair you can edit, turn and join to buildings; Convert to parts takes placed ones, a Stairwell with Open under or Below ground on included. Old maps keep their tiles.
