@@ -197,6 +197,8 @@ export class PerfRecorder {
   /** Snapshot figures and pose reports at the last second's end (each row holds the second's own). */
   private snapAt = { ...snapshotTotals };
   private posesAt = poseReportCount.n;
+  /** Where the last second's row ended (the main thread's blocks are counted between rows). */
+  private secondFrom = performance.now();
 
   constructor(private readonly ctx: () => RecorderContext) {
     perfProbe.keep ||= 3600;
@@ -327,9 +329,13 @@ export class PerfRecorder {
     };
     // The second's main-thread record: long tasks and long frames' blocking time that ended in it.
     this.main.flush();
-    const blocks = this.main.blocks(now - 1000, now);
-    const longTaskMs = blocks.filter((b) => b.blocking === undefined).reduce((t, b) => t + b.dur, 0);
-    const blockingMs = blocks.reduce((t, b) => t + (b.blocking ?? 0), 0);
+    // (Each block counted for its part inside this second: one straddling two seconds is split between them. A long
+    // frame's blocking time is counted in the second it ended in.)
+    const from = this.secondFrom;
+    this.secondFrom = now;
+    const blocks = this.main.blocks(from, now);
+    const longTaskMs = blocks.filter((b) => b.blocking === undefined).reduce((t, b) => t + Math.max(0, Math.min(now, b.start + b.dur) - Math.max(from, b.start)), 0);
+    const blockingMs = blocks.filter((b) => b.start + b.dur <= now && b.start + b.dur > from).reduce((t, b) => t + (b.blocking ?? 0), 0);
     if (this.hiddenSince >= 0) {
       this.hiddenMs += now - this.hiddenSince;
       this.hiddenSince = now;

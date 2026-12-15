@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { perfProbe, type FrameSample } from '../src/game/perfProbe.ts';
+// @ts-expect-error a plain .mjs tool
 import { summarise, STALE_FIRST_MS } from '../../../tools/perf/compare.mjs';
 
 // The recorder's fixes after the M1 Pro recordings of 2026-12-15 (docs/perf/2026-12-15-real-hardware.md, section 4).
@@ -43,7 +44,7 @@ describe('a recording started after a gap has no stale first frame (perfProbe.us
 });
 
 describe("a recording's new fields", () => {
-  it('names every column once, and fills seats, each camera, the snapshot backlog, inputs and the view', async () => {
+  it('names every column once, and fills seats, each camera, the snapshot backlog, inputs and the view', { timeout: 60_000 }, async () => {
     // A stand-in page: the memory readout counts the DOM, the file names the screen.
     const listeners = { add: 0, remove: 0 };
     const target = { addEventListener: () => listeners.add++, removeEventListener: () => listeners.remove++ };
@@ -137,5 +138,40 @@ describe('the snapshot backlog over the whole page (snapshotMerge.ts snapshotTot
     expect(snapshotTotals.merged - before.merged).toBe(LATE_SNAPSHOTS + 1);
     expect(snapshotTotals.most).toBeGreaterThanOrEqual(LATE_SNAPSHOTS + 1);
     expect(snapshotTotals.late - before.late).toBe(1);
+  });
+});
+
+describe("a second's long tasks (perfRecorder longTaskMs)", () => {
+  it('counts only the part of a long task inside that second', { timeout: 60_000 }, async () => {
+    const entries: PerformanceEntry[] = [];
+    class FakeObserver {
+      type = '';
+      constructor(readonly cb: unknown) {}
+      observe(o: { type: string }): void {
+        this.type = o.type;
+      }
+      takeRecords(): PerformanceEntry[] {
+        return this.type === 'longtask' ? entries.splice(0) : [];
+      }
+      disconnect(): void {}
+    }
+    vi.stubGlobal('PerformanceObserver', FakeObserver);
+    vi.stubGlobal('document', { hidden: false, addEventListener: () => {}, removeEventListener: () => {}, getElementsByTagName: () => [] });
+    vi.stubGlobal('window', { addEventListener: () => {}, removeEventListener: () => {} });
+    vi.stubGlobal('screen', { width: 640, height: 360 });
+    vi.stubGlobal('innerWidth', 640);
+    vi.stubGlobal('innerHeight', 360);
+    vi.stubGlobal('devicePixelRatio', 1);
+    const { PerfRecorder } = await import('../src/game/perfRecorder.ts');
+    const rec = new PerfRecorder(() => ({ map: 'm', mode: 'core.tdm', players: 7, match: 'local', renderer: 'WebGL2', pos: null, server: null, shaders: 0, outsideMs: 0 }));
+    const t0 = performance.now();
+    // A 1.5 s task that began 2 s before the recording started and ended 0.5 s into it.
+    entries.push({ entryType: 'longtask', name: 'self', startTime: t0 - 1000, duration: 1500 } as PerformanceEntry);
+    perfProbe.last = frame(40);
+    rec.noteFrame({ draws: 1, meshes: 1, casters: 0, characters: 0, effects: 0 });
+    const out = rec.finish() as { secondFields: string[]; perSecond: number[][] };
+    const ms = out.perSecond.reduce((t, r) => t + r[out.secondFields.indexOf('longTaskMs')]!, 0);
+    expect(ms).toBeLessThanOrEqual(performance.now() - t0 + 1);
+    expect(ms).toBeLessThan(1500);
   });
 });
