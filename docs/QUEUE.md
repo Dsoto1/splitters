@@ -98,7 +98,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/water-moment` · 9657e256 · 49351511584 (the map rework's cloud session; the flicker check's `water` moment; this entry is on the branch's QUEUE only: a landing session names the branch)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Retire Jade Sanctum** (owner, 2026-12-12, the map rework's answer 10): a second GoldenEye Temple homage beside Step Temple. Off the map list (`retired.ts`), with the tests, the coverage map and the baselines that name it; a small landing of its own.
@@ -300,6 +299,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-15** train check/train-20261215-011935 (8e5e9307, run 49437458765), landed by CI (autoland) for map rework session (terrain): `wip/water-moment` (the map rework's cloud session; the flicker check's `water` moment; this entry is on the branch's QUEUE only: a landing session names the branch).
 - **2026-12-15** train check/train-20261215-000139 (2ab441d1, run 49425159894), landed by CI (autoland) for splitters22 (lane B): `wip/fix-flakes-b` (flashing4, chat, slidepeek, characters3 own hands); `wip/split-minimap` (the owner's 3-4 player minimap toggle, inert until step 3); `wip/weapon-stormvolt` (group 1 weapon 1: the Stormvolt, a pickup).
 - **2026-12-14** train check/train-20261214-220832 (15941598, run 49405627543), landed by CI (autoland) for splitters lead.
 - **2026-12-14** train check/train-20261214-192132 (40176c2c, run 49371595116), landed by CI (autoland) for splitters22 (lane B): `wip/perf-split-2`; `wip/core-feel-bots`.
