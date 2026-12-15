@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Fix: a merged respawn's facing, and Player 2 through intermission (N03 + N04), `wip/fix-facing-life` (the "Splitters FABLE 5.2" session, 2026-12-15; lane B's lead from the perf session's review, docs/perf/2026-12-15-gpt-arch-review.md: P1, before any N01/N02 change)
+- **Claim:** client `game/session.ts` (the snapshot's new-life check, intermission halts every seat), `game/seatPlayer.ts` (the same check), new `game/lifeFacing.ts` (the decision, alone) and `test/lifeFacing.test.ts`; `game/prediction.ts` only if needed. Check after split-screen-four and the budget.
+
 ## Split screen: the couch screen, slice 2 (saved guests, editable names), `wip/split-screen-guests` (the "Splitters FABLE 5.2" session, 2026-12-14; owner: "saved guests with editable names"); on top of `wip/split-screen-couch`
 - **Claim:** client new `couchGuests.ts` (records, the name keyboard), `frontend/couchScreen.ts` (guests on the cards, Y and the keyboard, `finishCouch`), `couchSeats.ts` (`CouchSeat.name`/`guest`, `seatName` reads the lineup), `frontend/frontEnd.ts` (one line: the account for the couch page), `style.css` (couch rows and keyboard), tests `couchGuests.test.ts`, `couchScreen.test.ts`, e2e `run.mjs` (`couchJoin`'s `name`, one `splitscreen2` check), docs (SPLIT_SCREEN section 3, CHANGELOG). No protocol, hub or map change: guests are kept in the browser per account; on the account needs a hub field (next, with lane B's lead).
 
