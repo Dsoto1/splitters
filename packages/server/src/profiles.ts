@@ -32,10 +32,14 @@ interface Stored {
    * SV03): a match sent again with one of them (its reply was lost) is answered as taken, not counted again.
    */
   receipts?: string[];
+  /** The ids of the last few guest careers moved onto this account (SV05): the same move again is answered as done. */
+  imports?: string[];
 }
 
 /** Match receipts kept per account (ids of ~40 bytes: ~20 KB at most); docs/SAVE_INTEGRITY.md, "Match receipts". */
 export const RECEIPTS_MAX = 500;
+/** Guest-career moves remembered per account (SV05). */
+export const IMPORTS_MAX = 20;
 /** A match's id as a browser makes it (a UUID, or its fallback of letters, digits and dashes). */
 const MATCH_ID = /^[A-Za-z0-9-]{8,64}$/;
 
@@ -255,10 +259,16 @@ export class ProfileStore {
   importCareer(sub: string, career: unknown): Career {
     const why = careerProblem(career);
     if (why) throw new Error(why);
+    // SV05: newer browsers say which move this is and which account it is for.
+    const { importId, for: meant } = career as { importId?: unknown; for?: unknown };
+    if (importId !== undefined && (typeof importId !== 'string' || !MATCH_ID.test(importId))) throw new Error('bad transfer id');
+    if (meant !== undefined && meant !== sub) throw new Error('this career is for another account');
     const cur = this.bySub.get(sub) ?? { username: null, region: null, at: 0 };
+    const imports = Array.isArray(cur.imports) ? cur.imports.filter((r): r is string => typeof r === 'string') : [];
+    if (importId && imports.includes(importId)) return readCareer(cur.career) ?? emptyCareer();
     if ((readCareer(cur.career)?.matches ?? 0) > 0) throw new Error('this account has a career already');
     const next = readCareer(career)!;
-    this.bySub.set(sub, { ...cur, career: next, at: Date.now() });
+    this.bySub.set(sub, { ...cur, career: next, ...(importId ? { imports: [...imports, importId].slice(-IMPORTS_MAX) } : {}), at: Date.now() });
     this.save(true);
     return next;
   }

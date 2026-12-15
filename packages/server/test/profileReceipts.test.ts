@@ -49,3 +49,16 @@ describe('match receipts (SV03)', () => {
     expect(s.takeMatch('a', win('m', 'match-00000')).duplicate).toBeUndefined();
   });
 });
+
+describe("a guest career's move (SV05)", () => {
+  const career = { matches: 1, wins: 1, kills: 15, deaths: 3, shots: 60, hits: 28, headshots: 1, bestStreak: 5, seconds: 110, weaponKills: { 'core.rifle': 15 }, points: 150, modes: {}, weaponRounds: {}, history: [] };
+  it('the same move again is answered as done; a move meant for another account is refused; older browsers as before', () => {
+    const s = new ProfileStore(temp());
+    expect(s.importCareer('a', { ...career, importId: 'move-0001', for: 'a' }).matches).toBe(1);
+    expect(s.importCareer('a', { ...career, importId: 'move-0001', for: 'a' }).matches).toBe(1);
+    expect(() => s.importCareer('a', { ...career, importId: 'move-0002', for: 'a' })).toThrow(/career already/);
+    expect(() => s.importCareer('b', { ...career, importId: 'move-0001', for: 'a' })).toThrow(/another account/);
+    expect(s.importCareer('c', career).matches).toBe(1);
+    expect(() => s.importCareer('c', career)).toThrow(/career already/);
+  });
+});

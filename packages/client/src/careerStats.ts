@@ -349,14 +349,68 @@ export async function startFresh(): Promise<void> {
 }
 
 /** A match ended (game/careerTally.ts made the summary): onto your account's career, else this browser's. */
-export function recordMatch(played: MatchSummary): void {
+export function recordMatch(played: MatchSummary, owner: string | null = matchOwner()): void {
   // A weapon still locked for you counts toward none of its lines until you unlock it (shared net/unlocks.ts trackedSummary).
   const m = unlocksActive() ? trackedSummary(played, myUnlockProgress()) : played;
-  const who = currentAccount();
-  if (!who) return write(CAREER_KEY, addMatch(localCareer(), m));
-  write(own(who.sub).mirror, addMatch(mirrorFor(who.sub), m));
-  appendPending(who.sub, m);
-  void sendPending(who.sub);
+  if (!owner) return write(CAREER_KEY, addMatch(localCareer(), m));
+  write(own(owner).mirror, addMatch(mirrorFor(owner), m));
+  appendPending(owner, m);
+  // Sent while that account is signed in here (now, or at its next sign-in).
+  void sendPending(owner);
+}
+
+/**
+ * Whose match this is (SV05): the account signed in as it starts (main.ts takes it then), so a sign-in that runs out
+ * during a long match, or another account signing in before it ends, doesn't move it to the guest or to someone
+ * else. Null: a guest's.
+ */
+export const matchOwner = (): string | null => currentAccount()?.sub ?? null;
+
+/**
+ * The guest's career moving onto an account (`tiletrigger.career.transfer`: its id and the account it is for; SV05),
+ * kept from before it is sent until the hub's answer is known. While one waits for an answer (a lost reply: the hub
+ * may have taken it), it is offered to no other account: the next sign-in of the account it was for sends it again
+ * with the same id, and a hub that took it already says so, so the career and the prize finds go to that account,
+ * once, never to the next account to sign in here.
+ */
+const TRANSFER_KEY = 'tiletrigger.career.transfer';
+type Transfer = { id: string; for: string };
+function readTransfer(): Transfer | null {
+  const t = read(TRANSFER_KEY) as Transfer | null;
+  return t && typeof t.id === 'string' && typeof t.for === 'string' ? t : null;
+}
+
+async function adoptGuestCareer(sub: string, has: Career): Promise<void> {
+  const guest = localCareer();
+  const waiting = readTransfer();
+  if (guest.matches === 0) return void (waiting && write(TRANSFER_KEY, null));
+  if (waiting && waiting.for !== sub) return; // Another account's, not answered yet.
+  if (!waiting && has.matches > 0) return; // Only onto an account with none.
+  const t = waiting ?? { id: newId(), for: sub };
+  write(TRANSFER_KEY, t);
+  if (readTransfer()?.id !== t.id) return; // Storage blocked: no transfer that couldn't be followed up.
+  let career: Career;
+  try {
+    career = await post('profile/career', { ...guest, importId: t.id, for: t.for });
+  } catch (e) {
+    const status = (e as { status?: unknown }).status;
+    if (typeof status !== 'number' || status >= 500 || status === 429 || status === 401 || status === 404) return; // Not answered, or not now: kept.
+    // Refused. An older hub (no transfer ids) refuses a second try because the first went through: the account then
+    // has at least the guest's matches.
+    if (waiting && /career already/.test((e as Error).message) && has.matches >= guest.matches) career = has;
+    else return void write(TRANSFER_KEY, null);
+  }
+  setCachedCareer(career);
+  // The guest's prize finds go with their career (kept in this browser for the account: the hub keeps none); off
+  // the guest's list only once the account's has them (storage full: both keep them).
+  const finds = cleanFinds(read(FINDS_KEY));
+  const all = cleanFinds([...accountFinds(sub), ...finds]);
+  if (finds.length) write(own(sub).finds, all);
+  if (all.every((k) => accountFinds(sub).includes(k))) {
+    write(FINDS_KEY, null);
+    write(CAREER_KEY, null);
+    write(TRANSFER_KEY, null);
+  }
 }
 
 /**
@@ -368,23 +422,7 @@ export async function syncCareer(): Promise<void> {
   if (!who) return;
   const p = cachedProfile() ?? (await loadProfile());
   if (!p) return;
-  const guest = localCareer();
-  if (p.career.matches === 0 && guest.matches > 0) {
-    try {
-      setCachedCareer(await post('profile/career', guest));
-      write(CAREER_KEY, null);
-      // The guest's prize finds go with their career (kept in this browser for the account: the hub keeps none).
-      const finds = cleanFinds(read(FINDS_KEY));
-      if (finds.length) {
-        const all = cleanFinds([...accountFinds(who.sub), ...finds]);
-        write(own(who.sub).finds, all);
-        // Off the guest's list only once the account's has them (storage full: both keep them).
-        if (all.every((k) => accountFinds(who.sub).includes(k))) write(FINDS_KEY, null);
-      }
-    } catch {
-      // Not now (an older hub, offline): the guest career stays here and tries again next time.
-    }
-  }
+  await adoptGuestCareer(who.sub, p.career);
   await sendPending(who.sub);
   // This browser's Story copy and the account's in step too (a guest's copy moves onto the account once: SV10).
   await syncStoryProgress();
@@ -501,13 +539,12 @@ export function myFinds(): string[] {
 }
 
 /** You found a prize bubble holding `key`: kept now (true), or false when it's no unlock or already yours. */
-export function addFind(key: string): boolean {
+export function addFind(key: string, owner: string | null = matchOwner()): boolean {
   if (!unlockByKey(key)) return false;
-  const had = myFinds();
+  const had = owner ? accountFinds(owner) : cleanFinds(read(FINDS_KEY));
   if (had.includes(key)) return false;
   const finds = cleanFinds([...had, key]);
-  const who = currentAccount();
-  if (who) write(own(who.sub).finds, finds);
+  if (owner) write(own(owner).finds, finds);
   else write(FINDS_KEY, finds);
   return true;
 }
