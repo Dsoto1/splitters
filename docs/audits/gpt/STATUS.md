@@ -4,13 +4,21 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**15 December 2026 · Save integrity, display and launch reports published · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · CI and engineering throughput audited · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
-## New results · Progression, resolution and release changes
+## New results · CI and engineering throughput
 
-Three parallel investigations completed on [main 3a2b25e9](https://github.com/Dsoto1/splitters/tree/3a2b25e944c39a076ad95b14a5716018caf7daa1). **Prioritize preserving saves across accounts and retries.** [Lane A](https://github.com/Dsoto1/splitters/blob/d8b1bc65655dc69da643f357f84c76b495ab3bb8/docs/QUEUE.md#L139-L144) is reproducing the four P0 save cases and has queued launch recovery. [Lane B](https://github.com/Dsoto1/splitters/blob/acce35f59f08e9dfd7a368a5b67c7b1a9fa1b650/HANDOFF.md#L25-L31) claimed display changes and proposed sharing settings handling with LD05. As of 15 Dec 18:26 UTC, all 21 findings have owners. The three new branches have no published tips yet. Five hub cases await a proposal and owner approval. No real accounts or player data were used.
+**15 Dec · 18:52 UTC.** [Completed the seven-day audit](CI-THROUGHPUT.md) on 379 Actions runs through [main 3a2b25e9](https://github.com/Dsoto1/splitters/commit/3a2b25e944c39a076ad95b14a5716018caf7daa1). Reviewed attempt logs, landing locks, earlier green checks, planner behavior and 60 landings. For 70 exact matches, median check submission to main was 206 minutes. The last green candidate reached main in a median 1.6 minutes across the 60 landings.
+
+**Outstanding.** [CI01–CI06](FINDINGS.md#ci-and-landing-throughput) are open for review. Prioritize B’s existing camera test follow-up and immediate failure diagnostics. Preserve the combined check. The four-plan comparison projected 6.26 fewer E2E runner-hours, concentrated in one camera change. Only three of 99 eligible plans shrank across the week. No trial has run and no policy was changed.
+
+**Blockers and next steps.** Phase 3 remains at 0 of 4. Culling is integrated but the full recorder including T01 remains outside main. The [hourly watch](PHASE3.md) stays active. See the [master list](MASTER.md) for the active map train, two ready entries, new implementation tips and owner decisions. A’s [hub proposal](https://github.com/Dsoto1/splitters/blob/9cf8a0d7ac4fb3cb69ab0e508d4fbd9316ab3d97/docs/SAVE_INTEGRITY.md#L55-L115) is available for review. No workflow, queue, production or lane branches changed in this audit.
+
+## Previous results · Progression, resolution and release changes
+
+Three parallel investigations completed on [main 3a2b25e9](https://github.com/Dsoto1/splitters/tree/3a2b25e944c39a076ad95b14a5716018caf7daa1). **Prioritize preserving saves across accounts and retries.** [Lane A](https://github.com/Dsoto1/splitters/blob/d8b1bc65655dc69da643f357f84c76b495ab3bb8/docs/QUEUE.md#L139-L144) is reproducing the four P0 save cases and has queued launch recovery. [Lane B](https://github.com/Dsoto1/splitters/blob/acce35f59f08e9dfd7a368a5b67c7b1a9fa1b650/HANDOFF.md#L25-L31) claimed display changes and proposed sharing settings handling with LD05. As of 15 Dec 18:26 UTC, all 21 findings have owners. At that earlier review no implementation tips were visible. [Subsequent work](MASTER.md#save-launch-and-display-work) includes save and display changes. The [later proposal](PLAN.md#owner-decisions-and-evidence) separates client and hub work. No real accounts or player data were used.
 
 | Report | Evidence | Next step |
 |---|---|---|
