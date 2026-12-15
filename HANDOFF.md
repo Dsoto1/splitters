@@ -5,6 +5,22 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+
+## Map format reservations (both lanes: the one list; owner, 2026-12-15)
+One number per change, in landing order. Main is at **v76** (3a2b25e944). Before claiming a number, read this list in **both** lanes' notes (`wip/notes-b` and lane A's notes branch) and run the collision check below; write the row here before any code. Lane A's lead hands out numbers (as since v69); a lane B session asks lane A's lead (through the owner, or a note in lane B's train) and writes the row once it's given. A number is final only when its branch lands; a branch that lands out of order renumbers before its check, never after.
+
+| Version | Change | Branch | Owner | Status |
+|---|---|---|---|---|
+| v77 | Passages under seating (`steps.seats` passage_left/right) | `wip/mapmaker-tiles-phase4g` 56e57509c6 | the MapMaker session (lane A) | checked green (run 49453095594); lands first |
+| v78 | A map's match defaults (`matchDefaults`) | `wip/map-match-defaults` e28be6405f (carries v77) | helper of lane A's lead | built; green at a4dc0451 (run 49543136904), re-check on the current sha; lands after v77 |
+| v79 | Waterfalls and a river's current (`current`) | `wip/terrain-waterfalls` 67d720c68d claims v77: **collision**; renumbered on `wip/terrain-waterfalls-v79` (lane B's lead, stacked on match defaults) | the map rework's cloud session (lane A) | **hold: must not land at v77**; check/terrain-waterfalls (run 49607348203) is at v77 |
+| v78 (carried) | (no new number) Again / picker sizes, T02, I02, I04 | `wip/fix-picker-owner` b150c755a4 (built on match defaults) | lane A's lead | lands with or after v78 |
+
+Collision check (every branch above main's number):
+```bash
+git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'; for r in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin/wip refs/remotes/origin/check); do v=$(git show $r:packages/shared/src/map/mapKeys.ts 2>/dev/null | grep -oE 'MAP_FORMAT_VERSION = [0-9]+' | grep -oE '[0-9]+$'); [ -n "$v" ] && ! git merge-base --is-ancestor $r origin/main && echo "$v $r"; done | sort -n
+```
+
 ## Split screen: the couch screen, slice 2 (saved guests, editable names), `wip/split-screen-guests` (the "Splitters FABLE 5.2" session, 2026-12-14; owner: "saved guests with editable names"); on top of `wip/split-screen-couch`
 - **Claim:** client new `couchGuests.ts` (records, the name keyboard), `frontend/couchScreen.ts` (guests on the cards, Y and the keyboard, `finishCouch`), `couchSeats.ts` (`CouchSeat.name`/`guest`, `seatName` reads the lineup), `frontend/frontEnd.ts` (one line: the account for the couch page), `style.css` (couch rows and keyboard), tests `couchGuests.test.ts`, `couchScreen.test.ts`, e2e `run.mjs` (`couchJoin`'s `name`, one `splitscreen2` check), docs (SPLIT_SCREEN section 3, CHANGELOG). No protocol, hub or map change: guests are kept in the browser per account; on the account needs a hub field (next, with lane B's lead).
 
