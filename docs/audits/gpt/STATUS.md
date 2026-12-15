@@ -4,7 +4,17 @@
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. The audited runtime is [main at 066948e49c](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f). Documentation commits after that revision change only this directory and the branch's coordination entry in HANDOFF. No production change, PR, check-branch run, queue submission or merge. Other agents’ branches were read only. The branch is for oversight. No repair has been implemented.
 
-## Current progress
+## Phase 2 in progress · 15 December
+
+Three read-only investigations are underway on the same measured runtime as phase 1. The [current main comparison](https://github.com/Dsoto1/splitters/compare/066948e49c04dbc02879c09ba0fcf03947039b7f...cf93faba357a647f3bccd3027f4e8a5fb09bbf95) changes documentation and a test runner. The package sources and maps are unchanged between these revisions.
+
+- **M01** — Characterize page memory on St. Jasper’s and trace scene ownership across ten successive match returns.
+- **S04** — Attribute slow simulation ticks across multiple seeds at 96 participants. Reserve a separate CPU window for timing before browser work begins.
+- **R02** — Measure where static geometry has a credible visibility opportunity and look for false exclusions before considering any runtime solution.
+
+The [lane B review](https://github.com/Dsoto1/splitters/blob/70028dc056ea687022d6e18774a80395781d75dc/docs/perf/2026-12-15-gpt-audit-review.md) and lane notes informed the split. This work adds independent measurements to the existing audit directory. Lane A retains its simulation and tooling work, and lane B retains its rendering and recorder changes. No production files, branch changes in other lanes or CI checks are requested.
+
+## Phase 1 results
 
 The [report](AUDIT.md) contains 32 findings and proposals with priorities, evidence, confidence, source links, risks and verification. Section 10 contains the timing and structural comparisons. Sections 12 and 13 cover concurrent work, acceptance criteria and remaining tests. The [ledger](BENCHMARKS.md) records test selections, controls, exclusions and the procedure behind each diagnostic. The Low and split-reach retries both passed the initial readiness check. The camera routes differed across configurations. Their counts do not establish a performance gain.
 
