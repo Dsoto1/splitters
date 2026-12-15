@@ -15,11 +15,13 @@ import {
   builtInSetPieces,
   coreCatalog,
   EDGE_STYLE_LABELS,
+  BUILD_DECK_DEFAULT,
   BUILD_PART_LABELS,
   POST_LOOK_LABELS,
   EditHistory,
   emptySelection,
   expandSetPieces,
+  deckPartLevels,
   FLY_KEYS,
   FLY_PAUSE_KEYS,
   FREE_PLACE_KEYS,
@@ -767,6 +769,7 @@ export class EditorApp {
     const viewChanged = this.level !== this.renderedLevel || this.showAll !== this.renderedShowAll || this.outliner.flagsRev !== this.renderedFlags;
     if (docChanged || viewChanged) {
       // Set pieces drawn as their parts (the document keeps the placements); what the outliner hides left out.
+      this.view.deckLevels = deckPartLevels(this.doc);
       this.visibleBoxes = this.view.setMap(this.outliner.shown(this.viewDoc), this.level, this.showAll, this.mapBoxes());
       // Designing a floor (1d): the stairs arriving and leaving this level, the level below's walls traced on it.
       this.view.guides.update(this.doc, this.level, this.visibleBoxes, this.placeLib);
@@ -899,7 +902,7 @@ export class EditorApp {
           (tool.kind === 'terrain' && t === `terrain:${this.terrain.shape ?? this.terrain.terrainBrush}`) ||
           (tool.kind === 'npc' && t === `npc:${tool.key}`) ||
           (tool.kind === 'bothint' && t === `bothint:${tool.hint}`) ||
-          (tool.kind === 'build' && (tool.part === 'opening' ? t === `buildopen:${tool.style}` : tool.part === 'stair' ? t === `buildstair:${tool.stair}` : tool.part === 'post' ? t === `buildpost:${tool.post ?? 'square'}` : t === `build:${tool.part}`)) ||
+          (tool.kind === 'build' && (tool.part === 'opening' ? t === `buildopen:${tool.style}` : tool.part === 'stair' ? t === `buildstair:${tool.stair}` : tool.part === 'post' ? t === `buildpost:${tool.post ?? 'square'}` : tool.part === 'deck' ? t === `builddeck:${tool.deck ?? BUILD_DECK_DEFAULT}` : tool.part === 'seats' ? t === `buildseats:${tool.seats ?? 'full'}` : t === `build:${tool.part}`)) ||
           (t === 'place' && PLACING.has(tool.kind)) ||
           t === tool.kind,
       );

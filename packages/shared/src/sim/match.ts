@@ -4660,11 +4660,15 @@ export class Match {
   }
 
   /** Lightning jumps from the first target to the nearest enemies in reach (with a clear line), weaker each jump. */
-  private chainLightning(shooter: Combatant, def: Trigger, first: number, from: Vec3): void {
+  /**
+   * Lightning that leaps on from the struck player to the nearest other enemies (the weapon's `chain`). `damage`: what
+   * the first hit did (the trigger's own by default; a bolt's impact for a projectile weapon, the Stormvolt). `bolt`: a
+   * bolt struck, not a beam: no arc is drawn unless it leaps (the bolt itself already showed the first hit).
+   */
+  private chainLightning(shooter: Combatant, def: Pick<Trigger, 'chain' | 'damage' | 'id'>, first: number, from: Vec3, damage = def.damage, bolt = false): void {
     const chain = def.chain!;
     const hit = new Set([first]);
     let at = this.actor(first)!;
-    let damage = def.damage;
     const pts: Tuple3[] = [tuple(from), tuple(chest(at.move.pos))];
     for (let j = 0; j < chain.jumps; j++) {
       const here = chest(at.move.pos);
@@ -4685,7 +4689,8 @@ export class Match {
       this.damage(next, damage, shooter, def.id);
       at = next;
     }
-    this.pendingEvents.push({ e: 'arc', s: shooter.slot, pts });
+    if (bolt && hit.size < 2) return;
+    this.pendingEvents.push(bolt ? { e: 'arc', s: shooter.slot, pts, b: 1 } : { e: 'arc', s: shooter.slot, pts });
   }
 
   /** Put a status effect on a player (kill credit for its damage goes to `by`). */
@@ -5269,6 +5274,10 @@ export class Match {
           continue;
         }
         if (victim && spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon, false, onShield);
+        // A lightning bolt (the Stormvolt): it leaps on from the player it struck (not from a shield).
+        // (Thrown things fly under their throwable's id, not a weapon's: only a weapon's bolt can chain.)
+        const bolt = victim && owner && !onShield && spec.impactDamage ? CORE_WEAPONS[p.weapon] : undefined;
+        if (bolt?.chain && victim && owner) this.chainLightning(owner, bolt, victim.slot, at, spec.impactDamage, true);
         // (The shot: the tick it left the gun, the same for every shard of one blast.)
         if (victim && spec.status) this.applyStatus(victim, spec.status, owner ?? null, p.weapon, this.tick - p.age);
         if (victim && spec.pull && owner && !onShield) this.startReel(victim, owner, p.weapon);
