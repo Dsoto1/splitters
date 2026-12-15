@@ -10,6 +10,19 @@ import './gunsmithPanel.css';
  * loadout (opticPrefs.ts). The Armory's Gunsmith draws it beside the turning gun; the pause menu's Loadout… draws the
  * same panel for the gun in your hands, so a pick there is the Armory's pick.
  */
+/**
+ * Whose picks the panel shows and changes: yours (opticPrefs.ts, the default), or a split-screen guest's (session.ts:
+ * the pause menu's Loadout… opened by the player who paused), `whose` naming them in the note.
+ */
+export interface PickStore {
+  picks(): Readonly<Record<string, string>>;
+  /** Pick `kind` for `key` (a gun's sight, or `<gun>.<slot>`); null or `defaultKind`: none kept for it. */
+  set(key: string, kind: string | null, defaultKind?: string): void;
+  whose?: string;
+}
+
+const MINE: PickStore = { picks: () => myOptics(), set: (key, kind, defaultKind) => setMyOptic(key, kind, defaultKind) };
+
 export interface GunsmithPicks {
   cards: HTMLElement;
   list: HTMLElement;
@@ -29,8 +42,8 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
  * The slot cards, the open slot's choices and the note for `d`. `state.slot` is the open slot (kept by the caller
  * between redraws); `redraw(focus)` is called after a pick or a slot change, with what to focus once redrawn.
  */
-export function gunsmithPicks(d: WeaponDefinition, state: { slot: GunsmithSlot['id'] | null }, redraw: (focus: { slot?: string; choice?: string }) => void): GunsmithPicks {
-  const picks = myOptics();
+export function gunsmithPicks(d: WeaponDefinition, state: { slot: GunsmithSlot['id'] | null }, redraw: (focus: { slot?: string; choice?: string }) => void, store: PickStore = MINE): GunsmithPicks {
+  const picks = store.picks();
   const slots = gunsmithSlots(d);
   if (!state.slot || !slots.some((x) => x.id === state.slot && !x.later)) state.slot = slots.find((x) => !x.later)?.id ?? null;
   const cards = el('div', { class: 'gunsmith-slots', role: 'tablist' });
@@ -49,7 +62,7 @@ export function gunsmithPicks(d: WeaponDefinition, state: { slot: GunsmithSlot['
   }
   const slot = slots.find((x) => x.id === state.slot);
   const list = el('div', { class: 'gunsmith-choices', role: 'listbox' });
-  const note = el('small', { class: 'hint gunsmith-hint', textContent: `Kept for your loadout: everyone sees them on your ${d.displayName}. At most ${ATTACHMENTS_PER_GUN} attachments on a gun.` });
+  const note = el('small', { class: 'hint gunsmith-hint', textContent: store.whose ? `Kept for ${store.whose}'s loadout: everyone sees them on their ${d.displayName}.` : `Kept for your loadout: everyone sees them on your ${d.displayName}. At most ${ATTACHMENTS_PER_GUN} attachments on a gun.` });
   if (slot) {
     const pick = gunsmithPick(d, slot, picks);
     for (const c of slot.choices) {
@@ -58,16 +71,16 @@ export function gunsmithPicks(d: WeaponDefinition, state: { slot: GunsmithSlot['
       b.setAttribute('role', 'option');
       b.setAttribute('aria-selected', String(c.id === pick));
       b.addEventListener('click', () => {
-        if (slot.id === 'sights') setMyOptic(d.id, c.id, slot.choices[0]!.id);
+        if (slot.id === 'sights') store.set(d.id, c.id, slot.choices[0]!.id);
         else {
           const at = slot.id as AttachmentSlot;
           // At most a few on a gun (content/attachments.json perGun): another is refused until one comes off.
-          if (!attachmentRoom(d.id, at, c.id, myOptics())) {
+          if (!attachmentRoom(d.id, at, c.id, store.picks())) {
             note.textContent = `At most ${ATTACHMENTS_PER_GUN} attachments on a gun: take one off first.`;
             note.classList.add('warn');
             return;
           }
-          setMyOptic(slot.key!, c.id || null);
+          store.set(slot.key!, c.id || null);
         }
         redraw({ choice: c.id });
       });

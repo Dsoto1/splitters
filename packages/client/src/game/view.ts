@@ -1693,6 +1693,15 @@ export class GameView {
   }
 
   /** The seat whose own character `slot` is (-1: nobody's here). */
+  /**
+   * Whose optic and attachment picks the seat drawing now holds in first person: none for the page's own player (theirs,
+   * opticPrefs.ts), a split-screen seat's slot (theirs from the roster: optics.ts picksFor).
+   */
+  private get pickSlot(): number | undefined {
+    const i = this.seat.index;
+    return i && (this.seatSlots[i] ?? -1) >= 0 ? this.seatSlots[i] : undefined;
+  }
+
   private seatOfSlot(slot: number): number {
     return slot < 0 ? -1 : this.seatSlots.indexOf(slot);
   }
@@ -3486,9 +3495,9 @@ export class GameView {
     this.viewmodel?.setEnabled(false);
     this.viewmodel = undefined;
     if (!def) return;
-    const carried = opticFor(def);
+    const carried = opticFor(def, this.pickSlot);
     // Its attachments (game/attachments.ts: your loadout's picks): a gun kept with others is built again.
-    const att = attachmentSig(def);
+    const att = attachmentSig(def, this.pickSlot);
     const show = (v: { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; edgeY: boolean; optic: CarriedOptic | null }) => {
       ({ muzzleX: this.muzzleX, muzzleZ: this.muzzleZ, muzzleY: this.muzzleY, sightTop: this.sightTop, stockZ: this.stockZ } = v);
       this.viewOptic = v.optic;
@@ -3514,8 +3523,8 @@ export class GameView {
       // The optic it carries, when that is built in code (opticHousing.ts): the housing and the glass with its mark.
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
       // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
-      attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
-      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
+      attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def, this.pickSlot), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
       if (this.viewmodels.has(def.id)) this.dropViewmodel(def.id);
       this.viewmodels.set(def.id, v);
@@ -3638,7 +3647,7 @@ export class GameView {
     this.viewOpticsSeen = opticsVersion();
     for (const [id, v] of [...this.viewmodels]) {
       const def = CORE_WEAPONS[id];
-      if (!def || (opticFor(def)?.id === v.optic?.id && (v.att ?? '///') === attachmentSig(def))) continue;
+      if (!def || (opticFor(def, this.pickSlot)?.id === v.optic?.id && (v.att ?? '///') === attachmentSig(def, this.pickSlot))) continue;
       const shown = id === this.viewWeapon;
       this.dropViewmodel(id);
       if (shown) {
@@ -3728,7 +3737,7 @@ export class GameView {
         if (this.seat.gone || this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, (v as { optic?: CarriedOptic | null }).optic ?? null, this.opticModels, this.atmosphere.quality);
-        attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
+        attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
         takeOverViewmodel(old, node);
@@ -4068,7 +4077,7 @@ export class GameView {
             if (this.seat.gone || this.viewmodels2.get(def.id) !== made || this.scene.isDisposed) return node.dispose();
             node.parent = root;
             for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
-            attachOptic(this.scene, node, def, true, this.viewmodels.get(def.id)?.optic ?? opticFor(def), this.opticModels, this.atmosphere.quality);
+            attachOptic(this.scene, node, def, true, this.viewmodels.get(def.id)?.optic ?? opticFor(def, this.pickSlot), this.opticModels, this.atmosphere.quality);
             node.setEnabled(false);
             made.node = node;
           }),

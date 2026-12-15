@@ -8,12 +8,19 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **MapMaker: long sculpting sessions use far less memory:** undo remembers only the patch of ground a stroke changed, not the whole terrain for every step (500 strokes on Iron Coast: 288 MB down to 3 MB).
+- **Split screen: each card names its controller, and you can test it:** "Controller 2 · Xbox Wireless Controller" on the card; A on Controls → Vibration gives that controller a short rumble.
 - **No more T-posing characters at a match's start:** while guns and props were still loading, characters could stand with their arms out for a second or more; they now start moving on the first frame and never show before their first pose.
 - **New weapon: the Hyper Lumen Rifle X** (a map pickup for now): hold to charge, let go to fire; a full charge to the head kills, and its violet trace gives you away. A thin bar under the crosshair shows the charge.
 - **New weapon: the Repulsion Cannon** (a map pickup for now): a short-range blast of force that throws everyone in front of you and knocks grenades and mines away; three blasts, one back every 4 s (pips in the ammo counter).
 - **Your own bullet holes hold still on a slow frame:** when the game stalls for a moment after you fire, the hole your shot left no longer vanishes and reappears.
 - **Split screen has its own screen:** the menu's Split screen shows four player cards; Player 2 presses A on their controller to join and picks a character from what Player 1 has unlocked, then Continue opens the Play picker. Match setup's Players tab is gone.
 - **Split screen: saved guests with names you can change:** Player 2 comes back as the guest they were last time (name and character) or picks another saved guest; Y opens a keyboard on their card to rename them with their controller. Guests are kept with Player 1, and the match shows their name.
+- **Split screen: Ready, class and controls on each card:** Player 2 holds A to be ready (the match waits for them), picks a class to start as, and sets their own look speed, aim speed, dead zone, invert, aim assist and vibration on their card (X); all kept with their saved guest.
+- **Split screen: a character picker on each card:** tap A on a guest's character to browse every character as portraits in their card, a section at a time (LB / RB), with their recent picks first.
+- **Split screen: each guest picks their sights:** red dot, holographic, 2×, iron sights or the same as Player 1, on every gun that takes it; their own guns show it.
+- **Split screen: sights per gun for guests:** tap A on a guest's Sights line to set the sight on each gun.
+- **Split screen: guests change their own sights mid-match:** paused by a guest, Loadout… changes the gun in their hands, kept with their saved guest.
+- **Split screen guests follow your account:** signed in, your saved guests (names and characters) are on your account, so every browser you sign in on has them (hub redeploy needed; until then they stay in the browser).
 - **Split screen: each player's eyes adjust to their own view:** a dark room opens up for the player in it, whatever the other player is looking at.
 - **Split screen: Player 2's own stick settings:** look speed, aim speed, dead zone and invert look, set from Player 2's own pause menu and kept for next time.
 - Fixed: far players' and bots' guns no longer jump off their hands for a moment as they step back out past 15 m, as you lower a scope, or as they fire while coming into view.

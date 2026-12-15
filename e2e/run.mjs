@@ -21625,6 +21625,27 @@ async function splitscreenFlow(browser) {
       sticks.label === "Stick settings below are Player 2's own" && sticks.theirs.padLook === 2.2 && sticks.theirs.invertY === !sticks.before.invertY && sticks.saved?.padLook === 2.2 && sticks.saved.invertY === sticks.theirs.invertY && sticks.first.padLook === sticks.before.padLook && sticks.first.invertY === sticks.before.invertY,
       `paused by the second player, the stick rows are theirs (a line over them says so): Stick look and Invert look change their controller's and are kept for their seat, the first player's stay (${JSON.stringify(sticks)})`,
     );
+    // Their own sights (Loadout…, paused by them): the Gunsmith for the gun in their hands, a pick theirs alone, the
+    // host's for their seat; the first player's picks stay.
+    const loadOpen = await page.evaluate(() => {
+      document.querySelector('#pause .tab[data-tab="settings"]').click();
+      const row = document.getElementById('pause-loadout-row');
+      const gun = window.__couch.seats[0].seat.local?.weapon?.id ?? null;
+      if (!row.hidden) document.getElementById('pause-loadout').click();
+      return { shown: !row.hidden, gun, mine: JSON.stringify(window.__cs.local.picks()) };
+    });
+    await page.waitForSelector('#pause-gunsmith .gunsmith-choice', { timeout: T(15000) }).catch(() => {});
+    const loadPick = await page.evaluate(() => {
+      const note = document.querySelector('#pause-gunsmith .gunsmith-hint')?.textContent ?? '';
+      const slot = document.querySelector('#pause-gunsmith .gunsmith-slot.on')?.dataset.slot ?? null;
+      const pick = [...document.querySelectorAll('#pause-gunsmith .gunsmith-choice')].find((c) => !c.classList.contains('on') && c.dataset.choice);
+      pick?.click();
+      return { note, slot, chose: pick?.dataset.choice ?? null };
+    });
+    const loadTaken = await page.waitForFunction(([gun, k]) => !!gun && !!k && Object.values(window.__couch.seats[0].seat.local.picks()).includes(k), [loadOpen.gun, loadPick.chose], { timeout: T(10000) }).then(() => true, () => false);
+    const loadAfter = await page.evaluate(() => ({ theirs: window.__couch.seats[0].seat.local.picks(), mine: JSON.stringify(window.__cs.local.picks()) }));
+    check(loadOpen.shown && /Player 2's loadout/.test(loadPick.note) && loadPick.chose && loadTaken && loadAfter.mine === loadOpen.mine, `paused by the second player, Loadout… is theirs: the Gunsmith for the gun in their hands says so, and a sight picked there is their seat's in the match, the first player's picks unchanged (${JSON.stringify({ loadOpen, loadPick, loadTaken, loadAfter })})`);
+    await page.evaluate(() => document.getElementById('pause-gunsmith-back')?.click());
     await tap(9);
     const resumed = await page.waitForFunction(() => document.getElementById('pause').hidden, null, { timeout: T(10000) }).then(() => true, () => false);
     check(held && paused && heading === 'Paused by Player 2' && guard.on && /Player 1/.test(guard.note) && resumed, `the second player's Menu pauses for both and the menu says so; their press can't turn Reduce flashing off; their Menu resumes (${JSON.stringify({ held, paused, heading, guard, resumed })})`);
@@ -21839,15 +21860,23 @@ async function splitscreen2Flow(browser) {
     const page = await context.newPage();
     livePages.add(page);
     await page.addInitScript(() => {
-      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      // (As Chromium names an Xbox controller; it rumbles into window.__rumbles.)
+      window.__rumbles = [];
+      const vibrationActuator = { playEffect: (type, p) => (window.__rumbles.push({ type, ms: p.duration, strong: p.strongMagnitude }), Promise.resolve('complete')) };
+      const pad = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), vibrationActuator };
       navigator.getGamepads = () => [pad, null, null, null];
     });
     await page.goto(`${CLIENT}/?test=1`);
     await page.waitForSelector('#nav-split', { timeout: T(60000) });
     const cards = async () => page.evaluate(() => [...document.querySelectorAll('#couch-grid .couch-card')].map((c) => ({ id: c.id, cls: c.className, look: c.querySelector('.couch-look')?.textContent?.trim() ?? '' })));
     let before = [];
-    const { seated: joined, named } = await couchJoin(page, { rb: true, name: 'Sam', pics: pics ? `${pics}/splitscreen-couch.png` : null, opened: async () => (before = await cards()) });
+    const { seated: joined, named } = await couchJoin(page, { rb: true, pick: true, rumbleTest: true, name: 'Sam', pics: pics ? `${pics}/splitscreen-couch.png` : null, opened: async () => (before = await cards()) });
     const savedAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.couchGuests') ?? '[]'));
+    check(named.waited === 'false' && named.ready, `Player 2 holds A to be ready: until then Continue waits for them (${JSON.stringify(named)})`);
+    const tt = named.tested;
+    check(/Controller 1 · Xbox Wireless Controller/.test(tt?.device ?? '') && /Xbox Wireless Controller/.test(tt.name) && tt.row === 'rumble' && tt.rumbles.length === 1 && tt.rumbles[0].type === 'dual-rumble' && tt.rumbles[0].ms >= 150 && /Buzz/.test(tt.note) && tt.vibration === 'On', `Player 2's card names their controller ("Xbox Wireless Controller", not its numbers), and A on Controls → Vibration rumbles that controller once and says so, leaving Vibration on (${JSON.stringify(tt)})`);
+    const pk = named.picked;
+    check(pk?.open && pk.before.chips[0] === 'Recent' && pk.before.chips.length > 2 && pk.want.on === 0 && pk.want.look && pk.closed && pk.card === pk.want.name && named.saved[0]?.look === pk.want.look, `a tap of A on Player 2's character opens their card's character picker (Recent, then Character Select's sections); RB, the d-pad and A pick a character nobody has (${JSON.stringify(pk)})`);
     check(named.open && named.emptied === '' && named.done && named.card === 'Sam' && named.kind === 'Saved guest' && named.saved.length === 1 && named.saved[0].name === 'Sam' && savedAfter.length === 1 && savedAfter[0].look, `Player 2 renames themselves: Y opens their name's keyboard, B deletes, typing and Menu make them "Sam", a saved guest, kept at once and again with their character on Continue (${JSON.stringify({ named, savedAfter })})`);
     const after = await page.evaluate(() => ({ picker: !!document.getElementById('quick-play') }));
     await page.click('#qp-pick');
@@ -21882,7 +21911,7 @@ async function splitscreen2Flow(browser) {
  * controller (`pad`: the page's fake one, index 0) and sits in the second card; Continue opens the Play picker, and
  * Pick map and rules… opens Match setup for the two of them. `rb`: Player 2 steps their character on once.
  */
-async function couchJoin(page, { rb = false, pics: shots = null, opened = null, name = null } = {}) {
+async function couchJoin(page, { rb = false, pics: shots = null, opened = null, name = null, controls = false, pick = false, sight = false, rumbleTest = false } = {}) {
   await page.click('#nav-split');
   await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
   await opened?.();
@@ -21897,6 +21926,25 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   await press(0);
   const seated = await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).then(() => true, () => false);
   if (rb) await press(5);
+  // Their character picker (couchScreen.ts): a tap of A on the character line opens it; RB the next section; the
+  // d-pad to the first character nobody has; A picks it.
+  let picked = null;
+  if (pick) {
+    await press(0);
+    const open = await page.waitForSelector('#couch-pick-2', { timeout: T(5000) }).then(() => true, () => false);
+    const before = await page.evaluate(() => ({ chips: [...document.querySelectorAll('#couch-card-2 .couch-pick-chip')].map((c) => c.textContent), tiles: document.querySelectorAll('#couch-pick-2 .couch-pick-tile').length }));
+    await press(5);
+    const want = await page.evaluate(() => {
+      const tiles = [...document.querySelectorAll('#couch-pick-2 .couch-pick-tile')];
+      const k = tiles.findIndex((t) => !t.classList.contains('taken'));
+      return { k, look: tiles[k]?.dataset.look ?? null, name: (tiles[k]?.title ?? '').replace(/ \(.*$/, ''), on: tiles.findIndex((t) => t.classList.contains('on')) };
+    });
+    if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-picker.png') });
+    for (let k = 0; k < want.k; k++) await press(15);
+    await press(0);
+    const closed = await page.waitForSelector('#couch-card-2:not(.picking) .couch-look-name', { timeout: T(5000) }).then(() => true, () => false);
+    picked = { open, before, want, closed, card: await page.evaluate(() => document.querySelector('#couch-card-2 .couch-look-name')?.textContent ?? '') };
+  }
   // Renamed (couchGuests.ts): Y opens their name's keyboard, B deletes, the real keyboard types, Menu is done.
   let named = null;
   if (name) {
@@ -21911,9 +21959,74 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
     named = await page.evaluate(() => ({ card: document.querySelector('#couch-card-2 .couch-name')?.textContent ?? '', kind: document.querySelector('#couch-card-2 .couch-kind')?.textContent ?? '', saved: JSON.parse(localStorage.getItem('tiletrigger.couchGuests') ?? '[]') }));
     named = { open, emptied, done, ...named };
   }
+  // Their controls (X): look speed up two steps, then B.
+  if (controls) {
+    await press(2);
+    await page.waitForSelector('#couch-controls-2', { timeout: T(5000) }).catch(() => {});
+    await press(15);
+    await press(15);
+    await press(1);
+    await page.waitForSelector('#couch-card-2:not(.panel)', { timeout: T(5000) }).catch(() => {});
+  }
+  // Their controller's name on the card, and its test (X, up to Vibration, A): a short rumble on their controller.
+  let tested = null;
+  if (rumbleTest) {
+    const device = await page.evaluate(() => document.querySelector('#couch-card-2 .couch-device')?.textContent ?? '');
+    await press(2);
+    await page.waitForSelector('#couch-controls-2', { timeout: T(5000) }).catch(() => {});
+    await press(12);
+    const before = await page.evaluate(() => window.__rumbles?.length ?? 0);
+    await press(0);
+    await page.waitForFunction(() => !!document.getElementById('couch-test-2')?.textContent, null, { timeout: T(5000) }).catch(() => {});
+    tested = await page.evaluate((before) => ({
+      name: document.querySelector('#couch-card-2 .couch-pad-name')?.textContent ?? '',
+      note: document.getElementById('couch-test-2')?.textContent ?? '',
+      rumbles: (window.__rumbles ?? []).slice(before),
+      row: document.querySelector('#couch-controls-2 .couch-control.on')?.dataset.row ?? null,
+      vibration: document.querySelector('#couch-controls-2 [data-row="rumble"] .couch-control-value')?.textContent ?? '',
+    }), before);
+    if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-test.png') });
+    await press(1);
+    await page.waitForSelector('#couch-card-2:not(.panel)', { timeout: T(5000) }).catch(() => {});
+    tested = { device, ...tested };
+  }
+  // Their sights (their loadout's line, under the class): down to it, right twice: Holographic.
+  let sightGun = null;
+  if (sight) {
+    await press(13);
+    await press(13);
+    await press(15);
+    await press(15);
+    await page.waitForFunction(() => /Holographic/.test(document.querySelector('#couch-card-2 .couch-sight.on')?.textContent ?? ''), null, { timeout: T(5000) }).catch(() => {});
+    // One gun by hand: a tap of A opens the list; the first gun's sight one step on; B keeps it.
+    await press(0);
+    await page.waitForSelector('#couch-guns-2 .couch-gun', { timeout: T(15000) }).catch(() => {});
+    const first = await page.evaluate(() => document.querySelector('#couch-guns-2 .couch-gun')?.dataset.gun ?? null);
+    // (On to a sight that isn't the gun's own: that one is no pick at all.)
+    for (let k = 0; k < 4; k++) {
+      await press(15);
+      if (await page.evaluate(() => document.querySelector('#couch-guns-2 .couch-gun')?.classList.contains('own') === false)) break;
+    }
+    if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-guns.png') });
+    const gunLine = await page.evaluate(() => {
+      const l = document.querySelector('#couch-guns-2 .couch-gun');
+      return { gun: l?.dataset.gun ?? null, value: l?.querySelector('.couch-control-value')?.textContent ?? '', mine: !!l?.classList.contains('mine') };
+    });
+    await press(1);
+    await page.waitForSelector('#couch-card-2:not(.panel)', { timeout: T(5000) }).catch(() => {});
+    sightGun = { first, ...gunLine, label: await page.evaluate(() => document.querySelector('#couch-card-2 .couch-sight-name')?.textContent ?? '') };
+  }
+  // Ready: they hold A (couchScreen.ts READY_HOLD_MS); Continue waits for it.
+  const waited = await page.evaluate(() => document.getElementById('couch-screen')?.dataset.ready ?? null);
+  await frames();
+  await page.evaluate(() => (navigator.getGamepads()[0].buttons[0].pressed = true));
+  const ready = await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).then(() => true, () => false);
+  await page.evaluate(() => (navigator.getGamepads()[0].buttons[0].pressed = false));
+  if (named) named = { ...named, waited, ready, picked, tested };
   if (shots) await page.screenshot({ path: shots });
   await page.click('#couch-go');
   await page.waitForSelector('#qp-pick', { timeout: T(10000) });
+  if (sight) return { seated, sightGun };
   return name ? { seated, named } : seated;
 }
 
@@ -22163,11 +22276,33 @@ async function splitscreen4Flow(browser) {
       localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 14, skill: 'easy', scoreLimit: 0, minutes: 20, scoreAuto: false, timeAuto: false, teams: [8, 8], fireteams: true, squadSize: 4 }));
     });
     await page.goto(`${CLIENT}/?test=1&god=1&name=Tester`);
-    await couchJoin(page);
+    const { sightGun } = await couchJoin(page, { controls: true, sight: true, pics: pics ? `${pics}/splitscreen-loadout.png` : null });
     await page.click('#qp-pick');
     await page.waitForSelector('#arcade-start', { timeout: T(30000) });
     await page.click('#arcade-start');
     const up = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.seat.local?.alive && document.querySelectorAll('#hud > #squad-hud:not([hidden])').length === 2, null, { timeout: T(180000) }).then(() => true, () => false);
+    // The couch screen's card in the match: their name, and their controls (look speed 1.2 from the card's panel).
+    const card = await page.evaluate(() => ({ look: window.__couch.seats[0].seat.input.mouse.padLook, name: window.__couch.seats[0].seat.hud.name(window.__couch.seats[0].slot) }));
+    check(up && Math.abs(card.look - 1.2) < 1e-6 && /^Guest \d/.test(card.name), `the couch card comes into the match: Player 2 plays as their guest name with the look speed set on their card (${JSON.stringify(card)})`);
+    // Their sights from the card: the host has them for their slot (the roster), their own prediction fits them.
+    const sights = await page.evaluate((gun) => {
+      const seat = window.__couch.seats[0];
+      const picks = { ...(seat.seat.local?.picks?.() ?? {}) };
+      const byHand = gun ? picks[gun] ?? null : null;
+      if (gun) delete picks[gun];
+      const kinds = Object.values(picks);
+      return { n: kinds.length, holo: kinds.length > 0 && kinds.every((k) => k === 'holo'), byHand, mine: Object.keys(window.__cs.local?.picks?.() ?? {}).length };
+    }, sightGun?.gun ?? null);
+    check(up && sightGun?.mine && sightGun.gun === sightGun.first && / · 1 by gun$/.test(sightGun.label) && sights.byHand && sights.byHand !== 'holo', `a guest's sight for one gun, set by hand on their card's list (a tap of A on Sights), comes into the match over their Sights line (${JSON.stringify({ sightGun, byHand: sights.byHand })})`);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-sights.png` });
+    check(up && sights.holo && sights.mine === 0, `the couch card's Sights come into the match: Player 2's guns carry the holographic sight where they may, Player 1's keep their own (${JSON.stringify(sights)})`);
+    // Two seats, two chat boxes: no two form fields share an id (Player 1's keep theirs; the browser warns on duplicates).
+    const ids = await page.evaluate(() => {
+      const seen = {};
+      for (const el of document.querySelectorAll('input[id], select[id], textarea[id], button[id]')) seen[el.id] = (seen[el.id] ?? 0) + 1;
+      return { dup: Object.keys(seen).filter((id) => seen[id] > 1), chat: !!document.querySelector('#chat-input') && document.querySelectorAll('.chat-input').length };
+    });
+    check(up && ids.dup.length === 0 && ids.chat === 2, `with two seats, each chat box has its own fields and no form field id is used twice (${JSON.stringify(ids)})`);
     // (The second player can be shot, and a dead player's d-pad isn't read: nobody fires while they ping and order.)
     await holdBots(page);
     const panels = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h, i) => {
