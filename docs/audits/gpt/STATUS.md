@@ -4,17 +4,29 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**15 December 2026 · CI and engineering throughput audited · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · 19:34 UTC · Three continuity and recovery audits complete · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
-## New results · CI and engineering throughput
+## New results · Host migration, browser interruptions and MapMaker
+
+Three parallel investigations ran in isolated fixtures on [main 3a2b25e9](https://github.com/Dsoto1/splitters/commit/3a2b25e944c39a076ad95b14a5716018caf7daa1). No live matches, production accounts, shipped map edits or Phase 3 measurements. The [master list](MASTER.md#continuity-recovery-and-input) and [findings register](FINDINGS.md#continuity-recovery-and-input) track the 13 entries, including overlaps and one open measurement question.
+
+| Completed | Outstanding and next steps |
+|---|---|
+| [Host migration](HOST-CONTINUITY.md) · Two matching runs, 31 assertions each. A fresh overtime handoff changed the winner. A switch and handoff also changed Team Deathmatch totals. | Preserve sudden death. Verify A’s [ledger](https://github.com/Dsoto1/splitters/commit/e9e42fc806b105d21529ed0de895ed140c7aa801) after landing. Separate a wrong restore from a stale checkpoint. Test refusal and timeout with real peers before concluding two hosts persisted. |
+| [MapMaker recovery](MAP-RECOVERY.md) · 20 isolated browser cases. A delayed save, an import and two tabs each exposed lost drafts. | Protect newer work first. Recheck the [E01 recovery change](https://github.com/Dsoto1/splitters/blob/683f1f878653b2f304d18dbbe5237fb38c0e1a75/packages/client/src/editor/mapSaving.ts#L478-L522), old-tab saves and fallback failures after integration. Account save work is separate. |
+| [Browser interruptions](BROWSER-RESUME.md) · 36 keyboard trials, 12 release controls, 24 touch trials and two long freezes. Jump survived 30 and 180 seconds. | Clear queued gameplay actions and cancelled gestures. Old controls cleared after disposal. Confirm message age on return before attributing a visible stall. |
+
+**Blockers and next steps.** Phase 3 remains at 0 of 4. The [hourly watch](PHASE3.md) is active. Culling is on main. The recorder with T01 is still outside it, including the [T01b, T04 and N11](https://github.com/Dsoto1/splitters/commit/05319b9e5977554892ef5c9686389927dda2a2bc) follow-up. Keep the integrated-build requirement. The owner approved save implementation and CI improvements. Production hub deployment still needs separate approval. The v77/v78 train stopped on a [unit timeout](https://github.com/Dsoto1/splitters/actions/runs/49617213451/job/152802733039). See [current checks and dependencies](MASTER.md).
+
+## Previous results · CI and engineering throughput
 
 **15 Dec · 18:52 UTC.** [Completed the seven-day audit](CI-THROUGHPUT.md) on 379 Actions runs through [main 3a2b25e9](https://github.com/Dsoto1/splitters/commit/3a2b25e944c39a076ad95b14a5716018caf7daa1). Reviewed attempt logs, landing locks, earlier green checks, planner behavior and 60 landings. For 70 exact matches, median check submission to main was 206 minutes. The last green candidate reached main in a median 1.6 minutes across the 60 landings.
 
-**Outstanding.** [CI01–CI06](FINDINGS.md#ci-and-landing-throughput) are open for review. Prioritize B’s existing camera test follow-up and immediate failure diagnostics. Preserve the combined check. The four-plan comparison projected 6.26 fewer E2E runner-hours, concentrated in one camera change. Only three of 99 eligible plans shrank across the week. No trial has run and no policy was changed.
+**At publication.** [CI01–CI06](FINDINGS.md#ci-and-landing-throughput) were open for review. Prioritize B’s existing camera test follow-up and immediate failure diagnostics. Preserve the combined check. The four-plan comparison projected 6.26 fewer E2E runner-hours, concentrated in one camera change. Only three of 99 eligible plans shrank across the week. No trial has run and no policy was changed.
 
-**Blockers and next steps.** Phase 3 remains at 0 of 4. Culling is integrated but the full recorder including T01 remains outside main. The [hourly watch](PHASE3.md) stays active. See the [master list](MASTER.md) for the active map train, two ready entries, new implementation tips and owner decisions. A’s [hub proposal](https://github.com/Dsoto1/splitters/blob/9cf8a0d7ac4fb3cb69ab0e508d4fbd9316ab3d97/docs/SAVE_INTEGRITY.md#L55-L115) is available for review. No workflow, queue, production or lane branches changed in this audit.
+**Update.** [CI plan approved](https://github.com/Dsoto1/splitters/blob/cd7bea3f097929fb3af138b638e27da57ecb6def/docs/QUEUE.md#L139-L141). A built [retry and failure reporting](https://github.com/Dsoto1/splitters/commit/83e358aacbbe63269458f18bb2573875b269a4e4). B’s camera follow-up is ready and [B’s analysis and file split](https://github.com/Dsoto1/splitters/blob/14a310a025b5b7faaed0acfd0b1f998fe4335b30/HANDOFF.md#L32-L39) records the next steps. The [hub proposal](PLAN.md#owner-decisions-and-evidence) now has implementation approval.
 
 ## Previous results · Progression, resolution and release changes
 
