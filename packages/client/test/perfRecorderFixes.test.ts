@@ -1,0 +1,141 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { perfProbe, type FrameSample } from '../src/game/perfProbe.ts';
+import { summarise, STALE_FIRST_MS } from '../../../tools/perf/compare.mjs';
+
+// The recorder's fixes after the M1 Pro recordings of 2026-12-15 (docs/perf/2026-12-15-real-hardware.md, section 4).
+
+const frame = (dt: number): FrameSample => ({ dt, sim: 0, ticks: 0, batch: 0, msg: 0, js: dt * 0.5, render: dt * 0.3, sys: [], n: [] });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  for (const who of [...perfProbe.users]) perfProbe.use(who, false);
+  perfProbe.reset();
+});
+
+describe('a recording started after a gap has no stale first frame (perfProbe.use)', () => {
+  it('measures the first frame after the probe comes back on from nothing, not from the last time it was on', () => {
+    perfProbe.use('record', true);
+    perfProbe.beginFrame(1_000);
+    perfProbe.endFrame(1_010);
+    perfProbe.beginFrame(1_017);
+    perfProbe.endFrame(1_027);
+    expect(perfProbe.frames.map((f) => f.dt)).toEqual([17]);
+    // Off for 99 s (the gap between two of the owner's recordings), then on again.
+    perfProbe.use('record', false);
+    perfProbe.use('record', true);
+    perfProbe.frames = [];
+    perfProbe.beginFrame(100_000);
+    perfProbe.endFrame(100_010);
+    perfProbe.beginFrame(100_020);
+    perfProbe.endFrame(100_030);
+    expect(perfProbe.frames.map((f) => f.dt)).toEqual([20]);
+  });
+
+  it('keeps measuring while another user (the overlay) still has it on', () => {
+    perfProbe.use('overlay', true);
+    perfProbe.beginFrame(1_000);
+    perfProbe.endFrame(1_010);
+    perfProbe.use('record', true);
+    perfProbe.beginFrame(1_016);
+    perfProbe.endFrame(1_020);
+    expect(perfProbe.frames.map((f) => f.dt)).toEqual([16]);
+  });
+});
+
+describe("a recording's new fields", () => {
+  it('names every column once, and fills seats, each camera, the snapshot backlog, inputs and the view', async () => {
+    // A stand-in page: the memory readout counts the DOM, the file names the screen.
+    const listeners = { add: 0, remove: 0 };
+    const target = { addEventListener: () => listeners.add++, removeEventListener: () => listeners.remove++ };
+    vi.stubGlobal('document', { ...target, hidden: false, getElementsByTagName: () => [] });
+    vi.stubGlobal('window', target);
+    vi.stubGlobal('screen', { width: 1920, height: 1080 });
+    vi.stubGlobal('innerWidth', 1920);
+    vi.stubGlobal('innerHeight', 958);
+    vi.stubGlobal('devicePixelRatio', 2);
+    const { PerfRecorder } = await import('../src/game/perfRecorder.ts');
+    const { snapshotTotals } = await import('../src/game/snapshotMerge.ts');
+    const rec = new PerfRecorder(() => ({ map: 'm', mode: 'core.tdm', players: 59, match: 'local', renderer: 'WebGL2', pos: null, server: null, shaders: 0, outsideMs: 0, seats: 2, renderSize: [3840, 1916], scaling: 0.5, gpuTimer: false, pending: [3, 15] }));
+    snapshotTotals.merged += 31;
+    snapshotTotals.most = 31;
+    snapshotTotals.late += 1;
+    for (let i = 0; i < 3; i++) {
+      perfProbe.last = frame(40);
+      rec.noteFrame({ draws: 960, meshes: 300, casters: 80, characters: 54, effects: 17, cameras: [{ draws: 560, meshes: 330 }, { draws: 400, meshes: 300 }] });
+    }
+    const out = rec.finish() as { secondFields: string[]; perSecond: number[][]; match: { seats: number }; view: { renderSize: number[]; scaling: number; gpuTimer: boolean }; poseReports: unknown[] };
+    expect(new Set(out.secondFields).size).toBe(out.secondFields.length);
+    expect(out.secondFields).toContain('meshesAlive');
+    const row = out.perSecond.at(-1)!;
+    const at = (k: string) => row[out.secondFields.indexOf(k)];
+    expect(at('drawsCam1')).toBe(560);
+    expect(at('drawsCam2')).toBe(400);
+    expect(at('drawsCam3')).toBe(-1);
+    expect(at('meshesCam2')).toBe(300);
+    expect(at('seats')).toBe(2);
+    expect(at('snapMerged')).toBe(31);
+    expect(at('snapMost')).toBe(31);
+    expect(at('snapLate')).toBe(1);
+    expect(at('pendingMax')).toBe(15);
+    expect(out.match.seats).toBe(2);
+    expect(out.view).toMatchObject({ renderSize: [3840, 1916], scaling: 0.5, gpuTimer: false });
+    expect(out.poseReports).toEqual([]);
+    // The tab's listeners (visibility, focus, blur) are taken off when the recording ends.
+    expect(listeners.add).toBe(3);
+    expect(listeners.remove).toBe(3);
+  });
+});
+
+describe('compare.mjs reads the recordings made before the fixes', () => {
+  const fields = ['t', 'frames', 'frameAvg', 'frameP95', 'frameMax', 'draws', 'meshes', 'heapMB', 'meshes'];
+  const rec = {
+    format: 'tiletrigger-perf-recording',
+    version: 1,
+    seconds: 3,
+    frames: 3 + 45 + 45,
+    hitchCount: 2,
+    secondFields: fields,
+    buckets: [10, 100],
+    histograms: {},
+    perSecond: [
+      [1, 3, 33_150, 99_396, 99_396, 950, 600, 1000, 2400],
+      [2, 45, 22, 30, 40, 960, 680, 1010, 2401],
+      [3, 45, 24, 32, 60, 970, 690, 1020, 2402],
+    ],
+    hitches: [
+      { t: 0.02, dt: 99_396, outside: 99_370, pos: null, split: {}, inView: {} },
+      { t: 2.5, dt: 60, outside: 5, pos: null, split: {}, inView: {} },
+    ],
+    match: { map: 'Maple Court' },
+  };
+
+  it('leaves out a first second measured from a stale timestamp, and its hitch', () => {
+    expect(STALE_FIRST_MS).toBe(10_000);
+    const s = summarise(rec);
+    expect(s.staleFirst).toBe(true);
+    expect(s.systems.frame.avg).toBeCloseTo(23);
+    expect(s.fps).toBeCloseTo(45);
+    expect(s.hitches.count).toBe(1);
+    expect(s.counts.meshes).toBeCloseTo(685);
+    // The second `meshes` is the memory readout's (meshes alive), read as `meshesAlive`.
+    expect(s.memory.meshesAlive.last).toBe(2402);
+  });
+});
+
+describe('the snapshot backlog over the whole page (snapshotMerge.ts snapshotTotals)', () => {
+  it('counts what every coalescer merged, the most at once and the late deliveries', async () => {
+    const { SnapshotCoalescer, snapshotTotals, LATE_SNAPSHOTS } = await import('../src/game/snapshotMerge.ts');
+    const before = { ...snapshotTotals };
+    const later: (() => void)[] = [];
+    const got: unknown[] = [];
+    const c = new SnapshotCoalescer((m) => got.push(m), (fn) => later.push(fn));
+    const snap = (tick: number) => ({ t: 'snapshot', tick, ack: tick, players: [], ev: [] }) as never;
+    c.push(snap(0));
+    for (let i = 1; i <= LATE_SNAPSHOTS + 1; i++) c.push(snap(i));
+    later.shift()!();
+    expect(got).toHaveLength(2);
+    expect(snapshotTotals.merged - before.merged).toBe(LATE_SNAPSHOTS + 1);
+    expect(snapshotTotals.most).toBeGreaterThanOrEqual(LATE_SNAPSHOTS + 1);
+    expect(snapshotTotals.late - before.late).toBe(1);
+  });
+});

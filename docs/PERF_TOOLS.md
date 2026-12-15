@@ -157,12 +157,30 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
   `geometries`, `textures`, `gpuTextures`, `gpuTextureMB`, `renderTargets`, `skeletons`, `domNodes`,
   `workers`; -1 where the browser has none). `memory` holds the heap limit, the Test start and Back to
   MapMaker snapshots made during the recording, and whether the match said the tab was slowing.
+  From 2026-12-15 (docs/perf/2026-12-15-real-hardware.md, section 4; appended, earlier fields keep their places):
+  the memory readout's `meshes` is named **`meshesAlive`** (every mesh in the scene; the row's own `meshes` is the
+  meshes drawn, by the last camera: before this date both were `meshes`); each camera's own draws and active meshes
+  (`drawsCam1`–`drawsCam4`, `meshesCam1`–`meshesCam4`; -1: no such camera; the first camera's draws include the
+  shadow maps); `seats`; the snapshot backlog that second over the whole page (`snapMerged`, `snapMost` the most in
+  one delivery, `snapLate` deliveries over a second behind: the "fell behind" warning's, `snapMergeMs`);
+  `pendingMax` (the most unacknowledged inputs of any seat); the browser's long tasks and long frames' blocking
+  time (`longTaskMs`, `blockingMs`); the tab (`hiddenMs`, `visChanges`, `focusChanges`); `poseReports` written.
+- From 2026-12-15 also `match.seats`; `view`: the canvas's drawing size and the engine's scaling at the start and the
+  end (`renderSize`, `scaling`, `…AtEnd`: render scale `auto` changes them) and whether the browser offers GPU timer
+  queries (`gpuTimer`); `poseReports`: the pose check's reports written while recording (poseCheck.ts), each with
+  why, for how long, and the body's state.
+- **Frame times before 2026-12-15:** a recording's first frame could be measured from the last frame of the previous
+  time the probe was on (the gap between two recordings: 99 s, 139 s in the owner's M1 Pro files). compare.mjs leaves
+  a first second over 10 s out of the averages and hitches; the histograms still hold that one frame.
 - `histograms`: per system, frames per bucket (`buckets`, ms edges), for whole-match p95s.
 - `hitches`: every frame over 50 ms (up to 2,000): when, how long, how much of it the frame's own work
   covered (`busy`) and how much happened outside it (`outside`: building a character, a garbage collection,
   the browser), the split, the player's position and map, what was in view (characters, effects, lasting
   effects, ragdolls, draws, meshes, shadow casters), shaders built that second, the quality settings, and the
-  server's latest tick figures (with its split) when there is a server.
+  server's latest tick figures (with its split) when there is a server. Its `main` record lists the browser's long
+  tasks and long animation frames over it; a long frame's **`renderStart`** is how many ms into that frame its
+  rendering began (the time before it was tasks: scripts, a collection, a message's deserializing), not the render's
+  length; recordings before 2026-12-15 called it `render`.
 
 ## Level 3: a trace
 

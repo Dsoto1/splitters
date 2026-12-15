@@ -142,8 +142,12 @@ export const poseCheckStats = { checks: 0, onScreen: 0 };
 export const poseReports: PoseReport[] = [];
 (globalThis as unknown as { __poseReports: PoseReport[] }).__poseReports = poseReports;
 
+/** Reports written since the page loaded (the list above keeps only the last few; the match recording counts these). */
+export const poseReportCount = { n: 0 };
+
 /** Write a report down: the console, the page's list and this browser's storage. */
 export function recordPoseReport(r: PoseReport): void {
+  poseReportCount.n++;
   poseReports.push(r);
   if (poseReports.length > POSE_REPORTS_KEPT) poseReports.splice(0, poseReports.length - POSE_REPORTS_KEPT);
   console.warn(`[pose-check] a body drawn ${r.reason === 'bind' ? 'in its bind pose (T-pose)' : 'never posed'} for ${r.forMs} ms`, r);

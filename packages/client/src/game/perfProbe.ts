@@ -102,7 +102,11 @@ export const perfProbe = {
   use(who: string, on: boolean): void {
     if (on) this.users.add(who);
     else this.users.delete(who);
+    const was = this.on;
     this.on = this.users.size > 0;
+    // Off to on: the last frame seen is from the previous time it was on (minutes ago, the last recording's end), so
+    // the first frame now would measure from it (the M1 Pro recordings of 2026-12-15 opened with 99 s and 139 s "frames").
+    if (this.on && !was) this.lastFrame = 0;
   },
   frames: [] as FrameSample[],
   /** Keep only this many frames (the performance overlay's rolling minute); 0 keeps them all (perf runs). */

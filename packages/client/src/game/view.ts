@@ -1477,6 +1477,15 @@ export class GameView {
     this.characters.order = this.creatures.order = this.models.order = this.loadOrder;
     useLoadOrder(this.scene, this.loadOrder);
     this.foliage = new FoliageVisuals(this.scene, this.models);
+    // Each camera's own draws and active meshes while the performance probe is on (perfCounts; the match recording):
+    // the first camera's draws include the shadow maps drawn inside it. Two counter reads a camera, only when on.
+    this.scene.onBeforeCameraRenderObservable.add(() => {
+      if (perfProbe.on) this.camDrawsAt = this.drawCounter?.current ?? 0;
+    });
+    this.scene.onAfterCameraRenderObservable.add(() => {
+      if (!perfProbe.on || this.camCounts.length >= 4) return;
+      this.camCounts.push({ draws: (this.drawCounter?.current ?? 0) - this.camDrawsAt, meshes: this.scene.getActiveMeshes().length });
+    });
     this.splats = new Splats(this.scene, () => this.physics);
     this.splats.layerMask = this.camera.layerMask;
     this.zoneVisuals.splats = this.splats;
@@ -7422,15 +7431,21 @@ export class GameView {
   /** Start counting this frame's draw calls (before `render`), for the performance overlay. */
   countDraws(): void {
     this.drawCounter?.fetchNewFrame();
+    this.camCounts.length = 0;
   }
 
+  /** This frame's cameras in order: draws and active meshes each (filled while the probe is on; countDraws empties it). */
+  private readonly camCounts: { draws: number; meshes: number }[] = [];
+  private camDrawsAt = 0;
+
   /** What the frame just rendered drew, for the performance overlay (after `countDraws` and `render`). */
-  perfCounts(): { draws: number; meshes: number; casters: number; characters: number; effects: number } {
+  perfCounts(): { draws: number; meshes: number; casters: number; characters: number; effects: number; cameras: { draws: number; meshes: number }[] } {
     const counter = this.drawCounter;
     counter?.addCount(0, true);
     let characters = 0;
     for (const a of this.avatars.values()) if (a.anim && !a.culled) characters++;
-    return { draws: counter?.current ?? 0, meshes: this.scene.getActiveMeshes().length, casters: this.atmosphere.casterCount, characters, effects: this.vfx.count + this.effects.length };
+    // (`meshes`: the last camera's active meshes, as ever; `cameras` has each one's.)
+    return { draws: counter?.current ?? 0, meshes: this.scene.getActiveMeshes().length, casters: this.atmosphere.casterCount, characters, effects: this.vfx.count + this.effects.length, cameras: this.camCounts.slice() };
   }
 
   /** Beams laid from a gun's muzzle again each frame (addBeam with an anchor); each goes with its mesh. */

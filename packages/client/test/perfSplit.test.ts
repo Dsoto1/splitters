@@ -113,7 +113,7 @@ describe("a hitch's main-thread record (2026-12-03: every hitch said longTasks 0
       rec.settle(end + 500);
       expect(hitches[0]!.main).toBeNull();
       rec.settle(end + 1500);
-      expect(hitches[0]!.main).toEqual({ longTasks: 0, frames: [{ dur: 300, blocking: 250, render: 290, scripts: ['270 ms drawFrame matchCode.js'] }] });
+      expect(hitches[0]!.main).toEqual({ longTasks: 0, frames: [{ dur: 300, blocking: 250, renderStart: 290, scripts: ['270 ms drawFrame matchCode.js'] }] });
     } finally {
       globalThis.PerformanceObserver = real;
       perfProbe.use('record', false);
