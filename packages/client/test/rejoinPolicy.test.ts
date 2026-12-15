@@ -30,3 +30,17 @@ describe('what an online page does when its link ends', () => {
     expect(afterLinkEnds({ reason: "found the game but couldn't connect to it", how: undefined, rejoining: false, following: false })).toBe('menu');
   });
 });
+
+describe('a tab another connection replaced (GPT audit N07)', () => {
+  // The server closes the old link with 4010 "replaced by a new connection" when the same browser joins again
+  // (packages/server/src/server.ts). The session reports a close after the welcome as lost, so the displaced tab tries
+  // again and takes the place back: two tabs of one browser trade it to and fro (docs/audits/gpt/ARCH-RECOVERY.md on
+  // wip/gpt-engine-audit; lane B's review docs/perf/2026-12-15-gpt-arch-review.md). `it.fails`: the defect on main
+  // 6842bdc8; the fix (one policy with the server side, packages/server/test/replaceConnection.test.ts) turns it into `it`.
+  it('a genuine loss still retries (the behaviour a fix keeps)', () => {
+    expect(afterLinkEnds({ reason: 'could not reach server', how: 'lost', rejoining: false, following: false })).toBe('retry');
+  });
+  it.fails('a deliberate replacement goes back to the menu instead of retrying', () => {
+    expect(afterLinkEnds({ reason: 'replaced by a new connection', how: 'lost', rejoining: false, following: false })).toBe('menu');
+  });
+});
