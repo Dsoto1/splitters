@@ -6,7 +6,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. The audited runtime is 
 
 ## Current progress
 
-The [report](AUDIT.md) contains 31 findings and proposals with priorities, evidence, confidence, source links, risks and verification. Section 10 contains the timing and structural comparisons. Sections 12 and 13 cover concurrent work, acceptance criteria and remaining tests. The [ledger](BENCHMARKS.md) records test selections, controls, exclusions and the procedure behind each diagnostic. The Low and split-reach retries both passed the initial readiness check. The camera routes differed across configurations. Their counts do not establish a performance gain.
+The [report](AUDIT.md) contains 32 findings and proposals with priorities, evidence, confidence, source links, risks and verification. Section 10 contains the timing and structural comparisons. Sections 12 and 13 cover concurrent work, acceptance criteria and remaining tests. The [ledger](BENCHMARKS.md) records test selections, controls, exclusions and the procedure behind each diagnostic. The Low and split-reach retries both passed the initial readiness check. The camera routes differed across configurations. Their counts do not establish a performance gain.
 
 ## Completed investigations
 
@@ -24,6 +24,12 @@ The [report](AUDIT.md) contains 31 findings and proposals with priorities, evide
 | P0 | [T01](AUDIT.md#finding-t01) — hitch attribution uses the wrong frame | Deterministic interval and overlap assertions before interpreting long stalls. |
 | P1 | [N01](AUDIT.md#finding-n01), [N02](AUDIT.md#finding-n02), [T03](AUDIT.md#finding-t03) — paired snapshot delivery, backlog and second-camera totals | Replay burst ordering, add synchronized clocks and reconcile pass counts. |
 | P1 | [A03](AUDIT.md#finding-a03), [R01](AUDIT.md#finding-r01), [S02](AUDIT.md#finding-s02), [E03](AUDIT.md#finding-e03) — repeated palettes, culling validation, movement debt and undo retention | Qualify the existing lane B work, test timed respawns and compare exact undo histories. |
+
+## Publication checks
+
+The four package type checks passed. The initial Node 24 pre-push run reported a content mismatch. [C05](AUDIT.md#finding-c05) isolates 26 signed-zero differences across nine conifer GLBs. Node 22, as used in CI, matched all 104 environment assets. The [ledger](BENCHMARKS.md) explains the check results. No generated file changed.
+
+Main advanced to `cf93faba35` during verification. This review retains the tested base and has no check or landing request.
 
 ## Blockers and limits
 

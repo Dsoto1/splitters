@@ -201,3 +201,21 @@ Pass an array-backed marker scheduler to `SnapshotCoalescer`. Push 32 public sna
 ## Missing comparisons
 
 The full game was not run on physical GPUs, Safari, Firefox, WebGPU or four simultaneous seats. No post-bodycull hardware A/B, complete online session, 96-person browser qualification, device memory measurement, raw historical trace reconstruction or complete campaign pass was performed. See section 13 for the continuation protocol.
+
+## Publication checks and runtime reproducibility
+
+The production build and game measurements used Node 24.22.3. Local `pnpm prepush --e2e` on the documentation revision `d2a35197` passed all four package type checks, then reported an environment asset mismatch at the content step. The repo's workflow uses Node 22. On this machine with the same dependencies, Node 22.24.0 passed `node tools/content/environment.mjs --check` for all 104 files across 46 species.
+
+To isolate C05, call the exported load, validate and build functions in `tools/content/environment.mjs` for just the species whose generator kind is conifer. Hold the output buffers in memory and compare with `packages/client/public/env`. Read the GLB JSON and BIN chunk offsets, map divergent bytes to the buffer views and accessors using their offsets and interleaved strides, and inspect each changed 32-bit word. No regeneration command or writes to the project are needed.
+
+| GLB family | Byte differences under Node 24.22.3 | Under Node 22.24.0 |
+|---|---|---|
+| pine_tall summer / snow | 5 / 5 | 0 / 0 |
+| spruce summer / snow / alpine | 2 / 2 / 2 | 0 / 0 / 0 |
+| larch summer / autumn | 3 / 3 | 0 / 0 |
+| cypress green / dry | 2 / 2 | 0 / 0 |
+| mountain_pine summer / snow | 0 / 0 | 0 / 0 |
+
+All differing little-endian words were the second component of NORMAL. Sixteen were `0x00000000` on disk and `0x80000000` in Node 24 output, ten the reverse. The output length was unchanged. The content tool also warned about older grip-fit measurements. Those were left intact.
+
+While verification ran, main advanced from `066948e49c` to `cf93faba35` in the water-moment train. Its diff touched the E2E runner and coordination or design documents. The audit branch remains pinned to the tested parent. Publication is a documentation handoff for oversight, with no readiness claim for a check branch or landing.
