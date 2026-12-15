@@ -1,5 +1,5 @@
 import type { ScenarioLogic } from '../map/logic.ts';
-import type { BloodSettings, BotHint, EditorNote, Faction, GlassSettings, MapBotSet, MapPath, MapPhysics, MapBounds, MapDocument, MapEntity, MapGroup, SetPieceDefinition, SetPieceLookDef, SetPiecePlacement, TeamSetup, TilePlacement } from '../map/schema.ts';
+import type { BloodSettings, BotHint, EditorNote, Faction, GlassSettings, MapBotSet, MapPath, MapPhysics, MapBounds, MatchDefaults, MapDocument, MapEntity, MapGroup, SetPieceDefinition, SetPieceLookDef, SetPiecePlacement, TeamSetup, TilePlacement } from '../map/schema.ts';
 import type { TerrainData } from '../map/terrain.ts';
 import type { Backdrop } from '../map/backdrop.ts';
 import type { MapWeather } from '../map/weather.ts';
@@ -32,6 +32,8 @@ export type EditCommand =
   | { kind: 'setBotCast'; before: string[] | null; after: string[] | null }
   /** The map's default weapon set (MapDocument.weaponSet); null: Standard (the document then has no `weaponSet` key). */
   | { kind: 'setWeaponSet'; before: string | null; after: string | null }
+  /** The map's match defaults (MapDocument.matchDefaults, v78); null: none (the document then has no `matchDefaults` key). */
+  | { kind: 'setMatchDefaults'; before: MatchDefaults | null; after: MatchDefaults | null }
   /** The map's combat rules (MapDocument.combatRules, v56); null: the standard (the document then has no `combatRules` key). */
   | { kind: 'setCombatRules'; before: CombatRules | null; after: CombatRules | null }
   /** The map's ambience bed (MapDocument.ambience, v57); null: by its theme (the document then has no `ambience` key). */
@@ -151,6 +153,10 @@ export function applyCommand(doc: MapDocument, cmd: EditCommand): MapDocument {
       const { weaponSet: _old, ...rest } = doc;
       return cmd.after ? { ...rest, weaponSet: cmd.after } : rest;
     }
+    case 'setMatchDefaults': {
+      const { matchDefaults: _old, ...rest } = doc;
+      return cmd.after ? { ...rest, matchDefaults: structuredClone(cmd.after) } : rest;
+    }
     case 'setAmbience': {
       const { ambience: _old, ...rest } = doc;
       return cmd.after ? { ...rest, ambience: cmd.after } : rest;
@@ -262,6 +268,8 @@ export function invertCommand(cmd: EditCommand): EditCommand {
       return { kind: 'setBotCast', before: cmd.after, after: cmd.before };
     case 'setWeaponSet':
       return { kind: 'setWeaponSet', before: cmd.after, after: cmd.before };
+    case 'setMatchDefaults':
+      return { kind: 'setMatchDefaults', before: cmd.after, after: cmd.before };
     case 'setCombatRules':
       return { kind: 'setCombatRules', before: cmd.after, after: cmd.before };
     case 'setAmbience':
@@ -328,6 +336,7 @@ export function isEmptyCommand(cmd: EditCommand): boolean {
     case 'setMapBots':
     case 'setBotCast':
     case 'setWeaponSet':
+    case 'setMatchDefaults':
     case 'setCombatRules':
     case 'setAmbience':
     case 'setIndoorAmbience':
