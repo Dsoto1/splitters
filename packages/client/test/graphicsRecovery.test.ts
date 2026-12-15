@@ -14,6 +14,9 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { PropBatches } from '../src/game/propBatches.ts';
 import { Atmosphere } from '../src/game/atmosphere.ts';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
+import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
+import { ShadowCache } from '../src/game/shadowCache.ts';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { bodyDrawable, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored, refillThinInstances, resetContextLosses } from '../src/game/contextLosses.ts';
 
@@ -246,5 +249,45 @@ describe('after a lost WebGL context comes back: characters (GR02)', () => {
     noteContextRestored();
     noteBodiesBack(0);
     expect(contextLossLine()).toMatch(/^WebGL context lost 2 times: .*back after \d+\.\d s, lost again before every character was drawn; .*characters drawn again after/);
+  });
+});
+
+describe('after a lost WebGL context comes back: the static shadow cache', () => {
+  it("draws its static casters again until every one was ready (an alpha-tested canopy whose map is being rebuilt isn't cached as a hole)", () => {
+    const s = new Scene(recordingEngine().engine);
+    const cam = new FreeCamera('cam', new Vector3(0, 2, -10), s);
+    s.activeCamera = cam;
+    const sun = new DirectionalLight('sun', new Vector3(-0.3, -1, 0.2), s);
+    const gen = new ShadowGenerator(256, sun);
+    // The tree's static shadow set (environmentVisuals.ts buildShadowSets): cached for good.
+    const canopy = CreateBox('envshadow_tree', { size: 2 }, s);
+    canopy.material = new StandardMaterial('leaves', s);
+    canopy.metadata = { staticCaster: true };
+    gen.getShadowMap()!.renderList!.push(canopy);
+    let leavesReady = false;
+    // Babylon's draw of one caster asks whether it is ready and skips it if not (no shaders here: the draw is that ask).
+    gen.isReady = () => leavesReady;
+    const internals = gen as unknown as { _renderSubMeshForShadowMap: (sub: unknown) => void; isReady: (sub: unknown, i: boolean, t: boolean) => boolean };
+    internals._renderSubMeshForShadowMap = (sub) => void internals.isReady(sub, false, false);
+    // The cache as Atmosphere attaches it, with a depth copy that needs no WebGL2 here.
+    const depth = { copy: () => {}, dispose: () => {} };
+    const cache = new (ShadowCache as unknown as new (...a: unknown[]) => ShadowCache)(s, gen, null, depth, 1);
+    // As after a restore: the static casters drawn again, the leaves' map not in yet.
+    cache.invalidate();
+    const redraws = () => cache.stats.redraws;
+    s.render();
+    const first = redraws();
+    expect(first).toBeGreaterThan(0);
+    // Not ready: drawn again each frame (it used to keep the canopy's hole until the camera moved or a refresh came due).
+    for (let i = 0; i < 3; i++) s.render();
+    expect(redraws()).toBe(first + 3);
+    // In: drawn once more with it, then kept.
+    leavesReady = true;
+    s.render();
+    const settled = redraws();
+    expect(settled).toBe(first + 4);
+    for (let i = 0; i < 3; i++) s.render();
+    expect(redraws()).toBe(settled);
+    cache.dispose();
   });
 });
