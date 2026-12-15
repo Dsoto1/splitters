@@ -15236,7 +15236,7 @@ async function arsenalFlow(browser) {
   check(/performance report/.test(report) && /^Frames +\d+ over/m.test(report) && /^GPU /m.test(report) && /^context +WebGL context not lost$/m.test(report), `the pause menu copies a performance report, with its context line (${report.split('\n')[0]}; ${report.split('\n').find((l) => l.startsWith('context'))})`);
   await page.keyboard.press('F3');
   // Fire a spread of the new weapons (scripted input: headless browsers have no pointer lock).
-  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle']) {
+  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle', 'core.stormvolt']) {
     await page.evaluate((w) => {
       window.__give(w);
       window.__cs.input.pitch = -0.25;
@@ -18401,7 +18401,7 @@ const FLASHING_PARTS = {
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast', 'stormvolt'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -19551,6 +19551,22 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
       seen: () => page.evaluate(() => ({ ...window.__cs.view.flashLights.stats })),
       // Its lamps lit (Low's two at once: your gun's and the bot's or the blast's).
       sees: (_on, s) => s.peak >= 2 && s.made >= 2,
+    },
+    {
+      // The Stormvolt Blaster (new kinds, group 1, 2026-12-14: docs/weapons/2026-12-14-group1-plan.md): its cyan bolts
+      // and, from each that strikes, the leap to the other bot (an arc event drawn from where it struck).
+      name: 'stormvolt',
+      label: "the Stormvolt Blaster's bursts of lightning bolts on two bots 6 m off, each bolt leaping to the other bot 3 m away (cyan streaks, sparks, the leap's arc)",
+      weapon: 'core.stormvolt',
+      me: [0, 0, 8],
+      look: aim([0, 0, 8], [-1.5, 1.1, 14]),
+      bots: [[-1.5, 0, 14], [1.5, 0, 14]],
+      // A burst trigger: three pulls (a burst each), 0.8 s apart, not a held trigger (that fires one burst).
+      at: Object.fromEntries(Array.from({ length: 60 }, (_, f) => [f, () => page.evaluate((b) => (window.__autoInput = { buttons: b }), f % 24 < 3 ? 2 : 0)])),
+      after: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
+      before: () => page.evaluate(() => (window.__landsBefore = window.__cs.view.landsDrawn)),
+      seen: () => page.evaluate(() => window.__cs.view.landsDrawn - window.__landsBefore),
+      sees: (_on, n) => n >= 3,
     },
     {
       // A no-splash projectile's impact (game/projectileLand.ts): the Blaster X-42's bolts landing on the wall 3.5 m
