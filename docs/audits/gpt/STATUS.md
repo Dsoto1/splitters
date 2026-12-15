@@ -6,11 +6,11 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. The audited runtime is 
 
 ## Phase 2 in progress · 15 December
 
-Three read-only investigations are underway on the same measured runtime as phase 1. The [current main comparison](https://github.com/Dsoto1/splitters/compare/066948e49c04dbc02879c09ba0fcf03947039b7f...cf93faba357a647f3bccd3027f4e8a5fb09bbf95) changes documentation and a test runner. The package sources and maps are unchanged between these revisions.
+All three investigations use the [phase 1 runtime](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f). [Main advanced to 051c48a5](https://github.com/Dsoto1/splitters/compare/066948e49c04dbc02879c09ba0fcf03947039b7f...051c48a5144a284e00f601dfa31e1ceec4780ca9) during the experiments. Its client includes new body-culling, split-screen, session, audio and recorder changes. It left the shared simulation and server sources unchanged. Repeat browser checks on the integrated client before judging any work that just landed.
 
-- **M01** — Characterize page memory on St. Jasper’s and trace scene ownership across ten successive match returns.
-- **S04** — Attribute slow simulation ticks across multiple seeds at 96 participants. Reserve a separate CPU window for timing before browser work begins.
-- **R02** — Measure where static geometry has a credible visibility opportunity and look for false exclusions before considering any runtime solution.
+- **M01** — The first of ten warm Maple returns retained the old view at the early check. Sampled weak references cleared at the later check. The St. Jasper’s two-seat page reached play with 32 avatars. Memory attribution and the remaining menu cycles are in progress.
+- **S04** — Five seeds × two maps × two layouts and three additional Jasper seed-42 pairs yielded 23,400 measured ticks before the browser work. Jasper clump exceeded 16.67 ms 54 times in 4,500 sweep ticks. Of those, 33 intersected a GC event or had a wall minus thread CPU gap over 8 ms. The leading timer increased most in bots on 14 of the remaining 21. A separate diagnostic is tracing slow driver updates recurring 121 ticks apart.
+- **R02** — One Glasswork Office view set shows many covered individual bounds and few covered coarse groups. A glass counterexample and the effect of slightly rotated walls are under review. Actual WebGL visibility sampling is queued behind the memory readout.
 
 The [lane B review](https://github.com/Dsoto1/splitters/blob/70028dc056ea687022d6e18774a80395781d75dc/docs/perf/2026-12-15-gpt-audit-review.md) and lane notes informed the split. This work adds independent measurements to the existing audit directory. Lane A retains its simulation and tooling work, and lane B retains its rendering and recorder changes. No production files, branch changes in other lanes or CI checks are requested.
 
@@ -39,7 +39,7 @@ The [report](AUDIT.md) contains 32 findings and proposals with priorities, evide
 
 The four package type checks passed. The initial Node 24 pre-push run reported a content mismatch. [C05](AUDIT.md#finding-c05) isolates 26 signed-zero differences across nine conifer GLBs. A separate full `pnpm content:check` on Node 22.24.0, matching CI’s major version, passed. The Node 24 run was stopped after that result. No complete pre-push pass is claimed. The change selector found zero associated unit tests or browser flows. The [ledger](BENCHMARKS.md) explains the check results. No generated file changed.
 
-Main advanced to `cf93faba35` during verification. This review retains the tested base and has no check or landing request.
+Main advanced to `cf93faba35` during phase 1 verification. This review retains the tested base and has no check or landing request.
 
 ## Blockers and limits
 
