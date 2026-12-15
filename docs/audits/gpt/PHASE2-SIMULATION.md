@@ -1,6 +1,10 @@
 # S04 · Why 96-bot ticks run long on St. Jasper’s
 
-**Recommendation for Lane A.** Keep general bot cadence unchanged. Investigate the driver’s periodic route clearance check. A separate probe found over 3,000 physics queries per selected tick from whichever bot was driving mount 693. Report fresh-process and repeated-match timings separately. A one-off tail measurement cannot establish a lasting capacity limit.
+**Phase 2 · 15 December 2026 · [Status](STATUS.md) · [Original finding](AUDIT.md#finding-s04) · [Baseline](BENCHMARKS.md)**
+
+**P1 for measurement · High confidence in the recurring workload, medium confidence in its contribution to tail latency.** The boarding check already spreads work over multiple ticks. An active driver follows a separate path on a periodic route refresh.
+
+**Recommendation for lane A.** Keep general bot cadence unchanged. Investigate the driver’s periodic route clearance check. A separate probe found over 3,000 physics queries per selected tick from whichever bot was driving mount 693. Report fresh-process and repeated-match timings separately. A one-off tail measurement cannot establish a lasting capacity limit.
 
 The phase 1 audit recorded clump p95 of 17.413 ms and 56 of 900 ticks over the 60 Hz budget. In this independent sweep, all five Jasper clump p95s were below budget, yet four seeds had at least one overrun even after screening. The highest raw p95 was 14.80 ms. Seed 42 fell from 28 overruns to zero across three consecutive repeats in a second process without a gameplay change. The timing varies with map, layout and process history. These measurements cannot assign causes to the earlier run.
 
