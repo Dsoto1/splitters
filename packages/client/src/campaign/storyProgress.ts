@@ -1,7 +1,7 @@
 import { emptyProgress, mapLock, mergeProgress, progressShape, readCampaign, recordWin, sameProgress, setUnlockCampaign, settleProgress, type CampaignData, type CampaignEvents, type CampaignProgress } from '@tiletrigger/shared';
 import campaignJson from '../../../../content/campaign.json';
 import { currentAccount } from '../account.ts';
-import { cachedProfile, call, loadProfile, saveProfile, setCachedCampaign } from '../profile.ts';
+import { cachedProfile, call, loadProfile, refreshProfile, saveProfile, setCachedCampaign } from '../profile.ts';
 import { testMode } from '../testMode.ts';
 
 /**
@@ -90,12 +90,23 @@ export async function syncStoryProgress(): Promise<void> {
 export async function resetStory(): Promise<void> {
   const who = currentAccount();
   if (!who) return void writeLocal(null, emptyProgress());
+  // What the hub has before (asked fresh: SV11), so an answer that never comes can be checked against it.
+  const before = await refreshProfile();
+  if (!before) throw new Error("Your account can't be reached right now. Nothing was changed.");
   let campaign: CampaignProgress;
   try {
     const res = await call('profile/campaign/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     campaign = progressShape(((await res.json()) as { campaign?: unknown }).campaign) ?? emptyProgress();
-  } catch {
-    throw new Error("Your account's Story can't be reset yet: the game server doesn't offer it. Nothing was changed.");
+  } catch (e) {
+    // No answer, or a refusal: the hub, asked again (never the copy this page holds), says whether it happened. A reset
+    // is never sent again by itself.
+    const after = await refreshProfile();
+    if (!after) throw new Error("We couldn't tell whether your Story was reset (the connection dropped). Check Story again once you're back online before trying again.");
+    if ((after.campaign.resetAt ?? 0) <= (before.campaign.resetAt ?? 0)) {
+      const status = (e as { status?: unknown }).status;
+      throw new Error(status === 404 ? "Your account's Story can't be reset yet: the game server doesn't offer it. Nothing was changed." : "Your Story wasn't reset (the game server didn't answer). Nothing was changed.");
+    }
+    campaign = after.campaign;
   }
   setCachedCampaign(campaign);
   writeLocal(who.sub, campaign);

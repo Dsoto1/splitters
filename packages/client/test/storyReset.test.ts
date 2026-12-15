@@ -11,6 +11,7 @@ vi.mock('../src/account.ts', () => ({ currentAccount: () => hub.account }));
 vi.mock('../src/profile.ts', () => ({
   cachedProfile: () => hub.profile,
   loadProfile: async () => hub.profile,
+  refreshProfile: async () => hub.profile,
   saveProfile: async () => hub.profile,
   setCachedCampaign: (campaign: CampaignProgress) => void (hub.profile = { ...hub.profile!, campaign }),
   call: async (path: string) => {
