@@ -93,6 +93,12 @@ export type PerfSwitch = 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' |
 
 let off: Set<string> | null = null;
 
+/** The savings the page's `?perfoff=` turns off (a recording keeps them: perfRecorder.ts `settings.perfOff`). */
+export function perfOffList(): string[] {
+  perfOn('meshsel');
+  return [...off!].sort();
+}
+
 /** Whether a saving is on (it is unless the page's `?perfoff=` names it). */
 export function perfOn(name: PerfSwitch): boolean {
   if (!off) {

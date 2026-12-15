@@ -141,7 +141,8 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
 
 `format: "tiletrigger-perf-recording"`, version 1:
 
-- `machine`, `settings`, `match`: browser, cores, GPU, graphics / render scale / frame cap, map, mode,
+- `machine`, `settings`, `match`: browser, cores, GPU, graphics / render scale / frame cap (and from 2026-12-15
+  `perfOff`, the savings the page's `?perfoff=` turned off: a with-and-without pair says which is which), map, mode,
   players and whether it was a server.
 - `perSecond`: one row a second, fields named in `secondFields`: frames, frame avg / p95 / max, each
   system's average and slowest frame (`characters`, `charAnim`, `charSkin`, `effects`, `ragdolls`,
