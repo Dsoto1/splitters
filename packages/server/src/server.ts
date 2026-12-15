@@ -62,7 +62,7 @@ import {
   type ServerMessage,
   type ServerStats,
 } from '@tiletrigger/shared';
-import { AWAY, BotFiller, HostControl, Match, initNavigation, simProfile, validateNavigation } from '@tiletrigger/shared/match';
+import { AWAY, BotFiller, HostControl, Match, initNavigation, placesTaken, simProfile, validateNavigation } from '@tiletrigger/shared/match';
 import { CHAT_SYSTEM, ChatRelay, chatHears, joinName } from '@tiletrigger/shared/chat';
 import { answerDiscovery, lanAddresses } from './lan.ts';
 import { expandRotation, readRotationPresets, suiteLookup, suitePool } from './rotation.ts';
@@ -677,7 +677,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
         // The map's player cap for this mode (MapMaker's, else the automatic one): bots fill up to it, people too.
         // (Or the match's size, when the admin set more.)
         const cap = Math.max(mapPlayerCaps(map, match.rules.mode).max, control.fill);
-        if (!back && humans() >= cap) return refuse(`match full (${map.metadata.name} takes ${cap} players in ${MODE_LABELS[match.rules.mode]})`, 4002);
+        if (!back && placesTaken(match) >= cap) return refuse(`match full (${map.metadata.name} takes ${cap} players in ${MODE_LABELS[match.rules.mode]})`, 4002);
         const player = back ?? bots.join(name, msg.look, control.fill, msg.party);
         if (!player) {
           send(client, { t: 'reject', reason: 'server full' });

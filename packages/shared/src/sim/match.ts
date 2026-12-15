@@ -9529,6 +9529,13 @@ const SQUAD_STRAY = 14;
 /** People in the match: players, and away players whose place a bot keeps for them. */
 const isPerson = (c: Combatant) => c.kind === 'human' || !!c.away;
 
+/**
+ * Places in the match that are someone's: players, places a bot keeps for an away player (idle, or dropped and held
+ * for their reconnect) and spectators. A host's player cap counts these, so a held place is never given to a newcomer
+ * (GPT audit BT02); the player it is held for takes it back (`reclaim`), and it is free again once the hold runs out.
+ */
+export const placesTaken = (m: Pick<Match, 'combatants' | 'spectatorCount'>): number => m.combatants().filter(isPerson).length + m.spectatorCount;
+
 /** Which bot gives way first (lowest first): random bots, then the host's set from its last entry back (the first ones stay longest). */
 const setRank = (c: Combatant): number => (c.botSet ? 1_000_000 - c.botSet.index : 0);
 

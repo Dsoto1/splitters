@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **A game never goes over its player count when someone reconnects:** a place kept for a player whose connection dropped (or who went idle) now counts as taken, so a newcomer can't take that room and leave the match with too many players once the first player comes back; the place is free again when the wait for them runs out.
 - **Spectators who disconnect leave the game:** a spectator whose connection closes is taken off the scoreboard at once, instead of staying listed for good, taking a place a new player could have had ("match full" with nobody there) and showing up twice when they came back.
 - **Back into a full game after a dropped connection:** your browser now takes its old place even when the server is full, instead of being sent to the menu with "server full"; if someone else got in first, the menu says the server filled up and to try again. Opening the game in a second tab moves you there and the first tab says so, and someone the server refuses can no longer knock you out with your browser's key.
 - **MapMaker: stair tiles become parts:** Stairs, Stairwell, Spiral Stair, Long Ramp, Open Stairs, Fire Escape and Grand Flight moved from the Tiles tab to the Parts tab's Presets: placed, each is a Build tool stair you can edit, turn and join to buildings; Convert to parts takes placed ones, a Stairwell with Open under or Below ground on included. Old maps keep their tiles.
