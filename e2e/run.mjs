@@ -15233,7 +15233,7 @@ async function arsenalFlow(browser) {
   check(/performance report/.test(report) && /^Frames +\d+ over/m.test(report) && /^GPU /m.test(report) && /^context +WebGL context not lost$/m.test(report), `the pause menu copies a performance report, with its context line (${report.split('\n')[0]}; ${report.split('\n').find((l) => l.startsWith('context'))})`);
   await page.keyboard.press('F3');
   // Fire a spread of the new weapons (scripted input: headless browsers have no pointer lock).
-  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle', 'core.stormvolt', 'core.lumen']) {
+  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle', 'core.stormvolt', 'core.lumen', 'core.repulsion']) {
     await page.evaluate((w) => {
       window.__give(w);
       window.__cs.input.pitch = -0.25;
@@ -18399,7 +18399,7 @@ const FLASHING_PARTS = {
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
   // (`day` here: the `water` moment, in the shortest flow, 240 s on CI before it.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast', 'stormvolt', 'lumen'], day: ['water'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion'], night: ['farblast', 'stormvolt', 'lumen'], day: ['water'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -19090,6 +19090,29 @@ const FLASHING_DAY = {
         // (Both eyes were shown, opened with their meters: the fuller one further.)
         sees: (_on, s) => s.eyes.length === 2 && s.eyes[0].shown > 0.5 && s.eyes[1].shown > 0.15 && s.eyes[0].shown > s.eyes[1].shown,
         after: () => page.evaluate(() => window.__cs.noticedTest(null)),
+      },
+      {
+        // The Repulsion Cannon (new kinds, group 1, 2026-12-14: docs/weapons/2026-12-14-group1-plan.md): its three
+        // blasts of force by day over the grass and the white tiles, at two bots 3 m off: the bent air rolling out
+        // along the cone (the heat haze's wave mode), dust off the floor, the grass bowed, the bots thrown. Only
+        // distortion and dull dust: nothing brightens.
+        name: 'repulsion',
+        label: "the Repulsion Cannon's three blasts of force by day at two bots 3 m off (the air bending along its cone, dust, bowed grass, the bots thrown)",
+        weapon: 'core.repulsion',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: -0.12 },
+        bots: [[-24.4, 0, -21.5], [-23.3, 0, -22]],
+        fire: true,
+        before: () => page.evaluate(() => ((window.__wavesBefore = window.__cs.view.forceWaves), (window.__hazeWaves = 0))),
+        stepAt: (f) =>
+          page.evaluate((ms) => {
+            window.__hazeWaves = Math.max(window.__hazeWaves, window.__cs.view.heatHaze?.wavesShown ?? 0);
+            return window.__frameClock.step(ms);
+          }, frameMs),
+        after: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
+        seen: () => page.evaluate(() => ({ waves: window.__cs.view.forceWaves - window.__wavesBefore, haze: window.__hazeWaves, hasHaze: !!window.__cs.view.heatHaze })),
+        // Three blasts, each drawn (where the haze runs, its wave was on screen).
+        sees: (_on, s) => s.waves >= 3 && (!s.hasHaze || s.haze >= 1),
       },
       {
         name: 'dusk',
@@ -23445,15 +23468,21 @@ async function splitscreen9Flow(browser) {
 
   // A wall close behind them: their camera comes in, and their body, which would fill their view, is left out of it
   // (the first player still sees them).
+  // (A wall spot nobody else stands near: the bots are held wherever they had walked to, which on a slow runner can be
+  // the spot itself, and a body there shoulders the second player off it for good.)
   await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; });
-  await put(second, wall.at);
-  await look(1, wall.yaw, 0);
-  const squeezed = await page.waitForFunction(([at]) => { const o = window.__couch.seats[0]; const p = o.seat.local.state.pos; return Math.hypot(p.x - at[0], p.z - at[2]) < 0.3 && o.seat.local.state.grounded && o.viewState().close && !o.viewState().body; }, [wall.at], { timeout: T(30000) }).then(() => true, () => false);
+  const others = await sim(page, (m, me, who) => m.combatants().filter((c) => c.alive && c !== me && c !== m.slots[who]).map((c) => [c.move.pos.x, c.move.pos.z]), second);
+  const crowd = (at) => Math.min(99, ...others.map(([x, z]) => Math.hypot(x - at[0], z - at[2])));
+  const spot = ground.walls.find((w) => crowd(w.at) > 2) ?? wall;
+  await put(second, spot.at);
+  await look(1, spot.yaw, 0);
+  const squeezed = await page.waitForFunction(([at]) => { const o = window.__couch.seats[0]; const p = o.seat.local.state.pos; return Math.hypot(p.x - at[0], p.z - at[2]) < 0.3 && o.seat.local.state.grounded && o.viewState().close && !o.viewState().body; }, [spot.at], { timeout: T(30000) }).then(() => true, () => false);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const stood = await page.evaluate(() => { const o = window.__couch.seats[0]; const s = o.seat.local.state; return { pos: [+s.pos.x.toFixed(2), +s.pos.y.toFixed(2), +s.pos.z.toFixed(2)], grounded: s.grounded }; });
   v = await views();
   check(
     squeezed && first1 && !v.first.third && v.second.tp.thirdPerson && v.second.fromEyes < 1.6 && !v.second.body && !v.second.arms && (await seenByFirst()),
-    `with a wall close behind, their camera comes in and their own body is left out of their view (the first player, back in first person, still sees them) (${JSON.stringify({ squeezed, first1, tp: v.second.tp, fromEyes: v.second.fromEyes, body: v.second.body, arms: v.second.arms, wall })})`,
+    `with a wall close behind, their camera comes in and their own body is left out of their view (the first player, back in first person, still sees them) (${JSON.stringify({ squeezed, stood, first1, tp: v.second.tp, fromEyes: v.second.fromEyes, body: v.second.body, arms: v.second.arms, spot, nearest: +crowd(spot.at).toFixed(2), nearestAtFirst: +crowd(wall.at).toFixed(2) })})`,
   );
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-third-wall.png` });
 

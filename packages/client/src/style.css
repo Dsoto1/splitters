@@ -1337,6 +1337,9 @@ html.calm #armor-break.on { animation: armor-break-calm 0.42s ease-in-out; }
 #hold-ring .track { stroke: rgba(255, 255, 255, 0.22); }
 #hold-ring .fill { stroke: #d8f5e0; stroke-linecap: round; }
 #hold-ring span { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); white-space: nowrap; font-weight: 600; font-size: 13px; color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.9); }
+#ammo-count .charges { display: inline-flex; gap: 5px; align-items: center; }
+#ammo-count .charges > i { display: block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #9fb6d8; box-sizing: border-box; }
+#ammo-count .charges > i.on { background: #9fb6d8; }
 #charge-bar { position: absolute; left: 50%; top: 50%; width: 52px; height: 3px; margin: 20px 0 0 -26px; background: rgba(255, 255, 255, 0.2); box-shadow: 0 0 2px rgba(0, 0, 0, 0.9); pointer-events: none; }
 #charge-bar > i { display: block; height: 100%; width: 0; background: #b99cf0; }
 #charge-bar.full > i { background: #e4d6ff; }
