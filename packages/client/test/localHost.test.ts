@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { BROWSER_HOST_MAX_GUESTS, DEFAULT_RULES, PROTOCOL_VERSION, mapPlayerCaps, type ServerMessage } from '@tiletrigger/shared';
+import { BROWSER_HOST_MAX_GUESTS, CHECKPOINT_READS, DEFAULT_RULES, PROTOCOL_VERSION, mapPlayerCaps, type ServerMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { LocalTransport, type RemoteLink } from '../src/game/localTransport.ts';
 import { MAX_CATCH_UP_TICKS, silentLimit, simWake } from '../src/game/matchHost.ts';
@@ -440,6 +440,32 @@ describe('host controls in a browser match (offline, Host game)', () => {
       clock.mockRestore();
     }
   }, 60_000);
+
+  it('host handoff: a friend whose build reads all of the checkpoint (hello hv) is preferred to an older one, whatever the pings', async () => {
+    const { t } = await host(4);
+    const old = friend();
+    t.accept(old.link);
+    old.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Old', pk: 'p_oldkey1234' });
+    old.say({ t: 'ping', id: 0, ct: 0, rtt: 20 });
+    // Alone, the older build is still asked: a successor that keeps less beats none.
+    await until(() => old.got.some((m) => m.t === 'standby'));
+    old.say({ t: 'standby', code: 'ABC234' });
+    const named = (f: ReturnType<typeof friend>) => f.got.filter((m) => m.t === 'successor').at(-1);
+    expect(named(old)).toMatchObject({ code: 'ABC234' });
+    // A friend on a newer build comes, on a much worse connection: asked at once; the older one stays named until it answers.
+    const now = friend();
+    t.accept(now.link);
+    now.say({ t: 'hello', protocol: PROTOCOL_VERSION, hv: CHECKPOINT_READS, name: 'New', pk: 'p_newkey1234' });
+    now.say({ t: 'ping', id: 0, ct: 0, rtt: 400 });
+    await until(() => now.got.some((m) => m.t === 'standby'));
+    expect(named(old)).toMatchObject({ code: 'ABC234' });
+    now.say({ t: 'standby', code: 'DEF567' });
+    for (const f of [old, now]) expect(named(f)).toMatchObject({ code: 'DEF567' });
+    // …and it stays the successor however good the older one's connection.
+    old.say({ t: 'ping', id: 0, ct: 0, rtt: 5 });
+    await new Promise((r) => setTimeout(r, 2500));
+    expect(old.got.filter((m) => m.t === 'standby')).toHaveLength(1);
+  }, 30_000);
 });
 
 describe('silent friends (MatchHost.watchAway)', () => {

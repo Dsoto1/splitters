@@ -202,6 +202,8 @@ interface Remote {
   stream: SnapshotStream;
   /** The friend's browser key (hello.pk), for a ban, and to take their place back after a dropped link. */
   pk?: string;
+  /** What their build reads in a checkpoint (hello.hv, net/handoff.ts CHECKPOINT_READS; 0: an older build): successors are picked by it first. */
+  hv?: number;
   /** Their account, as the page checked their ticket: their username is their name, as a verified account. */
   account?: { sub: string; name?: string };
   /** When the friend's link last sent anything (ms): a silent one is closed (FRIEND_SILENT_MS). */
@@ -895,6 +897,7 @@ export class MatchHost {
         return this.drop(id);
       }
       r.pk = msg.pk;
+      r.hv = msg.hv ?? 0;
       // The host's upload carries every friend's snapshots: BROWSER_HOST_MAX_GUESTS of them at most (bots fill the rest).
       if (this.guests >= BROWSER_HOST_MAX_GUESTS) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: `match full (a player-hosted game takes up to ${BROWSER_HOST_MAX_GUESTS} friends)` }));
@@ -1048,7 +1051,10 @@ export class MatchHost {
       c = null;
     }
     const rtt = (r: Remote) => r.rtt ?? 999;
-    const best = friends.filter((r) => !this.passedOver.has(r.id)).sort((a, b) => rtt(a) - rtt(b) || a.id - b.id)[0];
+    // A build that reads all a checkpoint carries first (an older one would lose part of the match: Team Deathmatch's
+    // ledger, the lock), then the best connection.
+    const hv = (r: Remote) => r.hv ?? 0;
+    const best = friends.filter((r) => !this.passedOver.has(r.id)).sort((a, b) => hv(b) - hv(a) || rtt(a) - rtt(b) || a.id - b.id)[0];
     if (!s && c) {
       // No successor any more, and someone asked already: they're the one we wait for.
       s = { id: c.id, code: null, askedAt: c.askedAt, since: 0 };
@@ -1056,9 +1062,10 @@ export class MatchHost {
     } else if (!s && best) {
       s = { id: best.id, code: null, askedAt: now, since: 0 };
       this.ask(best.id);
-    } else if (s?.code && current && best && !c && best.id !== s.id && rtt(best) + 80 < rtt(current) && rtt(best) < rtt(current) * 0.6 && now - s.since >= SUCCESSOR_KEEP_SECONDS * 1000) {
-      // A clearly better connection takes the role over (80 ms and 40 % better, and not more often than every so
-      // often: a loaded machine's pings swing by seconds). The successor stays named until the new one is ready.
+    } else if (s?.code && current && best && !c && best.id !== s.id && (hv(best) > hv(current) || (hv(best) === hv(current) && rtt(best) + 80 < rtt(current) && rtt(best) < rtt(current) * 0.6 && now - s.since >= SUCCESSOR_KEEP_SECONDS * 1000))) {
+      // A build that reads more of the checkpoint, or a clearly better connection, takes the role over (80 ms and 40 %
+      // better, and not more often than every so often: a loaded machine's pings swing by seconds). The successor stays
+      // named until the new one is ready.
       c = { id: best.id, askedAt: now };
       this.ask(best.id);
     }

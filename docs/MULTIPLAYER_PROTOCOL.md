@@ -391,7 +391,10 @@ A browser-hosted match with friends in no longer has to end with its host
 `peerLink.ts` `onHandoff`, `main.ts` `afterHost` / `takeOver`):
 
 - **Successor, named in advance**: once a second the host keeps one friend
-  named, the one with the lowest ping (away players are skipped). A friend
+  named, the one with the lowest ping (away players are skipped) among those whose
+  build reads the most of a checkpoint (hello `hv`, `CHECKPOINT_READS`; December 2026,
+  section 25: an older build only when no newer friend is in, and a newer friend who
+  comes replaces it at once, by the same ask-and-answer). A friend
   clearly better (by 80 ms and 40 %) replaces a ready successor, but only after that one
   has been ready 30 s (pings on a loaded machine swing by seconds), and the
   successor stays named until the replacement answers, so there's always
@@ -817,7 +820,8 @@ browser host and offline matches (`game/matchHost.ts`).
 | `tm` | `PrivateState` (`me`) | The team (index) the player moves to at their next spawn, while that waits |
 | `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off" |
 | `tw` | snapshot | Team modes (not Zombies), December 2026: `{ tl?: 1, ts?: number[] }`. `tl` 1: the teams are locked for the rest of the match (the pause menu shows "Teams locked for this match"); `ts`: Team Deathmatch's points per team in team order, from the host's ledger (`Match.teamScores`), for the board and scorebar to show instead of adding up who is on each team now. Older clients ignore it |
-| `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there); `tl: 1` keeps the lock with the successor |
+| `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there and adds up who is on each team now, so a switch moves points); `tl: 1` keeps the lock with the successor |
+| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`. A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
 
 The rules (`Match.switchTeam`): team modes only, people only (not a bot playing an away player's place); the move is
 made at the player's next spawn (a death they take as usual, or the next round in Elimination, Bomb and Hostage, where

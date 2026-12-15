@@ -17,6 +17,13 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * and what starts fresh: docs/MULTIPLAYER_PROTOCOL.md, "Host leaves".
  */
 
+/**
+ * What a successor of this build reads in a checkpoint beyond its first form (hello `hv`; absent: 0), so a host can
+ * prefer a successor that keeps everything it sends: 1, Team Deathmatch's ledger in `teams` and the team lock (`tl`).
+ * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
+ */
+export const CHECKPOINT_READS = 1;
+
 /** How often the host sends its successor a checkpoint (seconds). */
 export const CHECKPOINT_EVERY_SECONDS = 3;
 /** A checkpoint older than this (seconds) is too stale to carry on from: the match ends instead. */
