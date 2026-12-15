@@ -380,7 +380,12 @@ export class PaletteBuilder {
     const rank = (key: string) => themeRank(key, packs, (p) => pieceSuits(key, p));
     this.app.palette.order(packs.length ? rank : null, own);
     this.app.palette.mark(packs.length ? (key) => !own(key) && rank(key) === 0 : null);
-    this.app.palette.filter(pack ? (b) => !b.dataset.tool || suits(b.dataset.tool) : null);
+    // Cross-pack search names the packs a match outside this one comes from (the first two; more as "+N").
+    const from = (tool: string) => {
+      const names = STYLE_PACKS.filter((p) => p !== pack && (tool.startsWith('setpiece:') ? pieceSuits(tool, p) : stylePackHas(p, tool))).map((p) => p.displayName);
+      return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
+    };
+    this.app.palette.filter(pack ? (b) => !b.dataset.tool || suits(b.dataset.tool) : null, pack?.displayName, (b) => (b.dataset.tool ? from(b.dataset.tool) : ''));
     this.renderPackNote();
     this.renderPaintView();
     this.renderGroundOrder();
