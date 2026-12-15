@@ -97,7 +97,8 @@
     "core.volley_carbine": 94,
     "core.obsidian_rifle": 95,
     "core.bamboo_rockets": 96,
-    "core.frost_bore": 97
+    "core.frost_bore": 97,
+    "core.stormvolt": 98
   },
   "throwables": {
     "frag": 0,

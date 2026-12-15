@@ -631,7 +631,7 @@ export const BlockEntity = EntityBase.extend({
   /** Width and depth down to 5 cm (glass panes); sheets that thin collide like any block. */
   size: z.tuple([z.number().min(0.05).max(64), z.number().min(0.1).max(32), z.number().min(0.05).max(64)]).default([4, 0.5, 4]),
   yaw: Yaw,
-  /** A material from the library (null: the theme's solid material). */
+  /** A material from the library (null: one of the theme's paints; `paint` says which, the floor's by default). */
   material: ContentId.nullable().default(null),
   tint: z
     .string()
@@ -650,6 +650,12 @@ export const BlockEntity = EntityBase.extend({
    * block of a glowing material gets (0: none; absent: 1, automatic). Optional, no format number.
    */
   glowLight: z.number().min(0).max(3).optional(),
+  /**
+   * (Format v74) Which of the theme's paints a block with no material takes: absent, the floor's (as blocks always
+   * have); `solids`, the cover paint a tile's own crates and low walls take, and the block is built as a `solid` box
+   * as they are. Convert to parts gives it to a tile's cover (editor/buildTool.ts convertTileCommand).
+   */
+  paint: z.enum(['solids']).optional(),
   /**
    * Tilt (v20): pitch turns the block about its own X axis (its +Z end rises
    * for positive values), roll about its own Z axis (+X end rises). Radians,
@@ -1497,6 +1503,31 @@ export type BuildingStair = z.infer<typeof BuildingStair>;
  */
 export const POST_LOOKS = ['square', 'round', 'quoin', 'timber', 'pillar'] as const;
 export type PostLook = (typeof POST_LOOKS)[number];
+/**
+ * (Format v75, decks and steps: docs/MAPMAKER_BUILD_TOOL.md "Decks and steps") A deck: a bay's own floor raised to
+ * `height` metres over its storey's floor (a lookout, a scaffold's planks, a stage), on thin legs, railed on its open
+ * sides. With `steps` the bay holds a flight instead: it climbs from `steps.from` to `height` toward `steps.dir`, across
+ * the bay, and arrives on the bay beyond (a deck at that height, or at 4 m the next storey's floor). One per bay.
+ */
+export const DECK_HEIGHTS = [0.5, 1, 1.5, 2, 2.5, 3] as const;
+export const BuildingDeck = z.object({
+  bay: BayKey,
+  height: z.number().min(0.5).max(4).multipleOf(0.5),
+  /**
+   * (Format v76) `seats`: the flight is rows of seats (risers of 0.5 m, a metre deep: a stand's tiers), solid to the
+   * floor: `full` across the whole bay, `left` or `right` with an aisle stair 1.2 m wide on that side of the climb.
+   */
+  steps: z.object({ from: z.number().min(0).max(3.5).multipleOf(0.5), dir: z.enum(['N', 'E', 'S', 'W']), seats: z.enum(['full', 'left', 'right']).optional() }).optional(),
+});
+/**
+ * (Format v76, floor holes: docs/MAPMAKER_BUILD_TOOL.md "Seats and floor holes") A hole in part of a bay's floor: the
+ * bay's quarters (2 x 2 m each, by the bay's corner they sit in) whose floor is cut out. All four is `noFloor`.
+ */
+export const FLOOR_QUARTERS = ['SW', 'SE', 'NW', 'NE'] as const;
+export type FloorQuarter = (typeof FLOOR_QUARTERS)[number];
+export const BuildingFloorHole = z.object({ bay: BayKey, at: z.array(z.enum(FLOOR_QUARTERS)).min(1).max(3) });
+export type BuildingFloorHole = z.infer<typeof BuildingFloorHole>;
+export type BuildingDeck = z.infer<typeof BuildingDeck>;
 export const BuildingStorey = z.object({
   /** Its level, from the placement's level. */
   z: z.number().int().min(-8).max(8),
@@ -1518,6 +1549,10 @@ export const BuildingStorey = z.object({
    * corner it shares with a hanging bay whose supports are on stays. Kept under the building's Supports switch.
    */
   noSupports: z.array(BayKey).max(1024).optional(),
+  /** (Format v75) decks and flights of steps, one per bay (BuildingDeck). */
+  decks: z.array(BuildingDeck).max(256).optional(),
+  /** (Format v76) holes in part of a bay's floor, one entry per bay (BuildingFloorHole). */
+  holes: z.array(BuildingFloorHole).max(256).optional(),
   /**
    * (Format v63, posts: docs/STRUCTURE_DESIGNER.md section 18) posts by bay corner ("bx,by": the south-west corner of
    * bay bx,by): where walls meet a post comes by itself in the building's look; a look here changes that one post,
