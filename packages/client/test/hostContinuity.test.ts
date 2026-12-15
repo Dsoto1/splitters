@@ -338,6 +338,12 @@ describe('HC04: the successor hears of a score at once, not at the next 3 s chec
       expect(scores(next)).toEqual([0, 1]);
       const ev = run(next, after.timeLeft * TICK_RATE + 1);
       expect(roundEnd(ev)).toEqual([expect.objectContaining({ team: B.id })]);
+      // An older successor (GPT audit LR02: it reads none of `ot`, `kt`, `tl`) restored from the same checkpoint keeps
+      // the capture too: captures ride in `teams`, which every reader has.
+      const { ot: _ot, kt: _kt, tl: _tl, ...older } = after;
+      const old = successorOf(map, older).m;
+      expect(scores(old)).toEqual([0, 1]);
+      expect(roundEnd(run(old, after.timeLeft * TICK_RATE + 1))).toEqual([expect.objectContaining({ team: B.id })]);
     } finally {
       host.stop();
     }
