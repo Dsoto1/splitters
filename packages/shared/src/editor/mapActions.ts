@@ -46,7 +46,7 @@ import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, place
 import { propDrop } from './surfaceSnap.ts';
 import { transformCommand, type Transform } from './transform.ts';
 import { coreMaterials, type SurfaceSlot } from '../map/materials.ts';
-import { plateauCommand, rampCommand, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
+import { plateauCommand, rampCommand, rampVehicleVerdict, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
 
 /** How a step names a set piece or a thing in the map being edited. */
 export type StepFind =
@@ -650,7 +650,7 @@ export class MapActions {
       case 'ramp': {
         const num = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));
         const i = this.ramp({ from: need(s.from, 'from') as [number, number], to: need(s.to, 'to') as [number, number], width: Number(s.width ?? 8), fromY: num(s.fromY), toY: num(s.toY), blend: num(s.blend) });
-        return `ramp ${i.length} m long, ${i.rise} m up, ${i.slopeDegrees}°${i.walkable ? '' : ' (too steep to walk)'}`;
+        return `ramp ${i.length} m long, ${i.rise} m up, ${i.slopeDegrees}°${i.walkable ? '' : ' (too steep to walk)'}${i.vehiclesStopped.length ? ` (${rampVehicleVerdict(i)})` : ''}`;
       }
       case 'plateau': {
         const num = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));
