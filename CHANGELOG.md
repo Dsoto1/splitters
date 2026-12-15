@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Bomb, Breakthrough and Hostage Rescue hints name your Use key:** "plant it at a site (F…)" and "F: plant a charge" said E (lean), ignored a rebound key, and a second player on a controller saw Player 1's key instead of RB.
+- **A team's pings leave with the team:** after a team switch, your old team's Enemy call no longer follows a player who is now on your side, on screen or on the minimap.
+- **UAV shows every enemy in a big match:** in a full match the sweep could leave the enemy beside you off the minimap; it now shows them all (the nearest first when a horde passes 64).
 - **MapMaker: long sculpting sessions use far less memory:** undo remembers only the patch of ground a stroke changed, not the whole terrain for every step (500 strokes on Iron Coast: 288 MB down to 3 MB).
 - **Split screen: each card names its controller, and you can test it:** "Controller 2 · Xbox Wireless Controller" on the card; A on Controls → Vibration gives that controller a short rumble.
 - **No more T-posing characters at a match's start:** while guns and props were still loading, characters could stand with their arms out for a second or more; they now start moving on the first frame and never show before their first pose.
