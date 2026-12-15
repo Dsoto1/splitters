@@ -1,10 +1,23 @@
 # GPT audit status
 
-**15 December 2026 · Phase 2 investigations complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · Phase 3 awaiting integration · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All phase 2 publications are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
-## Results and decisions
+## Phase 3 · Independent verification
+
+**Waiting for the recorder on main.** At [051c48a5](https://github.com/Dsoto1/splitters/tree/051c48a5144a284e00f601dfa31e1ceec4780ca9) body culling is enabled. The revised recorder with T01 remains outside this history. **No Phase 3 game measurements or fix verdicts yet.** [Evidence, calibration results and exact replay conditions](PHASE3.md).
+
+| Requested check | Completed so far | Next step on the integrated build |
+|---|---|---|
+| 63-player, two-seat St. Jasper’s | Calibrated source mapping and minor-GC filtering on a synthetic control. Profile reads induced major GC. One fresh-page control counted the profiler stop inside the trace. | With the revised recorder, repeat the census and capture full natural major cycles without intermediate profile reads. |
+| Depth queries | Prepared camera-specific culling counters and retained the original draw filters and both seat orders. | After the recorder lands, confirm that each camera ran body culling and count completed query pairs separately. |
+| Route timing and FitCheck | Recovered 26 run descriptions and all five driver ticks. Current mounted refresh remains synchronous. | After both lane B prerequisites and lane A’s timer and incremental refresh land, replay the same seeds and indices. |
+| RawTexture and menu setup | Replayed old positive and negative controls. Both original retention paths remain in the inspected sources. | As each fix integrates after the recorder, test real effect exercise and disposal, then old setup screens and panels after leaving. Report separately. |
+
+The audit branch is documentation only. Each result will name its own integrated main revision. Waiting work stays open if changes land on different trains. All figures below describe earlier phases.
+
+## Phase 2 results and decisions
 
 | Investigation | What the measurements support | Next decision |
 |---|---|---|
@@ -19,7 +32,7 @@ The measured package sources and maps are [main at 066948e49c](https://github.co
 
 The [lane B review](https://github.com/Dsoto1/splitters/blob/70028dc056ea687022d6e18774a80395781d75dc/docs/perf/2026-12-15-gpt-audit-review.md) and [later queue snapshot](https://github.com/Dsoto1/splitters/blob/2a6a1ab6d5919c647c91b1450b96f46bc5fbcabb/docs/QUEUE.md) assign S03/S04 to the existing bots helper and show first-pose work in progress. [T01 recorder alignment](https://github.com/Dsoto1/splitters/commit/2cde239039ad8f1387835462021891bc4bbacb27) and [A05 per-seat sizing](https://github.com/Dsoto1/splitters/commit/b242f4e19c7b171cbd23c1fa121e86d5cf73e587) are visible in lane B history. The references identify owners and active work. These measurements do not qualify their changes.
 
-## Recommended next assignments
+## Phase 2 recommendations at publication
 
 1. **Protect existing P0 work.** Keep editor save integrity, first-event delivery, first visible pose and recorder alignment with their present owners. Independently rerun their fixtures after integration.
 2. **Lane A’s S03/S04 owner** can add mounted clearance counts and a separate timer to the existing replay. Preserve the original order, rotate cold-process order and compare both raw and screened tails. Validate behavior before changing route scheduling.
