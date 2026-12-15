@@ -168,7 +168,11 @@ export class ModelLibrary {
   staticSources(path: string): Promise<Mesh[] | null> {
     let p = this.merged.get(path);
     if (!p) {
-      p = this.mergeModel(path).catch(() => null);
+      // A file that didn't load is a failure (passed on, and forgotten so a later ask tries it again, as `load` does), not
+      // a model that can't be merged: copied unmerged, it would only be loaded again and fail again.
+      p = this.load(path).then((c) => this.mergeModel(path, c).catch(() => null));
+      const mine = p;
+      p.catch(() => this.merged.get(path) === mine && this.merged.delete(path));
       this.merged.set(path, p);
     }
     return p;
@@ -186,7 +190,16 @@ export class ModelLibrary {
   async instantiateWhole(path: string, name: string): Promise<TransformNode> {
     let p = this.whole.get(path);
     if (!p) {
-      p = this.mergeWhole(path).catch(() => null);
+      // (A file that didn't load fails here, and is tried again by the next ask: `staticSources`.)
+      p = this.staticSources(path).then((sources) => {
+        try {
+          return this.mergeWhole(path, sources);
+        } catch {
+          return null;
+        }
+      });
+      const mine = p;
+      p.catch(() => this.whole.get(path) === mine && this.whole.delete(path));
       this.whole.set(path, p);
     }
     const src = await p;
@@ -201,8 +214,7 @@ export class ModelLibrary {
   }
 
   /** The static sources (one per material) as one mesh with a sub-mesh each, parked out of sight; one source as it is. */
-  private async mergeWhole(path: string): Promise<Mesh | null> {
-    const sources = await this.staticSources(path);
+  private mergeWhole(path: string, sources: Mesh[] | null): Mesh | null {
     if (!sources?.length) return null;
     if (sources.length === 1) return sources[0]!;
     if (new Set(sources.map((m) => m.sideOrientation)).size > 1) return null;
@@ -260,8 +272,7 @@ export class ModelLibrary {
   }
 
   /** The model's meshes merged per material (in the model's own space), parked out of sight as instance sources. */
-  private async mergeModel(path: string): Promise<Mesh[] | null> {
-    const container = await this.load(path);
+  private async mergeModel(path: string, container: AssetContainer): Promise<Mesh[] | null> {
     if (container.animationGroups.length || container.skeletons.length) return null;
     const inst = container.instantiateModelsToScene((n) => `static_${n}`, false, { doNotInstantiate: true });
     const holder = new TransformNode(`static_${path}`, this.scene);

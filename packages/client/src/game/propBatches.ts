@@ -390,14 +390,16 @@ export class PropBatches {
     return true;
   }
 
-  /** The model's levels for batching (null: not batchable). */
+  /**
+   * The model's levels for batching (null: not batchable). A file that didn't load rejects (the copy's caller is told,
+   * and copies nothing else of it) and is forgotten, so a later copy asks again.
+   */
   private model(path: string): Promise<Model | null> {
     let p = this.models.get(path);
     if (!p) {
-      p = this.sources(path).then(
-        (src) => (src ? toModel(path, src) : null),
-        () => null,
-      );
+      p = this.sources(path).then((src) => (src ? toModel(path, src) : null));
+      const mine = p;
+      p.catch(() => this.models.get(path) === mine && this.models.delete(path));
       this.models.set(path, p);
     }
     return p;
