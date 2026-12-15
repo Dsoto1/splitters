@@ -209,6 +209,7 @@ import { Seat } from './seat.ts';
 import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { splitHud } from './couch.ts';
+import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchSeats, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { noticedCueOn } from './combatReadoutPrefs.ts';
@@ -1125,10 +1126,15 @@ export class GameSession {
     this.showStats = opts.showStats || loadPerfOverlay();
     this.input.onToggle.set('F3', () => this.setShowStats(!this.showStats));
     // The big map (M): the whole map, larger, in the middle of the screen (again to put it away).
+    // In a quarter view (three or four players on one screen) the corner minimap starts hidden and M steps through
+    // minimap, big map, nothing (mapToggle.ts).
     this.input.onAction.set('bigMap', () => {
       if (!this.bigMap) return;
-      this.bigMap.hidden = !this.bigMap.hidden;
-      if (!this.bigMap.hidden) this.hud.pickup(`Map (${hintKey('bigMap')} to put it away)`);
+      const next = nextMaps({ mini: this.hud.minimap.shown, big: !this.bigMap.hidden }, this.quarter);
+      this.hud.minimap.show(next.mini);
+      this.bigMap.hidden = !next.big;
+      const hint = mapsHint(next, this.quarter, hintKey('bigMap'));
+      if (hint) this.hud.pickup(hint);
     });
     if (opts.exitOnF5) this.input.onToggle.set('F5', () => this.exit());
     // Watching: the camera key (Space) switches between following someone and the free camera (or skips the kill cam).
@@ -4215,6 +4221,8 @@ export class GameSession {
   private minimapMap: MapDocument | null = null;
   private couchInfo: { teams: Parameters<Hud['setTeams']>[0]; mode: string; map: string } | null = null;
   private undoSplit: (() => void) | null = null;
+  /** Three or four players on this screen: each view a quarter (mapToggle.ts). */
+  private quarter = false;
 
   /** The match is loaded and the first player is in: the screen's other players sit down (a match on this machine only). */
   private sitCouch(): void {
@@ -4228,6 +4236,8 @@ export class GameSession {
     const { boxes, undo } = splitHud(n);
     this.undoSplit = undo;
     this.view.setSeats(n);
+    this.quarter = quarterView(n);
+    this.hud.minimap.show(mapsAtStart(this.quarter).mini);
     const host: SeatHost = {
       view: this.view,
       transport,
@@ -4256,6 +4266,7 @@ export class GameSession {
       aimAssist: (input, slot, eye, dt, now) => this.aimAssist(input, slot, eye, dt, now),
       sounds: (slot, head) => this.sfx.seat(slot, head),
       frameTime: () => this.frameEwma,
+      quarter: () => this.quarter,
       spectateRule: (pureSpectator) => {
         const local = this.opts.transport instanceof LocalTransport;
         return spectateRule({ teamMode: !!this.rules && isTeamMode(this.rules.mode), pureSpectator, offline: local, runsMatch: local || this.hostState !== null });
@@ -4292,6 +4303,8 @@ export class GameSession {
     this.opts.audio.setEars([]);
     this.undoSplit?.();
     this.undoSplit = null;
+    this.quarter = false;
+    this.hud.minimap.show(true);
     this.input.padChoice = 'first';
     setFirstPad('first');
     this.input.onMenu = null;

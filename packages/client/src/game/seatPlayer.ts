@@ -1,4 +1,5 @@
 import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, CLASS_IDS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type RoundWinWhy, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf } from '@tiletrigger/shared';
+import { mapsAtStart, mapsHint, nextMaps } from './mapToggle.ts';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { LowHealthWarning } from './lowHealth.ts';
@@ -84,6 +85,8 @@ export interface SeatHost {
    */
   sounds(slot: () => number, head: () => Vec3 | undefined): SeatSounds;
   frameTime(): number;
+  /** Three or four players share the screen: each view a quarter (its corner minimap starts hidden: mapToggle.ts). */
+  quarter(): boolean;
 }
 
 /** What a hint shows for an action on their controller (a move key: the stick's way). */
@@ -207,10 +210,17 @@ export class SeatPlayer {
     this.chatBox = new ChatBox(this.seat.hud.box);
     this.bigMap = this.seat.hud.part('bigmap') as HTMLCanvasElement | null;
     if (this.bigMap) this.bigMap.hidden = true;
+    // Their maps: in a quarter view the corner minimap starts hidden and the button (a tap of View) steps through
+    // minimap, big map, nothing (mapToggle.ts).
+    this.seat.hud.minimap.show(mapsAtStart(host.quarter()).mini);
     input.onAction.set('bigMap', () => {
       if (!this.bigMap) return;
-      this.bigMap.hidden = !this.bigMap.hidden;
-      if (!this.bigMap.hidden) this.seat.hud.pickup('Map (tap View to put it away)');
+      const quarter = host.quarter();
+      const next = nextMaps({ mini: this.seat.hud.minimap.shown, big: !this.bigMap.hidden }, quarter);
+      this.seat.hud.minimap.show(next.mini);
+      this.bigMap.hidden = !next.big;
+      const hint = mapsHint(next, quarter, 'tap View');
+      if (hint) this.seat.hud.pickup(hint);
     });
     // R3 in a vehicle: the driver's cockpit or chase camera (as the first player's H: session.ts), theirs alone.
     input.onAction.set('vehicleCamera', () => {

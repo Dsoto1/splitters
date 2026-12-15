@@ -183,9 +183,19 @@ export class Minimap {
     g.restore();
   }
 
+  /** Shown in the corner, or hidden (a quarter view starts without it: mapToggle.ts); nothing is drawn while hidden. */
+  get shown(): boolean {
+    return !this.canvas.hidden;
+  }
+  show(on: boolean): void {
+    this.canvas.hidden = !on;
+    // (Drawn afresh when it comes back.)
+    if (!on) this.last = '';
+  }
+
   update(x: number, z: number, yaw: number, blips: readonly MinimapBlip[]): void {
     const g = this.g;
-    if (!g || !this.plan) return;
+    if (!g || !this.plan || this.canvas.hidden) return;
     // Nothing moved by a pixel (you stood still, so did the dots): the canvas already shows it.
     let key = `${Math.round(x * PX_PER_M)},${Math.round(z * PX_PER_M)},${Math.round(yaw * 200)}`;
     for (const b of blips) key += `|${Math.round(b.x * 2)},${Math.round(b.z * 2)},${b.color},${b.label ?? ''},${b.ring ? 1 : 0},${b.sym ?? ''}`;
