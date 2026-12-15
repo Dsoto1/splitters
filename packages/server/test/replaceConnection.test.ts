@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { MAP_FORMAT_VERSION, PROTOCOL_VERSION, type MapDocument, type ServerMessage } from '@tiletrigger/shared';
+import { MAP_FORMAT_VERSION, PROTOCOL_VERSION, REPLACED_REASON, type MapDocument, type ServerMessage } from '@tiletrigger/shared';
 import { startServer, type RunningServer } from '../src/server.ts';
 
 /**
@@ -11,8 +11,8 @@ import { startServer, type RunningServer } from '../src/server.ts';
  * their own place; and it retires the old connection before the ban check, so a refused newcomer with the same key
  * still knocks the player out.
  *
- * `it.fails`: the defect as it stands on main 6842bdc8. Whoever fixes it (one policy decision with the client's
- * retry, `rejoinPolicy`) turns these into `it`.
+ * Fixed on `wip/fix-rejoin-full` (one policy with the client's retry, `rejoinPolicy`): the old connection is found
+ * first, the newcomer checked, and only then the old one retired; a same-key handoff takes its place at the cap.
  */
 const room: MapDocument = {
   format: 'tiletrigger.map',
@@ -88,24 +88,47 @@ describe('one player key, a second connection (GPT audit N07)', () => {
     expect((await a.closedWith())?.code).toBe(4010);
   }, 30_000);
 
-  it.fails('at a full host, the same player getting back in takes their own place instead of being turned away', async () => {
+  it('at a full host, the same player getting back in takes their own place instead of being turned away', async () => {
     server = await startServer({ port: 0, map: room, botFill: 0, seed: 1, maxPlayers: 2 });
     const a = tab('Alice', 'p_alice123');
     const mine = await a.outcome();
     expect(await tab('Bob', 'p_bob12345').outcome()).toHaveProperty('slot');
     // Alice's link has dropped without the server noticing yet; her browser joins again.
     const back = tab('Alice', 'p_alice123');
-    // On main: rejected "server full (2 players)", the stale connection left holding her place.
+    // Before the fix: rejected "server full (2 players)", the stale connection left holding her place.
     expect(await back.outcome()).toEqual(mine);
+    // The stale tab is told why (a final reject, so it doesn't try again) and closed.
+    expect((await a.closedWith())?.code).toBe(4010);
+    expect(a.messages.find((m) => m.t === 'reject')).toEqual({ t: 'reject', reason: REPLACED_REASON });
   }, 30_000);
 
-  it.fails('a newcomer the host refuses does not knock out the player whose key it carries', async () => {
+  it('a newcomer the host refuses does not knock out the player whose key it carries', async () => {
     server = await startServer({ port: 0, map: room, botFill: 0, seed: 1, maxPlayers: 2, admission: (who) => (who.name === 'Mallory' ? 'banned' : null) });
     const a = tab('Alice', 'p_alice123');
     expect(await a.outcome()).toHaveProperty('slot');
     const refused = tab('Mallory', 'p_alice123');
     expect(await refused.outcome()).toEqual({ reject: 'banned' });
-    // On main: Alice's connection is closed (4010) before the ban check refuses the newcomer.
+    // Before the fix: Alice's connection was closed (4010) before the ban check refused the newcomer.
     expect(await a.closedWith(1_000)).toBeNull();
+  }, 30_000);
+
+  it('the race: once the old link has closed, another player who got in first has the room: "full", final', async () => {
+    server = await startServer({ port: 0, map: room, botFill: 0, seed: 1, maxPlayers: 2 });
+    const a = tab('Alice', 'p_alice123');
+    expect(await a.outcome()).toHaveProperty('slot');
+    expect(await tab('Bob', 'p_bob12345').outcome()).toHaveProperty('slot');
+    // Alice's link closes (the server notices: her place is held for her)…
+    a.ws.close();
+    await a.closedWith();
+    // …but Carol gets in before Alice's browser is back.
+    const carol = tab('Carol', 'p_carol123');
+    await new Promise((r) => setTimeout(r, 100));
+    expect(await carol.outcome()).toHaveProperty('slot');
+    const back = tab('Alice', 'p_alice123');
+    // A refusal (the client's rejoinPolicy takes a reject as final: the menu says "The server filled up before you got
+    // back in. Try again."), and nobody else was knocked out.
+    expect(await back.outcome()).toEqual({ reject: 'server full (2 players)' });
+    expect((await back.closedWith())?.code).toBe(4002);
+    expect(await carol.closedWith(500)).toBeNull();
   }, 30_000);
 });

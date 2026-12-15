@@ -48,7 +48,7 @@ import { bootStep, finishBoot, preloadImage } from './boot.ts';
 import { SHIPPED_PORTRAITS } from './frontend/portraitIndex.ts';
 import { shippedCardPicture, shippedPicture } from './frontend/mapThumbs.ts';
 import { joinParty, myParty, rememberJoin } from './game/party.ts';
-import { FOLLOW_TRAVEL_MS, RECONNECT_FOR_MS, afterLinkEnds } from './game/rejoinPolicy.ts';
+import { FOLLOW_TRAVEL_MS, RECONNECT_FOR_MS, afterLinkEnds, leaveMessage } from './game/rejoinPolicy.ts';
 
 // The memory readout counts our workers (made, less terminated) from the first one on.
 countWorkers();
@@ -1039,7 +1039,7 @@ class App {
    * to this browser, so we try again until then: at once when the network
    * comes back or the page is shown again, else every few seconds.
    */
-  private rejoin?: { until: number; tries: number; again: () => void; reason: string; timer?: number; tried?: number; following?: boolean; reload?: boolean };
+  private rejoin?: { until: number; tries: number; again: () => void; reason: string; timer?: number; tried?: number; following?: boolean; reload?: boolean; unwatch?: () => void };
 
   /**
    * The page was reloaded (or the site opened again in this tab) during an online match whose place is still held
@@ -1079,17 +1079,21 @@ class App {
     if (afterLinkEnds({ reason, how, rejoining: !!r, following: !!r?.following }) === 'menu') {
       this.stopRejoin();
       forgetLiveMatch();
+      // Another tab took the place, the host filled up while getting back in, a ban: the menu says which (rejoinPolicy.ts).
+      const why = leaveMessage(reason, !!r);
+      if (why) return void this.showMenu(why);
       // After a reload: the match is gone (or turned us away), so the menu says that plainly.
       if (r?.reload) return void this.showMenu(`Couldn't rejoin your match: ${reason ?? 'it has ended'}`);
       return void this.showMenu(reason ? `Disconnected: ${reason}` : '');
     }
     const now = Date.now();
     const state = r ?? (this.rejoin = { until: now + RECONNECT_FOR_MS, tries: 0, again, reason: reason! });
-    if (now > state.until) {
+    const giveUp = () => {
       this.stopRejoin();
       forgetLiveMatch();
-      return void this.showMenu(state.reload ? "Couldn't rejoin your match: your place there has gone" : `Disconnected: ${state.reason} (couldn't get back in)`);
-    }
+      void this.showMenu(state.reload ? "Couldn't rejoin your match: your place there has gone" : `Disconnected: ${state.reason} (couldn't get back in)`);
+    };
+    if (now > state.until) return giveUp();
     state.tries++;
     void this.showMenu('');
     reconnectBanner(state.reload ? `Rejoining your match… (try ${state.tries})` : state.following ? `Following the host to the next map… (try ${state.tries})` : `Connection lost: reconnecting… (try ${state.tries})`, () => {
@@ -1103,12 +1107,18 @@ class App {
       if (this.rejoin !== state || state.tried === attempt) return;
       // Asleep or hidden: the try waits for the page to be seen again.
       if (document.hidden) return;
+      // The deadline holds when the try fires, not only when it was planned (GPT audit N08): a page that slept past
+      // it stops here rather than trying again long after its place has gone.
+      if (Date.now() > state.until) return giveUp();
       state.tried = attempt;
       window.clearTimeout(state.timer);
+      state.unwatch?.();
       state.again();
     };
     state.timer = window.setTimeout(go, Math.min(5000, 1000 * state.tries));
-    onceBack(go);
+    // One pair of wake listeners at a time, released with the timer (GPT audit N08: they used to pile up per try).
+    state.unwatch?.();
+    state.unwatch = onceBack(go);
   }
 
   private reconnected(): void {
@@ -1118,6 +1128,7 @@ class App {
 
   private stopRejoin(): void {
     if (this.rejoin) window.clearTimeout(this.rejoin.timer);
+    this.rejoin?.unwatch?.();
     this.rejoin = undefined;
     reconnectBanner(null);
   }
@@ -1240,16 +1251,20 @@ function reconnectBanner(text: string | null, cancel?: () => void): void {
   el.replaceChildren(t, b);
 }
 
-/** Run `f` once, the next time the page is shown again or the network comes back. */
-function onceBack(f: () => void): void {
-  const run = () => {
-    if (document.hidden) return;
+/** Run `f` once, the next time the page is shown again or the network comes back; the returned function lets go of it unrun. */
+function onceBack(f: () => void): () => void {
+  const off = () => {
     document.removeEventListener('visibilitychange', run);
     window.removeEventListener('online', run);
+  };
+  const run = () => {
+    if (document.hidden) return;
+    off();
     f();
   };
   document.addEventListener('visibilitychange', run);
   window.addEventListener('online', run);
+  return off;
 }
 
 const app = new App();
