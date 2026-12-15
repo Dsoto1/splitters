@@ -1,5 +1,6 @@
 // Ray's side effect (scene picking, camera.getForwardRay): Babylon's pointer handling can pick on any scene, and
 // only the MapMaker imported it before it loaded on demand.
+import { BuildTurns } from './buildTurns.ts';
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
@@ -539,8 +540,6 @@ const facingOf = (a: Avatar): Vec3 => ({ x: Math.sin(a.root.rotation.y), y: 0, z
  * after the first step: a crowded match past MAX_CORPSES lost a body with every death, a new round all of them at once.
  */
 const RETIRE_MS = 1.5;
-/** Frames longer than this (ms: a CPU-rendered page) let more than one character be built after them (one per 16 ms). */
-const BUILD_CATCH_UP_MS = 250;
 /** After a lost context came back: how long the report waits for every character's maps before noting how many are still out. */
 const CONTEXT_REBUILD_REPORT_MS = 60000;
 
@@ -1456,22 +1455,12 @@ export class GameView {
     }
     // Figures (map entities: a character standing in a pose) come from the same library as everyone else.
     this.scenario.characters = this.characters;
-    // Characters are built one a frame: the host adding a dozen bots, or a full match's first wave, built them all
-    // in one long frame, a stall on every computer. A build (10-25 ms) runs just after the frame, outside its measured
-    // spans (the "outside" time of a recording's hitches), so a slow frame no longer lets two or three through at once
-    // (one per 16 ms it took, before); only a CPU-rendered page's very long frames (tests) still catch up that way.
-    const turns: (() => void)[] = [];
-    let lastTurn = performance.now();
-    this.characters.turn = () => new Promise((go) => turns.push(go));
-    this.scene.onBeforeRenderObservable.add(() => {
-      const now = performance.now();
-      const dt = now - lastTurn;
-      for (let n = dt < BUILD_CATCH_UP_MS ? 1 : Math.floor(dt / 16); n > 0 && turns.length; n--) {
-        turns.shift()!();
-        if (perfProbe.on) perfProbe.n[COUNT.built]!++;
-      }
-      lastTurn = now;
+    // Characters are built one a frame (game/buildTurns.ts).
+    const turns = new BuildTurns(performance.now(), () => {
+      if (perfProbe.on) perfProbe.n[COUNT.built]!++;
     });
+    this.characters.turn = () => turns.turn();
+    this.scene.onBeforeRenderObservable.add(() => turns.frame());
     this.creatures = new CreatureLibrary(this.scene);
     // The characters' files download first, the other models behind them while a match loads (session.prepareMatch).
     this.characters.order = this.creatures.order = this.models.order = this.loadOrder;
