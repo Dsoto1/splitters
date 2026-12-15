@@ -27,6 +27,8 @@ export interface ModeHost {
   emit(ev: GameEvent): void;
   /** End the round now: the top team score wins, or `winner` (a team ID; null: a draw) when given; `why`: a tie-break decided it. */
   endRound(winner?: string | null, why?: RoundWinWhy): void;
+  /** A team's score reached the match's limit: the round ends at the end of this tick, on the scores then (Match.scoreLimitReached). */
+  scoreLimitReached(): void;
   /** Hurt a player for the mode (Breakthrough: a defender left behind the line), with no attacker; `cause` names it in the kill feed. */
   hurt?(c: Combatant, amount: number, cause: string): void;
   /** Put a player back at a spawn point, alive and freshly equipped (out of any seat). */

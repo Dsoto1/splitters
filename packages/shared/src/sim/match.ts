@@ -1295,6 +1295,7 @@ export class Match {
           combatants: () => this.combatants(),
           emit: (ev) => this.pendingEvents.push(ev),
           endRound: (winner, why) => (winner === undefined ? this.endRound() : this.endRound(undefined, undefined, undefined, winner, why)),
+          scoreLimitReached: () => this.scoreLimitReached(),
           hurt: (c, amount, cause) => this.damage(c, amount, null, cause),
           respawn: (c) => {
             this.leaveMount(c, false);
@@ -2720,6 +2721,9 @@ export class Match {
       else if (this.phase === 'countdown' && this.tick >= this.phaseEndTick) this.beginPlay();
     } else {
       const prof = simProfile.on;
+      // A score limit reached in this tick ends the round at its end (scoreLimitReached).
+      this.stepping = true;
+      this.limitReached = false;
       let t = prof ? performance.now() : 0;
       const lap = (key: string) => {
         const now = performance.now();
@@ -2764,6 +2768,12 @@ export class Match {
       this.updateTeamLock();
       this.spawnDue();
       for (const c of this.npcs.values()) if (!c.alive && this.tick >= c.npc!.removeAt) this.removeNpc(c.slot);
+      // The whole tick has counted: a score limit reached in it ends the round now, on the scores as they stand.
+      this.stepping = false;
+      if (this.limitReached) {
+        this.limitReached = false;
+        this.endRound();
+      }
       // Time is up, unless the mode plays on in overtime (CTF with the captures level).
       if (this.tick >= this.phaseEndTick && !(this.phase === 'playing' && this.mode?.overtime?.())) this.endRound();
       if (prof) lap('scenario');
@@ -8064,7 +8074,23 @@ export class Match {
     }
     if (!credited || credited.npc || this.rules.scoreLimit <= 0) return;
     const score = this.teams && credited.faction ? (this.teamScores().get(credited.faction) ?? 0) : credited.kills;
-    if (score >= this.rules.scoreLimit) this.endRound();
+    if (score >= this.rules.scoreLimit) this.scoreLimitReached();
+  }
+
+  /** A score reached the limit during this tick's play: the round ends once the whole tick has counted (scoreLimitReached). */
+  private limitReached = false;
+  /** Inside step()'s play: a score limit reached now waits for the tick's end. */
+  private stepping = false;
+
+  /**
+   * A score reached the match's limit (owner, 2026-12-15; audit ME01, ME03). The whole tick counts before the result:
+   * during step(), every other credit of the same tick still applies (falls, burns, captures in any slot order), then
+   * the round ends at the tick's end and the scores decide it (higher wins, level is a draw); nothing scores after.
+   * Outside a step (a host command, a test), at once.
+   */
+  private scoreLimitReached(): void {
+    if (this.stepping) this.limitReached = true;
+    else this.endRound();
   }
 
   // ---------------------------------------------------------------- pickups

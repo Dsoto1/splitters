@@ -22,6 +22,20 @@ any. Objective modes replace kill totals with their own team score on the
 scorebar and scoreboard. The round ends at the score limit or the time limit,
 and the higher team score wins.
 
+**The final tick counts whole** (owner, 2026-12-15; audit ME01, ME03): when a
+score reaches the limit, everything else that scores in the same simulation
+tick still counts (falls credited to whoever knocked you off, burns and
+poison, other kills and captures, whatever the players' slot order), and only
+then is the result decided: the higher score wins, level is a draw
+(`Match.scoreLimitReached`: the round ends at the end of that tick). Two
+players finishing each other at the cap in the same tick both score (15-15,
+40-40: a draw). Nothing scores after the result, so the board, the winner
+banner and every player's career summary agree. In free-for-all, the most
+kills wins and level at the top is a draw. Capture the Flag's captures and King
+of the Hill's seconds wait for the tick's end the same way; Bomb and Hostage end
+on a round won, which happens once a tick in the mode's own step, after the
+tick's kills (nothing later in the tick can change it).
+
 ## Spawns, protection and awards
 
 Every mode spawns people and bots by one rule (docs/BOTS.md, "Spawning"): each spawn point is scored for its

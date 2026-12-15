@@ -239,10 +239,7 @@ export class CtfMode implements ModeLogic {
       const held = this.carried(c);
       const own = this.flagOf(c.faction);
       if (held && own && own.state === FLAG_HOME && touching(c.move.pos, own.base, FLAG_CAPTURE_RADIUS)) this.capture(held, c);
-      if (host.rules.scoreLimit > 0 && (this.captures.get(c.faction) ?? 0) >= host.rules.scoreLimit) {
-        host.endRound();
-        return;
-      }
+      if (host.rules.scoreLimit > 0 && (this.captures.get(c.faction) ?? 0) >= host.rules.scoreLimit) host.scoreLimitReached();
     }
     this.stepOvertime();
   }
