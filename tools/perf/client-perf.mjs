@@ -40,7 +40,8 @@
 // per-system split, and per camera: draw calls, active meshes, the seat's own first-person meshes in view, triangles,
 // the time from the camera's start to its end, its post-processes; the shared part before the cameras; garbage
 // collection (a CDP trace: scavenges and full collections, ms a second); and with PERF_ALLOC=1 the allocations by our
-// own functions (MB a second; PERF_ALLOC_RAW=<prefix> keeps the profile; PERF_SOURCEMAPS=<a build made with
+// own functions (MB a second; PERF_ALLOC=survivors then also profiles, over PERF_SURVIVE_S seconds (default 60) with a GC
+// trace beside it, only what outlived the scavenges: what fills the old space between full collections; PERF_ALLOC_RAW=<prefix> keeps the profiles; PERF_SOURCEMAPS=<a build made with
 // `vite build --sourcemap`> names minified frames by source file and line; PERF_CPU=1 a CPU profile, PERF_DOM=1 a DOM
 // census). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods.
 // PERF_CENSUS=1: per camera, the active-mesh walk's candidates, still and moving, and what a grid of the still ones
@@ -734,7 +735,16 @@ async function measureSeats(id, ctx, page, errors) {
     const line = (o) => { const e = Object.entries(o ?? {}).sort((a, b) => b[1] - a[1]); return `${e.reduce((a, [, n]) => a + n, 0)} (${e.length} materials; most: ${e.slice(0, 8).map(([k, n]) => `${k} ${n}`).join(', ')})`; };
     console.log(`  materials over ${SECONDS} s, ${stats.renders} frames: frozen ${line(f?.freeze)}; thawed ${line(f?.unfreeze)}`);
   }
-  const allocs = process.env.PERF_ALLOC === '1' ? await alloc(cdp, SECONDS, process.env.PERF_ALLOC_RAW) : null;
+  const allocs = process.env.PERF_ALLOC === '1' || process.env.PERF_ALLOC === 'survivors' ? await alloc(cdp, SECONDS, process.env.PERF_ALLOC_RAW) : null;
+  // PERF_ALLOC=survivors: then a second profile over PERF_SURVIVE_S seconds (default 60) of only what outlived the
+  // scavenges (promoted to the old space, which a full collection then has to clear), with the GC trace over the same
+  // seconds: the old space's growth between full collections, by the function that allocated it.
+  let survivors = null;
+  if (process.env.PERF_ALLOC === 'survivors') {
+    const s = Number(process.env.PERF_SURVIVE_S ?? 60);
+    const [sv, sg] = await Promise.all([alloc(cdp, s, process.env.PERF_ALLOC_RAW, true), gc(cdp, s)]);
+    survivors = { ...sv, gc: sg, seconds: s };
+  }
   // PERF_CPU=1: a CPU profile of the page's thread over the same seconds (PERF_CPU_RAW=<prefix> keeps it): the top
   // functions by their own time, named through PERF_SOURCEMAPS when given.
   if (process.env.PERF_CPU === '1') {
@@ -1010,11 +1020,20 @@ async function measureSeats(id, ctx, page, errors) {
       for (const b of c.bands) console.log(`    < ${b.upTo} m: ${b.bodies} bodies in view; each ${b.enabledEach} meshes on, ${b.drawnEach} drawn, ${b.drawsEach} draws (${b.lodShare} % low-detail); ${b.draws} draws a frame`);
     }
   }
-  if (allocs) {
-    console.log(`  allocations: ${allocs.mbPerS} MB/s; by our functions:`);
-    for (const [k, v] of allocs.byOurFunction.slice(0, 15)) console.log(`    ${v} MB/s  ${k}`);
+  const allocLines = (a, label) => {
+    console.log(`  ${label}: ${a.mbPerS} MB/s; by our functions (first of ours on the stack):`);
+    for (const [k, v] of a.byOurFunction.slice(0, 20)) console.log(`    ${v} MB/s  ${k}`);
+    console.log(`  ${label}, by the allocating function (and the first of ours it serves):`);
+    for (const [k, parts] of a.topByOurs) console.log(`    ${a.top.find(([n]) => n === k)?.[1]} MB/s  ${k}  <=  ${parts.map(([o, v]) => `${o} ${v}`).join('; ')}`);
+  };
+  if (survivors) {
+    allocLines(survivors, `survivors over ${survivors.seconds} s`);
+    console.log(`  GC over the same seconds: ${JSON.stringify(survivors.gc)}`);
   }
-  if (process.env.PERF_JSON) appendFileSync(process.env.PERF_JSON, `${JSON.stringify({ map: id, graphics: GRAPHICS, seats: SEATS, place, govern, bots: BOTS, query: QUERY, ...stats, gc: g, domCensus: stats.domCensus ?? null, alloc: allocs ? { mbPerS: allocs.mbPerS, byOurFunction: allocs.byOurFunction.slice(0, 25) } : null })}\n`);
+  if (allocs) {
+    allocLines(allocs, 'allocations');
+  }
+  if (process.env.PERF_JSON) appendFileSync(process.env.PERF_JSON, `${JSON.stringify({ map: id, graphics: GRAPHICS, seats: SEATS, place, govern, bots: BOTS, query: QUERY, ...stats, gc: g, domCensus: stats.domCensus ?? null, alloc: allocs ? { mbPerS: allocs.mbPerS, byOurFunction: allocs.byOurFunction.slice(0, 25), top: allocs.top.slice(0, 25) } : null, survivors: survivors ? { mbPerS: survivors.mbPerS, seconds: survivors.seconds, gc: survivors.gc, byOurFunction: survivors.byOurFunction.slice(0, 25), top: survivors.top.slice(0, 25) } : null })}\n`);
   rows.push(row);
 }
 
