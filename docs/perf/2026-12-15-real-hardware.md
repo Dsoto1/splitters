@@ -1,5 +1,12 @@
 # Real hardware, first look: four M1 Pro recordings and two console warnings (2026-12-15)
 
+**These four recordings and both console warnings are the pre-body-culling hardware baseline** (owner, 2026-12-15):
+build 0.10.0 (cbbb441) has no per-camera body culling, so it cannot be the cause of the T-pose or the snapshot
+backlog; both are investigated in the existing character visibility (the crowd rule), animation scheduling, pose
+initialization and main-thread load. Once body culling lands, the same runs are repeated with it on and off
+(`?perfoff=bodycull`) to measure its own share, and both warnings are counted in those runs to see whether it helps
+or worsens them.
+
 Investigation only: no game code changed. The owner's four recordings (Drive, 2026-12-15 00:32–00:44 UTC) and an
 outside audit's reading of them (GPT) were checked against the raw files and the source. What follows separates what
 the files show, what the source explains, and what still needs a measurement.
@@ -159,13 +166,17 @@ fighting, half the time apart), uninterrupted (no tab switches; a separate run f
 6. If a long freeze happens: **F12 → Performance → record** across it (or the game's Capture 10 s trace right after),
    so the 1.4 s in the browser's render step has a name.
 7. **Esc → Settings → Copy performance report** once, pasted into a file: it carries the pose-check reports.
+8. **Both warnings, every run** (F12 → Console, filter `pose-check` and `fell`): whether each appeared, how often,
+   and when. Runs 1 and 2 against this baseline say whether body culling changes how often they happen (a culled
+   body's skeleton is still prepared by the other view and the shadow pass, so it shouldn't add T-poses; fewer draws
+   should make long frames rarer, not remove the 1.4 s block, which is outside our script).
 
 ## 7. Plan, in order (each its own switch, before and after, rollback by switch or revert)
 
 | # | Change | Expected | Risk | Files | Validation |
 |---|---|---|---|---|---|
 | 1 | **Recorder fixes**: stale first frame, `meshes` renamed, seat count, render size, per-camera draws, snapshot backlog per second, pose reports in the file, visibility per second; opt-in families | Correct numbers from the next recordings on | Very low (instrumentation only) | `perfProbe.ts`, `perfRecorder.ts`, `perfOverlay.ts`, `tools/perf/compare.mjs`, docs/PERF_TOOLS.md | unit tests (a recording started after a gap has no stale frame; field names unique); a cloud recording read back by compare.mjs |
-| 2 | **Land body culling** (checking now) | Fewer body draws in each view (cloud: 8–12 a camera); larger with 60 players | Low (pictured at the edges, e2e flows) | done | the owner's pair (runs 1 and 2) |
+| 2 | **Land body culling** (checking now) | Fewer body draws in each view (cloud: 8–12 a camera); larger with 60 players | Low (pictured at the edges, e2e flows) | done | the owner's pair (runs 1 and 2) against this baseline, and both warnings' counts with it on and off |
 | 3 | **Split-aware animation level**: a body's screen share scaled by its view's share of the screen (`screenShare` × view height ÷ screen height) | Fewer bodies animated at full rate in split; hands follow. Rough: animated 17.7 → ~10 a frame, characters 12.3 → ~8 ms on Maple split | Low-medium: far bodies animate a rung slower in split (smoothed between steps, as today); nothing changes for one player | `animLod.ts` / `ragdollBudget.ts`, `view.ts` (the share's input), `?perfoff=splitanim` | unit tests on the share; cloud `PERF_SEATS=2` counts (animated, hands ms); pictures of bodies in motion near and far; the characters and split-screen e2e flows |
 | 4 | **The draws, by family**, after 1 gives real-hardware families: start with whichever is largest; candidates seen on the cloud machine: effects (35 a camera: check how many are visible at all), foliage, props, city tiles (existing batching in `propBatches.ts`, instancing, levels of detail) | Each family is a few % of ~20 ms | Depends on the family; each its own switch and pictures | per family | families before and after; pictures |
 | 5 | **T-pose**: once the report says which path, the fix for that path (likely: a body back from dormancy or from the pool waits for its first step hidden, as a new one does) | No T-pose; no cost | Low | `view.ts` near `awaitingPose`, `characterAnimator.ts` | a unit test of that path; the pose check's own count in a recording |

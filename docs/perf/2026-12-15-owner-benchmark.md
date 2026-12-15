@@ -41,6 +41,10 @@ For each:
 
 Optional, if there's time: a second St. Jasper's pair, or the same pair on **Low** graphics (Options → Graphics).
 
+Every run: keep the console open (F12 → Console) and note whether `[pose-check]` or `The page fell … behind its
+match` appears, and roughly when. The 2026-12-15 recordings (0.10.0, before body culling) are the baseline these
+are compared with.
+
 ## What to send
 
 The four files and a line or two: the computer (or just its graphics card), whether the game felt smooth, anything
