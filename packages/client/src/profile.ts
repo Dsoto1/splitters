@@ -66,6 +66,22 @@ export async function loadProfile(): Promise<Profile | null> {
   }
 }
 
+/**
+ * The signed-in player's profile asked again (another tab changed it: careerStats.ts), or null when it can't be had
+ * (then the copy from before stays).
+ */
+export async function refreshProfile(): Promise<Profile | null> {
+  const who = currentAccount();
+  if (!who) return null;
+  try {
+    const profile = readProfile(await (await call('profile')).json());
+    if (currentAccount()?.sub === who.sub) cache = { sub: who.sub, profile };
+    return profile;
+  } catch {
+    return null;
+  }
+}
+
 /** The profile as last loaded (null: signed out, or not loaded yet). */
 export function cachedProfile(): Profile | null {
   const who = currentAccount();

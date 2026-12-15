@@ -5,7 +5,7 @@ import { currentAccount } from './account.ts';
 import { myOptics, onOpticsChange, replaceMyOptics } from './opticPrefs.ts';
 import { myKeys, onBindingsChange, replaceMyKeys } from './game/keyBindings.ts';
 import { syncGuests } from './couchGuests.ts';
-import { cachedProfile, call, loadProfile, saveProfile, setCachedCareer } from './profile.ts';
+import { cachedProfile, call, loadProfile, refreshProfile, saveProfile, setCachedCareer } from './profile.ts';
 
 /**
  * Career stats and the favourite class (docs/PLAYER_PROFILES_PLAN.md, Phase 1; shared/net/career.ts).
@@ -52,7 +52,7 @@ export function myCareer(): { career: Career; where: 'account' | 'browser' } {
   const p = currentAccount() ? cachedProfile() : null;
   if (!p) return { career: localCareer(), where: 'browser' };
   // Matches still waiting for the hub count already (the hub adds them when it can).
-  return { career: pendingFor(currentAccount()!.sub).reduce((c, m) => addMatch(c, m), p.career), where: 'account' };
+  return { career: pendingFor(currentAccount()!.sub).reduce((c, w) => addMatch(c, w.m), p.career), where: 'account' };
 }
 
 /**
@@ -73,31 +73,42 @@ function mirrorFor(sub: string): Career {
   return (v?.sub === sub ? readCareer(v.career) : null) ?? emptyCareer();
 }
 
-type Pending = { sub: string; matches: MatchSummary[]; overflow?: number };
+/**
+ * A match waiting for the hub, with an id of its own (SV02), so sending one takes off exactly that one, from the list
+ * as it is in storage then: another tab may have added or sent some meanwhile.
+ */
+type Waiting = { id: string; m: MatchSummary };
+/** As stored: `items` (each with its id); `matches` is the list before ids (read once, given ids, written as items). */
+type Pending = { sub: string; items: Waiting[]; overflow?: number };
+const newId = (): string => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 function readPending(): Pending | null {
-  const p = read(PENDING_KEY) as Pending | null;
-  return p && typeof p.sub === 'string' && Array.isArray(p.matches) ? p : null;
+  const p = read(PENDING_KEY) as { sub?: unknown; items?: unknown; matches?: unknown; overflow?: unknown } | null;
+  if (!p || typeof p.sub !== 'string') return null;
+  const items = Array.isArray(p.items) ? p.items.filter((x): x is Waiting => typeof x?.id === 'string' && typeof x.m === 'object' && x.m !== null) : [];
+  const old = Array.isArray(p.matches) ? (p.matches as MatchSummary[]).map((m) => ({ id: newId(), m })) : [];
+  return { sub: p.sub, items: [...items, ...old], ...(typeof p.overflow === 'number' && p.overflow > 0 ? { overflow: p.overflow } : {}) };
 }
-function pendingFor(sub: string): MatchSummary[] {
+function pendingFor(sub: string): Waiting[] {
   const p = readPending();
-  return p?.sub === sub ? p.matches.slice(0, PENDING_MAX) : [];
+  return p?.sub === sub ? p.items.slice(0, PENDING_MAX) : [];
 }
-function setPending(sub: string, matches: MatchSummary[], overflow = 0): void {
-  write(PENDING_KEY, matches.length || overflow ? ({ sub, matches, ...(overflow ? { overflow } : {}) } satisfies Pending) : null);
+function setPending(sub: string, items: Waiting[], overflow = 0): void {
+  write(PENDING_KEY, items.length || overflow ? ({ sub, items, ...(overflow ? { overflow } : {}) } satisfies Pending) : null);
 }
 /** One more match waiting: kept when there's room (the oldest are never pushed out), else counted as not kept. */
 function appendPending(sub: string, m: MatchSummary): void {
   const p = readPending();
-  const had = p?.sub === sub ? p : { sub, matches: [], overflow: 0 };
-  if (had.matches.length >= PENDING_MAX) setPending(sub, had.matches, (had.overflow ?? 0) + 1);
-  else setPending(sub, [...had.matches, m], had.overflow ?? 0);
+  const had = p?.sub === sub ? p : { sub, items: [], overflow: 0 };
+  if (had.items.length >= PENDING_MAX) setPending(sub, had.items, (had.overflow ?? 0) + 1);
+  else setPending(sub, [...had.items, { id: newId(), m }], had.overflow ?? 0);
 }
-/** The hub has `m` (or refused it for good): off the list as it is now in storage, not as this page last read it. */
-function dropPending(sub: string, m: MatchSummary): void {
+/** Ids this page took off the list (a storage event about them is no news here). */
+const ackedHere = new Set<string>();
+/** The hub has match `id` (or refused it for good): off the list as it is in storage now. */
+function ackPending(sub: string, id: string): void {
+  ackedHere.add(id);
   const p = readPending();
-  if (p?.sub !== sub) return;
-  const at = p.matches.findIndex((x) => JSON.stringify(x) === JSON.stringify(m));
-  if (at >= 0) setPending(sub, p.matches.filter((_, i) => i !== at), p.overflow ?? 0);
+  if (p?.sub === sub) setPending(sub, p.items.filter((x) => x.id !== id), p.overflow ?? 0);
 }
 
 /**
@@ -107,7 +118,7 @@ function dropPending(sub: string, m: MatchSummary): void {
 export function unsentMatches(): { count: number; max: number; overflow: number } {
   const who = currentAccount();
   const p = who ? readPending() : null;
-  return p && p.sub === who?.sub ? { count: Math.min(p.matches.length, PENDING_MAX), max: PENDING_MAX, overflow: p.overflow ?? 0 } : { count: 0, max: PENDING_MAX, overflow: 0 };
+  return p && p.sub === who?.sub ? { count: Math.min(p.items.length, PENDING_MAX), max: PENDING_MAX, overflow: p.overflow ?? 0 } : { count: 0, max: PENDING_MAX, overflow: 0 };
 }
 
 /** For the profile's note: what still waits in this browser for the hub, or nothing when all of it is there. */
@@ -140,6 +151,33 @@ let retry: { timer: ReturnType<typeof setTimeout>; sub: string } | null = null;
 let retryStep = 0;
 
 /**
+ * One tab of this browser sends an account's matches at a time (SV02: two tabs reading the same match both sent it,
+ * and the hub counted it twice): the sender holds `tiletrigger.career.sending.<account>` (this page's id, until when),
+ * renewed with every match and let go when done; another tab waits for it to go or run out (LEASE_MS: a tab closed
+ * mid-send).
+ */
+const SENDING_KEY = 'tiletrigger.career.sending';
+/** Accounts whose send waits for another tab's (only those resume when it lets go: no ping-pong while offline). */
+const waitingForLease = new Set<string>();
+const LEASE_MS = 30_000;
+const PAGE = newId();
+type Lease = { page: string; until: number };
+function lease(sub: string): Lease | null {
+  const l = read(`${SENDING_KEY}.${sub}`) as Lease | null;
+  return l && typeof l.page === 'string' && typeof l.until === 'number' ? l : null;
+}
+/** Take (or renew) the send for this page: false while another page holds it. */
+function takeLease(sub: string): boolean {
+  const l = lease(sub);
+  if (l && l.page !== PAGE && l.until > Date.now()) return false;
+  write(`${SENDING_KEY}.${sub}`, { page: PAGE, until: Date.now() + LEASE_MS } satisfies Lease);
+  return lease(sub)?.page === PAGE;
+}
+function dropLease(sub: string): void {
+  if (lease(sub)?.page === PAGE) write(`${SENDING_KEY}.${sub}`, null);
+}
+
+/**
  * Send the matches waiting for this account, oldest first, one at a time; on a failure that may pass, try again
  * later (RETRY_MS). The running send is kept before it can finish (SV01: an empty list used to finish at once and
  * leave a finished send in place, so no later match was ever sent).
@@ -151,6 +189,7 @@ function sendPending(sub: string): Promise<void> {
     return running;
   }
   const run = drain(sub).finally(() => {
+    dropLease(sub);
     if (sending.get(sub) === run) sending.delete(sub);
   });
   sending.set(sub, run);
@@ -164,21 +203,29 @@ async function drain(sub: string): Promise<void> {
       if (currentAccount()?.sub !== sub) return;
       const head = pendingFor(sub)[0];
       if (!head) break;
+      if (!takeLease(sub)) {
+        // Another tab is sending: once it lets go (a storage event) or its hold runs out.
+        waitingForLease.add(sub);
+        const l = lease(sub);
+        return waitFor(sub, Math.max(0, (l?.until ?? Date.now()) - Date.now()) + 500);
+      }
       try {
-        setCachedCareer(await post('profile/match', head));
+        setCachedCareer(await post('profile/match', head.m));
         retryStep = 0;
       } catch (e) {
         if (!refused(e)) return retryLater(sub);
       }
-      dropPending(sub, head);
+      ackPending(sub, head.id);
     }
   } while (again.has(sub));
 }
 
 function retryLater(sub: string): void {
+  waitFor(sub, RETRY_MS[Math.min(retryStep++, RETRY_MS.length - 1)]!);
+}
+function waitFor(sub: string, wait: number): void {
   if (retry?.sub === sub) return;
   if (retry) clearTimeout(retry.timer);
-  const wait = RETRY_MS[Math.min(retryStep++, RETRY_MS.length - 1)]!;
   retry = {
     sub,
     timer: setTimeout(() => {
@@ -187,6 +234,31 @@ function retryLater(sub: string): void {
     }, wait),
   };
 }
+
+/**
+ * Another tab changed this account's list (SV02): matches it sent are on the hub now, so this page's copy of the
+ * career is out of date (the profile is asked again); one it let go of the send: what waits here goes.
+ */
+function otherTab(key: string | null, oldValue: string | null, newValue: string | null): void {
+  const who = currentAccount();
+  if (!who) return;
+  if (key === `${SENDING_KEY}.${who.sub}` && !newValue) {
+    if (waitingForLease.delete(who.sub) && pendingFor(who.sub).length) void sendPending(who.sub);
+    return;
+  }
+  if (key !== PENDING_KEY) return;
+  const ids = (raw: string | null) => {
+    try {
+      const v = JSON.parse(raw ?? 'null') as { sub?: unknown; items?: { id?: unknown }[] } | null;
+      return v?.sub === who.sub && Array.isArray(v.items) ? v.items.map((x) => String(x?.id)) : [];
+    } catch {
+      return [];
+    }
+  };
+  const now = new Set(ids(newValue));
+  if (ids(oldValue).some((id) => !now.has(id) && !ackedHere.has(id))) void refreshProfile();
+}
+if (typeof addEventListener === 'function') addEventListener('storage', (e: StorageEvent) => otherTab(e.key, e.oldValue, e.newValue));
 
 // Back online: what waits goes now.
 if (typeof addEventListener === 'function')

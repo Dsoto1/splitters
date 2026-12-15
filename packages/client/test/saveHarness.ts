@@ -110,9 +110,12 @@ export interface Hub {
 }
 
 let tabCount = 0;
+const allTabs: Tab[] = [];
 
 /** A fresh hub (temp dir, real store and handler, normal limits) and the fetch that reaches it. */
 export function makeHub(): Hub {
+  // The tabs of earlier tests are closed: signed out, so their timers do nothing.
+  for (const t of allTabs.splice(0)) t.sub = null;
   const dir = mkdtempSync(join(tmpdir(), 'tt-saves-'));
   const store = new ProfileStore(dir);
   const handler = profileHandler(store, { verify: async (t) => ({ sub: t.split('.')[0]!, tokenUse: 'access', exp: Math.floor(Date.now() / 1000) + 3600 }), trustProxy: false });
@@ -157,6 +160,7 @@ export function makeHub(): Hub {
 /** A new page (fresh client modules) on `device`, signed in as `sub` (null: a guest). */
 export async function openTab(hub: Hub, device: Device, sub: string | null): Promise<Tab> {
   const t = new Tab(hub, device, sub, `t${++tabCount}`);
+  allTabs.push(t);
   vi.resetModules();
   vi.doMock('../src/account.ts', async (orig) => ({
     ...(await orig<typeof import('../src/account.ts')>()),
