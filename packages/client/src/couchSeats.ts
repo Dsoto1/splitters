@@ -28,6 +28,37 @@ export function seatsAfterMenuMove(n: number, from: string, to: string): number 
   return to === 'home' && from !== 'home' ? 1 : n;
 }
 
-/** A seat's name in the match: the first is the player's own; the others are numbered until they can pick. */
-export const seatName = (i: number): string => `Player ${i + 1}`;
+/** A seat's name in the match: the first is the player's own; the others are the couch screen's guests, else numbered. */
+export const seatName = (i: number): string => (i > 0 && lineup?.[i]?.name) || `Player ${i + 1}`;
 
+
+/** A seat as the couch screen set it (docs/SPLIT_SCREEN.md section 3): its controller and its character. */
+export interface CouchSeat {
+  /** The pad's index in the browser's list, or 'none' (the first seat on the keyboard and mouse alone). */
+  pad: 'none' | number;
+  /** Its character (the first seat's is the player's own: absent). */
+  look?: string;
+  /** A guest's name and saved record (couchGuests.ts; the first seat's are the player's own: absent). */
+  name?: string;
+  guest?: string;
+}
+
+let lineup: CouchSeat[] | null = null;
+
+/** The couch screen's seats for the next match, or null (nobody chose: the controllers go in order, seatPad.ts defaultPads). */
+export function couchLineup(): readonly CouchSeat[] | null {
+  return lineup;
+}
+
+export function setCouchLineup(seats: CouchSeat[] | null): void {
+  lineup = seats && seats.length > 1 ? seats.map((s) => ({ ...s })) : null;
+}
+
+/**
+ * Each seat's controller for a match of `n`: the couch screen's, when it chose for exactly `n` and its controllers
+ * are still connected (`pads`: seatPad.ts standardPads()); else null, and the controllers go in order.
+ */
+export function lineupPads(n: number, pads: readonly number[], seats = lineup): ('none' | number)[] | null {
+  if (!seats || seats.length !== n) return null;
+  return seats.every((s) => s.pad === 'none' || pads.includes(s.pad)) ? seats.map((s) => s.pad) : null;
+}

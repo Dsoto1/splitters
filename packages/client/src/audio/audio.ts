@@ -267,6 +267,17 @@ export class AudioSystem {
   private others: readonly Ear[] = [];
   /** Sound captions listen here (null: off; costs nothing). */
   onSound: SoundHook | null = null;
+  /**
+   * Split screen: each further player's Sound captions (soundCaptions.ts, one a player). They are told every sound
+   * with its place and the first player's distance, whatever that distance, and measure from their own player.
+   */
+  readonly seatHooks = new Set<SoundHook>();
+
+  /** Tell the captions a sound started (`first`: metres from the first player; the first player's within `cull`). */
+  private tell(id: string, at: Vec3 | undefined, first: number, cull: number, by: number | undefined): void {
+    if (this.onSound && first <= cull) this.onSound(id, at, first, cull, by);
+    for (const h of this.seatHooks) h(id, at, first, cull, by);
+  }
   private volume = 0.8;
   /** The music's and the announcer's own volumes (Options), under the master volume. */
   private musicVolume = 0.5;
@@ -574,7 +585,7 @@ export class AudioSystem {
     const told = at ?? opts.heardAt;
     const first = told ? Math.hypot(told.x - this.earAt.x, told.y - this.earAt.y, told.z - this.earAt.z) : 0;
     // Captions hear what you would: within range, before the mixer's checks (a muted or locked context still captions).
-    if (this.onSound && first <= range.cull) this.onSound(opts.caption ?? id, told, first, range.cull, opts.by);
+    this.tell(opts.caption ?? id, told, first, range.cull, opts.by);
     // Split screen: the player nearest to it hears it (setEars).
     const near = at && this.others.length ? nearestEar(at, this.earAt, this.others) : null;
     const dist = near ? near.dist : at ? first : 0;
@@ -714,10 +725,10 @@ export class AudioSystem {
 
   /** Sound captions for a steady sound still going (a loop's caption, refreshed by game/loopAudio.ts): as `play` tells them, within range. */
   note(id: string, at?: Vec3): void {
-    if (!this.onSound) return;
+    if (!this.onSound && !this.seatHooks.size) return;
     const range = RANGES[SOUNDS[id]?.range ?? 'mid'];
     const d = at ? Math.hypot(at.x - this.earAt.x, at.y - this.earAt.y, at.z - this.earAt.z) : 0;
-    if (d <= range.cull) this.onSound(id, at, d, range.cull, undefined);
+    this.tell(id, at, d, range.cull, undefined);
   }
 
   /** Loops playing now (tests, the stats overlay). */
@@ -840,9 +851,9 @@ export class AudioSystem {
       kill,
     };
     loops.add(handle);
-    if (this.onSound) {
+    if (this.onSound || this.seatHooks.size) {
       const d = opts.at ? Math.hypot(opts.at.x - this.earAt.x, opts.at.y - this.earAt.y, opts.at.z - this.earAt.z) : 0;
-      if (d <= range.cull) this.onSound(id, opts.at, d, range.cull, undefined);
+      this.tell(id, opts.at, d, range.cull, undefined);
     }
     this.stats.played++;
     return handle;

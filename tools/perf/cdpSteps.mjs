@@ -1,10 +1,52 @@
 // The CPU, allocation and garbage-collection steps of a perf run, over a page's CDP session (shared by
 // tools/perf/match-profile.mjs and client-perf.mjs's PERF_SEATS mode; moved out of match-profile.mjs unchanged).
-import { writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 export const mb = (b) => Math.round((b / 1048576) * 10) / 10;
-export const where = (cf) => `${cf.functionName || '(anonymous)'} ${(cf.url || '').split('/').pop()}:${cf.lineNumber + 1}`;
+
+/**
+ * Source maps for a build made with `vite build --sourcemap` (PERF_SOURCEMAPS=<the build's folder>): a profile's
+ * minified frames are then named by their source file, line and enclosing function (`render view-….js:1` becomes
+ * `render <- foo.ts:123 (bar)`). Without it, frames read as before.
+ */
+let maps = null;
+export function useSourceMaps(dir) {
+  if (!dir) return;
+  const req = createRequire(import.meta.url);
+  let SourceMapConsumer;
+  try {
+    // A dependency of Vite's, so not hoisted: pnpm's own store, else wherever Node finds it.
+    const store = join(process.cwd(), 'node_modules/.pnpm');
+    const hit = existsSync(store) && readdirSync(store).find((d) => d.startsWith('source-map-js@'));
+    ({ SourceMapConsumer } = req(hit ? join(store, hit, 'node_modules/source-map-js') : 'source-map-js'));
+  } catch {
+    console.log('  (PERF_SOURCEMAPS: source-map-js not found; frames stay minified)');
+    return;
+  }
+  const cache = new Map();
+  maps = (url) => {
+    const file = (url || '').split('?')[0].split('/').pop();
+    if (!file) return null;
+    if (!cache.has(file)) {
+      const p = join(dir, 'assets', `${file}.map`);
+      cache.set(file, existsSync(p) ? new SourceMapConsumer(JSON.parse(readFileSync(p, 'utf8'))) : null);
+    }
+    return cache.get(file);
+  };
+}
+const shortSource = (s) => s.replace(/^(\.\.\/)+/, '/').replace(/^.*?\/(packages|node_modules)\//, '$1/').replace(/^packages\/(client|shared)\/src\//, '$1:');
+export const where = (cf) => {
+  const name = cf.functionName || '(anonymous)';
+  const m = maps?.(cf.url);
+  if (m) {
+    const o = m.originalPositionFor({ line: cf.lineNumber + 1, column: cf.columnNumber });
+    if (o.source) return `${name} <- ${shortSource(o.source)}:${o.line}${o.name ? ` (${o.name})` : ''}`;
+  }
+  return `${name} ${(cf.url || '').split('/').pop()}:${cf.lineNumber + 1}`;
+};
 
 /** A CPU profile: the top functions by self time, and the collector's share. */
 export async function cpu(cdp, seconds, raw) {
