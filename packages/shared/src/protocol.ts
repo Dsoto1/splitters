@@ -426,6 +426,7 @@ export type GameEvent =
       /** A hit landed on armor. */ ar?: 1;
       /** Surfaces rounds went through or glanced off (drawn as impacts). */ pn?: Tuple3[];
       /** A person's shot: the input that fired it (its seq), so their own page pairs it with the round it drew. */ q?: number;
+      /** A charge weapon's shot (the Hyper Lumen): how full the charge was, 0-1 (older clients ignore it). */ c?: number;
     }
   /** A bullet that was in flight landed: on a player (`hit`), a surface, or nowhere (`gone`, out of range). */
   | { e: 'impact'; s: number; w: string; from: Tuple3; to: Tuple3; hit: number | null; z?: number; ar?: 1; pn?: Tuple3[]; gone?: 1; /** A person's round: the input that fired it. */ q?: number }

@@ -962,6 +962,7 @@ export class SeatPlayer {
     hud.setPrompt(use?.text ?? null, use?.denied, use?.hint);
     const h = local.alive && !out ? this.holdUse : null;
     hud.setHold(h ? HOLD_LABEL[h.kind] : null, h ? Math.min(1, (h.done + ((clock - h.at) / 1000) * TICK_RATE) / h.total) : 0);
+    hud.setCharge(out ? null : local.chargeNow);
     // The vehicle they are in (its name and health), and health bars over damaged ones in their sight.
     const mounts = host.mounts();
     if (mounts) {

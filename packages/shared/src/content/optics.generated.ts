@@ -101,6 +101,7 @@ export const WEAPON_OPTICS: Readonly<Record<string, WeaponOptics>> = {
   'core.laser_cutter': { default: 'reddot', allowed: ['reddot', 'holo'], window: { at: [0, 0.1245, 0], half: [0.019, 0.015] } },
   'core.laser_rifle': { default: 'reddot', allowed: ['reddot', 'holo', 'x2'], mount: { at: [0.002, 0.13887, 0.01], scale: 0.77, eye: -0.34, rise: { x2: 0.035 } } },
   'core.lever_action': { default: 'rifle_scope', allowed: ['rifle_scope'], mag: 2.59, mount: { at: [0, 0.098, 0.04], scale: 0.7 } },
+  'core.lumen': { default: 'reddot', allowed: ['reddot'], window: { at: [0.008, 0.19, -0.13], half: [0.019, 0.019], round: true } },
   'core.m1_garand': { default: 'irons', allowed: ['irons', 'reddot', 'holo', 'x2'], mount: { at: [-0.013, 0.10419, -0.142], scale: 1.04, eye: -0.442, rise: { reddot: 0.026, x2: 0.025 } } },
   'core.machine_pistol': { default: 'irons', allowed: ['irons', 'reddot'], mount: { at: [0, 0.08763, -0.111], scale: 0.77, eye: -0.411, rise: { reddot: 0.03 } } },
   'core.marksman': { default: 'rifle_scope', allowed: ['rifle_scope'], mag: 2.19, steps: [1, 0.45], mount: { at: [0, 0.103, -0.02], scale: 0.95 } },

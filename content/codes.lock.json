@@ -98,7 +98,8 @@
     "core.obsidian_rifle": 95,
     "core.bamboo_rockets": 96,
     "core.frost_bore": 97,
-    "core.stormvolt": 98
+    "core.stormvolt": 98,
+    "core.lumen": 99
   },
   "throwables": {
     "frag": 0,
