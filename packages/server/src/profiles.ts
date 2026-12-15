@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { usernameWordProblem } from '@tiletrigger/shared/chat';
@@ -320,6 +320,30 @@ export class ProfileStore {
     return campaign;
   }
 
+  /**
+   * On disk before the answer (SV09, owner-approved; docs/SAVE_INTEGRITY.md, "SV09: measured"): what the handler
+   * changed is written, and this resolves once it is (rejects when the write fails: the answer is then an error, and the
+   * browser sends again later). Everything changed in the same turn of the event loop goes in one write (requests that
+   * arrive while a write runs share the next one), so a burst costs a write per turn, not per request.
+   */
+  committed(): Promise<void> {
+    this.commit ??= new Promise<void>((resolve, reject) =>
+      setImmediate(() => {
+        this.commit = null;
+        if (this.saveTimer) clearTimeout(this.saveTimer);
+        this.saveTimer = null;
+        try {
+          this.write(true);
+          resolve();
+        } catch (e) {
+          reject(e as Error);
+        }
+      }),
+    );
+    return this.commit;
+  }
+  private commit: Promise<void> | null = null;
+
   /** Write anything waiting now (a match's write waits a moment; a shutdown or a test calls this). */
   flush(): void {
     if (!this.saveTimer) return;
@@ -342,9 +366,20 @@ export class ProfileStore {
     this.saveTimer.unref?.();
   }
 
-  private write(): void {
+  /** The whole file, in one step (a temp file renamed over it). `sync`: flushed to the disk first (fsync), as a confirmed write is. */
+  private write(sync = false): void {
     const tmp = `${this.file}.tmp`;
-    writeFileSync(tmp, JSON.stringify(Object.fromEntries(this.bySub)));
+    const data = JSON.stringify(Object.fromEntries(this.bySub));
+    if (!sync || process.env.PROFILES_FSYNC === '0') writeFileSync(tmp, data);
+    else {
+      const fd = openSync(tmp, 'w');
+      try {
+        writeFileSync(fd, data);
+        fsyncSync(fd);
+      } finally {
+        closeSync(fd);
+      }
+    }
     renameSync(tmp, this.file);
   }
 }
@@ -429,13 +464,20 @@ export function profileHandler(store: ProfileStore, o: { verify: ((token: string
     }
     if (typeof body !== 'object' || body === null) return send(400, { error: 'send a JSON object' });
     try {
-      if (path === '/api/v1/profile/match') return matches.allow(user.sub) ? send(200, store.takeMatch(user.sub, body)) : send(429, { error: 'slow down' });
-      if (path === '/api/v1/profile/career') return send(200, { career: store.importCareer(user.sub, body) });
-      if (path === '/api/v1/profile/career/reset') return writes.allow(user.sub) ? send(200, store.startFresh(user.sub)) : send(429, { error: 'slow down' });
-      if (path === '/api/v1/profile/campaign/reset') return writes.allow(`c:${user.sub}`) ? send(200, { campaign: store.resetCampaign(user.sub) }) : send(429, { error: 'slow down' });
+      // A career change is answered once it is on disk (SV09): a hub stopped right after can't lose a confirmed one.
+      const durable = async (out: unknown) => {
+        await store.committed();
+        send(200, out);
+      };
+      if (path === '/api/v1/profile/match') return matches.allow(user.sub) ? await durable(store.takeMatch(user.sub, body)) : send(429, { error: 'slow down' });
+      if (path === '/api/v1/profile/career') return await durable({ career: store.importCareer(user.sub, body) });
+      if (path === '/api/v1/profile/career/reset') return writes.allow(user.sub) ? await durable(store.startFresh(user.sub)) : send(429, { error: 'slow down' });
+      if (path === '/api/v1/profile/campaign/reset') return writes.allow(`c:${user.sub}`) ? await durable({ campaign: store.resetCampaign(user.sub) }) : send(429, { error: 'slow down' });
       if (path === '/api/v1/profile/vouch') return matches.allow(`v:${user.sub}`) ? send(200, store.vouch(user.sub, body)) : send(429, { error: 'slow down' });
       return send(200, store.update(user.sub, body as Record<string, unknown>));
     } catch (e) {
+      // (A write that failed: the change may not be kept, so not a refusal: the browser tries again later.)
+      if ((e as NodeJS.ErrnoException).code) return send(503, { error: 'could not save now' });
       return send(e instanceof Conflict ? 409 : 400, { error: (e as Error).message });
     }
   };
