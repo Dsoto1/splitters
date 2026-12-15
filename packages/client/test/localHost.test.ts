@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { BROWSER_HOST_MAX_GUESTS, DEFAULT_RULES, PROTOCOL_VERSION, mapPlayerCaps, type ServerMessage } from '@tiletrigger/shared';
+import { BROWSER_HOST_MAX_GUESTS, DEFAULT_RULES, PROTOCOL_VERSION, REPLACED_REASON, mapPlayerCaps, type ServerMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { LocalTransport, type RemoteLink } from '../src/game/localTransport.ts';
 import { MAX_CATCH_UP_TICKS, silentLimit, simWake } from '../src/game/matchHost.ts';
@@ -174,6 +174,32 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const last = friends[friends.length - 1]!;
     expect(last.got.find((m) => m.t === 'welcome')).toBeUndefined();
     expect(last.got.find((m) => m.t === 'reject')).toMatchObject({ reason: expect.stringContaining('match full') });
+  }, 60_000);
+
+  it('at a full browser host, the same browser joining again takes its own place; the old tab is told and closed (GPT audit N07)', async () => {
+    const t = new LocalTransport(yard(), { name: 'Host', botFill: 96, difficulty: 'normal', rules: { ...DEFAULT_RULES['core.tdm'], teamSizes: [48, 48] } });
+    open.push(t);
+    const got: ServerMessage[] = [];
+    t.start((m) => got.push(m), () => undefined);
+    await until(() => got.some((m) => m.t === 'host'));
+    const friends = Array.from({ length: BROWSER_HOST_MAX_GUESTS }, () => friend());
+    friends.forEach((f, i) => {
+      t.accept(f.link);
+      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: `Friend${i}`, pk: `p_friend${i}key` });
+    });
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    const first = friends[0]!;
+    const mine = first.got.find((m) => m.t === 'welcome');
+    expect(mine).toBeTruthy();
+    // Friend0's link dropped without the host noticing; their browser joins again.
+    const again = friend();
+    t.accept(again.link);
+    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend0', pk: 'p_friend0key' });
+    const back = again.got.find((m) => m.t === 'welcome');
+    expect(back).toMatchObject({ slot: (mine as { slot: number }).slot });
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    expect(first.got.find((m) => m.t === 'reject')).toMatchObject({ reason: REPLACED_REASON });
+    await until(() => first.closed());
   }, 60_000);
 
   it('a slow moment does not snowball: the loop catches up a few ticks at most, then drops the backlog', async () => {
