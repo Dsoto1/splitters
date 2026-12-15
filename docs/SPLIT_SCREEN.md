@@ -277,6 +277,24 @@ The player's chosen tier (Low, Medium, High) stays the ceiling. Split screen app
 
 Never cut, in any view: enemies and their animation within 8 m, hits and their feedback, the crosshair, pickups, objective markers, anything a player needs to win a fight. This is the governor's existing rule.
 
+**Built 2026-12-15 (`wip/split-screen-budget`; owner: "start the split screen view budget while waiting"):** the table is `game/viewBudget.ts`, chosen by `laySeats` for the views there are (`GameView.budget`; `?perfoff=viewbudget` draws every view at one view's, to measure it). What it does today:
+- **Props' and models' reach.** A placed prop's level-of-detail edges, and the environment models' (trees, rocks), are times `propReach`: 75 % with two views, 50 % with three or four (`PropBatches.setReach`, `EnvironmentVisuals.setReach`).
+- **Shadow casters by seat.** Each view casts its own nearest characters, 6 a view with two and 4 a view with three or four (`seatShadowCuts`). Before, the screen's nearest 12 cast, and a seat in a crowd could take every one, leaving the other seat's fight without shadows. Anyone within 10 m still casts. The frame governor still halves the count, never below 4.
+- **Bloom.** Half with two views, off with three or four.
+- **High's per-seat shadow maps.** 1024 px with three or four views, against 2048.
+- **Effects.** Effects away from every seat share a smaller cap: half with two views, a quarter with three or four. Within 15 m of any seat the full cap stands. The "near" test now asks every seat's camera, where it asked only the first.
+- **Already there before this:** no ambient occlusion in split, FXAA, arms only in first person, heat haze held, High's height fog folded into the scene's.
+- **Not yet:**
+  - Terrain at Low's step past 60 m needs a second terrain mesh or rings.
+  - A far-chunk distance: merged chunks have no distance rule to scale today.
+  - Foliage's reach is baked into its fade data.
+  - The water mirror (High): measure whether it renders once a view before cutting it.
+  - Render scale one step down when the floor is missed.
+- **Measured.** Maple Court, Medium, four seats, 16 players, software rendering (`PERF_SEATS=4`, which `tools/perf/client-perf.mjs` now takes). The table, against `?perfoff=viewbudget` on the same build:
+  - Draw calls: 650 against 838 a frame (−22 %).
+  - Triangles: 2.2 M against 3.0 M (−27 %).
+  - The median frame: 15 % shorter. In software this is a hint only.
+
 ### Using what exists
 
 - **The tiers** (`game/graphicsSettings.ts`) stay as the player set them; the view budget is a multiplier table per view count, not a fourth tier.

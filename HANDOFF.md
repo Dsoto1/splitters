@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Split screen: the view budget, `wip/split-screen-budget` (the "Splitters FABLE 5.2" session, 2026-12-15; owner: "start the split screen view budget while waiting"); on top of `wip/split-screen-four`
+- **Claim:** client `game/viewBudget.ts` (new), `game/view.ts` (`budget`, laySeats, each seat's own shadow casters), `game/viewSeats.ts` (`seatShadowCuts`, `withinSeatCut`), `game/propBatches.ts` / `environment/environmentVisuals.ts` (`setReach`), `game/atmosphere.ts` (`setBudget`: bloom, seat cascade size), `game/godotVfx.ts` (`share`, `eyes`), `game/perfSwitches.ts` (`viewbudget`), `tools/perf/client-perf.mjs` (PERF_SEATS 3 and 4), tests, docs.
+
 ## Split screen: three and four players, `wip/split-screen-four` (the "Splitters FABLE 5.2" session, 2026-12-15; owner: "start 3 and 4 player split screen while waiting"); on top of `wip/split-screen-pad-test`
 - **Claim:** client `couchSeats.ts` (`COUCH_MAX` 4, `couchMaxHere`), `touchDevice.ts` (`COUCH_FOUR_MAX_PLAYERS`), `game/couch.ts` (`SEAT_COLORS`, the panel, frames), `game/minimap.ts` (`drawArrows`; `lastWhole` per canvas), `game/reduceFlashing.ts` (`setCalmViews`, `reduceFlashingSetting`), `game/session.ts` (`manyHere`, `drawCouchPanel`, calm views), `frontend/frontEnd.ts` (`hostRefusal`, the device's name), `frontend/couchScreen.ts` (the screen's max), `style.css` (`.hud-quads`, `#couch-panel`), tests, e2e `splitscreen11` (new), `splitscreen2`, `flashingSplit4` (new; `FLASHING_PARTS.quadNight`), `flowMap.mjs`, `timings.json`, docs.
 

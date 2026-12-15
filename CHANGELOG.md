@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Split screen runs lighter per view:** with more players on one screen, props and trees switch to their simpler models nearer, bloom and far-off effects are reduced, and every player's view gets shadows from the characters nearest them.
 - **Split screen for three and four:** cards 3 and 4 on the couch screen join like card 2; four views in quarters, each framed in its player's colour with their number, the scores in the middle, and with three a shared map in the fourth quarter; every player's HUD shows their own character's portrait. Played here only (no hosting), 16 players at most, on a screen of 1280 × 720 or more.
 - **Split screen: each card names its controller, and you can test it:** "Controller 2 · Xbox Wireless Controller" on the card; A on Controls → Vibration gives that controller a short rumble.
 - **Split screen has its own screen:** the menu's Split screen shows four player cards; Player 2 presses A on their controller to join and picks a character from what Player 1 has unlocked, then Continue opens the Play picker. Match setup's Players tab is gone.
