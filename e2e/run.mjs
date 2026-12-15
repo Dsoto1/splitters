@@ -23599,6 +23599,17 @@ async function splitscreen11Flow(browser) {
     const own = r.portraits.map((src, i) => !!src && !!r.looks[i] && src.split('?')[0].endsWith(`${r.looks[i].split('.').pop()}.webp`));
     check(own.every(Boolean), `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify({ portraits: r.portraits.map((p) => p?.split('?')[0].split('/').pop()), looks: r.looks })})`);
     check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
+    if (n === 4) {
+      // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
+      // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
+      const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
+      await page.evaluate(() => void (window.__eng = window.__cs.view.scene.getEngine()));
+      const before = { floor: await page.evaluate(() => window.__cs.floor()), scale: await scale() };
+      await page.evaluate(() => window.__cs.floorStepNext());
+      const stepped = await page.waitForFunction(() => Math.abs(window.__eng.getHardwareScalingLevel() - 1 / 0.75) < 0.01, null, { timeout: T(20000) }).then(() => true, () => false);
+      const after = { floor: await page.evaluate(() => window.__cs.floor()), scale: await scale() };
+      check(before.floor.watching && !before.floor.stepped && before.scale === 1 && stepped && after.floor.stepped, `4 players: missing the floor with every cut made steps the screen to 75 % render scale (${JSON.stringify({ before, stepped, after })})`);
+    }
     check(errs.length === 0, `${n} players: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
   }
