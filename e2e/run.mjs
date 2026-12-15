@@ -18426,12 +18426,13 @@ function stillDiff(a, b, rect = [0, 0, a.w, a.h], tol = 10) {
 }
 
 const flashingFlow = (part) => async (browser) => {
-  const { night, day, dayNoUbo, splitNight, splitDay } = FLASHING_PARTS[part];
+  const { night, day, dayNoUbo, dayHigh, splitNight, splitDay } = FLASHING_PARTS[part];
   if (splitNight) await flashingScene(browser, null, splitNight, { seats: 2 });
   if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { seats: 2 });
   if (night) await flashingScene(browser, null, night);
   if (day) await flashingScene(browser, FLASHING_DAY, day);
   if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { noUbo: true });
+  if (dayHigh) await flashingScene(browser, FLASHING_DAY, dayHigh, { quality: 'high' });
 };
 
 /**
@@ -18447,8 +18448,9 @@ const FLASHING_PARTS = {
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
-  // (`day` here: the `water` moment, in the shortest flow, 240 s on CI before it.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion'], night: ['farblast', 'stormvolt', 'lumen'], day: ['water', 'waterfall'] },
+  // (`dayHigh`: the day scene on High graphics, for the water moments: on Low, the flows' default, water is a plain
+  // surface with no glint, foam or white water. Until 2026-12-15 `water` was played on Low and measured only that.)
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion'], night: ['farblast', 'stormvolt', 'lumen'], dayHigh: ['water', 'waterfall'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -19117,10 +19119,10 @@ const FLASHING_DAY = {
             const f = cam.getForwardRay(1).direction;
             const flat = Math.hypot(sun.direction.x, sun.direction.z) || 1;
             const pools = scene.meshes.filter((m) => m.name.includes('day_pool') && m.name.endsWith('_surface') && m.isEnabled());
-            return { pools: pools.length, ready: pools.every((m) => m.material?.isReady(m)), drawn: pools.some((m) => cam.isInFrustum(m)), sunUp: +(-sun.direction.y).toFixed(2), toSun: +((-sun.direction.x * f.x - sun.direction.z * f.z) / flat).toFixed(2) };
+            return { pools: pools.length, shader: pools.every((m) => m.material?.getClassName() === 'ShaderMaterial'), ready: pools.every((m) => m.material?.isReady(m)), drawn: pools.some((m) => cam.isInFrustum(m)), sunUp: +(-sun.direction.y).toFixed(2), toSun: +((-sun.direction.x * f.x - sun.direction.z * f.z) / flat).toFixed(2) };
           }),
-        // The pool drawn, the sun up, and the view toward it (the glint in the picture).
-        sees: (_on, s) => s.pools === 1 && s.ready && s.drawn && s.sunUp > 0.2 && s.toSun > 0.8,
+        // The pool drawn by the water shader, the sun up, and the view toward it (the glint in the picture).
+        sees: (_on, s) => s.pools === 1 && s.shader && s.ready && s.drawn && s.sunUp > 0.2 && s.toSun > 0.8,
       },
       // A waterfall by day (map/rivers.ts falls; waterVisuals.ts FALLS): standing in the river 8 m below a fall 6 m high
       // and 10 m wide, looking up it, so its white face with the streaks running down and the churn at its foot fill
@@ -19133,8 +19135,10 @@ const FLASHING_DAY = {
         me: [-151, 0, -22],
         look: { yaw: -Math.PI / 2, pitch: 0.12 },
         bots: [],
-        seen: () =>
-          page.evaluate(() => {
+        seen: async () => {
+          // (A picture of the fall as played, for whoever looks at the change.)
+          if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/waterfall-played.png` });
+          return page.evaluate(() => {
             const scene = window.__cs.view.scene;
             const cam = scene.activeCamera;
             const m = scene.meshes.find((x) => x.name === 'river_day_fall_surface' && x.isEnabled());
@@ -19142,7 +19146,8 @@ const FLASHING_DAY = {
             let face = 0;
             for (let k = 0; k < f.length; k += 2) if (f[k] === 1) face++;
             return { river: !!m, face, ready: !!m && !!m.material?.isReady(m), drawn: !!m && cam.isInFrustum(m), toFall: +(-cam.getForwardRay(1).direction.x).toFixed(2), eye: +cam.globalPosition.x.toFixed(1) };
-          }),
+          });
+        },
         // The fall's face on the ribbon, drawn, and the view up it from below.
         sees: (_on, s) => s.river && s.face >= 10 && s.ready && s.drawn && s.toFall > 0.9 && s.eye > -158 && s.eye < -146,
       },
@@ -19315,7 +19320,7 @@ async function lootRingContrast(page, step, ids) {
 }
 
 /** A scene (the night scene, or `scene`) made and the moments of it `names` lists played. */
-async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 } = {}) {
+async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, quality = null } = {}) {
   // (`seats`: split screen, that many players on the page (docs/SPLIT_SCREEN.md, "Reduce flashing"): the second stands
   // beside you, looks where you look, holds what you hold and fires when you do, and the whole picture is measured.)
   const split = seats > 1;
@@ -19328,6 +19333,9 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
   // (`noUbo`: a Mac Chrome user agent, so Babylon turns uniform buffers off as on a Mac: groundWithoutUboFlow's.)
   const ctx = await browser.newContext({ viewport: { width: 480, height: 270 }, deviceScaleFactor: 1, ...(noUbo || process.env.E2E_FLASH_NOUBO ? { userAgent: MAC_CHROME_UA } : {}) });
   await ctx.addInitScript(installFrameClock);
+  // (`quality`: the graphics setting the scene is played at. The flows' default is Low, where water is a plain surface:
+  // the water moments are played on High, the water shader with its glint, its foam and a waterfall's white water.)
+  if (quality) await ctx.addInitScript((q) => localStorage.setItem('tiletrigger.graphics', q), quality);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
@@ -20167,7 +20175,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS. The day
   // scene without uniform buffers, `dayNoUbo`, is the day scene too.)
   const kind = scene ? 'day' : 'night';
-  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && p.dayNoUbo?.includes(mo.name)) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
+  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && (p.dayNoUbo?.includes(mo.name) || p.dayHigh?.includes(mo.name))) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
   check(unplaced.length === 0, `every moment of the ${kind} scene is in a flow of FLASHING_PARTS (not: ${unplaced.map((mo) => mo.name).join(', ')})`);
   const moments = all.filter((mo) => names.includes(mo.name) && (!only || only.includes(mo.name)));
   check(moments.length === names.filter((name) => !only || only.includes(name)).length, `the scene has every moment asked of it (${names.join(', ')})`);
