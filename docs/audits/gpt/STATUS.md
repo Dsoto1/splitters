@@ -1,32 +1,53 @@
 # GPT audit status
 
-**15 December 2026 · Initial investigation and review complete · [Audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · Phase 2 investigations complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
-Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. The audited runtime is [main at 066948e49c](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f). Documentation commits after that revision change only this directory and the branch's coordination entry in HANDOFF. No production change, PR, check-branch run, queue submission or merge. Other agents’ branches were read only. The branch is for oversight. No repair has been implemented.
+Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All phase 2 publications are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
-## Phase 2 in progress · 15 December
+## Results and decisions
 
-All three investigations use the [phase 1 runtime](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f). [Main advanced to 051c48a5](https://github.com/Dsoto1/splitters/compare/066948e49c04dbc02879c09ba0fcf03947039b7f...051c48a5144a284e00f601dfa31e1ceec4780ca9) during the experiments. Its client includes new body-culling, split-screen, session, audio and recorder changes. It left the shared simulation and server sources unchanged. Repeat browser checks on the integrated client before judging any work that just landed.
+| Investigation | What the measurements support | Next decision |
+|---|---|---|
+| [S04 · 96 combatants](PHASE2-SIMULATION.md) | 23,400 timed ticks and a separate call trace. Jasper clump exceeded 16.67 ms on 54 of 4,500 sweep ticks. A seated driver made 3,001–3,335 physics queries on each of five selected ticks. | **P1** · Time periodic clearance separately from path search in lane A’s existing work. Keep general bot frequency unchanged pending that measurement. |
+| [M01a · Jasper memory](PHASE2-MEMORY.md) | At 63 players the page reached 1,967.5 MiB, then read 933.8 MiB before the requested collections. After collection the 32- and 63-player runs held 331 and 412 MiB of identifiable buffers, respectively. | **P1** · Pair lifecycle checkpoints and collection intervals with the exact hardware frame before assigning the M1 stall. |
+| [M01b · Ten warmed returns](PHASE2-RETURNS.md) | No sampled old match roots at the second checks. Script heap rose 18.79 MiB from return 2 to 10. A separate match and a standalone Babylon control isolated one abandoned internal texture per raw clone. A menu-only control isolated the first and latest setup screens. | **P1** · Trace heap growth between comparable delayed returns. **P2** · Verify the ripple texture fix independently of setup cleanup. Ten 128 × 128 clones account for an estimated 0.83 MiB in the texture model. |
+| [R02 · Visibility](PHASE2-VISIBILITY.md) | Up to eight local wall faces covered 128 of 255 individual indoor prop tests on Glasswork Office, but only one of 85 repeated-model groups. In four Jasper frames 278 of 1,686 selected draws failed only on depth. One 41,643-triangle mesh passed outdoors and failed indoors in both seat orders. | **P2 research** · Quantify which real batches a conservative selector can remove. Keep cameras independent and defer runtime culling until moving-image comparisons and timing justify it. |
 
-- **[M01a · active match](PHASE2-MEMORY.md)** — Isolated 32-player Jasper split dropped from 1,601.8 to 792.3 MiB across two requested collections. About 331 MiB was traceable to distinct buffers. Two concurrent worker attempts missed readiness. A separate main-thread control completed the census and crashed in an optional later inspector query. The 63-player control reached 1,967.5 MiB, then dropped to 933.8 MiB before the explicit collection requests. The score limit was disabled after the first 63-player try reached intermission before prewarm completed.
-- **[M01b · returns](PHASE2-RETURNS.md)** — All ten warmed returns cleared the sampled match roots by the second check. Heap grew 18.79 MiB from returns 2 to 10. A separate Low water trace and isolated Babylon 9.32.0 test confirmed one abandoned GPU texture handle per raw texture clone. The inferred 0.83 MiB over ten clones is separate from the unresolved script-heap rise. A menu-only control isolated two retained setup screens.
-- **[S04 · complete](PHASE2-SIMULATION.md)** — 23,400 measured ticks and one separate count trace. Jasper clump exceeded budget on 54 of 4,500 sweep ticks. Of these, 33 overlapped GC or showed a large wall versus CPU gap. A seated driver made 3,001–3,335 physics queries in each of five selected ticks. Lane A can time route clearance separately before considering any change to bot frequency.
-- **[R02 · geometry complete](PHASE2-VISIBILITY.md)** — In Glasswork Office, eight nearby faces covered 128 of 255 individual indoor prop tests and one of 85 repeated-model group tests. Testing the center alone or filling a window loses sight lines. An initial WebGL query series failed the result availability check. The first verified repeat classified 94 of 433 sampled draws as fully depth rejected. The reversed seats are under test.
+## Coordination and baseline
 
-The [lane B review](https://github.com/Dsoto1/splitters/blob/70028dc056ea687022d6e18774a80395781d75dc/docs/perf/2026-12-15-gpt-audit-review.md) and lane notes informed the split. This work adds independent measurements to the existing audit directory. Lane A retains its simulation and tooling work, and lane B retains its rendering and recorder changes. No production files, branch changes in other lanes or CI checks are requested.
+The measured package sources and maps are [main at 066948e49c](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f). [Main advanced to 051c48a5](https://github.com/Dsoto1/splitters/compare/066948e49c04dbc02879c09ba0fcf03947039b7f...051c48a5144a284e00f601dfa31e1ceec4780ca9) during the audit. That train changed the client, including body culling, split-screen handling, session, audio and recorder work. The shared simulation, server, lockfile and liquid material sources used here were unchanged between those pins. Keep the browser results tied to the measured version.
+
+The [lane B review](https://github.com/Dsoto1/splitters/blob/70028dc056ea687022d6e18774a80395781d75dc/docs/perf/2026-12-15-gpt-audit-review.md) and [later queue snapshot](https://github.com/Dsoto1/splitters/blob/2a6a1ab6d5919c647c91b1450b96f46bc5fbcabb/docs/QUEUE.md) assign S03/S04 to the existing bots helper and show first-pose work in progress. [T01 recorder alignment](https://github.com/Dsoto1/splitters/commit/2cde239039ad8f1387835462021891bc4bbacb27) and [A05 per-seat sizing](https://github.com/Dsoto1/splitters/commit/b242f4e19c7b171cbd23c1fa121e86d5cf73e587) are visible in lane B history. The references identify owners and active work. These measurements do not qualify their changes.
+
+## Recommended next assignments
+
+1. **Protect existing P0 work.** Keep editor save integrity, first-event delivery, first visible pose and recorder alignment with their present owners. Independently rerun their fixtures after integration.
+2. **Lane A’s S03/S04 owner** can add mounted clearance counts and a separate timer to the existing replay. Preserve the original order, rotate cold-process order and compare both raw and screened tails. Validate behavior before changing route scheduling.
+3. **The client memory owner** can add matched delayed snapshots to the current instrumentation. A separate dependency reproduction needs no changes to gameplay or renderer code. Coordinate any eventual liquid-material or menu fix with the owners of those files.
+4. **Renderer research** can use the recorded views as adverse cases after the active renderer and recorder changes settle. Keep the two-seat order reversal, transparent openings, mixed batches and moving-camera controls. No portal or culling implementation is requested.
+
+## Open evidence and limits
+
+The original M1 trace and 20 full pose reports were unavailable. Script growth after warm returns, the exact share of slow ticks attributable to clearance, and the cost of a conservative visibility selector remain open. Software WebGL results support counts only. Recheck integrated builds on physical GPUs, with a real recorder trace, across both seat orders and stable input queues. Compare online play separately. Four-seat behavior, WebGPU and cross-browser performance remain unqualified.
+
+The 63-player control used an in-memory score-limit override because the initial match ended before prewarm. Browser exclusions include two Jasper worker attempts under contention that missed the warm gate, an optional object query that crashed the main-thread control after its memory census, and unfinished WebGL results. These exclusions and the successful controls are described in the individual reports. No unready depth result was treated as hidden geometry.
+
+## Publication checks
+
+Phase 2 used Node 22.24.0 for the changed-file selectors. `pnpm ci:plan`, `pnpm test:changed` and `pnpm e2e:changed` returned successfully with zero mapped unit tests or browser flows. The benchmark and browser experiments in the reports ran separately. All phase 2 paths were checked against the initial audit commit, including whitespace and report links. The branch is for oversight, with no landing request.
 
 ## Phase 1 results
 
-The [report](AUDIT.md) contains 32 findings and proposals with priorities, evidence, confidence, source links, risks and verification. Section 10 contains the timing and structural comparisons. Sections 12 and 13 cover concurrent work, acceptance criteria and remaining tests. The [ledger](BENCHMARKS.md) records test selections, controls, exclusions and the procedure behind each diagnostic. The Low and split-reach retries both passed the initial readiness check. The camera routes differed across configurations. Their counts do not establish a performance gain.
+The [phase 1 report](AUDIT.md) contains 32 findings and proposals with priorities, evidence, confidence, source links, risks and verification. Section 10 contains the timing and structural comparisons. Sections 12 and 13 cover concurrent work, acceptance criteria and remaining tests. The [ledger](BENCHMARKS.md) records test selections, controls, exclusions and the procedure behind each diagnostic. The Low and split-reach retries both passed the initial readiness check. The camera routes differed across configurations. Their counts do not establish a performance gain.
 
-## Completed investigations
+### Completed phase 1 investigations
 
 - Reviewed ownership, architecture, recent trains, perf-pass-2, recorder, hand alignment, split work and shelved experiments. The browser results use main before the newer body-culling change. Lane B’s [approved six steps](https://github.com/Dsoto1/splitters/blob/16ca1fde5c5c79bc444a8257ba386c172b9b8cd8/docs/QUEUE.md) are mapped to the findings in section 12.
 - Built the production client. Ran focused main and WIP tests, six real-rig characterization cases, timing and queue fixtures, editor persistence and rule checks, terrain undo, large-panel DOM counts and three same-tab menu returns. A scenario test timed out under contention. All 20 tests in its file passed on rerun at the original timeout.
 - Ran 32- and 96-bot wall-time measurements, five-seed clump and eight-vehicle tests, a 360-snapshot comparison, real two-seat browser probes and separate GL draw-suppressed counters. The clump ratio passed at 1.122. St. Jasper's 96-bot clump exceeded 16.67 ms on 56 of 900 ticks here.
-- The first return left one disposed scene reachable. It cleared on the second return and stayed clear on the third. This short early-exit series cannot certify leak freedom.
+- In the initial three-return test the first return left one disposed scene reachable. It cleared on the second return and stayed clear on the third. This short early-exit series cannot certify leak freedom.
 
-## Outstanding findings
+### Original high-priority findings for requalification
 
 | Priority | Review first | Next proof |
 |---|---|---|
@@ -36,18 +57,6 @@ The [report](AUDIT.md) contains 32 findings and proposals with priorities, evide
 | P1 | [N01](AUDIT.md#finding-n01), [N02](AUDIT.md#finding-n02), [T03](AUDIT.md#finding-t03) — paired snapshot delivery, backlog and second-camera totals | Replay burst ordering, add synchronized clocks and reconcile pass counts. |
 | P1 | [A03](AUDIT.md#finding-a03), [R01](AUDIT.md#finding-r01), [S02](AUDIT.md#finding-s02), [E03](AUDIT.md#finding-e03) — repeated palettes, culling validation, movement debt and undo retention | Qualify the existing lane B work, test timed respawns and compare exact undo histories. |
 
-## Publication checks
+### Phase 1 build checks
 
-The four package type checks passed. The initial Node 24 pre-push run reported a content mismatch. [C05](AUDIT.md#finding-c05) isolates 26 signed-zero differences across nine conifer GLBs. A separate full `pnpm content:check` on Node 22.24.0, matching CI’s major version, passed. The Node 24 run was stopped after that result. No complete pre-push pass is claimed. The change selector found zero associated unit tests or browser flows. The [ledger](BENCHMARKS.md) explains the check results. No generated file changed.
-
-Main advanced to `cf93faba35` during phase 1 verification. This review retains the tested base and has no check or landing request.
-
-## Blockers and limits
-
-This host uses SwiftShader. The fully rendered Maple split sample was unsettled and had only four renders. The longer count-only runs suppress GL draws. Neither establishes hardware FPS. The original M1 logs and 20 full pose reports were unavailable to this review. The supplied aggregates and lane B's analysis are historical. The original warning's cause and individual visible bind-pose incidents remain unassigned. WebGPU, physical GPUs, cross-browser, end-to-end online play and four seats remain unqualified.
-
-## Next steps
-
-1. Reproduce the P0 fixtures within the full shell. Coordinate animation, recorder, editor and shared rule tests with their current owners.
-2. Run real-hardware captures on the integrated branch in both orders with body culling on and off, fixed rosters, matched routes, measured render resolution and stable input queues. Inspect input-to-presentation and GPU evidence separately.
-3. Repeat 96-participant tails across seeds and networks. Run ten warmed return cycles with retainer paths and the editor Test/Back control. Preserve the separate four-seat plan. No active gameplay files are claimed by this audit.
+The four package type checks passed in phase 1. The initial Node 24 pre-push run reported a content mismatch. [C05](AUDIT.md#finding-c05) isolates 26 signed-zero differences across nine conifer GLBs. A separate full `pnpm content:check` on Node 22.24.0, matching CI’s major version, passed. The Node 24 run was stopped after that result. No complete pre-push pass is claimed. The change selector found zero associated unit tests or browser flows. The [ledger](BENCHMARKS.md) explains the check results. No generated file changed.

@@ -6,6 +6,8 @@
 
 **Keep R02 in research.** Eight nearby faces covered about half the individual prop bounds tested from each indoor eye. The practical opportunity depends on heading, distance and what the renderer can actually skip. On Glasswork Office, only **one of 85** repeated-model group bounds passed from inside. On St. Jasper’s, one view toward distant buildings accounted for 743 of the 820 indoor positives. Start with counters on existing batches before investing in a room graph, new chunks or per-copy filtering.
 
+**Independent browser result.** [Four two-seat frames](#completed-query-results) yielded 1,686 completed draw comparisons. Of those, 278 passed only with depth testing disabled. In both camera orders the same 41,643-triangle map mesh passed outdoors and failed on depth indoors. This is a concrete case against sharing a rejection based on one camera. Neither the number of mostly hidden props nor the number of depth failures predicts a frame-time gain.
+
 ## Measured geometry
 
 St. Jasper’s (`st_johns`) expands from zero classic tiles and 423 props in the source file to 265 tiles and 1,729 props in play. The probe used 1,392 rigid prop placements and found 8,082 eligible rectangles among 164,043 clipped faces. It treated 482 panes as transparent. Glasswork Office retained 136 tiles and 285 props. Its sample covered 170 rigid props, 927 eligible rectangles, 11,050 clipped faces and 25 transparent panes. Six doors were assumed open.
@@ -95,3 +97,77 @@ The offline experiment used Node 24.22.3 with the project’s frozen dependencie
 
 - [Map expansion](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/shared/src/map/validate.ts#L70-L129), [static blocks and openings](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/shared/src/map/geometry.ts#L789-L837), [clipped world faces](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/shared/src/map/faces.ts#L627-L659), [pane geometry](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/shared/src/sim/glass.ts#L70-L145).
 - [Level construction](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/game/view.ts#L1922-L1942), [face materials](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/mapMeshes.ts#L361-L370), [GLB transform convention](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/tools/content/prop-contacts.mjs#L38-L59), [prop placement and lifts](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/game/view.ts#L2003-L2054), [batch sizes](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/game/propBatches.ts#L71-L103), [sector membership](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/game/propBatches.ts#L636-L648), [split FOV](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/game/viewsProbe.ts#L27-L39).
+
+## Actual two-seat WebGL checks on St. Jasper’s
+
+The offline test above answers a geometry question. This separate diagnostic observes the commands the browser actually sends. It ran after [the active-match memory checkpoints](PHASE2-MEMORY.md) in the same browser sessions. We restored native draws for sampled game frames with both cameras, while the frames between samples still skipped GL draw calls. This is a diagnostic of individual submissions. It is unsuitable for measuring throughput, temporal effects, comparative FPS or GPU savings.
+
+### Method
+
+1. Use the production worker client from the pinned revision, Chromium 156.0.8078.79, WebGL2 with ANGLE SwiftShader, Medium, Sharp at DPR 1, governor off, uncapped, 480 × 270, local TDM with two actual seats. Keep both players active. Use the worker’s nav projection near (107.6, 2.48, −59.2) and (−32, −0.032, −32) and set yaw through the two local inputs. Check actual camera position and orientation at draw time. Each seat occupies one 480 × 135 half. The observed projection used vertical FOV 0.96733 rad, matrix X and Y scales 0.53543 and 1.90375. The outdoor Y is slightly different from the synthetic test.
+2. At the scene’s render and camera events, associate calls with the current camera and skip render-target events for the visibility test. Tag the rendering mesh at Babylon’s `_processRendering` boundary. Select nonskeletal mesh prefixes `env`, `foliage`, `map`, `path` and `static`. Names are grouping hints. No claim of one-to-one correspondence with the offline prop list. Require depth test enabled, some color writes, no stencil, no rasterizer discard and no existing query of this target.
+3. Bracket each eligible original draw with a WebGL2 [`ANY_SAMPLES_PASSED` query](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/beginQuery). Immediately replay the same command with the depth test disabled and all color writes masked, then restore depth and the previous mask. The replay cannot change color or depth. It is excluded from the draw counts. Query A asks if any samples passed at this point in draw order. Query B asks the same question without depth rejection.
+4. Count **A=0, B=1** as a whole submission rejected by the depth already present in this pass. A=1, B=1 means a sample passed even if a later draw overwrote it. A=0, B=0 is ambiguous, including clipping, back faces, subpixel coverage and shader discard. A=1, B=0 fails the control. This test cannot identify the blocking surface. It cannot prove that disabling a draw in future frames is safe, or that a visibility method can find it cheaply.
+
+### Availability check and rejected samples
+
+On the 32-player page, polling reached its 300-check limit on three frames before all results were ready. We stopped that probe and changed the synchronization for the next run. A separate WebGL2 control drew a visible triangle, then the same triangle at equal depth with LESS, then replayed with depth disabled and color masked. Before availability all three results read zero. Once ready they read **1, 0, 1**, as expected, with no GL error. Every unfinished frame was excluded from the depth analysis. The following counts of original commands were captured independently of the query values.
+
+| Frame | Actual yaw in radians, inside / outside | Original draws by camera | Target or unassigned | Eligible inside / outside |
+|---|---|---:|---:|---:|
+| 444 | 0 / 0 | 343 / 281 | 43 | 211 / 169 |
+| 470 | 1.571 / 1.409 | 230 / 483 | 45 | 122 / 275 |
+| 501 | 3.141 / 3.142 | 237 / 295 | 49 | 146 / 180 |
+
+The two eyes were at (107.6, 4.10, −59.2) under cover and (−32.1, 1.597, −32.3) in the open. Their queues ranged from 74 to 120 pending inputs. The second camera in frame 470 missed its requested yaw. These rows cannot be matched to the offline counts or compared as synchronized routes.
+
+<a id="completed-query-results"></a>
+
+### Completed query results
+
+For the repeat, use the 63-player worker setup with the score limit disabled. After each measured frame, flush GL and read one RGBA pixel to force completion, then wait for **every query** to report available before reading values. Reject a frame on any GL error or availability failure. The readback exists only to force completion. Its pixel is never used for classification. Native commands perform the regular scene work in the sampled frame and each selected command has one extra diagnostic replay.
+
+| Frame | Position | Eye XYZ (m) | Yaw / pitch (rad) | Inputs | Main draws | Selected | Pass | Depth only | Neither | Invalid | Depth-only triangles / selected |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 670 | Inside · seat 1 | 107.600, 4.100, -59.200 | -1.571 / 0 | 30 | 480 | 292 | 142 | 64 | 86 | 0 | 111,200 / 1,016,129 |
+| 670 | Outside · seat 2 | -32.100, 1.597, -32.300 | -1.571 / 0 | 30 | 283 | 141 | 76 | 30 | 35 | 0 | 17,645 / 515,397 |
+| 908 | Inside · seat 1 | 111.389, 4.100, -63.145 | 0 / 0 | 120 | 392 | 231 | 116 | 32 | 83 | 0 | 75,336 / 785,608 |
+| 908 | Outside · seat 2 | -35.272, 1.847, -20.952 | 0 / 0 | 120 | 295 | 175 | 94 | 12 | 69 | 0 | 79,320 / 743,349 |
+| 1069 | Outside · seat 1 | -32.100, 1.597, -32.300 | -1.570 / -0.004 | 120 | 286 | 146 | 78 | 32 | 36 | 0 | 17,167 / 530,961 |
+| 1069 | Inside · seat 2 | 107.600, 4.100, -59.200 | -1.571 / 0 | 120 | 527 | 298 | 145 | 62 | 91 | 0 | 109,600 / 1,020,837 |
+| 1359 | Outside · seat 1 | -35.396, 1.859, -22.811 | 0 / 0 | 120 | 302 | 178 | 96 | 14 | 68 | 0 | 86,188 / 762,892 |
+| 1359 | Inside · seat 2 | 107.600, 4.100, -59.200 | 0 / 0 | 120 | 380 | 225 | 114 | 32 | 79 | 0 | 40,001 / 825,697 |
+
+Across the four frames, 1,686 of 2,945 camera draw calls met the selection criteria. A further 177 calls occurred during target work or outside an assigned camera. “Depth only” counts the 0/1 query pairs. Triangle counts are submitted elements or vertices times instance count divided by three for TRIANGLES mode. These counts include the instances within one submission. Neither triangle count nor query result measures GPU time.
+
+| Mesh-name family | Selected | Pass | Depth only | Neither | Invalid | Depth-only triangles / selected |
+|---|---:|---:|---:|---:|---:|---:|
+| env | 522 | 214 | 167 | 141 | 0 | 56,570 / 278,042 |
+| foliage | 382 | 52 | 16 | 314 | 0 | 1,266 / 934,508 |
+| map | 176 | 100 | 58 | 18 | 0 | 423,462 / 2,896,370 |
+| path | 194 | 158 | 6 | 30 | 0 | 2,188 / 296,600 |
+| static | 412 | 337 | 31 | 44 | 0 | 52,971 / 1,795,350 |
+| Total | 1,686 | 861 | 278 | 547 | 0 | 536,457 / 6,200,870 |
+
+The largest number of depth-only draws came from `env` (167). The largest number of triangles in fully depth-rejected draws came from `map` (423,462). That distinction matters for the next experiment. A reduction in submission overhead and a reduction in submitted triangles are different targets. Keep the 547 ambiguous 0/0 results out of the opportunity estimate, including 314 on foliage.
+
+### What the renderer can test next
+
+The two players can move between frames. We swapped their requested locations and checked the actual eyes. The +Z captures are independent observations, with visible displacement from the requested points. Several queues reached the client’s limit of 120 pending inputs. The measurements show the fate of the submitted geometry for those particular camera transforms. They cannot measure a gain from switching seats, the cost at a real display resolution, or a causal difference between inside and outside.
+
+For the following table, match the family and Babylon mesh ID **within the same frame** across both cameras. An ID is depth rejected for one camera only when every selected draw for that ID fails the original test and passes the replay. The other camera must have at least one passing draw. Count observations independently across frames. Submeshes, instance selections and ordering may differ.
+
+| Frame | IDs in both views | Only seat 1 depth rejected | Only seat 2 depth rejected | Both depth rejected |
+|---|---:|---:|---:|---:|
+| 670 | 141 | 14 | 4 | 24 |
+| 908 | 144 | 16 | 5 | 7 |
+| 1069 | 145 | 4 | 13 | 24 |
+| 1359 | 147 | 7 | 14 | 7 |
+
+**A repeatable split-screen counterexample.** In both −X captures the actual indoor and outdoor eyes returned to the same positions, with a small angular difference outdoors. The map mesh `map_merged_128_-1:-1` (local ID 26417) submitted 124,929 indices in a single instance, or 41,643 triangles, to each camera. In frame 670 the indoor submission gave 0/1 and the outdoor submission 1/1. In frame 1069 the seats swapped. The same ID gave 1/1 outdoors and 0/1 indoors. In frame 908 it gave 0/0 in both. The result follows the camera here. A single decision based on the first seat could incorrectly remove the second seat’s geometry.
+
+The −X indoor eye rejected 13 map submissions totaling 83,214 triangles in **each** order. The exterior rejected five map submissions totaling 5,293 triangles in each order. All selected families combined had 94 depth-only submissions in both −X frames, even though the candidate sets and the per-seat totals varied. The result is specific to these poses, this depth order and these samples. No final-pixel test was made.
+
+**Next measurement for lane B.** Start with [merged level geometry](https://github.com/Dsoto1/splitters/blob/066948e49c04dbc02879c09ba0fcf03947039b7f/packages/client/src/levelMerge.ts#L259-L309) and the existing per-seat candidate lists. Count the intersection between conservatively covered **whole render batches** and depth-only submissions by camera and pass. Keep the full list for ambiguous and mixed batches. A proposal only earns a moving-camera experiment if it finds repeatable removals at low selection cost, including once the body-culling and split work is integrated. Preserve uncertainty around transparent surfaces, depth prepasses, moving occluders, different LODs and shadows. The geometric test used rigid prop boxes, whereas the query test also saw merged level meshes, paths, scenery and other meshes. Their denominators cannot be multiplied.
+
+The diagnostic uses synchronous reads and repeated draw calls to establish counts. Do not ship this probe in the frame loop. Favor offline evaluation and counters first. On physical devices, compare the ordinary uninstrumented image and frame cost against a candidate across motion, both orders, openings and destructible changes. Require zero missing references in a per-view visible-ID comparison and check depth, color, shadows and reflections separately.
