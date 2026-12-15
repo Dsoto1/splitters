@@ -450,10 +450,20 @@ export class LocalTransport implements Transport {
   private toHost(m: ToSimHost): void {
     if (this.stopped) return;
     if (this.worker) {
-      if (!this.welcomed) this.early.push(m);
+      if (!this.welcomed) this.keepEarly(m);
       this.worker.postMessage(m);
     } else if (this.inThread) dispatchToHost(this.inThread, m as Exclude<ToSimHost, { k: 'start' }>, (r) => this.receive(r));
-    else this.early.push(m);
+    else this.keepEarly(m);
+  }
+
+  /**
+   * Kept until the welcome (handed over at once, or replayed on a fallback). A friend's link-up report (every 2 s)
+   * already kept says it all: one each, however long the start takes (GPT audit WK03). (A worker still gets every
+   * one as it comes: its match keeps the link fresh while it loads.) Nothing else is merged or moves.
+   */
+  private keepEarly(m: ToSimHost): void {
+    if (m.k === 'up' && this.early.some((e) => e.k === 'up' && e.id === m.id)) return;
+    this.early.push(m);
   }
 
   /** From the match. */

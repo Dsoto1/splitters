@@ -44,6 +44,12 @@ the core that also renders, and a slow frame made the next one slower.
   authoritative match after the welcome would split the game. An error
   elsewhere in the worker while the ticks go on (a timer) stays a page error
   and ends nothing.
+- **A start that takes long** (2026-12-15, GPT audit WK03): nothing ends a
+  pending start by itself (a 36 s start that succeeds is a real case), and
+  the friends' every-2-s link-up reports kept for a fallback's replay are
+  kept once per friend (`keepEarly`; the worker still gets each one). Still
+  open: progress, a Cancel on the loading screen, and telling a navmesh
+  warm-up from the match's own load.
 - **No catch-up spiral**: a wake runs at most `MAX_CATCH_UP_TICKS` (4) ticks,
   then drops the backlog (reported as `lateTicks` in stats); a hidden tab may
   run up to 150 a wake so the match keeps real time while nothing renders.

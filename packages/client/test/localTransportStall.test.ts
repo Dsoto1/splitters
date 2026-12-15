@@ -183,3 +183,26 @@ describe('TickWatch', () => {
     for (let now = 22_000; now <= 31_000; now += 1000) expect(w.stalled(now, false)).toBe(false);
   });
 });
+
+describe('while the match loads', () => {
+  it("a friend's link-up reports are kept once each, and nothing else is merged or moved (GPT audit WK03)", () => {
+    // No match yet (start not called): everything waits in the transport, to be handed over (and replayed on a fallback).
+    const t = new LocalTransport(yard(), { name: 'Host', botFill: 2, difficulty: 'normal' });
+    open.push(t);
+    const link = { send: () => undefined, onMessage: () => undefined, onClose: () => undefined, close: () => undefined, connected: () => true };
+    t.accept(link);
+    t.accept({ ...link });
+    const toHost = (m: ToSimHost) => (t as unknown as { toHost(m: ToSimHost): void }).toHost(m);
+    // Eighteen seconds of the every-2-s report for both friends, with the host's own commands in between.
+    for (let i = 0; i < 9; i++) {
+      toHost({ k: 'up', id: 1 });
+      toHost({ k: 'up', id: 2 });
+      if (i === 3) t.sendReady();
+      if (i === 5) t.sendInputs([{ seq: 1 } as never]);
+    }
+    toHost({ k: 'closed', id: 2 });
+    toHost({ k: 'up', id: 1 });
+    const early = (t as unknown as { early: ToSimHost[] }).early;
+    expect(early.map((m) => ('id' in m ? `${m.k} ${m.id}` : m.k))).toEqual(['open 1', 'open 2', 'up 1', 'up 2', 'ready', 'input', 'closed 2']);
+  });
+});
