@@ -447,7 +447,7 @@ async function editorFlow(browser) {
     await page.mouse.click(p.x, p.y);
   };
 
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  await clickTool(page, '[data-tool="tile:core.room"]');
   await page.keyboard.press('KeyR');
   await clickWorld(8, 0);
   await clickTool(page, '[data-tool="tile:core.room_pillar"]');
@@ -1060,8 +1060,8 @@ async function editoruxFlow(browser) {
   await shot('palette-1280');
   await page.setViewportSize({ width: 1400, height: 820 });
   await page.evaluate(() => document.activeElement?.blur());
-  // Build: a corridor east, a barrel on it, a pickup and a squad from the NPCs tab.
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  // Build: a room east (a Room tile: the Corridor is a parts preset since Tiles phase 4), a barrel on it, a pickup and a squad from the NPCs tab.
+  await clickTool(page, '[data-tool="tile:core.room"]');
   await page.click('#ed-tb-rotate');
   check(await page.evaluate(() => window.__editor.rotation === 1), 'toolbar Rotate turns the piece being placed');
   await page.click('#ed-tb-rotate');
@@ -1069,7 +1069,7 @@ async function editoruxFlow(browser) {
   await page.click('#ed-tb-rotate');
   await clickAt(8, 0, 0);
   await clickAt(16, 0, 0);
-  check((await page.getAttribute('#ed-tb-place', 'class')).includes('active') && (await page.textContent('#ed-tb-place')).includes('Corridor'), 'Place is lit and names the piece');
+  check((await page.getAttribute('#ed-tb-place', 'class')).includes('active') && (await page.textContent('#ed-tb-place')).includes('Room'), 'Place is lit and names the piece');
   // A barrel on the second corridor's floor. Placed by command: the prop tool lands a prop on the corridor's roof
   // under the pointer, and before the corridor is there, over nothing, it is refused (ghostWhy.ts).
   await page.evaluate(() => window.__editor.history.execute('Place Barrel', { kind: 'addEntities', entities: [{ id: 'prop_e2e_barrel', kind: 'prop', position: [16, 0, 0], model: 'kit.drum.steel', yaw: 0, scale: 1, solid: true, tint: null }] }));
@@ -2231,10 +2231,10 @@ async function editorTourChecks(browser) {
   check(t.step === 'room' && t.count === 'Step 1 of 5' && (t.lit.includes('build:room') || t.lit.includes('build')), `Let's go: draw a room, the Build tool's Room card (or its Parts tab) lit (${JSON.stringify(t)})`);
   await shot('tour-2-room');
   // Editing isn't blocked: the wrong thing waits; the right one moves it on.
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  await clickTool(page, '[data-tool="tile:core.platform"]');
   // A new map has a room (of parts, MapMaker 2a) and a spawn: the tour asks for another of each.
   await clickAt(-8, 0, 0);
-  check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 1, 'a corridor is placed but the tour still waits for a room');
+  check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 1, 'a Platform tile is placed but the tour still waits for a room');
   await page.keyboard.press('Control+KeyZ');
   // The Build tool's Room: a click builds a one-bay room (bay 3, 0: x 12-16, z 0-4).
   await clickTool(page, '[data-tool="build:room"]');
@@ -2853,9 +2853,9 @@ async function editorThemeViewChecks(browser) {
   const order = await page.evaluate(() => {
     const idx = (k) => [...document.querySelectorAll('#ed-tiles [data-key]')].findIndex((c) => c.dataset.key === k);
     const sandbag = document.querySelector('[data-key="prop:prop.sandbag_wall"]');
-    return { barracks: idx('tile:military.barracks'), corridor: idx('tile:core.corridor'), sandbagFirst: !!sandbag?.classList.contains('theme-first') };
+    return { barracks: idx('tile:military.barracks'), corridor: idx('tile:core.shop'), sandbagFirst: !!sandbag?.classList.contains('theme-first') };
   });
-  check(mil.view === '@themes' && /Military Compound/.test(mil.note) && mil.runsLead && mil.mixed && mil.marked.includes('tile:military.barracks') && !mil.marked.includes('tile:core.corridor') && order.sandbagFirst && order.barracks >= 0 && order.barracks < order.corridor && mil.shown === proto.shown, `This map's themes follows a theme change at once: Military Compound's pieces first in each group, marked, nothing hidden (${JSON.stringify({ ...mil, marked: mil.marked.length, order })})`);
+  check(mil.view === '@themes' && /Military Compound/.test(mil.note) && mil.runsLead && mil.mixed && mil.marked.includes('tile:military.barracks') && !mil.marked.includes('tile:core.shop') && order.sandbagFirst && order.barracks >= 0 && order.barracks < order.corridor && mil.shown === proto.shown, `This map's themes follows a theme change at once: Military Compound's pieces first in each group, marked, nothing hidden (${JSON.stringify({ ...mil, marked: mil.marked.length, order })})`);
   await page.click('#ed-pal-tabs [data-pane="tiles"]');
   await page.evaluate(() => (document.getElementById('ed-palette').scrollTop = 0));
   await shot('default');
@@ -3966,6 +3966,75 @@ async function editorbuildFlow(browser) {
   await look([52, 14, -44], [40, 1, -30]);
   await settle();
   await shot('preset-corner');
+  // ---- Decks and steps (map format v75): a Deck raises bays between floors; Steps climb to the deck beside them.
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await look([-30, 26, 14], [-30, 0, 30]);
+  await settle();
+  const deckCards = await page.evaluate(() => [...document.querySelectorAll('#ed-parts [data-tool]')].map((e) => e.dataset.tool).filter((k) => k.startsWith('builddeck:') || k === 'build:steps'));
+  check(deckCards.includes('builddeck:1.5') && deckCards.includes('builddeck:3') && deckCards.includes('build:steps'), `the Parts tab has the Deck heights and Steps (${deckCards.join(' ')})`);
+  await tool('deck', { deck: 1.5 });
+  const deckDrag = await drag([-34, 0, 30], [-30, 0, 30], 'Deck: a drag raises two bays');
+  const decksNow = () => page.evaluate(() => {
+    const ed = window.__editor;
+    for (const p of ed.doc.setPieces ?? []) {
+      const st = ed.pieceDef(p.piece)?.building?.storeys.find((q) => q.decks?.length);
+      if (st) return { rotation: p.rotation ?? 0, decks: st.decks, noFloor: st.noFloor?.length ?? 0, parts: ed.pieceDef(p.piece).parts.length };
+    }
+    return null;
+  });
+  let dk = await decksNow();
+  check(!!dk && dk.decks.length === 2 && dk.decks.every((d) => d.height === 1.5 && !d.steps) && dk.noFloor === 2 && /1\.5 m over/.test(deckDrag.card), `two bays of deck 1.5 m up, standing by themselves on open ground (${JSON.stringify(dk)}; ${deckDrag.card})`);
+  await tool('steps');
+  const stepsCard = await click(-26, 0, 30, 'Steps: a click beside the deck builds a flight up to it');
+  dk = await decksNow();
+  const flight = dk?.decks.find((d) => d.steps);
+  check(!!flight && flight.height === 1.5 && flight.steps.from === 0 && dk.decks.length === 3 && /Climb west from the floor to the deck 1\.5 m up/.test(stepsCard), `the steps turn to the deck beside them and climb to its height (${JSON.stringify(flight)}; ${stepsCard})`);
+  await shot('deck-steps');
+  // Shift+click with Steps takes the flight out; the deck stays.
+  const q = await at(-26, 0, 30);
+  await page.mouse.move(q.x, q.y);
+  await settle();
+  const r1 = await rev();
+  await page.keyboard.down('Shift');
+  await page.mouse.click(q.x, q.y);
+  await page.keyboard.up('Shift');
+  const tookOut = await changed(r1);
+  await settle();
+  dk = await decksNow();
+  check(tookOut && dk?.decks.length === 2 && dk.decks.every((d) => !d.steps), `Shift+click takes the steps out and leaves the deck (${JSON.stringify(dk?.decks)})`);
+  // ---- Seats and floor holes (map format v76): rows of seats are a flight of big risers; a hole is a quarter of a bay's floor.
+  const seatCards = await page.evaluate(() => [...document.querySelectorAll('#ed-parts [data-tool]')].map((e) => e.dataset.tool).filter((k) => k.startsWith('buildseats:') || k === 'build:hole'));
+  check(['buildseats:full', 'buildseats:left', 'buildseats:right', 'build:hole'].every((k) => seatCards.includes(k)), `the Parts tab has Seats (with and without an aisle) and Floor hole (${seatCards.join(' ')})`);
+  await tool('seats', { seats: 'left' });
+  const seatsCard = await click(-26, 0, 30, 'Seats: a click builds four rows across the bay');
+  dk = await decksNow();
+  const rows = dk?.decks.find((d) => d.steps);
+  check(!!rows && rows.steps.seats === 'left' && rows.height === 2 && rows.steps.from === 0 && /Four rows climbing/.test(seatsCard), `rows of seats with an aisle on the left, 2 m up (${JSON.stringify(rows)}; ${seatsCard})`);
+  await tool('floor');
+  await click(-26, 0, 34, 'Floor: a bay of floor beside the seats');
+  await tool('hole');
+  const holeCard = await click(-27, 0, 35, 'Floor hole: a click cuts a quarter of the bay out of its floor');
+  const holesNow = () => page.evaluate(() => {
+    const ed = window.__editor;
+    return (ed.doc.setPieces ?? []).flatMap((p) => (ed.pieceDef(p.piece)?.building?.storeys ?? []).flatMap((st) => st.holes ?? []));
+  });
+  let holes = await holesNow();
+  check(holes.length === 1 && holes[0].at.length === 1 && /2 × 2 m hole/.test(holeCard), `one quarter of the bay's floor is cut out (${JSON.stringify(holes)}; ${holeCard})`);
+  await shot('seats-hole');
+  {
+    // Shift+click with Floor hole makes the floor whole again.
+    const h = await at(-27, 0, 35);
+    await page.mouse.move(h.x, h.y);
+    await settle();
+    const r2 = await rev();
+    await page.keyboard.down('Shift');
+    await page.mouse.click(h.x, h.y);
+    await page.keyboard.up('Shift');
+    const filled = await changed(r2);
+    await settle();
+    holes = await holesNow();
+    check(filled && holes.length === 0, `Shift+click makes the bay's floor whole again (${JSON.stringify(holes)})`);
+  }
   await page.evaluate(() => {
     window.__editor.setSelection({ tiles: [], entities: [] });
     window.__editor.setTool({ kind: 'select' });
@@ -9304,20 +9373,20 @@ async function editorWorkflowChecks(browser) {
 async function editorPhase1aChecks(page, { doc, at, clickAt, settle, shot }) {
   await page.evaluate(() => window.__editor.view.focus({ x: 0, y: 0, z: -16 }));
   await settle();
-  // The ghost says why: a corridor over a corridor is refused, and the note beside the pointer names it and its level.
-  await clickTool(page, '[data-tool="tile:core.corridor"]');
+  // The ghost says why: a room tile over a room tile is refused, and the note beside the pointer names it and its level.
+  await clickTool(page, '[data-tool="tile:core.room"]');
   await clickAt(-8, 0, -16);
   const placed = (await doc()).classicStructure.tiles.some((t) => t.x === -1 && t.y === -2 && t.z === 0);
   const p = await at(-8, 0, -16);
   await page.mouse.move(p.x + 3, p.y + 2);
   await settle();
   const why = await page.evaluate(() => ({ cls: document.getElementById('ed-tip').className, text: document.getElementById('ed-tip').textContent, shown: !document.getElementById('ed-tip').hidden, status: document.getElementById('ed-target').textContent, ghost: window.__editor.tileGhostAt?.check }));
-  check(placed && why.shown && /tone-bad/.test(why.cls) && why.text.includes('Overlaps the Corridor on Ground') && /^Overlaps Corridor on Ground: pick a free cell/.test(why.status), `a refused ghost says why beside the pointer (${why.text}; ${why.status.slice(0, 60)})`);
+  check(placed && why.shown && /tone-bad/.test(why.cls) && why.text.includes('Overlaps the Room on Ground') && /^Overlaps Room on Ground: pick a free cell/.test(why.status), `a refused ghost says why beside the pointer (${why.text}; ${why.status.slice(0, 60)})`);
   await shot('ghost-why');
   // Past the build limit (a level past the top).
   const limit = await page.evaluate(() => {
     const ed = window.__editor;
-    const c = ed.tileGhost('core.corridor', [0, 0, 17]);
+    const c = ed.tileGhost('core.room', [0, 0, 17]);
     return c.ok ? '' : c.short;
   });
   check(limit === 'Past the build limit (16 levels up or down)', `the ghost names the build limit (${limit})`);
@@ -15167,7 +15236,7 @@ async function arsenalFlow(browser) {
   check(/performance report/.test(report) && /^Frames +\d+ over/m.test(report) && /^GPU /m.test(report) && /^context +WebGL context not lost$/m.test(report), `the pause menu copies a performance report, with its context line (${report.split('\n')[0]}; ${report.split('\n').find((l) => l.startsWith('context'))})`);
   await page.keyboard.press('F3');
   // Fire a spread of the new weapons (scripted input: headless browsers have no pointer lock).
-  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle']) {
+  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle', 'core.stormvolt']) {
     await page.evaluate((w) => {
       window.__give(w);
       window.__cs.input.pitch = -0.25;
@@ -18332,7 +18401,7 @@ const FLASHING_PARTS = {
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast', 'stormvolt'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -19482,6 +19551,22 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
       seen: () => page.evaluate(() => ({ ...window.__cs.view.flashLights.stats })),
       // Its lamps lit (Low's two at once: your gun's and the bot's or the blast's).
       sees: (_on, s) => s.peak >= 2 && s.made >= 2,
+    },
+    {
+      // The Stormvolt Blaster (new kinds, group 1, 2026-12-14: docs/weapons/2026-12-14-group1-plan.md): its cyan bolts
+      // and, from each that strikes, the leap to the other bot (an arc event drawn from where it struck).
+      name: 'stormvolt',
+      label: "the Stormvolt Blaster's bursts of lightning bolts on two bots 6 m off, each bolt leaping to the other bot 3 m away (cyan streaks, sparks, the leap's arc)",
+      weapon: 'core.stormvolt',
+      me: [0, 0, 8],
+      look: aim([0, 0, 8], [-1.5, 1.1, 14]),
+      bots: [[-1.5, 0, 14], [1.5, 0, 14]],
+      // A burst trigger: three pulls (a burst each), 0.8 s apart, not a held trigger (that fires one burst).
+      at: Object.fromEntries(Array.from({ length: 60 }, (_, f) => [f, () => page.evaluate((b) => (window.__autoInput = { buttons: b }), f % 24 < 3 ? 2 : 0)])),
+      after: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
+      before: () => page.evaluate(() => (window.__landsBefore = window.__cs.view.landsDrawn)),
+      seen: () => page.evaluate(() => window.__cs.view.landsDrawn - window.__landsBefore),
+      sees: (_on, n) => n >= 3,
     },
     {
       // A no-splash projectile's impact (game/projectileLand.ts): the Blaster X-42's bolts landing on the wall 3.5 m

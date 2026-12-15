@@ -28,13 +28,14 @@ export const AMMO_LABELS: Record<AmmoType, string> = {
  * Flare's shot (a flare-gun round that marks the strike, not the Flare Gun's own burning `flare`); `ammoBox` the Ammo
  * Box Kit in flight (its crate, small); `arrow` the Crossbow's bolt (a shaft, steel head and fletching, stuck where it
  * lands); `blasterBolt` the Blaster X-42's round (an orange energy streak with a round head, unlit like the beams, steady: no flicker under Reduce flashing);
- * `stinger` the Hornet's homing dart (yellow and black); `slime` the Heart Taser's healing slime (its model).
+ * `stinger` the Hornet's homing dart (yellow and black); `slime` the Heart Taser's healing slime (its model); `voltBolt`
+ * the Stormvolt Blaster's lightning bolt (the Blaster X-42's bolt, retinted electric cyan).
  */
 export const PROJECTILE_VISUALS = [
   'grenade', 'rocket', 'plasma', 'orb', 'frag', 'mine',
   'bubble', 'goo', 'oil', 'flame', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt',
   'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'vortexNade', 'smoke', 'flareShot',
-  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost',
+  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost', 'voltBolt',
 ] as const;
 export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
 
@@ -50,7 +51,7 @@ export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
  * discs, the flares, the Swarm's rockets, the Plasma's orb, the Freeze Ray's freeze blast and the thrown spear.
  */
 export const STREAM_VISUALS: ReadonlySet<ProjectileVisual> = new Set([
-  'goo', 'bubble', 'plasma', 'oil', 'blasterBolt',
+  'goo', 'bubble', 'plasma', 'oil', 'blasterBolt', 'voltBolt',
   'arrow', 'nail', 'stinger', 'shard', 'vortex', 'slime', 'rocket', 'grenade', 'disc', 'flare', 'swarm', 'orb', 'frost', 'spear',
 ]);
 

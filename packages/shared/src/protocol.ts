@@ -438,9 +438,12 @@ export type GameEvent =
   | { e: 'land'; s: number; w: string; v: number; from: Tuple3; to: Tuple3; hit: number | null; b?: 1 }
   /** A thrown or launched projectile knocked on a surface at `p` and bounced on (not a disc), `n` m/s into it (sound pass 2: its bounce sound by surface). */
   | { e: 'bounce'; s: number; w: string; p: Tuple3; n: number }
-  /** Chain lightning: the points it jumped through, from the muzzle on. */
-  /** Lightning through `pts` (from the first): a gun's chain, an electric fence (`s` -1), or an arc sentry's arc (`m`: its mount index). */
-  | { e: 'arc'; s: number; pts: Tuple3[]; m?: number }
+  /**
+   * Lightning through `pts` (from the first): a gun's chain (from the muzzle on), an electric fence (`s` -1), an arc
+   * sentry's arc (`m`: its mount index), or a lightning bolt's leap (`b`: the Stormvolt's; from where the bolt struck,
+   * not from the muzzle).
+   */
+  | { e: 'arc'; s: number; pts: Tuple3[]; m?: number; b?: 1 }
   /** Someone got into a seat (seat ≥ 0) or out of one (seat -1); `m` is the mount's map entity index. */
   | { e: 'mount'; s: number; m: number; seat: number }
   /** Someone threw a grenade or mine. */
