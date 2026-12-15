@@ -102,6 +102,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/terrain-lake-card` · f8f1a100 · https://github.com/Dsoto1/splitters/actions/runs/49634982760 (the Lake palette card; owner, 2026-12-15: "land the Lake card and ramp verdict once they're green"; rides with `wip/terrain-ramp-vehicles` when that is green)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Retire Jade Sanctum** (owner, 2026-12-12, the map rework's answer 10): a second GoldenEye Temple homage beside Step Temple. Off the map list (`retired.ts`), with the tests, the coverage map and the baselines that name it; a small landing of its own.
