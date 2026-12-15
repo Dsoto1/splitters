@@ -64,6 +64,12 @@ then reconciles once against the newest acknowledgement; inputs weren't being pr
 frame's time is capped at 0.25 s), so unacknowledged inputs don't pile up from it (pass 2, section 3, still holds).
 **Correct by design; the question is the block.**
 
+**Correction (2026-12-15, after the GPT audit's T01):** the recorder pairs each frame's interval (from the previous
+frame's start) with the *current* frame's work, so a hitch's "our script took 44 ms" may describe the wrong frame;
+and the recorder keeps only a long frame's three longest scripts, so "45 ms of script" was never a total. The
+attribution below is withdrawn: what is left is that a 1.45 s frame happened and the browser counted 1.41 s of it as
+blocking. Its cause waits for the fixed recorder and a trace (docs/perf/2026-12-15-gpt-audit-review.md).
+
 **The block is in the recordings.** Jasper split, 9 s in: one frame of **1,452.6 ms**, of which our script was 44 ms;
 the browser's long-animation-frame entry for it: duration 1,462 ms, blocking 1,412 ms, scripts 45 ms, and rendering
 began 1,416 ms in (the recorder's `render` field is `renderStart` minus the frame's start, not the render's length).
