@@ -90,3 +90,29 @@ describe('Start fresh generations (SV06)', () => {
     expect(s.importCareer('b', career).matches).toBe(1);
   });
 });
+
+describe('Story resets on the hub (SV10)', () => {
+  const won = { maps: ['jade_empire/jungle_steps'], sectors: [], convergences: [], characters: ['core.chimp_aztec'] };
+  it("a profile save can't carry a reset: another account's reset time from a shared device erases nothing", () => {
+    const s = new ProfileStore(temp());
+    s.update('b', { campaign: won });
+    // What an older browser sent for B on a device where A had reset Story: nothing, with A's reset time.
+    s.update('b', { campaign: { maps: [], sectors: [], convergences: [], characters: [], resetAt: Date.now() + 1000 } });
+    expect(s.get('b').campaign).toEqual(won);
+    // Its wins still count, under B's own time.
+    s.update('b', { campaign: { ...won, maps: [...won.maps, 'jade_empire/vinefall_sanctum'], resetAt: Date.now() + 2000 } });
+    expect(s.get('b').campaign.maps).toEqual(['jade_empire/jungle_steps', 'jade_empire/vinefall_sanctum']);
+    expect(s.get('b').campaign.resetAt).toBeUndefined();
+  });
+
+  it('only Reset Story moves it on, and an older copy still loses to it', () => {
+    const s = new ProfileStore(temp());
+    s.update('a', { campaign: won });
+    const { resetAt } = s.resetCampaign('a');
+    s.update('a', { campaign: won });
+    expect(s.get('a').campaign).toEqual({ maps: [], sectors: [], convergences: [], characters: [], resetAt });
+    // A copy of this generation adds its wins.
+    s.update('a', { campaign: { ...won, resetAt } });
+    expect(s.get('a').campaign.maps).toEqual(won.maps);
+  });
+});

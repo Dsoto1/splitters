@@ -211,7 +211,13 @@ export class ProfileStore {
       const c = progressShape(patch.campaign);
       if (!c) throw new Error('bad campaign progress');
       // A union with what the hub has: a browser that missed another device's wins never takes them away.
-      next.campaign = mergeProgress(progressShape(cur.campaign) ?? emptyProgress(), c);
+      const mine = progressShape(cur.campaign) ?? emptyProgress();
+      // Only Reset Story (resetCampaign) moves this account's reset time on (SV10): a save carrying a newer one (an
+      // older browser's copy that held another account's reset, on a shared device) is taken as this account's own
+      // time, so it adds its wins and erases nothing.
+      const { resetAt: _theirs, ...lists } = c;
+      const sent = (c.resetAt ?? 0) > (mine.resetAt ?? 0) ? { ...lists, ...(mine.resetAt ? { resetAt: mine.resetAt } : {}) } : c;
+      next.campaign = mergeProgress(mine, sent);
     }
     if (patch.title !== undefined) {
       if (patch.title !== null && !isTitleId(patch.title)) throw new Error('unknown title');
