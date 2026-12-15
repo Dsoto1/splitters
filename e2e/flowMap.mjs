@@ -74,7 +74,7 @@ const MAP_USERS = {
   grand_marquee: ['colourvision'],
   env_showcase: ['environment'],
   st_johns: ['ipad'],
-  iron_compound: ['splitscreen5', 'splitscreen7', 'splitscreen8', 'splitscreen9', 'splitscreen10'],
+  iron_compound: ['splitscreen5', 'splitscreen7', 'splitscreen8', 'splitscreen9', 'splitscreen10', 'splitscreen11'],
 };
 
 /**

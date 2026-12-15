@@ -23055,7 +23055,7 @@ async function splitscreen11Flow(browser) {
       window.__pads = pads;
       navigator.getGamepads = () => pads;
     });
-    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=maple_court&gamemode=core.tdm&seats=${n}`);
+    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=iron_compound&gamemode=core.tdm&seats=${n}`);
     await page.waitForFunction((n) => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.length === n - 1 && window.__couch.seats.every((o) => o.slot >= 0 && o.seat.local?.alive), n, { timeout: T(180000) }).catch(() => {});
     await holdBots(page);
     await splitPlay(page);
@@ -23071,17 +23071,16 @@ async function splitscreen11Flow(browser) {
         count: c?.count ?? 0,
         seats: (c?.seats ?? []).map((o) => ({ index: o.index, slot: o.slot, alive: !!o.seat.local?.alive, pad: o.seat.input?.padChoice ?? null })),
         huds: huds.map((h) => ({ box: box(h), shown: !!h && !h.hidden })),
-        players: window.__match ? window.__match.combatants().filter((m) => !m.bot).length : null,
-        all: window.__match ? window.__match.combatants().length : null,
         slots: new Set([window.__cs.slot, ...(c?.seats ?? []).map((o) => o.slot)]).size,
       };
     }, n);
+    Object.assign(r, await sim(page, (m) => ({ humans: m.combatants().filter((c) => !c.bot).length, all: m.combatants().length })));
     if (pics) {
       const fs = await import('node:fs');
       fs.mkdirSync(pics, { recursive: true });
       await page.screenshot({ path: `${pics}/splitscreen-${n}.png` });
     }
-    check(r.count === n && r.seats.length === n - 1 && r.seats.every((s) => s.alive) && r.slots === n && r.players === n, `${n} players on one screen: ${n} seats, each its own player in the match, alive (${JSON.stringify(r)})`);
+    check(r.count === n && r.seats.length === n - 1 && r.seats.every((s) => s.alive) && r.slots === n && r.humans === n, `${n} players on one screen: ${n} seats, each its own player in the match, alive (${JSON.stringify(r)})`);
     check(r.huds.length === n && r.huds.every((h) => h.shown && h.box && h.box[2] > 600 && h.box[2] < 660 && h.box[3] > 340 && h.box[3] < 380), `${n} players: each seat's HUD is a quarter of the screen (${JSON.stringify(r.huds)})`);
     check(errs.length === 0, `${n} players: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
