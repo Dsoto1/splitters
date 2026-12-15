@@ -1357,8 +1357,11 @@ function wellRails(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string
   return out;
 }
 
-/** (v76) A row of seats: its riser, its depth, and the aisle stair's width beside it (m). */
-export const SEATS = { rise: 0.5, depth: 1, aisle: 1.2 } as const;
+/**
+ * (v76) A row of seats: its riser, its depth, and the aisle stair's width beside it (m). (v77) A passage under the rows:
+ * its width in the bay (two bays' passages together: 3.2 m, a Round arch's width) and its clear height.
+ */
+export const SEATS = { rise: 0.5, depth: 1, aisle: 1.2, passage: 1.6, clear: 3 } as const;
 
 /** (v76) The floor left in a bay with these quarters cut out, as rectangles in the bay (m from its south-west corner): two quarters side by side are one. */
 export function holeSlabs(cut: readonly FloorQuarter[]): [number, number, number, number][] {
@@ -1466,14 +1469,32 @@ function deckParts(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string
         const [vc, vl] = [(v0 + v1) / 2, v1 - v0];
         return dx !== 0 ? block(r3(cx + dx * u), y0, r3(cz + dx * vc), len, r3(top), r3(vl), 'stone') : block(r3(cx - dy * vc), y0, r3(cz + dy * u), r3(vl), r3(top), len, 'stone');
       };
-      const [s0, s1] = d.steps.seats === 'left' ? [-H, H - SEATS.aisle] : d.steps.seats === 'right' ? [-H + SEATS.aisle, H] : [-H, H];
+      const seats = d.steps.seats;
+      const from0 = d.steps.from;
       const rows = Math.round((d.height - d.steps.from) / SEATS.rise);
       const depth = Math.min(SEATS.depth, BAY / rows);
-      for (let i = 1; i <= rows; i++) out.push({ rule: 'stair', site, part: piece(H - (rows - i) * depth - depth / 2, s0, s1, depth, d.steps.from + i * SEATS.rise) });
-      if (d.steps.seats !== 'full') {
-        const [a0, a1] = d.steps.seats === 'left' ? [H - SEATS.aisle, H] : [-H, -H + SEATS.aisle];
-        for (let i = 1; i <= n; i++) out.push({ rule: 'stair', site, part: piece(H - (n - i) * tread - tread / 2, a0, a1, tread, d.steps.from + i * DECK.rise) });
+      const stairs = (a0: number, a1: number): void => {
+        for (let i = 1; i <= n; i++) out.push({ rule: 'stair', site, part: piece(H - (n - i) * tread - tread / 2, a0, a1, tread, from0 + i * DECK.rise) });
+      };
+      if (seats === 'passage_left' || seats === 'passage_right') {
+        // (v77) A passage on that side, open at the floor: only the rows whose underside clears it bridge it (a lintel
+        // from the clear height up to the row's top); the rest of the bay is the aisle stair.
+        const [p0, p1] = seats === 'passage_left' ? [H - SEATS.passage, H] : [-H, -H + SEATS.passage];
+        for (let i = 1; i <= rows; i++) {
+          const top = d.steps.from + i * SEATS.rise;
+          if (top - SEATS.rise < SEATS.clear) continue;
+          const [vc, vl, u] = [(p0 + p1) / 2, p1 - p0, H - (rows - i) * depth - depth / 2];
+          const lintel = dx !== 0 ? block(r3(cx + dx * u), r3(y0 + SEATS.clear), r3(cz + dx * vc), depth, r3(top - SEATS.clear), r3(vl), 'stone') : block(r3(cx - dy * vc), r3(y0 + SEATS.clear), r3(cz + dy * u), r3(vl), r3(top - SEATS.clear), depth, 'stone');
+          out.push({ rule: 'stair', site, part: lintel });
+        }
+        if (seats === 'passage_left') stairs(-H, H - SEATS.passage);
+        else stairs(-H + SEATS.passage, H);
+        continue;
       }
+      const [s0, s1] = seats === 'left' ? [-H, H - SEATS.aisle] : seats === 'right' ? [-H + SEATS.aisle, H] : [-H, H];
+      for (let i = 1; i <= rows; i++) out.push({ rule: 'stair', site, part: piece(H - (rows - i) * depth - depth / 2, s0, s1, depth, d.steps.from + i * SEATS.rise) });
+      if (seats === 'left') stairs(H - SEATS.aisle, H);
+      else if (seats === 'right') stairs(-H, -H + SEATS.aisle);
       continue;
     }
     for (let i = 1; i <= n; i++) {
