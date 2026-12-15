@@ -559,12 +559,9 @@ class App {
     await this.openEditor(null, async (ed) => {
       if (kind === 'edit') {
         const own = id.startsWith('own:') ? id.slice(4) : id;
-        const [text, { loadMap }] = await Promise.all([readLocalMap(own), loadMapContent()]);
-        const r = text ? loadMap(text) : null;
-        if (!r?.ok) return false;
-        ed.saving.replaceDocument(r.map);
-        ed.toast(`Editing your map "${r.map.metadata.name}"`);
-        return true;
+        // As Open… opens it (its saved copy is the base its Save is checked against: docs/MAPMAKER_SAVE_RECOVERY.md).
+        const name = listLocalMaps().find((e) => e.id === own)?.name ?? own;
+        return ed.saving.openSaved(own, name, `Editing your map "${name}"`);
       }
       const m = await loadBuiltInMap(id, { forEditing: true }).catch(() => null);
       if (!m) return false;

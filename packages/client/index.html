@@ -558,6 +558,16 @@
           <button id="ed-save-cancel">Cancel</button>
         </div>
       </dialog>
+      <!-- A question with up to three answers (MapSaving.ask: a Save refused, a draft that couldn't be kept). -->
+      <dialog id="ed-ask-dialog" aria-labelledby="ed-ask-title">
+        <h2 id="ed-ask-title"></h2>
+        <p id="ed-ask-msg"></p>
+        <div class="ed-dialog-actions">
+          <button id="ed-ask-1" class="primary"></button>
+          <button id="ed-ask-2"></button>
+          <button id="ed-ask-3"></button>
+        </div>
+      </dialog>
       <dialog id="ed-quit-dialog">
         <h2>Unsaved changes</h2>
         <p id="ed-quit-msg"></p>

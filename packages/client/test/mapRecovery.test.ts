@@ -8,10 +8,12 @@ import { freshBrowser, memoryIndexedDb, memoryStorage } from './memoryIndexedDb.
  * localMaps.ts over the in-memory IndexedDB (memoryIndexedDb.ts), which can hold a transaction open (`gate`) or abort
  * one (`abortIf`), ordered as a browser orders them.
  *
- * Each `it.fails` is a loss that happens today: the suite stays green while it documents the bug, and the fix flips it
- * to `it` (docs/MAPMAKER_SAVE_RECOVERY.md). The assertions are about outcomes (what a fresh page finds, what the editor
- * shows), not about how a fix does it. A two-tab case is two copies of the modules (vi.resetModules) on one database
- * and one localStorage, as two tabs of one site are.
+ * Each test was first an `it.fails` (the loss as it happened on main 3a2b25e944) and became `it` with its fix
+ * (docs/MAPMAKER_SAVE_RECOVERY.md). The assertions are about outcomes (what a fresh page finds, what the editor
+ * shows). Where the fix made the maker choose (a Save refused and asked, a switch that waits for the draft), the test
+ * answers the question the way that keeps least, or leaves it unanswered. A two-tab case is two copies of the
+ * modules (vi.resetModules) on one database and one localStorage, each with its own sessionStorage, as two tabs of one
+ * site are; a reload keeps its tab's sessionStorage.
  */
 vi.mock('../src/mapIndex.ts', () => ({ MAP_INDEX: [], loadBuiltInMap: async () => null, isBuiltInMap: () => false }));
 vi.mock('../src/publishedMaps.ts', () => ({ publishedMaps: async () => new Map(), builtInNewerThanPublished: async () => false }));
@@ -59,18 +61,21 @@ function el(): El {
 }
 
 let idb: ReturnType<typeof memoryIndexedDb>;
-/** Write transactions on these stores abort while set (MR01's failed cleanup, MR02's failed draft). */
+/**
+ * Write transactions on these stores only abort while set (MR01's failed separate cleanup, MR02's failed draft write):
+ * a transaction that also writes other stores (a Save) goes through.
+ */
 let abortStores: string[] = [];
-/** Write transactions on these stores wait for this while set (a slow write, another tab's transaction). */
-let hold: { stores: string[]; until: Promise<void> } | null = null;
+/** Write transactions on these stores wait for this while set (a slow write, another tab's transaction); `only`: those on no other store. */
+let hold: { stores: string[]; only: boolean; until: Promise<void> } | null = null;
 
 beforeEach(() => {
   abortStores = [];
   hold = null;
   page.clear();
   idb = memoryIndexedDb({
-    abortIf: (names, mode) => mode === 'readwrite' && names.some((n) => abortStores.includes(n)),
-    gate: (names, mode) => (hold && mode === 'readwrite' && names.some((n) => hold!.stores.includes(n)) ? hold.until : undefined),
+    abortIf: (names, mode) => mode === 'readwrite' && abortStores.length > 0 && names.every((n) => abortStores.includes(n)),
+    gate: (names, mode) => (hold && mode === 'readwrite' && (hold.only ? names.every((n) => hold!.stores.includes(n)) : names.some((n) => hold!.stores.includes(n))) ? hold.until : undefined),
   });
   freshBrowser(idb);
   vi.stubGlobal('window', { setTimeout, clearTimeout, addEventListener: () => {} });
@@ -78,10 +83,10 @@ beforeEach(() => {
   vi.stubGlobal('document', { createElement: () => el() });
 });
 
-/** Hold write transactions on these stores until the returned function is called. */
-function holdWrites(stores: string[]): () => void {
+/** Hold write transactions on these stores (`only`: on no other) until the returned function is called. */
+function holdWrites(stores: string[], only = false): () => void {
   let release!: () => void;
-  hold = { stores, until: new Promise<void>((r) => (release = r)) };
+  hold = { stores, only, until: new Promise<void>((r) => (release = r)) };
   return () => {
     hold = null;
     release();
@@ -98,8 +103,12 @@ async function starter(id: string, name: string): Promise<MapDocument> {
   return { ...m, metadata: { ...m.metadata, id, name } };
 }
 
-/** A MapMaker tab: its own copy of the modules (call vi.resetModules() before a second one), editing `doc`. */
-async function tab(doc: MapDocument) {
+/**
+ * A MapMaker tab: its own copy of the modules (call vi.resetModules() before a second one) and its own sessionStorage
+ * (`session`: a reload's, the tab's as it was), editing `doc`.
+ */
+async function tab(doc: MapDocument, session: Storage = memoryStorage()) {
+  vi.stubGlobal('sessionStorage', session);
   const { MapSaving } = await import('../src/editor/mapSaving.ts');
   const lib = await import('../src/localMaps.ts');
   const storage = await import('../src/editor/storage.ts');
@@ -124,7 +133,19 @@ async function tab(doc: MapDocument) {
   const s = new MapSaving(app as never);
   /** An edit: the map's name (what the checks below look for). */
   const rename = (name: string) => history.execute('Rename', { kind: 'setMetadata', before: { name: history.doc.metadata.name }, after: { name } });
-  return { s, lib, storage, history, toasts, rename };
+  return { s, lib, storage, history, toasts, rename, session };
+}
+
+/** Answer the editor's question (MapSaving.ask) with the choice `value`; false when none is asked. */
+function answer(value: string): boolean {
+  for (const i of [1, 2, 3]) {
+    const b = page.get(`ed-ask-${i}`) as (El & { onclick?: (() => void) | null; dataset: Record<string, string> }) | undefined;
+    if (b && !b.hidden && b.dataset.choice === value && b.onclick) {
+      b.onclick();
+      return true;
+    }
+  }
+  return false;
 }
 
 /** A fresh page (a reload, or the next visit): every copy of map `id` it can find, by name: saved, draft, versions. */
@@ -134,9 +155,11 @@ async function whatAFreshPageFinds(id: string) {
   await lib.initLocalMaps();
   const name = (t: string | null) => (t ? (JSON.parse(t) as MapDocument).metadata.name : null);
   const saved = name(await lib.readLocalMap(id));
-  const draft = lib.listDraftEntries().some((d) => d.id === id) ? name(await lib.readDraftText(id)) : null;
+  // Every draft of the map (one per document being edited since the fix), newest first; `draft`: the newest.
+  const drafts = await Promise.all(lib.listDraftEntries().filter((d) => d.id === id).map(async (d) => name(await lib.readDraftText(d.key ?? d.id))));
+  const draft = drafts[0] ?? null;
   const versions = await Promise.all(lib.listVersions(id).map(async (v) => name(await lib.readVersionText(v.key))));
-  return { saved, draft, versions, all: [saved, draft, ...versions] };
+  return { saved, draft, drafts, versions, all: [saved, ...drafts, ...versions] };
 }
 
 /**
@@ -162,7 +185,7 @@ function clickOpen(label: string) {
 
 describe('MR01: a slow Save and a later draft', () => {
   // MR01 (P0): Save's completion clears the draft by map id, after a later draft was written (mapSaving.ts save()).
-  it.fails('a Save that finishes after a later draft was written leaves that later work recoverable (draft written first)', async () => {
+  it('a Save that finishes after a later draft was written leaves that later work recoverable (draft written first)', async () => {
     const t = await tab(await starter('map_x', 'Alpha'));
     expect(await t.s.save()).toBe(true);
     await settle(5);
@@ -171,16 +194,19 @@ describe('MR01: a slow Save and a later draft', () => {
     const saving = t.s.save();
     t.rename('Later');
     t.s.flushDraft();
-    expect(await t.s.draftWrites).toBe(true);
+    // (On main the draft write finished here, before the held Save. Since the fix the Save's one write also covers
+    // the drafts, so the browser runs the draft write after it: it is awaited once the Save is let go.)
+    await settle();
     release();
     expect(await saving).toBe(true);
+    expect(await t.s.draftWrites).toBe(true);
     await settle();
     expect(t.s.isDirty()).toBe(true);
     expect((await whatAFreshPageFinds('map_x')).all).toContain('Later');
   });
 
   // MR01 (P0), the other order: the draft write is still in flight when Save finishes; Save's delete runs after it.
-  it.fails('a Save that finishes before a later draft lands leaves that later work recoverable (Save first)', async () => {
+  it('a Save that finishes before a later draft lands leaves that later work recoverable (Save first)', async () => {
     const t = await tab(await starter('map_x', 'Alpha'));
     expect(await t.s.save()).toBe(true);
     await settle(5);
@@ -189,7 +215,7 @@ describe('MR01: a slow Save and a later draft', () => {
     const saving = t.s.save();
     t.rename('Later');
     release();
-    release = holdWrites(DRAFTS);
+    release = holdWrites(DRAFTS, true);
     t.s.flushDraft();
     // (Save can only finish once the held library write runs: it is already released.)
     expect(await saving).toBe(true);
@@ -201,7 +227,7 @@ describe('MR01: a slow Save and a later draft', () => {
 
   // MR01 (P0), second experiment: the draft's separate delete fails after a Save; a reload offers the older draft as
   // "your unsaved changes" with no word of the newer save.
-  it.fails('after a Save whose draft cleanup failed, a reload does not present the older draft as the latest work without saying a newer save exists', async () => {
+  it('after a Save whose draft cleanup failed, a reload does not present the older draft as the latest work without saying a newer save exists', async () => {
     const t = await tab(await starter('map_x', 'Alpha'));
     expect(await t.s.save()).toBe(true);
     await settle(5);
@@ -214,8 +240,8 @@ describe('MR01: a slow Save and a later draft', () => {
     await settle();
     abortStores = [];
     expect((await whatAFreshPageFinds('map_x')).saved).toBe('Newest');
-    // The reload (a fresh tab's modules: whatAFreshPageFinds reset them).
-    const again = await tab(await starter('map_blank', 'Blank'));
+    // The reload (a fresh tab's modules: whatAFreshPageFinds reset them; the tab's sessionStorage is kept).
+    const again = await tab(await starter('map_blank', 'Blank'), t.session);
     expect(await again.s.resume({ id: 'map_x', name: 'Newest' })).toBe(true);
     const opened = again.history.doc.metadata.name;
     const toldOfNewer = again.toasts.some((m) => /newer|both|conflict/i.test(m));
@@ -238,8 +264,9 @@ describe('MR02: switching maps when the draft write fails', () => {
     return t;
   }
 
-  // MR02 (P1): Open… goes ahead (and Undo is reset) after keepDraft's write was refused; only "Kept" is left.
-  it.fails('Open… keeps the current map when its draft could not be stored', async () => {
+  // MR02 (P1): Open… went ahead (and Undo was reset) after keepDraft's write was refused; only "Kept" was left. Since the
+  // fix it asks (Stay, Export, Discard) and the test leaves it unanswered.
+  it('Open… keeps the current map when its draft could not be stored', async () => {
     const t = await editingWithAnother();
     abortStores = DRAFTS;
     t.s.openDialog();
@@ -254,9 +281,9 @@ describe('MR02: switching maps when the draft write fails', () => {
   });
 
   // MR02 (P1): with the draft write held open, the next map must wait for it.
-  it.fails('Open… waits for the draft to be stored before replacing the map', async () => {
+  it('Open… waits for the draft to be stored before replacing the map', async () => {
     const t = await editingWithAnother();
-    const release = holdWrites(DRAFTS);
+    const release = holdWrites(DRAFTS, true);
     t.s.openDialog();
     clickOpen('Other');
     await settle();
@@ -278,11 +305,12 @@ describe('MR02: switching maps when the draft write fails', () => {
   });
 
   // MR02 (P1), Restore from another map: the same keepDraft-then-replace (mapSaving.ts restoreVersion).
-  it.fails('Restore of another map keeps the current map when its draft could not be stored', async () => {
+  it('Restore of another map keeps the current map when its draft could not be stored', async () => {
     const t = await editingWithAnother();
     const [v] = t.lib.listVersions('map_o');
     abortStores = DRAFTS;
-    await t.s.restoreVersion(v!.key, 'map_o');
+    // (Since the fix Restore waits for the maker's answer: left unanswered.)
+    void t.s.restoreVersion(v!.key, 'map_o');
     await settle();
     abortStores = [];
     const current = t.history.doc.metadata.name;
@@ -290,14 +318,14 @@ describe('MR02: switching maps when the draft write fails', () => {
     expect(current === 'Newest' || draft === 'Newest').toBe(true);
   });
 
-  // New and Import call the same keepDraft() then replaceDocument() (mapSaving.ts newMapDialog, topBar.ts's import
-  // handler); they need the page's dialogs and file input, so the e2e step in docs/MAPMAKER_SAVE_RECOVERY.md covers
-  // them. Here, the sequence they run:
-  it.fails('New / Import (their keepDraft-then-replace sequence) keep the current map when its draft could not be stored', async () => {
+  // New and Import ran keepDraft() then replaceDocument() (mapSaving.ts newMapDialog, topBar.ts's import handler);
+  // since the fix, leaveCurrent() and then replaceDocument() only when it says so. They need the page's dialogs and
+  // file input, so the e2e flow mapmakerRecovery drives them for real. Here, the sequence they run:
+  it('New / Import (their keepDraft-then-replace sequence) keep the current map when its draft could not be stored', async () => {
     const t = await editingWithAnother();
     abortStores = DRAFTS;
-    t.s.keepDraft();
-    t.s.replaceDocument(await starter('map_new', 'Fresh'));
+    const next = await starter('map_new', 'Fresh');
+    void t.s.leaveCurrent().then((ok) => ok && t.s.replaceDocument(next));
     await settle();
     abortStores = [];
     const current = t.history.doc.metadata.name;
@@ -311,7 +339,7 @@ describe('MR02: switching maps when the draft write fails', () => {
 describe('MR03: same-ID imports and two tabs', () => {
   // MR03 (P0): Save after importing another file with the same id: the unsaved work between is in neither the drafts
   // nor the versions.
-  it.fails('a same-ID import then Save keeps the work made before the import', async () => {
+  it('a same-ID import then Save keeps the work made before the import', async () => {
     const t = await tab(await starter('map_x', 'Alpha'));
     expect(await t.s.save()).toBe(true);
     await settle(5);
@@ -321,17 +349,21 @@ describe('MR03: same-ID imports and two tabs', () => {
     const file = new File([JSON.stringify(await starter('map_x', 'Imported'))], 'imported.cmap.json');
     const r = await t.storage.importMapFile(file);
     if (!('map' in r)) throw new Error('import failed');
-    // topBar.ts's Import handler: keepDraft(), then replaceDocument().
-    t.s.keepDraft();
+    // topBar.ts's Import handler: keepDraft() (since the fix, leaveCurrent()), then replaceDocument().
+    expect(await t.s.leaveCurrent()).toBe(true);
     t.s.replaceDocument(r.map);
     expect(JSON.parse((await t.lib.readDraftText('map_x'))!).metadata.name).toBe('Work');
-    expect(await t.s.save()).toBe(true);
+    // (Since the fix Save asks, the import having no saved base: Replace, the answer that keeps least.)
+    const saving = t.s.save();
+    await settle();
+    answer('replace');
+    expect(await saving).toBe(true);
     await settle();
     expect((await whatAFreshPageFinds('map_x')).all).toContain('Work');
   });
 
   // MR03 (P0): one draft slot per map id, shared by tabs: B's draft replaces A's, and A's Save deletes B's.
-  it.fails("a Save in one tab does not delete another tab's draft of the same map", async () => {
+  it("a Save in one tab does not delete another tab's draft of the same map", async () => {
     const a = await tab(await starter('map_x', 'Alpha'));
     expect(await a.s.save()).toBe(true);
     a.rename('Draft A');
@@ -349,7 +381,7 @@ describe('MR03: same-ID imports and two tabs', () => {
     expect((await whatAFreshPageFinds('map_x')).all).toContain('Draft B');
   });
 
-  it.fails("two tabs' drafts of the same map both survive", async () => {
+  it("two tabs' drafts of the same map both survive", async () => {
     const a = await tab(await starter('map_x', 'Alpha'));
     expect(await a.s.save()).toBe(true);
     vi.resetModules();
@@ -365,14 +397,15 @@ describe('MR03: same-ID imports and two tabs', () => {
     vi.resetModules();
     const lib = await import('../src/localMaps.ts');
     await lib.initLocalMaps();
-    const texts = await Promise.all(lib.listDraftEntries().map((d) => lib.readDraftText(d.id)));
+    // (Each draft by its own row: `key` since the fix, the map id before.)
+    const texts = await Promise.all(lib.listDraftEntries().map((d) => lib.readDraftText(d.key ?? d.id)));
     const names = texts.map((x) => (x ? (JSON.parse(x) as MapDocument).metadata.name : null));
     expect(names).toEqual(expect.arrayContaining(['Draft A', 'Draft B']));
   });
 
   // MR03: two stale manual Saves both succeed (every version is kept, so nothing is lost here), but the second
   // silently replaces the first as the map: no conflict is noticed.
-  it.fails("a Save over another tab's newer save is noticed (not silently replacing it)", async () => {
+  it("a Save over another tab's newer save is noticed (not silently replacing it)", async () => {
     const a = await tab(await starter('map_x', 'Alpha'));
     expect(await a.s.save()).toBe(true);
     vi.resetModules();
@@ -383,7 +416,11 @@ describe('MR03: same-ID imports and two tabs', () => {
     expect(await a.s.save()).toBe(true);
     await settle(5);
     b.rename('From B');
-    const saved = await b.s.save();
+    // (Since the fix Save asks: Replace, so From B is saved as the test expects of every save.)
+    const saving = b.s.save();
+    await settle();
+    answer('replace');
+    const saved = await saving;
     await settle();
     const found = await whatAFreshPageFinds('map_x');
     expect(found.versions).toEqual(expect.arrayContaining(['From A', 'From B', 'Alpha']));
@@ -391,7 +428,7 @@ describe('MR03: same-ID imports and two tabs', () => {
   });
 
   // MR03: the card list is read once per page: a save in another tab leaves this tab's Open… showing the old name.
-  it.fails("Open… shows another tab's newer name for a map", async () => {
+  it("Open… shows another tab's newer name for a map", async () => {
     const a = await tab(await starter('map_x', 'Alpha'));
     expect(await a.s.save()).toBe(true);
     vi.resetModules();
@@ -440,10 +477,12 @@ describe('MR04: recovering when the current file does not open', () => {
     t.s.flushDraft();
     expect(await t.s.draftWrites).toBe(true);
     const drafts = idb.stores.get('draftFiles')!;
-    const row = drafts.get('map_x') as { id: string; text: string };
-    drafts.set('map_x', { ...row, text: row.text.slice(0, 200) });
+    // (The draft's row: `map_x`, keyed by document since the fix.)
+    const key = [...drafts.keys()].find((k) => k === 'map_x' || k.startsWith('map_x~'))!;
+    const row = drafts.get(key) as { id: string; text: string };
+    drafts.set(key, { ...row, text: row.text.slice(0, 200) });
     vi.resetModules();
-    const again = await tab(await starter('map_blank', 'Blank'));
+    const again = await tab(await starter('map_blank', 'Blank'), t.session);
     expect(await again.s.resume({ id: 'map_x', name: 'Gamma' })).toBe(true);
     expect(again.history.doc.metadata.name).toBe('Beta');
     expect(again.toasts.some((m) => /draft .* can't be opened/.test(m))).toBe(true);
@@ -452,7 +491,7 @@ describe('MR04: recovering when the current file does not open', () => {
   // MR04 (P1): Import and drafts open an unfinished map (no spawn yet); Save accepts it; library Open refuses it
   // (loadMap without openWithErrors). E01 opens it again through its version fallback, but as "the last save can't be
   // opened", with the map marked unsaved: it should simply open, as saved.
-  it.fails('an unfinished map (no spawn point) that imports and saves opens again as saved', async () => {
+  it('an unfinished map (no spawn point) that imports and saves opens again as saved', async () => {
     const m = await starter('map_u', 'Unfinished');
     const file = new File([JSON.stringify({ ...m, entities: m.entities.filter((e) => e.kind !== 'spawn') })], 'u.cmap.json');
     const t = await tab(await starter('map_blank', 'Blank'));
@@ -500,10 +539,14 @@ describe('MR05: a file in a newer format', () => {
 
   // MR05 (P1): a tab already open on the older format saves over it: the newer file is gone (as the map; the newer
   // build's own versions, if it kept one, are not this test's question).
-  it.fails('an open older tab does not save over a newer-format file', async () => {
+  it('an open older tab does not save over a newer-format file', async () => {
     const { t, future } = await futureFile();
     t.rename('Old tab');
-    await t.s.save();
+    // (Since the fix Save asks: Cancel; Save as a copy would save under a new id.)
+    const saving = t.s.save();
+    await settle();
+    answer('cancel');
+    await saving;
     await settle();
     vi.resetModules();
     const lib = await import('../src/localMaps.ts');
@@ -517,7 +560,7 @@ describe('MR05: a file in a newer format', () => {
 describe('MR06: the localStorage fallback', () => {
   // MR06 (P1): a save made while IndexedDB was unavailable (localStorage) is dropped by the next page's move into
   // IndexedDB when that id is already there: the move skips it, then removes it from localStorage.
-  it.fails('a fallback save of a map IndexedDB also has survives the move back', async () => {
+  it('a fallback save of a map IndexedDB also has survives the move back', async () => {
     const t = await tab(await starter('map_x', 'Alpha'));
     expect(await t.s.save()).toBe(true);
     // A page without IndexedDB (a private window's refusal, a blocked open): same localStorage.
@@ -527,7 +570,9 @@ describe('MR06: the localStorage fallback', () => {
     expect(fb.lib.localMapsInDatabase()).toBe(false);
     fb.rename('Later fallback');
     expect(await fb.s.save()).toBe(true);
-    expect(localStorage.getItem('cs.map.map_x')).toContain('Later fallback');
+    // (Its file's key: `cs.map.map_x`, or since the fix the one its list entry names.)
+    const listed = (JSON.parse(localStorage.getItem('cs.maps.index')!) as { id: string; key?: string }[]).find((e) => e.id === 'map_x')!;
+    expect(localStorage.getItem(listed.key ?? 'cs.map.map_x')).toContain('Later fallback');
     // IndexedDB again.
     vi.stubGlobal('indexedDB', idb);
     const found = await whatAFreshPageFinds('map_x');
@@ -544,7 +589,7 @@ describe('MR06: the localStorage fallback', () => {
   });
 
   // MR06 (P1): the file fits but the list update fails: Save says it failed, yet the file was replaced.
-  it.fails('a fallback Save that reports failure leaves the stored file as it was', async () => {
+  it('a fallback Save that reports failure leaves the stored file as it was', async () => {
     const real = memoryStorage();
     let listFull = false;
     vi.stubGlobal('localStorage', {
@@ -573,5 +618,151 @@ describe('MR06: the localStorage fallback', () => {
     await lib.initLocalMaps();
     expect(lib.listLocalMaps()[0]!.name).toBe('Alpha');
     expect(JSON.parse((await lib.readLocalMap('map_x'))!).metadata.name).toBe('Alpha');
+  });
+});
+
+// ---------------------------------------------------------------- the fix's own cases (docs/MAPMAKER_SAVE_RECOVERY.md)
+
+describe('since the fix', () => {
+  it('two tabs saving in the other order: the stale Save asks, and Save as a copy leaves the other save as it is', async () => {
+    const a = await tab(await starter('map_x', 'Alpha'));
+    expect(await a.s.save()).toBe(true);
+    vi.resetModules();
+    const b = await tab(await starter('map_blank', 'Blank'));
+    expect(await openSaved(b, 'map_x', 'Alpha')).toBe(true);
+    await settle(5);
+    b.rename('From B');
+    expect(await b.s.save()).toBe(true);
+    await settle(5);
+    a.rename('From A');
+    const saving = a.s.save();
+    await settle();
+    expect(page.get('ed-ask-dialog')!.open).toBe(true);
+    expect(page.get('ed-ask-msg')!.textContent).toMatch(/saved somewhere else/);
+    answer('copy');
+    expect(await saving).toBe(true);
+    expect(a.history.doc.metadata.id).not.toBe('map_x');
+    expect(a.history.doc.metadata.name).toBe('From A copy');
+    expect(a.s.isDirty()).toBe(false);
+    // One undo step takes the copy's name and id back.
+    a.history.undo();
+    expect(a.history.doc.metadata.id).toBe('map_x');
+    const found = await whatAFreshPageFinds('map_x');
+    expect(found.saved).toBe('From B');
+    expect(found.drafts).toEqual([]);
+  });
+
+  it('Cancel on a refused Save writes nothing and keeps the changes unsaved', async () => {
+    const a = await tab(await starter('map_x', 'Alpha'));
+    expect(await a.s.save()).toBe(true);
+    vi.resetModules();
+    const b = await tab(await starter('map_blank', 'Blank'));
+    expect(await openSaved(b, 'map_x', 'Alpha')).toBe(true);
+    await settle(5);
+    a.rename('From A');
+    expect(await a.s.save()).toBe(true);
+    b.rename('From B');
+    const saving = b.s.save();
+    await settle();
+    answer('cancel');
+    expect(await saving).toBe(false);
+    expect(b.s.isDirty()).toBe(true);
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('From A');
+  });
+
+  it('an import with an id of its own saves without asking', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    const r = await t.storage.importMapFile(new File([JSON.stringify(await starter('map_other', 'Imported'))], 'i.cmap.json'));
+    if (!('map' in r)) throw new Error('import failed');
+    expect(await t.s.leaveCurrent()).toBe(true);
+    t.s.replaceDocument(r.map);
+    expect(await t.s.save()).toBe(true);
+    expect(page.get('ed-ask-dialog')?.open ?? false).toBe(false);
+    expect((await whatAFreshPageFinds('map_other')).saved).toBe('Imported');
+  });
+
+  it('switching maps while a Save is held: the Save lands, the new map is left as it is', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    expect(await t.storage.saveToLibrary(await starter('map_o', 'Other'), true)).toBeTruthy();
+    await settle(5);
+    t.rename('Earlier');
+    const release = holdWrites(LIBRARY);
+    const saving = t.s.save();
+    // Open… → Other while it saves (the map is still unsaved: its draft is kept first).
+    const switching = t.s.leaveCurrent().then((ok) => ok && openSaved(t, 'map_o', 'Other'));
+    await settle();
+    release();
+    expect(await saving).toBe(true);
+    expect(await switching).toBe(true);
+    await settle();
+    expect(t.history.doc.metadata.name).toBe('Other');
+    expect(t.s.isDirty()).toBe(false);
+    expect(t.s.base?.updatedAt).toBe(t.lib.localMapEntry('map_o')!.updatedAt);
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Earlier');
+  });
+
+  it('a draft from before drafts had sessions comes back on a reload, and the Save that holds it clears it', async () => {
+    const m = await starter('map_x', 'Alpha');
+    const t = await tab(m);
+    expect(await t.s.save()).toBe(true);
+    await settle(5);
+    // As an older build wrote it: keyed by the map id, no session.
+    expect(await t.lib.writeDraftText('map_x', 'Old build draft', JSON.stringify({ ...t.history.doc, metadata: { ...t.history.doc.metadata, name: 'Old build draft' } }))).toBe(true);
+    vi.resetModules();
+    const again = await tab(await starter('map_blank', 'Blank'), t.session);
+    expect(await again.s.resume({ id: 'map_x', name: 'Alpha' })).toBe(true);
+    expect(again.history.doc.metadata.name).toBe('Old build draft');
+    expect(again.s.isDirty()).toBe(true);
+    expect(await again.s.save()).toBe(true);
+    await settle();
+    const found = await whatAFreshPageFinds('map_x');
+    expect(found.saved).toBe('Old build draft');
+    expect(found.drafts).toEqual([]);
+  });
+
+  it('a tab opening the same map twice keeps both sets of changes', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    expect(await t.storage.saveToLibrary(await starter('map_o', 'Other'), true)).toBeTruthy();
+    t.rename('First edit');
+    expect(await t.s.leaveCurrent()).toBe(true);
+    expect(await openSaved(t, 'map_o', 'Other')).toBe(true);
+    expect(await openSaved(t, 'map_x', 'Alpha')).toBe(true);
+    t.rename('Second edit');
+    t.s.flushDraft();
+    expect(await t.s.draftWrites).toBe(true);
+    expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['First edit', 'Second edit']);
+  });
+
+  it('says once when more than MAX_DRAFTS drafts are kept (none is dropped)', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    for (let i = 0; i <= t.lib.MAX_DRAFTS; i++) expect(await t.lib.writeDraftText(`m${i}`, `M${i}`, JSON.stringify(await starter(`m${i}`, `M${i}`)))).toBe(true);
+    t.rename('Edited');
+    t.s.flushDraft();
+    await t.s.draftWrites;
+    t.rename('Edited again');
+    t.s.flushDraft();
+    await t.s.draftWrites;
+    expect(t.toasts.filter((m) => /unsaved drafts are kept in Open/.test(m))).toHaveLength(1);
+    expect(t.lib.listDraftEntries()).toHaveLength(t.lib.MAX_DRAFTS + 2);
+  });
+
+  it('a Save over a file that could not be opened keeps its bytes as a version (Export can still take them)', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    const files = idb.stores.get('files')!;
+    const row = files.get('map_x') as { id: string; text: string };
+    const broken = row.text.slice(0, 200);
+    files.set('map_x', { ...row, text: broken });
+    vi.resetModules();
+    const again = await tab(await starter('map_blank', 'Blank'));
+    expect(await openSaved(again, 'map_x', 'Alpha')).toBe(true);
+    expect(again.toasts.at(-1)).toMatch(/can't be opened/);
+    expect(await again.s.save()).toBe(true);
+    const kept = again.lib.listVersions('map_x').find((v) => v.note);
+    expect(kept?.note).toBe("couldn't be opened");
+    expect(await again.lib.readVersionText(kept!.key)).toBe(broken);
   });
 });

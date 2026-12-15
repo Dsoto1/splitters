@@ -55,18 +55,28 @@ export function memoryIndexedDb(opts: { failWrites?: boolean; gate?: (names: str
       let finish!: () => void;
       const entry = { names, mode, done: new Promise<void>((r) => (finish = r)) };
       active.add(entry);
-      const t: { oncomplete?: () => void; onerror?: () => void; onabort?: () => void; error: Error | null; objectStore: (n: string) => unknown } = {
+      let aborted = false;
+      /** What this transaction changed, to put back if it aborts. */
+      const changed: [string, string, unknown][] = [];
+      const log = (n: string, k: string) => void changed.push([n, k, stores.get(n)!.has(k) ? stores.get(n)!.get(k) : undefined]);
+      const undo = () => {
+        for (const [n, k, v] of changed.reverse()) v === undefined ? stores.get(n)!.delete(k) : stores.get(n)!.set(k, v);
+        changed.length = 0;
+      };
+      const t: { oncomplete?: () => void; onerror?: () => void; onabort?: () => void; error: Error | null; abort: () => void; objectStore: (n: string) => unknown } = {
         error: null,
+        // (Aborted by its own code: what it had written is undone; it writes nothing more.)
+        abort: () => void ((aborted = true), undo()),
         objectStore: (n: string) => {
           if (!names.includes(n)) throw new Error(`NotFoundError: ${n} not in this transaction`);
           const s = stores.get(n)!;
           const key = keys.get(n)!;
-          const writing = mode === 'readwrite' && !aborting;
+          const writing = () => mode === 'readwrite' && !aborting && !aborted;
           return {
             get: (k: string) => request(start, () => structuredClone(s.get(k))),
             getAll: () => request(start, () => [...s.values()].map((v) => structuredClone(v))),
-            put: (v: Record<string, string>) => request(start, () => (writing ? (writes.count++, s.set(v[key]!, structuredClone(v))) : undefined)),
-            delete: (k: string) => request(start, () => (writing ? s.delete(k) : undefined)),
+            put: (v: Record<string, string>) => request(start, () => (writing() ? (log(n, v[key]!), writes.count++, s.set(v[key]!, structuredClone(v))) : undefined)),
+            delete: (k: string) => request(start, () => (writing() ? (log(n, k), s.delete(k)) : undefined)),
           };
         },
       };
@@ -74,7 +84,7 @@ export function memoryIndexedDb(opts: { failWrites?: boolean; gate?: (names: str
         setTimeout(() => {
           active.delete(entry);
           finish();
-          if (aborting) {
+          if (aborting || aborted) {
             t.error = new Error(opts.failWrites ? 'QuotaExceededError' : 'AbortError');
             t.onabort?.();
           } else t.oncomplete?.();

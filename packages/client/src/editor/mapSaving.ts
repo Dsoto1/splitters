@@ -15,7 +15,9 @@ import {
   clearDraft,
   deleteFromLibrary,
   duplicateInLibrary,
+  exportMap,
   inLibrary,
+  isRefused,
   isUnreadable,
   listDrafts,
   listLibrary,
@@ -25,19 +27,64 @@ import {
   readDraft,
   readVersion,
   renameInLibrary,
-  saveToLibrary,
-  writeDraft
+  saveToLibraryChecked,
+  writeDraft,
+  type Draft,
+  type RefusedSave
 } from './storage.ts';
+import { draftKey, localMapEntry, MAX_DRAFTS, onLocalMapsChanged, readLocalMapEntry, refreshLocalMaps, type LocalMapEntry, type SaveBase } from '../localMaps.ts';
 import { templatePicker } from './templatePicker.ts';
 import { sayFormatIssue } from './saveProblems.ts';
-import { rememberEditorMap, type EditorResume } from '../editorResume.ts';
+import { claimEditorSession, editorSessionId, rememberEditorMap, type EditorResume } from '../editorResume.ts';
+
+/** The saved copy a card describes, as an edit's base. */
+const baseOf = (e: LocalMapEntry | undefined | null): SaveBase | null => (e ? { updatedAt: e.updatedAt, ...(e.bytes !== undefined ? { bytes: e.bytes } : {}) } : null);
+
+/** Where a document being edited came from (replaceDocument): what its Save is checked against. */
+export interface DocumentSource {
+  /** The saved copy it started from (none: a new map, an import, a template, a remix). */
+  base?: SaveBase | null;
+  /** The draft it was opened from: the save that holds its changes clears it. */
+  adopted?: Draft;
+  /** It is a version opened because the saved file couldn't be: Save keeps that file's bytes as a version first. */
+  keepStored?: boolean;
+}
 
 /** Saving and loading the map: drafts kept while unsaved, Save, Quit, New, Open… and replacing the document being edited (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class MapSaving {
-  constructor(readonly app: EditorApp) {}
+  constructor(readonly app: EditorApp) {
+    void claimEditorSession(this.session).then((id) => (this.session = id));
+    // Another tab saved: Open… shows it (read again as Open… opens, in any case).
+    onLocalMapsChanged(() => {
+      if ($<HTMLDialogElement>('ed-open-dialog')?.open) this.openDialog(true);
+    });
+  }
 
   savedRevision = 0;
   autosaveTimer?: number;
+
+  // ---------------------------------------------------------------- what is being edited (docs/MAPMAKER_SAVE_RECOVERY.md)
+
+  /** This tab's editing session: its drafts are its own (MR03). */
+  session = editorSessionId();
+  /** This page: a reload is a new one. */
+  readonly page = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  private docSeq = 0;
+  /** The document being edited (`<page>:<n>`, new each time the map is replaced): a draft is cleared only by a save of its own document. */
+  docTag = `${this.page}:0`;
+  /** The saved copy this document started from; Save is refused (and asks) when what is stored is no longer it. */
+  base: SaveBase | null = null;
+  /** The draft this document was opened from (MR01: cleared by the save that holds it). */
+  adopted?: Draft;
+  /** The saved file couldn't be opened and a version was: Save keeps that file's bytes as a version first (MR04). */
+  keepStored = false;
+  /** Said once that many drafts are kept (rule 8: none is dropped for room). */
+  private manyDraftsSaid = false;
+
+  /** The draft of the document being edited (its row key: its map and this document). */
+  ownDraftKey(id = this.app.doc.metadata.id): string {
+    return draftKey(id, this.docTag);
+  }
 
   // ---------------------------------------------------------------- persistence / test
 
@@ -62,13 +109,15 @@ export class MapSaving {
   flushDraft(): void {
     clearTimeout(this.autosaveTimer);
     this.autosaveTimer = undefined;
+    const owner = (editRev: number) => ({ session: this.session, base: this.base, doc: this.docTag, editRev });
     // (While the Structure Designer is open the map is put away: its draft is the map's, never the scratch map.)
     if (this.app.designer?.on) {
-      if (this.app.designer.mapHistory.revision !== this.savedRevision) void writeDraft(this.app.designer.mapDoc).catch(() => false);
+      const rev = this.app.designer.mapHistory.revision;
+      if (rev !== this.savedRevision) void writeDraft(this.app.designer.mapDoc, owner(rev)).catch(() => false);
       return;
     }
     if (this.isDirty()) {
-      const write = writeDraft(this.app.doc).catch(() => false);
+      const write = writeDraft(this.app.doc, owner(this.app.history.revision)).catch(() => false);
       this.draftWrites = write.then((r) => {
         // (Audit E01) A draft that would not open again is not written: the last readable draft stays.
         if (isUnreadable(r)) {
@@ -78,9 +127,15 @@ export class MapSaving {
         }
         if (!r && !this.draftFailed) this.app.toast("Couldn't keep a draft of your changes in this browser's storage: Save or Export to keep them", true);
         this.draftFailed = !r;
+        // (Rule 8) Drafts are never dropped for room: past MAX_DRAFTS, said once.
+        const n = listDrafts().length;
+        if (r && n > MAX_DRAFTS && !this.manyDraftsSaid) {
+          this.manyDraftsSaid = true;
+          this.app.toast(`${n} unsaved drafts are kept in Open…: delete the ones you no longer need there`);
+        }
         return r;
       });
-    } else void clearDraft(this.app.doc.metadata.id);
+    } else void clearDraft(this.ownDraftKey());
     this.remember();
   }
 
@@ -96,29 +151,33 @@ export class MapSaving {
    * remix came from. Resolves false when none is there (a blank map that was never changed): a fresh start then.
    */
   async resume(r: EditorResume): Promise<boolean> {
-    const read = listDrafts().some((d) => d.id === r.id) ? await readDraft(r.id) : null;
+    // This tab's newest draft of it (listed newest first), else one from before drafts had sessions.
+    const mine = listDrafts().filter((d) => d.id === r.id);
+    const entry = mine.find((d) => d.session === this.session) ?? mine.find((d) => d.key === r.id);
+    const read = entry ? await readDraft(entry.key) : null;
     const draft = read && 'map' in read ? read.map : null;
     // (Audit E01) A draft that no longer opens is said, and stays in Open…; the saved copy comes back instead.
     if (read && 'issues' in read) this.app.toast(`The unsaved draft of "${r.name}" can't be opened (${sayFormatIssue(read.issues[0])}): opening its saved copy`, true);
-    if (draft) {
-      this.replaceDocument(draft);
+    if (draft && entry) {
+      const stored = await readLocalMapEntry(r.id);
+      const base = this.draftBase(entry, stored);
+      this.replaceDocument(draft, { base, adopted: entry });
       this.savedRevision = -1;
       this.app.topBar.updateTopBar();
-      this.app.toast(`Back to "${draft.metadata.name}" after the reload: your unsaved changes are here`);
+      // (MR01) A save newer than the edit these changes started from: said; Save asks before replacing it.
+      const newer = stored && (!base || stored.updatedAt !== base.updatedAt);
+      this.app.toast(
+        newer
+          ? `Back to "${draft.metadata.name}" after the reload: your unsaved changes are here, and a newer save (${new Date(stored.updatedAt).toLocaleString()}) is in your maps. Save asks before replacing it`
+          : `Back to "${draft.metadata.name}" after the reload: your unsaved changes are here`,
+        !!newer,
+      );
       return true;
     }
-    if (inLibrary(r.id)) {
-      const opened = await openFromLibrary(r.id, true);
-      if ('map' in opened) {
-        this.replaceDocument(opened.map);
-        this.app.toast(`Back to "${opened.map.metadata.name}" after the reload`);
-        return true;
-      }
-      if (await this.openSaved(r.id, r.name)) return true;
-    }
+    if (inLibrary(r.id) && (await this.openSaved(r.id, r.name, `Back to "${r.name}" after the reload`))) return true;
     const official = MAP_INDEX.some((e) => e.key === r.id) ? await loadBuiltInMap(r.id, { forEditing: true }).catch(() => null) : null;
     if (official) {
-      this.replaceDocument(official);
+      this.replaceDocument(official, { base: baseOf(localMapEntry(r.id)) });
       this.app.toast(`Back to the official ${official.metadata.name} after the reload`);
       return true;
     }
@@ -132,34 +191,160 @@ export class MapSaving {
     return false;
   }
 
-  /** Before switching maps: unsaved changes stay in Open… as a draft. */
-  keepDraft(): void {
-    if (!this.isDirty()) return;
-    this.flushDraft();
-    this.app.toast(`Unsaved changes to "${this.app.doc.metadata.name}" kept as a draft in Open…`);
+  /** A draft's base: its own (since drafts had sessions); one from before them is taken as on the save it is newer than. */
+  draftBase(d: Draft, stored: LocalMapEntry | undefined): SaveBase | null {
+    if (d.base !== undefined) return d.base ?? null;
+    return stored && d.savedAt >= stored.updatedAt ? baseOf(stored) : null;
   }
 
-  /** Save to your library (IndexedDB), kept as one of the map's versions too. Resolves false when the browser refused it (Export still keeps a copy). */
-  async save(): Promise<boolean> {
+  /**
+   * Before switching maps (Open, New, Import, Restore of another map; MR02): unsaved changes are written as this
+   * tab's draft, and only once that is stored does the next map come in. Resolves false when it must not: the draft
+   * couldn't be kept and the maker chose to stay (the map and its Undo stay as they are).
+   */
+  async leaveCurrent(): Promise<boolean> {
+    if (!this.isDirty()) return true;
+    const name = this.app.doc.metadata.name;
+    this.flushDraft();
+    if (await this.draftWrites) {
+      this.app.toast(`Unsaved changes to "${name}" kept as a draft in Open…`);
+      return true;
+    }
+    const choice = await this.ask("Your changes aren't kept", `Your changes to "${name}" couldn't be kept in this browser's storage. Export them to a file, or stay and Save.`, [
+      ['stay', 'Stay'],
+      ['export', 'Export, then continue'],
+      ['discard', 'Discard them and continue'],
+    ], 'stay');
+    if (choice === 'export') {
+      exportMap(this.app.doc);
+      return true;
+    }
+    return choice === 'discard';
+  }
+
+  /**
+   * A question with up to three answers (the editor's ask dialog); resolves the answer's value, or `cancel` when the
+   * dialog is closed (Esc).
+   */
+  ask(title: string, message: string, choices: [string, string][], cancel: string): Promise<string> {
+    const dialog = $<HTMLDialogElement>('ed-ask-dialog');
+    $('ed-ask-title').textContent = title;
+    $('ed-ask-msg').textContent = message;
+    return new Promise((resolve) => {
+      let answered = false;
+      const answer = (v: string) => {
+        if (answered) return;
+        answered = true;
+        if (dialog.open) dialog.close();
+        resolve(v);
+      };
+      for (let i = 0; i < 3; i++) {
+        const b = $<HTMLButtonElement>(`ed-ask-${i + 1}`);
+        const c = choices[i];
+        b.hidden = !c;
+        b.onclick = c ? () => answer(c[0]) : null;
+        if (c) {
+          b.textContent = c[1];
+          b.dataset.choice = c[0];
+        }
+      }
+      dialog.addEventListener('close', () => answer(cancel), { once: true });
+      dialog.showModal();
+    });
+  }
+
+  /**
+   * Save to your library (IndexedDB), kept as one of the map's versions too. Checked in the same write (MR01, MR03,
+   * MR05): when what is stored is no longer the copy this one started from, or is in a newer format, nothing is
+   * written and the maker chooses (Save as a copy, Replace it, Cancel). The draft this save covers is cleared in that
+   * write; a later edit's draft stays. Resolves false when nothing was saved (Export still keeps a copy).
+   */
+  async save(replace = false): Promise<boolean> {
     const revision = this.app.history.revision;
-    const stored = await saveToLibrary(this.app.doc, true);
+    const doc = this.app.doc;
+    const tag = this.docTag;
+    const key = this.ownDraftKey(doc.metadata.id);
+    const adopted = this.adopted;
+    const stored = await saveToLibraryChecked(doc, {
+      base: this.base,
+      replace,
+      keepStored: this.keepStored,
+      // This document's draft, if no newer than this save, and the draft it was opened from, if still as it was.
+      draft: { key, editRev: revision, ...(adopted ? { adopted: { key: adopted.key, savedAt: adopted.savedAt } } : {}) },
+    });
     // (Audit E01) A save that would not open again is refused: the last save (and its versions) stay as they were.
     if (isUnreadable(stored)) {
       this.app.toast(`Not saved: the map would not open again (${sayFormatIssue(stored.unreadable[0])}). Your last save is kept; undo that change, then Save`, true);
+      return false;
+    }
+    if (isRefused(stored)) {
+      if (this.docTag === tag) return this.refused(stored);
+      this.app.toast(`"${doc.metadata.name}" was not saved: ${stored.refused === 'conflict' ? 'it was saved somewhere else meanwhile' : 'a newer version of the game saved it'}. Its changes are a draft in Open…`, true);
       return false;
     }
     if (!stored) {
       this.app.toast('Could not save to browser storage — use Export to keep a copy', true);
       return false;
     }
-    clearTimeout(this.autosaveTimer);
-    this.autosaveTimer = undefined;
-    void clearDraft(stored.metadata.id);
+    // Another map came in while it saved: it was saved; what is being edited now is left as it is.
+    if (this.docTag !== tag) {
+      this.app.toast(`Saved "${stored.metadata.name}"`);
+      return true;
+    }
+    // A later edit (made while saving) keeps its draft, and its draft write stays scheduled.
+    if (this.app.history.revision === revision) {
+      clearTimeout(this.autosaveTimer);
+      this.autosaveTimer = undefined;
+    }
+    this.base = baseOf(localMapEntry(stored.metadata.id)) ?? { updatedAt: stored.metadata.updatedAt };
+    this.keepStored = false;
+    this.adopted = undefined;
     this.draftFailed = false;
     this.savedRevision = revision;
     this.app.topBar.updateTopBar();
     this.app.toast(`Saved "${stored.metadata.name}"`);
     return true;
+  }
+
+  /** A save refused because of what is stored: the maker chooses (nothing is written until they do). */
+  private async refused(r: RefusedSave): Promise<boolean> {
+    const name = this.app.doc.metadata.name;
+    const when = r.stored ? new Date(r.stored.updatedAt).toLocaleString() : '';
+    if (r.refused === 'newer-format') {
+      const c = await this.ask('Saved by a newer version', `"${name}" was saved by a newer version of Tile Trigger${when ? ` (${when})` : ''}, and this one can't open it. It is left as it is.`, [
+        ['copy', 'Save as a copy'],
+        ['cancel', 'Cancel'],
+      ], 'cancel');
+      if (c === 'copy') return this.saveCopy();
+      this.app.toast('Not saved: the newer save is left as it is. Save as a copy keeps your changes', true);
+      return false;
+    }
+    const c = await this.ask('Saved somewhere else', `"${name}" was saved somewhere else since you opened it${when ? ` (${when})` : ''}: in another tab, or a file with the same map was imported.`, [
+      ['copy', 'Save as a copy'],
+      ['replace', 'Replace it'],
+      ['cancel', 'Cancel'],
+    ], 'cancel');
+    if (c === 'copy') return this.saveCopy();
+    if (c !== 'replace') return false;
+    const ok = await this.save(true);
+    if (ok) this.app.toast(`Saved "${name}" in place of the newer save from another tab or file: that one stays in Versions…`);
+    return ok;
+  }
+
+  /** Save as a copy: the map gets an id (and card) of its own, one undoable step; the other save is left as it is. */
+  async saveCopy(): Promise<boolean> {
+    const m = this.app.doc.metadata;
+    const oldKey = this.ownDraftKey(m.id);
+    const name = `${m.name} copy`.slice(0, 80);
+    const before = { id: m.id, name: m.name, ...(m.release ? { release: m.release } : {}) };
+    if (!this.app.run('Save as a copy', { kind: 'setMetadata', before, after: { id: newId('map'), name, ...(m.release ? { release: undefined } : {}) } })) return false;
+    this.base = null;
+    this.keepStored = false;
+    this.adopted = undefined;
+    const ok = await this.save();
+    // This tab's draft of the original held these changes: the copy has them now.
+    if (ok) void clearDraft(oldKey);
+    return ok;
   }
 
   /**
@@ -251,7 +436,9 @@ export class MapSaving {
     $('ed-quit-discard').onclick = () => {
       clearTimeout(this.autosaveTimer);
       this.autosaveTimer = undefined;
-      void clearDraft(this.app.doc.metadata.id);
+      // Its changes thrown away on purpose: this document's draft, and the draft it was opened from.
+      void clearDraft(this.ownDraftKey());
+      if (this.adopted) void clearDraft(this.adopted.key);
       dialog.close();
       this.app.host.goHome();
     };
@@ -260,7 +447,12 @@ export class MapSaving {
     if (!saved) name.select();
   }
 
-  replaceDocument(doc: MapDocument): void {
+  /** Edit `doc` from now on (Undo starts again). `from`: where it came from, what its Save is checked against. */
+  replaceDocument(doc: MapDocument, from: DocumentSource = {}): void {
+    this.docTag = `${this.page}:${++this.docSeq}`;
+    this.base = from.base ?? null;
+    this.adopted = from.adopted;
+    this.keepStored = !!from.keepStored;
     this.app.plan.exit();
     this.app.history.reset(doc);
     this.savedRevision = this.app.history.revision;
@@ -324,22 +516,26 @@ export class MapSaving {
     $('ed-new-create').onclick = () => {
       const setup = fields.read();
       dialog.close();
-      this.keepDraft();
       const from = template.chosen();
-      if (from)
-        return void (layouts.get(from) ?? template.load(from)).then((doc) => {
-          if (!doc) return this.app.toast(`Couldn't load the ${from} template`, true);
-          this.replaceDocument(layoutWithSetup(doc, setup));
-          this.app.toast(`New map from the ${template.label(from)} template: make it your own`);
-        });
-      this.replaceDocument(newMapFromSetup(setup));
+      // (MR02) The map being edited goes only once its draft is stored.
+      void this.leaveCurrent().then((ok) => {
+        if (!ok) return;
+        if (from)
+          return void (layouts.get(from) ?? template.load(from)).then((doc) => {
+            if (!doc) return this.app.toast(`Couldn't load the ${from} template`, true);
+            this.replaceDocument(layoutWithSetup(doc, setup));
+            this.app.toast(`New map from the ${template.label(from)} template: make it your own`);
+          });
+        this.replaceDocument(newMapFromSetup(setup));
+      });
     };
     $('ed-new-cancel').onclick = close;
     dialog.showModal();
     (sizes.querySelector('button.on') as HTMLButtonElement | null)?.focus();
   }
 
-  openDialog(): void {
+  /** File → Open…. Its lists are read again as it opens (another tab may have saved: MR03), and shown again if they changed. */
+  openDialog(refreshed = false): void {
     const dialog = $<HTMLDialogElement>('ed-open-dialog');
     const list = $('ed-library');
     list.replaceChildren();
@@ -352,7 +548,7 @@ export class MapSaving {
     const edit = (id: string) => () =>
       void loadBuiltInMap(id, { forEditing: true }).then((m) => {
         if (!m) return this.app.toast(`Couldn't open ${id}`, true);
-        this.replaceDocument(m);
+        this.replaceDocument(m, { base: baseOf(localMapEntry(id)) });
         this.app.toast(`Editing the official ${m.metadata.name}: Publish puts your changes live for everyone`);
         // The game's own version won over the published one (publishedMaps.ts): say so.
         void builtInNewerThanPublished(id).then((newer) => newer && this.app.toast(`${m.metadata.name}: the game's version is newer than your last publish, so this is the game's version`));
@@ -366,32 +562,33 @@ export class MapSaving {
       if (preview) li.append(libraryThumb(preview.load, preview.shipped));
       const b = button('', () => {
         dialog.close();
-        this.keepDraft();
-        open();
+        // (MR02) The map being edited goes only once its draft is stored.
+        void this.leaveCurrent().then((ok) => ok && open());
       });
       b.innerHTML = `${escapeHtml(label)}<br><small>${escapeHtml(sub)}</small>`;
       li.append(b, ...extra);
       if (remove) li.append(button('Delete', () => confirm(`Delete "${label}" from this browser?`) && void Promise.resolve(remove()).then(() => this.openDialog())));
       list.append(li);
     };
-    // Unsaved drafts first (not the map being edited), then saved maps, then templates.
+    // Unsaved drafts first (not this tab's draft of the map being edited: every other tab's too), then saved maps, then templates.
     for (const draft of listDrafts()) {
-      if (draft.id === this.app.doc.metadata.id) continue;
+      if (draft.key === this.ownDraftKey()) continue;
       const when = new Date(draft.savedAt).toLocaleString();
       // (The draft's map is read when its row is seen or opened, not to list it.)
       let read: Promise<MapDocument | null> | null = null;
       let why: string | null = null;
-      const load = () => (read ??= readDraft(draft.id).then((r) => ('map' in r ? r.map : ((why = sayFormatIssue(r.issues[0])), null))));
-      add(`Unsaved draft (${draft.name}, ${when})`, inLibrary(draft.id) ? 'Changes not saved to your saved copy' : 'Never saved', () => {
+      const load = () => (read ??= readDraft(draft.key).then((r) => ('map' in r ? r.map : ((why = sayFormatIssue(r.issues[0])), null))));
+      const from = draft.note ? ` · ${draft.note}` : draft.session && draft.session !== this.session ? ' · another tab or an earlier visit' : '';
+      add(`Unsaved draft (${draft.name}, ${when})`, `${inLibrary(draft.id) ? 'Changes not saved to your saved copy' : 'Never saved'}${from}`, () => {
         void load().then((map) => {
           if (!map) return this.app.toast(`Could not open the draft of "${draft.name}"${why ? `: ${why}` : ''}`, true);
-          this.replaceDocument(map);
+          this.replaceDocument(map, { base: this.draftBase(draft, localMapEntry(draft.id)), adopted: draft });
           // Still unsaved: the dirty dot stays on and Quit asks to save.
           this.savedRevision = -1;
           this.app.topBar.updateTopBar();
           this.app.toast(`Opened the unsaved draft of "${map.metadata.name}"`);
         });
-      }, () => clearDraft(draft.id), 'draft', { load, shipped: SHIPPED_IDS.has(draft.id) });
+      }, () => clearDraft(draft.key), 'draft', { load, shipped: SHIPPED_IDS.has(draft.id) });
     }
     // Your saved maps (as many as you like: IndexedDB), each with Duplicate and Rename beside Delete.
     for (const entry of listLibrary()) {
@@ -417,7 +614,7 @@ export class MapSaving {
       const ver = button('Versions…', () => this.versionsDialog(entry.id, entry.name));
       ver.classList.add('ed-lib-versions');
       ver.title = `${kept.length} saved version${kept.length === 1 ? '' : 's'} of this map`;
-      const opened = () => openFromLibrary(entry.id, true).then((r) => ('map' in r ? r.map : null));
+      const opened = () => openFromLibrary(entry.id, true, true).then((r) => ('map' in r ? r.map : null));
       add(entry.name, `Saved ${new Date(entry.updatedAt).toLocaleString()}`, () => void this.openSaved(entry.id, entry.name), () => deleteFromLibrary(entry.id), '', { load: opened, shipped: SHIPPED_IDS.has(entry.id) }, kept.length ? [ver, dup, ren] : [dup, ren]);
     }
     add('Sandgate', `${kind} · desert town for Team Deathmatch, with open courtyards`, template('sandgate', () => 'Sandgate Remix'), undefined, cls, tpl('sandgate'));
@@ -432,7 +629,8 @@ export class MapSaving {
     void publishedMaps().then((p) => {
       for (const e of p.values()) if (e.added && dialog.open) add(e.name, `${kind} · ${e.description.split(/(?<=\.)\s/)[0] ?? ''}`, template(e.id, (m) => `${m.metadata.name} Remix`), undefined, cls, tpl(e.id));
     });
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
+    if (!refreshed) void refreshLocalMaps().then((changed) => changed && dialog.open && this.openDialog(true));
   }
 
   /**
@@ -475,11 +673,14 @@ export class MapSaving {
    * map past the format) is said, with why, and its newest version that opens is opened instead, as unsaved changes:
    * Save keeps it. The unreadable save stays in this browser until then. Resolves false when nothing was opened.
    */
-  async openSaved(id: string, name: string): Promise<boolean> {
-    const r = await openFromLibrary(id, true);
+  async openSaved(id: string, name: string, said?: string): Promise<boolean> {
+    // (MR03) Its card read with the file, as the base its Save is checked against. (MR04) A map that fits the
+    // format opens even with errors (no spawn yet): MapMaker lists them; play and publishing still refuse it.
+    const entry = await readLocalMapEntry(id);
+    const r = await openFromLibrary(id, true, true);
     if ('map' in r) {
-      this.replaceDocument(r.map);
-      this.app.toast(`Opened "${r.map.metadata.name}"`);
+      this.replaceDocument(r.map, { base: baseOf(entry) });
+      this.app.toast(said ?? `Opened "${r.map.metadata.name}"`);
       return true;
     }
     const why = sayFormatIssue(r.issues[0]);
@@ -488,7 +689,7 @@ export class MapSaving {
       this.app.toast(`"${name}" can't be opened (${why}), and none of its kept versions opens either. It stays in this browser`, true);
       return false;
     }
-    this.replaceDocument(kept.map);
+    this.replaceDocument(kept.map, { base: baseOf(entry), keepStored: true });
     this.savedRevision = -1;
     this.app.topBar.updateTopBar();
     this.app.toast(`The last save of "${name}" can't be opened (${why}). Opened its newest readable version, saved ${new Date(kept.savedAt).toLocaleString()}: Save keeps it`, true);
@@ -504,18 +705,20 @@ export class MapSaving {
     }
     const map = read.map;
     if (this.app.doc.metadata.id !== id) {
-      const opened = await openFromLibrary(id, true);
+      // (MR02) The map being edited goes only once its draft is stored.
+      if (!(await this.leaveCurrent())) return false;
+      const entry = await readLocalMapEntry(id);
+      const opened = await openFromLibrary(id, true, true);
       $<HTMLDialogElement>('ed-open-dialog').close();
-      this.keepDraft();
       // (Audit E01) A map whose last save no longer opens: the version is opened as it is, as unsaved changes.
       if (!('map' in opened)) {
-        this.replaceDocument(map);
+        this.replaceDocument(map, { base: baseOf(entry), keepStored: true });
         this.savedRevision = -1;
         this.app.topBar.updateTopBar();
         this.app.toast(`Opened the version of ${new Date(map.metadata.updatedAt).toLocaleString()} (the last save can't be opened: ${sayFormatIssue(opened.issues[0])}): Save keeps it`);
         return true;
       }
-      this.replaceDocument(opened.map);
+      this.replaceDocument(opened.map, { base: baseOf(entry) });
     }
     const when = new Date(map.metadata.updatedAt).toLocaleString();
     if (!this.app.run(`Restore version of ${when}`, { kind: 'setDocument', before: this.app.doc, after: map })) return false;
