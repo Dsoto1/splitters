@@ -21798,7 +21798,9 @@ async function splitscreen2Flow(browser) {
     await page.waitForSelector('#nav-split', { timeout: T(60000) });
     const cards = async () => page.evaluate(() => [...document.querySelectorAll('#couch-grid .couch-card')].map((c) => ({ id: c.id, cls: c.className, look: c.querySelector('.couch-look')?.textContent?.trim() ?? '' })));
     let before = [];
-    const joined = await couchJoin(page, { rb: true, pics: pics ? `${pics}/splitscreen-couch.png` : null, opened: async () => (before = await cards()) });
+    const { seated: joined, named } = await couchJoin(page, { rb: true, name: 'Sam', pics: pics ? `${pics}/splitscreen-couch.png` : null, opened: async () => (before = await cards()) });
+    const savedAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.couchGuests') ?? '[]'));
+    check(named.open && named.emptied === '' && named.done && named.card === 'Sam' && named.kind === 'Saved guest' && named.saved.length === 1 && named.saved[0].name === 'Sam' && savedAfter.length === 1 && savedAfter[0].look, `Player 2 renames themselves: Y opens their name's keyboard, B deletes, typing and Menu make them "Sam", a saved guest, kept at once and again with their character on Continue (${JSON.stringify({ named, savedAfter })})`);
     const after = await page.evaluate(() => ({ picker: !!document.getElementById('quick-play') }));
     await page.click('#qp-pick');
     await page.waitForSelector('#setup-couch-line', { state: 'visible', timeout: T(20000) }).catch(() => {});
@@ -21832,7 +21834,7 @@ async function splitscreen2Flow(browser) {
  * controller (`pad`: the page's fake one, index 0) and sits in the second card; Continue opens the Play picker, and
  * Pick map and rules… opens Match setup for the two of them. `rb`: Player 2 steps their character on once.
  */
-async function couchJoin(page, { rb = false, pics: shots = null, opened = null } = {}) {
+async function couchJoin(page, { rb = false, pics: shots = null, opened = null, name = null } = {}) {
   await page.click('#nav-split');
   await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
   await opened?.();
@@ -21847,10 +21849,24 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null }
   await press(0);
   const seated = await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).then(() => true, () => false);
   if (rb) await press(5);
+  // Renamed (couchGuests.ts): Y opens their name's keyboard, B deletes, the real keyboard types, Menu is done.
+  let named = null;
+  if (name) {
+    await press(3);
+    const open = await page.waitForSelector('#couch-keyboard-2', { timeout: T(5000) }).then(() => true, () => false);
+    for (let i = 0; i < 8; i++) await press(1);
+    const emptied = await page.evaluate(() => document.querySelector('#couch-keyboard-2 .couch-typed')?.textContent ?? null);
+    await page.fill('#couch-type-2', name);
+    if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-name.png') });
+    await press(9);
+    const done = await page.waitForSelector('#couch-card-2:not(.typing) .couch-name', { timeout: T(5000) }).then(() => true, () => false);
+    named = await page.evaluate(() => ({ card: document.querySelector('#couch-card-2 .couch-name')?.textContent ?? '', kind: document.querySelector('#couch-card-2 .couch-kind')?.textContent ?? '', saved: JSON.parse(localStorage.getItem('tiletrigger.couchGuests') ?? '[]') }));
+    named = { open, emptied, done, ...named };
+  }
   if (shots) await page.screenshot({ path: shots });
   await page.click('#couch-go');
   await page.waitForSelector('#qp-pick', { timeout: T(10000) });
-  return seated;
+  return name ? { seated, named } : seated;
 }
 
 /** Split screen, the third part (one match): the second player's chat log, whole map, kill cam and free camera. */
