@@ -13,8 +13,10 @@ One number per change, in landing order. Main is at **v76** (3a2b25e944). Before
 |---|---|---|---|---|
 | v77 | Passages under seating (`steps.seats` passage_left/right) | `wip/mapmaker-tiles-phase4g` 56e57509c6 | the MapMaker session (lane A) | checked green (run 49453095594); lands first |
 | v78 | A map's match defaults (`matchDefaults`) | `wip/map-match-defaults` e28be6405f (carries v77) | helper of lane A's lead | built; green at a4dc0451 (run 49543136904), re-check on the current sha; lands after v77 |
-| v79 | Waterfalls and a river's current (`current`) | `wip/terrain-waterfalls` 67d720c68d claims v77: **collision**; renumbered on `wip/terrain-waterfalls-v79` (lane B's lead, stacked on match defaults) | the map rework's cloud session (lane A) | **hold: must not land at v77**; check/terrain-waterfalls (run 49607348203) is at v77 |
+| v79 | Waterfalls and a river's current (`current`) | **`wip/terrain-waterfalls-v79` 72959333e3** (code 3aeddb183d; built by lane B's lead's helper: waterfalls with match defaults merged in, steps 76→77 passages, 77→78 match defaults, 78→79 current). The old `wip/terrain-waterfalls` 67d720c68d (v77) **must not land** | the map rework's cloud session (lane A) adopts it | built; local checks pass (typecheck, 6603 unit tests, `mapFormat77to79.test.ts` 8/8, e2e canyon, editorbuild, weaponsets); not checked; lands after v78 |
 | v78 (carried) | (no new number) Again / picker sizes, T02, I02, I04 | `wip/fix-picker-owner` b150c755a4 (built on match defaults) | lane A's lead | lands with or after v78 |
+
+**Why collisions matter: the map schema drops fields it doesn't know** (plain zod objects, no passthrough), so a build that reads another branch's number as its own silently loses that branch's fields on load and save. While v77 was doubled, a passages or match-defaults build opening a map saved at v77 by the old waterfalls build would have dropped its river `current`; such a map (none is in `maps/`) needs checking by hand.
 
 Collision check (every branch above main's number):
 ```bash
