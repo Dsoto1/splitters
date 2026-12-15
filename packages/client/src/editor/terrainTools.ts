@@ -271,7 +271,10 @@ export class TerrainTools {
 
   setTerrain(label: string, after: TerrainData | null): void {
     this.app.run(label, { kind: 'setTerrain', before: this.app.doc.terrain, after });
+    // The tab stays where the change was made (Remove terrain in Shape with Ground paint held doesn't jump to Cover).
+    const pane = this.app.palettePane;
     this.setTerrainBrush(this.terrainBrush);
+    if ((pane === 'terrain' || pane === 'cover') && this.app.palettePane !== pane) this.app.showPane(pane);
   }
 
   /**
