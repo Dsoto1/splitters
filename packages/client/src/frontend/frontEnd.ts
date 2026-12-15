@@ -178,7 +178,7 @@ import { nextInDirection, type Dir } from './padNav.ts';
 import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
 import { MODE_SHORT, lineIcon, modeIcon } from './modeIcons.ts';
-import { QUICK_MODES, countedPlay, followedSkill, loadQuickPrefs, pickQuickMap, playedQuick, mapDefaultSetup, quickSetup, quickSkill, quickSkillNote, saveQuickPrefs, steadyNext, type QuickMode } from './quickPlay.ts';
+import { QUICK_MODES, againSetup, countedPlay, followedSkill, loadQuickPrefs, matchSize, pickQuickMap, playedQuick, mapDefaultSetup, quickSetup, quickSize, quickSkill, quickSkillNote, saveQuickPrefs, sizeLine, steadyNext, type QuickMode, type QuickSize } from './quickPlay.ts';
 import type { StoryScreenOptions } from './storyScreen.ts';
 import { characterUnlocked, startingCharacters, unlockHint, unlockState, vacantCollectionPlaces, type UnlockKind } from '@tiletrigger/shared';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
@@ -361,6 +361,8 @@ export interface ArcadeMap {
   bots: number;
   /** Its match defaults (v78, MapMaker's Map settings → Match defaults) from the index, before the map has loaded. */
   defaults?: MatchDefaults;
+  /** The players it recommends for each mode (mapPlayerCaps), from the index, before the map has loaded. */
+  recommended?: Partial<Record<GameMode, number>>;
   /** Shown under its own heading after the built-in maps (e.g. "Your"). */
   group?: string;
   /** A Community Pick's content hash (its Report button). */
@@ -934,7 +936,8 @@ export class FrontEnd {
     else if (this.screen === 'story' && this.storyOpen) {
       this.storyOpen = null;
       this.go('story');
-    } else if (this.screen !== 'home') this.go('home');
+    } else if (this.screen === 'couch' && this.couchFrom === 'play') this.go('play');
+    else if (this.screen !== 'home') this.go('home');
   }
 
   /** Q / E (LB / RB): the next or previous mode, Character Select section or Options section. */
@@ -1478,8 +1481,12 @@ export class FrontEnd {
     }
   }
 
-  /** The menu's Split screen: the couch screen (who plays, on what, as whom), then the Play picker. */
-  private openSplit(): void {
+  /**
+   * The menu's Split screen: the couch screen (who plays, on what, as whom), then the Play picker. From Custom match
+   * (`from` 'play': its Split screen or Change), back to Custom match instead, the setup as it was (T02).
+   */
+  private openSplit(from: 'menu' | 'play' = 'menu'): void {
+    this.couchFrom = from;
     if (!splitScreenHere()) return void this.go('play');
     // Player 1's controller: the one they came in on (the menu's), else they are on the keyboard and mouse.
     // (Not a controller the screen's last match gave another player: they pressed on it last.)
@@ -1491,6 +1498,8 @@ export class FrontEnd {
 
   /** Player 1's controller on the couch screen (openSplit), or null: the keyboard and mouse. */
   private couchP1Pad: number | null = null;
+  /** Where the couch screen was opened from: the menu (Continue opens the Play picker) or Custom match (back to it). */
+  private couchFrom: 'menu' | 'play' = 'menu';
   private couchUp: CouchPage | null = null;
 
   /**
@@ -1524,7 +1533,8 @@ export class FrontEnd {
       go: (seats) => {
         setCouchSeats(seats.length);
         setCouchLineup(seats.length > 1 ? seats : null);
-        this.openQuickPlay();
+        if (this.couchFrom === 'play') this.go('play');
+        else this.openQuickPlay();
       },
     });
     this.couchUp = page;
@@ -1533,13 +1543,19 @@ export class FrontEnd {
 
   /**
    * Match setup's line for split screen (it replaced the Players tab; owner, 2026-12-14): how many play on this
-   * screen, and Change (the couch screen). Nothing with one player, or in the pause menu's copy.
+   * screen, and Change (the couch screen); with one player, a Split screen link. Either comes back here with the setup
+   * as it was (T02). Nothing in the pause menu's copy, or where split screen isn't offered.
    */
   private couchLine(): HTMLElement[] {
     const n = couchSeats();
-    if (this.pause || n <= 1 || !splitScreenHere()) return [];
+    if (this.pause || !splitScreenHere()) return [];
+    if (n <= 1) {
+      const split = el('button', { type: 'button', class: 'link couch-change', id: 'setup-split', textContent: 'Split screen' });
+      split.addEventListener('click', () => this.openSplit('play'));
+      return [el('p', { class: 'pane-sum couch-line', id: 'setup-split-line' }, el('span', { textContent: 'Just you on this screen · ' }), split)];
+    }
     const change = el('button', { type: 'button', class: 'link couch-change', id: 'setup-couch-change', textContent: 'Change' });
-    change.addEventListener('click', () => this.openSplit());
+    change.addEventListener('click', () => this.openSplit('play'));
     return [el('p', { class: 'pane-sum couch-line', id: 'setup-couch-line' }, el('span', { textContent: `${n} players on this screen · ` }), change)];
   }
 
@@ -1565,9 +1581,11 @@ export class FrontEnd {
     const ids: Record<QuickMode, string> = { 'core.tdm': 'qp-tdm', 'core.deathmatch': 'qp-dm', 'core.ctf': 'qp-ctf' };
     const name = (k: string) => this.maps.find((m) => m.key === k)?.metadata.name ?? k;
     const modes = el('div', { class: 'qp-modes' });
+    // Each choice says the size of the match it starts (T02): Again's as it was played, a mode's as Play sets it up.
+    const size = (s: QuickSize | null) => (s ? [sizeLine(s)] : []);
     const again = this.againPick();
     if (again) {
-      const b = el('button', { type: 'button', class: 'qp-mode qp-again', id: 'qp-again', title: `${MODE_LABEL[again.mode]} on ${name(again.key)} again, against bots` }, el('span', { class: 'qp-pick-icon', textContent: '↻' }), el('b', { textContent: 'Again' }), el('small', { textContent: `${MODE_LABEL[again.mode]} · ${name(again.key)}` }));
+      const b = el('button', { type: 'button', class: 'qp-mode qp-again', id: 'qp-again', title: `${MODE_LABEL[again.mode]} on ${name(again.key)} again, against bots` }, el('span', { class: 'qp-pick-icon', textContent: '↻' }), el('b', { textContent: 'Again' }), el('small', { textContent: [MODE_LABEL[again.mode], name(again.key), ...size(this.againSize(again.mode, again.key))].join(' · ') }));
       b.dataset.again = again.mode;
       b.dataset.map = again.key;
       b.addEventListener('click', () => void this.startQuick(again.mode, again.key, true));
@@ -1575,7 +1593,7 @@ export class FrontEnd {
     }
     for (const mode of QUICK_MODES) {
       const key = this.nextFor(mode);
-      const b = el('button', { type: 'button', class: 'qp-mode', id: ids[mode] }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }), ...(key ? [el('small', { class: 'qp-map', textContent: `on ${name(key)}` })] : []));
+      const b = el('button', { type: 'button', class: 'qp-mode', id: ids[mode] }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }), ...(key ? [el('small', { class: 'qp-map', textContent: `on ${name(key)}` }), ...size(this.quickSizeOf(mode, key)).map((t) => el('small', { class: 'qp-size', textContent: t }))] : []));
       b.dataset.mode = mode;
       if (key) b.dataset.map = key;
       b.disabled = !key;
@@ -1621,6 +1639,19 @@ export class FrontEnd {
     return panel;
   }
 
+  /** The size Play sets a mode up at on a map (quickPlay.ts quickSize): from the map once loaded, else from the index. */
+  private quickSizeOf(mode: QuickMode, key: string): QuickSize | null {
+    const m = this.maps.find((x) => x.key === key);
+    const rec = m?.map ? mapPlayerCaps(m.map, mode).recommended : m?.recommended?.[mode];
+    return rec ? quickSize(mode, rec, deviceMaxPlayers()) : null;
+  }
+
+  /** Again's size: the one it was played at (a Custom setup's own), else as Play sets it up. */
+  private againSize(mode: QuickMode, key: string): QuickSize | null {
+    const prefs = loadQuickPrefs();
+    return (prefs.mode === mode && prefs.last === key ? prefs.size : undefined) ?? (againSetup(prefs, mode, key) ? null : this.quickSizeOf(mode, key));
+  }
+
   /** The picker's first choice, focused as it opens: Again, else the mode played last, else Team Deathmatch. */
   private pickerFocus(): HTMLButtonElement | null {
     return this.body.querySelector<HTMLButtonElement>('#qp-again') ?? this.body.querySelector<HTMLButtonElement>(`#quick-play [data-mode="${loadQuickPrefs().mode ?? 'core.tdm'}"]:not(:disabled)`) ?? this.body.querySelector<HTMLButtonElement>('#quick-play .qp-mode:not(:disabled)');
@@ -1635,8 +1666,11 @@ export class FrontEnd {
     const entry = this.maps.find((m) => m.key === key);
     if (!entry) return this.setStatus('That map is not here.');
     this.setStatus(`${MODE_LABEL[mode]} on ${entry.metadata.name}…`);
+    // Again after a Custom match: that whole setup, its size and rules, not the map's defaults (T02).
+    const custom = again ? againSetup(loadQuickPrefs(), mode, key) : null;
     const pre = this.playPick();
-    const ready = pre && pre.mode === mode && pre.key === key ? await this.preloadPlay() : null;
+    const preloaded = pre && pre.mode === mode && pre.key === key ? await this.preloadPlay() : null;
+    const ready = preloaded && preloaded.custom === !!custom ? preloaded : null;
     let map: MapDocument;
     let setup: MatchSetup;
     let rules: MatchRules;
@@ -1648,18 +1682,19 @@ export class FrontEnd {
       } catch {
         return this.setStatus(`${entry.metadata.name} failed to load`);
       }
-      setup = quickSetup(mode, map, entry.key, deviceMaxPlayers());
+      setup = custom ?? quickSetup(mode, map, entry.key, deviceMaxPlayers());
       ({ rules, fill } = rulesFromSetup(setup, map, playerCap(mode, map, deviceMaxPlayers()).max));
     }
     if (this.root.hidden) return;
-    // The bots' skill as this tap finds it (a preload may be older than the last match), before this match is counted.
-    setup = { ...setup, skill: quickSkill(loadQuickPrefs()) };
-    saveQuickPrefs(playedQuick(loadQuickPrefs(), mode, entry.key));
+    // The bots' skill as this tap finds it (a preload may be older than the last match), before this match is counted;
+    // a Custom setup's own skill stays.
+    if (!custom) setup = { ...setup, skill: quickSkill(loadQuickPrefs()) };
+    saveQuickPrefs(playedQuick(loadQuickPrefs(), mode, entry.key, { ...(custom ? { setup: custom } : {}), size: matchSize(rules, fill) }));
     this.quickOpen = false;
     // The next Play picks again, and loads then.
     this.nextPlay = null;
     this.playReady = null;
-    (window as unknown as { __quickPlay: unknown }).__quickPlay = { map: entry.key, mode, fill, setup, one: !!ready, again };
+    (window as unknown as { __quickPlay: unknown }).__quickPlay = { map: entry.key, mode, fill, setup, teams: rules.teamSizes ?? null, one: !!ready, again, custom: !!custom };
     this.hooks.playLocal(map, rules, fill, setup.skill, false, null, false);
   }
 
@@ -1700,23 +1735,26 @@ export class FrontEnd {
   }
 
   /** The next match's map, loaded, and its rules (one load, shared by the preload and the tap). */
-  private playReady: Promise<{ map: MapDocument; setup: MatchSetup; rules: MatchRules; fill: number; mode: QuickMode; key: string } | null> | null = null;
+  private playReady: Promise<{ map: MapDocument; setup: MatchSetup; rules: MatchRules; fill: number; mode: QuickMode; key: string; custom: boolean } | null> | null = null;
 
   /**
    * Play's preload (main.ts prefetchPlay, once the menu is idle): the picker's first match (Again's, else Team
    * Deathmatch's), loaded with the rules it will start with, for the match code to warm (its navmesh, its weapon
    * files). Null: nothing to play.
    */
-  preloadPlay(): Promise<{ map: MapDocument; setup: MatchSetup; rules: MatchRules; fill: number; mode: QuickMode; key: string } | null> {
+  preloadPlay(): Promise<{ map: MapDocument; setup: MatchSetup; rules: MatchRules; fill: number; mode: QuickMode; key: string; custom: boolean } | null> {
     const pick = this.playPick();
     if (!pick) return Promise.resolve(null);
     if (this.playReady) return this.playReady;
     const entry = this.maps.find((m) => m.key === pick.key)!;
     this.playReady = entry.load().then(
       (map) => {
-        const setup = quickSetup(pick.mode, map, entry.key, deviceMaxPlayers(), quickSkill(loadQuickPrefs()));
+        // (Again's pick replays a Custom match's setup: startQuick's own choice.)
+        const again = this.againPick();
+        const custom = again && again.mode === pick.mode && again.key === entry.key ? againSetup(loadQuickPrefs(), pick.mode, entry.key) : null;
+        const setup = custom ?? quickSetup(pick.mode, map, entry.key, deviceMaxPlayers(), quickSkill(loadQuickPrefs()));
         const { rules, fill } = rulesFromSetup(setup, map, playerCap(pick.mode, map, deviceMaxPlayers()).max);
-        return { map, setup, rules, fill, mode: pick.mode, key: entry.key };
+        return { map, setup, rules, fill, mode: pick.mode, key: entry.key, custom: !!custom };
       },
       () => ((this.playReady = null), null),
     );
@@ -3177,7 +3215,8 @@ export class FrontEnd {
     const playlist = this.setup.mode === 'core.coop' && !!this.setup.playlist && PLAYLISTS.some((p) => p.id === this.setup.playlist);
     // On TDM, DM or CTF it becomes the Play picker's Again (that mode on this map, against bots); on any mode, a co-op
     // playlist too, it is one of a new player's first matches (quickPlay.ts quickPlays).
-    if (!o.spectate) saveQuickPrefs(QUICK_MODES.includes(this.setup.mode as QuickMode) ? playedQuick(loadQuickPrefs(), this.setup.mode as QuickMode, m.key) : countedPlay(loadQuickPrefs()));
+    // Again replays this whole setup, its size and rules (T02: it replayed the map's defaults, a 32v32 as 12v12).
+    if (!o.spectate) saveQuickPrefs(QUICK_MODES.includes(this.setup.mode as QuickMode) ? playedQuick(loadQuickPrefs(), this.setup.mode as QuickMode, m.key, { setup: this.setup, size: matchSize(rules, fill) }) : countedPlay(loadQuickPrefs()));
     // A co-op playlist starts on its own first map; the chain carries on from there (played, offline).
     if (playlist) return o.spectate ? undefined : this.hooks.playPlaylist(this.setup.playlist!, fill, this.setup.skill, this.setup.botSet ?? null);
     // Team modes: bots fill every team to its size and you take a place on one; otherwise the bot filler counts you too.

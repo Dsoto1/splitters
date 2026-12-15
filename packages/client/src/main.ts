@@ -165,6 +165,7 @@ function builtInEntry(key: string, e: MapIndexEntry, rest: Omit<ArcadeMap, 'key'
     key,
     metadata: e.metadata,
     ...(e.defaults ? { defaults: e.defaults } : {}),
+    ...(e.rec ? { recommended: Object.fromEntries(e.modes.map((m, i) => [m, e.rec![i]])) } : {}),
     load: () =>
       (loading ??= loadBuiltInMap(e.key).then(
         (doc) => {

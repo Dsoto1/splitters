@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Play's Again replays your whole Custom match**: after a Custom match on Team Deathmatch, Deathmatch or Capture the Flag, Again plays it with its size, bots and rules (a 32v32 played again ran as the map's own 12v12).
+- **The Play picker says how big each match is**: Again and each mode show their size ("12v12 · 24 players", "11 players").
+- **Split screen from Custom match**: a Split screen link in Custom match (and its "2 players on this screen · Change") opens the split-screen screen and comes back to Custom match with your setup kept, instead of going to the Play picker.
 - **Split screen: Player 1 keeps the menus**: with the guest's controller plugged in after Player 1's (and listed first by the browser), Player 1's Menu and B work again, and the guest's buttons no longer press anything on the Play picker or in Custom match (their own card's buttons still do on the split-screen screen).
 - **Split screen: Enter goes on** from the split-screen screen, as its hint says, when nothing is selected.
 - **MapMaker: stair tiles become parts:** Stairs, Stairwell, Spiral Stair, Long Ramp, Open Stairs, Fire Escape and Grand Flight moved from the Tiles tab to the Parts tab's Presets: placed, each is a Build tool stair you can edit, turn and join to buildings; Convert to parts takes placed ones, a Stairwell with Open under or Below ground on included. Old maps keep their tiles.
