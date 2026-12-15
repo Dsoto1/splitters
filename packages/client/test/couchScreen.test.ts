@@ -326,10 +326,11 @@ describe('couch screen', () => {
     expect(openingState(2, [2], looks, saved, last).guests).toEqual([]);
   });
 
-  it("a match takes the screen's controllers only for its number of players, and only while they're connected", () => {
+  it("a match takes the screen's controllers only for its number of players; one gone keeps its seat", () => {
     const seats = [{ pad: 'none' as const }, { pad: 1 }];
-    expect(lineupPads(2, [0, 1], seats)).toEqual(['none', 1]);
-    expect(lineupPads(2, [0], seats)).toBeNull();
+    expect(lineupPads(2, [0, 1], seats)).toEqual({ pads: ['none', 1], missing: [] });
+    // (A chosen controller gone keeps its seat, which waits for it: padLineup.test.ts.)
+    expect(lineupPads(2, [0], seats)).toEqual({ pads: ['none', 1], missing: [1] });
     expect(lineupPads(3, [0, 1], seats)).toBeNull();
     expect(lineupPads(2, [0, 1], null)).toBeNull();
   });
