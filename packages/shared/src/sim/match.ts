@@ -8011,6 +8011,7 @@ export class Match {
     if (killer && !killer.npc && !teamKill) {
       killer.kills++;
       this.creditTeam(killer.faction, 1);
+      this.mode?.creditKill?.(killer);
     }
     if (killer && killer !== victim && !teamKill) killer.bot?.onKill(this.tick);
     victim.streak = 0;
@@ -8925,8 +8926,9 @@ export class Match {
    * go: no start gate, countdown or round_start. Objective modes get their team scores back. A checkpoint
    * from before the round began just starts as a new match does. `overtime` (the checkpoint's `ot`): the round was
    * in overtime (CTF) and `timeLeft` is overtime's; the match's own time is up, and the mode carries overtime on.
+   * `sideKills` (the checkpoint's `kt`): CTF's kills per side, the tie-break.
    */
-  resume(phase: MatchPhase, timeLeft: number, teams?: readonly [string, number][], carry?: readonly [string, number][], locked?: boolean, overtime?: boolean): void {
+  resume(phase: MatchPhase, timeLeft: number, teams?: readonly [string, number][], carry?: readonly [string, number][], locked?: boolean, overtime?: boolean, sideKills?: readonly [string, number][]): void {
     if (phase === 'playing') {
       this.phase = 'playing';
       const ot = !!overtime && this.rules.timeLimitSeconds > 0 && !!this.mode?.resumeOvertime;
@@ -8949,6 +8951,12 @@ export class Match {
     }
     if (locked && this.teams) this.teamLock = true;
     if (carry?.length) this.mode?.restoreCarryTimes?.(carry);
+    // CTF's side kills (the tie-break): the checkpoint's (`kt`), else, from an older host, the restored players' own.
+    if (this.mode?.restoreSideKills) {
+      const sum = new Map<string, number>();
+      if (!sideKills) for (const c of this.combatants()) if (c.faction && !c.npc) sum.set(c.faction, (sum.get(c.faction) ?? 0) + c.kills);
+      this.mode.restoreSideKills(sideKills ?? [...sum]);
+    }
   }
 
   /** What `c` would carry into the next map of a chain. */

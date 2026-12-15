@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **A player joining in a bot's place no longer changes who wins:** the bot's kills stay with its team, in Team Deathmatch's score and in Capture the Flag's overtime tie-break on kills.
 - **A capture just before the host leaves still counts:** the friend standing by to take over hears of every score change, overtime and the match's end at once, not up to 3 s later.
 - **Capture the Flag overtime survives the host leaving:** a match handed on to a friend in overtime stays in overtime, so the next capture still wins and the flag-time tie-break still decides when it runs out (before, the new host played on as if it were normal time).
 - **When a browser host leaves, the score stays as it was:** the friend named to take over is one whose game keeps everything the match carries (Team Deathmatch points earned before someone switched side, the team lock); an older game is picked only when no one else can.

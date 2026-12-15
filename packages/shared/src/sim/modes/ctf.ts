@@ -75,6 +75,12 @@ export class CtfMode implements ModeLogic {
   readonly botPlan = new CtfBotPlan();
   /** Overtime: the tick it ends, or null while the match is in normal time. */
   overtimeEnd: number | null = null;
+  /**
+   * Kills each team's players scored this match, credited as they're scored (creditKill): the tie-break's last step.
+   * Kept here, not added up from who is in the match now, so a player leaving or a person taking a bot's place never
+   * moves them (audit BT03).
+   */
+  readonly teamKills = new Map<string, number>();
   /** Ticks each team's players have carried the enemy flag this round: overtime's tie-break. */
   readonly carryTicks = new Map<string, number>();
   /** The carrier's armour (FLAG_CARRIER_ARMOUR; the bot measurements try others). */
@@ -111,6 +117,22 @@ export class CtfMode implements ModeLogic {
     for (const t of this.host.teams) this.captures.set(t.id, 0);
     this.overtimeEnd = null;
     this.carryTicks.clear();
+    this.teamKills.clear();
+  }
+
+  creditKill(c: Combatant): void {
+    if (c.faction) this.teamKills.set(c.faction, (this.teamKills.get(c.faction) ?? 0) + 1);
+  }
+
+  /** Host handoff: each team's kills this match (the tie-break), for the checkpoint (`kt`). */
+  sideKills(): [string, number][] {
+    return this.host.teams.map((t) => [t.id, this.teamKills.get(t.id) ?? 0]);
+  }
+
+  /** Host handoff: the side kills a checkpoint carried. */
+  restoreSideKills(kills: readonly (readonly [string, number])[]): void {
+    this.teamKills.clear();
+    for (const [t, n] of kills) if (Number.isFinite(n) && n > 0 && this.host.teams.some((x) => x.id === t)) this.teamKills.set(t, Math.round(n));
   }
 
   /**
@@ -157,7 +179,7 @@ export class CtfMode implements ModeLogic {
       return;
     }
     if (host.tick < this.overtimeEnd) return;
-    const kills = (t: string) => host.combatants().reduce((n, c) => (c.faction === t && !c.npc ? n + c.kills : n), 0);
+    const kills = (t: string) => this.teamKills.get(t) ?? 0;
     const tb = ctfTieBreak([a.id, this.carryTicks.get(a.id) ?? 0, kills(a.id)], [b.id, this.carryTicks.get(b.id) ?? 0, kills(b.id)]);
     const winner = tb.team === a.id ? a : tb.team === b.id ? b : null;
     host.emit({ e: 'msg', text: ctfTieBreakText(winner?.name ?? null, tb), secs: 5 });

@@ -195,7 +195,10 @@ the old host's rotation and vote setting (the successor's own apply from the nex
 - **The tie-break** (owner, 2026-12-13): if nobody captures in overtime, the
   side whose players carried the enemy flag longest over the match wins
   (`CtfMode.carryTicks`, counted every tick a living carrier holds it; a flag
-  lying out counts for nobody), then the side with more kills; a draw only if
+  lying out counts for nobody), then the side with more kills (`CtfMode.teamKills`:
+  each kill counted for the scorer's side as it's scored, so a player leaving or a
+  person taking a bot's place never takes the side's kills away, audit BT03; a new
+  match starts them at 0; a host handoff carries them, the checkpoint's `kt`); a draw only if
   captures, flag time and kills are all level (`ctfTieBreak`). The message
   says which and the numbers ("Overtime over: Red win on flag time (83 s to
   58 s)"), and `round_end` carries `why` (`flag` or `kills`), so the result

@@ -260,7 +260,7 @@ const SUCCESSOR_KEEP_SECONDS = 30;
  */
 export function restoreCheckpoint(match: MatchT, bots: InstanceType<MatchModule['BotFiller']>, cp: MatchCheckpoint, fill: number, me: { name: string; look?: string }, placed: Map<number, Combatant>): Combatant {
   const mine = bots.restore(cp, fill, me, placed)!;
-  match.resume(cp.phase, cp.timeLeft, cp.teams, cp.carry, cp.tl === 1, cp.ot === 1);
+  match.resume(cp.phase, cp.timeLeft, cp.teams, cp.carry, cp.tl === 1, cp.ot === 1, cp.kt);
   return mine;
 }
 
@@ -1169,6 +1169,7 @@ export class MatchHost {
     // Team scores: an objective mode's, or Team Deathmatch's ledger (Match.teamScores), so the successor keeps them as earned.
     const teams = match.teams ? [...match.teamScores()] : undefined;
     const carry = match.mode?.carryTimes?.().filter(([, s]) => s > 0);
+    const kt = match.mode?.sideKills?.();
     return {
       v: 1,
       map: this.map.metadata.id,
@@ -1181,6 +1182,7 @@ export class MatchHost {
       ...(match.teams && match.teamsLocked() ? { tl: 1 as const } : {}),
       ...(match.inOvertime() ? { ot: 1 as const } : {}),
       ...(carry?.length ? { carry } : {}),
+      ...(kt ? { kt } : {}),
       players: match.checkpointPlayers(keyOf, successor),
       ...((squads) => (squads ? { squads } : {}))(match.checkpointSquads()),
       ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, match.combatants().map((c) => c.slot))),

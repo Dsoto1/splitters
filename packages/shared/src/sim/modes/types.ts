@@ -171,6 +171,15 @@ export interface ModeLogic {
   damageTaken?(victim: Combatant, attacker: Combatant | null): number;
   /** Host handoff (CTF): each team's seconds carrying the enemy flag, the tie-break after overtime. */
   carryTimes?(): [string, number][];
+  /**
+   * A player scored a kill (as their own `kills` counts it), for a mode that keeps each side's kills itself (CTF's
+   * tie-break), so a player leaving or a person taking a bot's place never takes them away (audit BT03).
+   */
+  creditKill?(c: Combatant): void;
+  /** Host handoff (CTF): each side's kills this match, for the checkpoint (`kt`). */
+  sideKills?(): [string, number][];
+  /** Host handoff (CTF): the side kills a checkpoint carried (else the restored players' own kills, from an older host). */
+  restoreSideKills?(kills: readonly (readonly [string, number])[]): void;
   /** Host handoff (CTF): the carry times a checkpoint carried. */
   restoreCarryTimes?(times: readonly (readonly [string, number])[]): void;
 }

@@ -20,10 +20,10 @@ import type { TallyRow } from '../sim/squadScores.ts';
 /**
  * What a successor of this build reads in a checkpoint beyond its first form (hello `hv`; absent: 0), so a host can
  * prefer a successor that keeps everything it sends: 1, Team Deathmatch's ledger in `teams` and the team lock (`tl`);
- * 2, CTF overtime (`ot`).
+ * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
-export const CHECKPOINT_READS = 2;
+export const CHECKPOINT_READS = 3;
 
 /** How often the host sends its successor a checkpoint (seconds). */
 export const CHECKPOINT_EVERY_SECONDS = 3;
@@ -118,6 +118,12 @@ export interface MatchCheckpoint {
    * play `timeLeft` as regulation time (then a fresh overtime if still level): CHECKPOINT_READS 2.
    */
   ot?: 1;
+  /**
+   * CTF: each team's kills this match as the mode kept them (the tie-break's last step, ModeLogic.sideKills), so a
+   * person who took a bot's place doesn't take the bot's kills away. Older successors ignore it and add up the
+   * restored players' kills: CHECKPOINT_READS 3.
+   */
+  kt?: [string, number][];
   /** CTF: each team's seconds carrying the enemy flag (the tie-break after overtime), by team ID. */
   carry?: [string, number][];
   players: CheckpointPlayer[];
@@ -322,6 +328,13 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
       return team && secs !== null ? [[team, secs]] : [];
     });
     if (carry.length) cp.carry = carry;
+  }
+  if (Array.isArray(o.kt)) {
+    cp.kt = o.kt.slice(0, 16).flatMap((e): [string, number][] => {
+      const team = Array.isArray(e) ? id(e[0]) : null;
+      const n = Array.isArray(e) ? int(e[1], 0, 1_000_000) : null;
+      return team && n !== null ? [[team, n]] : [];
+    });
   }
   if (Array.isArray(o.banned)) cp.banned = o.banned.filter((k): k is string => typeof k === 'string' && KEY_RE.test(k)).slice(0, 256);
   const vote = parseCheckpointVote(o.vote, cp.players.length);
