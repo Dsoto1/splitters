@@ -18494,6 +18494,8 @@ const FLASHING_DAY = {
       /** The ground's height under the walk (set in `before`; the same all along it, or the check says so). */
       let floor = 0;
       let floorSpread = 0;
+      /** Where a body stands on it (measured in `before`), where the walk puts you. */
+      let stand = 0;
       /** Where the camera is, whether you stand on the ground, and what is left of an eased correction (m). */
       const camAt = () =>
         page.evaluate(() => {
@@ -18524,7 +18526,7 @@ const FLASHING_DAY = {
       for (let f = 0; f < 60; f++) {
         walk[f] = async () => {
           await read();
-          await stage({ me: [-25, floor, zAt(f)], bots: [] });
+          await stage({ me: [-25, stand, zAt(f)], bots: [] });
         };
       }
       let runs = 0;
@@ -18563,7 +18565,7 @@ const FLASHING_DAY = {
       const go = async (a, b) => {
         const n = Math.ceil(Math.abs(b - a) / 2);
         for (let i = 1; i <= n; i++) {
-          await stage({ me: [-25, floor, a + ((b - a) * i) / n], bots: [] });
+          await stage({ me: [-25, stand, a + ((b - a) * i) / n], bots: [] });
           await step(1);
         }
       };
@@ -18629,7 +18631,7 @@ const FLASHING_DAY = {
           });
           const frames = [];
           for (let f = 0; f < 30; f++) {
-            await stage({ me: [-25, floor, (z = (8 * (f + 1)) / 30)], bots: [] });
+            await stage({ me: [-25, stand, (z = (8 * (f + 1)) / 30)], bots: [] });
             const g = await grabStill(page, frameMs);
             if (g.still && f % 2 === 0) frames.push(g.still);
           }
@@ -18677,6 +18679,17 @@ const FLASHING_DAY = {
           });
           floor = g ? +g.top.toFixed(4) : 0;
           floorSpread = g ? +g.spread.toFixed(4) : Infinity;
+          // Where a body stands there: the character controller keeps it CONTROLLER_OFFSET (2 cm) over the ground
+          // (shared sim/physics.ts). Pinned at the ground's own height the match's body and your prediction's (which
+          // rests at its height) were 2 cm apart, each snapshot set you down and the next predicted tick lifted you
+          // back up, a rise the step-up ease (prediction.ts STEP_EASE) draws below you and lets in over a few ticks; a
+          // still was then taken 0-1 cm low by the phase of the ticks against the frames, and the pairs differed
+          // (docs/FLAKES.md, "shelffade"). Let go above the ground, the match's body settles where it stands.
+          await stage({ me: [-25, floor + 0.05, 16], bots: [] });
+          await sim(page, () => clearInterval(self.__flashPin));
+          await step(30);
+          const rest = await sim(page, (m, me) => ({ y: me.move.pos.y, grounded: !!me.move.grounded }));
+          stand = rest.grounded ? +rest.y.toFixed(4) : floor;
           await page.evaluate(() => {
             window.__fadeLog = undefined;
             // The day cycle held still (a sun step between two stills would change their shadows).
@@ -18694,11 +18707,11 @@ const FLASHING_DAY = {
             const l = window.__fadeLog;
             return { seen: l.seen, near: l.near, ...(l.near ? { what: l.what } : {}), fading: l.fading, fades: (window.__cs.view.propBatches?.stats().fades ?? 0) - l.fades0, far: +l.far.toFixed(1) };
           });
-          return { ...log, floor, floorSpread, stills: await stills() };
+          return { ...log, floor, stand, floorSpread, stills: await stills() };
         },
-        // On flat ground; fades both ways for the ten shelves (some 20), none near; the stills taken from the same
+        // On flat ground, standing on it (a body's rest over the ground: centimetres); fades both ways for the ten shelves (some 20), none near; the stills taken from the same
         // places, standing, and the same (under 0.2 % of the picture).
-        sees: (_on, s) => s.floorSpread <= 0.01 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
+        sees: (_on, s) => s.floorSpread <= 0.01 && s.stand >= s.floor && s.stand - s.floor < 0.05 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
         after: () =>
           page.evaluate(() => {
             const dc = window.__cs.view.dayCycle;
@@ -20951,9 +20964,17 @@ async function gripsInPlay(browser) {
   const badHand = (d) => !d || d.r === null || d.r > 0.09 || d.aheadR < 0.6 || d.sideR < 0.6 || (d.palmL !== null && d.palmL < 0);
   const fmt = (d) => (d ? `${d.mode ?? ''} ${(d.r * 100).toFixed(0)} cm, along ${d.aheadR.toFixed(2)}, palm in ${d.sideR.toFixed(2)}, support palm ${d.palmL === null ? '-' : d.palmL.toFixed(2)}` : 'no hands on a gun');
   // Your own hands, measured once the switch has settled (a few tries: the gun comes up over a quarter second).
+  // Each try on a frame drawn since the last: the report reads the hands as last posed and the gun where it is now,
+  // so between a switch and the next frame it measures the old gun's hold on the new gun (the pistol just shown, the
+  // hands still on the rifle: "body 12 cm, along 0.97, palm in 0.97, support palm 0.74", the CI report exactly), or
+  // nothing just back from third person ("no hands on a gun"). A CI page went seconds without a frame there, longer
+  // than the tries took by the clock (docs/FLAKES.md).
+  const frameId = () => page.evaluate(() => window.__cs.view.scene.getFrameId());
   const own = async () => {
     let d = null;
     for (let i = 0; i < 12; i++) {
+      const f = await frameId();
+      await page.waitForFunction((f) => window.__cs.view.scene.getFrameId() >= f + 2, f, { timeout: T(30000) }).catch(() => {});
       d = await page.evaluate(() => window.__cs.view.gripReport().local);
       if (!badHand(d)) return d;
       await sleep(250);
@@ -24838,7 +24859,9 @@ async function slidepeekOnline(browser, errors, pic, { SPRINT, CROUCH, LEAN_R })
   // Alice, and east of Alice 20 m of flat, empty floor with no jump pad (checked again below before she runs).
   const ALICE_AT = { pos: [-4, 0, -5], yaw: -Math.PI / 2 };
   const BOB_AT = { pos: [-10, 0, -5], yaw: Math.PI / 2 };
-  start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(port), BOT_FILL: '0', QUIET_STATS: '1', MAP_VOTE: '0', MAP: fileURLToPath(new URL('../maps/void_yard.json', import.meta.url)), E2E_START_AT: JSON.stringify({ Alice: ALICE_AT, Bob: BOB_AT }) });
+  // (AFK_SECONDS 0: no idle takeover while the pages warm up, standing still for a minute or more: a bot playing for
+  // either would walk them off their spots.)
+  start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(port), BOT_FILL: '0', QUIET_STATS: '1', MAP_VOTE: '0', AFK_SECONDS: '0', MAP: fileURLToPath(new URL('../maps/void_yard.json', import.meta.url)), E2E_START_AT: JSON.stringify({ Alice: ALICE_AT, Bob: BOB_AT }) });
   await sleep(4000);
   const join = async (name) => {
     const p = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
@@ -24855,6 +24878,11 @@ async function slidepeekOnline(browser, errors, pic, { SPRINT, CROUCH, LEAN_R })
   const bob = await join('Bob');
   // (A countdown first: both in play and alive.)
   for (const p of [alice, bob]) await p.waitForFunction(() => window.__cs.phase() === 'playing' && window.__cs.local.alive, null, { timeout: T(60000) });
+  // Both pages through the shader warm-up (GameView.prewarm), which a CPU-rendered page finishes in the background
+  // after the match shows, its main thread held for seconds at a time: Bob's page then drew no frame, or one, while
+  // Alice's 0.6 s slide went by (its snapshots merged into the next one it handled, snapshotMerge.ts), and he never
+  // drew her tipped back (docs/FLAKES.md, "slidepeek").
+  await Promise.all([alice, bob].map((p) => p.waitForFunction(() => !!window.__cs?.view?.prewarmed, null, { timeout: T(180000), polling: 1000 }).catch(() => {})));
   const at = async (p, want) => {
     const q = await p.evaluate(() => window.__cs.local.state.pos);
     return Math.hypot(q.x - want.pos[0], q.z - want.pos[2]) < 0.75 && Math.abs(q.y - want.pos[1]) < 0.5 ? '' : JSON.stringify(q);
@@ -25949,6 +25977,12 @@ async function chatFlow(browser) {
   const bob = await join('Bob');
   const both = await Promise.all([alice, bob].map((pg) => pg.waitForFunction(() => window.__cs.roster().filter((p) => !p.bot).length === 2, null, { polling: 200, timeout: T(60000) }).then(() => true, () => false)));
   check(both.every(Boolean), 'chat: Alice and Bob are both in the match');
+  // Both pages through the shader warm-up first (GameView.prewarm). A CPU-rendered page shows the match before it is
+  // done and finishes it in the background: 60-90 s here on one core, its main thread held 5-17 s at a time (and the
+  // other page's starved meanwhile). On CI a page went past 20 s without a word, the server closed it as silent
+  // (server.ts SILENT_MS), and it rejoined with a new, empty chat log: "a quick message reaches Bob's chat log ()",
+  // the wheel's line never taken, `chatBox` gone under the check (docs/FLAKES.md, "chat").
+  await Promise.all([alice, bob].map((pg) => pg.waitForFunction(() => !!window.__cs?.view?.prewarmed, null, { timeout: T(180000), polling: 1000 }).catch(() => {})));
 
   // Text chat: Enter opens the box with the keyboard in it; the game doesn't take the keys typed.
   await bob.keyboard.press('Enter');
