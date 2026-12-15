@@ -122,6 +122,31 @@ only as a separate 64-participant control (two players and 62 bots).
    review), step 4 (draws by family),
    step 6 (the freeze, now waiting on the owner's trace and T01b), L01 (startup benchmark).
 
+## The same-window trace (T04, N11), for the owner's Mac session
+
+GPT's leads from the owner's later Chrome trace:
+- presentation alternates between 1 and 2 refreshes (mean 28.2 ms);
+- all 23 gaps of about 50 ms follow more than 33 ms between compositor submissions, and 19 of the 23 had no
+  collection;
+- 2,219 of 2,314 worker messages were posted during a render callback and handled after it.
+
+The recorder now has what joins a trace to a recording: each hitch's `frame` and `at`, each long frame's own `at`,
+and the worker messages' age per second.
+
+Procedure, on the integrated build: St. Jasper's, two seats, the Phase 3 workload (two people, 61 bots), Medium,
+Auto. Do four runs in one sitting, in this order:
+1. **Unprofiled control.** Record performance for 90 s with nothing else open (no DevTools). That gives frame times
+   and worker-message age with no profiler cost.
+2. **Same window.** Open DevTools → Performance, then start Record performance in the game. Wait 5 s (the profiler's
+   start paused the page 1.08 s in the owner's later trace), then record a 60 s DevTools trace. Stop both and save
+   both files. The recording's `at` values and the trace share the page's clock.
+3. **The same two again with `?skinonce=1`.**
+4. **The 64-participant control (two people, 62 bots)**, unprofiled.
+
+What to read: whether the ~50 ms gaps line up with long worker-message ages (`msgAgeMax`) or with frames whose
+`renderStart` comes late; and whether the control's frame times match the traced run's (if not, the profiler
+changes what it measures).
+
 ## GPT's Phase 4 plan: compatible
 
 - It keeps the Phase 3 workload (two players, 61 bots) and treats 64 as a separate control. It checks correctness

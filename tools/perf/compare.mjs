@@ -143,6 +143,11 @@ export function summarise(rec, worstN = 8) {
     pendingMax: col('pendingMax') < 0 ? null : most('pendingMax'),
     main: col('longTaskMs') < 0 ? null : { longTaskMs: sum('longTaskMs'), blockingMs: sum('blockingMs') },
     tab: col('hiddenMs') < 0 ? null : { hiddenMs: sum('hiddenMs'), visChanges: sum('visChanges'), focusChanges: sum('focusChanges') },
+    // T01b/N11 (recordings from late 2026-12-15): the match's own people and bots (not avatars + 1), the team sizes, and
+    // the match worker's messages: how many, their mean age and the oldest (ms from posting to handling).
+    roster: rec.match?.roster ?? null,
+    teamSizes: rec.match?.teamSizes ?? null,
+    messages: col('msgs') < 0 ? null : ((n) => ({ n, ageAvg: n ? rows.reduce((t, r) => t + (r[col('msgs')] > 0 ? r[col('msgAgeAvg')] * r[col('msgs')] : 0), 0) / n : null, ageMax: most('msgAgeMax') }))(sum('msgs')),
     poseReports: rec.poseReports ? rec.poseReports.map((r) => `${r.reason} ${r.forMs} ms (${r.state ?? '?'}${r.fromPool ? ', from the pool' : ''}${r.lod ? `, ${r.lod}` : ''}${r.awaitingPose ? ', awaiting its pose' : ''})`) : null,
     hitches: { count: rec.hitchCount - dropped, perMinute: ((rec.hitchCount - dropped) / Math.max(1, rec.seconds)) * 60, over100: hitches.filter((h) => h.dt > 100).length, over250: hitches.filter((h) => h.dt > 250).length, worst, places: [...cells.values()].sort((a, b) => b.sum - a.sum).slice(0, worstN) },
   };
@@ -187,6 +192,8 @@ const args = process.argv.slice(2);
       s.snapshots ? `snapshots merged ${s.snapshots.merged} (most at once ${s.snapshots.most}, over a second behind ${s.snapshots.late}, ${s.snapshots.mergeMs.toFixed(1)} ms merging)` : '',
       s.pendingMax !== null ? `unacknowledged inputs at most ${s.pendingMax}` : '',
       s.main ? `long tasks ${s.main.longTaskMs.toFixed(0)} ms, long frames blocking ${s.main.blockingMs.toFixed(0)} ms` : '',
+      s.roster ? `roster ${s.roster.humans} people + ${s.roster.bots} bots${s.teamSizes ? ` (teams ${s.teamSizes.join(' v ')})` : ''}` : '',
+      s.messages?.n ? `worker messages ${s.messages.n}, mean age ${s.messages.ageAvg.toFixed(1)} ms, oldest ${s.messages.ageMax.toFixed(0)} ms` : '',
       s.tab ? `tab hidden ${s.tab.hiddenMs.toFixed(0)} ms, ${s.tab.visChanges} visibility and ${s.tab.focusChanges} focus changes` : '',
       s.poseReports ? `pose check: ${s.poseReports.length ? s.poseReports.join('; ') : 'nothing'}` : '',
     ].filter(Boolean);

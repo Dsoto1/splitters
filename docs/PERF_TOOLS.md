@@ -169,6 +169,15 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
   end (`renderSize`, `scaling`, `…AtEnd`: render scale `auto` changes them) and whether the browser offers GPU timer
   queries (`gpuTimer`); `poseReports`: the pose check's reports written while recording (poseCheck.ts), each with
   why, for how long, and the body's state.
+- From late 2026-12-15 (T01b, T04, N11; docs/perf/2026-12-15-gpt-m1-review.md), appended to each second's row:
+  `humans` and `bots` (the match's own count from the host's stats, not avatars + 1: the header's `players` missed
+  both ways), `frameFrom` (the recording's frame number at the second's start), and the match worker's messages
+  handled that second (`msgs`, `msgAgeAvg`, `msgAgeMax`: ms from the worker posting to the page handling it, and the
+  oldest's `msgAgeMaxKind` 0 snapshot / 1 the other seats' / 2 other, `msgAgeMaxTick`, `msgAgeMaxSeat`). In the
+  header: `match.roster`, `match.rosterAtEnd`, `match.teamSizes`, and `view.samples` (High's multisampling chosen and
+  held). Each hitch has its `frame` number and `at` (its start on the page's clock: performance.timeOrigin + at finds
+  it in a Chrome trace of the same window); each long frame in it has its own `at` (one long frame seen by two hitches
+  is one event), `styleStart`, its scripts by `invokers` type, `forcedMs` and `pauseMs`.
 - **Frame times before 2026-12-15:** a recording's first frame could be measured from the last frame of the previous
   time the probe was on (the gap between two recordings: 99 s, 139 s in the owner's M1 Pro files). compare.mjs leaves
   a first second over 10 s out of the averages and hitches; the histograms still hold that one frame.

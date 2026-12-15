@@ -221,3 +221,69 @@ describe("a frame's interval goes with its own work (GPT audit T01)", () => {
     expect(f.js).toBe(10);
   });
 });
+
+describe('the match worker\'s messages, by age (GPT audit N11, deliveryAge.ts)', () => {
+  it('keeps the count, the average and the oldest with its kind, tick and seat; a message without a stamp is left out', async () => {
+    const { noteDelivery, takeDeliveryAge } = await import('../src/game/deliveryAge.ts');
+    takeDeliveryAge();
+    noteDelivery(1_000, { t: 'snapshot', tick: 40 }, 1_004);
+    noteDelivery(1_000, { t: 'seats', tick: 40, s: [{ i: 1 }] }, 1_030);
+    noteDelivery(undefined, { t: 'snapshot', tick: 42 }, 2_000);
+    noteDelivery(1_100, { t: 'roster' }, 1_102);
+    const a = takeDeliveryAge();
+    expect(a).toEqual({ n: 3, sumMs: 36, maxMs: 30, maxKind: 1, maxTick: 40, maxSeat: 1 });
+    expect(takeDeliveryAge().n).toBe(0);
+  });
+});
+
+describe('T01b/T04: the roster, frame numbers and long frames\' own start (perfRecorder)', () => {
+  it("puts the host's humans and bots, each second's first frame and the worker messages in the rows, and a hitch's frame and long frames by their start", { timeout: 60_000 }, async () => {
+    const loafs: PerformanceEntry[] = [];
+    class FakeObserver {
+      type = '';
+      constructor(readonly cb: unknown) {}
+      observe(o: { type: string }): void {
+        this.type = o.type;
+      }
+      takeRecords(): PerformanceEntry[] {
+        return this.type === 'long-animation-frame' ? loafs.splice(0) : [];
+      }
+      disconnect(): void {}
+    }
+    vi.stubGlobal('PerformanceObserver', FakeObserver);
+    vi.stubGlobal('document', { hidden: false, addEventListener: () => {}, removeEventListener: () => {}, getElementsByTagName: () => [] });
+    vi.stubGlobal('window', { addEventListener: () => {}, removeEventListener: () => {} });
+    vi.stubGlobal('screen', { width: 640, height: 360 });
+    vi.stubGlobal('innerWidth', 640);
+    vi.stubGlobal('innerHeight', 360);
+    vi.stubGlobal('devicePixelRatio', 1);
+    versions();
+    const { PerfRecorder } = await import('../src/game/perfRecorder.ts');
+    const { noteDelivery, takeDeliveryAge } = await import('../src/game/deliveryAge.ts');
+    takeDeliveryAge();
+    const ctx = { map: 'm', mode: 'core.tdm', players: 64, match: 'local', renderer: 'WebGL2', pos: null, server: null, shaders: 0, outsideMs: 0, seats: 2, roster: { humans: 2, bots: 61 }, teamSizes: [32, 32], samples: { chosen: 1, pipeline: 1 } };
+    const rec = new PerfRecorder(() => ctx);
+    const t0 = performance.now();
+    noteDelivery(t0, { t: 'snapshot', tick: 10 }, t0 + 12);
+    // A 1,462 ms long frame whose rendering began 1,415.9 ms in, and a hitch over it.
+    loafs.push({ entryType: 'long-animation-frame', name: 'long-animation-frame', startTime: t0 - 1500, duration: 1462, blockingDuration: 1411.8, renderStart: t0 - 1500 + 1415.9, styleAndLayoutStart: t0 - 1500 + 1440, scripts: [{ duration: 30, invokerType: 'event-listener', forcedStyleAndLayoutDuration: 2 }, { duration: 15, invokerType: 'user-callback' }] } as unknown as PerformanceEntry);
+    perfProbe.last = { ...frame(1452.6), start: t0 - 1480 };
+    rec.noteFrame({ draws: 1, meshes: 1, casters: 0, characters: 0, effects: 0 });
+    const out = rec.finish() as { secondFields: string[]; perSecond: number[][]; match: { roster: unknown; teamSizes: number[] }; view: { samples: unknown }; hitches: { frame: number; at: number; main: { frames: { at: number; renderStart: number; styleStart: number; invokers: Record<string, number>; forcedMs: number }[] } }[] };
+    const row = out.perSecond.at(-1)!;
+    const at = (k: string) => row[out.secondFields.indexOf(k)];
+    expect([at('humans'), at('bots'), at('frameFrom'), at('msgs'), at('msgAgeMax'), at('msgAgeMaxKind'), at('msgAgeMaxTick'), at('msgAgeMaxSeat')]).toEqual([2, 61, 0, 1, 12, 0, 10, 0]);
+    expect(out.match.roster).toEqual({ humans: 2, bots: 61 });
+    expect(out.match.teamSizes).toEqual([32, 32]);
+    expect(out.view.samples).toEqual({ chosen: 1, pipeline: 1 });
+    const h = out.hitches[0]!;
+    expect(h.frame).toBe(1);
+    expect(h.at).toBeCloseTo(t0 - 1480, 0);
+    const lf = h.main.frames[0]!;
+    expect(lf.at).toBeCloseTo(t0 - 1500, 0);
+    expect(lf.renderStart).toBe(1415.9);
+    expect(lf.styleStart).toBe(1440);
+    expect(lf.invokers).toEqual({ 'event-listener': 1, 'user-callback': 1 });
+    expect(lf.forcedMs).toBe(2);
+  });
+});

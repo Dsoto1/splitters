@@ -8,6 +8,7 @@ import { memorySample, memorySnapshots, type MemorySample } from '../memoryReado
 import { TOLL_MS, TOLL_SECONDS, tabSlowingTold } from './tabToll.ts';
 import { snapshotTotals } from './snapshotMerge.ts';
 import { poseReportCount, poseReports } from './poseCheck.ts';
+import { takeDeliveryAge } from './deliveryAge.ts';
 
 /**
  * Level 2 of the performance tools (docs/PERF_TOOLS.md): a whole match recorded while "Record performance" is
@@ -49,6 +50,15 @@ export interface RecorderContext {
   gpuTimer?: boolean;
   /** Each seat's unacknowledged inputs now (prediction.ts pendingCount). */
   pending?: number[];
+  /**
+   * The match's own count of people and bots (the host's last stats: match.combatants() by kind), not the avatars drawn
+   * (`players` is avatars + 1, which missed both ways: GPT's M1-BASELINE, docs/perf/2026-12-15-gpt-m1-review.md).
+   */
+  roster?: { humans: number; bots: number } | null;
+  /** The rules' team sizes (teams' players including bots), when the mode has teams. */
+  teamSizes?: number[] | null;
+  /** High's multisampling: what was chosen and what the pipeline holds now (atmosphere.ts; 1: none, FXAA). */
+  samples?: { chosen: number; pipeline: number } | null;
 }
 
 /** The memory readout's figures in each second's row (fix 3a), in order. */
@@ -103,6 +113,20 @@ const SECOND_FIELDS = [
   'visChanges',
   'focusChanges',
   'poseReports',
+  // From 2026-12-15, T01b/T04/N11 (docs/perf/2026-12-15-gpt-m1-review.md): the match's own people and bots (the
+  // host's count; -1 unknown), the number of the second's first frame (frames count from the recording's start; a
+  // hitch says its own `frame`),
+  'humans',
+  'bots',
+  'frameFrom',
+  // and the match worker's messages handled that second: how many, their average and oldest age (ms from the worker
+  // posting to the page handling it), and the oldest's kind (0 snapshot, 1 the other seats', 2 other), tick and seat.
+  'msgs',
+  'msgAgeAvg',
+  'msgAgeMax',
+  'msgAgeMaxKind',
+  'msgAgeMaxTick',
+  'msgAgeMaxSeat',
 ];
 
 const round = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
@@ -117,6 +141,11 @@ interface MainBlock {
   scriptCount?: number;
   scripts?: string[];
   render?: number;
+  /** When style and layout began (ms into the frame), its scripts by kind (invoker type → count), their forced layout and pauses (ms). */
+  style?: number;
+  invokers?: Record<string, number>;
+  forcedMs?: number;
+  pauseMs?: number;
 }
 
 /**
@@ -155,7 +184,9 @@ export function watchMainThread(keepMs = 5000): { blocks: (from: number, to: num
   };
   watch('longtask', (e) => ({ start: e.startTime, dur: e.duration }));
   watch('long-animation-frame', (e) => {
-    const l = e as PerformanceEntry & { blockingDuration?: number; renderStart?: number; scripts?: { duration: number; invoker?: string; sourceFunctionName?: string; sourceURL?: string }[] };
+    const l = e as PerformanceEntry & { blockingDuration?: number; renderStart?: number; styleAndLayoutStart?: number; scripts?: { duration: number; invoker?: string; invokerType?: string; sourceFunctionName?: string; sourceURL?: string; forcedStyleAndLayoutDuration?: number; pauseDuration?: number }[] };
+    const invokers: Record<string, number> = {};
+    for (const x of l.scripts ?? []) invokers[x.invokerType ?? '?'] = (invokers[x.invokerType ?? '?'] ?? 0) + 1;
     const all = l.scripts ?? [];
     const scripts = [...all].sort((a, b) => b.duration - a.duration).slice(0, 3);
     return {
@@ -167,6 +198,10 @@ export function watchMainThread(keepMs = 5000): { blocks: (from: number, to: num
       scriptCount: all.length,
       scripts: scripts.map((x) => `${round(x.duration, 0)} ms ${x.sourceFunctionName || x.invoker || '?'} ${(x.sourceURL ?? '').split('/').pop() ?? ''}`.trim()),
       ...(l.renderStart ? { render: round(l.renderStart - e.startTime, 1) } : {}),
+      ...(l.styleAndLayoutStart ? { style: round(l.styleAndLayoutStart - e.startTime, 1) } : {}),
+      invokers,
+      forcedMs: round(all.reduce((t, x) => t + (x.forcedStyleAndLayoutDuration ?? 0), 0), 1),
+      pauseMs: round(all.reduce((t, x) => t + (x.pauseDuration ?? 0), 0), 1),
     };
   });
   return {
@@ -277,6 +312,10 @@ export class PerfRecorder {
     const end = f.start !== undefined ? f.start + f.dt : performance.now();
     const hitch = {
       t: round((performance.now() - this.t0) / 1000, 2),
+      // This frame's number in the recording (T04) and its start on the page's clock (ms; performance.timeOrigin + at
+      // is the absolute time, to find it in a Chrome trace of the same window).
+      frame: this.frames,
+      at: f.start !== undefined ? round(f.start, 1) : null,
       dt: round(f.dt, 1),
       busy: round(busy, 1),
       outside: round(Math.max(0, f.dt - busy), 1),
@@ -315,10 +354,15 @@ export class PerfRecorder {
       const mainLong = blocks.filter((b) => b.blocking === undefined).reduce((t, b) => t + Math.min(p.to, b.start + b.dur) - Math.max(p.from, b.start), 0);
       // (`renderStart`: ms into the long frame when its rendering began; the time before it was tasks. Recordings before
       // 2026-12-15 called it `render`, which reads like the render's length: it isn't.)
-      p.hitch.main = { longTasks: round(mainLong, 1), frames: blocks.filter((b) => b.blocking !== undefined).map((b) => ({ dur: round(b.dur, 1), blocking: b.blocking, ...(b.render !== undefined ? { renderStart: b.render } : {}), scriptMs: b.scriptMs, scriptCount: b.scriptCount, scripts: b.scripts })) };
+      p.hitch.main = { longTasks: round(mainLong, 1), frames: blocks.filter((b) => b.blocking !== undefined).map((b) => ({ at: round(b.start, 1), dur: round(b.dur, 1), blocking: b.blocking, ...(b.render !== undefined ? { renderStart: b.render } : {}), ...(b.style !== undefined ? { styleStart: b.style } : {}), scriptMs: b.scriptMs, scriptCount: b.scriptCount, scripts: b.scripts, invokers: b.invokers, forcedMs: b.forcedMs, pauseMs: b.pauseMs })) };
+      // (`at`: the long frame's own start on the page's clock: one long frame seen by two hitches is one event; GPT's
+      // M1-BASELINE counted the 9.03 s and 9.12 s hitches of one 1,462 ms frame twice.)
     }
     this.pending = left;
   }
+
+  /** The recording's frame count at the current second's start (`frameFrom`). */
+  private frameFrom = 0;
 
   private flushSecond(now: number): void {
     this.settle(now);
@@ -358,6 +402,9 @@ export class PerfRecorder {
     snap.most = 0;
     const poses = poseReportCount.n - this.posesAt;
     this.posesAt = poseReportCount.n;
+    const msgs = takeDeliveryAge();
+    const frameFrom = this.frameFrom;
+    this.frameFrom = this.frames;
     this.seconds.push([
       round((now - this.t0) / 1000, 1),
       rows.length,
@@ -389,6 +436,15 @@ export class PerfRecorder {
       this.visChanges,
       this.focusChanges,
       poses,
+      x.roster ? x.roster.humans : -1,
+      x.roster ? x.roster.bots : -1,
+      frameFrom,
+      msgs.n,
+      msgs.n ? round(msgs.sumMs / msgs.n, 2) : -1,
+      msgs.n ? round(msgs.maxMs, 1) : -1,
+      msgs.maxKind,
+      msgs.maxTick,
+      msgs.maxSeat,
     ]);
     this.hiddenMs = 0;
     this.visChanges = 0;
@@ -425,7 +481,8 @@ export class PerfRecorder {
       },
       // (perfOff: the savings `?perfoff=` turned off, so a recording with and one without say which is which.)
       settings: { renderer: x.renderer, graphics: loadGraphicsQuality(), renderScale: loadRenderScale(), frameCap: currentFrameCap() || null, perfOff: perfOffList() },
-      match: { map: x.map, mode: x.mode, players: x.players, match: x.match, seats: x.seats ?? null },
+      // (`players`: avatars drawn + 1, as before; `roster`: the match's own humans and bots, at the start and the end.)
+      match: { map: x.map, mode: x.mode, players: x.players, match: x.match, seats: x.seats ?? null, roster: x.roster ?? null, rosterAtEnd: last.roster ?? null, teamSizes: x.teamSizes ?? null },
       // What was drawn to (the canvas's size and the render scale as the engine applied it, at the start and the end:
       // `auto` changes it) and whether the browser could time the GPU.
       view: {
@@ -435,6 +492,9 @@ export class PerfRecorder {
         scalingAtEnd: last.scaling ?? null,
         seatsAtEnd: last.seats ?? null,
         gpuTimer: x.gpuTimer ?? null,
+        // High's multisampling chosen and held (atmosphere.ts; GPT audit DS02), at the start and the end.
+        samples: x.samples ?? null,
+        samplesAtEnd: last.samples ?? null,
       },
       // The pose check's reports written while recording (poseCheck.ts: a body drawn in its bind pose or never posed).
       poseReports: poseReports.filter((r) => r.at >= this.started.toISOString()),
