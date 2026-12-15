@@ -815,16 +815,23 @@ browser host and offline matches (`game/matchHost.ts`).
 | `ts: 1` | `welcome` | The host takes `team` messages. Absent from older hosts: the client offers no Switch team |
 | `{ t: 'team', i? }` | `ClientMessage` | Switch to team `i` (index into the match's teams, 0-7; absent: the next one round; -1: call off a waiting switch) at the sender's next spawn. An older host ignores it |
 | `tm` | `PrivateState` (`me`) | The team (index) the player moves to at their next spawn, while that waits |
-| `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now" |
+| `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off" |
+| `tw` | snapshot | Team modes (not Zombies), December 2026: `{ tl?: 1, ts?: number[] }`. `tl` 1: the teams are locked for the rest of the match (the pause menu shows "Teams locked for this match"); `ts`: Team Deathmatch's points per team in team order, from the host's ledger (`Match.teamScores`), for the board and scorebar to show instead of adding up who is on each team now. Older clients ignore it |
+| `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there); `tl: 1` keeps the lock with the successor |
 
 The rules (`Match.switchTeam`): team modes only, people only (not a bot playing an away player's place); the move is
 made at the player's next spawn (a death they take as usual, or the next round in Elimination, Bomb and Hostage, where
 the dead wait for it) and counts no death; asking again, or for your own team, calls it off; 10 s between asks
 (`TEAM_SWITCH_COOLDOWN_SECONDS`); a team's leader (Leaders) can't. It is refused when the teams, counted with every
 switch still waiting and against their sizes (uneven team sizes), would be further apart than one player (or than
-they are now), unless a random bot on the team joined can move the other way: that bot moves at its own next spawn.
-Team Deathmatch's score keeps the kills a player made for the team they left (`teamBank`). The roster goes to everyone
-again when a switch takes effect (`Match.teamMoved`). Host handoff's checkpoint carries no waiting switch.
+they are now), unless a random bot on the team joined can move the other way: that bot moves with the player, at the player's spawn
+(one moment, both or neither; a bot alive in the fight goes to its new side's spawn, no death counted), never on its
+own. Before play begins (waiting, countdown) a switch is made at once. The host checks again as it makes the move (the
+lock, the player, a bot still there to keep the teams even) and otherwise calls it off; switches still waiting expire
+at the team lock and at the match's end. Teams lock for the rest of a match (docs/GAME_MODES.md, "Switching team"):
+requests are then refused. Team Deathmatch's score is a ledger: each point is credited to the team that earned it when
+it is earned and never moves with the roster. The roster goes to everyone again when a switch takes effect
+(`Match.teamMoved`). Host handoff's checkpoint carries no waiting switch.
 
 ## 26. Slide and peek (November 2026)
 

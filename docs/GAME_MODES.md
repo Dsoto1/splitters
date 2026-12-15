@@ -727,6 +727,31 @@ Flags and hills are placed in MapMaker (Entities → Game Modes & Objectives),
 with the modes listed in the map's settings. Bunker Cross, Rail Stockyard and Twin Spires have both. Twin Spires is a
 low-scoring CTF map: its bases are 108 m apart on a sniper causeway.
 
+## Switching team
+
+Team modes (not Zombies or Horde) let a player switch team from the pause menu, the Tab board or O (the protocol:
+docs/MULTIPLAYER_PROTOCOL.md section 25), with a 10 s cooldown between asks, never for a team's leader, and only when
+the teams stay even (a random bot on the team joined moves the other way, at the same moment as the player).
+
+- **Team lock (owner's defaults, December 2026).** Voluntary switches close for the rest of the match at the earliest of
+  **2 minutes of live play**, **25% of the time limit**, or **any team reaching 25% of the score limit** (fractions
+  compared before rounding: 10 of 40 locks, 9 doesn't; a limit that is off doesn't count; with neither limit the two
+  minutes still apply). Breakthrough locks at its first sector taken too. Round modes (Elimination, Bomb, Hostage
+  Rescue) lock as the first round goes live: switch during the countdown, which moves you at once. Nothing reopens
+  them in that match: not a score going down, overtime, a side swap, a pause, people joining or a host handoff (the
+  checkpoint keeps the lock). A new match (the next one, a restart) opens them again. The host checks the lock when a
+  request comes and again when the move would be made; a switch still waiting at the lock, or at the match's end,
+  expires with a message, and nobody (player or bot) moves. The pause menu shows "Teams locked for this match".
+- **Points stay where they were earned.** Team Deathmatch's score is a ledger (`Match.teamScores`): each kill (and
+  Roulette's bonus kills, the Leader variant's bounties) is credited to the killer's team as it happens. A switch,
+  spectating, leaving, coming back or a bot taking a place never moves points between teams; a new match starts 0-0.
+  Objective modes keep their own scores (captures, hill time, rounds, sectors).
+- **Coming back keeps your side.** A spectator joining play again goes back to the team they left in that match (a
+  bot there makes room; a team full of people keeps them watching until a place opens), with their own score. A
+  dropped player reconnecting in time takes back their place; after the hold runs out, they join their old team again
+  in that match. Mode-directed changes are unaffected: Bomb's and Hostage Rescue's side swap at half, Breakthrough's
+  attack and defence roles, new players' team assignment and the bot fill.
+
 ## Big matches, taking over bots, team leaders
 
 - **48 v 48.** Up to 96 players and bots (Arcade team sizes go to 48; presets
