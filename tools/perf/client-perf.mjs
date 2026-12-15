@@ -675,6 +675,8 @@ async function measureSeats(id, ctx, page, errors) {
         renders: frames,
         stats: st,
         sys: Object.fromEntries(sysNames.map((k, i) => [k, avg((x) => x.sys[i])])),
+        // The probe's counts a frame (perfProbe COUNT: characters animated, skeletons skinned, …).
+        counts: Object.fromEntries(Object.entries({ animated: 0, skinned: 1, ragdolls: 2 }).map(([k, i]) => [k, avg((x) => x.n?.[i] ?? 0)])),
         sim: avg((x) => x.sim),
         msg: avg((x) => x.msg),
         sharedMs: shared / Math.max(1, frames),
@@ -748,6 +750,7 @@ async function measureSeats(id, ctx, page, errors) {
   console.log(row, errors.length ? `errors: ${errors.slice(0, 3).join('; ')}` : '');
   console.log(`  per camera: ${stats.cameras.map((c) => `${c.name}: ${r1(c.ms)} ms (targets ${r1(c.targetMs)} ms, ${r1(c.targetDraws)} draws), ${r1(c.draws)} draws, ${r1(c.active)} active (own ${r1(c.own)}), ${c.post} post`).join(' | ')}; shared before the cameras ${r1(stats.sharedMs)} ms; seats ${stats.seatGap ?? '-'} m apart`);
   console.log(`  system ms a frame: ${Object.entries(stats.sys).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}; sim ${r1(stats.sim)}, net in ${r1(stats.msg)}`);
+  if (stats.counts) console.log(`  counts a frame: ${Object.entries(stats.counts).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}`);
   console.log(`  settled after ${stats.settledS} s; unacknowledged inputs at the end ${JSON.stringify(stats.pending)}`);
   console.log(`  DOM a frame: ${r1(stats.dom.layouts)} layouts (${r1(stats.dom.layoutMs)} ms), ${r1(stats.dom.styles)} style recalculations (${r1(stats.dom.styleMs)} ms), ${stats.dom.nodes} nodes`);
   console.log(`  calls a frame: ${JSON.stringify(stats.calls)}; long tasks ${stats.longTasks}; GC ${JSON.stringify(g)}; governor ${JSON.stringify(stats.governor)}`);
