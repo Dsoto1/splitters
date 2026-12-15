@@ -82,6 +82,12 @@ read once a second. A Chrome trace of that moment names it (section 6). (The con
 from a later page load, 19:47:54 local, after the recordings ended at 19:44: so they can't be matched to a recorded
 frame. The 1.45 s frame is the same kind of event.)
 
+**Correction (M01, docs/perf/2026-12-15-m01-allocation.md):** a full collection is no longer the first suspect.
+In all four recordings, every full collection shows as a fall in `heapMB` and costs a 15–70 ms hitch in its own second,
+not a freeze. The 1.45 s frame came 2 s after the collection at 7 s, and its own second freed nothing (1,803 →
+1,817 MB). What remains: deserializing a large message, compiling WebAssembly, decoding an image, or work the browser
+does outside script. The trace (section 6) still names it.
+
 **"[pose-check] a body drawn in its bind pose (T-pose) for 1904 ms"** (`game/poseCheck.ts`, called from
 `view.ts checkPoses` four times a second). It fires when a body on screen has had its skin in the bind pose for at
 least 600 ms **and** 30 drawn frames (once per body per match). At 25 fps, 30 frames alone are 1.2 s, and a frame
@@ -109,7 +115,7 @@ Which one it was, the report will say. **Ask for it before changing anything** (
 - **Low split FPS ← main-thread CPU: confirmed**, but it is steady load (draws and characters), not stalls: Maple
   split's 300 hitches are frames of 50–130 ms in a run averaging 45 ms, its p95 52.6 ms.
 - **The 1.4 s blocks ← main-thread work that isn't attributed script: open.** Not our JS, not a new shader by our
-  count, not a body built; a garbage collection's pause on a 1.8–2 GB heap is the first suspect. Needs a trace.
+  count, not a body built; not a full collection either (M01: the heap didn't fall that second). Needs a trace.
 - **T-pose ← the same pressure: plausible, not shown.** Slow frames lengthen how long one is held and delay the step
   that would pose it; the report will say whether it was a pooled or un-dormant body.
 
@@ -189,7 +195,7 @@ fighting, half the time apart), uninterrupted (no tab switches; a separate run f
 | 3 | **Split-aware animation level**: a body's screen share scaled by its view's share of the screen (`screenShare` × view height ÷ screen height) | Fewer bodies animated at full rate in split; hands follow. Rough: animated 17.7 → ~10 a frame, characters 12.3 → ~8 ms on Maple split | Low-medium: far bodies animate a rung slower in split (smoothed between steps, as today); nothing changes for one player | `animLod.ts` / `ragdollBudget.ts`, `view.ts` (the share's input), `?perfoff=splitanim` | unit tests on the share; cloud `PERF_SEATS=2` counts (animated, hands ms); pictures of bodies in motion near and far; the characters and split-screen e2e flows |
 | 4 | **The draws, by family**, after 1 gives real-hardware families: start with whichever is largest; candidates seen on the cloud machine: effects (35 a camera: check how many are visible at all), foliage, props, city tiles (existing batching in `propBatches.ts`, instancing, levels of detail) | Each family is a few % of ~20 ms | Depends on the family; each its own switch and pictures | per family | families before and after; pictures |
 | 5 | **T-pose**: once the report says which path, the fix for that path (likely: a body back from dormancy or from the pool waits for its first step hidden, as a new one does) | No T-pose; no cost | Low | `view.ts` near `awaitingPose`, `characterAnimator.ts` | a unit test of that path; the pose check's own count in a recording |
-| 6 | **The 1.4 s block**, once a trace names it (first suspect: a collection's pause on a 1.8–2 GB heap; then the heap's size itself is the target) | Removes the freeze and the snapshot warning with it | Unknown until named | unknown | the trace again after |
+| 6 | **The 1.4 s block**, once a trace names it (not a full collection: M01; a trace names it) | Removes the freeze and the snapshot warning with it | Unknown until named | unknown | the trace again after |
 
 Not proposed now: the still-mesh grid (0.5–1.2 ms; reopen if mesh evaluation stays above ~4 ms after 2–4); GPU-aware
 render scaling (the frame is CPU-bound; reopen if run 5 says otherwise); shadow-map work (2.6 ms); anything in the
