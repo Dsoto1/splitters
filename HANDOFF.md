@@ -31,6 +31,11 @@ git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'; for r in $(git for-ea
 
 
 
+## Admission fixes BT01, BT02, MV03 (then MV01, MV02), claim (lane B, a helper of lane B's lead, 2026-12-15; GPT `BOT-TRANSITIONS.md`, `MIXED-VERSIONS.md` at 394cf4bd)
+- Branches: `wip/fix-admission` (reproductions + `docs/ADMISSION_COMPATIBILITY.md`, 12dda39b3b), `wip/fix-mv03-final`, `wip/fix-spectator-release`, `wip/fix-held-places`, all on N07.
+- **Files claimed:** `packages/client/src/game/rejoinPolicy.ts`, `matchHost.ts` (hello/seatJoin counts), `packages/server/src/server.ts` (map-cap line), and in **`packages/shared/src/sim/match.ts` only two spots: `BotFiller.hold`'s no-body branch and a `placesTaken` helper next to `isPerson`.** No change to lane A's BT03 ledger or tie-break, or HC01/HC02 restore and checkpoints.
+- MV01/MV02 (an optional hello field `mf`, close code 4013, optional `mf` on listings; PROTOCOL_VERSION stays 5) wait for the owner's review. Once `mf` ships, a v79+ host refuses older guests cleanly before a seat; a format bump that lands before it is uncovered for older tabs.
+
 ## CI improvement, lane B's part (owner, 2026-12-15: GPT `docs/audits/gpt/CI-THROUGHPUT.md`)
 - **Split agreed by the owner:** lane A owns pipeline efficiency, failure reporting, landing coordination and the safe reuse of green checks (GPT's CI01, CI02's retry annotation, CI04, CI05, CI06). Lane B owns E2E reliability, splitscreen9 and expensive test isolation (CI02's flaky flows, CI03).
 - **Proposed file split, for lane A's lead to confirm before either lane changes anything:** lane B changes flow bodies in `e2e/run.mjs` (the flaky flows it fixes, and splitting a flow at an existing boundary), new flow names in `e2e/flowMap.mjs`, `FLASHING_PARTS` in `e2e/run.mjs`, and their `e2e/timings.json` entries. Lane A changes `.github/workflows/*`, `tools/ci/*` (planner, selector, `runFlows.mjs`, shards, train, timer, autoland, `flakes.mjs`) and the runner's retry/annotation output in `e2e/run.mjs` (around the `RETRY`/`FLOW` lines). In `docs/FLAKES.md`, lane B takes the `e2e <flow>` rows and lane A the `job …` rows (startup, perf jobs), replacing "lane A works this list" for the flows.
