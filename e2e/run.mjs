@@ -22448,7 +22448,7 @@ async function splitscreen5Flow(browser) {
  * eyes, whether a cockpit's interior and their own character are drawn for their camera, the gun in their hands,
  * and their HUD.
  */
-async function splitRide(browser, map) {
+async function splitRide(browser, map, { assist = null } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   livePages.add(page);
@@ -22459,6 +22459,9 @@ async function splitRide(browser, map) {
     window.__pad = pad;
     navigator.getGamepads = () => [pad, null, null, null];
   });
+  // (`assist`: the second player's aim assist, e.g. 'off' for a flow that measures their camera against the facing it
+  // gave them: on a controller Auto is Standard, which turns their view onto an enemy near their crosshair.)
+  if (assist) await page.addInitScript((a) => localStorage.setItem('tiletrigger.aimAssist.seat2', a), assist);
   await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=core.tdm&seats=2`);
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
   await holdBots(page);
@@ -23138,7 +23141,9 @@ async function splitscreen8Flow(browser) {
  */
 async function splitscreen9Flow(browser) {
   const pics = process.env.SPLIT_PICS;
-  const { context, page, errs, second, tap, put, look, noted, state } = await splitRide(browser, 'iron_compound');
+  // (Their aim assist off: the R3 step measures their camera from the facing it gave them, and a bot held near their
+  // line of sight would turn them onto it: side 0.45 and up 0.44 against 0.6 and 0.35, with one 12 m down their lane.)
+  const { context, page, errs, second, tap, put, look, noted, state } = await splitRide(browser, 'iron_compound', { assist: 'off' });
   // Open, level ground from the level as the second player's prediction has it (their camera's rays are cast in it):
   // lanes with 16 m clear ahead and room behind for the camera, and places with a wall about a metre behind.
   const ground = await page.evaluate(() => {
