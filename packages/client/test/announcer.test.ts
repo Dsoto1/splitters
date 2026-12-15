@@ -174,9 +174,25 @@ describe('announcer', () => {
     expect(heard).toEqual(['flag_taken']);
     a.update(COOLDOWN);
     expect(heard).toEqual(['flag_taken', 'headshot']);
+    // (Frames run on: a line nobody could say in time is dropped.)
+    run(a, COOLDOWN, 9.95);
+    a.update(9.95);
     a.kill(kill({ victim: 9, headshot: true, distance: 5 }), 10);
-    run(a, 20, 22);
+    // The voice is busy until then (a long line), so it waits past its time.
+    a.voice.freeAt = 20;
+    run(a, 10, 22);
     expect(heard.length).toBe(2);
+  });
+
+  it('a slow machine (frames seconds apart) still says a line: a long frame counts as at most MAX_FRAME_S against it', () => {
+    const { a, heard } = make(0.4);
+    a.update(0);
+    a.kill(kill({ victim: 3 }), 0.1);
+    a.kill(kill({ victim: 4 }), 0.2);
+    // The voice is busy for a while (the other player's line on a shared screen), and frames come 3 s apart.
+    a.voice.freeAt = 5;
+    for (const t of [3, 6]) a.update(t);
+    expect(heard).toContain('double_kill');
   });
 
   it('hype fills the quiet kills of a spree, about one in two, never the same twice running or a line the spree says', () => {
@@ -270,5 +286,49 @@ describe('announcer', () => {
     expect(topScorer([{ s: 1, k: 5 }, { s: 2, k: 4 }], 1)).toBe(true);
     expect(topScorer([{ s: 1, k: 5 }, { s: 2, k: 5 }], 1)).toBe(false);
     expect(topScorer([{ s: 1, k: 0 }], 1)).toBe(false);
+  });
+});
+
+describe('split screen: an announcer each, one voice (docs/SPLIT_SCREEN.md, "Sound")', () => {
+  it('each player\'s own kills are called for them, one line at a time through the shared voice', () => {
+    const heard: string[] = [];
+    const out = { speak: (line: VoiceLine) => (heard.push(line), 1), sound: (id: SoundId) => (heard.push(id), 1) };
+    const first = new Announcer(out, () => 1, () => 0.99);
+    const second = new Announcer(out, () => 2, () => 0.99, first.voice);
+    expect(second.voice).toBe(first.voice);
+    // Both get every kill, as the session tells them: the first player's headshot, the second's double kill.
+    const both = (k: KillInfo, t: number) => {
+      first.kill(k, t);
+      second.kill(k, t);
+    };
+    both({ killer: 1, victim: 5, headshot: true }, 0);
+    both({ killer: 2, victim: 6 }, 0.1);
+    both({ killer: 2, victim: 7 }, 0.2);
+    for (let t = 0.2; t <= 12; t += 0.05) {
+      first.update(t);
+      second.update(t);
+    }
+    // The first's headshot line is the first's; the second's double kill is the second's; never both at once.
+    expect(first.said.some((l) => ['headshot', 'brain_cave', 'dome_shot'].includes(l))).toBe(true);
+    expect(first.said).not.toContain('double_kill');
+    expect(second.said).toContain('double_kill');
+    expect(second.said.some((l) => ['headshot', 'brain_cave', 'dome_shot'].includes(l))).toBe(false);
+    expect(heard.length).toBe(first.said.length + second.said.length);
+  });
+
+  it('a line from one waits for the other\'s to end', () => {
+    const heard: { line: string; t: number }[] = [];
+    let now = 0;
+    const out = { speak: (line: VoiceLine) => (heard.push({ line, t: now }), 2), sound: (id: SoundId) => (heard.push({ line: id, t: now }), 2) };
+    const first = new Announcer(out, () => 1, () => 0.99);
+    const second = new Announcer(out, () => 2, () => 0.99, first.voice);
+    first.kill({ killer: 1, victim: 5, headshot: true }, 0);
+    second.kill({ killer: 2, victim: 6, headshot: true }, 0);
+    for (now = 0; now <= 8; now += 0.05) {
+      first.update(now);
+      second.update(now);
+    }
+    expect(heard.length).toBe(2);
+    expect(heard[1]!.t - heard[0]!.t).toBeGreaterThanOrEqual(COOLDOWN - 1e-9);
   });
 });
