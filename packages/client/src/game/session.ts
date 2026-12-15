@@ -180,6 +180,7 @@ import {
   DEFAULT_LOOK,
   raisableShield,
 } from '@tiletrigger/shared';
+import { uavEnemyBlips } from './uavBlips.ts';
 import { type RoundWinWhy, LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
 import { targetReadout } from './targetReadout.ts';
 import { MapVoteHud } from './mapVoteHud.ts';
@@ -4748,16 +4749,10 @@ export class GameSession {
     }
     // The mode's objectives (Breakthrough's in play), pinned to the rim when out of range.
     blips.push(...(this.modeHud?.minimapBlips() ?? []));
-    // Pings show on the minimap too.
-    blips.push(...(pings ?? this.pings).blips());
-    // A UAV sweep puts every enemy (and hostile NPC) on the map too.
-    if (uav) {
-      for (const p of poses) {
-        if (p.slot === slot || !p.alive || blips.length > 64) continue;
-        const ally = p.slot < NPC_ID_BASE && (coop || (mine && hud.team(p.slot)?.id === mine.id));
-        if (!ally) blips.push({ x: p.x, z: p.z, color: '#ff3b3b', ...(p.slot < NPC_ID_BASE && hud.teamIndex(p.slot) >= 0 ? { sym: hud.teamIndex(p.slot) } : {}) });
-      }
-    }
+    // Pings show on the minimap too (pruned for this player as their view's markers are: pings.ts, HU04).
+    blips.push(...(pings ?? this.pings).blips({ me: slot, hud, now: performance.now() }));
+    // A UAV sweep puts every enemy (and hostile NPC) on the map too, the nearest first past its cap (uavBlips.ts, HU03).
+    if (uav) blips.push(...uavEnemyBlips(slot, poses, (s) => coop || (!!mine && hud.team(s)?.id === mine.id), (s) => hud.teamIndex(s)));
     return blips;
   }
 
