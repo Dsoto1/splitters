@@ -207,7 +207,7 @@ import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
 import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
-import { splitHud } from './couch.ts';
+import { SEAT_COLORS, splitHud } from './couch.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { noticedCueOn } from './combatReadoutPrefs.ts';
@@ -241,7 +241,7 @@ import { IceBlocks } from './iceBlocks.ts';
 import { AmmoBoxState } from './ammoBoxState.ts';
 import { FortsClient } from './fortsClient.ts';
 import { HOSTAGE_SLOT_BASE, ModeHud } from './modeHud.ts';
-import type { MinimapBlip } from './minimap.ts';
+import type { MapArrow, MinimapBlip } from './minimap.ts';
 import { SQUAD_COLOR, SquadHud } from './squadHud.ts';
 import { RouletteHud } from './rouletteHud.ts';
 import { AwardsHud } from './awardsHud.ts';
@@ -4275,8 +4275,26 @@ export class GameSession {
   private minimapMap: MapDocument | null = null;
   private couchInfo: { teams: Parameters<Hud['setTeams']>[0]; mode: string; map: string } | null = null;
   private undoSplit: (() => void) | null = null;
+  /** Three on this screen: the shared panel's map in the fourth quarter (couch.ts splitHud). */
+  private couchPanel: HTMLCanvasElement | null = null;
 
   /** The match is loaded and the first player is in: the screen's other players sit down (a match on this machine only). */
+  /**
+   * The shared panel with three on this screen (docs/SPLIT_SCREEN.md): the whole map, north up, each of you as an arrow
+   * in your seat's colour with your number, and the objectives (labelled squares; no teammates' dots: the three may be
+   * on different teams).
+   */
+  private drawCouchPanel(local: LocalPlayer): void {
+    const arrows: MapArrow[] = [];
+    if (local.alive) arrows.push({ x: local.eye.x, z: local.eye.z, yaw: this.input.yaw, color: SEAT_COLORS[0], label: '1' });
+    this.others.forEach((o, k) => {
+      const l = o.seat.local;
+      if (l?.alive) arrows.push({ x: l.eye.x, z: l.eye.z, yaw: o.seat.input.yaw, color: SEAT_COLORS[k + 1]!, label: String(k + 2) });
+    });
+    const objectives = (this.modeHud?.minimapBlips() ?? []).filter((b) => b.label !== undefined);
+    this.hud.minimap.drawArrows(this.couchPanel!, arrows, objectives);
+  }
+
   private sitCouch(): void {
     const transport = this.opts.transport;
     const n = transport.addSeat ? couchSeats() : 1;
@@ -4286,8 +4304,9 @@ export class GameSession {
     this.input.padChoice = pads[0]!;
     // (Their key hints go by their own device from here: inputMode.ts hintMode.)
     setFirstPad(pads[0]!);
-    const { boxes, undo } = splitHud(n);
+    const { boxes, panel, undo } = splitHud(n);
     this.undoSplit = undo;
+    this.couchPanel = panel;
     this.view.setSeats(n);
     const host: SeatHost = {
       view: this.view,
@@ -4365,6 +4384,7 @@ export class GameSession {
     this.opts.audio.setEars([]);
     this.undoSplit?.();
     this.undoSplit = null;
+    this.couchPanel = null;
     this.input.padChoice = 'first';
     setFirstPad('first');
     this.input.onMenu = null;
@@ -5693,6 +5713,7 @@ export class GameSession {
       this.hud.minimap.update(local.eye.x, local.eye.z, this.input.yaw, this.jam > 0 ? [] : blips);
       // The whole map (M): the same dots, the map entire, north up.
       if (this.bigMap && !this.bigMap.hidden) this.hud.minimap.drawWhole(this.bigMap, local.eye.x, local.eye.z, this.input.yaw, this.jam > 0 ? [] : blips);
+      if (this.couchPanel) this.drawCouchPanel(local);
       this.updatePings(local, poses, now);
       this.damageNumbers.update((p) => this.view.project(p), now);
       this.updateNoticedCue(local, poses, now);
