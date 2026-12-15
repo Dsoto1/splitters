@@ -1,6 +1,6 @@
 // MapMaker terrain T5 (docs/MAPMAKER_TERRAIN.md): rivers along a path (map format v73).
-import { describe, expect, it } from 'vitest';
-import { MAP_FORMAT_VERSION, MapActions, MapPath, validateMap, SWIM_DEPTH, applyBrush, lakeFlood, layPathsIntoTerrain, liquidAt, loadMap, mapLiquids, migrateMapDocument, newMapDocument, newTerrain, riverLine, riverUphill, serializeMap, terrainHeightAt, withPathsLaid, type MapDocument, type TerrainData } from '../src/index.ts';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { FALL_CURRENT, PhysicsWorld, TICK_RATE, buildMapGeometry, emptyInput, initPhysics, stepMovement, MAP_FORMAT_VERSION, MapActions, MapPath, validateMap, SWIM_DEPTH, applyBrush, lakeFlood, layPathsIntoTerrain, liquidAt, loadMap, mapLiquids, migrateMapDocument, newMapDocument, newTerrain, riverLine, riverUphill, serializeMap, terrainHeightAt, withPathsLaid, type MapDocument, type TerrainData } from '../src/index.ts';
 
 const river = (points: [number, number, number][], extra: Record<string, unknown> = {}) => MapPath.parse({ id: 'river1', points, uses: ['river'], width: 6, style: 'gravel', ...extra });
 const on = (t: TerrainData, paths: ReturnType<typeof river>[]): MapDocument => ({ ...newMapDocument('Rivers', new Date(0)), terrain: t, paths });
@@ -112,3 +112,71 @@ describe('a river', () => {
     expect(() => new MapActions({ ...on(slope(), []), terrain: null } as MapDocument).river([[0, 0], [4, 0]])).toThrow(/no terrain/);
   });
 });
+
+// Waterfalls and a current (docs/MAPMAKER_TERRAIN.md, "Waterfalls and a current"; map format v77).
+describe('a river over a cliff', () => {
+  beforeAll(() => initPhysics());
+  /** A plateau 6 m up for x < 0, the ground at 0 from x = 2 on: a cliff one cell wide. */
+  const cliff = (): TerrainData => {
+    const t = newTerrain(96, 2);
+    return { ...t, heights: t.heights.map((_, i) => (t.origin[0] + (i % t.cols) * t.spacing < 1 ? 600 : 0)) };
+  };
+
+  it('falls at the cliff instead of running down a long ramp: its line keeps the lip and the foot', () => {
+    const p = river([[-36, 0, 0], [36, 0, 0]], { lay: true });
+    const line = riverLine(cliff(), p)!;
+    expect(line.falls.length).toBe(1);
+    const f = line.falls[0]!;
+    expect(f.drop).toBeGreaterThan(5.5);
+    // The whole drop within a few metres along the path.
+    expect(f.to - f.from).toBeLessThanOrEqual(4);
+    // Level above it and below it.
+    expect(line.surface[f.from - 10]!).toBeCloseTo(6, 1);
+    expect(line.surface[f.to + 10]!).toBeCloseTo(0, 1);
+    // As played (the bed carved in): still one waterfall, about as high.
+    const played = withPathsLaid(on(cliff(), [p]));
+    const after = riverLine(played.terrain!, played.paths![0]!)!;
+    expect(after.falls.length).toBe(1);
+    expect(after.falls[0]!.drop).toBeGreaterThan(4.5);
+    // A plain slope has none.
+    expect(riverLine(slope(), p)!.falls).toEqual([]);
+    // The build step says so.
+    expect(new MapActions(on(cliff(), [])).runSteps([{ op: 'river', points: [[-36, 0], [36, 0]] }])[0]!.note).toMatch(/, a waterfall \(\d(\.\d)? m\)$/);
+  });
+
+  it('with a current pushes downstream, twice as hard down the fall; without one it does not push', () => {
+    const still = withPathsLaid(on(cliff(), [river([[-36, 0, 0], [36, 0, 0]], { lay: true })]));
+    expect(mapLiquids([], still.terrain, still.paths).every((l) => l.flow === undefined)).toBe(true);
+    const played = withPathsLaid(on(cliff(), [river([[-36, 0, 0], [36, 0, 0]], { lay: true, river: { current: 1.5 } })]));
+    const liquids = mapLiquids([], played.terrain, played.paths);
+    const at = (x: number) => liquidAt(liquids, { x, y: terrainHeightAt(played.terrain!, x, 0)! + 0.1, z: 0 })!;
+    expect(at(-20).flow).toEqual({ x: 1.5, z: 0 });
+    expect(at(20).flow).toEqual({ x: 1.5, z: 0 });
+    expect(liquids.some((l) => l.flow?.x === 1.5 * FALL_CURRENT)).toBe(true);
+    // Saved with the map.
+    const r = loadMap(JSON.parse(serializeMap(played)), undefined, { forEditing: true });
+    expect(r.ok && r.map.paths![0]!.river).toEqual({ current: 1.5 });
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(77);
+  });
+
+  it('carries a player standing in it, who can still wade against it', () => {
+    const physics = new PhysicsWorld(buildMapGeometry({ ...newMapDocument('Flat', new Date(0)), terrain: newTerrain(96, 2) }));
+    const collider = physics.createPlayerCollider();
+    const liquids = [{ min: { x: -40, y: -0.5, z: -40 }, max: { x: 40, y: 0.6, z: 40 }, liquid: 'water' as const, flow: { x: 2, z: 0 } }];
+    const run = (forward: number, yaw: number, env = { liquids }) => {
+      let s = { pos: { x: 0, y: 0.05, z: 0 }, velY: 0, grounded: true };
+      for (let t = 0; t < TICK_RATE; t++) s = stepMovement(physics, collider, s, { ...emptyInput(t), forward, yaw }, 1, undefined, 1, env);
+      return s.pos;
+    };
+    // Standing still for a second: carried 2 m downstream (+x), not sideways.
+    const drift = run(0, 0);
+    expect(drift.x).toBeGreaterThan(1.7);
+    expect(drift.x).toBeLessThan(2.3);
+    expect(Math.abs(drift.z)).toBeLessThan(0.05);
+    // Wading upstream (facing −x) still makes headway; in still water nothing moves you.
+    expect(run(1, -Math.PI / 2).x).toBeLessThan(-0.5);
+    expect(Math.abs(run(0, 0, { liquids: [{ ...liquids[0]!, flow: undefined as never }] }).x)).toBeLessThan(0.01);
+    physics.removeCollider(collider);
+  });
+});
+

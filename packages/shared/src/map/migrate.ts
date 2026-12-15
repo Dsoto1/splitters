@@ -253,6 +253,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // optional `seats`, a building storey's optional `holes` list. v75 data is valid as is (absent: none); the bump is so
   // an older build refuses a map whose holes it would floor over.
   [75, (doc) => ({ ...doc })],
+  // v76 -> v77: a river's optional `current` (docs/MAPMAKER_TERRAIN.md, "Waterfalls and a current"). v76 data is valid
+  // as is (absent: none); the bump is so an older build refuses a map rather than play its rivers still, and their
+  // waterfalls as slopes.
+  [76, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

@@ -23,6 +23,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial as StdMat } from '@babylonjs/core/Materials/standardMaterial';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
+import { reduceFlashing } from './reduceFlashing.ts';
 import { inLake, lakeAsBox, lakeOf, pathGeometry, riverDepth, terrainHeightAt, type RiverLine, type LakeFlood, type Liquid, type MapDocument, type TerrainData, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
 import { loadGraphicsQuality, type GraphicsQuality } from './atmosphere.ts';
 import { wholeSceneDepth } from './sceneDepth.ts';
@@ -53,6 +54,12 @@ Effect.ShadersStore.ttLiquidVertexShader = `
 precision highp float;
 attribute vec3 position;
 attribute float depth;
+#ifdef FALLS
+attribute vec2 uv;
+attribute vec2 fall;
+varying vec2 vUv;
+varying vec2 vFall;
+#endif
 uniform mat4 world;
 uniform mat4 view;
 uniform mat4 viewProjection;
@@ -64,6 +71,10 @@ void main(void) {
   vec4 w = world * vec4(position, 1.0);
   vWorld = w.xyz;
   vDepth = depth;
+#ifdef FALLS
+  vUv = uv;
+  vFall = fall;
+#endif
   vViewZ = (view * w).z;
   gl_Position = viewProjection * w;
   vClip = gl_Position;
@@ -96,6 +107,11 @@ uniform vec3 fogColor;
 uniform float toneMap;
 uniform float skyLevel;
 uniform sampler2D waveSampler;
+#ifdef FALLS
+varying vec2 vUv;
+varying vec2 vFall;
+uniform vec3 falls;
+#endif
 #ifdef SKY
 uniform sampler2D skySampler;
 #endif
@@ -196,6 +212,17 @@ void main(void) {
   float foam = shore * smoothstep(0.55, 0.8, lace + shore * 0.45 + 0.1 * sin(time * 1.3 + vWorld.x * 0.7));
   col = mix(col, vec3(0.92, 0.95, 0.96) * ambient, foam);
   alpha = max(alpha, foam * 0.92);
+#ifdef FALLS
+  // A waterfall (vFall.x: on its face) is white water, streaks of it running down; at its foot (vFall.y) the river
+  // churns white and settles downstream. `falls`: streaks across the ribbon, how fast they run, how strong they show.
+  float s1 = texture2D(waveSampler, vec2(vUv.x * falls.x, vWorld.y * 0.07 + time * falls.y)).a;
+  float s2 = texture2D(waveSampler, vec2(vUv.x * falls.x * 2.3 + 0.37, vWorld.y * 0.11 + time * falls.y * 1.4)).a;
+  float face = vFall.x * (0.66 + falls.z * (s1 * 0.6 + s2 * 0.5 - 0.5));
+  float churn = vFall.y * smoothstep(0.3, 0.7, lace + vFall.y * 0.45);
+  float white = clamp(max(face, churn * 0.9), 0.0, 1.0);
+  col = mix(col, vec3(0.9, 0.94, 0.96) * ambient, white);
+  alpha = max(alpha, max(white, vFall.x) * 0.96);
+#endif
   col = fogged(col);
   if (toneMap > 0.5) col = aces(col);
   gl_FragColor = vec4(col, alpha);
@@ -278,13 +305,25 @@ export class WaterVisuals {
     const depths: number[] = [];
     const indices: number[] = [];
     const uvs: number[] = [];
+    // On a waterfall's face, and the churn at its foot dying away over some 8 m downstream.
+    const falls: number[] = [];
+    const fallAt = (i: number): [number, number] => {
+      let face = 0, churn = 0;
+      for (const f of r.falls) {
+        if (i >= f.from && i <= f.to) face = 1;
+        if (i >= f.to) churn = Math.max(churn, Math.exp(-(g.samples[i]!.s - g.samples[f.to]!.s) / 4) * Math.min(1, f.drop / 3 + 0.4));
+      }
+      return [face, churn];
+    };
     g.samples.forEach((q, i) => {
       const y = r.surface[i]! - 0.03;
+      const fall = fallAt(i);
       // Across: left bank, left edge of the deep water, the middle, right edge, right bank.
       for (const [k, d] of [[-1, 0], [-0.55, depth], [0, depth], [0.55, depth], [1, 0]] as const) {
         positions.push(q.x + q.dz * out * k, y, q.z - q.dx * out * k);
         depths.push(d);
         uvs.push((k + 1) / 2, q.s / 6);
+        falls.push(fall[0], fall[1]);
       }
       if (i === 0) return;
       for (let k = 0; k < 4; k++) {
@@ -314,11 +353,12 @@ export class WaterVisuals {
       return mesh;
     }
     mesh.setVerticesData('depth', depths, false, 1);
+    if (r.falls.length) mesh.setVerticesData('fall', falls, false, 2);
     // Downstream: from its first point to its last.
     const a = g.samples[0]!, b = g.samples[g.samples.length - 1]!;
     const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
     const dir: [number, number] = g.loop ? [a.dx, a.dz] : [(b.x - a.x) / len, (b.z - a.z) / len];
-    const material = this.material(r.liquid, color, r.surface[0]!, g.length * r.half * 2, { dir });
+    const material = this.material(r.liquid, color, r.surface[0]!, g.length * r.half * 2, { dir, ...(r.falls.length ? { falls: out * 2 } : {}) });
     mesh.material = material;
     mesh.onDisposeObservable.addOnce(() => {
       material.dispose();
@@ -444,7 +484,7 @@ export class WaterVisuals {
     };
   }
 
-  private material(liquid: Liquid, color: string, top: number, area: number, river?: { dir: [number, number] }): ShaderMaterial {
+  private material(liquid: Liquid, color: string, top: number, area: number, river?: { dir: [number, number]; falls?: number }): ShaderMaterial {
     const look = SURFACE[liquid];
     const emissive = EMISSIVE.has(liquid);
     const sky = emissive ? null : this.skyTexture();
@@ -454,11 +494,11 @@ export class WaterVisuals {
     // own surface: no depth anywhere, the bank-seam glow over the whole pool, and tone mapping turned it near-white on
     // High; fix batch 2026-12-08, docs/LOOK.md "Lava and acid on High".)
     const sceneDepth = !emissive && !this.editor && this.quality === 'high' ? this.sceneDepth() : null;
-    const defines = [...(emissive ? ['#define EMISSIVE'] : []), ...(sky ? ['#define SKY'] : []), ...(mirror ? ['#define MIRROR'] : []), ...(sceneDepth ? ['#define SCENE_DEPTH'] : [])];
+    const defines = [...(emissive ? ['#define EMISSIVE'] : []), ...(sky ? ['#define SKY'] : []), ...(mirror ? ['#define MIRROR'] : []), ...(sceneDepth ? ['#define SCENE_DEPTH'] : []), ...(river?.falls ? ['#define FALLS'] : [])];
     const samplers = ['waveSampler', ...(sky ? ['skySampler'] : []), ...(mirror ? ['mirrorSampler'] : []), ...(sceneDepth ? ['depthSampler'] : [])];
     const m = new ShaderMaterial(`liquid_${liquid}_${this.materials.length}`, this.scene, { vertex: 'ttLiquid', fragment: 'ttLiquid' }, {
-      attributes: ['position', 'depth'],
-      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel'],
+      attributes: ['position', 'depth', ...(river?.falls ? ['uv', 'fall'] : [])],
+      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel', 'falls'],
       samplers,
       defines,
       needAlphaBlending: look.alpha < 1 || !emissive,
@@ -480,6 +520,11 @@ export class WaterVisuals {
     m.setFloat('foamWidth', look.foam);
     m.setFloat('alphaMax', look.alpha);
     m.setFloat('glow', look.glow);
+    // A waterfall's streaks: one about every 0.8 m across, falling some 6 m/s; with Reduce flashing on, slower and fainter.
+    if (river?.falls) {
+      this.fallWidths.set(m, river.falls * 0.16);
+      m.onDisposeObservable.addOnce(() => this.fallWidths.delete(m));
+    }
     m.setTexture('waveSampler', this.waveTexture());
     if (sky) m.setTexture('skySampler', sky);
     // As bright as the sky looks (night skies are dimmed).
@@ -492,11 +537,16 @@ export class WaterVisuals {
     return m;
   }
 
+  /** Materials of rivers with a waterfall: how many streaks run across each one's ribbon. */
+  private readonly fallWidths = new Map<ShaderMaterial, number>();
+
   /** Per-frame values: time, eye, sun, ambient light, fog (the underwater haze is scene fog too). */
   private bind(m: ShaderMaterial): void {
     const scene = this.scene;
     const effect = m.getEffect();
     if (!effect) return;
+    const streaks = this.fallWidths.get(m);
+    if (streaks !== undefined) effect.setFloat3('falls', streaks, reduceFlashing() ? 0.2 : 0.42, reduceFlashing() ? 0.12 : 0.3);
     const cam = scene.activeCamera;
     if (cam) effect.setVector3('eye', cam.globalPosition);
     effect.setFloat('time', (performance.now() - this.start) / 1000);
