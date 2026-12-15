@@ -23083,7 +23083,7 @@ async function splitscreen5Flow(browser) {
  * eyes, whether a cockpit's interior and their own character are drawn for their camera, the gun in their hands,
  * and their HUD.
  */
-async function splitRide(browser, map) {
+async function splitRide(browser, map, { assist = null } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   livePages.add(page);
@@ -23094,6 +23094,9 @@ async function splitRide(browser, map) {
     window.__pad = pad;
     navigator.getGamepads = () => [pad, null, null, null];
   });
+  // (`assist`: the second player's aim assist, e.g. 'off' for a flow that measures their camera against the facing it
+  // gave them: on a controller Auto is Standard, which turns their view onto an enemy near their crosshair.)
+  if (assist) await page.addInitScript((a) => localStorage.setItem('tiletrigger.aimAssist.seat2', a), assist);
   await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=core.tdm&seats=2`);
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
   await holdBots(page);
@@ -23773,7 +23776,9 @@ async function splitscreen8Flow(browser) {
  */
 async function splitscreen9Flow(browser) {
   const pics = process.env.SPLIT_PICS;
-  const { context, page, errs, second, tap, put, look, noted, state } = await splitRide(browser, 'iron_compound');
+  // (Their aim assist off: the R3 step measures their camera from the facing it gave them, and a bot held near their
+  // line of sight would turn them onto it: side 0.45 and up 0.44 against 0.6 and 0.35, with one 12 m down their lane.)
+  const { context, page, errs, second, tap, put, look, noted, state } = await splitRide(browser, 'iron_compound', { assist: 'off' });
   // Open, level ground from the level as the second player's prediction has it (their camera's rays are cast in it):
   // lanes with 16 m clear ahead and room behind for the camera, and places with a wall about a metre behind.
   const ground = await page.evaluate(() => {
@@ -23812,9 +23817,16 @@ async function splitscreen9Flow(browser) {
   const wall = ground.walls[0];
   check(!!lane1 && !!lane2 && !!wall, `Iron Compound has open ground for both players to run on and a wall to stand against (${JSON.stringify({ lanes: ground.lanes.length, walls: ground.walls.length, lane1, lane2, wall })})`);
   if (!lane1 || !lane2 || !wall) return void (await context.close());
+  /**
+   * Until neither player has a step left in the match's queue: `__autoInput` at rest stops new ones, not those already
+   * sent, and a slow page applies them after a `put`, carrying the player on past where they were put (0.26 to 0.78 m on
+   * CI; lane A's measurement).
+   */
+  const drained = () => simWait(page, (m, me, who) => ![me, m.slots[who]].some((c) => c.queue.some((i) => i.forward || i.right)), second, T(30000));
   /** Both players at the start of their lanes, standing, looking down them. */
   const lineUp = async () => {
     await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; });
+    if (!(await drained())) return false;
     await sim(page, (m) => { for (const c of m.combatants()) if (c.mount) m.leaveMount(c, true); });
     await put(null, lane1.at);
     await put(second, lane2.at);
@@ -23937,6 +23949,7 @@ async function splitscreen9Flow(browser) {
   const others = await sim(page, (m, me, who) => m.combatants().filter((c) => c.alive && c !== me && c !== m.slots[who]).map((c) => [c.move.pos.x, c.move.pos.z]), second);
   const crowd = (at) => Math.min(99, ...others.map(([x, z]) => Math.hypot(x - at[0], z - at[2])));
   const spot = ground.walls.find((w) => crowd(w.at) > 2) ?? wall;
+  const ranOut = await drained();
   await put(second, spot.at);
   await look(1, spot.yaw, 0);
   const squeezed = await page.waitForFunction(([at]) => { const o = window.__couch.seats[0]; const p = o.seat.local.state.pos; return Math.hypot(p.x - at[0], p.z - at[2]) < 0.3 && o.seat.local.state.grounded && o.viewState().close && !o.viewState().body; }, [spot.at], { timeout: T(30000) }).then(() => true, () => false);
@@ -23944,8 +23957,8 @@ async function splitscreen9Flow(browser) {
   const stood = await page.evaluate(() => { const o = window.__couch.seats[0]; const s = o.seat.local.state; return { pos: [+s.pos.x.toFixed(2), +s.pos.y.toFixed(2), +s.pos.z.toFixed(2)], grounded: s.grounded }; });
   v = await views();
   check(
-    squeezed && first1 && !v.first.third && v.second.tp.thirdPerson && v.second.fromEyes < 1.6 && !v.second.body && !v.second.arms && (await seenByFirst()),
-    `with a wall close behind, their camera comes in and their own body is left out of their view (the first player, back in first person, still sees them) (${JSON.stringify({ squeezed, stood, first1, tp: v.second.tp, fromEyes: v.second.fromEyes, body: v.second.body, arms: v.second.arms, spot, nearest: +crowd(spot.at).toFixed(2), nearestAtFirst: +crowd(wall.at).toFixed(2) })})`,
+    ranOut && squeezed && first1 && !v.first.third && v.second.tp.thirdPerson && v.second.fromEyes < 1.6 && !v.second.body && !v.second.arms && (await seenByFirst()),
+    `with a wall close behind, their camera comes in and their own body is left out of their view (the first player, back in first person, still sees them) (${JSON.stringify({ ranOut, squeezed, stood, first1, tp: v.second.tp, fromEyes: v.second.fromEyes, body: v.second.body, arms: v.second.arms, spot, nearest: +crowd(spot.at).toFixed(2), nearestAtFirst: +crowd(wall.at).toFixed(2) })})`,
   );
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-third-wall.png` });
 
