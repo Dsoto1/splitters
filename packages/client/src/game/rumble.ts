@@ -113,3 +113,20 @@ export function rumble(e: RumbleEffect, padActive: boolean, choice: PadChoice = 
     // Unsupported here after all: no rumble.
   }
 }
+
+/** The couch screen's test of a controller (Controls → Vibration, A): a short, clear buzz of both motors. */
+export const TEST_RUMBLE: RumbleEffect = { duration: 250, strong: 0.6, weak: 0.6 };
+
+/** How a test rumble went: it buzzed, the setting is off, or the controller (or browser) can't vibrate. */
+export type RumbleTest = 'ok' | 'off' | 'none';
+
+/**
+ * Rumble controller `pad` once for a test, at the player's strength (Options → Accessibility), and say how it went.
+ * `on`: that player's own Vibration line.
+ */
+export function testRumble(pad: number, on: boolean): RumbleTest {
+  if (!on || !scaledRumble(TEST_RUMBLE)) return 'off';
+  if (!activePad(pad)) return 'none';
+  rumble(TEST_RUMBLE, true, pad);
+  return 'ok';
+}

@@ -37,3 +37,26 @@ describe('a bot with a charge weapon', () => {
     expect(fireReach(getWeapon('core.lumen'))).toBe(null);
   });
 });
+
+describe('a bot with the Repulsion Cannon', () => {
+  /** Ticks a Normal bot holds the trigger, lined up on a still target `dist` m off for 3 s. */
+  function held(dist: number): number {
+    const def = getWeapon('core.repulsion');
+    const aim = new AimModel(createRng(21), BOT_DIFFICULTIES.normal, { ...CORE_BOT_PROFILES[3]!, accuracy: 50 }, createRng(22));
+    let n = 0;
+    for (let t = 0; t < 3 * TICK_RATE; t++) {
+      const ctx: AimContext = { tick: t, eye: { x: 0, y: 1.6, z: 0 }, speed: 0, airborne: false, stance: 0, steady: true, weapon: def, reach: fireReach(def) };
+      const target = { slot: 1, pos: { x: 0, y: 0, z: dist } };
+      aim.track(ctx, target);
+      const sol = aim.solve(ctx, target);
+      if (aim.trigger(ctx, sol, sol.yaw, sol.pitch, true)) n++;
+    }
+    return n;
+  }
+
+  it('winds it up only with them close, and holds through the wind-up', () => {
+    const wind = getWeapon('core.repulsion').windupTicks!;
+    expect(held(4)).toBeGreaterThan(wind);
+    expect(held(15)).toBe(0);
+  });
+});
