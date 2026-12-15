@@ -4737,6 +4737,14 @@ export class FrontEnd {
         return menu.querySelector('summary')?.focus();
       }
       this.back();
+    } else if (this.screen === 'couch' && e.key === 'Enter') {
+      // The hint's Enter: Continue (I04), as Player 1's Menu. A focused control presses itself (the browser's own
+      // Enter on a button: once, not here as well); a name being typed returned above; a held Enter doesn't repeat
+      // into the picker this opens.
+      const t = e.target as HTMLElement | null;
+      if (e.repeat || (t && t !== document.body && t.closest('button, select, textarea, summary, a[href], [contenteditable="true"], [role="button"]'))) return;
+      e.preventDefault();
+      this.couchUp?.go();
     } else if (this.screen === 'home' && this.quickOpen) {
       // Quick Play's choice is open: its own buttons take the keys.
     } else if (this.screen === 'home' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {

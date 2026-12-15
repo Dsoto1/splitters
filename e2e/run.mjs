@@ -24190,7 +24190,8 @@ async function padsetupFlow(browser) {
  * Split screen: Player 1 picks the match (I02, GPT's controller audit; docs/SPLIT_SCREEN.md). Player 1 opens Split
  * screen on a controller at index 2; a guest's controller then connects at index 0, below it, and joins. Player 1's
  * Menu goes on from the couch screen; on the Play picker the guest's A and B do nothing (Again stays unpressed) and
- * Player 1's B closes it. Then Player 1 on the keyboard: the guest's A still does nothing there.
+ * Player 1's B closes it. Then Player 1 on the keyboard: the guest's A still does nothing there, and the couch screen's
+ * Enter hint works with nothing focused (I04).
  */
 async function padOwnerPart(browser) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -24268,9 +24269,12 @@ async function padOwnerPart(browser) {
   const ready2 = await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).then(() => true, () => false);
   await page.evaluate(() => (window.__pads.guest.buttons[0].pressed = false));
   await frames(2);
-  await page.click('#couch-go');
+  // I04: the hint's Enter with nothing focused goes on, once.
+  await page.evaluate(() => document.activeElement?.blur());
+  const body = await page.evaluate(() => document.activeElement === document.body);
+  await page.keyboard.press('Enter');
   const entered = await page.waitForSelector('#qp-again', { timeout: T(5000) }).then(() => true, () => false);
-  check(ready2 && entered, `Player 1 on the keyboard and mouse: Continue opens the Play picker (${JSON.stringify({ ready2, entered })})`);
+  check(ready2 && body && entered, `the couch screen's Enter (its hint), with nothing focused and the guest ready, opens the Play picker (${JSON.stringify({ ready2, body, entered })})`);
   await frames(2);
   await press('guest', B.a);
   await frames(10);
