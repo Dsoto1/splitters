@@ -21,7 +21,7 @@ export interface MapIndexEntry {
   modes: GameMode[];
   /** The most players the map takes in each of `modes` (mapPlayerCaps), in the same order. */
   caps?: number[];
-  /** The map's match defaults (v77, map/matchDefaults.ts), when it has any: what Custom match starts from on it. */
+  /** The map's match defaults (v78, map/matchDefaults.ts), when it has any: what Custom match starts from on it. */
   defaults?: MatchDefaults;
 }
 

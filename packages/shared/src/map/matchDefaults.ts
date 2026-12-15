@@ -6,7 +6,7 @@ import type { MapDocument, MatchDefaults } from './schema.ts';
 import type { ValidationIssue } from './validate.ts';
 
 /**
- * A map's match defaults (format v77; QUEUE "Custom match teams" part 3, owner 2026-12-14): set in MapMaker's Map
+ * A map's match defaults (format v78; QUEUE "Custom match teams" part 3, owner 2026-12-14): set in MapMaker's Map
  * settings → Match defaults, they are what Custom match starts from when the map is picked. A map without them starts
  * as before (mapDefaultSetup in the client: its modes, its bots, the mode's own score and time following the size).
  * The player can still change every one in Match setup; nothing here crosses the network (a match carries the setup's
