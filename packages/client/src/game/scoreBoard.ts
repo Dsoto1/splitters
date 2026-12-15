@@ -70,6 +70,8 @@ export interface BoardGroup {
   color: string;
   /** The team's place in the match's order: its symbol before its name (teamSymbols.ts). */
   sym?: number;
+  /** Its three-letter tag (a team identity's: teamSymbols.ts teamTag), shown for the name where columns are narrow. */
+  tag?: string;
   /** The team's score in the mode's terms (captures, rounds, kills). */
   score: number;
   /** Top score among the teams (ties included). */
@@ -126,6 +128,9 @@ export interface BoardLayout {
    */
   tall: number;
 }
+
+/** Below this width (px) the board shows team identities' tags for their names. */
+export const SHORT_NAMES_BELOW = 640;
 
 /** About how wide one team or list column needs to be (px) to read well. */
 export const BOARD_COL_MIN = 230;
@@ -267,11 +272,15 @@ export class ScoreBoard {
       data.groups.forEach((g, i) => {
         const ge = this.groups[i]!;
         // The team's symbol before its name (Colour vision: teamSymbols.ts).
-        const nameKey = `${g.sym ?? -1}|${g.name}`;
+        // Narrow columns (5 teams and more, or a phone's width): a team identity's tag for its name, the name on hover.
+        const short = !!g.tag && (layout.name === 'tn' || width < SHORT_NAMES_BELOW);
+        const nameKey = `${g.sym ?? -1}|${g.name}|${short ? g.tag : ''}`;
         if (ge.name!.dataset.key !== nameKey) {
           ge.name!.dataset.key = nameKey;
           ge.name!.innerHTML = teamSymbolSvg(g.sym ?? -1);
-          ge.name!.append(g.name);
+          ge.name!.append(short ? g.tag! : g.name);
+          ge.name!.title = short ? g.name : '';
+          ge.name!.classList.toggle('tagged', short);
         }
         const score = String(g.score);
         if (ge.score!.textContent !== score) ge.score!.textContent = score;
