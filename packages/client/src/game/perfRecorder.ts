@@ -1,5 +1,6 @@
 import { COUNT_NAMES, perfProbe, type FrameSample } from './perfProbe.ts';
 import { governor } from './frameGovernor.ts';
+import { perfOffList } from './perfSwitches.ts';
 import { HITCH_MS, SPLIT_KEYS, avg, frameCounts, frameSplit, pct, gpuName, type DrawCounts, type FrameSplit } from './perfOverlay.ts';
 import { currentFrameCap, loadGraphicsQuality, loadRenderScale } from './graphicsSettings.ts';
 import type { ServerStats } from '@tiletrigger/shared';
@@ -295,7 +296,8 @@ export class PerfRecorder {
         screen: `${screen.width}x${screen.height}@${devicePixelRatio}`,
         window: `${innerWidth}x${innerHeight}`,
       },
-      settings: { renderer: x.renderer, graphics: loadGraphicsQuality(), renderScale: loadRenderScale(), frameCap: currentFrameCap() || null },
+      // (perfOff: the savings `?perfoff=` turned off, so a recording with and one without say which is which.)
+      settings: { renderer: x.renderer, graphics: loadGraphicsQuality(), renderScale: loadRenderScale(), frameCap: currentFrameCap() || null, perfOff: perfOffList() },
       match: { map: x.map, mode: x.mode, players: x.players, match: x.match },
       buckets: BUCKETS,
       histograms: Object.fromEntries(this.hist),
