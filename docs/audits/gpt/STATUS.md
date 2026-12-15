@@ -1,8 +1,20 @@
 # GPT audit status
 
-**15 December 2026 · Three new investigations complete · Phase 3 awaiting integration · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · M1 recordings analyzed · Phase 4 prepared · Phase 3 awaiting integration · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
+
+## Owner’s original M1 Pro recordings · Reconciled
+
+[Analysis and corrected timing](M1-BASELINE.md) · Build 0.10.0 (`cbbb441`), before body culling. All four original performance exports were checked locally. **The Jasper stall is present.** The browser logged render start 1,415.9 ms into a 1,462.0 ms entry. About 46.1 ms remained after rendering began. The cause of the long delay is still open. A correlated browser performance trace remains necessary.
+
+Maple B recorded 299 valid intervals over 50 ms and Jasper B recorded 61. Sustained load remains on both even when those intervals are excluded. The headers count avatars plus one. The Jasper B hitch samples report 62 bots. **Keep the requested 63-combatant check unchanged** and verify 61 bots plus two humans directly before comparing it to any other workload. The later recordings are presumed split-screen from the original brief and sequence.
+
+## Phase 4 · Fixtures prepared
+
+[Run order and validation](PHASE4.md) · [Split-screen](PHASE4-SPLIT.md) · Multiplayer [recovery](PHASE4-RECOVERY.md) and [traffic](PHASE4-NETWORK.md) · [Endurance](PHASE4-ENDURANCE.md) · [Loading](PHASE4-LOADING.md)
+
+The four tracks passed their offline instrument checks. All five local suites produced identical outputs on repetition. **Live verification is pending.** At the preparation pin the preflight found body culling enabled and the full recorder still absent. The next steps are to complete the relevant Phase 3 comparisons on integrated main, check the corresponding fixes and collect live evidence serially. No automatic Phase 4 runs were scheduled. The original watch remains active.
 
 ## Three parallel investigations · Completed independently of Phase 3
 
@@ -35,7 +47,7 @@ These are recommendations for the existing owners. No implementation assignments
 
 **Still open.** Live incidence, player-visible timing, sustained network throughput and device-specific impact require separate measurements. These results establish reproducible conditions to check. They do not qualify any Claude branch or change the Phase 3 prerequisites.
 
-**Publication checks.** The repository’s change selectors found zero associated tests or browser flows. The focused unit runs above were selected independently. The production bundle analysis used a larger Node heap after the default heap ran out and examined public assets separately from the emitted code.
+**Architecture publication checks.** The repository’s change selectors found zero associated tests or browser flows. The focused unit runs above were selected independently. The production bundle analysis used a larger Node heap after the default heap ran out and examined public assets separately from the emitted code.
 
 ## Phase 3 · Independent verification
 
@@ -74,7 +86,7 @@ The [lane B review](https://github.com/Dsoto1/splitters/blob/70028dc056ea687022d
 
 ## Open evidence and limits
 
-The original M1 trace and 20 full pose reports were unavailable. Script growth after warm returns, the exact share of slow ticks attributable to clearance, and the cost of a conservative visibility selector remain open. Software WebGL results support counts only. Recheck integrated builds on physical GPUs, with a real recorder trace, across both seat orders and stable input queues. Compare online play separately. Four-seat behavior, WebGPU and cross-browser performance remain unqualified.
+Four M1 game exports are now available. The underlying browser trace and 20 full pose reports remain unavailable. Script growth after warm returns, the exact share of slow ticks attributable to clearance, and the cost of a conservative visibility selector remain open. Software WebGL results support counts only. Recheck integrated builds on physical GPUs, with a real recorder trace, across both seat orders and stable input queues. Compare online play separately. Four-seat behavior, WebGPU and cross-browser performance remain unqualified.
 
 The 63-player control used an in-memory score-limit override because the initial match ended before prewarm. Browser exclusions include two Jasper worker attempts under contention that missed the warm gate, an optional object query that crashed the main-thread control after its memory census, and unfinished WebGL results. These exclusions and the successful controls are described in the individual reports. No unready depth result was treated as hidden geometry.
 
