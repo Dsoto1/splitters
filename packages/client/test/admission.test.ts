@@ -290,7 +290,7 @@ describe('MV01: a guest that cannot read the map is refused before a seat (brows
   });
   it('a guest with no `mf` (an older build) against a host above MF_INTRODUCED: refused before a seat, told to update', async () => {
     const map = yard4();
-    map.formatVersion = MF_INTRODUCED + 1;
+    (map as { formatVersion: number }).formatVersion = MF_INTRODUCED + 1;
     const h = await host(map);
     const old = h.join('Old', 'p_oldkey12345');
     expect(h.welcome(old)).toBeUndefined();
