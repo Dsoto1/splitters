@@ -4,11 +4,25 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**15 December 2026 · Match integrity, character scheduling and graphics recovery reports published · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · Save integrity, display and launch reports published · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
-## New results · Match integrity, character scheduling and graphics recovery
+## New results · Progression, resolution and release changes
+
+Three parallel investigations completed on [main 3a2b25e9](https://github.com/Dsoto1/splitters/tree/3a2b25e944c39a076ad95b14a5716018caf7daa1). **Prioritize preserving saves across accounts and retries.** These are recommendations awaiting triage. Existing lane owners retain their work. No real accounts or player data were used.
+
+| Report | Evidence | Next step |
+|---|---|---|
+| [Career and Story](PROGRESSION.md) · SV01–SV12 | B opened Story after A reset and signed out. B's saved stage and character were erased on the test hub and later on B's original device. Separately, an empty startup sync blocked 21 uploads and lost the first win. A lost reply could double 225 XP to 450. | **P0** Isolate account and guest records, including reset times. Give each match a durable identity and make retries safe before draining existing queues. |
+| [Display and GPU memory](DISPLAY.md) · DS01–DS04 | Nine of 12 density transitions missed the selected resolution. Buffer data for multisampling alone peaked at 200.07 MiB against a 112.5 MiB target allowance in the small-memory fixture. Handle counts returned to baseline. | **P1** Coordinate with the existing renderer owner on effective scale, realized samples and cached sizes. Verify on hardware. |
+| [Launch and updates](LAUNCH.md) · LD01–LD05 | Cold imports in old tabs repeatedly hit 404 after a release change. A missing entry script left the timeout unarmed. Direct-route failures reached the crash handler without restoring the menu. | **P1** Keep old assets reachable during rollout and provide a safe recovery path for early startup and direct entry. Protect unsaved work. |
+
+**Checks and limits.** Independent repetitions agreed. The tests used isolated modules, a temporary profile store, two miniature local releases and software WebGL. Separately, 86 repository tests passed in 14 targeted suites. Vitest ran the client suites for career stats and tally, guest, optics and preference sync, Story matches and resets, device budget, GL state cache, first launch and file fetching, plus the shared career, campaign progress and unlock suites. No live-site failure rate, hardware frame rate or player losses were measured.
+
+**Phase 3 remains open, 0 of 4.** Culling is on main. Full recorder attribution is still outside main. The [cleanup candidate’s CI](https://github.com/Dsoto1/splitters/actions/runs/49599756797/job/152759909537) failed the old-screen assertion on both attempts. This is branch evidence only. The [watch](PHASE3.md) remains active for the integrated checks. The master list records current dependencies and CI separately.
+
+## Previous results · Match integrity, character scheduling and graphics recovery
 
 Three parallel investigations on [main 3a2b25e9](https://github.com/Dsoto1/splitters/tree/3a2b25e944c39a076ad95b14a5716018caf7daa1) are complete. **Prioritize host scoring and team changes together.** In an isolated 32 versus 32 Team Deathmatch fixture with two local humans, the host went from B leading 7–6 to awarding A a 13–0 win after one spectator return. No further points were earned. Keeping the headcount at 32 per side did not protect the result.
 
