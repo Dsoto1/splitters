@@ -113,7 +113,7 @@ describe('a river', () => {
   });
 });
 
-// Waterfalls and a current (docs/MAPMAKER_TERRAIN.md, "Waterfalls and a current"; map format v77).
+// Waterfalls and a current (docs/MAPMAKER_TERRAIN.md, "Waterfalls and a current"; map format v79).
 describe('a river over a cliff', () => {
   beforeAll(() => initPhysics());
   /** A plateau 6 m up for x < 0, the ground at 0 from x = 2 on: a cliff one cell wide. */
@@ -156,7 +156,7 @@ describe('a river over a cliff', () => {
     // Saved with the map.
     const r = loadMap(JSON.parse(serializeMap(played)), undefined, { forEditing: true });
     expect(r.ok && r.map.paths![0]!.river).toEqual({ current: 1.5 });
-    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(77);
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(79);
   });
 
   it('carries a player standing in it, who can still wade against it', () => {

@@ -253,10 +253,18 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // optional `seats`, a building storey's optional `holes` list. v75 data is valid as is (absent: none); the bump is so
   // an older build refuses a map whose holes it would floor over.
   [75, (doc) => ({ ...doc })],
-  // v76 -> v77: a river's optional `current` (docs/MAPMAKER_TERRAIN.md, "Waterfalls and a current"). v76 data is valid
+  // v76 -> v77: a passage under seats (MapMaker tiles phase 4, step 7): two more values of a flight's `seats`
+  // (`passage_left`, `passage_right`). v76 data is valid as is; the bump is so an older build refuses a map whose
+  // passage it can't read.
+  [76, (doc) => ({ ...doc })],
+  // v77 -> v78: a map's match defaults (map/matchDefaults.ts; QUEUE "Custom match teams" part 3): the optional
+  // `matchDefaults` Custom match starts from. v77 data is valid as is (absent: from the map's modes and bots); the bump is
+  // so an older build refuses a map rather than drop its defaults when it saves it.
+  [77, (doc) => ({ ...doc })],
+  // v78 -> v79: a river's optional `current` (docs/MAPMAKER_TERRAIN.md, "Waterfalls and a current"). v78 data is valid
   // as is (absent: none); the bump is so an older build refuses a map rather than play its rivers still, and their
   // waterfalls as slopes.
-  [76, (doc) => ({ ...doc })],
+  [78, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

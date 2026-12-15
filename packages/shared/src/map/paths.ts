@@ -53,7 +53,7 @@ export const pathLays = (p: MapPath): boolean => p.lay && (pathDrawn(p) || pathR
  * follows the hills instead of cutting straight between its points. A river's is then made level or downhill from
  * its first point to its last (water does not run uphill: where the ground rises the bed is dug through it); that
  * is its water's surface, its bed `riverDepth` under it. Where a river's ground drops off a cliff (`steepDrops`) the
- * smoothing stops at the lip and at the foot, so the water falls there instead of running down a long ramp (v77).
+ * smoothing stops at the lip and at the foot, so the water falls there instead of running down a long ramp (v79).
  */
 export function pathTargets(t: TerrainData, p: MapPath): number[] {
   const g = pathGeometry(p);

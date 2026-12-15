@@ -7,7 +7,7 @@ import { pathGeometry } from './track.ts';
  * Rivers along a path (docs/MAPMAKER_TERRAIN.md, T5; map format v72). A path with the `river` use carves its bed
  * into the terrain at load (paths.ts layPathsIntoTerrain: level or downhill from its first point to its last, its
  * banks the ground as it was) and carries water `riverDepth` deep: shallow to wade unless made deeper. Where its line
- * drops off a cliff it is a waterfall (`falls`); with a `current` (v77) its water pushes whoever is in it downstream,
+ * drops off a cliff it is a waterfall (`falls`); with a `current` (v79) its water pushes whoever is in it downstream,
  * twice as hard down a fall.
  * The water is worked out here from the path and the ground, by the sim, the bots' navigation, the client and
  * MapMaker alike; it is never stored.
