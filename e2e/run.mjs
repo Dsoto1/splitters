@@ -12020,6 +12020,55 @@ async function canyonFlow(browser) {
   await page.waitForFunction(() => !window.__editor.view.scene.meshes.some((x) => x.name === 'edriver_river_e2e_surface' && !x.isDisposed() && x.isEnabled()), null, { timeout: T(8000) }).catch(() => {});
   const riverUndone = await riverState();
   check(riverBefore.quads === 0 && riverMade.quads > 8 && riverMade.ready && riverMade.made === riverBefore.made && riverMade.shown <= riverBefore.shown - 40 && riverUndone.quads === 0 && riverUndone.shown === riverBefore.shown, `a river carves its bed in the ground as shown, not in the map's own ground, its water drawn down it, and undo takes both away (${JSON.stringify({ before: riverBefore, made: riverMade, undone: riverUndone })})`);
+  // Waterfalls and a current: where the ground drops off a cliff across the river's way its line keeps the lip and the
+  // foot, so the water falls there (the ribbon's fall face is marked for the shader, its material ready), and the
+  // river's pane has its Current. Two undos take the river and the cliff away.
+  const fallState = () => page.evaluate(() => {
+    const m = window.__editor.view.scene.meshes.find((x) => x.name === 'edriver_fall_e2e_surface' && !x.isDisposed() && x.isEnabled());
+    if (!m) return { face: 0, drop: 0, ready: false };
+    const f = m.getVerticesData('fall') ?? [], pos = m.getVerticesData('position');
+    let face = 0, top = -Infinity, low = Infinity;
+    for (let k = 0; k < pos.length / 3; k++) {
+      if (f[k * 2] === 1) face++;
+      top = Math.max(top, pos[k * 3 + 1]);
+      low = Math.min(low, pos[k * 3 + 1]);
+    }
+    return { face, drop: Math.round((top - low) * 10) / 10, ready: !!m.material && m.material.isReady(m) };
+  });
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const heights = t.heights.map((h, i) => (i % t.cols <= 9 ? h + 600 : h));
+    ed.run('Cliff', { kind: 'setTerrain', before: t, after: { ...t, heights } });
+    const z = t.origin[1] + 12 * t.spacing;
+    const river = { id: 'fall_e2e', points: [[t.origin[0] + 3 * t.spacing, 0, z], [t.origin[0] + 17 * t.spacing, 0, z]], closed: false, uses: ['river'], width: 6, style: 'gravel', lay: true, river: { current: 2 } };
+    ed.run('River', { kind: 'setPaths', before: ed.doc.paths ?? null, after: [...(ed.doc.paths ?? []), river] });
+  });
+  await page.waitForFunction(() => { const m = window.__editor.view.scene.meshes.find((x) => x.name === 'edriver_fall_e2e_surface' && !x.isDisposed()); return !!m && !!m.material && m.material.isReady(m); }, null, { timeout: T(8000) }).catch(() => {});
+  const fallMade = await fallState();
+  if (process.env.E2E_SHOTS) {
+    // (Pictures for whoever looks at the change: the page's panels hidden, the camera put back after.)
+    const was = await page.evaluate(() => { const v = window.__editor.view; return [v.yaw, v.pitch, v.camera.position.x, v.camera.position.y, v.camera.position.z]; });
+    const hide = await page.addStyleTag({ content: '* { visibility: hidden !important } canvas { visibility: visible !important }' });
+    for (const [name, dx, dy, dz, yaw, pitch] of [['below', 16, 3, 0, -Math.PI / 2, 0.05], ['side', 12, 5, 12, -2.3, -0.15], ['above', 10, 22, 0, -Math.PI / 2, -1.2], ['lip', -8, 9, 5, 1.9, -0.35]]) {
+      await page.evaluate(([dx, dy, dz, yaw, pitch]) => {
+        const v = window.__editor.view, t = window.__editor.doc.terrain;
+        v.yaw = yaw;
+        v.pitch = pitch;
+        v.camera.position.set(t.origin[0] + 10 * t.spacing + dx, t.baseY + dy, t.origin[1] + 12 * t.spacing + dz);
+        v.camera.rotation.set(-pitch, yaw, 0);
+      }, [dx, dy, dz, yaw, pitch]);
+      await page.waitForFunction(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/waterfall-${name}.png` });
+    }
+    await hide.evaluate((e) => e.remove());
+    await page.evaluate(([yaw, pitch, x, y, z]) => { const v = window.__editor.view; v.yaw = yaw; v.pitch = pitch; v.camera.position.set(x, y, z); v.camera.rotation.set(-pitch, yaw, 0); }, was);
+  }
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => !window.__editor.view.scene.meshes.some((x) => x.name === 'edriver_fall_e2e_surface' && !x.isDisposed() && x.isEnabled()), null, { timeout: T(8000) }).catch(() => {});
+  const fallUndone = await fallState();
+  check(fallMade.face >= 10 && fallMade.drop > 4.5 && fallMade.ready && fallUndone.face === 0, `a river over a cliff falls there: the face of its waterfall marked on the ribbon and drawn, and undo takes it away (${JSON.stringify({ made: fallMade, undone: fallUndone })})`);
   await page.mouse.move(p.x, p.y);
   await page.keyboard.press('Control+z');
   await setFalloff(100);
@@ -18399,7 +18448,7 @@ const FLASHING_PARTS = {
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
   // (`day` here: the `water` moment, in the shortest flow, 240 s on CI before it.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion'], night: ['farblast', 'stormvolt', 'lumen'], day: ['water'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion'], night: ['farblast', 'stormvolt', 'lumen'], day: ['water', 'waterfall'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -18435,11 +18484,16 @@ const FLASHING_DAY = {
       // A shallow pool on open ground, 30 m across (the `water` moment: every liquid, lakes and rivers too, is drawn by
       // the one water shader, game/waterVisuals.ts; its top 10 cm over the ground, so you stand in it).
       entities.push({ id: 'day_pool', kind: 'water', position: [-70, -0.15, -22], size: [30, 0.25, 30], liquid: 'water' });
+      // A patch of terrain well west of everything, 48 m square, its west half 6 m up: a cliff, and a river 10 m wide
+      // over it (the `waterfall` moment: map/rivers.ts falls, drawn by the water shader's FALLS).
+      const cols = 25;
+      const terrain = { origin: [-184, -46], spacing: 2, cols, rows: cols, baseY: 0, heights: Array.from({ length: cols * cols }, (_, i) => (i % cols <= 11 ? 600 : 0)), materials: new Array((cols - 1) * (cols - 1)).fill(0), groundTheme: 'ground.meadow', grounds: [], boundary: false, foliage: [] };
+      const river = { id: 'day_fall', points: [[-180, 0, -22], [-140, 0, -22]], closed: false, uses: ['river'], width: 10, style: 'gravel', lay: true };
       // A slow day cycle (96 min: the sun steps every 5 s, a few degrees an hour), for the `dusk` moment.
-      const ok = ed.run('Flicker check day scene', { kind: 'batch', commands: [{ kind: 'addTiles', tiles }, { kind: 'addEntities', entities }, { kind: 'setDayCycle', before: null, after: 96 }] });
-      return { cycle: ed.doc.dayCycle ?? null, ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, pools: ed.doc.entities.filter((e) => e.id === 'day_pool').length, sky: ed.doc.backdrop?.sky ?? 'day' };
+      const ok = ed.run('Flicker check day scene', { kind: 'batch', commands: [{ kind: 'addTiles', tiles }, { kind: 'addEntities', entities }, { kind: 'setDayCycle', before: null, after: 96 }, { kind: 'setTerrain', before: ed.doc.terrain ?? null, after: terrain }, { kind: 'setPaths', before: ed.doc.paths ?? null, after: [...(ed.doc.paths ?? []), river] }] });
+      return { cycle: ed.doc.dayCycle ?? null, ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, pools: ed.doc.entities.filter((e) => e.id === 'day_pool').length, rivers: (ed.doc.paths ?? []).filter((q) => q.id === 'day_fall').length, sky: ed.doc.backdrop?.sky ?? 'day' };
     }),
-  made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.pools === 1 && m.sky !== 'night',
+  made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.pools === 1 && m.rivers === 1 && m.sky !== 'night',
   moments: ({ page, stage, step, frameMs, blast }) => {
     // Sprinting (8 m/s): out over the first second, back in over the second.
     const zAt = (f) => (f < 30 ? -13 - (8 * f) / 30 : -21 + (8 * (f - 30)) / 30);
@@ -19067,6 +19121,30 @@ const FLASHING_DAY = {
           }),
         // The pool drawn, the sun up, and the view toward it (the glint in the picture).
         sees: (_on, s) => s.pools === 1 && s.ready && s.drawn && s.sunUp > 0.2 && s.toSun > 0.8,
+      },
+      // A waterfall by day (map/rivers.ts falls; waterVisuals.ts FALLS): standing in the river 8 m below a fall 6 m high
+      // and 10 m wide, looking up it, so its white face with the streaks running down and the churn at its foot fill
+      // most of the picture. The face is mostly white with the streaks a soft change in it: never a flash.
+      {
+        name: 'waterfall',
+        label: 'a waterfall by day: standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face',
+        slow: true,
+        weapon: 'core.arc_caster',
+        me: [-151, 0, -22],
+        look: { yaw: -Math.PI / 2, pitch: 0.12 },
+        bots: [],
+        seen: () =>
+          page.evaluate(() => {
+            const scene = window.__cs.view.scene;
+            const cam = scene.activeCamera;
+            const m = scene.meshes.find((x) => x.name === 'river_day_fall_surface' && x.isEnabled());
+            const f = m?.getVerticesData('fall') ?? [];
+            let face = 0;
+            for (let k = 0; k < f.length; k += 2) if (f[k] === 1) face++;
+            return { river: !!m, face, ready: !!m && !!m.material?.isReady(m), drawn: !!m && cam.isInFrustum(m), toFall: +(-cam.getForwardRay(1).direction.x).toFixed(2), eye: +cam.globalPosition.x.toFixed(1) };
+          }),
+        // The fall's face on the ribbon, drawn, and the view up it from below.
+        sees: (_on, s) => s.river && s.face >= 10 && s.ready && s.drawn && s.toFall > 0.9 && s.eye > -158 && s.eye < -146,
       },
       // The noticed cue (game/noticedCue.ts; docs/BOTS.md "Noticing"): two bots' meters on you filling, one ahead-right
       // and one behind-left, by day over the white tiles: the eyes fade in, open with the meters, then go as one bot

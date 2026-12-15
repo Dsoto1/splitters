@@ -214,14 +214,16 @@ void main(void) {
   alpha = max(alpha, foam * 0.92);
 #ifdef FALLS
   // A waterfall (vFall.x: on its face) is white water, streaks of it running down; at its foot (vFall.y) the river
-  // churns white and settles downstream. `falls`: streaks across the ribbon, how fast they run, how strong they show.
-  float s1 = texture2D(waveSampler, vec2(vUv.x * falls.x, vWorld.y * 0.07 + time * falls.y)).a;
-  float s2 = texture2D(waveSampler, vec2(vUv.x * falls.x * 2.3 + 0.37, vWorld.y * 0.11 + time * falls.y * 1.4)).a;
-  float face = vFall.x * (0.66 + falls.z * (s1 * 0.6 + s2 * 0.5 - 0.5));
+  // churns white and settles downstream. falls: streaks across the ribbon, how fast they run, how strong they show.
+  float s1 = texture2D(waveSampler, vec2(vUv.x * falls.x, vWorld.y * 0.03 + time * falls.y)).a;
+  float s2 = texture2D(waveSampler, vec2(vUv.x * falls.x * 2.3 + 0.37, vWorld.y * 0.05 + time * falls.y * 1.4)).a;
+  // (Ragged at its two sides, so the fall is not a white plank.)
+  float side = smoothstep(0.02, 0.16, min(vUv.x, 1.0 - vUv.x) + (s2 - 0.5) * 0.1);
+  float face = vFall.x * side * clamp(0.62 + falls.z * (s1 * 1.2 + s2 * 1.0 - 1.1), 0.2, 1.0);
   float churn = vFall.y * smoothstep(0.3, 0.7, lace + vFall.y * 0.45);
   float white = clamp(max(face, churn * 0.9), 0.0, 1.0);
   col = mix(col, vec3(0.9, 0.94, 0.96) * ambient, white);
-  alpha = max(alpha, max(white, vFall.x) * 0.96);
+  alpha = mix(max(alpha, white * 0.96), max(white, 0.55) * side, vFall.x);
 #endif
   col = fogged(col);
   if (toneMap > 0.5) col = aces(col);
@@ -520,9 +522,9 @@ export class WaterVisuals {
     m.setFloat('foamWidth', look.foam);
     m.setFloat('alphaMax', look.alpha);
     m.setFloat('glow', look.glow);
-    // A waterfall's streaks: one about every 0.8 m across, falling some 6 m/s; with Reduce flashing on, slower and fainter.
+    // A waterfall's streaks: some 0.25 m wide and 4 m long, falling 6 m/s; with Reduce flashing on, half as fast and fainter.
     if (river?.falls) {
-      this.fallWidths.set(m, river.falls * 0.16);
+      this.fallWidths.set(m, river.falls * 0.5);
       m.onDisposeObservable.addOnce(() => this.fallWidths.delete(m));
     }
     m.setTexture('waveSampler', this.waveTexture());
@@ -546,7 +548,7 @@ export class WaterVisuals {
     const effect = m.getEffect();
     if (!effect) return;
     const streaks = this.fallWidths.get(m);
-    if (streaks !== undefined) effect.setFloat3('falls', streaks, reduceFlashing() ? 0.2 : 0.42, reduceFlashing() ? 0.12 : 0.3);
+    if (streaks !== undefined) effect.setFloat3('falls', streaks, reduceFlashing() ? 0.09 : 0.18, reduceFlashing() ? 0.25 : 0.6);
     const cam = scene.activeCamera;
     if (cam) effect.setVector3('eye', cam.globalPosition);
     effect.setFloat('time', (performance.now() - this.start) / 1000);
