@@ -150,6 +150,8 @@ export interface MatchHostSink {
   recycle?(bufs: ArrayBuffer[]): void;
   /** The page could not read a binary snapshot: this player's snapshots as objects from now on. */
   objectsOnly?(): void;
+  /** The match stopped for good (its loop threw: MatchHost.loop): the page ends it, saying why. */
+  failed?(error: string): void;
 }
 
 /**
@@ -394,8 +396,20 @@ export class MatchHost {
     let ticks = 0;
     let late = 0;
     let pingRounds = 0;
+    // A wake that throws ends the match, once, through the page's normal way out (GPT audit WK01): before this its next
+    // wake was never set, so the ticks stopped while the page stayed in a match that no longer ran.
     const wake = () => {
       if (this.stopped) return;
+      try {
+        tick();
+      } catch (err) {
+        if (this.stopped) return;
+        console.error('the match stopped: its loop threw', err);
+        this.stop();
+        this.sink.failed?.(`the match stopped (${(err as Error)?.message ?? String(err)})`);
+      }
+    };
+    const tick = () => {
       const now = performance.now();
       const most = this.hidden ? HIDDEN_CATCH_UP_TICKS : MAX_CATCH_UP_TICKS;
       let n = 0;
@@ -1342,6 +1356,7 @@ export function sinkTo(post: (m: FromSimHost, transfer?: Transferable[]) => void
       if (binary) for (const b of bufs) binary.recycle(b);
     },
     objectsOnly: () => void (binary = null),
+    failed: (error) => post({ k: 'failed', error }),
     send: (id, text) => {
       const zip = zips.get(id);
       if (!zip) return post({ k: 'send', id, text });

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **A match that stops running now takes you back to the menu:** if an offline, MapMaker TEST or hosted match broke or its background worker stopped after it had started, the game froze in place with the match gone; now it ends once and the menu says what happened.
 - **Your own matches no longer lose the command after an error:** when something in an offline, MapMaker TEST or hosted match failed on one of your commands, the next one (Ready, a seat change, a friend's message) was quietly dropped; it now goes through.
 - **MapMaker: stair tiles become parts:** Stairs, Stairwell, Spiral Stair, Long Ramp, Open Stairs, Fire Escape and Grand Flight moved from the Tiles tab to the Parts tab's Presets: placed, each is a Build tool stair you can edit, turn and join to buildings; Convert to parts takes placed ones, a Stairwell with Open under or Below ground on included. Old maps keep their tiles.
 - **Custom match: Random team names**: a team card's Random (or Random teams for all of them) gives a team one of 20 ready-made teams, its name, colour and emblem, never one close in colour to another team's; in the match the emblem is the team's symbol and its three-letter tag shows in the kill feed, on a crowded scoreboard and on a phone's score bar.

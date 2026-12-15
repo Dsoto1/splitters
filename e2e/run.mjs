@@ -21926,6 +21926,21 @@ async function crashreportFlow(browser) {
   check(second && gone && kept().length === 1, `another break is offered; Dismiss closes it and sends nothing (${kept().length} kept)`);
   const others = errors.filter((e) => !e.includes('e2e break'));
   check(others.length === 0, `no page errors (${others.join('; ')})`);
+  // A match whose loop throws after its welcome (GPT audit WK01): it ends once, back to the menu saying why, instead of
+  // a match on screen whose ticks have stopped; and it isn't started again.
+  await page.goto(`${CLIENT}/?offline&test=1&crashpanel=1&hub=127.0.0.1:${HUB_PORT}`);
+  await page.waitForFunction(() => window.__sim?.mode === 'worker' && window.__cs, null, { timeout: T(60000) });
+  await simWait(page, (m) => m.tick > 30, null, T(30000));
+  await sim(page, (m) => {
+    m.step = () => {
+      throw new Error('e2e loop break');
+    };
+  });
+  const ended = await page
+    .waitForFunction(() => /the match stopped \(e2e loop break\)/.test(document.getElementById('menu-status')?.textContent ?? '') && !window.__sim, null, { timeout: T(15000) })
+    .then(() => true, () => false);
+  const after = await page.evaluate(() => ({ status: document.getElementById('menu-status')?.textContent ?? null, sim: !!window.__sim }));
+  check(ended && !after.sim, `a match whose loop throws ends once, back to the menu with the reason, and isn't started again (${JSON.stringify(after)})`);
   await page.context().close();
 }
 
