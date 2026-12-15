@@ -72,3 +72,13 @@ describe('a start that takes long', () => {
     expect(slowStartBack('Back to the Armory')).toBe('Back to the Armory');
   });
 });
+
+describe("leaving a slow start is the player's choice", () => {
+  it('the menu says "Start cancelled" as a note, not an error; anything else stays an error', async () => {
+    const { START_CANCELLED, menuStatusKind } = await import('../src/loadingScreen.ts');
+    expect(START_CANCELLED).toBe('Start cancelled');
+    expect(menuStatusKind(START_CANCELLED)).toBe('note');
+    expect(menuStatusKind('local match failed: the match stopped running')).toBe('error');
+    expect(menuStatusKind('')).toBe('error');
+  });
+});

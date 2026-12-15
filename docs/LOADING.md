@@ -440,7 +440,8 @@ that succeeds is a real case.
 After 15 s without the welcome (`START_SLOW_MS`), a row under the line says **"Still starting… (N s)"**, counted in
 whole seconds (a steady step once a second, no blinking), beside a **Back to menu** button ("Back to MapMaker", "Back to
 the Armory" where the session goes back there; `watchSlowStart`). The button takes the focus, so Enter or Space presses
-it and Tab reaches it; a controller's A or B presses it too. It ends the session like any way out ("Start cancelled"),
+it and Tab reaches it; a controller's A or B presses it too. It ends the session like any way out ("Start cancelled", which the menu's status line shows in its neutral colour,
+not an error's red: the player's own choice; MapMaker's Test toasts "Test ended: Start cancelled"),
 which closes the transport (a worker's start is terminated before its welcome). Nothing presses it for the player: no
 automatic abort.
 

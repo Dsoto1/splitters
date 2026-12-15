@@ -21974,11 +21974,11 @@ async function crashreportFlow(browser) {
       await slow.evaluate(() => (window.__pad.buttons[0].pressed = false));
     }
     const back = await slow
-      .waitForFunction(() => /Start cancelled/.test(document.getElementById('menu-status')?.textContent ?? '') && !window.__sim && !document.getElementById('ls-back') && !document.getElementById('loading-screen')?.offsetParent, null, { timeout: T(10000) })
+      .waitForFunction(() => /Start cancelled/.test(document.getElementById('menu-status')?.textContent ?? '') && document.getElementById('menu-status').classList.contains('note') && !window.__sim && !document.getElementById('ls-back') && !document.getElementById('loading-screen')?.offsetParent, null, { timeout: T(10000) })
       .then(() => true, () => false);
-    const left = await slow.evaluate(() => ({ status: document.getElementById('menu-status')?.textContent ?? null, sim: !!window.__sim, button: !!document.getElementById('ls-back'), loading: !!document.getElementById('loading-screen')?.offsetParent }));
+    const left = await slow.evaluate(() => ({ status: document.getElementById('menu-status')?.textContent ?? null, colour: getComputedStyle(document.getElementById('menu-status')).color, sim: !!window.__sim, button: !!document.getElementById('ls-back'), loading: !!document.getElementById('loading-screen')?.offsetParent }));
     if (process.env.E2E_SHOTS && how === 'keyboard') await slow.screenshot({ path: `${process.env.E2E_SHOTS}/slowstart-left.png` });
-    check(back, `${how}: Back to menu leaves the start: the menu, saying so, and the match's transport closed (${JSON.stringify(left)})`);
+    check(back, `${how}: Back to menu leaves the start: the menu, saying so as a note (the player's choice, not an error's red), and the match's transport closed (${JSON.stringify(left)})`);
     check(slowErrors.length === 0, `no page errors while the start was held (${slowErrors.join('; ')})`);
     for (const r of held) await r.abort().catch(() => {});
     await ctx.close();

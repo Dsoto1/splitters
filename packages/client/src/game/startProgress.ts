@@ -1,6 +1,7 @@
 // A local match's start as the page shows it (GPT audit WK03; docs/LOADING.md, "A start that takes long"): the
 // stages the match says as it starts (matchHost.ts `stage` messages), each a line under the loading screen's bar.
 // Kept free of game code: session.ts and the match's own files both read it.
+import { START_CANCELLED } from '../loadingScreen.ts';
 
 /**
  * Where a local match's start is, as the match tells the page (FromSimHost `stage`; a page from before ignores it, a
@@ -33,6 +34,9 @@ export const START_SLOW_MS = 15_000;
 export function slowStartLine(ms: number): string | null {
   return ms < START_SLOW_MS ? null : `Still starting… (${Math.floor(ms / 1000)} s)`;
 }
+
+/** The session's exit reason when the player leaves a slow start (the menu shows it as a note: loadingScreen.ts). */
+export { START_CANCELLED };
 
 /** The way back's label: the session's own when it goes back somewhere (MapMaker, the Armory), else the menu. */
 export function slowStartBack(exitLabel: string): string {
