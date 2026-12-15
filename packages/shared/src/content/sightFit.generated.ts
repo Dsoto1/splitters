@@ -114,6 +114,7 @@ export const SIGHT_EXCLUDED: Readonly<Record<string, string>> = {
   'core.space_shield': 'melee or a tool: no aiming down sights',
   'core.spear': 'melee or a tool: no aiming down sights',
   'core.speeder_guns': 'mounted: never held in the hand',
+  'core.stormvolt': 'the Stormvolt Blaster\'s only sight is a short front post over the muzzle shroud, with the receiver\'s coil housing rising behind it (blocked): aims with the placement it had, the post under the dot (looked at on the sight sheet, 2026-12-14; irons only, no optic offered for the new kinds)',
   'core.tank_cannon': 'mounted: never held in the hand',
   'core.twin_rifle': 'its own red dot is the only sight, with no posts: aims through it, its window in content/optics.json',
   'core.vector_ssg': 'scope: the view is the scope overlay, the gun is hidden',
