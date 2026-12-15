@@ -3444,6 +3444,24 @@
         0.2,
         12
       ]
+    },
+    {
+      "out": "guns/lumen.glb",
+      "pack": "meshy-owned-drive-1214",
+      "glb": "Meshy_AI_Hyper_Lumen_Rifle_X_1111174232_texture.glb",
+      "label": "Hyper Lumen Rifle X (the owner's own Meshy model, owner's Drive https://drive.google.com/file/d/16nOHgV4zyeZdRikL8otDCylVkbRxkwpL, 2026-11-11)",
+      "forward": "-x",
+      "length": 0.95,
+      "triangles": 12000,
+      "maxError": 0.03,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
     }
   ]
 }

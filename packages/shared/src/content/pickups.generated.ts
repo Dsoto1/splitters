@@ -164,4 +164,5 @@ export const CORE_ITEMS: readonly ItemDefinition[] = [
   weapon('core.bamboo_rockets', 35, 0.8416666666666668),
   weapon('core.frost_bore', 30, 0.8),
   weapon('core.stormvolt', 30, 0.8, false),
+  weapon('core.lumen', 30, 0.8, false),
 ];

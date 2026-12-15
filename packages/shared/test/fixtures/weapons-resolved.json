@@ -11840,6 +11840,138 @@
     "legs": 0.75,
     "arms": 0.9
    }
+  },
+  {
+   "code": 99,
+   "id": "core.lumen",
+   "def": {
+    "id": "core.lumen",
+    "displayName": "Hyper Lumen Rifle X",
+    "category": "special",
+    "kind": "hitscan",
+    "slot": 9,
+    "damage": 95,
+    "pellets": 1,
+    "spread": 0,
+    "fireIntervalTicks": 14,
+    "range": 300,
+    "magazine": 0,
+    "reserveMax": 0,
+    "pickupAmmo": 0,
+    "reloadTicks": 0,
+    "raiseTicks": 24,
+    "heat": {
+     "perShot": 0.2,
+     "coolPerTick": 0.006
+    },
+    "charge": {
+     "maxTicks": 60,
+     "minScale": 0.25
+    },
+    "headshot": 2.2,
+    "handling": {
+     "move": 0.93,
+     "sprintExit": 10
+    },
+    "recoil": {
+     "bloom": 0,
+     "maxBloom": 0,
+     "recover": 0
+    },
+    "kick": {
+     "pitch": [
+      0.03
+     ],
+     "yaw": [
+      0.008,
+      -0.008
+     ],
+     "variance": 0.006,
+     "delay": 3,
+     "settle": 10,
+     "rate": 0.15,
+     "visual": 0.9
+    },
+    "botDesirability": 0.66,
+    "botRange": [
+     20,
+     90
+    ],
+    "view": {
+     "model": "guns/lumen.glb",
+     "held": {
+      "medium": "guns/lumen.medium.glb",
+      "high": "guns/lumen.high.glb"
+     },
+     "fallback": "weapons/railgun.glb",
+     "viewOffset": [
+      0.21,
+      -0.21,
+      0.55
+     ],
+     "tracer": "#c9a6ff",
+     "hold": {
+      "style": "long",
+      "grip": [
+       0,
+       -0.05,
+       -0.19
+      ],
+      "support": [
+       0,
+       -0.02,
+       0.22
+      ],
+      "shoulder": [
+       0,
+       0.03,
+       -0.45
+      ]
+     },
+     "muzzleAt": [
+      0,
+      0.077,
+      0.475
+     ],
+     "sound": "fire.railgun",
+     "impactSound": "fire.railgun.d",
+     "beam": true
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": {
+     "pitch": [
+      0.03
+     ],
+     "yaw": [
+      0.008,
+      -0.008
+     ],
+     "variance": 0.006,
+     "delay": 3,
+     "settle": 10,
+     "rate": 0.15,
+     "visual": 0.9
+    },
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 0.93,
+     "sprintExit": 10
+    },
+    "head": 2.2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
   }
  ],
  "bySlot": [
@@ -11933,7 +12065,8 @@
   "core.arc_caster",
   "core.freeze_ray",
   "core.blaster_x42",
-  "core.stormvolt"
+  "core.stormvolt",
+  "core.lumen"
  ],
  "throwables": [
   {

@@ -53,6 +53,7 @@ export const SHIPPED_WEAPON_ICONS: Readonly<Record<string, string>> = {
   'guns/laser_blaster_pistol.glb': 'guns_laser_blaster_pistol.webp?v=0693a7a78f',
   'guns/laser_cutter.glb': 'guns_laser_cutter.webp?v=5979a8b8e8',
   'guns/lever_repeater.glb': 'guns_lever_repeater.webp?v=415fdefba0',
+  'guns/lumen.glb': 'guns_lumen.webp?v=4d0456c5b2',
   'guns/m1_garand.glb': 'guns_m1_garand.webp?v=7adccbd9b7',
   'guns/machine_pistol_mod.glb': 'guns_machine_pistol_mod.webp?v=5a54e99a9c',
   'guns/medkit.glb': 'guns_medkit.webp?v=dc9f9662a5',
