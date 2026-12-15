@@ -3493,7 +3493,7 @@ export class GameSession {
                 if (victim !== null) window.setTimeout(() => this.view.landRound({ eye, to, victim, zone, strength }), Math.max(0, (dist / (ev.v ?? BULLET_SPEED)) * 1000 - 40));
                 return;
               }
-              this.eventFx.add(() => this.view.shotVisual({ eye, muzzle: muzzleNow(), to, color, victim, zone, strength, def, slot: ev.s, ...(ev.v ? { speed: ev.v } : {}), ...(ev.off ? { off: true } : {}) }), [eye, to], true);
+              this.eventFx.add(() => this.view.shotVisual({ eye, muzzle: muzzleNow(), to, color, victim, zone, strength, def, slot: ev.s, ...(ev.v ? { speed: ev.v } : {}), ...(ev.off ? { off: true } : {}), ...(ev.c !== undefined ? { charge: ev.c } : {}) }), [eye, to], true);
             });
             // Rounds that went through a surface or glanced off it leave their mark there too. Yours: the match's word
             // settles the rounds already drawn (ownRounds.ts), and only surfaces none of them reached are drawn.
@@ -4626,6 +4626,7 @@ export class GameSession {
       const label = HOLD_LABEL[h.kind];
       this.hud.setHold(label, Math.min(1, done / h.total));
     } else this.hud.setHold(null, 0);
+    this.hud.setCharge(local.chargeNow);
     const calm = reduceFlashing();
     const w = this.lowHealth.update(now, local.health / PLAYER.maxHealth, local.alive && !this.spectator, calm);
     this.hud.setLowHealth(w.edge, w.pulse);

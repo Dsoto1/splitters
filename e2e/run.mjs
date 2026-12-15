@@ -15233,7 +15233,7 @@ async function arsenalFlow(browser) {
   check(/performance report/.test(report) && /^Frames +\d+ over/m.test(report) && /^GPU /m.test(report) && /^context +WebGL context not lost$/m.test(report), `the pause menu copies a performance report, with its context line (${report.split('\n')[0]}; ${report.split('\n').find((l) => l.startsWith('context'))})`);
   await page.keyboard.press('F3');
   // Fire a spread of the new weapons (scripted input: headless browsers have no pointer lock).
-  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle', 'core.stormvolt']) {
+  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle', 'core.stormvolt', 'core.lumen']) {
     await page.evaluate((w) => {
       window.__give(w);
       window.__cs.input.pitch = -0.25;
@@ -18399,7 +18399,7 @@ const FLASHING_PARTS = {
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
   // (`day` here: the `water` moment, in the shortest flow, 240 s on CI before it.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast', 'stormvolt'], day: ['water'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed'], night: ['farblast', 'stormvolt', 'lumen'], day: ['water'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -19598,6 +19598,23 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
       after: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
       before: () => page.evaluate(() => (window.__landsBefore = window.__cs.view.landsDrawn)),
       seen: () => page.evaluate(() => window.__cs.view.landsDrawn - window.__landsBefore),
+      sees: (_on, n) => n >= 3,
+    },
+    {
+      // The Hyper Lumen Rifle X (new kinds, group 1, 2026-12-14): a charge weapon's lingering traces, wider and longer
+      // the fuller the charge, with a pale core at a full one (Reduce flashing: no core, 60 % brightness). Held through
+      // the settle and let go three times: a full charge, then two partial ones while the first trace still shows.
+      name: 'lumen',
+      label: "the Hyper Lumen's charged traces at two bots 6 m off in the dark (a full charge, then two partial ones, the traces overlapping)",
+      weapon: 'core.lumen',
+      me: [0, 0, 8],
+      look: aim([0, 0, 8], [-1.5, 1.1, 14]),
+      bots: [[-1.5, 0, 14], [1.5, 0, 14]],
+      fire: true,
+      at: Object.fromEntries(Array.from({ length: 60 }, (_, f) => [f, () => page.evaluate((b) => (window.__autoInput = { buttons: b }), [20, 40, 58].includes(f) ? 0 : 2)])),
+      after: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
+      before: () => page.evaluate(() => (window.__tracesBefore = window.__cs.view.chargedTraces)),
+      seen: () => page.evaluate(() => window.__cs.view.chargedTraces - window.__tracesBefore),
       sees: (_on, n) => n >= 3,
     },
     {
@@ -21032,7 +21049,15 @@ async function gripsInPlay(browser) {
   await page.addInitScript(() => (window.__freshCheck = true));
   await page.goto(`${CLIENT}/?offline=canyon&gamemode=core.deathmatch&bots=12&look=core.dapper&test=1&god=1`);
   await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__cs.view.gripReport().local, null, { timeout: T(120000) });
-  await fight(page).catch(() => {});
+  // Into play, then touch play in place of the pointer lock (playWithoutMouse): this page plays for minutes at a frame
+  // or two a second, and a browser that floods a locked page with mouse moves (chrome-headless-shell) grows its memory
+  // the whole time; on CI's runners that ended in "The runner has received a shutdown signal" mid-flow (5 runs,
+  // 2026-12-07 to 12-13). Keys and the mouse wheel work the same in touch play.
+  const play = async () => {
+    await fight(page).catch(() => {});
+    await playWithoutMouse(page);
+  };
+  await play();
   // No end to the round: with a dozen bots a Deathmatch round reaches its score limit in about two minutes (headless,
   // seeded), and the next round spawns everyone afresh with the spawn loadout, the rifle in hand: a gun the flow had
   // just handed over was gone with no key pressed (the scope check's marksman, run 42679874806; the Laser Rifle's
@@ -21071,7 +21096,7 @@ async function gripsInPlay(browser) {
     await sim(page, (m, me) => m.kill(me, null, 'core.respawn'));
     await page.waitForFunction(() => !window.__cs.local.alive, null, { timeout: T(10000) }).catch(() => {});
     await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(30000) });
-    await fight(page).catch(() => {});
+    await play();
   });
   check(misses.length === 0, `in a match, your own hands are drawn on the gun through switches, looking up and down, third person and a respawn (${misses.join('; ') || 'all'})`);
   // Scoped when the gun's sharper held copy comes in (Medium and High fetch it once you hold the gun; on a big map that
@@ -21798,7 +21823,9 @@ async function splitscreen2Flow(browser) {
     await page.waitForSelector('#nav-split', { timeout: T(60000) });
     const cards = async () => page.evaluate(() => [...document.querySelectorAll('#couch-grid .couch-card')].map((c) => ({ id: c.id, cls: c.className, look: c.querySelector('.couch-look')?.textContent?.trim() ?? '' })));
     let before = [];
-    const joined = await couchJoin(page, { rb: true, pics: pics ? `${pics}/splitscreen-couch.png` : null, opened: async () => (before = await cards()) });
+    const { seated: joined, named } = await couchJoin(page, { rb: true, name: 'Sam', pics: pics ? `${pics}/splitscreen-couch.png` : null, opened: async () => (before = await cards()) });
+    const savedAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.couchGuests') ?? '[]'));
+    check(named.open && named.emptied === '' && named.done && named.card === 'Sam' && named.kind === 'Saved guest' && named.saved.length === 1 && named.saved[0].name === 'Sam' && savedAfter.length === 1 && savedAfter[0].look, `Player 2 renames themselves: Y opens their name's keyboard, B deletes, typing and Menu make them "Sam", a saved guest, kept at once and again with their character on Continue (${JSON.stringify({ named, savedAfter })})`);
     const after = await page.evaluate(() => ({ picker: !!document.getElementById('quick-play') }));
     await page.click('#qp-pick');
     await page.waitForSelector('#setup-couch-line', { state: 'visible', timeout: T(20000) }).catch(() => {});
@@ -21832,7 +21859,7 @@ async function splitscreen2Flow(browser) {
  * controller (`pad`: the page's fake one, index 0) and sits in the second card; Continue opens the Play picker, and
  * Pick map and rules… opens Match setup for the two of them. `rb`: Player 2 steps their character on once.
  */
-async function couchJoin(page, { rb = false, pics: shots = null, opened = null } = {}) {
+async function couchJoin(page, { rb = false, pics: shots = null, opened = null, name = null } = {}) {
   await page.click('#nav-split');
   await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
   await opened?.();
@@ -21847,10 +21874,24 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null }
   await press(0);
   const seated = await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).then(() => true, () => false);
   if (rb) await press(5);
+  // Renamed (couchGuests.ts): Y opens their name's keyboard, B deletes, the real keyboard types, Menu is done.
+  let named = null;
+  if (name) {
+    await press(3);
+    const open = await page.waitForSelector('#couch-keyboard-2', { timeout: T(5000) }).then(() => true, () => false);
+    for (let i = 0; i < 8; i++) await press(1);
+    const emptied = await page.evaluate(() => document.querySelector('#couch-keyboard-2 .couch-typed')?.textContent ?? null);
+    await page.fill('#couch-type-2', name);
+    if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-name.png') });
+    await press(9);
+    const done = await page.waitForSelector('#couch-card-2:not(.typing) .couch-name', { timeout: T(5000) }).then(() => true, () => false);
+    named = await page.evaluate(() => ({ card: document.querySelector('#couch-card-2 .couch-name')?.textContent ?? '', kind: document.querySelector('#couch-card-2 .couch-kind')?.textContent ?? '', saved: JSON.parse(localStorage.getItem('tiletrigger.couchGuests') ?? '[]') }));
+    named = { open, emptied, done, ...named };
+  }
   if (shots) await page.screenshot({ path: shots });
   await page.click('#couch-go');
   await page.waitForSelector('#qp-pick', { timeout: T(10000) });
-  return seated;
+  return name ? { seated, named } : seated;
 }
 
 /** Split screen, the third part (one match): the second player's chat log, whole map, kill cam and free camera. */

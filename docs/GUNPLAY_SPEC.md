@@ -3286,6 +3286,31 @@ Bots: desirability 0.68, `botRange` 6-35 m. A map pickup only (`rolls: false`) u
 check: the night scene's `stormvolt` moment (flashing6): three bursts into two bots 3 m apart; with Reduce flashing on,
 the leap is one steady beam.
 
+### As built: the Hyper Lumen Rifle X (new kinds, group 1, 2026-12-14)
+
+`core.lumen`, code 99, the owner's own Meshy model. A marksman beam you **charge on release**: a new weapon field
+`charge { maxTicks, minScale }` (`{ 60, 0.25 }`: 1 s to full). Holding the trigger charges (the combatant's `windup`
+counts the ticks); letting go fires, its damage `chargeScale`: from a quarter at a tap to all of it at a full charge. A
+shot is still a shot: a reload, a swap or a freeze while charging drops the charge, and nothing fires while the trigger
+is held. 95 to the body at a full charge (no kill on 100 health), ×2.2 to the head (209: a kill through full armour);
+the owner: a full charge kills only with a headshot. A tap does about 24. The host and the client's prediction count
+the same ticks and fire on the same one (`packages/client/test/chargePrediction.test.ts`); the `shot` event carries
+the charge as `c` (0-1, optional). Heat, no magazine: 0.2 a shot, cooling 0.006 a tick (five shots from cold).
+
+- **Trace:** a pale violet beam that lingers, wider and longer the fuller the charge (0.025 + 0.085 × charge wide, 220
+  + 780 × charge ms), with a pale core past half a charge. Reduce flashing: no core, the trace at 60 % brightness (a
+  charge weapon never takes the fast beams' steady-beam path). Your own trace follows your prediction, which stops at
+  the level, not at players: it runs on past the player it hits, as every beam gun's does.
+- **HUD:** a thin bar under the crosshair fills while charging, brighter once full; steady (no blink). Split-screen
+  seats show their own.
+- **Sight:** the model's own tube sight, looked through with a red dot (content/optics.json window; content/sight-fit.json
+  excludes it); no other optic offered.
+- **Bots** (bots/aim.ts): hold while lined up and let go once charged enough: a fifth of a charge under 20 m, three
+  fifths to 45 m, a full one further (`packages/shared/test/botCharge.test.ts`); `fireReach` leaves charge weapons out.
+  `botRange` 20-90 m.
+- **Flicker check:** the night scene's `lumen` moment (flashing6): a full charge, then two partial ones while the first
+  trace still shows. Pictures: docs/pictures/lumen-charge.jpg.
+
 ---
 
 # 51. Initial Benchmark Weapons

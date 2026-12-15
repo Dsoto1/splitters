@@ -673,10 +673,9 @@ export class CharacterAnimator {
     // Fresh in a stepped band (come into view, or from near), it waits for its own frame of the band (a crowd coming
     // into view together is spread over frames); GameView keeps one never posed hidden until then (`posed`).
     const run = this.clock.due(now, frame, step, phase, true);
-    if (run && !this.dormant) this.posed = true;
+    // (Posed, and an evaluation counted for the smoothing, only once the scene has played the clips: afterAnimations.)
     this.gate.skip = !run;
     b.on = step.smooth && !this.fp && !this.external;
-    if (run) b.evals++;
     return run;
   }
 
@@ -2055,7 +2054,17 @@ export class CharacterAnimator {
 
   /** Bend the spine for aim pitch and counter-twist the hip turn, then put the weapon in the hands. */
   private afterAnimations(): void {
-    if (this.dead || this.dormant) return;
+    if (this.dead) return;
+    // Only a frame the scene played the clips on is an evaluation (GPT audit A01): one it skipped (its animation clock
+    // not started) left the bones in the bind pose, and counting it showed that pose (GameView keeps a body hidden until
+    // `posed`) and put the bind pose into the smoothing's history as the first evaluated one.
+    const played = !this.gate.skip && (this.scene as unknown as { _animationStepEvaluated?: boolean })._animationStepEvaluated !== false;
+    if (played) {
+      this.blend.evals++;
+      if (!this.dormant) this.posed = true;
+    }
+    if (this.dormant) return;
+    if (!this.gate.skip && !played) return;
     // Not evaluated this frame (animation LOD): the bones still hold last evaluation's aim and grip (the gun drawn
     // between its last two places while smoothed).
     if (this.gate.skip) {

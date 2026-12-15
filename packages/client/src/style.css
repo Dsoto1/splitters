@@ -1337,6 +1337,9 @@ html.calm #armor-break.on { animation: armor-break-calm 0.42s ease-in-out; }
 #hold-ring .track { stroke: rgba(255, 255, 255, 0.22); }
 #hold-ring .fill { stroke: #d8f5e0; stroke-linecap: round; }
 #hold-ring span { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); white-space: nowrap; font-weight: 600; font-size: 13px; color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.9); }
+#charge-bar { position: absolute; left: 50%; top: 50%; width: 52px; height: 3px; margin: 20px 0 0 -26px; background: rgba(255, 255, 255, 0.2); box-shadow: 0 0 2px rgba(0, 0, 0, 0.9); pointer-events: none; }
+#charge-bar > i { display: block; height: 100%; width: 0; background: #b99cf0; }
+#charge-bar.full > i { background: #e4d6ff; }
 #health-bar.pulse { filter: brightness(calc(1 + var(--low-pulse, 0) * 0.25)); }
 #heavy-hit { position: absolute; inset: 0; opacity: 0; pointer-events: none; background-size: 100% 100%; background-repeat: no-repeat; z-index: 1; }
 #night-cue { position: absolute; inset: 0; opacity: 0; pointer-events: none; background-size: 100% 100%; background-repeat: no-repeat; }
@@ -3025,6 +3028,22 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .couch-card.open.ready .couch-wait { color: var(--text); }
 .couch-leave { position: absolute; top: 8px; right: 8px; padding: 4px 8px; font-size: 12px; }
 .couch-foot { display: flex; justify-content: flex-end; }
+.couch-row { display: flex; align-items: center; gap: 8px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; }
+.couch-row.on { border-color: rgba(0, 209, 255, 0.55); background: var(--surface-2); }
+.couch-kind { margin-top: -4px; color: var(--muted); font-size: 12px; }
+.couch-acts { display: flex; gap: 12px; }
+.couch-rename { padding: 0; border: 0; background: none; color: var(--cyan); text-transform: none; letter-spacing: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+/* A guest's name keyboard (their controller's d-pad and A, or a real keyboard). */
+.couch-keyboard { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; max-width: 420px; }
+.couch-type-line { position: relative; display: block; }
+.couch-type { width: 100%; box-sizing: border-box; padding: 6px 10px; font: 600 18px/1.2 var(--font-display); color: transparent; caret-color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; }
+.couch-typed { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; font: 600 18px/1.2 var(--font-display); white-space: pre; }
+.couch-keys { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.couch-keys.actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.couch-key { min-width: 0; padding: 6px 0; font: 600 14px/1 var(--font-display); text-transform: none; letter-spacing: 0; }
+.couch-key.wide { font-size: 12px; }
+.couch-key.on { outline: 2px solid var(--cyan); outline-offset: 1px; background: var(--surface-2); }
+.couch-problem { margin: 0; color: var(--warning); }
 .couch-line .couch-change { padding: 0; border: 0; background: none; color: var(--cyan); text-transform: none; letter-spacing: 0; font: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 640px) { .couch-grid { grid-template-columns: 1fr; } .couch-card { min-height: 0; } }
 #hud.hud-seat #hud-portrait { display: none; }
