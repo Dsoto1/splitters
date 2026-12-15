@@ -127,8 +127,9 @@ describe('a body in split screen is animated at the largest size it has in any s
     ];
     const share = seatsShare(seats, 20, 0);
     expect(share).toBeCloseTo(Math.max(screenShare(20, 1.35), screenShare(100, 0.4)) * 0.5);
-    // The old mix (20 m through 0.4 rad) would have called it full detail; neither seat sees it that big.
-    expect(screenShare(20, 0.4) * 0.5).toBeGreaterThan(ANIM_SHARE_FINE);
+    // The old mix (the nearest seat's 20 m through the narrowest 0.4 rad, its view taken as the whole screen) called it
+    // full detail; neither seat sees it that big.
+    expect(screenShare(20, 0.4)).toBeGreaterThan(ANIM_SHARE_FINE);
     expect(share).toBeLessThan(ANIM_SHARE_FINE);
   });
 

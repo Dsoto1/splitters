@@ -219,7 +219,7 @@ import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWar
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
-import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type SeatView } from './animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -4367,7 +4367,7 @@ export class GameView {
     const fov = split ? Math.min(...this.seats.map((seat) => seat.camera.fov)) : ((this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV);
     // (With `?splitanim=1`, each body at the largest size it has on the screen in any seat's view: that seat's distance,
     // field of view and view height; animLod.ts seatsShare.)
-    const seatViews: SeatView[] | null = split && splitAnimOn() ? this.seats.map((seat) => ({ x: seat.camera.globalPosition.x, z: seat.camera.globalPosition.z, fov: seat.camera.fov, viewHeight: seat.camera.viewport.height })) : null;
+    const seatViews: SeatEye[] | null = split && splitAnimOn() ? this.seats.map((seat) => ({ x: seat.camera.globalPosition.x, z: seat.camera.globalPosition.z, fov: seat.camera.fov, viewHeight: seat.camera.viewport.height })) : null;
     // Shadows: the nearest SHADOW_CHARACTERS live characters in view cast (squared distance of the last that does).
     // Distances are from the camera (split screen: from the nearest seat's).
     const eyes = split ? this.eyesNow() : null;

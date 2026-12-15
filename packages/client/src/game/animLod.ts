@@ -105,7 +105,7 @@ export function onScreenShare(share: number, viewHeight: number): number {
 }
 
 /** One seat's view, for `seatsShare`: where its camera stands (x, z), its vertical field of view and its view's height. */
-export interface SeatView {
+export interface SeatEye {
   x: number;
   z: number;
   fov: number;
@@ -118,7 +118,7 @@ export interface SeatView {
  * (as without `?splitanim=1`) can give a size neither seat sees: a body 20 m from a wide view and 100 m from a
  * scoped one counted as 20 m through the scope.
  */
-export function seatsShare(seats: readonly SeatView[], x: number, z: number): number {
+export function seatsShare(seats: readonly SeatEye[], x: number, z: number): number {
   let most = 0;
   for (const s of seats) {
     const share = onScreenShare(screenShare(Math.hypot(x - s.x, z - s.z), s.fov), s.viewHeight);
