@@ -22,22 +22,34 @@ setUnlockCampaign(CAMPAIGN);
 const KEY = 'tiletrigger.campaign';
 const keyOf = (sub: string | null): string => (sub ? `${KEY}.${sub}` : KEY);
 
+/**
+ * A copy this page couldn't write (storage full or blocked; SV12), by key, read before storage: a Story win reported
+ * stays won while the page is open (signed in, it goes to the hub too). Each later write tries storage again.
+ */
+const notWritten = new Map<string, CampaignProgress | null>();
+/** Whether some Story progress is kept only in this page (storage full or blocked). */
+export const storyUnsavedHere = (): boolean => notWritten.size > 0;
+
 function readLocal(sub: string | null): CampaignProgress {
+  const k = keyOf(sub);
+  if (notWritten.has(k)) return notWritten.get(k) ?? emptyProgress();
   try {
-    return progressShape(JSON.parse(localStorage.getItem(keyOf(sub)) ?? 'null')) ?? emptyProgress();
+    return progressShape(JSON.parse(localStorage.getItem(k) ?? 'null')) ?? emptyProgress();
   } catch {
     return emptyProgress();
   }
 }
 
-/** Whether it was kept (storage blocked or full: no). */
+/** Whether it was kept in storage (full or blocked: no, and this page keeps it). */
 function writeLocal(sub: string | null, p: CampaignProgress | null): boolean {
+  const k = keyOf(sub);
   try {
-    if (p) localStorage.setItem(keyOf(sub), JSON.stringify(p));
-    else localStorage.removeItem(keyOf(sub));
+    if (p) localStorage.setItem(k, JSON.stringify(p));
+    else localStorage.removeItem(k);
+    notWritten.delete(k);
     return true;
   } catch {
-    // Storage blocked: this page only.
+    notWritten.set(k, p);
     return false;
   }
 }
