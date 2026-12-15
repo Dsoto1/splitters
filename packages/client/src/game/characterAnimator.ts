@@ -491,6 +491,23 @@ export function patchAnimatables(): void {
 }
 
 /**
+ * The scene frame being rendered (-1 outside a render): from the scene's before-render to its after-render, which bracket
+ * the shadow maps and every camera. One watcher a scene, shared by its characters (`skinonce`).
+ */
+const renderFrames = new WeakMap<Scene, { frame: number }>();
+function renderingFrame(scene: Scene): { frame: number } {
+  let r = renderFrames.get(scene);
+  if (!r) {
+    const rr = { frame: -1 };
+    r = rr;
+    renderFrames.set(scene, rr);
+    scene.onBeforeRenderObservable.add(() => void (rr.frame = scene.getFrameId()));
+    scene.onAfterRenderObservable.add(() => void (rr.frame = -1));
+  }
+  return r;
+}
+
+/**
  * Drives one character: crossfaded locomotion loops chosen from speed and
  * airtime, upper-body one-shots (shooting, melee, reloads) over the legs, a
  * held death pose, aim pitch and a strafing twist applied to the spine after
@@ -622,11 +639,13 @@ export class CharacterAnimator {
     for (const sk of skeletons) {
       const prepare = sk.prepare.bind(sk);
       let preparedFrame = -1;
+      const rendering = once ? renderingFrame(this.scene) : null;
       sk.prepare = (dontCheckFrameId?: boolean) => {
-        if (once && !dontCheckFrameId) {
-          const frame = this.scene.getFrameId();
-          if (preparedFrame === frame) return;
-          preparedFrame = frame;
+        // (Only inside the scene's render, where the shadow pass and every camera ask: a call outside one, a tool's or a
+        // test's, works it out as before.)
+        if (rendering && !dontCheckFrameId && rendering.frame >= 0) {
+          if (preparedFrame === rendering.frame) return;
+          preparedFrame = rendering.frame;
         }
         if (this.gate.skip) {
           // Between evaluations (animation LOD): the skin drawn part way between the last two evaluated poses.

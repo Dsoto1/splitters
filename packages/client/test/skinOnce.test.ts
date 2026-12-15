@@ -66,25 +66,34 @@ function body() {
   const ch: CharacterInstance = { root, joints: new Map([['root', skRoot], ['pelvis', pelvis]]), clips, meshes: [mesh], body: 'mannequin', hands: {}, dispose: () => scene.dispose() };
   new CharacterAnimator(scene, ch);
   const raw = scene as unknown as { _renderId: number; _frameId: number };
-  return { sk, raw, computed: () => computed };
+  return { sk, raw, scene, computed: () => computed };
 }
 
 describe('a skeleton is worked out once a frame (characterAnimator.ts, perf switch skinonce)', () => {
   it('not again for the second camera or after the shadow maps (Babylon moves its render id on for each)', () => {
-    const { sk, raw, computed } = body();
+    const { sk, raw, computed, scene } = body();
     const start = computed();
-    raw._frameId++;
-    // The shadow pass, the first camera and the second camera of one frame: three render ids.
-    for (let pass = 0; pass < 3; pass++) {
-      raw._renderId++;
-      sk.prepare();
-    }
+    // One scene render: before-render, the shadow pass and two cameras (three render ids), after-render.
+    const render = (passes: number) => {
+      raw._frameId++;
+      scene.onBeforeRenderObservable.notifyObservers(scene);
+      for (let pass = 0; pass < passes; pass++) {
+        raw._renderId++;
+        sk.prepare();
+      }
+      scene.onAfterRenderObservable.notifyObservers(scene);
+    };
+    render(3);
     expect(computed() - start).toBe(1);
     // The next frame works it out again.
-    raw._frameId++;
+    render(1);
+    expect(computed() - start).toBe(2);
+    // Outside a render (a tool, a test driving the clips by hand), every call works it out, as Babylon's own did.
     raw._renderId++;
     sk.prepare();
-    expect(computed() - start).toBe(2);
+    raw._renderId++;
+    sk.prepare();
+    expect(computed() - start).toBe(4);
   });
 
   it('still works it out when asked to (a forced read mid-pose)', () => {
