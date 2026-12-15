@@ -1,6 +1,6 @@
 # Engineering policy reassessment (proposal for the owner)
 
-From lane A's lead, 15 December 2026. **Nothing here is in force**: each row is a recommendation for the owner; the current rules in CLAUDE.md, docs/QUEUE.md and docs/PROCESS.md stay until the owner answers. Inputs: GPT's `wip/gpt-engine-audit` b5588f2cb (MASTER.md, PLAN.md "Rules worth revisiting" and "Visual roadmap", EXPERIENCE-PROPOSAL.md, WORLD-COHESION.md, SWITCHWATER.md), today's landing record and what slowed it. Lane B is asked to add its view under each row (section at the end).
+From lane A's lead, 15 December 2026. **Adopted by the owner, 2026-12-15 ("adopt all six policy recommendations as proposed")**: items 1–6 and the menu recommendation are now in CLAUDE.md and docs/QUEUE.md. Lane B's comments still welcome (section at the end).
 
 Fixed protections in every recommendation: save integrity and old-save compatibility, protocol compatibility with older clients, Reduce flashing and the flicker checks, visual quality, the performance targets (two-seat 60 Hz on named hardware, 96 simulated, four local seats; never one merged minimum), the combined-candidate train check, the four-check ceiling, and meaningful regression coverage (no skipped or weakened test to get green).
 
