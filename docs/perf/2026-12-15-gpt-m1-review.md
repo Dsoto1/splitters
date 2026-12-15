@@ -95,7 +95,9 @@ only as a separate 64-participant control (two players and 62 bots).
 
 1. **Lane B perf (me): recorder follow-up "T01b"**, after `wip/perf-recorder` lands (no change to the branch in the
    train). Record:
-   - the host's humans and bots in the header and each second (not avatars);
+   - the host's humans and bots in the header and each second (not avatars), and the match setup that ran: where it
+     came from (quick, again or custom), team sizes and fill (the owner's 32v32 St. Jasper's ran the map's default
+     12v12, fill 24, through Again: lane B's lead, T02);
    - the long-animation-frame entry's start, so one entry seen by several hitches counts once;
    - `styleAndLayoutStart`;
    - each script's invoker type and forced-layout time;
