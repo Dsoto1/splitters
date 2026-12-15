@@ -294,7 +294,7 @@ Never cut, in any view: enemies and their animation within 8 m, hits and their f
   - The water mirror (High): measure whether it renders once a view before cutting it.
 - **Measured** (before main's split reach landed, so props at full reach in the off run). Maple Court, Medium, four seats, 16 players, software rendering (`PERF_SEATS=4`, which `tools/perf/client-perf.mjs` now takes). The table, against `?perfoff=viewbudget` on the same build:
   - Draw calls: 650 against 838 a frame (−22 %).
-  - Triangles: 2.2 M against 3.0 M (−27 %).
+  - Triangles: 2.2 M against 3.0 M (−27 %). **Pending T03:** the perf tool's per-view triangle counts add up across views (GPT `PERFORMANCE-CALIBRATION.md`, T03), so these totals may be overstated; to be remeasured once its fix lands. The draw calls above stand.
   - The median frame: 15 % shorter. In software this is a hint only.
 - **Pictures** (Iron Compound, High, 8 bots, software rendering; 3D only, no HUD):
   - The same frame drawn twice, two views. The page's clock is frozen, and the frame is drawn with the budget, then with nothing given up: `docs/pictures/splitscreen-budget-2views-budget-close.png` and `…-perfoff-close.png`. 0.14 % of the pixels change: bloom's halo round the pickup rings and the far trees' coarser level of detail (`splitscreen-budget-2views-diff.png`, the difference times 8).
@@ -385,6 +385,8 @@ Built 2026-12-13 (`wip/split-screen-eyes`; owner: "start per-seat eye adaptation
 - **Some of the other runs' timings** were taken two at a time, so only the counts and the St. Jasper's Medium times above are quoted.
 
 ### What the numbers say
+
+**Pending T03 (2026-12-15):** the triangle totals in items 1–4, and item 1's claim that triangles grow almost in step with the views, come from the perf tool's per-view counts, which add up across views (GPT `PERFORMANCE-CALIBRATION.md`, T03): they may be overstated and are to be remeasured once the perf session's fix lands. The draw calls stand, as do exact counts from a map's grid (Iron Coast's terrain, the budget block).
 
 1. **A view costs a whole view.** Draw calls and triangles grow almost in step with the views (3.8–3.9× at four on the big maps, 3.3× on the small one, where shared work is a bigger share). Nothing is saved by the views being small; only the pixel count stays the same.
 2. **Two views are affordable.** Two Medium views of a big map draw about 750 calls and 2.9 M triangles; one High view already draws 530 and 2.6 M. So two views at Medium cost about what one view at High costs plus 40 %. The two-view column of "What each view gives up" stands as written.
