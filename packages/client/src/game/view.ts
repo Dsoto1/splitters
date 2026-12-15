@@ -4474,7 +4474,7 @@ export class GameView {
     this.retiring.run();
     const starting = this.deathsToStart(poses, flat2);
     // After a lost context came back: every few frames, whose body can be drawn again (contextRestored).
-    if (this.restoringSince !== null && this.avatarFrame % 10 === 0) this.checkRebuilt();
+    if ((this.restoringSince !== null || this.bodiesWaiting) && this.avatarFrame % 10 === 0) this.checkRebuilt();
     for (const p of poses) {
       // Split screen: a seat's own living character is drawn as anyone's is, for the other seats' views, on a layer bit
       // its own seat's camera leaves out (maskSeats, before the frame is drawn); its own view has the arms and the gun.
@@ -5496,6 +5496,7 @@ export class GameView {
         }
         a.anim = new CreatureAnimator(this.scene, ch, !!spec.armed);
         placeholder.setEnabled(false);
+        this.bodyArrived(a);
         // Hand over the gun it was holding as a capsule.
         const slotNow = a.weaponSlot;
         a.weaponSlot = -1;
@@ -5517,6 +5518,7 @@ export class GameView {
       a.bodyAt = performance.now();
       a.anim = kept;
       placeholder.setEnabled(false);
+      this.bodyArrived(a);
       return a;
     }
     bodyPoolStats.built++;
@@ -5532,6 +5534,7 @@ export class GameView {
       a.anim = anim;
       if (a.culled) a.anim.setDormant(true);
       placeholder.setEnabled(false);
+      this.bodyArrived(a);
       // Move the held weapon from the capsule to the hand.
       const slotNow = a.weaponSlot;
       a.weaponSlot = -1;
@@ -5575,14 +5578,33 @@ export class GameView {
    * notes the time then, or after CONTEXT_REBUILD_REPORT_MS how many still wait (they keep their capsule till then).
    */
   private checkRebuilt(): void {
-    if (this.restoringSince === null) return;
     let waiting = 0;
     for (const a of this.avatars.values()) {
       a.rebuilding = !!a.anim && !bodyDrawable(a.anim);
       if (a.rebuilding) waiting++;
     }
-    if (!waiting || performance.now() - this.restoringSince > CONTEXT_REBUILD_REPORT_MS) noteBodiesBack(waiting);
-    if (!waiting) this.restoringSince = null;
+    // The report's note once (all back, or how many wait at its deadline); the bodies still waiting are checked on
+    // regardless, each keeping its capsule until its maps are in (GPT graphics-recovery audit GR02).
+    if (this.restoringSince !== null) {
+      if (!waiting || performance.now() - this.restoringSince > CONTEXT_REBUILD_REPORT_MS) noteBodiesBack(waiting);
+      if (!waiting) this.restoringSince = null;
+    }
+    this.bodiesWaiting = waiting > 0;
+  }
+
+  /** Some character's body is still waiting for its maps after a lost context (checkRebuilt polls while so). */
+  private bodiesWaiting = false;
+
+  /**
+   * A body just put on a character (out of the body pool, or made) after a lost context this session: its maps may
+   * still be being rebuilt (a pooled body's, or ones shared with a body that is), and then its capsule stays until
+   * they are in, as for every character on the restore (GPT graphics-recovery audit GR02: it was switched off at once,
+   * and the character drawn as nothing). Before any loss, as before: the body replaces the capsule at once.
+   */
+  private bodyArrived(a: Avatar): void {
+    if (!a.anim || contextLossCount() === 0) return;
+    a.rebuilding = !bodyDrawable(a.anim);
+    if (a.rebuilding) this.bodiesWaiting = true;
   }
 
   /** Show a teammate marker in the team colour over the avatar (null hides it). */
