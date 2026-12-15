@@ -1477,6 +1477,13 @@ export class GameView {
     this.characters.order = this.creatures.order = this.models.order = this.loadOrder;
     useLoadOrder(this.scene, this.loadOrder);
     this.foliage = new FoliageVisuals(this.scene, this.models);
+    // The scene's animation clock starts with the first frame, whatever is still loading (GPT audit A01): Babylon's
+    // animate() leaves every clip unplayed until its clock has started, and starts it only once no load is pending, so
+    // the characters of a match that began while guns and props still streamed in stood in their bind pose (the T-pose)
+    // for seconds, counted as posed and shown (the owner's 20 pose-check reports: fresh, first-life bodies).
+    this.scene.onBeforeAnimationsObservable.add(() => {
+      if (!(this.scene as unknown as { _animationTimeLast?: number })._animationTimeLast) this.scene.resetLastAnimationTimeFrame();
+    });
     this.splats = new Splats(this.scene, () => this.physics);
     this.splats.layerMask = this.camera.layerMask;
     this.zoneVisuals.splats = this.splats;
@@ -1686,6 +1693,15 @@ export class GameView {
   }
 
   /** The seat whose own character `slot` is (-1: nobody's here). */
+  /**
+   * Whose optic and attachment picks the seat drawing now holds in first person: none for the page's own player (theirs,
+   * opticPrefs.ts), a split-screen seat's slot (theirs from the roster: optics.ts picksFor).
+   */
+  private get pickSlot(): number | undefined {
+    const i = this.seat.index;
+    return i && (this.seatSlots[i] ?? -1) >= 0 ? this.seatSlots[i] : undefined;
+  }
+
   private seatOfSlot(slot: number): number {
     return slot < 0 ? -1 : this.seatSlots.indexOf(slot);
   }
@@ -2482,6 +2498,53 @@ export class GameView {
     }
   }
 
+  /** Repulsion waves seen (tests, pictures, the flicker check). */
+  forceWaves = 0;
+
+  /**
+   * The Repulsion Cannon's wave (the `wave` event): a shimmer of bent air rolling out along its cone (heatHaze.ts, wave
+   * mode; Medium and High), dull dust kicked up where the cone runs over the floor, the grass bowed away, and anyone in
+   * it (alive, so a kill flies the right way, or a body already down) shoved along it. Nothing bright: the wave is only
+   * distortion and dust, so Reduce flashing needs nothing more of it.
+   */
+  forceWave(from: Vec3, dir: Vec3, range: number, angle = 40): void {
+    this.forceWaves++;
+    const len = Math.hypot(dir.x, dir.y, dir.z) || 1;
+    const d = { x: dir.x / len, y: dir.y / len, z: dir.z / len };
+    this.heatHaze?.wave(from, d, range, angle);
+    const cos = Math.cos((angle / 2) * (Math.PI / 180));
+    const inCone = (p: Vec3): number => {
+      const v = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
+      const dist = Math.hypot(v.x, v.y, v.z);
+      if (dist > range || dist < 0.01) return 0;
+      if ((v.x * d.x + v.y * d.y + v.z * d.z) / dist < cos) return 0;
+      // Full strength up to 2 m, a third at its end (as the sim's coneBlast).
+      return dist <= 2 ? 1 : 1 - (2 / 3) * ((dist - 2) / Math.max(0.1, range - 2));
+    };
+    const push = (k: number) => ({ x: d.x * 9 * k, y: 4 * k + d.y * 9 * k, z: d.z * 9 * k });
+    for (const [slot, a] of this.avatars) {
+      const k = inCone({ x: a.root.position.x, y: a.root.position.y + 1, z: a.root.position.z });
+      if (k > 0) this.pushPlayer(slot, push(k), 9);
+    }
+    for (const m of this.movingRagdolls()) {
+      const k = inCone({ x: m.a.root.position.x, y: m.a.root.position.y + 0.3, z: m.a.root.position.z });
+      if (k > 0) m.body.shove(push(k));
+    }
+    // Dust off the floor where the cone meets it, rolling on along it (a fan of the blasts' own low dust: patchFire.ts
+    // drift 'fan'), and the grass bowed as it passes.
+    const flat = Math.hypot(d.x, d.z);
+    if (flat < 0.2) return;
+    const fwd = { x: d.x / flat, z: d.z / flat };
+    const start = { x: from.x + fwd.x * 1.2, y: from.y, z: from.z + fwd.z * 1.2 };
+    const down = this.physics?.raycast({ x: start.x, y: start.y + 0.3, z: start.z }, { x: 0, y: -1, z: 0 }, 3);
+    if (!down) return;
+    const ground = { x: start.x, y: start.y + 0.3 - down.dist, z: start.z };
+    const s = this.surfaceUnder({ x: ground.x, y: ground.y + 0.2, z: ground.z });
+    const dust = (s ? impactStyle(s).dust : null) ?? '#8a7f70';
+    this.fires.drift(`wave${this.forceWaves}`, { kind: 'fan', at: ground, radius: 0.4, dir: fwd, angle, seconds: 1.1, count: 12, size: [0.6, 1.7], life: [1.1, 1.1], alpha: 0.38, color: dust, speed: range * 0.9 });
+    for (let r = 2; r <= range; r += 2) this.environment?.materials.blast(from.x + d.x * r, from.z + d.z * r, 1 + r * 0.3, 0.6);
+  }
+
   /** Where a player's chest is drawn (for blood on kills). */
   chestOf(slot: number): Vec3 | null {
     const a = this.avatars.get(slot);
@@ -2778,16 +2841,17 @@ export class GameView {
    * damage, more on a head), or a hole, sparks and dust on a wall. Bodies
    * lying in the way take the hit too and are knocked about.
    */
-  shotVisual(o: { eye: Vec3; muzzle: Vec3 | null; to: Vec3; color: string; victim: number | null; zone: number; strength: number; def?: WeaponDefinition; local?: boolean; slot?: number; speed?: number; time?: number; tracer?: boolean; land?: boolean; off?: boolean; round?: OwnRound }): void {
+  shotVisual(o: { eye: Vec3; muzzle: Vec3 | null; to: Vec3; color: string; victim: number | null; zone: number; strength: number; def?: WeaponDefinition; local?: boolean; slot?: number; speed?: number; time?: number; tracer?: boolean; land?: boolean; off?: boolean; round?: OwnRound; charge?: number }): void {
     if (o.def?.view.beam) {
       // A beam stays on the gun's muzzle while it shows, however you move (muzzleAnchor.ts); with no gun drawn it
       // starts just under the eye. Its far end stays where the shot landed.
       const anchor = this.muzzleAnchor(o);
       const from = anchor?.() ?? o.muzzle ?? { x: o.eye.x, y: o.eye.y - 0.08, z: o.eye.z };
-      // Reduce flashing: a fast-firing beam (the Arc Caster, lasers) holds one steady beam instead of one per shot.
+      // Reduce flashing: a fast-firing beam (the Arc Caster, lasers) holds one steady beam instead of one per shot (not a
+      // charge weapon's: its trace is calmed in addShot).
       // (Split screen: each local player's own beam is its own.)
-      if (reduceFlashing() && o.def.fireIntervalTicks <= 15) this.steadyArcs.hit(`beam:${o.local ? `${o.off ? 'me2' : 'me'}${this.seat.index || ''}` : `${o.slot ?? 'other'}${o.off ? ':2' : ''}`}`, [from, o.to], o.def.view.tracer, undefined, anchor);
-      else this.addShot(o.def, from, o.to, o.color, undefined, anchor);
+      if (reduceFlashing() && o.def.fireIntervalTicks <= 15 && !o.def.charge) this.steadyArcs.hit(`beam:${o.local ? `${o.off ? 'me2' : 'me'}${this.seat.index || ''}` : `${o.slot ?? 'other'}${o.off ? ':2' : ''}`}`, [from, o.to], o.def.view.tracer, undefined, anchor);
+      else this.addShot(o.def, from, o.to, o.color, undefined, anchor, o.charge);
       this.landOwn(o);
       return;
     }
@@ -2926,6 +2990,8 @@ export class GameView {
 
   /** Projectile landings drawn (tests, the flicker check). */
   landsDrawn = 0;
+  /** Charge weapons' traces drawn (addShot; tests). */
+  chargedTraces = 0;
 
   /** Whether a roof or the floor above covers `at` (straight up, within 40 m; the weather's and the indoor fill's test): a blast there rings in the room echo (sessionAudio). */
   roofOver(at: Vec3): boolean {
@@ -3429,9 +3495,9 @@ export class GameView {
     this.viewmodel?.setEnabled(false);
     this.viewmodel = undefined;
     if (!def) return;
-    const carried = opticFor(def);
+    const carried = opticFor(def, this.pickSlot);
     // Its attachments (game/attachments.ts: your loadout's picks): a gun kept with others is built again.
-    const att = attachmentSig(def);
+    const att = attachmentSig(def, this.pickSlot);
     const show = (v: { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; edgeY: boolean; optic: CarriedOptic | null }) => {
       ({ muzzleX: this.muzzleX, muzzleZ: this.muzzleZ, muzzleY: this.muzzleY, sightTop: this.sightTop, stockZ: this.stockZ } = v);
       this.viewOptic = v.optic;
@@ -3457,8 +3523,8 @@ export class GameView {
       // The optic it carries, when that is built in code (opticHousing.ts): the housing and the glass with its mark.
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
       // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
-      attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
-      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
+      attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def, this.pickSlot), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
       if (this.viewmodels.has(def.id)) this.dropViewmodel(def.id);
       this.viewmodels.set(def.id, v);
@@ -3581,7 +3647,7 @@ export class GameView {
     this.viewOpticsSeen = opticsVersion();
     for (const [id, v] of [...this.viewmodels]) {
       const def = CORE_WEAPONS[id];
-      if (!def || (opticFor(def)?.id === v.optic?.id && (v.att ?? '///') === attachmentSig(def))) continue;
+      if (!def || (opticFor(def, this.pickSlot)?.id === v.optic?.id && (v.att ?? '///') === attachmentSig(def, this.pickSlot))) continue;
       const shown = id === this.viewWeapon;
       this.dropViewmodel(id);
       if (shown) {
@@ -3671,7 +3737,7 @@ export class GameView {
         if (this.seat.gone || this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, (v as { optic?: CarriedOptic | null }).optic ?? null, this.opticModels, this.atmosphere.quality);
-        attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
+        attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
         takeOverViewmodel(old, node);
@@ -4011,7 +4077,7 @@ export class GameView {
             if (this.seat.gone || this.viewmodels2.get(def.id) !== made || this.scene.isDisposed) return node.dispose();
             node.parent = root;
             for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
-            attachOptic(this.scene, node, def, true, this.viewmodels.get(def.id)?.optic ?? opticFor(def), this.opticModels, this.atmosphere.quality);
+            attachOptic(this.scene, node, def, true, this.viewmodels.get(def.id)?.optic ?? opticFor(def, this.pickSlot), this.opticModels, this.atmosphere.quality);
             node.setEnabled(false);
             made.node = node;
           }),
@@ -7410,8 +7476,16 @@ export class GameView {
   }
 
   /** A shot's trail: beam weapons draw beams (kept on `anchor`'s muzzle), everything else tracers. */
-  addShot(def: WeaponDefinition | undefined, from: Vec3, to: Vec3, color: string, ttlMs = 90, anchor?: MuzzleAnchor | null): void {
-    if (def?.id === 'core.railgun') {
+  addShot(def: WeaponDefinition | undefined, from: Vec3, to: Vec3, color: string, ttlMs = 90, anchor?: MuzzleAnchor | null, charge?: number): void {
+    if (def?.charge) {
+      // A charge weapon (the Hyper Lumen): a trace that lingers, wider and longer the fuller the charge (a tap: thin and
+      // brief), with a pale core at a full charge. Reduce flashing: no core, the trace at 60 % brightness.
+      const c = Math.min(1, Math.max(0, charge ?? 1));
+      const calm = reduceFlashing();
+      this.chargedTraces++;
+      this.addBeam(from, to, calm ? dimHex(def.view.tracer, 0.6) : def.view.tracer, 0.025 + 0.085 * c, 220 + 780 * c, anchor);
+      if (!calm && c > 0.5) this.addBeam(from, to, '#efe6ff', 0.02 + 0.02 * c, 200, anchor);
+    } else if (def?.id === 'core.railgun') {
       // A thick glowing rail that lingers, with a hot white core that snaps off first.
       this.addBeam(from, to, def.view.tracer, 0.14, 750, anchor);
       this.addBeam(from, to, '#ffffff', 0.04, 220, anchor);
@@ -7779,4 +7853,10 @@ function seeThrough(m: { material: Material | null }, on: boolean): void {
 /** What a player's gun is built with: its optic and its attachments (the gun in their hands is built again when it changes). */
 function avatarOpticKey(def: WeaponDefinition, slot: number): string {
   return `${opticFor(def, slot)?.id ?? ''}|${attachmentSig(def, slot)}`;
+}
+
+/** A hex colour at `k` of its brightness (Reduce flashing's calmer traces). */
+function dimHex(hex: string, k: number): string {
+  const c = Color3.FromHexString(hex);
+  return new Color3(c.r * k, c.g * k, c.b * k).toHexString();
 }

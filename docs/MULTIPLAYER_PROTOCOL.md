@@ -616,6 +616,12 @@ docs/WEAPON_SETS_PLAN.md):
   holds is the snapshot's `pw`, as for random pickups. A life's random spawn gun (Chaos, Mixed bag) is the host's roll
   from its match seed, the slot and the life.
 
+**A map's match defaults (December 2026).** `MapDocument.matchDefaults` (map format v78; shared `map/matchDefaults.ts`):
+the mode, bot skill, bots, score and time, and team names, colours and identities Custom match starts from when the
+map is picked. Only the host's own Match setup reads it, to build its `MatchSetup`; the match then carries the rules it
+always did (`teamNames`, `teamColors`, `teamEmblems`, the score and time limits) in `welcome` and `rules`. Nothing new
+crosses the wire, so older clients play such a match unchanged.
+
 ## 21. Between matches: the next-map vote and parties (November 2026)
 
 docs/GAME_MODES.md, "Between matches". No hub change: everything rides on the host's existing links.
@@ -1049,6 +1055,19 @@ is unchanged.
 The client's noticed cue (`game/noticedCue.ts`) draws an eye toward each of them. **An older client** ignores the field,
 and a new client on an older host shows no eye.
 
+## 38. Team identities (December 2026)
+
+Custom match teams part 2 (owner, 2026-12-14). **`PROTOCOL_VERSION` stays 5**: an optional addition. No new message.
+
+| Field | Where | |
+|---|---|---|
+| `teamEmblems?: string[]` | `MatchRules` (the `welcome` and `rules` messages carry them whole) | The owner's team identities the teams play as, by team order: an id of shared `content/teamIdentities.ts` (`tide`, `rook`…) or `''` for a plain team. Set by Match setup (`MatchSetup.teamEmblems`: Random, or a name typed in full; `rulesFromSetup` keeps only known ids, `cleanTeamEmblems`); absent when no team has one |
+
+Team names and colours still travel as before (`teamNames`, `teamColors`): Random writes them too, so an **older
+client** shows the same names and colours with its plain symbols and full names, and an **older host** (which drops
+the field) gives everyone the plain symbols. A client reads only ids it knows (`setTeamEmblems`); the emblems are drawn
+from its own code, so nothing but the ids crosses the network. A dedicated host's rules have no `teamemblems` key yet.
+
 ## 36. Bomb and Hostage: sides swap at half (December 2026)
 
 docs/GAME_MODES.md, "Bomb and Hostage Rescue". **`PROTOCOL_VERSION` stays 5**: optional additions an older client
@@ -1062,3 +1081,13 @@ ignores. `SNAPSHOT_BINARY_VERSION` unchanged (the mode state is parsed afresh).
 **An older client** on a new host keeps the first team as the attackers after the swap: its bomb and hostage
 markers and lines speak to the wrong side for the second half (the rules, decided by the host, are right). A new
 client on an older host sees no swap, as before.
+
+## 38. New weapon kinds: a bolt's leap, a charged shot and a wave of force (December 2026)
+
+docs/weapons/2026-12-14-group1-plan.md. **`PROTOCOL_VERSION` stays 5**: optional event fields an older client ignores.
+
+| Field | Where | |
+|---|---|---|
+| `b: 1` | the `arc` event | A projectile's leap (the Stormvolt Blaster's bolt jumping on to another enemy): `pts` starts where the bolt struck, not at the shooter's muzzle. An older client draws the arc from the shooter's gun |
+| `c` | the `shot` event | A charge weapon's shot (the Hyper Lumen Rifle X): how full the charge was, 0-1 (two decimals). An older client draws a full charge's trace |
+| `wave` | a new event `{ e: 'wave', s, from, d, r }` | A blast of force (the Repulsion Cannon): shooter, where it left from, its direction (unit) and reach in metres. An older client ignores it (the blast's `shot` event, with no ends, still plays the gun) |

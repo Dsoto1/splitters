@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { usernameWordProblem } from '@tiletrigger/shared/chat';
-import { emptyProgress, mergeProgress, progressShape, resetProgress, type CampaignProgress, CLASS_IDS, HISTORY_AGE_DAYS, keysShape, prefsShape, opticShape, addVouched, readVouched, vouchProblem, type VouchReport, type Vouched, KeyedLimiter, addMatch, cleanEmblemCode, hasTitle, isTitleId, careerProblem, cleanSummary, emptyCareer, isRegion, matchProblem, readCareer, usernameKey, usernameProblem, type Career, type MatchSummary, type Profile, type PublicCard, type Region } from '@tiletrigger/shared';
+import { emptyProgress, mergeProgress, progressShape, resetProgress, type CampaignProgress, CLASS_IDS, HISTORY_AGE_DAYS, keysShape, prefsShape, guestsShape, opticShape, addVouched, readVouched, vouchProblem, type VouchReport, type Vouched, KeyedLimiter, addMatch, cleanEmblemCode, hasTitle, isTitleId, careerProblem, cleanSummary, emptyCareer, isRegion, matchProblem, readCareer, usernameKey, usernameProblem, type Career, type MatchSummary, type Profile, type PublicCard, type Region } from '@tiletrigger/shared';
 import { clientIp } from './clientIp.ts';
 import type { VerifiedUser } from './auth.ts';
 
@@ -23,6 +23,8 @@ interface Stored {
   /** Key bindings (client keyBindings.ts: action → "key,alt", changes from the defaults only; shape checked here). */
   keys?: Record<string, string>;
   prefs?: Record<string, string>;
+  /** Split screen's saved guests (shared net/profile.ts guestsShape). */
+  guests?: unknown;
   /** Story campaign progress (shared campaign/progress.ts), merged by union with each save. */
   campaign?: CampaignProgress;
 }
@@ -68,7 +70,7 @@ export class ProfileStore {
 
   get(sub: string): Profile {
     const p = this.bySub.get(sub);
-    return { username: p?.username ?? null, region: p?.region ?? null, favClass: p?.favClass ?? null, career: readCareer(p?.career) ?? emptyCareer(), emblem: cleanEmblemCode(p?.emblem), title: p?.title && isTitleId(p.title) ? p.title : null, vouched: readVouched(p?.vouched), optics: opticShape(p?.optics, true) ?? {}, keys: keysShape(p?.keys) ?? {}, prefs: prefsShape(p?.prefs) ?? {}, campaign: progressShape(p?.campaign) ?? emptyProgress() };
+    return { username: p?.username ?? null, region: p?.region ?? null, favClass: p?.favClass ?? null, career: readCareer(p?.career) ?? emptyCareer(), emblem: cleanEmblemCode(p?.emblem), title: p?.title && isTitleId(p.title) ? p.title : null, vouched: readVouched(p?.vouched), optics: opticShape(p?.optics, true) ?? {}, keys: keysShape(p?.keys) ?? {}, prefs: prefsShape(p?.prefs) ?? {}, campaign: progressShape(p?.campaign) ?? emptyProgress(), guests: guestsShape(p?.guests) ?? [] };
   }
 
   /** A player's public card by username (any case), or null when no account has that name. */
@@ -144,7 +146,7 @@ export class ProfileStore {
   }
 
   /** Change what's given (`username`, `region`, `favClass`); throws with a message for the page. */
-  update(sub: string, patch: { username?: unknown; region?: unknown; favClass?: unknown; emblem?: unknown; title?: unknown; optics?: unknown; keys?: unknown; prefs?: unknown; campaign?: unknown }): Profile {
+  update(sub: string, patch: { username?: unknown; region?: unknown; favClass?: unknown; emblem?: unknown; title?: unknown; optics?: unknown; keys?: unknown; prefs?: unknown; campaign?: unknown; guests?: unknown }): Profile {
     const cur = this.bySub.get(sub) ?? { username: null, region: null, at: 0 };
     const next = { ...cur, at: Date.now() };
     if (patch.username !== undefined) {
@@ -180,6 +182,11 @@ export class ProfileStore {
       const k = prefsShape(patch.prefs);
       if (!k) throw new Error('bad settings');
       next.prefs = k;
+    }
+    if (patch.guests !== undefined) {
+      const g = guestsShape(patch.guests);
+      if (!g) throw new Error('bad guests');
+      next.guests = g;
     }
     if (patch.campaign !== undefined) {
       const c = progressShape(patch.campaign);
@@ -303,6 +310,7 @@ export class ProfileStore {
  *   PUT  /api/v1/profile                 also { emblem } ("<id>.<colour>", or null) and { title } (an earned title id, or null)
  *   GET  /api/v1/profile/card?u=<name>   anyone: that player's public card (PublicCard), or 404
  *   PUT  /api/v1/profile                 also { campaign } (campaign progress: merged with the hub's by union)
+ *   PUT  /api/v1/profile                 also { guests } (split screen's saved guests: shared guestsShape; the list replaces the hub's)
  *   POST /api/v1/profile/vouch           signed in (a host): its end-of-match standings (net/vouch.ts) → { counted }
  */
 export function profileHandler(store: ProfileStore, o: { verify: ((token: string) => Promise<VerifiedUser>) | null; trustProxy: boolean }) {

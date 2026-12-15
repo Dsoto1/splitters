@@ -22,7 +22,7 @@ import { hintKey } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
 import { feedLines } from './feedLimit.ts';
 import { insigniaSvg } from './insigniaSvg.ts';
-import { teamSymbolSvg } from './teamSymbols.ts';
+import { teamSymbolSvg, teamTag } from './teamSymbols.ts';
 import { emblemSvg } from './emblemSvg.ts';
 import { RankBook } from './rankBook.ts';
 import { ranksOn } from './ranksSetting.ts';
@@ -403,7 +403,10 @@ export class Hud {
     const ins = slot === null ? null : this.insignia(slot);
     const p = slot === null ? undefined : this.roster.get(slot);
     // The team's symbol beside its colour (Colour vision: teamSymbols.ts), always.
-    return `${slot === null ? '' : teamSymbolSvg(this.teamIndex(slot))}${ins ? insigniaSvg(ins) : ''}${escapeHtml(this.name(slot))}${p && !p.bot ? emblemSvg(p.em) : ''}`;
+    // A team identity's tag (teamSymbols.ts teamTag) after the symbol: the team where its name wouldn't fit.
+    const team = slot === null ? -1 : this.teamIndex(slot);
+    const tag = teamTag(team);
+    return `${slot === null ? '' : teamSymbolSvg(team)}${tag ? `<b class="ttag">${tag}</b>` : ''}${ins ? insigniaSvg(ins) : ''}${escapeHtml(this.name(slot))}${p && !p.bot ? emblemSvg(p.em) : ''}`;
   }
 
   setRoster(players: RosterEntry[]): void {
@@ -562,7 +565,12 @@ export class Hud {
   setTeamScore(scores: readonly ScoreEntry[], localSlot: number, limit: number, coop = false): void {
     let left = '';
     let right = '';
-    const box = (value: number, label: string, color: string, team = -1) => `<b style="background:${color}">${value}</b><small>${teamSymbolSvg(team, color)}${escapeHtml(label)}</small>`;
+    // A team identity's tag stands in for its name on a phone (style.css: html.touch .sb-tag), where the bar is narrow.
+    const box = (value: number, label: string, color: string, team = -1, suffix = '') => {
+      const tag = teamTag(team);
+      const name = tag ? `<span class="sb-long">${escapeHtml(label)}</span><span class="sb-tag">${tag}</span>` : escapeHtml(label);
+      return `<b style="background:${color}">${value}</b><small>${teamSymbolSvg(team, color)}${name}${escapeHtml(suffix)}</small>`;
+    };
     if (this.teams) {
       // Your team on the left; on the right the strongest other team (with 3+ teams, the leader among them).
       const totals = this.teamTotals(scores);
@@ -570,7 +578,7 @@ export class Hud {
       const own = this.teams.find((t) => t.id === mine) ?? this.teams[0]!;
       const rival = this.teams.filter((t) => t.id !== own.id).sort((x, y) => (totals.get(y.id) ?? 0) - (totals.get(x.id) ?? 0))[0]!;
       left = box(totals.get(own.id) ?? 0, own.name, own.color, this.teams.indexOf(own));
-      right = box(totals.get(rival.id) ?? 0, this.teams.length > 2 ? `${rival.name} · lead` : rival.name, rival.color, this.teams.indexOf(rival));
+      right = box(totals.get(rival.id) ?? 0, rival.name, rival.color, this.teams.indexOf(rival), this.teams.length > 2 ? ' · lead' : '');
     } else if (!coop) {
       const me = scores.find((s) => s.s === localSlot)?.k ?? 0;
       const best = scores.filter((s) => s.s !== localSlot).reduce((m, s) => Math.max(m, s.k), 0);
@@ -816,7 +824,12 @@ export class Hud {
     else if (barrel) setText(this.ammoCount, reloading ? 'Loading…' : String(ammo[2]));
     else if (def.heat) setText(this.ammoCount, ammo[3] >= 100 ? 'OVERHEAT' : `${Math.round(ammo[3])}°`);
     else if (def.magazine === 0) setText(this.ammoCount, '∞');
-    else if (pair) {
+    else if (def.recharge) {
+      // Charges that come back by themselves (the Repulsion Cannon): a pip each, filled while ready; no reserve.
+      setText(this.ammoReserve, '');
+      const html = `<span class="charges">${'<i class="on"></i>'.repeat(Math.min(def.magazine, ammo[0]))}${'<i></i>'.repeat(Math.max(0, def.magazine - ammo[0]))}</span>`;
+      if (this.ammoCount.innerHTML !== html) this.ammoCount.innerHTML = html;
+    } else if (pair) {
       // Two magazines over the one reserve; a gun that is reloading shows the cue in its place (the reserve stays up).
       setText(this.ammoReserve, String(ammo[1]));
       const low = Math.ceil(def.magazine / 4);
@@ -824,9 +837,11 @@ export class Hud {
       const html = `${side(pair.mag, pair.reloading, 'l')}<i class="pair-bar">|</i>${side(ammo[0], reloading, 'r')}`;
       if (this.ammoCount.innerHTML !== html) this.ammoCount.innerHTML = html;
     } else setText(this.ammoCount, reloading ? 'Reloading…' : String(ammo[0]));
+    const title = alive && def?.recharge ? `One blast comes back every ${def.recharge.every} s` : '';
+    if (this.ammoCount.title !== title) this.ammoCount.title = title;
     this.ammoCount.classList.toggle('pair', !!pair && alive && !!def && !!ammo);
     this.ammoCount.classList.toggle('reloading', !pair && (reloading || (!!def?.heat && !!ammo && ammo[3] >= 100)));
-    this.ammoCount.classList.toggle('low', !pair && !!def && !!ammo && (barrel ? ammo[2] === 0 : def.magazine > 0 && ammo[0] <= Math.ceil(def.magazine / 4)));
+    this.ammoCount.classList.toggle('low', !pair && !!def && !def.recharge && !!ammo && (barrel ? ammo[2] === 0 : def.magazine > 0 && ammo[0] <= Math.ceil(def.magazine / 4)));
     const key = `${alive}|${held}|${[...owned.keys()].join(',')}`;
     if (key === this.lastWeaponBar) return;
     this.lastWeaponBar = key;
@@ -1413,6 +1428,30 @@ export class Hud {
   private holdEl: HTMLElement | null = null;
 
   /**
+   * A charge weapon's charge (the Hyper Lumen; 0..1, null hides it): a thin bar under the crosshair that fills as the
+   * trigger is held, brighter once full. Steady: no blink, no pulse.
+   */
+  setCharge(progress: number | null): void {
+    if (progress === null || progress <= 0) {
+      if (this.chargeEl && !this.chargeEl.hidden) this.chargeEl.hidden = true;
+      return;
+    }
+    if (!this.chargeEl) {
+      this.chargeEl = document.createElement('div');
+      this.chargeEl.id = 'charge-bar';
+      this.chargeEl.innerHTML = '<i></i>';
+      (this.$('hud') ?? document.body).append(this.chargeEl);
+    }
+    this.chargeEl.hidden = false;
+    const p = Math.min(1, progress);
+    const w = `${Math.round(p * 100)}%`;
+    const fill = this.chargeEl.firstElementChild as HTMLElement;
+    if (fill.style.width !== w) fill.style.width = w;
+    this.chargeEl.classList.toggle('full', p >= 1);
+  }
+  private chargeEl: HTMLElement | null = null;
+
+  /**
    * The low-health warning's HUD parts (lowHealth.ts): the health bar's slow pulse (`pulse` 0..1, at most once a
    * second, low contrast) and the screen edge's darkening (`edge` 0..1, a near-black, not a red).
    */
@@ -1669,6 +1708,7 @@ export class Hud {
         name: t.name,
         color: t.color,
         sym: i,
+        ...(teamTag(i) ? { tag: teamTag(i)! } : {}),
         score: totals.get(t.id) ?? 0,
         lead: top > 0 && (totals.get(t.id) ?? 0) === top,
         rows: sq ? sq.flatMap((q) => q.rows) : rows,

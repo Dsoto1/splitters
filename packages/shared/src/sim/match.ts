@@ -144,7 +144,7 @@ import {
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
 import { GLASS, glassAt } from './glass.ts';
-import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, deployBoxes, deployExtent, resolveHitscan, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
+import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, deployBoxes, deployExtent, resolveHitscan, chargeScale, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
 import { FROST_SOLID_TICKS, FROZEN_HELD_BUTTONS, FREEZE_IMMUNE_CHILL_CAP, freezeImmune, immuneAfter, tallyFrostHit, type FrostTally } from './frost.ts';
 import { HARPOON_HEAVY_SIZE, HARPOON_PULL_MAX_TICKS, HARPOON_PULL_SPEED, reelLength, reelProgress, reelVelocity, type Reel } from './reel.ts';
 import { IMPACT, blastKnockback, blastThrow, hitImpact, impactSpeed, newImpact, stepImpact, stoppingPower, type ImpactState } from './impact.ts';
@@ -233,6 +233,8 @@ export interface WeaponState {
   overheated?: boolean;
   /** A second trigger with its own cooldown (AltFire.cooldownTicks): the tick it is ready again. */
   altReadyAt?: number;
+  /** A weapon that recharges (WeaponDefinition.recharge): ticks toward its next round. */
+  recharging?: number;
   /** Mounted guns: the tick it last fired (they cool when idle, manned or not). */
   firedTick?: number;
   /**
@@ -4095,9 +4097,20 @@ export class Match {
       }
       // No dropped clicks: a person's press of a semi or burst trigger while the gun cycles is kept (133 ms) and fires
       // the moment the gun is ready, held or not (gunplay.ts triggerBuffer; the prediction runs the same step).
-      c.fireBuffer = triggerBuffer(c.fireBuffer, (pressed & BUTTON_FIRE) !== 0, c.kind === 'human' && !gun && !paired && firing.mode !== 'auto' && !def.windupTicks && c.raiseTicks === 0, c.fireCooldown > 0 || c.burstLeft > 0);
+      c.fireBuffer = triggerBuffer(c.fireBuffer, (pressed & BUTTON_FIRE) !== 0, c.kind === 'human' && !gun && !paired && firing.mode !== 'auto' && !def.windupTicks && !def.charge && c.raiseTicks === 0, c.fireCooldown > 0 || c.burstLeft > 0);
       let fired = false;
-      if (c.burstLeft > 0) {
+      if (def.charge && !gun) {
+        // Charge on release (the Hyper Lumen): held, it charges (c.windup counts the ticks); let go, it fires, its
+        // damage scaled by the charge (chargeScale). Anything that stops the gun (a reload, a swap, a freeze) drops it.
+        if (fireDown && ready && !c.semiLatch && !held.overheated && (def.magazine === 0 || roundsReady(held) > 0)) c.windup = Math.min(def.charge.maxTicks, c.windup + 1);
+        else if (!fireDown && c.windup > 0 && ready && (def.magazine === 0 || roundsReady(held) > 0) && spendRound(held)) {
+          const t = chargedTrigger(def, firing, c.windup);
+          c.windup = 0;
+          c.fireCooldown = firing.interval;
+          this.fire(c, t, input.viewTick ?? 0);
+          fired = true;
+        } else c.windup = 0;
+      } else if (c.burstLeft > 0) {
         // The rest of a burst follows on its own timer.
         if (--c.burstTimer <= 0) {
           if (!frozen && c.reloadTicks === 0 && spendRound(held)) {
@@ -4187,6 +4200,16 @@ export class Match {
       if (fired && gun) gun.firedTick = this.tick;
       if (bottomless) fillMagazine(held);
       else if (!gun) feedMagazine(held, this.combat);
+      // Charges that come back by themselves (WeaponDefinition.recharge: the Repulsion Cannon), held or not.
+      for (const w of c.weapons.values()) {
+        const r = w.def.recharge;
+        if (!r) continue;
+        if (w.mag >= w.def.magazine) w.recharging = 0;
+        else if ((w.recharging = (w.recharging ?? 0) + 1) >= Math.round(r.every * TICK_RATE)) {
+          w.mag++;
+          w.recharging = 0;
+        }
+      }
       // Heat weapons cool when not firing (mounted guns cool in stepMounts); bloom settles.
       for (const w of c.weapons.values()) {
         if (!w.def.heat || (fired && w === held)) continue;
@@ -4451,9 +4474,55 @@ export class Match {
     }
   }
 
+  /**
+   * A cone of force (WeaponDefinition.cone: the Repulsion Cannon): everyone in the cone in sight from the eye is thrown
+   * away from the shooter and up, full at 2 m and a third at its far end, and takes the trigger's damage scaled the
+   * same; a shield held toward it braces (BRACED_PUSH). Thrown grenades and armed mines in it fly too (a planted mine
+   * comes loose). Sends a `wave` for the ripple the clients draw.
+   */
+  private coneBlast(shooter: Combatant, def: Trigger, cone: NonNullable<WeaponDefinition['cone']>, eye: Vec3, aim: Vec3): void {
+    const cosHalf = Math.cos(((cone.angle / 2) * Math.PI) / 180);
+    const reach = (to: Vec3): number | null => {
+      const d = Math.hypot(to.x, to.y, to.z);
+      if (d > cone.range || d < 0.05 || dot(to, aim) / d < cosHalf) return null;
+      return d <= 2 ? 1 : 1 - (2 / 3) * Math.min(1, (d - 2) / Math.max(0.01, cone.range - 2));
+    };
+    const away = (to: Vec3, k: number): Vec3 => {
+      // Out along the line from the shooter (sideways along the aim when right on top of them), and up.
+      const h = Math.hypot(to.x, to.z) > 0.2 ? to : aim;
+      const n = Math.hypot(h.x, h.z) || 1;
+      return { x: (h.x / n) * cone.push * k, y: cone.lift * k, z: (h.z / n) * cone.push * k };
+    };
+    for (const c of this.actors()) {
+      if (c === shooter || !c.alive || c.mount || this.sheltered(c)) continue;
+      const at = chest(c.move.pos);
+      const to = sub(at, eye);
+      const k = reach(to);
+      if (k === null || !this.physics.lineOfSight(eye, at)) continue;
+      const braced = this.blastOnShield(c, eye);
+      this.throwBy(c, scale(away(to, k), braced ? BRACED_PUSH : 1));
+      if (def.damage > 0) this.damage(c, def.damage * k, shooter, def.id, false, braced, eye);
+    }
+    for (const p of this.projectiles) {
+      // Thrown things only (grenades, mines): not a gun's rounds in flight, nor what rides on a player.
+      if (p.muzzle || p.stuckTo !== undefined || p.walking) continue;
+      const to = sub(p.pos, eye);
+      const k = reach(to);
+      if (k === null || !this.physics.lineOfSight(eye, p.pos)) continue;
+      const v = away(to, k);
+      p.vel = { x: (p.stuck ? 0 : p.vel.x) + v.x, y: (p.stuck ? 0 : p.vel.y) + v.y, z: (p.stuck ? 0 : p.vel.z) + v.z };
+      p.stuck = false;
+    }
+    // (The shot itself, for its sound and the gun's kick on every screen: no rounds.)
+    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to: [], hit: [], ...this.shotSeq(shooter) });
+    this.pendingEvents.push({ e: 'wave', s: shooter.slot, from: tuple(eye), d: tuple(aim), r: cone.range });
+  }
+
   private fireNow(shooter: Combatant, def: Trigger, viewTick: number): void {
     const eye = this.eyeOf(shooter);
     const aim = this.aimOf(shooter, shooter.thirdPerson ? this.targetsFor(shooter, viewTick, true) : undefined);
+    const cone = def.alt ? undefined : getWeapon(def.id).cone;
+    if (cone) return this.coneBlast(shooter, def, cone, eye, aim);
     const gp = this.gunplayFor(shooter, getWeapon(def.id));
     let spread: number;
     if (gp.accuracy && !def.alt) {
@@ -4572,7 +4641,7 @@ export class Match {
       if (shot.hitSlot !== null) struck.push({ slot: shot.hitSlot, dir, zone, dist: shot.distance, keep: GLASS.passDamage ** broke });
       else if (world) bodies.push({ handle: world.handle, dist: world.dist, at: shot.end, dir });
     }
-    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to, hit: hits, ...(zones.some((z) => z) ? { z: zones } : {}), ...(def.alt ? { alt: 1 as const } : {}), ...(def.off ? { off: 1 as const } : {}), ...this.shotSeq(shooter) });
+    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to, hit: hits, ...(zones.some((z) => z) ? { z: zones } : {}), ...(def.alt ? { alt: 1 as const } : {}), ...(def.off ? { off: 1 as const } : {}), ...(def.charged !== undefined ? { c: Math.round(def.charged * 100) / 100 } : {}), ...this.shotSeq(shooter) });
     // A second trigger can bring its own falloff and head multiple (the Battle Axe's blunderbuss).
     const falloff = def.falloff ?? gp.falloff;
     for (const { slot, dir, zone, dist, keep } of struck) {
@@ -9931,7 +10000,12 @@ interface Trigger {
   pair?: AkimboSpec;
   off?: true;
   falloff?: FalloffSpec;
+  /** A charge weapon's shot: how full the charge was (0-1; the shot event's `c`). (Not `charge`: a WeaponDefinition's field.) */
+  charged?: number;
 }
+
+/** A shield held toward a Repulsion blast (Match.coneBlast): the share of the throw that still moves its holder. */
+const BRACED_PUSH = 0.4;
 
 /** Leader variant (rules.leaders 'vip'): extra points for downing an enemy team's leader. */
 export const LEADER_BOUNTY = 3;
@@ -10019,6 +10093,14 @@ function primaryTrigger(def: WeaponDefinition, firing?: Firing): Trigger {
     ...(def.recoil ? { recoil: def.recoil } : {}),
     ...(def.headshot !== undefined ? { headshot: def.headshot } : {}),
   };
+}
+
+/** A charge weapon's shot on release after `held` ticks: its damage scaled, the charge (0-1) carried to the shot event. */
+function chargedTrigger(def: WeaponDefinition, firing: Firing, held: number): Trigger {
+  const t = primaryTrigger(def, firing);
+  t.damage = def.damage * chargeScale(def.charge!, held);
+  t.charged = Math.min(1, held / def.charge!.maxTicks);
+  return t;
 }
 
 /** A round from one gun of a pair: the weapon's own trigger with the pair's trade; `off`: the second gun's. */

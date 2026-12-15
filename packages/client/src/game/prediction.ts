@@ -135,6 +135,8 @@ export interface PredictedShot {
   speed?: number;
   times?: number[];
   tracer?: boolean;
+  /** A charge weapon's shot (the Hyper Lumen): how full the charge was, 0-1 (the host's shot event `c`). */
+  charge?: number;
 }
 
 /** Crouched and prone steady the aim (the server's STANCE_SPREAD). */
@@ -193,6 +195,8 @@ export function stepEase(off: number, before: MoveState, after: MoveState): numb
 }
 
 export class LocalPlayer {
+  /** This player's optic and attachment picks (opticPrefs.ts; a split-screen seat's: theirs from the roster, optics.ts picksFor). */
+  picks: () => Readonly<Record<string, string>> = myOpticsNow;
   state: MoveState = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false };
   alive = false;
   /** This life's start as the host sent it (PrivateState `lf`), once the view has taken its facing: sent back with each input (-1 before the first). */
@@ -498,10 +502,16 @@ export class LocalPlayer {
     return eyePoint(this.state.pos, this.lastYaw, this.state.stance ?? 0, this.state.lean, this.scale);
   }
 
+  /** A charge weapon in hand (the Hyper Lumen): how full its charge is (0..1); null for any other gun. */
+  get chargeNow(): number | null {
+    const c = this.weapon?.charge;
+    return c && this.alive ? this.windup / c.maxTicks : null;
+  }
+
   get weapon(): WeaponDefinition | undefined {
     // As the host fits it: an extended magazine's rounds and reload (sim/attachments.ts fittedWeapon).
     const def = weaponByCode(this.held);
-    return def && fittedWeapon(def, attachmentMods(def.id, myOpticsNow()));
+    return def && fittedWeapon(def, attachmentMods(def.id, this.picks()));
   }
 
   /** Owned weapon codes in slot order (for wheel cycling and number keys). */
@@ -860,7 +870,7 @@ export class LocalPlayer {
       this.startReload();
       if (paired) this.startReloadOff();
     }
-    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, myOpticsNow()), this.state.stance ?? 0));
+    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, this.picks()), this.state.stance ?? 0));
     // As the host: the input's fire mode for the gun in hand (absent: the one it has).
     if (!this.seatGun && input.fireMode !== undefined && def.fireModes) this.appliedModes.set(this.held, clampFireMode(def, input.fireMode));
     const firing = firingOf(def, this.seatGun ? 0 : this.appliedModes.get(this.held));
@@ -881,7 +891,7 @@ export class LocalPlayer {
       if (swing || shoot) this.cancelReload(paired ? 1 : 0);
     }
     // As the server: a press of a semi or burst trigger while the gun cycles is kept and fires once it is ready.
-    this.fireBuffer = triggerBuffer(this.fireBuffer, (pressed & BUTTON_FIRE) !== 0, !this.seatGun && !paired && firing.mode !== 'auto' && !def.windupTicks && this.raiseTicks === 0, this.fireCooldown > 0 || this.burstLeft > 0);
+    this.fireBuffer = triggerBuffer(this.fireBuffer, (pressed & BUTTON_FIRE) !== 0, !this.seatGun && !paired && firing.mode !== 'auto' && !def.windupTicks && !def.charge && this.raiseTicks === 0, this.fireCooldown > 0 || this.burstLeft > 0);
     const first = this.trigger(def, ammo, input, fireDown, ready, firing, paired);
     const shot = first.shot;
     let fired = first.fired;
@@ -971,6 +981,26 @@ export class LocalPlayer {
       this.burstTimer = this.burstEvery || (def.burst?.intervalTicks ?? 1);
       return { shot: this.primaryShot(def, input, ammo, firing), fired: true };
     }
+    if (def.charge && !this.seatGun) {
+      // Charge on release, as the host (Match, `def.charge`): held, it charges; let go, it fires, scaled by the charge.
+      const up = this.fireCooldown === 0 && this.raiseTicks === 0 && this.reloadTicks === 0 && this.statusSpeed !== 0 && ammo[3] < 100 && (def.magazine === 0 || ready(ammo) > 0);
+      if (fireDown && up && !this.semiLatch) {
+        this.windup = Math.min(def.charge.maxTicks, this.windup + 1);
+        return none;
+      }
+      const held = this.windup;
+      this.windup = 0;
+      if (fireDown || held === 0 || !up) return none;
+      if (def.heat) ammo[3] = Math.min(100, ammo[3] + def.heat.perShot * 100);
+      if (def.magazine > 0) {
+        ammo[0]--;
+        this.logGun(['spend', 0, 1]);
+      }
+      this.fireCooldown = firing.interval;
+      const shot = this.primaryShot(def, input, ammo, firing);
+      shot.charge = Math.min(1, held / def.charge.maxTicks);
+      return { shot, fired: true };
+    }
     if (this.fireCooldown > 0 || (this.raiseTicks > 0 && !this.seatGun) || this.reloadTicks > 0 || this.statusSpeed === 0) return none;
     if (fireDown || this.fireBuffer > 0) {
       if (this.semiLatch || (def.windupTicks && this.windup < def.windupTicks)) return none;
@@ -1038,7 +1068,7 @@ export class LocalPlayer {
   /** A primary round: spread from the gunplay model, then the recoil kick (as the server does in Match.fire). */
   private primaryShot(def: WeaponDefinition, input: PlayerInput, ammo: [number, number, number, number], firing?: Firing, paired: AkimboSpec | null = null, off = false): PredictedShot {
     // With your attachments on it, as the host has them (your loadout's picks: sim/attachments.ts).
-    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, myOpticsNow()), this.state.stance ?? 0));
+    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, this.picks()), this.state.stance ?? 0));
     const aim = this.shotAim(input);
     const run = this.prevPos ? Math.hypot(this.state.pos.x - this.prevPos.x, this.state.pos.z - this.prevPos.z) / TICK_DT / PLAYER.runSpeed : 0;
     const ctx = { run, airborne: !this.state.grounded, stance: STANCE_SPREAD[this.state.stance ?? 0] ?? 1 };

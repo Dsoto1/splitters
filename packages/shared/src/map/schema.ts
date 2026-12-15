@@ -27,7 +27,7 @@ import { WEAPON_CATEGORIES } from '../sim/weapons.ts';
  * `metadata.cardCamera`, v31 MapMaker's groups and note pins, `groups` and `editorNotes`, v32 a terrain up to 321 vertices a side and the border
  * style `coast`, v33 bot hints, `botHints`, v34 the time of day and weather, `timeOfDay` and `weather`, v37 a placed tile's
  * material `family`: the tunnel kit, v39 race mode's dead track settings dropped, v44 a placed set piece's `family`, v50 the map's categories, v51 one category a map (`metadata.category`,
- * in place of v50's `metadata.categories`), v64 the weather's `clouds`.
+ * in place of v50's `metadata.categories`), v64 the weather's `clouds`, v78 the match defaults, `matchDefaults`.
  *
  * Maps are data, never code. Every placed item carries a stable string ID and
  * references catalog content by content ID. Domains the spec reserves
@@ -1234,6 +1234,36 @@ export const TeamSetup = z.object({
 });
 
 /**
+ * The map's match defaults (v78; map/matchDefaults.ts; QUEUE "Custom match teams" part 3, owner 2026-12-14), set in
+ * MapMaker's Map settings → Match defaults: what Custom match starts from when the map is picked. Every field is
+ * optional (absent: as before, from the map's modes, its bots and the mode's own score and time); the player can still
+ * change everything in Match setup. Only the shape is checked here; applyMatchDefaults keeps what a match can use (a
+ * mode the map plays, sizes within the device's limit) and validateMap warns about the rest.
+ */
+export const MATCH_DEFAULT_SKILLS = ['easy', 'normal', 'hard'] as const;
+export const MatchDefaults = z.object({
+  /** The mode it opens on (a game mode id the map plays, e.g. core.tdm). */
+  mode: ContentId.optional(),
+  /** The bots' skill. */
+  skill: z.enum(MATCH_DEFAULT_SKILLS).optional(),
+  /** Free-for-all and co-op: bots besides the player. */
+  bots: z.number().int().min(0).max(127).optional(),
+  /**
+   * Team names and colours by team order ('' where a team keeps the map's own). How many teams and players on each
+   * (bots fill them) is the map's `teamSetup` (Map settings → Teams), already what Custom match starts from.
+   */
+  teamNames: z.array(z.string().max(24)).max(8).optional(),
+  teamColors: z.array(z.union([z.literal(''), z.string().regex(/^#[0-9a-f]{6}$/)])).max(8).optional(),
+  /** The owner's team identities by team order (content/teamIdentities.ts ids, '' for none): their emblem and tag. */
+  teamEmblems: z.array(z.string().max(24)).max(8).optional(),
+  /** The score to win, for `mode` (absent mode: whatever mode is played): set by hand, it no longer follows the size. */
+  scoreLimit: z.number().int().min(0).max(5000).optional(),
+  /** The time limit in minutes (0: none): set by hand, it no longer follows the size. */
+  minutes: z.number().min(0).max(120).optional(),
+});
+export type MatchDefaults = z.infer<typeof MatchDefaults>;
+
+/**
  * The map's own Player Bots (sim/botSet.ts), for scenarios: names, looks, skills, styles, teams and squads
  * for its PvP bots or, in co-op, the players' side. They play unless the host picks a set of their own.
  * Only the shape is checked here; validateBotSet makes it valid when a match starts (unknown looks: random).
@@ -1513,14 +1543,19 @@ export type PostLook = (typeof POST_LOOKS)[number];
  * the bay, and arrives on the bay beyond (a deck at that height, or at 4 m the next storey's floor). One per bay.
  */
 export const DECK_HEIGHTS = [0.5, 1, 1.5, 2, 2.5, 3] as const;
+export const SEAT_KINDS = ['full', 'left', 'right', 'passage_left', 'passage_right'] as const;
+export type SeatKind = (typeof SEAT_KINDS)[number];
 export const BuildingDeck = z.object({
   bay: BayKey,
   height: z.number().min(0.5).max(4).multipleOf(0.5),
   /**
    * (Format v76) `seats`: the flight is rows of seats (risers of 0.5 m, a metre deep: a stand's tiers), solid to the
    * floor: `full` across the whole bay, `left` or `right` with an aisle stair 1.2 m wide on that side of the climb.
+   * (Format v77) `passage_left` or `passage_right`: a passage 1.6 m wide on that side of the climb, at the floor and 3 m
+   * high, roofed by the rows that rise over it; the rest of the bay (2.4 m) is an aisle stair. Two bays side by side,
+   * passages together, make a vomitorium: a way 3.2 m wide out through a stand, under its top rows.
    */
-  steps: z.object({ from: z.number().min(0).max(3.5).multipleOf(0.5), dir: z.enum(['N', 'E', 'S', 'W']), seats: z.enum(['full', 'left', 'right']).optional() }).optional(),
+  steps: z.object({ from: z.number().min(0).max(3.5).multipleOf(0.5), dir: z.enum(['N', 'E', 'S', 'W']), seats: z.enum(SEAT_KINDS).optional() }).optional(),
 });
 /**
  * (Format v76, floor holes: docs/MAPMAKER_BUILD_TOOL.md "Seats and floor holes") A hole in part of a bay's floor: the
@@ -1800,6 +1835,8 @@ export const MapDocument = z.object({
   teamSetup: TeamSetup.nullable().default(null),
   /** The map's own bots (MapBotSet), or none (random bots). Absent from older maps: they load unchanged. */
   bots: MapBotSet.optional(),
+  /** Match defaults (v78, MatchDefaults): what Custom match starts from on this map. Absent: from its modes and bots. */
+  matchDefaults: MatchDefaults.optional(),
   /**
    * Which looks the map's random bots wear, and so their names (content/botNames.ts): character groups and/or
    * name themes, e.g. ["soldiers"] for a D-Day map. Absent or empty: every look. The host can change it (Match

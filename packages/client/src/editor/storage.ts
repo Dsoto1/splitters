@@ -158,7 +158,7 @@ export async function saveToLibrary(map: MapDocument, version = false): Promise<
   const text = serializeMap(stamped);
   const unreadable = mapFormatIssues(text);
   if (unreadable.length) return { unreadable };
-  const entry: LocalMapEntry = { id: m.id, name: m.name, updatedAt: m.updatedAt, description: m.description, author: m.author, recommendedPlayers: m.recommendedPlayers, modes: playableModes(stamped) };
+  const entry: LocalMapEntry = { id: m.id, name: m.name, updatedAt: m.updatedAt, description: m.description, author: m.author, recommendedPlayers: m.recommendedPlayers, modes: playableModes(stamped), ...(stamped.matchDefaults ? { matchDefaults: stamped.matchDefaults } : {}) };
   return (await (version ? writeLocalMapVersion : writeLocalMap)(entry, text)) ? stamped : null;
 }
 
