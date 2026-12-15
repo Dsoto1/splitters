@@ -613,9 +613,21 @@ export class CharacterAnimator {
     for (const g of this.groups()) for (const t of g.targetedAnimations) if (t.target) (t.target as { _animGate?: AnimGate })._animGate = this.gate;
     const skeletons = new Set<Skeleton>();
     for (const m of ch.meshes) if (m.skeleton) skeletons.add(m.skeleton);
+    // Once a frame (`?perfoff=skinonce` as before): Babylon's own check compares its render id, which moves on for each
+    // camera and after the shadow maps, so every skeleton in view had its bone matrices worked out again for each view
+    // and the shadow pass (split screen: the M1 Pro's 44 skinnings a frame for 54 bodies drawn), and the smoothed skin
+    // blended again with them. Nothing moves the bones between those passes: the clips, the aim and the grip run once,
+    // before the first camera. A forced read (`prepare(true)`: a measure mid-pose) still works them out.
+    const once = perfOn('skinonce');
     for (const sk of skeletons) {
       const prepare = sk.prepare.bind(sk);
+      let preparedFrame = -1;
       sk.prepare = (dontCheckFrameId?: boolean) => {
+        if (once && !dontCheckFrameId) {
+          const frame = this.scene.getFrameId();
+          if (preparedFrame === frame) return;
+          preparedFrame = frame;
+        }
         if (this.gate.skip) {
           // Between evaluations (animation LOD): the skin drawn part way between the last two evaluated poses.
           if (this.blend.on) this.blendSkin(sk, prepare, false);
