@@ -164,6 +164,7 @@ export const OPTIC_NONE: Readonly<Record<string, string>> = {
   'core.space_shield': 'melee or a tool: no aiming down sights',
   'core.spear': 'melee or a tool: no aiming down sights',
   'core.speeder_guns': 'mounted: never held in the hand',
+  'core.stormvolt': 'the Stormvolt Blaster: a front post over the muzzle shroud and the coil housing behind it, no rear sight (content/sight-fit.json): aimed over its top, the post under the dot; no optic offered (the new kinds stay as made until the owner has played them, 2026-12-14)',
   'core.swarm': 'a launcher whose rockets home: no sight to line up',
   'core.tank_cannon': 'mounted: never held in the hand',
   'core.zulu_shield': 'melee or a tool: no aiming down sights',

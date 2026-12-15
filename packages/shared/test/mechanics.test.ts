@@ -360,6 +360,25 @@ describe('extended arsenal', () => {
     expect(others[1]!.health).toBeLessThan(PLAYER.maxHealth);
   });
 
+  it('a Stormvolt bolt leaps from the player it strikes to one nearby, for half damage; alone, no arc', () => {
+    const { d, others, aim } = duel([[10, 0, 4], [10, 0, 7]], 'core.stormvolt');
+    const ev = d.run(20, () => aim({ buttons: BUTTON_FIRE }));
+    const arcs = ev.filter((e) => e.e === 'arc');
+    expect(arcs.length).toBeGreaterThan(0);
+    // Drawn from where the bolt struck, not from the muzzle.
+    expect(arcs.every((e) => e.e === 'arc' && e.b === 1 && e.pts.length === 3)).toBe(true);
+    const hitFirst = PLAYER.maxHealth - others[0]!.health;
+    const hitSecond = PLAYER.maxHealth - others[1]!.health;
+    expect(hitFirst).toBeGreaterThan(0);
+    expect(hitSecond).toBeGreaterThan(0);
+    expect(hitSecond).toBeLessThan(hitFirst);
+
+    const alone = duel([[10, 0, 4]], 'core.stormvolt');
+    const quiet = alone.d.run(20, () => alone.aim({ buttons: BUTTON_FIRE }));
+    expect(alone.others[0]!.health).toBeLessThan(PLAYER.maxHealth);
+    expect(quiet.some((e) => e.e === 'arc')).toBe(false);
+  });
+
   it('a flare sets players burning (damage over time), the freeze ray freezes them solid', () => {
     const fire = duel([[5, 0, 4]], 'core.flare_gun');
     fire.d.run(20, () => fire.aim({ buttons: BUTTON_FIRE }));

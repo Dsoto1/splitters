@@ -241,10 +241,17 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // liquid). v72 data is valid as is (no path is a river); the bump is so an older build refuses a map rather than
   // play it with its river beds uncarved and dry.
   [72, (doc) => ({ ...doc })],
-  // v73 -> v74, v74 -> v75 and v75 -> v76: PLACEHOLDERS for the MapMaker session's tiles chain (steps 4, 5 and 6), so
-  // this branch runs before it lands; its own steps replace these three at the merge.
+  // v73 -> v74: a block's optional `paint` (`solids`: the theme's cover paint, built as a solid box; Tiles tab phase 4,
+  // converted cover). v73 data is valid as is (absent: the floor's paint); the bump is so an older build refuses a map
+  // whose cover it would draw in the floor's paint.
   [73, (doc) => ({ ...doc })],
+  // v74 -> v75: decks and steps (docs/MAPMAKER_BUILD_TOOL.md "Decks and steps"): a building storey's optional `decks`
+  // list. v74 data is valid as is (absent: none); the bump is so an older build refuses a map whose decks it would
+  // leave out.
   [74, (doc) => ({ ...doc })],
+  // v75 -> v76: seats and floor holes (docs/MAPMAKER_BUILD_TOOL.md "Seats and floor holes"): a flight of steps'
+  // optional `seats`, a building storey's optional `holes` list. v75 data is valid as is (absent: none); the bump is so
+  // an older build refuses a map whose holes it would floor over.
   [75, (doc) => ({ ...doc })],
   // v76 -> v77: a map's match defaults (map/matchDefaults.ts; QUEUE "Custom match teams" part 3): the optional
   // `matchDefaults` Custom match starts from. v76 data is valid as is (absent: from the map's modes and bots); the bump is

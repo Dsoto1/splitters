@@ -492,6 +492,8 @@ export class EditorView {
    */
   seeThrough: ((b: WorldBox) => boolean) | null = null;
   seeThroughKey = '';
+  /** The parts of buildings' decks (deck, legs, rails, steps) and the level each stands on: set before `setMap` (the map it is given has its set pieces expanded). */
+  deckLevels: ReadonlyMap<string, number> = new Map();
 
   setMap(doc: MapDocument, level: number, showAll: boolean, all: readonly WorldBox[] = buildMapGeometry(doc)): WorldBox[] {
     const visibleTiles = showAll ? doc.classicStructure.tiles : doc.classicStructure.tiles.filter((t) => t.z <= level);
@@ -506,7 +508,12 @@ export class EditorView {
     const tileZ = new Map(doc.classicStructure.tiles.map((t) => [t.id, t.z]));
     // (A free block is a 'floor' box however tall: a slab goes by its top, a wall of blocks (a building's, MapMaker
     // phase 1) or a pillar by its middle, so it is drawn on its own level, not ghosted as the level above.)
+    // (Decks: a building's deck, its legs and its rails belong to the storey they stand on, however high the deck: a
+    // slab 2 m up or more would go by its top to the level above and be cut away while it is being drawn.)
+    const deckZ = this.deckLevels;
     const levelOf = (b: WorldBox) => {
+      const deck = deckZ.get(b.sourceId);
+      if (deck !== undefined) return deck;
       const byHeight = boxLevel(b, levelHeight);
       const z = tileZ.get(b.sourceId);
       return z === undefined ? byHeight : Math.max(z, byHeight);
