@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **The group 1 weapons sound like themselves:** the Stormvolt Blaster crackles and its bolts snap as they leap, the Hyper Lumen hums higher as it charges (a tap fires a smaller crack than a full charge), the Repulsion Cannon wails as it winds up and lets go a deep blast, and the Gravity Inverter knocks and shimmers as it lifts. You hear other players' charges and wind-ups too.
 - **New grenade: the Gravity Inverter** (a map pickup for now): a floor mine that floats whoever steps on it, you too, up about 4 m for 2 s (you can still shoot, not jump or sprint), then drops them; shoot it to break it.
 - **Proximity Mines pop when shot:** one round sets a planted mine off where it lies.
 - **New weapon: the Hyper Lumen Rifle X** (a map pickup for now): hold to charge, let go to fire; a full charge to the head kills, and its violet trace gives you away. A thin bar under the crosshair shows the charge.
