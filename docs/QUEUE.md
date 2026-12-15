@@ -16,6 +16,8 @@ HANDOFF.md keeps the detail and the history (Landed notes, claims, lock lines). 
 - **Lead now: lane A's "splitters" again (owner, 2026-11-28)** (lane B led from 2026-11-16 to 11-28); lane B leaves green branches on Ready to land for lane A's trains.
 - **Both accounts have a session called "splitters22".** Always write "lane A's splitters22" or "lane B's splitters22".
 
+**Status words (owner, 2026-12-15; GPT's master list, docs/audits/gpt/MASTER.md on `wip/gpt-engine-audit`, cross-checks this file every two hours):** every active item names its owner and branch; **built** (on its wip branch, local checks), **checking** (check/ run in flight), **ready to land** (green: branch · sha · run), **landed** (main commit sha), **deployed** (live; a release tag) stay distinct; blocked items name the blocker and the next action; shelved items say why and what reopens them; GPT findings keep their audit IDs (I01, AS5, HU07…). Stale or contradictory lines are fixed in the normal notes updates; discrepancies with GPT's list are noted here, not on its branch.
+
 **One line per item:** `size · lane · item · branch or plan`.
 
 **Sizes**

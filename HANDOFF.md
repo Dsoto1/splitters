@@ -5,6 +5,17 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Map format reservations (one list for both lanes; owner, 2026-12-15)
+Before using a map format number, add a line here (on main, or on your branch with a note in QUEUE) and check it against this list and main's `MAP_FORMAT_VERSION` (packages/shared/src/map/mapKeys.ts). The chain must be contiguous: a branch lands only after the branch holding the number below it. Renumber before your check, never after.
+| Version | Change | Branch · owner | Status |
+|---|---|---|---|
+| v76 | storey holes, seats | (on main) | landed |
+| v77 | passage under seating (`seats` passage_left/right) | `wip/mapmaker-tiles-phase4g` · Splitters FABLE 5.2 | carried by `wip/map-match-defaults`; lands in its train |
+| v78 | map match defaults (`matchDefaults`) | `wip/map-match-defaults` · lane A lead | checked (green a4dc0451d; re-merged e28be6405), next lane A train |
+| v79 | river `current`, waterfalls | `wip/terrain-waterfalls` · the map rework's cloud session | built at v77 (67d720c68); renumber to v79 after v78 lands, then check |
+| v80 | free | | |
+All three are identity migrations (optional fields). A map saved by a pre-renumber waterfalls build reads as v77 and keeps `current` through v78 → v79 (to be verified on the renumbered branch).
+
 ## GPT audit fixes, lane A (lane A's lead, 2026-12-15; triage in docs/QUEUE.md, Bugs)
 - **Claims (no map format number, no protocol change):**
   - `wip/fix-avatar-retire` (AS5): client `game/view.ts` (avatar retirement and the character completion callback only), `content/characters.ts` (pending completion), a new test `packages/client/test/avatarRetireRace.test.ts`.
