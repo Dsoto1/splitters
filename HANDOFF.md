@@ -5,6 +5,13 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## GPT audit fixes, lane A (lane A's lead, 2026-12-15; triage in docs/QUEUE.md, Bugs)
+- **Claims (no map format number, no protocol change):**
+  - `wip/fix-avatar-retire` (AS5): client `game/view.ts` (avatar retirement and the character completion callback only), `content/characters.ts` (pending completion), a new test `packages/client/test/avatarRetireRace.test.ts`.
+  - `wip/fix-async-loads` (AS1–AS3, AS4 last): client `game/cityVisuals.ts`, `game/propVisuals.ts`, `game/spawnView.ts`, `content/models.ts`, `content/sceneGone.ts`, `frontend/modelThumbs.ts`, `editor/editorView.ts` (city readiness), new tests; not `game/attachments.ts` (lane B's M02); `game/session.ts` at most a line for the loading gate.
+  - `wip/fix-picker-owner` (I02, I04, T02; on `wip/map-match-defaults`): client `frontend/frontEnd.ts`, `inputMode.ts`, `frontend/quickPlay.ts`, tests, e2e; not couchScreen.ts/couchSeats.ts/seatPad.ts/session.ts/seatPlayer.ts (lane B's split-screen session, which takes I01/I03).
+- **Status:** helpers reproducing on main 3a2b25e9 before fixing. AS fixes join the next fix batch; the picker branch gets its own check.
+
 ## New weapon kinds, group 1: Repulsion Cannon, `wip/weapon-repulsion` (lane B, the blast-pass session, 2026-12-15; built on `wip/weapon-lumen`, which lands first)
 - **Plan:** docs/weapons/2026-12-14-group1-plan.md, section 3 (owner: 3 blasts, one back every 4 s; the look "like Banshee", nearly invisible).
 - **Claim:** weapon code **100** (`core.repulsion`); `content/weapons/repulsion.json`, `content/pickups.json` (`core.weapon_repulsion`, appended, `rolls: false`), `content/guns.json` + its built model, lock, icon, provenance (Meshy, owned), sight-fit/optics entries; new weapon fields `cone` (the push) and `recharge` (charges come back by themselves): `tools/content/weapons.mjs`, shared `sim/weapons.ts`, `sim/match.ts` (the cone push in fire, pushing thrown grenades and armed mines), client `prediction.ts` (the charges), a new optional `wave` event (protocol.ts; docs/MULTIPLAYER_PROTOCOL.md), client `heatHaze.ts` (a wave shape: a second mode in its shader), the HUD's charge pips, corpses pushed; bots `aim.ts`/brain (fire within 6 m); generated tables, codes.lock, fixtures, the name-list tests; e2e: the `arsenal` cycle and a flicker moment `repulsion`; docs.
