@@ -25,7 +25,7 @@ import { expandSetPieces, piecesFor, type SetPieceLibrary } from '../map/setPiec
 import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
 import { applyBrush, brushCarry, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
 import { applyTerrainRules, commandWithTerrainRules, MAX_TERRAIN_RULES, starterTerrainRules, terrainRuleProblem, type TerrainRule } from '../map/terrainRules.ts';
-import { lakeFlood } from '../map/lakes.ts';
+import { newLake } from '../map/lakes.ts';
 import { riverUphill } from '../map/rivers.ts';
 import { pathGeometry } from '../map/track.ts';
 import type { MapPath } from '../map/schema.ts';
@@ -379,12 +379,11 @@ export class MapActions {
   lake(x: number, z: number, level: number, liquid: Liquid = 'water'): { id: string; cells: number; depth: number; spills: boolean } {
     const t = this.shownGround() ?? this.doc.terrain;
     if (!t) throw new Error('the map has no terrain');
-    const f = lakeFlood(t, x, z, level);
-    if (!f) throw new Error(`a lake at ${x}, ${z} would be dry: the ground there is at or above ${level} m`);
     const id = newEntityId('lake');
-    // (Its floor a little under its lowest ground; its width and length are not used.)
-    const floor = Math.floor((f.lowest - 0.5) * 100) / 100;
-    this.run('Lake', { kind: 'addEntities', entities: [{ id, kind: 'water', position: [x, floor, z], size: [8, Math.round((level - floor) * 100) / 100, 8], liquid, lake: true } as MapEntity] });
+    const made = newLake(t, x, z, level, liquid, id);
+    if (!made) throw new Error(`a lake at ${x}, ${z} would be dry: the ground there is at or above ${level} m`);
+    const f = made.flood;
+    this.run('Lake', { kind: 'addEntities', entities: [made.entity as MapEntity] });
     return { id, cells: f.count, depth: Math.round((f.level - f.lowest) * 100) / 100, spills: f.spills };
   }
 
