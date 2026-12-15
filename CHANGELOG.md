@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **No more T-posing characters at a match's start:** while guns and props were still loading, characters could stand with their arms out for a second or more; they now start moving on the first frame and never show before their first pose.
 - **New weapon: the Stormvolt Blaster** (a map pickup for now): bursts of cyan lightning bolts, each leaping from the player it strikes to another enemy within 5 m for half damage; runs on heat, no reloads.
 - **Bots stop spraying at long range:** past the range their gun is good for, a bot fires single aimed shots instead of bursts, and holds its fire entirely when far beyond it unless it is being shot at (a rifle taps from 35 m; snipers and marksman rifles keep their reach).
 - **Bots keep their target through a blink:** an enemy out of sight for a moment (a post, a doorframe, a quick duck) is no longer forgotten and found again twice a second; the bot keeps its gun on where you were, without firing and without following you through the wall, and gives up after about half a second.
