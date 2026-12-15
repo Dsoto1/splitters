@@ -11,8 +11,10 @@ import { cachedProfile, call, loadProfile, saveProfile, setCachedCareer } from '
  * Career stats and the favourite class (docs/PLAYER_PROFILES_PLAN.md, Phase 1; shared/net/career.ts).
  * - A guest's career lives in this browser (`tiletrigger.career`).
  * - Signed in, it lives on the hub with the profile: each match is sent there (POST /api/v1/profile/match). One the
- *   hub can't take now (offline, an older hub) waits in this browser (`tiletrigger.career.pending`, by account, at
- *   most PENDING_MAX) and goes with the next sign-in or match.
+ *   hub can't take now (offline, busy, an older hub) waits in this browser (`tiletrigger.career.pending`, by account,
+ *   at most PENDING_MAX) and is tried again with backoff (RETRY_MS), at the next sign-in, match or when the browser
+ *   comes back online. A full list keeps the matches it has and counts the newer ones it couldn't keep (unsentMatches:
+ *   the profile says so); none is dropped quietly (docs/SAVE_INTEGRITY.md, SV01).
  * - The first time an account with no matches signs in here, this browser's guest career moves onto it, once.
  * The favourite class is kept here for everyone and on the profile when signed in.
  */
@@ -21,7 +23,10 @@ const PENDING_KEY = 'tiletrigger.career.pending';
 const FAV_CLASS_KEY = 'tiletrigger.favClass';
 const EMBLEM_KEY = 'tiletrigger.emblem';
 const TITLE_KEY = 'tiletrigger.title';
-export const PENDING_MAX = 20;
+/** Matches kept waiting for the hub (a summary is a few hundred bytes: this is ~200 KB at most). */
+export const PENDING_MAX = 500;
+/** How long to wait before trying the hub again after a failure (unreachable, busy: 429), step by step. */
+export const RETRY_MS = [5_000, 15_000, 30_000, 60_000, 120_000, 300_000] as const;
 
 function read(key: string): unknown {
   try {
@@ -68,13 +73,49 @@ function mirrorFor(sub: string): Career {
   return (v?.sub === sub ? readCareer(v.career) : null) ?? emptyCareer();
 }
 
-type Pending = { sub: string; matches: MatchSummary[] };
-function pendingFor(sub: string): MatchSummary[] {
+type Pending = { sub: string; matches: MatchSummary[]; overflow?: number };
+function readPending(): Pending | null {
   const p = read(PENDING_KEY) as Pending | null;
-  return p && p.sub === sub && Array.isArray(p.matches) ? p.matches.slice(0, PENDING_MAX) : [];
+  return p && typeof p.sub === 'string' && Array.isArray(p.matches) ? p : null;
 }
-function setPending(sub: string, matches: MatchSummary[]): void {
-  write(PENDING_KEY, matches.length ? ({ sub, matches: matches.slice(-PENDING_MAX) } satisfies Pending) : null);
+function pendingFor(sub: string): MatchSummary[] {
+  const p = readPending();
+  return p?.sub === sub ? p.matches.slice(0, PENDING_MAX) : [];
+}
+function setPending(sub: string, matches: MatchSummary[], overflow = 0): void {
+  write(PENDING_KEY, matches.length || overflow ? ({ sub, matches, ...(overflow ? { overflow } : {}) } satisfies Pending) : null);
+}
+/** One more match waiting: kept when there's room (the oldest are never pushed out), else counted as not kept. */
+function appendPending(sub: string, m: MatchSummary): void {
+  const p = readPending();
+  const had = p?.sub === sub ? p : { sub, matches: [], overflow: 0 };
+  if (had.matches.length >= PENDING_MAX) setPending(sub, had.matches, (had.overflow ?? 0) + 1);
+  else setPending(sub, [...had.matches, m], had.overflow ?? 0);
+}
+/** The hub has `m` (or refused it for good): off the list as it is now in storage, not as this page last read it. */
+function dropPending(sub: string, m: MatchSummary): void {
+  const p = readPending();
+  if (p?.sub !== sub) return;
+  const at = p.matches.findIndex((x) => JSON.stringify(x) === JSON.stringify(m));
+  if (at >= 0) setPending(sub, p.matches.filter((_, i) => i !== at), p.overflow ?? 0);
+}
+
+/**
+ * Matches played here signed in that the hub doesn't have yet (they count in your career already), how many fit, and
+ * how many newer ones a full list couldn't keep (`overflow`). Zeros for a guest.
+ */
+export function unsentMatches(): { count: number; max: number; overflow: number } {
+  const who = currentAccount();
+  const p = who ? readPending() : null;
+  return p && p.sub === who?.sub ? { count: Math.min(p.matches.length, PENDING_MAX), max: PENDING_MAX, overflow: p.overflow ?? 0 } : { count: 0, max: PENDING_MAX, overflow: 0 };
+}
+
+/** For the profile's note: what still waits in this browser for the hub, or nothing when all of it is there. */
+export function unsentNote(): string {
+  const u = unsentMatches();
+  const waiting = u.count ? ` ${u.count} match${u.count === 1 ? '' : 'es'} from this browser still to be sent (counted already).` : '';
+  const full = u.overflow ? ` ${u.overflow} more couldn't be kept here while the server was away.` : '';
+  return waiting + full;
 }
 
 async function post(path: string, body: unknown): Promise<Career> {
@@ -82,30 +123,77 @@ async function post(path: string, body: unknown): Promise<Career> {
   return readCareer(((await res.json()) as { career?: unknown }).career) ?? emptyCareer();
 }
 
-/** Whether the hub refused the summary itself (it will never take it: drop it) rather than being unreachable or busy. */
-const refused = (e: unknown): boolean => /range|short|unknown|bad|more than|must be|send a/.test((e as Error)?.message ?? '');
+/**
+ * Whether the hub refused the summary itself (it will never take it: drop it) rather than being unreachable, busy
+ * (429), signed out or older (404): a 400 or 413 answer. (An error without a status, from before: by its words.)
+ */
+const refused = (e: unknown): boolean => {
+  const status = (e as { status?: unknown })?.status;
+  if (typeof status === 'number') return status === 400 || status === 413;
+  return /range|short|unknown|bad|more than|must be|send a/.test((e as Error)?.message ?? '');
+};
 
-let sending: Promise<void> | null = null;
-/** Send the matches waiting for this account, oldest first; stops at the first that can't go now. */
+/** The send under way, by account (one at a time), and whether another match came while it ran. */
+const sending = new Map<string, Promise<void>>();
+const again = new Set<string>();
+let retry: { timer: ReturnType<typeof setTimeout>; sub: string } | null = null;
+let retryStep = 0;
+
+/**
+ * Send the matches waiting for this account, oldest first, one at a time; on a failure that may pass, try again
+ * later (RETRY_MS). The running send is kept before it can finish (SV01: an empty list used to finish at once and
+ * leave a finished send in place, so no later match was ever sent).
+ */
 function sendPending(sub: string): Promise<void> {
-  sending ??= (async () => {
-    try {
-      let left = pendingFor(sub);
-      while (left.length && currentAccount()?.sub === sub) {
-        try {
-          setCachedCareer(await post('profile/match', left[0]));
-        } catch (e) {
-          if (!refused(e)) break;
-        }
-        left = left.slice(1);
-        setPending(sub, left);
-      }
-    } finally {
-      sending = null;
-    }
-  })();
-  return sending;
+  const running = sending.get(sub);
+  if (running) {
+    again.add(sub);
+    return running;
+  }
+  const run = drain(sub).finally(() => {
+    if (sending.get(sub) === run) sending.delete(sub);
+  });
+  sending.set(sub, run);
+  return run;
 }
+
+async function drain(sub: string): Promise<void> {
+  do {
+    again.delete(sub);
+    for (;;) {
+      if (currentAccount()?.sub !== sub) return;
+      const head = pendingFor(sub)[0];
+      if (!head) break;
+      try {
+        setCachedCareer(await post('profile/match', head));
+        retryStep = 0;
+      } catch (e) {
+        if (!refused(e)) return retryLater(sub);
+      }
+      dropPending(sub, head);
+    }
+  } while (again.has(sub));
+}
+
+function retryLater(sub: string): void {
+  if (retry?.sub === sub) return;
+  if (retry) clearTimeout(retry.timer);
+  const wait = RETRY_MS[Math.min(retryStep++, RETRY_MS.length - 1)]!;
+  retry = {
+    sub,
+    timer: setTimeout(() => {
+      retry = null;
+      if (currentAccount()?.sub === sub) void sendPending(sub);
+    }, wait),
+  };
+}
+
+// Back online: what waits goes now.
+if (typeof addEventListener === 'function')
+  addEventListener('online', () => {
+    const who = currentAccount();
+    if (who) void sendPending(who.sub);
+  });
 
 /**
  * Start fresh (owner, 2026-12-13: "I want my account to start fresh i will unlock everything as i go"): your career
@@ -141,7 +229,7 @@ export function recordMatch(played: MatchSummary): void {
   const who = currentAccount();
   if (!who) return write(CAREER_KEY, addMatch(localCareer(), m));
   write(MIRROR_KEY, { sub: who.sub, career: addMatch(mirrorFor(who.sub), m) });
-  setPending(who.sub, [...pendingFor(who.sub), m]);
+  appendPending(who.sub, m);
   void sendPending(who.sub);
 }
 

@@ -48,7 +48,7 @@ export async function call(path: string, init: RequestInit = {}): Promise<Respon
   if (!url) throw new Error('no hub: profiles need the game server');
   if (!token) throw new Error('sign in first');
   const res = await fetch(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) });
-  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `the server answered ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `the server answered ${res.status}`), { status: res.status });
   return res;
 }
 

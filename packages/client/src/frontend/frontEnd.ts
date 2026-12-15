@@ -131,7 +131,7 @@ import {
 } from '@tiletrigger/shared';
 import { withStripArrows } from './stripArrows.ts';
 import { drawCategoryTabs, drawKindTabs, KIND_LABEL } from './mapCategoriesUi.ts';
-import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, startFresh, syncCareer } from '../careerStats.ts';
+import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, startFresh, syncCareer, unsentNote } from '../careerStats.ts';
 import { lockBadge } from './lockBadge.ts';
 import { emblemSvg } from '../game/emblemSvg.ts';
 import { myOptics, setMyOptic } from '../opticPrefs.ts';
@@ -4179,7 +4179,7 @@ export class FrontEnd {
       class: 'hint',
       textContent:
         where === 'account'
-          ? 'Kept on your ToshiroPlay account.'
+          ? `Kept on your ToshiroPlay account.${unsentNote()}`
           : signedIn
             ? 'Kept in this browser until your account can be reached.'
             : c.matches
