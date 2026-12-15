@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: signed-in matches always reach your account: a fresh page could stop sending wins altogether (they showed but were never saved, and the oldest were dropped after 20); waiting matches are now retried until the server takes them, up to 500 are kept, and your profile says how many are still to be sent.
+- Fixed: two tabs, or two accounts on one browser, no longer erase each other's saves: a match finished in one tab can't be lost or counted twice because of another, each account keeps its own waiting matches and prize finds, and Start fresh only touches the account that asked.
+- Fixed: Story progress belongs to its own account: another account's Reset Story on a shared computer no longer wipes your Story; progress played signed out moves onto the first account that signs in, once.
 - **MapMaker: long sculpting sessions use far less memory:** undo remembers only the patch of ground a stroke changed, not the whole terrain for every step (500 strokes on Iron Coast: 288 MB down to 3 MB).
 - **Split screen: each card names its controller, and you can test it:** "Controller 2 · Xbox Wireless Controller" on the card; A on Controls → Vibration gives that controller a short rumble.
 - **No more T-posing characters at a match's start:** while guns and props were still loading, characters could stand with their arms out for a second or more; they now start moving on the first frame and never show before their first pose.
