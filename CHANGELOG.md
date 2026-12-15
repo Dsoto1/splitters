@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **When the game can't start, it says so:** if the game's files don't load (a new version just came out, or the connection dropped), the loading screen offers Reload instead of staying on Loading forever; a start that is just slow says so after 15 seconds.
 - **MapMaker: long sculpting sessions use far less memory:** undo remembers only the patch of ground a stroke changed, not the whole terrain for every step (500 strokes on Iron Coast: 288 MB down to 3 MB).
 - **Split screen: each card names its controller, and you can test it:** "Controller 2 · Xbox Wireless Controller" on the card; A on Controls → Vibration gives that controller a short rumble.
 - **No more T-posing characters at a match's start:** while guns and props were still loading, characters could stand with their arms out for a second or more; they now start moving on the first frame and never show before their first pose.

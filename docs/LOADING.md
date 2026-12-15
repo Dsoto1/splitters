@@ -393,6 +393,23 @@ fades out when they're done, after 12 s at the most, or as soon as a match,
 MapMaker takes over (they have their own). The
 /host page, the team tools and test mode (`?test=1`) skip it.
 
+### When the game doesn't start (LD02, 2026-12-15)
+
+`boot.ts`'s 12 s limit starts only once the game's code runs, so it can't help
+when that code never comes: the entry script fails (an update replaced it
+between the page and its request) or the sign-in settings script before it
+(`/auth-config.js`, parser-blocking) hangs. A small inline watchdog runs first
+in `index.html`, on its own (`window.__bootWatch`): a module script that fails
+to load, or the game's code throwing before it starts, says at once "The game
+didn't load. A new version may have just come out" with **Reload** (focused,
+so Enter works); a start still not done after 15 s says it's taking longer,
+with Reload, and keeps loading. Nothing reloads by itself (a reload while
+MapMaker's draft is being saved is the player's call). The game calls
+`bootStarted()` at the end of `main.ts`: the watchdog stands down and takes its
+line down, so a late start is still the one start. No animation (Reduce
+flashing). Tests: `packages/client/test/bootWatch.test.ts`, e2e `crashreport`
+(its start-up watchdog part).
+
 ## Starting a match
 
 What a player sees from Start match (or MapMaker's Test) to the fight (owner, 2026-11-18: "stage the loading process

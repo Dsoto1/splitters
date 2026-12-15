@@ -44,7 +44,7 @@ import { loadSignaling, type HostLink, type Transport } from './game/transport.t
 import type { Handoff } from './game/peerLink.ts';
 import { seededRng, testMode } from './testMode.ts';
 import { hideLoadingScreen, showLoadingScreen } from './loadingScreen.ts';
-import { bootStep, finishBoot, preloadImage } from './boot.ts';
+import { bootStarted, bootStep, finishBoot, preloadImage } from './boot.ts';
 import { SHIPPED_PORTRAITS } from './frontend/portraitIndex.ts';
 import { shippedCardPicture, shippedPicture } from './frontend/mapThumbs.ts';
 import { joinParty, myParty, rememberJoin } from './game/party.ts';
@@ -1360,3 +1360,5 @@ else {
   else if (live?.what === 'local') void app.showMenu("That match ran in this tab, so the reload ended it: solo and hosted matches can't be rejoined");
   else void app.showMenu();
 }
+// Everything above ran: the game started (index.html's start-up watchdog stands down).
+bootStarted();

@@ -21463,6 +21463,49 @@ async function crashreportFlow(browser) {
   const others = errors.filter((e) => !e.includes('e2e break'));
   check(others.length === 0, `no page errors (${others.join('; ')})`);
   await page.context().close();
+  await startWatchdogPart(browser);
+}
+
+/**
+ * The start-up watchdog (index.html, LD02): the game's entry script failing (an update replaced it) says so at once
+ * with Reload, focused, and a Reload by keyboard starts the game; a sign-in settings script that hangs gets the
+ * "taking longer" line after the watchdog's 15 s (the page's clock moved on), and the game starting after all takes it
+ * down with no reload and no second start.
+ */
+async function startWatchdogPart(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await ctx.newPage();
+  const fail = () => page.evaluate(() => ((p) => p && !p.hidden ? { text: p.innerText, role: p.getAttribute('role'), focused: document.activeElement?.textContent, anim: getComputedStyle(p).animationName, state: window.__bootWatch?.state() } : null)(document.getElementById('boot-fail')));
+  const entry = /\/assets\/index-[^/]+\.js$/;
+  await page.route(entry, (r) => r.fulfill({ status: 404, body: 'replaced by an update' }));
+  await page.goto(`${CLIENT}/?test=1`);
+  await page.waitForFunction(() => !document.getElementById('boot-fail')?.hidden, null, { timeout: T(10000) }).catch(() => {});
+  const failed = await fail();
+  check(!!failed && /didn't load/.test(failed.text) && failed.role === 'alert' && failed.focused === 'Reload' && failed.state === 'failed' && failed.anim === 'none', `a missing entry script says so at once, Reload focused and calm (${JSON.stringify(failed)})`);
+  await page.unroute(entry);
+  await page.keyboard.press('Enter');
+  const back = await page.waitForFunction(() => window.__front && window.__bootWatch?.state() === 'started', null, { timeout: T(30000) }).then(() => true, () => false);
+  check(back, 'Reload (Enter) starts the game');
+
+  const page2 = await ctx.newPage();
+  const errors = [];
+  page2.on('pageerror', (e) => errors.push(e.message));
+  let held;
+  await page2.route(/\/auth-config\.js/, (r) => void (held = r));
+  await page2.clock.install();
+  await page2.goto(`${CLIENT}/?test=1`, { waitUntil: 'commit' });
+  await until(() => !!held, T(10000));
+  await page2.waitForSelector('#boot-fail', { state: 'attached', timeout: T(10000) });
+  const before = await page2.evaluate(() => window.__bootWatch?.state());
+  await page2.clock.fastForward(16000);
+  await page2.waitForFunction(() => !document.getElementById('boot-fail')?.hidden, null, { timeout: T(5000) }).catch(() => {});
+  const slow = await page2.evaluate(() => ((window.__notReloaded = 1), ((p) => ({ text: p.innerText, role: p.getAttribute('role'), focused: document.activeElement?.textContent, state: window.__bootWatch?.state(), front: !!window.__front }))(document.getElementById('boot-fail'))));
+  check(before === 'waiting' && /longer than it should/.test(slow.text) && slow.role === 'status' && slow.focused === 'Reload' && slow.state === 'slow' && !slow.front, `a hanging sign-in script gets the "taking longer" line with Reload after 15 s (${JSON.stringify({ before, ...slow })})`);
+  await held?.continue();
+  await page2.clock.resume();
+  const late = await page2.waitForFunction(() => window.__front && window.__bootWatch?.state() === 'started', null, { timeout: T(30000) }).then(() => page2.evaluate(() => ({ hidden: document.getElementById('boot-fail')?.hidden !== false, same: window.__notReloaded === 1, navs: performance.getEntriesByType('navigation').length })), () => null);
+  check(!!late && late.hidden && late.same && late.navs === 1 && errors.length === 0, `the game starting late takes the line down: no reload, one start (${JSON.stringify(late)}; ${errors.join('; ')})`);
+  await ctx.close();
 }
 
 /**
