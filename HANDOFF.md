@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## HU06, per-seat HUD and minimap work (lane B's perf session, 2026-12-15; profile first; GPT `docs/audits/gpt/HUD.md`)
+- **Claimed:** measurement only for now: CPU profiles of one and two seats (63 combatants) for interpolation per seat, minimap drawing and HUD markers; a write-up in `docs/perf/`. No game code until the numbers say it's worth it; then `game/minimap.ts`/`hud.ts` claimed here first.
+
 ## Character builds after a stall (GPT audit A04a–c), `wip/fix-char-builds` (lane B's perf session, 2026-12-15; reproduce first; GPT `docs/audits/gpt/HITCHES.md`)
 - **Claimed:** new `game/buildTurns.ts` (the one-build-a-frame admission now inline in GameView's constructor, moved out unchanged first), `game/view.ts` (only those constructor lines, ~1460–1475), tests `packages/client/test/buildTurns.test.ts`; later, once the lead agrees the fix, `content/characters.ts` (`create`'s wait). No format number, no protocol change.
 - **Fixed (2026-12-15, lead approved a–c):** (a) catch-up follows the page's usual frame time (smoothed, the frames before), so one stall in play lets one build go (before: 250 ms → 15, 1.45 s → 90) and an always-slow page still catches up; (b) `turn(alive)`: a body gone before its turn is answered `false`, takes no permit and builds nothing (`create`'s new `alive`, the view passes `!root.isDisposed()`); (c) `preload` starts the whole look's grip-fit table with the files. Tests `buildTurns.test.ts` (14).
