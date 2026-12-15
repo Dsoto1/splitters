@@ -15523,7 +15523,35 @@ async function arsenalFlow(browser) {
   check(sheepOut && sheepDrawn && sheepSize.length > 0 && sheepSize.every((t) => t > 0.3 && t < 1), `a thrown sheep is drawn as its model, 0.3-1 m tall (0.7 in its bind pose, lower in its walk) (thrown ${sheepOut}, drawn ${sheepDrawn}, ${sheepSize.join(', ')} m)`);
   // A lost WebGL context (a GPU reset, out of video memory) and its return: the characters' KTX2 maps are transcoded
   // again, their capsules standing in meanwhile, and then every body is drawn again (they vanished till then, owner
-  // 2026-11-27); the performance report records the loss (view.ts contextRestored, contextLosses.ts).
+  // 2026-11-27); the performance report records the loss (view.ts contextRestored, contextLosses.ts). The scenery too,
+  // read back from the graphics card after each of two losses (GPT graphics-recovery audit GR01): merged props and the
+  // shadow proxies keep no copy of their vertices, and thin-instance buffers updated in part keep none of their
+  // matrices, so Babylon gave them back as zeros (Maple Court's trees, merged props and static shadows gone till reload).
+  await page.evaluate(() => {
+    /** Scenery meshes whose positions (merged, proxies) or instance matrices (batches, trees) on the card are all zero. */
+    window.__sceneryOnCard = () => {
+      const gl = window.__cs.view.scene.getEngine()._gl;
+      const zero = (db, floats) => {
+        if (!db?.underlyingResource || !floats) return true;
+        gl.bindBuffer(gl.COPY_READ_BUFFER, db.underlyingResource);
+        const a = new Float32Array(Math.min(floats, gl.getBufferParameter(gl.COPY_READ_BUFFER, gl.BUFFER_SIZE) / 4));
+        gl.getBufferSubData(gl.COPY_READ_BUFFER, 0, a);
+        gl.bindBuffer(gl.COPY_READ_BUFFER, null);
+        return !a.some((x) => x !== 0);
+      };
+      const out = { merged: 0, proxies: 0, thin: 0, empty: [] };
+      for (const m of window.__cs.view.scene.meshes) {
+        if (m.isDisposed() || !m.isEnabled() || !m.geometry) continue;
+        const kind = m.metadata?.propMerged ? 'merged' : m.metadata?.shadowProxy ? 'proxies' : /^(static_batch_|static_shadow_|env_|backdrop_batch_)/.test(m.name) && m.thinInstanceCount > 0 ? 'thin' : null;
+        if (!kind) continue;
+        out[kind]++;
+        const empty = kind === 'thin' ? zero(m._thinInstanceDataStorage?.matrixBuffer?.getBuffer(), m.thinInstanceCount * 16) : zero(m.geometry.getVertexBuffer('position')?.getBuffer(), m.getTotalVertices() * 3);
+        if (empty) out.empty.push(m.name);
+      }
+      return out;
+    };
+  });
+  const sceneryBefore = await page.evaluate(() => window.__sceneryOnCard());
   const lostCtx = await page.evaluate(() => {
     const ext = window.__cs.view.scene.getEngine()._gl?.getExtension('WEBGL_lose_context');
     window.__loseCtx = ext;
@@ -15539,6 +15567,16 @@ async function arsenalFlow(browser) {
     // (The report's line as the report writes it: the report itself was copied above, with its "not lost" line.)
     const line = state.line;
     check(wentAway && back && redrawn && state.bodies > 0 && state.rebuilding === 0 && /WebGL context lost 1 time: .*back after .*characters drawn again after/.test(line), `after a lost WebGL context comes back every character is drawn again, and the performance report's context line says so (lost ${wentAway}, back ${back}, redrawn ${redrawn}, ${JSON.stringify(state)}; "${line}")`);
+    const scenery = [await page.evaluate(() => window.__sceneryOnCard())];
+    // A second loss and return.
+    await page.evaluate(() => window.__loseCtx.loseContext());
+    const again = await page.waitForFunction(() => window.__cs.view.scene.getEngine()._contextWasLost, null, { timeout: T(10000) }).then(() => true, () => false);
+    await page.evaluate(() => window.__loseCtx.restoreContext());
+    const backAgain = again && (await page.waitForFunction(() => !window.__cs.view.scene.getEngine()._contextWasLost, null, { timeout: T(20000) }).then(() => true, () => false));
+    if (backAgain) await page.waitForFunction(() => !window.__cs.view.contextState().restoring, null, { timeout: T(60000) }).catch(() => {});
+    scenery.push(await page.evaluate(() => window.__sceneryOnCard()));
+    const kept = scenery.every((n) => n.proxies === sceneryBefore.proxies && n.empty.filter((x) => !sceneryBefore.empty.includes(x)).length === 0);
+    check(backAgain && sceneryBefore.merged + sceneryBefore.proxies + sceneryBefore.thin > 0 && kept, `after each of two lost contexts the scenery is on the graphics card again: merged props, shadow proxies and instance batches hold their vertices and matrices, none emptied (lost again ${again}, back ${backAgain}, before ${JSON.stringify(sceneryBefore)}, after ${JSON.stringify(scenery)})`);
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
