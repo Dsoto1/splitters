@@ -445,6 +445,10 @@ the pictures cover. Rollback: `?perfoff=bodycull`, or revert the commit.
 
 ## The second pass: an independent review's questions (2026-12-14, `wip/perf-pass-2`, measurement only)
 
+The review accepted these conclusions (2026-12-15). The rejected ideas are listed with their evidence in
+docs/perf/TRIED.md; the research topics it added are in docs/QUEUE.md (Features, "Performance research topics"); the
+next task waits on the owner's real-machine check (docs/perf/2026-12-15-owner-benchmark.md).
+
 The owner passed on an independent review of this page: validate body culling on a real machine; explain the DOM's
 growth; scope the still-mesh grid; find out whether 120 unacknowledged inputs can happen on a real machine; see why
 Low cuts so few draws; name the biggest allocator through source maps; skip micro-optimizations profiling shows don't

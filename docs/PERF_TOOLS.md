@@ -1,5 +1,8 @@
 # Performance tools
 
+Before starting a performance investigation, read docs/perf/TRIED.md: ideas already measured and turned down, with
+the evidence and what would reopen them.
+
 Three levels on a player's machine (the overlay, a match recording, a trace) and live figures on the
 dedicated host. They measure where each frame's (and each tick's) time goes on real hardware: CI renders
 on the CPU and can't see it. Nothing is uploaded anywhere: recordings and traces are files the browser
