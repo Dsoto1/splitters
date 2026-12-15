@@ -88,6 +88,36 @@ describe('the nudge', () => {
     }
   });
 
+  it('turns the hue first and keeps the colour as bright (owner, 2026-12-14: orange to another bright colour, not a dark mustard)', () => {
+    // An orange beside another orange: the nudge turns it round the wheel at the same lightness and colourfulness.
+    const colors = ['#ff5a36', '#ff8c42'];
+    const out = nudgeColour(colors, 1);
+    expect(clear([colors[0]!, out], 1, 'default')).toBe(true);
+    const [L0, a0, b0] = oklab(hexRgb(colors[1]!));
+    const [L1, a1, b1] = oklab(hexRgb(out));
+    expect(Math.abs(L1 - L0)).toBeLessThan(0.03);
+    expect(Math.hypot(a1, b1)).toBeGreaterThan(Math.hypot(a0, b0) * 0.8);
+    // The wheel flow's case: Embers' orange on a second team goes to a bright amber, not the dark mustard of the same
+    // lightness (lifted towards yellow's own brightest).
+    const amber = nudgeColour(['#e2703a', '#e2723a'], 1);
+    expect(clear(['#e2703a', amber], 1, 'default')).toBe(true);
+    expect(oklab(hexRgb(amber))[0]).toBeGreaterThan(oklab(hexRgb('#e2723a'))[0] + 0.05);
+    // And for every pair of the owner's reference colours that clash, the nudged colour is never darker (at most a
+    // little above its lightness, where its new hue's brightest sits higher) and keeps most of its colour.
+    for (const a of TEAM_WHEEL_PRESETS)
+      for (const b of TEAM_WHEEL_PRESETS) {
+        if (a === b || !colourClash([a.color, b.color], 1)) continue;
+        const n = nudgeColour([a.color, b.color], 1);
+        expect(clear([a.color, n], 1, 'default'), `${a.name} / ${b.name}`).toBe(true);
+        const [Lb, ab, bb] = oklab(hexRgb(b.color));
+        const [Ln, an, bn] = oklab(hexRgb(n));
+        if (Math.hypot(ab, bb) < 0.04) continue;
+        expect(Ln - Lb, `${a.name} / ${b.name} → ${n}: lightness`).toBeGreaterThan(-0.03);
+        expect(Ln - Lb, `${a.name} / ${b.name} → ${n}: lightness`).toBeLessThan(0.2);
+        expect(Math.hypot(an, bn), `${a.name} / ${b.name} → ${n}: colour`).toBeGreaterThan(Math.hypot(ab, bb) * 0.75);
+      }
+  });
+
   it('gives a grey some colour or light when that is what separates it', () => {
     const colors = ['#b8b8b8', '#bcbcbc'];
     const out = nudgeColour(colors, 1);
