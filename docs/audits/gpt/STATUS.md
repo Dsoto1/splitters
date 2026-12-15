@@ -1,16 +1,16 @@
 # GPT audit status
 
-**15 December 2026 · Initial engineering review published · [Audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · Initial investigation and review complete · [Audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
-Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. The audited runtime is [main at 066948e49c](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f). Documentation commits after that revision change only this directory and the branch's coordination entry in HANDOFF. No production change, checkout of another agent's working tree, PR, check-branch run, queue submission or merge. The branch is for oversight. No repair has been implemented.
+Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. The audited runtime is [main at 066948e49c](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f). Documentation commits after that revision change only this directory and the branch's coordination entry in HANDOFF. No production change, PR, check-branch run, queue submission or merge. Other agents’ branches were read only. The branch is for oversight. No repair has been implemented.
 
 ## Current progress
 
-The [report](AUDIT.md) contains 31 findings and proposals with priorities, evidence, confidence, source links, risks and verification. Section 10 contains the timing and structural comparisons. Sections 12 and 13 cover concurrent work, acceptance criteria and remaining tests. The [ledger](BENCHMARKS.md) records test selections, controls, exclusions and the procedure behind each diagnostic. Follow-up repetitions of the Low and split-reach probes are in progress.
+The [report](AUDIT.md) contains 31 findings and proposals with priorities, evidence, confidence, source links, risks and verification. Section 10 contains the timing and structural comparisons. Sections 12 and 13 cover concurrent work, acceptance criteria and remaining tests. The [ledger](BENCHMARKS.md) records test selections, controls, exclusions and the procedure behind each diagnostic. The Low and split-reach retries both passed the initial readiness check. The camera routes differed across configurations. Their counts do not establish a performance gain.
 
 ## Completed investigations
 
-- Reviewed ownership, architecture, recent trains, perf-pass-2, recorder, hand alignment, split work and shelved experiments. The browser results use main before the newer body-culling change.
+- Reviewed ownership, architecture, recent trains, perf-pass-2, recorder, hand alignment, split work and shelved experiments. The browser results use main before the newer body-culling change. Lane B’s [approved six steps](https://github.com/Dsoto1/splitters/blob/16ca1fde5c5c79bc444a8257ba386c172b9b8cd8/docs/QUEUE.md) are mapped to the findings in section 12.
 - Built the production client. Ran focused main and WIP tests, six real-rig characterization cases, timing and queue fixtures, editor persistence and rule checks, terrain undo, large-panel DOM counts and three same-tab menu returns. A scenario test timed out under contention. All 20 tests in its file passed on rerun at the original timeout.
 - Ran 32- and 96-bot wall-time measurements, five-seed clump and eight-vehicle tests, a 360-snapshot comparison, real two-seat browser probes and separate GL draw-suppressed counters. The clump ratio passed at 1.122. St. Jasper's 96-bot clump exceeded 16.67 ms on 56 of 900 ticks here.
 - The first return left one disposed scene reachable. It cleared on the second return and stayed clear on the third. This short early-exit series cannot certify leak freedom.

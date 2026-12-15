@@ -50,12 +50,12 @@ The audit used disposable copies of `tools/perf/client-perf.mjs::measureSeats` w
 
 - R0 kept WebGL rendering. R1 onward replaced the context draw methods for arrays, elements, range and instanced draws with no-ops before navigation. Frame, camera, renderer, target and skeleton observers ran in the production app. This is a census. No FPS or driver utilization claim follows. Browser rendering windows are live, with uncontrolled combat phases and no guarantee of identical yaw at sample start.
 - R0 and R1 injected the worker timestamp while serving its module locally. Later runs installed it in the simulation worker when attached. Only messages observed with finite timestamps count. A page listener recorded arrival before the usual consumer. Repeated rows in the same page reuse that listener and startup history. Values sampled at readiness and later in play are distinct from the application's logged warning.
-- Hold both seats invulnerable, keep them active and reposition periodically. Rotate in opposite directions. Hold the governor at zero except R4, held at one. R1 used a 12 s settle ceiling, up to 30 s for prewarm, 3 s warm and 7 s measurement. Later rows used 10 s settle, up to 13 s for prewarm, 2 s warm and 6 s measurement. A busy renderer can exceed these requested durations. Unsettled runs retain their counts and lose steady-state eligibility.
-- R2–4 were successive windows in one Maple match. R5–8 were successive windows in one Jasper match. R7 used a ray beneath a lamp and room geometry. R8 used an uncovered ground ray. Final eyes confirm both interiors and exteriors. These are point samples. R9 was a fresh Low Maple run. Closing the page prevented its last pending read. The underlying tool's ordinary active-index read is cumulative. Compare against deltas and inspect the per-camera rendering interval.
+- Hold both seats invulnerable, keep them active and reposition periodically. Rotate in opposite directions. Hold the governor at zero except R4, held at one. R1 used a 12 s settle ceiling, up to 30 s for prewarm, 3 s warm and 7 s measurement. R2–9 used 10 s settle, up to 13 s for prewarm, 2 s warm and 6 s measurement. A busy renderer can exceed these requested durations. Unsettled runs retain their counts and lose steady-state eligibility.
+- R2–4 were successive windows in one Maple match. R5–8 were successive windows in one Jasper match. R7 used a ray beneath a lamp and room geometry. R8 used an uncovered ground ray. Final eyes confirm both interiors and exteriors. These are point samples. R9 was a fresh Low Maple run. Closing the page prevented its last pending read. On fresh pages after the initial series, R10 repeated the timed-out Medium run with `perfoff=splitreach`, and R11 repeated Low with default reach. Both used a 22 s settle ceiling, up to 13 s for prewarm, 2 s warm and 6 s measurement. The run ceilings were 410 and 360 s respectively. The underlying tool's ordinary active-index read is cumulative. Compare against deltas and inspect the per-camera rendering interval.
 - Count scene renders separately from complete start-to-start intervals. Hook the engine draw counter, mesh rendering, target render entry, native skeleton matrix computation and matrix texture update. Record camera starts and ends plus scene frame ID. Compare palette arrays only against the previous update for the same object and frame. Mesh-name grouping is approximate. Shared calls outside the two camera boundaries and partial interval boundaries explain small residuals. Instrumentation itself adds work.
 - During the first 139 observed scene renders, after rendering, count eligible enabled bodies with enabled character roots, excluding hidden-self and culled bodies. Record the current bind-arm predicate, pending data, clock, evaluation signal, loading veil and phase. This hook is independent of the game's watcher. It cannot establish a final pixel or continuous visibility.
 
-The full-render run ceiling was 170 s per case. The structural multi-window ceiling was 245 s per configuration. Timeouts, absent counters and readiness failures are part of the result. Low and the switch run overlapped other tests. Never infer a timing gain by comparing these rows.
+The full-render run ceiling was 170 s per case. The initial structural multi-window ceiling was 245 s per configuration. Timeouts, absent counters and readiness failures are part of the result. The initial Low and switch attempts overlapped other tests. Never infer a timing gain by comparing these rows.
 
 ### Camera and startup checks
 
@@ -73,6 +73,8 @@ A dash indicates unavailable data. R0 is the only fully rendered row. The remain
 | R7 | Jasper Med inside | 91.20 | 3 | 2 | Yes | 45 + 45 | 107.6, 4.1, -59.2 room roof | 111.5, 3.7, -59.1 room roof |
 | R8 | Jasper Med outside | 91.20 | 12 | 1 | Yes | 0 + 15 | -32.1, 1.7, -32.3 | -28.1, 1.0, -32.3 |
 | R9 | Maple Low near | 79.98 | 16 | 0 | No | — | 20.0, 1.6, 128.0 | 24.0, 1.6, 128.0 |
+| R10 | Maple Med near reach off | 57.69 | 3 | 2 | Yes | 0 + 12 | 80.0, 1.6, 118.0 | 84.0, 1.9, 118.0 |
+| R11 | Maple Low near | 42.23 | 3 | 2 | Yes | 3 + 13 | 80.0, 1.6, 118.0 | 84.0, 1.6, 118.0 |
 
 ### Draw family and pass census
 
@@ -90,6 +92,8 @@ I intercepted Babylon's draw counter increments, labeled mesh work while its ren
 | R7 | 547.6 | 478.7 | 66.9 | 2.0 | 2.8 | 42.2 | 116.6 | 71.7 | 57.6 | 34.2 | 29.2 | 11.8 | 24.8 | 21.4 | 69.1 |
 | R8 | 601.8 | 519.5 | 80.2 | 2.0 | 9.4 | 60.7 | 109.0 | 95.7 | 50.8 | 44.2 | 36.6 | 13.2 | 26.4 | 8.2 | 74.7 |
 | R9 | 420.3 | 420.3 | 0.0 | 0.0 | 0.0 | 30.4 | 77.4 | 66.0 | 0.0 | 0.0 | 10.7 | 26.4 | 26.1 | 54.1 | 129.3 |
+| R10 | 437.9 | 367.0 | 69.0 | 2.0 | 12.7 | 34.4 | 80.2 | 60.2 | 0.0 | 0.0 | 10.1 | 27.3 | 29.9 | 30.6 | 94.4 |
+| R11 | 308.7 | 308.7 | 0.0 | 0.0 | 0.0 | 34.0 | 61.0 | 54.7 | 0.0 | 0.0 | 10.0 | 25.2 | 27.4 | 14.7 | 81.7 |
 
 ### Palette and camera counters
 
@@ -107,6 +111,8 @@ These are window totals, except for per-camera average target draws and the two 
 | R7 | 24 | 243 | 173 | 595 | 298 | 297 | 0 | 67.9 + 1.0 | 2,281,225 / 924,887 |
 | R8 | 32 | 479 | 307 | 1461 | 619 | 686 | 156 | 81.2 + 1.0 | 2,721,259 / 1,157,214 |
 | R9 | 31 | 505 | 286 | 795 | 383 | 411 | 1 | 1.0 + 1.0 | 989,606 / 449,714 |
+| R10 | 40 | 624 | 372 | 1620 | 713 | 744 | 163 | 70.0 + 1.0 | 1,353,060 / 580,420 |
+| R11 | 131 | 1689 | 1106 | 5357 | 2358 | 1258 | 1741 | 1.0 + 1.0 | 913,289 / 420,408 |
 
 ### Snapshot and allocation observations
 
@@ -124,6 +130,8 @@ Age measures the elapsed time from immediately before the worker post to the pag
 | R7 | 5110 | 19352 | 300 | 121 | 3996.7 | 28.3 | 304 / 31 / 2 | 844.9 | 622.4 | 7 | 7.67 / 16.69 |
 | R8 | 6023 | 19352 | 300 | 121 | 3996.7 | 28.3 | 304 / 31 / 2 | 882.5 | 622.4 | 7 | 2.64 / — |
 | R9 | 5945 | 27884 | 426 | 59 | 1966.2 | 35.6 | 63 / 31 / 1 | 634.2 | 268.7 | 3 | 37 / — |
+| R10 | 1838 | 7214 | 203 | 50 | 1628.1 | 21.3 | 89 / 30 / 0 | 611.7 | 373.8 | 7 | 14.11 / — |
+| R11 | 1364 | 4100 | 148 | 57 | 1858.7 | 62.1 | 56 / 29 / 0 | 517.4 | 303.7 | 3 | 7.03 / — |
 
 ## Test outcomes and scope
 
