@@ -8,6 +8,11 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **MapMaker: long sculpting sessions use far less memory:** undo remembers only the patch of ground a stroke changed, not the whole terrain for every step (500 strokes on Iron Coast: 288 MB down to 3 MB).
+- **Your own bullet holes hold still on a slow frame:** when the game stalls for a moment after you fire, the hole your shot left no longer vanishes and reappears.
+- **Split screen has its own screen:** the menu's Split screen shows four player cards; Player 2 presses A on their controller to join and picks a character from what Player 1 has unlocked, then Continue opens the Play picker. Match setup's Players tab is gone.
+- **Split screen: each player's eyes adjust to their own view:** a dark room opens up for the player in it, whatever the other player is looking at.
+- **Split screen: Player 2's own stick settings:** look speed, aim speed, dead zone and invert look, set from Player 2's own pause menu and kept for next time.
+- Fixed: far players' and bots' guns no longer jump off their hands for a moment as they step back out past 15 m, as you lower a scope, or as they fire while coming into view.
 - **New weapon: the Stormvolt Blaster** (a map pickup for now): bursts of cyan lightning bolts, each leaping from the player it strikes to another enemy within 5 m for half damage; runs on heat, no reloads.
 - **Bots stop spraying at long range:** past the range their gun is good for, a bot fires single aimed shots instead of bursts, and holds its fire entirely when far beyond it unless it is being shot at (a rifle taps from 35 m; snipers and marksman rifles keep their reach).
 - **Bots keep their target through a blink:** an enemy out of sight for a moment (a post, a doorframe, a quick duck) is no longer forgotten and found again twice a second; the bot keeps its gun on where you were, without firing and without following you through the wall, and gives up after about half a second.
@@ -79,6 +84,11 @@ made only on a commit that passed CI on a check branch.
 - **Sharper resupply crate up close:** the Weapons Cache (the Ammo Box in play) now reads its "AMMO RESUPPLY" lettering and panel lines, and draws a lighter copy from 15 m.
 - MapMaker's Play from here always starts you facing the camera's way, and a respawn always starts facing the spawn's way (a busy machine could turn you back to where you were looking before).
 - **A gentler start:** a new player's first three matches, from Play or Story, are against Easy bots, then Normal as before (Play's picker says so while it lasts); Custom match's Bot skill does the same until you pick one yourself.
+- Split screen for two: the second player has their own Sound captions, from where they stand, and their own announcer for their kills; the announcers take turns in one voice, and captions sit under the Use prompt in a split view.
+- Split screen for two: the second player's rounds are drawn the moment they fire, from the gun in their hands, with one hole a shot; their hits show on their crosshair at any range, heavy shots, hits and blasts shake their own view, and each player's controller rumbles for their own game only.
+- Split screen: the second player's shots no longer drift from where they aim when their character is a different size.
+- Split screen for two: the second player has third person on foot (R3): their own camera over the shoulder with their character in view, and their rounds go where the crosshair points.
+- Split screen: a running player's character is drawn where the other player's shots are judged (the first player's was drawn a step ahead, so shots at it could miss).
 - Split screen for two: the second player hears their own game: their gun, reloads, steps and hits play as the first player's do, and sounds in the world come from the side they are on for whichever player is nearest.
 - Characters: Coach Hank Shelton has a second look, Coach Hank 3000 (a futuristic tortoise in armour with a glowing shell), on his variant picker in Character Select.
 - The game has its own icon: the Tile Trigger "TT" mark in the browser tab, on the home screen and as the installed app's icon.
