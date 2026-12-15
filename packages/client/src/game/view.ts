@@ -1486,6 +1486,13 @@ export class GameView {
       if (!perfProbe.on || this.camCounts.length >= 4) return;
       this.camCounts.push({ draws: (this.drawCounter?.current ?? 0) - this.camDrawsAt, meshes: this.scene.getActiveMeshes().length });
     });
+    // The scene's animation clock starts with the first frame, whatever is still loading (GPT audit A01): Babylon's
+    // animate() leaves every clip unplayed until its clock has started, and starts it only once no load is pending, so
+    // the characters of a match that began while guns and props still streamed in stood in their bind pose (the T-pose)
+    // for seconds, counted as posed and shown (the owner's 20 pose-check reports: fresh, first-life bodies).
+    this.scene.onBeforeAnimationsObservable.add(() => {
+      if (!(this.scene as unknown as { _animationTimeLast?: number })._animationTimeLast) this.scene.resetLastAnimationTimeFrame();
+    });
     this.splats = new Splats(this.scene, () => this.physics);
     this.splats.layerMask = this.camera.layerMask;
     this.zoneVisuals.splats = this.splats;
