@@ -1,6 +1,7 @@
 /**
  * Split screen (docs/SPLIT_SCREEN.md): each view's box on the page for its player's HUD (how many play: couchSeats.ts).
  */
+import { seatName } from '../couchSeats.ts';
 import { viewRects } from './viewsProbe.ts';
 
 /** The HUD as the page ships it, before any match wrote into it: each further seat's HUD starts as a copy. */
@@ -55,10 +56,12 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasEl
     const key = document.createElement('div');
     key.className = 'couch-panel-key';
     for (let i = 0; i < n; i++) {
+      const line = document.createElement('span');
       const b = document.createElement('b');
       b.textContent = `${i + 1}`;
       b.style.color = SEAT_COLORS[i]!;
-      key.append(b);
+      line.append(b, seatName(i));
+      key.append(line);
     }
     panelBox.append(panel, key);
     after.after(panelBox);

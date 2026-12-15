@@ -809,6 +809,8 @@ export function couchPage(d: CouchDeps): CouchPage {
         ),
       );
     }
+    // Three or four seated: smaller cards, the portrait beside the lines, so the four fit a 1280 × 720 screen.
+    grid.classList.toggle('many', state.guests.length >= 2);
     grid.replaceChildren(...cards);
     const n = state.guests.length + 1;
     go.textContent = n > 1 ? `Continue · ${n} players` : 'Continue · just me';

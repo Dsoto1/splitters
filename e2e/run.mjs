@@ -23088,6 +23088,8 @@ async function splitscreen11Flow(browser) {
       await hold(p, false);
     }
     const looks = await page.evaluate(() => [...document.querySelectorAll('#couch-grid .couch-look-name:not(.couch-sight-name)')].map((e) => e.textContent));
+    // All four cards and Continue on a 1280 x 720 screen without scrolling (above the button bar at its foot).
+    const fit = await page.evaluate(() => ({ card: Math.round(document.getElementById('couch-card-4').getBoundingClientRect().bottom), go: Math.round(document.getElementById('couch-go').getBoundingClientRect().bottom), scrolled: document.scrollingElement.scrollTop + (document.querySelector('.couch-wrap')?.scrollTop ?? 0) }));
     if (pics) {
       const fs = await import('node:fs');
       fs.mkdirSync(pics, { recursive: true });
@@ -23098,7 +23100,8 @@ async function splitscreen11Flow(browser) {
     await page.click('#qp-pick');
     await page.waitForSelector('#setup-couch-line', { state: 'visible', timeout: T(20000) }).catch(() => {});
     const line = await page.evaluate(() => document.getElementById('setup-couch-line')?.textContent ?? '');
-    const r = { first, waits, joined, ready, looks, line };
+    const r = { first, waits, joined, ready, looks, line, fit };
+    check(fit.card <= 676 && fit.go <= 676 && fit.scrolled === 0, `with four seated, all four cards and Continue fit a 1280 x 720 screen (${JSON.stringify(fit)})`);
     check(first.length === 4 && first[0].startsWith('seated') && first.slice(1).every((c) => c.startsWith('open')) && /Waiting for the player before/.test(waits), `the couch screen opens all four cards: card 3 waits for Player 2 (${JSON.stringify(r)})`);
     check(joined.every(Boolean) && ready.every(Boolean) && new Set(looks).size === looks.length && looks.length >= 3, `three controllers join cards 2, 3 and 4 in turn, each with a character of their own, and each holds A to be ready (${JSON.stringify(r)})`);
     check(/^4 players on this screen/.test(line), `Continue and the Play picker: Match setup says "4 players on this screen" (${JSON.stringify(r)})`);
