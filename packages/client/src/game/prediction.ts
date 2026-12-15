@@ -509,6 +509,13 @@ export class LocalPlayer {
     return c && this.alive ? this.windup / c.maxTicks : null;
   }
 
+  /** A gun with a wind-up or charge sound (WeaponView `wind`) winding in hand: how far (0..1); null for any other gun. */
+  get windNow(): number | null {
+    const w = this.weapon;
+    const top = w?.view.wind ? (w.charge?.maxTicks ?? w.windupTicks ?? 0) : 0;
+    return top > 0 && this.alive ? Math.min(1, this.windup / top) : null;
+  }
+
   get weapon(): WeaponDefinition | undefined {
     // As the host fits it: an extended magazine's rounds and reload (sim/attachments.ts fittedWeapon).
     const def = weaponByCode(this.held);

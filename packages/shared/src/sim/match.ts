@@ -9052,6 +9052,10 @@ export class Match {
         // Worn down (docs/GUNPLAY_SPEC.md, "Shields wear down and break"): what is left of it, drawn on it and as the bar.
         const sw = shieldLeftPercent(c);
         if (sw !== null) s.sw = sw;
+        // Winding up or charging a gun with a sound for it (WeaponView `wind`): how far, so the others hear it.
+        const held = c.weapons.get(c.current)?.def;
+        const top = held?.view.wind ? (held.charge?.maxTicks ?? held.windupTicks ?? 0) : 0;
+        if (top > 0 && c.windup > 0) s.wu = Math.max(1, Math.min(100, Math.round((100 * c.windup) / top)));
       }
       if (c.move.zip !== undefined) s.zl = [c.move.zip, c.move.zs ?? 0, c.move.zv ?? 0];
       return s;

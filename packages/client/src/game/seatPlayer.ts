@@ -808,7 +808,7 @@ export class SeatPlayer {
       // shakes their own camera, and their own controller rumbles.
       for (const shot of shot2 ? [shot1, shot2] : [shot1]) {
         if (!shot) continue;
-        this.sounds.shot(shot.def, shot.alt, shotDelay(this.acc, host.frameTime()), gunPan(local.paired || !!shot.off, shotGun(shot, true)));
+        this.sounds.shot(shot.def, shot.alt, shotDelay(this.acc, host.frameTime()), gunPan(local.paired || !!shot.off, shotGun(shot, true)), shot.charge);
         view.kick(shot.def, shot.alt, this.slot, { off: !!shot.off, tick: cmd.seq, paired: local.paired || !!shot.off, together: !!shot1 && !!shot2 });
         const visual = drawOwnShot(view, this.ownRounds, shot, { eye: local.eye, slot: this.slot, now });
         if (shot.def.kind !== 'melee' || shot.alt) rumble(fireRumble(visual || 0.4, shot.def.fireIntervalTicks <= 8), input.padActive, input.padChoice);

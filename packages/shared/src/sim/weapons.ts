@@ -349,6 +349,12 @@ export interface WeaponPresentation {
   /** Its own hit sound, layered on the struck surface's own; absent: the surface's only (the Weapon Manager picks it). */
   impactSound?: string;
   /**
+   * Its wind-up or charge sound (group 1 sound pass, docs/AUDIO.md "Group 1's own sounds"): heard from the holder while
+   * the trigger winds up (`windupTicks`) or charges (`charge`), by them and by everyone near (PlayerSnapshot `wu`).
+   * `loop`: a seamless loop held while it winds, its pitch from `rate[0]` empty to `rate[1]` full; else a one-shot as it starts.
+   */
+  wind?: { sound: string; loop?: boolean; rate?: [number, number]; gain?: number };
+  /**
    * Its active sound (sound pass 2): a loop played while what it leaves lasts (activeSoundUse: its zone, or a flare
    * lying burning); absent: the zone kind's (ZONE_ACTIVE_SOUNDS), "none": silent (the Weapon Manager picks it).
    */

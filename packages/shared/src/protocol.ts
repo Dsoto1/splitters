@@ -277,6 +277,12 @@ export interface PlayerSnapshot {
    * Absent while it is whole, without one, and from older hosts (docs/MULTIPLAYER_PROTOCOL.md section 34).
    */
   sw?: number;
+  /**
+   * A gun with a wind-up or charge sound (WeaponView `wind`: the Hyper Lumen's charge, the Repulsion Cannon's wind-up)
+   * winding: how far, in whole percent 1..100, so everyone near hears it. Absent otherwise, and from older hosts
+   * (docs/MULTIPLAYER_PROTOCOL.md section 38).
+   */
+  wu?: number;
 }
 
 /** State only the owning player receives: inventory and timers for HUD and prediction. */
