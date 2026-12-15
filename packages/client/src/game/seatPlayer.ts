@@ -290,6 +290,16 @@ export class SeatPlayer {
     return this.seat.slot;
   }
 
+  /** The character the portrait in their HUD shows (a late portrait for an earlier body doesn't replace a newer one). */
+  private portraitLook: string | null = null;
+
+  /** Their HUD's portrait is the character they play now: the couch screen's pick, or Random characters' next body. */
+  showLook(look: string): void {
+    if (look === this.portraitLook) return;
+    this.portraitLook = look;
+    void this.host.portraitOf(look).then((src) => this.portraitLook === look && this.seat.hud.setPortrait(src), () => undefined);
+  }
+
   /** The host gave this seat its place in the match (or took it back: -1). */
   seated(slot: number, teams: Parameters<Hud['setTeams']>[0], mode: string, map: string): void {
     this.seat.slot = slot;
@@ -341,6 +351,7 @@ export class SeatPlayer {
     this.seat.hud.setRoster(players);
     // This seat's own arms in its view are its character's.
     const mine = players.find((p) => p.slot === this.slot);
+    if (mine?.look) this.showLook(mine.look);
     const watching = mine?.sp === 1;
     if (watching !== this.spectator) {
       this.spectator = watching;

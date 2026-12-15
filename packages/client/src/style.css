@@ -2980,6 +2980,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
    its number in its outer top corner (couch.ts SEAT_COLORS: the number and the corner say the same for players who
    can't tell the colours apart), the score bar and timer where the views meet, one kill feed (the first view's): in
    the shared panel with three, under the timer with four. Steady: nothing here blinks. */
+/* A further seat's portrait (its own character, seatPlayer.ts showLook) once it has come. */
+#hud.hud-seat #hud-portrait:not([src]) { display: none; }
 #hud.hud-quads { box-shadow: inset 0 0 0 2px var(--seat-color, var(--cyan)); border-top: 0; }
 #hud.hud-quads > .seat-tag { position: absolute; top: 6px; z-index: 2; min-width: 20px; padding: 1px 6px; border-radius: 3px; background: var(--seat-color, var(--cyan)); color: #0b0f1a; font: 700 13px/18px var(--font-display); text-align: center; }
 #hud.hud-quads[data-side='left'] > .seat-tag { left: 132px; }
@@ -3106,7 +3108,6 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .couch-pick-name { min-height: 1.2em; font: 600 15px/1.2 var(--font-display); }
 .couch-line .couch-change { padding: 0; border: 0; background: none; color: var(--cyan); text-transform: none; letter-spacing: 0; font: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 640px) { .couch-grid { grid-template-columns: 1fr; } .couch-card { min-height: 0; } }
-#hud.hud-seat #hud-portrait { display: none; }
 /* Front-end polish (1), phones (the player's menus, 2026-12-10). Upright: the tagline on one line, the menu's buttons
    solid over the character, the featured map in the column under the menu (it was hidden), titles on one line beside
    Back; on touch the category strip's scroll arrows stand in for the Q / E bumpers. */

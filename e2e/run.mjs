@@ -23138,6 +23138,7 @@ async function splitscreen11Flow(browser) {
         huds: huds.map((h) => ({ box: box(h), shown: !!h && !h.hidden })),
         slots: new Set([window.__cs.slot, ...(c?.seats ?? []).map((o) => o.slot)]).size,
         tags: huds.map((h) => h?.querySelector(':scope > .seat-tag')?.textContent ?? ''),
+        portraits: huds.map((h) => { const im = h?.querySelector('#hud-portrait'); return im && im.complete && im.naturalWidth > 0 && getComputedStyle(im).display !== 'none' ? im.getAttribute('src').slice(-24) : null; }),
         score: box(document.querySelector('#hud:not(.hud-seat) #scorebar')),
         panel: (() => {
           const cv = document.getElementById('couch-panel-map');
@@ -23160,6 +23161,7 @@ async function splitscreen11Flow(browser) {
     check(r.huds.length === n && r.huds.every((h) => h.shown && h.box && h.box[2] > 600 && h.box[2] < 660 && h.box[3] > 340 && h.box[3] < 380), `${n} players: each seat's HUD is a quarter of the screen (${JSON.stringify(r.huds)})`);
     const mid = r.score && [r.score[0] + r.score[2] / 2, r.score[1] + r.score[3] / 2];
     check(r.tags.join() === Array.from({ length: n }, (_, i) => i + 1).join() && mid && Math.abs(mid[0] - 640) < 4 && Math.abs(mid[1] - 360) < 4, `${n} players: each view carries its seat's number, and the scores and timer sit where the views meet (${JSON.stringify({ tags: r.tags, score: r.score })})`);
+    check(r.portraits.every(Boolean) && new Set(r.portraits).size === n, `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify(r.portraits)})`);
     check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
     check(errs.length === 0, `${n} players: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();

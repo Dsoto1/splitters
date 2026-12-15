@@ -688,6 +688,7 @@ export class GameSession {
       entry.look = look;
       this.hud.setRoster(this.lastRoster!);
     }
+    for (const o of this.others) if (o.slot === slot) o.showLook(look);
     if (slot === this.slot) {
       this.view.setLocalLook(look);
       if (this.local) this.local.scale = this.sizeOf(slot);
