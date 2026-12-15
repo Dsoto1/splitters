@@ -63,6 +63,37 @@ export function opticChoices(def: Pick<WeaponDefinition, 'id'>): { id: OpticKind
   return [w.default, ...w.allowed.filter((a) => a !== w.default)].map((id) => ({ id, name: OPTIC_KINDS[id].name }));
 }
 
+/**
+ * A split-screen guest's picks from the sight on their card (couchGuests.ts SIGHT_CHOICES): that optic on every gun
+ * that may take it (where it isn't the gun's own), `p1` a copy of Player 1's (`mine`), none each gun's own. Nothing
+ * when it comes to no picks. (The host checks them as anyone's: Match.setOptics.)
+ */
+export function sightPicks(sight: string | undefined, mine: Readonly<Record<string, string>> = myOpticsNow()): Record<string, string> | undefined {
+  if (!sight) return undefined;
+  if (sight === 'p1') return Object.keys(mine).length ? { ...mine } : undefined;
+  const out: Record<string, string> = {};
+  for (const [id, w] of Object.entries(WEAPON_OPTICS)) if (w.default !== sight && (w.allowed as readonly string[]).includes(sight)) out[id] = sight;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/**
+ * A guest's picks for the match: their Sights line's (sightPicks), then their own per gun over it, each one the gun
+ * may carry and not its own (none left: nothing).
+ */
+export function seatPicks(sight: string | undefined, own: Readonly<Record<string, string>> | undefined, mine: Readonly<Record<string, string>> = myOpticsNow()): Record<string, string> | undefined {
+  const out: Record<string, string> = { ...sightPicks(sight, mine), ...own };
+  for (const [id, k] of Object.entries(out)) {
+    // (An attachment's pick, `<gun>-<slot>`, is the host's to check: sim/attachments.ts.)
+    const w = WEAPON_OPTICS[id];
+    if (!w) {
+      if (!id.includes('-')) delete out[id];
+      continue;
+    }
+    if (k === w.default || !(w.allowed as readonly string[]).includes(k)) delete out[id];
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** Each player's optic choices as the roster gives them (slot → weapon ID → kind), and your own slot. */
 const rosterOptics = new Map<number, Readonly<Record<string, string>>>();
 let ownSlot = -1;

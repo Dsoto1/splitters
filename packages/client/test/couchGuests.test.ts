@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUESTS_KEPT, GUEST_NAME_MAX, KEY_ACTIONS, KEY_ROWS, guestNameProblem, guestsKey, keyAt, newGuestName, parseGuests, rememberGuests, startTyping, tidyName, typeKey } from '../src/couchGuests.ts';
+import { DEFAULT_CONTROLS, controlText, guestControls, stepControl, GUESTS_KEPT, GUEST_NAME_MAX, KEY_ACTIONS, KEY_ROWS, guestNameProblem, guestsKey, keyAt, newGuestName, parseGuests, rememberGuests, startTyping, tidyName, typeKey } from '../src/couchGuests.ts';
 import { PAD } from '../src/inputMode.ts';
 
 // Split screen's saved guests and their name keyboard (docs/SPLIT_SCREEN.md section 3).
@@ -75,5 +75,24 @@ describe('the name keyboard', () => {
     expect(typeKey({ text: 'x', at: ACTION + KEY_ACTIONS.indexOf('Done') }, PAD.a)).toMatchObject({ done: true });
     expect(typeKey({ text: 'x', at: ACTION + KEY_ACTIONS.indexOf('Forget') }, PAD.a)).toMatchObject({ forget: true });
     expect(typeKey({ text: 'xy', at: ACTION + KEY_ACTIONS.indexOf('Delete') }, PAD.a).typing.text).toBe('x');
+  });
+});
+
+describe("a guest's controls", () => {
+  it('read back clamped, anything missing from the defaults', () => {
+    expect(guestControls({ look: 9, deadzone: 0.01, invert: true, assist: 'nope', rumble: 'x' }, DEFAULT_CONTROLS)).toEqual({ ...DEFAULT_CONTROLS, look: 3, deadzone: 0.05, invert: true });
+    expect(guestControls(null, DEFAULT_CONTROLS)).toEqual(DEFAULT_CONTROLS);
+  });
+
+  it('step within their ranges; switches turn; aim assist goes round', () => {
+    expect(stepControl({ ...DEFAULT_CONTROLS, look: 2.95 }, 'look', 1).look).toBe(3);
+    expect(stepControl({ ...DEFAULT_CONTROLS, aim: 0.2 }, 'aim', -1).aim).toBe(0.2);
+    expect(stepControl(DEFAULT_CONTROLS, 'deadzone', 1).deadzone).toBe(0.16);
+    expect(stepControl(DEFAULT_CONTROLS, 'invert', -1).invert).toBe(true);
+    expect(stepControl(DEFAULT_CONTROLS, 'assist', -1).assist).toBe('high');
+    expect(stepControl(DEFAULT_CONTROLS, 'assist', 1).assist).toBe('off');
+    expect(controlText(DEFAULT_CONTROLS, 'deadzone')).toBe('15%');
+    expect(controlText(DEFAULT_CONTROLS, 'look')).toBe('1.0×');
+    expect(controlText(DEFAULT_CONTROLS, 'rumble')).toBe('On');
   });
 });
