@@ -4004,12 +4004,23 @@ async function editorbuildFlow(browser) {
   check(tookOut && dk?.decks.length === 2 && dk.decks.every((d) => !d.steps), `Shift+click takes the steps out and leaves the deck (${JSON.stringify(dk?.decks)})`);
   // ---- Seats and floor holes (map format v76): rows of seats are a flight of big risers; a hole is a quarter of a bay's floor.
   const seatCards = await page.evaluate(() => [...document.querySelectorAll('#ed-parts [data-tool]')].map((e) => e.dataset.tool).filter((k) => k.startsWith('buildseats:') || k === 'build:hole'));
-  check(['buildseats:full', 'buildseats:left', 'buildseats:right', 'build:hole'].every((k) => seatCards.includes(k)), `the Parts tab has Seats (with and without an aisle) and Floor hole (${seatCards.join(' ')})`);
+  check(['buildseats:full', 'buildseats:left', 'buildseats:right', 'buildseats:passage_left', 'buildseats:passage_right', 'build:hole'].every((k) => seatCards.includes(k)), `the Parts tab has Seats (with and without an aisle), Passage under seats and Floor hole (${seatCards.join(' ')})`);
   await tool('seats', { seats: 'left' });
   const seatsCard = await click(-26, 0, 30, 'Seats: a click builds four rows across the bay');
   dk = await decksNow();
   const rows = dk?.decks.find((d) => d.steps);
   check(!!rows && rows.steps.seats === 'left' && rows.height === 2 && rows.steps.from === 0 && /Four rows climbing/.test(seatsCard), `rows of seats with an aisle on the left, 2 m up (${JSON.stringify(rows)}; ${seatsCard})`);
+  {
+    // (v77) A passage under seats: a stair with the passage beside it, in the bay east of the rows.
+    await tool('seats', { seats: 'passage_right' });
+    const passCard = await click(-22, 0, 30, 'Passage under seats: a click builds the stair and its passage');
+    const pass = await page.evaluate(() => {
+      const ed = window.__editor;
+      return (ed.doc.setPieces ?? []).flatMap((p) => (ed.pieceDef(p.piece)?.building?.storeys ?? []).flatMap((st) => st.decks ?? [])).filter((d) => d.steps?.seats === 'passage_right');
+    });
+    check(pass.length === 1 && pass[0].height === 2 && /A stair climbing .* a passage 1\.6 m wide on the right/.test(passCard), `a stair with a passage on its right (${JSON.stringify(pass)}; ${passCard})`);
+    await shot('seats-passage');
+  }
   await tool('floor');
   await click(-26, 0, 34, 'Floor: a bay of floor beside the seats');
   await tool('hole');

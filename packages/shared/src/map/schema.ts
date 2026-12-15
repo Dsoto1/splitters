@@ -1510,14 +1510,19 @@ export type PostLook = (typeof POST_LOOKS)[number];
  * the bay, and arrives on the bay beyond (a deck at that height, or at 4 m the next storey's floor). One per bay.
  */
 export const DECK_HEIGHTS = [0.5, 1, 1.5, 2, 2.5, 3] as const;
+export const SEAT_KINDS = ['full', 'left', 'right', 'passage_left', 'passage_right'] as const;
+export type SeatKind = (typeof SEAT_KINDS)[number];
 export const BuildingDeck = z.object({
   bay: BayKey,
   height: z.number().min(0.5).max(4).multipleOf(0.5),
   /**
    * (Format v76) `seats`: the flight is rows of seats (risers of 0.5 m, a metre deep: a stand's tiers), solid to the
    * floor: `full` across the whole bay, `left` or `right` with an aisle stair 1.2 m wide on that side of the climb.
+   * (Format v77) `passage_left` or `passage_right`: a passage 1.6 m wide on that side of the climb, at the floor and 3 m
+   * high, roofed by the rows that rise over it; the rest of the bay (2.4 m) is an aisle stair. Two bays side by side,
+   * passages together, make a vomitorium: a way 3.2 m wide out through a stand, under its top rows.
    */
-  steps: z.object({ from: z.number().min(0).max(3.5).multipleOf(0.5), dir: z.enum(['N', 'E', 'S', 'W']), seats: z.enum(['full', 'left', 'right']).optional() }).optional(),
+  steps: z.object({ from: z.number().min(0).max(3.5).multipleOf(0.5), dir: z.enum(['N', 'E', 'S', 'W']), seats: z.enum(SEAT_KINDS).optional() }).optional(),
 });
 /**
  * (Format v76, floor holes: docs/MAPMAKER_BUILD_TOOL.md "Seats and floor holes") A hole in part of a bay's floor: the
