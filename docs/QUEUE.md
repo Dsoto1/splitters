@@ -99,7 +99,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/fix-first-pose` · 69066bf197 · 49482663495 (no T-pose at a match's start; audit A01)
-- `wip/perf-recorder` · 4951cc20ab · 49483264448 (the performance recorder's fixes; carries perf-pass-2)
+- `wip/weapon-repulsion` · 9d0abd2bec · 49486469048 (the Repulsion weapon: 1.8× muzzle haze, pips)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Retire Jade Sanctum** (owner, 2026-12-12, the map rework's answer 10): a second GoldenEye Temple homage beside Step Temple. Off the map list (`retired.ts`), with the tests, the coverage map and the baselines that name it; a small landing of its own.
