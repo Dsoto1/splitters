@@ -45,18 +45,19 @@ describe('Reset Story (owner, 2026-12-13: apart from Start fresh)', () => {
   it("signed in: the hub's reset first, then this device's copy, so the old wins don't merge back", async () => {
     hub.account = { sub: 'a' };
     hub.profile = { campaign: won };
-    store.set('tiletrigger.campaign', JSON.stringify(won));
+    store.set('tiletrigger.campaign.a', JSON.stringify(won));
     hub.answer = { campaign: { ...emptyProgress(), resetAt: 1234 } };
     await resetStory();
     expect(hub.calls).toEqual(['profile/campaign/reset']);
     expect(myStoryProgress()).toEqual({ ...emptyProgress(), resetAt: 1234 });
-    expect(JSON.parse(store.get('tiletrigger.campaign')!)).toMatchObject({ maps: [], resetAt: 1234 });
+    expect(JSON.parse(store.get('tiletrigger.campaign.a')!)).toMatchObject({ maps: [], resetAt: 1234 });
   });
 
   it('signed in, a hub without the route: refused, nothing changed', async () => {
     hub.account = { sub: 'a' };
     hub.profile = { campaign: won };
     store.set('tiletrigger.campaign', JSON.stringify(won));
+    store.set('tiletrigger.campaign.a', JSON.stringify(won));
     hub.answer = new Error('the server answered 404');
     await expect(resetStory()).rejects.toThrow(/Nothing was changed/);
     expect(myStoryProgress().maps).toEqual(['jade_empire/jungle_steps']);

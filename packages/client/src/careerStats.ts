@@ -1,6 +1,6 @@
 import { addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, readCareer, trackedSummary, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
 import { testMode } from './testMode.ts';
-import { myStoryProgress } from './campaign/storyProgress.ts';
+import { myStoryProgress, syncStoryProgress } from './campaign/storyProgress.ts';
 import { currentAccount } from './account.ts';
 import { myOptics, onOpticsChange, replaceMyOptics } from './opticPrefs.ts';
 import { myKeys, onBindingsChange, replaceMyKeys } from './game/keyBindings.ts';
@@ -385,6 +385,8 @@ export async function syncCareer(): Promise<void> {
     }
   }
   await sendPending(who.sub);
+  // This browser's Story copy and the account's in step too (a guest's copy moves onto the account once: SV10).
+  await syncStoryProgress();
   syncOptics();
   syncKeys();
   syncGuests();

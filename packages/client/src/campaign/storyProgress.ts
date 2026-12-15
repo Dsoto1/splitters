@@ -5,45 +5,78 @@ import { cachedProfile, call, loadProfile, saveProfile, setCachedCampaign } from
 import { testMode } from '../testMode.ts';
 
 /**
- * The player's Story progress (docs/CAMPAIGN.md; shared campaign/progress.ts). The device keeps a copy
- * (`tiletrigger.campaign`), so Story works signed out and offline; signed in, the hub keeps it on the profile too, and
- * the two merge by union (STORY_CAMPAIGN answer 2). Nothing here knows about matches: main.ts reports a Story win.
+ * The player's Story progress (docs/CAMPAIGN.md; shared campaign/progress.ts). The device keeps a copy, so Story works
+ * signed out and offline; signed in, the hub keeps it on the profile too, and the two merge by union (STORY_CAMPAIGN
+ * answer 2). Nothing here knows about matches: main.ts reports a Story win.
+ *
+ * Each owner's copy is its own (SV10, docs/SAVE_INTEGRITY.md): a guest's in `tiletrigger.campaign`, an account's in
+ * `tiletrigger.campaign.<account>`. Before, every account and the guest shared the one key, so one account's Reset
+ * Story (its reset time) reached the next account to open Story on that device, and through its profile save, the
+ * hub. An account's copy only ever holds that account's reset time (from its hub); only the hub's reset (resetStory)
+ * moves it on.
  */
 export const CAMPAIGN: CampaignData = readCampaign(campaignJson);
 // Its characters are a third of the roster's unlocks (shared net/unlocks.ts, "Story").
 setUnlockCampaign(CAMPAIGN);
 
 const KEY = 'tiletrigger.campaign';
+const keyOf = (sub: string | null): string => (sub ? `${KEY}.${sub}` : KEY);
 
-function readLocal(): CampaignProgress {
+function readLocal(sub: string | null): CampaignProgress {
   try {
-    return progressShape(JSON.parse(localStorage.getItem(KEY) ?? 'null')) ?? emptyProgress();
+    return progressShape(JSON.parse(localStorage.getItem(keyOf(sub)) ?? 'null')) ?? emptyProgress();
   } catch {
     return emptyProgress();
   }
 }
 
-function writeLocal(p: CampaignProgress): void {
+/** Whether it was kept (storage blocked or full: no). */
+function writeLocal(sub: string | null, p: CampaignProgress | null): boolean {
   try {
-    localStorage.setItem(KEY, JSON.stringify(p));
+    if (p) localStorage.setItem(keyOf(sub), JSON.stringify(p));
+    else localStorage.removeItem(keyOf(sub));
+    return true;
   } catch {
     // Storage blocked: this page only.
+    return false;
   }
 }
 
-/** Your progress: this device's, with your account's when signed in (and its profile is loaded), settled. */
+const hasAny = (p: CampaignProgress): boolean => p.maps.length + p.sectors.length + p.convergences.length + p.characters.length > 0;
+
+/** Your progress: this device's copy (yours: the guest's, or your account's), with your account's when signed in (and its profile is loaded), settled. */
 export function myStoryProgress(): CampaignProgress {
-  const account = currentAccount() ? cachedProfile()?.campaign : undefined;
-  return settleProgress(account ? mergeProgress(readLocal(), account) : readLocal(), CAMPAIGN).progress;
+  const who = currentAccount();
+  const account = who ? cachedProfile()?.campaign : undefined;
+  const local = readLocal(who?.sub ?? null);
+  return settleProgress(account ? mergeProgress(local, account) : local, CAMPAIGN).progress;
+}
+
+/**
+ * The guest's copy on this device onto the account signing in, once (it moves: the next account to sign in here
+ * doesn't get it too), as the guest's career does: its wins only, under the account's own reset time, so it never
+ * resets the account. A copy from before this account's last reset (`resetAt` older than the account's: an older
+ * device's, or a guest copy written before the account reset) isn't taken and stays the guest's, so old wins can't
+ * come back. The guest copy is the one key from before accounts had their own, so this also brings an account's own
+ * offline wins kept there into its copy.
+ */
+function adoptGuestCopy(sub: string, account: CampaignProgress): void {
+  const guest = readLocal(null);
+  if (!hasAny(guest) || (guest.resetAt ?? 0) < (account.resetAt ?? 0)) return;
+  const lists: CampaignProgress = { maps: guest.maps, sectors: guest.sectors, convergences: guest.convergences, characters: guest.characters, ...(account.resetAt ? { resetAt: account.resetAt } : {}) };
+  const merged = settleProgress(mergeProgress(readLocal(sub), lists), CAMPAIGN).progress;
+  if (writeLocal(sub, merged)) writeLocal(null, null);
 }
 
 /** Signed in: this device and the account brought in step (each gets what the other has). Best effort. */
 export async function syncStoryProgress(): Promise<void> {
-  if (!currentAccount()) return;
+  const who = currentAccount();
+  if (!who) return;
   const profile = await loadProfile();
-  if (!profile) return;
-  const merged = settleProgress(mergeProgress(readLocal(), profile.campaign), CAMPAIGN).progress;
-  writeLocal(merged);
+  if (!profile || currentAccount()?.sub !== who.sub) return;
+  adoptGuestCopy(who.sub, profile.campaign);
+  const merged = settleProgress(mergeProgress(readLocal(who.sub), profile.campaign), CAMPAIGN).progress;
+  writeLocal(who.sub, merged);
   if (!sameProgress(merged, profile.campaign)) await saveProfile({ campaign: merged }).catch(() => undefined);
 }
 
@@ -55,7 +88,8 @@ export async function syncStoryProgress(): Promise<void> {
  * and nothing changes (the Error says so).
  */
 export async function resetStory(): Promise<void> {
-  if (!currentAccount()) return writeLocal(emptyProgress());
+  const who = currentAccount();
+  if (!who) return void writeLocal(null, emptyProgress());
   let campaign: CampaignProgress;
   try {
     const res = await call('profile/campaign/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
@@ -64,7 +98,7 @@ export async function resetStory(): Promise<void> {
     throw new Error("Your account's Story can't be reset yet: the game server doesn't offer it. Nothing was changed.");
   }
   setCachedCampaign(campaign);
-  writeLocal(campaign);
+  writeLocal(who.sub, campaign);
 }
 
 /**
@@ -74,8 +108,9 @@ export async function resetStory(): Promise<void> {
 export function recordStoryWin(owner: string, map: string): CampaignEvents {
   const { progress, events } = recordWin(myStoryProgress(), CAMPAIGN, owner, map);
   if (!events.completed.length) return events;
-  writeLocal(progress);
-  if (currentAccount()) void saveProfile({ campaign: progress }).catch(() => undefined);
+  const who = currentAccount();
+  writeLocal(who?.sub ?? null, progress);
+  if (who) void saveProfile({ campaign: progress }).catch(() => undefined);
   return events;
 }
 
