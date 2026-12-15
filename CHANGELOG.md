@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **New weapon: the Hyper Lumen Rifle X** (a map pickup for now): hold to charge, let go to fire; a full charge to the head kills, and its violet trace gives you away. A thin bar under the crosshair shows the charge.
+- **New weapon: the Repulsion Cannon** (a map pickup for now): a short-range blast of force that throws everyone in front of you and knocks grenades and mines away; three blasts, one back every 4 s (pips in the ammo counter).
 - **New weapon: the Stormvolt Blaster** (a map pickup for now): bursts of cyan lightning bolts, each leaping from the player it strikes to another enemy within 5 m for half damage; runs on heat, no reloads.
 - **Bots stop spraying at long range:** past the range their gun is good for, a bot fires single aimed shots instead of bursts, and holds its fire entirely when far beyond it unless it is being shot at (a rifle taps from 35 m; snipers and marksman rifles keep their reach).
 - **Bots keep their target through a blink:** an enemy out of sight for a moment (a post, a doorframe, a quick duck) is no longer forgotten and found again twice a second; the bot keeps its gun on where you were, without firing and without following you through the wall, and gives up after about half a second.

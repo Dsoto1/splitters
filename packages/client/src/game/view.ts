@@ -2505,24 +2505,19 @@ export class GameView {
       const k = inCone({ x: m.a.root.position.x, y: m.a.root.position.y + 0.3, z: m.a.root.position.z });
       if (k > 0) m.body.shove(push(k));
     }
-    // Dust along the floor under the cone, every metre or so from 1.5 m out, a little each side.
+    // Dust off the floor where the cone meets it, rolling on along it (a fan of the blasts' own low dust: patchFire.ts
+    // drift 'fan'), and the grass bowed as it passes.
     const flat = Math.hypot(d.x, d.z);
     if (flat < 0.2) return;
-    const fx = d.x / flat;
-    const fz = d.z / flat;
-    for (let r = 1.5; r <= range; r += 1.2) {
-      const half = Math.tan((angle / 2) * (Math.PI / 180)) * r * 0.7;
-      for (const side of [-1, 0, 1]) {
-        const p = { x: from.x + d.x * r - fz * half * side, y: from.y + d.y * r, z: from.z + d.z * r + fx * half * side };
-        const down = this.physics?.raycast({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0, y: -1, z: 0 }, 2.6);
-        if (!down) continue;
-        const ground = { x: p.x, y: p.y + 0.5 - down.dist, z: p.z };
-        const s = this.surfaceUnder({ x: ground.x, y: ground.y + 0.2, z: ground.z });
-        const dust = s ? impactStyle(s).dust : null;
-        if (dust) this.impacts.puff({ x: ground.x, y: ground.y + 0.15, z: ground.z }, dust, 0.5 + r * 0.06, 1.4, 0.5);
-      }
-      this.environment?.materials.blast(from.x + d.x * r, from.z + d.z * r, 1.2 + r * 0.3, 0.6);
-    }
+    const fwd = { x: d.x / flat, z: d.z / flat };
+    const start = { x: from.x + fwd.x * 1.2, y: from.y, z: from.z + fwd.z * 1.2 };
+    const down = this.physics?.raycast({ x: start.x, y: start.y + 0.3, z: start.z }, { x: 0, y: -1, z: 0 }, 3);
+    if (!down) return;
+    const ground = { x: start.x, y: start.y + 0.3 - down.dist, z: start.z };
+    const s = this.surfaceUnder({ x: ground.x, y: ground.y + 0.2, z: ground.z });
+    const dust = (s ? impactStyle(s).dust : null) ?? '#8a7f70';
+    this.fires.drift(`wave${this.forceWaves}`, { kind: 'fan', at: ground, radius: 0.4, dir: fwd, angle, seconds: 1.1, count: 12, size: [0.6, 1.7], life: [1.1, 1.1], alpha: 0.38, color: dust, speed: range * 0.9 });
+    for (let r = 2; r <= range; r += 2) this.environment?.materials.blast(from.x + d.x * r, from.z + d.z * r, 1 + r * 0.3, 0.6);
   }
 
   /** Where a player's chest is drawn (for blood on kills). */
