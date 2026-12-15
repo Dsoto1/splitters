@@ -12303,6 +12303,19 @@ async function setpiecesFlow(browser) {
   });
   check(pond.quality !== 'low' || (pond.shaded === 0 && !pond.mirror && pond.targets === 0), `low graphics keep the plain water and no render target (${JSON.stringify(pond)})`);
   check(pond.fx > 0, `a shot across the pond splashes (${pond.fx} rings and drops)`);
+  // WM01: once the splash is over (and the loading gate's warm-up long past), the splash batches draw nothing: no base
+  // disc or cube at the world's origin (Babylon draws a thin-instanced mesh's own geometry at a count of 0).
+  await page.waitForFunction(() => window.__cs.view.scenario.liquids.fx.active === 0, null, { timeout: T(8000) }).catch(() => {});
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const idle = await page.evaluate(() => {
+    const s = window.__cs.view.scene;
+    const active = s.getActiveMeshes().data.slice(0, s.getActiveMeshes().length);
+    return ['waterfx_rings', 'waterfx_drops'].map((n) => {
+      const m = s.getMeshByName(n);
+      return { n, made: !!m, visible: !!m?.isVisible, count: m?.thinInstanceCount ?? null, drawn: !!m && active.includes(m) };
+    });
+  });
+  check(idle.every((b) => b.made && !b.visible && !b.drawn), `idle splash batches draw nothing at the origin (WM01: ${JSON.stringify(idle)})`);
   // Jetpack: fly up while holding jump.
   await page.evaluate(() => { const me = window.__match.slots[window.__cs.slot]; me.move = { pos: { x: 8, y: 3, z: 8 }, velY: 0, grounded: true }; me.jetFuel = 720; window.__autoInput = { buttons: 1 }; });
   await page.waitForFunction(() => window.__match.slots[window.__cs.slot].move.pos.y > 7, null, { timeout: T(8000) }).catch(() => {});
