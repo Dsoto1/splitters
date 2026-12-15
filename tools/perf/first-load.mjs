@@ -43,7 +43,9 @@ const servers = await Promise.all(
 );
 
 const args = process.env.LOAD_GPU ? [] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-const browser = await chromium.launch({ args });
+// CHROMIUM (or PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH): the browser binary to launch instead of Playwright's own (as client-perf.mjs).
+const exe = process.env.CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+const browser = await chromium.launch(exe ? { args, executablePath: exe } : { args });
 
 /** The menu is up: the same test as the visual check's (e2e/run.mjs), fonts in, pictures in, the 3D view faded in. */
 const menuShown = () =>
