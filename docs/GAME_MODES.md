@@ -693,6 +693,33 @@ the guns (three targets, two to destroy, behind sandbags, the gatehouse
 stair as a lookout) and the fort (the Command Bunker, its command room the
 final hold).
 
+## A map's match defaults
+
+(Map format v78, 2026-12-14; QUEUE "Custom match teams" part 3; shared `map/matchDefaults.ts`, client
+`editor/matchDefaultsPanel.ts`.) MapMaker's Map settings → Modes and players → **Match defaults** sets what Custom match
+starts from when the map is picked:
+
+- **Mode**: one the map plays (the chips list only those), or "No default": the mode the player had where the
+  map plays it, else the map's own (as before). A default mode wins over the one carried from the last map (owner,
+  2026-12-15, decision 1a).
+- **Bot skill** (or the player's; a new player's first matches stay against Easy bots whatever the map says, then the
+  map's skill: owner, 2026-12-15, decision 3b), **Bots** in a free-for-all (blank: from the map's recommended players), **Score
+  limit** and **Time limit** (blank: they follow the match's size). A score set here is for the default mode only (with
+  no mode set, for whatever is played); set by hand, score and time stop following the size, as when a player types them.
+- **Teams** (team modes): Match setup's team cards, each team's name, colour (the colour wheel with its closeness
+  warning and Nudge) and identity (Random: one of the owner's 20 teams). A name or colour the same as the map's own team's
+  is left to follow it. How many teams and players on each stays the map's Teams layout (`teamSetup`, the same section),
+  which Custom match already used, not a separate default (owner, 2026-12-15, decision 2a); the cards' steppers change
+  that layout.
+- **Clear match defaults** removes them. Every change is one undo step.
+
+`mapDefaultSetup` (client `frontend/quickPlay.ts`) builds the setup from the map's modes and bots as before and then
+applies the defaults (`applyMatchDefaults`): the built-in maps carry them in the menu's map index, your own maps in the
+library's list, so nothing has to load first. Players can change every setting in Match setup. A map without
+defaults behaves exactly as before. MapMaker warns (validateMap, `match_defaults.mode`, `match_defaults.emblem`) about a
+mode the map doesn't play and a team identity this build doesn't know. Nothing new crosses the network
+(docs/MULTIPLAYER_PROTOCOL.md).
+
 ## Map requirements and MapMaker steps
 
 Flag bases and hills are map entities (map format v11): `flag` has `team` and
