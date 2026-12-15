@@ -229,6 +229,18 @@ A check run goes red on one flow, the fix is a line in a test, and the next push
 
 Measured on the 232 check runs of 2026-12-03 to 12-11 (59 were a push after a red or cancelled run): 16 of the 59 would have run 1 to 15 flows instead of 81 to 89, about 240 of their 350 runner-minutes each, 3,800 in all. Those are the runs someone waits on with a one-line fix: a few shards instead of 16, in a queue where jobs waited up to 40 minutes for a free runner. The other 43 changed game code under a FULL rule, or merged main, and run as before.
 
+## CI01 pilot: the plan against the newest green main (log only)
+
+GPT's CI audit (CI01): on a branch that merged main, the plan compares against the nearest earlier first-parent commit green on a check branch, often the branch's own older commit, so the diff holds everything main gained meanwhile (the camera check: 79 files and 106 flows; against main, 1 file and 6). As a pilot, nothing about what runs changes:
+
+- **Only single-branch checks** (`check/<name>`, not `check/train-*`, main, tags, nightly or Run workflow), and only when the commit isn't already green.
+- The plan job's "Already green" step finds the newest commit on main's first-parent line (last 30) that is a strict ancestor of the head and has a successful CI push run (on main or a check branch). The step "CI01 pilot (log only)" then runs the same `select.mjs` against it (`--json-out`) and prints both plans in the log and the run's summary: files, flows, shards, longest shard and the sum, and the flows the alternative would leave out (carried flows counted as run).
+- **Full fallback** (printed as such) on any doubt: no green main under the head in the window, GitHub not answering, an unknown commit, a merge base that isn't that commit, or a change since it to the rules themselves (`select.mjs`, `flowMap.mjs`, `shards.mjs`, `runFlows.mjs`, `carry.mjs`, `ci.yml`; a rename counts by either path).
+- Only e2e flows are compared: unit tests, perf, bots and MapMaker always follow the real plan. The step never fails the job (`continue-on-error`).
+- **What decides it:** a week of these lines beside the runs' results (docs/ci/2026-12-15-throughput-trial.md). A flow that fails in a run but is missing from the alternative is a missed failure and stops adoption.
+
+Tested in tools/ci/test/altBase.test.mjs (both parent orders of a merge of main, competing green shas, renames, rule changes, fallbacks).
+
 ## The plan job's checkout
 
 Every job waits for the plan job, and its checkout took about 50 s of its 65: the whole tree with 1.2 GB of models, and every commit. It now takes the whole history without file contents (`filter: blob:none`) and leaves the models and raw assets out of the tree, like the e2e jobs: 12 s on the runner (run 48944687151; the plan job 30 s instead of 65). The plan reads tools/ci, e2e and the list of maps; git fetches a file it turns out to need (the earlier `e2e/run.mjs`) by itself. `select.mjs` compares paths with `--no-renames`, so a renamed file counts as its old path and its new one and git needs no file contents to tell.
