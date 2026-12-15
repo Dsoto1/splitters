@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **MapMaker: Ground's tabs are Shape and Cover:** sculpting in one tab; ground paint, its rules, grass, trees and rocks in the other (the Nature tab's palette moved there). Time of day is set in the Map card only; the View menu no longer has it.
 - **MapMaker: long sculpting sessions use far less memory:** undo remembers only the patch of ground a stroke changed, not the whole terrain for every step (500 strokes on Iron Coast: 288 MB down to 3 MB).
 - **Split screen: each card names its controller, and you can test it:** "Controller 2 · Xbox Wireless Controller" on the card; A on Controls → Vibration gives that controller a short rumble.
 - **No more T-posing characters at a match's start:** while guns and props were still loading, characters could stand with their arms out for a second or more; they now start moving on the first frame and never show before their first pose.

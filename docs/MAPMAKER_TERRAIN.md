@@ -160,7 +160,16 @@ A held Raise stepped 41 times in MapMaker on the built game, in the cloud contai
 - **Environment and Paths are one workspace, Ground**: the top bar has Build, Props, Gameplay, Logic, Ground. Its tabs: Terrain (it opens here), Nature, Roads (roads, streets, trails and rivers; the track and the AI and drop routes too, for now), Sky, Paint. Its tool bar has Ground paint, Terrain, Plants and Paths side by side. G still takes up the Paths tool from anywhere and opens the Roads tab; with nothing selected on that tab the inspector lists the map's paths.
 - Only the mode table and names changed (`editor/editorModes.ts`, `index.html`, `toolBarTools.ts`); no pane's contents moved, and the workspace keeps its id `environment` in the page, so lane A's Dress and Gameplay moves fit beside it.
 - **Ground's tool bar keeps its 11 tools** (owner, 2026-12-14).
-- **Not built (the rest of this slice):** Terrain split into Shape and Cover (ground paint, its rules, plants and water in one tab); structure Paint to Dress and the AI and drop routes to Gameplay (lane A's moves); time of day only in the Map card; the terrain's point spacing tucked away.
+- **Not built (the rest of this slice):** structure Paint to Dress and the AI and drop routes to Gameplay (lane A's moves).
+
+**Built, the rest (`wip/terrain-ground-tabs`, 2026-12-15; owner: "start the rest of T6 after waterfalls and current"; no format number).**
+- **Ground's tabs are Shape, Cover, Roads, Sky, Paint.** Terrain is split in two and the Nature tab is gone:
+  - **Shape** (the pane keeps its id `terrain`): Create terrain; the sculpt brushes with Ramp and Plateau, size, strength, falloff, Flatten to; Smooth all; and at the bottom **Terrain size and grid** (the size, Change grid, Resize, the walls round the edge, Remove terrain): the point spacing is no longer the first thing in the tab.
+  - **Cover** (a new pane, `cover`): Ground paint and the grass brush with their own brush size; the grounds; Auto-paint and its rules; the Ground theme; Grass and flowers; **Water** (two buttons: Pools and lakes goes to Props → Lights, the Liquids group; Rivers takes up the Paths tool set to River on Roads); then **Trees, rocks and plants**: the whole palette the Nature tab had, the Environment brush first. With no terrain, Cover says so and still offers the trees and rocks.
+- **A tool opens its own tab**: a sculpt brush, Ramp or Plateau opens Shape; Ground paint (Shift+B), the grass brush and the Environment brush (N) open Cover.
+- **Time of day is set in the Map card alone** (Look: the switch, the slider, the six presets, the day cycle). The View menu's seven Time of day items are gone: they changed the map, not the view.
+- Texts that named the old tabs now say Ground → Shape and Ground → Cover (the Map card, the status line, the Plants tool's tip, the keys list, two validation messages).
+- **Not moved:** the liquids' cards stay in Props → Lights (Cover links to them: a card in two tabs would be two of the same control); structure Paint and the AI and drop routes stay lane A's moves.
 
 ### After these
 
