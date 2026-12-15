@@ -1,22 +1,36 @@
-# Tile Trigger independent audit status
+# GPT audit status
 
-**15 December 2026 · Investigation complete in the main code paths. Benchmark collection and report verification in progress.**
+**15 December 2026 · Initial engineering review published · [Audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
-This branch, `wip/gpt-engine-audit`, is for documentation and oversight. The runtime baseline is [066948e49c](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f). Lane B's later performance work is explicitly separated. The scope is limited to this directory and its coordination entry in HANDOFF. No project code, maps or content changed. No request to check or land.
+Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. The audited runtime is [main at 066948e49c](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f). Documentation commits after that revision change only this directory and the branch's coordination entry in HANDOFF. No production change, checkout of another agent's working tree, PR, check-branch run, queue submission or merge. The branch is for oversight. No repair has been implemented.
+
+## Current progress
+
+The [report](AUDIT.md) contains 31 findings and proposals with priorities, evidence, confidence, source links, risks and verification. Section 10 contains the timing and structural comparisons. Sections 12 and 13 cover concurrent work, acceptance criteria and remaining tests. The [ledger](BENCHMARKS.md) records test selections, controls, exclusions and the procedure behind each diagnostic. Follow-up repetitions of the Low and split-reach probes are in progress.
 
 ## Completed investigations
 
-- Reviewed architecture, ownership, the recent train, split and recorder branches, rejected experiments and the historical hardware summary.
-- Built main. Ran selected main and branch tests, real-rig animation reproductions, offline simulation and snapshot benchmarks, timing and queue fixtures, and editor persistence, logic and history tests.
-- Collected a fully rendered but unsettled two-seat SwiftShader window and longer structural samples. A software GPU cannot certify hardware performance.
+- Reviewed ownership, architecture, recent trains, perf-pass-2, recorder, hand alignment, split work and shelved experiments. The browser results use main before the newer body-culling change.
+- Built the production client. Ran focused main and WIP tests, six real-rig characterization cases, timing and queue fixtures, editor persistence and rule checks, terrain undo, large-panel DOM counts and three same-tab menu returns. A scenario test timed out under contention. All 20 tests in its file passed on rerun at the original timeout.
+- Ran 32- and 96-bot wall-time measurements, five-seed clump and eight-vehicle tests, a 360-snapshot comparison, real two-seat browser probes and separate GL draw-suppressed counters. The clump ratio passed at 1.122. St. Jasper's 96-bot clump exceeded 16.67 ms on 56 of 900 ticks here.
+- The first return left one disposed scene reachable. It cleared on the second return and stayed clear on the third. This short early-exit series cannot certify leak freedom.
 
-## Findings under review
+## Outstanding findings
 
-- A01 and A02 — a fresh body can open its pose gate while the scene still skips animation. A counted pose or a diagnostic warning alone cannot prove what reached a player's screen.
-- T01 and N01 — a hitch can be paired with the following frame's work. Extra seat messages can flush every pending snapshot even when the merge counter is zero.
-- E01 and E02 — two ordinary edits can produce unreadable latest saves. Thirty false checks can consume a rule's allowance before its first true event.
-- S02 — deferred movement can survive a life transition in a controlled test.
+| Priority | Review first | Next proof |
+|---|---|---|
+| P0 | [E01](AUDIT.md#finding-e01) and [E02](AUDIT.md#finding-e02) — unreadable latest edits and a lost first true event | Full editor Save, reload, undo, recovery and Test with disposable documents. |
+| P0 | [A01](AUDIT.md#finding-a01) and [A02](AUDIT.md#finding-a02) — early visibility while animation has yet to start | Per-life clip writes, final palettes and seat-specific first visible captures in cold and late joins. |
+| P0 | [T01](AUDIT.md#finding-t01) — hitch attribution uses the wrong frame | Deterministic interval and overlap assertions before interpreting long stalls. |
+| P1 | [N01](AUDIT.md#finding-n01), [N02](AUDIT.md#finding-n02), [T03](AUDIT.md#finding-t03) — paired snapshot delivery, backlog and second-camera totals | Replay burst ordering, add synchronized clocks and reconcile pass counts. |
+| P1 | [A03](AUDIT.md#finding-a03), [R01](AUDIT.md#finding-r01), [S02](AUDIT.md#finding-s02), [E03](AUDIT.md#finding-e03) — repeated palettes, culling validation, movement debt and undo retention | Qualify the existing lane B work, test timed respawns and compare exact undo histories. |
 
-## Blockers and next steps
+## Blockers and limits
 
-Finish split configurations, lifecycle checks, evidence tables and independent recommendations. Physical GPU traces, cross-browser confirmation and the raw original pose and hardware captures remain outside this host's evidence. No production repair has been attempted.
+This host uses SwiftShader. The fully rendered Maple split sample was unsettled and had only four renders. The longer count-only runs suppress GL draws. Neither establishes hardware FPS. The original M1 logs and 20 full pose reports were unavailable to this review. The supplied aggregates and lane B's analysis are historical. The original warning's cause and individual visible bind-pose incidents remain unassigned. WebGPU, physical GPUs, cross-browser, end-to-end online play and four seats remain unqualified.
+
+## Next steps
+
+1. Reproduce the P0 fixtures within the full shell. Coordinate animation, recorder, editor and shared rule tests with their current owners.
+2. Run real-hardware captures on the integrated branch in both orders with body culling on and off, fixed rosters, matched routes, measured render resolution and stable input queues. Inspect input-to-presentation and GPU evidence separately.
+3. Repeat 96-participant tails across seeds and networks. Run ten warmed return cycles with retainer paths and the editor Test/Back control. Preserve the separate four-seat plan. No active gameplay files are claimed by this audit.
