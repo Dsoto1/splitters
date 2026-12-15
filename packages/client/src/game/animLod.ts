@@ -1,3 +1,4 @@
+import { screenShare } from './ragdollBudget.ts';
 /**
  * Character animation LOD (docs/PERF_96.md, "Market Town on an M1 Pro", "Performance round 4"): how often a character
  * in view is animated (its clips sampled, bones, aim and grip worked out), how much of the after-clip work it gets,
@@ -101,6 +102,29 @@ export function splitAnimOn(): boolean {
 /** A body's share of the screen's height from its `share` of its view's, the view being `viewHeight` of the screen's. */
 export function onScreenShare(share: number, viewHeight: number): number {
   return share * Math.min(1, Math.max(0.05, viewHeight));
+}
+
+/** One seat's view, for `seatsShare`: where its camera stands (x, z), its vertical field of view and its view's height. */
+export interface SeatView {
+  x: number;
+  z: number;
+  fov: number;
+  viewHeight: number;
+}
+
+/**
+ * The largest share of the screen a body at (x, z) fills in any seat's view (GPT audit A05): each seat by its own
+ * distance, field of view and view height. Taking the nearest seat's distance with the narrowest seat's field of view
+ * (as without `?splitanim=1`) can give a size neither seat sees: a body 20 m from a wide view and 100 m from a
+ * scoped one counted as 20 m through the scope.
+ */
+export function seatsShare(seats: readonly SeatView[], x: number, z: number): number {
+  let most = 0;
+  for (const s of seats) {
+    const share = onScreenShare(screenShare(Math.hypot(x - s.x, z - s.z), s.fov), s.viewHeight);
+    if (share > most) most = share;
+  }
+  return most;
 }
 
 /** How a character filling `share` of the view's height is animated (round 4). */

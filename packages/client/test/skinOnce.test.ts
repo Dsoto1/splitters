@@ -11,7 +11,7 @@ import '@babylonjs/core/Animations/animatable';
 import { Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { CharacterAnimator } from '../src/game/characterAnimator.ts';
 import type { CharacterInstance, Clip } from '../src/content/characters.ts';
-import { onScreenShare, animStepByShare, ANIM_SHARE_FINE } from '../src/game/animLod.ts';
+import { onScreenShare, animStepByShare, seatsShare, ANIM_SHARE_FINE } from '../src/game/animLod.ts';
 import { screenShare } from '../src/game/ragdollBudget.ts';
 
 // Plan step 3 (docs/perf/2026-12-15-real-hardware.md): skeletons worked out once a frame, and split views' bodies
@@ -115,5 +115,24 @@ describe("a split view's bodies are animated by their size on the screen (animLo
     const onScreen = onScreenShare(inView, 0.5);
     expect(onScreen).toBeLessThan(ANIM_SHARE_FINE);
     expect(onScreen).toBeCloseTo(screenShare(10, fov) * 0.76, 2);
+  });
+});
+
+describe('a body in split screen is animated at the largest size it has in any seat\'s view (GPT audit A05, seatsShare)', () => {
+  it('reads each seat by its own distance, field of view and view height, not the nearest with the narrowest', () => {
+    // Seat 1 20 m away with the game's field of view; seat 2 100 m away through a scope (0.4 rad); each view half high.
+    const seats = [
+      { x: 0, z: 0, fov: 1.35, viewHeight: 0.5 },
+      { x: 120, z: 0, fov: 0.4, viewHeight: 0.5 },
+    ];
+    const share = seatsShare(seats, 20, 0);
+    expect(share).toBeCloseTo(Math.max(screenShare(20, 1.35), screenShare(100, 0.4)) * 0.5);
+    // The old mix (20 m through 0.4 rad) would have called it full detail; neither seat sees it that big.
+    expect(screenShare(20, 0.4) * 0.5).toBeGreaterThan(ANIM_SHARE_FINE);
+    expect(share).toBeLessThan(ANIM_SHARE_FINE);
+  });
+
+  it('one seat alone reads as before (its full view)', () => {
+    expect(seatsShare([{ x: 0, z: 0, fov: 1.35, viewHeight: 1 }], 15, 0)).toBeCloseTo(screenShare(15, 1.35));
   });
 });

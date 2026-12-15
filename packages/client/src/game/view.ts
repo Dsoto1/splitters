@@ -219,7 +219,7 @@ import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWar
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
-import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, onScreenShare, rankIn, splitAnimOn } from './animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type SeatView } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -4365,8 +4365,9 @@ export class GameView {
     const planes = views?.length ? views : null;
     // (Split screen: as the seat that magnifies most sees them.)
     const fov = split ? Math.min(...this.seats.map((seat) => seat.camera.fov)) : ((this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV);
-    // (And with `?splitanim=1`, at its size on the screen: the tallest view's share of the screen's height; animLod.ts.)
-    const viewHeight = split && splitAnimOn() ? Math.max(...this.seats.map((seat) => seat.camera.viewport.height)) : 1;
+    // (With `?splitanim=1`, each body at the largest size it has on the screen in any seat's view: that seat's distance,
+    // field of view and view height; animLod.ts seatsShare.)
+    const seatViews: SeatView[] | null = split && splitAnimOn() ? this.seats.map((seat) => ({ x: seat.camera.globalPosition.x, z: seat.camera.globalPosition.z, fov: seat.camera.fov, viewHeight: seat.camera.viewport.height })) : null;
     // Shadows: the nearest SHADOW_CHARACTERS live characters in view cast (squared distance of the last that does).
     // Distances are from the camera (split screen: from the nearest seat's).
     const eyes = split ? this.eyesNow() : null;
@@ -4639,7 +4640,7 @@ export class GameView {
           // 5 Hz (and at most every 2nd, 3rd, 4th, 6th, 12th frame), each smoothed between its evaluations, on each one's
           // own phase, with the fingers' pose kept from the last full close; the state machine runs with them.
           // (While the frame governor cuts, the far ones count as smaller: a rung slower; frameGovernor.ts governedShare.)
-          const share = governedShare(onScreenShare(screenShare(far, fov), viewHeight));
+          const share = governedShare(seatViews ? seatsShare(seatViews, p.x, p.z) : screenShare(far, fov));
           const banded = perfOn('animlod4') ? animStepByShare(share) : animStep(far, perfOn('animlod2'));
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
           const step = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
