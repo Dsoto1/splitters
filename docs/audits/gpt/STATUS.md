@@ -1,8 +1,20 @@
 # GPT audit status
 
-**15 December 2026 · St. Jasper’s capture reviewed · M02 reproduced · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · Controller, loading and Chrome reports published · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
+
+## New results · Split-screen controls, asset cleanup and frame delivery
+
+**Recommended order.** Fix controller assignment first. Character cleanup, failed map loading and editor thumbnails can proceed independently with their respective owners. Coordinate menu changes with T02 and character changes with the renderer owner. No agent branches or shared coordination files were changed.
+
+| Report | Reproduced or measured | Next decision |
+|---|---|---|
+| [Controller ownership](CONTROLLERS.md) · I01–I04 | 120 cases. Losing the guest pad between Continue and seat assignment transferred the host’s pad to the guest in all six index pairs. Stable devices kept separate controls. Guest A could select Again. | **P0 · I01** Revalidate the chosen lineup before assigning seats. Preserve valid assignments, prompt on loss and verify on physical controllers. Give Player 1 control of the picker. |
+| [Late loads and cleanup](ASYNC-LIFETIME.md) · AS1–AS5 | Ten forced retirement races left ten skeletons, animation groups and active callbacks until scene close. Adjacent schedules left zero. Ten failed city redraws left ten untracked copies in another scene. One file failure also produced 16 unhandled rejections across eight placements. | **P1 · AS5 and AS1** Close the retirement gap and release partial map builds. Separately contain prop errors and restore the thumbnail queue after rejection. These are distinct from [M02](M02.md). |
+| [Chrome frame delivery](M1-DELIVERY.md) · T04, N11, R05 | Three timing checks agree on 1,342 presentations after startup. All 23 gaps around 50 ms followed over 33.336 ms between submissions. Of 2,314 messages from the worker, 2,219 were posted during a render callback and handled later. | **P1 measurement** Align submission gaps and message age with frame IDs. Count unchanged prop uploads before changing the renderer. Deferred cleanup tasks accounted for at most 0.514 ms in any of those 23 intervals by task start. |
+
+**Scope and blockers.** The first two reports used isolated modules from [main 3a2b25e9](https://github.com/Dsoto1/splitters/tree/3a2b25e944c39a076ad95b14a5716018caf7daa1), synthetic devices and controlled lifetimes. The timing report uses the separate owner trace on 6842bdc8 and a non-rendering prop test on that revision. No gameplay runs, hardware predictions or integrated fix verdicts. The controller sequence and actual incidence of late loads are unknown. The trace misses both earlier long stalls. [Phase 3](PHASE3.md) still awaits the full recorder on main. Raw data and diagnostic code stay out of Git.
 
 ## St. Jasper’s · Console error reproduced on the recorded version
 
@@ -73,7 +85,7 @@ These are recommendations for the existing owners. No implementation assignments
 
 ## Phase 3 · Independent verification
 
-**Waiting for the recorder on main.** At 6842bdc8, [body culling is enabled](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/view.ts#L1419-L1424). [The probe](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/perfProbe.ts#L150-L166) still pairs the previous interval with the current work. The full recorder with T01 remains outside this history. The hourly watch stays active. **No Phase 3 game measurements or fix verdicts yet.** [Evidence, calibration results and exact replay conditions](PHASE3.md).
+**Waiting for the recorder on main.** At 3a2b25e9, [body culling is enabled](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/packages/client/src/game/view.ts#L1420-L1424). [The probe](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/packages/client/src/game/perfProbe.ts#L150-L166) still pairs the previous interval with the current work. The full recorder with T01 remains outside this history. The hourly watch stays active. **No Phase 3 game measurements or fix verdicts yet.** [Evidence, calibration results and exact replay conditions](PHASE3.md).
 
 | Requested check | Completed so far | Next step on the integrated build |
 |---|---|---|
