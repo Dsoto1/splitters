@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { BROWSER_HOST_MAX_GUESTS, CHECKPOINT_READS, DEFAULT_RULES, PROTOCOL_VERSION, mapPlayerCaps, type ServerMessage } from '@tiletrigger/shared';
+import { BROWSER_HOST_MAX_GUESTS, CHECKPOINT_READS, DEFAULT_RULES, PROTOCOL_VERSION, REPLACED_REASON, mapPlayerCaps, type ServerMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { LocalTransport, type RemoteLink } from '../src/game/localTransport.ts';
 import { MAX_CATCH_UP_TICKS, silentLimit, simWake } from '../src/game/matchHost.ts';
@@ -174,6 +174,76 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const last = friends[friends.length - 1]!;
     expect(last.got.find((m) => m.t === 'welcome')).toBeUndefined();
     expect(last.got.find((m) => m.t === 'reject')).toMatchObject({ reason: expect.stringContaining('match full') });
+  }, 60_000);
+
+  it('at a full browser host, the same browser joining again takes its own place; the old tab is told and closed (GPT audit N07)', async () => {
+    const t = new LocalTransport(yard(), { name: 'Host', botFill: 96, difficulty: 'normal', rules: { ...DEFAULT_RULES['core.tdm'], teamSizes: [48, 48] } });
+    open.push(t);
+    const got: ServerMessage[] = [];
+    t.start((m) => got.push(m), () => undefined);
+    await until(() => got.some((m) => m.t === 'host'));
+    const friends = Array.from({ length: BROWSER_HOST_MAX_GUESTS }, () => friend());
+    friends.forEach((f, i) => {
+      t.accept(f.link);
+      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: `Friend${i}`, pk: `p_friend${i}key` });
+    });
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    const first = friends[0]!;
+    const mine = first.got.find((m) => m.t === 'welcome');
+    expect(mine).toBeTruthy();
+    // Friend0's link dropped without the host noticing; their browser joins again.
+    const again = friend();
+    t.accept(again.link);
+    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend0', pk: 'p_friend0key' });
+    const back = again.got.find((m) => m.t === 'welcome');
+    expect(back).toMatchObject({ slot: (mine as { slot: number }).slot });
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    expect(first.got.find((m) => m.t === 'reject')).toMatchObject({ reason: REPLACED_REASON });
+    await until(() => first.closed());
+  }, 60_000);
+
+  it('at a full host (GPT audit LR02): a same-browser replacement on a newer build takes its place and is preferred as successor; a refused one leaves the old link playing; a stranger is refused', async () => {
+    const t = new LocalTransport(yard(), { name: 'Host', botFill: 96, difficulty: 'normal', rules: { ...DEFAULT_RULES['core.tdm'], teamSizes: [48, 48] } });
+    open.push(t);
+    const got: ServerMessage[] = [];
+    t.start((m) => got.push(m), () => undefined);
+    await until(() => got.some((m) => m.t === 'host'));
+    // Everyone on an older build (no hello hv): the legacy default, 0.
+    const friends = Array.from({ length: BROWSER_HOST_MAX_GUESTS }, () => friend());
+    friends.forEach((f, i) => {
+      t.accept(f.link);
+      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: `Friend${i}`, pk: `p_friend${i}key` });
+    });
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    const first = friends[0]!;
+    const mine = first.got.find((m): m is Extract<ServerMessage, { t: 'welcome' }> => m.t === 'welcome')!;
+    // A refused replacement (another protocol): the old link is untouched and still plays.
+    const wrong = friend();
+    t.accept(wrong.link);
+    wrong.say({ t: 'hello', protocol: PROTOCOL_VERSION + 1, hv: CHECKPOINT_READS, name: 'Friend0', pk: 'p_friend0key' });
+    expect(wrong.got.find((m) => m.t === 'reject')).toBeTruthy();
+    expect(first.got.some((m) => m.t === 'reject')).toBe(false);
+    expect(first.closed()).toBe(false);
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    const snaps = first.got.filter((m) => m.t === 'snapshot').length;
+    await until(() => first.got.filter((m) => m.t === 'snapshot').length > snaps);
+    // Someone else entirely: the host is full.
+    const stranger = friend();
+    t.accept(stranger.link);
+    stranger.say({ t: 'hello', protocol: PROTOCOL_VERSION, hv: CHECKPOINT_READS, name: 'Stranger', pk: 'p_strangerkey1' });
+    expect(stranger.got.find((m) => m.t === 'reject')).toMatchObject({ reason: expect.stringContaining('match full') });
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    // The same browser again, now on a newer build: its own place back, the old tab retired...
+    const again = friend();
+    t.accept(again.link);
+    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, hv: CHECKPOINT_READS, name: 'Friend0', pk: 'p_friend0key' });
+    expect(again.got.find((m) => m.t === 'welcome')).toMatchObject({ slot: mine.slot });
+    expect(first.got.find((m) => m.t === 'reject')).toMatchObject({ reason: REPLACED_REASON });
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    // ...and, the only friend whose build reads all of a checkpoint, the one asked to stand by.
+    await until(() => [again, ...friends].some((f) => f.got.some((m) => m.t === 'standby')));
+    expect(again.got.some((m) => m.t === 'standby')).toBe(true);
+    expect(friends.slice(1).some((f) => f.got.some((m) => m.t === 'standby'))).toBe(false);
   }, 60_000);
 
   it('a slow moment does not snowball: the loop catches up a few ticks at most, then drops the backlog', async () => {

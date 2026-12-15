@@ -189,6 +189,7 @@ import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, saveReduceFlashing } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
+import { setTeamEmblems } from './teamSymbols.ts';
 import { SoundCaptions, type CaptionEar, type Relation } from './soundCaptions.ts';
 import { syncPrefs } from './prefSync.ts';
 import { RANKS_EVENT, ranksOn, saveRanksOn } from './ranksSetting.ts';
@@ -3059,6 +3060,8 @@ export class GameSession {
         // Options → Accessibility → Colour vision: the teams' colours as this player sees them (colourVision.ts).
         const teams = isTeamMode(msg.rules.mode) ? visionTeams(matchTeams(loaded.map, msg.rules)) : null;
         this.teamIds = teams?.map((t) => t.id) ?? null;
+        // Teams playing as one of the owner's identities wear its emblem as their symbol, its tag where space is tight.
+        setTeamEmblems(teams ? msg.rules.teamEmblems : null);
         this.hud.setTeams(teams);
         this.canSwitchTeam = msg.ts === 1 && (teams?.length ?? 0) > 1;
         // Text chat when the host relays it; team modes have a team channel.
