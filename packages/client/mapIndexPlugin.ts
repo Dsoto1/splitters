@@ -63,7 +63,7 @@ export function mapIndexPlugin(mapsDir: string): Plugin {
           modes,
           // The most players each mode takes (the next-map vote leaves out maps too small for the people in a match).
           caps: modes.map((mode) => mapPlayerCaps(r.map, mode).max),
-          // Its match defaults (v76), when it has any: Custom match starts from them without loading the map.
+          // Its match defaults (v77), when it has any: Custom match starts from them without loading the map.
           ...(r.map.matchDefaults ? { defaults: r.map.matchDefaults } : {}),
           ...(id === RELEASES_RESOLVED && md.release ? { builtIn: editingRecord(text) } : {}),
         });

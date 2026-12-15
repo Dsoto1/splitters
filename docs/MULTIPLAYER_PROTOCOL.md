@@ -616,7 +616,7 @@ docs/WEAPON_SETS_PLAN.md):
   holds is the snapshot's `pw`, as for random pickups. A life's random spawn gun (Chaos, Mixed bag) is the host's roll
   from its match seed, the slot and the life.
 
-**A map's match defaults (December 2026).** `MapDocument.matchDefaults` (map format v76; shared `map/matchDefaults.ts`):
+**A map's match defaults (December 2026).** `MapDocument.matchDefaults` (map format v77; shared `map/matchDefaults.ts`):
 the mode, bot skill, bots, score and time, and team names, colours and identities Custom match starts from when the
 map is picked. Only the host's own Match setup reads it, to build its `MatchSetup`; the match then carries the rules it
 always did (`teamNames`, `teamColors`, `teamEmblems`, the score and time limits) in `welcome` and `rules`. Nothing new

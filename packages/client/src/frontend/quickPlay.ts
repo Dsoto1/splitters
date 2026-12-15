@@ -67,7 +67,7 @@ export function quickSetup(mode: QuickMode, map: MapDocument, key: string, devic
  * nothing else set (teams, team names and colours, bot set, weapon set, weather, every rule: the map's own). Only the
  * mode carries over, where the map plays it (else the map's first), and the bots' skill is the given default.
  *
- * A map with match defaults (v76, MapMaker's Map settings → Match defaults; shared map/matchDefaults.ts) starts from
+ * A map with match defaults (v77, MapMaker's Map settings → Match defaults; shared map/matchDefaults.ts) starts from
  * them instead: its mode where it plays it (over the one carried), its bots or players per team, team names, colours
  * and identities, skill, score and time. The player can still change every one. `cap`: the most players this device runs.
  */
@@ -111,6 +111,15 @@ export function quickPlays(p: QuickPrefs): number {
 /** The bots a Play match is against: easy for the first `QUICK_EASY_MATCHES`, then normal. */
 export function quickSkill(p: QuickPrefs): QuickSkill {
   return quickPlays(p) < QUICK_EASY_MATCHES ? 'easy' : 'normal';
+}
+
+/**
+ * The bots' skill while Custom match's skill follows a new player (FrontEnd.followSkill): easy for the first matches,
+ * whatever the map's Match defaults say (owner, 2026-12-15, decision 3b); after them the map's own skill where it sets
+ * one, else normal.
+ */
+export function followedSkill(quick: QuickSkill, mapSkill?: MatchSetup['skill']): MatchSetup['skill'] {
+  return quick === 'easy' ? 'easy' : (mapSkill ?? quick);
 }
 
 /** The Play picker's sentence about it, while it lasts ('' once the bots are normal). */

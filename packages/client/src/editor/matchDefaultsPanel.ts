@@ -42,7 +42,7 @@ export function tidyDefaults(d: MatchDefaults): MatchDefaults | null {
 }
 
 /**
- * MapMaker's Map settings → Modes and players → **Match defaults** (map format v76; QUEUE "Custom match teams" part 3,
+ * MapMaker's Map settings → Modes and players → **Match defaults** (map format v77; QUEUE "Custom match teams" part 3,
  * owner 2026-12-14): what Custom match starts from when this map is picked. The mode, the bots' skill, the bots in a
  * free-for-all, the score and time limits (blank: they follow the match's size, as without defaults), and in team modes
  * each team's name, colour (the team colour wheel, with its closeness warning and Nudge) and identity (Random: one of the
@@ -78,10 +78,10 @@ export function matchDefaultsPanel(host: MatchDefaultsHost): HTMLElement {
   // The mode: the map's pick (as before: its main mode, or the one the player had where the map plays it), or one it plays.
   const modes = playableModes(doc);
   const modeNow = d.mode && modes.includes(d.mode as GameMode) ? d.mode : '';
-  const modeBox = choice<string>([['', "Player's or map's"], ...modes.map((m) => [m, MODE_LABELS[m]] as [string, string])], modeNow, (v) => set(v ? `Match defaults: ${MODE_LABELS[v as GameMode]}` : 'Match defaults: no mode', { mode: v || undefined }), 'ed-md-mode');
+  const modeBox = choice<string>([['', 'No default'], ...modes.map((m) => [m, MODE_LABELS[m]] as [string, string])], modeNow, (v) => set(v ? `Match defaults: ${MODE_LABELS[v as GameMode]}` : 'Match defaults: no mode', { mode: v || undefined }), 'ed-md-mode');
   modeBox.classList.add('wrap');
   const modeRow = stack('Mode', modeBox);
-  modeRow.title = "Custom match opens on this mode when the map is picked. Player's or map's: the mode the player had, where the map plays it, else the map's own.";
+  modeRow.title = "Custom match opens on this mode when the map is picked. No default: the mode the player had, where the map plays it, else the map's own.";
   box.append(modeRow);
   const mode: GameMode = (modeNow as GameMode) || modes[0] || 'core.deathmatch';
 

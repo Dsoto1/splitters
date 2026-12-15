@@ -30,7 +30,7 @@ export interface LocalMapEntry {
   recommendedPlayers?: { min: number; max: number };
   /** The modes the map can be played in, as saved (a map card's tags). */
   modes?: string[];
-  /** Its match defaults (v76, map/matchDefaults.ts), as saved: what Custom match starts from on it. */
+  /** Its match defaults (v77, map/matchDefaults.ts), as saved: what Custom match starts from on it. */
   matchDefaults?: MatchDefaults;
 }
 

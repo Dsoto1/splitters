@@ -177,7 +177,7 @@ import { nextInDirection, type Dir } from './padNav.ts';
 import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
 import { MODE_SHORT, lineIcon, modeIcon } from './modeIcons.ts';
-import { QUICK_MODES, countedPlay, loadQuickPrefs, pickQuickMap, playedQuick, mapDefaultSetup, quickSetup, quickSkill, quickSkillNote, saveQuickPrefs, steadyNext, type QuickMode } from './quickPlay.ts';
+import { QUICK_MODES, countedPlay, followedSkill, loadQuickPrefs, pickQuickMap, playedQuick, mapDefaultSetup, quickSetup, quickSkill, quickSkillNote, saveQuickPrefs, steadyNext, type QuickMode } from './quickPlay.ts';
 import type { StoryScreenOptions } from './storyScreen.ts';
 import { characterUnlocked, startingCharacters, unlockHint, unlockState, vacantCollectionPlaces, type UnlockKind } from '@tiletrigger/shared';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
@@ -358,7 +358,7 @@ export interface ArcadeMap {
   blurb: string;
   modes: GameMode[];
   bots: number;
-  /** Its match defaults (v76, MapMaker's Map settings → Match defaults) from the index, before the map has loaded. */
+  /** Its match defaults (v77, MapMaker's Map settings → Match defaults) from the index, before the map has loaded. */
   defaults?: MatchDefaults;
   /** Shown under its own heading after the built-in maps (e.g. "Your"). */
   group?: string;
@@ -1770,12 +1770,13 @@ export class FrontEnd {
     // Another map: every setting back to that map's own (owner, 2026-12-14), the mode kept where it plays it; the same
     // map picked again keeps what was set.
     if (key !== this.setup.map) {
-      // A map with match defaults (MapMaker's Match defaults, v76) starts from them: its mode, teams, names, colours,
-      // bots, score and time; its skill stays unless the player's first matches set it (followSkill).
+      // A map with match defaults (MapMaker's Match defaults, v77) starts from them: its mode (owner, 2026-12-15, 1a: over
+      // the mode carried from the last map), names, colours, bots, score and time; its skill unless the player's first
+      // matches make the bots easy (followSkill; owner, 2026-12-15, 3b).
       const defaults = m.map?.matchDefaults ?? m.defaults;
       this.setup = mapDefaultSetup(key, m.modes, m.bots, 'normal', this.setup.mode, defaults, this.device().max);
       this.evenTeams = !this.setup.teams || this.setup.teams.every((n) => n === this.setup.teams![0]);
-      if (!this.pause && !defaults?.skill) this.followSkill();
+      if (!this.pause) this.followSkill();
     }
     this.stopped = null;
   }
@@ -3101,10 +3102,13 @@ export class FrontEnd {
 
   private followSkill(): void {
     if (!this.skillFollows) return;
-    const skill = quickSkill(loadQuickPrefs());
+    // A map's own bot skill (Match defaults) stands once the first matches are over; until then they're easy (owner,
+    // 2026-12-15, decision 3b: a new player's easy bots win over the map's skill).
+    const m = this.maps.find((x) => x.key === this.setup.map);
+    const skill = followedSkill(quickSkill(loadQuickPrefs()), (m?.map?.matchDefaults ?? m?.defaults)?.skill);
     const changed = this.setup.skill !== skill;
     this.setup.skill = skill;
-    // Past the first matches: normal, and the setup is the player's own from here on.
+    // Past the first matches: normal (or the map's own), and the setup is the player's own from here on.
     if (skill !== 'easy') this.ownSkill();
     // (A setup already saved with the skill it had: saved again, so the next visit reads this one. Nothing saved yet
     // stays unsaved.)

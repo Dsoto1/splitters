@@ -14909,7 +14909,7 @@ async function weaponsetsFlow(browser) {
 }
 
 /**
- * A map's match defaults (map format v76; QUEUE "Custom match teams" part 3): MapMaker's Map settings → Match defaults
+ * A map's match defaults (map format v77; QUEUE "Custom match teams" part 3): MapMaker's Map settings → Match defaults
  * sets the mode, teams' names, colours and identities (Random), the score and time; saved, the map's Custom match starts
  * from them, and the player can still change them; a map without defaults starts as before.
  */
@@ -14988,7 +14988,15 @@ async function matchDefaultsChecks(browser) {
     const s = window.__front.setup;
     return { map: s.map, mode: s.mode, names: s.teamNames, colors: s.teamColors, emblems: s.teamEmblems, score: s.scoreLimit, scoreAuto: s.scoreAuto, minutes: s.minutes, timeAuto: s.timeAuto, skill: s.skill };
   }, `own:${id}`);
-  check(picked.map === `own:${id}` && picked.mode === 'core.tdm' && picked.names?.join() === d.teamNames.join() && picked.colors?.join() === d.teamColors.join() && picked.emblems?.join() === d.teamEmblems.join() && picked.score === 30 && picked.scoreAuto === false && picked.minutes === 7 && picked.timeAuto === false && picked.skill === 'hard', `Custom match on the saved map starts from its defaults (${JSON.stringify(picked)})`);
+  check(picked.map === `own:${id}` && picked.mode === 'core.tdm' && picked.names?.join() === d.teamNames.join() && picked.colors?.join() === d.teamColors.join() && picked.emblems?.join() === d.teamEmblems.join() && picked.score === 30 && picked.scoreAuto === false && picked.minutes === 7 && picked.timeAuto === false && picked.skill === 'easy', `Custom match on the saved map starts from its defaults, a new player's Easy bots winning over its Hard (owner 2026-12-15, 3b) (${JSON.stringify(picked)})`);
+  // Past the first matches, the map's own skill (3b).
+  const later = await page.evaluate((key) => {
+    localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ mode: null, last: null, next: {}, plays: 3 }));
+    window.__front.pickMap('sandgate');
+    window.__front.pickMap(key);
+    return window.__front.setup.skill;
+  }, `own:${id}`);
+  check(later === 'hard', `past a new player's first matches, the map's Hard bots (${later})`);
   // The setup panel shows them, and the player can still change a name.
   await setupTab(page, 'match');
   await page.waitForFunction((n) => document.getElementById('arcade-team-name-0')?.value === n, d.teamNames[0], { timeout: T(15000) });
