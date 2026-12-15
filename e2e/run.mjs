@@ -592,6 +592,28 @@ async function editorFlow(browser) {
   await page.keyboard.press('Escape');
   const logicShut = await page.waitForFunction(() => document.getElementById('ed-logic').hidden && !document.getElementById('ed-logic-btn').classList.contains('on'), null, { timeout: T(5000) }).then(() => true, () => false);
   check(logicShut, 'Esc closes the Logic panel');
+  // (Audit E01) A list at the save format's limit: its add button is disabled, with why beside it, and adds nothing.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const l = ed.doc.logic;
+    const timers = Array.from({ length: 32 }, (_, i) => ({ id: `timer_cap${String(i).padStart(2, '0')}`, name: `Timer ${i + 1}`, seconds: 30, loop: false, visible: true }));
+    ed.run('Fill timers', { kind: 'setLogic', before: l, after: { ...l, timers } });
+    ed.logic.open();
+  });
+  await page.waitForSelector('#ed-logic:not([hidden]) .lg-cap', { timeout: T(5000) });
+  const cap = await page.evaluate(() => {
+    const add = [...document.querySelectorAll('#ed-logic button')].find((b) => b.textContent === '+ Timer');
+    add?.click();
+    return { disabled: add?.disabled, title: add?.title, note: document.querySelector('#ed-logic .lg-cap')?.textContent, timers: window.__editor.doc.logic.timers.length };
+  });
+  check(cap.disabled && /at most 32 timers/.test(cap.note ?? '') && cap.timers === 32, `+ Timer stops at the format's 32 timers and says why (${JSON.stringify(cap)})`);
+  if (process.env.E2E_SHOTS) {
+    await page.evaluate(() => document.querySelector('#ed-logic .lg-cap')?.scrollIntoView({ block: 'center' }));
+    await page.locator('#ed-logic').screenshot({ path: `${process.env.E2E_SHOTS}/logic-cap.png` }).catch(() => {});
+  }
+  await page.evaluate(() => (window.__editor.logic.close(), document.activeElement?.blur()));
+  await page.keyboard.press('Control+KeyZ');
+  check((await doc()).logic.timers.length === 0, 'undo takes the 32 timers away');
 
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(20000) });
