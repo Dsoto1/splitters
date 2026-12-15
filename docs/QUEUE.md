@@ -103,6 +103,7 @@ Everything else keeps its place below these.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
+- **Hold (map format, 2026-12-15): `wip/terrain-waterfalls` must not land at v77**, even if its check (run 49607348203, 67d720c68) is green: it renumbers to v79 after `wip/map-match-defaults` (v77 seating passage + v78) lands, then checks again (HANDOFF, "Map format reservations"). Blocker: match defaults on main. Next action: the map rework session merges main, renumbers, re-checks.
 (`branch · green sha · run`; the next train takes them all in this order)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
@@ -134,6 +135,7 @@ Everything else keeps its place below these.
 - S · B · Iron Coast B/C defence balance ("leave for now") and an eye-level menu card for Step Temple (owner, 2026-11-05) (found in the notes, 2026-11-18; owner "1": added without changing the order above).
 
 ## Bugs
+- **Unassigned GPT reports (2026-12-15, from GPT's master list):** frame pacing (docs/audits/gpt/FRAME-GOVERNOR.md; priority 1 by the owner's order: proposed owner lane B's perf session after the recorder), effects by seat (FX-FAIRNESS.md) and audio (AUDIO.md): proposed lane B; to be triaged with audit IDs by their owners.
 - **GPT team, HUD, character-scheduling and graphics-recovery audits (2026-12-15; `wip/gpt-engine-audit` c1c549d7: docs/audits/gpt/HUD.md, HITCHES.md, GRAPHICS-RECOVERY.md).** Each owner reproduces before fixing.
   - M · A · **P0 match integrity: HU01 (TDM team scores survive a restart: 5/−5 and a scoreless restart awards a winner), HU07 (a switch takes effect on the final tick; a cancelled switch leaves 4v2; a pending switch moves the player next match), HU08 (spectate and return reverses 7–6 into 13–0), and the owner's team-switch lock** (owner, 2026-12-15: voluntary switches close at the earliest of 2 min of live play, 25% of the match time, or a team at 25% of the win score; round modes lock before the first live round; enforced on the host at request and at apply; pending switches expire whole; returning players keep their team; roster changes never move earned points; bot balancing, new players and mode side swaps keep working): `wip/match-integrity` (lane A helper). Design: a per-team score ledger in Match credited when earned. If it needs more than the sim/host and a snapshot field, it comes back to the owner first.
   - M · B · **HU02 (P1) scorebar and board credit old kills to the new team**: lane B's HUD owner, consuming lane A's authoritative team totals from `wip/match-integrity` (field named in its report). **HU03–HU06 (P1/P2)**: UAV drops the nearest enemy past 64 dots; an old team ping follows a new ally; Breakthrough/Bomb/Hostage hints say E (Use is F) and ignore rebinding; repeated per-seat HUD and minimap work (profile first).
