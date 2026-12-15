@@ -165,6 +165,7 @@ function builtInEntry(key: string, e: MapIndexEntry, rest: Omit<ArcadeMap, 'key'
   const entry: ArcadeMap = {
     key,
     metadata: e.metadata,
+    ...(e.defaults ? { defaults: e.defaults } : {}),
     load: () =>
       (loading ??= loadBuiltInMap(e.key).then(
         (doc) => {
@@ -252,6 +253,7 @@ function ownMaps(): ArcadeMap[] {
       blurb: 'Your map',
       modes: (e.modes ?? ['core.deathmatch']).filter(isMenuMode),
       bots: 4,
+      ...(e.matchDefaults ? { defaults: e.matchDefaults } : {}),
       group: 'Your',
     };
     return entry;
