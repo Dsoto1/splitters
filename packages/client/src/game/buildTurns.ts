@@ -5,14 +5,32 @@
  * (one per 16 ms it took, before); only a CPU-rendered page's very long frames (tests) still catch up that way.
  *
  * `turn()` waits for a build's turn; `frame(now)` (each frame, before it renders) lets the next ones go.
+ *
+ * GPT audit A04 (docs/audits/gpt/HITCHES.md): the catch-up follows the page's usual frame time (smoothed over the
+ * frames before), not one frame's: a single stall in play (a 250 ms frame let 15 go, Jasper's 1.45 s one 90) now lets
+ * one go, while a page that is always slow (CPU-rendered) still catches up after a few frames. A request whose body went
+ * before its turn (`alive` false) is answered `false` there and doesn't take a permit (15 retired requests took all 15
+ * and built 15 bodies only to dispose them, while the live one waited).
  */
 
 /** Frames longer than this (ms: a CPU-rendered page) let more than one character be built after them (one per 16 ms). */
 export const BUILD_CATCH_UP_MS = 250;
 
+/** How fast the usual frame time follows the frames (a weight a frame). */
+const SMOOTHING = 0.25;
+/** The usual frame time to start from (ms): a page at 60 a second. */
+const USUAL_START_MS = 1000 / 60;
+
+interface Waiter {
+  go: (built: boolean) => void;
+  alive?: () => boolean;
+}
+
 export class BuildTurns {
-  private readonly waiting: (() => void)[] = [];
+  private readonly waiting: Waiter[] = [];
   private last: number;
+  /** The page's usual frame time (ms), smoothed over the frames so far. */
+  private usual = USUAL_START_MS;
 
   constructor(
     now = performance.now(),
@@ -27,20 +45,32 @@ export class BuildTurns {
     return this.waiting.length;
   }
 
-  turn(): Promise<void> {
-    return new Promise((go) => this.waiting.push(go));
+  /** Resolves `true` on its turn, or `false` once it is found that `alive()` went false first (build nothing then). */
+  turn(alive?: () => boolean): Promise<boolean> {
+    return new Promise((go) => this.waiting.push({ go, alive }));
   }
 
-  /** One frame: lets one build go, or one per 16 ms after a frame of BUILD_CATCH_UP_MS or more. Returns how many. */
+  /**
+   * One frame: lets one build go, or, on a page whose usual frame (before this one) is BUILD_CATCH_UP_MS or more, one
+   * per 16 ms of this frame. Requests already retired are answered on the way without a permit. Returns how many built.
+   */
   frame(now = performance.now()): number {
     const dt = now - this.last;
-    let let_ = 0;
-    for (let n = dt < BUILD_CATCH_UP_MS ? 1 : Math.floor(dt / 16); n > 0 && this.waiting.length; n--) {
-      this.waiting.shift()!();
+    let permits = this.usual < BUILD_CATCH_UP_MS ? 1 : Math.max(1, Math.floor(dt / 16));
+    let built = 0;
+    while (permits > 0 && this.waiting.length) {
+      const w = this.waiting.shift()!;
+      if (w.alive && !w.alive()) {
+        w.go(false);
+        continue;
+      }
+      w.go(true);
       this.released();
-      let_++;
+      built++;
+      permits--;
     }
+    this.usual += (dt - this.usual) * SMOOTHING;
     this.last = now;
-    return let_;
+    return built;
   }
 }

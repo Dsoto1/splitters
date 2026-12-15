@@ -1459,7 +1459,7 @@ export class GameView {
     const turns = new BuildTurns(performance.now(), () => {
       if (perfProbe.on) perfProbe.n[COUNT.built]!++;
     });
-    this.characters.turn = () => turns.turn();
+    this.characters.turn = (alive) => turns.turn(alive);
     this.scene.onBeforeRenderObservable.add(() => turns.frame());
     this.creatures = new CreatureLibrary(this.scene);
     // The characters' files download first, the other models behind them while a match loads (session.prepareMatch).
@@ -5509,7 +5509,7 @@ export class GameView {
       return a;
     }
     bodyPoolStats.built++;
-    void this.characters.create(spec, `char_${slot}`).then((ch) => {
+    void this.characters.create(spec, `char_${slot}`, () => !root.isDisposed()).then((ch) => {
       if (root.isDisposed()) return ch.dispose();
       ch.root.parent = root;
       fitCharacter(ch);
