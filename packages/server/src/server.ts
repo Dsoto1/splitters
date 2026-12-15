@@ -669,7 +669,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
         // (Or the match's size, when the admin set more.)
         const cap = Math.max(mapPlayerCaps(map, match.rules.mode).max, control.fill);
         if (!back && humans() >= cap) return refuse(`match full (${map.metadata.name} takes ${cap} players in ${MODE_LABELS[match.rules.mode]})`, 4002);
-        const player = back ?? bots.join(name, msg.look, control.fill, msg.party);
+        const player = back ?? bots.join(name, msg.look, control.fill, msg.party, key ? [key] : []);
         if (!player) {
           send(client, { t: 'reject', reason: 'server full' });
           conn.close(4002, 'full');

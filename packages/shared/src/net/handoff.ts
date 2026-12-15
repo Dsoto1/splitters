@@ -97,8 +97,13 @@ export interface MatchCheckpoint {
   /** Players to keep (bots included) and bot skill. */
   fill: number;
   skill: (typeof HOST_BOT_SKILLS)[number];
-  /** Objective modes' team scores (captures, rounds won, seconds held), by team ID. */
+  /**
+   * Team scores by team ID: objective modes' (captures, rounds won, seconds held) and, from hosts with the team ledger,
+   * Team Deathmatch's points (Match.teamPoints; older successors ignore them there and add up the players' kills).
+   */
   teams?: [string, number][];
+  /** 1: the teams are locked for this match (Match.teamsLocked), so the successor keeps them locked. Older successors ignore it. */
+  tl?: 1;
   /** CTF: each team's seconds carrying the enemy flag (the tie-break after overtime), by team ID. */
   carry?: [string, number][];
   players: CheckpointPlayer[];
@@ -294,6 +299,7 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
       return team && score !== null ? [[team, score]] : [];
     });
   }
+  if (o.tl === 1) cp.tl = 1;
   if (Array.isArray(o.carry)) {
     const carry = o.carry.slice(0, 16).flatMap((e): [string, number][] => {
       const team = Array.isArray(e) ? id(e[0]) : null;
