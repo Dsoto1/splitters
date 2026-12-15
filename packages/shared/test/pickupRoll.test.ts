@@ -99,7 +99,7 @@ describe('a pickup random pickups never roll (`rolls: false`: the Pistol)', () =
     expect(itemCategory(pistol)).toBe('pistol');
     // Only the Pistol and the new kinds (map pickups only until the owner has played them; 2026-12-14) are marked: every
     // other weapon pickup rolls as before.
-    expect(CORE_ITEMS.filter((i) => i.rolls === false).map((i) => i.id)).toEqual(['core.weapon_pistol', 'core.weapon_stormvolt', 'core.weapon_lumen', 'core.weapon_repulsion']);
+    expect(CORE_ITEMS.filter((i) => i.rolls === false).map((i) => i.id)).toEqual(['core.weapon_pistol', 'core.weapon_stormvolt', 'core.weapon_lumen', 'core.weapon_repulsion', 'core.inverter_mines']);
   });
 
   it('is in no random pool, no mix-up pool and no weapon set\'s pool', () => {

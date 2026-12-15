@@ -29,13 +29,14 @@ export const AMMO_LABELS: Record<AmmoType, string> = {
  * Box Kit in flight (its crate, small); `arrow` the Crossbow's bolt (a shaft, steel head and fletching, stuck where it
  * lands); `blasterBolt` the Blaster X-42's round (an orange energy streak with a round head, unlit like the beams, steady: no flicker under Reduce flashing);
  * `stinger` the Hornet's homing dart (yellow and black); `slime` the Heart Taser's healing slime (its model); `voltBolt`
- * the Stormvolt Blaster's lightning bolt (the Blaster X-42's bolt, retinted electric cyan).
+ * the Stormvolt Blaster's lightning bolt (the Blaster X-42's bolt, retinted electric cyan); `inverter` the Gravity
+ * Inverter (its own model, the amber stasis cube, glowing steady once armed).
  */
 export const PROJECTILE_VISUALS = [
   'grenade', 'rocket', 'plasma', 'orb', 'frag', 'mine',
   'bubble', 'goo', 'oil', 'flame', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt',
   'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'vortexNade', 'smoke', 'flareShot',
-  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost', 'voltBolt',
+  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost', 'voltBolt', 'inverter',
 ] as const;
 export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
 
@@ -201,6 +202,13 @@ export interface ProjectileSpec {
    * enemy comes within `triggerRadius` (or its fuse runs out).
    */
   mine?: { armSeconds: number; triggerRadius: number };
+  /**
+   * A Gravity Inverter (with `mine`): instead of going off, it lifts whoever steps on it, the one who laid it too, for
+   * `seconds`, up to `height` m (MoveEnv `float`): no jump or sprint, guns still fire; then they drop.
+   */
+  float?: { seconds: number; height: number };
+  /** A planted mine a round or a thrown thing can hit: one hit pops it (a mine that goes off goes off; a float mine just breaks). */
+  shootable?: boolean;
   /** Direct-hit damage to the player it strikes, on top of the splash. */
   impactDamage?: number;
   /** With `bounce`: bursts after this many bounces (bubbles, ricochets). */

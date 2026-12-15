@@ -12256,7 +12256,8 @@
      "mine": {
       "armSeconds": 1.2,
       "triggerRadius": 2.2
-     }
+     },
+     "shootable": true
     },
     "explosionSound": "explosion.alt.1",
     "view": {
@@ -12640,6 +12641,39 @@
     },
     "view": {
      "model": "props/weapons_cache.glb"
+    }
+   }
+  },
+  {
+   "code": 14,
+   "kind": "inverter",
+   "weaponId": "core.inverter",
+   "def": {
+    "kind": "inverter",
+    "displayName": "Gravity Inverter",
+    "max": 2,
+    "throwIntervalTicks": 45,
+    "projectile": {
+     "speed": 10,
+     "gravity": 14,
+     "fuseSeconds": 90,
+     "splashRadius": 0,
+     "splashDamage": 0,
+     "splashEdgeDamage": 0,
+     "selfDamageScale": 0,
+     "visual": "inverter",
+     "mine": {
+      "armSeconds": 1.2,
+      "triggerRadius": 1.4
+     },
+     "float": {
+      "seconds": 2,
+      "height": 4
+     },
+     "shootable": true
+    },
+    "view": {
+     "model": "guns/inverter_cube.glb"
     }
    }
   }
