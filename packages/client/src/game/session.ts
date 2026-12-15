@@ -1297,7 +1297,7 @@ export class GameSession {
     // Host game: open a join code so friends' browsers can connect to this match.
     const hostBtn = $('host-game') as HTMLButtonElement;
     const hostInfo = $('host-info');
-    hostBtn.hidden = !opts.hostable || !(opts.transport instanceof LocalTransport) || this.offlineOnly;
+    hostBtn.hidden = !opts.hostable || !(opts.transport instanceof LocalTransport) || this.offlineOnly || this.manyHere;
     hostInfo.hidden = true;
     hostBtn.textContent = 'Host with code only (not listed)';
     hostBtn.disabled = false;
@@ -2111,7 +2111,7 @@ export class GameSession {
   /** Open a join code for this match and show it (with an invite link) in the pause menu. */
   private async startHosting(btn: HTMLButtonElement, info: HTMLElement): Promise<void> {
     const local = this.opts.transport;
-    if (!(local instanceof LocalTransport) || this.peerHost || this.offlineOnly) return;
+    if (!(local instanceof LocalTransport) || this.peerHost || this.offlineOnly || this.manyHere) return;
     btn.disabled = true;
     btn.textContent = 'Opening a join code…';
     try {
@@ -2152,6 +2152,11 @@ export class GameSession {
     return !!this.map && !this.offlineOnly;
   }
 
+  /** Three or four on this screen (docs/SPLIT_SCREEN.md, step 3): played here only, never hosted for friends. */
+  private get manyHere(): boolean {
+    return this.others.length >= 2 || couchSeats() > 2;
+  }
+
   /** A browser test's deterministic match (testMode.ts): never hosted, listed or joined. */
   private get offlineOnly(): boolean {
     return this.opts.transport instanceof LocalTransport && this.opts.transport.testMode;
@@ -2173,7 +2178,7 @@ export class GameSession {
   /** The online controls and status badge, after any change (hosting, friends, listing). */
   private updateOnline(): void {
     const local = this.opts.transport instanceof LocalTransport ? this.opts.transport : null;
-    const can = !!this.opts.hostable && !!local && !!this.map && !this.offlineOnly;
+    const can = !!this.opts.hostable && !!local && !!this.map && !this.offlineOnly && !this.manyHere;
     const online = !!this.peerHost;
     const goOn = $('go-online') as HTMLButtonElement;
     const goOff = $('go-offline') as HTMLButtonElement;
@@ -2188,7 +2193,10 @@ export class GameSession {
     goOn.title = hubSetting() ? 'Host online: the match restarts and is listed in the game browser; friends also join with the code, taking bots\' places' : 'Host online: a join code and invite link for friends, who take bots\' places';
     const line = $('online-state-line');
     line.hidden = !can;
-    line.textContent = online ? `${listed ? 'Online and listed' : 'Online, code only'}: friends join with the code or the invite link, taking bots' places.` : 'Offline: only you and your bots. Host online (at the bottom) lets friends join.';
+    if (this.manyHere && !!this.opts.hostable && !!local) {
+      line.hidden = false;
+      line.textContent = 'Three or four on one screen play here only: hosting for friends takes two at most.';
+    } else line.textContent = online ? `${listed ? 'Online and listed' : 'Online, code only'}: friends join with the code or the invite link, taking bots' places.` : 'Offline: only you and your bots. Host online (at the bottom) lets friends join.';
     note.hidden = !can || !this.community || !hubSetting();
     note.textContent = this.community ? 'Not one of our own maps: it is listed as a "Community map".' : '';
     ($('host-list') as HTMLInputElement).disabled = !this.listable;
@@ -2219,7 +2227,7 @@ export class GameSession {
    */
   private async goOnline(restart: boolean): Promise<void> {
     const local = this.opts.transport;
-    if (!(local instanceof LocalTransport) || !this.opts.hostable || this.offlineOnly) return;
+    if (!(local instanceof LocalTransport) || !this.opts.hostable || this.offlineOnly || this.manyHere) return;
     const first = !this.peerHost;
     if (first && restart) local.host({ c: 'restart' });
     if (hubSetting()) ($('host-list') as HTMLInputElement).checked = true;

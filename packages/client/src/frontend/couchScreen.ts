@@ -10,7 +10,7 @@
  *
  * `couchPress` is the screen's logic, pure and unit tested (test/couchScreen.test.ts); `couchPage` draws it and reads
  * the controllers. */
-import { COUCH_MAX, couchLineup, type CouchSeat } from '../couchSeats.ts';
+import { COUCH_MAX, couchLineup, couchMaxHere, type CouchSeat } from '../couchSeats.ts';
 import { CONTROL_LABELS, CONTROL_ROWS, DEFAULT_CONTROLS, SIGHT_CHOICES, sightName, GUESTS_KEPT, KEY_ACTIONS, KEY_ROWS, controlText, guestControls, guestId, stepControl, type GuestControls, guestNameProblem, loadGuests, newGuestName, rememberGuests, saveGuests, startTyping, tidyName, typeKey, type GuestRecord, type Typing } from '../couchGuests.ts';
 import { PAD } from '../inputMode.ts';
 import { padNameAt, standardPads } from '../seatPad.ts';
@@ -430,7 +430,7 @@ export function finishCouch(s: CouchState, newId: () => string = guestId): { sea
 export function openingState(p1Pad: number | null, pads: readonly number[], looks: readonly string[], saved: GuestRecord[] = [], last = couchLineup()): CouchState {
   const s: CouchState = { p1Pad, guests: [], saved };
   for (const g of (last ?? []).slice(1)) {
-    if (typeof g.pad !== 'number' || g.pad === p1Pad || !pads.includes(g.pad) || s.guests.length >= COUCH_MAX - 1) continue;
+    if (typeof g.pad !== 'number' || g.pad === p1Pad || !pads.includes(g.pad) || s.guests.length >= couchMaxHere() - 1) continue;
     const rec = saved.find((r) => r.id === g.guest) ?? null;
     const look = g.look && looks.includes(g.look) ? g.look : (looks[0] ?? '');
     const controls = guestControls(rec?.controls ?? g.controls, DEFAULT_CONTROLS);
@@ -496,7 +496,7 @@ export function couchPage(d: CouchDeps): CouchPage {
     if (state.guests.some((x) => x.guns !== undefined)) draw();
   }, () => (guns = []));
   const p1Picks = d.p1Picks?.() ?? {};
-  const ctx = (): CouchCtx => ({ looks: d.looks, p1Look: d.look, filtered, classes: classIds, guns, p1Picks, ...(d.sections ? { sections: d.sections } : {}) });
+  const ctx = (): CouchCtx => ({ looks: d.looks, p1Look: d.look, max: couchMaxHere(), filtered, classes: classIds, guns, p1Picks, ...(d.sections ? { sections: d.sections } : {}) });
   const grid = make('div', { class: 'couch-grid', id: 'couch-grid' });
   const go = make('button', { type: 'button', class: 'couch-go primary', id: 'couch-go' });
   const root = make(
@@ -727,8 +727,8 @@ export function couchPage(d: CouchDeps): CouchPage {
     for (let i = 1; i < COUCH_CARDS; i++) {
       const id = `couch-card-${i + 1}`;
       const guest = state.guests[i - 1];
-      if (i >= COUCH_MAX) {
-        cards.push(make('div', { class: 'couch-card later', id }, make('h3', { textContent: `Player ${i + 1}` }), make('p', { class: 'couch-wait', textContent: 'Three and four players come later' })));
+      if (i >= couchMaxHere()) {
+        cards.push(make('div', { class: 'couch-card later', id }, make('h3', { textContent: `Player ${i + 1}` }), make('p', { class: 'couch-wait', textContent: 'Three and four players need a screen of 1280 × 720 or more' })));
         continue;
       }
       if (!guest) {

@@ -21439,7 +21439,7 @@ async function splitscreen2Flow(browser) {
     check(warned && low[0] === 0 && low[1] > 0.1 && numbered.length > 0 && numbered.every((n) => n.inside && Number(n.text) > 0) && other.length === 0 && errs.length === 0, `the second player's low-health warning and damage numbers show in their view only (${JSON.stringify({ warned, low, numbered, other, errs })})`);
     await context.close();
   }
-  // The main menu's Split screen entry: the couch screen (four cards, the last two waiting for later), Player 2 joins
+  // The main menu's Split screen entry: the couch screen (four cards, three open), Player 2 joins
   // on their controller and picks a character, Continue opens the Play picker, and Match setup says who plays.
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -21468,7 +21468,7 @@ async function splitscreen2Flow(browser) {
     await page.click('#qp-pick');
     await page.waitForSelector('#setup-couch-line', { state: 'visible', timeout: T(20000) }).catch(() => {});
     const setup = await page.evaluate(() => ({ line: document.getElementById('setup-couch-line')?.textContent ?? '', tab: !!document.getElementById('setup-tab-players') }));
-    check(before.length === 4 && before[0].cls.includes('seated') && before[1].cls.includes('open') && before.slice(2).every((c) => c.cls.includes('later')), `the menu's Split screen opens the couch screen: Player 1 seated, Player 2's card open, cards 3 and 4 greyed for later (${JSON.stringify(before)})`);
+    check(before.length === 4 && before[0].cls.includes('seated') && before[1].cls.includes('open') && before.slice(2).every((c) => c.cls.includes('open')), `the menu's Split screen opens the couch screen: Player 1 seated, the other three cards open for joining (${JSON.stringify(before)})`);
     check(joined && after.picker && /^2 players on this screen/.test(setup.line) && !setup.tab, `Player 2 joins with A on their controller, Continue opens the Play picker, and Match setup says "2 players on this screen" with no Players tab (${JSON.stringify({ joined, after, setup })})`);
     // Back to the main menu, then Custom match: one player again (owner, 2026-12-14: it still played split screen).
     await page.click('#screen-back');
@@ -23043,6 +23043,62 @@ async function splitscreen9Flow(browser) {
  */
 async function splitscreen11Flow(browser) {
   const pics = process.env.SPLIT_PICS;
+  // The couch screen with four: three controllers press A in turn and fill cards 2 to 4 (a card waits for the one
+  // before it), each holds A to be ready, Continue, and Match setup says "4 players on this screen".
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.addInitScript(() => {
+      const mk = (index) => ({ id: `e2e pad ${index + 1}`, index, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) });
+      const pads = [mk(0), mk(1), mk(2), null];
+      window.__pads = pads;
+      navigator.getGamepads = () => pads;
+    });
+    await page.goto(`${CLIENT}/?test=1`);
+    await page.waitForSelector('#nav-split', { timeout: T(60000) });
+    await page.click('#nav-split');
+    await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
+    const frames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+    const hold = (p, on) => page.evaluate(([p, on]) => (window.__pads[p].buttons[0].pressed = on), [p, on]);
+    const cls = () => page.evaluate(() => [...document.querySelectorAll('#couch-grid .couch-card')].map((c) => c.className.replace('couch-card ', '')));
+    const first = await cls();
+    const waits = await page.evaluate(() => document.querySelector('#couch-card-3 .couch-wait')?.textContent ?? '');
+    const joined = [];
+    for (let p = 0; p < 3; p++) {
+      await frames();
+      await hold(p, true);
+      await frames();
+      await hold(p, false);
+      joined.push(await page.waitForSelector(`#couch-card-${p + 2}.seated`, { timeout: T(5000) }).then(() => true, () => false));
+    }
+    const ready = [];
+    for (let p = 0; p < 3; p++) {
+      await frames();
+      await hold(p, true);
+      ready.push(await page.waitForSelector(`#couch-card-${p + 2}.ready-on`, { timeout: T(5000) }).then(() => true, () => false));
+      await hold(p, false);
+    }
+    const looks = await page.evaluate(() => [...document.querySelectorAll('#couch-grid .couch-look-name:not(.couch-sight-name)')].map((e) => e.textContent));
+    if (pics) {
+      const fs = await import('node:fs');
+      fs.mkdirSync(pics, { recursive: true });
+      await page.screenshot({ path: `${pics}/splitscreen-couch-four.png` });
+    }
+    await page.click('#couch-go');
+    await page.waitForSelector('#qp-pick', { timeout: T(10000) });
+    await page.click('#qp-pick');
+    await page.waitForSelector('#setup-couch-line', { state: 'visible', timeout: T(20000) }).catch(() => {});
+    const line = await page.evaluate(() => document.getElementById('setup-couch-line')?.textContent ?? '');
+    const r = { first, waits, joined, ready, looks, line };
+    check(first.length === 4 && first[0].startsWith('seated') && first.slice(1).every((c) => c.startsWith('open')) && /Waiting for the player before/.test(waits), `the couch screen opens all four cards: card 3 waits for Player 2 (${JSON.stringify(r)})`);
+    check(joined.every(Boolean) && ready.every(Boolean) && new Set(looks).size === looks.length && looks.length >= 3, `three controllers join cards 2, 3 and 4 in turn, each with a character of their own, and each holds A to be ready (${JSON.stringify(r)})`);
+    check(/^4 players on this screen/.test(line), `Continue and the Play picker: Match setup says "4 players on this screen" (${JSON.stringify(r)})`);
+    check(errs.length === 0, `the couch screen with four: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
+    await context.close();
+  }
   for (const n of [3, 4]) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const page = await context.newPage();

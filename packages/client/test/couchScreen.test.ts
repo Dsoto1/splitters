@@ -36,6 +36,14 @@ describe('couch screen', () => {
     expect(r.act).toBeNull();
   });
 
+  it('four on a screen: three guests join on their own controllers, a fifth controller does not', () => {
+    const four = { ...ctx, max: 4, looks: ['a', 'b', 'c', 'd', 'e'] };
+    const s = [0, 1, 2, 3].reduce((st, pad) => couchPress(st, pad, PAD.a, four).state, empty);
+    expect(s.guests.map((g) => g.pad)).toEqual([0, 1, 2]);
+    expect(new Set(s.guests.map((g) => g.look)).size).toBe(3);
+    expect(s.guests.map((g) => g.look)).not.toContain('a');
+  });
+
   it('a saved guest comes back first, with their character when it is free', () => {
     const saved = [{ id: 'kim', name: 'Kim', look: 'c' }, { id: 'jo', name: 'Jo', look: 'a' }];
     expect(couchPress({ ...empty, saved }, 0, PAD.a, ctx).state.guests[0]).toMatchObject({ id: 'kim', name: 'Kim', look: 'c' });
