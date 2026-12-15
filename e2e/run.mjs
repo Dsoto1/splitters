@@ -3160,6 +3160,15 @@ async function editorAddRuleChecks(browser) {
   await page.evaluate(() => window.__editor.logic.isOpen && window.__editor.logic.close());
   const bridge = await tryAdd('mover:drawbridge', 20, 0);
   check(!!bridge.placed && bridge.placed.kinds.includes('mover') && bridge.offered && bridge.after.rules === bridge.before.rules + 1 && bridge.after.undo === bridge.before.undo + 1 && bridge.after.open && bridge.after.rule?.event === 'mover_arrived', `a Drawbridge selected whole: "+ Add rule for this" adds one rule on its mover (one undo step) and opens Logic (${JSON.stringify(bridge)})`);
+  await page.evaluate(() => window.__editor.logic.isOpen && window.__editor.logic.close());
+  // A light fires nothing: the new rule toggles it (its DO), the maker picks the WHEN.
+  const lamp = await tryAdd('light:bulb', 0, 20);
+  const lampRule = await page.evaluate(() => window.__editor.doc.logic.rules.at(-1)?.do?.[0] ?? null);
+  check(!!lamp.placed && lamp.offered && lamp.after.rules === lamp.before.rules + 1 && lamp.after.undo === lamp.before.undo + 1 && lamp.after.open && lampRule?.type === 'light_toggle' && lampRule.target === lamp.placed.ids[0], `a Light: "+ Add rule for this" adds a rule that toggles it (${JSON.stringify({ lamp, lampRule })})`);
+  await page.evaluate(() => window.__editor.logic.isOpen && window.__editor.logic.close());
+  // A ladder no rule can use: no button at all (never one that does nothing).
+  const ladder = await tryAdd('ladder', 20, 20);
+  check(!!ladder.placed && !ladder.offered && ladder.after.rules === ladder.before.rules && !ladder.after.open, `a Ladder: no "+ Add rule for this" button (${JSON.stringify(ladder)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }

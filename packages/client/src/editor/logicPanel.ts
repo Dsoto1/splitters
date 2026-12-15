@@ -26,6 +26,7 @@ import {
   type TargetKind,
   buildingDoorTargets,
 } from '@tiletrigger/shared';
+import { ruleStarter } from './ruleStarter.ts';
 
 export interface LogicPanelHost {
   doc(): MapDocument;
@@ -40,18 +41,6 @@ export interface LogicPanelHost {
   /** Logic belongs to a map: not while the Structure Designer is open (it closes the panel as it opens). */
   blocked?(): boolean;
 }
-
-/** Event a new rule listens for when created from a selected entity. */
-const EVENT_FOR_KIND: Partial<Record<MapEntity['kind'], EventType>> = {
-  button: 'button_pressed',
-  zone: 'zone_enter',
-  destructible: 'destroyed',
-  door: 'door_opened',
-  trap: 'trap_fired',
-  pickup: 'pickup_taken',
-  encounter: 'encounter_cleared',
-  target: 'target_hit',
-};
 
 const action = (type: ActionType, extra: Partial<LogicAction> = {}): LogicAction => ({ type, target: null, value: 0, text: '', state: '', ...extra });
 const newRule = (name: string, when: LogicRule['when'], actions: LogicAction[] = [], extra: Partial<LogicRule> = {}): LogicRule => ({ id: newId('rule'), name, enabled: true, once: false, when, if: [], do: actions, ...extra });
@@ -98,12 +87,12 @@ export class LogicPanel {
     document.getElementById('ed-logic-btn')?.classList.toggle('on', this.isOpen);
   }
 
-  /** New rule listening to `entity` (from the inspector's "Add rule" button). */
+  /** New rule for `entity` (from the inspector's "Add rule" button, offered only where `ruleStarter` has one). */
   addRuleFor(entity: MapEntity): void {
-    const event = EVENT_FOR_KIND[entity.kind];
-    if (!event) return;
     const doc = this.host.doc();
-    const rule = newRule(`${EVENT_INFO[event].label}: ${entityLabel(doc, entity)}`, { event, target: entity.id });
+    const start = ruleStarter(entity, entityLabel(doc, entity), isBreakableProp(entity, !!doc.metadata.destruction));
+    if (!start) return;
+    const rule = newRule(start.name, start.when, start.do.map((a) => action(a.type, { target: a.target })));
     this.commit('Add rule', (l) => l.rules.push(rule));
     this.open(rule.id);
   }
