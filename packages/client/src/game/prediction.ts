@@ -195,6 +195,8 @@ export function stepEase(off: number, before: MoveState, after: MoveState): numb
 }
 
 export class LocalPlayer {
+  /** This player's optic and attachment picks (opticPrefs.ts; a split-screen seat's: theirs from the roster, optics.ts picksFor). */
+  picks: () => Readonly<Record<string, string>> = myOpticsNow;
   state: MoveState = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false };
   alive = false;
   /** This life's start as the host sent it (PrivateState `lf`), once the view has taken its facing: sent back with each input (-1 before the first). */
@@ -509,7 +511,7 @@ export class LocalPlayer {
   get weapon(): WeaponDefinition | undefined {
     // As the host fits it: an extended magazine's rounds and reload (sim/attachments.ts fittedWeapon).
     const def = weaponByCode(this.held);
-    return def && fittedWeapon(def, attachmentMods(def.id, myOpticsNow()));
+    return def && fittedWeapon(def, attachmentMods(def.id, this.picks()));
   }
 
   /** Owned weapon codes in slot order (for wheel cycling and number keys). */
@@ -868,7 +870,7 @@ export class LocalPlayer {
       this.startReload();
       if (paired) this.startReloadOff();
     }
-    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, myOpticsNow()), this.state.stance ?? 0));
+    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, this.picks()), this.state.stance ?? 0));
     // As the host: the input's fire mode for the gun in hand (absent: the one it has).
     if (!this.seatGun && input.fireMode !== undefined && def.fireModes) this.appliedModes.set(this.held, clampFireMode(def, input.fireMode));
     const firing = firingOf(def, this.seatGun ? 0 : this.appliedModes.get(this.held));
@@ -1066,7 +1068,7 @@ export class LocalPlayer {
   /** A primary round: spread from the gunplay model, then the recoil kick (as the server does in Match.fire). */
   private primaryShot(def: WeaponDefinition, input: PlayerInput, ammo: [number, number, number, number], firing?: Firing, paired: AkimboSpec | null = null, off = false): PredictedShot {
     // With your attachments on it, as the host has them (your loadout's picks: sim/attachments.ts).
-    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, myOpticsNow()), this.state.stance ?? 0));
+    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, this.picks()), this.state.stance ?? 0));
     const aim = this.shotAim(input);
     const run = this.prevPos ? Math.hypot(this.state.pos.x - this.prevPos.x, this.state.pos.z - this.prevPos.z) / TICK_DT / PLAYER.runSpeed : 0;
     const ctx = { run, airborne: !this.state.grounded, stance: STANCE_SPREAD[this.state.stance ?? 0] ?? 1 };

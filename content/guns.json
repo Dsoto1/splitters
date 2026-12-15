@@ -3462,6 +3462,24 @@
         0.2,
         12
       ]
+    },
+    {
+      "out": "guns/repulsion.glb",
+      "pack": "meshy-owned-drive-1214",
+      "glb": "Meshy_AI_repulsion_cannon_model_20261121_image-to-3d-texture.glb",
+      "label": "Repulsion Cannon (the owner's own Meshy model, owner's Drive https://drive.google.com/file/d/1JSaPlKIG97A8FqO1pzALxqUjX526pDL3, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.8,
+      "triangles": 14000,
+      "maxError": 0.03,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
     }
   ]
 }

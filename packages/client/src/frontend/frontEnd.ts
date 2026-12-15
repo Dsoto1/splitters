@@ -135,7 +135,7 @@ import { drawCategoryTabs, drawKindTabs, KIND_LABEL } from './mapCategoriesUi.ts
 import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, startFresh, syncCareer } from '../careerStats.ts';
 import { lockBadge } from './lockBadge.ts';
 import { emblemSvg } from '../game/emblemSvg.ts';
-import { setMyOptic } from '../opticPrefs.ts';
+import { myOptics, setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
 import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
 import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
@@ -1501,6 +1501,18 @@ export class FrontEnd {
       portrait: (id) => this.portraits.get(id),
       p1Pad: this.couchP1Pad,
       account: currentAccount()?.sub ?? null,
+      // (Every class: none is locked.)
+      classes: CLASS_IDS.map((id) => ({ id, name: CLASS_DEFS[id].name })),
+      sections: this.charSections().map((x) => ({ id: x.id, label: x.label, looks: x.looks.map((l) => l.id) })),
+      // Each guest's per-gun sights: the Armory's guns that take more than one (the optics table loads with them).
+      guns: async () => {
+        const [{ opticChoices }, { armorySections }] = await Promise.all([import('../game/optics.ts'), import('./armoryData.ts')]);
+        return armorySections()
+          .flatMap((x) => x.weapons)
+          .map((w) => ({ id: w.id, name: w.displayName, choices: opticChoices(w) }))
+          .filter((g) => g.choices.length > 1 && !this.lockHint('weapon', g.id));
+      },
+      p1Picks: () => myOptics(),
       go: (seats) => {
         setCouchSeats(seats.length);
         setCouchLineup(seats.length > 1 ? seats : null);
