@@ -63,7 +63,9 @@ headers and in our earlier docs. This branch corrects `2026-12-15-real-hardware.
 row) and `2026-12-15-m01-allocation.md`.
 
 The Phase 3 workload stays **63 combatants: two players and 61 bots**. Verified on the cloud from the host's own stats
-(not avatars), with the bench now printing them (`roster (the host's count)`). Compare it with the Mac recordings
+(not avatars), with the bench now printing them: `PERF_BOTS=63`, two seats, St. Jasper's → **2 humans, 61 bots**
+(`roster (the host's count)`). The same run drew **63 avatars**, so the old header would have read 64 for this
+63-participant match. The avatar count misses in both directions: low on the Mac (bodies not yet built), high here. Compare it with the Mac recordings
 only as a separate 64-participant control (two players and 62 bots).
 
 **Does the revised recorder fix the count? No.** `wip/perf-recorder` still writes `players: avatarCount + 1`. It adds
