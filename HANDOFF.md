@@ -5,6 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Independent engineering and performance review, `wip/gpt-engine-audit` (GPT, 2026-12-15)
+
+**Claim** — `docs/audits/gpt/` only, plus this coordination note. Owner-authorized documentation of the audit on main `066948e49c` for independent review. No runtime, tools, tests, maps, content, format numbers, protocols or lane work claimed. See [status](docs/audits/gpt/STATUS.md). Review branch only. No check or landing requested.
+
 ## The top five flakes, `wip/fix-flakes-b` (lane B, a helper of lane B's lead, 2026-12-14; owner: "have a lane B helper fix the top 5 flakes")
 - **Claim:** e2e/run.mjs only (the `shelfFade` moment of flashing4, `chatFlow`, `slidepeekOnline`), docs/FLAKES.md "Root-caused". No game code, no maps, no format numbers.
 - **flashing4 `shelffade`** (6d2d92162e): the moment pinned the player on the ground's ray hit, 2 cm under where a body rests, so host and prediction disagreed and the eye drew 0-2 cm low. It now walks at the height the player stands at.
