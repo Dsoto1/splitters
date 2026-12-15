@@ -96,7 +96,7 @@ describe('undo by patch', () => {
     expect(cmds[1]!.after).toEqual(t0);
     expect(cmds[2]!.before).toEqual(t0);
     expect(cmds[2]!.after).toEqual(t1);
-    expect(seen[2]!.doc.terrain).toEqual(t1);
+    expect(seen[2]!.command && seen[2]!.doc.terrain).toEqual(t1);
   });
 
   it("a command whose own `before` is stale still undoes to the document's terrain", () => {
