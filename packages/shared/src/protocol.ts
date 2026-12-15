@@ -22,6 +22,13 @@ export type RoundWinWhy = 'flag' | 'kills';
 
 export const PROTOCOL_VERSION = 5;
 
+/**
+ * The reason a host gives a connection it retires because the same browser (or account) joined again from another
+ * tab or window: sent as the `reject`, and as the close reason. Final for that tab: it goes back to the menu and says
+ * so (client rejoinPolicy.ts), so two tabs never trade the place back and forth.
+ */
+export const REPLACED_REASON = 'replaced by a new connection';
+
 export type Tuple3 = [number, number, number];
 
 export type ClientMessage =

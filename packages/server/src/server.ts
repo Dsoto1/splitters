@@ -16,6 +16,7 @@ import {
   MAX_PLAYER_SLOTS,
   SCORE_LIMIT_MAX,
   PROTOCOL_VERSION,
+  REPLACED_REASON,
   SNAPSHOT_INTERVAL_TICKS,
   TICK_RATE,
   encodeSnapshots,
@@ -625,12 +626,6 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           conn.close(4001, 'protocol');
           return;
         }
-        // The host's own cap on people (its upload carries every player's stream); bots fill the rest.
-        if (humans() >= maxPlayers) {
-          send(client, { t: 'reject', reason: `server full (${maxPlayers} players)` });
-          conn.close(4002, 'full');
-          return;
-        }
         // Signed in with a username: that's their name here, as a verified account. Everyone else plays as a guest under the name they typed.
         const proof = msg.ticket ? (opts.verifyTicket?.(msg.ticket) ?? null) : null;
         const sub = proof?.sub;
@@ -646,25 +641,39 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           send(client, { t: 'reject', reason });
           conn.close(code, 'limit');
         };
-        if (!joinsAll.allow('all') || (by !== null && !joinsBy.allow(by))) return refuse('Too many people are joining right now: try again in a minute', 4011);
-        if (address && !own && [...clients].filter((c) => c !== client && c.slot !== null && c.who?.address === address).length >= JOIN_LIMITS.perAddress) {
-          return refuse(`At most ${JOIN_LIMITS.perAddress} players from one network`, 4012);
-        }
-        // The same browser (or account) again: this connection replaces the old one (a reconnect after a drop the server
-        // hasn't noticed yet), so one browser never holds two places; the old place is kept for this connection to take back.
+        // One policy for the same browser (or account) joining again (GPT audit N07): find its old connection first
+        // (a reconnect after a drop the server hasn't noticed yet, or a second tab), check this one may join at all,
+        // and only then retire the old one. Its place is this connection's, even at the player cap.
         const key0 = awayKey(who);
         const old = key0 ? [...clients].find((c) => c !== client && c.slot !== null && awayKey(c.who) === key0) : undefined;
-        if (old) {
-          clients.delete(old);
-          bots.hold(old.slot!, 'dropped', key0, control.fill);
-          old.conn.close(4010, 'replaced by a new connection');
+        // The host's own cap on people (its upload carries every player's stream); bots fill the rest. A handoff from
+        // the old connection adds nobody. Once the old link has closed, its place waits for this browser, but another
+        // player who got in meanwhile has the room: "full, try again" (owner, 2026-12-15).
+        if (humans() - (old ? 1 : 0) >= maxPlayers) {
+          event(`refused ${name}: server full`);
+          send(client, { t: 'reject', reason: `server full (${maxPlayers} players)` });
+          conn.close(4002, 'full');
+          return;
         }
+        if (!joinsAll.allow('all') || (by !== null && !joinsBy.allow(by))) return refuse('Too many people are joining right now: try again in a minute', 4011);
+        if (address && !own && [...clients].filter((c) => c !== client && c !== old && c.slot !== null && c.who?.address === address).length >= JOIN_LIMITS.perAddress) {
+          return refuse(`At most ${JOIN_LIMITS.perAddress} players from one network`, 4012);
+        }
+        // Refused (the ban list): the player whose key it carries keeps playing (a guest key proves nothing).
         const banned = opts.admission?.(who);
         if (banned) {
           event(`refused ${name}${sub ? ' (signed in)' : ''}: ${banned}`);
           send(client, { t: 'reject', reason: banned });
           conn.close(4004, 'banned');
           return;
+        }
+        // Now the old connection goes, its place kept for this one to take back. Its tab is told why and stays out
+        // (a reject is final: rejoinPolicy.ts), so two tabs never trade the place to and fro.
+        if (old) {
+          clients.delete(old);
+          bots.hold(old.slot!, 'dropped', key0, control.fill);
+          send(old, { t: 'reject', reason: REPLACED_REASON });
+          old.conn.close(4010, REPLACED_REASON);
         }
         // Back after a dropped connection: their kept place (a bot was playing it). Else take over a bot
         // where it stands (team that needs a player), or a free slot.
