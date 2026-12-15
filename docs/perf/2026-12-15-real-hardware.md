@@ -65,11 +65,14 @@ frame's time is capped at 0.25 s), so unacknowledged inputs don't pile up from i
 **Correct by design; the question is the block.**
 
 **The block is in the recordings.** Jasper split, 9 s in: one frame of **1,452.6 ms**, of which our script was 44 ms;
-the browser's long-animation-frame entry for it: duration 1,462 ms, blocking 1,412 ms, render phase 1,416 ms, scripts
-45 ms. No new shader that second (`shadersNew` 0), no body built (`built` 0), heap steady (a big collection happened
-two seconds earlier, 2,060 → 1,803 MB, not in that frame). So **1.4 s went to the browser's own render step, outside
-our JavaScript**: the GPU process, a texture or buffer upload, a pipeline compiled on first use, or the compositor.
-The recording can't say which; a Chrome trace of that moment can (section 6). (The console lines the owner quoted came
+the browser's long-animation-frame entry for it: duration 1,462 ms, blocking 1,412 ms, scripts 45 ms, and rendering
+began 1,416 ms in (the recorder's `render` field is `renderStart` minus the frame's start, not the render's length).
+So **1.4 s of main-thread task time came before the frame's rendering and wasn't script the browser could attribute**:
+the kinds of work that look like that are a garbage collection's pause, deserializing a large message (the match
+worker's), compiling WebAssembly, or decoding an image. No new shader that second (`shadersNew` 0), no body built
+(`built` 0). The heap is large in this run (1.8–2.06 GB; 1.0–1.3 GB on Maple), and a big collection happened shortly
+before (2,060 → 1,803 MB between 6 and 7 s), so a collection's pause is the first suspect, not shown: the heap is
+read once a second. A Chrome trace of that moment names it (section 6). (The console lines the owner quoted came
 from a later page load, 19:47:54 local, after the recordings ended at 19:44: so they can't be matched to a recorded
 frame. The 1.45 s frame is the same kind of event.)
 
@@ -99,8 +102,8 @@ Which one it was, the report will say. **Ask for it before changing anything** (
 - **Snapshot warning ← long main-thread block: confirmed** (mechanically: the warning is defined by one).
 - **Low split FPS ← main-thread CPU: confirmed**, but it is steady load (draws and characters), not stalls: Maple
   split's 300 hitches are frames of 50–130 ms in a run averaging 45 ms, its p95 52.6 ms.
-- **The 1.4 s blocks ← something outside our script: open.** Not our JS, not a new shader by our count, not a body
-  built, not the collector by the heap figures. Needs a trace.
+- **The 1.4 s blocks ← main-thread work that isn't attributed script: open.** Not our JS, not a new shader by our
+  count, not a body built; a garbage collection's pause on a 1.8–2 GB heap is the first suspect. Needs a trace.
 - **T-pose ← the same pressure: plausible, not shown.** Slow frames lengthen how long one is held and delay the step
   that would pose it; the report will say whether it was a pooled or un-dormant body.
 
@@ -169,7 +172,7 @@ fighting, half the time apart), uninterrupted (no tab switches; a separate run f
 8. **Both warnings, every run** (F12 → Console, filter `pose-check` and `fell`): whether each appeared, how often,
    and when. Runs 1 and 2 against this baseline say whether body culling changes how often they happen (a culled
    body's skeleton is still prepared by the other view and the shadow pass, so it shouldn't add T-poses; fewer draws
-   should make long frames rarer, not remove the 1.4 s block, which is outside our script).
+   should make long frames rarer; the 1.4 s block isn't our script, so it may not change).
 
 ## 7. Plan, in order (each its own switch, before and after, rollback by switch or revert)
 
@@ -180,7 +183,7 @@ fighting, half the time apart), uninterrupted (no tab switches; a separate run f
 | 3 | **Split-aware animation level**: a body's screen share scaled by its view's share of the screen (`screenShare` × view height ÷ screen height) | Fewer bodies animated at full rate in split; hands follow. Rough: animated 17.7 → ~10 a frame, characters 12.3 → ~8 ms on Maple split | Low-medium: far bodies animate a rung slower in split (smoothed between steps, as today); nothing changes for one player | `animLod.ts` / `ragdollBudget.ts`, `view.ts` (the share's input), `?perfoff=splitanim` | unit tests on the share; cloud `PERF_SEATS=2` counts (animated, hands ms); pictures of bodies in motion near and far; the characters and split-screen e2e flows |
 | 4 | **The draws, by family**, after 1 gives real-hardware families: start with whichever is largest; candidates seen on the cloud machine: effects (35 a camera: check how many are visible at all), foliage, props, city tiles (existing batching in `propBatches.ts`, instancing, levels of detail) | Each family is a few % of ~20 ms | Depends on the family; each its own switch and pictures | per family | families before and after; pictures |
 | 5 | **T-pose**: once the report says which path, the fix for that path (likely: a body back from dormancy or from the pool waits for its first step hidden, as a new one does) | No T-pose; no cost | Low | `view.ts` near `awaitingPose`, `characterAnimator.ts` | a unit test of that path; the pose check's own count in a recording |
-| 6 | **The 1.4 s block**, once a trace names it | Removes the freeze and the snapshot warning with it | Unknown until named | unknown | the trace again after |
+| 6 | **The 1.4 s block**, once a trace names it (first suspect: a collection's pause on a 1.8–2 GB heap; then the heap's size itself is the target) | Removes the freeze and the snapshot warning with it | Unknown until named | unknown | the trace again after |
 
 Not proposed now: the still-mesh grid (0.5–1.2 ms; reopen if mesh evaluation stays above ~4 ms after 2–4); GPU-aware
 render scaling (the frame is CPU-bound; reopen if run 5 says otherwise); shadow-map work (2.6 ms); anything in the
