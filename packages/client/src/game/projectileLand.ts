@@ -40,6 +40,15 @@ export function landStyle(look: ProjectileVisual | undefined, calm: boolean): La
         body: { blood: 0.4, glow: calm ? { ...splash, size: 0.26 } : { ...splash, size: 0.3 } },
       };
     }
+    case 'voltBolt': {
+      // The Stormvolt's bolt: a cyan spark where it lands (darker than its tracer, drawn twice like the X-42's). Calm:
+      // unlit, dimmer, eased out over twice as long; no blood, a body takes a shock.
+      const splash: LandGlow = calm ? { hex: '#3a8eb0', size: 0.3, life: 0.55, rise: 0.05, glow: false } : { hex: '#1a7fb8', size: 0.38, life: 0.24, rise: 0.1, glow: true };
+      return {
+        surface: { glow: splash, sparks: calm ? 2 : 6, scorch: 1.6 },
+        body: { blood: 0, glow: calm ? { ...splash, size: 0.26 } : { ...splash, size: 0.3 } },
+      };
+    }
     case 'nail':
       return { surface: { round: 0.7 }, body: { blood: 0.8, glow: null } };
     case 'shard':

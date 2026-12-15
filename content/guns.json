@@ -21,6 +21,16 @@
       "meshy": true,
       "glb": true
     },
+    "meshy-owned-drive-1214": {
+      "title": "Tile Trigger originals (made with Meshy): the owner's new-kind weapon models (textured GLB downloads from the owner's Drive, made 2026-11 and imported 2026-12-14)",
+      "creator": "Meshy, owned (made by the owner on their Meshy subscription; owner, 2026-12-14: \"pretty sure they're mine, I made them in Meshy. i have been making and replacing all the originals\")",
+      "url": "https://www.meshy.ai",
+      "license": "Owned",
+      "licenseFile": "assets-src/meshy-owned/License.txt",
+      "retrieved": "2026-12-14",
+      "meshy": true,
+      "glb": true
+    },
     "meshy-owned-drive-1127": {
       "title": "Tile Trigger originals (made with Meshy): the owner's weapon models of 2026-11-27 (textured GLB downloads from the owner's Drive weapons folder)",
       "creator": "Meshy, owned (made by the owner on their Meshy subscription; owner, 2026-11-27)",
@@ -3416,6 +3426,42 @@
       "maxError": 0.02,
       "surface": "rebake",
       "normalSize": 256
+    },
+    {
+      "out": "guns/stormvolt.glb",
+      "pack": "meshy-owned-drive-1214",
+      "glb": "Meshy_AI_Stormvolt_Blaster_1109190242_texture.glb",
+      "label": "Stormvolt Blaster (the owner's own Meshy model, owner's Drive https://drive.google.com/file/d/14gWNK_xfFbaxdM-vAr8UZKQpXLG6Gi-R, 2026-11-10)",
+      "forward": "-x",
+      "length": 0.8,
+      "triangles": 12000,
+      "maxError": 0.03,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/lumen.glb",
+      "pack": "meshy-owned-drive-1214",
+      "glb": "Meshy_AI_Hyper_Lumen_Rifle_X_1111174232_texture.glb",
+      "label": "Hyper Lumen Rifle X (the owner's own Meshy model, owner's Drive https://drive.google.com/file/d/16nOHgV4zyeZdRikL8otDCylVkbRxkwpL, 2026-11-11)",
+      "forward": "-x",
+      "length": 0.95,
+      "triangles": 12000,
+      "maxError": 0.03,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
     }
   ]
 }

@@ -673,10 +673,9 @@ export class CharacterAnimator {
     // Fresh in a stepped band (come into view, or from near), it waits for its own frame of the band (a crowd coming
     // into view together is spread over frames); GameView keeps one never posed hidden until then (`posed`).
     const run = this.clock.due(now, frame, step, phase, true);
-    if (run && !this.dormant) this.posed = true;
+    // (Posed, and an evaluation counted for the smoothing, only once the scene has played the clips: afterAnimations.)
     this.gate.skip = !run;
     b.on = step.smooth && !this.fp && !this.external;
-    if (run) b.evals++;
     return run;
   }
 
@@ -687,7 +686,10 @@ export class CharacterAnimator {
   private readonly blend = { on: false, now: 0, evals: 0 };
   /** Each skeleton's skin matrices at its last two recorded evaluations, when they were (ms), and the frame last drawn. */
   private readonly skinPoses = new Map<Skeleton, { prev: Float32Array; last: Float32Array; prevAt: number; at: number; eval: number; shown: number }>();
-  /** The held gun's place in the root at its last two recorded evaluations. */
+  /**
+   * The held gun's place in the root at its last two recorded evaluations; `eval` is the pose (poseCount) last recorded,
+   * so a pose applied without smoothing (nearer, every frame) is known as unrecorded (blendNode).
+   */
   private readonly gunPose = { node: null as TransformNode | null, prevPos: new Vector3(), prevRot: new Quaternion(), lastPos: new Vector3(), lastRot: new Quaternion(), prevAt: -1e9, at: -1e9, eval: -1 };
   /** The pair's second gun's, likewise. */
   private readonly gunPose2 = { node: null as TransformNode | null, prevPos: new Vector3(), prevRot: new Quaternion(), lastPos: new Vector3(), lastRot: new Quaternion(), prevAt: -1e9, at: -1e9, eval: -1 };
@@ -770,14 +772,20 @@ export class CharacterAnimator {
       g.at = -1e9;
     }
     const b = this.blend;
-    if (evaluated && g.eval !== b.evals) {
+    // Recorded once per pose applied. Between evaluations, a pose applied since the last record means evaluations ran
+    // without smoothing (nearer, every frame): the gun is still where that newest pose put it (nothing blends it then),
+    // and the skin shows that pose (blendSkin takes its matrices from the bones in the same case), so its place now is
+    // recorded rather than the older record drawn. Drawn from the older one, a bot back in a smoothed band (stepping
+    // back past 15 m, the view's zoom coming off) held its gun where it was evaluations ago, the hands 15-45 cm off it
+    // until its next evaluation (characters3, "bots' hands are drawn on their guns near and far"; docs/FLAKES.md).
+    if (g.eval !== this.poseCount) {
       g.prevPos.copyFrom(g.lastPos);
       g.prevRot.copyFrom(g.lastRot);
       g.lastPos.copyFrom(w.position);
       g.lastRot.copyFrom(w.rotationQuaternion);
       g.prevAt = g.at;
       g.at = b.now;
-      g.eval = b.evals;
+      g.eval = this.poseCount;
     }
     const a = blendAt(b.now, g.prevAt, g.at);
     if (a >= 1) {
@@ -1522,7 +1530,7 @@ export class CharacterAnimator {
     const kept = KEPT_OVERLAYS.has(action);
     if (kept && g.isStarted) {
       g.speedRatio = speed;
-      g.goToFrame(g.from);
+      this.restartKept(g);
       if (!g.isPlaying) g.play(true);
     } else {
       if (g.isStarted) g.stop();
@@ -1536,6 +1544,39 @@ export class CharacterAnimator {
     // for the hit clip, the hands hung 20-50 cm off it for half a second each time you were shot).
     this.handsOff = HANDS_OFF.has(action) && !(this.fp && (action === 'hit' || action === 'hit_head'));
   }
+
+  /**
+   * A kept overlay back to its first frame (`goToFrame`). Babylon's jump writes every joint's value at once, past the
+   * animation gate: between evaluations (animation LOD) a far bot's shot left its arms in the shot clip's own first
+   * frame (no aim, arm IK or grip), and whatever read the bones before its next evaluation read that: its skin taken
+   * from them as it came into view or back into a smoothed band (blendSkin), the hands drawn 15-35 cm off the gun for
+   * the frames to its next evaluation (characters3's far bots, docs/FLAKES.md). The joints get their values back
+   * whatever the gate is now: a shot comes between frames, and whether the next frame evaluates isn't known yet (one
+   * after an evaluated frame, the gate still open, was the next one skipped). The clip starts from its first frame all
+   * the same at the next evaluation, which writes every joint it drives (the overlay's weight over 1: no original
+   * value comes into the blend).
+   */
+  private restartKept(g: AnimationGroup): void {
+    const held = this.heldAtJump;
+    const ts = g.targetedAnimations;
+    for (let i = 0; i < ts.length; i++) {
+      const v = (ts[i]!.target as Record<string, unknown> | null)?.[ts[i]!.animation.targetProperty];
+      const h = held[i];
+      if (v instanceof Quaternion) held[i] = (h instanceof Quaternion ? h : new Quaternion()).copyFrom(v);
+      else if (v instanceof Vector3) held[i] = (h instanceof Vector3 ? h : new Vector3()).copyFrom(v);
+      else held[i] = null;
+    }
+    g.goToFrame(g.from);
+    for (let i = 0; i < ts.length; i++) {
+      const v = (ts[i]!.target as Record<string, unknown> | null)?.[ts[i]!.animation.targetProperty];
+      const was = held[i];
+      if (was instanceof Quaternion && v instanceof Quaternion) v.copyFrom(was);
+      else if (was instanceof Vector3 && v instanceof Vector3) v.copyFrom(was);
+    }
+  }
+
+  /** The joints' values kept across restartKept's jump (one per targeted animation, reused). */
+  private readonly heldAtJump: (Quaternion | Vector3 | null)[] = [];
 
   /** The overlay is done: a kept clip pauses at weight 0 (ready for the next shot), others stop. */
   private endOverlay(): void {
@@ -2013,7 +2054,17 @@ export class CharacterAnimator {
 
   /** Bend the spine for aim pitch and counter-twist the hip turn, then put the weapon in the hands. */
   private afterAnimations(): void {
-    if (this.dead || this.dormant) return;
+    if (this.dead) return;
+    // Only a frame the scene played the clips on is an evaluation (GPT audit A01): one it skipped (its animation clock
+    // not started) left the bones in the bind pose, and counting it showed that pose (GameView keeps a body hidden until
+    // `posed`) and put the bind pose into the smoothing's history as the first evaluated one.
+    const played = !this.gate.skip && (this.scene as unknown as { _animationStepEvaluated?: boolean })._animationStepEvaluated !== false;
+    if (played) {
+      this.blend.evals++;
+      if (!this.dormant) this.posed = true;
+    }
+    if (this.dormant) return;
+    if (!this.gate.skip && !played) return;
     // Not evaluated this frame (animation LOD): the bones still hold last evaluation's aim and grip (the gun drawn
     // between its last two places while smoothed).
     if (this.gate.skip) {

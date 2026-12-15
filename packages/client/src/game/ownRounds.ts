@@ -94,8 +94,10 @@ export class OwnRounds {
    * of them for a shot this page never drew), or null with no `q` (the caller draws as before).
    */
   shot(seq: number | undefined, trigger: number, stops: readonly RoundStop[], marks: readonly Vec3[], now: number): Vec3[] | null {
-    this.expire(now);
-    if (seq === undefined) return null;
+    if (seq === undefined) return (this.expire(now), null);
+    // Paired before the others age: an answer that comes late (a page that stalled, a slow machine running every seat)
+    // is still its own shot's, not a stranger's two seconds on (2026-12-14: a slow runner's answers came past
+    // ANSWER_S, so expiring first dropped the very shot being answered and drew its hole again).
     const open = this.shots.filter((s) => s.answered === undefined && s.trigger === trigger && Math.abs(s.seq - seq) <= PAIR_TICKS);
     // The one fired on the same input; else the nearest before it, else after it.
     const shot = open.find((s) => s.seq === seq) ?? open.filter((s) => s.seq < seq).pop() ?? open.find((s) => s.seq > seq);
@@ -104,10 +106,12 @@ export class OwnRounds {
       if (s.kind === 'surface') surfaces.push(s.at);
     });
     if (!shot) {
+      this.expire(now);
       this.tally.drawn += surfaces.length;
       return surfaces;
     }
     shot.answered = seq;
+    this.expire(now);
     // Shots of yours from before it the match never answered: it didn't fire them (the gun wasn't ready there), so
     // they leave no hole.
     for (const s of this.shots) if (s.answered === undefined && s.trigger === trigger && s.seq < shot.seq) this.unanswered(s);
@@ -124,9 +128,10 @@ export class OwnRounds {
 
   /** The match's `impact` event for a round of yours that was still flying: the surfaces to draw (null: no `q`). */
   impact(seq: number | undefined, stop: RoundStop, marks: readonly Vec3[], now: number): Vec3[] | null {
-    this.expire(now);
-    if (seq === undefined) return null;
+    if (seq === undefined) return (this.expire(now), null);
+    // (Its rounds found before the old shots are forgotten: a late impact still settles its own round.)
     const waiting = this.shots.filter((s) => s.answered === seq).flatMap((s) => s.rounds.filter((r) => !r.settled));
+    this.expire(now);
     const surfaces = [...marks];
     if (stop.kind === 'surface') surfaces.push(stop.at);
     if (!waiting.length) {

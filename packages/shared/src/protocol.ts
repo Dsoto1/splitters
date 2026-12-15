@@ -426,6 +426,7 @@ export type GameEvent =
       /** A hit landed on armor. */ ar?: 1;
       /** Surfaces rounds went through or glanced off (drawn as impacts). */ pn?: Tuple3[];
       /** A person's shot: the input that fired it (its seq), so their own page pairs it with the round it drew. */ q?: number;
+      /** A charge weapon's shot (the Hyper Lumen): how full the charge was, 0-1 (older clients ignore it). */ c?: number;
     }
   /** A bullet that was in flight landed: on a player (`hit`), a surface, or nowhere (`gone`, out of range). */
   | { e: 'impact'; s: number; w: string; from: Tuple3; to: Tuple3; hit: number | null; z?: number; ar?: 1; pn?: Tuple3[]; gone?: 1; /** A person's round: the input that fired it. */ q?: number }
@@ -438,9 +439,12 @@ export type GameEvent =
   | { e: 'land'; s: number; w: string; v: number; from: Tuple3; to: Tuple3; hit: number | null; b?: 1 }
   /** A thrown or launched projectile knocked on a surface at `p` and bounced on (not a disc), `n` m/s into it (sound pass 2: its bounce sound by surface). */
   | { e: 'bounce'; s: number; w: string; p: Tuple3; n: number }
-  /** Chain lightning: the points it jumped through, from the muzzle on. */
-  /** Lightning through `pts` (from the first): a gun's chain, an electric fence (`s` -1), or an arc sentry's arc (`m`: its mount index). */
-  | { e: 'arc'; s: number; pts: Tuple3[]; m?: number }
+  /**
+   * Lightning through `pts` (from the first): a gun's chain (from the muzzle on), an electric fence (`s` -1), an arc
+   * sentry's arc (`m`: its mount index), or a lightning bolt's leap (`b`: the Stormvolt's; from where the bolt struck,
+   * not from the muzzle).
+   */
+  | { e: 'arc'; s: number; pts: Tuple3[]; m?: number; b?: 1 }
   /** Someone got into a seat (seat ≥ 0) or out of one (seat -1); `m` is the mount's map entity index. */
   | { e: 'mount'; s: number; m: number; seat: number }
   /** Someone threw a grenade or mine. */

@@ -28,13 +28,14 @@ export const AMMO_LABELS: Record<AmmoType, string> = {
  * Flare's shot (a flare-gun round that marks the strike, not the Flare Gun's own burning `flare`); `ammoBox` the Ammo
  * Box Kit in flight (its crate, small); `arrow` the Crossbow's bolt (a shaft, steel head and fletching, stuck where it
  * lands); `blasterBolt` the Blaster X-42's round (an orange energy streak with a round head, unlit like the beams, steady: no flicker under Reduce flashing);
- * `stinger` the Hornet's homing dart (yellow and black); `slime` the Heart Taser's healing slime (its model).
+ * `stinger` the Hornet's homing dart (yellow and black); `slime` the Heart Taser's healing slime (its model); `voltBolt`
+ * the Stormvolt Blaster's lightning bolt (the Blaster X-42's bolt, retinted electric cyan).
  */
 export const PROJECTILE_VISUALS = [
   'grenade', 'rocket', 'plasma', 'orb', 'frag', 'mine',
   'bubble', 'goo', 'oil', 'flame', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt',
   'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'vortexNade', 'smoke', 'flareShot',
-  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost',
+  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost', 'voltBolt',
 ] as const;
 export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
 
@@ -50,7 +51,7 @@ export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
  * discs, the flares, the Swarm's rockets, the Plasma's orb, the Freeze Ray's freeze blast and the thrown spear.
  */
 export const STREAM_VISUALS: ReadonlySet<ProjectileVisual> = new Set([
-  'goo', 'bubble', 'plasma', 'oil', 'blasterBolt',
+  'goo', 'bubble', 'plasma', 'oil', 'blasterBolt', 'voltBolt',
   'arrow', 'nail', 'stinger', 'shard', 'vortex', 'slime', 'rocket', 'grenade', 'disc', 'flare', 'swarm', 'orb', 'frost', 'spear',
 ]);
 
@@ -582,6 +583,11 @@ export interface WeaponDefinition {
   /** Hold the trigger this long before it fires (spin-up, charge). `windupResets`: charge again after every shot. */
   windupTicks?: number;
   windupResets?: boolean;
+  /**
+   * Charge on release (the Hyper Lumen Rifle X): holding the trigger charges for up to `maxTicks`; letting go fires,
+   * its damage scaled from `minScale` (a tap) to 1 (a full charge) by how long it was held (chargeScale).
+   */
+  charge?: { maxTicks: number; minScale: number };
   /** No ammunition: each shot adds heat; at 1 the weapon overheats and must cool right down. */
   heat?: { perShot: number; coolPerTick: number };
   /** Hitscan passes through this many players after the first. */
@@ -878,6 +884,12 @@ export function hitZone(feet: Vec3, y: number, height: number = PLAYER.height): 
   if (up >= height - 0.32) return 1;
   if (up < height * 0.47) return 2;
   return 0;
+}
+
+/** A charge weapon's share of its damage after `held` ticks of charge (at least one: the press itself). */
+export function chargeScale(charge: { maxTicks: number; minScale: number }, held: number): number {
+  const f = Math.min(1, Math.max(0, held) / charge.maxTicks);
+  return charge.minScale + (1 - charge.minScale) * f;
 }
 
 export function zoneMultiplier(zone: HitZone, headshot: number = HEAD_MULTIPLIER): number {

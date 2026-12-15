@@ -1,5 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { isParked } from '../content/parked.ts';
 
 /**
@@ -19,11 +20,18 @@ interface NodeFlags {
   _nodeDataStorage?: { _isEnabled: boolean; _isParentEnabled: boolean };
 }
 
-export function selectLiveCandidates(scene: Scene, skipParked = false): () => void {
+export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: BodyCull): () => void {
   const list: AbstractMesh[] = [];
   const view = { data: list, length: 0 };
+  // Per camera (bodies): the frame's candidates less the skinned meshes of bodies out of that camera's view.
+  const owners: (BodyEntry | undefined)[] = [];
+  const kept: AbstractMesh[] = [];
+  const keptView = { data: kept, length: 0 };
+  let picking = false;
   let frame = -1;
   const original = scene.getActiveMeshCandidates;
+  const before = bodies ? scene.onBeforeActiveMeshesEvaluationObservable.add(() => (picking = true)) : null;
+  const after = bodies ? scene.onAfterActiveMeshesEvaluationObservable.add(() => (picking = false)) : null;
   scene.getActiveMeshCandidates = () => {
     const f = scene.getFrameId();
     if (f !== frame) {
@@ -41,11 +49,35 @@ export function selectLiveCandidates(scene: Scene, skipParked = false): () => vo
       }
       list.length = n;
       view.length = n;
+      if (bodies) {
+        owners.length = n;
+        const any = bodies.bodies.size > 0;
+        for (let i = 0; i < n; i++) {
+          const m = list[i]!;
+          owners[i] = any && m.skeleton && m.alwaysSelectAsActiveMesh ? bodies.owner(m) : undefined;
+        }
+      }
     }
-    return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
+    if (!bodies || !picking || !bodies.bodies.size) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
+    const planes = scene.frustumPlanes;
+    bodies.left = 0;
+    if (!planes?.length || !bodies.test(planes)) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
+    let k = 0;
+    for (let i = 0; i < view.length; i++) {
+      if (owners[i]?.out) {
+        bodies.left++;
+        continue;
+      }
+      kept[k++] = list[i]!;
+    }
+    kept.length = k;
+    keptView.length = k;
+    return keptView as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
   };
   return () => {
     scene.getActiveMeshCandidates = original;
+    if (before) scene.onBeforeActiveMeshesEvaluationObservable.remove(before);
+    if (after) scene.onAfterActiveMeshesEvaluationObservable.remove(after);
   };
 }
 
@@ -122,4 +154,138 @@ export function freezeStaticMaterials(scene: Scene, isStatic: (m: AbstractMesh) 
     for (const m of frozen) m.unfreeze();
     frozen.clear();
   };
+}
+
+/**
+ * Bodies left out of the views that can't see them (docs/perf/2026-12-13-split-baseline.md, "Per-camera body culling").
+ * A skinned body's meshes are drawn without a bounds test (`alwaysSelectAsActiveMesh`: their bind-pose bounds don't
+ * follow the pose), so every camera drew every body, and with two seats each view drew 6 to 15 it couldn't see. Here
+ * each body gets a fixed, generous box round where it stands (sized from its own bind pose, scaled look included, and
+ * grown for any pose: reaching up a ladder, lying prone, sliding, aiming a long gun), and a camera's candidates leave out
+ * the skinned meshes of the bodies whose box is wholly outside that camera's frustum. Only during a camera's own pick of
+ * what it draws: shadow maps keep their own lists and still draw them. Held guns and the rest under the body keep
+ * Babylon's own bounds test. The view registers only bodies that may be left out: not ragdolls or bodies falling dead,
+ * not a seat's own body, not riders, not your own hidden body, not under a canopy or on a zipline. `?perfoff=bodycull`.
+ */
+export interface BodyExtents {
+  /** Bind pose, from the body's feet (its root): the highest point, the lowest (≤ 0 below the feet), the farthest sideways. */
+  top: number;
+  bottom: number;
+  reach: number;
+}
+
+/** How much a pose can reach past the bind pose's height (arms up a ladder, a jump's tuck) and past its span (prone, a slide). */
+export const BODY_POSE_UP = 1.35;
+export const BODY_POSE_OUT = 1.25;
+/** Lying down reaches about the body's height from its feet. */
+export const BODY_LIE = 0.75;
+/** Metres added all round. */
+export const BODY_MARGIN = 0.4;
+
+/** The box's half width, height above the feet and depth below them, from the bind pose's extents. */
+export function bodyBox(e: BodyExtents): { half: number; up: number; down: number } {
+  const top = Math.max(e.top, 0.5);
+  return {
+    half: Math.max(e.reach, BODY_LIE * top) * BODY_POSE_OUT + BODY_MARGIN,
+    up: top * BODY_POSE_UP + BODY_MARGIN,
+    down: Math.max(0, -e.bottom) + 0.25 * top + BODY_MARGIN,
+  };
+}
+
+/** Planes as Babylon keeps them (a point is inside when normal·p + d ≥ 0 for all). */
+interface PlaneLike {
+  normal: { x: number; y: number; z: number };
+  d: number;
+}
+
+/** Whether an axis-aligned box touches a frustum (its farthest corner along each plane's normal is tested). */
+export function boxInFrustum(planes: readonly PlaneLike[], minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number): boolean {
+  for (const p of planes) {
+    const n = p.normal;
+    const x = n.x >= 0 ? maxX : minX;
+    const y = n.y >= 0 ? maxY : minY;
+    const z = n.z >= 0 ? maxZ : minZ;
+    if (n.x * x + n.y * y + n.z * z + p.d < 0) return false;
+  }
+  return true;
+}
+
+interface BodyEntry {
+  x: number;
+  y: number;
+  z: number;
+  half: number;
+  up: number;
+  down: number;
+  out: boolean;
+}
+
+/** The bodies that may be left out this frame (filled by the view before the frame is drawn, cleared each frame). */
+export class BodyCull {
+  readonly bodies = new Map<object, BodyEntry>();
+  private pool: BodyEntry[] = [];
+  private used = 0;
+  /** Skinned meshes left out by the last camera (for the perf tools). */
+  left = 0;
+  clear(): void {
+    this.bodies.clear();
+    this.used = 0;
+  }
+  /** A body whose root (the node its meshes hang under) stands at x, y, z (its feet). */
+  place(root: object, x: number, y: number, z: number, e: BodyExtents): void {
+    const b = bodyBox(e);
+    const entry = (this.pool[this.used++] ??= { x: 0, y: 0, z: 0, half: 0, up: 0, down: 0, out: false });
+    entry.x = x;
+    entry.y = y;
+    entry.z = z;
+    entry.half = b.half;
+    entry.up = b.up;
+    entry.down = b.down;
+    entry.out = false;
+    this.bodies.set(root, entry);
+  }
+  /** Marks each body in or out of a camera's frustum; how many are out. */
+  test(planes: readonly PlaneLike[]): number {
+    let out = 0;
+    for (const b of this.bodies.values()) {
+      b.out = !boxInFrustum(planes, b.x - b.half, b.y - b.down, b.z - b.half, b.x + b.half, b.y + b.up, b.z + b.half);
+      if (b.out) out++;
+    }
+    return out;
+  }
+  /** The body a mesh belongs to (its nearest registered ancestor), or undefined. */
+  owner(m: { parent: unknown }): BodyEntry | undefined {
+    let n = m.parent as { parent: unknown } | null;
+    for (let depth = 0; n && depth < 16; depth++) {
+      const b = this.bodies.get(n);
+      if (b) return b;
+      n = n.parent as { parent: unknown } | null;
+    }
+    return undefined;
+  }
+}
+
+/** A body's extents from its skinned meshes' bind-pose bounds, measured from its root (where its feet are). */
+export function measureBody(meshes: readonly AbstractMesh[], root: TransformNode): BodyExtents | null {
+  root.computeWorldMatrix(true);
+  const { x, y, z } = root.absolutePosition;
+  let top = -Infinity;
+  let bottom = Infinity;
+  let reach = 0;
+  const chain: TransformNode[] = [];
+  for (const m of meshes) {
+    if (!m.skeleton || m.isDisposed()) continue;
+    // Its parents' matrices first, from the root down (they may not have been worked out this frame yet).
+    chain.length = 0;
+    for (let n = m.parent; n && n !== root; n = n.parent) chain.push(n as TransformNode);
+    for (let i = chain.length - 1; i >= 0; i--) chain[i]!.computeWorldMatrix(true);
+    m.computeWorldMatrix(true);
+    for (const v of m.getBoundingInfo().boundingBox.vectorsWorld) {
+      if (v.y - y > top) top = v.y - y;
+      if (v.y - y < bottom) bottom = v.y - y;
+      const r = Math.hypot(v.x - x, v.z - z);
+      if (r > reach) reach = r;
+    }
+  }
+  return top > -Infinity ? { top, bottom, reach } : null;
 }
