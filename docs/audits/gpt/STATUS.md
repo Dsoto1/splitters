@@ -4,11 +4,25 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**15 December 2026 · 20:21 UTC · Landing, camera and match-ending audits complete · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**15 December 2026 · 21:11 UTC · Three design reviews complete · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
-## Current results · Match endings, camera counters and landing order
+## Current review · MapMaker, terrain and Switchwater
+
+[Visual roadmap](PLAN.md#visual-roadmap) · [Proposals](PLAN.md#proposed-for-review) · [Rules worth revisiting](PLAN.md#rules-worth-revisiting)
+
+**Completed.** Three parallel source reviews at [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). The [changes since the design review](https://github.com/Dsoto1/splitters/compare/43d6a48fc7054d708ec0a5efc022886d4926d456...16500426c294e6a869b9d9dc9a52b2f6e7a53676) add the release, camera test and rejoin work at [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). The editor and terrain sources cited in the proposals are unchanged across that comparison. The main menu baseline image changed. Review the proposed interaction against the integrated picker before any implementation.
+
+| Proposal | Conclusion and open evidence |
+|---|---|
+| [Terrain joins](WORLD-COHESION.md) | A path overlap can change apparent height at a distant door. Check a dry section before editing terrain. The calculation needs visual and traversal tests. |
+| [Home and MapMaker](EXPERIENCE-PROPOSAL.md) | Separate start actions and reveal hidden pieces. UX01 needs a live check. Verified the design prototype independently of the game. |
+| [Switchwater](SWITCHWATER.md) | Two permanent routes with a timed bridge as an optional test. Hold map construction for integrated save recovery and explicit permission. |
+
+**Next and blocked.** No assignments or changes to the existing order. [A’s latest save instructions](https://github.com/Dsoto1/splitters/blob/60fa920c0a8444ca1fdbfe4c63c1822872547490/docs/QUEUE.md#L161) record approval of the account save rollout. Preserve the pre-train backup. The hourly [Phase 3 watch](PHASE3.md) remains active at 0 of 4. Body culling is enabled. The recorder with T01 still needs to land on main. No game measurements, WIP execution, asset creation or map edits in this review.
+
+## Earlier results · Match endings, camera counters and landing order
 
 **15 Dec · 20:14 UTC.** Three parallel investigations completed. Fixture baseline [3a2b25e9](https://github.com/Dsoto1/splitters/commit/3a2b25e944c39a076ad95b14a5716018caf7daa1). The map train [passed on retry](https://github.com/Dsoto1/splitters/actions/runs/49617213451) and reached [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456) during the review. Later main was compared in source only. A separate screenshot follow-up is recorded below.
 
@@ -19,8 +33,8 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 | [Landing risk](LANDING-RISK.md) · 38 WIP heads at 20:06 UTC | LR01 and LR02 identify save and rejoin overlaps. LR03 separates comments and imports from actual coverage. Check B’s newer recovery implementation in both save paths. |
 | [White ring and cube](WATER-MARKER.md) · WM01 | Reproduced on isolated water effects at zero active particles. Check the reported map view separately. |
 
-**Open and blocked.** Both lanes took the prior eleven items. [B’s admission proposal](https://github.com/Dsoto1/splitters/blob/0b5f29d77355f45336fd790d32b4390cf8a2d5b2/docs/ADMISSION_COMPATIBILITY.md#L70-L131) needs owner review for MV01 and MV02. The release, camera-test and rejoin changes are in a [combined check](https://github.com/Dsoto1/splitters/actions/runs/49635217748). The watch is active at 0 of 4. Culling is on main. The full recorder including T01 remains outside it. No Phase 3 measurements or WIP code execution.
-**Tracker review · 20:21 UTC.** [A’s assignments](https://github.com/Dsoto1/splitters/blob/e0cc00667e10b3fd065e5e6e0716b5160e621fd6/docs/coordination/2026-12-15-gpt-audit-set-5.md#L5-L11) and [B’s queue](https://github.com/Dsoto1/splitters/blob/a16f520d02093f5bac51b00d15a197ec3e4ea1fe/docs/QUEUE.md#L151-L156) cover all nine items above. The owner needs to choose among [A’s rule options](https://github.com/Dsoto1/splitters/blob/e0cc00667e10b3fd065e5e6e0716b5160e621fd6/docs/QUEUE.md#L143-L145) before implementation. B published the [white marker fix](https://github.com/Dsoto1/splitters/commit/ac136004b1176524af31b22c4106f5f2420a7db8) on its branch and claimed camera calibration. [B’s first measurements](https://github.com/Dsoto1/splitters/blob/9b0c7d6b09f518dec37340613f92c676886ebf7a/docs/perf/2026-12-15-l01-startup.md#L22-L45) on the branch put input release 1.34–1.47 s after ordinary menu readiness in one run per route. Main CI passed. The linked client identified `43d6a48` (0.10.0) at 20:21 UTC. [Master list](MASTER.md) tracks the checks and outstanding owner decisions.
+**At the time of the 20:14 UTC review.** Both lanes took the prior eleven items. [B’s admission proposal](https://github.com/Dsoto1/splitters/blob/0b5f29d77355f45336fd790d32b4390cf8a2d5b2/docs/ADMISSION_COMPATIBILITY.md#L70-L131) then needed owner review for MV01 and MV02. Both that decision and the scoring order have since been [approved](PLAN.md#owner-decisions-and-evidence). The release, camera-test and rejoin changes were then in a [combined check](https://github.com/Dsoto1/splitters/actions/runs/49635217748). The watch is active at 0 of 4. Culling is on main. The full recorder including T01 remains outside it. No Phase 3 measurements or WIP code execution.
+**Tracker review · 20:21 UTC.** [A’s assignments](https://github.com/Dsoto1/splitters/blob/e0cc00667e10b3fd065e5e6e0716b5160e621fd6/docs/coordination/2026-12-15-gpt-audit-set-5.md#L5-L11) and [B’s queue](https://github.com/Dsoto1/splitters/blob/a16f520d02093f5bac51b00d15a197ec3e4ea1fe/docs/QUEUE.md#L151-L156) cover all nine items above. The owner then needed to choose among [A’s rule options](https://github.com/Dsoto1/splitters/blob/e0cc00667e10b3fd065e5e6e0716b5160e621fd6/docs/QUEUE.md#L143-L145) before implementation. B published the [white marker fix](https://github.com/Dsoto1/splitters/commit/ac136004b1176524af31b22c4106f5f2420a7db8) on its branch and claimed camera calibration. [B’s first measurements](https://github.com/Dsoto1/splitters/blob/9b0c7d6b09f518dec37340613f92c676886ebf7a/docs/perf/2026-12-15-l01-startup.md#L22-L45) on the branch put input release 1.34–1.47 s after ordinary menu readiness in one run per route. Main CI passed. The linked client identified `43d6a48` (0.10.0) at 20:21 UTC. [Master list](MASTER.md) tracks the checks and outstanding owner decisions.
 
 
 **Next steps.** Verify one scoring boundary across consumers. Coordinate the save and admission handoffs. Keep the hourly gate on the integrated recorder, then run the memory and per-camera depth checks. Run route and lifecycle checks as their fixes land. See [Master](MASTER.md) for live delivery status.
@@ -37,7 +51,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 **Scope and blockers.** No gameplay launches, live service tests, deployment, WIP execution or CI submissions. The tests use isolated code paths and synthetic peers. Worker failures were induced. The release matrix models old and new tabs across updates and rollback. Neither failure rates in use nor a hardware performance diagnosis follow from these cases.
 
-**Next steps.** Phase 3 remains at 0 of 4 with the [hourly watch](PHASE3.md) active. Culling is integrated. The full recorder including T01 is outside main. Both leads have assigned the previous 13 findings. B reports MapMaker implementation approved. Production hub deployment requires a separate decision. See [current checks](MASTER.md#what-needs-to-land).
+**Next steps.** Phase 3 remains at 0 of 4 with the [hourly watch](PHASE3.md) active. Culling is integrated. The full recorder including T01 is outside main. Both leads have assigned the previous 13 findings. B reports MapMaker implementation approved. The earlier hub decision now has [a rollout plan](PLAN.md#owner-decisions-and-evidence). See [current checks](MASTER.md#what-needs-to-land).
 
 ## Previous results · Host migration, browser interruptions and MapMaker
 
@@ -49,7 +63,7 @@ Three parallel investigations ran in isolated fixtures on [main 3a2b25e9](https:
 | [MapMaker recovery](MAP-RECOVERY.md) · 20 isolated browser cases. A delayed save, an import and two tabs each exposed lost drafts. | Protect newer work first. Recheck the [E01 recovery change](https://github.com/Dsoto1/splitters/blob/683f1f878653b2f304d18dbbe5237fb38c0e1a75/packages/client/src/editor/mapSaving.ts#L478-L522), old-tab saves and fallback failures after integration. Account save work is separate. |
 | [Browser interruptions](BROWSER-RESUME.md) · 36 keyboard trials, 12 release controls, 24 touch trials and two long freezes. Jump survived 30 and 180 seconds. | Clear queued gameplay actions and cancelled gestures. Old controls cleared after disposal. Confirm message age on return before attributing a visible stall. |
 
-**At the preceding review.** Phase 3 remains at 0 of 4. The [hourly watch](PHASE3.md) is active. Culling is on main. The recorder with T01 is still outside it, including the [T01b, T04 and N11](https://github.com/Dsoto1/splitters/commit/05319b9e5977554892ef5c9686389927dda2a2bc) follow-up. Keep the integrated-build requirement. The owner approved save implementation and CI improvements. Production hub deployment still needs separate approval. The first v77/v78 attempt stopped on a [unit timeout](https://github.com/Dsoto1/splitters/actions/runs/49617213451/job/152802733039). See [current checks and dependencies](MASTER.md).
+**At the preceding review.** Phase 3 remains at 0 of 4. The [hourly watch](PHASE3.md) is active. Culling is on main. The recorder with T01 is still outside it, including the [T01b, T04 and N11](https://github.com/Dsoto1/splitters/commit/05319b9e5977554892ef5c9686389927dda2a2bc) follow-up. Keep the integrated-build requirement. The owner approved save implementation and CI improvements. See the [later hub approval and backup requirement](PLAN.md#owner-decisions-and-evidence). The first v77/v78 attempt stopped on a [unit timeout](https://github.com/Dsoto1/splitters/actions/runs/49617213451/job/152802733039). See [current checks and dependencies](MASTER.md).
 
 ## Previous results · CI and engineering throughput
 
@@ -57,7 +71,7 @@ Three parallel investigations ran in isolated fixtures on [main 3a2b25e9](https:
 
 **At publication.** [CI01–CI06](FINDINGS.md#ci-and-landing-throughput) were open for review. Prioritize B’s existing camera test follow-up and immediate failure diagnostics. Preserve the combined check. The four-plan comparison projected 6.26 fewer E2E runner-hours, concentrated in one camera change. Only three of 99 eligible plans shrank across the week. No trial has run and no policy was changed.
 
-**Update.** [CI plan approved](https://github.com/Dsoto1/splitters/blob/cd7bea3f097929fb3af138b638e27da57ecb6def/docs/QUEUE.md#L139-L141). A built [retry and failure reporting](https://github.com/Dsoto1/splitters/commit/83e358aacbbe63269458f18bb2573875b269a4e4). B’s camera follow-up is ready and [B’s analysis and file split](https://github.com/Dsoto1/splitters/blob/14a310a025b5b7faaed0acfd0b1f998fe4335b30/HANDOFF.md#L32-L39) records the next steps. The [hub proposal](PLAN.md#owner-decisions-and-evidence) now has implementation approval.
+**Update.** [CI plan approved](https://github.com/Dsoto1/splitters/blob/cd7bea3f097929fb3af138b638e27da57ecb6def/docs/QUEUE.md#L139-L141). A built [retry and failure reporting](https://github.com/Dsoto1/splitters/commit/83e358aacbbe63269458f18bb2573875b269a4e4). B’s camera follow-up subsequently landed and [B’s analysis and file split](https://github.com/Dsoto1/splitters/blob/14a310a025b5b7faaed0acfd0b1f998fe4335b30/HANDOFF.md#L32-L39) records the next steps. The [hub proposal](PLAN.md#owner-decisions-and-evidence) now has implementation approval.
 
 ## Previous results · Progression, resolution and release changes
 

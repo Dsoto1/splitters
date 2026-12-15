@@ -1,8 +1,57 @@
 # Tile Trigger · Roadmap and backlog
 
-[Master list](MASTER.md) · [Owner decisions](#owner-decisions-and-evidence) · [Bugs](#bugs-and-test-gaps) · [Features](#feature-backlog) · [Maps](#maps-and-campaign) · [On hold](#on-hold)
+[Master list](MASTER.md) · [Visual roadmap](#visual-roadmap) · [Proposals](#proposed-for-review) · [Rules review](#rules-worth-revisiting) · [Owner decisions](#owner-decisions-and-evidence) · [Bugs](#bugs-and-test-gaps) · [Features](#feature-backlog) · [Maps](#maps-and-campaign) · [On hold](#on-hold)
 
-**15 December 2026 · 20:21 UTC.** This page tracks intent and remaining work. See the master list for integration status and the GPT audits. Earlier links retain their original pins. The map changes are now on [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). **Verify** means the request is older, has conflicting evidence or needs reproduction. Grouped requests keep their order within each list. A and B are the lanes named in the queue.
+**15 December 2026 · 20:21 UTC broad review, 21:11 UTC focused update on delivery, decisions and design.** This page tracks intent and remaining work. See the master list for integration status and the GPT audits. Earlier links retain their original pins. Version 0.11.0 reached [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). Earlier map changes landed on [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). **Verify** means the request is older, has conflicting evidence or needs reproduction. Grouped requests keep their order within each list. A and B are the lanes named in the queue.
+
+## Visual roadmap
+
+**Read across each track.** Arrows show what a later step needs. Tracks can overlap. [Delivery and checks](MASTER.md#what-needs-to-land) · [On main](MASTER.md#already-on-main) · [Decisions](#owner-decisions-and-evidence) · [Held items](#on-hold) · [Rules worth revisiting](#rules-worth-revisiting)
+
+```mermaid
+flowchart LR
+    subgraph perf["Performance"]
+    direction LR
+    C["Culling on main"] --> M["Same main build"]
+    R["Full recorder + T01"] --> M
+    M --> V["Phase 3 checks as fixes land"]
+    end
+    subgraph play["Match integrity"]
+    direction LR
+    L["Earned score ledger"] --> E["Match endings"]
+    E --> T["Scoreboard, banner and career agree"]
+    end
+    subgraph tools["MapMaker"]
+    direction LR
+    D["v78 match defaults"] --> S["Save and draft recovery"]
+    S --> F["Reopen and restore both save paths"]
+    end
+    subgraph terrain["Terrain"]
+    direction LR
+    A["Guest format support"] --> W["v79 water"]
+    P["Lake and Ramp"] --> W
+    W --> G["Ground tabs"]
+    end
+```
+
+| Track | Current evidence | What moves it forward |
+|---|---|---|
+| Performance | Body culling integrated. Recorder checked separately. [0 of 4 verifications complete](PHASE3.md). | [B's full recorder](MASTER.md#successful-checks-outside-main-including-older-revisions) on main, then allocation and camera checks. Route fitting and cleanups also need their own fixes. |
+| Integrity | [A built scoring and end-of-match work](MASTER.md#decisions-and-blockers). The owner approved the rules. | Test both slot orders after integration. Check team changes, rejoin, bot replacement and CTF. |
+| First session | [Loading and seat work](MASTER.md#save-launch-and-display-work) has separate owners. | Verify retries, first input and every assigned pad on the combined build. |
+| MapMaker | [Editor recovery](MAP-RECOVERY.md) and [two v78 writers](LANDING-RISK.md) have branch work. | Check a delayed save, interrupted tab, rejected write and recovery. Distinguish editor files from the account hub rollout. |
+| Terrain | [Lake passed its check](MASTER.md#successful-checks-outside-main-including-older-revisions). Ramp and admission are separate dependencies. | Preserve the Lake and Ramp pairing. Land guest compatibility before the new water format. |
+| Later | [Feature order](#feature-backlog) and [campaign waves](#maps-and-campaign) remain intact. | Complete the editor work before individual map reworks. [Phase 4](PHASE4.md) has prepared fixtures, with live testing still to do. |
+
+### Proposed for review
+
+| Proposal | First useful decision | Dependency before implementation |
+|---|---|---|
+| [World cohesion](WORLD-COHESION.md) | Compare the same doorway before and after a path crossing changes height. | Coordinate with terrain. Start with dry joins. Preserve the lake, river and waterfall work. |
+| [Home and MapMaker](EXPERIENCE-PROPOSAL.md) | Review distinct start labels and reveal pieces outside the active pack. | Reconcile with the picker and controller changes, then follow the approved workspace sequence. |
+| [Switchwater](SWITCHWATER.md) | Review two permanent crossings with the drawbridge raised. | Construction held for verified save recovery and explicit approval of separate map work. No new assets or format required for the study. |
+
+GPT completed these designs for review. Neither lane has an implementation assignment from this review. Switchwater occupies no campaign slot.
 
 ## What comes first
 
@@ -13,12 +62,12 @@
 
 ## Owner decisions and evidence
 
-| When | What would unblock work |
+| Decision or milestone | Evidence and next action |
 |---|---|
-| **Before A implements ME01, ME02 and ME03** | **Match endings need an owner decision.** [A’s rule options](https://github.com/Dsoto1/splitters/blob/e0cc00667e10b3fd065e5e6e0716b5160e621fd6/docs/QUEUE.md#L143-L145) favor counting the whole tick before declaring a result. Reciprocal scores at the cap would both count and draw if level. The alternative freezes scores at the first finish. For CTF, A recommends processing returns and thefts before checking captures. See [the mirrored cases](MATCH-ENDINGS.md). |
-| **Before the next format change** | **Review [B’s admission proposal](https://github.com/Dsoto1/splitters/blob/0b5f29d77355f45336fd790d32b4390cf8a2d5b2/docs/ADMISSION_COMPATIBILITY.md#L70-L131) before MV01/MV02 implementation.** B proposes an optional `mf` field to advertise the map format a guest can read. Sending it while the client is v78 lets v79 hosts reject incompatible older guests before seating. A missing field cannot establish compatibility for v76/v77 tabs on a v78 host. Decide whether to keep a working connection until an unknown replacement is ready. [B’s scope](https://github.com/Dsoto1/splitters/blob/c33fb8f546df4a0afd7183130fb14e3d8fa8852b/HANDOFF.md#L34-L37) leaves the other three fixes independent. |
-| **Before hub deployment** | [Implementation approved](https://github.com/Dsoto1/splitters/blob/9fdc2de8be5bb3ae7b292e755ad3d8a0f8c0a073/docs/QUEUE.md#L149). A has published [SV09 measurements and deployment plan](https://github.com/Dsoto1/splitters/blob/1fc0cd87fa9a53b858d52a3b1dc4bdc8264b64f7/docs/SAVE_INTEGRITY.md#L109-L146). Production deployment remains a separate owner decision. Require a checked candidate, compatibility with old clients, backup, verification and rollback. Confirm the 500-receipt limit and SV11’s client reread after a lost reply. |
-| After launch recovery | [Lane A handles hosting changes](https://github.com/Dsoto1/splitters/blob/d8b1bc65655dc69da643f357f84c76b495ab3bb8/docs/QUEUE.md#L142-L144) for LD01 and LD04. The owner runs deployment after the candidate is checked. Verify old tabs and rollback separately. |
+| **ME01, ME02 and ME03 approved** | The [owner’s scoring rules](https://github.com/Dsoto1/splitters/blob/b3a9229d4899a1f6769bea51e89bfcbe6f34e3db/docs/QUEUE.md#L143-L145) count the full tick before deciding. Equal scores draw. Returns and thefts precede captures. A built [match-endings](https://github.com/Dsoto1/splitters/commit/1dcfb04babceb84abdac7cd74db20602181c1985). Replay [the mirrored cases](MATCH-ENDINGS.md) after landing. |
+| **Admission approved, v79 held** | B’s [admission approval and order](https://github.com/Dsoto1/splitters/blob/63ef7f691942a3a43cb345740c1607aa4ff987e7/docs/QUEUE.md#L149-L150) specify the optional `mf` field. The [map format check](https://github.com/Dsoto1/splitters/commit/de26c4b6b699d934209f351850656d07b620af4b) comes after MV03, BT01 and BT02. Hold v79 until MV01/MV02 land. Recheck old no-field guests, rollback and replacement of an existing connection. |
+| **Hub timing approved** | [Implementation approved](https://github.com/Dsoto1/splitters/blob/9fdc2de8be5bb3ae7b292e755ad3d8a0f8c0a073/docs/QUEUE.md#L149). A has published [SV09 measurements and deployment plan](https://github.com/Dsoto1/splitters/blob/1fc0cd87fa9a53b858d52a3b1dc4bdc8264b64f7/docs/SAVE_INTEGRITY.md#L109-L146). [A’s latest save instructions](https://github.com/Dsoto1/splitters/blob/60fa920c0a8444ca1fdbfe4c63c1822872547490/docs/QUEUE.md#L161) record owner approval for the next Lane A train and a same-day rollout. The older separate-approval reminder remains in that line. Confirm the operator and **back up before the train starts** because the host timer may update immediately. Record deployment and verification separately. Require a checked candidate, compatibility with old clients, backup, verification and rollback. Confirm the 500-receipt limit and SV11’s client reread after a lost reply. |
+| After LD02 and LD03 | A built [startup and route recovery](https://github.com/Dsoto1/splitters/blob/089b385ad7aed5424e4df7e6eadc16c07b21478c/docs/LOADING.md#L396-L438) on a branch. [Lane A handles hosting changes](https://github.com/Dsoto1/splitters/blob/d8b1bc65655dc69da643f357f84c76b495ab3bb8/docs/QUEUE.md#L142-L144) for LD01 and LD04. The owner runs deployment after the candidate is checked. Verify old tabs and rollback separately. |
 | After integration | [One Mac session](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L294-L295) covering two players on St. Jasper’s and Maple Court, five minutes each with normal settings and again with `?perfoff=bodycull`. Include the 60-second Jasper trace, allocation profile, 2 players + 61 bots and a separate 64-player control. This gates the next performance choice. |
 | On speed changes | [Record St. Jasper’s on High](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L299) toward 60 fps. [Repeat the Backwoods Lodge Test](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L172-L173) with 16 bots. [Use MapMaker on M1](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L306) for 15 minutes with `?memory=1`, several Tests and start/end readings. |
 | Hardware checks | Confirm the [Maple Court black rectangle](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L135), [Jasper pool sky wedges](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L302) and [Galaxy S25+ wall block on Medium](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L312) separately. The software-rendered images alone cannot settle the first two. |
@@ -31,7 +80,7 @@
 
 ## Bugs and test gaps
 
-[A’s proposed order](https://github.com/Dsoto1/splitters/blob/e0cc00667e10b3fd065e5e6e0716b5160e621fd6/docs/coordination/2026-12-15-gpt-audit-set-5.md#L13-L18) places `wip/match-endings` on top of `wip/match-integrity` after the rule decision. The acceptance check is one consistent result across the board, banner and career summary. Keep the CTF changes behind the host succession and bot replacement work. [B’s measurement plan](https://github.com/Dsoto1/splitters/blob/a16f520d02093f5bac51b00d15a197ec3e4ea1fe/docs/QUEUE.md#L153) places camera calibration before BR03 and recorder acceptance.
+A built [match-endings](https://github.com/Dsoto1/splitters/commit/1dcfb04babceb84abdac7cd74db20602181c1985) on host continuity after the [CTF ledger](https://github.com/Dsoto1/splitters/commit/134aaf7a3dc174b884cc26a1fb6ea01450f708de). The acceptance check is one consistent result across the board, banner and career summary. Keep the CTF changes behind the host succession and bot replacement work. [B’s measurement plan](https://github.com/Dsoto1/splitters/blob/a16f520d02093f5bac51b00d15a197ec3e4ea1fe/docs/QUEUE.md#L153) places camera calibration before BR03 and recorder acceptance.
 
 | Area | Remaining work |
 |---|---|
@@ -45,14 +94,14 @@
 
 **CI progress.** The [throughput audit](CI-THROUGHPUT.md) led to A’s [trial plan](https://github.com/Dsoto1/splitters/blob/92a070e6879557918db7fbccd6c95153e09fe905/docs/ci/2026-12-15-throughput-trial.md#L1-L20) and B’s [reliability review](https://github.com/Dsoto1/splitters/commit/fefd501d9778c132b1b9068e916c3031edc3e122). Keep the combined candidate check and coverage. Evaluate faster feedback, check admission and reuse of passing results separately.
 
-**Avoid duplicate fixes.** [The December 14 batch](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/HANDOFF.md#L216-L222) covered wrist poses, exiting split screen, resetting settings on map change, pickup switching and vegetation on paths. [Fort Wars now counts seeds](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/HANDOFF.md#L230). [The original splitscreen9 fix landed](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L324), so track later failures against that revision. Use the master list for any newer branch work.
+**Avoid duplicate fixes.** [The December 14 batch](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/HANDOFF.md#L216-L222) covered wrist poses, exiting split screen, resetting settings on map change, pickup switching and vegetation on paths. [Fort Wars now counts seeds](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/HANDOFF.md#L230). [The original splitscreen9 fix landed](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L324), and the [camera follow-up](https://github.com/Dsoto1/splitters/blob/16500426c294e6a869b9d9dc9a52b2f6e7a53676/docs/QUEUE.md#L368) is integrated. Track new failures against the tested revision. Use the master list for any newer branch work.
 
 ## Feature backlog
 
 | Workstream | Remaining scope and order |
 |---|---|
 | MapMaker · A | [Dress](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L51-L54) after building style persistence → 3.2 workspace → 3.3 storey styles → trim. Gameplay groups Logic, mission steps, paths, bot hints and map rules. Structures needs linked overrides, repeats, change-all versus unique, [prop groups then room fit-outs](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L213-L215). [Tile conversions are partial](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/HANDOFF.md#L87-L102). Convert on edit and retire old tabs only after complete preset coverage and all-map checks. Compare the [free ladder and stop choices](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L284) with [the two built steps and hatch](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/HANDOFF.md#L273-L280). |
-| Terrain | [T1–T6 foundation](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L335) and [patch undo](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L325) landed. [Owner order](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L95) continues with Lake card → ramp vehicle feedback → waterfalls and current → Shape/Cover tabs, time of day only in Map. [Later](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L55) come terraces, erosion, noise and slope limits. |
+| Terrain | [T1–T6 foundation](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L335) and [patch undo](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L325) landed. [Owner order](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L95) continues with Lake card → ramp vehicle feedback → waterfalls and current → Shape/Cover tabs, time of day only in Map. The Lake [branch entry](https://github.com/Dsoto1/splitters/blob/5762d3b26101a5324e7ec00840755534a2ab9a53/docs/QUEUE.md#L105) pairs it with Ramp. The [Ground tabs](https://github.com/Dsoto1/splitters/blob/0bd925eacc48dd62b812a230f388dcaa00a7014d/HANDOFF.md#L142-L143) still need owner approval to land. [Later](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L55) come terraces, erosion, noise and slope limits. |
 | Teams and assets | [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456) landed the custom team changes. [Custom teams](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L185) include colour warnings, random names, tags, accessible vector emblems and per-map defaults. Follow up the [completed model inventory](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/content/2026-12-14-owner-models-audit.md#L46-L71) on missing items and unused assets. [Ten in-house props](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L187) in picture-review order are the sci-fi crate, cabinet, workbench, fuel can and well together, then truck, landing craft, crane, haul truck and buggy individually. |
 | Presentation · A | [Look pass 2](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L190-L194) after the first pass and physics barrels covers physical sky, waves, changing weather and wet surfaces, then far-tree impostors. [Sound and interaction](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L197-L204) cover room ambience, distant shots and near misses, per-wall destruction including façades, ladder animation, audio previews, free upright forts, character sound slots and arsenal look-alikes. |
 | Play and tools | [Later helicopter and wreck, arena/tactical bot styles](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L205-L207), [ghost props and enemies, Map Manager, Roulette uniqueness, controller feel and prompts, Bot Manager, Armory optics](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L212-L219). [Holdout](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L280) follows catch-up, combining Zombies and Horde with an optional Turned setting and migration of old selections. |
@@ -81,6 +130,22 @@
 - **During rework only**, preserve [mode findings](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L37) on flag-adjacent spawns at Cinder Foundry, Twin Spires, Neon Galleria and Rail Stockyard, Cinder stalemates, Norman Shores returns, Shingle Point routes, Runway Nine and Iron Tide rescue balance, and uneven Ironhold Prison spawns.
 - **Carry forward** [Iron Coast’s lip and sea wall, Verdant Protocol, Sunken Kingdom’s dome, Dustwater before expansion, Mercy Ward rooftops and Step Temple’s card](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L115-L130), plus [Runway Nine’s airliner](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L231). Leave Iron Coast B/C balance alone for now. Low Bridge, Wheel of Peril, Meltdown Protocol, Matchstick Hotel and Floodgate wait until existing refreshes.
 - **Verify before scheduling** [Whiteout/Frostbite, Spillway gatehouses, No Man’s Field, Iron Maw’s excavator and Shingle Point’s old reference](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/MAP_REWORK.md#L296-L307). [Sandsweep and Blackout are retired](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/packages/shared/src/map/retired.ts#L15-L16). [Jade Sanctum retirement was decided](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L105), but the pinned retirement list does not include it.
+
+## Rules worth revisiting
+
+**Owner review only · 15 Dec.** These are proposed revisions. The existing instructions remain in force. The first two changes would reduce ambiguity without adding another branch.
+
+| Existing instruction | Suggested revision and benefit | Safeguard |
+|---|---|---|
+| [Catch up before starting new features](https://github.com/Dsoto1/splitters/blob/43d6a48fc7054d708ec0a5efc022886d4926d456/docs/QUEUE.md#L43-L47) | Keep both lanes focused on landings. Treat research, prototypes and review as a separate column. Replace an indefinite wait for an empty backlog with a lead review when urgent defects have owners and no ready change is overdue without a named blocker. | That review decides whether to start **one** small item. It never authorizes new work automatically. Preserve the owner's order. |
+| [Check immediately](https://github.com/Dsoto1/splitters/blob/43d6a48fc7054d708ec0a5efc022886d4926d456/docs/QUEUE.md#L33-L38) and [trains first](https://github.com/Dsoto1/splitters/blob/43d6a48fc7054d708ec0a5efc022886d4926d456/CLAUDE.md#L23-L33) | Use one sentence across instructions. “Prepare immediately, submit between trains within the shared cap, and land only the reviewed green revision under the lock.” Reconcile the older direct-to-main line with the lead-only landing rules. | Retain the four-check ceiling, combined check, turn order and urgent exceptions. [CI06](CI-THROUGHPUT.md) can compare staggered heavy checks first. No skipped coverage. |
+| [One daily fix batch](https://github.com/Dsoto1/splitters/blob/43d6a48fc7054d708ec0a5efc022886d4926d456/CLAUDE.md#L31-L34) | Group [easy wins](https://github.com/Dsoto1/splitters/blob/43d6a48fc7054d708ec0a5efc022886d4926d456/docs/QUEUE.md#L36) by shared tests and rollback scope. Treat batch size as a guide. Avoid coupling an unrelated menu change to save migration or rendering work. | Keep a commit per fix and the urgent path. Measure ready-to-main p90, oldest wait, runner cost and regressions before retaining a trial. |
+| [Record every speed landing](https://github.com/Dsoto1/splitters/blob/43d6a48fc7054d708ec0a5efc022886d4926d456/docs/QUEUE.md#L318-L322) | Retain a small fixed smoke comparison per relevant change. Combine owner hardware captures by integrated build when changes can still be isolated. Split the capture again if an individual result cannot be attributed. | Keep [Phase 3](PHASE3.md) unchanged. Report Medium and High separately, include frame-time tails, and retain the culling controls. |
+| [Map reworks wait](#what-comes-first) | A later exception could permit one disposable local Switchwater layout as an editor usability test. Use existing pieces and document missing tools before commissioning art. | Owner approval and working recovery first. Use MapMaker only. No edits to a shipped map, campaign slot, publication of map data or format claim. |
+
+**Keep the original goals separate.** The [initial audit](AUDIT.md) already treats sustained two-seat 60 Hz on specified capable hardware, simulation at 96 participants and four local seats as different tests. Continue tracking each device, browser, scene, seat count, population and quality level. Never convert these into a single minimum device requirement. Retain the 63-combatant comparison and the separate 64 control.
+
+**Keep the protections.** [The live, pre-growth window](https://github.com/Dsoto1/splitters/blob/43d6a48fc7054d708ec0a5efc022886d4926d456/docs/QUEUE.md#L11) favors fixing foundations early. Preserve existing maps, saves, reconnect compatibility, access controls, Reduce flashing and rollback. Preserve the [600 ms save check](https://github.com/Dsoto1/splitters/blob/43d6a48fc7054d708ec0a5efc022886d4926d456/docs/QUEUE.md#L188). A low player count cannot establish that the hub, local drafts or old tabs are empty. Keep GPT review-only and production authority with the leads and owner.
 
 ## On hold
 
