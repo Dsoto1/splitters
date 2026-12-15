@@ -296,6 +296,7 @@ Never cut, in any view: enemies and their animation within 8 m, hits and their f
   - The median frame: 15 % shorter. In software this is a hint only.
 - **Pictures** (Iron Compound, High, 8 bots, software rendering; 3D only, no HUD):
   - The same frame drawn twice, two views. The page's clock is frozen, and the frame is drawn with the budget, then with nothing given up: `docs/pictures/splitscreen-budget-2views-budget-close.png` and `…-perfoff-close.png`. 0.14 % of the pixels change: bloom's halo round the pickup rings and the far trees' coarser level of detail (`splitscreen-budget-2views-diff.png`, the difference times 8).
+  - The same, four views: `splitscreen-budget-4views-budget-close.png` and `…-perfoff-close.png`. Bloom is off, so the burning barrel's glow is gone. The rest of the difference (2 %, on the hands and the flames) is motion between the two draws: the budget's frame drawn twice differs as much.
   - As played, budget on and `?perfoff=viewbudget`, two and four views: `splitscreen-budget-{2,4}views-{budget,perfoff}-wide.png`. The seats wander, so each pair shows a different spot.
 
 ### Using what exists
