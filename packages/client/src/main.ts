@@ -45,6 +45,7 @@ import type { Handoff } from './game/peerLink.ts';
 import { seededRng, testMode } from './testMode.ts';
 import { hideLoadingScreen, showLoadingScreen } from './loadingScreen.ts';
 import { bootStarted, bootStep, finishBoot, preloadImage } from './boot.ts';
+import { guardRoute, isCurrentRoute } from './routeGuard.ts';
 import { SHIPPED_PORTRAITS } from './frontend/portraitIndex.ts';
 import { shippedCardPicture, shippedPicture } from './frontend/mapThumbs.ts';
 import { joinParty, myParty, rememberJoin } from './game/party.ts';
@@ -408,7 +409,11 @@ class App {
         editMap: (key) => void this.editMap(key),
       }, this.menuScene, this.portraits, audio, params);
       this.engine.runRenderLoop(() => this.frame());
-    })();
+    })().catch((e: unknown) => {
+      // (Retry on the route's panel tries again: routeGuard.ts.)
+      this.ready = undefined;
+      throw e;
+    });
     return this.ready;
   }
 
@@ -440,7 +445,12 @@ class App {
   }
   private readonly frameErrors = new Set<string>();
 
-  async showMenu(status = ''): Promise<void> {
+  /** The menu (a route: routeGuard.ts; the menu has nowhere to go Back to, so its panel offers Retry only). */
+  showMenu(status = ''): Promise<void> {
+    return guardRoute((token) => this.showMenuNow(token, status), null);
+  }
+
+  private async showMenuNow(token: number, status: string): Promise<void> {
     // The post-match card's Edit a copy in MapMaker: MapMaker in place of the menu.
     const after = this.afterMatch;
     this.afterMatch = null;
@@ -464,6 +474,7 @@ class App {
       void shown.then(() => whenIdle(() => this.prefetchPlay(), 2000));
     }
     await this.init();
+    if (!isCurrentRoute(token)) return;
     this.mode = 'menu';
     // Out of MapMaker: a reload from here is the menu's.
     forgetEditorMap();
@@ -513,26 +524,23 @@ class App {
   }
 
   /**
-   * Run `f` with the match code, loading it first if the prefetch hasn't yet
-   * (the menu stays up meanwhile). Only the latest request runs: a second
-   * Start while the first is still loading replaces it.
+   * Run `f` with the match code, loading it first if the prefetch hasn't yet (the loading screen stays up meanwhile).
+   * A route (routeGuard.ts): only the latest request runs (a second Start while the first is still loading replaces
+   * it); a failed load offers Retry and Back, a slow one Back (the loading screen comes down, back to the menu or MapMaker).
    */
-  private matchRequest = 0;
-  private async withMatch(f: (m: MatchCode) => void): Promise<void> {
-    const token = ++this.matchRequest;
-    let m: MatchCode;
-    try {
-      m = await loadMatchCode();
-    } catch (e) {
-      console.error('match code failed to load', e);
-      // Start match's loading screen comes down; back to where we were.
-      hideLoadingScreen();
-      if (this.mode === 'menu') $('menu').hidden = false;
-      else if (this.mode === 'editor') this.editor?.show();
-      this.front?.setStatus('The game failed to load: check your connection and try again.');
-      return;
-    }
-    if (token === this.matchRequest) f(m);
+  private withMatch(f: (m: MatchCode) => void): Promise<void> {
+    return guardRoute(
+      async (token) => {
+        const m = await loadMatchCode();
+        // (Outside the route: an error starting the match is a crash to report, not a file that didn't load.)
+        if (isCurrentRoute(token)) queueMicrotask(() => f(m));
+      },
+      () => {
+        hideLoadingScreen();
+        if (this.mode === 'editor') this.editor?.show();
+        else return this.showMenu();
+      },
+    );
   }
 
   /**
@@ -576,8 +584,14 @@ class App {
   }
 
   /** MapMaker; `resume` after a reload of the tab while it was open: the map that was being made (editorResume.ts); `open`: put a map in it (editMap), a blank map if that fails. */
-  async openEditor(resume?: EditorResume | null, open?: (ed: EditorApp) => Promise<boolean>): Promise<void> {
+  openEditor(resume?: EditorResume | null, open?: (ed: EditorApp) => Promise<boolean>): Promise<void> {
+    // A route (routeGuard.ts): Retry tries again with the same map (a draft being resumed stays in Open… either way).
+    return guardRoute((token) => this.openEditorNow(token, resume, open), () => this.showMenu());
+  }
+
+  private async openEditorNow(token: number, resume?: EditorResume | null, open?: (ed: EditorApp) => Promise<boolean>): Promise<void> {
     const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), initLocalMaps(), loadWeaponTable()]);
+    if (!isCurrentRoute(token)) return;
     finishBoot();
     const first = !this.editor;
     this.editor ??= new EditorApp({
@@ -652,12 +666,17 @@ class App {
   }
 
   /** Quick start from a URL (?offline=sandgate, &gamemode=core.ctf): the map's own mode (or the one asked for) and a default bot count; `extra` adds rules (Classes). */
-  async playOffline(which: string = 'arena', mode: string | null = null, extra: Partial<MatchRules> = {}, bots = 0): Promise<void> {
+  playOffline(which: string = 'arena', mode: string | null = null, extra: Partial<MatchRules> = {}, bots = 0): Promise<void> {
+    return guardRoute((token) => this.playOfflineNow(token, which, mode, extra, bots), () => this.showMenu());
+  }
+
+  private async playOfflineNow(token: number, which: string, mode: string | null, extra: Partial<MatchRules>, bots: number): Promise<void> {
     // Straight into a match: fetch its code alongside the engine.
     void loadMatchCode().catch(() => undefined);
     await this.init();
     const file = isOfflineMap(which) ? OFFLINE_MAPS[which] : which;
     const [json, { loadMap }] = await Promise.all([builtInMapJson(file), loadMapContent()]);
+    if (!isCurrentRoute(token)) return;
     if (!json) return void this.showMenu(`No map called ${which}`);
     const arena = loadMap(json);
     if (!arena.ok) return void this.showMenu('Built-in map failed to load');
@@ -677,10 +696,15 @@ class App {
    * The tutorial (main menu → Tutorial; offered once on a first visit): the Training Range alone, Deathmatch with no
    * bots and no time or score limit, the step card over it (game/tutorial.ts). Leaving or Skip goes back to the menu.
    */
-  async playTutorial(): Promise<void> {
+  playTutorial(): Promise<void> {
+    return guardRoute((token) => this.playTutorialNow(token), () => this.showMenu());
+  }
+
+  private async playTutorialNow(token: number): Promise<void> {
     void loadMatchCode().catch(() => undefined);
     await this.init();
     const map = await loadBuiltInMap('training_range').catch(() => null);
+    if (!isCurrentRoute(token)) return;
     if (!map) return void this.showMenu("The Training Range didn't load");
     const rules: MatchRules = { ...rulesForMode(map, 'core.deathmatch'), timeLimitSeconds: 0, scoreLimit: 0 };
     void this.withMatch((m) =>
@@ -702,12 +726,17 @@ class App {
    * Quick Play → Practice range (owner, 2026-11-19: "a quiet map to try every weapon"): the same on the Practice range
    * (`practice_range`, a training map), from and back to the menu; from the Armory (`hand`: its weapon in hand, each life), back to the Armory.
    */
-  async playRange(id: 'training_range' | 'practice_range' = 'training_range', hand?: string): Promise<void> {
+  playRange(id: 'training_range' | 'practice_range' = 'training_range', hand?: string): Promise<void> {
+    return guardRoute((token) => this.playRangeNow(token, id, hand), () => this.showMenu());
+  }
+
+  private async playRangeNow(token: number, id: 'training_range' | 'practice_range', hand?: string): Promise<void> {
     void loadMatchCode().catch(() => undefined);
     await this.init();
     const practice = id === 'practice_range';
     const name = practice ? 'The Practice range' : 'The Training Range';
     const map = await loadBuiltInMap(id).catch(() => null);
+    if (!isCurrentRoute(token)) return;
     if (!map) return void this.showMenu(`${name} didn't load`);
     const rules: MatchRules = { ...rulesForMode(map, 'core.deathmatch'), timeLimitSeconds: 0, scoreLimit: 0, ...(myFavClass() ? { classes: true } : {}) };
     // From the Armory (Test my loadout, or Try it in the range with `hand`): back to the Armory, on the weapon you held last.
@@ -1346,9 +1375,9 @@ else if (params.has('offline')) {
 } else if (params.has('join')) {
   // An invite link: the friend's game, on their side (the link's party).
   joinParty(params.get('party'));
-  void app.init().then(() => app.joinCode(params.get('join') ?? '', app.front!.displayName || 'Player'));
+  void guardRoute(() => app.init().then(() => app.joinCode(params.get('join') ?? '', app.front!.displayName || 'Player')), () => app.showMenu());
 }
-else if (params.has('autojoin')) void app.init().then(() => app.playOnline(app.front!.server, app.front!.name));
+else if (params.has('autojoin')) void guardRoute(() => app.init().then(() => app.playOnline(app.front!.server, app.front!.name)), () => app.showMenu());
 else {
   // A reload of the tab while MapMaker (or its Test) was open goes back to MapMaker on that map, not to the menu.
   const resume = editorResumeOnReload();

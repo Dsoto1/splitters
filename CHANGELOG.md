@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **A screen that doesn't load says so:** if MapMaker, a match or the tutorial can't load its files, you get Reload and Back instead of a blank screen; one that is just slow says so after 15 seconds, and Back cancels it.
 - **When the game can't start, it says so:** if the game's files don't load (a new version just came out, or the connection dropped), the loading screen offers Reload instead of staying on Loading forever; a start that is just slow says so after 15 seconds.
 - **MapMaker: long sculpting sessions use far less memory:** undo remembers only the patch of ground a stroke changed, not the whole terrain for every step (500 strokes on Iron Coast: 288 MB down to 3 MB).
 - **Split screen: each card names its controller, and you can test it:** "Controller 2 · Xbox Wireless Controller" on the card; A on Controls → Vibration gives that controller a short rumble.

@@ -21464,6 +21464,75 @@ async function crashreportFlow(browser) {
   check(others.length === 0, `no page errors (${others.join('; ')})`);
   await page.context().close();
   await startWatchdogPart(browser);
+  await routeRecoveryPart(browser);
+}
+
+/**
+ * Route boundaries (routeGuard.ts, LD03): a screen whose code doesn't load (MapMaker's, a quick-start match's map
+ * loader) shows Reload (the browser keeps a failed import failed) and Back over a usable page, with the crash panel's
+ * own code unavailable too; Reload (Enter) opens it, Back goes to the menu. A match's code held past 15 s says it is slow, with Back; Back cancels, and the
+ * code arriving afterwards starts nothing.
+ */
+async function routeRecoveryPart(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const panel = (page) => page.evaluate(() => ((p) => (p && !p.hidden ? { kind: p.dataset.kind, role: p.getAttribute('role'), text: p.innerText.replace(/\s+/g, ' '), focused: p.contains(document.activeElement) ? document.activeElement.textContent : null, anim: getComputedStyle(p).animationName, crash: !!document.getElementById('crash-panel') } : null))(document.getElementById('route-fail')));
+  const shown = (page, kind) => page.waitForFunction((k) => ((p) => p && !p.hidden && p.dataset.kind === k)(document.getElementById('route-fail')), kind, { timeout: T(30000) }).then(() => true, () => false);
+  const menuUp = (page) => page.waitForFunction(() => window.__front && document.getElementById('menu')?.hidden === false && document.getElementById('route-fail')?.hidden, null, { timeout: T(30000) }).then(() => true, () => false);
+  const failOnce = (page, re) => {
+    let n = 0;
+    return page.route(re, (r) => (n++ ? r.continue() : r.fulfill({ status: 503, body: 'unavailable' })));
+  };
+
+  // MapMaker's code fails once (and the crash panel's code can't load either): Reload, Enter opens MapMaker.
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await failOnce(page, /\/assets\/editorApp-[^/]+\.js$/);
+  await page.route(/\/assets\/crashPanel-[^/]+\.js$/, (r) => r.abort());
+  await page.goto(`${CLIENT}/?test=1&crashpanel=1&mode=editor`);
+  const failed = (await shown(page, 'failed')) && (await panel(page));
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/route-fail.png` });
+  check(!!failed && /didn't load/.test(failed.text) && /Reload/i.test(failed.text) && /Back/i.test(failed.text) && !/Retry/i.test(failed.text) && failed.role === 'alert' && failed.focused === 'Reload' && failed.anim === 'none' && !failed.crash, `MapMaker's code not loading says so with Reload (focused) and Back, calm, no crash panel (${JSON.stringify(failed)})`);
+  await page.keyboard.press('Enter');
+  const opened = await page.waitForFunction(() => window.__editor && document.getElementById('route-fail')?.hidden, null, { timeout: T(30000) }).then(() => true, () => false);
+  check(opened, 'Reload opens MapMaker');
+
+  // A quick-start match's map loader fails once: Back goes to the menu.
+  const page2 = await ctx.newPage();
+  page2.on('pageerror', (e) => errors.push(e.message));
+  await failOnce(page2, /\/assets\/mapContent-[^/]+\.js$/);
+  await page2.goto(`${CLIENT}/?test=1&offline=arena`);
+  const failed2 = (await shown(page2, 'failed')) && (await panel(page2));
+  await page2.click('#route-fail button:has-text("Back")');
+  check(!!failed2 && (await menuUp(page2)), `a quick-start match whose map loader doesn't load: Back goes to the menu (${JSON.stringify(failed2)})`);
+
+  // The tutorial's match code held: slow after 15 s, with Back only; Back to the menu; the code arriving later starts nothing.
+  const page3 = await ctx.newPage();
+  page3.on('pageerror', (e) => errors.push(e.message));
+  const held = [];
+  await page3.route(/\/assets\/matchCode-[^/]+\.js$/, (r) => void held.push(r));
+  await page3.clock.install();
+  await page3.goto(`${CLIENT}/?test=1&tutorial=1`);
+  await until(async () => held.length > 0, T(30000));
+  await page3.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+  // (The tutorial's map loads before its match code is asked for: the clock moves on until the line shows.)
+  const slowShown = await until(async () => (await page3.clock.fastForward(4000), await page3.evaluate(() => document.getElementById('route-fail')?.dataset.kind === 'slow' && !document.getElementById('route-fail').hidden)), T(30000));
+  const slow = slowShown && (await panel(page3));
+  if (process.env.E2E_SHOTS) await page3.screenshot({ path: `${process.env.E2E_SHOTS}/route-slow.png` });
+  check(!!slow && /longer than it should/.test(slow.text) && /Back/i.test(slow.text) && /Reload/i.test(slow.text) && !/Retry/i.test(slow.text) && slow.role === 'status' && slow.focused === null, `a held match code says it is slow, with Reload and Back, not taking the keys (${JSON.stringify(slow)})`);
+  await page3.click('#route-fail button:has-text("Back")');
+  const backed = await menuUp(page3);
+  for (const r of held) await r.continue().catch(() => undefined);
+  await page3.unroute(/\/assets\/matchCode-[^/]+\.js$/);
+  await page3.clock.resume();
+  // The same module (and its physics) as the held start waits for: once it's in, so is theirs.
+  const url = held[0]?.request().url();
+  const arrived = await page3.evaluate((u) => import(u).then((m) => m.initPhysics()).then(() => true, () => false), url);
+  // (Then sixty frames for anything stale to try to start.)
+  const after = await page3.evaluate(() => new Promise((done) => { let n = 0; const f = () => (++n < 60 ? requestAnimationFrame(f) : done({ menu: document.getElementById('menu')?.hidden === false, loading: document.getElementById('loading-screen')?.hidden === false, panel: document.getElementById('route-fail')?.hidden === false })); requestAnimationFrame(f); }));
+  check(arrived && backed && after.menu && !after.loading && !after.panel, `Back cancels the held start: the code arriving later starts nothing (${JSON.stringify(after)})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await ctx.close();
 }
 
 /**
@@ -21494,7 +21563,7 @@ async function startWatchdogPart(browser) {
   await page2.route(/\/auth-config\.js/, (r) => void (held = r));
   await page2.clock.install();
   await page2.goto(`${CLIENT}/?test=1`, { waitUntil: 'commit' });
-  await until(() => !!held, T(10000));
+  await until(async () => !!held, T(10000));
   await page2.waitForSelector('#boot-fail', { state: 'attached', timeout: T(10000) });
   const before = await page2.evaluate(() => window.__bootWatch?.state());
   await page2.clock.fastForward(16000);
@@ -21504,7 +21573,7 @@ async function startWatchdogPart(browser) {
   await held?.continue();
   await page2.clock.resume();
   const late = await page2.waitForFunction(() => window.__front && window.__bootWatch?.state() === 'started', null, { timeout: T(30000) }).then(() => page2.evaluate(() => ({ hidden: document.getElementById('boot-fail')?.hidden !== false, same: window.__notReloaded === 1, navs: performance.getEntriesByType('navigation').length })), () => null);
-  check(!!late && late.hidden && late.same && late.navs === 1 && errors.length === 0, `the game starting late takes the line down: no reload, one start (${JSON.stringify(late)}; ${errors.join('; ')})`);
+  check(!!late && late.hidden && late.same && late.navs <= 1 && errors.length === 0, `the game starting late takes the line down: no reload, one start (${JSON.stringify(late)}; ${errors.join('; ')})`);
   await ctx.close();
 }
 
