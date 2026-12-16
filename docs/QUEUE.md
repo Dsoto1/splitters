@@ -114,14 +114,16 @@ Everything else keeps its place below these.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
-- **Hold (map format, 2026-12-15): `wip/terrain-waterfalls` must not land at v77**, even if its check (run 49607348203, 67d720c68) is green: it renumbers to v79 after `wip/map-match-defaults` (v77 seating passage + v78) lands, then checks again (HANDOFF, "Map format reservations"). Blocker: match defaults on main. Next action: the map rework session merges main, renumbers, re-checks.
 - **Hold (hub, 2026-12-16): `wip/save-integrity` and `wip/fix-coop-carry` deploy the hub** (packages/server): they land in lane A's train A2 only after the owner's backup and that day's go (docs/SAVE_INTEGRITY.md); production's auto-update timer is off. Lane A's board: docs/coordination/2026-12-16-lane-a-delivery.md.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/fix-launch-recovery` · 236aef817 · run 49696914104 (green 2026-12-16 ~02:40 UTC) · lane A, train A1
 - `wip/sim-start-progress` · 792382f01 · run 49696923115 (green 2026-12-16 ~02:40 UTC; contains `wip/fix-sim-worker`) · lane A, train A1
 - `wip/ci-throughput` · 034c7cb58 · run 49741901045 (green 2026-12-16 ~08:40 UTC; CI02/04/05 + couch fail-fast diagnostics, on main 3cce63eb) · lane A, train A1
 - `wip/menu-trim` · e0fc5878f · run 49773517792 (green 2026-12-16 ~11:20 UTC; the menu's first download 808.2 → 734.9 kB gzip, budget 810 unchanged) · lane A, train A1
-- `wip/fix-coop-carry` · 79e5d5db0 · run 49750362455 (green; deploys the hub: train A2, owner backup and go)
+- `wip/fix-picker-owner` · 47bc5f178 · run 49774588571 (green 2026-12-16, on main c8634f80) · lane A, train A1
+- `wip/fixes-20261215` · 49857dfc7 · run 49775305048 (green 2026-12-16, on main c8634f80; the 2026-12-15 fix batch, no hub change) · lane A, train A1
+
+Held for train A2 (not in the list above, so no train takes them before the owner's backup and go): fix-coop-carry, green at 79e5d5db0 (run 49750362455); save-integrity, re-checked after A1 lands; match-endings, re-checking at 3a8ff9f8e (test hellos now send the map format).
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Retire Jade Sanctum** (owner, 2026-12-12, the map rework's answer 10): a second GoldenEye Temple homage beside Step Temple. Off the map list (`retired.ts`), with the tests, the coverage map and the baselines that name it; a small landing of its own.
