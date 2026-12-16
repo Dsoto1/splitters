@@ -15310,8 +15310,13 @@ async function ctfFlow(browser) {
   check(after.ts.some((n) => n === 1) && after.left === '1', `bringing it home scores a capture (${JSON.stringify(after)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/ctf-captured.png`, timeout: T(60000) }).catch(() => {});
   // Tab: the two teams side by side, each its own column, your capture on your row.
+  const boardAt = Date.now();
   await tapTab(page); // a tap shows the board (held, Tab is the weapon wheel)
   await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-group').length === 2 && document.querySelector('#scoreboard .sb-row.me'), null, { timeout: T(5000) }).catch(() => {});
+  // (What the page had once the wait was over, so a failure names its cause: the board, the tap's pin, the wheel, chat,
+  // the phase, the pause, and how long the wait took; on CI the board took 14-20 s to read even when it passed.)
+  const boardState = await page.evaluate(() => { const i = window.__cs.input; return { hidden: document.getElementById('scoreboard').hidden, pinned: i.scoreboardPinned, shown: i.scoreboardShown, wheel: i.wheelOpen, typing: i.typing, phase: window.__cs.phase(), alive: window.__cs.local?.alive, paused: !document.getElementById('pause')?.hidden, hint: !document.getElementById('fight-hint')?.hidden }; });
+  boardState.waitedMs = Date.now() - boardAt;
   const cols = await scoreboardColumns(page);
   const meSeen = await scoreboardMeVisible(page);
   const caps = await page.evaluate(() => {
@@ -15321,7 +15326,7 @@ async function ctfFlow(browser) {
   });
   await tapTab(page); // and another hides it
   check(cols.length === 2 && cols[0].top === cols[1].top && cols[1].left >= cols[0].right, `two teams show as two side-by-side columns (${JSON.stringify(cols)})`);
-  check(meSeen.ok, `your row is visible on the scoreboard (${meSeen.why})`);
+  check(meSeen.ok, `your row is visible on the scoreboard (${meSeen.why}${meSeen.ok ? '' : `; ${JSON.stringify(boardState)}`})`);
   check(caps === '1', `the scoreboard's Caps column counts your capture (${caps})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
