@@ -45,9 +45,11 @@ Branches contained in another are not checked separately (one run instead of two
 - **Train A1** (check/train-20261216-134634, run 49811472340, Autoland): main c8634f80 → 0f7188a57. Lane A: `wip/fix-launch-recovery`, `wip/sim-start-progress`, `wip/ci-throughput` (CI02/04/05, couch fail-fast), `wip/menu-trim` (menu first download 808.2 → 734.9 kB gzip), `wip/fix-picker-owner`, `wip/fixes-20261215` (RawTexture, AS5); lane B: `wip/fix-graphics-recovery`; both notes branches.
 - The first run (check/train-20261216-124057, run 49798989985) was red on `crashreport` only: the train's union merge of e2e/run.mjs put sim-start-progress's slow-start check inside launch-recovery's new function, out of `HUB_PORT`'s scope. Fixed on the branch (the check is its own part, given the port; launch-recovery merged in by hand), `crashreport` passed locally, then green.
 
-## Checking (14:40 UTC)
+## Checking (16:45 UTC)
 
-- Re-merged on main 0f7188a57, prepush, then their checks (the hub group): `wip/save-integrity` (was red only on the old 810 kB menu budget), `wip/fix-coop-carry`, `wip/match-endings` (test hellos now send the map format, v79).
+- `check/save-integrity` at 2423ddd8d (main 0f7188a57 merged; prepush passed), run 49835685790. CI06 log: ready 15:40, pushed 15:40, canCheck "GO" with 2 of 4 in flight.
+- `wip/fix-coop-carry`: main merged at fe9fa6d69 (one conflict in chain.test.ts's test hello: kept both `mf` and `pk`); prepush running, then its check.
+- `wip/match-endings` (71917c5a3, main merged): its first prepush was cut off by a time limit mid unit tests (no failure); running again after coop carry.
 
 ## Blocked
 
