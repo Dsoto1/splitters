@@ -26,14 +26,77 @@
       #boot .bar { width: min(420px, 70vw); height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
       #boot .bar i { display: block; width: 4%; height: 100%; background: #00d1ff; transition: width 0.25s ease; }
       #boot small { min-height: 1.2em; color: #8ea2c0; font: 600 12px 'Chakra Petch', system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+      /* The start-up watchdog's line (the script below): calm, no animation (Reduce flashing). */
+      #boot-fail { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: min(460px, calc(100vw - 32px)); text-align: center; font: 500 15px/1.4 Barlow, system-ui, sans-serif; color: #c9d6ea; }
+      #boot-fail[hidden] { display: none; }
+      #boot-fail p { margin: 0; }
+      #boot-fail button { min-width: 140px; min-height: 44px; padding: 10px 22px; border: 1px solid #00d1ff; border-radius: 4px; background: #12203a; color: #e6f0ff; font: 600 15px 'Chakra Petch', system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+      #boot-fail button:focus-visible { outline: 2px solid #e6f0ff; outline-offset: 3px; }
+      /* A screen that didn't load (src/routeGuard.ts): calm, no animation (Reduce flashing). */
+      #route-fail { position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(7, 10, 18, 0.88); font: 500 15px/1.4 Barlow, system-ui, sans-serif; color: #c9d6ea; }
+      #route-fail[hidden] { display: none; }
+      #route-fail > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; max-width: min(520px, calc(100vw - 32px)); padding: 22px 24px; text-align: center; background: #0e1626; border: 1px solid #2a3a58; border-radius: 6px; }
+      #route-fail p { flex: 1 0 100%; margin: 0 0 4px; }
+      #route-fail button { min-width: 120px; min-height: 44px; padding: 10px 22px; border: 1px solid #00d1ff; border-radius: 4px; background: #12203a; color: #e6f0ff; font: 600 15px 'Chakra Petch', system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+      #route-fail button[hidden] { display: none; }
+      #route-fail button:focus-visible { outline: 2px solid #e6f0ff; outline-offset: 3px; }
+      #route-fail[data-kind='slow'] { inset: auto 0 0; padding: 0 16px max(16px, env(safe-area-inset-bottom)); background: none; pointer-events: none; }
+      #route-fail[data-kind='slow'] > div { pointer-events: auto; padding: 12px 16px; }
     </style>
+    <!-- The start-up watchdog (docs/LOADING.md, "When the game doesn't start"). The loading screen's own limit (src/boot.ts)
+         starts only once the game's code runs, so it can't help when that code never comes: the entry script failed (an
+         update replaced it between this page and its request), or a script before it (the sign-in settings) hangs. This
+         runs first, on its own: a script that fails to load says so at once, a start that takes longer than BOOT_WATCH_MS
+         says it may be slow; both offer Reload (never automatic: a reload while MapMaker's draft is being saved is the
+         player's call). The game says it started (boot.ts bootStarted) and the line goes; a late start after it showed is
+         still the one start. Kept inline and small: it must not depend on anything that can fail to load. -->
+    <script>
+      (function () {
+        var BOOT_WATCH_MS = 15000;
+        var state = '';
+        var started = false;
+        function show(kind) {
+          if (started || state === 'failed' || state === kind) return;
+          var panel = document.getElementById('boot-fail');
+          if (!panel) return void document.addEventListener('DOMContentLoaded', function () { show(kind); });
+          state = kind;
+          panel.querySelector('p').textContent =
+            kind === 'failed'
+              ? "The game didn't load. A new version may have just come out: reload to get it."
+              : 'This is taking longer than it should. Still loading: wait, or reload to try again.';
+          panel.setAttribute('role', kind === 'failed' ? 'alert' : 'status');
+          panel.hidden = false;
+          panel.querySelector('button').focus();
+        }
+        var timer = setTimeout(function () { show('slow'); }, BOOT_WATCH_MS);
+        addEventListener(
+          'error',
+          function (e) {
+            var t = e.target;
+            // A module script (the game's entry and what it imports) that failed to load; or the game's code throwing
+            // before it started (not the sign-in settings: without them the game runs, with no sign-in).
+            if (t && t.tagName === 'SCRIPT' ? t.type === 'module' : e.filename && !/auth-config\.js/.test(e.filename)) show('failed');
+          },
+          true,
+        );
+        window.__bootWatch = {
+          started: function () {
+            started = true;
+            clearTimeout(timer);
+            var panel = document.getElementById('boot-fail');
+            if (panel) panel.hidden = true;
+          },
+          state: function () { return started ? 'started' : state || 'waiting'; },
+        };
+      })();
+    </script>
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" type="image/png" href="/icons/favicon-32.png" sizes="32x32" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/editor/editor.css" />
   </head>
   <body>
-    <div id="boot" role="status" aria-live="polite"><h1>Tile <span>Trigger</span></h1><div class="bar"><i></i></div><small>Loading</small></div>
+    <div id="boot" role="status" aria-live="polite"><h1>Tile <span>Trigger</span></h1><div class="bar"><i></i></div><small>Loading</small><div id="boot-fail" hidden><p></p><button type="button" onclick="location.reload()">Reload</button></div></div>
     <canvas id="view"></canvas>
     <div id="hud" hidden>
       <div id="crosshair"></div>
@@ -131,6 +194,8 @@
       <pre id="perf" hidden></pre>
     </div>
     <div id="menu" hidden></div>
+    <!-- A screen that didn't load (src/routeGuard.ts): Retry and Back, or Reload; "slow" is a bar at the foot that leaves the screen usable. -->
+    <div id="route-fail" hidden><div><p></p><button type="button">Retry</button><button type="button" onclick="location.reload()">Reload</button><button type="button">Back</button></div></div>
     <div id="pause" hidden>
       <div class="pause-card panel" role="dialog" aria-labelledby="pause-heading">
         <header class="pause-head">
@@ -302,8 +367,8 @@
             <button class="tab" data-ws="entities" data-pane="vehicles" data-cat="vehicles" title="Vehicles &amp; turrets: parked vehicles, turrets and gunships (the track for NPC traffic is in Ground → Roads)" hidden>Vehicles</button>
             <button class="tab" data-ws="entities" data-pane="scenario" data-cat="objects" title="Objects &amp; logic: doors, buttons, triggers, lifts, platforms, destructibles and traps" hidden>Objects</button>
             <button class="tab" data-ws="props" data-pane="lights" data-cat="lights" title="Lights &amp; FX: lamps, neon, fire and liquids" hidden>Lights</button>
-            <button class="tab" data-ws="environment" data-pane="terrain" data-cat="terrain" title="Terrain: sculpt and paint open ground; ramps, plateaus and the auto-paint rules" hidden>Terrain</button>
-            <button class="tab" data-ws="environment" data-pane="plants" data-cat="nature" title="Nature: trees, rocks and plants, and the Environment brush" hidden>Nature</button>
+            <button class="tab" data-ws="environment" data-pane="terrain" data-cat="terrain" title="Shape: sculpt the open ground; ramps and plateaus; the terrain's size and grid" hidden>Shape</button>
+            <button class="tab" data-ws="environment" data-pane="cover" data-cat="nature" title="Cover: ground paint and its auto-paint rules, grass and flowers, trees, rocks and the Environment brush, water" hidden>Cover</button>
             <button class="tab" data-ws="environment" data-pane="paths" data-cat="terrain" title="Roads &amp; rivers: roads, streets, trails and rivers, the track for NPC traffic, AI routes and drop routes" hidden>Roads</button>
             <button class="tab" data-ws="environment" data-pane="sky" data-cat="sky" title="Sky: sky, distant scenery, haze and the border round the map" hidden>Sky</button>
             <button class="tab" data-ws="environment" data-pane="paint" data-cat="paint" title="Paint: materials and tints for any surface" hidden>Paint</button>
@@ -340,9 +405,6 @@
         <div class="ed-pane" data-pane="props" data-cat="props" hidden>
           <div id="ed-props"></div>
         </div>
-        <div class="ed-pane" data-pane="plants" data-cat="nature" hidden>
-          <div id="ed-nature"></div>
-        </div>
         <div class="ed-pane" data-pane="entities" data-cat="gameplay" hidden>
           <div id="ed-entities"></div>
         </div>
@@ -362,7 +424,7 @@
           <div id="ed-terrain-paths"></div>
         </div>
         <div class="ed-pane" data-pane="terrain" data-cat="terrain" hidden>
-          <h3>Terrain</h3>
+          <h3>Shape</h3>
           <div id="ed-tr-create">
             <p class="ed-note">Open ground you can sculpt into hills, ridges and canyons, then paint with grass, dirt, stone and more. Tiles and props sit on top.</p>
             <label class="stack">Size
@@ -376,7 +438,6 @@
             <button id="ed-tr-new" class="primary">Create terrain</button>
           </div>
           <div id="ed-tr-edit" hidden>
-            <div class="ed-tr-swap"><div class="ed-note" id="ed-tr-size"></div><button id="ed-tr-grid" title="Resample the terrain to a finer or coarser grid: heights, ground paint and plants, one undo step">Change grid…</button></div><div class="ed-tr-swap"><span class="ed-note ed-grow"></span><button id="ed-tr-resize" title="Grow or shrink the terrain at each edge, keeping every height, painted ground and plant where it is: one undo step">Resize…</button></div>
             <div class="sub-h">Sculpt</div>
             <div id="ed-tr-brushes" class="tiles"></div>
             <label class="stack">Brush size <span id="ed-tr-radius-v">8 m</span><input id="ed-tr-radius" type="range" min="2" max="40" step="1" value="8" /></label>
@@ -388,6 +449,18 @@
               <button id="ed-tr-smooth-all">Smooth all</button>
             </div>
             <label class="check" title="Ground under blocks standing on it (and 1.5 m round them) stays as it is, so buildings, walls and pads don't float or sink"><input id="ed-tr-smooth-hold" type="checkbox" checked /> Keep the ground under blocks</label>
+            <div class="sub-h" title="The terrain itself: how big it is, how far apart its points are, its edge">Terrain size and grid</div>
+            <div class="ed-tr-swap"><div class="ed-note" id="ed-tr-size"></div><button id="ed-tr-grid" title="Resample the terrain to a finer or coarser grid: heights, ground paint and plants, one undo step">Change grid…</button></div><div class="ed-tr-swap"><span class="ed-note ed-grow"></span><button id="ed-tr-resize" title="Grow or shrink the terrain at each edge, keeping every height, painted ground and plant where it is: one undo step">Resize…</button></div>
+            <label class="check"><input id="ed-tr-boundary" type="checkbox" checked /> Invisible walls round the edge</label>
+            <button id="ed-tr-remove" class="danger">Remove terrain</button>
+          </div>
+        </div>
+        <div class="ed-pane" data-pane="cover" data-cat="nature" hidden>
+          <h3>Cover</h3>
+          <p class="ed-note" id="ed-tr-cover-none">Ground paint, its rules and the grass need a terrain: make one in Shape. Trees, rocks and the Environment brush below work on any ground.</p>
+          <div id="ed-tr-cover" hidden>
+            <div id="ed-tr-cover-brushes" class="tiles"></div>
+            <label class="stack">Brush size <span id="ed-tr-cover-radius-v">8 m</span><input id="ed-tr-cover-radius" type="range" min="2" max="40" step="1" value="8" /></label>
             <div class="sub-h">Ground paint</div>
             <div id="ed-tr-materials" class="mats"></div>
             <div class="sub-h" title="Rules that paint the ground by its slope and height, saved with the map. The first rule a cell fits paints it; ground that fits none goes back to the base. Ground you painted by hand in a ground no rule uses (a courtyard, a road) is never repainted">Auto-paint</div>
@@ -402,19 +475,21 @@
               <div class="ed-note" id="ed-tr-theme"></div>
               <button id="ed-tr-theme-set">Change…</button>
             </div>
-            <div class="sub-h">Plants</div>
+            <div class="sub-h" title="The grass and flowers that grow out of the ground itself, painted with the brush">Grass and flowers</div>
             <div id="ed-tr-foliage" class="seg"></div>
             <button id="ed-tr-foliage-auto" title="Forget painted plants: grass grows on grass and moss, the rest stays bare">Plants follow the ground</button>
-            <label class="check"><input id="ed-tr-boundary" type="checkbox" checked /> Invisible walls round the edge</label>
-            <button id="ed-tr-remove" class="danger">Remove terrain</button>
           </div>
+          <div class="sub-h" title="Standing water is an object: a pool or a lake from Props → Lights, the Liquids group. A river is drawn as a path on the Roads tab">Water</div>
+          <div class="ed-tr-swap"><button id="ed-cover-water" title="Pools and lakes are placed like objects: Props → Lights, the Liquids group">Pools and lakes…</button><button id="ed-cover-river" title="Rivers are drawn like roads: the Roads tab, New path is a River">Rivers…</button></div>
+          <div class="sub-h">Trees, rocks and plants</div>
+          <div id="ed-nature"></div>
         </div>
         <div class="ed-pane" data-pane="sky" data-cat="sky" hidden>
           <div id="ed-sky"></div>
         </div>
         <div class="ed-pane" data-pane="paint" data-cat="paint" hidden>
           <h3>Structure paint <small>B</small></h3>
-          <p class="note" id="ed-paint-note">Tiles, blocks, bars and set pieces. The ground is Ground paint (Shift+B, in the Terrain tab).</p>
+          <p class="note" id="ed-paint-note">Tiles, blocks, bars and set pieces. The ground is Ground paint (Shift+B, in Ground → Cover).</p>
           <div id="ed-brush-row"><img id="ed-brush" alt="" /><span id="ed-brush-label"></span></div>
           <label class="stack">Apply to
             <select id="ed-scope">
@@ -556,6 +631,16 @@
         <div class="ed-dialog-actions">
           <button id="ed-save-ok" class="primary">Save</button>
           <button id="ed-save-cancel">Cancel</button>
+        </div>
+      </dialog>
+      <!-- A question with up to three answers (MapSaving.ask: a Save refused, a draft that couldn't be kept). -->
+      <dialog id="ed-ask-dialog" aria-labelledby="ed-ask-title">
+        <h2 id="ed-ask-title"></h2>
+        <p id="ed-ask-msg"></p>
+        <div class="ed-dialog-actions">
+          <button id="ed-ask-1" class="primary"></button>
+          <button id="ed-ask-2"></button>
+          <button id="ed-ask-3"></button>
         </div>
       </dialog>
       <dialog id="ed-quit-dialog">

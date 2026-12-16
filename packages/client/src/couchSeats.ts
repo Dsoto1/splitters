@@ -82,10 +82,12 @@ export function setCouchLineup(seats: CouchSeat[] | null): void {
 }
 
 /**
- * Each seat's controller for a match of `n`: the couch screen's, when it chose for exactly `n` and its controllers
- * are still connected (`pads`: seatPad.ts standardPads()); else null, and the controllers go in order.
+ * Each seat's controller for a match of `n`, when the couch screen chose for exactly `n` (else null: the controllers
+ * go in order, seatPad.ts defaultPads). Every seat keeps the controller it chose, there or not (GPT audit I01: a
+ * survivor is never handed to another seat); `missing` lists the seats whose controller isn't connected now
+ * (`pads`: seatPad.ts standardPads()), who wait for one in the match (game/padOwners.ts).
  */
-export function lineupPads(n: number, pads: readonly number[], seats = lineup): ('none' | number)[] | null {
+export function lineupPads(n: number, pads: readonly number[], seats = lineup): { pads: ('none' | number)[]; missing: number[] } | null {
   if (!seats || seats.length !== n) return null;
-  return seats.every((s) => s.pad === 'none' || pads.includes(s.pad)) ? seats.map((s) => s.pad) : null;
+  return { pads: seats.map((s) => s.pad), missing: seats.flatMap((s, i) => (s.pad !== 'none' && !pads.includes(s.pad) ? [i] : [])) };
 }

@@ -21,8 +21,9 @@ export const EDITOR_MODES: readonly EditorMode[] = [
   { ws: 'entities', label: 'Gameplay', panes: ['entities', 'npcs', 'vehicles', 'scenario'], title: 'Gameplay: spawns, objectives and pickups, NPCs, vehicles, doors, logic objects and traps' },
   { ws: 'logic', label: 'Logic', panes: [], title: 'Scenario logic: objectives, variables, timers, rules (L)' },
   // Ground (terrain T6, docs/MAPMAKER_TERRAIN.md): the terrain, plants, roads and rivers, the sky. Its id in the page
-  // stays `environment`. Structure Paint sits here until Dress takes it; AI and drop routes until Gameplay does.
-  { ws: 'environment', label: 'Ground', panes: ['terrain', 'plants', 'paths', 'sky', 'paint'], title: 'Ground: terrain, plants, roads and rivers; sky, backdrop and border; paint' },
+  // stays `environment`. Its tabs: Shape (the pane `terrain`: sculpting, ramps, plateaus, the terrain's size and grid),
+  // Cover (ground paint and its rules, grass, trees and rocks, water), Roads, Sky. Structure Paint sits here until Dress takes it; AI and drop routes until Gameplay does.
+  { ws: 'environment', label: 'Ground', panes: ['terrain', 'cover', 'paths', 'sky', 'paint'], title: 'Ground: the terrain\'s shape, its cover (ground paint, plants, water), roads and rivers; sky, backdrop and border; paint' },
 ];
 
 /** The mode a palette pane belongs to. */
@@ -33,4 +34,35 @@ export function paneMode(pane: string): EditorMode | undefined {
 /** The pane a mode opens on. */
 export function firstPane(ws: string): string {
   return EDITOR_MODES.find((m) => m.ws === ws)?.panes[0] ?? 'parts';
+}
+
+/**
+ * Each workspace remembers the pane it was last on, and each pane its scroll (feasibility review item 3): coming
+ * back to a mode opens where you left it, not on its first pane at the top. For this page only (a new MapMaker
+ * starts on Build's Parts, as before).
+ */
+export class PaneMemory {
+  private readonly pane = new Map<string, string>();
+  private readonly scroll = new Map<string, number>();
+
+  /** The pane `ws` opens on: the one it was last on, else its first. */
+  paneFor(ws: string): string {
+    const last = this.pane.get(ws);
+    return last && EDITOR_MODES.find((m) => m.ws === ws)?.panes.includes(last) ? last : firstPane(ws);
+  }
+
+  /** `pane` is now shown in `ws`. */
+  shown(ws: string, pane: string): void {
+    if (EDITOR_MODES.find((m) => m.ws === ws)?.panes.includes(pane)) this.pane.set(ws, pane);
+  }
+
+  /** The palette is leaving `pane` scrolled to `top`. */
+  leave(pane: string, top: number): void {
+    this.scroll.set(pane, Math.max(0, top));
+  }
+
+  /** Where `pane` was scrolled to (0 the first time). */
+  scrollOf(pane: string): number {
+    return this.scroll.get(pane) ?? 0;
+  }
 }
