@@ -277,8 +277,9 @@ export class BuildTool {
         const inPlace = this.app.inPlace ?? undefined;
         const key = `seats|${level}|${bay}|${dir}|${from}|${seats}|${this.app.history.revision}|${inPlace}`;
         const result = this.cached(key, () => stepsCommand(doc, bay[0], bay[1], level, dir, to, from, lib, { inPlace, seats }));
-        const aisle = seats === 'full' ? 'no aisle' : `an aisle stair on their ${seats}`;
-        return { key, label: 'Seats', result, at: { bay }, lines: [`Four rows climbing ${SIDE_NAMES[dir].toLowerCase()} from ${from ? `${from} m up` : 'the floor'} to ${to === 4 ? `${levelName(level + 1)}’s floor` : `${to} m up`} · ${aisle} · ${where}`, 'Click to build · R turns them · Shift+click takes them out'] };
+        const passage = seats === 'passage_left' || seats === 'passage_right';
+        const aisle = seats === 'full' ? 'no aisle' : passage ? `a passage 1.6 m wide on the ${seats === 'passage_left' ? 'left' : 'right'}, a stair beside it` : `an aisle stair on their ${seats}`;
+        return { key, label: 'Seats', result, at: { bay }, lines: [`${passage ? 'A stair' : 'Four rows'} climbing ${SIDE_NAMES[dir].toLowerCase()} from ${from ? `${from} m up` : 'the floor'} to ${to === 4 ? `${levelName(level + 1)}’s floor` : `${to} m up`} · ${aisle} · ${where}`, 'Click to build · R turns them · Shift+click takes them out'] };
       }
       case 'hole': {
         // (v76) A hole in a floor: the 2 m quarter of the bay under the pointer.

@@ -159,7 +159,8 @@ describe('the local match\'s snapshots, binary where both sides read it', () => 
     for (const opts of [undefined, {}, { snap: SNAPSHOT_BINARY_VERSION + 1 }, { snap: 0 }]) {
       const out: [FromSimHost, Transferable[] | undefined][] = [];
       sinkTo((m, transfer) => out.push([m, transfer]), opts).local(snapshot);
-      expect(out).toEqual([[{ k: 'local', msg: snapshot }, undefined]]);
+      // (`at`: when the worker posted it, for the page to note its age: deliveryAge.ts.)
+      expect(out).toEqual([[{ k: 'local', msg: snapshot, at: expect.any(Number) }, undefined]]);
     }
     // And to a page that reads this version: the buffer, in the transfer list; other messages as objects.
     const out: [FromSimHost, Transferable[] | undefined][] = [];
@@ -169,11 +170,11 @@ describe('the local match\'s snapshots, binary where both sides read it', () => 
     expect(out[0]![0].k).toBe('snap');
     expect(out[0]![1]).toEqual([(out[0]![0] as Extract<FromSimHost, { k: 'snap' }>).b]);
     expect(new SnapshotBinaryDecoder().decode((out[0]![0] as Extract<FromSimHost, { k: 'snap' }>).b)).toEqual(snapshot);
-    expect(out[1]).toEqual([{ k: 'local', msg: { t: 'notice', text: 'hi' } }, undefined]);
+    expect(out[1]).toEqual([{ k: 'local', msg: { t: 'notice', text: 'hi' }, at: expect.any(Number) }, undefined]);
     // Told the page can't read them: objects from then on.
     sink.objectsOnly!();
     sink.local(snapshot);
-    expect(out[2]![0]).toEqual({ k: 'local', msg: snapshot });
+    expect(out[2]![0]).toEqual({ k: 'local', msg: snapshot, at: expect.any(Number) });
   });
 
   it('a snapshot the format cannot carry falls back to objects for good (nothing is lost)', () => {

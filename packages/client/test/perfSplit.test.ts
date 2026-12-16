@@ -113,7 +113,8 @@ describe("a hitch's main-thread record (2026-12-03: every hitch said longTasks 0
       rec.settle(end + 500);
       expect(hitches[0]!.main).toBeNull();
       rec.settle(end + 1500);
-      expect(hitches[0]!.main).toEqual({ longTasks: 0, frames: [{ dur: 300, blocking: 250, render: 290, scripts: ['270 ms drawFrame matchCode.js'] }] });
+      // (From late 2026-12-15 also the long frame's own `at`, its scripts by invoker type, forced layout and pauses: T01b.)
+      expect(hitches[0]!.main).toEqual({ longTasks: 0, frames: [{ at: Math.round((end - 300) * 10) / 10, dur: 300, blocking: 250, renderStart: 290, scriptMs: 270, scriptCount: 1, scripts: ['270 ms drawFrame matchCode.js'], invokers: { '?': 1 }, forcedMs: 0, pauseMs: 0 }] });
     } finally {
       globalThis.PerformanceObserver = real;
       perfProbe.use('record', false);

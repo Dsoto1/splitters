@@ -114,9 +114,27 @@ describe('seats and floor holes (v76)', () => {
     expect(played(left)).toBeTruthy();
   });
 
+  it('a passage under seats (v77): a stair 2.4 m wide, the passage open at the floor, only rows clear of 3 m bridge it', () => {
+    const start = blank();
+    const low = run(start, stepsCommand(start, 2, 2, 0, 'N', 2, 0, undefined, { seats: 'passage_left' }));
+    const lp = parts(low, 'stair');
+    // From the floor to 2 m no row clears 3 m: eight treads and nothing over the passage.
+    expect(lp).toHaveLength(8);
+    expect(lp.every((p) => Math.abs(p.size[0]! - 2.4) < 1e-6 && p.position[1] === 0)).toBe(true);
+    const high = run(low, stepsCommand(low, 2, 3, 0, 'N', 4, 2, undefined, { seats: 'passage_left' }));
+    const hp = parts(high, 'stair').filter((p) => Math.abs(p.size[0]! - 1.6) < 1e-6);
+    expect(hp.map((p) => [p.position[1], p.size[1]]).sort()).toEqual([[3, 0.5], [3, 1]]);
+    // Climbing north the left is the west: the passage on the bay's west side, the stair east of it.
+    expect(hp[0]!.position[0]!).toBeLessThan(lp[0]!.position[0]!);
+    expect(MapSchema.safeParse(high).success).toBe(true);
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(77);
+  });
+
   const cases: [string, [number, number, number][], [number, number][]][] = [
     // tile, points to stand on (x, z from the cell's middle, the height there), points with nothing at floor height
     ['core.cavea', [[-3, -3.5, 0.5], [3, 0.5, 2.5], [-3, 3.5, 4], [0, 3.9, 4]], []],
+    // (v77) The Vomitorium: stairs either side, the passage open at the floor from front to back, roofed by the top two rows.
+    ['core.cavea_vomitorium', [[-3, -3.9, 0.25], [3, 0.1, 2.25], [-3, 3.9, 4], [0, 3.5, 4], [1, 2.5, 3.5], [0, -2, 0], [0, 1, 0], [1, 3.5, 0]], []],
     ['core.pit', [[3, 3, 0], [-3, 0, 0], [0, -3, 0]], [[0, 0], [1.5, -1.5]]],
     ['core.drop', [[0, 3.5, 0], [-3, 3, 0]], [[0, -2], [3, 0], [-3, -3.5]]],
   ];
@@ -144,14 +162,13 @@ describe('seats and floor holes (v76)', () => {
         }
       });
 
-  it('the Seating Tier, the Pit and the Drop Shaft are presets, out of the Tiles tab; the Vomitorium stays a tile', () => {
+  it('the Seating Tier, its Vomitorium, the Pit and the Drop Shaft are presets, out of the Tiles tab', () => {
     const ids = presetTiles().map((d) => d.id);
-    for (const id of ['core.cavea', 'core.pit', 'core.drop']) {
+    for (const id of ['core.cavea', 'core.cavea_vomitorium', 'core.pit', 'core.drop']) {
       expect(isCoveredTile(coreCatalog.get(id)), id).toBe(true);
       expect(ids).toContain(id);
       const r = ok(placePresetCommand(blank(), id, 3, 3, 0, 1));
       expect(applyCommand(blank(), r.command).classicStructure.tiles).toHaveLength(0);
     }
-    expect(ids).not.toContain('core.cavea_vomitorium');
   });
 });
