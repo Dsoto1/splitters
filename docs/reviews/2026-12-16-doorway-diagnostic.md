@@ -63,6 +63,10 @@ item; it feeds item 5 (the sill check, `map/doorSills.ts`) and item 6 (path shou
 - Measure the laid ground (the pads, then the paths) outside each ground-storey door against the way in (the sill, or
   the foot of a plinth's porch steps). The path's lift is left out of the test and shown for information: planks
   (+7 cm) and overlaps (+2 cm) on flat ground are fine.
+- Thresholds (agreed with lane B's lead, 2026-12-16): flagged when the ground stands more than 0.05 m over the way
+  in, or lies more than a step (`PLAYER.maxStepHeight`, 0.3 m) under it. The two sides differ on purpose: a Fit pad
+  itself sits 5 cm under the sill, so 0.05 m under would sit on the normal case, and a lip down onto the ground up to
+  a step reads as a building's base (Whiteout Station's 15 cm lips, in pictures).
 - The fixes: Fit ground (one undo step), or steps. No automatic terrain edits.
 - Shipped maps (2026-12-16), checked in pictures:
   - Iron Coast: a casemate's doors over a bank (1.46 m and 0.61 m drops); the Cliff Casemate's and a cliff stair's doors under 1 m of earth.
