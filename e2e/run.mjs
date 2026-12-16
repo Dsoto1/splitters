@@ -22419,7 +22419,9 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   // A tap: down for one of the screen's frames, let go in the frame that saw it (its own request for the frame is always
   // made before ours, so it reads the button first). Down for three frames, a slow page's tap of A lasted past
   // READY_HOLD_MS (600 ms) and counted as the hold to be ready, and a ready player's Y opens nothing.
+  let lastPress = null;
   const press = async (b) => {
+    lastPress = b;
     await frames();
     await page.evaluate((b) => new Promise((r) => {
       const btn = navigator.getGamepads()[0].buttons[b];
@@ -22430,6 +22432,23 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
       });
     }), b);
     await frames();
+  };
+  // A step a later one needs didn't happen: fail now, saying which and how card 2 stands, not after a long wait.
+  const need = async (ok, step) => {
+    if (ok) return;
+    const state = await page.evaluate(() => {
+      const card = document.getElementById('couch-card-2');
+      const cls = card ? [...card.classList] : null;
+      return {
+        card2: cls?.join(' ') ?? 'missing',
+        seated: !!cls?.includes('seated'), ready: !!cls?.includes('ready-on'), typing: !!cls?.includes('typing'), picking: !!cls?.includes('picking'),
+        panels: [...document.querySelectorAll('[id^="couch-"][id$="-2"]')].map((e) => e.id).filter((id) => id !== 'couch-card-2'),
+        active: document.activeElement?.id || document.activeElement?.tagName || null,
+        goDisabled: document.getElementById('couch-go')?.disabled ?? null,
+        screenReady: document.getElementById('couch-screen')?.dataset.ready ?? null,
+      };
+    }).catch((e) => ({ unreadable: String(e?.message ?? e) }));
+    throw new Error(`couchJoin: ${step} (last button pressed: ${lastPress}; ${JSON.stringify(state)})`);
   };
   await press(0);
   const seated = await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).then(() => true, () => false);
@@ -22458,9 +22477,10 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   if (name) {
     await press(3);
     const open = await page.waitForSelector('#couch-keyboard-2', { timeout: T(5000) }).then(() => true, () => false);
+    await need(open, "Y opened no name keyboard (#couch-keyboard-2), so there's nothing to type in");
     for (let i = 0; i < 8; i++) await press(1);
     const emptied = await page.evaluate(() => document.querySelector('#couch-keyboard-2 .couch-typed')?.textContent ?? null);
-    await page.fill('#couch-type-2', name);
+    await page.fill('#couch-type-2', name, { timeout: T(5000) });
     if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-name.png') });
     await press(9);
     const done = await page.waitForSelector('#couch-card-2:not(.typing) .couch-name', { timeout: T(5000) }).then(() => true, () => false);
@@ -22532,6 +22552,10 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   await page.evaluate(() => (navigator.getGamepads()[0].buttons[0].pressed = false));
   if (named) named = { ...named, waited, ready, picked, tested };
   if (shots) await page.screenshot({ path: shots });
+  // Continue: a disabled one (a panel, keyboard or picker still open) would hold the click for the default timeout,
+  // and with Player 2 not ready it opens nothing.
+  await need(ready, 'holding A made Player 2 ready (#couch-card-2.ready-on) did not happen, so Continue opens nothing');
+  await need(!(await page.evaluate(() => document.getElementById('couch-go')?.disabled)), 'Continue (#couch-go) is disabled: a panel, keyboard or picker of Player 2 is still open');
   await page.click('#couch-go');
   await page.waitForSelector('#qp-pick', { timeout: T(10000) });
   if (sight) return { seated, sightGun };
