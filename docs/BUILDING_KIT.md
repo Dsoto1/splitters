@@ -120,6 +120,8 @@ is still there; this says where each one is now.
   inspector starts with the mode's own section (Paths: the map's paths; Test: ready or not, its first problem, spawns and
   pickups; Gameplay: counts of spawns, objectives, pickups, NPC squads and vehicles), after the line that links to
   Map settings (UI Phase 1: Map settings are no longer in the inspector).
+  A mode opens on the pane it was last on, and each pane keeps its scroll, for as long as MapMaker stays open (remembered
+  panes, 2026-12-15: `PaneMemory` in editorModes.ts); a new MapMaker starts on Build's Parts at the top.
 - **Folding panels:** the right dock's Outliner, Properties and Validation fold from their headings; the palette's
   groups fold from theirs; Backslash folds the asset browser to the left rail and Shift+Backslash cycles the right
   dock (above). All of it stays as each person left it (this browser's storage).

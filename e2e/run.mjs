@@ -2373,6 +2373,27 @@ async function editorInterfaceChecks(browser) {
   await page.click('#ed-modes [data-ws="props"]');
   await frames(page, 2);
   check(await page.isVisible('#ed-pal-tabs [data-pane="lights"]') && !(await page.$('#ed-mode-section')) && (await page.isVisible('#ed-insp-empty')) && !(await page.$('#ed-inspector #ed-prop-name')), 'the Props mode has props and lights; its inspector is the one empty line (Map settings are in their own view)');
+  // Remembered panes (feasibility review item 3): a mode opens on the pane it was left on, each pane at its scroll.
+  await page.click('#ed-modes [data-ws="build"]');
+  await page.click('#ed-pal-tabs [data-ws="build"][data-pane="tiles"]');
+  await frames(page, 2);
+  const tilesTop = await page.evaluate(() => {
+    const pal = document.getElementById('ed-palette');
+    pal.scrollTop = 400;
+    return pal.scrollTop;
+  });
+  await page.click('#ed-modes [data-ws="environment"]');
+  await frames(page, 2);
+  const groundBack = await page.evaluate(() => document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane);
+  await page.click('#ed-modes [data-ws="build"]');
+  await frames(page, 2);
+  const buildBack = await page.evaluate(() => ({ pane: document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane, top: document.getElementById('ed-palette').scrollTop }));
+  await page.click('#ed-pal-tabs [data-ws="build"][data-pane="parts"]');
+  await frames(page, 2);
+  const partsTop = await page.evaluate(() => document.getElementById('ed-palette').scrollTop);
+  check(tilesTop > 0 && groundBack === 'paths' && buildBack.pane === 'tiles' && Math.abs(buildBack.top - tilesTop) <= 1 && partsTop === 0, `each mode opens on the pane it was left on, scrolled as it was; another pane keeps its own scroll (${JSON.stringify({ tilesTop, groundBack, buildBack, partsTop })})`);
+  await page.click('#ed-modes [data-ws="props"]');
+  await frames(page, 2);
   // A tool picked from another mode's card (here by key) moves the tabs to its mode.
   await page.evaluate(() => window.__editor.setTool({ kind: 'spawn' }));
   await frames(page, 2);

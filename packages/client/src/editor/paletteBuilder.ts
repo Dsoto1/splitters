@@ -230,15 +230,21 @@ export class PaletteBuilder {
       const all = [...tabs.querySelectorAll<HTMLElement>('.tab')];
       const btn = all.find((b) => b.dataset.pane === pane && b.dataset.ws === this.app.paletteWs) ?? all.find((b) => b.dataset.pane === pane);
       if (!btn) return;
+      // Remembered panes: the pane being left keeps its scroll (not while searching: that scroll is the results').
+      const palette = $('ed-palette');
+      const leaving = this.app.palettePane;
+      if (leaving !== pane && !palette.classList.contains('searching')) this.app.paneMemory.leave(leaving, palette.scrollTop);
       this.app.paletteWs = btn.dataset.ws!;
       this.app.palettePane = pane;
+      this.app.paneMemory.shown(this.app.paletteWs, pane);
       for (const b of all) {
         b.hidden = b.dataset.ws !== this.app.paletteWs;
         b.classList.toggle('on', b === btn);
         b.setAttribute('aria-selected', String(b === btn));
       }
       for (const p of document.querySelectorAll<HTMLElement>('#ed-palette .ed-pane')) p.hidden = p.dataset.pane !== pane;
-      $('ed-palette').dataset.cat = btn.dataset.cat ?? '';
+      palette.dataset.cat = btn.dataset.cat ?? '';
+      if (leaving !== pane && !palette.classList.contains('searching')) palette.scrollTop = this.app.paneMemory.scrollOf(pane);
       // Structure paint's This map's themes list shows what was painted lately (built as the tab opens, never under the pointer).
       if (pane === 'paint') this.renderPaintView();
       // The quick row puts this mode's favourites and recent pieces first (palette.ts quickOrder).
