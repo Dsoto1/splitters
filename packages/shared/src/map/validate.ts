@@ -31,7 +31,8 @@ import { airplaneIssues } from '../sim/airplane.ts';
 import { arcSentryIssues } from '../sim/mounts.ts';
 import { ziplineShapeIssues } from '../sim/zipline.ts';
 import { GLASS_EDGES } from '../sim/glass.ts';
-import { expandSetPieces, setPieceOverlapIssues, type SetPieceLibrary } from './setPieces.ts';
+import { expandSetPieces, piecesFor, setPieceOverlapIssues, type SetPieceLibrary } from './setPieces.ts';
+import { doorSillIssues, doorSills } from './doorSills.ts';
 import { withTileAliases } from './setPieceAliases.ts';
 import { withPropAliases } from './propAliases.ts';
 import { withNatureAliases, withPlayedAsNature } from './natureAliases.ts';
@@ -389,6 +390,8 @@ function validatePieces(map: MapDocument, catalog: TileCatalog, library: SetPiec
     taken.add(p.id);
   }
   issues.push(...ex.issues, ...setPieceOverlapIssues(map, ex, buildOccupancy(map, catalog).cells));
+  // Doorways whose outside, as played, buries the sill or drops away under it (feasibility review item 5).
+  issues.push(...doorSillIssues(doorSills(map, ex, piecesFor(map, library), catalog)));
   // The map as played travels in a joining player's welcome and is loaded again there: it must fit the size budget.
   const played = ex.map === map ? 0 : utf8Length(JSON.stringify(ex.map));
   if (played > RESOURCE_BUDGETS.mapBytes) issues.push({ severity: 'error', code: 'budget.bytes', message: `as played (its set pieces expanded) the map is ${(played / 1048576).toFixed(1)} MB: at most ${RESOURCE_BUDGETS.mapBytes / 1048576} MB` });

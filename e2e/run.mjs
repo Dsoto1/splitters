@@ -2505,6 +2505,27 @@ async function editorInterfaceChecks(browser) {
   await page.click('#ed-modes [data-ws="props"]');
   await frames(page, 2);
   check(await page.isVisible('#ed-pal-tabs [data-pane="lights"]') && !(await page.$('#ed-mode-section')) && (await page.isVisible('#ed-insp-empty')) && !(await page.$('#ed-inspector #ed-prop-name')), 'the Props mode has props and lights; its inspector is the one empty line (Map settings are in their own view)');
+  // Remembered panes (feasibility review item 3): a mode opens on the pane it was left on, each pane at its scroll.
+  await page.click('#ed-modes [data-ws="build"]');
+  await page.click('#ed-pal-tabs [data-ws="build"][data-pane="tiles"]');
+  await frames(page, 2);
+  const tilesTop = await page.evaluate(() => {
+    const pal = document.getElementById('ed-palette');
+    pal.scrollTop = 400;
+    return pal.scrollTop;
+  });
+  await page.click('#ed-modes [data-ws="environment"]');
+  await frames(page, 2);
+  const groundBack = await page.evaluate(() => document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane);
+  await page.click('#ed-modes [data-ws="build"]');
+  await frames(page, 2);
+  const buildBack = await page.evaluate(() => ({ pane: document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane, top: document.getElementById('ed-palette').scrollTop }));
+  await page.click('#ed-pal-tabs [data-ws="build"][data-pane="parts"]');
+  await frames(page, 2);
+  const partsTop = await page.evaluate(() => document.getElementById('ed-palette').scrollTop);
+  check(tilesTop > 0 && groundBack === 'paths' && buildBack.pane === 'tiles' && Math.abs(buildBack.top - tilesTop) <= 1 && partsTop === 0, `each mode opens on the pane it was left on, scrolled as it was; another pane keeps its own scroll (${JSON.stringify({ tilesTop, groundBack, buildBack, partsTop })})`);
+  await page.click('#ed-modes [data-ws="props"]');
+  await frames(page, 2);
   // A tool picked from another mode's card (here by key) moves the tabs to its mode.
   await page.evaluate(() => window.__editor.setTool({ kind: 'spawn' }));
   await frames(page, 2);
@@ -3248,6 +3269,61 @@ async function editorpiecesFlow(browser) {
   await editorSetPiecePart5Checks(browser);
   await editorGroundChecks(browser);
   await editorMeasureChecks(browser);
+  await editorAddRuleChecks(browser);
+}
+
+/**
+ * The inspector's "+ Add rule for this" (GPT audit UX01): every selected thing but a spawn offers it, so each press
+ * must add one rule for that thing (one undo step) and open it in Logic. A Button is the control; a Drawbridge
+ * selected whole (its mover's inspector) is the case the audit found doing nothing.
+ */
+async function editorAddRuleChecks(browser) {
+  const page = await (await browser.newContext({ viewport: { width: 1400, height: 820 } })).newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page);
+  /** Place the palette's `key` at (x, z) as the Scenario tool would, select it whole, and press the inspector's button. */
+  const tryAdd = async (key, x, z) => {
+    const placed = await page.evaluate(([key, x, z]) => {
+      const ed = window.__editor;
+      ed.setTool({ kind: 'scenario', key });
+      ed.hoverPoint = { x, y: 0, z };
+      ed.placing.objectGhostCache = null;
+      const ghost = ed.placing.objectGhost();
+      if (!ghost) return null;
+      ed.run(`Place ${key}`, { kind: 'addEntities', entities: ghost.entities });
+      ed.setTool({ kind: 'select' });
+      ed.setSelection({ tiles: [], entities: ghost.entities.map((e) => e.id) });
+      return { ids: ghost.entities.map((e) => e.id), kinds: ghost.entities.map((e) => e.kind) };
+    }, [key, x, z]);
+    await frames(page, 3);
+    return page.evaluate(() => {
+      const ed = window.__editor;
+      const before = { rules: ed.doc.logic.rules.length, undo: ed.history.undoStack.length };
+      const b = [...document.querySelectorAll('button')].find((x) => x.textContent === '+ Add rule for this' && x.offsetParent !== null);
+      b?.click();
+      return { offered: !!b, before, after: { rules: ed.doc.logic.rules.length, undo: ed.history.undoStack.length, label: ed.history.undoLabel ?? null, open: ed.logic.isOpen, rule: ed.doc.logic.rules.at(-1)?.when ?? null } };
+    }).then((r) => ({ placed, ...r }));
+  };
+  const button = await tryAdd('button', 0, 0);
+  check(!!button.placed && button.offered && button.after.rules === button.before.rules + 1 && button.after.undo === button.before.undo + 1 && button.after.label === 'Add rule' && button.after.open && button.after.rule?.event === 'button_pressed', `a Button: "+ Add rule for this" adds one rule on it (one undo step) and opens Logic (${JSON.stringify(button)})`);
+  await page.evaluate(() => window.__editor.logic.isOpen && window.__editor.logic.close());
+  const bridge = await tryAdd('mover:drawbridge', 20, 0);
+  check(!!bridge.placed && bridge.placed.kinds.includes('mover') && bridge.offered && bridge.after.rules === bridge.before.rules + 1 && bridge.after.undo === bridge.before.undo + 1 && bridge.after.open && bridge.after.rule?.event === 'mover_arrived', `a Drawbridge selected whole: "+ Add rule for this" adds one rule on its mover (one undo step) and opens Logic (${JSON.stringify(bridge)})`);
+  await page.evaluate(() => window.__editor.logic.isOpen && window.__editor.logic.close());
+  // A light fires nothing: the new rule toggles it (its DO), the maker picks the WHEN.
+  const lamp = await tryAdd('light:bulb', 0, 20);
+  const lampRule = await page.evaluate(() => window.__editor.doc.logic.rules.at(-1)?.do?.[0] ?? null);
+  check(!!lamp.placed && lamp.offered && lamp.after.rules === lamp.before.rules + 1 && lamp.after.undo === lamp.before.undo + 1 && lamp.after.open && lampRule?.type === 'light_toggle' && lampRule.target === lamp.placed.ids[0], `a Light: "+ Add rule for this" adds a rule that toggles it (${JSON.stringify({ lamp, lampRule })})`);
+  await page.evaluate(() => window.__editor.logic.isOpen && window.__editor.logic.close());
+  // A ladder no rule can use: no button at all (never one that does nothing).
+  const ladder = await tryAdd('ladder', 20, 20);
+  check(!!ladder.placed && !ladder.offered && ladder.after.rules === ladder.before.rules && !ladder.after.open, `a Ladder: no "+ Add rule for this" button (${JSON.stringify(ladder)})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await page.context().close();
 }
 
 /**
@@ -9763,7 +9839,47 @@ async function editorSetPieceChecks(browser) {
   const themed = await ghost();
   check(military.gate && !military.bridge && military.look === 'military' && themed?.pack === 'military', `the Military Compound pack shows its pieces and themes the ghost (${JSON.stringify(military)}, ghost look ${themed?.pack})`);
   await shot('pack');
+  // Cross-pack search (feasibility review item 2): with a pack picked, a search keeps to it, and offers the other
+  // packs' matches behind "Show N matches outside <pack>", each marked with where it comes from; Ctrl+K lists them
+  // after the pack's own, marked "outside <pack>". Picking one picks the piece.
+  await page.fill('#ed-search', 'carriageway');
+  await page.waitForFunction(() => !!document.querySelector('#ed-pal-results .ed-outside-toggle'), null, { timeout: T(5000) }).catch(() => {});
+  const shut = await page.evaluate(() => ({
+    head: document.querySelector('#ed-pal-results .ed-results-head')?.textContent,
+    inside: [...document.querySelectorAll('#ed-pal-results > .tiles [data-pick]')].map((b) => b.dataset.pick),
+    toggle: document.querySelector('#ed-pal-results .ed-outside-toggle')?.textContent ?? null,
+    shown: document.querySelectorAll('#ed-pal-results .ed-outside').length,
+  }));
+  await page.click('#ed-pal-results .ed-outside-toggle');
+  const open = await page.evaluate(() => ({
+    toggle: document.querySelector('#ed-pal-results .ed-outside-toggle')?.textContent ?? null,
+    cards: [...document.querySelectorAll('#ed-pal-results .ed-outside')].map((b) => ({ pick: b.dataset.pick, from: b.dataset.from })),
+  }));
+  await shot('outside');
+  check(
+    !shut.inside.includes('setpiece:setpiece.carriageway_1') && /^Show \d+ match(es)? outside /.test(shut.toggle ?? '') && shut.shown === 0 && /^Hide /.test(open.toggle ?? '') && open.cards.some((c) => c.pick === 'setpiece:setpiece.carriageway_1' && !!c.from),
+    `with a pack picked, other packs' matches wait behind "Show … outside <pack>" and come marked (${JSON.stringify({ shut, open: { toggle: open.toggle, cards: open.cards.slice(0, 3) } })})`,
+  );
+  await page.click('#ed-pal-results .ed-outside[data-pick="setpiece:setpiece.carriageway_1"]');
+  const picked = await page.evaluate(() => window.__editor.tool);
+  check(picked.kind === 'setpiece' && picked.piece === 'setpiece.carriageway_1', `picking a match from outside the pack picks the piece (${JSON.stringify(picked)})`);
+  await page.fill('#ed-search', '');
+  await page.press('#ed-search', 'Escape');
+  await page.mouse.move(10, 300);
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('#ed-cmdk[open] #ed-cmdk-input', { timeout: T(5000) });
+  await page.fill('#ed-cmdk-input', 'carriageway');
+  const cmdk = await page.$$eval('#ed-cmdk-list li', (ls) => ls.map((l) => l.textContent));
+  await page.keyboard.press('Escape');
+  check(cmdk.some((t) => /Carriageway/.test(t) && /outside /.test(t)), `Ctrl+K lists the other packs' matches, marked "outside <pack>" (${cmdk.slice(0, 4).join(' | ')})`);
   await page.selectOption('#ed-pack', '');
+  // With All pieces, no toggle: everything is in the results already.
+  await page.fill('#ed-search', 'carriageway');
+  await page.waitForFunction(() => !!document.querySelector('#ed-pal-results > .tiles [data-pick="setpiece:setpiece.carriageway_1"]'), null, { timeout: T(5000) }).catch(() => {});
+  const all = await page.evaluate(() => ({ inside: !!document.querySelector('#ed-pal-results > .tiles [data-pick="setpiece:setpiece.carriageway_1"]'), toggle: !!document.querySelector('#ed-pal-results .ed-outside-toggle') }));
+  check(all.inside && !all.toggle, `with All pieces the match is in the results and there's no outside toggle (${JSON.stringify(all)})`);
+  await page.fill('#ed-search', '');
+  await page.press('#ed-search', 'Escape');
 
   // Place: a see-through ghost of the whole piece, green; a click places it, as one placement, selected.
   await clickTool(page, '[data-tool="setpiece:setpiece.carriageway_1"]');
