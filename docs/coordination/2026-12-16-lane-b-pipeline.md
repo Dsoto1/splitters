@@ -1,0 +1,68 @@
+# Lane B: rolling pipeline and feature readiness
+
+Lane B's lead (splitters22, lane B), 16 December 2026. Written for the owner's rolling pipeline instruction of the same day:
+- each lane keeps a landing stage, a preparing stage and a developing stage going at once;
+- at most 2 completed, unlanded batches per lane beyond the one landing;
+- readiness is re-checked after every successful landing;
+- one feature per lane once the four conditions hold.
+
+Every protection stays as it was: tests, the 4-run ceiling, the landing lock, holds, the owner's backup and deployment go.
+
+This file is updated after every landing. QUEUE's "When features resume" carries the one-line result.
+
+## Stages (2026-12-16 18:30 UTC)
+
+| Stage | What | State |
+|---|---|---|
+| **Landing** | Train `check/train-20261216-172032` (8a3800d1b6): MV03 (`wip/fix-mv03-final`), MapMaker save recovery MR01–MR06 (`wip/fix-map-recovery`), lane B's notes | CI running; Autoland on; lane B holds the lock |
+| **Preparing** (batch 1) | MapMaker batch `wip/batch-b-mapmaker-20261216` (5c1b2a0e25), one check for four client-only branches: UX01 `+ Add rule` kinds, cross-pack search, remembered panes, doorway sill check | main 0f7188a570 merged; prepush running; its check goes up after the train |
+| **Preparing** (batch 2) | Browser resume BR01/BR02 (`wip/fix-browser-resume` 611cee1e18) | main merged; prepush running; check after the train |
+| **Developing** | Flaky split-screen flows that lane B owns (splitscreen6, splitscreen9, splitscreen10): root cause, then a fix with a failing-then-passing reproduction. splitscreen2 stays lane A's, inside `wip/ci-throughput` (GR-A1). | A helper of lane B's lead; claim in HANDOFF |
+| **Blocked** | Hub batch: BT01 (`wip/fix-spectator-release` 762e414bd2, green), BT02 (`wip/fix-held-places`), listing (`wip/fix-listing-format`) | docs/ci/holds.json, "deploys hub". Waiting for the owner's backup and that day's go; they land in one hub train with lane A's A2 holds (6 hub fixes, as planned). BT02 and listing are refreshed onto main and checked before then. |
+| **Next** | Split-screen chain; perf L01; HUD audit (HU06); weapon inverter (the blast session); group-1 sounds; HC03 once the admission fixes are on main | In this order. A new batch starts only while there are 2 or fewer completed unlanded batches. |
+
+## Backlog against the target
+
+The target is at most 2 completed, unlanded batches beyond the landing one.
+
+Lane B today:
+- the hub batch (held);
+- the MapMaker batch;
+- browser resume;
+- the split-screen chain;
+- perf L01;
+- the HUD audit;
+- the weapon inverter;
+- the group-1 sounds.
+
+That is **well above the target**. Lane B therefore:
+- clears the backlog first, in that order;
+- groups client-only branches into one check where they test the same area;
+- starts no new implementation work except critical fixes, dependency work and flakes that slow landings.
+
+Research, diagnostics and studies go on beside it.
+
+## Feature readiness (the four conditions, QUEUE "When features resume")
+
+Re-checked 2026-12-16 18:30 UTC, the first check since 2026-12-15.
+
+1. **Every open P0 has an owner and a branch, and none has waited 24 h without a named blocker: yes.**
+   - Lane B: MR01 and MR03 are in train 172032. I01 landed on 2026-12-16 (1c410bce).
+   - Lane A: BT03, ME01, HC01, SV01/SV02 and HU01/HU07 have owners and branches. Those that need the hub are blocked by the named hub hold (the owner's backup and go).
+2. **No Ready to land entry has waited more than 4 h without a named blocker: yes.**
+   - Lane B's three green branches went straight into trains. BT01 carries its hold.
+   - Lane A's three held branches name theirs.
+3. **Main is green and no test on docs/FLAKES.md failed more than 3 times in 7 days without an owner: no.**
+   - Main 0f7188a570 is green: train run 49811472340.
+   - docs/FLAKES.md was regenerated today (429 runs). It lists about 40 checks above 3, led by slidepeek 33, chat 29, hostgame 27 and physicsfx 22.
+   - Lane A works the list as a whole, but most entries have no owner of their own. Lane B owns the split-screen entries (splitscreen6/9/10; splitscreen2 is lane A's in ci-throughput).
+   - See GPT review **GR-B1**: this condition can't be met as written.
+4. **A helper slot is free after the P0/P1 work in hand: yes.** Lane B has 3 helper slots. One goes to the split-screen flakes; the P1 refreshes (BT02, listing) are the lead's own merges.
+
+**Result: no feature starts in lane B yet.** Condition 3 fails, and lane B is above the backlog target in any case. Next check: after train 172032 lands.
+
+## Re-checks
+
+- **2026-12-16 19:30 UTC, after train 172032 landed (MV03, map recovery, at f8c96ed92c):** (1) yes, (2) yes, (3) no (GR-B1), (4) yes. No feature.
+  - Stages: landing none (lane A's turn); preparing the MapMaker batch 5ffc281668 and browser resume cdc59935f9; developing the split-screen flakes; blocked the hub batch.
+  - Backlog beyond the landing stage: 7 batches. That is above the target of 2, so backlog first.

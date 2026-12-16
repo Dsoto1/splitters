@@ -31,6 +31,7 @@ import {
   type TargetKind,
   buildingDoorTargets,
 } from '@tiletrigger/shared';
+import { ruleStarter } from './ruleStarter.ts';
 
 export interface LogicPanelHost {
   doc(): MapDocument;
@@ -50,18 +51,6 @@ export interface LogicPanelHost {
 
 /** Why a list is full, as the panel says it beside its disabled button (the save format's limits: LOGIC_LIMITS). */
 const full = (n: number, cap: number, what: string, owner = 'A map'): string | null => (n >= cap ? `${owner} can have at most ${cap} ${what} (the save format's limit)` : null);
-
-/** Event a new rule listens for when created from a selected entity. */
-const EVENT_FOR_KIND: Partial<Record<MapEntity['kind'], EventType>> = {
-  button: 'button_pressed',
-  zone: 'zone_enter',
-  destructible: 'destroyed',
-  door: 'door_opened',
-  trap: 'trap_fired',
-  pickup: 'pickup_taken',
-  encounter: 'encounter_cleared',
-  target: 'target_hit',
-};
 
 const action = (type: ActionType, extra: Partial<LogicAction> = {}): LogicAction => ({ type, target: null, value: 0, text: '', state: '', ...extra });
 const newRule = (name: string, when: LogicRule['when'], actions: LogicAction[] = [], extra: Partial<LogicRule> = {}): LogicRule => ({ id: newId('rule'), name, enabled: true, once: false, when, if: [], do: actions, ...extra });
@@ -108,12 +97,12 @@ export class LogicPanel {
     document.getElementById('ed-logic-btn')?.classList.toggle('on', this.isOpen);
   }
 
-  /** New rule listening to `entity` (from the inspector's "Add rule" button). */
+  /** New rule for `entity` (from the inspector's "Add rule" button, offered only where `ruleStarter` has one). */
   addRuleFor(entity: MapEntity): void {
-    const event = EVENT_FOR_KIND[entity.kind];
-    if (!event) return;
     const doc = this.host.doc();
-    const rule = newRule(`${EVENT_INFO[event].label}: ${entityLabel(doc, entity)}`.slice(0, LOGIC_LIMITS.ruleName), { event, target: entity.id });
+    const start = ruleStarter(entity, entityLabel(doc, entity), isBreakableProp(entity, !!doc.metadata.destruction));
+    if (!start) return;
+    const rule = newRule(start.name.slice(0, LOGIC_LIMITS.ruleName), start.when, start.do.map((a) => action(a.type, { target: a.target })));
     if (!this.commit('Add rule', (l) => l.rules.push(rule))) return;
     this.open(rule.id);
   }

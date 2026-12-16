@@ -230,15 +230,21 @@ export class PaletteBuilder {
       const all = [...tabs.querySelectorAll<HTMLElement>('.tab')];
       const btn = all.find((b) => b.dataset.pane === pane && b.dataset.ws === this.app.paletteWs) ?? all.find((b) => b.dataset.pane === pane);
       if (!btn) return;
+      // Remembered panes: the pane being left keeps its scroll (not while searching: that scroll is the results').
+      const palette = $('ed-palette');
+      const leaving = this.app.palettePane;
+      if (leaving !== pane && !palette.classList.contains('searching')) this.app.paneMemory.leave(leaving, palette.scrollTop);
       this.app.paletteWs = btn.dataset.ws!;
       this.app.palettePane = pane;
+      this.app.paneMemory.shown(this.app.paletteWs, pane);
       for (const b of all) {
         b.hidden = b.dataset.ws !== this.app.paletteWs;
         b.classList.toggle('on', b === btn);
         b.setAttribute('aria-selected', String(b === btn));
       }
       for (const p of document.querySelectorAll<HTMLElement>('#ed-palette .ed-pane')) p.hidden = p.dataset.pane !== pane;
-      $('ed-palette').dataset.cat = btn.dataset.cat ?? '';
+      palette.dataset.cat = btn.dataset.cat ?? '';
+      if (leaving !== pane && !palette.classList.contains('searching')) palette.scrollTop = this.app.paneMemory.scrollOf(pane);
       // Structure paint's This map's themes list shows what was painted lately (built as the tab opens, never under the pointer).
       if (pane === 'paint') this.renderPaintView();
       // The quick row puts this mode's favourites and recent pieces first (palette.ts quickOrder).
@@ -380,7 +386,12 @@ export class PaletteBuilder {
     const rank = (key: string) => themeRank(key, packs, (p) => pieceSuits(key, p));
     this.app.palette.order(packs.length ? rank : null, own);
     this.app.palette.mark(packs.length ? (key) => !own(key) && rank(key) === 0 : null);
-    this.app.palette.filter(pack ? (b) => !b.dataset.tool || suits(b.dataset.tool) : null);
+    // Cross-pack search names the packs a match outside this one comes from (the first two; more as "+N").
+    const from = (tool: string) => {
+      const names = STYLE_PACKS.filter((p) => p !== pack && (tool.startsWith('setpiece:') ? pieceSuits(tool, p) : stylePackHas(p, tool))).map((p) => p.displayName);
+      return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
+    };
+    this.app.palette.filter(pack ? (b) => !b.dataset.tool || suits(b.dataset.tool) : null, pack?.displayName, (b) => (b.dataset.tool ? from(b.dataset.tool) : ''));
     this.renderPackNote();
     this.renderPaintView();
     this.renderGroundOrder();
