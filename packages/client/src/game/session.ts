@@ -303,7 +303,7 @@ import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects, smallSplash } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
 import { ScenarioState, type BarrelPose } from './scenarioState.ts';
-import { VISUAL_EVENTS } from './snapshotMerge.ts';
+import { VISUAL_EVENTS, lateEvents } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
 import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
 import { ADS_FOV } from './sightPose.ts';
@@ -3475,6 +3475,9 @@ export class GameSession {
           // In a background tab nothing draws, so effects would only pile up (blood, bullets,
           // sounds) and all land at once when you come back: skip the purely visual ones.
           if (document.hidden && VISUAL_EVENTS.has(ev.e)) continue;
+          // Too late to show (snapshotMerge.ts lateEvents): only this screen's own players' rounds, which their own record
+          // settles (what it drew stays drawn); anyone else's shot is history.
+          if (lateEvents.has(ev) && ev.s !== this.slot && !this.others.some((o) => o.slot === ev.s)) continue;
           if (!document.hidden) this.sfx.event(ev, posesNow, performance.now(), simMs);
           this.modeHud?.event(ev);
           for (const o of this.others) o.event(ev);
