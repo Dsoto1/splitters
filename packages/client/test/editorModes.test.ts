@@ -14,7 +14,7 @@ const attrs = (re: RegExp) => [...html.matchAll(re)].map((m) => m[1]!);
 describe('mode tabs', () => {
   it('are the five of the plan, in order, each a tab in the top bar (MapMaker 2a: Test left the bar; terrain T6: Environment and Paths are Ground)', () => {
     expect(EDITOR_MODES.map((m) => m.label)).toEqual(['Build', 'Props', 'Gameplay', 'Logic', 'Ground']);
-    expect(EDITOR_MODES.find((m) => m.ws === 'environment')!.panes).toEqual(['terrain', 'plants', 'paths', 'sky', 'paint']);
+    expect(EDITOR_MODES.find((m) => m.ws === 'environment')!.panes).toEqual(['terrain', 'cover', 'paths', 'sky', 'paint']);
     const top = html.slice(html.indexOf('id="ed-modes"'), html.indexOf('</div>', html.indexOf('id="ed-modes"')));
     expect(attrs(/data-ws="([a-z]+)"/g).length).toBeGreaterThan(0);
     expect([...top.matchAll(/data-ws="([a-z]+)"/g)].map((m) => m[1])).toEqual(EDITOR_MODES.map((m) => m.ws));

@@ -4,6 +4,14 @@ Start with `docs/QUEUE.md` (the short list: in flight, bugs, easy wins, features
 
 Session memory: at the end of a session, write `.control-center/session-summary.json` (title, summary, decisions, tasks; no secrets); the session hook sends it to the Project Control Center.
 
+## Coordination and GPT oversight (owner, 2026-12-16; docs/PROCESS.md, "GPT oversight and when to ask the owner")
+- GPT is the owner's independent engineering oversight and coordination point; its master list is on `wip/gpt-engine-audit` under `docs/audits/gpt/` (read-only for us). The Claude leads keep implementation and landing.
+- Before asking the owner whether to do something: read QUEUE, HANDOFF's claims, owner decisions and GPT's MASTER.md. Work that is approved, in scope and in priority order goes ahead without asking again.
+- Need prioritisation, a technical review, a dependency settled or another lane's work clarified: add a request under QUEUE's "GPT review requests" on your lane's notes branch (item ID, question, recommendation, evidence). GPT answers in MASTER.md's "Lane coordination"; check it when planning and before picking new work. Keep doing approved work while you wait.
+- Coordinate with the other lane through the repository (claims, notes branches, QUEUE); no duplicate investigations or competing builds.
+- Escalate to the owner only for: new features or a change of product direction; major architecture; gameplay or creative calls with no set direction; spending money or asset credits; production deployment, destructive operations or data risk; unresolved disagreements between leads. Give a recommendation, the alternatives and their consequences.
+- Every safeguard, test requirement, ownership boundary and landing rule below still applies.
+
 ## Git workflow
 - Work on the session branch; no pull requests unless asked.
 - Before pushing a merge candidate: merge `origin/main` first, then `pnpm prepush` on that commit (it refuses until main is merged in and the tree is clean, then runs the typecheck, the content check and `pnpm test:changed`, and prints the flows CI will run; `--e2e` runs them). Checks that passed before the merge don't count: main may have gained a check your change breaks.

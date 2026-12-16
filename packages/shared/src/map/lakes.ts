@@ -138,3 +138,18 @@ export function inLake(t: TerrainData, f: LakeFlood, x: number, z: number): bool
   const c = Math.floor((x - t.origin[0]) / t.spacing), r = Math.floor((z - t.origin[1]) / t.spacing);
   return c >= f.c0 && c <= f.c1 && r >= f.r0 && r <= f.r1 && f.cells[r * (t.cols - 1) + c] === 1;
 }
+
+/** How deep the palette's Lake card makes its water at the point it is put (m): the level is the ground there plus this. */
+export const LAKE_CARD_DEPTH = 1.5;
+
+/**
+ * A new lake at (x, z) filled to `level`, as MapMaker's Lake card and the `lake` action make it: a water entity with
+ * the Lake tick, its floor a little under its lowest ground (its width and length are not used). Null: dry there (the
+ * ground is at or above the level) or off the terrain.
+ */
+export function newLake(t: TerrainData, x: number, z: number, level: number, liquid: LakeEntity['liquid'], id: string): { entity: LakeEntity; flood: LakeFlood } | null {
+  const flood = lakeFlood(t, x, z, level);
+  if (!flood) return null;
+  const floor = Math.floor((flood.lowest - LAKE_UNDER) * 100) / 100;
+  return { entity: { id, kind: 'water', position: [x, floor, z], size: [8, Math.round((level - floor) * 100) / 100, 8], liquid, lake: true }, flood };
+}

@@ -544,6 +544,12 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   // the tick they do.
   let mx = wx + vx;
   let mz = wz + vz;
+  // A river's current (map/rivers.ts) carries whoever wades or swims in it.
+  const stream = ladder || chute ? undefined : (chest ?? feet)?.flow;
+  if (stream) {
+    mx += stream.x;
+    mz += stream.z;
+  }
   if (!state.grounded && velY > 0 && input.forward > MANTLE.forward && !ladder && !chest && !chute) {
     const into = mx * sin + mz * cos;
     if (into > 0 && mantleLedge(physics, state.pos, input.yaw, true, radius, STANCES[stance].height * k, k)) {

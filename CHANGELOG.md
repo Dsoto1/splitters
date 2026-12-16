@@ -7,6 +7,16 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **MapMaker: waterfalls and river currents:** a river drawn over a cliff now falls there as white water instead of running down a long ramp, and a river can have a Current that carries players and bots downstream (twice as hard down a waterfall).
+- **MapMaker: Ground's tabs are Shape and Cover:** sculpting in one tab; ground paint, its rules, grass, trees and rocks in the other (the Nature tab's palette moved there). Time of day is set in the Map card only; the View menu no longer has it.
+- **Fewer hitches as props change detail:** a square of props redraws only the part whose detail changed, not every part again.
+- **Joining a game your version can't play:** a host on a newer map format now turns your game away before you join, with "this host runs a newer map format… Reload the page to update", instead of letting you in and then failing to load the map; and an out-of-date second tab can no longer knock your working tab out of the game.
+- Fixed: a faint white ring with a small cube no longer sits on the ground at the middle of the map (seen on St. Jasper's beside the concrete path) when no one is splashing in water.
+- **Fewer hitches after a stall:** a single slow frame in play no longer lets a crowd of characters be built in the next frames at once (one a frame, as usual; only a page that is always slow catches up), and a character who left before their body was built no longer has one built and thrown away.
+- **After a stall, old shots stay history:** when the page was held up for more than a second, the shots and blasts from over a second ago no longer all go off at once when it catches up.
+- **MapMaker: the Ramp tool says which vehicles can drive a ramp:** beside the walking verdict, its line now says whether vehicles can drive it; the Troop Buggy stops at 37°, the others at 60°.
+- Fixed: entering a match while gun attachments were still loading (St. Jasper's in split screen) no longer throws an error, and an attachment that finishes loading after its gun is gone no longer stays behind in the scene.
+- **Split screen: a controller that drops out no longer passes to someone else:** only that player's seat waits (the match pauses and says so) until A is pressed on their controller or a free one, and a button held through the unplug does nothing.
 - **MapMaker: stair tiles become parts:** Stairs, Stairwell, Spiral Stair, Long Ramp, Open Stairs, Fire Escape and Grand Flight moved from the Tiles tab to the Parts tab's Presets: placed, each is a Build tool stair you can edit, turn and join to buildings; Convert to parts takes placed ones, a Stairwell with Open under or Below ground on included. Old maps keep their tiles.
 - **Custom match: Random team names**: a team card's Random (or Random teams for all of them) gives a team one of 20 ready-made teams, its name, colour and emblem, never one close in colour to another team's; in the match the emblem is the team's symbol and its three-letter tag shows in the kill feed, on a crowded scoreboard and on a phone's score bar.
 - **MapMaker: Match defaults** (Map settings → Modes and players): a map sets the mode, bot skill, bots, score and time limits and its teams' names, colours and identities (the colour wheel and Random) that Custom match starts from when the map is picked; players can still change everything, and maps without defaults start as before (map format v78; docs/GAME_MODES.md, "A map's match defaults").
@@ -17,6 +27,7 @@ made only on a commit that passed CI on a check branch.
 
 ## 0.11.0 (2026-12-15)
 - **Back into a full game after a dropped connection:** your browser now takes its old place even when the server is full, instead of being sent to the menu with "server full"; if someone else got in first, the menu says the server filled up and to try again. Opening the game in a second tab moves you there and the first tab says so, and someone the server refuses can no longer knock you out with your browser's key.
+- **MapMaker: a Lake card:** Liquids has a Lake card: click it into a basin in the terrain and water fills it to its shore, 1.5 m deep where you clicked; its Level is in the inspector.
 - **MapMaker: long sculpting sessions use far less memory:** undo remembers only the patch of ground a stroke changed, not the whole terrain for every step (500 strokes on Iron Coast: 288 MB down to 3 MB).
 - **Split screen: each card names its controller, and you can test it:** "Controller 2 · Xbox Wireless Controller" on the card; A on Controls → Vibration gives that controller a short rumble.
 - **No more T-posing characters at a match's start:** while guns and props were still loading, characters could stand with their arms out for a second or more; they now start moving on the first frame and never show before their first pose.
