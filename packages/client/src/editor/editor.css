@@ -122,6 +122,9 @@ label.inline-row { flex-direction: row; align-items: center; justify-content: sp
 .lg-row > input:first-child { flex: 1; }
 .lg-line input:not([type='checkbox']):not(.num) { flex: 1; min-width: 120px; }
 .lg-add { margin: 4px 0 2px; }
+/* A list at the save format's limit (audit E01): its add button is disabled, and why is said beside it. */
+#ed-logic button:disabled { opacity: 0.45; cursor: not-allowed; }
+.lg-cap { display: inline-block; margin-left: 8px; color: var(--warning); font-size: 12px; }
 .lg-rule { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 8px 0; }
 .lg-rule.off { opacity: 0.55; }
 .lg-rule.focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
