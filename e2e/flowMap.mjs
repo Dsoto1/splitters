@@ -31,7 +31,7 @@ export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'edit
 
 /** Every flow in e2e/run.mjs (run.mjs refuses to start if they differ). */
 export const FLOWS = [
-  'editor', ...EDITOR_UX_FLOWS, 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes',
+  'editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes',
   'teams', 'colourvision', 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
   'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitscreen9', 'splitscreen10', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay',
 ];
@@ -217,7 +217,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/(glowLights|glowLightPlan)\.ts$/, ['mobile', 'offline', 'editorenv', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(clusteredLights|roomLights|indoorFill|feedLimit)\.ts$/, ['mobile', 'offline', ...FLASHING_FLOWS, 'setpieces', 'splitlamps'], ['client']],
   // (Every flow that opens Map settings: the coverage map's flow checks its Test map box there.)
-  [/^packages\/client\/src\/editor\//, ['editor', ...EDITOR_UX_FLOWS, 'scenery', 'canyon', 'traffic', 'weaponsets', 'coverage', 'visual'], ['client']],
+  [/^packages\/client\/src\/editor\//, ['editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'scenery', 'canyon', 'traffic', 'weaponsets', 'coverage', 'visual'], ['client']],
   [/^packages\/client\/src\/tools\/characterViewer/, [...CHARACTER_FLOWS], ['client']],
   [/^packages\/client\/src\/tools\/(characterManager(Data)?|characterPortraitTab)\.ts$/, ['charactermanager'], ['client']],
   // Your own body and arms in first person, and where hands are drawn on guns (the grip checks).
@@ -241,6 +241,8 @@ const RULES = [
   [/^packages\/client\/src\/hostPage\.ts$/, ['hostpage'], ['client']],
   // Crash and error reports (docs/CRASH_REPORTS.md): the panel, and the owner's list on Profile.
   [/^packages\/client\/src\/(crashReport|crashPanel|crashReportsUi)\.ts$/, ['crashreport'], ['client']],
+  // Route boundaries (docs/LOADING.md, "When a screen doesn't load"): Reload/Retry and Back, and only the latest screen change.
+  [/^packages\/client\/src\/routeGuard\.ts$/, ['crashreport', 'editor', 'offline'], ['client']],
   // Sound captions (Options → Accessibility): the setting and the captions in a match.
   [/^packages\/client\/src\/game\/(soundCaptions|captionPrefs|prefSync)\.ts$/, ['captions', 'offline', 'splitscreen8'], ['client']],
   // Chat (MULTIPLAYER_PROTOCOL.md section 29): the chat box, mute and quick chat, online and in Host game.
@@ -259,7 +261,9 @@ const RULES = [
   [/^packages\/client\/src\/game\/(peerLink|relay|hub|lan|netTransport|joinCode|party|mapVoteHud)\.ts$/, ['online', 'iphone', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost'], ['client']],
   // Community maps (docs/COMMUNITY_MAPS.md): your map library (MapMaker's Open…, Match setup's Your maps), the hub's
   // picks and reports, the host's end-of-match report.
-  [/^packages\/client\/src\/localMaps\.ts$/, ['community', 'editor', 'lobby'], ['client']],
+  [/^packages\/client\/src\/localMaps\.ts$/, ['community', 'editor', 'lobby', 'mapmakerRecovery'], ['client']],
+  // MapMaker's note of the map being made (a reload comes back to it; its editing session is editor/editorSession.ts).
+  [/^packages\/client\/src\/editorResume\.ts$/, ['editor', 'mapmakerRecovery'], ['client']],
   [/^packages\/client\/src\/(communityMaps|game\/communityPlays)\.ts$/, ['community', 'lobby'], ['client']],
   [/^packages\/client\/src\/game\/hostLeft\.ts$/, ['hostgame', 'handoff'], ['client']],
   [/^packages\/client\/src\/game\/spectatorCam\.ts$/, ['offline', 'teams', 'hostgame'], ['client']],
