@@ -1484,7 +1484,7 @@ async function editoruxFlow(browser) {
   // Terrain: plants and rocks the Environment brush paints are bedded into the ground, a little below level 0; Erase must
   // still reach them. (The Scatter Brush sets are retired, owner 2026-11-09: none left in the palette.)
   await page.click('#ed-env-btn');
-  check((await page.getAttribute('#ed-env-btn', 'class')).includes('on') && (await page.isVisible('#ed-pal-tabs [data-ws="environment"][data-pane="paint"]')), 'the Environment workspace shows its own sub-tabs');
+  check((await page.getAttribute('#ed-env-btn', 'class')).includes('on') && (await page.isVisible('#ed-pal-tabs [data-ws="environment"][data-pane="terrain"]')) && !(await page.isVisible('#ed-pal-tabs [data-pane="paint"]')), 'the Environment workspace shows its own sub-tabs (Styles and paint are in Dress: MapMaker 3.2)');
   await page.click('#ed-pal-tabs [data-ws="environment"][data-pane="terrain"]');
   await page.click('#ed-tr-new');
   await page.evaluate(() => window.__editor.view.focus({ x: 30, y: 0, z: 30 }));
@@ -3019,11 +3019,10 @@ async function editorThemeViewChecks(browser) {
   await settle();
   const back = await palette();
   check(back.runsLead && back.marked.length === mil.marked.length, `back to This map's themes: the theme's pieces lead again (${back.marked.length} marked)`);
-  // The top bar's Structure theme chip names the theme.
   await shot('chip');
 
-  // Structure paint: This map's themes (the theme's slot materials, its packs', Recent), All a tab away.
-  await page.click('#ed-modes [data-ws="environment"]');
+  // Structure paint (Dress → Styles, MapMaker 3.2): This map's themes (the theme's slot materials, its packs', Recent), All a tab away.
+  await page.click('#ed-modes [data-ws="props"]');
   await page.click('#ed-pal-tabs [data-pane="paint"]');
   await settle();
   const paint = () =>
@@ -3162,9 +3161,9 @@ async function editorAssetsFitChecks(browser) {
       });
     const seen = [];
     const bad = [];
-    for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['environment', 'paint'], ['environment', 'paint:all'], ['environment', 'cover'], ['environment', 'terrain'], ['environment', 'sky']]) {
+    for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['props', 'paint'], ['props', 'paint:all'], ['environment', 'cover'], ['environment', 'terrain'], ['environment', 'sky']]) {
       await page.click(`#ed-modes [data-ws="${ws}"]`);
-      // (Ground opens on Terrain, terrain T6: the Paint tab first, then its All list.)
+      // (Dress → Styles: the Paint tab first, then its All list.)
       if (pane === 'paint:all') {
         await page.click('#ed-pal-tabs [data-pane="paint"]');
         await page.click('#ed-mat-view [data-mv="all"]');
@@ -3595,24 +3594,41 @@ async function editorMyLooksChecks(browser) {
   // (MapMaker 3.2) Change style: its card puts it in hand; a click on the Bus Shelter dresses it (the status line says
   // so first); one undo step.
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+  await page.click('#ed-modes [data-ws="props"]');
+  await page.click('#ed-pal-tabs [data-pane="paint"]');
   await page.click('#ed-styles-mine .style-btn[data-look="my_brick_yard"]');
   await settle();
   const armed = await page.evaluate(() => ({ tool: window.__editor.tool, ws: document.querySelector('#ed-modes .tab.on')?.dataset.ws, lit: document.querySelector('#ed-styles .style-btn.active')?.dataset.look }));
   check(armed.tool.kind === 'style' && armed.tool.style === 'my_brick_yard' && armed.ws === 'props' && armed.lit === 'my_brick_yard', `a style card puts Change style in hand with it, in Dress (${JSON.stringify(armed)})`);
-  const shelterAt = await page.evaluate(() => {
-    const t = window.__editor.viewDoc.classicStructure.tiles.find((x) => x.id.startsWith('sp_shelter_'));
-    const e = window.__editor.viewDoc.entities.find((x) => x.id.startsWith('sp_shelter_') && x.kind === 'block');
-    const p = e ? { x: e.position[0], y: e.position[1] + e.size[1] / 2, z: e.position[2] } : { x: t.x * 8, y: t.z * 4 + 1, z: t.y * 8 };
-    return window.__editor.view.project(p);
+  // The shelter's parts on screen, each a place to point at; the first that the status line names is the one clicked.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const blocks = ed.viewDoc.entities.filter((x) => x.id.startsWith('sp_shelter_') && x.kind === 'block');
+    const mid = (i) => blocks.reduce((a, e) => a + e.position[i], 0) / blocks.length;
+    ed.view.focus({ x: mid(0), y: 1, z: mid(2) });
   });
-  await page.mouse.move(shelterAt.x, shelterAt.y);
   await settle();
-  const hoverLine = await page.textContent('#ed-target');
+  const shelterSpots = await page.evaluate(() => {
+    const ed = window.__editor;
+    const parts = ed.viewDoc.entities.filter((x) => x.id.startsWith('sp_shelter_') && x.kind === 'block').map((e) => ({ x: e.position[0], y: e.position[1] + (e.size?.[1] ?? 1) / 2, z: e.position[2] }));
+    const tiles = ed.viewDoc.classicStructure.tiles.filter((x) => x.id.startsWith('sp_shelter_')).map((t) => ({ x: t.x * 8, y: t.z * 4 + 1, z: t.y * 8 }));
+    const r = document.getElementById('view').getBoundingClientRect();
+    return [...parts, ...tiles].map((p) => ed.view.project(p)).filter((q) => q && q.x > r.left && q.x < r.right && q.y > r.top && q.y < r.bottom);
+  });
+  let shelterAt = shelterSpots[0];
+  let hoverLine = '';
+  for (const spot of shelterSpots) {
+    await page.mouse.move(spot.x, spot.y);
+    await settle();
+    hoverLine = (await page.textContent('#ed-target')) ?? '';
+    shelterAt = spot;
+    if (hoverLine.startsWith('Change style: Bus Shelter')) break;
+  }
   await page.mouse.click(shelterAt.x, shelterAt.y);
   await settle();
   const shelter = await piece('shelter');
   const result = await page.evaluate(() => ({ undo: window.__editor.history.undoLabel, line: document.getElementById('ed-style-result')?.textContent ?? '' }));
-  check(/^Change style: Bus Shelter .*→ Brick yard/.test(hoverLine) && shelter.pack === 'my_brick_yard' && result.undo === 'Change style' && /Bus Shelter.*Brick yard/.test(result.line), `hovering says what a click does, and the click puts the Bus Shelter in it (one undo step) (${JSON.stringify({ hoverLine, pack: shelter.pack, result })})`);
+  check(/^Change style: Bus Shelter .*→ Brick yard/.test(hoverLine) && shelter.pack === 'my_brick_yard' && result.undo === 'Change style' && /Bus Shelter.*Brick yard/.test(result.line), `hovering says what a click does, and the click puts the Bus Shelter in it (one undo step) (${JSON.stringify({ hoverLine, spots: shelterSpots.length, pack: shelter.pack, result })})`);
   // Back to Select: the card's Style select has it under My styles.
   await page.keyboard.press('KeyV');
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: ['shelter'] }));
