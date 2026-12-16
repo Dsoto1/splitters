@@ -77,7 +77,7 @@ class Host {
   join(name: string, pk?: string, extra: Record<string, unknown> = {}): number {
     const id = this.next++;
     this.host.open(id);
-    this.say(id, { t: 'hello', protocol: PROTOCOL_VERSION, name, ...(pk ? { pk } : {}), ...extra });
+    this.say(id, { t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name, ...(pk ? { pk } : {}), ...extra });
     return id;
   }
 
@@ -292,7 +292,7 @@ describe('MV01: a guest that cannot read the map is refused before a seat (brows
     const map = yard4();
     (map as { formatVersion: number }).formatVersion = MF_INTRODUCED + 1;
     const h = await host(map);
-    const old = h.join('Old', 'p_oldkey12345');
+    const old = h.join('Old', 'p_oldkey12345', { mf: undefined });
     expect(h.welcome(old)).toBeUndefined();
     expect(h.seated.size).toBe(0);
     expect(h.reject(old)).toMatch(/newer map format.*Reload the page to update/);
@@ -300,8 +300,10 @@ describe('MV01: a guest that cannot read the map is refused before a seat (brows
   });
 
   it('a guest with no `mf` at or below MF_INTRODUCED: joins as before (it checks the map itself)', async () => {
-    const h = await host();
-    expect(h.welcome(h.join('Old', 'p_oldkey12345'))!.map.formatVersion).toBeLessThanOrEqual(MF_INTRODUCED);
+    const map = yard4();
+    (map as { formatVersion: number }).formatVersion = MF_INTRODUCED;
+    const h = await host(map);
+    expect(h.welcome(h.join('Old', 'p_oldkey12345', { mf: undefined }))!.map.formatVersion).toBeLessThanOrEqual(MF_INTRODUCED);
     expect(h.seated.size).toBe(1);
   });
 
