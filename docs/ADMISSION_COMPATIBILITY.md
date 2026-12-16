@@ -2,7 +2,7 @@
 
 Lane B, 15 December 2026. Design for the owner's review, answering GPT's audit at `wip/gpt-engine-audit` 394cf4bd
 (`docs/audits/gpt/BOT-TRANSITIONS.md` BT01 and BT02, `docs/audits/gpt/MIXED-VERSIONS.md` MV01, MV02 and MV03).
-Phase 1 is done: the reproductions are in. Nothing is fixed yet. **Section 3 changes the network protocol and needs
+**Owner, 2026-12-15: section 3 approved (optional `mf`, close 4013, policy A with `MF_INTRODUCED = 78`; v79 held until it lands); built on `wip/fix-map-format-admission` (landing 4).** Phase 1 is done: the reproductions are in. **Section 3 changes the network protocol and needed
 the owner's yes before it is built.** Sections 1, 2 and 4 change no protocol.
 
 ## 0. Reproductions (branch `wip/fix-admission`)

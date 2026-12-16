@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, MAP_FORMAT_VERSION, MIGRATIONS, PROTOCOL_VERSION, migrateMapDocument, type MapDocument, type ServerMessage } from '@tiletrigger/shared';
+import { DEFAULT_RULES, MAP_FORMAT_CLOSE, MAP_FORMAT_VERSION, MF_INTRODUCED, MIGRATIONS, PROTOCOL_VERSION, migrateMapDocument, type MapDocument, type ServerMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { startServer, type PlayerConn, type RunningServer } from '../src/server.ts';
 
@@ -59,8 +59,8 @@ afterEach(async () => {
   await server?.close();
   server = undefined;
 });
-const start = async () => {
-  server = await startServer({ port: null, map: yard4(), botFill: 4, seed: 5, startGate: false, mode: 'core.tdm', rules: { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2] }, maxPlayers: 16 });
+const start = async (map: MapDocument = yard4()) => {
+  server = await startServer({ port: null, map, botFill: 4, seed: 5, startGate: false, mode: 'core.tdm', rules: { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2] }, maxPlayers: 16 });
   return server;
 };
 const conns: Conn[] = [];
@@ -69,7 +69,7 @@ const join = (name: string, pk: string, extra: Record<string, unknown> = {}): Co
   const c = new Conn();
   conns.push(c);
   server!.accept(c);
-  c.say({ t: 'hello', protocol: PROTOCOL_VERSION, name, pk, ...extra });
+  c.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name, pk, ...extra });
   return c;
 };
 /** Connections the server still treats as playing (welcomed, not closed). */
@@ -141,7 +141,7 @@ const readsAt = (map: MapDocument, max: number): string | null => {
 describe('MV01 / MV02: a guest whose map reader is older than the map the server sends (dedicated server)', () => {
   const OLD = MAP_FORMAT_VERSION - 3;
 
-  it.fails('MV01: refused before it gets a seat, with a message that says why', async () => {
+  it('MV01: refused before it gets a seat, with a message that says why', async () => {
     await start();
     const old = join('Old', 'p_oldkey12345', { mf: OLD });
     const w = old.welcome();
@@ -151,7 +151,7 @@ describe('MV01 / MV02: a guest whose map reader is older than the map the server
     expect(old.reject()).toMatch(/map format/);
   });
 
-  it.fails('MV02: the same browser key from an older build does not displace the working connection', async () => {
+  it('MV02, rollback with an open tab: the same browser key from an older build does not displace the working connection', async () => {
     await start();
     const a = join('Ann', 'p_annkey1234');
     a.say({ t: 'ready' });
@@ -162,5 +162,54 @@ describe('MV01 / MV02: a guest whose map reader is older than the map the server
     // The loss: the working connection was closed 4010 "replaced by a new connection"; nobody is connected.
     expect(a.closed).toBeNull();
     expect(connected()).toBe(1);
+  });
+  it('MV01: the refusal closes with 4013, before any seat or roster entry', async () => {
+    await start();
+    const before = server!.match.roster().length;
+    const old = join('Old', 'p_oldkey12345', { mf: OLD });
+    expect(old.closed?.code).toBe(MAP_FORMAT_CLOSE);
+    expect(old.reject()).toMatch(/newer map format.*Reload the page to update/);
+    expect(entries('Old')).toBe(0);
+    expect(server!.match.roster().length).toBe(before);
+  });
+
+  it('MV01: no `mf` (an older build) against a server above MF_INTRODUCED: refused before a seat, told to update', async () => {
+    const map = yard4();
+    (map as { formatVersion: number }).formatVersion = MF_INTRODUCED + 1;
+    await start(map);
+    const old = join('Old', 'p_oldkey12345', { mf: undefined });
+    expect(old.welcome()).toBeUndefined();
+    expect(old.closed?.code).toBe(MAP_FORMAT_CLOSE);
+    expect(old.reject()).toMatch(/newer map format/);
+  });
+
+  it('MV01: no `mf` at or below MF_INTRODUCED joins as before; a newer reader joins too', async () => {
+    const map = yard4();
+    (map as { formatVersion: number }).formatVersion = MF_INTRODUCED;
+    await start(map);
+    expect(join('Old', 'p_oldkey12345', { mf: undefined }).welcome()).toBeTruthy();
+    expect(join('New', 'p_newkey12345', { mf: MAP_FORMAT_VERSION + 5 }).welcome()).toBeTruthy();
+    expect(humans()).toBe(2);
+  });
+
+  it('MV02, reload onto a changed build: the new connection takes the place over, the old one closed 4010', async () => {
+    await start();
+    const a = join('Ann', 'p_annkey1234');
+    const slot = a.welcome()!.slot;
+    const b = join('Ann', 'p_annkey1234', { mf: MAP_FORMAT_VERSION + 1 });
+    expect(b.welcome()?.slot).toBe(slot);
+    expect(a.closed?.code).toBe(4010);
+    expect(connected()).toBe(1);
+  });
+
+  it('MV02: a refused replacement leaves the old connection usable', async () => {
+    await start();
+    const a = join('Ann', 'p_annkey1234');
+    const b = join('Ann', 'p_annkey1234', { mf: OLD });
+    expect(b.closed?.code).toBe(MAP_FORMAT_CLOSE);
+    a.say({ t: 'ping', id: 7, ct: 1 });
+    expect(a.got.some((m) => m.t === 'pong' && m.id === 7)).toBe(true);
+    expect(a.closed).toBeNull();
+    expect(entries('Ann')).toBe(1);
   });
 });

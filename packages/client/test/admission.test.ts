@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, MAP_FORMAT_VERSION, MIGRATIONS, PROTOCOL_VERSION, migrateMapDocument, type MapDocument, type ServerMessage } from '@tiletrigger/shared';
+import { DEFAULT_RULES, MAP_FORMAT_VERSION, MF_INTRODUCED, MIGRATIONS, PROTOCOL_VERSION, migrateMapDocument, type MapDocument, type ServerMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { MatchHost, type MatchHostSink } from '../src/game/matchHost.ts';
 
@@ -77,7 +77,7 @@ class Host {
   join(name: string, pk?: string, extra: Record<string, unknown> = {}): number {
     const id = this.next++;
     this.host.open(id);
-    this.say(id, { t: 'hello', protocol: PROTOCOL_VERSION, name, ...(pk ? { pk } : {}), ...extra });
+    this.say(id, { t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name, ...(pk ? { pk } : {}), ...extra });
     return id;
   }
 
@@ -269,7 +269,7 @@ const readsAt = (map: MapDocument, max: number): string | null => {
   }
 };
 
-describe('MV01: a guest that cannot read the map is admitted and seated first (browser host)', () => {
+describe('MV01: a guest that cannot read the map is refused before a seat (browser host)', () => {
   const OLD = MAP_FORMAT_VERSION - 3;
 
   it('the older reader really refuses what this host sends (the fixture is sound)', async () => {
@@ -279,14 +279,39 @@ describe('MV01: a guest that cannot read the map is admitted and seated first (b
     expect(readsAt(h.welcome(a)!.map, MAP_FORMAT_VERSION)).toBeNull();
   });
 
-  it.fails('a guest saying it reads map formats up to an older version is refused before it gets a seat', async () => {
+  it('a guest saying it reads map formats up to an older version is refused before it gets a seat', async () => {
     const h = await host();
-    // `mf`: the newest map format the guest reads (docs/ADMISSION_COMPATIBILITY.md; not in the protocol yet).
+    // `mf`: the newest map format the guest reads (the hello's field since the fix).
     const old = h.join('Old', 'p_oldkey12345', { mf: OLD });
     // The loss: welcomed with a slot (a bot's place taken, on the roster), then exits on "invalid map".
     expect(h.welcome(old)).toBeUndefined();
     expect(h.seated.size).toBe(0);
     expect(h.reject(old)).toMatch(/map format/);
+  });
+  it('a guest with no `mf` (an older build) against a host above MF_INTRODUCED: refused before a seat, told to update', async () => {
+    const map = yard4();
+    (map as { formatVersion: number }).formatVersion = MF_INTRODUCED + 1;
+    const h = await host(map);
+    const old = h.join('Old', 'p_oldkey12345', { mf: undefined });
+    expect(h.welcome(old)).toBeUndefined();
+    expect(h.seated.size).toBe(0);
+    expect(h.reject(old)).toMatch(/newer map format.*Reload the page to update/);
+    expect(h.closedLinks.has(old)).toBe(true);
+  });
+
+  it('a guest with no `mf` at or below MF_INTRODUCED: joins as before (it checks the map itself)', async () => {
+    const map = yard4();
+    (map as { formatVersion: number }).formatVersion = MF_INTRODUCED;
+    const h = await host(map);
+    expect(h.welcome(h.join('Old', 'p_oldkey12345', { mf: undefined }))!.map.formatVersion).toBeLessThanOrEqual(MF_INTRODUCED);
+    expect(h.seated.size).toBe(1);
+  });
+
+  it('a newer reader (a guest on a later build) still joins', async () => {
+    const h = await host();
+    const n = h.join('New', 'p_newkey12345', { mf: MAP_FORMAT_VERSION + 5 });
+    expect(h.welcome(n)).toBeTruthy();
+    expect(h.seated.size).toBe(1);
   });
 });
 
@@ -301,7 +326,7 @@ describe('MV02: an incompatible second tab with the same browser key (browser ho
     expect(h.seated.size).toBe(1);
   });
 
-  it.fails('does not displace the working guest: one connected guest after it fails', async () => {
+  it('rollback with an open tab: an older build\'s tab with the same key does not displace the working guest', async () => {
     const h = await host();
     const a = h.join('Ann', 'p_annkey1234');
     await h.playing([a]);
@@ -314,5 +339,28 @@ describe('MV02: an incompatible second tab with the same browser key (browser ho
     // The loss: the working tab was retired ("replaced by a new connection") and nobody is connected.
     expect(h.closedLinks.has(a)).toBe(false);
     expect(h.seated.size).toBe(1);
+  });
+  it('reload onto a changed build: the new tab (it reads this map) takes the place over, one owner', async () => {
+    const h = await host();
+    const a = h.join('Ann', 'p_annkey1234');
+    const slot = h.welcome(a)!.slot;
+    const b = h.join('Ann', 'p_annkey1234', { mf: MAP_FORMAT_VERSION + 1 });
+    expect(h.welcome(b)!.slot).toBe(slot);
+    expect(h.closedLinks.has(a)).toBe(true);
+    expect([...h.seated.keys()]).toEqual([b]);
+  });
+
+  it('a refused replacement leaves the old link usable: it still plays and is answered', async () => {
+    const h = await host();
+    const a = h.join('Ann', 'p_annkey1234');
+    await h.playing([a]);
+    const b = h.join('Ann', 'p_annkey1234', { mf: MAP_FORMAT_VERSION - 1 });
+    expect(h.reject(b)).toMatch(/map format/);
+    h.drop(b);
+    h.say(a, { t: 'ping', id: 7, ct: 1 });
+    expect(h.got(a).some((m) => m.t === 'pong' && m.id === 7)).toBe(true);
+    expect(h.reject(a)).toBeUndefined();
+    expect(h.seated.get(a)).toBe(h.welcome(a)!.slot);
+    expect(h.entries('Ann')).toBe(1);
   });
 });
