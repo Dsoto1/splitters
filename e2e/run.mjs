@@ -23,6 +23,7 @@ import { CHARACTER_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP
 import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
 import { FLICKER_LIMITS, analyseFrames, frameStats, summary as flickerSummary } from './flicker.mjs';
+import { annotationEnv, flowAnnotation } from './annotate.mjs';
 
 /**
  * A port for one of the run's servers: the E2E_*_PORT variable's when set; on CI the fixed one as ever; on a desk a
@@ -22803,7 +22804,9 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   // A tap: down for one of the screen's frames, let go in the frame that saw it (its own request for the frame is always
   // made before ours, so it reads the button first). Down for three frames, a slow page's tap of A lasted past
   // READY_HOLD_MS (600 ms) and counted as the hold to be ready, and a ready player's Y opens nothing.
+  let lastPress = null;
   const press = async (b) => {
+    lastPress = b;
     await frames();
     await page.evaluate((b) => new Promise((r) => {
       const btn = navigator.getGamepads()[0].buttons[b];
@@ -22814,6 +22817,23 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
       });
     }), b);
     await frames();
+  };
+  // A step a later one needs didn't happen: fail now, saying which and how card 2 stands, not after a long wait.
+  const need = async (ok, step) => {
+    if (ok) return;
+    const state = await page.evaluate(() => {
+      const card = document.getElementById('couch-card-2');
+      const cls = card ? [...card.classList] : null;
+      return {
+        card2: cls?.join(' ') ?? 'missing',
+        seated: !!cls?.includes('seated'), ready: !!cls?.includes('ready-on'), typing: !!cls?.includes('typing'), picking: !!cls?.includes('picking'),
+        panels: [...document.querySelectorAll('[id^="couch-"][id$="-2"]')].map((e) => e.id).filter((id) => id !== 'couch-card-2'),
+        active: document.activeElement?.id || document.activeElement?.tagName || null,
+        goDisabled: document.getElementById('couch-go')?.disabled ?? null,
+        screenReady: document.getElementById('couch-screen')?.dataset.ready ?? null,
+      };
+    }).catch((e) => ({ unreadable: String(e?.message ?? e) }));
+    throw new Error(`couchJoin: ${step} (last button pressed: ${lastPress}; ${JSON.stringify(state)})`);
   };
   await press(0);
   const seated = await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).then(() => true, () => false);
@@ -22842,9 +22862,10 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   if (name) {
     await press(3);
     const open = await page.waitForSelector('#couch-keyboard-2', { timeout: T(5000) }).then(() => true, () => false);
+    await need(open, "Y opened no name keyboard (#couch-keyboard-2), so there's nothing to type in");
     for (let i = 0; i < 8; i++) await press(1);
     const emptied = await page.evaluate(() => document.querySelector('#couch-keyboard-2 .couch-typed')?.textContent ?? null);
-    await page.fill('#couch-type-2', name);
+    await page.fill('#couch-type-2', name, { timeout: T(5000) });
     if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-name.png') });
     await press(9);
     const done = await page.waitForSelector('#couch-card-2:not(.typing) .couch-name', { timeout: T(5000) }).then(() => true, () => false);
@@ -22916,6 +22937,10 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   await page.evaluate(() => (navigator.getGamepads()[0].buttons[0].pressed = false));
   if (named) named = { ...named, waited, ready, picked, tested };
   if (shots) await page.screenshot({ path: shots });
+  // Continue: a disabled one (a panel, keyboard or picker still open) would hold the click for the default timeout,
+  // and with Player 2 not ready it opens nothing.
+  await need(ready, 'holding A made Player 2 ready (#couch-card-2.ready-on) did not happen, so Continue opens nothing');
+  await need(!(await page.evaluate(() => document.getElementById('couch-go')?.disabled)), 'Continue (#couch-go) is disabled: a panel, keyboard or picker of Player 2 is still open');
   await page.click('#couch-go');
   await page.waitForSelector('#qp-pick', { timeout: T(10000) });
   if (sight) return { seated, sightGun };
@@ -28879,6 +28904,9 @@ try {
       failures = before;
       const procsBefore = procs.length;
       if (attempt) console.log(`RETRY ${name} (attempt ${attempt + 1}) after: ${tries.at(-1).join(' | ')}`);
+      // On GitHub, the retry is a warning at once (e2e/annotate.mjs): the first failed check, readable from the run's
+      // page while the other shards still run. Provisional: the retry may pass.
+      if (attempt && process.env.GITHUB_ACTIONS) console.log(flowAnnotation('retry', name, tries, annotationEnv()));
       // The run's browser, launched again if it has gone: closed to end a flow past its limit (runBounded), or down
       // under the last flow (killed for memory, crashed). Without one every flow after it would fail at its first page.
       if (!browser.isConnected()) {
@@ -28919,8 +28947,9 @@ try {
     const seconds = (Date.now() - t0) / 1000;
     results.push({ flow: name, status, seconds, attempts: tries.length, fails: tries.filter((t) => t.length) });
     console.log(`FLOW ${name} ${status} in ${seconds.toFixed(0)} s${tries.length > 1 ? ` (${tries.length} attempts)` : ''}`);
-    // On GitHub, a failed flow is also an annotation, readable from the run's summary and the API without the log.
-    if (status === 'FAIL' && process.env.GITHUB_ACTIONS) console.log(`::error title=e2e ${name}::${tries.flat().join(' | ').replace(/[\r\n%]/g, ' ').slice(0, 900)}`);
+    // On GitHub, a failed flow is also an annotation, readable from the run's summary and the API without the log
+    // (e2e/annotate.mjs: the first failed check, observed and expected where it says them, the shard and the sha).
+    if (status === 'FAIL' && process.env.GITHUB_ACTIONS) console.log(flowAnnotation('fail', name, tries, annotationEnv()));
   }
   await browser.close();
 } catch (e) {

@@ -35,6 +35,16 @@
 // the union, then checked: both parse, flowMap loads, no flow twice). Anything else stops the train and names the
 // branch and files; the output names every file the train resolved.
 //
+// Holds (docs/ci/holds.json, tools/ci/holds.mjs): a held branch or sha, and its dependents, never enter a train. --ready
+// shows them NOT YET with the hold's reason; a train by hand refuses them (the timer leaves them out); and a branch
+// whose merge would bring a held commit in is refused too (left out, for the timer). A holds file that doesn't read
+// stops every train.
+//   node tools/ci/train.mjs --after-red --holder X [--apply]
+//                                                  your red train, by the same policy as the timer's
+//                                                  (tools/ci/redTrain.mjs): a re-run of the failed jobs once, then the
+//                                                  one implicated branch dropped and the rest trained again, or the
+//                                                  leads review it. Without --apply it only says which.
+//
 // It never force-pushes, never changes your checkout (the merges happen in a temporary worktree) and pushes
 // only to check/train-* (new branches), main (a fast-forward) and landing-lock (a child commit). Tested in
 // tools/ci/test/train.test.mjs, tools/ci/test/e2eMerge.test.mjs and tools/ci/test/landingLock.test.mjs.
@@ -45,7 +55,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOC_FILES, resolveDocConflict } from './docMerge.mjs';
 import { E2E_CODE_FILES, E2E_FILES, checkE2e, resolveE2eConflict } from './e2eMerge.mjs';
+import { isDocPath } from '../../e2e/flowMap.mjs';
+import { checkVerdict, liveRuns, slugAt } from './canCheck.mjs';
+import { applyHolds, carriedHold, describeHold, heldCommits, holdOn, readHolds } from './holds.mjs';
 import { LockError, describeLock, freeLock, readLock, takeLock } from './landingLock.mjs';
+import { DROPPED_PREFIX, droppedKeys, redTrainStep, runFailures, trainBranches, trainNotes } from './redTrain.mjs';
 
 // TRAIN_ROOT: another clone (the tests' scratch repositories).
 const ROOT = process.env.TRAIN_ROOT || fileURLToPath(new URL('../../', import.meta.url));
@@ -104,6 +118,19 @@ export function repoSlug(url) {
 const READY_LINE = /^\s*-\s+`([^`\s·]+)`?\s*·\s*([0-9a-f]{7,40})\s*·\s*(?:run\s+)?(?:\[(?:run\s+)?(\d{6,})\]\([^)\s]*\)|(\d{6,}))`?/;
 
 /**
+ * The ready time after an entry's run (docs/PROCESS.md, "Ready to land lines"): `· ready 2026-12-15T14:05Z`, inside or
+ * after the backticks. Returns { readyAt (a Date, or null), notes (the rest) }.
+ */
+export function readyTime(rest) {
+  const m = /^\s*·\s*ready\s+(\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?Z)`?/.exec(rest);
+  const readyAt = m ? new Date(m[1]) : null;
+  return { readyAt: readyAt && !Number.isNaN(readyAt.getTime()) ? readyAt : null, notes: (m ? rest.slice(m[0].length) : rest).replace(/^`/, '').trim() };
+}
+
+/** A Ready to land line, with its ready time: `- \`branch\` · sha9 · run · ready <UTC minute>`. */
+export const readyLine = ({ branch, sha, run, at = new Date(), notes = '' }) => `- \`${branch}\` · ${String(sha).slice(0, 9)} · ${run} · ready ${at.toISOString().slice(0, 16)}Z${notes ? ` ${notes}` : ''}`;
+
+/**
  * QUEUE's "Ready to land" entries: `- \`branch\` · sha · run (notes)`, in list order. An entry line that doesn't
  * read that way comes back with `error`.
  */
@@ -121,7 +148,8 @@ export function readyEntries(queue) {
       continue;
     }
     const branch = trainBranch(m[1]);
-    out.push(branch ? { branch, sha: m[2], run: Number(m[3] ?? m[4]), notes: line.slice(m[0].length).trim(), line: line.trim() } : { line: line.trim(), error: `${m[1]}: not a wip/, check/ or claude/ branch` });
+    const { readyAt, notes } = readyTime(line.slice(m[0].length));
+    out.push(branch ? { branch, sha: m[2], run: Number(m[3] ?? m[4]), ...(readyAt ? { readyAt } : {}), notes, line: line.trim() } : { line: line.trim(), error: `${m[1]}: not a wip/, check/ or claude/ branch` });
   }
   return out;
 }
@@ -173,16 +201,33 @@ const lockCall = (fn) => {
  * A train of `branches`. `skipConflicts` (the train timer): a branch that conflicts is left out and the train goes on
  * without it, instead of stopping. Returns { branch, sha, merged, skipped } (skipped: [{ branch, files }]).
  */
-export function train(branches, { push, holder, autoland = true, skipConflicts = false }) {
-  const names = branches.map((b) => trainBranch(b) ?? die(`${b}: not a wip/, check/ or claude/ branch`));
+export function train(branches, { push, holder, autoland = true, skipConflicts = false, holds = null }) {
+  let names = branches.map((b) => trainBranch(b) ?? die(`${b}: not a wip/, check/ or claude/ branch`));
   if (!names.length) die('name the branches to merge (wip/…, check/… or claude/…)');
-  if (!push) return candidate(names, { push, skipConflicts });
+  // Holds: by name first (a held branch or a listed dependent), then by what a merge brings in (candidate()).
+  const h = holds ?? readHolds(ROOT);
+  if (h.errors.length) die(`the holds file doesn't read, so no train (fix it first):\n  ${h.errors.join('\n  ')}`);
+  const heldNames = names.map((b) => ({ b, on: holdOn(h.holds, { branch: b }) })).filter((x) => x.on);
+  if (heldNames.length && !skipConflicts) die(`held, not merged:\n  ${heldNames.map((x) => `${x.b}: ${x.on.why}`).join('\n  ')}\nTake it off the list (or clear the hold in docs/ci/holds.json once its next step is done and it is green again).`);
+  for (const x of heldNames) console.log(`  left out ${x.b}: ${x.on.why}`);
+  names = names.filter((b) => !heldNames.some((x) => x.b === b));
+  if (!names.length) die('every branch is held: no train');
+  const held = heldCommits(ROOT, h.holds);
+  if (!push) return candidate(names, { push, skipConflicts, held });
   if (!holder) die('a train takes the landing lock: name yourself with --holder "<session>" (or LANDING_LOCK_HOLDER)');
   const branch = trainBranchName(now());
+  // Trains go first (CLAUDE.md, "Landing", item 7), so a full runner queue doesn't stop one; it is said, since the
+  // train's jobs will wait behind those runs.
+  const runSlug = process.env.TRAIN_SKIP_RUN_COUNT ? null : slugAt(ROOT);
+  const live = runSlug ? liveRuns(runSlug) : null;
+  if (live) {
+    const v = checkVerdict({ lock: { held: false }, runs: live, now: now() });
+    console.log(v.ok ? `Check runs in flight: ${live.length}.` : `WARNING: ${v.why.replace(/\. Wait for one to finish$/, '')}: this train's jobs will queue behind them.`);
+  }
   const took = lockCall(() => takeLock(ROOT, { holder, train: branch, now: now(), autoland }));
   console.log(took.taken ? `Took the landing lock for ${branch}.` : `You hold the landing lock already (${branch}).`);
   try {
-    return candidate(names, { push, branch, autoland, skipConflicts });
+    return candidate(names, { push, branch, autoland, skipConflicts, held });
   } catch (e) {
     // Stopped before pushing: the lock goes back.
     lockCall(() => freeLock(ROOT, { holder, now: now() }));
@@ -191,7 +236,7 @@ export function train(branches, { push, holder, autoland = true, skipConflicts =
   }
 }
 
-function candidate(names, { push, branch, autoland = true, skipConflicts = false }) {
+function candidate(names, { push, branch, autoland = true, skipConflicts = false, held = [] }) {
   const merged = [];
   const skipped = [];
   git(['fetch', '--quiet', '--no-tags', 'origin', '+refs/heads/main:refs/remotes/origin/main', ...names.map((b) => `+refs/heads/${b}:refs/remotes/origin/${b}`)]);
@@ -199,7 +244,20 @@ function candidate(names, { push, branch, autoland = true, skipConflicts = false
   try {
     git(['worktree', 'add', '--quiet', '--detach', dir, 'origin/main']);
     console.log(`Candidate from origin/main (${git(['rev-parse', '--short', 'HEAD'], dir)})`);
+    // A merge that brings a held commit in (a dependent nobody listed, or a branch that merged the held one) is undone:
+    // the train stops (by hand) or goes on without it (the timer). True when it was left out.
+    const bringsHeld = (b, before) => {
+      const carried = carriedHold(dir, 'HEAD', held);
+      if (!carried) return false;
+      git(['reset', '--quiet', '--hard', before], dir);
+      const why = `${b} brings in held ${carried.id} (${carried.sha.slice(0, 8)}): ${describeHold(carried.hold)}`;
+      if (!skipConflicts) die(`${why}\nTake ${b} off the list until the hold is cleared.`);
+      skipped.push({ branch: b, files: [], held: why });
+      console.log(`  left out ${why}`);
+      return true;
+    };
     for (const b of names) {
+      const before = git(['rev-parse', 'HEAD'], dir);
       const r = spawnSync('git', ['merge', '--no-ff', '--no-edit', '-m', `Train: merge ${b}`, `origin/${b}`], { cwd: dir, encoding: 'utf8' });
       if (r.status !== 0) {
         const files = git(['diff', '--name-only', '--diff-filter=U'], dir).split('\n').filter(Boolean);
@@ -209,6 +267,7 @@ function candidate(names, { push, branch, autoland = true, skipConflicts = false
         const unresolved = autoOnly ? files.filter((f) => !(DOC_FILES.includes(f) ? resolveDocConflict(dir, f) : resolveE2eConflict(dir, f))) : files;
         const problems = autoOnly && !unresolved.length && files.some((f) => E2E_CODE_FILES.includes(f)) ? checkE2e(dir) : [];
         if (autoOnly && !unresolved.length && !problems.length && gitOk(['commit', '--quiet', '--no-edit'], dir)) {
+          if (bringsHeld(b, before)) continue;
           merged.push(b);
           console.log(`  merged ${b} (resolved ${files.join(', ')}: the candidate's side plus ${b}'s added lines${files.includes('e2e/timings.json') ? '; e2e/timings.json: the candidate\'s, plus times for its new flows' : ''})`);
           continue;
@@ -226,11 +285,20 @@ function candidate(names, { push, branch, autoland = true, skipConflicts = false
           ? `${b} conflicts with the candidate (origin/main + ${names.slice(0, names.indexOf(b)).join(', ') || 'nothing yet'}) in:\n  ${files.join('\n  ')}\n${why}Merge origin/main (and the branches before it) into ${b}, re-check it, then run the train again.`
           : `merging ${b} failed:\n${r.stderr || r.stdout}`);
       }
+      if (bringsHeld(b, before)) continue;
       merged.push(b);
       console.log(`  merged ${b}`);
     }
     const sha = git(['rev-parse', 'HEAD'], dir);
     if (!merged.length) die(`every branch conflicts with origin/main: no train (${skipped.map((s) => s.branch).join(', ')})`);
+    if (merged.length === 1) {
+      const tip = git(['rev-parse', `refs/remotes/origin/${merged[0]}`], dir);
+      const diff = git(['diff', '--name-only', '--no-renames', tip, sha], dir).split('\n').filter(Boolean);
+      const code = diff.filter((p) => !isDocPath(p));
+      console.log(code.length
+        ? `One branch: the candidate differs from ${merged[0]}'s tip in code (${code.slice(0, 5).join(', ')}${code.length > 5 ? ', …' : ''}: main moved), so CI checks it in full.`
+        : `One branch: the candidate's code equals ${merged[0]}'s tip (${tip.slice(0, 8)}): if that commit went green on its check branch, CI skips this train (the fast path).`);
+    }
     if (!push) {
       console.log(`Candidate ${sha} (not pushed: --no-push)`);
       return { branch: null, sha, merged, skipped };
@@ -281,7 +349,7 @@ export function checkReady(entries) {
     if (latest && latest.head_sha !== sha && run.head_branch !== entry.branch) gitOk(['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${run.head_branch}:refs/remotes/origin/${run.head_branch}`]);
     const latestDocsOnly = !!latest && latest.head_sha !== sha && docsOnly(latest.head_sha);
     const greenAt = run?.updated_at ? new Date(run.updated_at) : null;
-    return { entry, ...readyVerdict({ entry, run, latest, tip, onMain, docsSince, latestDocsOnly }), greenAt, tip };
+    return { entry, ...readyVerdict({ entry, run, latest, tip, onMain, docsSince, latestDocsOnly }), greenAt, tip, green: sha ?? null };
   });
 }
 
@@ -293,13 +361,88 @@ function ready() {
     console.log('QUEUE has nothing under "Ready to land".');
     return [];
   }
+  const holds = readHolds(ROOT);
+  if (holds.errors.length) die(`the holds file doesn't read, so nothing is landable (fix it first):\n  ${holds.errors.join('\n  ')}`);
   const landable = [];
-  for (const { entry, ok, why } of checkReady(entries)) {
-    console.log(`${ok ? 'LANDABLE' : 'NOT YET '}  ${entry.branch ?? entry.line.slice(0, 60)}  ${why}`);
+  const dropped = droppedFromLock();
+  const equal = [];
+  for (const { entry, ok, why, green } of withDropped(applyHolds(checkReady(entries), holds.holds), dropped)) {
+    const extra = [];
+    if (ok) {
+      extra.push(entry.readyAt ? `ready ${lockAgeOf(entry.readyAt)} ago` : 'no ready time on its line');
+      const code = mainCodeSince(green);
+      if (code && !code.length) {
+        extra.push('code-equal to its green check on current main');
+        equal.push(entry.branch);
+      } else if (code) extra.push(`main changed code since (${code.slice(0, 3).join(', ')}${code.length > 3 ? ', …' : ''})`);
+    }
+    console.log(`${ok ? 'LANDABLE' : 'NOT YET '}  ${entry.branch ?? entry.line.slice(0, 60)}  ${why}${extra.length ? `; ${extra.join('; ')}` : ''}`);
     if (ok && !landable.includes(entry.branch)) landable.push(entry.branch);
   }
   console.log(landable.length ? `\nLandable, in list order: ${landable.join(' ')}` : '\nNothing landable yet.');
+  // The fast path (docs/PROCESS.md, "Trains first", item 4): one ready branch whose green commit holds main's code.
+  if (landable.length === 1 && equal.includes(landable[0])) console.log(`FAST PATH: ${landable[0]} is the only landable branch and its green commit already holds main's code: a train of it alone is code-equal to its green check, so CI skips it and Autoland lands it in minutes. Run it now (--ready --run), don't wait for a second branch.`);
   return landable;
+}
+
+/** How long ago, as the lock says it. */
+const lockAgeOf = (at) => {
+  const min = Math.max(0, Math.round((now().getTime() - at.getTime()) / 60000));
+  return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
+};
+
+/** The non-docs paths main changed since `green` left it ([] when main is under it or moved only by docs), or null. */
+export function mainCodeSince(green, root = ROOT) {
+  if (!green || !gitOk(['cat-file', '-e', `${green}^{commit}`], root)) return null;
+  const base = spawnSync('git', ['merge-base', 'refs/remotes/origin/main', green], { cwd: root, encoding: 'utf8' }).stdout.trim();
+  if (!base) return null;
+  return git(['diff', '--name-only', '--no-renames', base, 'refs/remotes/origin/main'], root).split('\n').filter((p) => p && !isDocPath(p));
+}
+
+/** The `branch@sha8` keys dropped from red trains (the lock's recent commits; tools/ci/redTrain.mjs). */
+export function droppedFromLock(root = ROOT) {
+  lockCall(() => readLock(root));
+  return gitOk(['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/landing-lock'], root) ? droppedKeys(git(['log', '-60', '--format=%B', 'refs/remotes/origin/landing-lock'], root).split('\n')) : [];
+}
+
+/** Ready to land results with a branch dropped from a red train at the same commit turned NOT YET. */
+export function withDropped(results, dropped) {
+  return results.map((r) => (r.ok && dropped.includes(`${r.entry.branch}@${String(r.tip ?? '').slice(0, 8)}`) ? { ...r, ok: false, why: `dropped from a red train at ${String(r.tip).slice(0, 8)}: fix it and push (a new commit rides again)` } : r));
+}
+
+/**
+ * Your red train, by the timer's policy (tools/ci/redTrain.mjs). Says what to do; `apply` does it: re-runs the failed
+ * jobs, or frees the lock recording the dropped branch and trains the rest (same holder, same autoland).
+ */
+function afterRed(holder, apply) {
+  if (!holder) die('name yourself with --holder "<session>" (or LANDING_LOCK_HOLDER)');
+  const lock = lockCall(() => readLock(ROOT)).state;
+  if (!lock.held || lock.holder !== holder) die(`the landing lock isn't yours: ${describeLock(lock, now())}`);
+  if (!/^check\/train-/.test(lock.train ?? '')) die(`your lock's train is ${lock.train}: not a check/train-* branch`);
+  git(['fetch', '--quiet', '--no-tags', 'origin', '+refs/heads/main:refs/remotes/origin/main']);
+  const slug = slugOf();
+  const run = latestRun(slug, lock.train);
+  const branches = trainBranches(ROOT, lock.train);
+  const second = run?.status === 'completed' && run.conclusion !== 'success' && (run.run_attempt ?? 1) >= 2;
+  const step = redTrainStep({ run, branches, ...(second ? runFailures(slug, run) : {}) });
+  console.log(`${lock.train}: ${step.act}: ${step.why}`);
+  if (step.act === 'review') process.exitCode = 1;
+  if (!apply || !['rerun', 'drop'].includes(step.act)) {
+    if (['rerun', 'drop'].includes(step.act)) console.log('Add --apply to do it.');
+    return step;
+  }
+  if (step.act === 'rerun') {
+    execFileSync('gh', ['api', '-X', 'POST', `repos/${slug}/actions/runs/${run.id}/rerun-failed-jobs`], { stdio: ['ignore', 'ignore', 'inherit'] });
+    console.log(`Re-running the failed jobs of run ${run.id}.`);
+    return step;
+  }
+  const gone = branches.find((b) => b.branch === step.branch);
+  const rest = [...branches.filter((b) => b.branch !== step.branch).map((b) => b.branch), ...trainNotes(ROOT, lock.train)];
+  lockCall(() => freeLock(ROOT, { holder, now: now(), why: `freed by ${holder}: ${lock.train} red twice; ${step.why}\n${DROPPED_PREFIX} ${step.branch}@${gone.tip.slice(0, 8)}\n` }));
+  console.log(`Dropped ${step.branch} (back to its owner); freed the lock.`);
+  if (!rest.length) return step;
+  train(rest, { push: true, holder, autoland: lock.autoland !== false });
+  return step;
 }
 
 function land(shaArg, branchArg, holder) {
@@ -347,7 +490,7 @@ function main(argv) {
   const landSha = opt('--land');
   const branch = opt('--branch');
   const holder = opt('--holder') ?? process.env.LANDING_LOCK_HOLDER ?? null;
-  const flags = ['--no-push', '--lock', '--unlock', '--force-unlock', '--lock-status', '--ready', '--run', '--no-autoland'];
+  const flags = ['--no-push', '--lock', '--unlock', '--force-unlock', '--lock-status', '--ready', '--run', '--no-autoland', '--after-red', '--apply'];
   const on = (f) => argv.includes(f);
   const rest = argv.filter((a) => !flags.includes(a));
   const unknown = rest.find((a) => a.startsWith('--'));
@@ -371,6 +514,11 @@ function main(argv) {
     }
     const r = lockCall(() => freeLock(ROOT, { holder, force: on('--force-unlock'), now: now() }));
     return console.log(r.freed ? 'Freed the landing lock.' : 'The landing lock was free.');
+  }
+  if (on('--apply') && !on('--after-red')) die('--apply goes with --after-red');
+  if (on('--after-red')) {
+    if (rest.length || landSha) die('--after-red reads your train from the landing lock: name no branches');
+    return afterRed(holder, on('--apply'));
   }
   if (on('--run') && !on('--ready')) die('--run goes with --ready');
   if (on('--ready')) {
