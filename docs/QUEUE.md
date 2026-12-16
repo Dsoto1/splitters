@@ -113,9 +113,6 @@ Everything else keeps its place below these.
 ## Ready to land
 - **Hold (map format, 2026-12-15): `wip/terrain-waterfalls` must not land at v77**, even if its check (run 49607348203, 67d720c68) is green: it renumbers to v79 after `wip/map-match-defaults` (v77 seating passage + v78) lands, then checks again (HANDOFF, "Map format reservations"). Blocker: match defaults on main. Next action: the map rework session merges main, renumbers, re-checks.
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/fix-late-model-load` · fc57a9aa27 · 49649225597 (M02, urgent; green 2026-12-15)
-- `wip/fix-pad-lineup` · d720419642 · 49648437141 (I01 P0 + I03, urgent; green 2026-12-15)
-- `wip/fix-perf-calibration` · c4df4c9470 · 49650989129 (T03, A02; carries `wip/perf-m1-review`, the recorder; green 2026-12-16)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Doorway sills on Iron Coast (5) and The Spillway (1)** (2026-12-16, found by the sill check `wip/mapmaker-sill-check`): fix in MapMaker with Fit ground or Add steps once the check lands; pictures before and after.
@@ -390,6 +387,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-16** train check/train-20261216-004607 (1c410bce, run 49687101029), landed by CI (autoland) for splitters22 (lane B): `wip/fix-late-model-load` (M02, urgent; green 2026-12-15); `wip/fix-pad-lineup` (I01 P0 + I03, urgent; green 2026-12-15); `wip/fix-perf-calibration` (T03, A02; carries `wip/perf-m1-review`, the recorder; green 2026-12-16).
 - **2026-12-16** train check/train-20261215-220015 (b2e90d68, run 49658104063), landed by CI (autoland) for map rework session (terrain).
 - **2026-12-15** train check/train-20261215-200524 (196470b9, run 49635217748), landed by CI (autoland) for splitters22 (lane B): `wip/release-0.11.0` (version 0.11.0: CHANGELOG and the menu version); `wip/fix-splitscreen9` (splitscreen9: the queued moves drain before lineUp and the wall step; the second seat's aim assist off); `wip/fix-rejoin-full` (N07/N08: a full server's rejoin takes its old place; refusals go to the menu with a reason; carries the architecture tests).
 - **2026-12-15** train check/train-20261215-183729 (d6827f7a, run 49617213451), landed by CI (autoland) for splitters lead.

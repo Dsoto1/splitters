@@ -212,6 +212,9 @@ export class InputState {
   private padBAt = 0;
   /** When View / Back went down on the controller (0: not down): a tap is the whole map, held it is the scoreboard. */
   private padBackAt = 0;
+  /** The controller's next reading starts afresh (rebasePad), and the one read last (its Gamepad.id). */
+  private padRebase = false;
+  private padId: string | null = null;
   private padBProne = false;
   /** A controller has been used since the page loaded (its sticks and triggers count). */
   padActive = false;
@@ -269,6 +272,16 @@ export class InputState {
     this.setBindings(this.b);
     const off = onBindingsChange((b) => this.setBindings(b));
     this.abort.signal.addEventListener?.('abort', off);
+    // Its controller gone (GPT audit I03): what it held is let go at once, and when a controller reads here again its
+    // first reading is only noted, so a button held through a quick unplug (or on a replacement) fires nothing.
+    window.addEventListener?.(
+      'gamepaddisconnected',
+      (e) => {
+        const at = (e as GamepadEvent).gamepad?.index;
+        if (this.padChoice === 'first' || this.padChoice === at) this.rebasePad();
+      },
+      opts,
+    );
     if (this.padOnly) return;
     window.addEventListener('gamepadconnected', () => this.checkPadMapping(), opts);
     window.addEventListener(
@@ -744,6 +757,18 @@ export class InputState {
   /** This seat's controller pressed Menu (split screen: the pause menu says who paused). */
   onMenu: (() => void) | null = null;
 
+  /**
+   * Its controller's held buttons let go, and the next reading only noted (a controller gone, or this seat given
+   * another one: padOwners.ts). Nothing held through it fires.
+   */
+  rebasePad(): void {
+    this.padRebase = true;
+    const p = this.pad;
+    p.move = { x: 0, y: 0 };
+    p.fire = p.zoom = p.sprint = p.jump = p.use = p.leanL = p.leanR = p.back = false;
+    this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = 0;
+  }
+
   /** In play: the mouse is captured, or (phones and tablets) touch play is on. */
   get locked(): boolean {
     if (this.padOnly) return !this.blocked && this.padEngaged;
@@ -856,15 +881,29 @@ export class InputState {
     this.checkPadMapping();
     const pad = seatPad(this.padChoice);
     const p = this.pad;
-    if (!pad) {
+    this.padId ??= pad?.id ?? null;
+    if (!pad || this.padRebase) {
       p.move = { x: 0, y: 0 };
       p.fire = p.zoom = p.sprint = p.jump = p.use = p.leanL = p.leanR = p.back = false;
-      this.dpad.l.at = this.dpad.r.at = this.padBAt = 0;
-      return;
+      this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = 0;
+      // (Its next reading is a fresh start: nothing it held then counts as pressed or let go.)
+      if (!pad) {
+        this.padRebase = true;
+        this.padId = null;
+        return;
+      }
     }
     // (One reading of the clock a poll: taps and holds are told apart by it.)
     const now = this.padClock();
     const down = pad.buttons.map((b) => b.pressed || b.value > 0.4);
+    // A controller read afresh (back, come after none, or another at its index): its buttons now are where it starts.
+    if (this.padRebase || (this.padId !== null && pad.id !== this.padId)) {
+      this.padRebase = false;
+      this.padId = pad.id;
+      p.prev = down;
+      this.padBackAt = 0;
+      return;
+    }
     const pressed = (i: number) => !!down[i] && !p.prev[i];
     const dz = this.mouse.padDeadzone;
     const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes.map((v) => deadzone(v, dz));
