@@ -289,7 +289,7 @@ import { markerSetting } from './crosshair.ts';
 import { Interpolator, type RemotePose } from './interpolation.ts';
 import { LocalPlayer } from './prediction.ts';
 import { TriggerLatch, shotDelay } from './triggerLatch.ts';
-import { OwnRounds, shotStops } from './ownRounds.ts';
+import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
 import { SessionAudio } from './sessionAudio.ts';
@@ -3472,12 +3472,17 @@ export class GameSession {
           this.careerTally?.event(ev);
           if (ev.e === 'kill') this.streakMoment(ev, posesNow);
           if (ev.e === 'elim' && ev.a === 'start') this.elimRound = ev.round;
+          // Too late to show (snapshotMerge.ts lateEvents): a round of this screen's own players only settles the record
+          // of what their page drew (ownRounds.ts settleLate: what it drew stays drawn), with no sound, marker, tracer,
+          // splash or hole, so a stall doesn't end in a burst of their own fire (BR03; Reduce flashing); anyone else's
+          // is history. (A grapple's hook is no round: its live shot settles nothing either.)
+          if (lateEvents.has(ev)) {
+            if ((ev.e === 'shot' || ev.e === 'impact') && !CORE_WEAPONS[ev.w]?.grapple) settleLate(ev, ev.s === this.slot ? this.ownRounds : (this.others.find((o) => o.slot === ev.s)?.ownRounds ?? null), performance.now());
+            continue;
+          }
           // In a background tab nothing draws, so effects would only pile up (blood, bullets,
           // sounds) and all land at once when you come back: skip the purely visual ones.
           if (document.hidden && VISUAL_EVENTS.has(ev.e)) continue;
-          // Too late to show (snapshotMerge.ts lateEvents): only this screen's own players' rounds, which their own record
-          // settles (what it drew stays drawn); anyone else's shot is history.
-          if ((ev.e === 'shot' || ev.e === 'impact') && lateEvents.has(ev) && ev.s !== this.slot && !this.others.some((o) => o.slot === ev.s)) continue;
           if (!document.hidden) this.sfx.event(ev, posesNow, performance.now(), simMs);
           this.modeHud?.event(ev);
           for (const o of this.others) o.event(ev);
