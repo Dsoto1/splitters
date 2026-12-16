@@ -17,6 +17,7 @@ made only on a commit that passed CI on a check branch.
 - **Split screen from Custom match**: a Split screen link in Custom match (and its "2 players on this screen · Change") opens the split-screen screen and comes back to Custom match with your setup kept, instead of going to the Play picker.
 - **Split screen: Player 1 keeps the menus**: with the guest's controller plugged in after Player 1's (and listed first by the browser), Player 1's Menu and B work again, and the guest's buttons no longer press anything on the Play picker or in Custom match (their own card's buttons still do on the split-screen screen).
 - **Split screen: Enter goes on** from the split-screen screen, as its hint says, when nothing is selected.
+- Fixed: a small memory leak: each force field, gravity zone and (on Low graphics) water surface kept a spare texture until the page closed.
 - **MapMaker: waterfalls and river currents:** a river drawn over a cliff now falls there as white water instead of running down a long ramp, and a river can have a Current that carries players and bots downstream (twice as hard down a waterfall).
 - **MapMaker: Ground's tabs are Shape and Cover:** sculpting in one tab; ground paint, its rules, grass, trees and rocks in the other (the Nature tab's palette moved there). Time of day is set in the Map card only; the View menu no longer has it.
 - **Fewer hitches as props change detail:** a square of props redraws only the part whose detail changed, not every part again.
