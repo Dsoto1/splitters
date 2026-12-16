@@ -58,6 +58,13 @@ export interface SnapshotBacklog {
   late: number;
 }
 
+/**
+ * The whole page's figures over every coalescer (the local and the network transports), for the match recording
+ * (perfRecorder.ts reads them each second and resets `most`): snapshots merged, the most merged into one delivery,
+ * deliveries that stood for over a second's worth (the "fell behind" warning's), and the time spent merging (ms).
+ */
+export const snapshotTotals = { merged: 0, most: 0, late: 0, mergeMs: 0 };
+
 /** Snapshots the match sends a second. */
 const PER_SECOND = TICK_RATE / SNAPSHOT_INTERVAL_TICKS;
 
@@ -108,9 +115,11 @@ export class SnapshotCoalescer {
       return;
     }
     // Over a second behind: the shots and blasts of what is waiting are history; they would only all go off at once.
+    const t0 = performance.now();
     const held = this.held && this.count >= LATE_SNAPSHOTS ? { ...this.held, ev: this.held.ev.filter((e) => !VISUAL_EVENTS.has(e.e)) } : this.held;
     this.held = held ? mergeSnapshots(held, m) : m;
     this.count++;
+    snapshotTotals.mergeMs += performance.now() - t0;
   }
 
   /** Deliver what is waiting (merged), if anything. */
@@ -123,9 +132,12 @@ export class SnapshotCoalescer {
     if (n > 1) {
       this.backlog.merged += n;
       this.backlog.most = Math.max(this.backlog.most, n);
+      snapshotTotals.merged += n;
+      snapshotTotals.most = Math.max(snapshotTotals.most, n);
     }
     if (n > LATE_SNAPSHOTS) {
       this.backlog.late++;
+      snapshotTotals.late++;
       if (!this.warned) {
         this.warned = true;
         console.warn(`The page fell ${(n / PER_SECOND).toFixed(1)} s behind its match; ${n} snapshots were merged to catch up.`);
