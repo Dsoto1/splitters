@@ -1,78 +1,76 @@
-# Lane A delivery board (2026-12-16, 00:30 UTC; the lead keeps it current)
+# Lane A delivery board (2026-12-16, 18:30 UTC; the lead keeps it current)
 
-Owner, 2026-12-16: land the accumulated fixes efficiently with every gate kept; resolve the CI throughput blocker
-with lane B; CI02/CI04/CI05 first, then the CI06 trial; measure against GPT's baseline
-(docs/ci/2026-12-15-throughput-trial.md on `wip/ci-throughput`).
+**Rolling pipeline (owner, 2026-12-16):** each lane keeps three stages going at once when capacity allows:
+**landing** (tested work onto main), **preparing** (dependencies, local checks, the next CI batch), **developing**
+(the next approved, highest-priority work). Waiting on CI or the other lane's landing never stops local work. At most
+two completed, unlanded batches per lane beyond the one landing (critical fixes and dependency work excepted); when
+building is capped, research, design, diagnostics and approved prototypes continue. Feature readiness is reassessed
+after every successful landing (below). Every gate stays: tests, the 4-run ceiling, the landing lock and turns,
+ownership, compatibility, hub holds, backups and deploy approvals.
 
-## The CI throughput blocker (splitscreen2)
+## Landing
 
-- `check/ci-throughput` bddfe1445, run 49649092193, job 152934981786: `splitscreen2` failed on both attempts at
-  `couchJoin`, `page.fill('#couch-type-2')` waiting 90 s. Only that flow failed.
-- **Same failure as lane B's fix.** Lane B's `wip/split-screen-pad-test` 24eccc020 (commit 7a84114c5, not on main) says
-  it: on a slow runner the test's tap of A lasted past READY_HOLD_MS (600 ms), counted as the hold to be ready, and a
-  ready player's Y opens no name keyboard. Lane B owns the flow; the branch waits on lane B's list, unchecked.
-- **Why it failed silently:** couchJoin records the keyboard's wait as `open = false` and goes straight on to
-  `page.fill`, which waits 90 s (each attempt ~5 min). Lane A's helper builds `wip/couch-fail-fast` on top of lane B's
-  branch: a missing prerequisite throws at once with card 2's state; offered to lane B to take or merge.
-- **Plan (owner relaying lane B, 2026-12-16):** lane B lands `wip/split-screen-pad-test` itself (the tap and the held
-  bots), its check right after lane B's current train. Then `wip/ci-throughput` merges main and carries only
-  `wip/couch-fail-fast`'s diagnostics, and re-checks.
+- **The hub train (lane A's turn, after lane B's train 172032):** `wip/match-endings` (ME01–ME03, HC01, HC02, HC04,
+  BT03; carries match-integrity HU01/HU07/HU08), `wip/fix-coop-carry` (BT05), `wip/save-integrity` (SV01–SV12), and
+  lane B's `wip/fix-spectator-release` (BT01), `wip/fix-held-places` (BT02), `wip/fix-listing-format`. One train, one
+  hub restart, one deploy. The owner's backup is done (15:27 UTC); it waits for that day's go and all six green.
+- Checks: `check/save-integrity` 2423ddd8d, run 49835685790 (CI06: ready 15:40, pushed 15:40, canCheck GO, 2 of 4).
+  `wip/fix-coop-carry` fe9fa6d69 (main merged; chain.test.ts hello kept `mf` and `pk`) and `wip/match-endings`
+  71917c5a3: prepush running in the lead's chain, then their checks when canCheck says GO.
 
-## Being built
+## Preparing
 
-| Branch | What | Owner |
+- `wip/fix-async-loads` (AS1–AS4, client only; 437 behind main): merge main, prepush when the chain is free, check
+  after the hub group. Lands in lane A's next train (A3) with the developing batches below as they go green.
+
+## Developing (3 helpers, the cap)
+
+| Branch | What | Priority |
 |---|---|---|
-| `wip/couch-fail-fast` | couchJoin fails fast with diagnostics (on lane B's pad-test fix) | lane A helper |
-
-## Prepared, waiting for a check slot (merge main + prepush, then `check/<name>` between trains)
-
-Checked one at a time by the lead's chain, at most 4 runs across both lanes, none while a train holds the lock.
-Branches contained in another are not checked separately (one run instead of two).
-
-| Branch | Tip | Contains | Notes |
-|---|---|---|---|
-| `wip/fix-picker-owner` | c46d8c625 | I02, I04, T02 | its check started 00:04 as lane B's train took the lock; cancelled to keep "no checks under a train"; re-run between trains |
-| `wip/fix-launch-recovery` | 236aef817 | LD02, LD03 | |
-| `wip/sim-start-progress` | b849912b3 | WK01, WK02, WK03 link-ups + WK03 progress/cancel (owner-approved) | contains `wip/fix-sim-worker` 2885c39a8 |
-| `wip/match-endings` | 6f60373d6 | ME01–ME03 + HC01, HC02, HC04, BT03, LR02 merge, `hv` (owner-approved) | contains `wip/host-continuity` dfa895d11 and `wip/match-integrity` |
-| `wip/fix-coop-carry` | a01e0ca76 | BT05 | **deploys hub** (packages/server) |
-| `wip/save-integrity` | 6006013d8 | SV01–SV12 | **deploys hub**; owner backup first (docs/SAVE_INTEGRITY.md) |
-| `wip/fixes-20261215` | 797698112 | RawTexture, AS5 | Custom match fix dropped (revert commit): its own new memory check reads "old screens 1 → 1" only on CI's Chromium 141 (runs 49514450726, 49599756797, every attempt), never locally (0 → 0 on Chromium 153 and the 141 headless shell, throttled, CI=1) |
-| `wip/ci-throughput` | 3fc662b5b | CI01 pilot, CI02, CI04, CI05, trial doc | red on splitscreen2 (above) |
-
-## Landed (14:35 UTC)
-
-- **Train A1** (check/train-20261216-134634, run 49811472340, Autoland): main c8634f80 → 0f7188a57. Lane A: `wip/fix-launch-recovery`, `wip/sim-start-progress`, `wip/ci-throughput` (CI02/04/05, couch fail-fast), `wip/menu-trim` (menu first download 808.2 → 734.9 kB gzip), `wip/fix-picker-owner`, `wip/fixes-20261215` (RawTexture, AS5); lane B: `wip/fix-graphics-recovery`; both notes branches.
-- The first run (check/train-20261216-124057, run 49798989985) was red on `crashreport` only: the train's union merge of e2e/run.mjs put sim-start-progress's slow-start check inside launch-recovery's new function, out of `HUB_PORT`'s scope. Fixed on the branch (the check is its own part, given the port; launch-recovery merged in by hand), `crashreport` passed locally, then green.
-
-## Checking (16:45 UTC)
-
-- `check/save-integrity` at 2423ddd8d (main 0f7188a57 merged; prepush passed), run 49835685790. CI06 log: ready 15:40, pushed 15:40, canCheck "GO" with 2 of 4 in flight.
-- `wip/fix-coop-carry`: main merged at fe9fa6d69 (one conflict in chain.test.ts's test hello: kept both `mf` and `pk`); prepush running, then its check.
-- `wip/match-endings` (71917c5a3, main merged): its first prepush was cut off by a time limit mid unit tests (no failure); running again after coop carry.
-
-- Lane B (17:20 UTC): its hub fixes `wip/fix-spectator-release` (762e414bd), `wip/fix-held-places` and `wip/fix-listing-format` carry the same hub hold on wip/notes-b. One hub train for all six (A2 plus these three) after lane B's train 172032 lands: lane A's turn, run by lane A's lead once each branch is green on the latest main. The owner's backup is done (15:27 UTC); that day's go covers the whole hub train, then one deploy. Lane B's train 165742 has Autoland off and won't land.
+| `wip/fixes-20261216-match` | Breakthrough round and sector state in the host checkpoint; BT04 fresh awards for a slot's new occupant | match integrity (2) |
+| `wip/fix-retained-builds` | LD01 old tabs keep their release's hashed files; LD04 a versioned URL gets its own build's file | first-time experience (3); a hosting change: hub hold, the owner deploys |
+| `wip/fixes-20261216-flakes` | root causes of hostgame (27 in 7 days), arsenal (14), fireteams (14), classes (13) | stability (1) |
 
 ## Blocked
 
 | What | Why | Unblocks it |
 |---|---|---|
-| Train A2 landing | it deploys the hub | the owner's backup and that day's go |
-| Custom match fix (b90df4c21 + c626ac968, out of the batch) | a screen kept alive only in CI's full Chromium 141; no retainer path yet | lane A: a heap-snapshot diagnostic in its check printing the retainer chain, then fix; not urgent |
+| The hub train | deploys the hub | all six green, the owner's go for the day (backup done) |
+| Custom match fix (b90df4c21 + c626ac968) | a screen kept alive only in CI's Chromium 141; no retainer path yet | a heap-snapshot diagnostic in its check; not urgent |
+| GR-A2 drift check | approved to build and test (owner, 914db7ec7 on GPT's branch); no helper slot | the first free slot after the flake batch; carries the hub hold |
 
-## The next two lane A trains
+## Next
 
-1. **A2, match rules and hub (deploys hub; owner's backup and go first):** `wip/match-endings`, `wip/fix-coop-carry`,
-   `wip/save-integrity`. Scoring, host handoff, dedicated travel and saves; the hub restarts once for the three.
-   Production's timer is off, so landing doesn't deploy; the owner deploys by hand after the backup.
-2. **A3, client fixes (no hub change):** the next fix batch (AS1–AS4 on `wip/fix-async-loads`) and the Breakthrough
-   checkpoint fix, as their checks go green.
+1. The hub train once the six are green and the owner says go; then the deploy steps to the owner.
+2. A3 (no hub change): `wip/fix-async-loads`, `wip/fixes-20261216-match`, `wip/fixes-20261216-flakes`, as each is
+   green; `wip/fix-retained-builds` waits for its own hub go.
+3. The next flake batch: ctf (11), progression (9), community (8), flashing5 (17), perf mapmaker (9 + 11 re-runs).
+4. GR-A2 drift check; LD05 after lane B's display change.
+5. The first lane A feature once the readiness check passes: MapMaker 3.2 Dress (the plan's order, item 3b; docs/MAPMAKER_DRESS.md).
 
-CI06 (staggered e2e starts) is next on CI now that CI02/04/05 are on main: a one-week trial measured against
-docs/ci/2026-12-15-throughput-trial.md's baseline.
+## Feature readiness (reassessed after every landing)
 
-## Needs the owner
+**2026-12-16 18:30 UTC (after train A1, main 0f7188a57):**
+1. Every open P0 has an owner and a branch, none waiting 24 h without a named blocker: **yes.** SV01/02/04/10
+   (`wip/save-integrity`), ME01, BT03, HC01, HC02 (`wip/match-endings`), lane B's MR01/MR02 (`wip/fix-map-recovery`,
+   in train 172032); the hub group's blocker is named (the owner's go).
+2. No Ready to land entry waiting over 4 h without a named blocker: **yes.** The list is empty; the hub branches are on
+   named holds.
+3. Main green and no FLAKES test over 3 failures in 7 days without an owner: **no.** Main is green (CI on 0f7188a57).
+   docs/FLAKES.md (18:13 UTC, 429 runs): owners now named for every entry over 3: lane A's batch above and the next
+   one; lane B's `wip/fix-flakes-b` (slidepeek 33, chat 29, flashing4 8, characters3 16) and the split-screen flows
+   (splitscreen2/6/9 and splitscreen, teams). Answers yes once those branches exist (the next flake batch has none yet).
+4. A helper slot free after the P0/P1 work in hand: **no.** All three slots hold stability, integrity and P1 work.
 
-- Build the production-drift check (hub reports its build in `/lobby/health`; a scheduled comparison with
-  `main-latest` and the newest release)? Not started; it changes the hub.
-- Production: `sudo tiletrigger-update --release v0.11.0` after `sudo tiletrigger-backup`, then paste `--status`.
+→ No lane A feature starts yet. Proposed change to condition 4: GR-A3 in QUEUE.
+
+## History today
+
+### Landed (14:35 UTC)
+
+- **Train A1** (check/train-20261216-134634, run 49811472340, Autoland): main c8634f80 → 0f7188a57. Lane A: `wip/fix-launch-recovery`, `wip/sim-start-progress`, `wip/ci-throughput` (CI02/04/05, couch fail-fast), `wip/menu-trim` (menu first download 808.2 → 734.9 kB gzip), `wip/fix-picker-owner`, `wip/fixes-20261215` (RawTexture, AS5); lane B: `wip/fix-graphics-recovery`; both notes branches.
+- The first run (check/train-20261216-124057, run 49798989985) was red on `crashreport` only: the train's union merge of e2e/run.mjs put sim-start-progress's slow-start check inside launch-recovery's new function, out of `HUB_PORT`'s scope. Fixed on the branch (the check is its own part, given the port; launch-recovery merged in by hand), `crashreport` passed locally, then green.
+
+### Earlier today
+
+- The CI throughput blocker (splitscreen2) was settled with lane B (GR-A1); CI02/04/05 landed in A1.
