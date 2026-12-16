@@ -4,7 +4,7 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**15 December 2026 · 22:27 UTC · Three design reviews complete · Phase 3 awaiting integration · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**16 December 2026 · 02:26 UTC · Three design reviews complete · Phase 3 memory and depth checks eligible · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
@@ -12,9 +12,9 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 [Visual roadmap](PLAN.md#visual-roadmap) · [Design decisions](PLAN.md#proposed-for-review) · [Adopted rules](PLAN.md#rules-worth-revisiting)
 
-**Tracker review · 22:27 UTC.** [0.11.0 on main](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676) passed [release CI](https://github.com/Dsoto1/splitters/actions/runs/49647120966). The [public client check](MASTER.md#how-to-read-and-refresh-this-list) still showed 0.10.0 at 22:27 UTC. Lake and Ramp are in a combined check. [BR03](PLAN.md#owner-decisions-and-evidence) needs a decision about late messages. The lead recorded the [six approved policy changes](https://github.com/Dsoto1/splitters/blob/f284171172d0232dca3a67aa4de72397c47d029a/docs/coordination/2026-12-15-policy-reassessment.md#L1-L5). Feature starts remain paused.
+**Tracker review · 16 Dec · 02:26 UTC.** The [public client](MASTER.md#how-to-read-and-refresh-this-list) identifies 0.11.0 at [1d44d40](https://github.com/Dsoto1/splitters/commit/1d44d40ad68e16bb8b9749c1d9dccc2b6813b252). [65cf1fd2](https://github.com/Dsoto1/splitters/commit/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930) includes M02, I01/I03 and recorder calibration including T01b, T04 and N11. [Main CI](https://github.com/Dsoto1/splitters/actions/runs/49696816154) passed. [Lane coordination](MASTER.md#lane-coordination) covers the CI limit, BR03-threshold, UX-back, LR02, HU02 and [GR-A2](PLAN.md#owner-decisions-and-evidence). Only the hosting proposal needs a new owner decision. Prior feature and backup gates remain in force.
 
-**Completed.** Three parallel source reviews at [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). The [changes since the design review](https://github.com/Dsoto1/splitters/compare/43d6a48fc7054d708ec0a5efc022886d4926d456...16500426c294e6a869b9d9dc9a52b2f6e7a53676) add the release, camera test and rejoin work at [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). The editor and terrain sources cited in the proposals are unchanged across that comparison. The main menu baseline image changed. Review the proposed interaction against the integrated picker before any implementation.
+**Completed.** Three parallel source reviews at [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). The [changes since the design review](https://github.com/Dsoto1/splitters/compare/43d6a48fc7054d708ec0a5efc022886d4926d456...16500426c294e6a869b9d9dc9a52b2f6e7a53676) add the release, camera test and rejoin work at [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). That comparison predates the Lake and Ramp landing. The main menu baseline image changed. Review the proposed interaction against the integrated picker before any implementation.
 
 | Proposal | Conclusion and open evidence |
 |---|---|
@@ -22,7 +22,9 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 | [Home and MapMaker](EXPERIENCE-PROPOSAL.md) | [Menu and editor assignments](https://github.com/Dsoto1/splitters/blob/f284171172d0232dca3a67aa4de72397c47d029a/docs/QUEUE.md#L166-L167). A trims the menu before the label. B takes search and [reproduced UX01](https://github.com/Dsoto1/splitters/blob/c0b2d51630af0ec69bbee9408f5d4f8b03d30de1/HANDOFF.md#L13-L15). Fix ownership remains open. |
 | [Switchwater](SWITCHWATER.md) | Two permanent routes with a timed bridge as an optional test. Check [both lanes’ conditions](PLAN.md#proposed-for-review) after recovery verifies. Construction remains on hold. |
 
-**Next and blocked.** Confirm the served build, watch [the landing queue](MASTER.md#what-needs-to-land) and keep the backup ahead of A’s save train. The hourly [Phase 3 watch](PHASE3.md) remains active at 0 of 4. Body culling is enabled. The recorder with T01 still needs to land on main. No game measurements, WIP execution, asset creation or map edits in this review.
+**Next and blocked.** Reconcile the [open checks](MASTER.md#checks-in-progress-or-waiting-for-a-runner) before the next submission. Preserve the owner’s backup and same-day go before hub changes. The [independent watch](#phase-3--independent-verification) has two checks eligible. No tests, WIP execution, production or map changes in this tracker review.
+
+**Historical results below.** Earlier integration and deployment references describe the state at each investigation. See the [current master list](MASTER.md) for today’s status.
 
 ## Earlier results · Match endings, camera counters and landing order
 
@@ -38,7 +40,6 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 **At the time of the 20:14 UTC review.** Both lanes took the prior eleven items. [B’s admission proposal](https://github.com/Dsoto1/splitters/blob/0b5f29d77355f45336fd790d32b4390cf8a2d5b2/docs/ADMISSION_COMPATIBILITY.md#L70-L131) then needed owner review for MV01 and MV02. Both that decision and the scoring order have since been [approved](PLAN.md#owner-decisions-and-evidence). The release, camera-test and rejoin changes were then in a [combined check](https://github.com/Dsoto1/splitters/actions/runs/49635217748). The watch is active at 0 of 4. Culling is on main. The full recorder including T01 remains outside it. No Phase 3 measurements or WIP code execution.
 **Tracker review · 20:21 UTC.** [A’s assignments](https://github.com/Dsoto1/splitters/blob/e0cc00667e10b3fd065e5e6e0716b5160e621fd6/docs/coordination/2026-12-15-gpt-audit-set-5.md#L5-L11) and [B’s queue](https://github.com/Dsoto1/splitters/blob/a16f520d02093f5bac51b00d15a197ec3e4ea1fe/docs/QUEUE.md#L151-L156) cover all nine items above. The owner then needed to choose among [A’s rule options](https://github.com/Dsoto1/splitters/blob/e0cc00667e10b3fd065e5e6e0716b5160e621fd6/docs/QUEUE.md#L143-L145) before implementation. B published the [white marker fix](https://github.com/Dsoto1/splitters/commit/ac136004b1176524af31b22c4106f5f2420a7db8) on its branch and claimed camera calibration. [B’s first measurements](https://github.com/Dsoto1/splitters/blob/9b0c7d6b09f518dec37340613f92c676886ebf7a/docs/perf/2026-12-15-l01-startup.md#L22-L45) on the branch put input release 1.34–1.47 s after ordinary menu readiness in one run per route. Main CI passed. The linked client identified `43d6a48` (0.10.0) at 20:21 UTC. [Master list](MASTER.md) tracks the checks and outstanding owner decisions.
 
-
 **Next steps.** Verify one scoring boundary across consumers. Coordinate the save and admission handoffs. Keep the hourly gate on the integrated recorder, then run the memory and per-camera depth checks. Run route and lifecycle checks as their fixes land. See [Master](MASTER.md) for live delivery status.
 
 ## Previous results · Workers, rosters and mixed releases
@@ -53,7 +54,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 **Scope and blockers.** No gameplay launches, live service tests, deployment, WIP execution or CI submissions. The tests use isolated code paths and synthetic peers. Worker failures were induced. The release matrix models old and new tabs across updates and rollback. Neither failure rates in use nor a hardware performance diagnosis follow from these cases.
 
-**Next steps.** Phase 3 remains at 0 of 4 with the [hourly watch](PHASE3.md) active. Culling is integrated. The full recorder including T01 is outside main. Both leads have assigned the previous 13 findings. B reports MapMaker implementation approved. The earlier hub decision now has [a rollout plan](PLAN.md#owner-decisions-and-evidence). See [current checks](MASTER.md#what-needs-to-land).
+**At that review.** The recorder was still outstanding. Both leads had assigned the previous 13 findings. See [current checks](MASTER.md#what-needs-to-land).
 
 ## Previous results · Host migration, browser interruptions and MapMaker
 
@@ -65,7 +66,7 @@ Three parallel investigations ran in isolated fixtures on [main 3a2b25e9](https:
 | [MapMaker recovery](MAP-RECOVERY.md) · 20 isolated browser cases. A delayed save, an import and two tabs each exposed lost drafts. | Protect newer work first. Recheck the [E01 recovery change](https://github.com/Dsoto1/splitters/blob/683f1f878653b2f304d18dbbe5237fb38c0e1a75/packages/client/src/editor/mapSaving.ts#L478-L522), old-tab saves and fallback failures after integration. Account save work is separate. |
 | [Browser interruptions](BROWSER-RESUME.md) · 36 keyboard trials, 12 release controls, 24 touch trials and two long freezes. Jump survived 30 and 180 seconds. | Clear queued gameplay actions and cancelled gestures. Old controls cleared after disposal. Confirm message age on return before attributing a visible stall. |
 
-**At the preceding review.** Phase 3 remains at 0 of 4. The [hourly watch](PHASE3.md) is active. Culling is on main. The recorder with T01 is still outside it, including the [T01b, T04 and N11](https://github.com/Dsoto1/splitters/commit/05319b9e5977554892ef5c9686389927dda2a2bc) follow-up. Keep the integrated-build requirement. The owner approved save implementation and CI improvements. See the [later hub approval and backup requirement](PLAN.md#owner-decisions-and-evidence). The first v77/v78 attempt stopped on a [unit timeout](https://github.com/Dsoto1/splitters/actions/runs/49617213451/job/152802733039). See [current checks and dependencies](MASTER.md).
+**At the preceding review.** The owner approved save implementation and CI improvements. See the [later hub approval and backup requirement](PLAN.md#owner-decisions-and-evidence). The first v77/v78 attempt stopped on a [unit timeout](https://github.com/Dsoto1/splitters/actions/runs/49617213451/job/152802733039). See [current checks and dependencies](MASTER.md).
 
 ## Previous results · CI and engineering throughput
 
@@ -87,7 +88,7 @@ Three parallel investigations completed on [main 3a2b25e9](https://github.com/Ds
 
 **Checks and limits.** Independent repetitions agreed. The tests used isolated modules, a temporary profile store, two miniature local releases and software WebGL. Separately, 86 repository tests passed in 14 targeted suites. Vitest ran the client suites for career stats and tally, guest, optics and preference sync, Story matches and resets, device budget, GL state cache, first launch and file fetching, plus the shared career, campaign progress and unlock suites. No live-site failure rate, hardware frame rate or player losses were measured.
 
-**Phase 3 remains open, 0 of 4.** Culling is on main. Full recorder attribution is still outside main. The [cleanup candidate’s CI](https://github.com/Dsoto1/splitters/actions/runs/49599756797/job/152759909537) failed the old-screen assertion on both attempts. This is branch evidence only. The [watch](PHASE3.md) remains active for the integrated checks. The master list records current dependencies and CI separately.
+**At that review.** The previous cleanup candidate failed the old-screen assertion on both attempts. See the [revised batch](MASTER.md#failed-or-cancelled-checks) and [current verification status](#phase-3--independent-verification).
 
 ## Previous results · Match integrity, character scheduling and graphics recovery
 
@@ -101,7 +102,7 @@ Three parallel investigations on [main 3a2b25e9](https://github.com/Dsoto1/split
 
 **Evidence and limits.** The checks used isolated modules, controlled inputs, standalone software WebGL and five existing owner recordings. Separately, 91 repository tests passed across 14 targeted suites. No game session, device performance measurement or integrated fix verification ran. The team cutoff values are proposals. The confirmed scoring errors concern host results in fixtures. They establish neither player misconduct nor individual account rewards.
 
-**Outstanding work.** The hourly [Phase 3 watch](PHASE3.md) remains active. Body culling is enabled, but the full recorder with T01 still needs to land on main. The four checks below retain their existing prerequisites. The audit adds documentation only. Diagnostics and raw captures stay outside Git.
+**At that review.** Body culling was enabled. The recorder was pending. Diagnostics and raw captures stay outside Git.
 
 ## Previous results · Effects, frame pacing and audio
 
@@ -115,7 +116,7 @@ Three parallel investigations on [main 3a2b25e9](https://github.com/Dsoto1/split
 
 **Evidence and limits.** Repeated isolated module checks, controlled callbacks and separate replays of existing owner timestamps. Eight existing suites passed, 131 tests in all, covering the governor, pacer, event queue, audio, loops, captions, split listeners and announcer. The healthy audio control kept the buffer count at 126 IDs over 20 cycles and left no outgoing links on 300 simulated sources after cleanup. These tests establish decisions and call counts. Player-visible frequency, native memory and hardware costs remain open. Raw traces and diagnostic code remain outside Git.
 
-**Blocker and next steps.** The hourly [Phase 3 watch](PHASE3.md) remains active. Body culling is on. The full recorder including T01 is still absent on this main revision. The four integrated verifications below remain pending. There were no gameplay measurements, production changes or changes to another agent's branch.
+**Scope at that review.** No gameplay measurements, production changes or changes to another agent’s branch. [Current verification status](#phase-3--independent-verification).
 
 ## Previous results · Split-screen controls, asset cleanup and frame delivery
 
@@ -198,14 +199,14 @@ These are recommendations for the existing owners. No implementation assignments
 
 ## Phase 3 · Independent verification
 
-**Waiting for the recorder on main.** Through [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456), [body culling is enabled](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/packages/client/src/game/view.ts#L1420-L1424). [The probe](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/packages/client/src/game/perfProbe.ts#L150-L166) still pairs the previous interval with the current work. The full recorder with T01 remains outside this history. The hourly watch stays active. **No Phase 3 game measurements or fix verdicts yet.** [Evidence, calibration results and exact replay conditions](PHASE3.md).
+**Two checks eligible · 0 of 4 verifications published.** [65cf1fd2](https://github.com/Dsoto1/splitters/commit/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930) includes [body culling](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/view.ts#L1421-L1423), [frame attribution](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/perfProbe.ts#L169-L201) and [camera counts](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/perfRecorder.ts#L96-L102). [Phase 3 evidence and controls](PHASE3.md) still describe preparation at this review. The separate watch owns the measurements. A successful build alone gives no test verdict.
 
 | Requested check | Completed so far | Next step on the integrated build |
 |---|---|---|
 | 63-player, two-seat St. Jasper’s | Calibrated source mapping and minor-GC filtering on a synthetic control. Profile reads induced major GC. One fresh-page control counted the profiler stop inside the trace. | With the revised recorder, repeat the census and capture full natural major cycles without intermediate profile reads. |
-| Depth queries | Prepared camera-specific culling counters and retained the original draw filters and both seat orders. | After the recorder lands, confirm that each camera ran body culling and count completed query pairs separately. |
-| Route timing and FitCheck | Recovered 26 run descriptions and all five driver ticks. Current mounted refresh remains synchronous. | After both lane B prerequisites and lane A’s timer and incremental refresh land, replay the same seeds and indices. |
-| RawTexture and menu setup | Replayed old positive and negative controls. Both original retention paths remain in the inspected sources. | As each fix integrates after the recorder, test real effect exercise and disposal, then old setup screens and panels after leaving. Report separately. |
+| Depth queries | Prepared camera-specific culling counters and retained the original draw filters and both seat orders. | Confirm culling in both cameras and count completed query pairs separately. |
+| Route timing and FitCheck | Recovered 26 run descriptions and all five driver ticks. [Mounted refresh](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/shared/src/bots/brain.ts#L5474-L5475) remains synchronous. | After A’s timer and incremental refresh land, replay the same seeds and indices. |
+| RawTexture and menu setup | Replayed old positive and negative controls. A’s [reduced batch](https://github.com/Dsoto1/splitters/commit/797698112c456b27ac560cd9ba402530e1c0ab54) excludes setup cleanup. Both fixes remain outside main. | As each fix integrates, test real effect exercise and disposal, then old setup screens and panels after leaving. Report separately. |
 
 The audit branch is documentation only. Each result will name its own integrated main revision. Waiting work stays open if changes land on different trains. All figures below describe earlier phases.
 
