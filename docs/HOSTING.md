@@ -318,6 +318,11 @@ package has expired).
    to the previous build (and the hub restarts if needed); the failed build is
    marked as rolled back from, so the timer won't retry it.
 8. Keep the last 3 builds on disk (instant rollback); remove older ones.
+   The kept builds also serve tabs still open on them: a hashed file (`/assets/…`)
+   the current build doesn't have comes from a kept build that does (`site.ts`;
+   same name, same bytes), so a tab opened before an update or a rollback can
+   still load its match and map code. A tab older than the kept builds gets a
+   404 for it, and the screen offers Reload (`routeGuard.ts`).
 
 Commands on the box (Lightsail console → **Connect**):
 

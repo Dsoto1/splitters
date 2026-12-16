@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, realpathSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { extname, join, normalize, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const TYPES: Record<string, string> = {
@@ -59,6 +59,63 @@ export function cacheControl(path: string, ext: string): string {
   return /\/assets\//.test(path) ? 'public, max-age=31536000, immutable' : ext === '.html' ? 'no-cache' : 'public, max-age=3600';
 }
 
+/** Vite's content-hashed output (assets/<name>-<hash>.<ext>): the same path is the same bytes in every build. */
+const HASHED = /^\/assets\/[^/]+\.[a-z0-9]+$/i;
+
+/**
+ * Where the builds kept beside the served one are, when it is served the box's way (infra/host-setup.sh,
+ * tiletrigger-update: <root>/releases/<sha>/site, with <root>/current a link to one of them): the releases folder, the
+ * served build's folder name, and the path of the site inside each build. null for a site served from elsewhere (a
+ * local packages/client/dist): it has no other builds.
+ */
+interface Kept {
+  releases: string;
+  current: string;
+  sub: string;
+}
+function keptBuilds(base: string): Kept | null {
+  const up = dirname(base);
+  if (basename(dirname(up)) === 'releases') return { releases: dirname(up), current: basename(up), sub: basename(base) };
+  if (basename(up) === 'releases') return { releases: up, current: basename(base), sub: '' };
+  return null;
+}
+
+/** The other kept builds' site folders (the newest first; tiletrigger-update keeps KEEP of them and prunes the rest). */
+function otherBuilds(k: Kept): string[] {
+  let names: string[];
+  try {
+    names = readdirSync(k.releases);
+  } catch {
+    return [];
+  }
+  const dirs: { dir: string; t: number }[] = [];
+  for (const name of names) {
+    if (name === k.current || name.startsWith('.')) continue;
+    const dir = join(k.releases, name, k.sub);
+    try {
+      const st = statSync(dir);
+      if (st.isDirectory()) dirs.push({ dir, t: st.mtimeMs });
+    } catch {
+      /* gone meanwhile (a prune) */
+    }
+  }
+  return dirs.sort((a, b) => b.t - a.t).map((d) => d.dir);
+}
+
+/** `path` inside the build at `dir` (never outside it), or null. */
+function inside(dir: string, path: string): string | null {
+  const file = normalize(join(dir, path));
+  return file === dir || file.startsWith(dir + sep) ? file : null;
+}
+
+const isFile = (file: string): boolean => {
+  try {
+    return statSync(file).isFile();
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Serves the built game (packages/client/dist) from the hub, so one address
  * is the whole site: pages, assets, broker and game browser. Text files are
@@ -69,6 +126,13 @@ export function cacheControl(path: string, ext: string): string {
  * hub runs (infra/host-setup.sh, tiletrigger-update): it is resolved on every
  * request, so a request is served from one build, and the gzipped copies of
  * the build before are dropped.
+ *
+ * A tab opened on an earlier build still asks for that build's hashed files
+ * (its match and map code load on demand). Vite names them by their content,
+ * so a hashed file (assets/…) the served build doesn't have comes from the
+ * other builds still kept on the box (KEEP, tiletrigger-update): an update or
+ * a rollback doesn't take them from the tabs that use them. Once its build is
+ * pruned it's a 404, and the page offers Reload (routeGuard.ts).
  */
 export function siteHandler(dir: string) {
   const root = resolve(dir);
@@ -94,9 +158,20 @@ export function siteHandler(dir: string) {
     } catch {
       return next();
     }
-    let file = normalize(join(base, path));
     // Inside the build only (not a sibling folder whose name starts the same).
-    if (file !== base && !file.startsWith(base + sep)) return next();
+    let file = inside(base, path);
+    if (!file) return next();
+    // A hashed file of an earlier (or, after a rollback, later) build still kept on the box: the same bytes as ever.
+    if (HASHED.test(path) && !isFile(file)) {
+      const kept = keptBuilds(base);
+      for (const dir of kept ? otherBuilds(kept) : []) {
+        const other = inside(dir, path);
+        if (other && isFile(other)) {
+          file = other;
+          break;
+        }
+      }
+    }
     // A folder with its own page (/privacy, /privacy/) gets that page.
     if (existsSync(file) && statSync(file).isDirectory() && file !== base && existsSync(join(file, 'index.html'))) file = join(file, 'index.html');
     if (!existsSync(file) || statSync(file).isDirectory()) {

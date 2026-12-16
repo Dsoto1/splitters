@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **A tab left open through an update can still start a match:** the files of the last few versions stay on the server, so a tab opened on the version before an update (or a rollback) loads its match and map code instead of failing at Start.
 - **Scenery and characters come back whole after a graphics reset:** when the browser loses and restores its graphics (a GPU reset, out of video memory), merged props, trees and other batched scenery and static shadows are drawn again instead of vanishing until the map is reloaded, and characters out of view at the time keep their stand-in until their textures are back.
 - **A slow match start can be left:** after 15 seconds the loading screen says "Still starting… (N s)" with a Back to menu button (Back to MapMaker in MapMaker's Test) that keyboard, mouse and controller reach; the start is never ended for you.
 - **The loading screen says what a match's start is doing:** under the bar, "Preparing the map" while One-tap Play's map preparation finishes, then "Starting the match" with its step (physics, the bots' paths, almost ready), offline, in MapMaker's Test and when you host.

@@ -127,7 +127,9 @@ describe('site', () => {
     // The gzipped copy of the old page is not served again.
     expect(await get(at, '/', true)).toMatchObject({ status: 200, encoding: 'gzip', body: '<p>build bbb</p>' });
     expect((await get(at, '/assets/app-bbb.js')).status).toBe(200);
-    expect((await get(at, '/assets/app-aaa.js')).status).toBe(404);
+    // The old build's hashed file is still there for a tab that opened it (LD01: the kept builds' assets).
+    expect(await get(at, '/assets/app-aaa.js')).toMatchObject({ status: 200, body: 'console.log("aaa")' });
+    expect((await get(at, '/assets/app-zzz.js')).status).toBe(404);
   });
 
   it('serves nothing outside the build, not even a sibling folder whose name starts the same', async () => {
@@ -149,5 +151,54 @@ describe('site', () => {
     build(root, 'ccc', '<p>build ccc</p>');
     point(root, 'ccc');
     expect((await get(at, '/')).body).toBe('<p>build ccc</p>');
+  });
+
+  /** The box's own layout (infra/host-setup.sh): <root>/releases/<sha>/site, the hub serving <root>/current/site. */
+  function release(root: string, sha: string, files: Record<string, string>): string {
+    const dir = join(root, 'releases', sha, 'site');
+    for (const [path, body] of Object.entries(files)) {
+      mkdirSync(join(dir, path, '..'), { recursive: true });
+      writeFileSync(join(dir, path), body);
+    }
+    return dir;
+  }
+  const A = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
+  const B = 'b1c2d3e4f5a60718293a4b5c6d7e8f9012345678';
+  const C = 'c1d2e3f4a5b60718293a4b5c6d7e8f9012345678';
+
+  it("keeps a kept build's hashed files addressable after an update and after a rollback (LD01)", async () => {
+    const root = tempRoot();
+    release(root, A, { 'index.html': '<p>A</p>', 'assets/index-AAAA1111.js': 'entry A', 'assets/match-AAAA2222.js': 'match A', 'assets/map-AAAA3333.js': 'map A', 'assets/style-AAAA4444.css': 'css A' });
+    release(root, B, { 'index.html': '<p>B</p>', 'assets/index-BBBB1111.js': 'entry B', 'assets/match-BBBB2222.js': 'match B', 'models/crate.glb': 'glb B' });
+    point(root, A);
+    const at = await serve(join(root, 'current', 'site'));
+    expect((await get(at, '/')).body).toBe('<p>A</p>');
+
+    // A tab opened on A, its match and map code not loaded yet; the box switches to B.
+    point(root, B);
+    expect((await get(at, '/')).body).toBe('<p>B</p>');
+    expect(await get(at, '/assets/match-AAAA2222.js')).toMatchObject({ status: 200, body: 'match A' });
+    expect(await get(at, '/assets/map-AAAA3333.js', true)).toMatchObject({ status: 200, encoding: 'gzip', body: 'map A' });
+    const css = await head(at, '/assets/style-AAAA4444.css');
+    expect(css.status).toBe(200);
+    expect(css.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect(css.headers['content-type']).toBe('text/css; charset=utf-8');
+    // B's own files are B's.
+    expect(await get(at, '/assets/match-BBBB2222.js')).toMatchObject({ status: 200, body: 'match B' });
+
+    // Rolled back to A: a tab opened on B keeps its chunks too.
+    point(root, A);
+    expect(await get(at, '/assets/match-BBBB2222.js')).toMatchObject({ status: 200, body: 'match B' });
+    expect(await get(at, '/assets/match-AAAA2222.js')).toMatchObject({ status: 200, body: 'match A' });
+
+    // Only hashed assets come from another build: a page, a named file, a missing file don't.
+    expect((await get(at, '/models/crate.glb')).status).toBe(404);
+    expect((await get(at, '/assets/match-CCCC2222.js')).status).toBe(404);
+    // A build pruned from the box: its files are gone (the page's Reload: routeGuard.ts).
+    rmSync(join(root, 'releases', B), { recursive: true, force: true });
+    expect((await get(at, '/assets/match-BBBB2222.js')).status).toBe(404);
+    // Nothing outside a kept build.
+    release(root, C, { 'secret.txt': 'secret' });
+    for (const path of ['/assets/..%2f..%2f..%2f' + C + '%2fsite%2fsecret.txt', '/assets/%2e%2e/%2e%2e/secret.txt']) expect((await get(at, path)).body, path).not.toContain('secret');
   });
 });
