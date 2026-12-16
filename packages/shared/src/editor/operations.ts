@@ -7,6 +7,8 @@ import { DESTRUCTIBLE_SPECS, TRAP_SPECS } from '../sim/scenarioDefs.ts';
 import { ELECTRIC_FENCE } from '../map/border.ts';
 import { BREAKTHROUGH_MAX_SECTORS, MAP_FORMAT, MAP_FORMAT_VERSION, type BreakthroughObjective, type MapDocument, type MapEntity, type Rotation, type SurfaceStyle, type TilePlacement, type TrapKind, type BlockBehaviour, type Liquid, type LightFixture, type EncounterEntrance, type GlassKind } from '../map/schema.ts';
 import { newId, type EditCommand } from './commands.ts';
+import { LAKE_CARD_DEPTH, newLake } from '../map/lakes.ts';
+import { terrainHeightAt } from '../map/terrain.ts';
 import { buildLimitReason, buildLimitShort, insideBuildLimit } from './buildArea.ts';
 import { getProp } from '../content/props.ts';
 import { envVariant, getEnvSpecies } from '../content/environment.ts';
@@ -697,6 +699,7 @@ export const SCENARIO_PALETTE = [
   { key: 'water:lava', label: 'Lava', search: 'lava magma liquid hazard burn' },
   { key: 'water:acid', label: 'Acid', search: 'acid toxic liquid hazard pool' },
   { key: 'water:swamp', label: 'Swamp', search: 'swamp mud bog marsh liquid slow' },
+  { key: 'water:lake', label: 'Lake', search: 'lake water pond basin shore flood fill terrain liquid swim' },
   { key: 'airplane', label: 'Drop Carrier', search: 'drop carrier airplane plane transport air drop parachute route fly over battle royale jump' },
   { key: 'airplane:dropship', label: 'Dropship Drop', search: 'dropship drop ship gunship air drop parachute route fly over battle royale jump transport' },
   { key: 'mover:lift', label: 'Lift', search: 'mover lift elevator platform moving up down ride' },
@@ -1123,6 +1126,14 @@ export function newScenarioEntity(key: ScenarioPaletteKey, position: [number, nu
       // A dropship's run-in: in from off the map's edge, across it and out the far side (draw it in and out of bounds;
       // riders can only jump over the map), 45 m up, slower than the plane.
       return { id: newId('dropship'), kind: 'airplane', craft: 'dropship', position, route: [[-140, 0], [0, 0], [140, 0]], altitude: 45, loopSeconds: 30, closed: false, airdrop: 'off' };
+    case 'water:lake': {
+      // A lake (docs/MAPMAKER_TERRAIN.md, T4): water with the Lake tick, filled LAKE_CARD_DEPTH over the ground where it
+      // is put, so it floods the basin round that point. With no terrain it is the same entity, and Validation says so.
+      const t = doc?.terrain;
+      const ground = t ? terrainHeightAt(t, position[0], position[2]) : null;
+      const made = t && ground !== null ? newLake(t, position[0], position[2], Math.round((ground + LAKE_CARD_DEPTH) * 100) / 100, 'water', newId('lake')) : null;
+      return (made?.entity as MapEntity | undefined) ?? { id: newId('lake'), kind: 'water', position, size: [8, LAKE_CARD_DEPTH, 8], liquid: 'water', lake: true };
+    }
     case 'water:water':
     case 'water:lava':
     case 'water:acid':
