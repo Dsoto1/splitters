@@ -39,6 +39,16 @@ Session memory: at the end of a session, write `.control-center/session-summary.
 - Releases: semantic versions (see CHANGELOG.md). For a release, bump `packages/client/package.json` (shown on the menu; regenerate the menu baseline) and turn CHANGELOG's Unreleased into the version's section; when `main` is fast-forwarded to that green commit, CI releases it: `vX.Y.Z` and its tag, from that build (tools/ci/client-release.sh). Nobody tags by hand. Minor for features, patch for fixes; 1.0.0 is the public launch.
 - If `main` has moved, merge `origin/main` into the branch (never rebase a pushed branch).
 
+## Coordination and escalation (owner, 2026-12-16; standing)
+GPT is the owner's independent engineering oversight and coordination point; both lanes coordinate through GitHub on their own. GPT recommends; the Claude leads keep implementation and landing responsibility. Every safeguard, test requirement, ownership boundary and landing procedure above still applies.
+1. Before asking the owner whether to do something, consult docs/QUEUE.md, HANDOFF's claims, the owner decisions (here, QUEUE and docs/coordination/) and GPT's master list on `wip/gpt-engine-audit` under `docs/audits/gpt/` (MASTER.md first).
+2. Work that is already approved, in scope and consistent with the priorities goes ahead without asking again.
+3. For prioritisation, technical review, dependency resolution or a question about the other lane's work, write a **GPT review** request in your notes branch's docs/QUEUE.md ("GPT review requests") or HANDOFF.md: item ID, question, recommendation, evidence (runs, commits, files).
+4. GPT answers in MASTER.md under "Lane coordination" through its recurring master-list run. Check there when planning work and before picking new assignments.
+5. Keep doing independent approved work while a request waits; a routine question never stalls a lane.
+6. Coordinate directly with the other lane through the repository's conventions (QUEUE, HANDOFF claims, notes branches, Ready to land): no duplicate investigations, no competing implementations; the flow's or file's owner keeps it.
+7. Escalate to the owner only for: new features or a significant change of product direction; major architectural decisions; gameplay or creative decisions without an established direction; spending money or asset credits; production deployment approvals, destructive operations or data risks; significant unresolved disagreements between leads. An escalation carries a recommendation, the alternatives and their consequences.
+
 ## Gunplay
 - Before changing weapons, recoil, ballistics, damage, TTK or weapon animation, read `docs/GUNPLAY_SPEC.md` (technical design) and `docs/GUNPLAY_DIRECTION.md` (the feel it's tuned for: arcade responsiveness + ballistic depth + modern polish; responsiveness > realism, fun > simulation).
 
