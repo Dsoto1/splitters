@@ -12003,6 +12003,36 @@ async function canyonFlow(browser) {
   const lakeHigh = await lakeDrawn(lakeLow + 1);
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
+  // The palette's Lake card (the pit is still there, its lake undone): clicked on the pit's floor it makes a lake
+  // filled 1.5 m over the ground there, and the toast says what it filled. Undo takes it away.
+  const pitAt = await page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const at = { x: t.origin[0] + 9 * t.spacing, y: t.baseY + t.heights[9 * t.cols + 9] / 100, z: t.origin[1] + 9 * t.spacing };
+    ed.view.focus(at);
+    return at;
+  });
+  await frames(page, 2);
+  await clickTool(page, '[data-tool="scenario:water:lake"]');
+  const pitPx = await page.evaluate((q) => window.__editor.view.projectInView(q), pitAt);
+  await page.mouse.move(pitPx.x + 3, pitPx.y + 2);
+  await page.mouse.move(pitPx.x, pitPx.y);
+  await page.mouse.click(pitPx.x, pitPx.y);
+  const card = await page.waitForFunction((at) => {
+    const ed = window.__editor;
+    const e = ed.doc.entities.find((x) => x.kind === 'water' && x.lake && x.id !== 'lake_e2e');
+    if (!e) return false;
+    const m = ed.view.scene.meshes.find((x) => x.name === `ed_${e.id}_surface` && !x.isDisposed() && x.isEnabled());
+    if (!m || !m.getTotalIndices()) return false;
+    // (Its level against the pit's floor, 3 m down at its middle: the card fills 1.5 m over the ground under the pointer,
+    // which snaps to the grid and may be on the pit's side. The exact 1.5 m is the unit test's, lakes.test.ts.)
+    const t = ed.doc.terrain;
+    const floor = t.baseY + t.heights[9 * t.cols + 9] / 100;
+    return { deepest: +(e.position[1] + e.size[1] - floor).toFixed(2), cells: m.getTotalIndices() / 6, off: +Math.hypot(e.position[0] - at.x, e.position[2] - at.z).toFixed(1), liquid: e.liquid, toast: document.querySelector('#ed-toast')?.textContent ?? '' };
+  }, pitAt, { timeout: T(8000) }).then((h) => h.jsonValue()).catch(() => null);
+  check(!!card && card.deepest >= 1.5 && card.deepest <= 3 && card.cells >= 4 && card.cells <= 36 && card.off < 4 && card.liquid === 'water' && /Lake: \d+ cells filled/.test(card.toast), `the palette's Lake card puts a lake in the pit under the pointer, filled over its floor and inside its rim, and says what it filled (${JSON.stringify(card)})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  if (card) await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   const lakeGone = await lakeDrawn(0);
   check(lakeLow === 16 && lakeHigh === 36 && lakeGone === 'gone', `a lake fills its pit to its level, only the flooded cells drawn, spreads when the level is raised, and undo takes it away (${JSON.stringify({ lakeLow, lakeHigh, lakeGone })})`);
@@ -12082,7 +12112,7 @@ async function canyonFlow(browser) {
   const rampHeld = await shapeState();
   await page.mouse.up();
   const rampMade = await shapeState();
-  check(rampBefore.shape === 'ramp' && rampHeld.dragging && /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · (players and bots can walk it|too steep to walk)/.test(rampHeld.status) && rampMade.steps === rampBefore.steps + 1 && !rampMade.dragging, `Ramp: a drag from the foot to the pad lays a grade and says how long and steep, one undo step (${JSON.stringify({ held: rampHeld.status, steps: [rampBefore.steps, rampMade.steps] })})`);
+  check(rampBefore.shape === 'ramp' && rampHeld.dragging && /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · (players and bots can walk it|too steep to walk[^·]*) · (vehicles can drive it|too steep for )/.test(rampHeld.status) && rampMade.steps === rampBefore.steps + 1 && !rampMade.dragging, `Ramp: a drag from the foot to the pad lays a grade and says how long and steep, one undo step (${JSON.stringify({ held: rampHeld.status, steps: [rampBefore.steps, rampMade.steps] })})`);
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   const shapesUndone = await shapeState();
@@ -12303,6 +12333,34 @@ async function setpiecesFlow(browser) {
   });
   check(pond.quality !== 'low' || (pond.shaded === 0 && !pond.mirror && pond.targets === 0), `low graphics keep the plain water and no render target (${JSON.stringify(pond)})`);
   check(pond.fx > 0, `a shot across the pond splashes (${pond.fx} rings and drops)`);
+  // WM01: once the splash is over (and the loading gate's warm-up long past), the splash batches draw nothing: no base
+  // disc or cube at the world's origin (Babylon draws a thin-instanced mesh's own geometry at a count of 0).
+  // The scene has to be truly idle. The others killed above are back within seconds and roam (on CI's pace one walked into
+  // the pond: a train's run saw 2 rings and 10 drops here), so keep them gone until the check is done, and step out of the
+  // pond onto dry ground yourself.
+  await page.evaluate(() => {
+    const m = window.__match;
+    const me = m.slots[window.__cs.slot];
+    for (const c of m.slots) if (c && c !== me) { c.alive = false; c.respawnTick = Infinity; }
+    me.move = { pos: { x: 8, y: 3, z: 8 }, velY: 0, grounded: true };
+    window.__autoInput = { buttons: 0 };
+  });
+  // Read each batch's instance count and whether the last frame drew it together, in one animation frame.
+  const readFx = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => {
+    const v = window.__cs.view;
+    const s = v.scene;
+    const active = s.getActiveMeshes().data.slice(0, s.getActiveMeshes().length);
+    r({ live: v.scenario.liquids.fx.active, swim: window.__match.slots[window.__cs.slot].move.swim === true, batches: ['waterfx_rings', 'waterfx_drops'].map((n) => {
+      const m = s.getMeshByName(n);
+      return { n, made: !!m, visible: !!m?.isVisible, count: m?.thinInstanceCount ?? null, drawn: !!m && active.includes(m) };
+    }) });
+  })));
+  await page.waitForFunction(() => window.__cs.view.scenario.liquids.fx.active === 0 && ['waterfx_rings', 'waterfx_drops'].every((n) => window.__cs.view.scene.getMeshByName(n)?.thinInstanceCount === 0), null, { timeout: T(10000) }).catch(() => {});
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const idle = await readFx();
+  // Not weakened: with nothing live, each batch has a count of 0 and must not be drawn (Babylon would draw its base mesh at the origin).
+  check(idle.live === 0 && idle.batches.every((b) => b.made && b.count === 0 && !b.visible && !b.drawn), `idle splash batches draw nothing at the origin (WM01: ${JSON.stringify(idle)})`);
+  await page.evaluate(() => { const m = window.__match; for (const c of m.slots) if (c && c.respawnTick === Infinity) c.respawnTick = m.tick; });
   // Jetpack: fly up while holding jump.
   await page.evaluate(() => { const me = window.__match.slots[window.__cs.slot]; me.move = { pos: { x: 8, y: 3, z: 8 }, velY: 0, grounded: true }; me.jetFuel = 720; window.__autoInput = { buttons: 1 }; });
   await page.waitForFunction(() => window.__match.slots[window.__cs.slot].move.pos.y > 7, null, { timeout: T(8000) }).catch(() => {});
@@ -22200,6 +22258,28 @@ async function splitscreenFlow(browser) {
     }
     check(d1[1] === d0[1] + 1 && d1[0] === d0[0], `paused by the second player, Respawn is theirs (deaths ${JSON.stringify(d0)} → ${JSON.stringify(d1)}; ${JSON.stringify(asked)})`);
   }
+  // The second player's controller gone (GPT audit I01, I03): only their seat waits, the keyboard stays Player 1's,
+  // every view says so; back, it is theirs again only once A is pressed on it.
+  const pads = () => page.evaluate(() => window.__couch.pads());
+  const before = await pads();
+  await page.evaluate(() => {
+    window.__pad.connected = false;
+    navigator.getGamepads = () => [null, null, null, null];
+    window.dispatchEvent(Object.assign(new Event('gamepaddisconnected'), { gamepad: window.__pad }));
+  });
+  const waiting = await page.waitForFunction(() => window.__couch.pads().lost.length === 1 && [...document.querySelectorAll('#hud')].every((h) => (h.querySelector('#message')?.textContent ?? '').includes('controller is disconnected')), null, { timeout: T(10000) }).then(() => true, () => false);
+  const gone = await page.evaluate(() => ({ ...window.__couch.pads(), notes: [...document.querySelectorAll('#hud')].map((h) => h.querySelector('#message')?.textContent ?? '') }));
+  check(waiting && gone.lost[0] === 1 && gone.pads[0] === 'none' && gone.first === before.first && gone.notes.every((t) => t.includes("Player 2's controller is disconnected")), `the second player's controller gone: only their seat waits, Player 1 keeps theirs, both views say so (${JSON.stringify({ before, gone })})`);
+  await page.evaluate(() => {
+    window.__pad.connected = true;
+    navigator.getGamepads = () => [window.__pad, null, null, null];
+  });
+  await frames(page, 3);
+  const still = await pads();
+  check(still.lost.length === 1 && still.pads[0] === 'none', `back, it is not theirs until A is pressed on it (${JSON.stringify(still)})`);
+  await page.evaluate(() => new Promise((r) => { const b = window.__pad.buttons[0]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }));
+  const back = await page.waitForFunction(() => window.__couch.pads().lost.length === 0 && window.__couch.pads().pads[0] === 0, null, { timeout: T(10000) }).then(() => true, () => false);
+  check(back, `A pressed on it: the second player has their controller again (${JSON.stringify(await pads())})`);
   check(errors.length === 0, `no page errors with two players (${errors.slice(0, 3).join(' | ')})`);
   await context.close();
 }
@@ -22275,7 +22355,10 @@ async function splitscreen2Flow(browser) {
     const hud = await views();
     check(hud.length === 2 && hud.every((v) => v.minimap && /flag/i.test(v.status) && v.markers.length > 0 && v.markers.every((m) => /\d+ m/.test(m[0]) && m[1])) && errs.length === 0, `Capture the Flag with two players: each view has its own minimap, the flags' state and markers inside it (${JSON.stringify({ hud, errs })})`);
     // Hurt badly, the second player gets the warning at the edge of their view; the first, unhurt, does not.
-    // An enemy right in front of them: their hit floats its damage in their view only.
+    // An enemy right in front of them: their hit floats its damage in their view only. The bots held first: a live one
+    // could take the round, turn their view (a controller's aim assist) or kill them at 15 health and put them elsewhere,
+    // and its number would sit outside their view.
+    await holdBots(page);
     const stage = async () => sim(page, (m, me, a) => {
       const c = m.slots[a.slot];
       const foe = m.slots.find((s) => s && s !== c && s.slot !== me.slot && s.faction !== c.faction && s.health > 0) ?? m.slots.find((s) => s && s !== c && s.faction !== c.faction);
@@ -22313,8 +22396,10 @@ async function splitscreen2Flow(browser) {
     const other = await page.evaluate(() => window.__dmg2[0]);
     await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
     const low = (await views()).map((v) => v.low);
+    // (Where they and the enemy stood at the end, for a failure.)
+    const where = await sim(page, (m, me, slot) => { const c = m.slots[slot]; const r = (p) => p && [+p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1)]; return { alive: c.alive, at: r(c.move.pos), yaw: +c.yaw.toFixed(2), foes: m.slots.filter((s) => s && s.faction !== c.faction && s.maxHealth === 100000).map((s) => r(s.move.pos)) }; }, second).catch(() => null);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-ctf.png` });
-    check(warned && low[0] === 0 && low[1] > 0.1 && numbered.length > 0 && numbered.every((n) => n.inside && Number(n.text) > 0) && other.length === 0 && errs.length === 0, `the second player's low-health warning and damage numbers show in their view only (${JSON.stringify({ warned, low, numbered, other, errs })})`);
+    check(warned && low[0] === 0 && low[1] > 0.1 && numbered.length > 0 && numbered.every((n) => n.inside && Number(n.text) > 0) && other.length === 0 && errs.length === 0, `the second player's low-health warning and damage numbers show in their view only (${JSON.stringify({ warned, low, numbered, other, where, errs })})`);
     await context.close();
   }
   // The main menu's Split screen entry: the couch screen (four cards, the last two waiting for later), Player 2 joins
@@ -22381,11 +22466,20 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   await opened?.();
   // (The screen notes what each controller holds on its first frame; a press counts after that.)
   const frames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+  // A tap: down for one of the screen's frames, let go in the frame that saw it (its own request for the frame is always
+  // made before ours, so it reads the button first). Down for three frames, a slow page's tap of A lasted past
+  // READY_HOLD_MS (600 ms) and counted as the hold to be ready, and a ready player's Y opens nothing.
   const press = async (b) => {
     await frames();
-    await page.evaluate((b) => (navigator.getGamepads()[0].buttons[b].pressed = true), b);
+    await page.evaluate((b) => new Promise((r) => {
+      const btn = navigator.getGamepads()[0].buttons[b];
+      btn.pressed = true;
+      requestAnimationFrame(() => {
+        btn.pressed = false;
+        r();
+      });
+    }), b);
     await frames();
-    await page.evaluate((b) => (navigator.getGamepads()[0].buttons[b].pressed = false), b);
   };
   await press(0);
   const seated = await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).then(() => true, () => false);
