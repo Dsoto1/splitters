@@ -11,6 +11,7 @@ import {
   MAX_PLAYER_SLOTS,
   PROTOCOL_VERSION,
   REPLACED_REASON,
+  mapFormatRefusal,
   SNAPSHOT_INTERVAL_TICKS,
   TICK_RATE,
   encodeSnapshots,
@@ -891,6 +892,13 @@ export class MatchHost {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: `protocol ${msg.protocol} unsupported (host speaks ${PROTOCOL_VERSION})` }));
         return this.drop(id);
       }
+      // A guest that can't read this map (an older build) is told so now, before it takes a place or retires a working
+      // tab of the same browser (GPT audit MV01/MV02; the dedicated server's hello does the same).
+      const tooNew = mapFormatRefusal(this.map.formatVersion, msg.mf);
+      if (tooNew) {
+        this.sink.send(id, JSON.stringify({ t: 'reject', reason: tooNew } satisfies ServerMessage));
+        return this.drop(id);
+      }
       if (msg.pk && (this.banned.has(msg.pk) || this.banned.has(handoffKey(`pk:${msg.pk}`)))) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: 'You were banned from this game' }));
         return this.drop(id);
@@ -1306,12 +1314,13 @@ export type ToSimHost =
 
 /** The match host → the page. */
 export type FromSimHost =
-  | { k: 'local'; msg: ServerMessage }
+  /** (`at`: when the worker posted it, absolute ms: the page notes its age, deliveryAge.ts. Not part of the protocol.) */
+  | { k: 'local'; msg: ServerMessage; at?: number }
   /**
    * This player's snapshot as a binary message (shared/net/snapshotBinary.ts), its buffer handed over, not copied:
    * only to a page whose `start` said it reads this version.
    */
-  | { k: 'snap'; b: ArrayBuffer }
+  | { k: 'snap'; b: ArrayBuffer; at?: number }
   | { k: 'send'; id: number; text: string }
   /** Compressed pieces for a friend's link, ready to go on the wire as they are. */
   | { k: 'bytes'; id: number; pieces: Uint8Array[] }
@@ -1336,12 +1345,12 @@ export function sinkTo(post: (m: FromSimHost, transfer?: Transferable[]) => void
     local: (msg) => {
       if (binary && msg.t === 'snapshot') {
         const b = binary.encode(msg);
-        if (b) return post({ k: 'snap', b }, [b]);
+        if (b) return post({ k: 'snap', b, at: performance.timeOrigin + performance.now() }, [b]);
         // A snapshot the format can't carry exactly (the type moved on without it): objects from now on.
         console.warn(`binary snapshots off: ${binary.failed}`);
         binary = null;
       }
-      post({ k: 'local', msg });
+      post({ k: 'local', msg, at: performance.timeOrigin + performance.now() });
     },
     recycle: (bufs) => {
       if (binary) for (const b of bufs) binary.recycle(b);

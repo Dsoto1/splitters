@@ -21,6 +21,30 @@ export const pathRiver = (p: MapPath): boolean => pathUses(p, 'river');
 /** A river's depth over its bed (m): 0.6 unless set, shallow enough to wade. */
 export const RIVER_DEPTH = 0.6;
 export const riverDepth = (p: MapPath): number => p.river?.depth ?? RIVER_DEPTH;
+/** A river's current (m/s downstream): none unless set. */
+export const riverCurrent = (p: MapPath): number => p.river?.current ?? 0;
+/** A waterfall (map/rivers.ts): the river's line drops at least `FALL_DROP` m at `FALL_SLOPE` (rise over run: 35°) or steeper. */
+export const FALL_SLOPE = 0.7;
+export const FALL_DROP = 1.5;
+
+/**
+ * The drops along a line of heights `y` at distances `s`: each run of steps falling at `FALL_SLOPE` or steeper that
+ * drops `FALL_DROP` or more in all, as the indices of its top and its foot.
+ */
+export function steepDrops(y: readonly number[], s: readonly number[]): { from: number; to: number; drop: number }[] {
+  const out: { from: number; to: number; drop: number }[] = [];
+  let from = -1;
+  for (let i = 0; i < y.length; i++) {
+    const steep = i + 1 < y.length && (y[i]! - y[i + 1]!) / Math.max(0.01, s[i + 1]! - s[i]!) >= FALL_SLOPE;
+    if (steep && from < 0) from = i;
+    if (!steep && from >= 0) {
+      const drop = Math.round((y[from]! - y[i]!) * 100) / 100;
+      if (drop >= FALL_DROP) out.push({ from, to: i, drop });
+      from = -1;
+    }
+  }
+  return out;
+}
 /** Does the path shape the ground at load: a laid road, or a river carving its bed? */
 export const pathLays = (p: MapPath): boolean => p.lay && (pathDrawn(p) || pathRiver(p));
 
@@ -28,18 +52,31 @@ export const pathLays = (p: MapPath): boolean => p.lay && (pathDrawn(p) || pathR
  * The height a laid path holds along its samples: the ground along it, smoothed (an average over ~12 m), so it
  * follows the hills instead of cutting straight between its points. A river's is then made level or downhill from
  * its first point to its last (water does not run uphill: where the ground rises the bed is dug through it); that
- * is its water's surface, its bed `riverDepth` under it.
+ * is its water's surface, its bed `riverDepth` under it. Where a river's ground drops off a cliff (`steepDrops`) the
+ * smoothing stops at the lip and at the foot, so the water falls there instead of running down a long ramp (v79).
  */
 export function pathTargets(t: TerrainData, p: MapPath): number[] {
   const g = pathGeometry(p);
   const ground = g.samples.map((q) => terrainHeightAt(t, q.x, q.z) ?? q.y);
+  // A river's reaches: the stretch above each cliff, its face (every sample its own), the stretch below.
+  const reach = new Int32Array(ground.length);
+  if (pathRiver(p)) {
+    const drops = steepDrops(ground, g.samples.map((q) => q.s));
+    let n = 0, d = 0;
+    for (let i = 0; i < ground.length; i++) {
+      while (d < drops.length && i > drops[d]!.to) d++;
+      const on = d < drops.length && i > drops[d]!.from && i <= drops[d]!.to;
+      if (on) n++;
+      reach[i] = on && i < drops[d]!.to ? -1 - i : n;
+    }
+  }
   const target = ground.map((_, i) => {
     let sum = 0;
     let n = 0;
     for (let k = -6; k <= 6; k++) {
       const j = g.loop ? (i + k + ground.length) % ground.length : i + k;
       const v = ground[j];
-      if (v === undefined) continue;
+      if (v === undefined || reach[j] !== reach[i]) continue;
       sum += v;
       n++;
     }
