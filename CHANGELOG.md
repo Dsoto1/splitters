@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **MapMaker: doorway sills checked**: a building's door whose outside buries the sill (by more than 5 cm) or drops away under it (more than a step) is a warning naming the building and the path when one is the cause, with a one-click **Fit ground to it**.
 - **MapMaker: the Ramp tool says which vehicles can drive a ramp:** beside the walking verdict, its line now says whether vehicles can drive it; the Troop Buggy stops at 37°, the others at 60°.
 - **MapMaker: stair tiles become parts:** Stairs, Stairwell, Spiral Stair, Long Ramp, Open Stairs, Fire Escape and Grand Flight moved from the Tiles tab to the Parts tab's Presets: placed, each is a Build tool stair you can edit, turn and join to buildings; Convert to parts takes placed ones, a Stairwell with Open under or Below ground on included. Old maps keep their tiles.
 - **Custom match: Random team names**: a team card's Random (or Random teams for all of them) gives a team one of 20 ready-made teams, its name, colour and emblem, never one close in colour to another team's; in the match the emblem is the team's symbol and its three-letter tag shows in the kill feed, on a crowded scoreboard and on a phone's score bar.

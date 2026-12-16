@@ -490,6 +490,17 @@ Pieces made for MAP 21 and the Sandfall Colosseum (docs/SET_PIECES_PLAN.md, "As 
   a portal, a Dead End or another piece goes there. Validation names each such end (`tunnel.mouth_buried`: "closed
   with a plain face for now"). No shipped map has one; open ground pieces with a bore (the Arena Corner's gate) are
   never capped.
+- **Doorway sills (`map/doorSills.ts`, 2026-12-16; feasibility review item 5).** A building's door on its ground
+  storey whose outside, as played (the structure pads in, then the paths laid, plus a drawn path's own lift where its
+  ribbon covers the spot), stands more than 5 cm over the way in (the sill, or the foot of a plinth's porch steps), or
+  lies more than a step (0.3 m) under it, is a warning (`structure.door_sill`, naming the building, how far and the
+  path when one is the cause), with a one-click **Fit ground to it** (the existing Fit ground, one undo step). Doors
+  between two rooms, and doors onto another piece or tiles, aren't read. The usual cause (the doorway diagnostic of
+  2026-12-16): a laid path's ground is its own height, an average along 24 m of it, laid after the pad, so a path up
+  or down a slope meets a Fit building's sill 10-16 cm off; a lone path on flat ground stands 1 cm under the sill, an
+  overlap 2 cm over, planks 7 cm over. A 15 cm lip onto a building's base reads as meant, so only a drop past a step
+  is flagged. Shipped maps: Iron Coast (a casemate's doors over a bank, the Cliff Casemate's and a cliff stair's buried
+  1 m) and The Spillway (the Power Core Hall's door 75 cm over the road).
 - **A tunnel joins a building on any level (`map/geometry.ts` `tunnelJoins`, `tunnelEndsFace`).** A passage's end
   that meets a building (a Build tool building or hand-laid solid blocks) with a way through on the passage's centre
   line (a floor at the passage's own height within 0.3 m, and nothing solid from 0.35 to 1.85 m over it, 0.8 m wide)
