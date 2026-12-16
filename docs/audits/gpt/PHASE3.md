@@ -2,17 +2,19 @@
 
 [Status](STATUS.md) · [Phase 2 measurements](PHASE2-MEMORY.md) · [Lane B review](https://github.com/Dsoto1/splitters/blob/99d62f9c90d320305803ff9dee32e9539654ad35/docs/perf/2026-12-15-gpt-phase2-review.md)
 
-**Awaiting integration.** The following checks establish the baseline and test the diagnostic methods. The integrated game has yet to be measured. A source check, a synthetic pass or a replay of stored observations cannot pass a game fix.
+**16 December 2026 · 04:03 UTC · 2 of 4 independent checks published.** [Memory and allocation profiles](PHASE3-MEMORY.md) and [per-camera depth queries](PHASE3-DEPTH.md) ran on [main 65cf1fd2b](https://github.com/Dsoto1/splitters/tree/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930). The mounted route and return fixtures are waiting for their respective changes on main. The watch remains active.
 
 ## Which build qualifies
 
 For the first two checks, an integrated build means a fresh client built from one GitHub main commit that contains both enabled body culling and the full recorder with correct frame timing. A user testing a deployed copy also needs that site to serve the matching version. The other checks each require their own fixes on main.
 
-The latest [main revision checked](https://github.com/Dsoto1/splitters/tree/6842bdc8ba80bcee9e5d90aa4a61658d440963ad) includes [body culling enabled in the renderer](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/view.ts#L1421-L1423). The [probe](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/perfProbe.ts#L150-L166) still pairs the previous interval with the current work. The [recorder](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/perfRecorder.ts#L46-L68) lacks the new camera fields. Neither the [T01 commit](https://github.com/Dsoto1/splitters/commit/2cde239039ad8f1387835462021891bc4bbacb27) nor equivalent behavior is present. The later proposal for richer diagnostics is independent of this prerequisite.
+[Tested main 65cf1fd2b](https://github.com/Dsoto1/splitters/commit/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930) contains both [enabled body culling](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/view.ts#L1421-L1423) and [T01](https://github.com/Dsoto1/splitters/commit/2cde239039ad8f1387835462021891bc4bbacb27). The [probe](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/perfProbe.ts#L169-L201) closes the previous frame on the next start. The [recorder](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/perfRecorder.ts#L96-L102) includes both camera columns. Both recordings contained live data from both cameras. Tests used a detached integrated client with no work-in-progress patches. This does not establish the deployed version.
 
 For each check, verify ancestry and current implementation or an equivalent integrated change. Pin a clean main commit, rebuild with frozen dependencies and verify the runtime asset version. Confirm that the recorder closes the previous frame against the next start and reports camera counts separately. Keep builds and tests away from the lane worktrees. Use separate processes for heavy browser runs and simulation timing. Report the exact commit, runtime, controls, exclusions and evidence for each result.
 
 ## 1 · St. Jasper’s allocation profile
+
+[Five complete natural GC cycles](PHASE3-MEMORY.md) across two runs. In the longest filtered cycle, 68.035 MiB of the 179.304 MiB estimate included Babylon animation-group startup. The separate census identified 410.63 MiB in distinct stores.
 
 **Calibration completed on a synthetic workload.** Chromium 156.0.8078.79 on Linux emitted a major collection labeled `sampling profiler` during every one of three intermediate CDP profile reads, plus another at stop. A test that repeatedly reads a live profile could manufacture its own cycle boundaries.
 
@@ -35,7 +37,7 @@ Lane B’s [survivor probe](https://github.com/Dsoto1/splitters/blob/8c1192eb4e4
 
 **New workload check.** The [roster fixture](M1-INTEGRITY.md) rejected 26 adverse host cases before game measurement. Require direct readings for two assigned humans and 61 bots. Keep a 64-person control separate. The [browser trace reader](M1-FREEZE.md) is ready for device evidence. Its forced collection is a diagnostic control only.
 
-### Game measurement to run
+### Game measurement protocol
 
 1. Repeat the [Phase 2 census](PHASE2-MEMORY.md) in local worker mode on `st_johns`, TDM, 63 total combatants, two real assigned seats, Medium, Sharp, 480 × 270, DPR 1, uncapped, governor off. Keep the local score-limit override and check live population, both input queues, phase, prewarm and pending items. Record any draw suppression. Keep the forced-GC census separate from the profile runs. Measure page heap, backing stores, identifiable distinct buffers and texture estimates separately.
 2. Use the production build with matching local source maps. Enable the integrated recorder and trace page-thread GC alongside timestamp marks. Sample one uninterrupted window with [HeapProfiler.startSampling](https://chromedevtools.github.io/devtools-protocol/tot/HeapProfiler/#method-startSampling) retaining major discards and filtering minor discards. Repeat under the same setup with both discard classes included. Read heap usage separately. Stop sampling only after marking the end. Exclude all profiler or requested collections. Reject lost trace events or incomplete cycles.
@@ -44,13 +46,17 @@ Lane B’s [survivor probe](https://github.com/Dsoto1/splitters/blob/8c1192eb4e4
 
 ## 2 · Per-camera depth queries
 
+[Both cameras culled bodies](PHASE3-DEPTH.md). All 280 decisions matched the box checks. The 1,633 paired draws yielded 278 depth-only rejections and zero GL errors. The 41,643-triangle mesh still passed outside and failed on depth inside facing −X in both seat orders.
+
+### Measurement protocol
+
 Repeat the [paired WebGL fixture](PHASE2-VISIBILITY.md) on the same population. Keep the two positions, two headings and seat reversal. Log actual eye transforms, viewports and input queues. For each camera observe [candidate filtering](https://github.com/Dsoto1/splitters/blob/051c48a5144a284e00f601dfa31e1ceec4780ca9/packages/client/src/game/meshSelection.ts#L32-L73), registered bodies, out-of-frustum bodies, omitted meshes, submitted families and render targets separately. A default switch alone cannot prove that either pass exercised culling.
 
 Restore native GL draws for each sampled frame. Preserve the earlier five static families. Wait for both WebGL results and reject errors, incomplete pairs and the impossible pass-then-fail control. Report pass/pass, fail/pass and fail/fail counts and triangles per camera. Recheck `map_merged_128_-1:-1` by mesh name and topology in both orders. Use 278 of 1,686 only as the prior descriptive count. A different scene or pose prevents a direct savings estimate. The static query set excludes skinned meshes.
 
 ## 3 · Mounted route fit
 
-The [mounted refresh](https://github.com/Dsoto1/splitters/blob/051c48a5144a284e00f601dfa31e1ceec4780ca9/packages/shared/src/bots/brain.ts#L5462-L5479) still runs clearance synchronously. The existing boarding check does not qualify. Require both a timer separating mounted clearance from pathfinding and an incremental periodic refresh.
+**Waiting for lane A.** At [the tested main revision](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/shared/src/bots/brain.ts#L5462-L5479) the mounted refresh still runs synchronously. [Boarding](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/shared/src/bots/brain.ts#L5368-L5376) has its own FitCheck. Require both a timer separating mounted clearance from pathfinding and an incremental periodic refresh.
 
 Rebuild the [26-run replay](PHASE2-SIMULATION.md) using Jasper then Frost, 96 combatants, seeds 42, 41, 43, 44 and 45, ticks 301 through 1200 after 300 warm-up ticks. For both maps run spread first for 42 and 44, clump first for 41, 43 and 45. Repeat the Jasper 42 pair three times, spread first. Check mount 693 in the Jasper 42 clump case.
 
@@ -66,7 +72,7 @@ Compare independent query and time measurements with the new timer. Follow each 
 
 ## 4 · Resource lifetime
 
-[Raw texture path](https://github.com/Dsoto1/splitters/blob/051c48a5144a284e00f601dfa31e1ceec4780ca9/packages/client/src/game/scenarioVisuals.ts#L1709-L1725) · [Setup callback](https://github.com/Dsoto1/splitters/blob/051c48a5144a284e00f601dfa31e1ceec4780ca9/packages/client/src/frontend/frontEnd.ts#L1962-L1967) · [Setup panel](https://github.com/Dsoto1/splitters/blob/051c48a5144a284e00f601dfa31e1ceec4780ca9/packages/client/src/frontend/frontEnd.ts#L2312) · [Original controls](PHASE2-RETURNS.md)
+**Waiting separately for each cleanup.** Main still clones [raw textures](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/scenarioVisuals.ts#L1713) on [cache hits and creation](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/scenarioVisuals.ts#L1773-L1794) and retains the [setup callback](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/frontend/frontEnd.ts#L1981-L1987) and [panel assignment](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/frontend/frontEnd.ts#L2329-L2334). [Original controls](PHASE2-RETURNS.md).
 
 **Detector check completed.** Replaying the stored Phase 2 observations flagged the leaked internal texture ID 53 and old setup screens 1 and 10. After the earlier listener intervention, the detector still flagged screen 10. It accepted the empty set after the second intervention. These were saved diagnostics from the old build. A synthetic control also exercised the page hooks with unrelated cache growth and missing-effect cases.
 

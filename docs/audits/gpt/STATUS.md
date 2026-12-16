@@ -4,7 +4,7 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**16 December 2026 · 02:26 UTC · Three design reviews complete · Phase 3 memory and depth checks eligible · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**16 December 2026 · 04:03 UTC · [Phase 3](PHASE3.md) · 2 of 4 checks published · Three design reviews complete · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
@@ -201,16 +201,16 @@ These are recommendations for the existing owners. No implementation assignments
 
 ## Phase 3 · Independent verification
 
-**Two checks eligible · 0 of 4 verifications published.** [65cf1fd2](https://github.com/Dsoto1/splitters/commit/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930) includes [body culling](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/view.ts#L1421-L1423), [frame attribution](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/perfProbe.ts#L169-L201) and [camera counts](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/perfRecorder.ts#L96-L102). [Phase 3 evidence and controls](PHASE3.md) still describe preparation at this review. The separate watch owns the measurements. A successful build alone gives no test verdict.
+**16 December 2026 · 04:03 UTC · 2 of 4 independent checks published.** [Memory and allocation profiles](PHASE3-MEMORY.md) and [per-camera depth queries](PHASE3-DEPTH.md) ran on [main 65cf1fd2b](https://github.com/Dsoto1/splitters/tree/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930). The mounted route and return fixtures are waiting for their respective changes on main. The watch remains active.
 
-| Requested check | Completed so far | Next step on the integrated build |
+| Requested check | Completed so far | Next step |
 |---|---|---|
-| 63-player, two-seat St. Jasper’s | Calibrated source mapping and minor-GC filtering on a synthetic control. Profile reads induced major GC. One fresh-page control counted the profiler stop inside the trace. | With the revised recorder, repeat the census and capture full natural major cycles without intermediate profile reads. |
-| Depth queries | Prepared camera-specific culling counters and retained the original draw filters and both seat orders. | Confirm culling in both cameras and count completed query pairs separately. |
+| 63-player, two-seat St. Jasper’s | [Five complete natural GC cycles](PHASE3-MEMORY.md) across two runs. In the longest filtered cycle, 68.035 MiB of the 179.304 MiB estimate included Babylon animation-group startup. The separate census identified 410.63 MiB in distinct stores. | Compare starts, fade re-entry, live tracks and disposal on matched avatar transitions. Retention and M1 attribution remain open. |
+| Depth queries | [Both cameras culled bodies](PHASE3-DEPTH.md). All 280 decisions matched the box checks. The 1,633 paired draws yielded 278 depth-only rejections and zero GL errors. The 41,643-triangle mesh still passed outside and failed on depth inside facing −X in both seat orders. | Keep the per-camera visibility control. Confirm any proposed optimization preserves both views. |
 | Route timing and FitCheck | Recovered 26 run descriptions and all five driver ticks. [Mounted refresh](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/shared/src/bots/brain.ts#L5474-L5475) remains synchronous. | After A’s timer and incremental refresh land, replay the same seeds and indices. |
 | RawTexture and menu setup | Replayed old positive and negative controls. A’s [reduced batch](https://github.com/Dsoto1/splitters/commit/797698112c456b27ac560cd9ba402530e1c0ab54) excludes setup cleanup. Both fixes remain outside main. | As each fix integrates, test real effect exercise and disposal, then old setup screens and panels after leaving. Report separately. |
 
-The audit branch is documentation only. Each result will name its own integrated main revision. Waiting work stays open if changes land on different trains. All figures below describe earlier phases.
+The audit branch is documentation only. Each result names its own integrated main revision. Waiting work stays open if changes land on different trains. All figures below describe earlier phases.
 
 ## Phase 2 results and decisions
 
