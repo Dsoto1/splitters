@@ -575,6 +575,7 @@ export class EditorApp {
       focusEntity: (id) => this.focusEntity(id),
       openChanged: () => this.topBar.syncWorkspaceTabs(),
       blocked: () => this.designer.on,
+      refuse: (message) => this.toast(message, true),
     });
     this.palettes.buildPalette();
     this.topBar.bindUi();

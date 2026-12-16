@@ -78,7 +78,9 @@ export class TopBar {
       if (!file) return;
       const r = await importMapFile(file);
       if (!('map' in r)) return this.app.toast(`Import failed: ${r.issues[0]?.message ?? 'unknown error'}`, true);
-      this.app.saving.keepDraft();
+      // (MR02) The map being edited goes only once its draft is stored. (MR03) An import has no saved base: if a map
+      // with its id is saved, Save asks before replacing it.
+      if (!(await this.app.saving.leaveCurrent())) return;
       this.app.saving.replaceDocument(r.map);
       const errors = r.issues.filter((i) => i.severity === 'error').length;
       this.app.toast(`Imported ${r.map.metadata.name}${errors ? ` (${errors} problem${errors === 1 ? '' : 's'} to fix before it plays: see the list)` : ''}`);
