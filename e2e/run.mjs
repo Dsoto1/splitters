@@ -10284,7 +10284,7 @@ async function offlineFlow(browser) {
     page.$$eval('.map-card', (cs) =>
       cs.map((c) => ({ map: c.dataset.map, pic: c.querySelector('.map-thumb.pic'), plan: c.querySelector('.map-thumb.plan canvas') })).map((x) => ({ map: x.map, img: !!x.pic?.querySelector('img'), loaded: !!x.pic?.querySelector('img')?.naturalWidth, plan: !!x.plan, inPic: !!x.pic?.querySelector('canvas, .map-thumb') })),
     );
-  // Card pictures are small WebPs (maps/cards/<id>.webp) fetched lazily, as a card nears the view: the first row's
+  // Card pictures are small WebPs (maps/cards/<id>.webp?v=<build>) fetched lazily, as a card nears the view: the first row's
   // load at once; every built-in map's is on the server and decodes.
   await page.waitForFunction(() => [...document.querySelectorAll('.map-card .map-thumb.pic img')].slice(0, 3).every((i) => i.complete && i.naturalWidth > 0), null, { timeout: T(20000) }).catch(() => {});
   const all = await cards();
@@ -10300,7 +10300,7 @@ async function offlineFlow(browser) {
     };
     return Promise.all(imgs.map(async ({ map, img }) => ({ map, lazy: img?.loading === 'lazy', src: img?.getAttribute('src') ?? '', width: img ? await decodes(img.src) : 0 })));
   });
-  const missing = pics.filter((c) => builtIn.has(c.map) && !(c.width >= 480 && /maps\/cards\/[a-z0-9_]+\.webp$/.test(c.src) && c.lazy)).map((c) => c.map);
+  const missing = pics.filter((c) => builtIn.has(c.map) && !(c.width >= 480 && /maps\/cards\/[a-z0-9_]+\.webp(\?v=\w+)?$/.test(c.src) && c.lazy)).map((c) => c.map);
   const firstShown = all.slice(0, 3).every((c) => c.loaded);
   check(all.length > 20 && missing.length === 0 && firstShown, `every map card shows its picture: a small lazy WebP, the first ones in at once (${all.length} cards; missing: ${missing.join(', ') || 'none'})`);
   check(all.every((c) => c.plan && !c.inPic) && !(await page.$('.shot-top')), 'and its plan as a separate box, nothing composited into the picture');

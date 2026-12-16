@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Map pictures update with the game:** after an update, map cards and banners show the new version's pictures instead of an older copy for up to an hour, and a tab still open on the previous version gets its own models and pictures, not the new version's.
 - **A tab left open through an update can still start a match:** the files of the last few versions stay on the server, so a tab opened on the version before an update (or a rollback) loads its match and map code instead of failing at Start.
 - **Scenery and characters come back whole after a graphics reset:** when the browser loses and restores its graphics (a GPU reset, out of video memory), merged props, trees and other batched scenery and static shadows are drawn again instead of vanishing until the map is reloaded, and characters out of view at the time keep their stand-in until their textures are back.
 - **A slow match start can be left:** after 15 seconds the loading screen says "Still starting… (N s)" with a Back to menu button (Back to MapMaker in MapMaker's Test) that keyboard, mouse and controller reach; the start is never ended for you.

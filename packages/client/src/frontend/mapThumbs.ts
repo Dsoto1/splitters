@@ -1,5 +1,6 @@
 import type { MapDocument } from '@tiletrigger/shared';
 import { loadMapContent, mapContentNow } from '../mapContentLoader.ts';
+import { versioned } from '../assetUrl.ts';
 
 /** A map that may not have loaded yet (a built-in map: mapIndex.ts): its metadata now, the whole map on demand. */
 export interface MapSource {
@@ -28,9 +29,12 @@ export interface MapThumbs {
   draw: () => void;
 }
 
-/** The automatic picture shipped with a built-in map (640 × 360 JPEG: the setup panel's banner). */
+/**
+ * The automatic picture shipped with a built-in map (640 × 360 JPEG: the setup panel's banner). Versioned like the
+ * models (assetUrl.ts), so after an update the new build's picture shows, not a copy cached from the one before.
+ */
 export function shippedPicture(id: string): string {
-  return `${import.meta.env.BASE_URL}maps/shots/${id}.jpg`;
+  return versioned(`${import.meta.env.BASE_URL}maps/shots/${id}.jpg`);
 }
 
 /**
@@ -38,7 +42,7 @@ export function shippedPicture(id: string): string {
  * content check fails when a shipped map has none), so a list of 90 cards fetches about a tenth as much.
  */
 export function shippedCardPicture(id: string): string {
-  return `${import.meta.env.BASE_URL}maps/cards/${id}.webp`;
+  return versioned(`${import.meta.env.BASE_URL}maps/cards/${id}.webp`);
 }
 
 /** The picture a map shows: its own, else (built-in maps) the automatic one (`card`: its small copy), else none. */

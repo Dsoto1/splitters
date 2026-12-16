@@ -57,7 +57,7 @@ export function unlockPicture(kind: UnlockKind, id: string, portraitOf?: Portrai
     const card = img('up-img');
     card.src = shippedCardPicture(id);
     // No card copy: the map's shot, else the stand-in.
-    card.addEventListener('error', () => (card.src.endsWith('.jpg') ? (card.remove(), stand()) : (card.src = shippedPicture(id))));
+    card.addEventListener('error', () => (card.src.includes('/maps/shots/') ? (card.remove(), stand()) : (card.src = shippedPicture(id))));
     box.append(card);
   } else if (kind === 'mode') {
     box.append(modeIcon(id as GameMode));

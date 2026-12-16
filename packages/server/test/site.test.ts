@@ -201,4 +201,53 @@ describe('site', () => {
     release(root, C, { 'secret.txt': 'secret' });
     for (const path of ['/assets/..%2f..%2f..%2f' + C + '%2fsite%2fsecret.txt', '/assets/%2e%2e/%2e%2e/secret.txt']) expect((await get(at, path)).body, path).not.toContain('secret');
   });
+
+  it("answers a versioned URL (?v=<build>) with that build's file when it is kept, else a miss (LD04)", async () => {
+    const root = tempRoot();
+    release(root, A, { 'index.html': '<p>A</p>', 'models/crate.glb': 'crate A', 'models/barrel.glb': 'barrel A', 'maps/cards/arena.webp': 'card A' });
+    release(root, B, { 'index.html': '<p>B</p>', 'models/crate.glb': 'crate B', 'models/barrel.glb': 'barrel B', 'models/new.glb': 'new B', 'maps/cards/arena.webp': 'card B' });
+    point(root, A);
+    const at = await serve(join(root, 'current', 'site'));
+    const a = A.slice(0, 9);
+    const b = B.slice(0, 7);
+    expect((await get(at, `/models/crate.glb?v=${a}`)).body).toBe('crate A');
+
+    point(root, B);
+    // A tab on A asks for a model it hasn't loaded yet: A's bytes, not B's (the CDN keys it by A's version).
+    expect(await get(at, `/models/barrel.glb?v=${a}`)).toMatchObject({ status: 200, body: 'barrel A' });
+    expect((await head(at, `/models/barrel.glb?v=${a}`)).headers['cache-control']).toBe('public, max-age=3600');
+    expect((await get(at, `/maps/cards/arena.webp?v=${a}`)).body).toBe('card A');
+    // B's own version, and a full SHA, and no version at all: the served build.
+    expect((await get(at, `/models/barrel.glb?v=${b}`)).body).toBe('barrel B');
+    expect((await get(at, `/models/barrel.glb?v=${B}`)).body).toBe('barrel B');
+    expect((await get(at, '/models/barrel.glb')).body).toBe('barrel B');
+    // A file A never had (a published map's new piece): the only copy there is.
+    expect((await get(at, `/models/new.glb?v=${a}`)).body).toBe('new B');
+    // A build no longer kept: a miss (never another build's file under its version).
+    expect((await get(at, '/models/barrel.glb?v=0123abc')).status).toBe(404);
+    // Not a build's version (a local build's `dev`, a time stamp when git was missing): the served build, as before.
+    expect((await get(at, '/models/barrel.glb?v=dev')).body).toBe('barrel B');
+    expect((await get(at, '/models/barrel.glb?v=1765900000000')).body).toBe('barrel B');
+
+    // Pages aren't versioned files: the served build's, whatever the query.
+    expect((await get(at, '/?v=0123abc')).body).toBe('<p>B</p>');
+
+    // Rolled back to A: B's version still gets B's bytes, A's gets A's.
+    point(root, A);
+    expect((await get(at, `/models/crate.glb?v=${b}`)).body).toBe('crate B');
+    expect((await get(at, `/models/crate.glb?v=${a}`)).body).toBe('crate A');
+    // Nothing outside a kept build, whatever the version says.
+    release(root, C, { 'secret.txt': 'secret' });
+    expect((await get(at, `/..%2f..%2f${C}%2fsite%2fsecret.txt?v=${b}`)).body).not.toContain('secret');
+  });
+
+  it('a site served from a plain folder (no kept builds) ignores the version', async () => {
+    const root = tempRoot();
+    const dir = join(root, 'client', 'dist');
+    mkdirSync(join(dir, 'models'), { recursive: true });
+    writeFileSync(join(dir, 'index.html'), '<p>dist</p>');
+    writeFileSync(join(dir, 'models', 'crate.glb'), 'glb');
+    const at = await serve(dir);
+    expect((await get(at, '/models/crate.glb?v=0123abc')).body).toBe('glb');
+  });
 });

@@ -102,6 +102,31 @@ function otherBuilds(k: Kept): string[] {
   return dirs.sort((a, b) => b.t - a.t).map((d) => d.dir);
 }
 
+/**
+ * A build's version as the client puts it on asset URLs (vite.config.ts assetVersion: `git rev-parse --short`, so a
+ * prefix of the build's folder name, its full commit). Not one: `dev` (unit tests) or a time stamp (a build without git),
+ * which keep the old behaviour (the served build's file).
+ */
+const BUILD = /^(?!\d{13,}$)[0-9a-f]{7,40}$/;
+
+/** The site folder of the kept build (not the served one) whose commit starts with `version`, or null. */
+function buildFor(k: Kept, version: string): string | null {
+  let names: string[];
+  try {
+    names = readdirSync(k.releases);
+  } catch {
+    return null;
+  }
+  const name = names.find((n) => n !== k.current && n.startsWith(version));
+  if (!name) return null;
+  const dir = join(k.releases, name, k.sub);
+  try {
+    return statSync(dir).isDirectory() ? dir : null;
+  } catch {
+    return null;
+  }
+}
+
 /** `path` inside the build at `dir` (never outside it), or null. */
 function inside(dir: string, path: string): string | null {
   const file = normalize(join(dir, path));
@@ -153,14 +178,29 @@ export function siteHandler(dir: string) {
       served = base;
     }
     let path: string;
+    let version: string | null;
     try {
-      path = decodeURIComponent(new URL(req.url ?? '/', 'http://site').pathname);
+      const url = new URL(req.url ?? '/', 'http://site');
+      path = decodeURIComponent(url.pathname);
+      version = url.searchParams.get('v');
     } catch {
       return next();
     }
     // Inside the build only (not a sibling folder whose name starts the same).
     let file = inside(base, path);
     if (!file) return next();
+    // A versioned URL (assetUrl.ts: ?v=<the build's commit>) of another build: that build's file, never the served
+    // build's under its version (the CDN keeps it by that key). A build no longer kept: a miss.
+    if (version && BUILD.test(version) && extname(path)) {
+      const kept = keptBuilds(base);
+      if (kept && !kept.current.startsWith(version)) {
+        const dir = buildFor(kept, version);
+        if (!dir) return next();
+        const own = inside(dir, path);
+        // (A file that build never had, e.g. a published map's newer piece: the served build's is the only copy.)
+        if (own && isFile(own)) file = own;
+      }
+    }
     // A hashed file of an earlier (or, after a rollback, later) build still kept on the box: the same bytes as ever.
     if (HASHED.test(path) && !isFile(file)) {
       const kept = keptBuilds(base);
