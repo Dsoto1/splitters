@@ -1,6 +1,7 @@
 import { BROWSER_HOST_MAX_GUESTS, MAX_PLAYER_SLOTS, SNAPSHOT_BINARY_VERSION, SnapshotBinaryDecoder, type CarryOver, type GameMode, type HostCommand, type HostState, type MapDocument, type MatchRules, type PlayerInput, type RotationCommand, type ServerMessage, type VoteOption } from '@tiletrigger/shared';
 import { watchPropMeshes } from './propShotMeshes.ts';
 import { deviceMaxPlayers } from '../touchDevice.ts';
+import { noteDelivery } from './deliveryAge.ts';
 import { MatchHost, dispatchToHost, sinkTo, type FromSimHost, type HostFacts, type HostListing, type LocalMatchOptions, type ToSimHost } from './matchHost.ts';
 import { allowedHere } from '../testMode.ts';
 import { playerKey } from './playerKey.ts';
@@ -395,6 +396,7 @@ export class LocalTransport implements Transport {
     if (this.stopped) return;
     switch (m.k) {
       case 'local':
+        noteDelivery(m.at, m.msg as { t: string; tick?: number; s?: unknown });
         if (this.snapshots) return this.snapshots.push(m.msg);
         return this.onMessage?.(m.msg);
       case 'snap': {
@@ -409,6 +411,7 @@ export class LocalTransport implements Transport {
           return;
         }
         this.binarySnapshots++;
+        noteDelivery(m.at, msg);
         // Everything is read out of the buffer: it goes back to be written again.
         this.spent.push(m.b);
         if (this.spent.length >= RETURN_BUFFERS) {
