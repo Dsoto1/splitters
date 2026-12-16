@@ -241,6 +241,8 @@ const RULES = [
   [/^packages\/client\/src\/hostPage\.ts$/, ['hostpage'], ['client']],
   // Crash and error reports (docs/CRASH_REPORTS.md): the panel, and the owner's list on Profile.
   [/^packages\/client\/src\/(crashReport|crashPanel|crashReportsUi)\.ts$/, ['crashreport'], ['client']],
+  // Route boundaries (docs/LOADING.md, "When a screen doesn't load"): Reload/Retry and Back, and only the latest screen change.
+  [/^packages\/client\/src\/routeGuard\.ts$/, ['crashreport', 'editor', 'offline'], ['client']],
   // Sound captions (Options → Accessibility): the setting and the captions in a match.
   [/^packages\/client\/src\/game\/(soundCaptions|captionPrefs|prefSync)\.ts$/, ['captions', 'offline', 'splitscreen8'], ['client']],
   // Chat (MULTIPLAYER_PROTOCOL.md section 29): the chat box, mute and quick chat, online and in Host game.

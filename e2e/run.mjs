@@ -23,6 +23,7 @@ import { CHARACTER_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP
 import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
 import { FLICKER_LIMITS, analyseFrames, frameStats, summary as flickerSummary } from './flicker.mjs';
+import { annotationEnv, flowAnnotation } from './annotate.mjs';
 
 /**
  * A port for one of the run's servers: the E2E_*_PORT variable's when set; on CI the fixed one as ever; on a desk a
@@ -16228,7 +16229,35 @@ async function arsenalFlow(browser) {
   check(sheepOut && sheepDrawn && sheepSize.length > 0 && sheepSize.every((t) => t > 0.3 && t < 1), `a thrown sheep is drawn as its model, 0.3-1 m tall (0.7 in its bind pose, lower in its walk) (thrown ${sheepOut}, drawn ${sheepDrawn}, ${sheepSize.join(', ')} m)`);
   // A lost WebGL context (a GPU reset, out of video memory) and its return: the characters' KTX2 maps are transcoded
   // again, their capsules standing in meanwhile, and then every body is drawn again (they vanished till then, owner
-  // 2026-11-27); the performance report records the loss (view.ts contextRestored, contextLosses.ts).
+  // 2026-11-27); the performance report records the loss (view.ts contextRestored, contextLosses.ts). The scenery too,
+  // read back from the graphics card after each of two losses (GPT graphics-recovery audit GR01): merged props and the
+  // shadow proxies keep no copy of their vertices, and thin-instance buffers updated in part keep none of their
+  // matrices, so Babylon gave them back as zeros (Maple Court's trees, merged props and static shadows gone till reload).
+  await page.evaluate(() => {
+    /** Scenery meshes whose positions (merged, proxies) or instance matrices (batches, trees) on the card are all zero. */
+    window.__sceneryOnCard = () => {
+      const gl = window.__cs.view.scene.getEngine()._gl;
+      const zero = (db, floats) => {
+        if (!db?.underlyingResource || !floats) return true;
+        gl.bindBuffer(gl.COPY_READ_BUFFER, db.underlyingResource);
+        const a = new Float32Array(Math.min(floats, gl.getBufferParameter(gl.COPY_READ_BUFFER, gl.BUFFER_SIZE) / 4));
+        gl.getBufferSubData(gl.COPY_READ_BUFFER, 0, a);
+        gl.bindBuffer(gl.COPY_READ_BUFFER, null);
+        return !a.some((x) => x !== 0);
+      };
+      const out = { merged: 0, proxies: 0, thin: 0, empty: [] };
+      for (const m of window.__cs.view.scene.meshes) {
+        if (m.isDisposed() || !m.isEnabled() || !m.geometry) continue;
+        const kind = m.metadata?.propMerged ? 'merged' : m.metadata?.shadowProxy ? 'proxies' : /^(static_batch_|static_shadow_|env_|backdrop_batch_)/.test(m.name) && m.thinInstanceCount > 0 ? 'thin' : null;
+        if (!kind) continue;
+        out[kind]++;
+        const empty = kind === 'thin' ? zero(m._thinInstanceDataStorage?.matrixBuffer?.getBuffer(), m.thinInstanceCount * 16) : zero(m.geometry.getVertexBuffer('position')?.getBuffer(), m.getTotalVertices() * 3);
+        if (empty) out.empty.push(m.name);
+      }
+      return out;
+    };
+  });
+  const sceneryBefore = await page.evaluate(() => window.__sceneryOnCard());
   const lostCtx = await page.evaluate(() => {
     const ext = window.__cs.view.scene.getEngine()._gl?.getExtension('WEBGL_lose_context');
     window.__loseCtx = ext;
@@ -16244,6 +16273,16 @@ async function arsenalFlow(browser) {
     // (The report's line as the report writes it: the report itself was copied above, with its "not lost" line.)
     const line = state.line;
     check(wentAway && back && redrawn && state.bodies > 0 && state.rebuilding === 0 && /WebGL context lost 1 time: .*back after .*characters drawn again after/.test(line), `after a lost WebGL context comes back every character is drawn again, and the performance report's context line says so (lost ${wentAway}, back ${back}, redrawn ${redrawn}, ${JSON.stringify(state)}; "${line}")`);
+    const scenery = [await page.evaluate(() => window.__sceneryOnCard())];
+    // A second loss and return.
+    await page.evaluate(() => window.__loseCtx.loseContext());
+    const again = await page.waitForFunction(() => window.__cs.view.scene.getEngine()._contextWasLost, null, { timeout: T(10000) }).then(() => true, () => false);
+    await page.evaluate(() => window.__loseCtx.restoreContext());
+    const backAgain = again && (await page.waitForFunction(() => !window.__cs.view.scene.getEngine()._contextWasLost, null, { timeout: T(20000) }).then(() => true, () => false));
+    if (backAgain) await page.waitForFunction(() => !window.__cs.view.contextState().restoring, null, { timeout: T(60000) }).catch(() => {});
+    scenery.push(await page.evaluate(() => window.__sceneryOnCard()));
+    const kept = scenery.every((n) => n.proxies === sceneryBefore.proxies && n.empty.filter((x) => !sceneryBefore.empty.includes(x)).length === 0);
+    check(backAgain && sceneryBefore.merged + sceneryBefore.proxies + sceneryBefore.thin > 0 && kept, `after each of two lost contexts the scenery is on the graphics card again: merged props, shadow proxies and instance batches hold their vertices and matrices, none emptied (lost again ${again}, back ${backAgain}, before ${JSON.stringify(sceneryBefore)}, after ${JSON.stringify(scenery)})`);
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
@@ -22224,7 +22263,180 @@ async function crashreportFlow(browser) {
   check(second && gone && kept().length === 1, `another break is offered; Dismiss closes it and sends nothing (${kept().length} kept)`);
   const others = errors.filter((e) => !e.includes('e2e break'));
   check(others.length === 0, `no page errors (${others.join('; ')})`);
+  // A match whose loop throws after its welcome (GPT audit WK01): it ends once, back to the menu saying why, instead of
+  // a match on screen whose ticks have stopped; and it isn't started again.
+  await page.goto(`${CLIENT}/?offline&test=1&crashpanel=1&hub=127.0.0.1:${HUB_PORT}`);
+  await page.waitForFunction(() => window.__sim?.mode === 'worker' && window.__cs, null, { timeout: T(60000) });
+  await simWait(page, (m) => m.tick > 30, null, T(30000));
+  await sim(page, (m) => {
+    m.step = () => {
+      throw new Error('e2e loop break');
+    };
+  });
+  const ended = await page
+    .waitForFunction(() => /the match stopped \(e2e loop break\)/.test(document.getElementById('menu-status')?.textContent ?? '') && !window.__sim, null, { timeout: T(15000) })
+    .then(() => true, () => false);
+  const after = await page.evaluate(() => ({ status: document.getElementById('menu-status')?.textContent ?? null, sim: !!window.__sim }));
+  check(ended && !after.sim, `a match whose loop throws ends once, back to the menu with the reason, and isn't started again (${JSON.stringify(after)})`);
   await page.context().close();
+  await slowStartPart(browser, HUB_PORT);
+  await startWatchdogPart(browser);
+  await routeRecoveryPart(browser);
+}
+
+/**
+ * Route boundaries (routeGuard.ts, LD03): a screen whose code doesn't load (MapMaker's, a quick-start match's map
+ * loader) shows Reload (the browser keeps a failed import failed) and Back over a usable page, with the crash panel's
+ * own code unavailable too; Reload (Enter) opens it, Back goes to the menu. A match's code held past 15 s says it is slow, with Back; Back cancels, and the
+ * code arriving afterwards starts nothing.
+ */
+async function routeRecoveryPart(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const panel = (page) => page.evaluate(() => ((p) => (p && !p.hidden ? { kind: p.dataset.kind, role: p.getAttribute('role'), text: p.innerText.replace(/\s+/g, ' '), focused: p.contains(document.activeElement) ? document.activeElement.textContent : null, anim: getComputedStyle(p).animationName, crash: !!document.getElementById('crash-panel') } : null))(document.getElementById('route-fail')));
+  const shown = (page, kind) => page.waitForFunction((k) => ((p) => p && !p.hidden && p.dataset.kind === k)(document.getElementById('route-fail')), kind, { timeout: T(30000) }).then(() => true, () => false);
+  const menuUp = (page) => page.waitForFunction(() => window.__front && document.getElementById('menu')?.hidden === false && document.getElementById('route-fail')?.hidden, null, { timeout: T(30000) }).then(() => true, () => false);
+  const failOnce = (page, re) => {
+    let n = 0;
+    return page.route(re, (r) => (n++ ? r.continue() : r.fulfill({ status: 503, body: 'unavailable' })));
+  };
+
+  // MapMaker's code fails once (and the crash panel's code can't load either): Reload, Enter opens MapMaker.
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await failOnce(page, /\/assets\/editorApp-[^/]+\.js$/);
+  await page.route(/\/assets\/crashPanel-[^/]+\.js$/, (r) => r.abort());
+  await page.goto(`${CLIENT}/?test=1&crashpanel=1&mode=editor`);
+  const failed = (await shown(page, 'failed')) && (await panel(page));
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/route-fail.png` });
+  check(!!failed && /didn't load/.test(failed.text) && /Reload/i.test(failed.text) && /Back/i.test(failed.text) && !/Retry/i.test(failed.text) && failed.role === 'alert' && failed.focused === 'Reload' && failed.anim === 'none' && !failed.crash, `MapMaker's code not loading says so with Reload (focused) and Back, calm, no crash panel (${JSON.stringify(failed)})`);
+  await page.keyboard.press('Enter');
+  const opened = await page.waitForFunction(() => window.__editor && document.getElementById('route-fail')?.hidden, null, { timeout: T(30000) }).then(() => true, () => false);
+  check(opened, 'Reload opens MapMaker');
+
+  // A quick-start match's map loader fails once: Back goes to the menu.
+  const page2 = await ctx.newPage();
+  page2.on('pageerror', (e) => errors.push(e.message));
+  await failOnce(page2, /\/assets\/mapContent-[^/]+\.js$/);
+  await page2.goto(`${CLIENT}/?test=1&offline=arena`);
+  const failed2 = (await shown(page2, 'failed')) && (await panel(page2));
+  await page2.click('#route-fail button:has-text("Back")');
+  check(!!failed2 && (await menuUp(page2)), `a quick-start match whose map loader doesn't load: Back goes to the menu (${JSON.stringify(failed2)})`);
+
+  // The tutorial's match code held: slow after 15 s, with Back only; Back to the menu; the code arriving later starts nothing.
+  const page3 = await ctx.newPage();
+  page3.on('pageerror', (e) => errors.push(e.message));
+  const held = [];
+  await page3.route(/\/assets\/matchCode-[^/]+\.js$/, (r) => void held.push(r));
+  await page3.clock.install();
+  await page3.goto(`${CLIENT}/?test=1&tutorial=1`);
+  await until(async () => held.length > 0, T(30000));
+  await page3.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+  // (The tutorial's map loads before its match code is asked for: the clock moves on until the line shows.)
+  const slowShown = await until(async () => (await page3.clock.fastForward(4000), await page3.evaluate(() => document.getElementById('route-fail')?.dataset.kind === 'slow' && !document.getElementById('route-fail').hidden)), T(30000));
+  const slow = slowShown && (await panel(page3));
+  if (process.env.E2E_SHOTS) await page3.screenshot({ path: `${process.env.E2E_SHOTS}/route-slow.png` });
+  check(!!slow && /longer than it should/.test(slow.text) && /Back/i.test(slow.text) && /Reload/i.test(slow.text) && !/Retry/i.test(slow.text) && slow.role === 'status' && slow.focused === null, `a held match code says it is slow, with Reload and Back, not taking the keys (${JSON.stringify(slow)})`);
+  await page3.click('#route-fail button:has-text("Back")');
+  const backed = await menuUp(page3);
+  for (const r of held) await r.continue().catch(() => undefined);
+  await page3.unroute(/\/assets\/matchCode-[^/]+\.js$/);
+  await page3.clock.resume();
+  // The same module (and its physics) as the held start waits for: once it's in, so is theirs.
+  const url = held[0]?.request().url();
+  const arrived = await page3.evaluate((u) => import(u).then((m) => m.initPhysics()).then(() => true, () => false), url);
+  // (Then sixty frames for anything stale to try to start.)
+  const after = await page3.evaluate(() => new Promise((done) => { let n = 0; const f = () => (++n < 60 ? requestAnimationFrame(f) : done({ menu: document.getElementById('menu')?.hidden === false, loading: document.getElementById('loading-screen')?.hidden === false, panel: document.getElementById('route-fail')?.hidden === false })); requestAnimationFrame(f); }));
+  check(arrived && backed && after.menu && !after.loading && !after.panel, `Back cancels the held start: the code arriving later starts nothing (${JSON.stringify(after)})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await ctx.close();
+}
+
+/**
+ * The start-up watchdog (index.html, LD02): the game's entry script failing (an update replaced it) says so at once
+ * with Reload, focused, and a Reload by keyboard starts the game; a sign-in settings script that hangs gets the
+ * "taking longer" line after the watchdog's 15 s (the page's clock moved on), and the game starting after all takes it
+ * down with no reload and no second start.
+ */
+async function startWatchdogPart(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await ctx.newPage();
+  const fail = () => page.evaluate(() => ((p) => p && !p.hidden ? { text: p.innerText, role: p.getAttribute('role'), focused: document.activeElement?.textContent, anim: getComputedStyle(p).animationName, state: window.__bootWatch?.state() } : null)(document.getElementById('boot-fail')));
+  const entry = /\/assets\/index-[^/]+\.js$/;
+  await page.route(entry, (r) => r.fulfill({ status: 404, body: 'replaced by an update' }));
+  await page.goto(`${CLIENT}/?test=1`);
+  await page.waitForFunction(() => !document.getElementById('boot-fail')?.hidden, null, { timeout: T(10000) }).catch(() => {});
+  const failed = await fail();
+  check(!!failed && /didn't load/.test(failed.text) && failed.role === 'alert' && failed.focused === 'Reload' && failed.state === 'failed' && failed.anim === 'none', `a missing entry script says so at once, Reload focused and calm (${JSON.stringify(failed)})`);
+  await page.unroute(entry);
+  await page.keyboard.press('Enter');
+  const back = await page.waitForFunction(() => window.__front && window.__bootWatch?.state() === 'started', null, { timeout: T(30000) }).then(() => true, () => false);
+  check(back, 'Reload (Enter) starts the game');
+
+  const page2 = await ctx.newPage();
+  const errors = [];
+  page2.on('pageerror', (e) => errors.push(e.message));
+  let held;
+  await page2.route(/\/auth-config\.js/, (r) => void (held = r));
+  await page2.clock.install();
+  await page2.goto(`${CLIENT}/?test=1`, { waitUntil: 'commit' });
+  await until(async () => !!held, T(10000));
+  await page2.waitForSelector('#boot-fail', { state: 'attached', timeout: T(10000) });
+  const before = await page2.evaluate(() => window.__bootWatch?.state());
+  await page2.clock.fastForward(16000);
+  await page2.waitForFunction(() => !document.getElementById('boot-fail')?.hidden, null, { timeout: T(5000) }).catch(() => {});
+  const slow = await page2.evaluate(() => ((window.__notReloaded = 1), ((p) => ({ text: p.innerText, role: p.getAttribute('role'), focused: document.activeElement?.textContent, state: window.__bootWatch?.state(), front: !!window.__front }))(document.getElementById('boot-fail'))));
+  check(before === 'waiting' && /longer than it should/.test(slow.text) && slow.role === 'status' && slow.focused === 'Reload' && slow.state === 'slow' && !slow.front, `a hanging sign-in script gets the "taking longer" line with Reload after 15 s (${JSON.stringify({ before, ...slow })})`);
+  await held?.continue();
+  await page2.clock.resume();
+  const late = await page2.waitForFunction(() => window.__front && window.__bootWatch?.state() === 'started', null, { timeout: T(30000) }).then(() => page2.evaluate(() => ({ hidden: document.getElementById('boot-fail')?.hidden !== false, same: window.__notReloaded === 1, navs: performance.getEntriesByType('navigation').length })), () => null);
+  check(!!late && late.hidden && late.same && late.navs <= 1 && errors.length === 0, `the game starting late takes the line down: no reload, one start (${JSON.stringify(late)}; ${errors.join('; ')})`);
+  await ctx.close();
+}
+
+/** A start that takes long (GPT audit WK03); part of the crash report flow. */
+async function slowStartPart(browser, hubPort) {
+  // A start that takes long (GPT audit WK03): the match code held back, so the match never welcomes. The loading screen
+  // says where the start is, then after 15 s how long it has taken and a way back, which the keyboard (run 1) and a
+  // controller (run 2) reach; it never ends by itself.
+  for (const how of ['keyboard', 'controller']) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const held = [];
+    await ctx.route('**/assets/simWorkerCore-*.js', (route) => void held.push(route));
+    const slow = await ctx.newPage();
+    const slowErrors = [];
+    slow.on('pageerror', (e) => slowErrors.push(e.message));
+    if (how === 'controller')
+      await slow.addInitScript(() => {
+        const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+        window.__pad = pad;
+        navigator.getGamepads = () => [pad, null, null, null];
+      });
+    await slow.goto(`${CLIENT}/?offline&test=1&hub=127.0.0.1:${hubPort}`);
+    const line = await slow
+      .waitForFunction(() => /^Starting the match/.test(document.querySelector('#loading-screen .ls-detail')?.textContent ?? ''), null, { timeout: T(30000) })
+      .then(() => slow.evaluate(() => document.querySelector('#loading-screen .ls-detail').textContent), () => null);
+    if (process.env.E2E_SHOTS && how === 'keyboard') await slow.screenshot({ path: `${process.env.E2E_SHOTS}/slowstart-stage.png` });
+    const shown = await slow.waitForFunction(() => !!document.getElementById('ls-back')?.offsetParent, null, { timeout: T(40000) }).then(() => true, () => false);
+    const seen = await slow.evaluate(() => ({ count: document.querySelector('#ls-slow .ls-slow-count')?.textContent ?? null, button: document.getElementById('ls-back')?.textContent ?? null, focused: document.activeElement?.id ?? null }));
+    if (process.env.E2E_SHOTS) await slow.screenshot({ path: `${process.env.E2E_SHOTS}/slowstart-back-${how}.png` });
+    check(held.length > 0 && !!line && shown && /^Still starting… \((1[5-9]|[2-9]\d) s\)$/.test(seen.count ?? '') && seen.button === 'Back to menu' && seen.focused === 'ls-back', `a held start says where it is ("${line}"), then after 15 s "Still starting… (N s)" and Back to menu, which has the focus (${how}: ${JSON.stringify(seen)})`);
+    if (how === 'keyboard') await slow.keyboard.press('Enter');
+    else {
+      await slow.evaluate(() => (window.__pad.buttons[0].pressed = true));
+      await slow.waitForFunction(() => !document.getElementById('ls-back'), null, { timeout: T(5000) }).catch(() => {});
+      await slow.evaluate(() => (window.__pad.buttons[0].pressed = false));
+    }
+    const back = await slow
+      .waitForFunction(() => /Start cancelled/.test(document.getElementById('menu-status')?.textContent ?? '') && document.getElementById('menu-status').classList.contains('note') && !window.__sim && !document.getElementById('ls-back') && !document.getElementById('loading-screen')?.offsetParent, null, { timeout: T(10000) })
+      .then(() => true, () => false);
+    const left = await slow.evaluate(() => ({ status: document.getElementById('menu-status')?.textContent ?? null, colour: getComputedStyle(document.getElementById('menu-status')).color, sim: !!window.__sim, button: !!document.getElementById('ls-back'), loading: !!document.getElementById('loading-screen')?.offsetParent }));
+    if (process.env.E2E_SHOTS && how === 'keyboard') await slow.screenshot({ path: `${process.env.E2E_SHOTS}/slowstart-left.png` });
+    check(back, `${how}: Back to menu leaves the start: the menu, saying so as a note (the player's choice, not an error's red), and the match's transport closed (${JSON.stringify(left)})`);
+    check(slowErrors.length === 0, `no page errors while the start was held (${slowErrors.join('; ')})`);
+    for (const r of held) await r.abort().catch(() => {});
+    await ctx.close();
+  }
 }
 
 /**
@@ -22709,7 +22921,9 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   // A tap: down for one of the screen's frames, let go in the frame that saw it (its own request for the frame is always
   // made before ours, so it reads the button first). Down for three frames, a slow page's tap of A lasted past
   // READY_HOLD_MS (600 ms) and counted as the hold to be ready, and a ready player's Y opens nothing.
+  let lastPress = null;
   const press = async (b) => {
+    lastPress = b;
     await frames();
     await page.evaluate((b) => new Promise((r) => {
       const btn = navigator.getGamepads()[0].buttons[b];
@@ -22720,6 +22934,23 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
       });
     }), b);
     await frames();
+  };
+  // A step a later one needs didn't happen: fail now, saying which and how card 2 stands, not after a long wait.
+  const need = async (ok, step) => {
+    if (ok) return;
+    const state = await page.evaluate(() => {
+      const card = document.getElementById('couch-card-2');
+      const cls = card ? [...card.classList] : null;
+      return {
+        card2: cls?.join(' ') ?? 'missing',
+        seated: !!cls?.includes('seated'), ready: !!cls?.includes('ready-on'), typing: !!cls?.includes('typing'), picking: !!cls?.includes('picking'),
+        panels: [...document.querySelectorAll('[id^="couch-"][id$="-2"]')].map((e) => e.id).filter((id) => id !== 'couch-card-2'),
+        active: document.activeElement?.id || document.activeElement?.tagName || null,
+        goDisabled: document.getElementById('couch-go')?.disabled ?? null,
+        screenReady: document.getElementById('couch-screen')?.dataset.ready ?? null,
+      };
+    }).catch((e) => ({ unreadable: String(e?.message ?? e) }));
+    throw new Error(`couchJoin: ${step} (last button pressed: ${lastPress}; ${JSON.stringify(state)})`);
   };
   await press(0);
   const seated = await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).then(() => true, () => false);
@@ -22748,9 +22979,10 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   if (name) {
     await press(3);
     const open = await page.waitForSelector('#couch-keyboard-2', { timeout: T(5000) }).then(() => true, () => false);
+    await need(open, "Y opened no name keyboard (#couch-keyboard-2), so there's nothing to type in");
     for (let i = 0; i < 8; i++) await press(1);
     const emptied = await page.evaluate(() => document.querySelector('#couch-keyboard-2 .couch-typed')?.textContent ?? null);
-    await page.fill('#couch-type-2', name);
+    await page.fill('#couch-type-2', name, { timeout: T(5000) });
     if (shots) await page.screenshot({ path: shots.replace(/\.png$/, '-name.png') });
     await press(9);
     const done = await page.waitForSelector('#couch-card-2:not(.typing) .couch-name', { timeout: T(5000) }).then(() => true, () => false);
@@ -22822,6 +23054,10 @@ async function couchJoin(page, { rb = false, pics: shots = null, opened = null, 
   await page.evaluate(() => (navigator.getGamepads()[0].buttons[0].pressed = false));
   if (named) named = { ...named, waited, ready, picked, tested };
   if (shots) await page.screenshot({ path: shots });
+  // Continue: a disabled one (a panel, keyboard or picker still open) would hold the click for the default timeout,
+  // and with Player 2 not ready it opens nothing.
+  await need(ready, 'holding A made Player 2 ready (#couch-card-2.ready-on) did not happen, so Continue opens nothing');
+  await need(!(await page.evaluate(() => document.getElementById('couch-go')?.disabled)), 'Continue (#couch-go) is disabled: a panel, keyboard or picker of Player 2 is still open');
   await page.click('#couch-go');
   await page.waitForSelector('#qp-pick', { timeout: T(10000) });
   if (sight) return { seated, sightGun };
@@ -24530,6 +24766,200 @@ async function padsetupFlow(browser) {
   check(started, `Menu starts the match (${map ?? chosen})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+  await padOwnerPart(browser);
+  await againCustomPart(browser);
+}
+
+/**
+ * T02 (owner, 2026-12-15: a 32v32 two-player St. Jasper's ran 12v12): Custom match's Split screen comes back to Custom
+ * match with its setup (here Sandgate's TDM as 3v3), and so does its Change; a Custom match started, the Play picker's
+ * Again says its size and replays that whole setup, not the map's own size; the mode tiles say theirs.
+ * PICKER_PICS=<dir>: the picker with its sizes, desktop and phone.
+ */
+async function againCustomPart(browser) {
+  const pics = process.env.PICKER_PICS;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const guest = { id: 'Guest pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__guest = guest;
+    navigator.getGamepads = () => [guest, null, null, null];
+    if (!sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 5, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3] }));
+      localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ mode: null, last: null, next: {}, plays: 3 }));
+    }
+  });
+  await page.goto(`${CLIENT}/?test=1&name=Tester`);
+  await page.waitForSelector('#nav-play', { timeout: T(60000) });
+  await page.click('#nav-play');
+  const total = () => page.evaluate(() => document.getElementById('arcade-team-total')?.textContent ?? '');
+  await page.waitForFunction(() => document.getElementById('arcade-team-total')?.textContent.startsWith('3v3'), null, { timeout: T(30000) }).catch(() => {});
+  const before = await total();
+  // Custom match's Split screen: the couch screen, then back to Custom match with the setup as it was.
+  await page.click('#setup-split');
+  await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
+  const frames = (n = 3) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+  await frames(3);
+  await page.evaluate(() => new Promise((r) => { const b = window.__guest.buttons[0]; b.pressed = true; requestAnimationFrame(() => { b.pressed = false; r(); }); }));
+  await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).catch(() => {});
+  await frames(2);
+  await page.evaluate(() => (window.__guest.buttons[0].pressed = true));
+  await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).catch(() => {});
+  await page.evaluate(() => (window.__guest.buttons[0].pressed = false));
+  await page.click('#couch-go');
+  const back = await page.waitForSelector('#setup-couch-line', { timeout: T(10000) }).then(() => true, () => false);
+  const split = { back, line: await page.evaluate(() => document.getElementById('setup-couch-line')?.textContent ?? ''), total: await total(), picker: await page.evaluate(() => !!document.getElementById('quick-play')) };
+  // Its Change: the couch screen again, and back here.
+  await page.click('#setup-couch-change');
+  await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
+  await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).catch(() => {});
+  await frames(2);
+  await page.evaluate(() => (window.__guest.buttons[0].pressed = true));
+  await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).catch(() => {});
+  await page.evaluate(() => (window.__guest.buttons[0].pressed = false));
+  await page.click('#couch-go');
+  const changed = { back: await page.waitForSelector('#setup-couch-line', { timeout: T(10000) }).then(() => true, () => false), total: await total() };
+  check(before.startsWith('3v3') && split.back && /^2 players on this screen/.test(split.line) && split.total === before && !split.picker && changed.back && changed.total === before, `Custom match's Split screen and its Change come back to Custom match, the 3v3 setup kept (${JSON.stringify({ before, split, changed })})`);
+  // Started: Again remembers the whole setup.
+  await page.click('#arcade-start');
+  const started = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing', null, { timeout: T(120000) }).then(() => true, () => false);
+  const prefs = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.quickPlay') ?? '{}'));
+  check(started && prefs.mode === 'core.tdm' && prefs.last === 'sandgate' && JSON.stringify(prefs.setup?.teams) === '[3,3]' && prefs.size?.players === 6, `a Custom match's Start keeps its whole setup and size for Again (${JSON.stringify({ started, mode: prefs.mode, last: prefs.last, teams: prefs.setup?.teams, size: prefs.size })})`);
+  await page.goto(`${CLIENT}/?test=1&name=Tester`);
+  await page.waitForSelector('#nav-go', { timeout: T(60000) });
+  await page.click('#nav-go');
+  await page.waitForSelector('#qp-again', { timeout: T(20000) });
+  const tiles = await page.evaluate(() => ({ again: document.querySelector('#qp-again small')?.textContent ?? '', modes: [...document.querySelectorAll('#quick-play .qp-mode[data-mode] .qp-size')].map((e) => e.textContent) }));
+  check(/3v3 · 6 players$/.test(tiles.again) && tiles.modes.length === 3 && tiles.modes.every((t) => /^(\d+v\d+ · )?\d+ players$/.test(t)), `the picker says each match's size: Again's as it was played, each mode's as Play sets it up (${JSON.stringify(tiles)})`);
+  await page.click('#qp-again');
+  const quick = await page.waitForFunction(() => window.__quickPlay ?? null, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
+  check(quick?.again && quick.custom && JSON.stringify(quick.teams) === '[3,3]' && quick.setup?.skill === 'easy', `Again replays the Custom setup: 3v3 with its own bots' skill, not the map's own size (${JSON.stringify(quick && { again: quick.again, custom: quick.custom, teams: quick.teams, skill: quick.setup?.skill })})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+  if (pics) {
+    // The picker on a desktop and a phone, sideways and upright (and Custom match's Split screen link, on the desktop).
+    const fs = await import('node:fs');
+    fs.mkdirSync(pics, { recursive: true });
+    for (const vp of [{ width: 1280, height: 720, name: 'desktop' }, { width: 915, height: 412, name: 'phone', phone: true }, { width: 412, height: 915, name: 'phone-upright', phone: true }]) {
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, ...(vp.phone ? { hasTouch: true, isMobile: true } : {}), deviceScaleFactor: 2 });
+      const p = await ctx.newPage();
+      livePages.add(p);
+      await p.addInitScript(() => localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ mode: 'core.tdm', last: 'sandgate', next: {}, plays: 3, setup: { map: 'sandgate', mode: 'core.tdm', bots: 5, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3] }, size: { players: 6, teams: [3, 3] } })));
+      await p.goto(`${CLIENT}/?test=1&name=Tester`);
+      await p.waitForSelector('#nav-go', { timeout: T(60000) });
+      await p.click('#nav-go');
+      await p.waitForSelector('#qp-again', { timeout: T(20000) });
+      await p.screenshot({ path: `${pics}/picker-sizes-${vp.name}.png` });
+      if (!vp.phone) {
+        await p.click('#qp-pick');
+        await p.waitForSelector('#setup-split', { timeout: T(30000) }).catch(() => {});
+        await p.screenshot({ path: `${pics}/custom-split-link-desktop.png` });
+      }
+      await ctx.close();
+    }
+  }
+}
+
+/**
+ * Split screen: Player 1 picks the match (I02, GPT's controller audit; docs/SPLIT_SCREEN.md). Player 1 opens Split
+ * screen on a controller at index 2; a guest's controller then connects at index 0, below it, and joins. Player 1's
+ * Menu goes on from the couch screen; on the Play picker the guest's A and B do nothing (Again stays unpressed) and
+ * Player 1's B closes it. Then Player 1 on the keyboard: the guest's A still does nothing there, and the couch screen's
+ * Enter hint works with nothing focused (I04).
+ */
+async function padOwnerPart(browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const mk = (index, id) => ({ id, index, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) });
+    window.__pads = { p1: mk(2, 'Player 1 pad'), guest: mk(0, 'Guest pad') };
+    window.__padList = [null, null, window.__pads.p1, null];
+    navigator.getGamepads = () => window.__padList.slice();
+    // A match played before: the picker opens on Again.
+    localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ mode: 'core.tdm', last: 'sandgate', next: {}, plays: 3 }));
+    addEventListener('load', () => dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: window.__pads.p1 })));
+  });
+  await page.goto(`${CLIENT}/?test=1&name=Tester`);
+  await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && document.getElementById('nav-split'), null, { timeout: T(60000) });
+  const frames = (n = 3) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+  // (One frame down, let go in the next: as padsetup's press.)
+  const press = async (who, b) => {
+    await page.evaluate(([w, i]) => new Promise((r) => {
+      const btn = window.__pads[w].buttons[i];
+      btn.pressed = true;
+      btn.value = 1;
+      requestAnimationFrame(() => {
+        btn.pressed = false;
+        btn.value = 0;
+        r();
+      });
+    }), [who, b]);
+    await frames(2);
+  };
+  const B = { a: 0, b: 1, start: 9, up: 12, down: 13 };
+  const navAt = () => page.evaluate(() => document.querySelector('.nav .on')?.id);
+  for (let i = 0; i < 8 && (await navAt()) !== 'nav-split'; i++) await press('p1', B.down);
+  await press('p1', B.a);
+  const couch = await page.waitForSelector('#couch-card-4', { timeout: T(20000) }).then(() => true, () => false);
+  // The guest's controller connects below Player 1's, and they join and hold A to be ready.
+  await page.evaluate(() => {
+    window.__padList[0] = window.__pads.guest;
+    dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: window.__pads.guest }));
+  });
+  await frames(3);
+  await press('guest', B.a);
+  const seated = await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).then(() => true, () => false);
+  await frames(2);
+  await page.evaluate(() => (window.__pads.guest.buttons[0].pressed = true));
+  const ready = await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).then(() => true, () => false);
+  await page.evaluate(() => (window.__pads.guest.buttons[0].pressed = false));
+  await frames(2);
+  // Player 1's Menu goes on.
+  await press('p1', B.start);
+  const picker = await page.waitForSelector('#qp-again', { timeout: T(10000) }).then(() => true, () => false);
+  check(couch && seated && ready && picker, `Player 1 opens Split screen on the controller at index 2; a guest's controller connected at index 0 joins and is ready; Player 1's Menu opens the Play picker (${JSON.stringify({ couch, seated, ready, picker })})`);
+  // The guest's A and B on the picker: nothing (Again, focused, is not pressed; the picker stays).
+  const focused = await page.evaluate(() => document.activeElement?.id ?? '');
+  await press('guest', B.a);
+  await press('guest', B.down);
+  await press('guest', B.b);
+  await frames(10);
+  const guestTried = await page.evaluate(() => ({ started: !!window.__quickPlay, picker: !!document.getElementById('quick-play'), focused: document.activeElement?.id ?? '' }));
+  check(focused === 'qp-again' && !guestTried.started && guestTried.picker && guestTried.focused === 'qp-again', `on the picker the guest's A, d-pad and B do nothing: Again stays unpressed and focused (${JSON.stringify({ focused, ...guestTried })})`);
+  // Player 1's d-pad and B work it.
+  await press('p1', B.down);
+  const moved = await page.evaluate(() => document.activeElement?.id ?? '');
+  await press('p1', B.b);
+  const closed = await page.waitForFunction(() => !document.getElementById('quick-play'), null, { timeout: T(5000) }).then(() => true, () => false);
+  check(moved !== 'qp-again' && closed, `Player 1's d-pad moves on the picker and their B closes it (${JSON.stringify({ moved, closed })})`);
+  // Player 1 on the keyboard and mouse: the guest's controller still does nothing on the picker.
+  await page.click('#nav-split');
+  await page.waitForSelector('#couch-card-2.seated', { timeout: T(10000) }).catch(() => {});
+  await frames(2);
+  await page.evaluate(() => (window.__pads.guest.buttons[0].pressed = true));
+  const ready2 = await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).then(() => true, () => false);
+  await page.evaluate(() => (window.__pads.guest.buttons[0].pressed = false));
+  await frames(2);
+  // I04: the hint's Enter with nothing focused goes on, once.
+  await page.evaluate(() => document.activeElement?.blur());
+  const body = await page.evaluate(() => document.activeElement === document.body);
+  await page.keyboard.press('Enter');
+  const entered = await page.waitForSelector('#qp-again', { timeout: T(5000) }).then(() => true, () => false);
+  check(ready2 && body && entered, `the couch screen's Enter (its hint), with nothing focused and the guest ready, opens the Play picker (${JSON.stringify({ ready2, body, entered })})`);
+  await frames(2);
+  await press('guest', B.a);
+  await frames(10);
+  const keysGuest = await page.evaluate(() => ({ started: !!window.__quickPlay, picker: !!document.getElementById('quick-play') }));
+  check(!keysGuest.started && keysGuest.picker, `with Player 1 on the keyboard, the guest's A on the picker does nothing either (${JSON.stringify(keysGuest)})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
 }
 
 /**
@@ -28785,6 +29215,9 @@ try {
       failures = before;
       const procsBefore = procs.length;
       if (attempt) console.log(`RETRY ${name} (attempt ${attempt + 1}) after: ${tries.at(-1).join(' | ')}`);
+      // On GitHub, the retry is a warning at once (e2e/annotate.mjs): the first failed check, readable from the run's
+      // page while the other shards still run. Provisional: the retry may pass.
+      if (attempt && process.env.GITHUB_ACTIONS) console.log(flowAnnotation('retry', name, tries, annotationEnv()));
       // The run's browser, launched again if it has gone: closed to end a flow past its limit (runBounded), or down
       // under the last flow (killed for memory, crashed). Without one every flow after it would fail at its first page.
       if (!browser.isConnected()) {
@@ -28825,8 +29258,9 @@ try {
     const seconds = (Date.now() - t0) / 1000;
     results.push({ flow: name, status, seconds, attempts: tries.length, fails: tries.filter((t) => t.length) });
     console.log(`FLOW ${name} ${status} in ${seconds.toFixed(0)} s${tries.length > 1 ? ` (${tries.length} attempts)` : ''}`);
-    // On GitHub, a failed flow is also an annotation, readable from the run's summary and the API without the log.
-    if (status === 'FAIL' && process.env.GITHUB_ACTIONS) console.log(`::error title=e2e ${name}::${tries.flat().join(' | ').replace(/[\r\n%]/g, ' ').slice(0, 900)}`);
+    // On GitHub, a failed flow is also an annotation, readable from the run's summary and the API without the log
+    // (e2e/annotate.mjs: the first failed check, observed and expected where it says them, the shard and the sha).
+    if (status === 'FAIL' && process.env.GITHUB_ACTIONS) console.log(flowAnnotation('fail', name, tries, annotationEnv()));
   }
   await browser.close();
 } catch (e) {
