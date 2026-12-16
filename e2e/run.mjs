@@ -23632,6 +23632,10 @@ async function splitscreen6Flow(browser) {
   const pics = process.env.SPLIT_PICS;
   const { context, page, errs, second, tap, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside } = await splitRide(browser, 'cedar_lane');
   await empty();
+  // Until the bots are held they fight, on a slow runner for a minute or more, and their crossfire wrecks the buggy
+  // parked between them (2026-12-16: a bot's rounds wrecked it at its place, twice in five minutes here; it comes back
+  // there 45 s later, and CI read it in between: null). It stands there again once it is back.
+  await simWait(page, (m) => m.mounts.some((x) => x.def.id === 'troop_buggy' && x.alive), null, T(90000));
   const start = await mount('troop_buggy');
   check(!!start, `Cedar Lane has its Troop Buggy (${JSON.stringify(start)})`);
   if (!start) return void (await context.close());
