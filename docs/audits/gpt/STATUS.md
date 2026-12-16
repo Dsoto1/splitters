@@ -4,7 +4,7 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**16 December 2026 · 13:20 UTC · [Phase 3](PHASE3.md) · 2 of 4 checks published · Four creator investigations complete · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**16 December 2026 · 14:25 UTC · [Phase 3](PHASE3.md) · 2 of 4 checks published · Four creator investigations complete · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
@@ -16,7 +16,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 **Outstanding.** Protect original entries before raising limits. Validate real IndexedDB migration, two tabs, quota, controller focus and restoration. Measure populated maps and complete writer and network checks on v79. Require visible creator credit, distinguish legacy listing identity and keep private work out of discovery. The [roadmap](PLAN.md#proposed-for-review) separates proposals from implementation.
 
-**Blockers and next steps.** B is investigating three editor failures in the [recovery check](https://github.com/Dsoto1/splitters/actions/runs/49777223243). Keep MR01–06 and both LR01 writers first. [A1](https://github.com/Dsoto1/splitters/actions/runs/49798989985) has a failed [crashreport](https://github.com/Dsoto1/splitters/actions/runs/49798989985/job/153432491963) job. [Lane coordination](MASTER.md#lane-coordination) gives the scope error and acceptance checks. The separate Phase 3 watch remains active and its two published results stand.
+**Blockers and next steps.** B is investigating three editor failures in the [recovery check](https://github.com/Dsoto1/splitters/actions/runs/49777223243). Keep MR01–06 and both LR01 writers first. The branch pass for match endings leaves the A2 hold in place. [Lane coordination](MASTER.md#lane-coordination) covers handoffs. The separate Phase 3 watch owns the remaining independent checks.
 
 ## Previous review · MapMaker, terrain and Switchwater
 
@@ -24,7 +24,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 **Owner decision · 16 Dec 2026 · 02:46 UTC.** The owner approved [GR-A2 for Lane A](MASTER.md#lane-coordination). Scope covers implementation and testing of the deployment monitor. The hub hold and separate production approval remain in force.
 
-**Tracker review · 16 Dec · 13:20 UTC.** [main](https://github.com/Dsoto1/splitters/commit/c8634f80ca2e886a9bf0156d31ab37e53a9cdc39) includes v79 terrain, BR03, R05 and Teams. The [homepage](https://trigger.toshiroplay.com/) served 0.11.0 at [c8634f8](https://github.com/Dsoto1/splitters/commit/c8634f80ca2e886a9bf0156d31ab37e53a9cdc39) at 13:12 UTC. [A’s list](https://github.com/Dsoto1/splitters/blob/8d34430077a8e7372bca6e234a9669a3d63d6070/docs/QUEUE.md#L124-L135) excludes A2. [match endings](https://github.com/Dsoto1/splitters/actions/runs/49797055593) passed separately. The seven-branch candidate [897bee150](https://github.com/Dsoto1/splitters/commit/897bee150a8d6704232adca2574a67fe04a317ca) remains outside main.
+**Tracker review · 16 Dec · 14:25 UTC.** [A1](https://github.com/Dsoto1/splitters/actions/runs/49811472340) is checking [2635b5802](https://github.com/Dsoto1/splitters/commit/2635b5802efdfc8d16b4c65ceb723a908e62f625). CI04a passed on [shard 7](https://github.com/Dsoto1/splitters/actions/runs/49811472340/job/153473142515) with the corrected [6ffe3e328](https://github.com/Dsoto1/splitters/commit/6ffe3e328308a71e903bbe65ad5d67c13d22e933) helper. The [timer](https://github.com/Dsoto1/splitters/actions/runs/49816412046/job/153486766818) deferred under the lead’s lock. [Main](https://github.com/Dsoto1/splitters/commit/c8634f80ca2e886a9bf0156d31ab37e53a9cdc39) remains c8634f80c with v79 terrain, BR03, R05 and the Teams test. At 14:19 UTC the [homepage](https://trigger.toshiroplay.com/) served 0.11.0 at c8634f8. A2 remains held.
 
 **Completed.** Three parallel source reviews at [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). The [changes since the design review](https://github.com/Dsoto1/splitters/compare/43d6a48fc7054d708ec0a5efc022886d4926d456...16500426c294e6a869b9d9dc9a52b2f6e7a53676) add the release, camera test and rejoin work at [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). That comparison predates the Lake and Ramp landing. The main menu baseline image changed. Review the proposed interaction against the integrated picker before any implementation.
 
