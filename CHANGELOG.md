@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Scenery and characters come back whole after a graphics reset:** when the browser loses and restores its graphics (a GPU reset, out of video memory), merged props, trees and other batched scenery and static shadows are drawn again instead of vanishing until the map is reloaded, and characters out of view at the time keep their stand-in until their textures are back.
 - **MapMaker: waterfalls and river currents:** a river drawn over a cliff now falls there as white water instead of running down a long ramp, and a river can have a Current that carries players and bots downstream (twice as hard down a waterfall).
 - **MapMaker: Ground's tabs are Shape and Cover:** sculpting in one tab; ground paint, its rules, grass, trees and rocks in the other (the Nature tab's palette moved there). Time of day is set in the Map card only; the View menu no longer has it.
 - **Fewer hitches as props change detail:** a square of props redraws only the part whose detail changed, not every part again.
