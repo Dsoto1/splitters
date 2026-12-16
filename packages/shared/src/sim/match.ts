@@ -7846,6 +7846,9 @@ export class Match {
   }
 
   private kill(victim: Combatant, killer: Combatant | null, weapon: string, head = false): void {
+    // A death counts once (match integrity): a body already down (or waiting for its spawn wave) is no kill, death,
+    // score, award or feed line again, whichever path reached it (a hit, a fall, a wreck, the respawn key).
+    if (!victim.alive) return;
     victim.hold = undefined;
     this.leaveMount(victim, false);
     victim.alive = false;
