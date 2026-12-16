@@ -24811,7 +24811,7 @@ async function splitscreen11Flow(browser) {
  * Split screen, 2r (docs/SPLIT_SCREEN.md, "Their own rounds"): the second player's rounds are drawn the moment they
  * fire, from the gun in their own hands, and the match's word settles them (ownRounds.ts): one shot, one hole, no
  * second streak a moment later from their character's gun. Before, their round waited for the match's word, as a
- * stranger's does.
+ * stranger's does. Then the match ends while they run: their prediction stops with the first player's (N04).
  */
 async function splitscreen10Flow(browser) {
   const pics = process.env.SPLIT_PICS;
@@ -24906,6 +24906,39 @@ async function splitscreen10Flow(browser) {
     fs.mkdirSync(pics, { recursive: true });
     await page.screenshot({ path: `${pics}/splitscreen10-holes.png` });
   }
+  // The match ends while the second player runs (N04, 2026-12-15): every seat's prediction stops on the end signal,
+  // not only the first's (before, theirs ran on through the intermission), and they come to rest where the match ended
+  // them, however their stick is held.
+  await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 1 }; });
+  await page.waitForFunction(() => { const l = window.__couch.seats[0].seat.local; const p = l.state.pos; window.__s10run ??= { x: p.x, z: p.z }; return Math.hypot(p.x - window.__s10run.x, p.z - window.__s10run.z) > 0.5; }, null, { timeout: T(15000) }).catch(() => {});
+  await sim(page, (m) => {
+    m.rules.intermissionTicks = 60 * 600;
+    m.endMatch();
+  });
+  const halted = await page.waitForFunction(() => window.__cs.phase() === 'intermission' && window.__cs.local?.stopped && window.__couch.seats[0].seat.local?.stopped, null, { timeout: T(30000) }).then(() => true, () => false);
+  // (Once the step back to the match's place has eased out, prediction.ts HALT_EASE_MS: then 20 frames held still.)
+  const rest = await page.evaluate(() => new Promise((resolve) => {
+    const l = window.__couch.seats[0].seat.local;
+    const t0 = performance.now();
+    let prev = null;
+    let frames = 0;
+    let worst = 0;
+    const frame = () => {
+      const p = { x: l.state.pos.x, z: l.state.pos.z };
+      if (performance.now() - t0 > 600) {
+        if (prev) worst = Math.max(worst, Math.hypot(p.x - prev.x, p.z - prev.z));
+        prev = p;
+        frames++;
+      }
+      if (frames < 20) requestAnimationFrame(frame);
+      else resolve({ worst: +worst.toFixed(4), at: [+p.x.toFixed(3), +p.z.toFixed(3)], stopped: l.stopped });
+    };
+    requestAnimationFrame(frame);
+  }));
+  const ended = await sim(page, (m, _me, s) => [m.slots[s].move.pos.x, m.slots[s].move.pos.z], second);
+  await page.evaluate(() => void (window.__autoInput1 = { forward: 0 }));
+  const off = +Math.hypot(rest.at[0] - ended[0], rest.at[1] - ended[1]).toFixed(3);
+  check(halted && rest.stopped && rest.worst < 0.002 && off < 0.05, `the match's end stops the second player's prediction too: held still with their stick forward, where the match ended them (${JSON.stringify({ halted, ...rest, ended, off })})`);
   check(errs.length === 0, `nothing went wrong on the page (${JSON.stringify(errs.slice(0, 3))})`);
   await context.close();
 }
