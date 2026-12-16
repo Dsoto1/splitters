@@ -27,6 +27,13 @@
       "next": "its check on the latest main; then the owner's backup and that day's go; the owner runs sudo tiletrigger-update",
       "owner": "lane A lead",
       "since": "2026-12-16"
+    },
+    {
+      "branch": "wip/gr-a2-drift",
+      "reason": "deploys the hub (packages/server lobby health build fields; infra/tiletrigger-update.sh records its result)",
+      "next": "its check on the latest main; the owner's backup and that day's go; deploy soon after landing (or disable the Drift workflow until then, else it reports unknown and opens one issue after 6 h)",
+      "owner": "lane A lead",
+      "since": "2026-12-16"
     }
   ]
 }
