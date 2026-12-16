@@ -8,6 +8,9 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **MapMaker: Ground's tabs are Shape and Cover:** sculpting in one tab; ground paint, its rules, grass, trees and rocks in the other (the Nature tab's palette moved there). Time of day is set in the Map card only; the View menu no longer has it.
+- **Joining a game your version can't play:** a host on a newer map format now turns your game away before you join, with "this host runs a newer map format… Reload the page to update", instead of letting you in and then failing to load the map; and an out-of-date second tab can no longer knock your working tab out of the game.
+- Fixed: a faint white ring with a small cube no longer sits on the ground at the middle of the map (seen on St. Jasper's beside the concrete path) when no one is splashing in water.
+- **Fewer hitches after a stall:** a single slow frame in play no longer lets a crowd of characters be built in the next frames at once (one a frame, as usual; only a page that is always slow catches up), and a character who left before their body was built no longer has one built and thrown away.
 - **MapMaker: the Ramp tool says which vehicles can drive a ramp:** beside the walking verdict, its line now says whether vehicles can drive it; the Troop Buggy stops at 37°, the others at 60°.
 - Fixed: entering a match while gun attachments were still loading (St. Jasper's in split screen) no longer throws an error, and an attachment that finishes loading after its gun is gone no longer stays behind in the scene.
 - **Split screen: a controller that drops out no longer passes to someone else:** only that player's seat waits (the match pauses and says so) until A is pressed on their controller or a free one, and a button held through the unplug does nothing.
