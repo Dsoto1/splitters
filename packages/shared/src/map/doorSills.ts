@@ -13,7 +13,7 @@ import type { ValidationIssue } from './validate.ts';
 /**
  * Doorway sills against the ground outside (feasibility review item 5, docs/reviews/2026-12-15-gpt-design-feasibility.md):
  * a building's door on its ground storey whose outside, as played (the structure pads worked in, then the paths laid,
- * plus a drawn path's lift where its ribbon covers the spot), stands over the way in (the sill, or the foot of a
+ * a drawn path's lift shown but not tested: planks on flat ground stand 7 cm proud by design), stands over the way in (the sill, or the foot of a
  * plinth's porch steps) by more than SILL_OVER (a buried sill, a path proud of the floor), or under it by more than a
  * player's step (a door hanging over a drop: the pictures of 2026-12-16 showed a 15 cm lip onto a building's base
  * reads as meant). The doorway diagnostic (2026-12-16) found the usual cause: a
@@ -28,7 +28,7 @@ function localToWorld(o: { x: number; y: number; z: number }, yaw: number, lx: n
   return { x: o.x + lx * c + lz * s, z: o.z - lx * s + lz * c };
 }
 
-/** How far (m) the outside may stand over the way in (a lone path's own lift leaves it 1 cm under a Fit pad's sill; an overlap 2 cm over). */
+/** How far (m) the laid ground outside may stand over the way in. A path's own lift isn't counted: planks stand 7 cm proud of flat ground by design (shown, not tested). */
 export const SILL_OVER = 0.05;
 /** How far (m) under the way in the outside may lie: a step a player walks up. */
 export const SILL_UNDER = PLAYER.maxStepHeight;
@@ -44,10 +44,11 @@ export interface DoorSill {
   placement: string;
   /** The way in (world y): the sill, less a plinth (its porch steps come down to the ground). */
   sill: number;
-  /** The outside's top (world y): the ground as played, or a drawn path's ribbon on it. */
+  /** The laid ground outside (world y): the pads in, then the paths laid. */
   top: number;
-  /** The highest drawn path's id whose ribbon is the outside's top there, or null for bare ground. */
+  /** The highest drawn path whose ribbon covers the spot, and how far it stands over the ground (m), or null for bare ground. */
   path: string | null;
+  lift: number;
   /** Where the outside was read (world x, z). */
   at: [number, number];
 }
@@ -95,24 +96,24 @@ export function doorSills(doc: MapDocument, ex: Pick<SetPieceExpansion, 'map' | 
     if (sides.length !== 1) continue;
     ground ??= withPathsLaid(played, mapGroundBores(played, catalog).cuts).terrain!;
     // The worst of three readings across the door's width.
-    let worst: { top: number; path: string | null; at: [number, number] } | null = null;
+    let worst: { top: number; path: string | null; lift: number; at: [number, number] } | null = null;
     for (const u of ACROSS) {
       const c = localToWorld(o, e.yaw, u, 0, sides[0]!);
       const g = terrainHeightAt(ground, c.x, c.z);
       if (g === null) continue;
-      let top = g;
       let path: string | null = null;
+      let lift = 0;
       for (const d of drawn) {
         const near = d.g.nearest(c.x, c.z, d.half + 1);
         if (!near || Math.abs(near.lateral) > d.half || near.dist > d.half + 0.01) continue;
-        if (g + d.lift > top) {
-          top = g + d.lift;
+        if (d.lift > lift) {
+          lift = d.lift;
           path = d.id;
         }
       }
-      if (!worst || past(top, way) > past(worst.top, way)) worst = { top, path, at: [c.x, c.z] };
+      if (!worst || past(g, way) > past(worst.top, way)) worst = { top: g, path, lift, at: [c.x, c.z] };
     }
-    if (worst && past(worst.top, way) > 0) out.push({ door: e.id, placement: p.id, sill: way, top: worst.top, path: worst.path, at: worst.at });
+    if (worst && past(worst.top, way) > 0) out.push({ door: e.id, placement: p.id, sill: way, top: worst.top, path: worst.path, lift: worst.lift, at: worst.at });
   }
   return out;
 }
@@ -122,9 +123,9 @@ export function doorSillIssues(sills: readonly DoorSill[]): ValidationIssue[] {
   return sills.map((s) => {
     const cm = Math.round(Math.abs(s.top - s.sill) * 100);
     const over = s.top > s.sill;
-    const what = s.path ? `the path ${s.path} outside it` : 'the ground outside it';
-    const why = s.path ? ' (a laid path takes its own height, an average along it, not the building\'s)' : '';
+    // A laid path takes its own height there (an average of the ground along it), not the building's.
+    const why = s.path ? ` (under the path ${s.path}, laid to its own height; its surface stands ${Math.round(s.lift * 100)} cm over that)` : '';
     const fix = over ? 'Fit ground to it, or clear the earth from the doorway' : 'Fit ground to it, add steps, or lower it';
-    return { severity: 'warning', code: 'structure.door_sill', message: `${s.placement}: a door is ${cm} cm ${over ? 'under' : 'over'} ${what}${why}: ${fix}`, targetId: s.placement };
+    return { severity: 'warning', code: 'structure.door_sill', message: `${s.placement}: a door is ${cm} cm ${over ? 'under' : 'over'} the ground outside it${why}: ${fix}`, targetId: s.placement };
   });
 }
