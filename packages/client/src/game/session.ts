@@ -3477,7 +3477,7 @@ export class GameSession {
           if (document.hidden && VISUAL_EVENTS.has(ev.e)) continue;
           // Too late to show (snapshotMerge.ts lateEvents): only this screen's own players' rounds, which their own record
           // settles (what it drew stays drawn); anyone else's shot is history.
-          if (lateEvents.has(ev) && ev.s !== this.slot && !this.others.some((o) => o.slot === ev.s)) continue;
+          if ((ev.e === 'shot' || ev.e === 'impact') && lateEvents.has(ev) && ev.s !== this.slot && !this.others.some((o) => o.slot === ev.s)) continue;
           if (!document.hidden) this.sfx.event(ev, posesNow, performance.now(), simMs);
           this.modeHud?.event(ev);
           for (const o of this.others) o.event(ev);
