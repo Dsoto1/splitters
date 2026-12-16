@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **MapMaker's Dress workspace:** Props, Lights and Styles in one place; pick a style card (each a picture of a house in that style) and Change style (C) puts it on a building, every linked copy with it, in one click; "Look" is now "Style", and the theme chips moved from the top bar to the Map card.
 - **A game on a newer map format:** if your game can't read the map a host is playing, you go straight back to the menu with "This game runs a newer map format… Reload the page to update", instead of trying to reconnect for a minute or two and then saying your place had gone.
 - Fixed: MapMaker no longer loses work between tabs, imports and saves: each tab keeps its own unsaved drafts, a Save that would replace a newer save from another tab or a newer version of the game asks first (Save as a copy, Replace it or Cancel), switching maps waits until your changes are kept, saved maps that aren't finished yet open again, and no draft is dropped to make room (docs/MAPMAKER_SAVE_RECOVERY.md).
 - Fixed: MapMaker's Logic panel can no longer make a map that fails to open: + Rule, + Variable, + Timer, + Objective, + Faction, + IF, + DO and Duplicate stop at the map format's limits and say so beside the button; a Save that would not open again is refused, and a saved map that no longer opens offers its newest version that does.
