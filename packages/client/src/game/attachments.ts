@@ -73,14 +73,21 @@ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own
   const scene = gun.getScene();
   const root = new TransformNode(`attachments_${def.id}`, scene);
   root.parent = gun;
-  // How many models are still loading (the sight sheet waits for them before a picture).
-  root.metadata = { pending: 0 };
+  // How many models are still loading (the sight sheet waits for them before a picture). Kept here too: Babylon clears a
+  // disposed node's metadata, and a load can finish after the gun is gone (audit M02: both continuations threw, and a
+  // late model stayed in the scene with no parent).
+  const loading = { pending: 0 };
+  root.metadata = loading;
   const put = (holder: TransformNode, path: string) => {
-    root.metadata.pending++;
-    void load(path).then(
+    const loaded = load(path);
+    loading.pending++;
+    // Exactly one of the two runs, once; the count goes down first, so nothing after it can leave it up.
+    void loaded.then(
       (node) => {
-        root.metadata.pending--;
-        if (holder.isDisposed()) return node.dispose();
+        loading.pending--;
+        // Gone (the gun or its attachments disposed, or just this holder): the late model goes too. A hidden holder is
+        // live and keeps it (a bipod's deployed legs, a gun not shown yet).
+        if (holder.isDisposed() || root.isDisposed()) return node.dispose();
         node.parent = holder;
         for (const m of node.getChildMeshes()) {
           m.isPickable = false;
@@ -88,7 +95,7 @@ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own
         }
       },
       () => {
-        root.metadata.pending--;
+        loading.pending--;
       },
     );
   };
