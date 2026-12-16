@@ -397,7 +397,7 @@ export class LocalTransport implements Transport {
     switch (m.k) {
       case 'local':
         noteDelivery(m.at, m.msg as { t: string; tick?: number; s?: unknown });
-        if (this.snapshots) return this.snapshots.push(m.msg);
+        if (this.snapshots) return this.snapshots.push(m.msg, m.at);
         return this.onMessage?.(m.msg);
       case 'snap': {
         const msg = this.decoder?.decode(m.b) ?? null;
@@ -419,7 +419,7 @@ export class LocalTransport implements Transport {
           this.spent = [];
           this.worker?.postMessage({ k: 'snapbufs', bufs } satisfies ToSimHost, bufs);
         }
-        if (this.snapshots) return this.snapshots.push(msg);
+        if (this.snapshots) return this.snapshots.push(msg, m.at);
         return this.onMessage?.(msg);
       }
       case 'facts':
