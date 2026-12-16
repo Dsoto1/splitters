@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { isUnlistedMap, parseThresholds } from '@tiletrigger/shared';
 import { JwksCache, accountHandler, authConfigScript, cognitoFromEnv, issuerOf, verifyCognitoToken } from './auth.ts';
+import { buildInfoSource } from './buildInfo.ts';
 import { createBroker } from './broker.ts';
 import { CommunityStore, communityHandler } from './community.ts';
 import { checkInWorker } from './communityCheck.ts';
@@ -78,7 +79,11 @@ const jwks = cognito ? new JwksCache(`${issuerOf(cognito)}/.well-known/jwks.json
 const profiles = process.env.PROFILES_DIR ? new ProfileStore(process.env.PROFILES_DIR) : null;
 const verifyToken = cognito && jwks ? (t: string) => verifyCognitoToken(t, cognito, jwks) : null;
 // The game browser: a community map's creator is the first signed-in account to list it (the host sends its sign-in).
-const lobby = lobbyHandler(store, { trustProxy: proxied, ice, lan, isLive: (code) => broker.isLive(code), ...(verifyToken ? { whoIs: async (t: string) => ((u) => ({ sub: u.sub, username: profiles?.username(u.sub) ?? null }))(await verifyToken(t)) } : {}) });
+// The hub's own build in /lobby/health (buildInfo.ts; the production drift check): only on a box (SITE_DIR set).
+const build = process.env.SITE_DIR
+  ? buildInfoSource({ siteDir: process.env.SITE_DIR, systemdDir: process.env.SYSTEMD_DIR || '/etc/systemd/system', updateConf: process.env.UPDATE_CONF || '/etc/tiletrigger-update.conf' })
+  : undefined;
+const lobby = lobbyHandler(store, { trustProxy: proxied, ice, lan, build, isLive: (code) => broker.isLive(code), ...(verifyToken ? { whoIs: async (t: string) => ((u) => ({ sub: u.sub, username: profiles?.username(u.sub) ?? null }))(await verifyToken(t)) } : {}) });
 const account = accountHandler(cognito, proxied, jwks, tickets, (sub) => profiles?.username(sub) ?? null, (sub, code) => {
   community?.ticketIssued(code, sub);
   // Player profiles, Phase 4: a host's end-of-match report vouches only for accounts given a ticket for its code.

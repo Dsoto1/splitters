@@ -89,7 +89,7 @@ describe('the build the hub reports', () => {
     let t = 0;
     const get = buildInfoSource(paths, { ttlMs: 30_000, now: () => t });
     expect(get().hubCommit).toBe(SHA);
-    writeFileSync(join(paths.siteDir, '..', '..', '..', 'state', 'hub.sha'), OLD);
+    writeFileSync(join(paths.siteDir, '..', '..', 'state', 'hub.sha'), OLD);
     t = 10_000;
     expect(get().hubCommit).toBe(SHA);
     t = 31_000;

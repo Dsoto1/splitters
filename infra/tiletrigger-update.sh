@@ -65,7 +65,7 @@ CURRENT="$SITE_ROOT/current"
 
 say() { printf '== %s\n' "$*"; }
 note() { printf '   %s\n' "$*"; }
-die() { printf 'tiletrigger-update: %s\n' "$*" >&2; exit 1; }
+die() { printf 'tiletrigger-update: %s\n' "$*" >&2; [ "${RECORD:-0}" = 1 ] && record_result error "${SHA:-}" "$*"; exit 1; }
 usage() { sed -n '2,26p' "$0"; exit "${1:-0}"; }
 
 MODE=channel CHANNEL='' RELEASE='' WANT_SHA='' BRANCH='' BUILD_HERE=0 FORCE=0 AUTO=0
@@ -113,6 +113,15 @@ asset_url() { # release name
   if [ "$1" = latest ]; then echo "$RELEASE_BASE/latest/download/$2"; else echo "$RELEASE_BASE/download/$1/$2"; fi
 }
 json_get() { python3 -I -c 'import json,sys; v=json.load(open(sys.argv[1])).get(sys.argv[2]); print("" if v is None else v)' "$1" "$2"; }
+
+# What the hub reports in /lobby/health (packages/server/src/buildInfo.ts; the production drift check): the last
+# update's result (ok, failed = health check failed and rolled back, error = refused or stopped), and when --auto last
+# looked. Written atomically; never fails the update.
+record_result() { # result sha message
+  python3 -I -c 'import json,sys,time; json.dump({"result":sys.argv[1],"at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"commit":sys.argv[2] or None,"source":sys.argv[3] or None,"message":sys.argv[4][:300] or None},open(sys.argv[5],"w"))' \
+    "$1" "$2" "${SOURCE:-}" "${3:-}" "$STATE/last-update.json.new" 2>/dev/null \
+    && chmod 644 "$STATE/last-update.json.new" && mv -f "$STATE/last-update.json.new" "$STATE/last-update.json" || true
+}
 
 current_sha() { if [ -L "$CURRENT" ]; then basename "$(readlink "$CURRENT")"; fi; }
 deps_hash() {
@@ -258,6 +267,7 @@ tiletrigger-update: no CI build of $1 is published ($2).
     - deploy a build that exists: tiletrigger-update (latest main), --release vX.Y.Z, --rollback, or
     - build it here on purpose: tiletrigger-update ... --build-here
 MSG
+  [ "${RECORD:-0}" = 1 ] && record_result error "$1" "no CI build of $1 is published"
   exit 1
 }
 
@@ -301,6 +311,8 @@ status() {
   echo "history (newest last):"; tail -n 5 "$STATE/history" 2>/dev/null | sed 's/^/  /'
   local timer; timer="$("$SYSTEMCTL" is-enabled tiletrigger-update.timer 2>/dev/null || true)"
   echo "auto-update timer: ${timer:-not installed} (systemctl enable --now tiletrigger-update.timer to turn it on)"
+  echo "last update: $(cat "$STATE/last-update.json" 2>/dev/null || echo none)"
+  echo "last --auto check: $(cat "$STATE/last-check" 2>/dev/null || echo never)"
 }
 
 # ------------------------------------------------------------------ main
@@ -308,6 +320,8 @@ mkdir -p "$STATE" "$RELEASES"
 [ "$MODE" = status ] && { status; exit 0; }
 exec 9>"$STATE/lock"
 flock -n 9 || die "another update is running"
+RECORD=1 # from here, a refusal or failure is recorded for /lobby/health
+[ "$AUTO" = 1 ] && { date -u +%FT%TZ > "$STATE/last-check.new" && mv -f "$STATE/last-check.new" "$STATE/last-check" || true; }
 
 CUR="$(current_sha)"
 SOURCE=''
@@ -398,6 +412,7 @@ else note "hub code unchanged: no restart (the hub serves the new build at once)
 
 if health "$SHA"; then
   printf '%s %s %s\n' "$(date -u +%FT%TZ)" "$SHA" "${SOURCE// /:}" >> "$STATE/history"
+  record_result ok "$SHA"
   [ -n "$CUR" ] && [ "$MODE" = rollback ] && touch "$RELEASES/$CUR/withdrawn"
   say "Tile Trigger now runs ${SHA:0:12}: $(git_app log -1 --format='%s' 2>/dev/null | cut -c1-80)"
   prune
@@ -408,6 +423,7 @@ fi
 # 4. Failed: the build before, as it was.
 printf 'tiletrigger-update: health check failed for %s (hub %s/lobby/health, the page, an asset): rolling back\n' "${SHA:0:12}" "$HEALTH_URL" >&2
 touch "$RELEASES/$SHA/withdrawn"
+record_result failed "$SHA" "health check failed: rolled back"
 if [ -n "$CUR" ] && [ -d "$RELEASES/$CUR/site" ]; then
   switch_to "$CUR"
   if [ -n "$OLD_CODE" ]; then git_app reset -q --hard "$OLD_CODE"; install_deps; fi

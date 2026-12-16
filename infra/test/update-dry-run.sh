@@ -90,6 +90,7 @@ cur() { basename "$(readlink "$T/site/current" 2>/dev/null)" 2>/dev/null; }
 restarts() { grep -c '^RESTART' "$T/systemctl.log" 2>/dev/null || echo 0; }
 served() { curl -fsS "http://127.0.0.1:$HUB_PORT/" 2>/dev/null | grep -o '<!-- build [A-E] -->' | cut -c12; }
 pointer() { cp "$T/out/tiletrigger-client-$1.json" "$W/download/main-latest/build.json"; }
+last() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["result"], d.get("commit") or "")' "$T/site/state/last-update.json" 2>/dev/null; }
 run() { echo "\$ tiletrigger-update $*"; "$UPD" "$@" 2>&1 | grep -v 'UNDICI\|trace-warnings' | sed 's/^/    /'; return "${PIPESTATUS[0]}"; }
 
 echo "== first install (--sha A, hub not running)"
@@ -97,6 +98,7 @@ run --sha "$A"; rc=$?
 check "installed A, hub started, serves A" '[ $rc = 0 ] && [ "$(cur)" = "$A" ] && [ "$(restarts)" = 1 ] && [ "$(served)" = A ]'
 check "production dependencies only" '[ -e "$T/app/packages/server/node_modules/tsx" ] && [ ! -e "$T/app/node_modules/vitest" ] && [ ! -e "$T/app/node_modules/playwright" ]'
 check "updater installed from the checkout" '[ -x "$T/bin/tiletrigger-update" ]'
+check "last update recorded: ok A (for /lobby/health)" '[ "$(last)" = "ok $A" ]'
 run --sha "$A"; rc=$?
 check "same build again: no-op" '[ $rc = 0 ] && [ "$(restarts)" = 1 ]'
 
@@ -105,6 +107,7 @@ pointer "$B"; pid=$(cat "$T/hub.pid"); run; rc=$?
 check "on B, same hub process serves B" '[ $rc = 0 ] && [ "$(cur)" = "$B" ] && [ "$(restarts)" = 1 ] && [ "$(cat "$T/hub.pid")" = "$pid" ] && [ "$(served)" = B ]'
 out=$("$UPD" --auto 2>&1); rc=$?
 check "--auto with nothing new is silent" '[ $rc = 0 ] && [ -z "$out" ]'
+check "--auto records when it looked" 'grep -Eq "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$" "$T/site/state/last-check"'
 
 echo "== --auto -> C (hub code changed): restart"
 pointer "$C"; run --auto; rc=$?
@@ -133,12 +136,14 @@ check "tarball with a symlink refused" '[ $rc = 1 ] && [ "$(cur)" = "$C" ]'
 nosha=$(git -C "$T/dev" rev-parse "$A~1" 2>/dev/null || echo 0000000000000000000000000000000000000000)
 out=$("$UPD" --sha "$nosha" 2>&1); rc=$?; echo "$out" | sed 's/^/    /'
 check "no CI build: refused, points at --build-here, no build" '[ $rc = 1 ] && grep -q -- --build-here <<<"$out" && [ "$(cur)" = "$C" ]'
+check "a refusal is recorded as error" '[ "$(last)" = "error $nosha" ]'
 
 echo "== D (client-only), then E (crashing hub): health check fails, automatic rollback"
 pointer "$D"; run
 check "on D without a restart" '[ "$(cur)" = "$D" ] && [ "$(restarts)" = 2 ]'
 pointer "$E"; run; rc=$?
 check "E failed: link and code back on D, hub restarted twice, serves D" '[ $rc = 1 ] && [ "$(cur)" = "$D" ] && [ "$(git -C "$T/app" rev-parse HEAD)" = "$D" ] && [ "$(restarts)" = 4 ] && [ "$(served)" = D ]'
+check "the failed update is recorded with its commit" '[ "$(last)" = "failed $E" ]'
 out=$("$UPD" --auto 2>&1); rc=$?
 check "--auto doesn't retry E" '[ $rc = 0 ] && [ -z "$out" ] && [ "$(cur)" = "$D" ]'
 

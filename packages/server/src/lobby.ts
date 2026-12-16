@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { KeyedLimiter, LOBBY_EXPIRY_SECONDS, LOBBY_STALE_SECONDS, claimsOfficial, parseAdvert, type LobbyAdvert, type LobbyListing, type ServerInfo } from '@tiletrigger/shared';
+import { UNKNOWN_BUILD, type BuildInfo } from './buildInfo.ts';
 import type { IceConfig } from './ice.ts';
 import { clientIp } from './clientIp.ts';
 
@@ -211,6 +212,8 @@ export interface LobbyOptions {
    * signed-in account to list it. A token that doesn't check out lists the game all the same, with no creator.
    */
   whoIs?: (token: string) => Promise<Lister | null>;
+  /** The hub's own build for /lobby/health (buildInfo.ts; the production drift check reads it). Unset: all unknown. */
+  build?: () => BuildInfo;
 }
 
 /**
@@ -224,7 +227,9 @@ export interface LobbyOptions {
  *                                       without a session: STUN only (relay false); no such game: 404
  *   GET    /lobby/lan                 → { addresses, servers } (the hub's own LAN addresses, and dedicated
  *                                       servers that answered a UDP discovery broadcast; see lan.ts)
- *   GET    /lobby/health              → { ok, games, relay }
+ *   GET    /lobby/health              → { ok, games, relay, commit, hubCommit, version, autoUpdate, channel,
+ *                                         lastUpdate, lastCheck } (the build fields: buildInfo.ts; "unknown" or
+ *                                         null when not known, never an error)
  * Every route is rate-limited per address (LOBBY_LIMITS); bodies are JSON of at most 4 KB, checked by schema.
  * Open to any origin: the game's pages can be served from anywhere, and nothing here uses cookies.
  */
@@ -254,7 +259,15 @@ export function lobbyHandler(store: LobbyStore, o: LobbyOptions = {}) {
     const ip = clientIp(req, !!o.trustProxy);
     const secret = String(req.headers['x-lobby-secret'] ?? '').slice(0, 64);
     try {
-      if (path === '/lobby/health' && req.method === 'GET') return send(200, { ok: true, games: store.size, relay: ice?.provider ?? null });
+      if (path === '/lobby/health' && req.method === 'GET') {
+        let build: BuildInfo = UNKNOWN_BUILD;
+        try {
+          build = o.build?.() ?? UNKNOWN_BUILD;
+        } catch {
+          /* unknown, never an error */
+        }
+        return send(200, { ok: true, games: store.size, relay: ice?.provider ?? null, ...build });
+      }
       if (path === '/lobby/ice' && req.method === 'GET') {
         // Relay credentials cost bandwidth: a few per address per minute, and only for a game that is open now.
         if (!iceAsks.allow(ip)) return send(429, { error: 'slow down' });
