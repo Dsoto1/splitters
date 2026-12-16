@@ -16,7 +16,7 @@ describe('a ramp', () => {
   it('is a straight grade from its foot to its top, as wide as asked, with its numbers', () => {
     const doc = on(newTerrain(64, 2));
     const spec = { from: [-10, 0], to: [10, 0], width: 8, fromY: 0, toY: 4 } as const;
-    expect(rampInfo(doc.terrain!, spec)).toEqual({ fromY: 0, toY: 4, length: 20, rise: 4, slopeDegrees: 11.3, walkable: true });
+    expect(rampInfo(doc.terrain!, spec)).toEqual({ fromY: 0, toY: 4, length: 20, rise: 4, slopeDegrees: 11.3, walkable: true, vehiclesStopped: [], noVehicles: false });
     const r = rampCommand(doc, spec);
     const t = after(doc, r);
     // On the grade across its whole width, to the centimetre; level landings past each end.

@@ -206,7 +206,8 @@ import { hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
-import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
+import { type PadChoice, defaultPads, seatPad, standardPads } from '../seatPad.ts';
+import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { splitHud } from './couch.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
@@ -992,6 +993,15 @@ export class GameSession {
       server: this.serverStats,
       shaders: this.view.shaderCount(),
       outsideMs: this.toll.lastSecondMs,
+      seats: 1 + this.others.length,
+      renderSize: [this.opts.engine.getRenderWidth(), this.opts.engine.getRenderHeight()],
+      scaling: Math.round(this.opts.engine.getHardwareScalingLevel() * 1000) / 1000,
+      gpuTimer: !!this.opts.engine.getCaps().timerQuery,
+      pending: [this.local?.pendingCount ?? 0, ...this.others.map((o) => o.seat.local?.pendingCount ?? 0)],
+      roster: this.serverStats ? { humans: this.serverStats.humans, bots: this.serverStats.bots } : null,
+      teamSizes: this.rules?.teamSizes ? [...this.rules.teamSizes] : null,
+      // (High's pipeline is the atmosphere's own; read here for the recording only.)
+      samples: ((a) => (a.pipeline ? { chosen: a.highEffects?.samples ?? a.pipeline.samples, pipeline: a.pipeline.samples } : null))(this.view.atmosphere as unknown as { pipeline: { samples: number } | null; highEffects: { samples: number } | null }),
     };
   }
   /** Stop the recording and download it. */
@@ -4309,8 +4319,15 @@ export class GameSession {
     const transport = this.opts.transport;
     const n = transport.addSeat ? couchSeats() : 1;
     if (n <= 1) return;
-    // (The couch screen's controllers when it chose them, else in order.)
-    const pads = lineupPads(n, standardPads()) ?? defaultPads(n, standardPads());
+    // (The couch screen's controllers when it chose them, else in order. A chosen one not there keeps its seat, which
+    // waits for a controller: padOwners.ts; GPT audit I01.)
+    const connected = standardPads();
+    const chosen = lineupPads(n, connected);
+    const owners = new PadOwners(chosen?.pads ?? defaultPads(n, connected), [...(navigator.getGamepads?.() ?? [])], chosen?.missing ?? []);
+    this.padOwners = owners;
+    this.padsAbort = new AbortController();
+    window.addEventListener('gamepaddisconnected', (e) => owners.drop(e.gamepad.index), { signal: this.padsAbort.signal });
+    const pads = Array.from({ length: n }, (_, i) => owners.padOf(i));
     this.input.padChoice = pads[0]!;
     // (Their key hints go by their own device from here: inputMode.ts hintMode.)
     setFirstPad(pads[0]!);
@@ -4370,7 +4387,54 @@ export class GameSession {
     }
     this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now(), frame: this.frameNo });
     for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now(), frame: this.frameNo });
-    (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
+    (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n, pads: () => ({ pads: this.others.map((o) => o.seat.input?.padChoice), first: this.input.padChoice, lost: this.padOwners?.lostSeats() ?? [] }) };
+    if (owners.lostSeats().length) this.padsLost(owners.lostSeats());
+  }
+
+  /** Each seat's controller kept through the match (padOwners.ts), and the browser's word that one went. */
+  private padOwners: PadOwners | null = null;
+  private padsAbort: AbortController | null = null;
+  private padNoteAt = 0;
+
+  /** Seat `i`'s input reads `pad` from now, starting afresh (nothing held carries over). */
+  private setSeatPad(i: number, pad: PadChoice): void {
+    const input = i === 0 ? this.input : this.others[i - 1]?.seat.input;
+    if (!input) return;
+    input.padChoice = pad;
+    input.rebasePad();
+    if (i === 0) setFirstPad(pad);
+  }
+
+  /**
+   * Seats without their controller: the match pauses as the Menu button would pause it (the pause menu, that seat's
+   * ask), and every view says who is waiting and how to play on (GPT audit I01: never a silent hand-over).
+   */
+  private padsLost(seats: readonly number[], pause = true): void {
+    if (pause && seats.length) {
+      this.pauseAsk = { seat: seats[0]!, at: performance.now(), frame: this.frameNo };
+      if (document.pointerLockElement) document.exitPointerLock();
+      if (this.input.touchEngaged) this.input.setTouchEngaged(false);
+    }
+    const text = seats.map((i) => `${seatName(i)}'s controller is disconnected`).join(' · ') + ': reconnect it and press A, or press A on a free controller';
+    this.hud.showMessage(text, 5);
+    for (const o of this.others) o.seat.hud.showMessage(text, 5);
+    this.padNoteAt = performance.now();
+  }
+
+  /** One frame of the seats' controllers: one gone pauses and says so; A on a free one gives a waiting seat it. */
+  private padsFrame(now: number): void {
+    const owners = this.padOwners;
+    if (!owners) return;
+    const change = owners.frame([...(navigator.getGamepads?.() ?? [])]);
+    for (const i of change.lost) this.setSeatPad(i, owners.padOf(i));
+    for (const f of change.found) {
+      this.setSeatPad(f.seat, owners.padOf(f.seat));
+      const hud = f.seat === 0 ? this.hud : this.others[f.seat - 1]?.seat.hud;
+      hud?.showMessage(`${seatName(f.seat)}: this controller is yours`, 3);
+    }
+    const lost = owners.lostSeats();
+    if (change.lost.length) this.padsLost(lost);
+    else if (lost.length && now - this.padNoteAt > 5000) this.padsLost(lost, false);
   }
 
   /**
@@ -4400,6 +4464,9 @@ export class GameSession {
     this.hud.minimap.show(true);
     this.input.padChoice = 'first';
     setFirstPad('first');
+    this.padOwners = null;
+    this.padsAbort?.abort();
+    this.padsAbort = null;
     this.input.onMenu = null;
     this.pauseAsk = null;
     this.view.setSeats(1);
@@ -5569,6 +5636,7 @@ export class GameSession {
     // Split screen: the screen's other players, each with their own controller, prediction, view and HUD.
     if (this.others.length) {
       const tick = Math.round(this.interp.renderTick(now));
+      this.padsFrame(now);
       for (const o of this.others) o.frame(dt, now, tick);
       this.view.useSeat(0);
       // Their ears (docs/SPLIT_SCREEN.md, "Sound"): a sound in the world is heard by the local player nearest to it.
@@ -5775,8 +5843,9 @@ export class GameSession {
     this.view.render();
     const end = performance.now();
     perfProbe.render = end - r0;
-    perfProbe.endFrame(end);
     const counts = this.view.perfCounts();
+    // (The probe closes this frame when the next one starts: the recorder gets the frame before, with its own counts.)
+    perfProbe.endFrame(end, counts);
     this.perf.noteFrame(counts);
     this.recorder?.noteFrame(counts);
   }
