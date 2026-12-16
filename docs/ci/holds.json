@@ -34,6 +34,28 @@
       "next": "its check on the latest main; the owner's backup and that day's go; deploy soon after landing (or disable the Drift workflow until then, else it reports unknown and opens one issue after 6 h)",
       "owner": "lane A lead",
       "since": "2026-12-16"
+    },
+    {
+      "branch": "wip/fix-spectator-release",
+      "sha": "762e414bd2",
+      "reason": "BT01 deploys the hub (packages/server/test/admission.test.ts, with shared roster code in packages/shared/src/sim/match.ts); GPT CI05",
+      "next": "the owner's backup and that day's go; then a hub train with lane A's A2 holds",
+      "owner": "lane B lead",
+      "since": "2026-12-16"
+    },
+    {
+      "branch": "wip/fix-held-places",
+      "reason": "BT02 deploys the hub (packages/server/src/server.ts); GPT CI05",
+      "next": "refresh onto main and check; then the owner's backup and that day's go",
+      "owner": "lane B lead",
+      "since": "2026-12-16"
+    },
+    {
+      "branch": "wip/fix-listing-format",
+      "reason": "listing format deploys the hub (packages/server/src/server.ts); GPT CI05",
+      "next": "refresh onto main (keep lane A's host handoff fields) and check; then the owner's backup and that day's go",
+      "owner": "lane B lead",
+      "since": "2026-12-16"
     }
   ]
 }
