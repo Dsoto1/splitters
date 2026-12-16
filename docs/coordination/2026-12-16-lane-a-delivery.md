@@ -30,7 +30,7 @@ ownership, compatibility, hub holds, backups and deploy approvals.
 | Branch | What | Priority |
 |---|---|---|
 | `wip/mapmaker-dress-32` | MapMaker 3.2 Dress: the Dress workspace, Change style, style cards with pictures, Look → Style, chips to the Map card | feature (plan item 3b) |
-| `wip/fixes-20261216-flakes2` | flashing5, ctf, progression, community, perf mapmaker | stability (1) |
+| `wip/fixes-20261216-flakes2` (built 0be687a25, from 0f7188a57) | flashing5 fixed (24595a029: the lootlight moment stood 15 cm above the ground, frames from two heights; now settled and checked still); ctf and progression diagnostics only (dc429ffe4, 0be687a25); community not reached; perf mapmaker measured, proposal (true median of 10 rounds after a warm-up, budget 600 ms kept) for the next batch. Next: merge main, prepush, check | stability (1) |
 
 ## Blocked
 
