@@ -187,8 +187,9 @@ import { myParty } from './party.ts';
 import { GameplayFxWatch } from './gameplayFxWatch.ts';
 import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
-import { REDUCE_FLASHING_EVENT, reduceFlashing, saveReduceFlashing } from './reduceFlashing.ts';
+import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
+import { setTeamEmblems } from './teamSymbols.ts';
 import { SoundCaptions, type CaptionEar, type Relation } from './soundCaptions.ts';
 import { syncPrefs } from './prefSync.ts';
 import { RANKS_EVENT, ranksOn, saveRanksOn } from './ranksSetting.ts';
@@ -201,14 +202,15 @@ import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape,
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
-import { hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
+import { PAD, hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
-import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
+import { type PadChoice, defaultPads, seatPad, standardPads } from '../seatPad.ts';
+import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { takeLifeFacing } from './lifeFacing.ts';
-import { splitHud } from './couch.ts';
+import { SEAT_COLORS, splitHud } from './couch.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
@@ -219,6 +221,7 @@ import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
 import { ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
+import { START_CANCELLED, slowStartBack, startStageLine, watchSlowStart } from './startProgress.ts';
 import { BotDebugView, botDebugWanted } from './botDebugView.ts';
 import { SYS, netProbe, perfProbe } from './perfProbe.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -243,7 +246,7 @@ import { IceBlocks } from './iceBlocks.ts';
 import { AmmoBoxState } from './ammoBoxState.ts';
 import { FortsClient } from './fortsClient.ts';
 import { HOSTAGE_SLOT_BASE, ModeHud } from './modeHud.ts';
-import type { MinimapBlip } from './minimap.ts';
+import type { MapArrow, MinimapBlip } from './minimap.ts';
 import { SQUAD_COLOR, SquadHud } from './squadHud.ts';
 import { RouletteHud } from './rouletteHud.ts';
 import { AwardsHud } from './awardsHud.ts';
@@ -260,6 +263,7 @@ import { sendPlayReport } from '../communityMaps.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
 import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
+import { rememberSeatControls, rememberSeatPicks } from '../couchGuests.ts';
 import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
 import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
 
@@ -304,7 +308,7 @@ import { VISUAL_EVENTS } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
 import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
 import { ADS_FOV } from './sightPose.ts';
-import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, setRosterOptics } from './optics.ts';
+import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
 import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
 import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
 import { currentFrameCap, loadFirstPersonMode } from './graphicsSettings.ts';
@@ -689,6 +693,7 @@ export class GameSession {
       entry.look = look;
       this.hud.setRoster(this.lastRoster!);
     }
+    for (const o of this.others) if (o.slot === slot) o.showLook(look);
     if (slot === this.slot) {
       this.view.setLocalLook(look);
       if (this.local) this.local.scale = this.sizeOf(slot);
@@ -989,6 +994,15 @@ export class GameSession {
       server: this.serverStats,
       shaders: this.view.shaderCount(),
       outsideMs: this.toll.lastSecondMs,
+      seats: 1 + this.others.length,
+      renderSize: [this.opts.engine.getRenderWidth(), this.opts.engine.getRenderHeight()],
+      scaling: Math.round(this.opts.engine.getHardwareScalingLevel() * 1000) / 1000,
+      gpuTimer: !!this.opts.engine.getCaps().timerQuery,
+      pending: [this.local?.pendingCount ?? 0, ...this.others.map((o) => o.seat.local?.pendingCount ?? 0)],
+      roster: this.serverStats ? { humans: this.serverStats.humans, bots: this.serverStats.bots } : null,
+      teamSizes: this.rules?.teamSizes ? [...this.rules.teamSizes] : null,
+      // (High's pipeline is the atmosphere's own; read here for the recording only.)
+      samples: ((a) => (a.pipeline ? { chosen: a.highEffects?.samples ?? a.pipeline.samples, pipeline: a.pipeline.samples } : null))(this.view.atmosphere as unknown as { pipeline: { samples: number } | null; highEffects: { samples: number } | null }),
     };
   }
   /** Stop the recording and download it. */
@@ -1255,7 +1269,7 @@ export class GameSession {
     $('pause-loadout').addEventListener(
       'click',
       () => {
-        const def = this.local?.alive ? this.local.weapon : undefined;
+        const def = this.pauserWeapon();
         if (def) void this.openLoadout(def.id);
       },
       { signal },
@@ -1303,7 +1317,7 @@ export class GameSession {
     // Host game: open a join code so friends' browsers can connect to this match.
     const hostBtn = $('host-game') as HTMLButtonElement;
     const hostInfo = $('host-info');
-    hostBtn.hidden = !opts.hostable || !(opts.transport instanceof LocalTransport) || this.offlineOnly;
+    hostBtn.hidden = !opts.hostable || !(opts.transport instanceof LocalTransport) || this.offlineOnly || this.manyHere;
     hostInfo.hidden = true;
     hostBtn.textContent = 'Host with code only (not listed)';
     hostBtn.disabled = false;
@@ -1384,6 +1398,8 @@ export class GameSession {
       if (by) {
         by.seat.input.mouse = { ...by.seat.input.mouse, ...stick };
         saveSeatStickPrefs(by.index, stick);
+        // (A couch guest keeps them on their record: couchGuests.ts.)
+        rememberSeatControls(by.index, { look: stick.padLook, aim: stick.padZoom, deadzone: stick.padDeadzone, invert: stick.invertY });
         this.input.mouse = { ...this.input.mouse, sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, aimAssist: this.input.mouse.aimAssist };
       } else {
         this.input.mouse = { sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, ...stick, aimAssist: this.input.mouse.aimAssist };
@@ -1410,6 +1426,7 @@ export class GameSession {
         if (by) {
           by.seat.input.mouse = { ...by.seat.input.mouse, aimAssist: choice };
           saveSeatAimAssist(by.index, choice);
+          rememberSeatControls(by.index, { assist: choice });
         } else {
           this.input.mouse = { ...this.input.mouse, aimAssist: choice };
           saveMousePrefs(this.input.mouse);
@@ -1508,9 +1525,9 @@ export class GameSession {
     window.addEventListener(RANKS_EVENT, () => (ranksBox.checked = ranksOn()), { signal });
     // Reduce flashing (also Options → Accessibility): on unless switched off, applied at once (reduceFlashing.ts).
     const flashBox = $('reduce-flashing') as HTMLInputElement;
-    flashBox.checked = reduceFlashing();
+    flashBox.checked = reduceFlashingSetting();
     flashBox.addEventListener('change', () => saveReduceFlashing(flashBox.checked), { signal });
-    window.addEventListener(REDUCE_FLASHING_EVENT, () => (flashBox.checked = reduceFlashing()), { signal });
+    window.addEventListener(REDUCE_FLASHING_EVENT, () => (flashBox.checked = reduceFlashingSetting()), { signal });
     // Combat accessibility (also Options → Accessibility; combatPrefs.ts): aim held or toggled, camera shake, controller vibration.
     const aimSel = $('aim-mode') as HTMLSelectElement;
     const shakeSel = $('camera-shake') as HTMLSelectElement;
@@ -1642,6 +1659,8 @@ export class GameSession {
       { signal, capture: true },
     );
 
+    // A local match says where its start is (startProgress.ts): under the loading screen's bar until its welcome.
+    if (opts.transport instanceof LocalTransport) opts.transport.onStage = (stage) => this.welcomed || this.hud.setLoadingDetail(startStageLine(stage));
     opts.transport.start(
       (m) => {
         if (!perfProbe.on) return this.onMessage(m);
@@ -1654,6 +1673,9 @@ export class GameSession {
       // The link closed by itself: after the welcome that's a lost connection (a sleeping phone, a network blip), not a refusal.
       (reason) => this.exit(reason, this.welcomed && !this.rejected ? 'lost' : undefined),
     );
+    // A local start that takes long (WK03): after a while, how long so far and a way back; it never ends by itself.
+    if (opts.transport instanceof LocalTransport)
+      watchSlowStart({ since: performance.now(), started: () => this.welcomed || this.closed, back: () => this.exit(START_CANCELLED), label: slowStartBack(opts.exitLabel), signal, onPad: onPadPress, padBack: [PAD.a, PAD.b] });
   }
 
   /** The match took us in (welcome), and the server refused or removed us (reject): how an exit is reported. */
@@ -1910,6 +1932,37 @@ export class GameSession {
     this.drawLoadoutLink();
   }
 
+  /** Split screen: each further seat's optic and attachment picks (theirs, kept here as their pause menu changes them). */
+  private readonly seatOptics = new Map<number, Record<string, string>>();
+
+  /**
+   * Whose picks the pause menu's Loadout… changes: a guest's when they paused (sent to the host for their seat and kept
+   * on their saved guest), else yours (opticPrefs.ts).
+   */
+  private pickStore(by: SeatPlayer | null): import('../frontend/gunsmithPanel.ts').PickStore | undefined {
+    if (!by) return undefined;
+    const i = by.index;
+    return {
+      whose: seatName(i),
+      picks: () => this.seatOptics.get(i) ?? {},
+      set: (key, kind, defaultKind) => {
+        const op = { ...this.seatOptics.get(i) };
+        if (!kind || kind === defaultKind) delete op[key];
+        else op[key] = kind;
+        this.seatOptics.set(i, op);
+        this.opts.transport.sendOptics?.({ ...op }, i);
+        rememberSeatPicks(i, op);
+      },
+    };
+  }
+
+  /** The gun in the hands of whoever paused (split screen: a guest's), or none. */
+  private pauserWeapon(): WeaponDefinition | undefined {
+    const by = this.pauser();
+    const local = by ? by.seat.local : this.local;
+    return local?.alive ? local.weapon : undefined;
+  }
+
   /** The gun the pause menu's Loadout… panel is open on (null: closed). */
   private loadoutFor: string | null = null;
   /** The Loadout… panel's open slot, kept between redraws. */
@@ -1923,7 +1976,7 @@ export class GameSession {
    */
   private drawLoadoutLink(): void {
     const row = $('pause-loadout-row');
-    const def = this.local?.alive ? this.local.weapon : undefined;
+    const def = this.pauserWeapon();
     const has = !!def && (opticChoices(def).length > 0 || attachmentChoices(def.id).length > 0);
     row.hidden = !has;
     // Warm the panel's code as the link shows, so Loadout… opens at once (the first load can take seconds mid-match).
@@ -1934,8 +1987,9 @@ export class GameSession {
   private async openLoadout(id: string): Promise<void> {
     const { gunsmithPicks } = await import('../frontend/gunsmithPanel.ts');
     const panel = $('pause-gunsmith');
-    const def = this.local?.alive ? this.local.weapon : undefined;
+    const def = this.pauserWeapon();
     if (!def || def.id !== id || this.closed) return;
+    const store = this.pickStore(this.pauser());
     this.loadoutFor = id;
     const draw = (focus: { slot?: string; choice?: string } = {}) => {
       const back = Object.assign(document.createElement('button'), { type: 'button', id: 'pause-gunsmith-back', className: 'back', textContent: '◀ Back' });
@@ -1943,7 +1997,7 @@ export class GameSession {
       const head = document.createElement('div');
       head.className = 'pause-gunsmith-head';
       head.append(back, Object.assign(document.createElement('h4'), { className: 'pause-h', textContent: `Gunsmith · ${def.displayName}` }));
-      const { cards, list, note } = gunsmithPicks(def, this.loadoutState, (f) => draw(f));
+      const { cards, list, note } = gunsmithPicks(def, this.loadoutState, (f) => draw(f), store);
       panel.replaceChildren(head, cards, list, note);
       panel.querySelector<HTMLElement>(focus.choice ? `.gunsmith-choice[data-choice="${focus.choice}"]` : focus.slot ? '.gunsmith-choice.on' : '.gunsmith-slot.on')?.focus({ preventScroll: true });
     };
@@ -2082,7 +2136,7 @@ export class GameSession {
   /** Open a join code for this match and show it (with an invite link) in the pause menu. */
   private async startHosting(btn: HTMLButtonElement, info: HTMLElement): Promise<void> {
     const local = this.opts.transport;
-    if (!(local instanceof LocalTransport) || this.peerHost || this.offlineOnly) return;
+    if (!(local instanceof LocalTransport) || this.peerHost || this.offlineOnly || this.manyHere) return;
     btn.disabled = true;
     btn.textContent = 'Opening a join code…';
     try {
@@ -2123,6 +2177,11 @@ export class GameSession {
     return !!this.map && !this.offlineOnly;
   }
 
+  /** Three or four on this screen (docs/SPLIT_SCREEN.md, step 3): played here only, never hosted for friends. */
+  private get manyHere(): boolean {
+    return this.others.length >= 2 || couchSeats() > 2;
+  }
+
   /** A browser test's deterministic match (testMode.ts): never hosted, listed or joined. */
   private get offlineOnly(): boolean {
     return this.opts.transport instanceof LocalTransport && this.opts.transport.testMode;
@@ -2144,7 +2203,7 @@ export class GameSession {
   /** The online controls and status badge, after any change (hosting, friends, listing). */
   private updateOnline(): void {
     const local = this.opts.transport instanceof LocalTransport ? this.opts.transport : null;
-    const can = !!this.opts.hostable && !!local && !!this.map && !this.offlineOnly;
+    const can = !!this.opts.hostable && !!local && !!this.map && !this.offlineOnly && !this.manyHere;
     const online = !!this.peerHost;
     const goOn = $('go-online') as HTMLButtonElement;
     const goOff = $('go-offline') as HTMLButtonElement;
@@ -2159,7 +2218,10 @@ export class GameSession {
     goOn.title = hubSetting() ? 'Host online: the match restarts and is listed in the game browser; friends also join with the code, taking bots\' places' : 'Host online: a join code and invite link for friends, who take bots\' places';
     const line = $('online-state-line');
     line.hidden = !can;
-    line.textContent = online ? `${listed ? 'Online and listed' : 'Online, code only'}: friends join with the code or the invite link, taking bots' places.` : 'Offline: only you and your bots. Host online (at the bottom) lets friends join.';
+    if (this.manyHere && !!this.opts.hostable && !!local) {
+      line.hidden = false;
+      line.textContent = 'Three or four on one screen play here only: hosting for friends takes two at most.';
+    } else line.textContent = online ? `${listed ? 'Online and listed' : 'Online, code only'}: friends join with the code or the invite link, taking bots' places.` : 'Offline: only you and your bots. Host online (at the bottom) lets friends join.';
     note.hidden = !can || !this.community || !hubSetting();
     note.textContent = this.community ? 'Not one of our own maps: it is listed as a "Community map".' : '';
     ($('host-list') as HTMLInputElement).disabled = !this.listable;
@@ -2190,7 +2252,7 @@ export class GameSession {
    */
   private async goOnline(restart: boolean): Promise<void> {
     const local = this.opts.transport;
-    if (!(local instanceof LocalTransport) || !this.opts.hostable || this.offlineOnly) return;
+    if (!(local instanceof LocalTransport) || !this.opts.hostable || this.offlineOnly || this.manyHere) return;
     const first = !this.peerHost;
     if (first && restart) local.host({ c: 'restart' });
     if (hubSetting()) ($('host-list') as HTMLInputElement).checked = true;
@@ -2982,6 +3044,8 @@ export class GameSession {
     switch (msg.t) {
       case 'welcome': {
         this.welcomed = true;
+        // (The start's stage line is done: what the loading screen waits for next says so itself.)
+        this.hud.setLoadingDetail('');
         this.welcomeMap = msg.map;
         // The track's ambient NPC cars join the map's own mounts, as on the server.
         // (The map as played: its structures' ground cuts come with it.)
@@ -3014,6 +3078,8 @@ export class GameSession {
         // Options → Accessibility → Colour vision: the teams' colours as this player sees them (colourVision.ts).
         const teams = isTeamMode(msg.rules.mode) ? visionTeams(matchTeams(loaded.map, msg.rules)) : null;
         this.teamIds = teams?.map((t) => t.id) ?? null;
+        // Teams playing as one of the owner's identities wear its emblem as their symbol, its tag where space is tight.
+        setTeamEmblems(teams ? msg.rules.teamEmblems : null);
         this.hud.setTeams(teams);
         this.canSwitchTeam = msg.ts === 1 && (teams?.length ?? 0) > 1;
         // Text chat when the host relays it; team modes have a team channel.
@@ -3107,7 +3173,8 @@ export class GameSession {
         }
         // A lean range warms the effects a weapon, an impact or a pickup plays, not a match's moments (fxMap.ts rangeEffects).
         if (this.opts.range && perfOn('rangelean')) this.view.effectsWanted = rangeEffects(loaded.map);
-        this.view.buildMap(loaded.map, geometry);
+        // (The couch's views, for the view budget's terrain step: sitCouch lays them out after.)
+        this.view.buildMap(loaded.map, geometry, this.opts.transport.addSeat ? couchSeats() : 1);
         // Prize bubbles: the ones you found already aren't drawn for you (career finds, careerStats.ts).
         {
           const found = new Set(this.opts.career?.finds?.() ?? []);
@@ -3605,6 +3672,14 @@ export class GameSession {
             const pts = ev.pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             const key = ev.m !== undefined ? `m${ev.m}` : ev.s >= 0 ? `s${ev.s}` : undefined;
             this.eventFx.add(() => this.view.addArc(pts, glow, source, key, anchor), pts, true);
+          } else if (ev.e === 'wave') {
+            // The Repulsion Cannon's wave: from the gun's muzzle where it's drawn (else the eye), along its aim.
+            const muzzle = this.view.muzzleAnchor({ local: ev.s === this.slot, slot: ev.s })?.();
+            const from = muzzle ?? { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
+            const d = { x: ev.d[0], y: ev.d[1], z: ev.d[2] };
+            const r = ev.r;
+            // (The shooter's kick and rumble come with its `shot` event, as any gun's.)
+            this.eventFx.add(() => this.view.forceWave(from, d, r), from, true);
           } else if (ev.e === 'explode' && ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
             // A small splash (a flame, a goo blob, an acid bubble's pop: fxMap.ts smallSplash): its own small impact, a
             // stream's merged (splashMerge.ts); no blast, so no shake, rumble or thrown bodies (docs/LOOK.md, "Small splashes").
@@ -4245,21 +4320,49 @@ export class GameSession {
   private minimapMap: MapDocument | null = null;
   private couchInfo: { teams: Parameters<Hud['setTeams']>[0]; mode: string; map: string } | null = null;
   private undoSplit: (() => void) | null = null;
+  /** Three on this screen: the shared panel's map in the fourth quarter (couch.ts splitHud). */
+  private couchPanel: HTMLCanvasElement | null = null;
   /** Three or four players on this screen: each view a quarter (mapToggle.ts). */
   private quarter = false;
 
   /** The match is loaded and the first player is in: the screen's other players sit down (a match on this machine only). */
+  /**
+   * The shared panel with three on this screen (docs/SPLIT_SCREEN.md): the whole map, north up, each of you as an arrow
+   * in your seat's colour with your number, and the objectives (labelled squares; no teammates' dots: the three may be
+   * on different teams).
+   */
+  private drawCouchPanel(local: LocalPlayer): void {
+    const arrows: MapArrow[] = [];
+    if (local.alive) arrows.push({ x: local.eye.x, z: local.eye.z, yaw: this.input.yaw, color: SEAT_COLORS[0], label: '1' });
+    this.others.forEach((o, k) => {
+      const l = o.seat.local;
+      if (l?.alive) arrows.push({ x: l.eye.x, z: l.eye.z, yaw: o.seat.input.yaw, color: SEAT_COLORS[k + 1]!, label: String(k + 2) });
+    });
+    const objectives = (this.modeHud?.minimapBlips() ?? []).filter((b) => b.label !== undefined);
+    this.hud.minimap.drawArrows(this.couchPanel!, arrows, objectives);
+  }
+
   private sitCouch(): void {
     const transport = this.opts.transport;
     const n = transport.addSeat ? couchSeats() : 1;
     if (n <= 1) return;
-    // (The couch screen's controllers when it chose them, else in order.)
-    const pads = lineupPads(n, standardPads()) ?? defaultPads(n, standardPads());
+    // (The couch screen's controllers when it chose them, else in order. A chosen one not there keeps its seat, which
+    // waits for a controller: padOwners.ts; GPT audit I01.)
+    const connected = standardPads();
+    const chosen = lineupPads(n, connected);
+    const owners = new PadOwners(chosen?.pads ?? defaultPads(n, connected), [...(navigator.getGamepads?.() ?? [])], chosen?.missing ?? []);
+    this.padOwners = owners;
+    this.padsAbort = new AbortController();
+    window.addEventListener('gamepaddisconnected', (e) => owners.drop(e.gamepad.index), { signal: this.padsAbort.signal });
+    const pads = Array.from({ length: n }, (_, i) => owners.padOf(i));
     this.input.padChoice = pads[0]!;
     // (Their key hints go by their own device from here: inputMode.ts hintMode.)
     setFirstPad(pads[0]!);
-    const { boxes, undo } = splitHud(n);
+    const { boxes, panel, undo } = splitHud(n);
+    // Three and four: the calm effects whatever the setting (reduceFlashing.ts setCalmViews).
+    setCalmViews(n >= 3);
     this.undoSplit = undo;
+    this.couchPanel = panel;
     this.view.setSeats(n);
     this.quarter = quarterView(n);
     this.hud.minimap.show(mapsAtStart(this.quarter).mini);
@@ -4306,10 +4409,62 @@ export class GameSession {
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
     if (this.minimapMap) for (const o of this.others) o.seat.hud.minimap.setMap(this.minimapMap);
-    for (const o of this.others) transport.addSeat!(o.index, seatName(o.index), couchLineup()?.[o.index]?.look);
+    for (const o of this.others) {
+      const card = couchLineup()?.[o.index];
+      const op = seatPicks(card?.sight, card?.picks);
+      this.seatOptics.set(o.index, op ?? {});
+      transport.addSeat!(o.index, seatName(o.index), card?.look, op);
+    }
     this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now(), frame: this.frameNo });
     for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now(), frame: this.frameNo });
-    (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
+    (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n, pads: () => ({ pads: this.others.map((o) => o.seat.input?.padChoice), first: this.input.padChoice, lost: this.padOwners?.lostSeats() ?? [] }) };
+    if (owners.lostSeats().length) this.padsLost(owners.lostSeats());
+  }
+
+  /** Each seat's controller kept through the match (padOwners.ts), and the browser's word that one went. */
+  private padOwners: PadOwners | null = null;
+  private padsAbort: AbortController | null = null;
+  private padNoteAt = 0;
+
+  /** Seat `i`'s input reads `pad` from now, starting afresh (nothing held carries over). */
+  private setSeatPad(i: number, pad: PadChoice): void {
+    const input = i === 0 ? this.input : this.others[i - 1]?.seat.input;
+    if (!input) return;
+    input.padChoice = pad;
+    input.rebasePad();
+    if (i === 0) setFirstPad(pad);
+  }
+
+  /**
+   * Seats without their controller: the match pauses as the Menu button would pause it (the pause menu, that seat's
+   * ask), and every view says who is waiting and how to play on (GPT audit I01: never a silent hand-over).
+   */
+  private padsLost(seats: readonly number[], pause = true): void {
+    if (pause && seats.length) {
+      this.pauseAsk = { seat: seats[0]!, at: performance.now(), frame: this.frameNo };
+      if (document.pointerLockElement) document.exitPointerLock();
+      if (this.input.touchEngaged) this.input.setTouchEngaged(false);
+    }
+    const text = seats.map((i) => `${seatName(i)}'s controller is disconnected`).join(' · ') + ': reconnect it and press A, or press A on a free controller';
+    this.hud.showMessage(text, 5);
+    for (const o of this.others) o.seat.hud.showMessage(text, 5);
+    this.padNoteAt = performance.now();
+  }
+
+  /** One frame of the seats' controllers: one gone pauses and says so; A on a free one gives a waiting seat it. */
+  private padsFrame(now: number): void {
+    const owners = this.padOwners;
+    if (!owners) return;
+    const change = owners.frame([...(navigator.getGamepads?.() ?? [])]);
+    for (const i of change.lost) this.setSeatPad(i, owners.padOf(i));
+    for (const f of change.found) {
+      this.setSeatPad(f.seat, owners.padOf(f.seat));
+      const hud = f.seat === 0 ? this.hud : this.others[f.seat - 1]?.seat.hud;
+      hud?.showMessage(`${seatName(f.seat)}: this controller is yours`, 3);
+    }
+    const lost = owners.lostSeats();
+    if (change.lost.length) this.padsLost(lost);
+    else if (lost.length && now - this.padNoteAt > 5000) this.padsLost(lost, false);
   }
 
   /**
@@ -4335,10 +4490,15 @@ export class GameSession {
     this.opts.audio.setEars([]);
     this.undoSplit?.();
     this.undoSplit = null;
+    this.couchPanel = null;
+    setCalmViews(false);
     this.quarter = false;
     this.hud.minimap.show(true);
     this.input.padChoice = 'first';
     setFirstPad('first');
+    this.padOwners = null;
+    this.padsAbort?.abort();
+    this.padsAbort = null;
     this.input.onMenu = null;
     this.pauseAsk = null;
     this.view.setSeats(1);
@@ -4356,6 +4516,8 @@ export class GameSession {
     local.ziplines = first.ziplines;
     local.team = () => hud.team(slot())?.id ?? (rules.mode === 'core.coop' ? 'players' : null);
     local.look = () => this.looks.get(slot());
+    // Their own sights (the host's roster has them: optics.ts picksFor), not the page player's.
+    local.picks = () => picksFor(slot());
     local.scale = this.sizeOf(slot());
     local.gravity = first.gravity;
     local.rules = first.rules;
@@ -5506,6 +5668,7 @@ export class GameSession {
     // Split screen: the screen's other players, each with their own controller, prediction, view and HUD.
     if (this.others.length) {
       const tick = Math.round(this.interp.renderTick(now));
+      this.padsFrame(now);
       for (const o of this.others) o.frame(dt, now, tick);
       this.view.useSeat(0);
       // Their ears (docs/SPLIT_SCREEN.md, "Sound"): a sound in the world is heard by the local player nearest to it.
@@ -5664,6 +5827,7 @@ export class GameSession {
       this.hud.minimap.update(local.eye.x, local.eye.z, this.input.yaw, this.jam > 0 ? [] : blips);
       // The whole map (M): the same dots, the map entire, north up.
       if (this.bigMap && !this.bigMap.hidden) this.hud.minimap.drawWhole(this.bigMap, local.eye.x, local.eye.z, this.input.yaw, this.jam > 0 ? [] : blips);
+      if (this.couchPanel) this.drawCouchPanel(local);
       this.updatePings(local, poses, now);
       this.damageNumbers.update((p) => this.view.project(p), now);
       this.updateNoticedCue(local, poses, now);
@@ -5712,8 +5876,9 @@ export class GameSession {
     this.view.render();
     const end = performance.now();
     perfProbe.render = end - r0;
-    perfProbe.endFrame(end);
     const counts = this.view.perfCounts();
+    // (The probe closes this frame when the next one starts: the recorder gets the frame before, with its own counts.)
+    perfProbe.endFrame(end, counts);
     this.perf.noteFrame(counts);
     this.recorder?.noteFrame(counts);
   }

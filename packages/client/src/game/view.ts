@@ -1,5 +1,6 @@
 // Ray's side effect (scene picking, camera.getForwardRay): Babylon's pointer handling can pick on any scene, and
 // only the MapMaker imported it before it loaded on demand.
+import { BuildTurns } from './buildTurns.ts';
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
@@ -208,7 +209,7 @@ import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
 
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
-import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
+import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored, refillThinInstances } from './contextLosses.ts';
 import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
@@ -219,12 +220,13 @@ import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWar
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
-import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn } from './animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
 import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
-import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor } from './viewSeats.ts';
+import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
+import { type ViewBudget, viewBudget } from './viewBudget.ts';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
@@ -387,6 +389,13 @@ interface Avatar {
   unarmed?: boolean;
   /** Soldiers and players get a character, creature NPCs their own animator. */
   anim?: CharacterAnimator | CreatureAnimator;
+  /**
+   * Going (retireAvatar, disposeAvatar): set the moment it starts, before its root is disposed frames later. A character
+   * still being built for it is disposed when it comes in, never attached: one that came in after the cleanup's
+   * animator step was attached to the going avatar and kept its skeleton, clips and scene observer for good (GPT
+   * audit AS5). Only this says retired: a body merely hidden, disabled or pooled is still in play.
+   */
+  retired?: boolean;
   specKey: string;
   /**
    * Team-colour marker over a teammate's head (Team Deathmatch): its own disc, or in crowds a plain node where the
@@ -539,8 +548,6 @@ const facingOf = (a: Avatar): Vec3 => ({ x: Math.sin(a.root.rotation.y), y: 0, z
  * after the first step: a crowded match past MAX_CORPSES lost a body with every death, a new round all of them at once.
  */
 const RETIRE_MS = 1.5;
-/** Frames longer than this (ms: a CPU-rendered page) let more than one character be built after them (one per 16 ms). */
-const BUILD_CATCH_UP_MS = 250;
 /** After a lost context came back: how long the report waits for every character's maps before noting how many are still out. */
 const CONTEXT_REBUILD_REPORT_MS = 60000;
 
@@ -1309,6 +1316,12 @@ export class GameView {
   private avatarFrame = 0;
   /** The living characters in view this frame, as squared distances, nearest first (updateAvatars). */
   private readonly nearInView: number[] = [];
+  /** Split screen: the characters in view this frame, for each seat's own shadow casters (seatShadowCuts). */
+  private readonly nearPoints: { x: number; z: number }[] = [];
+  private readonly seatCuts: number[] = [];
+  private readonly cutScratch: number[] = [];
+  /** What each view draws with this many views (viewBudget.ts; docs/SPLIT_SCREEN.md section 8); set by laySeats. */
+  budget: ViewBudget = viewBudget(1);
   private readonly pickups = new Map<string, PickupVisual>();
   /** The pickups' shapes and models as thin instances (pickupBatch.ts; `?perfoff=pickupbatch`: GPU instances, as before). */
   private pickupBatch: PickupBatch | null = null;
@@ -1456,27 +1469,26 @@ export class GameView {
     }
     // Figures (map entities: a character standing in a pose) come from the same library as everyone else.
     this.scenario.characters = this.characters;
-    // Characters are built one a frame: the host adding a dozen bots, or a full match's first wave, built them all
-    // in one long frame, a stall on every computer. A build (10-25 ms) runs just after the frame, outside its measured
-    // spans (the "outside" time of a recording's hitches), so a slow frame no longer lets two or three through at once
-    // (one per 16 ms it took, before); only a CPU-rendered page's very long frames (tests) still catch up that way.
-    const turns: (() => void)[] = [];
-    let lastTurn = performance.now();
-    this.characters.turn = () => new Promise((go) => turns.push(go));
-    this.scene.onBeforeRenderObservable.add(() => {
-      const now = performance.now();
-      const dt = now - lastTurn;
-      for (let n = dt < BUILD_CATCH_UP_MS ? 1 : Math.floor(dt / 16); n > 0 && turns.length; n--) {
-        turns.shift()!();
-        if (perfProbe.on) perfProbe.n[COUNT.built]!++;
-      }
-      lastTurn = now;
+    // Characters are built one a frame (game/buildTurns.ts).
+    const turns = new BuildTurns(performance.now(), () => {
+      if (perfProbe.on) perfProbe.n[COUNT.built]!++;
     });
+    this.characters.turn = (alive) => turns.turn(alive);
+    this.scene.onBeforeRenderObservable.add(() => turns.frame());
     this.creatures = new CreatureLibrary(this.scene);
     // The characters' files download first, the other models behind them while a match loads (session.prepareMatch).
     this.characters.order = this.creatures.order = this.models.order = this.loadOrder;
     useLoadOrder(this.scene, this.loadOrder);
     this.foliage = new FoliageVisuals(this.scene, this.models);
+    // Each camera's own draws and active meshes while the performance probe is on (perfCounts; the match recording):
+    // the first camera's draws include the shadow maps drawn inside it. Two counter reads a camera, only when on.
+    this.scene.onBeforeCameraRenderObservable.add(() => {
+      if (perfProbe.on) this.camDrawsAt = this.drawCounter?.current ?? 0;
+    });
+    this.scene.onAfterCameraRenderObservable.add(() => {
+      if (!perfProbe.on || this.camCounts.length >= 4) return;
+      this.camCounts.push({ draws: (this.drawCounter?.current ?? 0) - this.camDrawsAt, meshes: this.scene.getActiveMeshes().length });
+    });
     // The scene's animation clock starts with the first frame, whatever is still loading (GPT audit A01): Babylon's
     // animate() leaves every clip unplayed until its clock has started, and starts it only once no load is pending, so
     // the characters of a match that began while guns and props still streamed in stood in their bind pose (the T-pose)
@@ -1693,6 +1705,15 @@ export class GameView {
   }
 
   /** The seat whose own character `slot` is (-1: nobody's here). */
+  /**
+   * Whose optic and attachment picks the seat drawing now holds in first person: none for the page's own player (theirs,
+   * opticPrefs.ts), a split-screen seat's slot (theirs from the roster: optics.ts picksFor).
+   */
+  private get pickSlot(): number | undefined {
+    const i = this.seat.index;
+    return i && (this.seatSlots[i] ?? -1) >= 0 ? this.seatSlots[i] : undefined;
+  }
+
   private seatOfSlot(slot: number): number {
     return slot < 0 ? -1 : this.seatSlots.indexOf(slot);
   }
@@ -1764,12 +1785,18 @@ export class GameView {
     else this.scene.activeCameras = measuredViews() > 1 ? viewRects(measuredViews()).map(() => cameras[0]!) : [];
     this.scene.activeCamera = cameras[0]!;
     this.splats.exclude = this.seats.map((seat) => seat.viewRoot);
+    // The view budget (viewBudget.ts): what each view gives up with this many (`?perfoff=viewbudget`: nothing).
+    this.budget = viewBudget(n, perfOn('viewbudget'));
+    this.atmosphere.setBudget(this.budget);
     this.atmosphere.setCameras(cameras);
     this.skyEffects.setCameras(cameras);
+    this.vfx.share = this.budget.effects;
+    this.vfx.eyes = n > 1 ? () => this.eyesNow() : null;
     // A split match starts the frame governor a little up (frameGovernor.ts startAt; one seat: unchanged).
     governor.startAt(n);
-    // Props' levels and plants' range at SPLIT_REACH while split (`?perfoff=splitreach`: as one view; propLod.ts).
-    const reach = n > 1 && splitReachOn() ? SPLIT_REACH : 1;
+    // Props' levels and plants' range while split (propLod.ts): the view budget's share, 75 % with two views and half
+    // with three or four (`?perfoff=viewbudget`: SPLIT_REACH, 75 %, whatever the views; `?perfoff=splitreach`: as one view).
+    const reach = n <= 1 || !splitReachOn() ? 1 : perfOn('viewbudget') ? this.budget.propReach : SPLIT_REACH;
     setPropLodReach(reach);
     this.foliage.setReach(reach);
     // Heat haze is a pass over one view: off while the screen is split (docs/SPLIT_SCREEN.md, section 8).
@@ -1931,11 +1958,13 @@ export class GameView {
     return cam;
   }
 
-  buildMap(doc: MapDocument, boxes: readonly WorldBox[]): void {
+  /** `views`: the views the match will have (the couch's seats): three or four draw the terrain at Low's step (viewBudget.ts). */
+  buildMap(doc: MapDocument, boxes: readonly WorldBox[], views = 1): void {
     this.ziplines = mapZiplines(doc.entities);
     const styler = new MapStyler(this.scene);
-    // A terrain finer than 2 m is drawn at half its resolution on Low graphics (phones); it collides at full.
-    styler.terrainDrawStep = loadGraphicsQuality() === 'low' ? 2 : 1;
+    // A terrain finer than 2 m is drawn at half its resolution on Low graphics (phones), and with three or four views
+    // (the view budget); it collides at full.
+    styler.terrainDrawStep = loadGraphicsQuality() === 'low' ? 2 : viewBudget(views, perfOn('viewbudget')).terrainStep;
     // Soft paint borders are a second, see-through layer over the border cells: not on Low.
     styler.terrainBlend = loadGraphicsQuality() !== 'low';
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).
@@ -2487,6 +2516,53 @@ export class GameView {
       const up = speed * Math.max(0.5, 0.9 + 0.35 * (d.y / Math.max(0.3, dist)));
       this.pushPlayer(slot, { x: (d.x / flat) * out, y: up, z: (d.z / flat) * out }, force);
     }
+  }
+
+  /** Repulsion waves seen (tests, pictures, the flicker check). */
+  forceWaves = 0;
+
+  /**
+   * The Repulsion Cannon's wave (the `wave` event): a shimmer of bent air rolling out along its cone (heatHaze.ts, wave
+   * mode; Medium and High), dull dust kicked up where the cone runs over the floor, the grass bowed away, and anyone in
+   * it (alive, so a kill flies the right way, or a body already down) shoved along it. Nothing bright: the wave is only
+   * distortion and dust, so Reduce flashing needs nothing more of it.
+   */
+  forceWave(from: Vec3, dir: Vec3, range: number, angle = 40): void {
+    this.forceWaves++;
+    const len = Math.hypot(dir.x, dir.y, dir.z) || 1;
+    const d = { x: dir.x / len, y: dir.y / len, z: dir.z / len };
+    this.heatHaze?.wave(from, d, range, angle);
+    const cos = Math.cos((angle / 2) * (Math.PI / 180));
+    const inCone = (p: Vec3): number => {
+      const v = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
+      const dist = Math.hypot(v.x, v.y, v.z);
+      if (dist > range || dist < 0.01) return 0;
+      if ((v.x * d.x + v.y * d.y + v.z * d.z) / dist < cos) return 0;
+      // Full strength up to 2 m, a third at its end (as the sim's coneBlast).
+      return dist <= 2 ? 1 : 1 - (2 / 3) * ((dist - 2) / Math.max(0.1, range - 2));
+    };
+    const push = (k: number) => ({ x: d.x * 9 * k, y: 4 * k + d.y * 9 * k, z: d.z * 9 * k });
+    for (const [slot, a] of this.avatars) {
+      const k = inCone({ x: a.root.position.x, y: a.root.position.y + 1, z: a.root.position.z });
+      if (k > 0) this.pushPlayer(slot, push(k), 9);
+    }
+    for (const m of this.movingRagdolls()) {
+      const k = inCone({ x: m.a.root.position.x, y: m.a.root.position.y + 0.3, z: m.a.root.position.z });
+      if (k > 0) m.body.shove(push(k));
+    }
+    // Dust off the floor where the cone meets it, rolling on along it (a fan of the blasts' own low dust: patchFire.ts
+    // drift 'fan'), and the grass bowed as it passes.
+    const flat = Math.hypot(d.x, d.z);
+    if (flat < 0.2) return;
+    const fwd = { x: d.x / flat, z: d.z / flat };
+    const start = { x: from.x + fwd.x * 1.2, y: from.y, z: from.z + fwd.z * 1.2 };
+    const down = this.physics?.raycast({ x: start.x, y: start.y + 0.3, z: start.z }, { x: 0, y: -1, z: 0 }, 3);
+    if (!down) return;
+    const ground = { x: start.x, y: start.y + 0.3 - down.dist, z: start.z };
+    const s = this.surfaceUnder({ x: ground.x, y: ground.y + 0.2, z: ground.z });
+    const dust = (s ? impactStyle(s).dust : null) ?? '#8a7f70';
+    this.fires.drift(`wave${this.forceWaves}`, { kind: 'fan', at: ground, radius: 0.4, dir: fwd, angle, seconds: 1.1, count: 12, size: [0.6, 1.7], life: [1.1, 1.1], alpha: 0.38, color: dust, speed: range * 0.9 });
+    for (let r = 2; r <= range; r += 2) this.environment?.materials.blast(from.x + d.x * r, from.z + d.z * r, 1 + r * 0.3, 0.6);
   }
 
   /** Where a player's chest is drawn (for blood on kills). */
@@ -3407,9 +3483,11 @@ export class GameView {
     if (split) {
       const eyes = this.seats.map((seat) => seat.camera.position);
       this.foliage.update(eyes[0]!, eyes);
+      this.environment?.setReach(this.budget.propReach);
       this.environment?.update(eyes[0]!, eyes);
     } else {
       this.foliage.update(this.camera.position);
+      this.environment?.setReach(this.budget.propReach);
       this.environment?.update(this.camera.position);
     }
     this.updateEffects();
@@ -3439,9 +3517,9 @@ export class GameView {
     this.viewmodel?.setEnabled(false);
     this.viewmodel = undefined;
     if (!def) return;
-    const carried = opticFor(def);
+    const carried = opticFor(def, this.pickSlot);
     // Its attachments (game/attachments.ts: your loadout's picks): a gun kept with others is built again.
-    const att = attachmentSig(def);
+    const att = attachmentSig(def, this.pickSlot);
     const show = (v: { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; edgeY: boolean; optic: CarriedOptic | null }) => {
       ({ muzzleX: this.muzzleX, muzzleZ: this.muzzleZ, muzzleY: this.muzzleY, sightTop: this.sightTop, stockZ: this.stockZ } = v);
       this.viewOptic = v.optic;
@@ -3467,8 +3545,8 @@ export class GameView {
       // The optic it carries, when that is built in code (opticHousing.ts): the housing and the glass with its mark.
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
       // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
-      attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
-      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
+      attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def, this.pickSlot), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
       if (this.viewmodels.has(def.id)) this.dropViewmodel(def.id);
       this.viewmodels.set(def.id, v);
@@ -3591,7 +3669,7 @@ export class GameView {
     this.viewOpticsSeen = opticsVersion();
     for (const [id, v] of [...this.viewmodels]) {
       const def = CORE_WEAPONS[id];
-      if (!def || (opticFor(def)?.id === v.optic?.id && (v.att ?? '///') === attachmentSig(def))) continue;
+      if (!def || (opticFor(def, this.pickSlot)?.id === v.optic?.id && (v.att ?? '///') === attachmentSig(def, this.pickSlot))) continue;
       const shown = id === this.viewWeapon;
       this.dropViewmodel(id);
       if (shown) {
@@ -3681,7 +3759,7 @@ export class GameView {
         if (this.seat.gone || this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, (v as { optic?: CarriedOptic | null }).optic ?? null, this.opticModels, this.atmosphere.quality);
-        attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
+        attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
         takeOverViewmodel(old, node);
@@ -4021,7 +4099,7 @@ export class GameView {
             if (this.seat.gone || this.viewmodels2.get(def.id) !== made || this.scene.isDisposed) return node.dispose();
             node.parent = root;
             for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
-            attachOptic(this.scene, node, def, true, this.viewmodels.get(def.id)?.optic ?? opticFor(def), this.opticModels, this.atmosphere.quality);
+            attachOptic(this.scene, node, def, true, this.viewmodels.get(def.id)?.optic ?? opticFor(def, this.pickSlot), this.opticModels, this.atmosphere.quality);
             node.setEnabled(false);
             made.node = node;
           }),
@@ -4385,6 +4463,9 @@ export class GameView {
     const planes = views?.length ? views : null;
     // (Split screen: as the seat that magnifies most sees them.)
     const fov = split ? Math.min(...this.seats.map((seat) => seat.camera.fov)) : ((this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV);
+    // (With `?splitanim=1`, each body at the largest size it has on the screen in any seat's view: that seat's distance,
+    // field of view and view height; animLod.ts seatsShare.)
+    const seatViews: SeatEye[] | null = split && splitAnimOn() ? this.seats.map((seat) => ({ x: seat.camera.globalPosition.x, z: seat.camera.globalPosition.z, fov: seat.camera.fov, viewHeight: seat.camera.viewport.height })) : null;
     // Shadows: the nearest SHADOW_CHARACTERS live characters in view cast (squared distance of the last that does).
     // Distances are from the camera (split screen: from the nearest seat's).
     const eyes = split ? this.eyesNow() : null;
@@ -4395,17 +4476,23 @@ export class GameView {
     // ranks (animLod.ts crowdStep). One array kept from frame to frame.
     const near = this.nearInView;
     near.length = 0;
+    // Split screen (the view budget, viewBudget.ts castersPerView): each seat's own nearest cast, not the screen's.
+    const bySeat = eyes && perfOn('viewbudget') ? this.nearPoints : null;
+    if (bySeat) bySeat.length = 0;
     if (eye) {
       for (const p of poses) {
         if ((split ? this.seatOfSlot(p.slot) >= 0 : p.slot === localSlot) || !p.alive) continue;
         if (planes && !inAnyView(planes, p.x, p.y + 0.9, p.z, CULL_RADIUS)) continue;
         near.push(flat2(p.x, p.z));
+        bySeat?.push(p);
       }
       near.sort(byNumber);
       // (Fewer while the frame governor cuts: 6 at its full level; frameGovernor.ts.)
       const casting = governedShadowCharacters(SHADOW_CHARACTERS);
       if (near.length > casting) shadowCut = near[casting - 1]!;
+      if (bySeat && eyes) seatShadowCuts(eyes, bySeat, governedShadowCharacters(this.budget.castersPerView), this.seatCuts, this.cutScratch);
     }
+    const casts = (d2: number, x: number, z: number): boolean => (bySeat && eyes ? withinSeatCut(eyes, this.seatCuts, x, z) : d2 <= shadowCut);
     const crowdRule = crowd && near.length > CROWD_KEEP && perfOn('animcrowd') && perfOn('animlod4');
     // A crowd's shadows reach less far while the frame governor cuts (30 m, 18 m at its full level).
     const crowdShadowReach = governed(CROWD_SHADOW_REACH, 0.4);
@@ -4418,7 +4505,7 @@ export class GameView {
     this.retiring.run();
     const starting = this.deathsToStart(poses, flat2);
     // After a lost context came back: every few frames, whose body can be drawn again (contextRestored).
-    if (this.restoringSince !== null && this.avatarFrame % 10 === 0) this.checkRebuilt();
+    if ((this.restoringSince !== null || this.bodiesWaiting) && this.avatarFrame % 10 === 0) this.checkRebuilt();
     for (const p of poses) {
       // Split screen: a seat's own living character is drawn as anyone's is, for the other seats' views, on a layer bit
       // its own seat's camera leaves out (maskSeats, before the frame is drawn); its own view has the arms and the gun.
@@ -4514,7 +4601,7 @@ export class GameView {
       // Shadows from the nearest few living characters (and anyone within SHADOW_ALWAYS); in crowds none past
       // CROWD_SHADOW_REACH, the dead and dying included (a body far off waiting for its ragdoll cast one before).
       const d2 = flat2(p.x, p.z);
-      if ((crowd && d2 > crowdShadowReach ** 2) || (p.alive && d2 > shadowCut && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
+      if ((crowd && d2 > crowdShadowReach ** 2) || (p.alive && !casts(d2, p.x, p.z) && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
       else this.atmosphere.shadowless.delete(a.root);
       if (a.hiddenSelf) {
         // Back to third person: draw it again (it was kept loaded while hidden).
@@ -4657,7 +4744,7 @@ export class GameView {
           // 5 Hz (and at most every 2nd, 3rd, 4th, 6th, 12th frame), each smoothed between its evaluations, on each one's
           // own phase, with the fingers' pose kept from the last full close; the state machine runs with them.
           // (While the frame governor cuts, the far ones count as smaller: a rung slower; frameGovernor.ts governedShare.)
-          const share = governedShare(screenShare(far, fov));
+          const share = governedShare(seatViews ? seatsShare(seatViews, p.x, p.z) : screenShare(far, fov));
           const banded = perfOn('animlod4') ? animStepByShare(share) : animStep(far, perfOn('animlod2'));
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
           const step = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
@@ -4857,6 +4944,8 @@ export class GameView {
 
   /** The pose check (poseCheck.ts): this match's watcher and when it last looked. */
   private readonly poseWatch = new PoseWatch();
+  /** Each body's drawn-frame count at the pose check's last look (CharacterAnimator.submissions). */
+  private readonly poseSubmitted = new WeakMap<CharacterAnimator, number>();
   private poseCheckAt = 0;
   /** The pose check's report: a player's name, the slot the spectator camera follows (-1: none) and the match (the session sets them). */
   poseCheckName: (slot: number) => string = (slot) => `slot ${slot}`;
@@ -4879,14 +4968,21 @@ export class GameView {
       const at = anim.ch.root.getAbsolutePosition();
       const visible = a.root.isEnabled() && anim.ch.root.isEnabled() && !a.culled && (a.shown ?? 1) > 0.2 && inView(planes, at.x, at.y + 0.9, at.z, 1);
       const alive = !corpse && !!a.alive;
-      const bind = visible ? anim.drawnBindPose() : null;
+      // Frames this body was really drawn in a view since the last look (GPT audit A02: a hold counts only those), and
+      // its last draw: which camera (the seat), which scene frame and which mesh.
+      const sub = anim.submissions();
+      const submitted = sub.frames - (this.poseSubmitted.get(anim) ?? sub.frames);
+      this.poseSubmitted.set(anim, sub.frames);
+      const bind = visible && submitted > 0 ? anim.drawnBindPose() : null;
       samples.push({
         key: a,
         visible,
         alive,
-        bind: bind ? bind.arms : null,
+        bind: bind && !bind.invalid ? bind.arms : null,
         poses: anim.poses,
-        details: () => this.poseDetails(a, anim, corpse, now, bind),
+        submitted,
+        invalid: !!bind?.invalid,
+        details: () => ({ ...this.poseDetails(a, anim, corpse, now, bind), submission: { seat: sub.camera, frame: sub.frame, mesh: sub.mesh, life: anim.lives } }),
       });
     };
     for (const a of this.avatars.values()) add(a, false);
@@ -4895,7 +4991,7 @@ export class GameView {
   }
 
   /** What a pose check report says of a body (only built when one is written). */
-  private poseDetails(a: Avatar, anim: CharacterAnimator, corpse: boolean, now: number, bind: { arms: boolean; legs: boolean } | null): Record<string, unknown> {
+  private poseDetails(a: Avatar, anim: CharacterAnimator, corpse: boolean, now: number, bind: { arms: boolean; legs: boolean; invalid?: boolean } | null): Record<string, unknown> {
     let spec: AvatarSpec = {};
     try {
       spec = JSON.parse(a.specKey) as AvatarSpec;
@@ -5430,7 +5526,7 @@ export class GameView {
     const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
     if (spec.creature) {
       void this.creatures.create(spec.creature, `creature_${slot}`).then((ch) => {
-        if (root.isDisposed()) return ch.dispose();
+        if (a.retired || root.isDisposed()) return ch.dispose();
         ch.root.parent = root;
         if (spec.size && spec.size !== 1) ch.root.scaling.setAll(spec.size);
         if (spec.armed) {
@@ -5440,6 +5536,7 @@ export class GameView {
         }
         a.anim = new CreatureAnimator(this.scene, ch, !!spec.armed);
         placeholder.setEnabled(false);
+        this.bodyArrived(a);
         // Hand over the gun it was holding as a capsule.
         const slotNow = a.weaponSlot;
         a.weaponSlot = -1;
@@ -5461,11 +5558,13 @@ export class GameView {
       a.bodyAt = performance.now();
       a.anim = kept;
       placeholder.setEnabled(false);
+      this.bodyArrived(a);
       return a;
     }
     bodyPoolStats.built++;
-    void this.characters.create(spec, `char_${slot}`).then((ch) => {
-      if (root.isDisposed()) return ch.dispose();
+    void this.characters.create(spec, `char_${slot}`, () => !a.retired && !root.isDisposed()).then((ch) => {
+      // Gone, or going (its cleanup may be past the animator step already): the new body goes, skeleton, clips and all.
+      if (a.retired || root.isDisposed()) return ch.dispose();
       ch.root.parent = root;
       fitCharacter(ch);
       if (spec.size && spec.size !== 1) ch.root.scaling.scaleInPlace(spec.size);
@@ -5476,6 +5575,7 @@ export class GameView {
       a.anim = anim;
       if (a.culled) a.anim.setDormant(true);
       placeholder.setEnabled(false);
+      this.bodyArrived(a);
       // Move the held weapon from the capsule to the hand.
       const slotNow = a.weaponSlot;
       a.weaponSlot = -1;
@@ -5503,11 +5603,15 @@ export class GameView {
    * maps are transcoded again from their files on the way (seconds on a slow machine, more with many looks), and
    * a mesh whose maps aren't in isn't drawn at all: every character vanished until then (2026-11-27). Meanwhile each
    * one's capsule stands in, as while its files first load; the bullet holes' buffers are set again whole
-   * (ImpactVisuals.restored) and the static shadow cache's depth copy made again (its framebuffers were the old
-   * context's: ShadowCache.restored). The performance report records the loss (contextLosses.ts).
+   * (ImpactVisuals.restored), every other thin instance's buffers filled again from Babylon's own arrays
+   * (refillThinInstances), the static shadow proxies made again from their sources and the static shadow cache's depth
+   * copy made again (its framebuffers were the old context's: Atmosphere.restored, ShadowCache.restored); merged prop
+   * squares are made again by their PropBatches. The performance report records the loss (contextLosses.ts).
    */
   private contextRestored(): void {
     noteContextRestored();
+    // Thin instances updated in part came back as zeros (the trees, batches with levels of detail): filled again.
+    refillThinInstances(this.scene);
     this.impacts.restored();
     this.atmosphere.restored();
     this.restoringSince = performance.now();
@@ -5519,14 +5623,33 @@ export class GameView {
    * notes the time then, or after CONTEXT_REBUILD_REPORT_MS how many still wait (they keep their capsule till then).
    */
   private checkRebuilt(): void {
-    if (this.restoringSince === null) return;
     let waiting = 0;
     for (const a of this.avatars.values()) {
       a.rebuilding = !!a.anim && !bodyDrawable(a.anim);
       if (a.rebuilding) waiting++;
     }
-    if (!waiting || performance.now() - this.restoringSince > CONTEXT_REBUILD_REPORT_MS) noteBodiesBack(waiting);
-    if (!waiting) this.restoringSince = null;
+    // The report's note once (all back, or how many wait at its deadline); the bodies still waiting are checked on
+    // regardless, each keeping its capsule until its maps are in (GPT graphics-recovery audit GR02).
+    if (this.restoringSince !== null) {
+      if (!waiting || performance.now() - this.restoringSince > CONTEXT_REBUILD_REPORT_MS) noteBodiesBack(waiting);
+      if (!waiting) this.restoringSince = null;
+    }
+    this.bodiesWaiting = waiting > 0;
+  }
+
+  /** Some character's body is still waiting for its maps after a lost context (checkRebuilt polls while so). */
+  private bodiesWaiting = false;
+
+  /**
+   * A body just put on a character (out of the body pool, or made) after a lost context this session: its maps may
+   * still be being rebuilt (a pooled body's, or ones shared with a body that is), and then its capsule stays until
+   * they are in, as for every character on the restore (GPT graphics-recovery audit GR02: it was switched off at once,
+   * and the character drawn as nothing). Before any loss, as before: the body replaces the capsule at once.
+   */
+  private bodyArrived(a: Avatar): void {
+    if (!a.anim || contextLossCount() === 0) return;
+    a.rebuilding = !bodyDrawable(a.anim);
+    if (a.rebuilding) this.bodiesWaiting = true;
   }
 
   /** Show a teammate marker in the team colour over the avatar (null hides it). */
@@ -5653,6 +5776,8 @@ export class GameView {
    * disposed, and its node tree. A frame that lost several bodies paid for every one (`?perfoff=bodyspread`: so again).
    */
   private retireAvatar(a: Avatar): void {
+    // At once: a character still being built for it is disposed when it comes in (Avatar.retired).
+    a.retired = true;
     // (Your hidden body, shadow-only: its meshes back on their masks before its character can go into the pool.)
     this.endShadowSelf(a);
     this.maskAvatar(a, -1);
@@ -5691,6 +5816,7 @@ export class GameView {
   }
 
   private disposeAvatar(a: Avatar): void {
+    a.retired = true;
     this.endShadowSelf(a);
     if (this.fpBody?.a === a) this.dropFpBody();
     a.hitbox?.dispose();
@@ -7463,15 +7589,21 @@ export class GameView {
   /** Start counting this frame's draw calls (before `render`), for the performance overlay. */
   countDraws(): void {
     this.drawCounter?.fetchNewFrame();
+    this.camCounts.length = 0;
   }
 
+  /** This frame's cameras in order: draws and active meshes each (filled while the probe is on; countDraws empties it). */
+  private readonly camCounts: { draws: number; meshes: number }[] = [];
+  private camDrawsAt = 0;
+
   /** What the frame just rendered drew, for the performance overlay (after `countDraws` and `render`). */
-  perfCounts(): { draws: number; meshes: number; casters: number; characters: number; effects: number } {
+  perfCounts(): { draws: number; meshes: number; casters: number; characters: number; effects: number; cameras: { draws: number; meshes: number }[] } {
     const counter = this.drawCounter;
     counter?.addCount(0, true);
     let characters = 0;
     for (const a of this.avatars.values()) if (a.anim && !a.culled) characters++;
-    return { draws: counter?.current ?? 0, meshes: this.scene.getActiveMeshes().length, casters: this.atmosphere.casterCount, characters, effects: this.vfx.count + this.effects.length };
+    // (`meshes`: the last camera's active meshes, as ever; `cameras` has each one's.)
+    return { draws: counter?.current ?? 0, meshes: this.scene.getActiveMeshes().length, casters: this.atmosphere.casterCount, characters, effects: this.vfx.count + this.effects.length, cameras: this.camCounts.slice() };
   }
 
   /** Beams laid from a gun's muzzle again each frame (addBeam with an anchor); each goes with its mesh. */

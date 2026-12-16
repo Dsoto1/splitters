@@ -1,4 +1,3 @@
-import { TIME_PRESETS, formatTime, setTimeOfDayCommand } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import type { GlassMode } from './editorView.ts';
 import { $ } from './editorDom.ts';
@@ -66,15 +65,7 @@ export class ViewMenu {
       setChecked(item, mode === 'auto');
       menu.append(item);
     }
-    // Time of day (MapMaker phase 0: here, not the top bar): the map's own time, as Map settings sets it (one undo step).
-    menu.append(menuHeading('Time of day (the map\'s)'));
-    const sky = menuItem('ed-view-tod-sky', "Sky's own look", { checkbox: true, title: "No time of day: the sky's own look (Map card → Look)", onClick: () => this.setTime(null) });
-    menu.append(sky);
-    for (const [label, h] of TIME_PRESETS) {
-      const item = menuItem(`ed-view-tod-${label.toLowerCase()}`, label, { checkbox: true, key: formatTime(h), title: `The map's time of day: ${formatTime(h)} (the Map card's Look has the slider and the day cycle)`, onClick: () => this.setTime(h) });
-      item.dataset.hours = String(h);
-      menu.append(item);
-    }
+    // (Time of day is the map's, not the view's: it is set in the Map card's Look alone. Terrain T6, owner 2026-12-15.)
     menu.append(menuHeading('Map layers (MapMaker only)'));
     for (const [key, label] of VIEW_LAYERS) {
       const item = menuItem(`ed-layer-${key}`, label, { checkbox: true, title: `Show or hide ${label.toLowerCase()} in MapMaker (the map keeps them)`, onClick: () => this.setLayer(key, this.app.view.hiddenLayers.has(key)) });
@@ -93,9 +84,6 @@ export class ViewMenu {
     setChecked($('ed-view-pins'), this.app.pins.on);
     setChecked($('ed-view-fights'), this.app.fights.on);
     for (const [mode] of GLASS_MODES) setChecked($(`ed-glass-${mode}`), mode === this.app.view.glassMode);
-    const hours = this.app.doc.timeOfDay;
-    setChecked($('ed-view-tod-sky'), hours === undefined);
-    for (const [label, h] of TIME_PRESETS) setChecked($(`ed-view-tod-${label.toLowerCase()}`), hours === h);
     for (const [key] of VIEW_LAYERS) setChecked($(`ed-layer-${key}`), !this.app.view.hiddenLayers.has(key));
   }
 
@@ -160,13 +148,6 @@ export class ViewMenu {
   setGlassMode(mode: GlassMode): void {
     this.app.view.setGlassMode(mode);
     for (const [m] of GLASS_MODES) setChecked($(`ed-glass-${m}`), m === mode);
-  }
-
-  /** The map's time of day from the View menu (null: the sky's own look): an edit, as in Map settings. */
-  setTime(hours: number | null): void {
-    if (this.app.doc.timeOfDay === (hours ?? undefined)) return;
-    this.app.run(hours === null ? 'Clear time of day' : `Time of day ${formatTime(hours)}`, setTimeOfDayCommand(this.app.doc, hours));
-    this.sync();
   }
 
   setLayer(key: string, shown: boolean): void {

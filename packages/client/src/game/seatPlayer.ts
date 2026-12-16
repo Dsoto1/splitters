@@ -19,7 +19,8 @@ import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { Hud } from './hud.ts';
 import { InputState } from './input.ts';
 import { loadSeatStickPrefs } from './mousePrefs.ts';
-import { loadSeatAimAssist } from './aimAssist.ts';
+import { aimAssistChoice, loadSeatAimAssist } from './aimAssist.ts';
+import { couchLineup } from '../couchSeats.ts';
 import { zoomLookScale } from './lookFilter.ts';
 import { gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import type { SeatSounds } from './sessionAudio.ts';
@@ -211,6 +212,11 @@ export class SeatPlayer {
   readonly ownRounds: OwnRounds;
   /** Their own Sound captions (Options → Accessibility), in their view: what they would hear, from where they face. */
   readonly captions: SoundCaptions;
+  /** Their controller vibrates (a couch guest may turn it off on their card). */
+  private rumbleOn = true;
+  /** The class their couch card picked (a CLASS_IDS index; -1: none), and whether it was taken yet. */
+  private cardClass = -1;
+  private cardClassTaken = false;
 
   constructor(
     readonly index: number,
@@ -225,6 +231,14 @@ export class SeatPlayer {
     input.mouse = { ...input.mouse, ...loadSeatStickPrefs(index, input.mouse) };
     // Their own aim assist (one may play with the keyboard, the other with a controller: owner, 2026-12-13).
     input.mouse = { ...input.mouse, aimAssist: loadSeatAimAssist(index) };
+    // A couch guest's own (the couch screen's card, kept on their record: couchGuests.ts), over the seat's.
+    const card = couchLineup()?.[index];
+    if (card?.controls) {
+      const c = card.controls;
+      input.mouse = { ...input.mouse, padLook: c.look, padZoom: c.aim, padDeadzone: c.deadzone, invertY: c.invert, aimAssist: aimAssistChoice(c.assist) };
+      this.rumbleOn = c.rumble;
+    }
+    this.cardClass = card?.cls ? CLASS_IDS.indexOf(card.cls as (typeof CLASS_IDS)[number]) : -1;
     this.seat.input = input;
     this.damageNumbers = new DamageNumbers(this.seat.hud.part('damage-numbers'));
     this.sounds = host.sounds(() => this.seat.slot, () => this.seat.local?.eye);
@@ -237,7 +251,7 @@ export class SeatPlayer {
     this.chatWheel = new WeaponWheel(this.seat.hud.box, 'chat-wheel');
     this.pingWheel = new WeaponWheel(this.seat.hud.box, 'ping-wheel');
     this.squadHud = new SquadHud(this.seat.hud.box, (look) => host.portraitOf(look));
-    this.chatBox = new ChatBox(this.seat.hud.box);
+    this.chatBox = new ChatBox(this.seat.hud.box, index);
     this.bigMap = this.seat.hud.part('bigmap') as HTMLCanvasElement | null;
     if (this.bigMap) this.bigMap.hidden = true;
     // Their maps: in a quarter view the corner minimap starts hidden and the button (a tap of View) steps through
@@ -287,6 +301,16 @@ export class SeatPlayer {
     return this.seat.slot;
   }
 
+  /** The character the portrait in their HUD shows (a late portrait for an earlier body doesn't replace a newer one). */
+  private portraitLook: string | null = null;
+
+  /** Their HUD's portrait is the character they play now: the couch screen's pick, or Random characters' next body. */
+  showLook(look: string): void {
+    if (look === this.portraitLook) return;
+    this.portraitLook = look;
+    void this.host.portraitOf(look).then((src) => this.portraitLook === look && this.seat.hud.setPortrait(src), () => undefined);
+  }
+
   /** The host gave this seat its place in the match (or took it back: -1). */
   seated(slot: number, teams: Parameters<Hud['setTeams']>[0], mode: string, map: string): void {
     this.seat.slot = slot;
@@ -323,6 +347,14 @@ export class SeatPlayer {
     if (input) {
       input.classCount = slot >= 0 && this.host.classesOn() ? CLASS_IDS.length : 0;
       input.classMenu = input.classCount > 0;
+      // The class their card picked: taken as they first sit down (the class screen comes again when they die, on it).
+      if (input.classMenu && this.cardClass >= 0) {
+        input.classCursor = this.cardClass;
+        if (!this.cardClassTaken) {
+          this.cardClassTaken = true;
+          input.chooseClass(this.cardClass);
+        }
+      }
     }
   }
 
@@ -330,6 +362,7 @@ export class SeatPlayer {
     this.seat.hud.setRoster(players);
     // This seat's own arms in its view are its character's.
     const mine = players.find((p) => p.slot === this.slot);
+    if (mine?.look) this.showLook(mine.look);
     const watching = mine?.sp === 1;
     if (watching !== this.spectator) {
       this.spectator = watching;
@@ -579,7 +612,7 @@ export class SeatPlayer {
       view.hitKick(kick.power, kick.side);
       return kick;
     });
-    rumble(hitRumble(k.rumble), input.padActive, input.padChoice);
+    if (this.rumbleOn) rumble(hitRumble(k.rumble), input.padActive, input.padChoice);
   }
 
   /** A blast or crash at `at`, felt out to `reach`: their own camera shakes and their own controller rumbles, by how near they are. */
@@ -591,7 +624,7 @@ export class SeatPlayer {
       if (n > 0) view.shake(shake(n));
       return n;
     });
-    if (near > 0) rumble(blastRumble(strength(near)), input.padActive, input.padChoice);
+    if (near > 0 && this.rumbleOn) rumble(blastRumble(strength(near)), input.padActive, input.padChoice);
   }
 
   /**
@@ -812,7 +845,7 @@ export class SeatPlayer {
         this.sounds.shot(shot.def, shot.alt, shotDelay(this.acc, host.frameTime()), gunPan(local.paired || !!shot.off, shotGun(shot, true)));
         view.kick(shot.def, shot.alt, this.slot, { off: !!shot.off, tick: cmd.seq, paired: local.paired || !!shot.off, together: !!shot1 && !!shot2 });
         const visual = drawOwnShot(view, this.ownRounds, shot, { eye: local.eye, slot: this.slot, now });
-        if (shot.def.kind !== 'melee' || shot.alt) rumble(fireRumble(visual || 0.4, shot.def.fireIntervalTicks <= 8), input.padActive, input.padChoice);
+        if ((shot.def.kind !== 'melee' || shot.alt) && this.rumbleOn) rumble(fireRumble(visual || 0.4, shot.def.fireIntervalTicks <= 8), input.padActive, input.padChoice);
       }
     }
     host.transport.sendInputs(this.outbox.splice(0), this.index);

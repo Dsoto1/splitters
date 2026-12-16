@@ -1,21 +1,154 @@
 /**
  * Split screen's saved guests (docs/SPLIT_SCREEN.md section 3, "The couch screen"; owner, 2026-12-13: "save guests
  * preferences with the main user", "edit the names for splitscreen guests"): the players who have sat next to seat 1
- * before, each with a name and a character, newest first. Kept with seat 1: in this browser, under the signed-in
- * account (or the browser's own list when nobody is signed in). On the account itself once the hub keeps them (its
- * `prefs` take short plain values only).
+ * before, each with a name and a character, newest first. Kept with seat 1: signed in, on their account (the hub's
+ * profile `guests`, shared net/profile.ts guestsShape), so every browser they sign in on has them, and in this browser
+ * under the account; signed out, in this browser's own list. An older hub keeps them in the browser only.
  *
  * The on-screen keyboard a guest types their name on with their controller is here too (`typeKey`), pure and unit
  * tested (test/couchGuests.test.ts).
  */
 import { PAD } from './inputMode.ts';
+import { currentAccount } from './account.ts';
+import { cachedProfile, saveProfile } from './profile.ts';
+import { updateLineupSeat } from './couchSeats.ts';
+
+/** A guest's sight choices (Loadout on their card; shared net/profile.ts GUEST_SIGHTS), in the card's order: none first, each gun's own. */
+export const SIGHT_CHOICES: readonly { id: string | undefined; name: string }[] = [
+  { id: undefined, name: "Each gun's own" },
+  { id: 'reddot', name: 'Red dot' },
+  { id: 'holo', name: 'Holographic' },
+  { id: 'x2', name: '2× optic' },
+  { id: 'irons', name: 'Iron sights' },
+  { id: 'p1', name: "Player 1's picks" },
+];
+
+/** A guest's own picks per gun, checked (weapon id → optic kind, at most 64), or null when there are none. */
+export function gunPicks(raw: unknown): Record<string, string> | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 64)) if (/^[a-z][a-z0-9_.-]{0,47}$/.test(k) && typeof v === 'string' && /^[a-z0-9_]{1,12}$/.test(v)) out[k] = v;
+  return Object.keys(out).length ? out : null;
+}
+
+/** A sight choice's name, or null when it isn't one. */
+export const sightName = (id: string | undefined): string | null => SIGHT_CHOICES.find((c) => c.id === id)?.name ?? null;
 
 export interface GuestRecord {
   id: string;
   name: string;
   /** Their character, when they picked one. */
   look?: string;
+  /** The class they start as where classes are in play (a CLASS_IDS id). */
+  cls?: string;
+  /** Their controller settings. */
+  controls?: GuestControls;
+  /** Their sight on every gun that takes it (GUEST_SIGHTS: an optic kind, or `p1`, Player 1's picks); absent: each gun's own. */
+  sight?: string;
+  /** Their own sight for a gun (weapon id → optic kind), over `sight` (the per-gun list on their card). */
+  picks?: Record<string, string>;
 }
+
+/** A guest's controller settings (the second player's own, game/mousePrefs.ts SeatStickPrefs, aim assist and rumble). */
+export interface GuestControls {
+  /** Look speed (the right stick), and aim speed (aiming down the sights). */
+  look: number;
+  aim: number;
+  /** The sticks' dead zone. */
+  deadzone: number;
+  invert: boolean;
+  /** Aim assist: auto, off, low, standard, high (game/aimAssist.ts). */
+  assist: string;
+  /** Their controller vibrates. */
+  rumble: boolean;
+}
+
+export const ASSIST_CHOICES = ['auto', 'off', 'low', 'standard', 'high'] as const;
+export const ASSIST_LABELS: Record<string, string> = { auto: 'Auto', off: 'Off', low: 'Low', standard: 'Standard', high: 'High' };
+
+/** A guest's controls from what was saved (`raw`), each clamped as the first player's are; anything missing is `from`'s. */
+export function guestControls(raw: unknown, from: GuestControls): GuestControls {
+  const p = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+  const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(hi, Math.max(lo, v)) * 100) / 100 : d);
+  return {
+    look: num(p.look, 0.2, 3, from.look),
+    aim: num(p.aim, 0.2, 3, from.aim),
+    deadzone: num(p.deadzone, 0.05, 0.3, from.deadzone),
+    invert: typeof p.invert === 'boolean' ? p.invert : from.invert,
+    assist: typeof p.assist === 'string' && (ASSIST_CHOICES as readonly string[]).includes(p.assist) ? p.assist : from.assist,
+    rumble: typeof p.rumble === 'boolean' ? p.rumble : from.rumble,
+  };
+}
+
+/**
+ * A guest's controls changed in the match (their pause menu: stick settings, aim assist): kept on their record too,
+ * so the next time they sit down they have them.
+ */
+export function rememberSeatControls(index: number, patch: Partial<GuestControls>): void {
+  const seat = updateLineupSeat(index, {});
+  if (!seat?.guest) return;
+  const controls = guestControls({ ...seat.controls, ...patch }, DEFAULT_CONTROLS);
+  updateLineupSeat(index, { controls });
+  const account = currentAccount()?.sub ?? null;
+  const list = loadGuests(account);
+  const at = list.findIndex((g) => g.id === seat.guest);
+  if (at < 0) return;
+  list[at] = { ...list[at]!, controls };
+  saveGuests(account, list);
+}
+
+/**
+ * A guest's sights changed in their own pause menu (Loadout…): their whole picks list for the match (`op`, sights
+ * and attachments) kept on their record as their own picks (over their Sights line), and on this match's lineup.
+ */
+export function rememberSeatPicks(index: number, op: Readonly<Record<string, string>>): void {
+  const seat = updateLineupSeat(index, {});
+  if (!seat?.guest) return;
+  const picks = gunPicks(op) ?? undefined;
+  updateLineupSeat(index, { picks });
+  const account = currentAccount()?.sub ?? null;
+  const list = loadGuests(account);
+  const at = list.findIndex((g) => g.id === seat.guest);
+  if (at < 0) return;
+  const { picks: _, ...rest } = list[at]!;
+  list[at] = picks ? { ...rest, picks } : rest;
+  saveGuests(account, list);
+}
+
+/** The controls panel's lines, in order: what each is, and a step of it (`dir` ±1). */
+export const CONTROL_ROWS = ['look', 'aim', 'deadzone', 'invert', 'assist', 'rumble'] as const;
+export type ControlRow = (typeof CONTROL_ROWS)[number];
+export const CONTROL_LABELS: Record<ControlRow, string> = { look: 'Look speed', aim: 'Aim speed', deadzone: 'Dead zone', invert: 'Invert look', assist: 'Aim assist', rumble: 'Vibration' };
+
+export function stepControl(c: GuestControls, row: ControlRow, dir: 1 | -1): GuestControls {
+  const r = (v: number) => Math.round(v * 100) / 100;
+  switch (row) {
+    case 'look':
+    case 'aim':
+      return { ...c, [row]: r(Math.min(3, Math.max(0.2, c[row] + dir * 0.1))) };
+    case 'deadzone':
+      return { ...c, deadzone: r(Math.min(0.3, Math.max(0.05, c.deadzone + dir * 0.01))) };
+    case 'invert':
+      return { ...c, invert: !c.invert };
+    case 'rumble':
+      return { ...c, rumble: !c.rumble };
+    case 'assist': {
+      const at = Math.max(0, ASSIST_CHOICES.indexOf(c.assist as (typeof ASSIST_CHOICES)[number]));
+      return { ...c, assist: ASSIST_CHOICES[(at + dir + ASSIST_CHOICES.length) % ASSIST_CHOICES.length]! };
+    }
+  }
+}
+
+/** A control's value as the panel shows it. */
+export function controlText(c: GuestControls, row: ControlRow): string {
+  if (row === 'invert' || row === 'rumble') return c[row] ? 'On' : 'Off';
+  if (row === 'assist') return ASSIST_LABELS[c.assist] ?? c.assist;
+  if (row === 'deadzone') return `${Math.round(c.deadzone * 100)}%`;
+  return `${c[row].toFixed(1)}×`;
+}
+
+/** Controls a guest has before they change any (the game's own defaults for a controller). */
+export const DEFAULT_CONTROLS: GuestControls = { look: 1, aim: 1, deadzone: 0.15, invert: false, assist: 'auto', rumble: true };
 
 /** A guest name's longest. */
 export const GUEST_NAME_MAX = 16;
@@ -39,9 +172,17 @@ export function parseGuests(raw: string | null): GuestRecord[] {
   const out: GuestRecord[] = [];
   for (const g of list) {
     if (!g || typeof g !== 'object') continue;
-    const { id, name, look } = g as Record<string, unknown>;
+    const { id, name, look, cls, controls, sight, picks } = g as Record<string, unknown>;
     if (typeof id !== 'string' || !id || typeof name !== 'string' || !name || out.some((o) => o.id === id)) continue;
-    out.push({ id, name: name.slice(0, GUEST_NAME_MAX), ...(typeof look === 'string' && look ? { look } : {}) });
+    out.push({
+      id,
+      name: name.slice(0, GUEST_NAME_MAX),
+      ...(typeof look === 'string' && look ? { look } : {}),
+      ...(typeof cls === 'string' && cls ? { cls } : {}),
+      ...(controls && typeof controls === 'object' ? { controls: guestControls(controls, DEFAULT_CONTROLS) } : {}),
+      ...(typeof sight === 'string' && sightName(sight) ? { sight } : {}),
+      ...(gunPicks(picks) ? { picks: gunPicks(picks)! } : {}),
+    });
   }
   return out.slice(0, GUESTS_KEPT);
 }
@@ -55,11 +196,33 @@ export function loadGuests(account: string | null): GuestRecord[] {
 }
 
 export function saveGuests(account: string | null, list: readonly GuestRecord[]): void {
+  keep(account, list);
+  // Signed in as that account: on the account too.
+  if (account && currentAccount()?.sub === account) void saveProfile({ guests: list.slice(0, GUESTS_KEPT).map((g) => ({ ...g })) }).catch(() => undefined);
+}
+
+function keep(account: string | null, list: readonly GuestRecord[]): void {
   try {
     localStorage.setItem(guestsKey(account), JSON.stringify(list.slice(0, GUESTS_KEPT)));
   } catch {
     // (Storage off: they're kept for this visit only.)
   }
+}
+
+/**
+ * As you sign in (careerStats.ts, with optic picks and keys): the account's guests are yours in this browser; an
+ * account with none takes this browser's (the account's own list, else the signed-out one). An older hub: nothing.
+ */
+export function syncGuests(): void {
+  const who = currentAccount();
+  const p = who ? cachedProfile() : null;
+  if (!who || !p?.guests) return;
+  if (p.guests.length) return keep(who.sub, p.guests);
+  const mine = loadGuests(who.sub);
+  const here = mine.length ? mine : loadGuests(null);
+  if (!here.length) return;
+  keep(who.sub, here);
+  void saveProfile({ guests: here.map((g) => ({ ...g })) }).catch(() => undefined);
 }
 
 /** Why a typed name can't be a guest's, or null: it can. `filtered`: the chat's name filter (net/chat.ts nameFiltered). */

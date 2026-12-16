@@ -288,6 +288,16 @@ export class EnvironmentVisuals {
   /** Pick each copy's level from the camera. Cheap when the camera hasn't moved a metre. */
   private readonly eyesMoved = new EyesMoved();
 
+  /** How far models keep their detail, times the tier's (split screen's view budget: viewBudget.ts propReach). */
+  private reach = 1;
+
+  /** Split screen's view budget: every model's level distances times `r`, worked out afresh on the next update. */
+  setReach(r: number): void {
+    if (r === this.reach) return;
+    this.reach = r;
+    this.lastX = Infinity;
+  }
+
   update(camera: Vector3, eyes?: readonly Vector3[]): void {
     // Split screen (`eyes`: every seat's camera): a copy's level is by the nearest of them.
     const many = eyes && eyes.length > 1 ? eyes : null;
@@ -301,7 +311,7 @@ export class EnvironmentVisuals {
       this.lastY = camera.y;
       this.lastZ = camera.z;
     }
-    const scale = this.tier.lodScale;
+    const scale = this.tier.lodScale * this.reach;
     for (const g of this.groups) {
       const m = this.loaded.get(g.file)!;
       const n = m.levels.length;

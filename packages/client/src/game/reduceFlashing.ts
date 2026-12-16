@@ -27,10 +27,28 @@ export function loadReduceFlashing(): boolean {
 }
 
 let current: boolean | null = null;
+/** Three or four views on one screen (docs/SPLIT_SCREEN.md, step 3): the calm effects whatever the setting says. */
+let calmViews = false;
 
 /** Whether flashing is reduced now (read from storage once; effects ask every frame). */
 export function reduceFlashing(): boolean {
+  return calmViews || reduceFlashingSetting();
+}
+
+/** The player's own setting (what Options and the pause menu show), apart from what three or four views ask. */
+export function reduceFlashingSetting(): boolean {
   return (current ??= loadReduceFlashing());
+}
+
+/**
+ * Three or four views on this screen (session.ts sitCouch): effects take their calm versions even with the setting
+ * off, so no view-wide flash is drawn in a quarter beside three others. Fires the setting's event so what's drawn
+ * (the page's `calm` class, steady arcs) follows at once.
+ */
+export function setCalmViews(on: boolean): void {
+  if (calmViews === on) return;
+  calmViews = on;
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(REDUCE_FLASHING_EVENT));
 }
 
 export function saveReduceFlashing(on: boolean): void {

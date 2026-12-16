@@ -9,6 +9,9 @@
 // One look:
 //   - docs/QUEUE.md on main has a line starting "Trains: hold": nothing (the owner's and the lead's switch).
 //   - The landing lock is held by someone else: nothing. Sessions' trains and hand landings go first, always.
+//   - Holds (docs/ci/holds.json, tools/ci/holds.mjs): a held branch or a dependent is never landable, and the train
+//     leaves out a branch whose merge would bring a held commit in. A holds file that doesn't read: no train, the look
+//     fails.
 //   - The lock is free: QUEUE's "Ready to land" entries are read from main and from the notes branches
 //     (wip/notes-*: Ready to land lines wait there until a train carries them to main), each confirmed from GitHub as
 //     `train.mjs --ready` does. A train starts when 2 or more are landable, or one has been green for 2 hours
@@ -17,7 +20,10 @@
 //     A branch that conflicts is left out (its owner merges main and re-checks), the others go on.
 //   - The lock is held by the timer's own train, and CI's Autoland said why it didn't land it ("Not landed by CI"):
 //       red, first attempt: the failed jobs are re-run once (a known flake gets one re-run);
-//       red again: the lock is freed and the look fails (a red run of the Train timer workflow is the signal). The same
+//       red again, and one branch's own change selects every failed flow (tools/ci/redTrain.mjs, the same policy as
+//       `train.mjs --after-red` for a session's train): that branch is dropped (the free commit says
+//       "Dropped: branch@sha"; it doesn't ride again at that commit) and the rest start a new train in the same look;
+//       red again otherwise (a shared failure, several branches, a unit or build job): the lock is freed and the look fails (a red run of the Train timer workflow is the signal). The same
 //       set of branches is not tried again: the free commit records it, and the timer waits until the set changes
 //       (a branch fixed, dropped from the list, or a new one ready). A session can still run any train by hand;
 //       main moved with code: the lock is freed and a new train starts in the same look;
@@ -31,7 +37,9 @@ import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isDocPath } from '../../e2e/flowMap.mjs';
 import { LOCK_BRANCH, describeLock, freeLock, lockAge, readLock } from './landingLock.mjs';
-import { checkReady, latestRun, readyEntries, slugOf, train } from './train.mjs';
+import { applyHolds, readHolds } from './holds.mjs';
+import { DROPPED_PREFIX, droppedKeys, implicated, runFailures, trainBranches } from './redTrain.mjs';
+import { checkReady, latestRun, readyEntries, slugOf, train, withDropped } from './train.mjs';
 
 export const TIMER_HOLDER = 'train timer';
 /** A train starts with this many landable branches... */
@@ -80,7 +88,7 @@ export function mergeEntries(queues) {
  * red train's failed jobs; 'giveup' frees the lock for good on that set (`fail`: the look ends red); 'restart' frees
  * the lock and looks again (main moved with code).
  */
-export function timerDecision({ hold = false, lock, run = null, landable = [], gaveUp = [], now = new Date() }) {
+export function timerDecision({ hold = false, lock, run = null, landable = [], gaveUp = [], now = new Date(), blame = null }) {
   if (hold) return { act: 'none', why: 'docs/QUEUE.md says "Trains: hold"' };
   if (lock?.held && lock.holder !== TIMER_HOLDER) return { act: 'none', why: `${describeLock(lock, now)}: theirs goes first` };
   if (lock?.held) {
@@ -92,7 +100,9 @@ export function timerDecision({ hold = false, lock, run = null, landable = [], g
     if (/main moved with code/.test(lock.note)) return { act: 'restart', why: `main moved with code under ${train}: a new train` };
     const red = run && run.status === 'completed' && run.conclusion !== 'success';
     if (red && (run.run_attempt ?? 1) < 2) return { act: 'rerun', why: `${train} is red (${run.html_url ?? `run ${run.id}`}): its failed jobs run once more` };
-    if (red) return { act: 'giveup', fail: true, why: `${train} is red twice (${run.html_url ?? `run ${run.id}`}): a session drops or fixes the failing branch` };
+    // Red twice: the policy of tools/ci/redTrain.mjs (`blame`: its implicated() for this run).
+    if (red && blame?.act === 'drop') return { act: 'drop', branch: blame.branch, why: `${train} is red twice (${run.html_url ?? `run ${run.id}`}): ${blame.why}; dropping it, the rest go again` };
+    if (red) return { act: 'giveup', fail: true, why: `${train} is red twice (${run.html_url ?? `run ${run.id}`})${blame?.why ? `: ${blame.why}` : ''}: a session drops or fixes the failing branch` };
     return { act: 'giveup', fail: true, why: `${train} wasn't landed: ${lock.note}` };
   }
   if (!landable.length) return { act: 'none', why: 'nothing landable on Ready to land' };
@@ -138,17 +148,29 @@ function look({ dryRun }) {
     let landable = [];
     let notes = [];
     let gaveUp = [];
+    let blame = null;
+    let trained = [];
     if (!hold && mine) run = latestRun(slugOf(), lock.train);
+    if (!hold && mine && lock.note && run?.status === 'completed' && run.conclusion !== 'success' && (run.run_attempt ?? 1) >= 2) {
+      trained = trainBranches(ROOT, lock.train);
+      blame = implicated({ branches: trained, ...runFailures(slugOf(), run) });
+    }
     if (!hold && !lock.held) {
       notes = notesBranches();
       const entries = mergeEntries([mainQueue, ...notes.map((n) => show(`origin/${n.branch}:docs/QUEUE.md`))]);
-      for (const { entry, ok, why, greenAt, tip } of checkReady(entries)) {
+      const holds = readHolds(ROOT);
+      if (holds.errors.length) {
+        say(`Train timer: no train: the holds file doesn't read (${holds.errors.join('; ')}).`);
+        return 1;
+      }
+      const lockLog = gitOk(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${LOCK_BRANCH}`]) ? git(['log', '-60', '--format=%B', `refs/remotes/origin/${LOCK_BRANCH}`]).split('\n') : [];
+      for (const { entry, ok, why, greenAt, tip } of withDropped(applyHolds(checkReady(entries), holds.holds), droppedKeys(lockLog))) {
         console.log(`${ok ? 'LANDABLE' : 'NOT YET '}  ${entry.branch ?? entry.line.slice(0, 60)}  ${why}`);
         if (ok && !landable.some((l) => l.branch === entry.branch)) landable.push({ branch: entry.branch, tip, greenAt });
       }
-      gaveUp = redSets(gitOk(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${LOCK_BRANCH}`]) ? git(['log', '-60', '--format=%B', `refs/remotes/origin/${LOCK_BRANCH}`]).split('\n') : []);
+      gaveUp = redSets(lockLog);
     }
-    const d = timerDecision({ hold, lock, run, landable, gaveUp, now: at });
+    const d = timerDecision({ hold, lock, run, landable, gaveUp, now: at, blame });
     say(`Train timer: ${d.act === 'none' || d.act === 'wait' ? 'nothing to do' : d.act}: ${d.why}.`);
     if (d.act === 'none' || d.act === 'wait') return 0;
     const names = [...landable.map((l) => l.branch), ...notes.filter((n) => n.rides).map((n) => n.branch)];
@@ -176,6 +198,12 @@ function look({ dryRun }) {
       execFileSync('gh', ['api', '-X', 'POST', `repos/${slugOf()}/actions/runs/${run.id}/rerun-failed-jobs`], { stdio: ['ignore', 'ignore', 'inherit'] });
       return 0;
     }
+    if (d.act === 'drop') {
+      const gone = trained.find((t) => t.branch === d.branch);
+      freeLock(ROOT, { holder: TIMER_HOLDER, now: at, why: `freed by the train timer: ${d.why}\n${DROPPED_PREFIX} ${d.branch}@${String(gone?.tip ?? '').slice(0, 8)}\n` });
+      say(`Freed the landing lock; ${d.branch} goes back to its owner.`);
+      continue;
+    }
     if (d.act === 'giveup' || d.act === 'restart') {
       // The set, so the same one isn't tried again: the branches the train merged, at the commits it merged.
       const set = d.act === 'giveup' && run?.conclusion && run.conclusion !== 'success' ? trainSet(lock.train) : '';
@@ -186,7 +214,7 @@ function look({ dryRun }) {
     }
     // start
     const r = train(names, { push: true, holder: TIMER_HOLDER, skipConflicts: true });
-    say(`Started ${r.branch} at ${r.sha.slice(0, 8)}: ${r.merged.join(', ')}.${r.skipped.length ? ` Left out (conflicts; their owners merge main and re-check): ${r.skipped.map((s) => `${s.branch} (${s.files.join(', ')})`).join('; ')}.` : ''}`);
+    say(`Started ${r.branch} at ${r.sha.slice(0, 8)}: ${r.merged.join(', ')}.${r.skipped.length ? ` Left out (conflicts or holds; their owners merge main and re-check, or wait for the hold): ${r.skipped.map((s) => `${s.branch} (${s.held ?? s.files.join(', ')})`).join('; ')}.` : ''}`);
     return 0;
   }
   return 0;
