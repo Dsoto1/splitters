@@ -11,6 +11,7 @@ import {
   MAX_PLAYER_SLOTS,
   PROTOCOL_VERSION,
   REPLACED_REASON,
+  mapFormatRefusal,
   SNAPSHOT_INTERVAL_TICKS,
   TICK_RATE,
   encodeSnapshots,
@@ -903,6 +904,13 @@ export class MatchHost {
     if (msg.t === 'hello' && r.slot === null) {
       if (msg.protocol !== PROTOCOL_VERSION) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: `protocol ${msg.protocol} unsupported (host speaks ${PROTOCOL_VERSION})` }));
+        return this.drop(id);
+      }
+      // A guest that can't read this map (an older build) is told so now, before it takes a place or retires a working
+      // tab of the same browser (GPT audit MV01/MV02; the dedicated server's hello does the same).
+      const tooNew = mapFormatRefusal(this.map.formatVersion, msg.mf);
+      if (tooNew) {
+        this.sink.send(id, JSON.stringify({ t: 'reject', reason: tooNew } satisfies ServerMessage));
         return this.drop(id);
       }
       if (msg.pk && (this.banned.has(msg.pk) || this.banned.has(handoffKey(`pk:${msg.pk}`)))) {

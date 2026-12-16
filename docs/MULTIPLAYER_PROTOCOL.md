@@ -340,6 +340,23 @@ paired version:
   `{ c: "kick", slot, reason? }` and `{ c: "ban", slot, minutes?, reason? }`
   (reason ≤ 80 chars, minutes ≤ 525,600; 0/absent = for good). Browser hosts
   run kick/ban for their own friends; dedicated servers for admins only.
+- **Map formats a guest reads** (`hello.mf`, 2026-12-15, GPT audit MV01/MV02;
+  owner approved; docs/ADMISSION_COMPATIBILITY.md): a guest's `hello` carries
+  `mf`, the newest map format its build reads (its `MAP_FORMAT_VERSION`; an
+  integer 1–9999, else dropped). Optional: `PROTOCOL_VERSION` stays 5, and older
+  hosts ignore it. Right after the protocol check, before the ban list, the
+  caps, the same-key lookup above and any seat, the host compares it with the
+  map format it sends (the welcome's `map.formatVersion`; `mapFormatRefusal`).
+  A guest that reads less gets `{ t: "reject", reason: "map format v79 needs a
+  newer game: this host runs a newer map format (v79; your game reads up to
+  v78). Reload the page to update, or pick another game." }` and the dedicated
+  server closes with **4013** `format` (`MAP_FORMAT_CLOSE`). The guest takes no
+  place and appears on no roster. A refused tab with the same `pk` leaves the
+  working tab playing. A `hello` without `mf` comes from a build older than the
+  field, which reads at most `MF_INTRODUCED` (78): it is refused the same way
+  when the host sends a newer format, and let in as before (it checks the map
+  itself) at or below it. Older clients show the reason and go to the menu, as
+  for any reject.
 - **The same `pk` (or `sub`) again** (2026-12-15, GPT audit N07): a `hello`
   whose key matches a connection already playing is that browser coming back
   (a drop the host hasn't noticed yet) or a second tab. The host finds that

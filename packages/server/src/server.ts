@@ -17,6 +17,9 @@ import {
   SCORE_LIMIT_MAX,
   PROTOCOL_VERSION,
   REPLACED_REASON,
+  MAP_FORMAT_CLOSE,
+  MF_INTRODUCED,
+  mapFormatRefusal,
   SNAPSHOT_INTERVAL_TICKS,
   TICK_RATE,
   encodeSnapshots,
@@ -619,6 +622,15 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
         if (msg.protocol !== PROTOCOL_VERSION) {
           send(client, { t: 'reject', reason: `protocol ${msg.protocol} unsupported (server speaks ${PROTOCOL_VERSION})` });
           conn.close(4001, 'protocol');
+          return;
+        }
+        // A player whose game can't read this map (an older build) is told so now, before they take a place or retire
+        // a working connection of the same browser (GPT audit MV01/MV02; owner, 2026-12-15).
+        const tooNew = mapFormatRefusal(map.formatVersion, msg.mf);
+        if (tooNew) {
+          event(`refused ${joinName(msg.name)}: map format v${map.formatVersion}, reads v${msg.mf ?? `${MF_INTRODUCED} at most`}`);
+          send(client, { t: 'reject', reason: tooNew });
+          conn.close(MAP_FORMAT_CLOSE, 'format');
           return;
         }
         // Signed in with a username: that's their name here, as a verified account. Everyone else plays as a guest under the name they typed.

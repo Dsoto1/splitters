@@ -29,6 +29,27 @@ export const PROTOCOL_VERSION = 5;
  */
 export const REPLACED_REASON = 'replaced by a new connection';
 
+/**
+ * Map formats a guest reads (GPT audit MV01/MV02; owner, 2026-12-15; docs/ADMISSION_COMPATIBILITY.md). A guest's
+ * `hello` says the newest map format its build reads (`mf`: its MAP_FORMAT_VERSION). A build that sends no `mf` is
+ * older than the one that introduced it, so it reads this format at most.
+ */
+export const MF_INTRODUCED = 78;
+/** The close code (and `reject`) for a guest that can't read the map the host plays. */
+export const MAP_FORMAT_CLOSE = 4013;
+
+/**
+ * Whether a guest can read the map format a host sends (`sent`: the welcome's `map.formatVersion`), by its hello's
+ * `mf`. Null: let it in. Else the refusal's reason, given before the guest takes a place or displaces anyone. A guest
+ * with no `mf` (an older build) is refused only when the host sends a format above MF_INTRODUCED, which it surely
+ * can't read; at or below, it may read it (as before, it checks the map itself).
+ */
+export function mapFormatRefusal(sent: number, mf: number | undefined): string | null {
+  const reads = mf ?? (sent > MF_INTRODUCED ? MF_INTRODUCED : undefined);
+  if (reads === undefined || reads >= sent) return null;
+  return `map format v${sent} needs a newer game: this host runs a newer map format (v${sent}; your game reads up to v${reads}). Reload the page to update, or pick another game.`;
+}
+
 export type Tuple3 = [number, number, number];
 
 export type ClientMessage =
@@ -43,7 +64,7 @@ export type ClientMessage =
    * `op`: the optic this player picked for each gun that may carry more than one (weapon ID → optic kind, only those
    * not the gun's default; sim/opticChoice.ts, docs/MULTIPLAYER_PROTOCOL.md section 27). Older hosts ignore it.
    */
-  | { t: 'hello'; protocol: number; name: string; look?: string; admin?: string; pk?: string; ticket?: string; party?: string; rx?: number; op?: Record<string, string>; /** Your emblem (content/emblems.ts) and title (content/titles.ts): Phase 2 of player profiles; older hosts ignore them. */ em?: string; tt?: string; /** Host handoff: what this client reads in a checkpoint (net/handoff.ts CHECKPOINT_READS), so the host prefers a successor that keeps it all. Older hosts ignore it. */ hv?: number }
+  | { t: 'hello'; protocol: number; name: string; look?: string; admin?: string; pk?: string; ticket?: string; party?: string; rx?: number; op?: Record<string, string>; /** Your emblem (content/emblems.ts) and title (content/titles.ts): Phase 2 of player profiles; older hosts ignore them. */ em?: string; tt?: string; /** The newest map format this build reads (MV01): a host refuses a guest that can't read its map before it takes a place (mapFormatRefusal). Older hosts ignore it. */ mf?: number; /** Host handoff: what this client reads in a checkpoint (net/handoff.ts CHECKPOINT_READS), so the host prefers a successor that keeps it all. Older hosts ignore it. */ hv?: number }
   /**
    * The player changed their optic choices mid-match (pause menu → Settings → Optic): the whole list, as `hello`'s
    * `op` (empty: every gun its default). The host keeps it and sends the roster again. Older hosts ignore it.
