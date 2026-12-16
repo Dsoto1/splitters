@@ -4,17 +4,27 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**16 December 2026 · 12:21 UTC · [Phase 3](PHASE3.md) · 2 of 4 checks published · Three design reviews complete · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**16 December 2026 · 13:20 UTC · [Phase 3](PHASE3.md) · 2 of 4 checks published · Four creator investigations complete · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
-## Current review · MapMaker, terrain and Switchwater
+## Current review · Creator tools and Community Maps
+
+**16 Dec · 13:20 UTC.** [CL01–CL04](CREATOR-CAPACITY.md) and [CM01–CM02](COMMUNITY-DISCOVERY.md) at [c8634f8](https://github.com/Dsoto1/splitters/commit/c8634f80ca2e886a9bf0156d31ab37e53a9cdc39). The four owner-requested P1 investigations ran in parallel. Navigation builds were serialized. The credit and public search review adds separate product guidance. Documentation only under the existing claim.
+
+**Completed.** Reproduced silent library eviction and import truncation. Verified 500 undo steps and a 100-label request, stale writer retention and the fallback. Measured 15 successful flat navigation builds and the oversize refusal. All 90 compact maps reopened with matching hashes. A separate account-store and card probe distinguished a listing name from creator credit.
+
+**Outstanding.** Protect original entries before raising limits. Validate real IndexedDB migration, two tabs, quota, controller focus and restoration. Measure populated maps and complete writer and network checks on v79. Require visible creator credit, distinguish legacy listing identity and keep private work out of discovery. The [roadmap](PLAN.md#proposed-for-review) separates proposals from implementation.
+
+**Blockers and next steps.** B is investigating three editor failures in the [recovery check](https://github.com/Dsoto1/splitters/actions/runs/49777223243). Keep MR01–06 and both LR01 writers first. [A1](https://github.com/Dsoto1/splitters/actions/runs/49798989985) has a failed [crashreport](https://github.com/Dsoto1/splitters/actions/runs/49798989985/job/153432491963) job. [Lane coordination](MASTER.md#lane-coordination) gives the scope error and acceptance checks. The separate Phase 3 watch remains active and its two published results stand.
+
+## Previous review · MapMaker, terrain and Switchwater
 
 [Visual roadmap](PLAN.md#visual-roadmap) · [Design decisions](PLAN.md#proposed-for-review) · [Adopted rules](PLAN.md#rules-worth-revisiting)
 
 **Owner decision · 16 Dec 2026 · 02:46 UTC.** The owner approved [GR-A2 for Lane A](MASTER.md#lane-coordination). Scope covers implementation and testing of the deployment monitor. The hub hold and separate production approval remain in force.
 
-**Tracker review · 16 Dec · 12:21 UTC.** [Main](https://github.com/Dsoto1/splitters/commit/c8634f80ca2e886a9bf0156d31ab37e53a9cdc39) includes BR03, R05 and the Teams phone test after [v79 water and Ground tabs](MASTER.md#already-on-main). Main also carries the earlier GR-A1 pad test, I01/I03 and T01b. Main push CI passed. `main-latest` points to [c8634f80c](https://github.com/Dsoto1/splitters/commit/c8634f80ca2e886a9bf0156d31ab37e53a9cdc39). The [official client](MASTER.md#how-to-read-and-refresh-this-list) served 0.11.0 ([3cce63e](https://github.com/Dsoto1/splitters/commit/3cce63eb504fe022084c25e75bef7d49e9282e65)) at 12:18 UTC. The client predates both new landings. Four [Ready entries](MASTER.md#ready-and-outside-main) remain with A. [Additional passes](MASTER.md#successful-checks-outside-main-including-older-revisions) lack Ready entries. [Lane coordination](MASTER.md#lane-coordination) covers CI04, worker timing, the menu overlap, graphics recovery, HU02 and UX-back.
+**Tracker review · 16 Dec · 13:20 UTC.** [main](https://github.com/Dsoto1/splitters/commit/c8634f80ca2e886a9bf0156d31ab37e53a9cdc39) includes v79 terrain, BR03, R05 and Teams. The [homepage](https://trigger.toshiroplay.com/) served 0.11.0 at [c8634f8](https://github.com/Dsoto1/splitters/commit/c8634f80ca2e886a9bf0156d31ab37e53a9cdc39) at 13:12 UTC. [A’s list](https://github.com/Dsoto1/splitters/blob/8d34430077a8e7372bca6e234a9669a3d63d6070/docs/QUEUE.md#L124-L135) excludes A2. [match endings](https://github.com/Dsoto1/splitters/actions/runs/49797055593) passed separately. The seven-branch candidate [897bee150](https://github.com/Dsoto1/splitters/commit/897bee150a8d6704232adca2574a67fe04a317ca) remains outside main.
 
 **Completed.** Three parallel source reviews at [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). The [changes since the design review](https://github.com/Dsoto1/splitters/compare/43d6a48fc7054d708ec0a5efc022886d4926d456...16500426c294e6a869b9d9dc9a52b2f6e7a53676) add the release, camera test and rejoin work at [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). That comparison predates the Lake and Ramp landing. The main menu baseline image changed. Review the proposed interaction against the integrated picker before any implementation.
 
@@ -24,7 +34,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 | [Home and MapMaker](EXPERIENCE-PROPOSAL.md) | [Menu and editor assignments](https://github.com/Dsoto1/splitters/blob/f284171172d0232dca3a67aa4de72397c47d029a/docs/QUEUE.md#L166-L167). A trims the menu before the label. B takes search and [reproduced UX01](https://github.com/Dsoto1/splitters/blob/c0b2d51630af0ec69bbee9408f5d4f8b03d30de1/HANDOFF.md#L13-L15). B owns the [editor change](FINDINGS.md#editor-shortcut-to-verify). |
 | [Switchwater](SWITCHWATER.md) | Two permanent routes with a timed bridge as an optional test. Check [both lanes’ conditions](PLAN.md#proposed-for-review) after recovery verifies. Construction remains on hold. |
 
-**Next and blocked.** [A should remove co-op from Ready](MASTER.md#decisions-and-blockers) before automatic selection. A1 has launch, worker, CI throughput and menu trim. The picker passed but still needs a Ready entry. Revalidate against main. Both save checks [exceeded the 810 kB menu limit](MASTER.md#failed-or-cancelled-checks) before E2E. Preserve both import changes and recheck. The graphics check returned zero disposed scenes after Test. Check visible shadows with proxies present. The texture and avatar batch passed branch CI. Setup cleanup remains separate. Co-op passed but remains held with match endings and saves. Keep A2 held and [reconcile backup and approval evidence](MASTER.md#decisions-and-blockers). The hub revision remains unknown. The independent watch published memory and depth. Mounted route fitting and both lifetime checks await integration. No games ran in this refresh.
+**Release gates.** Keep the menu import guards, verify restored shadows with proxies present, recheck account saves after trim and preserve the separate setup cleanup. Co-op, match endings and account saves require the prior backup and same-day approval. [Hub evidence](MASTER.md#decisions-and-blockers) remains unresolved. The independent watch owns verification of the mounted changes and both lifetime fixes.
 
 **Historical results below.** Earlier integration and deployment references describe the state at each investigation. See the [current master list](MASTER.md) for today’s status.
 
