@@ -26,14 +26,77 @@
       #boot .bar { width: min(420px, 70vw); height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
       #boot .bar i { display: block; width: 4%; height: 100%; background: #00d1ff; transition: width 0.25s ease; }
       #boot small { min-height: 1.2em; color: #8ea2c0; font: 600 12px 'Chakra Petch', system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+      /* The start-up watchdog's line (the script below): calm, no animation (Reduce flashing). */
+      #boot-fail { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: min(460px, calc(100vw - 32px)); text-align: center; font: 500 15px/1.4 Barlow, system-ui, sans-serif; color: #c9d6ea; }
+      #boot-fail[hidden] { display: none; }
+      #boot-fail p { margin: 0; }
+      #boot-fail button { min-width: 140px; min-height: 44px; padding: 10px 22px; border: 1px solid #00d1ff; border-radius: 4px; background: #12203a; color: #e6f0ff; font: 600 15px 'Chakra Petch', system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+      #boot-fail button:focus-visible { outline: 2px solid #e6f0ff; outline-offset: 3px; }
+      /* A screen that didn't load (src/routeGuard.ts): calm, no animation (Reduce flashing). */
+      #route-fail { position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(7, 10, 18, 0.88); font: 500 15px/1.4 Barlow, system-ui, sans-serif; color: #c9d6ea; }
+      #route-fail[hidden] { display: none; }
+      #route-fail > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; max-width: min(520px, calc(100vw - 32px)); padding: 22px 24px; text-align: center; background: #0e1626; border: 1px solid #2a3a58; border-radius: 6px; }
+      #route-fail p { flex: 1 0 100%; margin: 0 0 4px; }
+      #route-fail button { min-width: 120px; min-height: 44px; padding: 10px 22px; border: 1px solid #00d1ff; border-radius: 4px; background: #12203a; color: #e6f0ff; font: 600 15px 'Chakra Petch', system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+      #route-fail button[hidden] { display: none; }
+      #route-fail button:focus-visible { outline: 2px solid #e6f0ff; outline-offset: 3px; }
+      #route-fail[data-kind='slow'] { inset: auto 0 0; padding: 0 16px max(16px, env(safe-area-inset-bottom)); background: none; pointer-events: none; }
+      #route-fail[data-kind='slow'] > div { pointer-events: auto; padding: 12px 16px; }
     </style>
+    <!-- The start-up watchdog (docs/LOADING.md, "When the game doesn't start"). The loading screen's own limit (src/boot.ts)
+         starts only once the game's code runs, so it can't help when that code never comes: the entry script failed (an
+         update replaced it between this page and its request), or a script before it (the sign-in settings) hangs. This
+         runs first, on its own: a script that fails to load says so at once, a start that takes longer than BOOT_WATCH_MS
+         says it may be slow; both offer Reload (never automatic: a reload while MapMaker's draft is being saved is the
+         player's call). The game says it started (boot.ts bootStarted) and the line goes; a late start after it showed is
+         still the one start. Kept inline and small: it must not depend on anything that can fail to load. -->
+    <script>
+      (function () {
+        var BOOT_WATCH_MS = 15000;
+        var state = '';
+        var started = false;
+        function show(kind) {
+          if (started || state === 'failed' || state === kind) return;
+          var panel = document.getElementById('boot-fail');
+          if (!panel) return void document.addEventListener('DOMContentLoaded', function () { show(kind); });
+          state = kind;
+          panel.querySelector('p').textContent =
+            kind === 'failed'
+              ? "The game didn't load. A new version may have just come out: reload to get it."
+              : 'This is taking longer than it should. Still loading: wait, or reload to try again.';
+          panel.setAttribute('role', kind === 'failed' ? 'alert' : 'status');
+          panel.hidden = false;
+          panel.querySelector('button').focus();
+        }
+        var timer = setTimeout(function () { show('slow'); }, BOOT_WATCH_MS);
+        addEventListener(
+          'error',
+          function (e) {
+            var t = e.target;
+            // A module script (the game's entry and what it imports) that failed to load; or the game's code throwing
+            // before it started (not the sign-in settings: without them the game runs, with no sign-in).
+            if (t && t.tagName === 'SCRIPT' ? t.type === 'module' : e.filename && !/auth-config\.js/.test(e.filename)) show('failed');
+          },
+          true,
+        );
+        window.__bootWatch = {
+          started: function () {
+            started = true;
+            clearTimeout(timer);
+            var panel = document.getElementById('boot-fail');
+            if (panel) panel.hidden = true;
+          },
+          state: function () { return started ? 'started' : state || 'waiting'; },
+        };
+      })();
+    </script>
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" type="image/png" href="/icons/favicon-32.png" sizes="32x32" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/editor/editor.css" />
   </head>
   <body>
-    <div id="boot" role="status" aria-live="polite"><h1>Tile <span>Trigger</span></h1><div class="bar"><i></i></div><small>Loading</small></div>
+    <div id="boot" role="status" aria-live="polite"><h1>Tile <span>Trigger</span></h1><div class="bar"><i></i></div><small>Loading</small><div id="boot-fail" hidden><p></p><button type="button" onclick="location.reload()">Reload</button></div></div>
     <canvas id="view"></canvas>
     <div id="hud" hidden>
       <div id="crosshair"></div>
@@ -131,6 +194,8 @@
       <pre id="perf" hidden></pre>
     </div>
     <div id="menu" hidden></div>
+    <!-- A screen that didn't load (src/routeGuard.ts): Retry and Back, or Reload; "slow" is a bar at the foot that leaves the screen usable. -->
+    <div id="route-fail" hidden><div><p></p><button type="button">Retry</button><button type="button" onclick="location.reload()">Reload</button><button type="button">Back</button></div></div>
     <div id="pause" hidden>
       <div class="pause-card panel" role="dialog" aria-labelledby="pause-heading">
         <header class="pause-head">
