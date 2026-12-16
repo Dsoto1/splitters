@@ -18467,15 +18467,18 @@ async function fireteamsFlow(browser) {
   const scored = await sim(page, (m, me) => {
     const s = m.fireteams.squadOf(me.slot);
     const mate = m.slots[s.members.find((x) => x !== me.slot)];
-    const foe = m.combatants().find((c) => c.alive && c.faction !== me.faction);
+    const foe = m.combatants().find((c) => c.alive && c.faction !== me.faction && !c.mount);
     const assists = m.fireteams.scores.player(mate.slot).assists;
-    // (Past any spawn protection, so the hit lands.)
+    // (Past any spawn protection, so the hit lands; and at full health, so it doesn't down them: a foe already hurt in
+    // the bots' fight went down to the squadmate's 10, their kill and no assist, and your kill then struck a body.)
     foe.shieldUntil = 0;
+    foe.health = foe.maxHealth;
     m.damage(foe, 10, mate, 'core.rifle');
+    const standing = foe.alive;
     m.kill(foe, me, 'core.rifle');
-    return { squad: s.id, points: m.fireteams.scores.squad(s.id).points, me: m.fireteams.scores.points(me.slot), mate: m.fireteams.scores.player(mate.slot).assists - assists, squads: m.fireteams.squads.filter((q) => q.team === me.faction).length };
+    return { standing, squad: s.id, points: m.fireteams.scores.squad(s.id).points, me: m.fireteams.scores.points(me.slot), mate: m.fireteams.scores.player(mate.slot).assists - assists, squads: m.fireteams.squads.filter((q) => q.team === me.faction).length };
   });
-  check(scored.points >= 15 && scored.me >= 10 && scored.mate >= 1, `your kill (10) and your squadmate's assist (5) go to your squad (${JSON.stringify(scored)})`);
+  check(scored.standing && scored.points >= 15 && scored.me >= 10 && scored.mate >= 1, `your kill (10) and your squadmate's assist (5) go to your squad (${JSON.stringify(scored)})`);
   // Player profiles (docs/PLAYER_PROFILES_PLAN.md): the match counts into your career at its end (a guest's, in this
   // browser). A match counts after 30 s in it: the count's start moved back so this short one does.
   const careerBefore = await page.evaluate(() => {
