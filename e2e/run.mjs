@@ -381,6 +381,20 @@ async function setupTab(page, tab) {
 }
 
 /**
+ * A narrow window's settings sheet (style.css, max-width 900px) pulled up and done sliding: open, its transform
+ * transition over (computed transform none, no transition running on it). Up is `transform: none` after a 0.26 s
+ * slide; a phone sideways (max-height 500px) rests at 8 px from the top, so "top under 40" alone also passes with the
+ * last 32 px still to go, Start then below the window's edge (its margin is 8 px). On a busy runner the next steps can
+ * measure inside that tail (CI runs 49687101029, 49733657566: `teams`, phone 900 × 415 "Start stays in view").
+ */
+async function setupSheetSettled(page) {
+  await page.waitForFunction(() => {
+    const sheet = document.getElementById('match-setup');
+    return !!document.querySelector('.screen.play.sheet-open') && !!sheet && sheet.getBoundingClientRect().top < 40 && getComputedStyle(sheet).transform === 'none' && !sheet.getAnimations().some((a) => a.playState === 'running');
+  }, null, { timeout: T(10000) });
+}
+
+/**
  * Match Setup: open the Match Setup tab's one-row section if it is shut, by its head (`setup-variants-row`: Variants),
  * and wait until its settings show. (Party presets are in the Presets tab: `setupTab(page, 'presets')`.)
  */
@@ -14318,7 +14332,7 @@ async function teamColourWheelFlow(browser) {
     await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
     if (touch) {
       await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
-      await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+      await setupSheetSettled(page);
     }
     await setupTab(page, 'match');
     const shot = (what) => page.screenshot({ path: `${ARTIFACTS}/team-colour-wheel-${name}-${what}.png`, timeout: T(30000) }).catch(() => {});
@@ -14559,7 +14573,7 @@ async function teamNamesFlow(browser) {
     await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
     if (touch) {
       await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
-      await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+      await setupSheetSettled(page);
     }
     await setupTab(page, 'match');
     await page.evaluate(() => document.querySelector('#arcade-team-cards .team-name')?.scrollIntoView({ block: 'center' }));
@@ -14616,7 +14630,7 @@ async function teamNamesFlow(browser) {
     await page.evaluate(() => document.getElementById('nav-play').click());
     await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
     await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
-    await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+    await setupSheetSettled(page);
     await setupTab(page, 'match');
     await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
     const phoneCards = await cards(page);
@@ -14663,7 +14677,7 @@ async function setupLayoutFlow(browser) {
     if (opts.viewport.width <= 900) {
       await page.waitForSelector('#setup-sheet-toggle', { state: 'attached', timeout: T(30000) });
       await page.evaluate(() => document.getElementById('setup-sheet-toggle').click());
-      await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+      await setupSheetSettled(page);
     }
     await page.waitForSelector('#setup-essentials', { timeout: T(30000) });
     const essentials = await page.evaluate(() => {
@@ -14677,7 +14691,7 @@ async function setupLayoutFlow(browser) {
       return seen('arcade-modes') && seen('setup-win');
     });
     // Every tab in turn, scrolled to its bottom: Start stays in view, nothing sideways, nothing past the panel's edge.
-    const state = { start: true, sideways: false, past: [], scrolled: 0, shown: [] };
+    const state = { start: true, lost: [], sideways: false, past: [], scrolled: 0, shown: [] };
     for (const tab of ['bots', 'rules', 'presets', 'match']) {
       await setupTab(page, tab);
       // The Match Setup tab: its Variants row opened.
@@ -14691,9 +14705,11 @@ async function setupLayoutFlow(browser) {
           const r = e.getBoundingClientRect();
           return e.offsetParent && r.width > 0 && (r.right > panel.right + 1 || r.left < panel.left - 1);
         }).map((e) => e.id || e.className).slice(0, 4);
-        return { start: s.top >= 0 && s.bottom <= innerHeight && s.right <= innerWidth && s.height > 0, sideways: document.documentElement.scrollWidth > innerWidth, past, scrolled: body.scrollTop, shown: [...document.querySelectorAll('#match-setup .setup-pane')].filter((x) => !x.hidden).map((x) => x.id) };
+        return { start: s.top >= 0 && s.bottom <= innerHeight && s.right <= innerWidth && s.height > 0, startAt: [s.top, s.bottom, s.right, s.height].map(Math.round), sideways: document.documentElement.scrollWidth > innerWidth, past, scrolled: body.scrollTop, shown: [...document.querySelectorAll('#match-setup .setup-pane')].filter((x) => !x.hidden).map((x) => x.id) };
       });
       state.start &&= at.start;
+      // Which tab lost Start, and where it was (top, bottom, right, height) against the window.
+      if (!at.start) state.lost.push(`${tab}: ${at.startAt.join(',')} in ${opts.viewport.width}×${opts.viewport.height}`);
       state.sideways ||= at.sideways;
       state.past.push(...at.past.map((x) => `${tab}: ${x}`));
       state.scrolled = Math.max(state.scrolled, at.scrolled);
@@ -14846,7 +14862,8 @@ async function customSetupFlow(browser) {
   const sheetUp = async () => {
     await page.waitForSelector('#setup-sheet-toggle', { state: 'attached', timeout: T(30000) });
     await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
-    await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('arcade-start').getBoundingClientRect().bottom <= innerHeight + 1 && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+    await setupSheetSettled(page);
+    await page.waitForFunction(() => document.getElementById('arcade-start').getBoundingClientRect().bottom <= innerHeight + 1, null, { timeout: T(10000) });
   };
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.goto(CLIENT);
