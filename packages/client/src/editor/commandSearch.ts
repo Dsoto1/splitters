@@ -63,6 +63,15 @@ export function commandHits(app: EditorApp, query: string): CommandHit[] {
     if (!name) continue;
     out.push({ kind: 'piece', label: name, detail: 'Piece', score: score(name) || 1, run: () => app.palette.pick(key) });
   }
+  // Cross-pack search: with a Style Pack picked, its pieces come first; the other packs' matches follow, marked.
+  const pack = app.palette.packName;
+  if (pack) {
+    for (const key of app.palette.find(query, true).slice(0, MAX_HITS)) {
+      const name = app.palette.nameOf(key);
+      if (!name) continue;
+      out.push({ kind: 'piece', label: name, detail: `Piece · outside ${pack}`, score: (score(name) || 1) / 4, run: () => app.palette.pick(key) });
+    }
+  }
   return out.sort((a, b) => b.score - a.score).slice(0, MAX_HITS);
 }
 

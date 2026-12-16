@@ -9701,7 +9701,47 @@ async function editorSetPieceChecks(browser) {
   const themed = await ghost();
   check(military.gate && !military.bridge && military.look === 'military' && themed?.pack === 'military', `the Military Compound pack shows its pieces and themes the ghost (${JSON.stringify(military)}, ghost look ${themed?.pack})`);
   await shot('pack');
+  // Cross-pack search (feasibility review item 2): with a pack picked, a search keeps to it, and offers the other
+  // packs' matches behind "Show N matches outside <pack>", each marked with where it comes from; Ctrl+K lists them
+  // after the pack's own, marked "outside <pack>". Picking one picks the piece.
+  await page.fill('#ed-search', 'carriageway');
+  await page.waitForFunction(() => !!document.querySelector('#ed-pal-results .ed-outside-toggle'), null, { timeout: T(5000) }).catch(() => {});
+  const shut = await page.evaluate(() => ({
+    head: document.querySelector('#ed-pal-results .ed-results-head')?.textContent,
+    inside: [...document.querySelectorAll('#ed-pal-results > .tiles [data-pick]')].map((b) => b.dataset.pick),
+    toggle: document.querySelector('#ed-pal-results .ed-outside-toggle')?.textContent ?? null,
+    shown: document.querySelectorAll('#ed-pal-results .ed-outside').length,
+  }));
+  await page.click('#ed-pal-results .ed-outside-toggle');
+  const open = await page.evaluate(() => ({
+    toggle: document.querySelector('#ed-pal-results .ed-outside-toggle')?.textContent ?? null,
+    cards: [...document.querySelectorAll('#ed-pal-results .ed-outside')].map((b) => ({ pick: b.dataset.pick, from: b.dataset.from })),
+  }));
+  await shot('outside');
+  check(
+    !shut.inside.includes('setpiece:setpiece.carriageway_1') && /^Show \d+ match(es)? outside /.test(shut.toggle ?? '') && shut.shown === 0 && /^Hide /.test(open.toggle ?? '') && open.cards.some((c) => c.pick === 'setpiece:setpiece.carriageway_1' && !!c.from),
+    `with a pack picked, other packs' matches wait behind "Show … outside <pack>" and come marked (${JSON.stringify({ shut, open: { toggle: open.toggle, cards: open.cards.slice(0, 3) } })})`,
+  );
+  await page.click('#ed-pal-results .ed-outside[data-pick="setpiece:setpiece.carriageway_1"]');
+  const picked = await page.evaluate(() => window.__editor.tool);
+  check(picked.kind === 'setpiece' && picked.piece === 'setpiece.carriageway_1', `picking a match from outside the pack picks the piece (${JSON.stringify(picked)})`);
+  await page.fill('#ed-search', '');
+  await page.press('#ed-search', 'Escape');
+  await page.mouse.move(10, 300);
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('#ed-cmdk[open] #ed-cmdk-input', { timeout: T(5000) });
+  await page.fill('#ed-cmdk-input', 'carriageway');
+  const cmdk = await page.$$eval('#ed-cmdk-list li', (ls) => ls.map((l) => l.textContent));
+  await page.keyboard.press('Escape');
+  check(cmdk.some((t) => /Carriageway/.test(t) && /outside /.test(t)), `Ctrl+K lists the other packs' matches, marked "outside <pack>" (${cmdk.slice(0, 4).join(' | ')})`);
   await page.selectOption('#ed-pack', '');
+  // With All pieces, no toggle: everything is in the results already.
+  await page.fill('#ed-search', 'carriageway');
+  await page.waitForFunction(() => !!document.querySelector('#ed-pal-results > .tiles [data-pick="setpiece:setpiece.carriageway_1"]'), null, { timeout: T(5000) }).catch(() => {});
+  const all = await page.evaluate(() => ({ inside: !!document.querySelector('#ed-pal-results > .tiles [data-pick="setpiece:setpiece.carriageway_1"]'), toggle: !!document.querySelector('#ed-pal-results .ed-outside-toggle') }));
+  check(all.inside && !all.toggle, `with All pieces the match is in the results and there's no outside toggle (${JSON.stringify(all)})`);
+  await page.fill('#ed-search', '');
+  await page.press('#ed-search', 'Escape');
 
   // Place: a see-through ghost of the whole piece, green; a click places it, as one placement, selected.
   await clickTool(page, '[data-tool="setpiece:setpiece.carriageway_1"]');
