@@ -562,6 +562,13 @@ A third-person body standing in its bind pose (a T-pose) was seen once (St. John
 
 is written down once per body per match (8 a match at most): who (name, slot, look, body, the character's node, NPC or not), its state (alive, spawning, dead), whether the spectator camera follows it and how you were watching (first or third person, following, kill cam, free camera), the match, whether the body came from the body pool and how many lives it has stood in, the detail level drawn, whether the legs are in the bind pose too, whether a gun is in its hands, the time since its spawn, death and body, its distance and place, and the animator's state (clip, playing clips and weights, dead, dormant, frozen, the LOD gate, smoothing, poses, armed).
 
+Counted in drawn frames (GPT audit A02, 2026-12-15): a hold counts only the frames the body was really drawn in a view
+(`CharacterAnimator.submissions`, the skinned meshes' main-pass renders), so a body masked from the camera or culled
+isn't "on screen" whatever its flags say, and can't take a report slot. A report carries `phase` (`startup`: the
+match's first 5 s; `play`), `drawnFrames`, and `submission` (seat, frame, mesh, life of the last drawn frame). A skin
+whose matrices are zero or not a number is reported apart, as `invalid` (2 at most), not as a bind pose; the first 5 s
+have their own 4 reports, so loading bodies don't use play's 8.
+
 Where to read it: the browser console (`[pose-check]` warnings), `window.__poseReports` (this page), `localStorage['tt.poseReports']` (the last 20, across games), and the end of the performance report (Pause → Settings → Copy performance report: "pose check: …"). Nothing shows on screen. It is off in `?test=1` runs unless a test sets `window.__poseCheck = true`; the `characters3` flow (a 26-bot crowd: far, culled, dying and pooled bodies) turns it on and expects no report.
 
 ### Authored clip sets (clip retargeting)
