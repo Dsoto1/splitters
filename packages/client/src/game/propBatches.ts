@@ -331,8 +331,15 @@ export class PropBatches {
     // A lost WebGL context came back: Babylon rebuilds every buffer from the data its geometry kept, and the merged
     // squares kept none (their vertices dropped once uploaded): they are made again from their models (restored).
     const engine = scene.getEngine();
+    // The engine outlives the scene (MapMaker's view after a Test): the watch goes with the scene too, not only with
+    // dispose, or the engine keeps the ended match's scene through it (the backdrop's belt batches are never disposed
+    // but with their scene: editortools, "the Test's ended match is not kept in memory").
     const back = engine.onContextRestoredObservable.add(() => this.restored());
-    this.stopWatching = () => engine.onContextRestoredObservable.remove(back);
+    const gone = scene.onDisposeObservable.addOnce(() => this.stopWatching());
+    this.stopWatching = () => {
+      engine.onContextRestoredObservable.remove(back);
+      scene.onDisposeObservable.remove(gone);
+    };
   }
 
   private readonly stopWatching: () => void;

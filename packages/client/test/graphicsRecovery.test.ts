@@ -130,6 +130,25 @@ describe('after a lost WebGL context comes back (GR01)', () => {
     batches.dispose();
   });
 
+  it("batches never disposed but with their scene (the backdrop's belt) don't keep it through the engine's restore watch", async () => {
+    const engine = new NullEngine();
+    engines.push(engine);
+    const before = engine.onContextRestoredObservable.observers.length;
+    const s = new Scene(engine);
+    new PropBatches(s, async () => [], 15, false, true, false);
+    const kept = new PropBatches(s, async () => [], 15, false, true, false);
+    expect(engine.onContextRestoredObservable.observers.length).toBe(before + 2);
+    // (Babylon takes an observer off on a timeout.)
+    const settled = () => new Promise((r) => setTimeout(r, 0));
+    kept.dispose();
+    await settled();
+    expect(engine.onContextRestoredObservable.observers.length).toBe(before + 1);
+    // The engine outlives the scene (MapMaker after a Test): its watch would hold the disposed scene.
+    s.dispose();
+    await settled();
+    expect(engine.onContextRestoredObservable.observers.length).toBe(before);
+  });
+
   it('the static shadow proxies are made again from their sources, after two losses', async () => {
     const { engine, uploads } = recordingEngine();
     let t = 1000;
