@@ -19,10 +19,10 @@ import { currentFrameCap, loadRenderScale, renderRatio } from './game/graphicsSe
 import type { EditorApp, TestRequest } from './editor/editorApp.ts';
 import { FramePacer } from './game/framePacer.ts';
 import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, type ArcadeMap } from './frontend/frontEnd.ts';
-import { MenuScene } from './frontend/menuScene.ts';
+import type { MenuScene } from './frontend/menuScene.ts';
 import { ModelThumbnails } from './frontend/modelThumbs.ts';
 import { setWeaponIconSource } from './frontend/weaponIcons.ts';
-import { PortraitRenderer } from './frontend/portraits.ts';
+import type { PortraitRenderer } from './frontend/portraits.ts';
 import type { GameSession, SessionEnd, SessionOptions, Travel } from './game/session.ts';
 import { dropListing } from './game/hub.ts';
 import { MAP_INDEX, builtInMapJson, loadBuiltInMap, type MapIndexEntry } from './mapIndex.ts';
@@ -377,7 +377,9 @@ class App {
       void communityPicks().then((p) => p.length && (maps.push(...p.map(pickEntry)), listed()));
       // The home screen's featured map draws its plan: fetch that one map alongside the engine.
       const featured = maps.find((m) => m.key === 'sandgate') ?? maps[0];
-      const [created] = await Promise.all([createEngine($<HTMLCanvasElement>('view')), loadFonts(), featured && capped(featured.load(), 5000)]);
+      // The menu scene and the portraits (the characters and their animation code, docs/LOADING.md "The budget") are
+      // fetched alongside the engine, not in the menu's first JS.
+      const [created, , , { MenuScene }, { PortraitRenderer }] = await Promise.all([createEngine($<HTMLCanvasElement>('view')), loadFonts(), featured && capped(featured.load(), 5000), import('./frontend/menuScene.ts'), import('./frontend/portraits.ts')]);
       this.engine = created.engine;
       this.applyRenderScale();
       window.addEventListener('tiletrigger:render-scale', () => this.applyRenderScale());
