@@ -19122,6 +19122,8 @@ const FLASHING_DAY = {
     }),
   made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.pools === 1 && m.sky !== 'night',
   moments: ({ page, stage, step, frameMs, blast }) => {
+    /** The `lootlight` moment's ground and where a body stands on it (measured in its `before`). */
+    let lootStand = { ground: null, stand: null };
     // Sprinting (8 m/s): out over the first second, back in over the second.
     const zAt = (f) => (f < 30 ? -13 - (8 * f) / 30 : -21 + (8 * (f - 30)) / 30);
     const at = {};
@@ -19486,10 +19488,31 @@ const FLASHING_DAY = {
         me: [-24.4, 0, -20.7],
         look: { yaw: Math.PI, pitch: -0.42 },
         bots: [],
-        before: () => page.evaluate(() => (window.__cs.view.vfx.quality = 'high')),
+        before: async () => {
+          // Where a body stands there (the ground here is 15 cm under the scene's 0, a ray down from the prediction's
+          // own physics): pinned at 0, the match held you in the air while your prediction fell toward the ground for
+          // the inputs the match hadn't answered yet (more of them on a slow page), so each snapshot lifted the view
+          // and the correction's ease let it down again, every half second by the ticks' phase against the frames
+          // (5 cm on a local page slowed 6x, 15-20 cm on CI). The lit and the bare frames were then taken from
+          // different heights: the tiles' grout moved under the rings, so pixels all over each ring's box changed by
+          // a few percent (twice to three times the ring pixels, contrast about 1.35; docs/FLAKES.md, "lootlight").
+          // Let go above the ground, the match's body settles where it stands, and you are held there.
+          const ground = await page.evaluate(() => {
+            const hit = window.__cs.local.physics.raycastHit({ x: -24.4, y: 3, z: -20.7 }, { x: 0, y: -1, z: 0 }, 10);
+            return hit ? 3 - hit.dist : 0;
+          });
+          await stage({ me: [-24.4, ground + 0.05, -20.7], bots: [] });
+          await sim(page, () => clearInterval(self.__flashPin));
+          await step(30);
+          const rest = await sim(page, (m, me) => ({ y: me.move.pos.y, grounded: !!me.move.grounded }));
+          lootStand = { ground: +ground.toFixed(4), stand: rest.grounded ? +rest.y.toFixed(4) : null };
+          await stage({ me: [-24.4, lootStand.stand ?? ground, -20.7], bots: [] });
+          await page.evaluate(() => (window.__cs.view.vfx.quality = 'high'));
+        },
         at: { 2: () => page.evaluate(() => window.__cs.view.lasting.dispose()) },
-        seen: () => lootRingContrast(page, step, ['day_pickup_0', 'day_pickup_1', 'day_pickup_2', 'day_pickup_3']),
-        sees: (on, s) => s.rings.length === 4 && s.rings.every((r) => r.px >= 150 && (!on || r.mean >= LOOT_RING_MIN)),
+        seen: async () => ({ ...(await lootRingContrast(page, step, ['day_pickup_0', 'day_pickup_1', 'day_pickup_2', 'day_pickup_3'])), ...lootStand }),
+        // (Standing on the ground: a body's rest over it, centimetres; the lit and bare frames from one place.)
+        sees: (on, s) => s.stand !== null && s.stand >= s.ground && s.stand - s.ground < 0.05 && s.view.still && s.rings.length === 4 && s.rings.every((r) => r.px >= 150 && (!on || r.mean >= LOOT_RING_MIN)),
         after: () => page.evaluate(() => (window.__cs.view.vfx.quality = window.__cs.view.atmosphere.quality)),
       },
       // The low-health warning (game/lowHealth.ts): your health drops to 10 % as the recording starts, so it holds the
@@ -19839,7 +19862,7 @@ async function lootRingContrast(page, step, ids) {
         const out = document.createElement('canvas');
         const ctx = out.getContext('2d', { willReadFrequently: true });
         const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-        const me = { want: null, w: 0, h: 0 };
+        const me = { want: null, w: 0, h: 0, cams: {} };
         engine.onEndFrameObservable.add(() => {
           if (!me.want) return;
           const into = me.want;
@@ -19851,6 +19874,9 @@ async function lootRingContrast(page, step, ids) {
           for (let k = 0; k < L.length; k++) L[k] = 0.2126 * lin(d[k * 4]) + 0.7152 * lin(d[k * 4 + 1]) + 0.0722 * lin(d[k * 4 + 2]);
           me[into] = L;
           [me.w, me.h] = [c.width, c.height];
+          // (Where the camera drew it from: the two frames must be from one place.)
+          const at = window.__cs.view.cameraPosition();
+          me.cams[into] = [at.x, at.y, at.z];
         });
         return me;
       })());
@@ -19912,7 +19938,9 @@ async function lootRingContrast(page, step, ids) {
     const e = v.cameraPosition();
     const st = window.__cs.local?.state;
     const c = v.scene.getEngine().getRenderingCanvas();
-    return { eye: [+e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2)], canvas: [c.width, c.height], stance: st?.stance ?? 0, lean: st?.lean ?? 0, slide: st?.slide ?? 0 };
+    const { lit, bare } = window.__ringGrab?.cams ?? {};
+    const moved = lit && bare ? Math.hypot(lit[0] - bare[0], lit[1] - bare[1], lit[2] - bare[2]) : null;
+    return { eye: [+e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2)], camY: [lit?.[1], bare?.[1]].map((y) => (y === undefined ? null : +y.toFixed(3))), still: moved !== null && moved < 0.002, canvas: [c.width, c.height], stance: st?.stance ?? 0, lean: st?.lean ?? 0, slide: st?.slide ?? 0 };
   });
   return { rings, view };
 }
