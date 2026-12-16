@@ -22336,6 +22336,28 @@ async function splitscreenFlow(browser) {
     }
     check(d1[1] === d0[1] + 1 && d1[0] === d0[0], `paused by the second player, Respawn is theirs (deaths ${JSON.stringify(d0)} → ${JSON.stringify(d1)}; ${JSON.stringify(asked)})`);
   }
+  // The second player's controller gone (GPT audit I01, I03): only their seat waits, the keyboard stays Player 1's,
+  // every view says so; back, it is theirs again only once A is pressed on it.
+  const pads = () => page.evaluate(() => window.__couch.pads());
+  const before = await pads();
+  await page.evaluate(() => {
+    window.__pad.connected = false;
+    navigator.getGamepads = () => [null, null, null, null];
+    window.dispatchEvent(Object.assign(new Event('gamepaddisconnected'), { gamepad: window.__pad }));
+  });
+  const waiting = await page.waitForFunction(() => window.__couch.pads().lost.length === 1 && [...document.querySelectorAll('#hud')].every((h) => (h.querySelector('#message')?.textContent ?? '').includes('controller is disconnected')), null, { timeout: T(10000) }).then(() => true, () => false);
+  const gone = await page.evaluate(() => ({ ...window.__couch.pads(), notes: [...document.querySelectorAll('#hud')].map((h) => h.querySelector('#message')?.textContent ?? '') }));
+  check(waiting && gone.lost[0] === 1 && gone.pads[0] === 'none' && gone.first === before.first && gone.notes.every((t) => t.includes("Player 2's controller is disconnected")), `the second player's controller gone: only their seat waits, Player 1 keeps theirs, both views say so (${JSON.stringify({ before, gone })})`);
+  await page.evaluate(() => {
+    window.__pad.connected = true;
+    navigator.getGamepads = () => [window.__pad, null, null, null];
+  });
+  await frames(page, 3);
+  const still = await pads();
+  check(still.lost.length === 1 && still.pads[0] === 'none', `back, it is not theirs until A is pressed on it (${JSON.stringify(still)})`);
+  await page.evaluate(() => new Promise((r) => { const b = window.__pad.buttons[0]; b.pressed = true; b.value = 1; requestAnimationFrame(() => requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(r); })); }));
+  const back = await page.waitForFunction(() => window.__couch.pads().lost.length === 0 && window.__couch.pads().pads[0] === 0, null, { timeout: T(10000) }).then(() => true, () => false);
+  check(back, `A pressed on it: the second player has their controller again (${JSON.stringify(await pads())})`);
   check(errors.length === 0, `no page errors with two players (${errors.slice(0, 3).join(' | ')})`);
   await context.close();
 }
