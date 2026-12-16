@@ -334,6 +334,32 @@ export class PropBatches {
     this.squares = opts.squares ?? 1;
     this.receive = opts.receive ?? false;
     this.instanceLod = opts.instanceLod ?? false;
+    // A lost WebGL context came back: Babylon rebuilds every buffer from the data its geometry kept, and the merged
+    // squares kept none (their vertices dropped once uploaded): they are made again from their models (restored).
+    const engine = scene.getEngine();
+    // The engine outlives the scene (MapMaker's view after a Test): the watch goes with the scene too, not only with
+    // dispose, or the engine keeps the ended match's scene through it (the backdrop's belt batches are never disposed
+    // but with their scene: editortools, "the Test's ended match is not kept in memory").
+    const back = engine.onContextRestoredObservable.add(() => this.restored());
+    const gone = scene.onDisposeObservable.addOnce(() => this.stopWatching());
+    this.stopWatching = () => {
+      engine.onContextRestoredObservable.remove(back);
+      scene.onDisposeObservable.remove(gone);
+    };
+  }
+
+  private readonly stopWatching: () => void;
+
+  /**
+   * After a lost WebGL context came back (GPT graphics-recovery audit GR01): every merged square drawn now is made
+   * again from its models' levels, as at the start. Babylon rebuilds a buffer from the data its geometry kept; the merged
+   * meshes keep none (`keepMergedData`), so it had only a size: zeros on the card, and the square drawn as nothing (or
+   * an "insufficient buffer size" error) until the map was loaded again. A copy fading keeps fading (its fade meshes
+   * keep their data). The work and the passing memory are the start's for those squares; nothing more is kept.
+   */
+  restored(): void {
+    if (this.disposed || this.keepMergedData) return;
+    for (const cell of this.cells.values()) if (!cell.stale && cell.meshes.length) this.buildCell(cell);
   }
 
   private readonly instanceLod: boolean;
@@ -937,6 +963,7 @@ export class PropBatches {
 
   dispose(): void {
     this.disposed = true;
+    this.stopWatching();
     for (const g of this.groups.values()) {
       for (const b of g.batches.values()) this.disposeBatch(b);
       for (const m of g.shadows) m.dispose(false, false);
