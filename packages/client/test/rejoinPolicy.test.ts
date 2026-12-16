@@ -92,15 +92,15 @@ describe('MV03: a welcome whose map format this build cannot read (GPT audit MIX
     expect(afterLinkEnds({ reason: 'lost the connection to the host', how: 'lost', rejoining: true, following: true })).toBe('retry');
   });
 
-  it.fails('reload and rejoin: final at once (was retried for the whole reconnect window, then "your place there has gone")', () => {
+  it('reload and rejoin: final at once (was retried for the whole reconnect window, then "your place there has gone")', () => {
     expect(afterLinkEnds({ reason: newer(), how: undefined, rejoining: true, following: false })).toBe('menu');
   });
 
-  it.fails('following the host to its next map: final at once (was retried for FOLLOW_TRAVEL_MS)', () => {
+  it('following the host to its next map: final at once (was retried for FOLLOW_TRAVEL_MS)', () => {
     expect(afterLinkEnds({ reason: newer(), how: undefined, rejoining: true, following: true })).toBe('menu');
   });
 
-  it.fails('the menu keeps the specific reason: this host runs a newer map format, update the game', () => {
+  it('the menu keeps the specific reason: this host runs a newer map format, update the game', () => {
     expect(leaveMessage(newer(), true) ?? '(no line of its own)').toMatch(/newer map format.*update/i);
   });
 });
