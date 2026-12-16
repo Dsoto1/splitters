@@ -50,7 +50,10 @@ function el(): El {
     replaceChildren: (...c: El[]) => void (e.children = c),
     showModal: () => void (e.open = true),
     close: () => void (e.open = false),
-    addEventListener() {},
+    // A dialog's close listeners: the browser fires them with the next frame, not at close() (lateClose, below).
+    closeListeners: new Set<() => void>(),
+    addEventListener: (type: string, f: () => void) => void (type === 'close' && (e.closeListeners as Set<() => void>).add(f)),
+    removeEventListener: (type: string, f: () => void) => void (type === 'close' && (e.closeListeners as Set<() => void>).delete(f)),
     setAttribute() {},
     select() {},
     focus() {},
@@ -146,6 +149,11 @@ function answer(value: string): boolean {
     }
   }
   return false;
+}
+
+/** The `close` event of dialog `id`, as the browser fires it: with the next frame, after close() (and maybe after the next showModal). */
+function lateClose(id: string): void {
+  for (const f of [...(page.get(id)!.closeListeners as Set<() => void>)]) f();
 }
 
 /** A fresh page (a reload, or the next visit): every copy of map `id` it can find, by name: saved, draft, versions. */
@@ -331,6 +339,62 @@ describe('MR02: switching maps when the draft write fails', () => {
     const current = t.history.doc.metadata.name;
     const draft = (await whatAFreshPageFinds('map_x')).draft;
     expect(current === 'Newest' || draft === 'Newest').toBe(true);
+  });
+
+  // New switches at once (switchTo), so an edit made right after lands on the new map, not on the one being left
+  // (whose draft is still being written: e2e editorpieces and editortools edit straight after New).
+  it('New (switchTo): the new map is in at once, and the one left is its draft', async () => {
+    const t = await editingWithAnother();
+    const next = await starter('map_new', 'Fresh');
+    const switching = t.s.switchTo(() => t.s.replaceDocument(next));
+    expect(t.history.doc.metadata.name).toBe('Fresh');
+    t.rename('Fresh, edited');
+    expect(await switching).toBe(true);
+    expect(t.history.doc.metadata.name).toBe('Fresh, edited');
+    expect((await whatAFreshPageFinds('map_x')).draft).toBe('Newest');
+  });
+
+  // CI (e2e mapmakerRecovery): New → Stay, then Import asked before the next frame; the first question's close event,
+  // fired with that frame, answered the second one (Stay) and closed it under the maker.
+  it("a question asked before the last one's close event has fired stays open for its own answer", async () => {
+    const t = await editingWithAnother();
+    const first = t.s.ask('First', '', [['stay', 'Stay'], ['go', 'Go']], 'stay');
+    expect(answer('stay')).toBe(true);
+    expect(await first).toBe('stay');
+    let second: string | null = null;
+    void t.s.ask('Second', '', [['stay', 'Stay'], ['go', 'Go']], 'stay').then((v) => (second = v));
+    lateClose('ed-ask-dialog');
+    await settle();
+    expect(second).toBe(null);
+    expect(page.get('ed-ask-dialog')!.open).toBe(true);
+    expect(answer('go')).toBe(true);
+    await settle();
+    expect(second).toBe('go');
+    // Closed with Esc: the cancel answer.
+    let third: string | null = null;
+    void t.s.ask('Third', '', [['stay', 'Stay'], ['go', 'Go']], 'stay').then((v) => (third = v));
+    (page.get('ed-ask-dialog')!.close as () => void)();
+    lateClose('ed-ask-dialog');
+    await settle();
+    expect(third).toBe('stay');
+  });
+
+  it('New (switchTo): a draft that could not be stored asks, and Stay puts the map back with its Undo', async () => {
+    const t = await editingWithAnother();
+    const next = await starter('map_new', 'Fresh');
+    abortStores = DRAFTS;
+    const switching = t.s.switchTo(() => t.s.replaceDocument(next));
+    expect(t.history.doc.metadata.name).toBe('Fresh');
+    await settle();
+    abortStores = [];
+    expect(answer('stay')).toBe(true);
+    expect(await switching).toBe(false);
+    expect(t.history.doc.metadata.name).toBe('Newest');
+    expect(t.history.doc.metadata.id).toBe('map_x');
+    expect(t.s.isDirty()).toBe(true);
+    expect(t.history.undoLabel).toBe('Rename');
+    t.history.undo();
+    expect(t.history.doc.metadata.name).toBe('Kept');
   });
 });
 

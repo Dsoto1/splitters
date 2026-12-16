@@ -19,7 +19,7 @@ vi.mock('../src/editor/editorDom.ts', async (orig) => ({
 type El = Record<string, unknown> & { open: boolean; hidden: boolean; dataset: Record<string, string>; onclick?: (() => void) | null };
 const page = new Map<string, El>();
 function el(): El {
-  const e: El = { open: false, hidden: false, textContent: '', dataset: {}, showModal: () => void (e.open = true), close: () => void (e.open = false), addEventListener() {} };
+  const e: El = { open: false, hidden: false, textContent: '', dataset: {}, showModal: () => void (e.open = true), close: () => void (e.open = false), addEventListener() {}, removeEventListener() {} };
   return e;
 }
 /** Answer the editor's question (MapSaving.ask). */

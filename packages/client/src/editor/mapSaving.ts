@@ -2,6 +2,7 @@ import {
   emptySelection,
   isRetiredMap,
   newId,
+  type HistorySnapshot,
   type MapDocument,
 } from '@tiletrigger/shared';
 import { loadBuiltInMap, MAP_INDEX } from '../mapIndex.ts';
@@ -49,6 +50,15 @@ export interface DocumentSource {
   adopted?: Draft;
   /** It is a version opened because the saved file couldn't be: Save keeps that file's bytes as a version first. */
   keepStored?: boolean;
+}
+
+/** A document put aside while a switch's draft is written (MapSaving.switchTo), as putBack brings it back. */
+interface HeldDocument {
+  history: HistorySnapshot;
+  docTag: string;
+  base: SaveBase | null;
+  adopted?: Draft;
+  keepStored: boolean;
 }
 
 /** Saving and loading the map: drafts kept while unsaved, Save, Quit, New, Open… and replacing the document being edited (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -199,15 +209,44 @@ export class MapSaving {
   }
 
   /**
-   * Before switching maps (Open, New, Import, Restore of another map; MR02): unsaved changes are written as this
+   * Before switching maps (Open, Import, Restore of another map; New: switchTo; MR02): unsaved changes are written as this
    * tab's draft, and only once that is stored does the next map come in. Resolves false when it must not: the draft
    * couldn't be kept and the maker chose to stay (the map and its Undo stay as they are).
    */
   async leaveCurrent(): Promise<boolean> {
     if (!this.isDirty()) return true;
-    const name = this.app.doc.metadata.name;
+    const doc = this.app.doc;
     this.flushDraft();
-    if (await this.draftWrites) {
+    return this.keptOrAsked(doc, await this.draftWrites);
+  }
+
+  /**
+   * New (MR02): the new map comes in at once (`put`), as before the fix, so what the maker does next lands on it, while
+   * the unsaved changes of the map being left are written as its draft. If that write fails MapMaker asks, as
+   * leaveCurrent does, and Stay puts that map back with its Undo (the next map goes). Resolves false when it did.
+   */
+  async switchTo(put: () => void): Promise<boolean> {
+    if (!this.isDirty()) {
+      put();
+      return true;
+    }
+    const left = this.holdCurrent();
+    this.flushDraft();
+    // (Taken before `put`: an autosave of the next map writes a draft of its own.)
+    const writing = this.draftWrites;
+    put();
+    if (await this.keptOrAsked(left.history.doc, await writing)) return true;
+    this.putBack(left);
+    return false;
+  }
+
+  /**
+   * The unsaved changes to `doc` were written as its draft (`kept`), said; or not, and the maker is asked: Stay (false),
+   * Export, then continue, or Discard them and continue (true).
+   */
+  private async keptOrAsked(doc: MapDocument, kept: boolean): Promise<boolean> {
+    const name = doc.metadata.name;
+    if (kept) {
       this.app.toast(`Unsaved changes to "${name}" kept as a draft in Open…`);
       return true;
     }
@@ -217,10 +256,32 @@ export class MapSaving {
       ['discard', 'Discard them and continue'],
     ], 'stay');
     if (choice === 'export') {
-      exportMap(this.app.doc);
+      exportMap(doc);
       return true;
     }
     return choice === 'discard';
+  }
+
+  /** The document being edited, with its Undo and what its Save is checked against (switchTo; putBack brings it back). */
+  private holdCurrent(): HeldDocument {
+    return { history: this.app.history.snapshot(), docTag: this.docTag, base: this.base, adopted: this.adopted, keepStored: this.keepStored };
+  }
+
+  /** A document held by holdCurrent back in MapMaker, as it was: its Undo, its draft row, its base; still unsaved. */
+  private putBack(held: HeldDocument): void {
+    this.docTag = held.docTag;
+    this.base = held.base;
+    this.adopted = held.adopted;
+    this.keepStored = held.keepStored;
+    this.app.plan.exit();
+    this.app.history.restore(held.history);
+    this.savedRevision = -1;
+    this.app.adoptSelection(emptySelection());
+    this.app.setLevel(0, true);
+    this.app.view.focus({ x: 0, y: 0, z: 0 });
+    this.app.refresh(true);
+    this.app.topBar.updateTopBar();
+    this.remember();
   }
 
   /**
@@ -233,9 +294,15 @@ export class MapSaving {
     $('ed-ask-msg').textContent = message;
     return new Promise((resolve) => {
       let answered = false;
+      // The browser fires `close` with the next frame, not at close(): a question asked before that frame (a slow one)
+      // would get the last question's close. While the dialog is open again a close is not this question's.
+      const closed = () => {
+        if (!dialog.open) answer(cancel);
+      };
       const answer = (v: string) => {
         if (answered) return;
         answered = true;
+        dialog.removeEventListener('close', closed);
         if (dialog.open) dialog.close();
         resolve(v);
       };
@@ -249,7 +316,7 @@ export class MapSaving {
           b.dataset.choice = c[0];
         }
       }
-      dialog.addEventListener('close', () => answer(cancel), { once: true });
+      dialog.addEventListener('close', closed);
       dialog.showModal();
     });
   }
@@ -518,17 +585,16 @@ export class MapSaving {
       const setup = fields.read();
       dialog.close();
       const from = template.chosen();
-      // (MR02) The map being edited goes only once its draft is stored.
-      void this.leaveCurrent().then((ok) => {
-        if (!ok) return;
-        if (from)
-          return void (layouts.get(from) ?? template.load(from)).then((doc) => {
-            if (!doc) return this.app.toast(`Couldn't load the ${from} template`, true);
+      // (MR02) The new map comes in at once; the map being left is kept as a draft, or asked about (switchTo).
+      if (from)
+        return void (layouts.get(from) ?? template.load(from)).then((doc) => {
+          if (!doc) return this.app.toast(`Couldn't load the ${from} template`, true);
+          void this.switchTo(() => {
             this.replaceDocument(layoutWithSetup(doc, setup));
             this.app.toast(`New map from the ${template.label(from)} template: make it your own`);
           });
-        this.replaceDocument(newMapFromSetup(setup));
-      });
+        });
+      void this.switchTo(() => this.replaceDocument(newMapFromSetup(setup)));
     };
     $('ed-new-cancel').onclick = close;
     dialog.showModal();

@@ -20,6 +20,15 @@ save opens its newest readable version).
   still writing it keeps it.
 - **Switching maps when the draft can't be stored** asks **Stay** (first, the default and Esc), **Export, then
   continue**, **Discard them and continue**.
+- **New doesn't wait for the draft** (rule 4, `switchTo()`): the new map is there as Create closes the dialog, as
+  it was before the fix, so what the maker does next lands on it. Waiting first let edits made in the moment the draft took
+  to store land on the map being left, and the new map then replaced them (the e2e flows editorpieces and editortools
+  edit straight after New, and failed on CI's slower storage). The map left is held, with its Undo, until its draft
+  is stored; Stay brings it back. (Import was never at once: the file is read first.)
+- **A question waits for its own answer.** Chrome fires a dialog's `close` event with the next frame, not at
+  `close()`: a question asked before that frame (New → Stay, then Import, on CI's slow frames) got the last
+  question's close, answered as Stay and closed under the maker. `ask()` now takes a close only while its dialog is
+  closed, and drops its listener once answered.
 - **A Save that lands after the maker switched maps** saves, says so, and leaves the new map's state alone; a refused
   one says it wasn't saved (its changes are the draft kept on the way out).
 - **Both library writers build the card in one place** (`storage.ts libraryEntry`), so the map format v78 match
@@ -70,9 +79,11 @@ Rules:
 3. **A draft is cleared only for what the save covered, in the same transaction**: the session's draft goes only if
    its history revision is not newer than the one saved. A later edit's draft stays, its timer stays scheduled. Another
    tab's draft is never cleared by a save, unless this map was opened from it and it is unchanged since. (MR01)
-4. **Switching waits for the draft.** Open, New, Import, Restore (of another map) and Quit call one
-   `leaveCurrent()` that awaits the draft write. Only when it is stored does the next map replace this one, and only
-   then does MapMaker say "kept as a draft". If it fails, the current map and its Undo stay. (MR02)
+4. **Switching waits for the draft.** Open, Import, Restore (of another map) and Quit call one `leaveCurrent()` that
+   awaits the draft write. Only when it is stored does the next map replace this one, and only then does MapMaker say
+   "kept as a draft". If it fails, the current map and its Undo stay. New (`switchTo()`) puts the new map in at once
+   and holds the one left, with its Undo, until its draft is stored; if that fails MapMaker asks the same question,
+   and Stay puts the held map back with its Undo. (MR02)
 5. **A newer format is never written over.** Its bytes stay as they are; MapMaker offers Save a copy (a new id). The
    map's list row records `formatVersion`, so the check needs no file read; a row from before this reads it from
    the file once, inside the same transaction. (MR05)
@@ -136,7 +147,7 @@ Save clears only the bare-id row, so it can't delete them.
   `formatVersion` field; the fallback's write order and its move back; the draft cap; card re-read.
 - `packages/client/src/editor/storage.ts`: Save returns `conflict` / `newer-format` results; library open with
   `openWithErrors` for the editor; drafts written with session and base.
-- `packages/client/src/editor/mapSaving.ts`: identity, base and session; `leaveCurrent()`; the dialogs' wiring;
+- `packages/client/src/editor/mapSaving.ts`: identity, base and session; `leaveCurrent()` and `switchTo()`; the dialogs' wiring;
   resume's choice; Save a copy.
 - `packages/client/src/editor/topBar.ts` (Import), `main.ts` (Edit a copy in MapMaker), the editor's HTML (one
   question dialog, `ed-ask-dialog`), `editor/editorSession.ts` (the session id and its Web Lock;
