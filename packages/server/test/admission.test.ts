@@ -69,7 +69,7 @@ const join = (name: string, pk: string, extra: Record<string, unknown> = {}): Co
   const c = new Conn();
   conns.push(c);
   server!.accept(c);
-  c.say({ t: 'hello', protocol: PROTOCOL_VERSION, name, pk, ...extra });
+  c.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name, pk, ...extra });
   return c;
 };
 /** Connections the server still treats as playing (welcomed, not closed). */
@@ -177,15 +177,17 @@ describe('MV01 / MV02: a guest whose map reader is older than the map the server
     const map = yard4();
     (map as { formatVersion: number }).formatVersion = MF_INTRODUCED + 1;
     await start(map);
-    const old = join('Old', 'p_oldkey12345');
+    const old = join('Old', 'p_oldkey12345', { mf: undefined });
     expect(old.welcome()).toBeUndefined();
     expect(old.closed?.code).toBe(MAP_FORMAT_CLOSE);
     expect(old.reject()).toMatch(/newer map format/);
   });
 
   it('MV01: no `mf` at or below MF_INTRODUCED joins as before; a newer reader joins too', async () => {
-    await start();
-    expect(join('Old', 'p_oldkey12345').welcome()).toBeTruthy();
+    const map = yard4();
+    (map as { formatVersion: number }).formatVersion = MF_INTRODUCED;
+    await start(map);
+    expect(join('Old', 'p_oldkey12345', { mf: undefined }).welcome()).toBeTruthy();
     expect(join('New', 'p_newkey12345', { mf: MAP_FORMAT_VERSION + 5 }).welcome()).toBeTruthy();
     expect(humans()).toBe(2);
   });

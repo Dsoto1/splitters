@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION, SnapshotDecoder, type ServerMessage } from '@tiletrigger/shared';
+import { MAP_FORMAT_VERSION, PROTOCOL_VERSION, SnapshotDecoder, type ServerMessage } from '@tiletrigger/shared';
 import { Unzipper } from '@tiletrigger/shared/peerZip';
 import { PEER_PREFIX, loadPeer } from '../src/hubLink.ts';
 
@@ -119,7 +119,7 @@ export async function joinAsGuest(hub: string, code: string, name: string, extra
       c.on('error', (e) => note(`connection error ${(e as { type?: string }).type}`));
       c.on('open', () => {
         clearTimeout(timer);
-        g.send({ t: 'hello', protocol: PROTOCOL_VERSION, name, ...extra });
+        g.send({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name, ...extra });
         resolve();
       });
       c.on('data', (data) => {

@@ -48,6 +48,7 @@ import { CHAT_SYSTEM, ChatRelay, chatHears, joinName } from '@tiletrigger/shared
 import { Zipper } from '@tiletrigger/shared/peerZip';
 import { openNavStore } from './navCache.ts';
 import { perfOn } from './perfSwitches.ts';
+import type { StartStage } from './startProgress.ts';
 import type { BotDebugFrame, PrebuiltNav } from '@tiletrigger/shared/match';
 
 /** How often (ticks) the bot debug view gets a frame while on: four a second. */
@@ -152,6 +153,10 @@ export interface MatchHostSink {
   recycle?(bufs: ArrayBuffer[]): void;
   /** The page could not read a binary snapshot: this player's snapshots as objects from now on. */
   objectsOnly?(): void;
+  /** The match stopped for good (its loop threw: MatchHost.loop): the page ends it, saying why. */
+  failed?(error: string): void;
+  /** Where the start is (MatchHost.start): the page's loading screen says it (startProgress.ts). */
+  stage?(stage: StartStage): void;
 }
 
 /**
@@ -296,6 +301,7 @@ export class MatchHost {
 
   /** Load the simulation, start the match and its loop. Resolves once the welcome has gone out. */
   async start(): Promise<void> {
+    this.sink.stage?.('physics');
     // The match module pulls in Recast; load it only when a local match starts.
     const [mod] = await Promise.all([import('@tiletrigger/shared/match'), initPhysics()]);
     await mod.initNavigation();
@@ -321,6 +327,7 @@ export class MatchHost {
         from = 'the navmesh kept from an earlier match';
       }
     }
+    this.sink.stage?.('navmesh');
     const match = new Match(this.map, rules, test ? test.seed : Math.floor(Math.random() * 1e6), { startGate: true, nav, ...(this.opts.lean ? { lean: true } : {}), ...(this.opts.drive ? { drive: this.opts.drive } : {}), ...(this.opts.akimbo ? { akimbo: true } : {}), ...(this.opts.splashNet === false ? { splashNet: false } : {}) });
     this.loadMs = Math.round(performance.now() - t0);
     // Bullets test the map's props by their real shape as the renderer loads their models (boxes until then; nothing waits).
@@ -370,6 +377,7 @@ export class MatchHost {
     if (!cp && this.opts.spectate) bots.spectate(me.slot, control.fill);
     this.onMatch?.(match, me, mod);
 
+    this.sink.stage?.('made');
     this.sink.local({ t: 'welcome', protocol: PROTOCOL_VERSION, slot: me.slot, maxSlots: MAX_PLAYER_SLOTS, tickRate: TICK_RATE, snapshotInterval: SNAPSHOT_INTERVAL_TICKS, map: this.map, rules, sc: match.scenario.fullState(), spectate: 1, ts: 1, ch: 1 });
     this.sink.local({ t: 'roster', players: match.roster() });
     this.sink.local({ t: 'host', state: control.state() });
@@ -396,8 +404,20 @@ export class MatchHost {
     let ticks = 0;
     let late = 0;
     let pingRounds = 0;
+    // A wake that throws ends the match, once, through the page's normal way out (GPT audit WK01): before this its next
+    // wake was never set, so the ticks stopped while the page stayed in a match that no longer ran.
     const wake = () => {
       if (this.stopped) return;
+      try {
+        tick();
+      } catch (err) {
+        if (this.stopped) return;
+        console.error('the match stopped: its loop threw', err);
+        this.stop();
+        this.sink.failed?.(`the match stopped (${(err as Error)?.message ?? String(err)})`);
+      }
+    };
+    const tick = () => {
       const now = performance.now();
       const most = this.hidden ? HIDDEN_CATCH_UP_TICKS : MAX_CATCH_UP_TICKS;
       let n = 0;
@@ -1314,12 +1334,13 @@ export type ToSimHost =
 
 /** The match host → the page. */
 export type FromSimHost =
-  | { k: 'local'; msg: ServerMessage }
+  /** (`at`: when the worker posted it, absolute ms: the page notes its age, deliveryAge.ts. Not part of the protocol.) */
+  | { k: 'local'; msg: ServerMessage; at?: number }
   /**
    * This player's snapshot as a binary message (shared/net/snapshotBinary.ts), its buffer handed over, not copied:
    * only to a page whose `start` said it reads this version.
    */
-  | { k: 'snap'; b: ArrayBuffer }
+  | { k: 'snap'; b: ArrayBuffer; at?: number }
   | { k: 'send'; id: number; text: string }
   /** Compressed pieces for a friend's link, ready to go on the wire as they are. */
   | { k: 'bytes'; id: number; pieces: Uint8Array[] }
@@ -1327,6 +1348,8 @@ export type FromSimHost =
   | { k: 'guest'; id: number; slot: number | null }
   | { k: 'facts'; facts: HostFacts }
   | { k: 'failed'; error: string }
+  /** Where the match's start is (startProgress.ts): before the welcome only. */
+  | { k: 'stage'; stage: StartStage }
   | { k: 'eval'; req: number; ok: boolean; value?: unknown; error?: string }
   | { k: 'botdebug'; f: BotDebugFrame };
 
@@ -1344,17 +1367,19 @@ export function sinkTo(post: (m: FromSimHost, transfer?: Transferable[]) => void
     local: (msg) => {
       if (binary && msg.t === 'snapshot') {
         const b = binary.encode(msg);
-        if (b) return post({ k: 'snap', b }, [b]);
+        if (b) return post({ k: 'snap', b, at: performance.timeOrigin + performance.now() }, [b]);
         // A snapshot the format can't carry exactly (the type moved on without it): objects from now on.
         console.warn(`binary snapshots off: ${binary.failed}`);
         binary = null;
       }
-      post({ k: 'local', msg });
+      post({ k: 'local', msg, at: performance.timeOrigin + performance.now() });
     },
     recycle: (bufs) => {
       if (binary) for (const b of bufs) binary.recycle(b);
     },
     objectsOnly: () => void (binary = null),
+    failed: (error) => post({ k: 'failed', error }),
+    stage: (stage) => post({ k: 'stage', stage }),
     send: (id, text) => {
       const zip = zips.get(id);
       if (!zip) return post({ k: 'send', id, text });

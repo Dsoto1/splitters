@@ -142,6 +142,32 @@ jobs:
                 }
               }
             }
+            // CI01 pilot, log only (tools/ci/altBase.mjs): on a single-branch check, the newest green main commit under
+            // the head, for a second plan printed beside the real one. It changes nothing that runs.
+            if (context.eventName === 'push' && context.ref.startsWith('refs/heads/check/') && !context.ref.startsWith('refs/heads/check/train-')) {
+              try {
+                const { pickAltBase } = await import(`${process.env.GITHUB_WORKSPACE}/tools/ci/altBase.mjs`);
+                const { execSync, spawnSync } = require('child_process');
+                const mainShas = execSync('git rev-list --first-parent -n 30 refs/remotes/origin/main', { encoding: 'utf8' }).split('\n').filter(Boolean);
+                const alt = await pickAltBase({
+                  head: context.sha,
+                  mainShas,
+                  isAncestor: (sha) => spawnSync('git', ['merge-base', '--is-ancestor', sha, 'HEAD']).status === 0,
+                  isGreen: async (sha) => {
+                    try {
+                      const r = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, { owner: context.repo.owner, repo: context.repo.repo, head_sha: sha, status: 'success', per_page: 100 });
+                      return r.some((x) => x.path === '.github/workflows/ci.yml' && x.event === 'push');
+                    } catch {
+                      return null;
+                    }
+                  },
+                });
+                if (alt.base) core.setOutput('alt_base', alt.base);
+                else core.setOutput('alt_why', alt.why);
+              } catch (e) {
+                core.setOutput('alt_why', `the pilot couldn't look: ${e.message}`);
+              }
+            }
       # The flows' measured durations the shards are packed by: the newest table CI merged from its own timings
       # (the timings job's e2e-timings artifact, kept 30 days), else the committed e2e/timings.json.
       - name: Newest e2e timings
@@ -220,7 +246,19 @@ jobs:
           carry=""
           [ -n "$CARRY_BASE" ] && [ -z "$full" ] && carry="--carry-base $CARRY_BASE --carry-passed $RUNNER_TEMP/carry --carried-out $RUNNER_TEMP/carried/carried.json"
           # shellcheck disable=SC2086 # the flags are separate words
-          node tools/ci/select.mjs --github --base "$base" $full $carry
+          node tools/ci/select.mjs --github --base "$base" $full $carry --json-out "$RUNNER_TEMP/plan/real.json"
+      # CI01 pilot, log only (tools/ci/altBase.mjs; docs/ci/2026-12-15-throughput-trial.md): the e2e plan against the
+      # newest green main under the head, beside the real one in the log and summary. Never changes what runs; never fails.
+      - name: CI01 pilot (log only)
+        if: steps.prior.outputs.green != 'true' && (steps.prior.outputs.alt_base != '' || steps.prior.outputs.alt_why != '')
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          ALT_BASE: ${{ steps.prior.outputs.alt_base }}
+          ALT_WHY: ${{ steps.prior.outputs.alt_why }}
+        run: |
+          if [ -n "$ALT_BASE" ]; then node tools/ci/altBase.mjs --real "$RUNNER_TEMP/plan/real.json" --alt-base "$ALT_BASE"
+          else node tools/ci/altBase.mjs --real "$RUNNER_TEMP/plan/real.json" --why "$ALT_WHY"; fi
       # What this plan carried over, for the next push's plan should this run go red too.
       - uses: actions/upload-artifact@v4
         with:

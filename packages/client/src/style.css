@@ -207,6 +207,7 @@ button.cta:hover { background: #ffc46e; }
 .screen-head h2 em { color: var(--cyan); font-style: italic; }
 #menu-status { position: absolute; left: 44px; bottom: 56px; color: var(--error); font-weight: 600; min-height: 1.2em; }
 #menu-status:empty { display: none; }
+#menu-status.note { color: var(--muted); font-weight: 500; }
 /* Reconnecting after a lost connection (main.ts): a strip over the menu, with Cancel. */
 #reconnect { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 101; display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 18px; background: var(--glass); border: 1px solid var(--orange); border-radius: 4px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); font: 600 15px var(--font-display); letter-spacing: 0.03em; color: var(--orange); }
 #reconnect button { padding: 5px 10px; font-size: 12px; }
@@ -307,6 +308,8 @@ button.cta:hover { background: #ffc46e; }
 .quick-play .qp-again > :first-child, .quick-play .qp-pick > :first-child { grid-row: span 2; }
 .quick-play .qp-again { border-color: rgba(0, 209, 255, 0.4); }
 .quick-play .qp-map { color: var(--text) !important; opacity: 0.85; }
+/* The match's size ("12v12 · 24 players"; T02). */
+.quick-play .qp-size { color: var(--cyan) !important; font-weight: 600 !important; }
 .quick-play .qp-pick-icon { font-size: 26px; line-height: 28px; color: var(--cyan); }
 /* Solid over the menu (the featured map's words and the hero showed through). */
 .quick-play, .quick-play.panel { background: rgb(14, 20, 33); }
@@ -315,6 +318,7 @@ button.cta:hover { background: #ffc46e; }
   .quick-play .qp-modes { grid-template-columns: 1fr; gap: 6px; }
   .quick-play .qp-mode { display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; align-items: center; padding: 8px 12px; }
   .quick-play .qp-mode > :first-child { grid-row: span 3; }
+  .quick-play .qp-mode:not(.qp-again):not(.qp-pick) > :first-child { grid-row: span 4; }
   .quick-play .qp-mode b { font-size: 16px; }
   .quick-play .qp-mode small { font-size: 12px; }
 }
@@ -1553,6 +1557,9 @@ img:not([src]) { visibility: hidden; }
 #loading-screen small { color: #8ea2c0; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; }
 /* The structures round your spawn still coming (game/spawnView.ts): a steady line, its space kept so nothing moves. */
 #loading-screen .ls-detail { min-height: 1.4em; color: #b9c7dc; letter-spacing: 0.02em; text-transform: none; font-size: 12px; font-variant-numeric: tabular-nums; }
+#loading-screen .ls-slow { display: flex; align-items: center; gap: 14px; color: #d6deea; font: 500 13px var(--font-display); font-variant-numeric: tabular-nums; }
+#loading-screen .ls-slow button { pointer-events: auto; }
+#loading-screen .ls-slow button:focus-visible, html[data-input='pad'] #loading-screen .ls-slow button:focus { outline: 2px solid var(--cyan); outline-offset: 2px; }
 #banner { position: absolute; top: 30%; width: 100%; text-align: center; font: italic 700 40px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: 0 0 18px rgba(0, 209, 255, 0.45), 0 2px 4px #000; }
 
 #vitals { position: absolute; left: 18px; bottom: 18px; display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; background: linear-gradient(90deg, rgba(11, 15, 26, 0.9), rgba(11, 15, 26, 0.45)); border-left: 3px solid var(--cyan); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
@@ -2463,7 +2470,7 @@ body:has(#menu[hidden]) #home-tip, body:has(.menu-footer:not([data-screen='home'
   .quick-play .qp-head { margin-bottom: 8px; }
   .quick-play .qp-mode { gap: 2px; padding: 8px 10px; }
   .quick-play .qp-mode svg { width: 22px; height: 22px; }
-  .quick-play .qp-mode:not(.qp-again):not(.qp-pick) small:not(.qp-map) { display: none; }
+  .quick-play .qp-mode:not(.qp-again):not(.qp-pick) small:not(.qp-map):not(.qp-size) { display: none; }
   .quick-play .qp-pick-icon { font-size: 20px; line-height: 22px; }
   .quick-play .qp-modes { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .quick-play .qp-mode b { font-size: 15px; }
