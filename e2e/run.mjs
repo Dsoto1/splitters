@@ -3131,6 +3131,61 @@ async function editorpiecesFlow(browser) {
   await editorSetPiecePart5Checks(browser);
   await editorGroundChecks(browser);
   await editorMeasureChecks(browser);
+  await editorAddRuleChecks(browser);
+}
+
+/**
+ * The inspector's "+ Add rule for this" (GPT audit UX01): every selected thing but a spawn offers it, so each press
+ * must add one rule for that thing (one undo step) and open it in Logic. A Button is the control; a Drawbridge
+ * selected whole (its mover's inspector) is the case the audit found doing nothing.
+ */
+async function editorAddRuleChecks(browser) {
+  const page = await (await browser.newContext({ viewport: { width: 1400, height: 820 } })).newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page);
+  /** Place the palette's `key` at (x, z) as the Scenario tool would, select it whole, and press the inspector's button. */
+  const tryAdd = async (key, x, z) => {
+    const placed = await page.evaluate(([key, x, z]) => {
+      const ed = window.__editor;
+      ed.setTool({ kind: 'scenario', key });
+      ed.hoverPoint = { x, y: 0, z };
+      ed.placing.objectGhostCache = null;
+      const ghost = ed.placing.objectGhost();
+      if (!ghost) return null;
+      ed.run(`Place ${key}`, { kind: 'addEntities', entities: ghost.entities });
+      ed.setTool({ kind: 'select' });
+      ed.setSelection({ tiles: [], entities: ghost.entities.map((e) => e.id) });
+      return { ids: ghost.entities.map((e) => e.id), kinds: ghost.entities.map((e) => e.kind) };
+    }, [key, x, z]);
+    await frames(page, 3);
+    return page.evaluate(() => {
+      const ed = window.__editor;
+      const before = { rules: ed.doc.logic.rules.length, undo: ed.history.undoStack.length };
+      const b = [...document.querySelectorAll('button')].find((x) => x.textContent === '+ Add rule for this' && x.offsetParent !== null);
+      b?.click();
+      return { offered: !!b, before, after: { rules: ed.doc.logic.rules.length, undo: ed.history.undoStack.length, label: ed.history.undoLabel ?? null, open: ed.logic.isOpen, rule: ed.doc.logic.rules.at(-1)?.when ?? null } };
+    }).then((r) => ({ placed, ...r }));
+  };
+  const button = await tryAdd('button', 0, 0);
+  check(!!button.placed && button.offered && button.after.rules === button.before.rules + 1 && button.after.undo === button.before.undo + 1 && button.after.label === 'Add rule' && button.after.open && button.after.rule?.event === 'button_pressed', `a Button: "+ Add rule for this" adds one rule on it (one undo step) and opens Logic (${JSON.stringify(button)})`);
+  await page.evaluate(() => window.__editor.logic.isOpen && window.__editor.logic.close());
+  const bridge = await tryAdd('mover:drawbridge', 20, 0);
+  check(!!bridge.placed && bridge.placed.kinds.includes('mover') && bridge.offered && bridge.after.rules === bridge.before.rules + 1 && bridge.after.undo === bridge.before.undo + 1 && bridge.after.open && bridge.after.rule?.event === 'mover_arrived', `a Drawbridge selected whole: "+ Add rule for this" adds one rule on its mover (one undo step) and opens Logic (${JSON.stringify(bridge)})`);
+  await page.evaluate(() => window.__editor.logic.isOpen && window.__editor.logic.close());
+  // A light fires nothing: the new rule toggles it (its DO), the maker picks the WHEN.
+  const lamp = await tryAdd('light:bulb', 0, 20);
+  const lampRule = await page.evaluate(() => window.__editor.doc.logic.rules.at(-1)?.do?.[0] ?? null);
+  check(!!lamp.placed && lamp.offered && lamp.after.rules === lamp.before.rules + 1 && lamp.after.undo === lamp.before.undo + 1 && lamp.after.open && lampRule?.type === 'light_toggle' && lampRule.target === lamp.placed.ids[0], `a Light: "+ Add rule for this" adds a rule that toggles it (${JSON.stringify({ lamp, lampRule })})`);
+  await page.evaluate(() => window.__editor.logic.isOpen && window.__editor.logic.close());
+  // A ladder no rule can use: no button at all (never one that does nothing).
+  const ladder = await tryAdd('ladder', 20, 20);
+  check(!!ladder.placed && !ladder.offered && ladder.after.rules === ladder.before.rules && !ladder.after.open, `a Ladder: no "+ Add rule for this" button (${JSON.stringify(ladder)})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await page.context().close();
 }
 
 /**
