@@ -28,6 +28,8 @@ ownership, compatibility, hub holds, backups and deploy approvals.
 
 | Branch | What | Priority |
 |---|---|---|
+| `wip/mapmaker-dress-32` | MapMaker 3.2 Dress: the Dress workspace, Change style, style cards with pictures, Look → Style, chips to the Map card | feature (plan item 3b) |
+| `wip/fixes-20261216-flakes2` | flashing5, ctf, progression, community, perf mapmaker | stability (1) |
 | `wip/fixes-20261216-flakes` | root causes of hostgame (27 in 7 days), arsenal (14), fireteams (14), classes (13) | stability (1) |
 
 ## Blocked
@@ -44,9 +46,16 @@ ownership, compatibility, hub holds, backups and deploy approvals.
    green; `wip/fix-retained-builds` waits for its own hub go.
 3. The next flake batch: ctf (11), progression (9), community (8), flashing5 (17), perf mapmaker (9 + 11 re-runs).
 4. LD05 after lane B's display change.
-5. The first lane A feature once the readiness check passes: MapMaker 3.2 Dress (the plan's order, item 3b; docs/MAPMAKER_DRESS.md).
+5. MapMaker 3.2 Dress being built (the feature slot).
 
 ## Feature readiness (reassessed after every landing)
+
+**2026-12-16 19:50 UTC (no landing since; reassessed as the match batch finished):** (1) yes, unchanged. (2) yes:
+save integrity and coop carry green on a named hold, match endings checking. (3) yes: main green; every FLAKES entry
+over 3 has an owner and a branch (lane A `wip/fixes-20261216-flakes`, `-flakes2`; lane B `wip/fix-flakes-b`,
+`wip/fix-splitscreen-flakes`). (4) yes: the match batch is built, the rest of the P0/P1 work is staffed or prepared,
+one helper slot is free. → **Lane A's feature starts: MapMaker 3.2 Dress** (`wip/mapmaker-dress-32`; the plan's
+order, docs/MAPMAKER_DRESS.md; owner "recs" 2026-12-12; no map format number). A new P0 takes the slot back.
 
 **2026-12-16 18:30 UTC (after train A1, main 0f7188a57):**
 1. Every open P0 has an owner and a branch, none waiting 24 h without a named blocker: **yes.** SV01/02/04/10
