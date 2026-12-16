@@ -12043,6 +12043,36 @@ async function canyonFlow(browser) {
   const lakeHigh = await lakeDrawn(lakeLow + 1);
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
+  // The palette's Lake card (the pit is still there, its lake undone): clicked on the pit's floor it makes a lake
+  // filled 1.5 m over the ground there, and the toast says what it filled. Undo takes it away.
+  const pitAt = await page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const at = { x: t.origin[0] + 9 * t.spacing, y: t.baseY + t.heights[9 * t.cols + 9] / 100, z: t.origin[1] + 9 * t.spacing };
+    ed.view.focus(at);
+    return at;
+  });
+  await frames(page, 2);
+  await clickTool(page, '[data-tool="scenario:water:lake"]');
+  const pitPx = await page.evaluate((q) => window.__editor.view.projectInView(q), pitAt);
+  await page.mouse.move(pitPx.x + 3, pitPx.y + 2);
+  await page.mouse.move(pitPx.x, pitPx.y);
+  await page.mouse.click(pitPx.x, pitPx.y);
+  const card = await page.waitForFunction((at) => {
+    const ed = window.__editor;
+    const e = ed.doc.entities.find((x) => x.kind === 'water' && x.lake && x.id !== 'lake_e2e');
+    if (!e) return false;
+    const m = ed.view.scene.meshes.find((x) => x.name === `ed_${e.id}_surface` && !x.isDisposed() && x.isEnabled());
+    if (!m || !m.getTotalIndices()) return false;
+    // (Its level against the pit's floor, 3 m down at its middle: the card fills 1.5 m over the ground under the pointer,
+    // which snaps to the grid and may be on the pit's side. The exact 1.5 m is the unit test's, lakes.test.ts.)
+    const t = ed.doc.terrain;
+    const floor = t.baseY + t.heights[9 * t.cols + 9] / 100;
+    return { deepest: +(e.position[1] + e.size[1] - floor).toFixed(2), cells: m.getTotalIndices() / 6, off: +Math.hypot(e.position[0] - at.x, e.position[2] - at.z).toFixed(1), liquid: e.liquid, toast: document.querySelector('#ed-toast')?.textContent ?? '' };
+  }, pitAt, { timeout: T(8000) }).then((h) => h.jsonValue()).catch(() => null);
+  check(!!card && card.deepest >= 1.5 && card.deepest <= 3 && card.cells >= 4 && card.cells <= 36 && card.off < 4 && card.liquid === 'water' && /Lake: \d+ cells filled/.test(card.toast), `the palette's Lake card puts a lake in the pit under the pointer, filled over its floor and inside its rim, and says what it filled (${JSON.stringify(card)})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  if (card) await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   const lakeGone = await lakeDrawn(0);
   check(lakeLow === 16 && lakeHigh === 36 && lakeGone === 'gone', `a lake fills its pit to its level, only the flooded cells drawn, spreads when the level is raised, and undo takes it away (${JSON.stringify({ lakeLow, lakeHigh, lakeGone })})`);
@@ -12122,7 +12152,7 @@ async function canyonFlow(browser) {
   const rampHeld = await shapeState();
   await page.mouse.up();
   const rampMade = await shapeState();
-  check(rampBefore.shape === 'ramp' && rampHeld.dragging && /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · (players and bots can walk it|too steep to walk)/.test(rampHeld.status) && rampMade.steps === rampBefore.steps + 1 && !rampMade.dragging, `Ramp: a drag from the foot to the pad lays a grade and says how long and steep, one undo step (${JSON.stringify({ held: rampHeld.status, steps: [rampBefore.steps, rampMade.steps] })})`);
+  check(rampBefore.shape === 'ramp' && rampHeld.dragging && /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · (players and bots can walk it|too steep to walk[^·]*) · (vehicles can drive it|too steep for )/.test(rampHeld.status) && rampMade.steps === rampBefore.steps + 1 && !rampMade.dragging, `Ramp: a drag from the foot to the pad lays a grade and says how long and steep, one undo step (${JSON.stringify({ held: rampHeld.status, steps: [rampBefore.steps, rampMade.steps] })})`);
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   const shapesUndone = await shapeState();
