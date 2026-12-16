@@ -113,7 +113,7 @@ Everything else keeps its place below these.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
-- **Hold (map format, 2026-12-15): `wip/terrain-waterfalls` must not land at v77**, even if its check (run 49607348203, 67d720c68) is green: it renumbers to v79 after `wip/map-match-defaults` (v77 seating passage + v78) lands, then checks again (HANDOFF, "Map format reservations"). Blocker: match defaults on main. Next action: the map rework session merges main, renumbers, re-checks.
+- `wip/terrain-waterfalls` · c387cfb1 · 49748165256 (map format v79, renumbered from v77; the map rework's cloud session; lands in its own train with `wip/terrain-ground-tabs`: owner, 2026-12-16)
 (`branch · green sha · run`; the next train takes them all in this order)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
