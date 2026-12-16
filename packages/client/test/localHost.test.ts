@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { BROWSER_HOST_MAX_GUESTS, DEFAULT_RULES, PROTOCOL_VERSION, REPLACED_REASON, mapPlayerCaps, type ServerMessage } from '@tiletrigger/shared';
+import { BROWSER_HOST_MAX_GUESTS, DEFAULT_RULES, MAP_FORMAT_VERSION, PROTOCOL_VERSION, REPLACED_REASON, mapPlayerCaps, type ServerMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { LocalTransport, type RemoteLink } from '../src/game/localTransport.ts';
 import { MAX_CATCH_UP_TICKS, silentLimit, simWake } from '../src/game/matchHost.ts';
@@ -61,7 +61,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     expect(t.hostState()).toMatchObject({ teams: 2, teamSize: 2, fill: 4 });
     const f = friend();
     t.accept(f.link);
-    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' });
+    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' });
     expect(f.got.find((m) => m.t === 'welcome')).toBeTruthy();
     // The friend tries: refused, nothing changes.
     f.say({ t: 'host', cmd: { c: 'bots', teamSize: 8 } });
@@ -80,7 +80,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const { t, got } = await host(4);
     const f = friend();
     t.accept(f.link);
-    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' });
+    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' });
     const welcome = f.got.find((m): m is Extract<ServerMessage, { t: 'welcome' }> => m.t === 'welcome')!;
     expect(welcome.spectate).toBe(1);
     expect(got.find((m): m is Extract<ServerMessage, { t: 'welcome' }> => m.t === 'welcome')!.spectate).toBe(1);
@@ -131,7 +131,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const friends = Array.from({ length: Math.min(n, BROWSER_HOST_MAX_GUESTS) }, () => friend());
     friends.forEach((f, i) => {
       t.accept(f.link);
-      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: `Friend${i}`, party: 'PARTY01' });
+      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: `Friend${i}`, party: 'PARTY01' });
     });
     const match = (globalThis as { __match?: { combatants(): { name: string; faction: string | null; kind: string }[]; endMatch(): boolean } }).__match!;
     if (n - 1 < BROWSER_HOST_MAX_GUESTS) {
@@ -165,7 +165,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const friends = Array.from({ length: BROWSER_HOST_MAX_GUESTS + 1 }, () => friend());
     friends.forEach((f, i) => {
       t.accept(f.link);
-      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: `Friend${i}` });
+      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: `Friend${i}` });
     });
     // Friends take bots' places: still 48 v 48.
     for (const f of friends.slice(0, -1)) expect(f.got.find((m) => m.t === 'welcome')).toBeTruthy();
@@ -185,7 +185,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const friends = Array.from({ length: BROWSER_HOST_MAX_GUESTS }, () => friend());
     friends.forEach((f, i) => {
       t.accept(f.link);
-      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: `Friend${i}`, pk: `p_friend${i}key` });
+      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: `Friend${i}`, pk: `p_friend${i}key` });
     });
     expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
     const first = friends[0]!;
@@ -194,7 +194,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     // Friend0's link dropped without the host noticing; their browser joins again.
     const again = friend();
     t.accept(again.link);
-    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend0', pk: 'p_friend0key' });
+    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend0', pk: 'p_friend0key' });
     const back = again.got.find((m) => m.t === 'welcome');
     expect(back).toMatchObject({ slot: (mine as { slot: number }).slot });
     expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
@@ -220,7 +220,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const { t } = await host(4);
     const f = friend();
     t.accept(f.link);
-    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' });
+    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' });
     expect(t.guests).toBe(1);
     t.dropGuests('The host took the game offline');
     expect(f.got.at(-1)).toEqual({ t: 'reject', reason: 'The host took the game offline' });
@@ -233,7 +233,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const { t } = await host(4);
     const f = friend();
     t.accept(f.link);
-    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' });
+    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' });
     t.travelGuests('Yard 2');
     expect(f.got.at(-1)).toEqual({ t: 'travel', map: 'Yard 2' });
     t.close();
@@ -244,7 +244,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     open.push(next);
     const back = friend();
     next.accept(back.link);
-    back.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' });
+    back.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' });
     expect(back.got).toHaveLength(0);
     next.start(() => undefined, () => undefined);
     await until(() => back.got.some((m) => m.t === 'welcome'));
@@ -255,7 +255,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const { t } = await host(4);
     const f = friend();
     t.accept(f.link);
-    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' });
+    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' });
     t.close();
     expect(f.got.at(-1)).toEqual({ t: 'bye' });
     expect(f.closed()).toBe(false);
@@ -267,9 +267,9 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const ann = friend();
     const bo = friend();
     t.accept(ann.link);
-    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Ann', pk: 'p_annkey1234' });
+    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Ann', pk: 'p_annkey1234' });
     t.accept(bo.link);
-    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Bo', pk: 'p_bokey12345' });
+    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Bo', pk: 'p_bokey12345' });
     // Within a second or so the host asks one friend to stand by.
     await until(() => [ann, bo].some((f) => f.got.some((m) => m.t === 'standby')));
     const [heir, other] = ann.got.some((m) => m.t === 'standby') ? [ann, bo] : [bo, ann];
@@ -295,7 +295,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     expect(next.hostState()!.fill).toBe(cp.cp.fill);
     const again = friend();
     next.accept(again.link);
-    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: otherName, pk: otherKey });
+    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: otherName, pk: otherKey });
     await until(() => again.got.some((m) => m.t === 'welcome'));
     const roster = again.got.filter((m) => m.t === 'roster').at(-1);
     if (roster?.t !== 'roster') throw new Error('no roster');
@@ -317,9 +317,9 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const ann = friend();
     const bo = friend();
     t.accept(ann.link);
-    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Ann', pk: 'p_annkey1234', party: 'PARTY01' });
+    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Ann', pk: 'p_annkey1234', party: 'PARTY01' });
     t.accept(bo.link);
-    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Bo', pk: 'p_bokey12345' });
+    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Bo', pk: 'p_bokey12345' });
     const match = (globalThis as { __match?: M }).__match!;
     const hostSide = match.combatants().find((c) => c.name === 'Host')!.faction;
     expect(match.combatants().find((c) => c.name === 'Ann')!.faction).toBe(hostSide);
@@ -373,7 +373,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     // The friend who reconnects gets the vote as it stands and may change their vote on their new place.
     const again = friend();
     next.accept(again.link);
-    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: other === ann ? 'Ann' : 'Bo', pk: other === ann ? 'p_annkey1234' : 'p_bokey12345' });
+    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: other === ann ? 'Ann' : 'Bo', pk: other === ann ? 'p_annkey1234' : 'p_bokey12345' });
     await until(() => again.got.some((m) => m.t === 'vote'));
     expect(again.got.find((m) => m.t === 'vote')).toMatchObject({ v: { n: [1, 2] } });
     again.say({ t: 'vote', i: other === ann ? 0 : 1 });
@@ -388,7 +388,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     await until(() => got.some((m) => m.t === 'host'));
     const ann = friend();
     t.accept(ann.link);
-    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Ann', pk: 'p_annkey1234' });
+    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Ann', pk: 'p_annkey1234' });
     await until(() => ann.got.some((m) => m.t === 'standby'));
     ann.say({ t: 'standby', code: 'ABC234' });
     await until(() => ann.got.some((m) => m.t === 'checkpoint'));
@@ -413,9 +413,9 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const ann = friend();
     const bo = friend();
     t.accept(ann.link);
-    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Ann', pk: 'p_annkey1234' });
+    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Ann', pk: 'p_annkey1234' });
     t.accept(bo.link);
-    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Bo', pk: 'p_bokey12345' });
+    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Bo', pk: 'p_bokey12345' });
     await until(() => [ann, bo].some((f) => f.got.some((m) => m.t === 'standby')));
     const [heir, other] = ann.got.some((m) => m.t === 'standby') ? [ann, bo] : [bo, ann];
     heir.say({ t: 'standby', code: 'ABC234' });
@@ -433,9 +433,9 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const ann = friend();
     const bo = friend();
     t.accept(ann.link);
-    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Ann', pk: 'p_annkey1234' });
+    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Ann', pk: 'p_annkey1234' });
     t.accept(bo.link);
-    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Bo', pk: 'p_bokey12345' });
+    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Bo', pk: 'p_bokey12345' });
     const ping = (f: ReturnType<typeof friend>, rtt: number) => f.say({ t: 'ping', id: 0, ct: 0, rtt });
     ping(ann, 300);
     ping(bo, 300);

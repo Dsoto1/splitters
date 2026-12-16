@@ -1,6 +1,7 @@
 import { BROWSER_HOST_MAX_GUESTS, MAX_PLAYER_SLOTS, SNAPSHOT_BINARY_VERSION, SnapshotBinaryDecoder, type CarryOver, type GameMode, type HostCommand, type HostState, type MapDocument, type MatchRules, type PlayerInput, type RotationCommand, type ServerMessage, type VoteOption } from '@tiletrigger/shared';
 import { watchPropMeshes } from './propShotMeshes.ts';
 import { deviceMaxPlayers } from '../touchDevice.ts';
+import { noteDelivery } from './deliveryAge.ts';
 import { MatchHost, dispatchToHost, sinkTo, type FromSimHost, type HostFacts, type HostListing, type LocalMatchOptions, type ToSimHost } from './matchHost.ts';
 import { allowedHere } from '../testMode.ts';
 import { playerKey } from './playerKey.ts';
@@ -476,7 +477,8 @@ export class LocalTransport implements Transport {
     switch (m.k) {
       case 'local':
         if (m.msg.t === 'snapshot') this.tickWatch?.saw(m.msg.tick, performance.now());
-        if (this.snapshots) return this.snapshots.push(m.msg);
+        noteDelivery(m.at, m.msg as { t: string; tick?: number; s?: unknown });
+        if (this.snapshots) return this.snapshots.push(m.msg, m.at);
         return this.onMessage?.(m.msg);
       case 'snap': {
         const msg = this.decoder?.decode(m.b) ?? null;
@@ -491,6 +493,7 @@ export class LocalTransport implements Transport {
         }
         this.binarySnapshots++;
         this.tickWatch?.saw(msg.tick, performance.now());
+        noteDelivery(m.at, msg);
         // Everything is read out of the buffer: it goes back to be written again.
         this.spent.push(m.b);
         if (this.spent.length >= RETURN_BUFFERS) {
@@ -498,7 +501,7 @@ export class LocalTransport implements Transport {
           this.spent = [];
           this.worker?.postMessage({ k: 'snapbufs', bufs } satisfies ToSimHost, bufs);
         }
-        if (this.snapshots) return this.snapshots.push(msg);
+        if (this.snapshots) return this.snapshots.push(msg, m.at);
         return this.onMessage?.(msg);
       }
       case 'facts':

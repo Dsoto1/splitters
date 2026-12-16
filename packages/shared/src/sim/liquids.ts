@@ -10,6 +10,8 @@ export interface LiquidBox {
   min: Vec3;
   max: Vec3;
   liquid: Liquid;
+  /** A river's current here (m/s along x and z): it carries whoever is in it (movement.ts). */
+  flow?: { x: number; z: number };
 }
 
 /**
@@ -20,7 +22,7 @@ export interface LiquidBox {
 export function mapLiquids(entities: readonly MapEntity[], terrain?: TerrainData | null, paths?: readonly MapPath[] | null): LiquidBox[] {
   const out: LiquidBox[] = [];
   // Rivers (map/rivers.ts): the water over each river path's bed, as boxes over the terrain's cells.
-  for (const r of riverLines(terrain, paths)) for (const b of riverBoxes(terrain!, r)) out.push({ min: { x: b.min[0], y: b.min[1], z: b.min[2] }, max: { x: b.max[0], y: b.max[1], z: b.max[2] }, liquid: b.liquid });
+  for (const r of riverLines(terrain, paths)) for (const b of riverBoxes(terrain!, r)) out.push({ min: { x: b.min[0], y: b.min[1], z: b.min[2] }, max: { x: b.max[0], y: b.max[1], z: b.max[2] }, liquid: b.liquid, ...(b.flow ? { flow: { x: b.flow[0], z: b.flow[1] } } : {}) });
   for (const e of entities) {
     if (e.kind !== 'water') continue;
     if (e.lake) {
