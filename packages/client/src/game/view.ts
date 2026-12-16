@@ -209,7 +209,7 @@ import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
 
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
-import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
+import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored, refillThinInstances } from './contextLosses.ts';
 import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
@@ -388,6 +388,13 @@ interface Avatar {
   unarmed?: boolean;
   /** Soldiers and players get a character, creature NPCs their own animator. */
   anim?: CharacterAnimator | CreatureAnimator;
+  /**
+   * Going (retireAvatar, disposeAvatar): set the moment it starts, before its root is disposed frames later. A character
+   * still being built for it is disposed when it comes in, never attached: one that came in after the cleanup's
+   * animator step was attached to the going avatar and kept its skeleton, clips and scene observer for good (GPT
+   * audit AS5). Only this says retired: a body merely hidden, disabled or pooled is still in play.
+   */
+  retired?: boolean;
   specKey: string;
   /**
    * Team-colour marker over a teammate's head (Team Deathmatch): its own disc, or in crowds a plain node where the
@@ -4475,7 +4482,7 @@ export class GameView {
     this.retiring.run();
     const starting = this.deathsToStart(poses, flat2);
     // After a lost context came back: every few frames, whose body can be drawn again (contextRestored).
-    if (this.restoringSince !== null && this.avatarFrame % 10 === 0) this.checkRebuilt();
+    if ((this.restoringSince !== null || this.bodiesWaiting) && this.avatarFrame % 10 === 0) this.checkRebuilt();
     for (const p of poses) {
       // Split screen: a seat's own living character is drawn as anyone's is, for the other seats' views, on a layer bit
       // its own seat's camera leaves out (maskSeats, before the frame is drawn); its own view has the arms and the gun.
@@ -5496,7 +5503,7 @@ export class GameView {
     const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
     if (spec.creature) {
       void this.creatures.create(spec.creature, `creature_${slot}`).then((ch) => {
-        if (root.isDisposed()) return ch.dispose();
+        if (a.retired || root.isDisposed()) return ch.dispose();
         ch.root.parent = root;
         if (spec.size && spec.size !== 1) ch.root.scaling.setAll(spec.size);
         if (spec.armed) {
@@ -5506,6 +5513,7 @@ export class GameView {
         }
         a.anim = new CreatureAnimator(this.scene, ch, !!spec.armed);
         placeholder.setEnabled(false);
+        this.bodyArrived(a);
         // Hand over the gun it was holding as a capsule.
         const slotNow = a.weaponSlot;
         a.weaponSlot = -1;
@@ -5527,11 +5535,13 @@ export class GameView {
       a.bodyAt = performance.now();
       a.anim = kept;
       placeholder.setEnabled(false);
+      this.bodyArrived(a);
       return a;
     }
     bodyPoolStats.built++;
-    void this.characters.create(spec, `char_${slot}`, () => !root.isDisposed()).then((ch) => {
-      if (root.isDisposed()) return ch.dispose();
+    void this.characters.create(spec, `char_${slot}`, () => !a.retired && !root.isDisposed()).then((ch) => {
+      // Gone, or going (its cleanup may be past the animator step already): the new body goes, skeleton, clips and all.
+      if (a.retired || root.isDisposed()) return ch.dispose();
       ch.root.parent = root;
       fitCharacter(ch);
       if (spec.size && spec.size !== 1) ch.root.scaling.scaleInPlace(spec.size);
@@ -5542,6 +5552,7 @@ export class GameView {
       a.anim = anim;
       if (a.culled) a.anim.setDormant(true);
       placeholder.setEnabled(false);
+      this.bodyArrived(a);
       // Move the held weapon from the capsule to the hand.
       const slotNow = a.weaponSlot;
       a.weaponSlot = -1;
@@ -5569,11 +5580,15 @@ export class GameView {
    * maps are transcoded again from their files on the way (seconds on a slow machine, more with many looks), and
    * a mesh whose maps aren't in isn't drawn at all: every character vanished until then (2026-11-27). Meanwhile each
    * one's capsule stands in, as while its files first load; the bullet holes' buffers are set again whole
-   * (ImpactVisuals.restored) and the static shadow cache's depth copy made again (its framebuffers were the old
-   * context's: ShadowCache.restored). The performance report records the loss (contextLosses.ts).
+   * (ImpactVisuals.restored), every other thin instance's buffers filled again from Babylon's own arrays
+   * (refillThinInstances), the static shadow proxies made again from their sources and the static shadow cache's depth
+   * copy made again (its framebuffers were the old context's: Atmosphere.restored, ShadowCache.restored); merged prop
+   * squares are made again by their PropBatches. The performance report records the loss (contextLosses.ts).
    */
   private contextRestored(): void {
     noteContextRestored();
+    // Thin instances updated in part came back as zeros (the trees, batches with levels of detail): filled again.
+    refillThinInstances(this.scene);
     this.impacts.restored();
     this.atmosphere.restored();
     this.restoringSince = performance.now();
@@ -5585,14 +5600,33 @@ export class GameView {
    * notes the time then, or after CONTEXT_REBUILD_REPORT_MS how many still wait (they keep their capsule till then).
    */
   private checkRebuilt(): void {
-    if (this.restoringSince === null) return;
     let waiting = 0;
     for (const a of this.avatars.values()) {
       a.rebuilding = !!a.anim && !bodyDrawable(a.anim);
       if (a.rebuilding) waiting++;
     }
-    if (!waiting || performance.now() - this.restoringSince > CONTEXT_REBUILD_REPORT_MS) noteBodiesBack(waiting);
-    if (!waiting) this.restoringSince = null;
+    // The report's note once (all back, or how many wait at its deadline); the bodies still waiting are checked on
+    // regardless, each keeping its capsule until its maps are in (GPT graphics-recovery audit GR02).
+    if (this.restoringSince !== null) {
+      if (!waiting || performance.now() - this.restoringSince > CONTEXT_REBUILD_REPORT_MS) noteBodiesBack(waiting);
+      if (!waiting) this.restoringSince = null;
+    }
+    this.bodiesWaiting = waiting > 0;
+  }
+
+  /** Some character's body is still waiting for its maps after a lost context (checkRebuilt polls while so). */
+  private bodiesWaiting = false;
+
+  /**
+   * A body just put on a character (out of the body pool, or made) after a lost context this session: its maps may
+   * still be being rebuilt (a pooled body's, or ones shared with a body that is), and then its capsule stays until
+   * they are in, as for every character on the restore (GPT graphics-recovery audit GR02: it was switched off at once,
+   * and the character drawn as nothing). Before any loss, as before: the body replaces the capsule at once.
+   */
+  private bodyArrived(a: Avatar): void {
+    if (!a.anim || contextLossCount() === 0) return;
+    a.rebuilding = !bodyDrawable(a.anim);
+    if (a.rebuilding) this.bodiesWaiting = true;
   }
 
   /** Show a teammate marker in the team colour over the avatar (null hides it). */
@@ -5719,6 +5753,8 @@ export class GameView {
    * disposed, and its node tree. A frame that lost several bodies paid for every one (`?perfoff=bodyspread`: so again).
    */
   private retireAvatar(a: Avatar): void {
+    // At once: a character still being built for it is disposed when it comes in (Avatar.retired).
+    a.retired = true;
     // (Your hidden body, shadow-only: its meshes back on their masks before its character can go into the pool.)
     this.endShadowSelf(a);
     this.maskAvatar(a, -1);
@@ -5757,6 +5793,7 @@ export class GameView {
   }
 
   private disposeAvatar(a: Avatar): void {
+    a.retired = true;
     this.endShadowSelf(a);
     if (this.fpBody?.a === a) this.dropFpBody();
     a.hitbox?.dispose();
