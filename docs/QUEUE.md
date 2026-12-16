@@ -117,6 +117,7 @@ Everything else keeps its place below these.
 - `wip/split-screen-pad-test` · a033f1b6c · 49697540620 (split session; lane A then merges main for splitscreen2)
 - `wip/fix-water-marker` · b7aa47d30 · 49697967738 (WM01, urgent player-visible fix; green 2026-12-16 with main 65cf1fd2b merged). Dropped from train check/train-20261216-000440 (run 49679977855) for its new setpieces check: the killed bots respawn in ~3 s and one walked into the Sky Islands pond (2 rings + 10 drops); the check now holds their respawn, puts you on dry ground and waits for no live splashes, as strict as before (a4bbbadb2).
 - `wip/fix-char-builds` · b183a81be · 49697607491 (perf session)
+- `wip/fix-br03-late` · 3a521e38f · 49715418442 (BR03, perf session; next train)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Doorway sills on Iron Coast (5) and The Spillway (1)** (2026-12-16, found by the sill check `wip/mapmaker-sill-check`): fix in MapMaker with Fit ground or Add steps once the check lands; pictures before and after.
