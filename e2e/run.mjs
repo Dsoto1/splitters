@@ -3566,7 +3566,7 @@ async function editorMyLooksChecks(browser) {
   const groups = await page.evaluate(() => [...document.querySelectorAll('#ed-sp-insp-look optgroup')].map((g) => g.dataset.group));
   const styleRow = await page.evaluate(() => document.getElementById('ed-sp-insp-look')?.closest('.row')?.firstChild?.textContent ?? '');
   check(groups.join() === 'themes,all' && /^Style/.test(styleRow.trim()), `the card's Style select (MapMaker 3.2: was Look) is grouped: This map's styles, then All styles (no styles of yours yet) (${groups.join()}; ${styleRow.slice(0, 40)})`);
-  const empty = await page.evaluate(() => document.getElementById('ed-styles-mine')?.textContent ?? '');
+  const empty = await page.evaluate(() => document.getElementById('ed-my-looks')?.textContent ?? '');
   check(/No styles of your own yet/.test(empty), `Dress → Styles' My styles says how to make one (${empty})`);
   // Paint its Paving brick across the piece (the inspector's Materials), then Save as my look.
   await page.selectOption('#ed-inspector select[data-role="paving"]', 'core.pbr_brick_old');

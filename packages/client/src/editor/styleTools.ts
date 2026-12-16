@@ -68,7 +68,7 @@ export class StyleTools {
     list.id = 'ed-my-looks';
     list.className = 'ed-look-list';
     mine.after(list);
-    const all = this.app.palette.group(root, 'styles:all', 'All styles', { open: false });
+    const all = this.app.palette.group(root, 'styles:all', 'All styles');
     themes.id = 'ed-styles-themes';
     mine.id = 'ed-styles-mine';
     all.id = 'ed-styles-all';
@@ -120,8 +120,8 @@ export class StyleTools {
     for (const p of groups.themes) this.card(g.themes, p.id, p);
     for (const p of groups.mine) this.card(g.mine, p.id, p);
     for (const p of groups.all) this.card(g.all, p.id, p);
-    if (!groups.mine.length) g.mine.append(small('No styles of your own yet. Select a building or set piece, paint it or pick its Materials, then Save as my style… on its card.'));
     this.renderMine(groups.mine);
+    if (!groups.mine.length) g.list.append(small('No styles of your own yet. Select a building or set piece, paint it or pick its Materials, then Save as my style… on its card.'));
     this.app.palette.refresh();
   }
 
