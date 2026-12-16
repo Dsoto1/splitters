@@ -187,6 +187,7 @@ import { setTutorialState, tutorialState } from '../game/tutorial.ts';
 import { loadTipState, resetTips, setTipsOn } from '../game/tips.ts';
 import { loadKeyCard, setKeyCardMode, type KeyCardMode } from '../game/keyCard.ts';
 import { testMode } from '../testMode.ts';
+import { menuStatusKind } from '../loadingScreen.ts';
 import './online.css';
 
 /** The "Inspired by …" line for a homage map (nothing for our own designs). */
@@ -727,6 +728,7 @@ export class FrontEnd {
 
   setStatus(text: string): void {
     this.status.textContent = text;
+    this.status.classList.toggle('note', menuStatusKind(text) === 'note');
   }
 
   show(status = ''): void {
