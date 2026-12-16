@@ -554,22 +554,6 @@ const hintButton = (id: string, keys: HTMLElement[], label: string, title: strin
 };
 
 /**
- * html.calm follows Reduce flashing (the glow on the map picked and Start match is dimmer: style.css), wherever it is
- * changed (Options, the pause menu). One listener for the page, made at module level so it keeps no screen alive (a
- * listener made inside a screen's builder holds that builder's whole closure, its DOM included).
- */
-let calmWatched = false;
-function syncCalm(): void {
-  document.documentElement.classList.toggle('calm', reduceFlashing());
-}
-function watchCalm(): void {
-  syncCalm();
-  if (calmWatched) return;
-  calmWatched = true;
-  window.addEventListener(REDUCE_FLASHING_EVENT, syncCalm);
-}
-
-/**
  * The front end (main menu): Home, Arcade setup, Character select, Online and
  * Options screens over the live 3D menu scene, styled after the UI reference
  * board. Keyboard: arrows move, Enter selects, Esc goes back, Q / E switch tabs.
@@ -820,12 +804,8 @@ export class FrontEnd {
     if (this.screen !== 'characters' || screen !== 'characters') this.previewed = null;
     // Back (and Choose) on Character Select return to the screen that opened it.
     if (screen === 'characters' && this.screen !== 'characters') this.charFrom = this.screen;
-    // A phone's settings sheet opens on Match Setup only (and starts down: the map grid first). Leaving it, the setup
-    // panel goes with the screen (the pause menu's setup draws into its own root).
-    if (screen !== 'play') {
-      this.sheetOpen = false;
-      this.setupPanel = null;
-    }
+    // A phone's settings sheet opens on Match Setup only (and starts down: the map grid first).
+    if (screen !== 'play') this.sheetOpen = false;
     // Custom match: a new player's bot skill as their first matches stand now (followSkill).
     else if (!this.pause) this.followSkill();
     // Back on the main menu, one player on this screen again (the Split screen entry or the Players tab makes it two).
@@ -1996,9 +1976,15 @@ export class FrontEnd {
     }
   }
 
+  private calmWatched = false;
+
   private arcade(): HTMLElement {
     // The glow on the map picked and Start match is dimmer with Reduce flashing on (style.css, html.calm).
-    watchCalm();
+    document.documentElement.classList.toggle('calm', reduceFlashing());
+    if (!this.calmWatched) {
+      this.calmWatched = true;
+      window.addEventListener(REDUCE_FLASHING_EVENT, () => document.documentElement.classList.toggle('calm', reduceFlashing()));
+    }
     const cards = el('div', { class: `map-cards${this.browse.view === 'list' ? ' list' : ''}`, id: 'map-cards' });
     // Picking a map redraws the setup only: the list stays where it was.
     cards.addEventListener('scroll', () => (this.mapScroll = cards.scrollTop), { passive: true });
@@ -2168,11 +2154,7 @@ export class FrontEnd {
     const collNow = el('summary', { id: 'map-coll-now', title: 'Collection: which maps' });
     coll.append(collNow, kindBar);
     // Closes on a pick, a click elsewhere or Escape (the menu's own Escape: Back otherwise).
-    // (Left open with the screen: the next press anywhere lets the listener go, so it keeps no old screen.)
-    const closeColl = (e: Event): void => {
-      if (!coll.isConnected) return document.removeEventListener('pointerdown', closeColl, true);
-      if (coll.open && !coll.contains(e.target as Node)) coll.open = false;
-    };
+    const closeColl = (e: Event) => coll.open && !coll.contains(e.target as Node) && (coll.open = false);
     coll.addEventListener('toggle', () => (coll.open ? document.addEventListener('pointerdown', closeColl, true) : document.removeEventListener('pointerdown', closeColl, true)));
     coll.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !coll.open) return;
