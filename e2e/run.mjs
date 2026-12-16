@@ -25498,7 +25498,11 @@ async function gracefulEnd(page, end) {
   const info = { at, frames: rec.length, run: +run.toFixed(3), worstStep: +worstStep.toFixed(3), settled: +settled.toFixed(4), off: +Math.hypot(last.x - host.x, last.z - host.z).toFixed(3), median: +median.toFixed(1), worstFrame: +worstFrame.toFixed(1), stopped: rec.slice(at).every((f) => f.stopped) };
   check(ended && run > 0.02 && info.stopped && worstStep <= run + 0.05 && settled < 0.002 && info.off < 0.05, `a match ending while you run and shoot: prediction stops on the end signal and you come to rest where the host ended you, no step back bigger than a running frame's (${JSON.stringify(info)})`);
   check(ended && !shotsAfter, `no round goes off after the match's end (mags ${JSON.stringify(rec.slice(at, at + 40).map((f) => f.mag))})`);
-  check(ended && worstFrame <= Math.max(4 * median, 250), `the end's frames take about as long as the frames before (the worst ${info.worstFrame} ms, the median before ${info.median} ms)`);
+  const endOk = ended && worstFrame <= Math.max(4 * median, 250);
+  // (A failure lists every frame from 30 before the end to 30 after (ms; the end's first frame after the bar), so a
+  // repeat says whether the slow one is the end's own or a stall that would have come anyway.)
+  const around = endOk ? '' : `; frames ${dts.slice(Math.max(0, at - 31), at - 1).map((d) => Math.round(d)).join(',')} | ${dts.slice(at - 1, at + 30).map((d) => Math.round(d)).join(',')}`;
+  check(endOk, `the end's frames take about as long as the frames before (the worst ${info.worstFrame} ms, the median before ${info.median} ms${around})`);
 }
 
 /**
