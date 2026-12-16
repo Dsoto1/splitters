@@ -2245,6 +2245,8 @@ export class Match {
     this.assistHits.leave(c.slot);
     this.classes?.onLeave(c);
     this.roulette?.forget(slot);
+    // Awards and callouts follow the person: the next to take this slot starts fresh (audit BT04).
+    this.awards.forget(slot);
     this.readySlots.delete(slot);
     this.leaveMount(c, false);
     this.physics.removeCollider(c.collider);
