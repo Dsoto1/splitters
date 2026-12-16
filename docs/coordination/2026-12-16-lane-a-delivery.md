@@ -23,7 +23,6 @@ with lane B; CI02/CI04/CI05 first, then the CI06 trial; measure against GPT's ba
 | Branch | What | Owner |
 |---|---|---|
 | `wip/couch-fail-fast` | couchJoin fails fast with diagnostics (on lane B's pad-test fix) | lane A helper |
-| `wip/fixes-20261215` 3df59a3c0 | fix batch (RawTexture, Custom match, AS5): root-causing its red `offline` memory check ("old screens 1 → 1", run 49599756797) | lane A helper |
 
 ## Prepared, waiting for a check slot (merge main + prepush, then `check/<name>` between trains)
 
@@ -38,6 +37,7 @@ Branches contained in another are not checked separately (one run instead of two
 | `wip/match-endings` | 6f60373d6 | ME01–ME03 + HC01, HC02, HC04, BT03, LR02 merge, `hv` (owner-approved) | contains `wip/host-continuity` dfa895d11 and `wip/match-integrity` |
 | `wip/fix-coop-carry` | a01e0ca76 | BT05 | **deploys hub** (packages/server) |
 | `wip/save-integrity` | 6006013d8 | SV01–SV12 | **deploys hub**; owner backup first (docs/SAVE_INTEGRITY.md) |
+| `wip/fixes-20261215` | 797698112 | RawTexture, AS5 | Custom match fix dropped (revert commit): its own new memory check reads "old screens 1 → 1" only on CI's Chromium 141 (runs 49514450726, 49599756797, every attempt), never locally (0 → 0 on Chromium 153 and the 141 headless shell, throttled, CI=1) |
 | `wip/ci-throughput` | 3fc662b5b | CI01 pilot, CI02, CI04, CI05, trial doc | red on splitscreen2 (above) |
 
 ## Green and ready to land
@@ -50,7 +50,7 @@ None of lane A's yet.
 |---|---|---|
 | `wip/ci-throughput` | splitscreen2 tap timing (lane B's flow) | lane B landing `wip/split-screen-pad-test`; then lane A merges main + the diagnostics and re-checks |
 | CI06 staggering trial | waits for CI02/CI04/CI05 to land (owner's go 2026-12-15) | `wip/ci-throughput` landing |
-| `wip/fixes-20261215`, `wip/fix-async-loads` b244ec085 (AS1–AS4) | the batch's memory check | lane A helper |
+| Custom match fix (b90df4c21 + c626ac968, out of the batch) | a screen kept alive only in CI's full Chromium 141; no retainer path yet | lane A: a heap-snapshot diagnostic in its check printing the retainer chain (script: the lead's scratchpad retainers.mjs), then fix; not urgent |
 | Save integrity going live | owner backup and the day's go; production's auto-update timer is off (2026-12-15 23:07 check) | owner, on the box |
 
 ## The next two lane A trains (in lane A's turns, after lane B's train check/train-20261216-000440)
@@ -65,7 +65,7 @@ Grouped by what tests them and how they'd be rolled back; each branch needs its 
    `wip/save-integrity`. Scoring, host handoff, dedicated travel and saves; the hub restarts once for the three.
    Production's timer is off, so landing doesn't deploy; the owner deploys by hand after the backup.
 
-Then, as their checks go green: the fix batch (`wip/fixes-20261215` + AS1–AS4), the menu first-download trim, the
+Then, as their checks go green: the fix batch (`wip/fixes-20261215`: RawTexture, AS5; AS1–AS4 on `wip/fix-async-loads` in the next batch), the menu first-download trim, the
 Breakthrough checkpoint fix.
 
 ## Needs the owner
