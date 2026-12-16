@@ -15944,16 +15944,29 @@ async function arsenalFlow(browser) {
     return Math.atan2(middle - eye, Math.hypot(b.move.pos.x - me.move.pos.x, b.move.pos.z - me.move.pos.z));
   }, slot).then((pitch) => page.evaluate((p) => (window.__cs.input.pitch = p), pitch));
   if (target) await aimAt(target.slot);
+  // (What the match made of the press, for a failure's message: each strike of yours, with the bot as it stood.)
+  await sim(page, (m, me, t) => {
+    self.__strikes = [];
+    const strike = m.strike;
+    m.strike = function (c, kind, viewTick) {
+      const b = t && this.actor(t.slot);
+      const before = b?.health;
+      strike.call(this, c, kind, viewTick);
+      if (c === me) self.__strikes.push({ kind, tick: this.tick, viewTick, hp: [before, b?.health], at: b && [b.move.pos.x, b.move.pos.y, b.move.pos.z].map((v) => +v.toFixed(2)), alive: b?.alive, yaw: +me.yaw.toFixed(3), pitch: +me.pitch.toFixed(3) });
+    };
+  }, target);
   await page.evaluate(() => (window.__autoInput = { buttons: 0, once: 2048 }));
   // Your fist comes in at once (first person); the server lands the punch (15 damage).
   await page.waitForFunction(() => window.__cs.view.strikes.punch > 0, null, { timeout: T(5000) }).catch(() => {});
   const swung = await page.evaluate(() => window.__cs.view.strikes.punch);
   const punched = target ? await meWait(page, (m, _me, t) => m.actor(t.slot).health <= t.hp - 10, target, 2) : false;
-  await sim(page, (m, _me, t) => {
-    const b = m.actor(t.slot);
+  const strikes = await sim(page, (m, _me, t) => {
+    const b = m.actor(t?.slot);
     if (b) b.speedMul = 1;
+    delete m.strike;
+    return { strikes: self.__strikes, tick: m.tick, cooldown: _me.meleeCooldown, queued: _me.queue.length };
   }, target);
-  check(!!target && punched && swung > 0, `quick melee with a gun in hand punches the bot in front (${JSON.stringify(target)}, hit ${punched}, first-person punches: ${swung})`);
+  check(!!target && punched && swung > 0, `quick melee with a gun in hand punches the bot in front (${JSON.stringify(target)}, hit ${punched}, first-person punches: ${swung}${punched ? '' : `; the match: ${JSON.stringify(strikes)}`})`);
   if (target) await gunplayReadoutChecks(page, target, { face, aimAt });
   // The Battle Axe: the swing (bit 2) at the bot in front; the blunderbuss (bit 32) at the bot a few steps out (pellets,
   // smoke, the HUD counting its loads); R loads it again. (__autoInput sends the sim's own buttons: a player's trigger
