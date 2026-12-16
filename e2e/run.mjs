@@ -27703,20 +27703,52 @@ async function hostPairSeen(host, friend) {
     const w = me.weapons.get(me.current);
     if (!f || !w || w.def.id !== 'core.machine_pistol') return `no ${!f ? 'friend' : 'machine pistol'} (holding ${w?.def.id})`;
     if (!w.off) m.makePair(me, w, w.def.magazine);
-    // 3 m from the friend, in the first of 16 directions with open floor and a clear line between them.
-    const p = f.move.pos;
+    // 3 m from the friend, in the first of 16 directions with open floor and a clear line between them, both on the
+    // floor. Where the friend's walk left them is a blind spot: pressed against a wall, on a ledge or in the air (the
+    // scan from their feet found nothing in 16 directions on CI, which of those the failures never said: `first` and `tried` below now do). So the scan starts from the floor under
+    // them, and if no direction there has 3 m of open floor, from the map's own spawn points; the friend is put on the
+    // floor where it found room (the host's match moves them; their screen follows its word).
+    const scan = (p) => {
+      const tried = [];
+      for (let i = 0; i < 16; i++) {
+        const yaw = (i / 16) * Math.PI * 2;
+        const d = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+        // (From outside the friend's own body.)
+        const eye = { x: p.x + d.x * 0.6, y: p.y + 1.2, z: p.z + d.z * 0.6 };
+        const wall = m.physics.raycastHit(eye, d, 3);
+        if (wall) {
+          tried.push(`w${wall.dist.toFixed(1)}`);
+          continue;
+        }
+        const to = { x: p.x + d.x * 3, y: p.y + 1.2, z: p.z + d.z * 3 };
+        const floor = m.physics.raycastHit(to, { x: 0, y: -1, z: 0 }, 2);
+        tried.push(floor ? `f${floor.dist.toFixed(2)}` : 'f-');
+        if (floor && floor.dist > 0.9 && floor.dist < 1.6) return { at: { x: to.x, y: to.y - floor.dist, z: to.z, yaw }, tried };
+      }
+      return { at: null, tried };
+    };
+    const onFloor = (q) => {
+      const down = m.physics.raycastHit({ x: q.x, y: q.y + 1.5, z: q.z }, { x: 0, y: -1, z: 0 }, 6);
+      return down ? { x: q.x, y: q.y + 1.5 - down.dist, z: q.z } : null;
+    };
+    const fp = f.move.pos;
+    const first = { at: [fp.x, fp.y, fp.z].map((v) => +v.toFixed(2)), grounded: !!f.move.grounded };
     let at = null;
-    for (let i = 0; i < 16 && !at; i++) {
-      const yaw = (i / 16) * Math.PI * 2;
-      const d = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
-      // (From outside the friend's own body.)
-      const eye = { x: p.x + d.x * 0.6, y: p.y + 1.2, z: p.z + d.z * 0.6 };
-      if (m.physics.raycastHit(eye, d, 3)) continue;
-      const to = { x: p.x + d.x * 3, y: p.y + 1.2, z: p.z + d.z * 3 };
-      const floor = m.physics.raycastHit(to, { x: 0, y: -1, z: 0 }, 2);
-      if (floor && floor.dist > 0.9 && floor.dist < 1.6) at = { x: to.x, y: to.y - floor.dist, z: to.z, yaw };
+    let stand = null;
+    let tried = [];
+    for (const q of [fp, ...m.spawnPoints.filter((sp) => !sp.generated).map((sp) => sp.pos)]) {
+      const p = onFloor(q);
+      if (!p) continue;
+      const r = scan(p);
+      if (q === fp) tried = r.tried;
+      if (r.at) {
+        at = r.at;
+        stand = p;
+        break;
+      }
     }
-    if (!at) return 'no open floor 3 m from the friend';
+    if (!at) return `no open floor 3 m from the friend, nor from a spawn point (${JSON.stringify(first)}: ${tried.join(' ')})`;
+    f.move = { ...f.move, pos: { x: stand.x, y: stand.y + 0.05, z: stand.z }, velY: 0, vx: 0, vz: 0, grounded: true };
     Object.assign(me.move.pos, { x: at.x, y: at.y + 0.05, z: at.z });
     clearInterval(self.__hostPairPin);
     self.__hostPairPin = setInterval(() => {
