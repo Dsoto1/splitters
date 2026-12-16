@@ -114,9 +114,7 @@ Everything else keeps its place below these.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
-- `wip/terrain-waterfalls` · c387cfb1 · 49748165256 (map format v79, renumbered from v77; the map rework's cloud session; lands in its own train with `wip/terrain-ground-tabs`: owner, 2026-12-16)
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/terrain-ground-tabs` · e0df9f1e · 49741085360 (the map rework's cloud session; lands in its own train with `wip/terrain-waterfalls` once that is green: owner, 2026-12-16)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Retire Jade Sanctum** (owner, 2026-12-12, the map rework's answer 10): a second GoldenEye Temple homage beside Step Temple. Off the map list (`retired.ts`), with the tests, the coverage map and the baselines that name it; a small landing of its own.
@@ -389,6 +387,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-16** train check/train-20261216-084917 (ec9b0b75, run 49757183654), landed by CI (autoland) for map rework session (terrain): `wip/terrain-waterfalls` (map format v79, renumbered from v77; the map rework's cloud session; lands in its own train with `wip/terrain-ground-tabs`: owner, 2026-12-16); `wip/terrain-ground-tabs` (the map rework's cloud session; lands in its own train with `wip/terrain-waterfalls` once that is green: owner, 2026-12-16).
 - **2026-12-16** train check/train-20261216-043536 (cae19e2c, run 49719523049), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-16** train check/train-20261216-004607 (1c410bce, run 49687101029), landed by CI (autoland) for splitters22 (lane B): `wip/fix-late-model-load` (M02, urgent; green 2026-12-15); `wip/fix-pad-lineup` (I01 P0 + I03, urgent; green 2026-12-15); `wip/fix-perf-calibration` (T03, A02; carries `wip/perf-m1-review`, the recorder; green 2026-12-16).
 - **2026-12-16** train check/train-20261215-220015 (b2e90d68, run 49658104063), landed by CI (autoland) for map rework session (terrain).
