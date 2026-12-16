@@ -22123,6 +22123,11 @@ async function crashreportFlow(browser) {
   const after = await page.evaluate(() => ({ status: document.getElementById('menu-status')?.textContent ?? null, sim: !!window.__sim }));
   check(ended && !after.sim, `a match whose loop throws ends once, back to the menu with the reason, and isn't started again (${JSON.stringify(after)})`);
   await page.context().close();
+  await slowStartPart(browser, HUB_PORT);
+}
+
+/** A start that takes long (GPT audit WK03); part of the crash report flow. */
+async function slowStartPart(browser, hubPort) {
   // A start that takes long (GPT audit WK03): the match code held back, so the match never welcomes. The loading screen
   // says where the start is, then after 15 s how long it has taken and a way back, which the keyboard (run 1) and a
   // controller (run 2) reach; it never ends by itself.
@@ -22139,7 +22144,7 @@ async function crashreportFlow(browser) {
         window.__pad = pad;
         navigator.getGamepads = () => [pad, null, null, null];
       });
-    await slow.goto(`${CLIENT}/?offline&test=1&hub=127.0.0.1:${HUB_PORT}`);
+    await slow.goto(`${CLIENT}/?offline&test=1&hub=127.0.0.1:${hubPort}`);
     const line = await slow
       .waitForFunction(() => /^Starting the match/.test(document.querySelector('#loading-screen .ls-detail')?.textContent ?? ''), null, { timeout: T(30000) })
       .then(() => slow.evaluate(() => document.querySelector('#loading-screen .ls-detail').textContent), () => null);
