@@ -607,6 +607,28 @@ async function editorFlow(browser) {
   await page.keyboard.press('Escape');
   const logicShut = await page.waitForFunction(() => document.getElementById('ed-logic').hidden && !document.getElementById('ed-logic-btn').classList.contains('on'), null, { timeout: T(5000) }).then(() => true, () => false);
   check(logicShut, 'Esc closes the Logic panel');
+  // (Audit E01) A list at the save format's limit: its add button is disabled, with why beside it, and adds nothing.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const l = ed.doc.logic;
+    const timers = Array.from({ length: 32 }, (_, i) => ({ id: `timer_cap${String(i).padStart(2, '0')}`, name: `Timer ${i + 1}`, seconds: 30, loop: false, visible: true }));
+    ed.run('Fill timers', { kind: 'setLogic', before: l, after: { ...l, timers } });
+    ed.logic.open();
+  });
+  await page.waitForSelector('#ed-logic:not([hidden]) .lg-cap', { timeout: T(5000) });
+  const cap = await page.evaluate(() => {
+    const add = [...document.querySelectorAll('#ed-logic button')].find((b) => b.textContent === '+ Timer');
+    add?.click();
+    return { disabled: add?.disabled, title: add?.title, note: document.querySelector('#ed-logic .lg-cap')?.textContent, timers: window.__editor.doc.logic.timers.length };
+  });
+  check(cap.disabled && /at most 32 timers/.test(cap.note ?? '') && cap.timers === 32, `+ Timer stops at the format's 32 timers and says why (${JSON.stringify(cap)})`);
+  if (process.env.E2E_SHOTS) {
+    await page.evaluate(() => document.querySelector('#ed-logic .lg-cap')?.scrollIntoView({ block: 'center' }));
+    await page.locator('#ed-logic').screenshot({ path: `${process.env.E2E_SHOTS}/logic-cap.png` }).catch(() => {});
+  }
+  await page.evaluate(() => (window.__editor.logic.close(), document.activeElement?.blur()));
+  await page.keyboard.press('Control+KeyZ');
+  check((await doc()).logic.timers.length === 0, 'undo takes the 32 timers away');
 
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(20000) });
@@ -813,6 +835,101 @@ async function editorFlow(browser) {
   await page.context().close();
   await dropRouteChecks(browser);
   await ziplineChecks(browser);
+}
+
+/**
+ * MapMaker keeps every save and draft (docs/MAPMAKER_SAVE_RECOVERY.md; GPT audit MR01-MR06), through the real dialogs
+ * the unit tests (packages/client/test/mapRecovery.test.ts) can't reach. A page script refuses the draft's own
+ * IndexedDB writes on cue: then New and Import ask (Stay / Export / Discard) and leave the map and its Undo as they
+ * are; with drafts working Import goes ahead and the changes stay in Open…. A file imported with a saved map's id is
+ * then saved: Save asks (Save as a copy / Replace it / Cancel), and Save as a copy leaves the saved map as it was.
+ */
+async function mapmakerRecoveryFlow(browser) {
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  // Transactions on the draft stores alone abort while `__refuseDrafts` is set (a full disk, for drafts only).
+  await page.addInitScript(() => {
+    const open = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (names, mode, ...rest) {
+      const t = open.call(this, names, mode, ...rest);
+      const list = typeof names === 'string' ? [names] : [...names];
+      if (window.__refuseDrafts && mode === 'readwrite' && list.every((n) => n === 'draftMeta' || n === 'draftFiles'))
+        queueMicrotask(() => {
+          try {
+            t.abort();
+          } catch {
+            /* already done */
+          }
+        });
+      return t;
+    };
+  });
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  const doc = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__editor.doc)));
+  const asked = () =>
+    page.waitForSelector('#ed-ask-dialog[open]', { timeout: T(10000) }).then(
+      () => page.evaluate(() => ({ title: document.getElementById('ed-ask-title').textContent, buttons: [1, 2, 3].map((i) => document.getElementById(`ed-ask-${i}`)).filter((b) => !b.hidden).map((b) => b.textContent) })),
+      () => null,
+    );
+  const choose = (label) => page.click(`#ed-ask-dialog button:not([hidden]):text-is("${label}")`);
+
+  // A saved map, then a change not saved yet.
+  await fileItem(page, 'ed-save');
+  await page.waitForSelector('#ed-save-dialog[open]', { timeout: T(5000) });
+  await page.fill('#ed-save-name', 'Kept map');
+  await page.click('#ed-save-ok');
+  await page.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) });
+  const saved = await doc();
+  const id = saved.metadata.id;
+  await page.evaluate(() => window.__editor.run('Rename', { kind: 'setMetadata', before: { name: window.__editor.doc.metadata.name }, after: { name: 'Unsaved work' } }));
+  const kept = async (what) => {
+    const d = await doc();
+    const undo = await page.evaluate(() => window.__editor.history.canUndo);
+    check(d.metadata.id === id && d.metadata.name === 'Unsaved work' && undo, `${what}: the map and its Undo stay (${d.metadata.name}, undo ${undo})`);
+  };
+
+  // New, with the draft refused: it asks, and Stay keeps the map.
+  await page.evaluate(() => (window.__refuseDrafts = true));
+  await fileItem(page, 'ed-new');
+  await page.click('#ed-new-create');
+  const onNew = await asked();
+  check(onNew?.title === "Your changes aren't kept" && onNew.buttons.join('|') === 'Stay|Export, then continue|Discard them and continue', `New with a draft that can't be stored asks Stay / Export / Discard (${JSON.stringify(onNew)})`);
+  if (onNew) await choose('Stay');
+  await kept('New → Stay');
+
+  // Import, the same.
+  const other = { ...saved, metadata: { ...saved.metadata, id: 'map_e2e_other', name: 'Other import' } };
+  await page.setInputFiles('#ed-import-file', { name: 'other.cmap.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) });
+  const onImport = await asked();
+  check(onImport?.title === "Your changes aren't kept", `Import with a draft that can't be stored asks first (${JSON.stringify(onImport)})`);
+  if (onImport) await choose('Stay');
+  await kept('Import → Stay');
+
+  // Drafts work again: Import goes ahead, the changes kept as a draft in Open….
+  await page.evaluate(() => (window.__refuseDrafts = false));
+  const same = { ...saved, metadata: { ...saved.metadata, name: 'Same id import' } };
+  await page.setInputFiles('#ed-import-file', { name: 'same.cmap.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(same)) });
+  await page.waitForFunction(() => window.__editor.doc.metadata.name === 'Same id import', null, { timeout: T(10000) });
+  const draft = await page.evaluate(async (id) => JSON.parse((await window.__editor.draftText(id)) ?? '{}').metadata?.name, id);
+  check(draft === 'Unsaved work', `with drafts working, Import goes ahead and the changes are a draft (${draft})`);
+
+  // Save of a same-id import: asked, and Save as a copy leaves the saved map as it was.
+  await fileItem(page, 'ed-save');
+  const onSave = await asked();
+  check(onSave?.title === 'Saved somewhere else' && onSave.buttons.join('|') === 'Save as a copy|Replace it|Cancel', `Save over a map saved since asks Save as a copy / Replace it / Cancel (${JSON.stringify(onSave)})`);
+  if (onSave) await choose('Save as a copy');
+  await page.waitForFunction((id) => window.__editor.doc.metadata.id !== id && !document.getElementById('ed-dirty').classList.contains('on'), id, { timeout: T(10000) }).catch(() => {});
+  const copy = await doc();
+  check(copy.metadata.id !== id && copy.metadata.name === 'Same id import copy', `Save as a copy saves under an id of its own (${copy.metadata.id}, ${copy.metadata.name})`);
+  await fileItem(page, 'ed-open');
+  const lib = await page.$$eval('#ed-library li', (ls) => ls.map((l) => l.textContent));
+  check(lib.some((t) => t.startsWith('Kept map')) && lib.some((t) => t.startsWith('Same id import copy')) && lib.some((t) => t.startsWith('Unsaved draft (Unsaved work,')), `Open… lists the saved map as it was, the copy and the draft (${lib.slice(0, 4).join(' / ')})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
 }
 
 /**
@@ -29073,7 +29190,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
