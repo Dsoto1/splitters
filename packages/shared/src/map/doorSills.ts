@@ -70,7 +70,7 @@ export function doorSills(doc: MapDocument, ex: Pick<SetPieceExpansion, 'map' | 
     if (!p || !def) continue;
     const datum = structureDatum(p);
     if (Math.abs(e.position[1] - datum) > 0.5) continue;
-    doors.push({ e, p, way: e.position[1] - plinthOf(def) });
+    doors.push({ e, p, way: e.position[1] - plinthOf(def as Parameters<typeof plinthOf>[0]) });
   }
   if (!doors.length) return [];
   // What is built round: every copy's cells (the set piece grid) and the map's own tiles (its grid).
