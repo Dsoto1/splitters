@@ -20,6 +20,15 @@ describe("the menu's first load", () => {
   });
 });
 
+describe('the map library (localMaps.ts)', () => {
+  it('main.ts loads it on demand, and the editing session lives with MapMaker', () => {
+    const main = src('main.ts');
+    expect(main).not.toMatch(/^import\s+(?!type\b).*from\s+'\.\/localMaps\.ts';/m);
+    expect(main).toContain("import('./localMaps.ts')");
+    expect(src('editorResume.ts')).not.toContain('editorSession');
+  });
+});
+
 describe('the menu scene and the portraits', () => {
   it('main.ts fetches them with import() beside the engine (their characters and animation code stay out of the first JS)', () => {
     const code = src('main.ts');

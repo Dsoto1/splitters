@@ -607,6 +607,28 @@ async function editorFlow(browser) {
   await page.keyboard.press('Escape');
   const logicShut = await page.waitForFunction(() => document.getElementById('ed-logic').hidden && !document.getElementById('ed-logic-btn').classList.contains('on'), null, { timeout: T(5000) }).then(() => true, () => false);
   check(logicShut, 'Esc closes the Logic panel');
+  // (Audit E01) A list at the save format's limit: its add button is disabled, with why beside it, and adds nothing.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const l = ed.doc.logic;
+    const timers = Array.from({ length: 32 }, (_, i) => ({ id: `timer_cap${String(i).padStart(2, '0')}`, name: `Timer ${i + 1}`, seconds: 30, loop: false, visible: true }));
+    ed.run('Fill timers', { kind: 'setLogic', before: l, after: { ...l, timers } });
+    ed.logic.open();
+  });
+  await page.waitForSelector('#ed-logic:not([hidden]) .lg-cap', { timeout: T(5000) });
+  const cap = await page.evaluate(() => {
+    const add = [...document.querySelectorAll('#ed-logic button')].find((b) => b.textContent === '+ Timer');
+    add?.click();
+    return { disabled: add?.disabled, title: add?.title, note: document.querySelector('#ed-logic .lg-cap')?.textContent, timers: window.__editor.doc.logic.timers.length };
+  });
+  check(cap.disabled && /at most 32 timers/.test(cap.note ?? '') && cap.timers === 32, `+ Timer stops at the format's 32 timers and says why (${JSON.stringify(cap)})`);
+  if (process.env.E2E_SHOTS) {
+    await page.evaluate(() => document.querySelector('#ed-logic .lg-cap')?.scrollIntoView({ block: 'center' }));
+    await page.locator('#ed-logic').screenshot({ path: `${process.env.E2E_SHOTS}/logic-cap.png` }).catch(() => {});
+  }
+  await page.evaluate(() => (window.__editor.logic.close(), document.activeElement?.blur()));
+  await page.keyboard.press('Control+KeyZ');
+  check((await doc()).logic.timers.length === 0, 'undo takes the 32 timers away');
 
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(20000) });
@@ -813,6 +835,101 @@ async function editorFlow(browser) {
   await page.context().close();
   await dropRouteChecks(browser);
   await ziplineChecks(browser);
+}
+
+/**
+ * MapMaker keeps every save and draft (docs/MAPMAKER_SAVE_RECOVERY.md; GPT audit MR01-MR06), through the real dialogs
+ * the unit tests (packages/client/test/mapRecovery.test.ts) can't reach. A page script refuses the draft's own
+ * IndexedDB writes on cue: then New and Import ask (Stay / Export / Discard) and leave the map and its Undo as they
+ * are; with drafts working Import goes ahead and the changes stay in Open…. A file imported with a saved map's id is
+ * then saved: Save asks (Save as a copy / Replace it / Cancel), and Save as a copy leaves the saved map as it was.
+ */
+async function mapmakerRecoveryFlow(browser) {
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  // Transactions on the draft stores alone abort while `__refuseDrafts` is set (a full disk, for drafts only).
+  await page.addInitScript(() => {
+    const open = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (names, mode, ...rest) {
+      const t = open.call(this, names, mode, ...rest);
+      const list = typeof names === 'string' ? [names] : [...names];
+      if (window.__refuseDrafts && mode === 'readwrite' && list.every((n) => n === 'draftMeta' || n === 'draftFiles'))
+        queueMicrotask(() => {
+          try {
+            t.abort();
+          } catch {
+            /* already done */
+          }
+        });
+      return t;
+    };
+  });
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  const doc = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__editor.doc)));
+  const asked = () =>
+    page.waitForSelector('#ed-ask-dialog[open]', { timeout: T(10000) }).then(
+      () => page.evaluate(() => ({ title: document.getElementById('ed-ask-title').textContent, buttons: [1, 2, 3].map((i) => document.getElementById(`ed-ask-${i}`)).filter((b) => !b.hidden).map((b) => b.textContent) })),
+      () => null,
+    );
+  const choose = (label) => page.click(`#ed-ask-dialog button:not([hidden]):text-is("${label}")`);
+
+  // A saved map, then a change not saved yet.
+  await fileItem(page, 'ed-save');
+  await page.waitForSelector('#ed-save-dialog[open]', { timeout: T(5000) });
+  await page.fill('#ed-save-name', 'Kept map');
+  await page.click('#ed-save-ok');
+  await page.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) });
+  const saved = await doc();
+  const id = saved.metadata.id;
+  await page.evaluate(() => window.__editor.run('Rename', { kind: 'setMetadata', before: { name: window.__editor.doc.metadata.name }, after: { name: 'Unsaved work' } }));
+  const kept = async (what) => {
+    const d = await doc();
+    const undo = await page.evaluate(() => window.__editor.history.canUndo);
+    check(d.metadata.id === id && d.metadata.name === 'Unsaved work' && undo, `${what}: the map and its Undo stay (${d.metadata.name}, undo ${undo})`);
+  };
+
+  // New, with the draft refused: it asks, and Stay keeps the map.
+  await page.evaluate(() => (window.__refuseDrafts = true));
+  await fileItem(page, 'ed-new');
+  await page.click('#ed-new-create');
+  const onNew = await asked();
+  check(onNew?.title === "Your changes aren't kept" && onNew.buttons.join('|') === 'Stay|Export, then continue|Discard them and continue', `New with a draft that can't be stored asks Stay / Export / Discard (${JSON.stringify(onNew)})`);
+  if (onNew) await choose('Stay');
+  await kept('New → Stay');
+
+  // Import, the same.
+  const other = { ...saved, metadata: { ...saved.metadata, id: 'map_e2e_other', name: 'Other import' } };
+  await page.setInputFiles('#ed-import-file', { name: 'other.cmap.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) });
+  const onImport = await asked();
+  check(onImport?.title === "Your changes aren't kept", `Import with a draft that can't be stored asks first (${JSON.stringify(onImport)})`);
+  if (onImport) await choose('Stay');
+  await kept('Import → Stay');
+
+  // Drafts work again: Import goes ahead, the changes kept as a draft in Open….
+  await page.evaluate(() => (window.__refuseDrafts = false));
+  const same = { ...saved, metadata: { ...saved.metadata, name: 'Same id import' } };
+  await page.setInputFiles('#ed-import-file', { name: 'same.cmap.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(same)) });
+  await page.waitForFunction(() => window.__editor.doc.metadata.name === 'Same id import', null, { timeout: T(10000) });
+  const draft = await page.evaluate(async (id) => JSON.parse((await window.__editor.draftText(id)) ?? '{}').metadata?.name, id);
+  check(draft === 'Unsaved work', `with drafts working, Import goes ahead and the changes are a draft (${draft})`);
+
+  // Save of a same-id import: asked, and Save as a copy leaves the saved map as it was.
+  await fileItem(page, 'ed-save');
+  const onSave = await asked();
+  check(onSave?.title === 'Saved somewhere else' && onSave.buttons.join('|') === 'Save as a copy|Replace it|Cancel', `Save over a map saved since asks Save as a copy / Replace it / Cancel (${JSON.stringify(onSave)})`);
+  if (onSave) await choose('Save as a copy');
+  await page.waitForFunction((id) => window.__editor.doc.metadata.id !== id && !document.getElementById('ed-dirty').classList.contains('on'), id, { timeout: T(10000) }).catch(() => {});
+  const copy = await doc();
+  check(copy.metadata.id !== id && copy.metadata.name === 'Same id import copy', `Save as a copy saves under an id of its own (${copy.metadata.id}, ${copy.metadata.name})`);
+  await fileItem(page, 'ed-open');
+  const lib = await page.$$eval('#ed-library li', (ls) => ls.map((l) => l.textContent));
+  check(lib.some((t) => t.startsWith('Kept map')) && lib.some((t) => t.startsWith('Same id import copy')) && lib.some((t) => t.startsWith('Unsaved draft (Unsaved work,')), `Open… lists the saved map as it was, the copy and the draft (${lib.slice(0, 4).join(' / ')})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
 }
 
 /**
@@ -2388,6 +2505,27 @@ async function editorInterfaceChecks(browser) {
   await page.click('#ed-modes [data-ws="props"]');
   await frames(page, 2);
   check(await page.isVisible('#ed-pal-tabs [data-pane="lights"]') && !(await page.$('#ed-mode-section')) && (await page.isVisible('#ed-insp-empty')) && !(await page.$('#ed-inspector #ed-prop-name')), 'the Props mode has props and lights; its inspector is the one empty line (Map settings are in their own view)');
+  // Remembered panes (feasibility review item 3): a mode opens on the pane it was left on, each pane at its scroll.
+  await page.click('#ed-modes [data-ws="build"]');
+  await page.click('#ed-pal-tabs [data-ws="build"][data-pane="tiles"]');
+  await frames(page, 2);
+  const tilesTop = await page.evaluate(() => {
+    const pal = document.getElementById('ed-palette');
+    pal.scrollTop = 400;
+    return pal.scrollTop;
+  });
+  await page.click('#ed-modes [data-ws="environment"]');
+  await frames(page, 2);
+  const groundBack = await page.evaluate(() => document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane);
+  await page.click('#ed-modes [data-ws="build"]');
+  await frames(page, 2);
+  const buildBack = await page.evaluate(() => ({ pane: document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane, top: document.getElementById('ed-palette').scrollTop }));
+  await page.click('#ed-pal-tabs [data-ws="build"][data-pane="parts"]');
+  await frames(page, 2);
+  const partsTop = await page.evaluate(() => document.getElementById('ed-palette').scrollTop);
+  check(tilesTop > 0 && groundBack === 'paths' && buildBack.pane === 'tiles' && Math.abs(buildBack.top - tilesTop) <= 1 && partsTop === 0, `each mode opens on the pane it was left on, scrolled as it was; another pane keeps its own scroll (${JSON.stringify({ tilesTop, groundBack, buildBack, partsTop })})`);
+  await page.click('#ed-modes [data-ws="props"]');
+  await frames(page, 2);
   // A tool picked from another mode's card (here by key) moves the tabs to its mode.
   await page.evaluate(() => window.__editor.setTool({ kind: 'spawn' }));
   await frames(page, 2);
@@ -3131,6 +3269,61 @@ async function editorpiecesFlow(browser) {
   await editorSetPiecePart5Checks(browser);
   await editorGroundChecks(browser);
   await editorMeasureChecks(browser);
+  await editorAddRuleChecks(browser);
+}
+
+/**
+ * The inspector's "+ Add rule for this" (GPT audit UX01): every selected thing but a spawn offers it, so each press
+ * must add one rule for that thing (one undo step) and open it in Logic. A Button is the control; a Drawbridge
+ * selected whole (its mover's inspector) is the case the audit found doing nothing.
+ */
+async function editorAddRuleChecks(browser) {
+  const page = await (await browser.newContext({ viewport: { width: 1400, height: 820 } })).newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page);
+  /** Place the palette's `key` at (x, z) as the Scenario tool would, select it whole, and press the inspector's button. */
+  const tryAdd = async (key, x, z) => {
+    const placed = await page.evaluate(([key, x, z]) => {
+      const ed = window.__editor;
+      ed.setTool({ kind: 'scenario', key });
+      ed.hoverPoint = { x, y: 0, z };
+      ed.placing.objectGhostCache = null;
+      const ghost = ed.placing.objectGhost();
+      if (!ghost) return null;
+      ed.run(`Place ${key}`, { kind: 'addEntities', entities: ghost.entities });
+      ed.setTool({ kind: 'select' });
+      ed.setSelection({ tiles: [], entities: ghost.entities.map((e) => e.id) });
+      return { ids: ghost.entities.map((e) => e.id), kinds: ghost.entities.map((e) => e.kind) };
+    }, [key, x, z]);
+    await frames(page, 3);
+    return page.evaluate(() => {
+      const ed = window.__editor;
+      const before = { rules: ed.doc.logic.rules.length, undo: ed.history.undoStack.length };
+      const b = [...document.querySelectorAll('button')].find((x) => x.textContent === '+ Add rule for this' && x.offsetParent !== null);
+      b?.click();
+      return { offered: !!b, before, after: { rules: ed.doc.logic.rules.length, undo: ed.history.undoStack.length, label: ed.history.undoLabel ?? null, open: ed.logic.isOpen, rule: ed.doc.logic.rules.at(-1)?.when ?? null } };
+    }).then((r) => ({ placed, ...r }));
+  };
+  const button = await tryAdd('button', 0, 0);
+  check(!!button.placed && button.offered && button.after.rules === button.before.rules + 1 && button.after.undo === button.before.undo + 1 && button.after.label === 'Add rule' && button.after.open && button.after.rule?.event === 'button_pressed', `a Button: "+ Add rule for this" adds one rule on it (one undo step) and opens Logic (${JSON.stringify(button)})`);
+  await page.evaluate(() => window.__editor.logic.isOpen && window.__editor.logic.close());
+  const bridge = await tryAdd('mover:drawbridge', 20, 0);
+  check(!!bridge.placed && bridge.placed.kinds.includes('mover') && bridge.offered && bridge.after.rules === bridge.before.rules + 1 && bridge.after.undo === bridge.before.undo + 1 && bridge.after.open && bridge.after.rule?.event === 'mover_arrived', `a Drawbridge selected whole: "+ Add rule for this" adds one rule on its mover (one undo step) and opens Logic (${JSON.stringify(bridge)})`);
+  await page.evaluate(() => window.__editor.logic.isOpen && window.__editor.logic.close());
+  // A light fires nothing: the new rule toggles it (its DO), the maker picks the WHEN.
+  const lamp = await tryAdd('light:bulb', 0, 20);
+  const lampRule = await page.evaluate(() => window.__editor.doc.logic.rules.at(-1)?.do?.[0] ?? null);
+  check(!!lamp.placed && lamp.offered && lamp.after.rules === lamp.before.rules + 1 && lamp.after.undo === lamp.before.undo + 1 && lamp.after.open && lampRule?.type === 'light_toggle' && lampRule.target === lamp.placed.ids[0], `a Light: "+ Add rule for this" adds a rule that toggles it (${JSON.stringify({ lamp, lampRule })})`);
+  await page.evaluate(() => window.__editor.logic.isOpen && window.__editor.logic.close());
+  // A ladder no rule can use: no button at all (never one that does nothing).
+  const ladder = await tryAdd('ladder', 20, 20);
+  check(!!ladder.placed && !ladder.offered && ladder.after.rules === ladder.before.rules && !ladder.after.open, `a Ladder: no "+ Add rule for this" button (${JSON.stringify(ladder)})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await page.context().close();
 }
 
 /**
@@ -9646,7 +9839,47 @@ async function editorSetPieceChecks(browser) {
   const themed = await ghost();
   check(military.gate && !military.bridge && military.look === 'military' && themed?.pack === 'military', `the Military Compound pack shows its pieces and themes the ghost (${JSON.stringify(military)}, ghost look ${themed?.pack})`);
   await shot('pack');
+  // Cross-pack search (feasibility review item 2): with a pack picked, a search keeps to it, and offers the other
+  // packs' matches behind "Show N matches outside <pack>", each marked with where it comes from; Ctrl+K lists them
+  // after the pack's own, marked "outside <pack>". Picking one picks the piece.
+  await page.fill('#ed-search', 'carriageway');
+  await page.waitForFunction(() => !!document.querySelector('#ed-pal-results .ed-outside-toggle'), null, { timeout: T(5000) }).catch(() => {});
+  const shut = await page.evaluate(() => ({
+    head: document.querySelector('#ed-pal-results .ed-results-head')?.textContent,
+    inside: [...document.querySelectorAll('#ed-pal-results > .tiles [data-pick]')].map((b) => b.dataset.pick),
+    toggle: document.querySelector('#ed-pal-results .ed-outside-toggle')?.textContent ?? null,
+    shown: document.querySelectorAll('#ed-pal-results .ed-outside').length,
+  }));
+  await page.click('#ed-pal-results .ed-outside-toggle');
+  const open = await page.evaluate(() => ({
+    toggle: document.querySelector('#ed-pal-results .ed-outside-toggle')?.textContent ?? null,
+    cards: [...document.querySelectorAll('#ed-pal-results .ed-outside')].map((b) => ({ pick: b.dataset.pick, from: b.dataset.from })),
+  }));
+  await shot('outside');
+  check(
+    !shut.inside.includes('setpiece:setpiece.carriageway_1') && /^Show \d+ match(es)? outside /.test(shut.toggle ?? '') && shut.shown === 0 && /^Hide /.test(open.toggle ?? '') && open.cards.some((c) => c.pick === 'setpiece:setpiece.carriageway_1' && !!c.from),
+    `with a pack picked, other packs' matches wait behind "Show … outside <pack>" and come marked (${JSON.stringify({ shut, open: { toggle: open.toggle, cards: open.cards.slice(0, 3) } })})`,
+  );
+  await page.click('#ed-pal-results .ed-outside[data-pick="setpiece:setpiece.carriageway_1"]');
+  const picked = await page.evaluate(() => window.__editor.tool);
+  check(picked.kind === 'setpiece' && picked.piece === 'setpiece.carriageway_1', `picking a match from outside the pack picks the piece (${JSON.stringify(picked)})`);
+  await page.fill('#ed-search', '');
+  await page.press('#ed-search', 'Escape');
+  await page.mouse.move(10, 300);
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('#ed-cmdk[open] #ed-cmdk-input', { timeout: T(5000) });
+  await page.fill('#ed-cmdk-input', 'carriageway');
+  const cmdk = await page.$$eval('#ed-cmdk-list li', (ls) => ls.map((l) => l.textContent));
+  await page.keyboard.press('Escape');
+  check(cmdk.some((t) => /Carriageway/.test(t) && /outside /.test(t)), `Ctrl+K lists the other packs' matches, marked "outside <pack>" (${cmdk.slice(0, 4).join(' | ')})`);
   await page.selectOption('#ed-pack', '');
+  // With All pieces, no toggle: everything is in the results already.
+  await page.fill('#ed-search', 'carriageway');
+  await page.waitForFunction(() => !!document.querySelector('#ed-pal-results > .tiles [data-pick="setpiece:setpiece.carriageway_1"]'), null, { timeout: T(5000) }).catch(() => {});
+  const all = await page.evaluate(() => ({ inside: !!document.querySelector('#ed-pal-results > .tiles [data-pick="setpiece:setpiece.carriageway_1"]'), toggle: !!document.querySelector('#ed-pal-results .ed-outside-toggle') }));
+  check(all.inside && !all.toggle, `with All pieces the match is in the results and there's no outside toggle (${JSON.stringify(all)})`);
+  await page.fill('#ed-search', '');
+  await page.press('#ed-search', 'Escape');
 
   // Place: a see-through ghost of the whole piece, green; a click places it, as one placement, selected.
   await clickTool(page, '[data-tool="setpiece:setpiece.carriageway_1"]');
@@ -29106,7 +29339,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

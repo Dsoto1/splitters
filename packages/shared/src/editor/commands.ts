@@ -511,7 +511,7 @@ function storedNumbers(cmd: StoredCommand): number {
   return 0;
 }
 
-interface HistoryEntry {
+export interface HistoryEntry {
   label: string;
   command: StoredCommand;
   /**
@@ -524,6 +524,13 @@ interface HistoryEntry {
 
 /** What EditHistory tells its `onChange`: a command and the document it gave, or a document put in wholesale. */
 export type HistoryChange = { command: EditCommand; doc: MapDocument; reset?: undefined; /** An undo (its command is the step's inverse). */ undo?: boolean } | { reset: MapDocument; command?: undefined; undo?: undefined };
+
+/** A document with its undo and redo steps (EditHistory.snapshot); opaque outside EditHistory. */
+export interface HistorySnapshot {
+  readonly doc: MapDocument;
+  readonly undo: readonly HistoryEntry[];
+  readonly redo: readonly HistoryEntry[];
+}
 
 /** Undo/redo history over an immutable MapDocument. */
 export class EditHistory {
@@ -636,6 +643,21 @@ export class EditHistory {
    */
   get keptTerrainNumbers(): number {
     return [...this.undoStack, ...this.redoStack].reduce((n, e) => n + storedNumbers(e.command), 0);
+  }
+
+  /** The document with its undo and redo steps, to put back later with `restore` (MapMaker's New: mapSaving.ts switchTo). */
+  snapshot(): HistorySnapshot {
+    return { doc: this.current, undo: [...this.undoStack], redo: [...this.redoStack] };
+  }
+
+  /** Put a `snapshot` back: its document and its undo and redo steps. A change like any other (the revision moves on). */
+  restore(s: HistorySnapshot): void {
+    this.endStroke();
+    this.current = s.doc;
+    this.undoStack = [...s.undo];
+    this.redoStack = [...s.redo];
+    this.revision++;
+    this.onChange?.({ reset: s.doc });
   }
 
   /** Replace the document wholesale (open/new). Clears history. */

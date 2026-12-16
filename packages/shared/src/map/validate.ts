@@ -31,7 +31,8 @@ import { airplaneIssues } from '../sim/airplane.ts';
 import { arcSentryIssues } from '../sim/mounts.ts';
 import { ziplineShapeIssues } from '../sim/zipline.ts';
 import { GLASS_EDGES } from '../sim/glass.ts';
-import { expandSetPieces, setPieceOverlapIssues, type SetPieceLibrary } from './setPieces.ts';
+import { expandSetPieces, piecesFor, setPieceOverlapIssues, type SetPieceLibrary } from './setPieces.ts';
+import { doorSillIssues, doorSills } from './doorSills.ts';
 import { withTileAliases } from './setPieceAliases.ts';
 import { withPropAliases } from './propAliases.ts';
 import { withNatureAliases, withPlayedAsNature } from './natureAliases.ts';
@@ -69,33 +70,9 @@ export type LoadResult =
  * `opts.played`: the JSON is a map as played, sent by a match (a welcome): its structures' ground cuts are kept.
  */
 export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatalog, opts: { forEditing?: boolean; openWithErrors?: boolean; library?: SetPieceLibrary; played?: boolean } = {}): LoadResult {
-  let raw: unknown = json;
-  // Size first, before any parsing: a map is at most RESOURCE_BUDGETS.mapBytes of JSON wherever it comes from.
-  const bytes = typeof json === 'string' ? utf8Length(json) : utf8Length(JSON.stringify(json) ?? '');
-  if (bytes > RESOURCE_BUDGETS.mapBytes) {
-    return { ok: false, issues: [{ severity: 'error', code: 'budget.bytes', message: `the map is ${(bytes / 1048576).toFixed(1)} MB: at most ${RESOURCE_BUDGETS.mapBytes / 1048576} MB` }] };
-  }
-  if (typeof json === 'string') {
-    try {
-      raw = JSON.parse(json);
-    } catch (e) {
-      return { ok: false, issues: [{ severity: 'error', code: 'json.parse', message: `invalid JSON: ${(e as Error).message}` }] };
-    }
-  }
-  let migrated;
-  try {
-    migrated = migrateMapDocument(raw);
-  } catch (e) {
-    if (e instanceof MapMigrationError) return { ok: false, issues: [{ severity: 'error', code: 'format.version', message: e.message }] };
-    throw e;
-  }
-  const parsed = MapDocument.safeParse(migrated.doc);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      issues: parsed.error.issues.map((i) => ({ severity: 'error', code: 'schema', message: `${i.path.join('.') || '(root)'}: ${i.message}` })),
-    };
-  }
+  const read = readMapFormat(json);
+  if (!read.ok) return read;
+  const { raw, migrated, parsed } = read;
   // A release stamp from before v39 whose map changed only by losing race mode's dead track settings keeps its version.
   // One from before v45 whose map changed only by v45's ground encoding (groundLayersV45) keeps its version too, and
   // one from before v39 checks its race settings with the ground put back as it was then.
@@ -132,6 +109,51 @@ export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatal
   const cuts = !opts.played || opts.forEditing || parsed.data.setPieces !== undefined ? null : playedGroundCuts(raw);
   const map = opts.forEditing ? parsed.data : mapAsPlayed(cuts ? ({ ...parsed.data, basementCuts: cuts } as MapDocument) : parsed.data, library, catalog);
   return { ok: true, map, issues, migratedFrom: migrated.fromVersion };
+}
+
+/**
+ * The steps that decide whether a map's JSON opens at all, MapMaker included (before any semantic check, which
+ * `openWithErrors` lets MapMaker open past): its size, JSON, format version and the schema.
+ */
+function readMapFormat(json: string | unknown) {
+  let raw: unknown = json;
+  // Size first, before any parsing: a map is at most RESOURCE_BUDGETS.mapBytes of JSON wherever it comes from.
+  const bytes = typeof json === 'string' ? utf8Length(json) : utf8Length(JSON.stringify(json) ?? '');
+  if (bytes > RESOURCE_BUDGETS.mapBytes) {
+    return { ok: false as const, issues: [{ severity: 'error' as const, code: 'budget.bytes', message: `the map is ${(bytes / 1048576).toFixed(1)} MB: at most ${RESOURCE_BUDGETS.mapBytes / 1048576} MB` }] };
+  }
+  if (typeof json === 'string') {
+    try {
+      raw = JSON.parse(json);
+    } catch (e) {
+      return { ok: false as const, issues: [{ severity: 'error' as const, code: 'json.parse', message: `invalid JSON: ${(e as Error).message}` }] };
+    }
+  }
+  let migrated;
+  try {
+    migrated = migrateMapDocument(raw);
+  } catch (e) {
+    if (e instanceof MapMigrationError) return { ok: false as const, issues: [{ severity: 'error' as const, code: 'format.version', message: e.message }] };
+    throw e;
+  }
+  const parsed = MapDocument.safeParse(migrated.doc);
+  if (!parsed.success) {
+    return {
+      ok: false as const,
+      issues: parsed.error.issues.map((i): ValidationIssue => ({ severity: 'error', code: 'schema', message: `${i.path.join('.') || '(root)'}: ${i.message}` })),
+    };
+  }
+  return { ok: true as const, raw, migrated, parsed };
+}
+
+/**
+ * Why this map's JSON would not open again, even in MapMaker (too large, not JSON, outside the format), or an empty
+ * list when it would. MapMaker checks a save and a draft with it before writing (audit E01). Semantic errors (no spawn
+ * yet) are not here: MapMaker opens a map with those.
+ */
+export function mapFormatIssues(json: string): ValidationIssue[] {
+  const r = readMapFormat(json);
+  return r.ok ? [] : r.issues;
 }
 
 /** The ground cuts a map as played carries (`basementCuts`), read from untrusted JSON: boxes of finite numbers, at most 4096; else null. */
@@ -368,6 +390,8 @@ function validatePieces(map: MapDocument, catalog: TileCatalog, library: SetPiec
     taken.add(p.id);
   }
   issues.push(...ex.issues, ...setPieceOverlapIssues(map, ex, buildOccupancy(map, catalog).cells));
+  // Doorways whose outside, as played, buries the sill or drops away under it (feasibility review item 5).
+  issues.push(...doorSillIssues(doorSills(map, ex, piecesFor(map, library), catalog)));
   // The map as played travels in a joining player's welcome and is loaded again there: it must fit the size budget.
   const played = ex.map === map ? 0 : utf8Length(JSON.stringify(ex.map));
   if (played > RESOURCE_BUDGETS.mapBytes) issues.push({ severity: 'error', code: 'budget.bytes', message: `as played (its set pieces expanded) the map is ${(played / 1048576).toFixed(1)} MB: at most ${RESOURCE_BUDGETS.mapBytes / 1048576} MB` });
