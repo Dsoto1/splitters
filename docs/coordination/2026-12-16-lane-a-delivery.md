@@ -20,6 +20,7 @@ ownership, compatibility, hub holds, backups and deploy approvals.
 
 ## Preparing
 
+- `wip/fix-retained-builds` (built 19:00 UTC: be323ebff; LD01 e2f4e91fd, LD04 be323ebff; site.ts serves a kept build's hashed files and a `?v=` build's own file; no infra or CloudFront change, rollback unchanged; hub hold added). Its check runs the full suite (unlockPicture.ts has no flow rule). Deploy: `sudo tiletrigger-update` after the owner's go.
 - `wip/fix-async-loads` (AS1–AS4, client only; 437 behind main): merge main, prepush when the chain is free, check
   after the hub group. Lands in lane A's next train (A3) with the developing batches below as they go green.
 
@@ -28,7 +29,7 @@ ownership, compatibility, hub holds, backups and deploy approvals.
 | Branch | What | Priority |
 |---|---|---|
 | `wip/fixes-20261216-match` | Breakthrough round and sector state in the host checkpoint; BT04 fresh awards for a slot's new occupant | match integrity (2) |
-| `wip/fix-retained-builds` | LD01 old tabs keep their release's hashed files; LD04 a versioned URL gets its own build's file | first-time experience (3); a hosting change: hub hold, the owner deploys |
+| `wip/gr-a2-drift` | GR-A2 production drift check (owner approved build and test, 914db7ec7); a hub change: hub hold | multiplayer reliability (5) |
 | `wip/fixes-20261216-flakes` | root causes of hostgame (27 in 7 days), arsenal (14), fireteams (14), classes (13) | stability (1) |
 
 ## Blocked
@@ -37,7 +38,6 @@ ownership, compatibility, hub holds, backups and deploy approvals.
 |---|---|---|
 | The hub train | deploys the hub | all six green, the owner's go for the day (backup done) |
 | Custom match fix (b90df4c21 + c626ac968) | a screen kept alive only in CI's Chromium 141; no retainer path yet | a heap-snapshot diagnostic in its check; not urgent |
-| GR-A2 drift check | approved to build and test (owner, 914db7ec7 on GPT's branch); no helper slot | the first free slot after the flake batch; carries the hub hold |
 
 ## Next
 
@@ -45,7 +45,7 @@ ownership, compatibility, hub holds, backups and deploy approvals.
 2. A3 (no hub change): `wip/fix-async-loads`, `wip/fixes-20261216-match`, `wip/fixes-20261216-flakes`, as each is
    green; `wip/fix-retained-builds` waits for its own hub go.
 3. The next flake batch: ctf (11), progression (9), community (8), flashing5 (17), perf mapmaker (9 + 11 re-runs).
-4. GR-A2 drift check; LD05 after lane B's display change.
+4. LD05 after lane B's display change.
 5. The first lane A feature once the readiness check passes: MapMaker 3.2 Dress (the plan's order, item 3b; docs/MAPMAKER_DRESS.md).
 
 ## Feature readiness (reassessed after every landing)

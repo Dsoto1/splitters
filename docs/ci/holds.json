@@ -1,7 +1,32 @@
 {
   "holds": [
-    { "branch": "wip/save-integrity", "reason": "deploys the hub (packages/server); save integrity rollout", "next": "the owner's backup (sudo tiletrigger-backup) and that day's go; then train A2", "owner": "lane A lead", "since": "2026-12-16" },
-    { "branch": "wip/fix-coop-carry", "reason": "deploys the hub (packages/server)", "next": "the owner's backup and that day's go; then train A2", "owner": "lane A lead", "since": "2026-12-16" },
-    { "branch": "wip/match-endings", "reason": "deploys the hub (packages/server: hello hv, match endings)", "next": "the owner's backup and that day's go; then train A2", "owner": "lane A lead", "since": "2026-12-16" }
+    {
+      "branch": "wip/save-integrity",
+      "reason": "deploys the hub (packages/server); save integrity rollout",
+      "next": "the owner's backup (sudo tiletrigger-backup) and that day's go; then train A2",
+      "owner": "lane A lead",
+      "since": "2026-12-16"
+    },
+    {
+      "branch": "wip/fix-coop-carry",
+      "reason": "deploys the hub (packages/server)",
+      "next": "the owner's backup and that day's go; then train A2",
+      "owner": "lane A lead",
+      "since": "2026-12-16"
+    },
+    {
+      "branch": "wip/match-endings",
+      "reason": "deploys the hub (packages/server: hello hv, match endings)",
+      "next": "the owner's backup and that day's go; then train A2",
+      "owner": "lane A lead",
+      "since": "2026-12-16"
+    },
+    {
+      "branch": "wip/fix-retained-builds",
+      "reason": "deploys the hub (packages/server/src/site.ts: LD01 retained builds' hashed files, LD04 versioned files)",
+      "next": "its check on the latest main; then the owner's backup and that day's go; the owner runs sudo tiletrigger-update",
+      "owner": "lane A lead",
+      "since": "2026-12-16"
+    }
   ]
 }
