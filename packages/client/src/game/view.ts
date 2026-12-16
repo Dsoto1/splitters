@@ -388,6 +388,13 @@ interface Avatar {
   unarmed?: boolean;
   /** Soldiers and players get a character, creature NPCs their own animator. */
   anim?: CharacterAnimator | CreatureAnimator;
+  /**
+   * Going (retireAvatar, disposeAvatar): set the moment it starts, before its root is disposed frames later. A character
+   * still being built for it is disposed when it comes in, never attached: one that came in after the cleanup's
+   * animator step was attached to the going avatar and kept its skeleton, clips and scene observer for good (GPT
+   * audit AS5). Only this says retired: a body merely hidden, disabled or pooled is still in play.
+   */
+  retired?: boolean;
   specKey: string;
   /**
    * Team-colour marker over a teammate's head (Team Deathmatch): its own disc, or in crowds a plain node where the
@@ -5496,7 +5503,7 @@ export class GameView {
     const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
     if (spec.creature) {
       void this.creatures.create(spec.creature, `creature_${slot}`).then((ch) => {
-        if (root.isDisposed()) return ch.dispose();
+        if (a.retired || root.isDisposed()) return ch.dispose();
         ch.root.parent = root;
         if (spec.size && spec.size !== 1) ch.root.scaling.setAll(spec.size);
         if (spec.armed) {
@@ -5532,8 +5539,9 @@ export class GameView {
       return a;
     }
     bodyPoolStats.built++;
-    void this.characters.create(spec, `char_${slot}`, () => !root.isDisposed()).then((ch) => {
-      if (root.isDisposed()) return ch.dispose();
+    void this.characters.create(spec, `char_${slot}`, () => !a.retired && !root.isDisposed()).then((ch) => {
+      // Gone, or going (its cleanup may be past the animator step already): the new body goes, skeleton, clips and all.
+      if (a.retired || root.isDisposed()) return ch.dispose();
       ch.root.parent = root;
       fitCharacter(ch);
       if (spec.size && spec.size !== 1) ch.root.scaling.scaleInPlace(spec.size);
@@ -5745,6 +5753,8 @@ export class GameView {
    * disposed, and its node tree. A frame that lost several bodies paid for every one (`?perfoff=bodyspread`: so again).
    */
   private retireAvatar(a: Avatar): void {
+    // At once: a character still being built for it is disposed when it comes in (Avatar.retired).
+    a.retired = true;
     // (Your hidden body, shadow-only: its meshes back on their masks before its character can go into the pool.)
     this.endShadowSelf(a);
     this.maskAvatar(a, -1);
@@ -5783,6 +5793,7 @@ export class GameView {
   }
 
   private disposeAvatar(a: Avatar): void {
+    a.retired = true;
     this.endShadowSelf(a);
     if (this.fpBody?.a === a) this.dropFpBody();
     a.hitbox?.dispose();
