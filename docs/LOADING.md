@@ -393,6 +393,50 @@ fades out when they're done, after 12 s at the most, or as soon as a match,
 MapMaker takes over (they have their own). The
 /host page, the team tools and test mode (`?test=1`) skip it.
 
+### When the game doesn't start (LD02, 2026-12-15)
+
+`boot.ts`'s 12 s limit starts only once the game's code runs, so it can't help
+when that code never comes: the entry script fails (an update replaced it
+between the page and its request) or the sign-in settings script before it
+(`/auth-config.js`, parser-blocking) hangs. A small inline watchdog runs first
+in `index.html`, on its own (`window.__bootWatch`): a module script that fails
+to load, or the game's code throwing before it starts, says at once "The game
+didn't load. A new version may have just come out" with **Reload** (focused,
+so Enter works); a start still not done after 15 s says it's taking longer,
+with Reload, and keeps loading. Nothing reloads by itself (a reload while
+MapMaker's draft is being saved is the player's call). The game calls
+`bootStarted()` at the end of `main.ts`: the watchdog stands down and takes its
+line down, so a late start is still the one start. No animation (Reduce
+flashing). Tests: `packages/client/test/bootWatch.test.ts`, e2e `crashreport`
+(its start-up watchdog part).
+
+### When a screen doesn't load (LD03, 2026-12-15)
+
+The screens that load code on the way are routes (`client/src/routeGuard.ts`):
+the menu, MapMaker, a quick-start match (`?offline=`), the tutorial and the
+ranges, a match's code (`withMatch`: Start, Test, joining), and an invite or
+autojoin link. Each gets a token; only the latest route may take the screen, so
+one that finishes after a newer one started (or after Back) does nothing, and a
+second request replaces the first. A route that fails shows `#route-fail`
+(index.html, calm, no animation) over the page instead of leaving it blank:
+
+- an import that didn't load: **Reload** (focused) and **Back**. The browser
+  keeps a failed import failed for the page's life (Chromium doesn't ask the
+  server again), so trying again in the page can't work. Reload brings a route
+  started from its URL back to it, and MapMaker back on its draft (it saves the
+  draft on `pagehide`); one started from the menu comes back to the menu.
+- anything else that failed (a fetch): **Retry** (runs the route again) and
+  **Back**. An error that isn't a load failure is still offered as a crash
+  report (crashReport.ts); a load failure isn't one.
+- still loading after 15 s: a bar at the foot says so, with Reload and Back,
+  without taking the keys; the route goes on, and its line goes when it ends.
+
+Back cancels the route (its late success starts nothing) and goes to the menu,
+or to MapMaker for a Test; the menu itself has no Back. Nothing reloads by
+itself. `init()` forgets a failed start so the next route tries it again. Tests:
+`packages/client/test/routeGuard.test.ts`, e2e `crashreport` (its route
+recovery part).
+
 ## Starting a match
 
 What a player sees from Start match (or MapMaker's Test) to the fight (owner, 2026-11-18: "stage the loading process
