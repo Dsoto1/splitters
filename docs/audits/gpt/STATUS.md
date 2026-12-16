@@ -4,7 +4,7 @@
 
 The master list tracks changes after the reports below, including current checks, branch dependencies, integration and the served client. The reports preserve the findings and priorities at the time of each investigation.
 
-**16 December 2026 · 04:03 UTC · [Phase 3](PHASE3.md) · 2 of 4 checks published · Three design reviews complete · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
+**16 December 2026 · 04:24 UTC · [Phase 3](PHASE3.md) · 2 of 4 checks published · Three design reviews complete · Phase 4 prepared · Phase 2 complete · [Initial audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md)**
 
 Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independent engineering review. All reports are Markdown in `docs/audits/gpt/`. Phase 1 also has a coordination entry in HANDOFF. No production changes, merges, check branches, pull requests or queue submissions were made by this audit.
 
@@ -14,17 +14,17 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 **Owner decision · 16 Dec 2026 · 02:46 UTC.** The owner approved [GR-A2 for Lane A](MASTER.md#lane-coordination). Scope covers implementation and testing of the deployment monitor. The hub hold and separate production approval remain in force.
 
-**Tracker review · 16 Dec · 02:26 UTC.** The [public client](MASTER.md#how-to-read-and-refresh-this-list) identifies 0.11.0 at [1d44d40](https://github.com/Dsoto1/splitters/commit/1d44d40ad68e16bb8b9749c1d9dccc2b6813b252). [65cf1fd2](https://github.com/Dsoto1/splitters/commit/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930) includes M02, I01/I03 and recorder calibration including T01b, T04 and N11. [Main CI](https://github.com/Dsoto1/splitters/actions/runs/49696816154) passed. [Lane coordination](MASTER.md#lane-coordination) covers the CI limit, BR03-threshold, UX-back, LR02, HU02 and [GR-A2](PLAN.md#owner-decisions-and-evidence). Prior feature and backup gates remain in force.
+**Tracker review · 16 Dec · 04:24 UTC.** The [official client](MASTER.md#how-to-read-and-refresh-this-list) still identifies 0.11.0 at [1d44d40ad](https://github.com/Dsoto1/splitters/commit/1d44d40ad68e16bb8b9749c1d9dccc2b6813b252). Main remains [65cf1fd2b](https://github.com/Dsoto1/splitters/commit/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930) with [CI passed](https://github.com/Dsoto1/splitters/actions/runs/49696816154). It includes M02, I01/I03 and recorder calibration with T01b, T04 and N11. The [delivery table](MASTER.md#what-needs-to-land) records three Ready entries, two other successful checks without valid listings and four open runs. [Lane coordination](MASTER.md#lane-coordination) covers WM01’s misplaced listing, A1, GR-A2, CI04, BR03-threshold, UX-back, LR02 and HU02. Hub approval and feature gates remain in force.
 
 **Completed.** Three parallel source reviews at [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). The [changes since the design review](https://github.com/Dsoto1/splitters/compare/43d6a48fc7054d708ec0a5efc022886d4926d456...16500426c294e6a869b9d9dc9a52b2f6e7a53676) add the release, camera test and rejoin work at [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). That comparison predates the Lake and Ramp landing. The main menu baseline image changed. Review the proposed interaction against the integrated picker before any implementation.
 
 | Proposal | Conclusion and open evidence |
 |---|---|
 | [Terrain joins](WORLD-COHESION.md) | A path overlap can change apparent height at a distant door. After v79, work with the terrain team to check a dry crossing for changes in appearance and traversal. |
-| [Home and MapMaker](EXPERIENCE-PROPOSAL.md) | [Menu and editor assignments](https://github.com/Dsoto1/splitters/blob/f284171172d0232dca3a67aa4de72397c47d029a/docs/QUEUE.md#L166-L167). A trims the menu before the label. B takes search and [reproduced UX01](https://github.com/Dsoto1/splitters/blob/c0b2d51630af0ec69bbee9408f5d4f8b03d30de1/HANDOFF.md#L13-L15). Fix ownership remains open. |
+| [Home and MapMaker](EXPERIENCE-PROPOSAL.md) | [Menu and editor assignments](https://github.com/Dsoto1/splitters/blob/f284171172d0232dca3a67aa4de72397c47d029a/docs/QUEUE.md#L166-L167). A trims the menu before the label. B takes search and [reproduced UX01](https://github.com/Dsoto1/splitters/blob/c0b2d51630af0ec69bbee9408f5d4f8b03d30de1/HANDOFF.md#L13-L15). B owns the [editor change](FINDINGS.md#editor-shortcut-to-verify). |
 | [Switchwater](SWITCHWATER.md) | Two permanent routes with a timed bridge as an optional test. Check [both lanes’ conditions](PLAN.md#proposed-for-review) after recovery verifies. Construction remains on hold. |
 
-**Next and blocked.** Reconcile the [open checks](MASTER.md#checks-in-progress-or-waiting-for-a-runner) before the next submission. Preserve the owner’s backup and same-day go before hub changes. The [independent watch](#phase-3--independent-verification) has two checks eligible. No tests, WIP execution, production or map changes in this tracker review.
+**Next and blocked.** Confirm the combined pad, launch and worker checks. B should reconcile WM01 under Ready. Keep the owner’s backup and same-day go before hub changes. The [independent watch](#phase-3--independent-verification) published [memory](PHASE3-MEMORY.md) and [depth](PHASE3-DEPTH.md). Mounted route fitting and both lifetime checks await integration. This tracker refresh ran no games and changed only tracker documents.
 
 **Historical results below.** Earlier integration and deployment references describe the state at each investigation. See the [current master list](MASTER.md) for today’s status.
 
