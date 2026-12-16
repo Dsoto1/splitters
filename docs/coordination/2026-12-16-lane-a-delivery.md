@@ -51,6 +51,8 @@ Branches contained in another are not checked separately (one run instead of two
 - `wip/fix-coop-carry`: main merged at fe9fa6d69 (one conflict in chain.test.ts's test hello: kept both `mf` and `pk`); prepush running, then its check.
 - `wip/match-endings` (71917c5a3, main merged): its first prepush was cut off by a time limit mid unit tests (no failure); running again after coop carry.
 
+- Lane B (17:20 UTC): its hub fixes `wip/fix-spectator-release` (762e414bd), `wip/fix-held-places` and `wip/fix-listing-format` carry the same hub hold on wip/notes-b. One hub train for all six (A2 plus these three) after lane B's train 172032 lands: lane A's turn, run by lane A's lead once each branch is green on the latest main. The owner's backup is done (15:27 UTC); that day's go covers the whole hub train, then one deploy. Lane B's train 165742 has Autoland off and won't land.
+
 ## Blocked
 
 | What | Why | Unblocks it |
