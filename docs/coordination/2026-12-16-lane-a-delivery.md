@@ -40,6 +40,11 @@ Branches contained in another are not checked separately (one run instead of two
 | `wip/fixes-20261215` | 797698112 | RawTexture, AS5 | Custom match fix dropped (revert commit): its own new memory check reads "old screens 1 → 1" only on CI's Chromium 141 (runs 49514450726, 49599756797, every attempt), never locally (0 → 0 on Chromium 153 and the 141 headless shell, throttled, CI=1) |
 | `wip/ci-throughput` | 3fc662b5b | CI01 pilot, CI02, CI04, CI05, trial doc | red on splitscreen2 (above) |
 
+## Checking (01:55 UTC, after lane B's train landed at 65cf1fd2)
+
+- `check/fix-launch-recovery` 236aef817 and `check/sim-start-progress` 792382f01 (both prepush on main 1d44d40a).
+- Held for slots: lane B's `wip/split-screen-pad-test` and map format fix go next, then the map rework session's two; then lane A's match-endings, fix batch, coop-carry, save-integrity (being re-prepared on 65cf1fd2) and the picker re-run.
+
 ## Green and ready to land
 
 None of lane A's yet.
