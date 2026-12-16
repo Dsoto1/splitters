@@ -24649,6 +24649,200 @@ async function padsetupFlow(browser) {
   check(started, `Menu starts the match (${map ?? chosen})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+  await padOwnerPart(browser);
+  await againCustomPart(browser);
+}
+
+/**
+ * T02 (owner, 2026-12-15: a 32v32 two-player St. Jasper's ran 12v12): Custom match's Split screen comes back to Custom
+ * match with its setup (here Sandgate's TDM as 3v3), and so does its Change; a Custom match started, the Play picker's
+ * Again says its size and replays that whole setup, not the map's own size; the mode tiles say theirs.
+ * PICKER_PICS=<dir>: the picker with its sizes, desktop and phone.
+ */
+async function againCustomPart(browser) {
+  const pics = process.env.PICKER_PICS;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const guest = { id: 'Guest pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__guest = guest;
+    navigator.getGamepads = () => [guest, null, null, null];
+    if (!sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 5, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3] }));
+      localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ mode: null, last: null, next: {}, plays: 3 }));
+    }
+  });
+  await page.goto(`${CLIENT}/?test=1&name=Tester`);
+  await page.waitForSelector('#nav-play', { timeout: T(60000) });
+  await page.click('#nav-play');
+  const total = () => page.evaluate(() => document.getElementById('arcade-team-total')?.textContent ?? '');
+  await page.waitForFunction(() => document.getElementById('arcade-team-total')?.textContent.startsWith('3v3'), null, { timeout: T(30000) }).catch(() => {});
+  const before = await total();
+  // Custom match's Split screen: the couch screen, then back to Custom match with the setup as it was.
+  await page.click('#setup-split');
+  await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
+  const frames = (n = 3) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+  await frames(3);
+  await page.evaluate(() => new Promise((r) => { const b = window.__guest.buttons[0]; b.pressed = true; requestAnimationFrame(() => { b.pressed = false; r(); }); }));
+  await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).catch(() => {});
+  await frames(2);
+  await page.evaluate(() => (window.__guest.buttons[0].pressed = true));
+  await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).catch(() => {});
+  await page.evaluate(() => (window.__guest.buttons[0].pressed = false));
+  await page.click('#couch-go');
+  const back = await page.waitForSelector('#setup-couch-line', { timeout: T(10000) }).then(() => true, () => false);
+  const split = { back, line: await page.evaluate(() => document.getElementById('setup-couch-line')?.textContent ?? ''), total: await total(), picker: await page.evaluate(() => !!document.getElementById('quick-play')) };
+  // Its Change: the couch screen again, and back here.
+  await page.click('#setup-couch-change');
+  await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
+  await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).catch(() => {});
+  await frames(2);
+  await page.evaluate(() => (window.__guest.buttons[0].pressed = true));
+  await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).catch(() => {});
+  await page.evaluate(() => (window.__guest.buttons[0].pressed = false));
+  await page.click('#couch-go');
+  const changed = { back: await page.waitForSelector('#setup-couch-line', { timeout: T(10000) }).then(() => true, () => false), total: await total() };
+  check(before.startsWith('3v3') && split.back && /^2 players on this screen/.test(split.line) && split.total === before && !split.picker && changed.back && changed.total === before, `Custom match's Split screen and its Change come back to Custom match, the 3v3 setup kept (${JSON.stringify({ before, split, changed })})`);
+  // Started: Again remembers the whole setup.
+  await page.click('#arcade-start');
+  const started = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing', null, { timeout: T(120000) }).then(() => true, () => false);
+  const prefs = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.quickPlay') ?? '{}'));
+  check(started && prefs.mode === 'core.tdm' && prefs.last === 'sandgate' && JSON.stringify(prefs.setup?.teams) === '[3,3]' && prefs.size?.players === 6, `a Custom match's Start keeps its whole setup and size for Again (${JSON.stringify({ started, mode: prefs.mode, last: prefs.last, teams: prefs.setup?.teams, size: prefs.size })})`);
+  await page.goto(`${CLIENT}/?test=1&name=Tester`);
+  await page.waitForSelector('#nav-go', { timeout: T(60000) });
+  await page.click('#nav-go');
+  await page.waitForSelector('#qp-again', { timeout: T(20000) });
+  const tiles = await page.evaluate(() => ({ again: document.querySelector('#qp-again small')?.textContent ?? '', modes: [...document.querySelectorAll('#quick-play .qp-mode[data-mode] .qp-size')].map((e) => e.textContent) }));
+  check(/3v3 · 6 players$/.test(tiles.again) && tiles.modes.length === 3 && tiles.modes.every((t) => /^(\d+v\d+ · )?\d+ players$/.test(t)), `the picker says each match's size: Again's as it was played, each mode's as Play sets it up (${JSON.stringify(tiles)})`);
+  await page.click('#qp-again');
+  const quick = await page.waitForFunction(() => window.__quickPlay ?? null, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
+  check(quick?.again && quick.custom && JSON.stringify(quick.teams) === '[3,3]' && quick.setup?.skill === 'easy', `Again replays the Custom setup: 3v3 with its own bots' skill, not the map's own size (${JSON.stringify(quick && { again: quick.again, custom: quick.custom, teams: quick.teams, skill: quick.setup?.skill })})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+  if (pics) {
+    // The picker on a desktop and a phone, sideways and upright (and Custom match's Split screen link, on the desktop).
+    const fs = await import('node:fs');
+    fs.mkdirSync(pics, { recursive: true });
+    for (const vp of [{ width: 1280, height: 720, name: 'desktop' }, { width: 915, height: 412, name: 'phone', phone: true }, { width: 412, height: 915, name: 'phone-upright', phone: true }]) {
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, ...(vp.phone ? { hasTouch: true, isMobile: true } : {}), deviceScaleFactor: 2 });
+      const p = await ctx.newPage();
+      livePages.add(p);
+      await p.addInitScript(() => localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ mode: 'core.tdm', last: 'sandgate', next: {}, plays: 3, setup: { map: 'sandgate', mode: 'core.tdm', bots: 5, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3] }, size: { players: 6, teams: [3, 3] } })));
+      await p.goto(`${CLIENT}/?test=1&name=Tester`);
+      await p.waitForSelector('#nav-go', { timeout: T(60000) });
+      await p.click('#nav-go');
+      await p.waitForSelector('#qp-again', { timeout: T(20000) });
+      await p.screenshot({ path: `${pics}/picker-sizes-${vp.name}.png` });
+      if (!vp.phone) {
+        await p.click('#qp-pick');
+        await p.waitForSelector('#setup-split', { timeout: T(30000) }).catch(() => {});
+        await p.screenshot({ path: `${pics}/custom-split-link-desktop.png` });
+      }
+      await ctx.close();
+    }
+  }
+}
+
+/**
+ * Split screen: Player 1 picks the match (I02, GPT's controller audit; docs/SPLIT_SCREEN.md). Player 1 opens Split
+ * screen on a controller at index 2; a guest's controller then connects at index 0, below it, and joins. Player 1's
+ * Menu goes on from the couch screen; on the Play picker the guest's A and B do nothing (Again stays unpressed) and
+ * Player 1's B closes it. Then Player 1 on the keyboard: the guest's A still does nothing there, and the couch screen's
+ * Enter hint works with nothing focused (I04).
+ */
+async function padOwnerPart(browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const mk = (index, id) => ({ id, index, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) });
+    window.__pads = { p1: mk(2, 'Player 1 pad'), guest: mk(0, 'Guest pad') };
+    window.__padList = [null, null, window.__pads.p1, null];
+    navigator.getGamepads = () => window.__padList.slice();
+    // A match played before: the picker opens on Again.
+    localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ mode: 'core.tdm', last: 'sandgate', next: {}, plays: 3 }));
+    addEventListener('load', () => dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: window.__pads.p1 })));
+  });
+  await page.goto(`${CLIENT}/?test=1&name=Tester`);
+  await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && document.getElementById('nav-split'), null, { timeout: T(60000) });
+  const frames = (n = 3) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+  // (One frame down, let go in the next: as padsetup's press.)
+  const press = async (who, b) => {
+    await page.evaluate(([w, i]) => new Promise((r) => {
+      const btn = window.__pads[w].buttons[i];
+      btn.pressed = true;
+      btn.value = 1;
+      requestAnimationFrame(() => {
+        btn.pressed = false;
+        btn.value = 0;
+        r();
+      });
+    }), [who, b]);
+    await frames(2);
+  };
+  const B = { a: 0, b: 1, start: 9, up: 12, down: 13 };
+  const navAt = () => page.evaluate(() => document.querySelector('.nav .on')?.id);
+  for (let i = 0; i < 8 && (await navAt()) !== 'nav-split'; i++) await press('p1', B.down);
+  await press('p1', B.a);
+  const couch = await page.waitForSelector('#couch-card-4', { timeout: T(20000) }).then(() => true, () => false);
+  // The guest's controller connects below Player 1's, and they join and hold A to be ready.
+  await page.evaluate(() => {
+    window.__padList[0] = window.__pads.guest;
+    dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: window.__pads.guest }));
+  });
+  await frames(3);
+  await press('guest', B.a);
+  const seated = await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).then(() => true, () => false);
+  await frames(2);
+  await page.evaluate(() => (window.__pads.guest.buttons[0].pressed = true));
+  const ready = await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).then(() => true, () => false);
+  await page.evaluate(() => (window.__pads.guest.buttons[0].pressed = false));
+  await frames(2);
+  // Player 1's Menu goes on.
+  await press('p1', B.start);
+  const picker = await page.waitForSelector('#qp-again', { timeout: T(10000) }).then(() => true, () => false);
+  check(couch && seated && ready && picker, `Player 1 opens Split screen on the controller at index 2; a guest's controller connected at index 0 joins and is ready; Player 1's Menu opens the Play picker (${JSON.stringify({ couch, seated, ready, picker })})`);
+  // The guest's A and B on the picker: nothing (Again, focused, is not pressed; the picker stays).
+  const focused = await page.evaluate(() => document.activeElement?.id ?? '');
+  await press('guest', B.a);
+  await press('guest', B.down);
+  await press('guest', B.b);
+  await frames(10);
+  const guestTried = await page.evaluate(() => ({ started: !!window.__quickPlay, picker: !!document.getElementById('quick-play'), focused: document.activeElement?.id ?? '' }));
+  check(focused === 'qp-again' && !guestTried.started && guestTried.picker && guestTried.focused === 'qp-again', `on the picker the guest's A, d-pad and B do nothing: Again stays unpressed and focused (${JSON.stringify({ focused, ...guestTried })})`);
+  // Player 1's d-pad and B work it.
+  await press('p1', B.down);
+  const moved = await page.evaluate(() => document.activeElement?.id ?? '');
+  await press('p1', B.b);
+  const closed = await page.waitForFunction(() => !document.getElementById('quick-play'), null, { timeout: T(5000) }).then(() => true, () => false);
+  check(moved !== 'qp-again' && closed, `Player 1's d-pad moves on the picker and their B closes it (${JSON.stringify({ moved, closed })})`);
+  // Player 1 on the keyboard and mouse: the guest's controller still does nothing on the picker.
+  await page.click('#nav-split');
+  await page.waitForSelector('#couch-card-2.seated', { timeout: T(10000) }).catch(() => {});
+  await frames(2);
+  await page.evaluate(() => (window.__pads.guest.buttons[0].pressed = true));
+  const ready2 = await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).then(() => true, () => false);
+  await page.evaluate(() => (window.__pads.guest.buttons[0].pressed = false));
+  await frames(2);
+  // I04: the hint's Enter with nothing focused goes on, once.
+  await page.evaluate(() => document.activeElement?.blur());
+  const body = await page.evaluate(() => document.activeElement === document.body);
+  await page.keyboard.press('Enter');
+  const entered = await page.waitForSelector('#qp-again', { timeout: T(5000) }).then(() => true, () => false);
+  check(ready2 && body && entered, `the couch screen's Enter (its hint), with nothing focused and the guest ready, opens the Play picker (${JSON.stringify({ ready2, body, entered })})`);
+  await frames(2);
+  await press('guest', B.a);
+  await frames(10);
+  const keysGuest = await page.evaluate(() => ({ started: !!window.__quickPlay, picker: !!document.getElementById('quick-play') }));
+  check(!keysGuest.started && keysGuest.picker, `with Player 1 on the keyboard, the guest's A on the picker does nothing either (${JSON.stringify(keysGuest)})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
 }
 
 /**

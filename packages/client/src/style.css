@@ -308,6 +308,8 @@ button.cta:hover { background: #ffc46e; }
 .quick-play .qp-again > :first-child, .quick-play .qp-pick > :first-child { grid-row: span 2; }
 .quick-play .qp-again { border-color: rgba(0, 209, 255, 0.4); }
 .quick-play .qp-map { color: var(--text) !important; opacity: 0.85; }
+/* The match's size ("12v12 · 24 players"; T02). */
+.quick-play .qp-size { color: var(--cyan) !important; font-weight: 600 !important; }
 .quick-play .qp-pick-icon { font-size: 26px; line-height: 28px; color: var(--cyan); }
 /* Solid over the menu (the featured map's words and the hero showed through). */
 .quick-play, .quick-play.panel { background: rgb(14, 20, 33); }
@@ -316,6 +318,7 @@ button.cta:hover { background: #ffc46e; }
   .quick-play .qp-modes { grid-template-columns: 1fr; gap: 6px; }
   .quick-play .qp-mode { display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; align-items: center; padding: 8px 12px; }
   .quick-play .qp-mode > :first-child { grid-row: span 3; }
+  .quick-play .qp-mode:not(.qp-again):not(.qp-pick) > :first-child { grid-row: span 4; }
   .quick-play .qp-mode b { font-size: 16px; }
   .quick-play .qp-mode small { font-size: 12px; }
 }
@@ -2466,7 +2469,7 @@ body:has(#menu[hidden]) #home-tip, body:has(.menu-footer:not([data-screen='home'
   .quick-play .qp-head { margin-bottom: 8px; }
   .quick-play .qp-mode { gap: 2px; padding: 8px 10px; }
   .quick-play .qp-mode svg { width: 22px; height: 22px; }
-  .quick-play .qp-mode:not(.qp-again):not(.qp-pick) small:not(.qp-map) { display: none; }
+  .quick-play .qp-mode:not(.qp-again):not(.qp-pick) small:not(.qp-map):not(.qp-size) { display: none; }
   .quick-play .qp-pick-icon { font-size: 20px; line-height: 22px; }
   .quick-play .qp-modes { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .quick-play .qp-mode b { font-size: 15px; }
