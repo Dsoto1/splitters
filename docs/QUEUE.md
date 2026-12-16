@@ -113,6 +113,7 @@ Everything else keeps its place below these.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
+- `wip/terrain-waterfalls` · c387cfb1 · 49748165256 (map format v79, renumbered from v77; the map rework's cloud session; lands in its own train with `wip/terrain-ground-tabs`: owner, 2026-12-16)
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/terrain-ground-tabs` · e0df9f1e · 49741085360 (the map rework's cloud session; lands in its own train with `wip/terrain-waterfalls` once that is green: owner, 2026-12-16)
 
