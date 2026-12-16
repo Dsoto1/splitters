@@ -168,6 +168,7 @@ export { LADDER_MAX_STOREYS, ROOF_PITCH, roofRise, roofShape, sameExitKinds, slo
 export * from './editor/structures.ts';
 export * from './editor/structureDesign.ts';
 export * from './map/structureGround.ts';
+export * from './map/doorSills.ts';
 export * from './editor/buildingJoins.ts';
 export * from './editor/levelGuides.ts';
 export * from './editor/levelView.ts';
