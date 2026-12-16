@@ -18,6 +18,7 @@ ownership, compatibility, hub holds, backups and deploy approvals.
 
 ## Preparing
 
+- `wip/fixes-20261216-match` (built: 8bde53ba4 Breakthrough's round, sector, pool, clock, charges and the first attack's time carried in the host checkpoint as optional `bt` (older successors ignore it, a checkpoint without it restarts the round as today); c95a6b26f BT04 `MatchAwards.forget(slot)` on removal, a reclaimed own body keeps its tally). Tests failed first. **Depends on the hub train:** after `wip/match-endings` lands, merge main and raise its `CHECKPOINT_READS` 3 → 4 so a host prefers a successor that reads `bt`; then prepush (full unit suite: shared code) and its check.
 - `wip/gr-a2-drift` (built: 94b694f89): `/lobby/health` reports commit, version, timer, channel and the last update's result (fields only added); an hourly Drift workflow (`tools/ci/drift.mjs`, sparse checkout, ~1 billed minute a run) opens one `production-drift` issue when the timer is on and production is over 90 min behind, closes it when caught up; timer off is a summary line; unreachable/unknown opens an issue only after 6 h. Hub hold added. Deploy soon after landing, or disable the workflow until the deploy.
 - `wip/fix-retained-builds` (built 19:00 UTC: be323ebff; LD01 e2f4e91fd, LD04 be323ebff; site.ts serves a kept build's hashed files and a `?v=` build's own file; no infra or CloudFront change, rollback unchanged; hub hold added). Its check runs the full suite (unlockPicture.ts has no flow rule). Deploy: `sudo tiletrigger-update` after the owner's go.
 - `wip/fix-async-loads` (AS1–AS4, client only; 437 behind main): merge main, prepush when the chain is free, check
@@ -27,7 +28,6 @@ ownership, compatibility, hub holds, backups and deploy approvals.
 
 | Branch | What | Priority |
 |---|---|---|
-| `wip/fixes-20261216-match` | Breakthrough round and sector state in the host checkpoint; BT04 fresh awards for a slot's new occupant | match integrity (2) |
 | `wip/fixes-20261216-flakes` | root causes of hostgame (27 in 7 days), arsenal (14), fireteams (14), classes (13) | stability (1) |
 
 ## Blocked
