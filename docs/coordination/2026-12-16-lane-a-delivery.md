@@ -14,9 +14,7 @@ ownership, compatibility, hub holds, backups and deploy approvals.
   BT03; carries match-integrity HU01/HU07/HU08), `wip/fix-coop-carry` (BT05), `wip/save-integrity` (SV01–SV12), and
   lane B's `wip/fix-spectator-release` (BT01), `wip/fix-held-places` (BT02), `wip/fix-listing-format`. One train, one
   hub restart, one deploy. The owner's backup is done (15:27 UTC); it waits for that day's go and all six green.
-- Checks: `check/save-integrity` 2423ddd8d, run 49835685790 (CI06: ready 15:40, pushed 15:40, canCheck GO, 2 of 4).
-  `wip/fix-coop-carry` fe9fa6d69 (main merged; chain.test.ts hello kept `mf` and `pk`) and `wip/match-endings`
-  71917c5a3: prepush running in the lead's chain, then their checks when canCheck says GO.
+- Green, held: `wip/save-integrity` 2423ddd8d run 49835685790; `wip/fix-coop-carry` fe9fa6d69 run 49850629347 (CI06: prepush passed 16:42, pushed on GO). `wip/match-endings` 71917c5a3: prepush passed 17:43; its check waits for the lock (lane B's train 172032 red, still holding it), pushed automatically on canCheck GO.
 
 ## Preparing
 

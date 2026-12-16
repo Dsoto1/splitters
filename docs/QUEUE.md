@@ -125,6 +125,8 @@ Everything else keeps its place below these.
 ## Ready to land
 - **Holds are in docs/ci/holds.json** (CI05, landed in train A1): `wip/save-integrity`, `wip/fix-coop-carry` and `wip/match-endings` deploy the hub and wait for the owner's backup and that day's go (train A2); production's auto-update timer is off. Lane A's board: docs/coordination/2026-12-16-lane-a-delivery.md.
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/save-integrity` · 2423ddd8d · 49835685790 (held: hub train)
+- `wip/fix-coop-carry` · fe9fa6d69 · 49850629347 (held: hub train)
 
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
