@@ -812,6 +812,8 @@ export class WaterFx {
     ring.isPickable = false;
     ring.thinInstanceSetBuffer('matrix', this.ringBuf, 16, false);
     ring.thinInstanceCount = 0;
+    // Hidden while it has nothing to draw: at a count of 0 Babylon draws the mesh's own disc, at the origin (WM01).
+    ring.isVisible = false;
     ring.alwaysSelectAsActiveMesh = true;
     const drop = CreateBox('waterfx_drops', { size: 0.07 }, this.scene);
     const dm = new StdMat('waterfx_dropMat', this.scene);
@@ -823,6 +825,7 @@ export class WaterFx {
     drop.isPickable = false;
     drop.thinInstanceSetBuffer('matrix', this.dropBuf, 16, false);
     drop.thinInstanceCount = 0;
+    drop.isVisible = false;
     drop.alwaysSelectAsActiveMesh = true;
     this.ringMesh = ring;
     this.dropMesh = drop;
@@ -957,6 +960,8 @@ export class WaterFx {
     if (parked && !n) Matrix.ComposeToRef(Vector3.ZeroReadOnly, Quaternion.Identity(), new Vector3(0, -10000, 0), m).copyToArray(this.ringBuf, n++ * 16);
     if (this.ringMesh) {
       this.ringMesh.thinInstanceCount = n;
+      // (None to draw: hidden, or Babylon draws the base disc itself at the origin; WM01.)
+      this.ringMesh.isVisible = n > 0;
       if (n) this.ringMesh.thinInstanceBufferUpdated('matrix');
       (this.ringMesh.material as StdMat).alpha = 0.7;
     }
@@ -974,6 +979,7 @@ export class WaterFx {
     if (parked && !n) Matrix.ComposeToRef(Vector3.ZeroReadOnly, Quaternion.Identity(), new Vector3(0, -10000, 0), m).copyToArray(this.dropBuf, n++ * 16);
     if (this.dropMesh) {
       this.dropMesh.thinInstanceCount = n;
+      this.dropMesh.isVisible = n > 0;
       if (n) this.dropMesh.thinInstanceBufferUpdated('matrix');
     }
   }

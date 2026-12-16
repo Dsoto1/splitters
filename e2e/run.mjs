@@ -12333,6 +12333,34 @@ async function setpiecesFlow(browser) {
   });
   check(pond.quality !== 'low' || (pond.shaded === 0 && !pond.mirror && pond.targets === 0), `low graphics keep the plain water and no render target (${JSON.stringify(pond)})`);
   check(pond.fx > 0, `a shot across the pond splashes (${pond.fx} rings and drops)`);
+  // WM01: once the splash is over (and the loading gate's warm-up long past), the splash batches draw nothing: no base
+  // disc or cube at the world's origin (Babylon draws a thin-instanced mesh's own geometry at a count of 0).
+  // The scene has to be truly idle. The others killed above are back within seconds and roam (on CI's pace one walked into
+  // the pond: a train's run saw 2 rings and 10 drops here), so keep them gone until the check is done, and step out of the
+  // pond onto dry ground yourself.
+  await page.evaluate(() => {
+    const m = window.__match;
+    const me = m.slots[window.__cs.slot];
+    for (const c of m.slots) if (c && c !== me) { c.alive = false; c.respawnTick = Infinity; }
+    me.move = { pos: { x: 8, y: 3, z: 8 }, velY: 0, grounded: true };
+    window.__autoInput = { buttons: 0 };
+  });
+  // Read each batch's instance count and whether the last frame drew it together, in one animation frame.
+  const readFx = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => {
+    const v = window.__cs.view;
+    const s = v.scene;
+    const active = s.getActiveMeshes().data.slice(0, s.getActiveMeshes().length);
+    r({ live: v.scenario.liquids.fx.active, swim: window.__match.slots[window.__cs.slot].move.swim === true, batches: ['waterfx_rings', 'waterfx_drops'].map((n) => {
+      const m = s.getMeshByName(n);
+      return { n, made: !!m, visible: !!m?.isVisible, count: m?.thinInstanceCount ?? null, drawn: !!m && active.includes(m) };
+    }) });
+  })));
+  await page.waitForFunction(() => window.__cs.view.scenario.liquids.fx.active === 0 && ['waterfx_rings', 'waterfx_drops'].every((n) => window.__cs.view.scene.getMeshByName(n)?.thinInstanceCount === 0), null, { timeout: T(10000) }).catch(() => {});
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const idle = await readFx();
+  // Not weakened: with nothing live, each batch has a count of 0 and must not be drawn (Babylon would draw its base mesh at the origin).
+  check(idle.live === 0 && idle.batches.every((b) => b.made && b.count === 0 && !b.visible && !b.drawn), `idle splash batches draw nothing at the origin (WM01: ${JSON.stringify(idle)})`);
+  await page.evaluate(() => { const m = window.__match; for (const c of m.slots) if (c && c.respawnTick === Infinity) c.respawnTick = m.tick; });
   // Jetpack: fly up while holding jump.
   await page.evaluate(() => { const me = window.__match.slots[window.__cs.slot]; me.move = { pos: { x: 8, y: 3, z: 8 }, velY: 0, grounded: true }; me.jetFuel = 720; window.__autoInput = { buttons: 1 }; });
   await page.waitForFunction(() => window.__match.slots[window.__cs.slot].move.pos.y > 7, null, { timeout: T(8000) }).catch(() => {});
