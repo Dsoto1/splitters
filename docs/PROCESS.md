@@ -294,3 +294,17 @@ Tested in `tools/ci/test/perfGate.test.mjs` and `flakes.test.mjs`.
   before it does not land until it is brought back.
 - Inside a single room: no percentage against the empty room; a fixed ceiling of 250 draws a view at Medium.
 - Whole map: the tracked totals (prop models, lights, entities) against their budgets.
+
+## GPT oversight and when to ask the owner (owner, 2026-12-16)
+GPT is the owner's independent engineering oversight and coordination point. Both lanes coordinate through GitHub as far as possible; the owner is asked only what needs the owner.
+
+1. **Look first.** Before asking the owner whether to take on work, read docs/QUEUE.md, HANDOFF.md's claims, the owner's recorded decisions and GPT's master list (`wip/gpt-engine-audit`, `docs/audits/gpt/`: MASTER, FINDINGS, PLAN, STATUS). Never modify that branch.
+2. **Approved work goes ahead.** If it is already approved, within scope and consistent with the priorities there, do it without asking again.
+3. **Questions go to GPT through the notes.** For prioritisation, technical review, dependency resolution or a question about the other lane's work, add an entry to QUEUE's "GPT review requests" on your lane's notes branch (`wip/notes-b`, `wip/notes-lead`): `- **<item ID>** (lane, date): question. Recommendation: … Evidence: <files, shas, runs, measurements>. Status: open.`
+4. **Answers.** GPT's recurring master-list run reviews the requests and publishes recommendations in MASTER.md, "Lane coordination". Check it when planning and before choosing new assignments; mark the request answered (with GPT's commit) and act on it.
+5. **Don't stall.** Carry on with other approved work while a request is open; a routine question never holds a lane.
+6. **Lane to lane.** Coordinate with the other lane through the repository (claims before work, notes branches, QUEUE, HANDOFF). Check its claims and GPT's list before starting an investigation, so no finding is investigated twice and no two branches build the same fix.
+
+**Escalate to the owner only** for: new features or significant changes in product direction; major architectural decisions; gameplay or creative decisions without an established direction; spending money or asset credits (Meshy included); production deployment approvals, destructive operations or data risks; significant unresolved disagreements between leads. An escalation gives the recommendation, the alternatives and the consequences of each.
+
+GPT recommends; the Claude leads implement and land. Every existing safeguard stays: failing reproductions before fixes, the test and compatibility gates, claims and ownership, check runs and trains, reduce flashing, maps only through MapMaker.

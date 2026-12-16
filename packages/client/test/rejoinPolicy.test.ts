@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { REPLACED_REASON } from '@tiletrigger/shared';
+import { MAP_FORMAT_VERSION, REPLACED_REASON, loadMap } from '@tiletrigger/shared';
+import { makeMap } from '../../shared/test/helpers.ts';
 import { FOLLOW_TRAVEL_MS, RECONNECT_FOR_MS, afterLinkEnds, leaveMessage } from '../src/game/rejoinPolicy.ts';
 
 describe('what an online page does when its link ends', () => {
@@ -68,5 +69,38 @@ describe("the menu's line after a refusal (owner, 2026-12-15)", () => {
   it('anything else is left to the usual "Disconnected: …"', () => {
     expect(leaveMessage('could not reach server', true)).toBeNull();
     expect(leaveMessage(undefined, true)).toBeNull();
+  });
+});
+
+describe('MV03: a welcome whose map format this build cannot read (GPT audit MIXED-VERSIONS.md, 394cf4bd)', () => {
+  // The exact failure a guest sees (session.ts welcome → loadMap → "invalid map: …"): a host one format ahead.
+  const newer = () => {
+    const tiles = [{ id: 'r', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 as const }];
+    const doc = { ...makeMap(tiles), formatVersion: MAP_FORMAT_VERSION + 1 };
+    const r = loadMap(doc, undefined, { played: true });
+    if (r.ok) throw new Error('a newer format loaded');
+    return `invalid map: ${r.issues[0]?.message}`;
+  };
+
+  it('control: the exit reason is the reader limit, and a first join with it goes to the menu', () => {
+    expect(newer()).toMatch(/^invalid map: map format v\d+ is newer than this game supports/);
+    expect(afterLinkEnds({ reason: newer(), how: undefined, rejoining: false, following: false })).toBe('menu');
+  });
+
+  it('control: transport failures while getting back in still retry', () => {
+    expect(afterLinkEnds({ reason: "found the game but couldn't connect to it", how: undefined, rejoining: true, following: false })).toBe('retry');
+    expect(afterLinkEnds({ reason: 'lost the connection to the host', how: 'lost', rejoining: true, following: true })).toBe('retry');
+  });
+
+  it.fails('reload and rejoin: final at once (was retried for the whole reconnect window, then "your place there has gone")', () => {
+    expect(afterLinkEnds({ reason: newer(), how: undefined, rejoining: true, following: false })).toBe('menu');
+  });
+
+  it.fails('following the host to its next map: final at once (was retried for FOLLOW_TRAVEL_MS)', () => {
+    expect(afterLinkEnds({ reason: newer(), how: undefined, rejoining: true, following: true })).toBe('menu');
+  });
+
+  it.fails('the menu keeps the specific reason: this host runs a newer map format, update the game', () => {
+    expect(leaveMessage(newer(), true) ?? '(no line of its own)').toMatch(/newer map format.*update/i);
   });
 });

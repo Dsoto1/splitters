@@ -119,13 +119,17 @@ export function sumSampling(profile, seconds) {
   return { totalMB: mb(total), ...(seconds ? { mbPerS: scale(total) } : {}), top: top(self, 40), topWithCaller: top(withCaller, 30), byOurFunction: top(byOurs, 40), topByOurs: split, oursBySelf: ourSplit };
 }
 
-/** An allocation profile (garbage included): MB a second and the top allocating functions. */
-export async function alloc(cdp, seconds, raw) {
+/**
+ * An allocation profile (garbage included): MB a second and the top allocating functions. With `survivors`, only what
+ * outlived the scavenges (objects a minor collection freed are left out; those a full collection freed stay in): what
+ * is promoted to the old space and fills it between full collections, by the function that allocated it.
+ */
+export async function alloc(cdp, seconds, raw, survivors = false) {
   await cdp.send('HeapProfiler.enable');
-  await cdp.send('HeapProfiler.startSampling', { samplingInterval: 8192, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+  await cdp.send('HeapProfiler.startSampling', { samplingInterval: 8192, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: !survivors });
   await sleep(seconds * 1000);
   const { profile } = await cdp.send('HeapProfiler.stopSampling');
-  if (raw) writeFileSync(`${raw}-alloc.heapprofile`, JSON.stringify(profile));
+  if (raw) writeFileSync(`${raw}-${survivors ? 'survivors' : 'alloc'}.heapprofile`, JSON.stringify(profile));
   return sumSampling(profile, seconds);
 }
 
