@@ -24,7 +24,9 @@ import {
   newId,
   pathGeometry,
   pathUses,
+  riverCurrent,
   riverDepth,
+  riverLine,
   riverUphill,
   pathWithLength,
   racePath,
@@ -805,9 +807,11 @@ export class PathTool {
     if (pathUses(path, 'river')) {
       heading('River');
       row('Water depth (m)', num('ed-path-river-depth', riverDepth(path), 0.2, 6, 0.1, (v) => v !== undefined && set('River depth', { river: { ...path.river, depth: v } }))).title = 'How deep the water stands over the bed. Up to 1 m players wade (slowed a little); deeper they swim';
+      row('Current (m/s)', num('ed-path-river-current', riverCurrent(path), 0, 4, 0.5, (v) => v !== undefined && set('River current', { river: { ...path.river, current: v || undefined } }))).title = 'How hard the water pushes whoever wades or swims in it downstream. 0: none. Players wade at about 4 m/s, so 2 is a river you can still cross and 4 sweeps you along; down a waterfall it pushes twice as hard';
       row('Bed', select('ed-path-style', styles, path.style, (v) => ((this.style = v as PathStyle), set('River bed', { style: v as PathStyle })))).title = 'The ground the bed is painted (its style\'s ground: gravel, sand, dirt, stone)';
       const t = this.host.doc().terrain ?? null;
       const up = t ? riverUphill(t, path) : [];
+      const falls = t ? (riverLine(t, path)?.falls ?? []) : [];
       const note = document.createElement('p');
       note.className = 'ed-note';
       note.id = 'ed-path-river-note';
@@ -815,7 +819,7 @@ export class PathTool {
         ? 'A river needs a terrain to carve its bed into.'
         : up.length
           ? `Runs uphill ${up.map((u) => `from ${Math.round(u.from)} m to ${Math.round(u.to)} m (up ${u.rise} m)`).join(', ')}: water does not climb, so the bed is dug through the rise there, a cutting that deep. Move those points lower, or draw it from its other end.`
-          : 'Runs level or downhill from its first point to its last (the arrows). Its bed is carved when the map loads; a river that ends in a lake joins it.';
+          : `Runs level or downhill from its first point to its last (the arrows). Its bed is carved when the map loads; a river that ends in a lake joins it.${falls.length ? ` ${falls.length === 1 ? 'A waterfall' : `${falls.length} waterfalls`} on its way (${falls.map((f) => `${Math.round(f.drop * 10) / 10} m`).join(', ')}): where the ground drops 1.5 m or more at 35° or steeper.` : ''}`;
       el.append(note);
     }
     if (race) this.racePane(el, path, set, row, num, check, select, buttons);
