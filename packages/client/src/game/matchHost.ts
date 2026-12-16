@@ -1314,12 +1314,13 @@ export type ToSimHost =
 
 /** The match host → the page. */
 export type FromSimHost =
-  | { k: 'local'; msg: ServerMessage }
+  /** (`at`: when the worker posted it, absolute ms: the page notes its age, deliveryAge.ts. Not part of the protocol.) */
+  | { k: 'local'; msg: ServerMessage; at?: number }
   /**
    * This player's snapshot as a binary message (shared/net/snapshotBinary.ts), its buffer handed over, not copied:
    * only to a page whose `start` said it reads this version.
    */
-  | { k: 'snap'; b: ArrayBuffer }
+  | { k: 'snap'; b: ArrayBuffer; at?: number }
   | { k: 'send'; id: number; text: string }
   /** Compressed pieces for a friend's link, ready to go on the wire as they are. */
   | { k: 'bytes'; id: number; pieces: Uint8Array[] }
@@ -1344,12 +1345,12 @@ export function sinkTo(post: (m: FromSimHost, transfer?: Transferable[]) => void
     local: (msg) => {
       if (binary && msg.t === 'snapshot') {
         const b = binary.encode(msg);
-        if (b) return post({ k: 'snap', b }, [b]);
+        if (b) return post({ k: 'snap', b, at: performance.timeOrigin + performance.now() }, [b]);
         // A snapshot the format can't carry exactly (the type moved on without it): objects from now on.
         console.warn(`binary snapshots off: ${binary.failed}`);
         binary = null;
       }
-      post({ k: 'local', msg });
+      post({ k: 'local', msg, at: performance.timeOrigin + performance.now() });
     },
     recycle: (bufs) => {
       if (binary) for (const b of bufs) binary.recycle(b);
