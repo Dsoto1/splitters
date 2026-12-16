@@ -166,6 +166,7 @@ function builtInEntry(key: string, e: MapIndexEntry, rest: Omit<ArcadeMap, 'key'
     key,
     metadata: e.metadata,
     ...(e.defaults ? { defaults: e.defaults } : {}),
+    ...(e.rec ? { recommended: { 'core.tdm': e.rec[0] || undefined, 'core.deathmatch': e.rec[1] || undefined, 'core.ctf': e.rec[2] || undefined } } : {}),
     load: () =>
       (loading ??= loadBuiltInMap(e.key).then(
         (doc) => {
