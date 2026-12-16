@@ -213,6 +213,18 @@ otherwise shows only as a red budget in CI). Next candidates, measured then (gzi
 `frontend/frontEnd.ts` 70 kB (its screens could load like Story's), `game/characterAnimator.ts` 37 kB (the menu
 hero), the map index 18 kB, `content/materials.generated.ts` 9 kB.
 
+**The menu hero and the portraits** (2026-12-16, `wip/menu-trim`): back at the budget (808.2 kB on main; a branch
+measured 810.4 on CI). `frontend/menuScene.ts` (the menu's 3D hero) and `frontend/portraits.ts` (the character
+pictures) are fetched with `import()` in `main.ts`'s start-up, in the same `Promise.all` as the engine, the fonts and the
+featured map, so the menu still waits for them as before (nothing is drawn before they are in). With them went
+everything only they reach: `game/characterAnimator.ts` and its probes (hand, pose, skin guard, torso, perf and net
+probes), `game/creatureAnimator.ts`, `content/characters.ts` and `creatures.ts` with their atlas, dye, gear and merge
+code, the portrait framing, and Babylon's animation classes (`Animation`, `AnimationGroup`) out of `babylon`:
+**808.2 to 734.9 kB gzip** (2834.1 to 2607.8 kB raw; `index` 357.0 to 295.1, `babylon` 423.6 to 412.1 kB gzip), the
+same budget. The test hooks those modules set (`__perf`, `__net`, `__poseCheckStats`, `__gripFit`) are there once the
+menu is (they were from the page's first script). `menuFirstLoad.test.ts` checks `main.ts` imports both only as types
+and by `import()`.
+
 Measure a change: `pnpm build && node tools/ci/bundle-budget.mjs`, and
 `node tools/perf/first-load.mjs [dist …]` for times (it serves each build the
 way the hub does and alternates runs between them).
