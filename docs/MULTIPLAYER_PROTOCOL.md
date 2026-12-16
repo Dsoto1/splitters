@@ -447,6 +447,13 @@ A browser-hosted match with friends in no longer has to end with its host
   next once-a-second turn. The successor checks shape and size
   (`parseCheckpoint`, ≤ 96 KB; a bad ballot drops the vote, bad votes are left out).
   Older successors ignore `py` and `vote` (the party's tags and the vote start fresh there, as before).
+  Breakthrough's round and sector (`bt`, `BreakthroughCheckpoint`, 2026-12-16: `{ r, s, p, o, c, w?, q?, res, ob }`,
+  the round, the sector in play, the reinforcements, how the round stands, the clock's seconds as the checkpoint was
+  taken, between the rounds, the pool's quarter warning given, each team's attack `[team, sectors, seconds left]`, and
+  each objective `[state, zone capture ×1000, a charge's ticks to go]`); the successor puts it back after resuming
+  (`BotFiller.restore` keeps it, `Match.resume` → `BreakthroughMode.restoreBtState`), the clock and fuses moved on by
+  the checkpoint's age; who planted a charge isn't kept. Older successors ignore it and start the round again from
+  the first sector, the sectors taken kept as team scores.
   With Fireteams on, each player's own squad points (`sp`: `[points, kills, assists, objectives, hill s]`) and the
   squads themselves (`squads`: `[{ m: [player index…], l: leader index or -1, t: tally, h?: 1 }]`,
   `Match.checkpointSquads`); the successor makes the squads again as they were, with their points

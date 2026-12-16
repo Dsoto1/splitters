@@ -115,6 +115,31 @@ export interface MatchCheckpoint {
   vote?: CheckpointVote;
   /** Fireteams: the squads and their points (Match.checkpointSquads), so the successor's squads don't start from zero. */
   squads?: CheckpointSquad[];
+  /**
+   * Breakthrough: the round and sector as they stand (BreakthroughMode.btState), so the successor carries the attack on
+   * where it was. Older successors ignore it and start the round again from the first sector (their team scores kept).
+   */
+  bt?: BreakthroughCheckpoint;
+}
+
+/**
+ * Breakthrough in a checkpoint (`bt`): the round (1 or 2), the sector in play (`s`), the attackers' reinforcements
+ * (`p`), how the round stands (`o`, BT_ROUND_*), the clock's seconds when it was taken (`c`, the checkpoint's
+ * `timeLeft`: what the successor's `timeLeft` lacks of it is the checkpoint's age), `w` 1 between the rounds (`timeLeft`
+ * is the break's), `q` 1 once the pool's quarter warning went out; each team's attack (`res`: [team ID, sectors taken,
+ * seconds left when it took its last]); and every objective in the map's order (`ob`: [state BT_OBJ_*, a zone's capture
+ * ×1000, a planted charge's ticks to go]). Who planted a charge isn't kept (slots change): its blast is credited to nobody.
+ */
+export interface BreakthroughCheckpoint {
+  r: number;
+  s: number;
+  p: number;
+  o: number;
+  c: number;
+  w?: 1;
+  q?: 1;
+  res: [string, number, number][];
+  ob: [number, number, number][];
 }
 
 /**
@@ -307,12 +332,41 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
   if (vote) cp.vote = vote;
   const squads = parseCheckpointSquads(o.squads, cp.players.length);
   if (squads) cp.squads = squads;
+  const bt = parseBreakthrough(o.bt);
+  if (bt) cp.bt = bt;
   const l = o.listing as Record<string, unknown> | undefined;
   if (typeof l === 'object' && l !== null && typeof l.name === 'string') {
     // (An older host may still send the listing's ID and secret: they're dropped.)
     cp.listing = { name: l.name.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 40) };
   }
   return cp;
+}
+
+/** A checkpoint's Breakthrough state (`bt`), checked and bounded, or null (the successor then starts the round again). */
+function parseBreakthrough(v: unknown): BreakthroughCheckpoint | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const o = v as Record<string, unknown>;
+  const r = int(o.r, 1, 2);
+  const s = int(o.s, 0, 256);
+  const p = int(o.p, 0, 1_000_000);
+  const out = int(o.o, 0, 2);
+  const c = int(o.c, 0, 7 * 24 * 3600);
+  if (r === null || s === null || p === null || out === null || c === null || !Array.isArray(o.res) || !Array.isArray(o.ob) || o.ob.length > 1024) return null;
+  const res = o.res.slice(0, 16).flatMap((e): [string, number, number][] => {
+    const team = Array.isArray(e) ? id(e[0]) : null;
+    const n = Array.isArray(e) ? int(e[1], 0, 256) : null;
+    const left = Array.isArray(e) ? int(e[2], 0, 7 * 24 * 3600) : null;
+    return team && n !== null && left !== null ? [[team, n, left]] : [];
+  });
+  const ob: [number, number, number][] = [];
+  for (const e of o.ob) {
+    const st = Array.isArray(e) ? int(e[0], 0, 4) : null;
+    const pr = Array.isArray(e) ? int(e[1], 0, 1000) : null;
+    const fuse = Array.isArray(e) ? int(e[2], 0, 1_000_000) : null;
+    if (st === null || pr === null || fuse === null) return null;
+    ob.push([st, pr, fuse]);
+  }
+  return { r, s, p, o: out, c, ...(o.w === 1 ? { w: 1 as const } : {}), ...(o.q === 1 ? { q: 1 as const } : {}), res, ob };
 }
 
 /** A checkpoint's vote, checked (`players`: how many players the checkpoint has), or null. */

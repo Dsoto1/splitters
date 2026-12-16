@@ -110,7 +110,7 @@ import { BREATH_SECONDS, JET, LIQUID_SPECS, floatSurface, liquidAt, mapLiquids, 
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
-import type { CheckpointPlayer, CheckpointSquad, MatchCheckpoint } from '../net/handoff.ts';
+import type { BreakthroughCheckpoint, CheckpointPlayer, CheckpointSquad, MatchCheckpoint } from '../net/handoff.ts';
 import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
 import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
@@ -8630,6 +8630,12 @@ export class Match {
   }
 
   /**
+   * Host handoff: the mode's own state from a checkpoint (Breakthrough's `bt`), set by BotFiller.restore and put back
+   * by resume() after its reset of the mode (then cleared).
+   */
+  handedMode: BreakthroughCheckpoint | null = null;
+
+  /**
    * Host handoff: everyone in the match as they stand now (people, away players and Player Bots), for a
    * successor host to restore (MatchCheckpoint). `keyOf`: a person's hashed key (handoffKey), when known.
    */
@@ -8773,6 +8779,9 @@ export class Match {
       this.phase = 'playing';
       for (const c of this.combatants()) c.spawnedAt = this.tick;
       this.mode?.reset();
+      // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`), back after the reset.
+      if (this.handedMode) this.mode?.restoreBtState?.(this.handedMode, timeLeft);
+      this.handedMode = null;
       this.zombies?.reset();
       this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? this.tick + Math.max(1, timeLeft) * TICK_RATE : Infinity;
     } else if (phase === 'intermission') {
@@ -9854,6 +9863,8 @@ export class BotFiller {
     mine ??= this.match.addHuman(me.name, me.look);
     // Fireteams: the squads and their points as the old host had them (follow-ups).
     this.match.restoreSquads(cp, placed);
+    // The mode's own state (Breakthrough's `bt`), for Match.resume to put back once it has reset the mode.
+    this.match.handedMode = cp.bt ?? null;
     this.rebalance(fill);
     return mine;
   }
