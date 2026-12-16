@@ -44,7 +44,7 @@ afterEach(async () => {
 const welcome = (port: number, name: string) =>
   new Promise<Extract<ServerMessage, { t: 'welcome' }>>((resolve, reject) => {
     const ws = new WebSocket(`ws://127.0.0.1:${port}`);
-    ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, name })));
+    ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name })));
     ws.on('message', (d) => {
       const m = JSON.parse(d.toString()) as ServerMessage;
       if (m.t !== 'welcome') return;
