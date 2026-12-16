@@ -120,6 +120,8 @@ Everything else keeps its place below these.
 - `wip/fix-launch-recovery` · 236aef817 · run 49696914104 (green 2026-12-16 ~02:40 UTC) · lane A, train A1
 - `wip/sim-start-progress` · 792382f01 · run 49696923115 (green 2026-12-16 ~02:40 UTC; contains `wip/fix-sim-worker`) · lane A, train A1
 - `wip/ci-throughput` · 034c7cb58 · run 49741901045 (green 2026-12-16 ~08:40 UTC; CI02/04/05 + couch fail-fast diagnostics, on main 3cce63eb) · lane A, train A1
+- `wip/menu-trim` · e0fc5878f · run 49773517792 (green 2026-12-16 ~11:20 UTC; the menu's first download 808.2 → 734.9 kB gzip, budget 810 unchanged) · lane A, train A1
+- `wip/fix-coop-carry` · 79e5d5db0 · run 49750362455 (green; deploys the hub: train A2, owner backup and go)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Retire Jade Sanctum** (owner, 2026-12-12, the map rework's answer 10): a second GoldenEye Temple homage beside Step Temple. Off the map list (`retired.ts`), with the tests, the coverage map and the baselines that name it; a small landing of its own.
