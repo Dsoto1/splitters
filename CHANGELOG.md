@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Split screen: each view draws window glass only to 150 m with two players and 100 m with three or four.
 - Split screen: with three or four players, a machine that still can't hold 30 frames a second with every other cut made draws at 75 % render scale for the rest of the match.
+- **You respawn facing the right way after a stall:** if the game froze for the whole of a death (a hidden tab, a long load hitch), your new life could start turned to where you last looked; it now faces where it spawns. In split screen, every player also stops moving at the match's end, not just the first.
 - Split screen: with three or four players, Iron Coast's fine terrain is drawn at the Low setting's detail, a quarter of its triangles.
 - **Split screen runs lighter per view:** with more players on one screen, props and trees switch to their simpler models nearer, bloom and far-off effects are reduced, and every player's view gets shadows from the characters nearest them.
 - **Split screen for three and four:** cards 3 and 4 on the couch screen join like card 2; four views in quarters, each framed in its player's colour with their number, the scores in the middle, and with three a shared map in the fourth quarter; every player's HUD shows their own character's portrait. Played here only (no hosting), 16 players at most, on a screen of 1280 × 720 or more.
