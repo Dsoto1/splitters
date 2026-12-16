@@ -16386,7 +16386,22 @@ async function classesFlow(browser) {
     }
   });
   await page.waitForFunction(() => window.__cs.view.scene.transformNodes.some((n) => /^mount_1\d{4}$/.test(n.name)), null, { timeout: T(10000) }).catch(() => {});
-  check(await page.evaluate(() => window.__cs.view.scene.transformNodes.some((n) => /^mount_1\d{4}$/.test(n.name))), 'a Mechanic bot builds a sentry and it is drawn');
+  const sentryDrawn = await page.evaluate(() => window.__cs.view.scene.transformNodes.some((n) => /^mount_1\d{4}$/.test(n.name)));
+  // (A failure says where it stopped: the match's sentries and Mechanics, the client's built mounts and nodes.)
+  const sentryWhy = sentryDrawn
+    ? ''
+    : await page.evaluate(() => {
+        const m = window.__match;
+        return JSON.stringify({
+          phase: m.phase,
+          tick: m.tick,
+          built: m.mounts.filter((x) => x.builtBy !== undefined).map((x) => [x.index, x.alive]),
+          mechanics: m.combatants().filter((c) => c.cls?.id === 'mechanic').map((c) => ({ alive: c.alive, charge: +c.cls.charge.toFixed(2), state: c.bot?.state, grounded: c.move.grounded })),
+          client: [...(window.__cs.mounts?.mounts.keys() ?? [])].filter((i) => i >= 10000),
+          nodes: window.__cs.view.scene.transformNodes.filter((n) => /^mount_/.test(n.name)).map((n) => n.name),
+        });
+      }).catch((e) => String(e));
+  check(sentryDrawn, `a Mechanic bot builds a sentry and it is drawn${sentryWhy ? ` (${sentryWhy})` : ''}`);
   await tapTab(page); // a tap shows the board (held, Tab is the weapon wheel)
   // CI's software renderer can take a moment to fill the board.
   await page.waitForFunction(() => /Bulwark/i.test(document.getElementById('scoreboard')?.textContent ?? ''), null, { timeout: T(3000) }).catch(() => {});
