@@ -1189,8 +1189,11 @@ export const MapPath = z.object({
   race: RaceSettings.optional(),
   /** Absent: smooth. */
   curve: z.enum(PATH_CURVES).optional(),
-  /** A river's water (v72; the `river` use): how deep it stands over its bed (absent: 0.6 m, wading) and its liquid (absent: water). */
-  river: z.object({ depth: z.number().min(0.2).max(6).optional(), liquid: z.enum(LIQUIDS).optional() }).optional(),
+  /**
+   * A river's water (v72; the `river` use): how deep it stands over its bed (absent: 0.6 m, wading), its liquid (absent:
+   * water) and its current (v79; m/s downstream, absent: none; twice that down a waterfall).
+   */
+  river: z.object({ depth: z.number().min(0.2).max(6).optional(), liquid: z.enum(LIQUIDS).optional(), current: z.number().min(0).max(4).optional() }).optional(),
 });
 export type MapPath = z.infer<typeof MapPath>;
 

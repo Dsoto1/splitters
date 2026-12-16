@@ -41,7 +41,7 @@ class Tab {
   closed: { code: number; reason: string } | null = null;
   constructor(port: number, name: string, pk: string) {
     this.ws = new WebSocket(`ws://127.0.0.1:${port}`);
-    this.ws.on('open', () => this.ws.send(JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, name, pk })));
+    this.ws.on('open', () => this.ws.send(JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name, pk })));
     this.ws.on('message', (d) => this.messages.push(JSON.parse(d.toString()) as ServerMessage));
     this.ws.on('close', (code, reason) => (this.closed = { code, reason: reason.toString() }));
   }

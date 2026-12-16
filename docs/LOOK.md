@@ -1082,7 +1082,7 @@ the scenes its moments need:
 | `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight, fireball, binbunfx, chemburst | |
 | `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
-| `flashing6` | | clouds, cloudsun, without uniform buffers (a Mac Chrome user agent); water (the sun's glint on moving water: every liquid, lake and river is drawn by the one shader) |
+| `flashing6` | | clouds, cloudsun, without uniform buffers (a Mac Chrome user agent); water (the sun's glint on moving water: every liquid, lake and river is drawn by the one shader), on High graphics (`dayHigh`: on Low, the flows' default, water is a plain surface; until 2026-12-15 the moment was played on Low and measured only that; on High it measures 0 transitions a second too); waterfall, in a scene of its own on High (`fall`, FLASHING_FALL: a map with a terrain has no other ground; standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face: the streaks running down it, the churn at its foot) |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
