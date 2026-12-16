@@ -340,6 +340,19 @@ paired version:
   `{ c: "kick", slot, reason? }` and `{ c: "ban", slot, minutes?, reason? }`
   (reason ≤ 80 chars, minutes ≤ 525,600; 0/absent = for good). Browser hosts
   run kick/ban for their own friends; dedicated servers for admins only.
+- **The same `pk` (or `sub`) again** (2026-12-15, GPT audit N07): a `hello`
+  whose key matches a connection already playing is that browser coming back
+  (a drop the host hasn't noticed yet) or a second tab. The host finds that
+  connection first, checks the newcomer (its player cap counted without the
+  old connection, the join rate, the per-address limit, the ban list) and only
+  then retires the old one: `{ t: "reject", reason: "replaced by a new
+  connection" }` (`REPLACED_REASON`), then close 4010. The newcomer takes the
+  old place even at a full host. A refused newcomer leaves the old one
+  playing. Once the old link has closed its place is held, but a player who
+  got in meanwhile has the room: "server full", and the menu says the server
+  filled up and to try again. Clients take the replacement as final (no
+  retry), so two tabs never trade the place (`rejoinPolicy.ts`). Browser hosts
+  (`matchHost.ts`) follow the same order.
 - **Account tickets** (a first piece of section 7): `GET /api/v1/ticket?code=<CODE>`
   with `Authorization: Bearer <Cognito token>` → `{ ticket, exp }`;
   `GET /api/v1/ticket-keys` → `{ keys: [{ kid, x }] }` (Ed25519 raw public
