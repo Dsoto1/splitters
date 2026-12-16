@@ -29,7 +29,6 @@ import { MAP_INDEX, builtInMapJson, loadBuiltInMap, type MapIndexEntry } from '.
 import { loadMapContent } from './mapContentLoader.ts';
 import { loadWeaponTable } from './weaponTableLoader.ts';
 import { publishedMaps, type PublishedEntry } from './publishedMaps.ts';
-import { initLocalMaps, listLocalMaps, readLocalMap } from './localMaps.ts';
 import { communityPicks, pickMapText } from './communityMaps.ts';
 import { PLAYLISTS, addToSuite, inSuite } from './playlists.ts';
 import { installFullscreenKeys } from './fullscreen.ts';
@@ -232,18 +231,37 @@ function applyPublished(maps: ArcadeMap[], published: ReadonlyMap<string, Publis
 }
 
 /**
+ * This browser's map library (localMaps.ts), loaded and opened as the menu starts it: a dynamic import, so the library
+ * (with MapMaker's drafts, versions and checked saves) stays out of the menu's first JS (docs/LOADING.md). Until it is
+ * in, no maps of yours are listed, as before the library was open.
+ */
+let localMaps: typeof import('./localMaps.ts') | null = null;
+let localMapsOpening: Promise<typeof import('./localMaps.ts')> | null = null;
+function openLocalMaps(): Promise<typeof import('./localMaps.ts')> {
+  return (localMapsOpening ??= import('./localMaps.ts').then(async (m) => {
+    localMaps = m;
+    await m.initLocalMaps();
+    return m;
+  }).catch((err: unknown) => {
+    // The chunk didn't arrive (offline, a deploy in between): asked again next time.
+    localMapsOpening = null;
+    throw err;
+  }));
+}
+
+/**
  * Your MapMaker maps (this browser's library: localMaps.ts, IndexedDB), under "Your maps" in Match setup and an offline
  * host's Change map. Each card comes from the library's list; the map itself loads when it's picked. Hosted online,
  * one is listed in the game browser as a Community map (docs/COMMUNITY_MAPS.md).
  */
 function ownMaps(): ArcadeMap[] {
-  return listLocalMaps().map((e): ArcadeMap => {
+  return (localMaps?.listLocalMaps() ?? []).map((e): ArcadeMap => {
     const metadata = { id: e.id, name: e.name, description: e.description ?? '', author: e.author ?? '', recommendedPlayers: e.recommendedPlayers ?? { min: 2, max: 8 } };
     const entry: ArcadeMap = {
       key: `own:${e.id}`,
       metadata,
       load: async () => {
-        const [text, { loadMap }] = await Promise.all([readLocalMap(e.id), loadMapContent()]);
+        const [text, { loadMap }] = await Promise.all([openLocalMaps().then((m) => m.readLocalMap(e.id)), loadMapContent()]);
         const r = text ? loadMap(text) : null;
         if (!r?.ok) throw new Error(`your map "${e.name}" failed to load`);
         entry.map = r.map;
@@ -371,7 +389,7 @@ class App {
       const listed = (): void => this.front?.mapsChanged();
       void publishedMaps().then((p) => p.size && (applyPublished(maps, p), listed()));
       // Your own maps (this browser's library) join under "Your maps" once it's open.
-      void initLocalMaps().then(() => ownMaps().length && (maps.push(...ownMaps()), listed()));
+      void openLocalMaps().then(() => ownMaps().length && (maps.push(...ownMaps()), listed()));
       // The hub's Community Picks: their own tab in the map list (docs/COMMUNITY_MAPS.md).
       void communityPicks().then((p) => p.length && (maps.push(...p.map(pickEntry)), listed()));
       // The home screen's featured map draws its plan: fetch that one map alongside the engine.
@@ -550,7 +568,7 @@ class App {
    */
   mapEditKind(id: string): 'copy' | 'edit' | null {
     const own = id.startsWith('own:') ? id.slice(4) : id;
-    if (listLocalMaps().some((e) => e.id === own)) return 'edit';
+    if (localMaps?.listLocalMaps().some((e) => e.id === own)) return 'edit';
     return MAP_INDEX.some((e) => e.key === id) && !isUnlistedMap(id) ? 'copy' : null;
   }
 
@@ -562,7 +580,7 @@ class App {
       if (kind === 'edit') {
         const own = id.startsWith('own:') ? id.slice(4) : id;
         // As Open… opens it (its saved copy is the base its Save is checked against: docs/MAPMAKER_SAVE_RECOVERY.md).
-        const name = listLocalMaps().find((e) => e.id === own)?.name ?? own;
+        const name = (await openLocalMaps()).listLocalMaps().find((e) => e.id === own)?.name ?? own;
         return ed.saving.openSaved(own, name, `Editing your map "${name}"`);
       }
       const m = await loadBuiltInMap(id, { forEditing: true }).catch(() => null);
@@ -576,7 +594,7 @@ class App {
 
   /** MapMaker; `resume` after a reload of the tab while it was open: the map that was being made (editorResume.ts); `open`: put a map in it (editMap), a blank map if that fails. */
   async openEditor(resume?: EditorResume | null, open?: (ed: EditorApp) => Promise<boolean>): Promise<void> {
-    const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), initLocalMaps(), loadWeaponTable()]);
+    const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), openLocalMaps(), loadWeaponTable()]);
     finishBoot();
     const first = !this.editor;
     this.editor ??= new EditorApp({

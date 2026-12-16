@@ -260,7 +260,7 @@ const RULES = [
   // Community maps (docs/COMMUNITY_MAPS.md): your map library (MapMaker's Open…, Match setup's Your maps), the hub's
   // picks and reports, the host's end-of-match report.
   [/^packages\/client\/src\/localMaps\.ts$/, ['community', 'editor', 'lobby', 'mapmakerRecovery'], ['client']],
-  // MapMaker's note of the map being made and its editing session (a reload comes back to it; drafts are the session's).
+  // MapMaker's note of the map being made (a reload comes back to it; its editing session is editor/editorSession.ts).
   [/^packages\/client\/src\/editorResume\.ts$/, ['editor', 'mapmakerRecovery'], ['client']],
   [/^packages\/client\/src\/(communityMaps|game\/communityPlays)\.ts$/, ['community', 'lobby'], ['client']],
   [/^packages\/client\/src\/game\/hostLeft\.ts$/, ['hostgame', 'handoff'], ['client']],

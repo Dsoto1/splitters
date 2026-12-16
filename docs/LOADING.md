@@ -208,6 +208,14 @@ need left its first JS, the budget unchanged: **808.6 to 759.5 kB gzip** (2839.1
   table it imports, in the menu's chunk (Rollup places a module whole, by who uses any of it). The retired ids and
   `liveMount` are in `sim/mountIds.ts` (mounts.ts re-exports them).
 
+**The map library** (2026-12-16, `wip/fix-map-recovery`): MapMaker save recovery grew `localMaps.ts` (drafts per
+editing session, versions, checked saves) to about 5.4 kB gzip in the menu's chunk and took the menu to 810.2 kB, over
+its budget. main.ts reached it statically for "Your maps" in Match setup; it now loads it with `import()` as the menu
+starts (`openLocalMaps()`: the import, then `initLocalMaps()`, which was already asynchronous, so your maps join the
+list as before, a moment after the menu draws), and MapMaker shares the chunk. The editing session's id and Web Lock
+moved from `editorResume.ts` (which main.ts reads at start) to `editor/editorSession.ts`. **810.2 to 806.0 kB gzip**
+(2839.9 to 2827.3 kB raw; `index` 359.0 to 354.8 kB gzip).
+
 `packages/client/test/menuFirstLoad.test.ts` checks these by the source (a static import that brings one back
 otherwise shows only as a red budget in CI). Next candidates, measured then (gzip, per module, so a little high):
 `frontend/frontEnd.ts` 70 kB (its screens could load like Story's), `game/characterAnimator.ts` 37 kB (the menu

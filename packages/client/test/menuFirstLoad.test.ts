@@ -20,6 +20,15 @@ describe("the menu's first load", () => {
   });
 });
 
+describe('the map library (localMaps.ts)', () => {
+  it('main.ts loads it on demand, and the editing session lives with MapMaker', () => {
+    const main = src('main.ts');
+    expect(main).not.toMatch(/^import\s+(?!type\b).*from\s+'\.\/localMaps\.ts';/m);
+    expect(main).toContain("import('./localMaps.ts')");
+    expect(src('editorResume.ts')).not.toContain('editorSession');
+  });
+});
+
 describe('the environment BRDF table', () => {
   it('is a file of its own, not base64 in the menu chunk (content/brdf.ts)', () => {
     const code = src('content/brdf.ts');

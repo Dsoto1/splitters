@@ -139,14 +139,16 @@ Save clears only the bare-id row, so it can't delete them.
 - `packages/client/src/editor/mapSaving.ts`: identity, base and session; `leaveCurrent()`; the dialogs' wiring;
   resume's choice; Save a copy.
 - `packages/client/src/editor/topBar.ts` (Import), `main.ts` (Edit a copy in MapMaker), the editor's HTML (one
-  question dialog, `ed-ask-dialog`), `editorResume.ts` (the session id and its Web Lock).
+  question dialog, `ed-ask-dialog`), `editor/editorSession.ts` (the session id and its Web Lock;
+  apart from `editorResume.ts`, which the menu loads). `main.ts` loads the library (`localMaps.ts`) with a dynamic
+  `import()` as the menu starts, so it stays out of the menu's first JS (docs/LOADING.md, "The map library").
 - Tests: `mapRecovery.test.ts` (every finding, now `it`, and the fix's own cases: the other save order, Save as a
   copy, Cancel, a distinct imported id, switching maps mid-save, an old build's draft, the same map opened twice, the
   draft count, a replaced unreadable file's bytes), `libraryWriters.test.ts` (LR01), and two tests updated for rules
   5 and 8 (`localMaps.test.ts`'s fallback key, `mapDrafts.test.ts`'s draft cap). The fake IndexedDB
   (`memoryIndexedDb.ts`) holds and aborts transactions in a browser's order.
-- e2e: the flow `mapmakerRecovery` (e2e/run.mjs; e2e/flowMap.mjs runs it for MapMaker, localMaps.ts and
-  editorResume.ts).
+- e2e: the flow `mapmakerRecovery` (e2e/run.mjs; e2e/flowMap.mjs runs it for MapMaker, localMaps.ts,
+  editorResume.ts and the rest of MapMaker).
 
 No map format change and no IndexedDB version bump. Lane B owns it.
 

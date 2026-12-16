@@ -35,7 +35,8 @@ import {
 import { draftKey, localMapEntry, MAX_DRAFTS, onLocalMapsChanged, readLocalMapEntry, refreshLocalMaps, type LocalMapEntry, type SaveBase } from '../localMaps.ts';
 import { templatePicker } from './templatePicker.ts';
 import { sayFormatIssue } from './saveProblems.ts';
-import { claimEditorSession, editorSessionId, rememberEditorMap, type EditorResume } from '../editorResume.ts';
+import { rememberEditorMap, type EditorResume } from '../editorResume.ts';
+import { claimEditorSession, editorSessionId } from './editorSession.ts';
 
 /** The saved copy a card describes, as an edit's base. */
 const baseOf = (e: LocalMapEntry | undefined | null): SaveBase | null => (e ? { updatedAt: e.updatedAt, ...(e.bytes !== undefined ? { bytes: e.bytes } : {}) } : null);
