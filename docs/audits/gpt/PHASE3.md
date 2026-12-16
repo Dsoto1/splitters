@@ -2,7 +2,7 @@
 
 [Status](STATUS.md) · [Phase 2 measurements](PHASE2-MEMORY.md) · [Lane B review](https://github.com/Dsoto1/splitters/blob/99d62f9c90d320305803ff9dee32e9539654ad35/docs/perf/2026-12-15-gpt-phase2-review.md)
 
-**16 December 2026 · 04:03 UTC · 2 of 4 independent checks published.** [Memory and allocation profiles](PHASE3-MEMORY.md) and [per-camera depth queries](PHASE3-DEPTH.md) ran on [main 65cf1fd2b](https://github.com/Dsoto1/splitters/tree/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930). The mounted route and return fixtures are waiting for their respective changes on main. The watch remains active.
+**16 December 2026 · 15:36 UTC · Two checks complete and one partially verified.** [Memory](PHASE3-MEMORY.md) and [depth](PHASE3-DEPTH.md) ran on [65cf1fd2b](https://github.com/Dsoto1/splitters/tree/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930). The [RawTexture test](PHASE3-RETURNS.md) passed on [0f7188a57](https://github.com/Dsoto1/splitters/tree/0f7188a570135d7888a740eeb909cf1526487ecb). Check 4 remains open for setup screens. Check 3 still needs both mounted changes. The watch remains active.
 
 ## Which build qualifies
 
@@ -56,7 +56,7 @@ Restore native GL draws for each sampled frame. Preserve the earlier five static
 
 ## 3 · Mounted route fit
 
-**Waiting for lane A.** At [the tested main revision](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/shared/src/bots/brain.ts#L5462-L5479) the mounted refresh still runs synchronously. [Boarding](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/shared/src/bots/brain.ts#L5368-L5376) has its own FitCheck. Require both a timer separating mounted clearance from pathfinding and an incremental periodic refresh.
+**Waiting for lane A.** On [0f7188a57](https://github.com/Dsoto1/splitters/blob/0f7188a570135d7888a740eeb909cf1526487ecb/packages/shared/src/bots/brain.ts#L5462-L5475) the mounted periodic refresh still calls [vehicleRouteFits](https://github.com/Dsoto1/splitters/blob/0f7188a570135d7888a740eeb909cf1526487ecb/packages/shared/src/bots/vehicles.ts#L345-L347), which [runs to completion](https://github.com/Dsoto1/splitters/blob/0f7188a570135d7888a740eeb909cf1526487ecb/packages/shared/src/bots/vehicles.ts#L236-L241). [Boarding](https://github.com/Dsoto1/splitters/blob/0f7188a570135d7888a740eeb909cf1526487ecb/packages/shared/src/bots/brain.ts#L5367-L5376) has a separate FitCheck. Require both a timer separating mounted clearance from pathfinding and an incremental periodic refresh.
 
 Rebuild the [26-run replay](PHASE2-SIMULATION.md) using Jasper then Frost, 96 combatants, seeds 42, 41, 43, 44 and 45, ticks 301 through 1200 after 300 warm-up ticks. For both maps run spread first for 42 and 44, clump first for 41, 43 and 45. Repeat the Jasper 42 pair three times, spread first. Check mount 693 in the Jasper 42 clump case.
 
@@ -72,7 +72,9 @@ Compare independent query and time measurements with the new timer. Follow each 
 
 ## 4 · Resource lifetime
 
-**Waiting separately for each cleanup.** Main still clones [raw textures](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/scenarioVisuals.ts#L1713) on [cache hits and creation](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/game/scenarioVisuals.ts#L1773-L1794) and retains the [setup callback](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/frontend/frontEnd.ts#L1981-L1987) and [panel assignment](https://github.com/Dsoto1/splitters/blob/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930/packages/client/src/frontend/frontEnd.ts#L2329-L2334). [Original controls](PHASE2-RETURNS.md).
+**RawTexture passed.** [Ten warmed Maple Court returns](PHASE3-RETURNS.md) left zero new effect IDs. The six-effect fixture and dry control also passed. Babylon’s clone path still leaks in isolation. The [application fix](https://github.com/Dsoto1/splitters/commit/e61d15df8fe7d9da9f6da30dff004eb8a2b0adf2) avoids it.
+
+**Setup screens pending.** The [earlier batch description](https://github.com/Dsoto1/splitters/blob/0f7188a570135d7888a740eeb909cf1526487ecb/HANDOFF.md#L8-L14) mentions a fix. The [reduced batch](https://github.com/Dsoto1/splitters/commit/797698112c456b27ac560cd9ba402530e1c0ab54) excluded it. On 0f7188a57 the [event listener](https://github.com/Dsoto1/splitters/blob/0f7188a570135d7888a740eeb909cf1526487ecb/packages/client/src/frontend/frontEnd.ts#L2027-L2035) is still inside the builder and the [panel pointer](https://github.com/Dsoto1/splitters/blob/0f7188a570135d7888a740eeb909cf1526487ecb/packages/client/src/frontend/frontEnd.ts#L2379-L2381) has no reset. No new setup verdict.
 
 **Detector check completed.** Replaying the stored Phase 2 observations flagged the leaked internal texture ID 53 and old setup screens 1 and 10. After the earlier listener intervention, the detector still flagged screen 10. It accepted the empty set after the second intervention. These were saved diagnostics from the old build. A synthetic control also exercised the page hooks with unrelated cache growth and missing-effect cases.
 
