@@ -68,17 +68,27 @@ export type CountName = keyof typeof COUNT;
 export const COUNT_NAMES = Object.keys(COUNT) as CountName[];
 
 export interface FrameSample {
-  /** Time since the previous frame started (ms). */
+  /**
+   * The frame's interval (ms): from its start to the next frame's start, so its work and the time after it until the
+   * next frame are one interval (GPT audit T01: before 2026-12-15 a frame's interval was paired with the next frame's
+   * work, and a slow frame's time was put on the cheap frame after it).
+   */
   dt: number;
+  /** When it started (performance.now) and how long after its end the next frame started (ms: idle or other tasks). */
+  start?: number;
+  gap?: number;
+  /** What the frame drew, as the caller handed it to endFrame (the recorder's draw counts). */
+  counts?: unknown;
   /** Simulation run on this thread since the previous frame (ms): Match.step, snapshots, encoding for friends. */
   sim: number;
   /** Ticks the simulation ran on this thread since the previous frame. */
   ticks: number;
   /** Largest number of ticks one wake of the sim loop ran since the previous frame (catch-up). */
   batch: number;
-  /** Handling server messages (snapshots, events) since the previous frame (ms). */
+  /** Handling server messages (snapshots, events) in the frame and until the next one (ms). */
   msg: number;
-  /** The game frame's own JS: prediction, interpolation, visuals, HUD (ms), not counting render. */
+  /** The game frame's own JS: prediction, interpolation, visuals, HUD (ms), not counting render nor the messages
+   * handled inside it (the transport's flush: counted once, in `msg`). */
   js: number;
   /** scene.render() (ms). */
   render: number;
@@ -102,7 +112,14 @@ export const perfProbe = {
   use(who: string, on: boolean): void {
     if (on) this.users.add(who);
     else this.users.delete(who);
+    const was = this.on;
     this.on = this.users.size > 0;
+    // Off to on: the last frame seen is from the previous time it was on (minutes ago, the last recording's end), so
+    // the first frame now would measure from it (the M1 Pro recordings of 2026-12-15 opened with 99 s and 139 s "frames").
+    if (this.on && !was) {
+      this.lastFrame = 0;
+      this.pending = null;
+    }
   },
   frames: [] as FrameSample[],
   /** Keep only this many frames (the performance overlay's rolling minute); 0 keeps them all (perf runs). */
@@ -147,25 +164,41 @@ export const perfProbe = {
     this.ticks += ticks;
     this.batch = Math.max(this.batch, ticks);
   },
+  /** The frame measured last, closed when the next one starts (its interval runs to that start). */
+  pending: null as FrameSample | null,
   beginFrame(now: number): void {
+    const p = this.pending;
+    if (p) {
+      // The frame before closes now: start to start, its own work plus what ran after it (sim ticks, messages).
+      p.dt = now - p.start!;
+      // (`gap` held the frame's end until now.)
+      p.gap = Math.max(0, now - p.gap!);
+      p.sim += this.sim;
+      p.ticks += this.ticks;
+      p.batch = Math.max(p.batch, this.batch);
+      p.msg += this.msg;
+      if (p.dt > 0) {
+        this.frames.push(p);
+        this.last = p;
+      }
+      this.pending = null;
+      // Trimmed in batches: splicing a long array every frame was a copy of the whole minute per frame.
+      if (this.keep && this.frames.length > this.keep + 600) this.frames.splice(0, this.frames.length - this.keep);
+    }
+    // (With no frame open, whatever was counted before it belongs to no interval: the probe just came on.)
+    this.sim = this.ticks = this.batch = this.msg = 0;
     this.frameStart = now;
     this.render = 0;
   },
-  endFrame(end: number): void {
-    const dt = this.lastFrame ? this.frameStart - this.lastFrame : 0;
-    this.lastFrame = this.frameStart;
+  endFrame(end: number, counts?: unknown): void {
     const total = end - this.frameStart;
     if (this.trace) {
       this.mark('tt:frame', this.frameStart, end);
       this.mark('tt:render', end - this.render, end);
     }
-    if (dt > 0) {
-      const f: FrameSample = { dt, sim: this.sim, ticks: this.ticks, batch: this.batch, msg: this.msg, js: Math.max(0, total - this.render), render: this.render, sys: this.sys.slice(), n: this.n.slice() };
-      this.frames.push(f);
-      this.last = f;
-    }
-    // Trimmed in batches: splicing a long array every frame was a copy of the whole minute per frame.
-    if (this.keep && this.frames.length > this.keep + 600) this.frames.splice(0, this.frames.length - this.keep);
+    this.lastFrame = this.frameStart;
+    // Messages handled inside the frame (the transport's flush) are its net in, not its own JS.
+    this.pending = { dt: 0, start: this.frameStart, gap: end, sim: this.sim, ticks: this.ticks, batch: this.batch, msg: this.msg, js: Math.max(0, total - this.render - this.msg), render: this.render, sys: this.sys.slice(), n: this.n.slice(), ...(counts !== undefined ? { counts } : {}) };
     this.sim = this.ticks = this.batch = this.msg = 0;
     this.sys.fill(0);
     this.n.fill(0);
@@ -178,6 +211,7 @@ export const perfProbe = {
     this.sys.fill(0);
     this.n.fill(0);
     this.lastFrame = 0;
+    this.pending = null;
   },
 };
 

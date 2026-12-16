@@ -21,8 +21,9 @@ export const EDITOR_MODES: readonly EditorMode[] = [
   { ws: 'entities', label: 'Gameplay', panes: ['entities', 'npcs', 'vehicles', 'scenario'], title: 'Gameplay: spawns, objectives and pickups, NPCs, vehicles, doors, logic objects and traps' },
   { ws: 'logic', label: 'Logic', panes: [], title: 'Scenario logic: objectives, variables, timers, rules (L)' },
   // Ground (terrain T6, docs/MAPMAKER_TERRAIN.md): the terrain, plants, roads and rivers, the sky. Its id in the page
-  // stays `environment`. Structure Paint sits here until Dress takes it; AI and drop routes until Gameplay does.
-  { ws: 'environment', label: 'Ground', panes: ['terrain', 'plants', 'paths', 'sky', 'paint'], title: 'Ground: terrain, plants, roads and rivers; sky, backdrop and border; paint' },
+  // stays `environment`. Its tabs: Shape (the pane `terrain`: sculpting, ramps, plateaus, the terrain's size and grid),
+  // Cover (ground paint and its rules, grass, trees and rocks, water), Roads, Sky. Structure Paint sits here until Dress takes it; AI and drop routes until Gameplay does.
+  { ws: 'environment', label: 'Ground', panes: ['terrain', 'cover', 'paths', 'sky', 'paint'], title: 'Ground: the terrain\'s shape, its cover (ground paint, plants, water), roads and rivers; sky, backdrop and border; paint' },
 ];
 
 /** The mode a palette pane belongs to. */

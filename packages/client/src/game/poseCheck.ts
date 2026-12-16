@@ -30,8 +30,13 @@ export const HOLD_FRAMES = 30;
 /** Reports kept in this browser (newest last). */
 export const POSE_REPORTS_KEPT = 20;
 export const POSE_REPORTS_KEY = 'tt.poseReports';
-/** Reports a match writes at most (one body per report). */
+/** Reports a match writes at most in play (one body per report). */
 export const POSE_REPORTS_PER_MATCH = 8;
+/** And apart from those: reports in the match's first moments (STARTUP_MS) and of palettes that aren't a pose (A02). */
+export const POSE_REPORTS_STARTUP = 4;
+export const POSE_REPORTS_INVALID = 2;
+/** The match's first moments (ms from the check's first look): bodies still loading and taking their first pose. */
+export const STARTUP_MS = 5000;
 
 /** What GameView knows of one drawn character body, each look. */
 export interface PoseSample {
@@ -44,11 +49,19 @@ export interface PoseSample {
   bind: boolean | null;
   /** Evaluated poses so far (CharacterAnimator.poses). */
   poses: number;
+  /**
+   * Frames the body was really drawn in a view since the last look (CharacterAnimator.submissions; GPT audit A02).
+   * A hold is counted over these frames only, and a body not drawn since the last look counts as not shown, whatever
+   * `visible` says. Undefined (older callers, tests): every scene frame counts, as before.
+   */
+  submitted?: number;
+  /** Its skin isn't a pose at all (zero or not-a-number matrices): reported apart from the bind pose, if at all. */
+  invalid?: boolean;
   /** The details written down when it is reported (only then). */
   details: () => Record<string, unknown>;
 }
 
-export type PoseReason = 'bind' | 'unposed';
+export type PoseReason = 'bind' | 'unposed' | 'invalid';
 
 export interface PoseReport {
   reason: PoseReason;
@@ -66,6 +79,10 @@ interface Track {
   /** Since when its skin has been the bind pose while visible (-1: not). */
   bindSince: number;
   bindFrame: number;
+  /** Frames drawn in a view while shown, and while in the bind pose (with `submitted`; else scene frames). */
+  shownDrawn: number;
+  bindDrawn: number;
+  invalidSince: number;
   reported: boolean;
   seen: boolean;
 }
@@ -83,7 +100,10 @@ export function poseCheckOn(): boolean {
  */
 export class PoseWatch {
   private readonly tracks = new Map<object, Track>();
-  private written = 0;
+  /** Reports written: in play, in the match's first moments, and of palettes that aren't a pose (each its own budget). */
+  private readonly written = { play: 0, startup: 0, invalid: 0 };
+  private firstLook = -1;
+  private lastFrame = -1;
 
   constructor(private readonly limit = POSE_REPORTS_PER_MATCH) {}
 
@@ -91,43 +111,70 @@ export class PoseWatch {
   observe(now: number, samples: Iterable<PoseSample>, frame = Infinity): PoseReport[] {
     const out: PoseReport[] = [];
     poseCheckStats.checks++;
+    if (this.firstLook < 0) this.firstLook = now;
+    const startup = now - this.firstLook < STARTUP_MS;
+    // Scene frames since the last look: what a body without a `submitted` count is taken to have been drawn in.
+    const sceneFrames = Number.isFinite(frame) && this.lastFrame >= 0 ? Math.max(0, frame - this.lastFrame) : 0;
+    this.lastFrame = Number.isFinite(frame) ? frame : this.lastFrame;
     for (const t of this.tracks.values()) t.seen = false;
     for (const s of samples) {
-      if (s.visible) poseCheckStats.onScreen++;
       let t = this.tracks.get(s.key);
-      if (!t) this.tracks.set(s.key, (t = { shownAt: -1, shownFrame: 0, posesAtShow: s.poses, bindSince: -1, bindFrame: 0, reported: false, seen: true }));
+      if (!t) this.tracks.set(s.key, (t = { shownAt: -1, shownFrame: 0, posesAtShow: s.poses, bindSince: -1, bindFrame: 0, shownDrawn: 0, bindDrawn: 0, invalidSince: -1, reported: false, seen: true }));
       t.seen = true;
-      if (!s.visible) {
+      // Shown means drawn: a body the camera never drew since the last look (masked, culled) isn't on screen (A02).
+      const drawn = s.submitted ?? sceneFrames;
+      const visible = s.visible && (s.submitted === undefined || s.submitted > 0);
+      if (visible) poseCheckStats.onScreen++;
+      if (!visible) {
         t.shownAt = -1;
         t.bindSince = -1;
+        t.invalidSince = -1;
         continue;
       }
       if (t.shownAt < 0) {
         t.shownAt = now;
         t.shownFrame = frame;
         t.posesAtShow = s.poses;
+        t.shownDrawn = 0;
+      } else t.shownDrawn += drawn;
+      if (s.invalid) {
+        if (t.invalidSince < 0) t.invalidSince = now;
+        t.bindSince = -1;
+      } else {
+        t.invalidSince = -1;
+        if (s.bind) {
+          if (t.bindSince < 0) {
+            t.bindSince = now;
+            t.bindFrame = frame;
+            t.bindDrawn = 0;
+          } else t.bindDrawn += drawn;
+        } else t.bindSince = -1;
       }
-      if (s.bind) {
-        if (t.bindSince < 0) {
-          t.bindSince = now;
-          t.bindFrame = frame;
-        }
-      } else t.bindSince = -1;
-      if (t.reported || this.written >= this.limit) continue;
+      if (t.reported) continue;
+      // (Held: for long enough, and over enough frames really drawn; with no `submitted`, scene frames, as before.)
+      const held = (since: number, sinceFrame: number, drawnSince: number, ms: number) => now - since >= ms && (s.submitted === undefined ? !(frame - sinceFrame < HOLD_FRAMES) : drawnSince >= HOLD_FRAMES);
       let reason: PoseReason | null = null;
       let since = 0;
-      if (t.bindSince >= 0 && now - t.bindSince >= BIND_HOLD_MS && !(frame - t.bindFrame < HOLD_FRAMES)) {
+      if (t.invalidSince >= 0 && held(t.invalidSince, t.shownFrame, t.shownDrawn, BIND_HOLD_MS)) {
+        reason = 'invalid';
+        since = t.invalidSince;
+      } else if (t.bindSince >= 0 && held(t.bindSince, t.bindFrame, t.bindDrawn, BIND_HOLD_MS)) {
         reason = 'bind';
         since = t.bindSince;
-      } else if (s.alive && s.poses === t.posesAtShow && now - t.shownAt >= UNPOSED_HOLD_MS && !(frame - t.shownFrame < HOLD_FRAMES)) {
+      } else if (s.alive && s.poses === t.posesAtShow && held(t.shownAt, t.shownFrame, t.shownDrawn, UNPOSED_HOLD_MS)) {
         reason = 'unposed';
         since = t.shownAt;
       }
       if (!reason) continue;
+      // Each kind has its own budget: palettes that aren't a pose and the first moments never use play's slots.
+      const budget = reason === 'invalid' ? 'invalid' : startup ? 'startup' : 'play';
+      const cap = budget === 'invalid' ? POSE_REPORTS_INVALID : budget === 'startup' ? Math.min(POSE_REPORTS_STARTUP, this.limit) : this.limit;
+      if (this.written[budget] >= cap) continue;
       t.reported = true;
-      this.written++;
+      this.written[budget]++;
       const frames = reason === 'bind' ? frame - t.bindFrame : frame - t.shownFrame;
-      out.push({ reason, forMs: Math.round(now - since), ...(Number.isFinite(frames) ? { forFrames: frames } : {}), at: new Date().toISOString(), ...s.details() });
+      const drawnFrames = s.submitted === undefined ? undefined : reason === 'bind' ? t.bindDrawn : t.shownDrawn;
+      out.push({ reason, phase: startup ? 'startup' : 'play', forMs: Math.round(now - since), ...(Number.isFinite(frames) ? { forFrames: frames } : {}), ...(drawnFrames !== undefined ? { drawnFrames } : {}), at: new Date().toISOString(), ...s.details() });
     }
     for (const [k, t] of this.tracks) if (!t.seen) this.tracks.delete(k);
     return out;
@@ -142,11 +189,15 @@ export const poseCheckStats = { checks: 0, onScreen: 0 };
 export const poseReports: PoseReport[] = [];
 (globalThis as unknown as { __poseReports: PoseReport[] }).__poseReports = poseReports;
 
+/** Reports written since the page loaded (the list above keeps only the last few; the match recording counts these). */
+export const poseReportCount = { n: 0 };
+
 /** Write a report down: the console, the page's list and this browser's storage. */
 export function recordPoseReport(r: PoseReport): void {
+  poseReportCount.n++;
   poseReports.push(r);
   if (poseReports.length > POSE_REPORTS_KEPT) poseReports.splice(0, poseReports.length - POSE_REPORTS_KEPT);
-  console.warn(`[pose-check] a body drawn ${r.reason === 'bind' ? 'in its bind pose (T-pose)' : 'never posed'} for ${r.forMs} ms`, r);
+  console.warn(`[pose-check] a body drawn ${r.reason === 'bind' ? 'in its bind pose (T-pose)' : r.reason === 'invalid' ? 'with a skin that is no pose (zero or not-a-number matrices)' : 'never posed'} for ${r.forMs} ms`, r);
   try {
     const kept = JSON.parse(localStorage.getItem(POSE_REPORTS_KEY) ?? '[]') as PoseReport[];
     kept.push(r);
@@ -179,6 +230,25 @@ export function poseReportLines(): string[] {
  * only, each entry within `eps`. `slots` are the bones' places in the matrix array (16 floats each); unknown places
  * (negative, or past the end) are skipped, and fewer than two left can't tell (null).
  */
+/**
+ * Whether a skin's matrices at `slots` are a pose at all: every entry a number, and each probed matrix's rotation part
+ * not all zero (a skin not yet worked out, or a broken one). A zero or not-a-number palette also looks "rigid" to
+ * rigidAlike, so the bind check alone called it a T-pose (A02).
+ */
+export function palettePlausible(m: ArrayLike<number>, slots: readonly number[]): boolean {
+  for (const s of slots) {
+    if (s < 0 || (s + 1) * 16 > m.length) continue;
+    let sum = 0;
+    for (let i = 0; i < 16; i++) {
+      const v = m[s * 16 + i]!;
+      if (!Number.isFinite(v)) return false;
+      if (i < 11 && i % 4 < 3) sum += Math.abs(v);
+    }
+    if (sum < 1e-6) return false;
+  }
+  return true;
+}
+
 export function rigidAlike(m: ArrayLike<number>, slots: readonly number[], eps = 0.02): boolean | null {
   const ok = slots.filter((s) => s >= 0 && (s + 1) * 16 <= m.length);
   if (ok.length < 2) return null;
