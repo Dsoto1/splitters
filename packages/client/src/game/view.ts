@@ -219,7 +219,7 @@ import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWar
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
-import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn } from './animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -1484,6 +1484,15 @@ export class GameView {
     this.characters.order = this.creatures.order = this.models.order = this.loadOrder;
     useLoadOrder(this.scene, this.loadOrder);
     this.foliage = new FoliageVisuals(this.scene, this.models);
+    // Each camera's own draws and active meshes while the performance probe is on (perfCounts; the match recording):
+    // the first camera's draws include the shadow maps drawn inside it. Two counter reads a camera, only when on.
+    this.scene.onBeforeCameraRenderObservable.add(() => {
+      if (perfProbe.on) this.camDrawsAt = this.drawCounter?.current ?? 0;
+    });
+    this.scene.onAfterCameraRenderObservable.add(() => {
+      if (!perfProbe.on || this.camCounts.length >= 4) return;
+      this.camCounts.push({ draws: (this.drawCounter?.current ?? 0) - this.camDrawsAt, meshes: this.scene.getActiveMeshes().length });
+    });
     // The scene's animation clock starts with the first frame, whatever is still loading (GPT audit A01): Babylon's
     // animate() leaves every clip unplayed until its clock has started, and starts it only once no load is pending, so
     // the characters of a match that began while guns and props still streamed in stood in their bind pose (the T-pose)
@@ -4448,6 +4457,9 @@ export class GameView {
     const planes = views?.length ? views : null;
     // (Split screen: as the seat that magnifies most sees them.)
     const fov = split ? Math.min(...this.seats.map((seat) => seat.camera.fov)) : ((this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV);
+    // (With `?splitanim=1`, each body at the largest size it has on the screen in any seat's view: that seat's distance,
+    // field of view and view height; animLod.ts seatsShare.)
+    const seatViews: SeatEye[] | null = split && splitAnimOn() ? this.seats.map((seat) => ({ x: seat.camera.globalPosition.x, z: seat.camera.globalPosition.z, fov: seat.camera.fov, viewHeight: seat.camera.viewport.height })) : null;
     // Shadows: the nearest SHADOW_CHARACTERS live characters in view cast (squared distance of the last that does).
     // Distances are from the camera (split screen: from the nearest seat's).
     const eyes = split ? this.eyesNow() : null;
@@ -4720,7 +4732,7 @@ export class GameView {
           // 5 Hz (and at most every 2nd, 3rd, 4th, 6th, 12th frame), each smoothed between its evaluations, on each one's
           // own phase, with the fingers' pose kept from the last full close; the state machine runs with them.
           // (While the frame governor cuts, the far ones count as smaller: a rung slower; frameGovernor.ts governedShare.)
-          const share = governedShare(screenShare(far, fov));
+          const share = governedShare(seatViews ? seatsShare(seatViews, p.x, p.z) : screenShare(far, fov));
           const banded = perfOn('animlod4') ? animStepByShare(share) : animStep(far, perfOn('animlod2'));
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
           const step = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
@@ -4920,6 +4932,8 @@ export class GameView {
 
   /** The pose check (poseCheck.ts): this match's watcher and when it last looked. */
   private readonly poseWatch = new PoseWatch();
+  /** Each body's drawn-frame count at the pose check's last look (CharacterAnimator.submissions). */
+  private readonly poseSubmitted = new WeakMap<CharacterAnimator, number>();
   private poseCheckAt = 0;
   /** The pose check's report: a player's name, the slot the spectator camera follows (-1: none) and the match (the session sets them). */
   poseCheckName: (slot: number) => string = (slot) => `slot ${slot}`;
@@ -4942,14 +4956,21 @@ export class GameView {
       const at = anim.ch.root.getAbsolutePosition();
       const visible = a.root.isEnabled() && anim.ch.root.isEnabled() && !a.culled && (a.shown ?? 1) > 0.2 && inView(planes, at.x, at.y + 0.9, at.z, 1);
       const alive = !corpse && !!a.alive;
-      const bind = visible ? anim.drawnBindPose() : null;
+      // Frames this body was really drawn in a view since the last look (GPT audit A02: a hold counts only those), and
+      // its last draw: which camera (the seat), which scene frame and which mesh.
+      const sub = anim.submissions();
+      const submitted = sub.frames - (this.poseSubmitted.get(anim) ?? sub.frames);
+      this.poseSubmitted.set(anim, sub.frames);
+      const bind = visible && submitted > 0 ? anim.drawnBindPose() : null;
       samples.push({
         key: a,
         visible,
         alive,
-        bind: bind ? bind.arms : null,
+        bind: bind && !bind.invalid ? bind.arms : null,
         poses: anim.poses,
-        details: () => this.poseDetails(a, anim, corpse, now, bind),
+        submitted,
+        invalid: !!bind?.invalid,
+        details: () => ({ ...this.poseDetails(a, anim, corpse, now, bind), submission: { seat: sub.camera, frame: sub.frame, mesh: sub.mesh, life: anim.lives } }),
       });
     };
     for (const a of this.avatars.values()) add(a, false);
@@ -4958,7 +4979,7 @@ export class GameView {
   }
 
   /** What a pose check report says of a body (only built when one is written). */
-  private poseDetails(a: Avatar, anim: CharacterAnimator, corpse: boolean, now: number, bind: { arms: boolean; legs: boolean } | null): Record<string, unknown> {
+  private poseDetails(a: Avatar, anim: CharacterAnimator, corpse: boolean, now: number, bind: { arms: boolean; legs: boolean; invalid?: boolean } | null): Record<string, unknown> {
     let spec: AvatarSpec = {};
     try {
       spec = JSON.parse(a.specKey) as AvatarSpec;
@@ -7530,15 +7551,21 @@ export class GameView {
   /** Start counting this frame's draw calls (before `render`), for the performance overlay. */
   countDraws(): void {
     this.drawCounter?.fetchNewFrame();
+    this.camCounts.length = 0;
   }
 
+  /** This frame's cameras in order: draws and active meshes each (filled while the probe is on; countDraws empties it). */
+  private readonly camCounts: { draws: number; meshes: number }[] = [];
+  private camDrawsAt = 0;
+
   /** What the frame just rendered drew, for the performance overlay (after `countDraws` and `render`). */
-  perfCounts(): { draws: number; meshes: number; casters: number; characters: number; effects: number } {
+  perfCounts(): { draws: number; meshes: number; casters: number; characters: number; effects: number; cameras: { draws: number; meshes: number }[] } {
     const counter = this.drawCounter;
     counter?.addCount(0, true);
     let characters = 0;
     for (const a of this.avatars.values()) if (a.anim && !a.culled) characters++;
-    return { draws: counter?.current ?? 0, meshes: this.scene.getActiveMeshes().length, casters: this.atmosphere.casterCount, characters, effects: this.vfx.count + this.effects.length };
+    // (`meshes`: the last camera's active meshes, as ever; `cameras` has each one's.)
+    return { draws: counter?.current ?? 0, meshes: this.scene.getActiveMeshes().length, casters: this.atmosphere.casterCount, characters, effects: this.vfx.count + this.effects.length, cameras: this.camCounts.slice() };
   }
 
   /** Beams laid from a gun's muzzle again each frame (addBeam with an anchor); each goes with its mesh. */
