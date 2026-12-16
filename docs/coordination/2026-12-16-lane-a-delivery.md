@@ -40,40 +40,32 @@ Branches contained in another are not checked separately (one run instead of two
 | `wip/fixes-20261215` | 797698112 | RawTexture, AS5 | Custom match fix dropped (revert commit): its own new memory check reads "old screens 1 → 1" only on CI's Chromium 141 (runs 49514450726, 49599756797, every attempt), never locally (0 → 0 on Chromium 153 and the 141 headless shell, throttled, CI=1) |
 | `wip/ci-throughput` | 3fc662b5b | CI01 pilot, CI02, CI04, CI05, trial doc | red on splitscreen2 (above) |
 
-## Checking (02:45 UTC)
+## Landed (14:35 UTC)
 
-- None of lane A's. In flight (4 of 4): lane B's `check/split-screen-pad-test`, `check/fix-map-format-admission`, `check/fix-char-builds`, and `check/fix-water-marker`.
-- Prepared on main 65cf1fd2 (prepush passed, pushed), each waits for a slot: `wip/match-endings` bef6214fe, `wip/fixes-20261215` 9104fe659, `wip/fix-coop-carry` c2f354de8, `wip/save-integrity` 43a1cb354; the picker (`wip/fix-picker-owner` c46d8c625) re-runs too.
+- **Train A1** (check/train-20261216-134634, run 49811472340, Autoland): main c8634f80 → 0f7188a57. Lane A: `wip/fix-launch-recovery`, `wip/sim-start-progress`, `wip/ci-throughput` (CI02/04/05, couch fail-fast), `wip/menu-trim` (menu first download 808.2 → 734.9 kB gzip), `wip/fix-picker-owner`, `wip/fixes-20261215` (RawTexture, AS5); lane B: `wip/fix-graphics-recovery`; both notes branches.
+- The first run (check/train-20261216-124057, run 49798989985) was red on `crashreport` only: the train's union merge of e2e/run.mjs put sim-start-progress's slow-start check inside launch-recovery's new function, out of `HUB_PORT`'s scope. Fixed on the branch (the check is its own part, given the port; launch-recovery merged in by hand), `crashreport` passed locally, then green.
 
-## Green and ready to land
+## Checking (14:40 UTC)
 
-- `wip/fix-launch-recovery` 236aef817, run 49696914104.
-- `wip/sim-start-progress` 792382f01, run 49696923115 (contains `wip/fix-sim-worker`).
-- Train A1 waits for `wip/ci-throughput` (after lane B's pad-test lands) and the picker re-run; if those slip past 2 h, A1 runs with these two alone.
+- Re-merged on main 0f7188a57, prepush, then their checks (the hub group): `wip/save-integrity` (was red only on the old 810 kB menu budget), `wip/fix-coop-carry`, `wip/match-endings` (test hellos now send the map format, v79).
 
 ## Blocked
 
 | What | Why | Unblocks it |
 |---|---|---|
-| `wip/ci-throughput` | splitscreen2 tap timing (lane B's flow) | lane B landing `wip/split-screen-pad-test`; then lane A merges main + the diagnostics and re-checks |
-| CI06 staggering trial | waits for CI02/CI04/CI05 to land (owner's go 2026-12-15) | `wip/ci-throughput` landing |
-| Custom match fix (b90df4c21 + c626ac968, out of the batch) | a screen kept alive only in CI's full Chromium 141; no retainer path yet | lane A: a heap-snapshot diagnostic in its check printing the retainer chain (script: the lead's scratchpad retainers.mjs), then fix; not urgent |
-| Save integrity going live | owner backup and the day's go; production's auto-update timer is off (2026-12-15 23:07 check) | owner, on the box |
+| Train A2 landing | it deploys the hub | the owner's backup and that day's go |
+| Custom match fix (b90df4c21 + c626ac968, out of the batch) | a screen kept alive only in CI's full Chromium 141; no retainer path yet | lane A: a heap-snapshot diagnostic in its check printing the retainer chain, then fix; not urgent |
 
-## The next two lane A trains (in lane A's turns, after lane B's train check/train-20261216-000440)
+## The next two lane A trains
 
-Grouped by what tests them and how they'd be rolled back; each branch needs its own green check first.
-
-1. **A1, client and CI (no hub change, rollback = main's previous build):** `wip/ci-throughput` (after the
-   splitscreen2 fix), `wip/fix-picker-owner`, `wip/fix-launch-recovery`, `wip/sim-start-progress`. Menu, loading and
-   local-match runtime; their flows: menu baselines, crashreport, offline, hostgame, handoff, oneplay, splitscreen2.
-   A branch that stays red is dropped; the rest go.
-2. **A2, match rules and hub (deploys hub; owner's backup and go first):** `wip/match-endings`, `wip/fix-coop-carry`,
+1. **A2, match rules and hub (deploys hub; owner's backup and go first):** `wip/match-endings`, `wip/fix-coop-carry`,
    `wip/save-integrity`. Scoring, host handoff, dedicated travel and saves; the hub restarts once for the three.
    Production's timer is off, so landing doesn't deploy; the owner deploys by hand after the backup.
+2. **A3, client fixes (no hub change):** the next fix batch (AS1–AS4 on `wip/fix-async-loads`) and the Breakthrough
+   checkpoint fix, as their checks go green.
 
-Then, as their checks go green: the fix batch (`wip/fixes-20261215`: RawTexture, AS5; AS1–AS4 on `wip/fix-async-loads` in the next batch), the menu first-download trim, the
-Breakthrough checkpoint fix.
+CI06 (staggered e2e starts) is next on CI now that CI02/04/05 are on main: a one-week trial measured against
+docs/ci/2026-12-15-throughput-trial.md's baseline.
 
 ## Needs the owner
 
