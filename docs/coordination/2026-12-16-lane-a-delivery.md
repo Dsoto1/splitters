@@ -14,10 +14,11 @@ ownership, compatibility, hub holds, backups and deploy approvals.
   BT03; carries match-integrity HU01/HU07/HU08), `wip/fix-coop-carry` (BT05), `wip/save-integrity` (SV01–SV12), and
   lane B's `wip/fix-spectator-release` (BT01), `wip/fix-held-places` (BT02), `wip/fix-listing-format`. One train, one
   hub restart, one deploy. The owner's backup is done (15:27 UTC); it waits for that day's go and all six green.
-- Green, held: `wip/save-integrity` 2423ddd8d run 49835685790; `wip/fix-coop-carry` fe9fa6d69 run 49850629347 (CI06: prepush passed 16:42, pushed on GO). `wip/match-endings` 71917c5a3: prepush passed 17:43; its check waits for the lock (lane B's train 172032 red, still holding it), pushed automatically on canCheck GO.
+- Green, held: `wip/save-integrity` 2423ddd8d run 49835685790; `wip/fix-coop-carry` fe9fa6d69 run 49850629347. **`wip/match-endings` run 49877999673 (71917c5a3, pushed 18:56 on GO, 0 of 4): red, e2e `splitscreen` only** (shard 13), "paused by the second player, Switch team is theirs": the button read "Teams locked for this match". The flow reaches that step past two minutes of live play on a slow runner, where this branch's team lock (the owner's rule) has closed switching. Fix on the branch: the step starts the lock's clock again (`__match.liveFrom`, `teamLock`), the rule untouched; lane B's flow, one step, told on this board. Main f8c96ed92 merged (aa09278c3); the flow locally, prepush, then the check on GO.
 
 ## Preparing
 
+- `wip/fixes-20261216-flakes` (built 9a45ff613): hostgame (the pair check scans from the floor under the friend, spawn points as fallback; cause not proven, diagnostics added), arsenal (a real bug: a quick melee press dropped with a backlog of inputs now carries over like Dodge; unit test failed first), fireteams (the assist foe could already be low and die to the squadmate's hit; full health now, stricter check), classes (not root-caused; diagnostics only). Merge main, prepush, check.
 - `wip/fixes-20261216-match` (built: 8bde53ba4 Breakthrough's round, sector, pool, clock, charges and the first attack's time carried in the host checkpoint as optional `bt` (older successors ignore it, a checkpoint without it restarts the round as today); c95a6b26f BT04 `MatchAwards.forget(slot)` on removal, a reclaimed own body keeps its tally). Tests failed first. **Depends on the hub train:** after `wip/match-endings` lands, merge main and raise its `CHECKPOINT_READS` 3 → 4 so a host prefers a successor that reads `bt`; then prepush (full unit suite: shared code) and its check.
 - `wip/gr-a2-drift` (built: 94b694f89): `/lobby/health` reports commit, version, timer, channel and the last update's result (fields only added); an hourly Drift workflow (`tools/ci/drift.mjs`, sparse checkout, ~1 billed minute a run) opens one `production-drift` issue when the timer is on and production is over 90 min behind, closes it when caught up; timer off is a summary line; unreachable/unknown opens an issue only after 6 h. Hub hold added. Deploy soon after landing, or disable the workflow until the deploy.
 - `wip/fix-retained-builds` (built 19:00 UTC: be323ebff; LD01 e2f4e91fd, LD04 be323ebff; site.ts serves a kept build's hashed files and a `?v=` build's own file; no infra or CloudFront change, rollback unchanged; hub hold added). Its check runs the full suite (unlockPicture.ts has no flow rule). Deploy: `sudo tiletrigger-update` after the owner's go.
@@ -30,7 +31,7 @@ ownership, compatibility, hub holds, backups and deploy approvals.
 |---|---|---|
 | `wip/mapmaker-dress-32` | MapMaker 3.2 Dress: the Dress workspace, Change style, style cards with pictures, Look → Style, chips to the Map card | feature (plan item 3b) |
 | `wip/fixes-20261216-flakes2` | flashing5, ctf, progression, community, perf mapmaker | stability (1) |
-| `wip/fixes-20261216-flakes` | root causes of hostgame (27 in 7 days), arsenal (14), fireteams (14), classes (13) | stability (1) |
+| `wip/fixes-20261216-match` (+1) | a kill on an already-dead body credited again (`Match.kill`, found by the fireteams flake) | match integrity (2) |
 
 ## Blocked
 
@@ -49,6 +50,9 @@ ownership, compatibility, hub holds, backups and deploy approvals.
 5. MapMaker 3.2 Dress being built (the feature slot).
 
 ## Feature readiness (reassessed after every landing)
+
+**2026-12-16 20:20 UTC (after lane B's train 172032 landed, main f8c96ed92, CI green):** (1) yes, (2) yes, (3) yes,
+(4) yes (the feature slot is MapMaker 3.2 Dress) → unchanged: one lane A feature in progress.
 
 **2026-12-16 19:50 UTC (no landing since; reassessed as the match batch finished):** (1) yes, unchanged. (2) yes:
 save integrity and coop carry green on a named hold, match endings checking. (3) yes: main green; every FLAKES entry
