@@ -25,8 +25,10 @@ const BOTS = Number(process.env.RESUME_BOTS ?? 16);
 const HIDDEN = (process.env.RESUME_HIDDEN ?? '5,30').split(',').filter(Boolean).map(Number);
 const FREEZE = (process.env.RESUME_FREEZE ?? '150,1500').split(',').filter(Boolean).map(Number);
 const REPEAT = Number(process.env.RESUME_REPEAT ?? 2);
+// RESUME_SEATS=2: split screen (`?seats=2`).
+const SEATS = Number(process.env.RESUME_SEATS ?? 1);
 
-const preview = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', PORT, '--strictPort'], { stdio: 'ignore', detached: true });
+const preview = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', PORT, '--strictPort', ...(process.env.RESUME_DIST ? ['--outDir', process.env.RESUME_DIST] : [])], { stdio: 'ignore', detached: true });
 const stop = () => {
   try {
     process.kill(-preview.pid);
@@ -82,6 +84,7 @@ function summarise(c, r, backlog0, backlog1) {
   const ages = (l) => l.map((m) => m.age).filter((a) => a !== null);
   const max = (l) => (l.length ? Math.max(...l) : 0);
   const visFrames = frames.filter((f) => f.t >= r.backAt && f.vis === 'visible');
+  const worst = (() => { let w = 0; const all = frames.filter((f) => f.t >= r.awayAt); for (let i = 0; i < all.length; i++) { const prev = i ? all[i - 1].t : r.awayAt; w = Math.max(w, fx.filter((e) => e.t >= prev && e.t < all[i].t).length); } return w; })();
   const first = visFrames.slice(0, 10);
   const perFrame = first.map((f, i) => {
     const next = first[i + 1]?.t ?? f.t + 1e9;
@@ -101,6 +104,7 @@ function summarise(c, r, backlog0, backlog1) {
     tickJump: lastBefore && firstBack ? Math.round(firstBack.tick - lastBefore.tick) : null,
     firstFrames: perFrame.map(({ msgs: n, oldest, fx: f, gapMs }) => `${n}/${oldest}/${f}/${gapMs}`).join(' '),
     firstFramesFx: perFrame.reduce((a, p) => a + p.fx, 0),
+    worstFrameFx: worst,
     firstFramesOldestMs: max(perFrame.map((p) => p.oldest)),
     backlog: { merged: backlog1.merged - backlog0.merged, most: backlog1.most, late: backlog1.late - backlog0.late },
   };
@@ -148,7 +152,7 @@ const until = async (fn, ms) => {
 await send('Page.enable');
 await send('Runtime.enable');
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${hooks.toString()})(); try { localStorage.setItem('tiletrigger.graphics', '${process.env.RESUME_GRAPHICS ?? 'medium'}'); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0'); } catch {}` });
-await send('Page.navigate', { url: `${CLIENT}/?offline=${MAP}&gamemode=core.tdm&bots=${BOTS}&god=1` });
+await send('Page.navigate', { url: `${CLIENT}/?offline=${MAP}&gamemode=core.tdm&bots=${BOTS}&god=1${SEATS > 1 ? `&seats=${SEATS}` : ''}` });
 if (!(await until(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing', 600000))) throw new Error('the match did not start');
 await until(() => window.__resume.wrapFx(), 20000);
 // Settle (streaming props, shaders).
@@ -193,9 +197,9 @@ for (const c of cases) {
   console.log(JSON.stringify(s));
 }
 console.log(`\n${MAP}, ${BOTS} bots. First visible frames: messages / oldest age ms / effects started / ms since the previous frame.`);
-console.log('| Case | Away ms | Visible before: msgs, avg / oldest ms | While away: msgs (hidden), oldest ms, effects, frames | First visible frame ms | Tick jump | First 10 frames | Effects in them | Merged / most / late |');
-console.log('|---|---|---|---|---|---|---|---|---|');
-for (const s of rows) console.log(`| ${s.case} | ${s.awayMs} | ${s.visibleBefore.msgs}, ${s.visibleBefore.avgMs} / ${s.visibleBefore.oldestMs} | ${s.whileAway.msgs} (${s.whileAway.hidden}), ${s.whileAway.oldestMs}, ${s.whileAway.fx}, ${s.whileAway.frames} | ${s.firstVisibleFrameMs} | ${s.tickJump} | ${s.firstFrames} | ${s.firstFramesFx} | ${s.backlog.merged} / ${s.backlog.most} / ${s.backlog.late} |`);
+console.log('| Case | Away ms | Visible before: msgs, avg / oldest ms | While away: msgs (hidden), oldest ms, effects, frames | First visible frame ms | Tick jump | First 10 frames | Effects in them | Merged / most / late | Worst frame effects |');
+console.log('|---|---|---|---|---|---|---|---|---|---|');
+for (const s of rows) console.log(`| ${s.case} | ${s.awayMs} | ${s.visibleBefore.msgs}, ${s.visibleBefore.avgMs} / ${s.visibleBefore.oldestMs} | ${s.whileAway.msgs} (${s.whileAway.hidden}), ${s.whileAway.oldestMs}, ${s.whileAway.fx}, ${s.whileAway.frames} | ${s.firstVisibleFrameMs} | ${s.tickJump} | ${s.firstFrames} | ${s.firstFramesFx} | ${s.backlog.merged} / ${s.backlog.most} / ${s.backlog.late} | ${s.worstFrameFx} |`);
 if (errors.length) console.log(`page errors: ${errors.join('; ')}`);
 ws.close();
 chrome.kill();
