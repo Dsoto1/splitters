@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PICK_COLS, allReady, couchHold, couchPress, couchTap, finishCouch, gunSight, openGuns, openPicker, openingState, ownPicks, pickSections, stepLook, type CouchCtx, type CouchGun, type CouchState } from '../src/frontend/couchScreen.ts';
+import { PICK_COLS, allReady, couchHold, couchPress, couchTap, finishCouch, gunSight, openGuns, openPicker, openingState, ownPicks, padsGone, pickSections, stepLook, type CouchCtx, type CouchGun, type CouchState } from '../src/frontend/couchScreen.ts';
 import { DEFAULT_CONTROLS, KEY_ACTIONS, KEY_ROWS } from '../src/couchGuests.ts';
 import { lineupPads } from '../src/couchSeats.ts';
 import { PAD } from '../src/inputMode.ts';
@@ -326,11 +326,26 @@ describe('couch screen', () => {
     expect(openingState(2, [2], looks, saved, last).guests).toEqual([]);
   });
 
-  it("a match takes the screen's controllers only for its number of players, and only while they're connected", () => {
+  it("a match takes the screen's controllers only for its number of players; one gone keeps its seat", () => {
     const seats = [{ pad: 'none' as const }, { pad: 1 }];
-    expect(lineupPads(2, [0, 1], seats)).toEqual(['none', 1]);
-    expect(lineupPads(2, [0], seats)).toBeNull();
+    expect(lineupPads(2, [0, 1], seats)).toEqual({ pads: ['none', 1], missing: [] });
+    // (A chosen controller gone keeps its seat, which waits for it: padLineup.test.ts.)
+    expect(lineupPads(2, [0], seats)).toEqual({ pads: ['none', 1], missing: [1] });
     expect(lineupPads(3, [0, 1], seats)).toBeNull();
     expect(lineupPads(2, [0, 1], null)).toBeNull();
+  });
+});
+
+describe('the couch screen: a controller gone or replaced at its index starts afresh (GPT audit I03)', () => {
+  const g = (index: number, id: string) => ({ index, id, connected: true });
+  it('said gone (even if back by the next poll) or another name at the index: gone; the same controller stays', () => {
+    const names = new Map([[0, 'Pad A'], [1, 'Pad B']]);
+    expect([...padsGone([g(0, 'Pad A'), g(1, 'Pad B')], names, new Set())]).toEqual([]);
+    expect([...padsGone([g(0, 'Pad A'), g(1, 'Pad B')], names, new Set([1]))]).toEqual([1]);
+    expect([...padsGone([g(0, 'Pad A'), g(1, 'Pad C')], names, new Set())]).toEqual([1]);
+    // Swapped: both.
+    expect([...padsGone([g(0, 'Pad B'), g(1, 'Pad A')], names, new Set())].sort()).toEqual([0, 1]);
+    // New at an index nobody had: not gone (it joins as ever).
+    expect([...padsGone([g(0, 'Pad A'), g(1, 'Pad B'), g(2, 'Pad D')], names, new Set())]).toEqual([]);
   });
 });

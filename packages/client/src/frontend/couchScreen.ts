@@ -426,6 +426,17 @@ export function finishCouch(s: CouchState, newId: () => string = guestId): { sea
   };
 }
 
+/**
+ * The controllers the couch screen counts as gone this poll (GPT audit I03): those the browser said went since the
+ * last (`dropped`, gamepaddisconnected), even if one is back at the index, and any index now holding a controller of
+ * another name than last poll's (`names`). A guest on one leaves, and the controller there starts afresh (not Ready).
+ */
+export function padsGone(pads: readonly ({ index: number; id: string; connected: boolean } | null)[], names: ReadonlyMap<number, string>, dropped: ReadonlySet<number>): Set<number> {
+  const out = new Set(dropped);
+  for (const g of pads) if (g?.connected && names.has(g.index) && names.get(g.index) !== g.id) out.add(g.index);
+  return out;
+}
+
 /** The screen as it opens: Player 1 on `p1Pad`; the players a match last took from it, while their controllers are here. */
 export function openingState(p1Pad: number | null, pads: readonly number[], looks: readonly string[], saved: GuestRecord[] = [], last = couchLineup()): CouchState {
   const s: CouchState = { p1Pad, guests: [], saved };
@@ -848,16 +859,30 @@ export function couchPage(d: CouchDeps): CouchPage {
   let seen = new Set<number>();
   let frames = 0;
   let attached = false;
+  // A controller the browser says went, or another at its index (by name), is gone even if one is back there by the
+  // next poll: its guest leaves, and a controller there now starts as a new one, never Ready (GPT audit I03).
+  const dropped = new Set<number>();
+  const names = new Map<number, string>();
+  const offDrop = new AbortController();
+  window.addEventListener('gamepaddisconnected', (e) => dropped.add(e.gamepad.index), { signal: offDrop.signal });
   const tick = () => {
     // (Until the menu puts it on the page, then while it stays there.)
     if (root.isConnected) attached = true;
-    else if (attached || ++frames > 600) return;
+    else if (attached || ++frames > 600) return offDrop.abort();
     requestAnimationFrame(tick);
     if (!attached) return;
     const now = new Set<number>();
-    for (const g of navigator.getGamepads?.() ?? []) {
-      if (!g?.connected || g.mapping !== 'standard') continue;
+    const pads = navigator.getGamepads?.() ?? [];
+    for (const i of padsGone(pads, names, dropped)) dropped.add(i);
+    for (const i of dropped) {
+      held.delete(i);
+      aDown.delete(i);
+      names.delete(i);
+    }
+    for (const g of pads) {
+      if (!g?.connected || g.mapping !== 'standard' || dropped.has(g.index)) continue;
       now.add(g.index);
+      names.set(g.index, g.id);
       const was = held.get(g.index);
       const down = new Set(watched.filter((b) => g.buttons[b]?.pressed));
       held.set(g.index, down);
@@ -894,6 +919,8 @@ export function couchPage(d: CouchDeps): CouchPage {
       draw();
     } else if (now.size !== seen.size || [...now].some((p) => !seen.has(p))) draw();
     for (const p of [...held.keys()]) if (!now.has(p)) held.delete(p);
+    for (const p of [...names.keys()]) if (!now.has(p)) names.delete(p);
+    dropped.clear();
     seen = now;
   };
   draw();
