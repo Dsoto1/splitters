@@ -381,6 +381,20 @@ async function setupTab(page, tab) {
 }
 
 /**
+ * A narrow window's settings sheet (style.css, max-width 900px) pulled up and done sliding: open, its transform
+ * transition over (computed transform none, no transition running on it). Up is `transform: none` after a 0.26 s
+ * slide; a phone sideways (max-height 500px) rests at 8 px from the top, so "top under 40" alone also passes with the
+ * last 32 px still to go, Start then below the window's edge (its margin is 8 px). On a busy runner the next steps can
+ * measure inside that tail (CI runs 49687101029, 49733657566: `teams`, phone 900 × 415 "Start stays in view").
+ */
+async function setupSheetSettled(page) {
+  await page.waitForFunction(() => {
+    const sheet = document.getElementById('match-setup');
+    return !!document.querySelector('.screen.play.sheet-open') && !!sheet && sheet.getBoundingClientRect().top < 40 && getComputedStyle(sheet).transform === 'none' && !sheet.getAnimations().some((a) => a.playState === 'running');
+  }, null, { timeout: T(10000) });
+}
+
+/**
  * Match Setup: open the Match Setup tab's one-row section if it is shut, by its head (`setup-variants-row`: Variants),
  * and wait until its settings show. (Party presets are in the Presets tab: `setupTab(page, 'presets')`.)
  */
@@ -2349,7 +2363,7 @@ async function editorInterfaceChecks(browser) {
   await newMap(page, 96);
   await frames(page, 3);
   // ---- Mode tabs: each shows its own palette tabs; every pane is in one of them.
-  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['terrain', 'plants', 'paths', 'sky', 'paint'] };
+  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['terrain', 'cover', 'paths', 'sky', 'paint'] };
   const seen = {};
   for (const ws of Object.keys(modes)) {
     await page.click(`#ed-modes [data-ws="${ws}"]`);
@@ -2659,7 +2673,7 @@ async function editorLayoutChecks(browser) {
   await shot('view-menu');
   await page.keyboard.press('Escape');
   const closed = await page.evaluate(() => ({ open: !document.getElementById('ed-view-menu').hidden, focus: document.activeElement?.id, tool: window.__editor.tool.kind }));
-  check(menuShown.open && menuShown.expanded === 'true' && firstFocus === 'ed-grid-full' && secondFocus === 'ed-overlaps' && JSON.stringify(menuShown.items) === JSON.stringify(['ed-grid:true', 'ed-grid-full:false', 'ed-overlaps:false', 'ed-breakwall-marks:true', 'ed-plan:false', 'ed-walkable:false', 'ed-view-fights:false', 'ed-view-bottest:false', 'ed-view-pins:true', 'ed-glass-auto:true', 'ed-glass-on:false', 'ed-glass-off:false', 'ed-view-tod-sky:true', 'ed-view-tod-dawn:false', 'ed-view-tod-morning:false', 'ed-view-tod-noon:false', 'ed-view-tod-afternoon:false', 'ed-view-tod-dusk:false', 'ed-view-tod-night:false', 'ed-layer-tile:true', 'ed-layer-prop:true', 'ed-layer-pickup:true', 'ed-layer-logic:true', 'ed-layer-spawn:true']) && !closed.open && closed.focus === 'ed-view-btn', `the View menu opens from its button with the arrow keys, lists grid, full grid, overlaps, breakable walls, plan view and the map layers, and Esc closes it to its button (${JSON.stringify({ menuShown, firstFocus, secondFocus, closed })})`);
+  check(menuShown.open && menuShown.expanded === 'true' && firstFocus === 'ed-grid-full' && secondFocus === 'ed-overlaps' && JSON.stringify(menuShown.items) === JSON.stringify(['ed-grid:true', 'ed-grid-full:false', 'ed-overlaps:false', 'ed-breakwall-marks:true', 'ed-plan:false', 'ed-walkable:false', 'ed-view-fights:false', 'ed-view-bottest:false', 'ed-view-pins:true', 'ed-glass-auto:true', 'ed-glass-on:false', 'ed-glass-off:false', 'ed-layer-tile:true', 'ed-layer-prop:true', 'ed-layer-pickup:true', 'ed-layer-logic:true', 'ed-layer-spawn:true']) && !closed.open && closed.focus === 'ed-view-btn', `the View menu opens from its button with the arrow keys, lists grid, full grid, overlaps, breakable walls, plan view and the map layers, and Esc closes it to its button (${JSON.stringify({ menuShown, firstFocus, secondFocus, closed })})`);
   await viewItem(page, 'ed-overlaps');
   const overlapsOn = await page.evaluate(() => window.__editor.checks.overlapsOn && document.getElementById('ed-overlaps').getAttribute('aria-checked') === 'true');
   await viewItem(page, 'ed-overlaps');
@@ -2904,7 +2918,7 @@ async function editorThemeViewChecks(browser) {
   check(allMats.view === 'all' && allMats.heads.length === 0 && allMats.mats.length === allMats.total && recent.heads.join() === 'theme,packs,recent' && recent.mats.at(-1) === 'core.checker' && (await page.evaluate(() => window.__editor.paint.paintStyle.material)) === 'core.checker', `All lists every material; one picked there shows under Recent in This map's themes (${JSON.stringify({ all: allMats.mats.length, total: allMats.total, recent: recent.heads })})`);
 
   // Ground paint: the Base chip, then the Ground theme's grounds (a new terrain is Meadow: Grass first), then the others.
-  await page.click('#ed-pal-tabs [data-pane="terrain"]');
+  await page.click('#ed-pal-tabs [data-pane="cover"]');
   await settle();
   const ground = await page.evaluate(() => [...document.getElementById('ed-tr-materials').children].map((c) => c.dataset.ground ?? `# ${c.textContent}`));
   check(ground[0] === 'base' && ground[1] === '# Ground theme: Meadow' && ground[2] === 'core.pbr_grass' && ground.includes('# Other grounds') && ground.filter((g) => !g.startsWith('#')).length === 22, `Ground paint lists the base, then the Ground theme's grounds first, then every other ground (${ground.join(', ')})`);
@@ -3013,7 +3027,7 @@ async function editorAssetsFitChecks(browser) {
       });
     const seen = [];
     const bad = [];
-    for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['environment', 'paint'], ['environment', 'paint:all'], ['environment', 'plants'], ['environment', 'terrain'], ['environment', 'sky']]) {
+    for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['environment', 'paint'], ['environment', 'paint:all'], ['environment', 'cover'], ['environment', 'terrain'], ['environment', 'sky']]) {
       await page.click(`#ed-modes [data-ws="${ws}"]`);
       // (Ground opens on Terrain, terrain T6: the Paint tab first, then its All list.)
       if (pane === 'paint:all') {
@@ -12061,6 +12075,55 @@ async function canyonFlow(browser) {
   await page.waitForFunction(() => !window.__editor.view.scene.meshes.some((x) => x.name === 'edriver_river_e2e_surface' && !x.isDisposed() && x.isEnabled()), null, { timeout: T(8000) }).catch(() => {});
   const riverUndone = await riverState();
   check(riverBefore.quads === 0 && riverMade.quads > 8 && riverMade.ready && riverMade.made === riverBefore.made && riverMade.shown <= riverBefore.shown - 40 && riverUndone.quads === 0 && riverUndone.shown === riverBefore.shown, `a river carves its bed in the ground as shown, not in the map's own ground, its water drawn down it, and undo takes both away (${JSON.stringify({ before: riverBefore, made: riverMade, undone: riverUndone })})`);
+  // Waterfalls and a current: where the ground drops off a cliff across the river's way its line keeps the lip and the
+  // foot, so the water falls there (the ribbon's fall face is marked for the shader, its material ready), and the
+  // river's pane has its Current. Two undos take the river and the cliff away.
+  const fallState = () => page.evaluate(() => {
+    const m = window.__editor.view.scene.meshes.find((x) => x.name === 'edriver_fall_e2e_surface' && !x.isDisposed() && x.isEnabled());
+    if (!m) return { face: 0, drop: 0, ready: false };
+    const f = m.getVerticesData('fall') ?? [], pos = m.getVerticesData('position');
+    let face = 0, top = -Infinity, low = Infinity;
+    for (let k = 0; k < pos.length / 3; k++) {
+      if (f[k * 2] === 1) face++;
+      top = Math.max(top, pos[k * 3 + 1]);
+      low = Math.min(low, pos[k * 3 + 1]);
+    }
+    return { face, drop: Math.round((top - low) * 10) / 10, ready: !!m.material && m.material.isReady(m) };
+  });
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const heights = t.heights.map((h, i) => (i % t.cols <= 9 ? h + 600 : h));
+    ed.run('Cliff', { kind: 'setTerrain', before: t, after: { ...t, heights } });
+    const z = t.origin[1] + 12 * t.spacing;
+    const river = { id: 'fall_e2e', points: [[t.origin[0] + 3 * t.spacing, 0, z], [t.origin[0] + 17 * t.spacing, 0, z]], closed: false, uses: ['river'], width: 6, style: 'gravel', lay: true, river: { current: 2 } };
+    ed.run('River', { kind: 'setPaths', before: ed.doc.paths ?? null, after: [...(ed.doc.paths ?? []), river] });
+  });
+  await page.waitForFunction(() => { const m = window.__editor.view.scene.meshes.find((x) => x.name === 'edriver_fall_e2e_surface' && !x.isDisposed()); return !!m && !!m.material && m.material.isReady(m); }, null, { timeout: T(8000) }).catch(() => {});
+  const fallMade = await fallState();
+  if (process.env.E2E_SHOTS) {
+    // (Pictures for whoever looks at the change: the page's panels hidden, the camera put back after.)
+    const was = await page.evaluate(() => { const v = window.__editor.view; return [v.yaw, v.pitch, v.camera.position.x, v.camera.position.y, v.camera.position.z]; });
+    const hide = await page.addStyleTag({ content: '* { visibility: hidden !important } canvas { visibility: visible !important }' });
+    for (const [name, dx, dy, dz, yaw, pitch] of [['below', 16, 3, 0, -Math.PI / 2, 0.05], ['side', 12, 5, 12, -2.3, -0.15], ['above', 10, 22, 0, -Math.PI / 2, -1.2], ['lip', -8, 9, 5, 1.9, -0.35]]) {
+      await page.evaluate(([dx, dy, dz, yaw, pitch]) => {
+        const v = window.__editor.view, t = window.__editor.doc.terrain;
+        v.yaw = yaw;
+        v.pitch = pitch;
+        v.camera.position.set(t.origin[0] + 10 * t.spacing + dx, t.baseY + dy, t.origin[1] + 12 * t.spacing + dz);
+        v.camera.rotation.set(-pitch, yaw, 0);
+      }, [dx, dy, dz, yaw, pitch]);
+      await page.waitForFunction(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/waterfall-${name}.png` });
+    }
+    await hide.evaluate((e) => e.remove());
+    await page.evaluate(([yaw, pitch, x, y, z]) => { const v = window.__editor.view; v.yaw = yaw; v.pitch = pitch; v.camera.position.set(x, y, z); v.camera.rotation.set(-pitch, yaw, 0); }, was);
+  }
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => !window.__editor.view.scene.meshes.some((x) => x.name === 'edriver_fall_e2e_surface' && !x.isDisposed() && x.isEnabled()), null, { timeout: T(8000) }).catch(() => {});
+  const fallUndone = await fallState();
+  check(fallMade.face >= 10 && fallMade.drop > 4.5 && fallMade.ready && fallUndone.face === 0, `a river over a cliff falls there: the face of its waterfall marked on the ribbon and drawn, and undo takes it away (${JSON.stringify({ made: fallMade, undone: fallUndone })})`);
   await page.mouse.move(p.x, p.y);
   await page.keyboard.press('Control+z');
   await setFalloff(100);
@@ -12191,8 +12254,8 @@ async function sceneryFlow(browser) {
   await page.waitForFunction(() => window.__editor.view.scene.meshes.some((m) => m.name === 'border_cliffs'), null, { timeout: T(10000) }).catch(() => {});
   const mixed = await page.evaluate(() => ({ sides: window.__editor.doc.backdrop?.borderSides, cliffs: window.__editor.view.scene.meshes.some((m) => m.name === 'border_cliffs') }));
   check(mixed.sides?.north === 'cliffs' && mixed.cliffs, `MapMaker mixes border styles per side (${JSON.stringify(mixed.sides)})`);
-  // Back from Sky to the Terrain pane for its plants.
-  await page.click('#ed-pal-tabs [data-pane="terrain"]');
+  // Back from Sky to the Cover pane for its plants.
+  await page.click('#ed-pal-tabs [data-pane="cover"]');
   await page.click('[data-foliage="4"]');
   const at = async (x, z) => page.evaluate(([x, z]) => window.__editor.view.project({ x, y: 0, z }), [x, z]);
   let p = await at(0, 0);
@@ -14269,7 +14332,7 @@ async function teamColourWheelFlow(browser) {
     await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
     if (touch) {
       await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
-      await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+      await setupSheetSettled(page);
     }
     await setupTab(page, 'match');
     const shot = (what) => page.screenshot({ path: `${ARTIFACTS}/team-colour-wheel-${name}-${what}.png`, timeout: T(30000) }).catch(() => {});
@@ -14510,7 +14573,7 @@ async function teamNamesFlow(browser) {
     await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
     if (touch) {
       await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
-      await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+      await setupSheetSettled(page);
     }
     await setupTab(page, 'match');
     await page.evaluate(() => document.querySelector('#arcade-team-cards .team-name')?.scrollIntoView({ block: 'center' }));
@@ -14567,7 +14630,7 @@ async function teamNamesFlow(browser) {
     await page.evaluate(() => document.getElementById('nav-play').click());
     await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
     await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
-    await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+    await setupSheetSettled(page);
     await setupTab(page, 'match');
     await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
     const phoneCards = await cards(page);
@@ -14614,7 +14677,7 @@ async function setupLayoutFlow(browser) {
     if (opts.viewport.width <= 900) {
       await page.waitForSelector('#setup-sheet-toggle', { state: 'attached', timeout: T(30000) });
       await page.evaluate(() => document.getElementById('setup-sheet-toggle').click());
-      await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+      await setupSheetSettled(page);
     }
     await page.waitForSelector('#setup-essentials', { timeout: T(30000) });
     const essentials = await page.evaluate(() => {
@@ -14628,7 +14691,7 @@ async function setupLayoutFlow(browser) {
       return seen('arcade-modes') && seen('setup-win');
     });
     // Every tab in turn, scrolled to its bottom: Start stays in view, nothing sideways, nothing past the panel's edge.
-    const state = { start: true, sideways: false, past: [], scrolled: 0, shown: [] };
+    const state = { start: true, lost: [], sideways: false, past: [], scrolled: 0, shown: [] };
     for (const tab of ['bots', 'rules', 'presets', 'match']) {
       await setupTab(page, tab);
       // The Match Setup tab: its Variants row opened.
@@ -14642,9 +14705,11 @@ async function setupLayoutFlow(browser) {
           const r = e.getBoundingClientRect();
           return e.offsetParent && r.width > 0 && (r.right > panel.right + 1 || r.left < panel.left - 1);
         }).map((e) => e.id || e.className).slice(0, 4);
-        return { start: s.top >= 0 && s.bottom <= innerHeight && s.right <= innerWidth && s.height > 0, sideways: document.documentElement.scrollWidth > innerWidth, past, scrolled: body.scrollTop, shown: [...document.querySelectorAll('#match-setup .setup-pane')].filter((x) => !x.hidden).map((x) => x.id) };
+        return { start: s.top >= 0 && s.bottom <= innerHeight && s.right <= innerWidth && s.height > 0, startAt: [s.top, s.bottom, s.right, s.height].map(Math.round), sideways: document.documentElement.scrollWidth > innerWidth, past, scrolled: body.scrollTop, shown: [...document.querySelectorAll('#match-setup .setup-pane')].filter((x) => !x.hidden).map((x) => x.id) };
       });
       state.start &&= at.start;
+      // Which tab lost Start, and where it was (top, bottom, right, height) against the window.
+      if (!at.start) state.lost.push(`${tab}: ${at.startAt.join(',')} in ${opts.viewport.width}×${opts.viewport.height}`);
       state.sideways ||= at.sideways;
       state.past.push(...at.past.map((x) => `${tab}: ${x}`));
       state.scrolled = Math.max(state.scrolled, at.scrolled);
@@ -14797,7 +14862,8 @@ async function customSetupFlow(browser) {
   const sheetUp = async () => {
     await page.waitForSelector('#setup-sheet-toggle', { state: 'attached', timeout: T(30000) });
     await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
-    await page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('arcade-start').getBoundingClientRect().bottom <= innerHeight + 1 && document.getElementById('match-setup').getBoundingClientRect().top < 40, null, { timeout: T(10000) });
+    await setupSheetSettled(page);
+    await page.waitForFunction(() => document.getElementById('arcade-start').getBoundingClientRect().bottom <= innerHeight + 1, null, { timeout: T(10000) });
   };
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.goto(CLIENT);
@@ -18937,12 +19003,64 @@ function stillDiff(a, b, rect = [0, 0, a.w, a.h], tol = 10) {
 }
 
 const flashingFlow = (part) => async (browser) => {
-  const { night, day, dayNoUbo, splitNight, splitDay } = FLASHING_PARTS[part];
+  const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay } = FLASHING_PARTS[part];
   if (splitNight) await flashingScene(browser, null, splitNight, { seats: 2 });
   if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { seats: 2 });
   if (night) await flashingScene(browser, null, night);
   if (day) await flashingScene(browser, FLASHING_DAY, day);
   if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { noUbo: true });
+  if (dayHigh) await flashingScene(browser, FLASHING_DAY, dayHigh, { quality: 'high' });
+  if (fall) await flashingScene(browser, FLASHING_FALL, fall, { quality: 'high' });
+};
+
+/**
+ * The flicker check's waterfall scene (map/rivers.ts falls; waterVisuals.ts FALLS): a terrain 96 m square under the
+ * whole map, its west part 6 m up, and a river 10 m wide running east over the cliff. A scene of its own: a map with
+ * a terrain has no other ground, so the day scene's moments would lose theirs. Played on High graphics.
+ */
+const FLASHING_FALL = {
+  name: 'fall',
+  kind: 'fall',
+  what: "the check's waterfall scene: a terrain with a cliff 6 m high and a river 10 m wide over it",
+  make: (page) =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const cols = 49;
+      const terrain = { origin: [-48, -48], spacing: 2, cols, rows: cols, baseY: 0, heights: Array.from({ length: cols * cols }, (_, i) => (i % cols <= 20 ? 600 : 0)), materials: new Array((cols - 1) * (cols - 1)).fill(0), groundTheme: 'ground.meadow', grounds: [], boundary: false, foliage: [] };
+      const river = { id: 'fall', points: [[-40, 0, 28], [36, 0, 28]], closed: false, uses: ['river'], width: 10, style: 'gravel', lay: true };
+      const ok = ed.run('Flicker check waterfall scene', { kind: 'batch', commands: [{ kind: 'setTerrain', before: ed.doc.terrain ?? null, after: terrain }, { kind: 'setPaths', before: ed.doc.paths ?? null, after: [...(ed.doc.paths ?? []), river] }] });
+      return { ok, terrain: !!ed.doc.terrain, rivers: (ed.doc.paths ?? []).filter((q) => q.id === 'fall').length, sky: ed.doc.backdrop?.sky ?? 'day' };
+    }),
+  made: (m) => m.ok && m.terrain && m.rivers === 1 && m.sky !== 'night',
+  moments: ({ page }) => [
+  // A waterfall by day (map/rivers.ts falls; waterVisuals.ts FALLS): standing in the river 8 m below a fall 6 m high
+  // and 10 m wide, looking up it, so its white face with the streaks running down and the churn at its foot fill
+  // most of the picture. The face is mostly white with the streaks a soft change in it: never a flash.
+  {
+    name: 'waterfall',
+    label: 'a waterfall by day: standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face',
+    slow: true,
+    weapon: 'core.arc_caster',
+    me: [2, 0, 28],
+    look: { yaw: -Math.PI / 2, pitch: 0.12 },
+    bots: [],
+    seen: async () => {
+      // (A picture of the fall as played, for whoever looks at the change.)
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/waterfall-played.png` });
+      return page.evaluate(() => {
+        const scene = window.__cs.view.scene;
+        const cam = scene.activeCamera;
+        const m = scene.meshes.find((x) => x.name === 'river_fall_surface' && x.isEnabled());
+        const f = m?.getVerticesData('fall') ?? [];
+        let face = 0;
+        for (let k = 0; k < f.length; k += 2) if (f[k] === 1) face++;
+        return { river: !!m, face, ready: !!m && !!m.material?.isReady(m), drawn: !!m && cam.isInFrustum(m), toFall: +(-cam.getForwardRay(1).direction.x).toFixed(2), eye: +cam.globalPosition.x.toFixed(1) };
+      });
+    },
+    // The fall's face on the ribbon, drawn, and the view up it from below.
+    sees: (_on, s) => s.river && s.face >= 10 && s.ready && s.drawn && s.toFall > 0.9 && s.eye > -2 && s.eye < 8,
+  },
+  ],
 };
 
 /**
@@ -18958,8 +19076,10 @@ const FLASHING_PARTS = {
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
-  // (`day` here: the `water` moment, in the shortest flow, 240 s on CI before it.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion'], night: ['farblast', 'stormvolt', 'lumen'], day: ['water'] },
+  // (`dayHigh`: the day scene on High graphics, for the water moments: on Low, the flows' default, water is a plain
+  // surface with no glint, foam or white water. Until 2026-12-15 `water` was played on Low and measured only that.
+  // `fall`: the waterfall scene, FLASHING_FALL, on High too.)
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion'], night: ['farblast', 'stormvolt', 'lumen'], dayHigh: ['water'], fall: ['waterfall'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -19623,10 +19743,10 @@ const FLASHING_DAY = {
             const f = cam.getForwardRay(1).direction;
             const flat = Math.hypot(sun.direction.x, sun.direction.z) || 1;
             const pools = scene.meshes.filter((m) => m.name.includes('day_pool') && m.name.endsWith('_surface') && m.isEnabled());
-            return { pools: pools.length, ready: pools.every((m) => m.material?.isReady(m)), drawn: pools.some((m) => cam.isInFrustum(m)), sunUp: +(-sun.direction.y).toFixed(2), toSun: +((-sun.direction.x * f.x - sun.direction.z * f.z) / flat).toFixed(2) };
+            return { pools: pools.length, shader: pools.every((m) => m.material?.getClassName() === 'ShaderMaterial'), ready: pools.every((m) => m.material?.isReady(m)), drawn: pools.some((m) => cam.isInFrustum(m)), sunUp: +(-sun.direction.y).toFixed(2), toSun: +((-sun.direction.x * f.x - sun.direction.z * f.z) / flat).toFixed(2) };
           }),
-        // The pool drawn, the sun up, and the view toward it (the glint in the picture).
-        sees: (_on, s) => s.pools === 1 && s.ready && s.drawn && s.sunUp > 0.2 && s.toSun > 0.8,
+        // The pool drawn by the water shader, the sun up, and the view toward it (the glint in the picture).
+        sees: (_on, s) => s.pools === 1 && s.shader && s.ready && s.drawn && s.sunUp > 0.2 && s.toSun > 0.8,
       },
       // The noticed cue (game/noticedCue.ts; docs/BOTS.md "Noticing"): two bots' meters on you filling, one ahead-right
       // and one behind-left, by day over the white tiles: the eyes fade in, open with the meters, then go as one bot
@@ -19797,7 +19917,7 @@ async function lootRingContrast(page, step, ids) {
 }
 
 /** A scene (the night scene, or `scene`) made and the moments of it `names` lists played. */
-async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 } = {}) {
+async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, quality = null } = {}) {
   // (`seats`: split screen, that many players on the page (docs/SPLIT_SCREEN.md, "Reduce flashing"): the second stands
   // beside you, looks where you look, holds what you hold and fires when you do, and the whole picture is measured.)
   const split = seats > 1;
@@ -19810,6 +19930,9 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
   // (`noUbo`: a Mac Chrome user agent, so Babylon turns uniform buffers off as on a Mac: groundWithoutUboFlow's.)
   const ctx = await browser.newContext({ viewport: { width: 480, height: 270 }, deviceScaleFactor: 1, ...(noUbo || process.env.E2E_FLASH_NOUBO ? { userAgent: MAC_CHROME_UA } : {}) });
   await ctx.addInitScript(installFrameClock);
+  // (`quality`: the graphics setting the scene is played at. The flows' default is Low, where water is a plain surface:
+  // the water moments are played on High, the water shader with its glint, its foam and a waterfall's white water.)
+  if (quality) await ctx.addInitScript((q) => localStorage.setItem('tiletrigger.graphics', q), quality);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
@@ -20648,8 +20771,8 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1 }
   ]);
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS. The day
   // scene without uniform buffers, `dayNoUbo`, is the day scene too.)
-  const kind = scene ? 'day' : 'night';
-  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && p.dayNoUbo?.includes(mo.name)) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
+  const kind = scene ? (scene.kind ?? 'day') : 'night';
+  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && (p.dayNoUbo?.includes(mo.name) || p.dayHigh?.includes(mo.name))) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
   check(unplaced.length === 0, `every moment of the ${kind} scene is in a flow of FLASHING_PARTS (not: ${unplaced.map((mo) => mo.name).join(', ')})`);
   const moments = all.filter((mo) => names.includes(mo.name) && (!only || only.includes(mo.name)));
   check(moments.length === names.filter((name) => !only || only.includes(name)).length, `the scene has every moment asked of it (${names.join(', ')})`);

@@ -1,4 +1,4 @@
-import { pathLays, pathRiver, pathTargets, riverDepth } from './paths.ts';
+import { pathLays, pathRiver, pathTargets, riverCurrent, riverDepth, steepDrops } from './paths.ts';
 import type { Liquid, MapPath } from './schema.ts';
 import { terrainHeightAt, type TerrainData } from './terrain.ts';
 import { pathGeometry } from './track.ts';
@@ -6,7 +6,9 @@ import { pathGeometry } from './track.ts';
 /**
  * Rivers along a path (docs/MAPMAKER_TERRAIN.md, T5; map format v72). A path with the `river` use carves its bed
  * into the terrain at load (paths.ts layPathsIntoTerrain: level or downhill from its first point to its last, its
- * banks the ground as it was) and carries water `riverDepth` deep: shallow to wade unless made deeper. No current.
+ * banks the ground as it was) and carries water `riverDepth` deep: shallow to wade unless made deeper. Where its line
+ * drops off a cliff it is a waterfall (`falls`); with a `current` (v79) its water pushes whoever is in it downstream,
+ * twice as hard down a fall.
  * The water is worked out here from the path and the ground, by the sim, the bots' navigation, the client and
  * MapMaker alike; it is never stored.
  */
@@ -18,6 +20,16 @@ export interface RiverLine {
   /** Along the path's samples: the water's surface and the bed under it (world Y). The surface never rises downstream. */
   surface: number[];
   bed: number[];
+  /** Its current (m/s downstream; 0: none). */
+  current: number;
+  /** Its waterfalls: sample indices of each one's top and foot, and its drop (m). */
+  falls: RiverFall[];
+}
+
+export interface RiverFall {
+  from: number;
+  to: number;
+  drop: number;
 }
 
 /**
@@ -35,7 +47,8 @@ export function riverLine(t: TerrainData, p: MapPath): RiverLine | null {
     for (let i = 1; i < surface.length; i++) surface[i] = Math.min(surface[i]!, surface[i - 1]!);
   }
   surface = surface.map((y) => Math.round(y * 100) / 100);
-  return { path: p, liquid: p.river?.liquid ?? 'water', half: p.width / 2, surface, bed: surface.map((y) => Math.round((y - depth) * 100) / 100) };
+  const falls = steepDrops(surface, pathGeometry(p).samples.map((q) => q.s));
+  return { path: p, liquid: p.river?.liquid ?? 'water', half: p.width / 2, surface, bed: surface.map((y) => Math.round((y - depth) * 100) / 100), current: riverCurrent(p), falls };
 }
 
 /** The map's rivers on ground `t`. */
@@ -46,7 +59,12 @@ export interface RiverBox {
   min: [number, number, number];
   max: [number, number, number];
   liquid: Liquid;
+  /** The river's push on whoever is in this water (m/s along x and z), when it has a current. */
+  flow?: [number, number];
 }
+
+/** How much harder a river's current pushes down a waterfall. */
+export const FALL_CURRENT = 2;
 
 /** How far under its bed a river's water goes (m): feet on the bed are in it. */
 const RIVER_UNDER = 0.5;
@@ -54,7 +72,8 @@ const RIVER_UNDER = 0.5;
 /**
  * A river's water as boxes: every terrain cell whose centre is over the water (within half its width of the line,
  * not past an open river's ends), up to the surface where the line passes nearest; cells side by side in a row at the
- * same height are one box. The surface steps down a few centimetres from box to box as the river falls.
+ * same height (and the same push) are one box. The surface steps down a few centimetres from box to box as the river
+ * falls. A river with a current gives each box its push: downstream along the line there, to 0.1 m/s.
  */
 export function riverBoxes(t: TerrainData, r: RiverLine): RiverBox[] {
   const g = pathGeometry(r.path);
@@ -74,18 +93,23 @@ export function riverBoxes(t: TerrainData, r: RiverLine): RiverBox[] {
       const x = t.origin[0] + (c + 0.5) * t.spacing, z = t.origin[1] + (row + 0.5) * t.spacing;
       const near = g.nearest(x, z, r.half + t.spacing);
       let top: number | null = null;
+      let flow: [number, number] | undefined;
       if (near && Math.abs(near.lateral) <= r.half && near.dist <= r.half + 0.01) {
         const end = g.loop ? 0 : near.index === 0 ? -1 : near.index === g.samples.length - 1 ? 1 : 0;
         const past = end ? ((x - near.sample.x) * near.sample.dx + (z - near.sample.z) * near.sample.dz) * end : -1;
         if (past <= 0) top = r.surface[near.index]!;
+        if (r.current > 0) {
+          const v = r.current * (r.falls.some((f) => near.index >= f.from && near.index <= f.to) ? FALL_CURRENT : 1);
+          flow = [Math.round(near.sample.dx * v * 10) / 10 || 0, Math.round(near.sample.dz * v * 10) / 10 || 0];
+        }
       }
       if (top === null) {
         run = null;
         continue;
       }
-      if (run && run.max[1] === top) run.max[0] = t.origin[0] + (c + 1) * t.spacing;
+      if (run && run.max[1] === top && run.flow?.[0] === flow?.[0] && run.flow?.[1] === flow?.[1]) run.max[0] = t.origin[0] + (c + 1) * t.spacing;
       else {
-        run = { min: [t.origin[0] + c * t.spacing, r.bed[near!.index]! - RIVER_UNDER, t.origin[1] + row * t.spacing], max: [t.origin[0] + (c + 1) * t.spacing, top, t.origin[1] + (row + 1) * t.spacing], liquid: r.liquid };
+        run = { min: [t.origin[0] + c * t.spacing, r.bed[near!.index]! - RIVER_UNDER, t.origin[1] + row * t.spacing], max: [t.origin[0] + (c + 1) * t.spacing, top, t.origin[1] + (row + 1) * t.spacing], liquid: r.liquid, ...(flow ? { flow } : {}) };
         out.push(run);
       }
     }

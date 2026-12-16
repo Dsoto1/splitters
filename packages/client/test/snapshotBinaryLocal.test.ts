@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_RULES, PROTOCOL_VERSION, SNAPSHOT_BINARY_VERSION, SnapshotBinaryDecoder, SnapshotBinaryEncoder, SnapshotDecoder, type PlayerSnapshot, type ServerMessage, type SnapshotMessage } from '@tiletrigger/shared';
+import { DEFAULT_RULES, MAP_FORMAT_VERSION, PROTOCOL_VERSION, SNAPSHOT_BINARY_VERSION, SnapshotBinaryDecoder, SnapshotBinaryEncoder, SnapshotDecoder, type PlayerSnapshot, type ServerMessage, type SnapshotMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { Interpolator, INTERP_KEEPS_SNAPSHOTS } from '../src/game/interpolation.ts';
 import { LocalTransport, SNAPSHOT_RING, type RemoteLink } from '../src/game/localTransport.ts';
@@ -197,7 +197,7 @@ describe('the local match\'s snapshots, binary where both sides read it', () => 
     const link: RemoteLink = { send: (text) => texts.push(text), onMessage: (cb) => (say = cb), onClose: () => undefined, close: () => undefined };
     t.accept(link);
     // The hello of a client from before this change (it has no word about binary; there is none to say).
-    say(JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' }));
+    say(JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' }));
     const parsed = () => texts.map((x) => JSON.parse(x) as ServerMessage);
     await until(() => parsed().filter((m) => m.t === 'snapshot').length >= 10);
     expect(parsed().find((m) => m.t === 'welcome')).toMatchObject({ protocol: PROTOCOL_VERSION });

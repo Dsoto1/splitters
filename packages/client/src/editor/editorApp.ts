@@ -869,7 +869,8 @@ export class EditorApp {
     this.pieces.renderPieceInfo();
     if (PLACING.has(tool.kind)) this.lastPlace = tool;
     if (tool.kind === 'edge') this.paint.edgeStyle = tool.style;
-    const pane: Partial<Record<Tool['kind'], string>> = { paint: 'paint', terrain: 'terrain', envbrush: 'plants', build: 'parts' };
+    // (Ground: the sculpt brushes and shapes are on Shape, the pane `terrain`; Ground paint and the grass brush on Cover.)
+    const pane: Partial<Record<Tool['kind'], string>> = { paint: 'paint', terrain: !this.terrain.shape && (this.terrain.terrainBrush === 'paint' || this.terrain.terrainBrush === 'foliage') ? 'cover' : 'terrain', envbrush: 'cover', build: 'parts' };
     if (tool.kind === 'build') this.lastBuild = tool;
     if (tool.kind !== 'build') this.build.drag = null;
     this.paths.setActive(tool.kind === 'path');
@@ -924,7 +925,7 @@ export class EditorApp {
       prop: ['Place', 'Click places the prop on what is under the pointer: a tabletop, a roof, the ground (Ctrl: no snap) · right-click removes a prop · R turns it 15° (Shift+R 5°) · Randomise in the Props tab'],
       mount: ['Place', 'Click places it · right-click removes a vehicle · R turns it 15° (Shift+R 5°) · players get in and out with E'],
       terrain: ['Terrain', `Hold to sculpt or paint · Shift: the opposite (lower / raise) · [ ] brush size · T cycles brushes · Alt-click takes ${this.terrain.terrainBrush === 'foliage' ? 'the plants under the pointer' : 'the height under the pointer into "Flatten to"'}`],
-      envbrush: ['Environment brush', 'Click or drag paints the mix (one stroke, one undo step) · right-click or Shift+drag erases · [ ] brush size · settings in the Nature tab'],
+      envbrush: ['Environment brush', 'Click or drag paints the mix (one stroke, one undo step) · right-click or Shift+drag erases · [ ] brush size · settings in Ground → Cover'],
       path: ['Paths', 'Click adds a point after the selected one (two clicks start a path) · click the first point with the last selected to join the ends · right-click or Del removes one · drag a point to move it · Shift+click a path inserts one · click another path to edit it'],
       route: ['Route', 'Click adds a point after the selected one · right-click or Del removes one · drag a point to move it · Shift+click a stretch inserts one · Esc when done'],
       note: ['Note pins', 'Click the map to pin a note for its makers (shown in MapMaker only, never in play) · click a pin to edit or delete it · drag a pin to move it · Map properties lists every note'],

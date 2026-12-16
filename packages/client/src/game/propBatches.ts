@@ -195,6 +195,12 @@ interface MergedMesh {
   items: { copy: Copy; level: number }[];
   indices: Uint32Array;
   ranges: Int32Array;
+  /**
+   * Which items its index list last set draws (1 each), or none yet: a mesh made (again) always sets its list. A list
+   * the same as the one there isn't set again (GPT audit R05: Babylon replaced the buffer and rebuilt the submeshes for
+   * it, 61–92 % of the lists set in play).
+   */
+  drawn?: Uint8Array;
 }
 
 interface Batch {
@@ -611,7 +617,12 @@ export class PropBatches {
     cell.levels = false;
     for (const m of cell.meshes) {
       // (A fading copy is drawn by its model's fade meshes meanwhile.)
-      const sub = shownIndices(m.indices, m.ranges, (i) => m.items[i]!.copy.level === m.items[i]!.level && m.items[i]!.copy.fadeFrom === -1);
+      const drawn = new Uint8Array(m.items.length);
+      for (let i = 0; i < drawn.length; i++) drawn[i] = m.items[i]!.copy.level === m.items[i]!.level && m.items[i]!.copy.fadeFrom === -1 ? 1 : 0;
+      // The same items as the list there: nothing to set (the list follows from them, in their order).
+      if (m.drawn && sameFlags(m.drawn, drawn)) continue;
+      m.drawn = drawn;
+      const sub = shownIndices(m.indices, m.ranges, (i) => drawn[i] === 1);
       m.mesh.setEnabled(sub.length > 0);
       if (sub.length) m.mesh.setIndices(sub, m.mesh.getTotalVertices());
     }
@@ -1041,4 +1052,11 @@ export function propLoadOrder(entities: readonly { position?: readonly number[] 
     return best;
   });
   return order.sort((a, b) => near[a]! - near[b]! || a - b);
+}
+
+/** Whether two lists of 0/1 flags are the same. */
+function sameFlags(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
