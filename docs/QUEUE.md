@@ -144,6 +144,8 @@ Everything else keeps its place below these.
 
 ## Ready to land
 - **Hold (hub, 2026-12-16): `wip/save-integrity` and `wip/fix-coop-carry` deploy the hub** (packages/server): they land in lane A's train A2 only after the owner's backup and that day's go (docs/SAVE_INTEGRITY.md); production's auto-update timer is off. Lane A's board: docs/coordination/2026-12-16-lane-a-delivery.md.
+- `wip/batch-b-mapmaker-20261216` · 5ffc281668 · run 49884009272 (lane B, MapMaker batch: UX01 Add rule kinds, cross-pack search, remembered panes, doorway sill check)
+- `wip/fix-browser-resume` · cdc59935f9 · run 49884015384 (lane B: BR01/BR02 browser resume)
 (`branch · green sha · run`; the next train takes them all in this order)
 
 Held for train A2 (not in the list above, so no train takes them before the owner's backup and go): fix-coop-carry, green at 79e5d5db0 (run 49750362455); save-integrity, re-checked after A1 lands; match-endings, re-checking at 3a8ff9f8e (test hellos now send the map format).
