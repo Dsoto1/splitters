@@ -1,3 +1,4 @@
+import { screenShare } from './ragdollBudget.ts';
 /**
  * Character animation LOD (docs/PERF_96.md, "Market Town on an M1 Pro", "Performance round 4"): how often a character
  * in view is animated (its clips sampled, bones, aim and grip worked out), how much of the after-clip work it gets,
@@ -81,6 +82,64 @@ const FARTHEST_2: AnimStep = { ms: 125, frames: 5, detail: 'coarse', smooth: fal
 const MID_1: AnimStep = { ms: 1000 / 30, frames: 2, detail: 'cached', smooth: false };
 const FAR_1: AnimStep = { ms: 1000 / 15, frames: 3, detail: 'cached', smooth: false };
 const FARTHEST_1: AnimStep = { ms: 100, frames: 4, detail: 'cached', smooth: false };
+
+/**
+ * Split screen (docs/perf/2026-12-15-real-hardware.md, plan step 3): the bands are sizes on the whole screen (their
+ * pixels on a 1080p screen), but a split view is part of it, so a body filling a share of its view fills that share
+ * times the view's height on the screen. Two seats stack, each half the screen's height: without this, every body in
+ * a split view was animated as if its view filled the screen (the narrower field of view of a wide view makes it
+ * about 1.5 times larger in its view; on the screen it is about 0.76 of the size one player would see). Opt-in
+ * (`?splitanim=1`) until the lead and the owner have seen it.
+ */
+/**
+ * `?skinonce=1`: a skeleton's bone matrices worked out once a frame instead of again for each camera and the shadow
+ * pass (characterAnimator.ts). Opt-in (2026-12-15): on by default it made flashing5's lootlight moment read its rings
+ * off a view that hadn't settled (CI train run 49560779988; docs/perf/2026-12-15-skinonce-lootlight.md), cause not yet
+ * named. Off, characters are skinned as on main.
+ */
+export function skinOnceOn(): boolean {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('skinonce') === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function splitAnimOn(): boolean {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('splitanim') === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** A body's share of the screen's height from its `share` of its view's, the view being `viewHeight` of the screen's. */
+export function onScreenShare(share: number, viewHeight: number): number {
+  return share * Math.min(1, Math.max(0.05, viewHeight));
+}
+
+/** One seat's view, for `seatsShare`: where its camera stands (x, z), its vertical field of view and its view's height. */
+export interface SeatEye {
+  x: number;
+  z: number;
+  fov: number;
+  viewHeight: number;
+}
+
+/**
+ * The largest share of the screen a body at (x, z) fills in any seat's view (GPT audit A05): each seat by its own
+ * distance, field of view and view height. Taking the nearest seat's distance with the narrowest seat's field of view
+ * (as without `?splitanim=1`) can give a size neither seat sees: a body 20 m from a wide view and 100 m from a
+ * scoped one counted as 20 m through the scope.
+ */
+export function seatsShare(seats: readonly SeatEye[], x: number, z: number): number {
+  let most = 0;
+  for (const s of seats) {
+    const share = onScreenShare(screenShare(Math.hypot(x - s.x, z - s.z), s.fov), s.viewHeight);
+    if (share > most) most = share;
+  }
+  return most;
+}
 
 /** How a character filling `share` of the view's height is animated (round 4). */
 export function animStepByShare(share: number): AnimStep {

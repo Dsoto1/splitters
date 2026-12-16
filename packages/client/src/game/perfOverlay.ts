@@ -83,12 +83,18 @@ export function frameCounts(f: FrameSample): { animated: number; skinned: number
 }
 
 /** What one frame drew (GameView.perfCounts). */
+/** The counts that are numbers (not `cameras`). */
+export type DrawCount = 'draws' | 'meshes' | 'casters' | 'characters' | 'effects';
+
 export interface DrawCounts {
   draws: number;
+  /** Active meshes of the frame's last camera (split screen: the last view's only; `cameras` has each). */
   meshes: number;
   casters: number;
   characters: number;
   effects: number;
+  /** Each camera of the frame in order (the first's draws include the shadow maps): absent where not counted. */
+  cameras?: { draws: number; meshes: number }[];
 }
 
 /** About the match and the machine, for the report. */
@@ -203,7 +209,7 @@ export class PerfOverlay {
     const net = avg(frames.map((f) => f.msg));
     const game = avg(frames.map((f) => f.js));
     const render = avg(frames.map((f) => f.render));
-    const c = (k: keyof DrawCounts) => Math.round(avg(counts.map((x) => x[k])));
+    const c = (k: DrawCount) => Math.round(avg(counts.map((x) => x[k])));
     const splits = frames.map(frameSplit);
     const sp = (k: keyof FrameSplit) => avg(splits.map((x) => x[k])).toFixed(1);
     const n = frames.map(frameCounts);
@@ -229,7 +235,7 @@ export class PerfOverlay {
     const seconds = dt.reduce((s, x) => s + x, 0) / 1000;
     const field = (k: 'sim' | 'msg' | 'js' | 'render') => frames.map((f) => f[k]);
     const line = (name: string, xs: number[]) => `${name.padEnd(8)} avg ${ms(avg(xs))}, slowest 5% ${ms(pct(xs, 0.95))}, worst ${ms(xs.length ? Math.max(...xs) : 0)}`;
-    const count = (k: keyof DrawCounts) => {
+    const count = (k: DrawCount) => {
       const xs = this.counts.map((c) => c[k]);
       return `${Math.round(avg(xs))} avg, ${xs.length ? Math.max(...xs) : 0} most`;
     };
