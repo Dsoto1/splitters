@@ -14,9 +14,9 @@ with lane B; CI02/CI04/CI05 first, then the CI06 trial; measure against GPT's ba
 - **Why it failed silently:** couchJoin records the keyboard's wait as `open = false` and goes straight on to
   `page.fill`, which waits 90 s (each attempt ~5 min). Lane A's helper builds `wip/couch-fail-fast` on top of lane B's
   branch: a missing prerequisite throws at once with card 2's state; offered to lane B to take or merge.
-- **Plan:** `wip/ci-throughput` merges `wip/couch-fail-fast` (lane B's fix inside) and re-checks; a push on a red run
-  carries over the flows that passed, so only splitscreen2 and what the merge touches run again. **Lane B: please say
-  if you'd rather land `wip/split-screen-pad-test` yourselves first** (then lane A merges main instead).
+- **Plan (owner relaying lane B, 2026-12-16):** lane B lands `wip/split-screen-pad-test` itself (the tap and the held
+  bots), its check right after lane B's current train. Then `wip/ci-throughput` merges main and carries only
+  `wip/couch-fail-fast`'s diagnostics, and re-checks.
 
 ## Being built
 
@@ -48,7 +48,7 @@ None of lane A's yet.
 
 | What | Why | Unblocks it |
 |---|---|---|
-| `wip/ci-throughput` | splitscreen2 tap timing (lane B's flow) | lane B's fix in, via `wip/couch-fail-fast` or lane B landing it; lane A re-checks |
+| `wip/ci-throughput` | splitscreen2 tap timing (lane B's flow) | lane B landing `wip/split-screen-pad-test`; then lane A merges main + the diagnostics and re-checks |
 | CI06 staggering trial | waits for CI02/CI04/CI05 to land (owner's go 2026-12-15) | `wip/ci-throughput` landing |
 | `wip/fixes-20261215`, `wip/fix-async-loads` b244ec085 (AS1–AS4) | the batch's memory check | lane A helper |
 | Save integrity going live | owner backup and the day's go; production's auto-update timer is off (2026-12-15 23:07 check) | owner, on the box |
@@ -70,7 +70,6 @@ Breakthrough checkpoint fix.
 
 ## Needs the owner
 
-- Lane B's answer on carrying their splitscreen2 fix (relay, please).
 - Build the production-drift check (hub reports its build in `/lobby/health`; a scheduled comparison with
   `main-latest` and the newest release)? Not started; it changes the hub.
 - Production: `sudo tiletrigger-update --release v0.11.0` after `sudo tiletrigger-backup`, then paste `--status`.
