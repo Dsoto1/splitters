@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Coming back to a tab no longer fires a stray action:** a key pressed just before switching tabs, minimizing or letting go of the mouse (Space, F, V…) no longer jumps, uses or dodges once you click back in.
+- **Phones: a touch the system cancels doesn't jump or throw:** a swipe-in gesture or call cancelling your thumb on the pad's middle no longer counts as a tap, and a cancelled Throw is called off.
 - **A game on a newer map format:** if your game can't read the map a host is playing, you go straight back to the menu with "This game runs a newer map format… Reload the page to update", instead of trying to reconnect for a minute or two and then saying your place had gone.
 - Fixed: MapMaker no longer loses work between tabs, imports and saves: each tab keeps its own unsaved drafts, a Save that would replace a newer save from another tab or a newer version of the game asks first (Save as a copy, Replace it or Cancel), switching maps waits until your changes are kept, saved maps that aren't finished yet open again, and no draft is dropped to make room (docs/MAPMAKER_SAVE_RECOVERY.md).
 - Fixed: MapMaker's Logic panel can no longer make a map that fails to open: + Rule, + Variable, + Timer, + Objective, + Faction, + IF, + DO and Duplicate stop at the map format's limits and say so beside the button; a Save that would not open again is refused, and a saved map that no longer opens offers its newest version that does.
