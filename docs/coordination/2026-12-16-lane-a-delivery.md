@@ -40,14 +40,16 @@ Branches contained in another are not checked separately (one run instead of two
 | `wip/fixes-20261215` | 797698112 | RawTexture, AS5 | Custom match fix dropped (revert commit): its own new memory check reads "old screens 1 → 1" only on CI's Chromium 141 (runs 49514450726, 49599756797, every attempt), never locally (0 → 0 on Chromium 153 and the 141 headless shell, throttled, CI=1) |
 | `wip/ci-throughput` | 3fc662b5b | CI01 pilot, CI02, CI04, CI05, trial doc | red on splitscreen2 (above) |
 
-## Checking (01:55 UTC, after lane B's train landed at 65cf1fd2)
+## Checking (02:45 UTC)
 
-- `check/fix-launch-recovery` 236aef817 and `check/sim-start-progress` 792382f01 (both prepush on main 1d44d40a).
-- Held for slots: lane B's `wip/split-screen-pad-test` and map format fix go next, then the map rework session's two; then lane A's match-endings, fix batch, coop-carry, save-integrity (being re-prepared on 65cf1fd2) and the picker re-run.
+- None of lane A's. In flight (4 of 4): lane B's `check/split-screen-pad-test`, `check/fix-map-format-admission`, `check/fix-char-builds`, and `check/fix-water-marker`.
+- Prepared on main 65cf1fd2 (prepush passed, pushed), each waits for a slot: `wip/match-endings` bef6214fe, `wip/fixes-20261215` 9104fe659, `wip/fix-coop-carry` c2f354de8, `wip/save-integrity` 43a1cb354; the picker (`wip/fix-picker-owner` c46d8c625) re-runs too.
 
 ## Green and ready to land
 
-None of lane A's yet.
+- `wip/fix-launch-recovery` 236aef817, run 49696914104.
+- `wip/sim-start-progress` 792382f01, run 49696923115 (contains `wip/fix-sim-worker`).
+- Train A1 waits for `wip/ci-throughput` (after lane B's pad-test lands) and the picker re-run; if those slip past 2 h, A1 runs with these two alone.
 
 ## Blocked
 
