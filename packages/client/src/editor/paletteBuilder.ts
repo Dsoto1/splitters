@@ -24,6 +24,8 @@ import {
   NPC_PALETTE,
   SCENARIO_PALETTE,
   setPieceParts,
+  styleSampleBuilding,
+  type SetPieceLibrary,
   STYLE_PACKS,
   stylePackHas,
   GROUND_MATERIALS,
@@ -113,6 +115,8 @@ export class PaletteBuilder {
       for (const def of coreCatalog.all().filter((d) => d.category === category && !isRetiredTile(d.id) && !isTileOptionTwin(d) && !isCoveredTile(d))) this.paletteButton(grid, def, tilePack(def.id));
     }
     this.app.pieces.buildSetPiecePalette();
+    // (MapMaker 3.2) Dress → Styles: the style cards over Paint's materials.
+    this.app.styles.mount();
     this.buildPartsPalette();
     // (MapMaker 2c) The Walls tab and the Walls tool retired: a wall's openings and doors are on its card (Select a wall).
 
@@ -762,6 +766,17 @@ export class PaletteBuilder {
       // Drawn as the game draws it: a body without tires of its own gets its tire model on every hub.
       return def ? this.app.thumbs.getMount(def, size) : null;
     }
+    if (kind === 'style') {
+      // (MapMaker 3.2) A style card's picture: the sample house (shared styleSampleBuilding) in that style, from the
+      // front corner; '@theme' the map theme's. A style of yours is keyed by its materials, so a change redraws it.
+      const style = id === '@theme' ? '' : id;
+      const lib = this.app.pieces.pickLib;
+      if (style && !lib.packs.has(style)) return null;
+      const { def, placement } = styleSampleBuilding(style || undefined);
+      const { doc, models } = this.setPieceThumbDoc(def, placement, style ? undefined : this.app.doc.classicStructure.theme, lib);
+      const key = `style:${style ? `${style}:${JSON.stringify(lib.packs.get(style)?.roles ?? {}).length}` : `@${this.app.doc.classicStructure.theme}`}`;
+      return this.app.thumbs.getMap(key, doc, models, size);
+    }
     if (kind === 'setpiece') {
       const def = this.app.pieceDef(id);
       if (!def) return null;
@@ -893,11 +908,12 @@ export class PaletteBuilder {
    * What a set piece's palette picture is drawn from: the piece alone on an empty map, in its first look (the theme that
    * look is for), unturned; its props as models (tools/content/palette-items.ts hashes the same inputs).
    */
-  setPieceThumbDoc(def: SetPieceDefinition): { doc: MapDocument; models: { file: string; position: [number, number, number]; yaw: number; scale: number }[] } {
-    const pack = def.packs[0] ? this.app.setPieceLib.packs.get(def.packs[0]) : undefined;
-    const theme = pack?.themes[0] ?? this.app.doc.classicStructure.theme;
-    const placement: SetPiecePlacement = { id: 'thumb', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, ...(pack ? { pack: pack.id } : {}) };
-    const { tiles, entities } = setPieceParts(placement, def, theme, this.app.setPieceLib);
+  setPieceThumbDoc(def: SetPieceDefinition, given?: SetPiecePlacement, givenTheme?: string, library: SetPieceLibrary = this.app.setPieceLib): { doc: MapDocument; models: { file: string; position: [number, number, number]; yaw: number; scale: number }[] } {
+    // A style card (MapMaker 3.2) gives its placement (the sample house in the style) and the theme it is shown in.
+    const pack = given ? (given.pack ? library.packs.get(given.pack) : undefined) : def.packs[0] ? library.packs.get(def.packs[0]) : undefined;
+    const theme = givenTheme ?? pack?.themes[0] ?? this.app.doc.classicStructure.theme;
+    const placement: SetPiecePlacement = given ?? { id: 'thumb', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, ...(pack ? { pack: pack.id } : {}) };
+    const { tiles, entities } = setPieceParts(placement, def, theme, library);
     const base = newMapDocument('thumb');
     const doc: MapDocument = { ...base, terrain: null, classicStructure: { ...base.classicStructure, theme, tiles }, entities: entities.filter((e) => e.kind === 'block') };
     const models = entities.flatMap((e) => {

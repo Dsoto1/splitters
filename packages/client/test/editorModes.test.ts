@@ -12,9 +12,11 @@ const html = readFileSync(fileURLToPath(new URL('../index.html', import.meta.url
 const attrs = (re: RegExp) => [...html.matchAll(re)].map((m) => m[1]!);
 
 describe('mode tabs', () => {
-  it('are the five of the plan, in order, each a tab in the top bar (MapMaker 2a: Test left the bar; terrain T6: Environment and Paths are Ground)', () => {
-    expect(EDITOR_MODES.map((m) => m.label)).toEqual(['Build', 'Props', 'Gameplay', 'Logic', 'Ground']);
-    expect(EDITOR_MODES.find((m) => m.ws === 'environment')!.panes).toEqual(['terrain', 'cover', 'paths', 'sky', 'paint']);
+  it('are the five of the plan, in order, each a tab in the top bar (MapMaker 2a: Test left the bar; terrain T6: Environment and Paths are Ground; 3.2: Props is Dress, with Styles and paint)', () => {
+    expect(EDITOR_MODES.map((m) => m.label)).toEqual(['Build', 'Dress', 'Gameplay', 'Logic', 'Ground']);
+    expect(EDITOR_MODES.find((m) => m.ws === 'environment')!.panes).toEqual(['terrain', 'cover', 'paths', 'sky']);
+    expect(EDITOR_MODES.find((m) => m.ws === 'props')!.panes).toEqual(['props', 'lights', 'paint']);
+    expect(html).toContain('<div id="ed-styles"></div>');
     const top = html.slice(html.indexOf('id="ed-modes"'), html.indexOf('</div>', html.indexOf('id="ed-modes"')));
     expect(attrs(/data-ws="([a-z]+)"/g).length).toBeGreaterThan(0);
     expect([...top.matchAll(/data-ws="([a-z]+)"/g)].map((m) => m[1])).toEqual(EDITOR_MODES.map((m) => m.ws));
@@ -62,6 +64,8 @@ describe("the quick row's favourites and recent", () => {
     const keys = ['prop:b', 'tile:a', 'material:d', 'tile:c'];
     expect(quickOrder(keys, (k) => pane[k], null, false)).toEqual(keys);
     expect(quickOrder(keys, (k) => pane[k], paneMode('tiles')!.panes, false)).toEqual(['tile:a', 'tile:c', 'prop:b', 'material:d']);
-    expect(quickOrder(keys, (k) => pane[k], paneMode('paint')!.panes, true)).toEqual(['material:d']);
+    // (MapMaker 3.2: Paint is in Dress with the props.)
+    expect(quickOrder(keys, (k) => pane[k], paneMode('paint')!.panes, true)).toEqual(['prop:b', 'material:d']);
+    expect(quickOrder(keys, (k) => pane[k], paneMode('terrain')!.panes, true)).toEqual([]);
   });
 });

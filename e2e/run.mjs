@@ -7610,7 +7610,7 @@ async function editorThemeWarningChecks(browser) {
     const tip = document.getElementById('ed-tip');
     return { shown: !tip.hidden, cls: tip.className, head: tip.querySelector('b')?.textContent, layers: [...tip.querySelectorAll('.ed-layer')].map((l) => l.dataset.layer + (l.classList.contains('shown') ? '*' : '')), text: tip.textContent, status: document.getElementById('ed-target').textContent };
   });
-  check(card.shown && /ed-paint-card/.test(card.cls) && /^Floor · .*Cage Block/.test(card.head) && JSON.stringify(card.layers) === '["base","look*","paint"]' && /Imperial Arena/.test(card.text) && /\(the theme's\)/.test(card.text) && /Click paints Marble Checker across this Cage Block/.test(card.text) && /Structure theme Imperial Arena: .* → Set piece look .*✓ → Your paint: none/.test(card.status), `Structure paint's card names the surface and its layers, the set piece look shown (${JSON.stringify(card)})`);
+  check(card.shown && /ed-paint-card/.test(card.cls) && /^Floor · .*Cage Block/.test(card.head) && JSON.stringify(card.layers) === '["base","look*","paint"]' && /Imperial Arena/.test(card.text) && /\(the theme's\)/.test(card.text) && /Click paints Marble Checker across this Cage Block/.test(card.text) && /Structure theme Imperial Arena: .* → Style .*✓ → Your paint: none/.test(card.status), `Paint's card names the surface and its layers, the style shown (${JSON.stringify(card)})`);
   await shot('cursor-look');
   // Painted across the piece: your paint shows.
   const at = await hover(16, 0, -23);

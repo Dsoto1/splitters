@@ -4,7 +4,8 @@ import type { Tool } from './editorParts.ts';
 /**
  * The contextual tool bar's table (MapMaker UI spec Phase 1, the owner's answer 2): which tools and actions each
  * workspace tab shows on its bar, and the overflow menu, which lists every one of them in every tab, so nothing is
- * lost when a tab leaves a tool off its bar. Paint, Terrain and the Environment brush are on Environment's bar only.
+ * lost when a tab leaves a tool off its bar. Paint and Change style are on Dress's bar (MapMaker 3.2); Terrain and the
+ * Environment brush on Ground's.
  * Keys are the key table's (shared editor/keymap.ts); this table only says where a tool shows. No DOM here: the bar
  * and the menu are built by toolBar.ts.
  */
@@ -43,7 +44,8 @@ export const BAR_TOOLS: readonly BarTool[] = [
   { id: 'ed-tb-select', label: 'Select', icon: 'select', key: 'V', title: 'Select, move and edit things', tabs: ALL, group: 'Tools', lights: ['select'], run: (a) => a.setTool({ kind: 'select' }) },
   { id: 'ed-tb-place', label: 'Place', icon: 'place', key: 'P', title: 'Place the last piece you picked from the palette', tabs: ['build', 'props', 'entities'], group: 'Tools', lights: PLACING_KINDS, run: (a) => a.placeTool() },
   { id: 'ed-tb-erase', label: 'Erase', icon: 'erase', key: 'X', title: 'Erase: click anything to delete it', tabs: ['build', 'props', 'entities', 'environment'], group: 'Tools', lights: ['erase'], run: (a) => a.setTool({ kind: 'erase' }) },
-  { id: 'ed-tb-paint', label: 'Paint', icon: 'paint', key: 'B', title: 'Structure paint: tiles, blocks, bars and set pieces (never the ground)', tabs: ['build', 'environment'], group: 'Tools', lights: ['paint'], run: (a) => a.setTool({ kind: 'paint' }) },
+  { id: 'ed-tb-paint', label: 'Paint', icon: 'paint', key: 'B', title: 'Paint: tiles, blocks, bars and set pieces by hand, over their style (never the ground)', tabs: ['props'], group: 'Tools', lights: ['paint'], run: (a) => a.setTool({ kind: 'paint' }) },
+  { id: 'ed-tb-style', label: 'Change style', icon: 'paint', key: 'C', title: 'Change style: pick a style card in Dress → Styles, then click a building or set piece (Alt-click picks one up)', tabs: ['props'], group: 'Tools', lights: ['style'], run: (a) => a.styles.styleTool() },
   { id: 'ed-tb-groundpaint', label: 'Ground', icon: 'terrain', key: 'Shift+B', title: 'Ground paint: the ground only; buildings stay as they are', tabs: ['environment'], group: 'Tools', lights: ['terrain'], litWhen: (a) => a.terrain.terrainBrush === 'paint', run: (a) => a.terrain.setTerrainBrush('paint') },
   { id: 'ed-tb-terrain', label: 'Terrain', icon: 'terrain', key: 'T', title: 'Sculpt the terrain (raise, lower, smooth, flatten, roughen, plants)', tabs: ['environment'], group: 'Tools', lights: ['terrain'], litWhen: (a) => a.terrain.terrainBrush !== 'paint', run: (a) => a.terrain.terrainTool(false) },
   { id: 'ed-tb-envbrush', label: 'Plants', icon: 'envbrush', key: 'N', title: 'Environment brush: paint trees, rocks and plants as a mix (settings in Ground → Cover)', tabs: ['environment'], group: 'Tools', lights: ['envbrush'], run: (a) => a.setTool({ kind: 'envbrush' }) },

@@ -56,7 +56,7 @@ const shapes = (doc: MapDocument): string =>
   JSON.stringify(
     expandSetPieces(doc, lib)
       .map.entities.filter((e): e is Block => e.kind === 'block')
-      .map((b) => [...b.position, ...b.size, b.rotation ?? 0].map((n) => Number(n).toFixed(2)).join())
+      .map((b) => [...b.position, ...b.size, b.yaw].map((n) => Number(n).toFixed(2)).join())
       .sort(),
   );
 
