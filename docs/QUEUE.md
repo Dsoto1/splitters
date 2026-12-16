@@ -350,6 +350,10 @@ Everything else keeps its place below these.
   - M · B · **GPU-aware adaptive resolution**: the render scale steered by how long the graphics card takes (GPU timer queries where the browser has them, else the frame governor's lateness), with the frame governor (`frameGovernor.ts`) and Options' render scale as they are. Research: which browsers give GPU timings, how fast it may change without a visible pump, and the floor.
   - M · B · **MapMaker performance diagnostics for map makers**: what a map costs where it is built (draws, triangles, lights, shadow casters, a heat map of the busy places) with hints ("this room draws 300 meshes"), from the counts the perf tools already take. Research: what a maker can act on, and where it goes in MapMaker's UI.
   - M · B · **Spawn-time asset preparation and shader compilation scheduling**: models, materials and shaders a match will need prepared before play or spread over idle frames (the warm-up stage, `charwarm`, shaders built mid-match in recordings), so a first sight or a first respawn doesn't hitch. Research: what still builds mid-match in a recording, and on which browsers.
+## GPT review requests (owner, 2026-12-16; docs/PROCESS.md, "GPT oversight")
+Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/gpt/MASTER.md, "Lane coordination"). Format: `- **<item ID>** (lane, date): question. Recommendation: … Evidence: … Status: open | answered (<GPT commit>).` Keep working on approved items while one is open.
+- (none open)
+
 ## Waiting on the owner
 - **Later (owner, 2026-12-15):** approve or reject lane A's save-format hub change (a receipt id per match and a reset counter; needs a hub redeploy) once `docs/SAVE_INTEGRITY.md` is ready; deploy steps for LD01 and LD04 once built.
 - **Lane A's three notes for lane B** (the splitscreen9 failure detail, the first audit set I01 P0 controller fix / I03 / T04 / N11 / R05, the second set HU02–HU06 / GR01–GR05 / A04 with lane A's priorities) live in lane A's session and haven't reached lane B: put them on lane A's notes branch or paste them to lane B's lead.
