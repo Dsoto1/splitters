@@ -165,6 +165,7 @@ interface CsmInternals {
 
 interface GeneratorInternals {
   _renderForShadowMap(opaque: SubList, alphaTest: SubList, transparent: SubList, depthOnly: SubList): void;
+  isReady(subMesh: SubMesh, useInstances: boolean, isTransparent: boolean): boolean;
 }
 
 interface SubList {
@@ -326,7 +327,9 @@ export class ShadowCache {
   /** No depth copy (it couldn't be made again after a lost context): every layer draws its static casters each frame. */
   private off = false;
   /** Static draws this run (the perf probe): how many layer redraws, of how many layer renders. */
-  readonly stats = { redraws: 0, renders: 0, turns: 0 };
+  readonly stats = { redraws: 0, renders: 0, turns: 0, missed: 0 };
+  /** A static caster wasn't ready while the static casters were drawn this layer (they are drawn again next frame). */
+  private staticMissed = false;
   private readonly lists = { s: [emptyList(), emptyList(), emptyList(), emptyList()], d: [emptyList(), emptyList(), emptyList(), emptyList()] };
   private readonly disposers: (() => void)[] = [];
   /** Casters that can move, watched: their world matrix's update flag, the frame it last changed, and whether cached now. */
@@ -454,6 +457,18 @@ export class ShadowCache {
       if (!this.redraw[L]) this.depth.copy(L, false);
       else this.stats.redraws++;
     });
+    // A static caster not ready to draw (its shadow shader still compiling, or an alpha-tested leaf whose map is being
+    // transcoded again after a lost context) is skipped by Babylon, and the cache would keep the hole until something
+    // else redrew it: the trees' canopies cast only their branches after a restore (GPT graphics-recovery audit GR01
+    // follow-up). One missed while static casters are drawn makes every layer draw them again next frame, until all are.
+    const ready = gen.isReady.bind(gen);
+    let drawingStatic = false;
+    gen.isReady = (subMesh, useInstances, isTransparent) => {
+      const ok = ready(subMesh, useInstances, isTransparent);
+      if (!ok && drawingStatic) this.staticMissed = true;
+      return ok;
+    };
+    this.disposers.push(() => void (gen.isReady = ready));
     // A layer that redraws: static casters first, then their depth into the cache, then the moving ones.
     const render = gen._renderForShadowMap.bind(gen);
     gen._renderForShadowMap = (opaque, alphaTest, transparent, depthOnly) => {
@@ -465,7 +480,17 @@ export class ShadowCache {
       split(alphaTest, s[1]!, d[1]!, isStatic);
       split(transparent, s[2]!, d[2]!, isStatic);
       split(depthOnly, s[3]!, d[3]!, isStatic);
-      render(s[0]!, s[1]!, s[2]!, s[3]!);
+      drawingStatic = true;
+      try {
+        render(s[0]!, s[1]!, s[2]!, s[3]!);
+      } finally {
+        drawingStatic = false;
+      }
+      if (this.staticMissed) {
+        this.staticMissed = false;
+        this.dirtyAll = true;
+        this.stats.missed++;
+      }
       this.depth.copy(L, true);
       this.copied[L] = true;
       render(d[0]!, d[1]!, d[2]!, d[3]!);
