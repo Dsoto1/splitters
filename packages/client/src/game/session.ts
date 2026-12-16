@@ -189,6 +189,7 @@ import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
+import { setTeamEmblems } from './teamSymbols.ts';
 import { SoundCaptions, type CaptionEar, type Relation } from './soundCaptions.ts';
 import { syncPrefs } from './prefSync.ts';
 import { RANKS_EVENT, ranksOn, saveRanksOn } from './ranksSetting.ts';
@@ -201,11 +202,12 @@ import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape,
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
-import { hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
+import { PAD, hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
-import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
+import { type PadChoice, defaultPads, seatPad, standardPads } from '../seatPad.ts';
+import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { SEAT_COLORS, splitHud } from './couch.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
@@ -218,6 +220,7 @@ import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
 import { ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
+import { START_CANCELLED, slowStartBack, startStageLine, watchSlowStart } from './startProgress.ts';
 import { BotDebugView, botDebugWanted } from './botDebugView.ts';
 import { SYS, netProbe, perfProbe } from './perfProbe.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -990,6 +993,15 @@ export class GameSession {
       server: this.serverStats,
       shaders: this.view.shaderCount(),
       outsideMs: this.toll.lastSecondMs,
+      seats: 1 + this.others.length,
+      renderSize: [this.opts.engine.getRenderWidth(), this.opts.engine.getRenderHeight()],
+      scaling: Math.round(this.opts.engine.getHardwareScalingLevel() * 1000) / 1000,
+      gpuTimer: !!this.opts.engine.getCaps().timerQuery,
+      pending: [this.local?.pendingCount ?? 0, ...this.others.map((o) => o.seat.local?.pendingCount ?? 0)],
+      roster: this.serverStats ? { humans: this.serverStats.humans, bots: this.serverStats.bots } : null,
+      teamSizes: this.rules?.teamSizes ? [...this.rules.teamSizes] : null,
+      // (High's pipeline is the atmosphere's own; read here for the recording only.)
+      samples: ((a) => (a.pipeline ? { chosen: a.highEffects?.samples ?? a.pipeline.samples, pipeline: a.pipeline.samples } : null))(this.view.atmosphere as unknown as { pipeline: { samples: number } | null; highEffects: { samples: number } | null }),
     };
   }
   /** Stop the recording and download it. */
@@ -1646,6 +1658,8 @@ export class GameSession {
       { signal, capture: true },
     );
 
+    // A local match says where its start is (startProgress.ts): under the loading screen's bar until its welcome.
+    if (opts.transport instanceof LocalTransport) opts.transport.onStage = (stage) => this.welcomed || this.hud.setLoadingDetail(startStageLine(stage));
     opts.transport.start(
       (m) => {
         if (!perfProbe.on) return this.onMessage(m);
@@ -1658,6 +1672,9 @@ export class GameSession {
       // The link closed by itself: after the welcome that's a lost connection (a sleeping phone, a network blip), not a refusal.
       (reason) => this.exit(reason, this.welcomed && !this.rejected ? 'lost' : undefined),
     );
+    // A local start that takes long (WK03): after a while, how long so far and a way back; it never ends by itself.
+    if (opts.transport instanceof LocalTransport)
+      watchSlowStart({ since: performance.now(), started: () => this.welcomed || this.closed, back: () => this.exit(START_CANCELLED), label: slowStartBack(opts.exitLabel), signal, onPad: onPadPress, padBack: [PAD.a, PAD.b] });
   }
 
   /** The match took us in (welcome), and the server refused or removed us (reject): how an exit is reported. */
@@ -3026,6 +3043,8 @@ export class GameSession {
     switch (msg.t) {
       case 'welcome': {
         this.welcomed = true;
+        // (The start's stage line is done: what the loading screen waits for next says so itself.)
+        this.hud.setLoadingDetail('');
         this.welcomeMap = msg.map;
         // The track's ambient NPC cars join the map's own mounts, as on the server.
         // (The map as played: its structures' ground cuts come with it.)
@@ -3058,6 +3077,8 @@ export class GameSession {
         // Options → Accessibility → Colour vision: the teams' colours as this player sees them (colourVision.ts).
         const teams = isTeamMode(msg.rules.mode) ? visionTeams(matchTeams(loaded.map, msg.rules)) : null;
         this.teamIds = teams?.map((t) => t.id) ?? null;
+        // Teams playing as one of the owner's identities wear its emblem as their symbol, its tag where space is tight.
+        setTeamEmblems(teams ? msg.rules.teamEmblems : null);
         this.hud.setTeams(teams);
         this.canSwitchTeam = msg.ts === 1 && (teams?.length ?? 0) > 1;
         // Text chat when the host relays it; team modes have a team channel.
@@ -3649,6 +3670,14 @@ export class GameSession {
             const pts = ev.pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             const key = ev.m !== undefined ? `m${ev.m}` : ev.s >= 0 ? `s${ev.s}` : undefined;
             this.eventFx.add(() => this.view.addArc(pts, glow, source, key, anchor), pts, true);
+          } else if (ev.e === 'wave') {
+            // The Repulsion Cannon's wave: from the gun's muzzle where it's drawn (else the eye), along its aim.
+            const muzzle = this.view.muzzleAnchor({ local: ev.s === this.slot, slot: ev.s })?.();
+            const from = muzzle ?? { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
+            const d = { x: ev.d[0], y: ev.d[1], z: ev.d[2] };
+            const r = ev.r;
+            // (The shooter's kick and rumble come with its `shot` event, as any gun's.)
+            this.eventFx.add(() => this.view.forceWave(from, d, r), from, true);
           } else if (ev.e === 'explode' && ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
             // A small splash (a flame, a goo blob, an acid bubble's pop: fxMap.ts smallSplash): its own small impact, a
             // stream's merged (splashMerge.ts); no blast, so no shake, rumble or thrown bodies (docs/LOOK.md, "Small splashes").
@@ -4309,8 +4338,15 @@ export class GameSession {
     const transport = this.opts.transport;
     const n = transport.addSeat ? couchSeats() : 1;
     if (n <= 1) return;
-    // (The couch screen's controllers when it chose them, else in order.)
-    const pads = lineupPads(n, standardPads()) ?? defaultPads(n, standardPads());
+    // (The couch screen's controllers when it chose them, else in order. A chosen one not there keeps its seat, which
+    // waits for a controller: padOwners.ts; GPT audit I01.)
+    const connected = standardPads();
+    const chosen = lineupPads(n, connected);
+    const owners = new PadOwners(chosen?.pads ?? defaultPads(n, connected), [...(navigator.getGamepads?.() ?? [])], chosen?.missing ?? []);
+    this.padOwners = owners;
+    this.padsAbort = new AbortController();
+    window.addEventListener('gamepaddisconnected', (e) => owners.drop(e.gamepad.index), { signal: this.padsAbort.signal });
+    const pads = Array.from({ length: n }, (_, i) => owners.padOf(i));
     this.input.padChoice = pads[0]!;
     // (Their key hints go by their own device from here: inputMode.ts hintMode.)
     setFirstPad(pads[0]!);
@@ -4373,7 +4409,54 @@ export class GameSession {
     }
     this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now(), frame: this.frameNo });
     for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now(), frame: this.frameNo });
-    (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
+    (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n, pads: () => ({ pads: this.others.map((o) => o.seat.input?.padChoice), first: this.input.padChoice, lost: this.padOwners?.lostSeats() ?? [] }) };
+    if (owners.lostSeats().length) this.padsLost(owners.lostSeats());
+  }
+
+  /** Each seat's controller kept through the match (padOwners.ts), and the browser's word that one went. */
+  private padOwners: PadOwners | null = null;
+  private padsAbort: AbortController | null = null;
+  private padNoteAt = 0;
+
+  /** Seat `i`'s input reads `pad` from now, starting afresh (nothing held carries over). */
+  private setSeatPad(i: number, pad: PadChoice): void {
+    const input = i === 0 ? this.input : this.others[i - 1]?.seat.input;
+    if (!input) return;
+    input.padChoice = pad;
+    input.rebasePad();
+    if (i === 0) setFirstPad(pad);
+  }
+
+  /**
+   * Seats without their controller: the match pauses as the Menu button would pause it (the pause menu, that seat's
+   * ask), and every view says who is waiting and how to play on (GPT audit I01: never a silent hand-over).
+   */
+  private padsLost(seats: readonly number[], pause = true): void {
+    if (pause && seats.length) {
+      this.pauseAsk = { seat: seats[0]!, at: performance.now(), frame: this.frameNo };
+      if (document.pointerLockElement) document.exitPointerLock();
+      if (this.input.touchEngaged) this.input.setTouchEngaged(false);
+    }
+    const text = seats.map((i) => `${seatName(i)}'s controller is disconnected`).join(' · ') + ': reconnect it and press A, or press A on a free controller';
+    this.hud.showMessage(text, 5);
+    for (const o of this.others) o.seat.hud.showMessage(text, 5);
+    this.padNoteAt = performance.now();
+  }
+
+  /** One frame of the seats' controllers: one gone pauses and says so; A on a free one gives a waiting seat it. */
+  private padsFrame(now: number): void {
+    const owners = this.padOwners;
+    if (!owners) return;
+    const change = owners.frame([...(navigator.getGamepads?.() ?? [])]);
+    for (const i of change.lost) this.setSeatPad(i, owners.padOf(i));
+    for (const f of change.found) {
+      this.setSeatPad(f.seat, owners.padOf(f.seat));
+      const hud = f.seat === 0 ? this.hud : this.others[f.seat - 1]?.seat.hud;
+      hud?.showMessage(`${seatName(f.seat)}: this controller is yours`, 3);
+    }
+    const lost = owners.lostSeats();
+    if (change.lost.length) this.padsLost(lost);
+    else if (lost.length && now - this.padNoteAt > 5000) this.padsLost(lost, false);
   }
 
   /**
@@ -4405,6 +4488,9 @@ export class GameSession {
     this.hud.minimap.show(true);
     this.input.padChoice = 'first';
     setFirstPad('first');
+    this.padOwners = null;
+    this.padsAbort?.abort();
+    this.padsAbort = null;
     this.input.onMenu = null;
     this.pauseAsk = null;
     this.view.setSeats(1);
@@ -5574,6 +5660,7 @@ export class GameSession {
     // Split screen: the screen's other players, each with their own controller, prediction, view and HUD.
     if (this.others.length) {
       const tick = Math.round(this.interp.renderTick(now));
+      this.padsFrame(now);
       for (const o of this.others) o.frame(dt, now, tick);
       this.view.useSeat(0);
       // Their ears (docs/SPLIT_SCREEN.md, "Sound"): a sound in the world is heard by the local player nearest to it.
@@ -5781,8 +5868,9 @@ export class GameSession {
     this.view.render();
     const end = performance.now();
     perfProbe.render = end - r0;
-    perfProbe.endFrame(end);
     const counts = this.view.perfCounts();
+    // (The probe closes this frame when the next one starts: the recorder gets the frame before, with its own counts.)
+    perfProbe.endFrame(end, counts);
     this.perf.noteFrame(counts);
     this.recorder?.noteFrame(counts);
   }

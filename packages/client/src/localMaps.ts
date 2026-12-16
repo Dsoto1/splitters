@@ -14,7 +14,14 @@
  * VERSIONS_KEPT saves (Open… → Versions…), each as a list in memory and files read when opened (MapMaker phase 0,
  * docs/MAPMAKER_PARTS.md). Drafts were in localStorage before (`cs.editor.drafts`): moved in once, read from there
  * until the move is written.
+ *
+ * Keeping every copy (docs/MAPMAKER_SAVE_RECOVERY.md; GPT audit MR01-MR06): drafts belong to an editing session (a
+ * MapMaker tab; one row per document it edits, keyed `<map id>~<document>`); a Save is one checked write (the stored copy must still be the one the
+ * edit started from, and in a format this build reads) that also clears the draft it covered; no draft is dropped
+ * without a word; the localStorage fallback writes each save under a new key and its move back keeps a differing copy.
  */
+
+import type { MatchDefaults } from '@tiletrigger/shared';
 
 /** A saved map as the lists show it (no map file read). */
 export interface LocalMapEntry {
@@ -28,6 +35,12 @@ export interface LocalMapEntry {
   recommendedPlayers?: { min: number; max: number };
   /** The modes the map can be played in, as saved (a map card's tags). */
   modes?: string[];
+  /** The file's map format version (written by each save since the recovery fix; missing: read the file). */
+  formatVersion?: number;
+  /** The localStorage fallback: the key holding this map's file (each save a new one); missing: `cs.map.<id>`. */
+  key?: string;
+  /** Its match defaults (v78, map/matchDefaults.ts), as saved: what Custom match starts from on it. */
+  matchDefaults?: MatchDefaults;
 }
 
 const DB_NAME = 'tiletrigger-maps';
@@ -42,7 +55,7 @@ const DRAFT_FILES = 'draftFiles';
 const VERSION_META = 'versionMeta';
 const VERSION_FILES = 'versionFiles';
 const STORES = [META, FILES, DRAFT_META, DRAFT_FILES, VERSION_META, VERSION_FILES];
-/** Drafts kept (the oldest goes past this): one per map with unsaved changes. */
+/** Drafts past this many are not dropped (no work goes without a word): MapMaker says so and offers to clear old ones. */
 export const MAX_DRAFTS = 10;
 /** Saves kept per map (Open… → Versions…). */
 export const VERSIONS_KEPT = 10;
@@ -57,13 +70,42 @@ interface Row extends LocalMapEntry {
   text: string;
 }
 
+/** The saved copy an edit started from (its row's updatedAt and size). */
+export interface SaveBase {
+  updatedAt: string;
+  bytes?: number;
+}
+
 /** An unsaved draft as Open… lists it (no file read). */
 export interface DraftEntry {
+  /** The row's key: `<map id>~<document>` (a draft from before the recovery fix: the map id). */
+  key: string;
+  /** The map's id. */
   id: string;
   name: string;
   savedAt: string;
   bytes: number;
+  /** The editing session (MapMaker tab) it belongs to; none: from before sessions, or recovered. */
+  session?: string;
+  /** The saved copy the edit started from (none: a new map, an import, a template). */
+  base?: SaveBase | null;
+  /** The document it is a draft of (`<page>:<n>`: MapSaving.docTag), and the edit's history revision there. */
+  doc?: string;
+  editRev?: number;
+  /** Why it is here when it isn't a tab's draft (a copy recovered from the localStorage fallback). */
+  note?: string;
 }
+
+/** Who writes a draft: the session, the document and the edit (MapSaving). */
+export interface DraftOwner {
+  session: string;
+  base: SaveBase | null;
+  doc: string;
+  editRev: number;
+}
+
+/** A draft's row key: one per map and document being edited (a tab opening the same map twice keeps both). */
+export const draftKey = (id: string, doc: string) => `${id}~${doc}`;
 
 /** A saved version of a map (one Save), as Versions… lists it. */
 export interface VersionEntry {
@@ -73,15 +115,67 @@ export interface VersionEntry {
   name: string;
   savedAt: string;
   bytes: number;
+  /** Why it is kept besides being a save ("couldn't be opened": the bytes of a save replaced after it failed to open). */
+  note?: string;
 }
 
+/** What a checked save (MapMaker's Save) is told: the copy it started from, and what it may write over. */
+export interface SaveCheck {
+  /** The saved copy the edit started from; null: none (a new map, an import, a template). */
+  base: SaveBase | null;
+  /** Write over whatever is stored (the maker chose Replace): its versions stay. Never over a newer format. */
+  replace?: boolean;
+  /** This build's map format version: a stored file in a newer one is never written over. */
+  maxFormat: number;
+  /**
+   * The draft this save covers (`key`: this document's), cleared in the same write when it is no newer than the save
+   * (`editRev`); and the draft this document was opened from (`adopted`), cleared when it is still as it was opened.
+   */
+  draft?: { key: string; editRev: number; adopted?: { key: string; savedAt: string } };
+  /** Keep the stored file's bytes as a version first (it couldn't be opened: MapMaker opened a version instead). */
+  keepStored?: boolean;
+}
+
+/** A checked save's outcome: written, or refused (nothing written) and why. `stored`: the copy that is there. */
+export type SaveResult = { ok: true } | { ok: false; reason: 'storage' | 'conflict' | 'newer-format'; stored?: LocalMapEntry };
+
 let index = new Map<string, LocalMapEntry>();
+/** Drafts by row key (`<map id>~<session>`, or a map id for a draft from before sessions). */
 let drafts = new Map<string, DraftEntry>();
 let versions = new Map<string, VersionEntry>();
 let db: IDBDatabase | null = null;
 let ready: Promise<void> | null = null;
 /** Writes not yet in the database (a read in between gets the newest text). */
 const pending = new Map<string, string | null>();
+
+/** Other tabs say when they wrote (cards and drafts listed fresh sooner; correctness never depends on it). */
+let channel: BroadcastChannel | null = null;
+const changeListeners = new Set<() => void>();
+
+/** Called when another tab changed the library (after the lists were read again). */
+export function onLocalMapsChanged(f: () => void): () => void {
+  changeListeners.add(f);
+  return () => changeListeners.delete(f);
+}
+
+function announce(): void {
+  try {
+    channel?.postMessage('changed');
+  } catch {
+    /* no other tabs told: they read the lists again when Open… opens */
+  }
+}
+
+function listenToOtherTabs(): void {
+  if (channel || typeof BroadcastChannel === 'undefined') return;
+  try {
+    channel = new BroadcastChannel('tiletrigger-maps');
+    (channel as unknown as { unref?: () => void }).unref?.();
+    channel.onmessage = () => void refreshLocalMaps().then((changed) => changed && changeListeners.forEach((f) => f()));
+  } catch {
+    channel = null;
+  }
+}
 
 function lsGet(key: string): string | null {
   try {
@@ -118,10 +212,22 @@ function legacyIndex(): LocalMapEntry[] {
   }
 }
 
+/** The localStorage key holding a fallback map's file. */
+const fileKey = (e: { id: string; key?: string }) => (typeof e.key === 'string' && e.key.startsWith(legacyKey(e.id)) ? e.key : legacyKey(e.id));
+
+/** A map file's format version, read from its JSON's start without parsing it (null: none found). */
+export function formatVersionOf(text: string): number | null {
+  const m = /"formatVersion"\s*:\s*(\d+)/.exec(text.slice(0, 4096));
+  return m ? Number(m[1]) : null;
+}
+
 /** What a card needs, read from a map file's JSON without loading it (the move from localStorage). */
 function entryFromText(id: string, text: string, fallback?: LocalMapEntry): LocalMapEntry {
+  const format = formatVersionOf(text);
   try {
-    const m = (JSON.parse(text) as { metadata?: Record<string, unknown> }).metadata ?? {};
+    const doc = JSON.parse(text) as { metadata?: Record<string, unknown>; matchDefaults?: unknown };
+    const m = doc.metadata ?? {};
+    const defaults = doc.matchDefaults && typeof doc.matchDefaults === 'object' ? (doc.matchDefaults as MatchDefaults) : fallback?.matchDefaults;
     const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
     const rp = m.recommendedPlayers as { min?: unknown; max?: unknown } | undefined;
     return {
@@ -133,6 +239,8 @@ function entryFromText(id: string, text: string, fallback?: LocalMapEntry): Loca
       ...(str(m.author) ? { author: str(m.author) } : {}),
       ...(rp && typeof rp.min === 'number' && typeof rp.max === 'number' ? { recommendedPlayers: { min: rp.min, max: rp.max } } : {}),
       ...(Array.isArray(m.supportedModes) ? { modes: m.supportedModes.filter((x): x is string => typeof x === 'string') } : {}),
+      ...(format !== null ? { formatVersion: format } : {}),
+      ...(defaults ? { matchDefaults: defaults } : {}),
     };
   } catch {
     return { id, name: fallback?.name ?? id, updatedAt: fallback?.updatedAt ?? new Date(0).toISOString(), bytes: text.length };
@@ -175,6 +283,40 @@ function tx<T>(mode: IDBTransactionMode, run: (meta: IDBObjectStore, files: IDBO
   });
 }
 
+/** A draft as the database holds it: keyed by `id` (the row key), the map's id in `mapId` (none: a draft from before sessions). */
+type DraftRow = Omit<DraftEntry, 'key' | 'id'> & { id: string; mapId?: string };
+
+const draftFromRow = ({ id, mapId, ...rest }: DraftRow): DraftEntry => ({ ...rest, key: id, id: mapId ?? id });
+const draftRow = ({ key, id, ...rest }: DraftEntry): DraftRow => ({ ...rest, id: key, mapId: id });
+
+/** The lists from the database (cards, drafts, versions; no file read). */
+async function readLists(): Promise<void> {
+  let rows: LocalMapEntry[] = [];
+  try {
+    rows = ((await tx('readonly', (meta) => meta.getAll())) as LocalMapEntry[] | undefined) ?? [];
+  } catch {
+    rows = [];
+  }
+  const next = new Map(rows.map((e) => [e.id, e]));
+  // Writes in flight (listed at once) stay listed as written.
+  for (const [id, text] of pending) {
+    const mine = index.get(id);
+    if (text === null) next.delete(id);
+    else if (mine) next.set(id, mine);
+  }
+  // Maps whose move from localStorage isn't written yet stay listed from there.
+  for (const e of legacyIndex()) if (!next.has(e.id) && index.has(e.id)) next.set(e.id, index.get(e.id)!);
+  index = next;
+  try {
+    const d = ((await tx('readonly', (m) => m.getAll(), [DRAFT_META])) as DraftRow[] | undefined) ?? [];
+    drafts = new Map(d.map((r) => draftFromRow(r)).map((e) => [e.key, e]));
+    const v = ((await tx('readonly', (m) => m.getAll(), [VERSION_META])) as VersionEntry[] | undefined) ?? [];
+    versions = new Map(v.map((e) => [e.key, e]));
+  } catch {
+    /* none readable: listed as they were */
+  }
+}
+
 /**
  * Open the library (once; later calls wait for the same). Call before the lists are read: the main menu does as the
  * page starts. Never fails: without IndexedDB, the localStorage library is used.
@@ -182,53 +324,78 @@ function tx<T>(mode: IDBTransactionMode, run: (meta: IDBObjectStore, files: IDBO
 export function initLocalMaps(): Promise<void> {
   ready ??= (async () => {
     db = await openDb();
+    listenToOtherTabs();
     if (!db) {
       index = new Map(legacyIndex().map((e) => [e.id, e]));
       return;
     }
-    let rows: LocalMapEntry[] = [];
-    try {
-      rows = ((await tx('readonly', (meta) => meta.getAll())) as LocalMapEntry[] | undefined) ?? [];
-    } catch {
-      rows = [];
-    }
-    index = new Map(rows.map((e) => [e.id, e]));
-    try {
-      const d = ((await tx('readonly', (m) => m.getAll(), [DRAFT_META])) as DraftEntry[] | undefined) ?? [];
-      drafts = new Map(d.map((e) => [e.id, e]));
-      const v = ((await tx('readonly', (m) => m.getAll(), [VERSION_META])) as VersionEntry[] | undefined) ?? [];
-      versions = new Map(v.map((e) => [e.key, e]));
-    } catch {
-      /* none readable: listed empty */
-    }
+    await readLists();
     await moveLegacyDrafts();
-    // The move from localStorage: maps the database doesn't have yet go in, then leave localStorage.
-    const legacy = legacyIndex();
-    if (!legacy.length) return;
-    const moved: Row[] = [];
-    for (const e of legacy) {
-      const text = lsGet(legacyKey(e.id));
-      if (!text || index.has(e.id)) continue;
-      moved.push({ ...entryFromText(e.id, text, e), text });
-    }
-    try {
-      if (moved.length) await tx('readwrite', (meta, files) => void moved.forEach(({ text, ...e }) => (meta.put(e), files.put({ id: e.id, text }))));
-      for (const r of moved) {
-        const { text: _t, ...e } = r;
-        index.set(e.id, e);
-      }
-      for (const e of legacy) lsRemove(legacyKey(e.id));
-      lsRemove(LEGACY_INDEX);
-    } catch {
-      // Not moved (quota, a refused write): they stay in localStorage, listed from there, and the move is tried next time.
-      for (const r of moved) {
-        const { text: _t, ...e } = r;
-        index.set(e.id, e);
-        pending.set(e.id, r.text);
-      }
-    }
+    await moveLegacyLibrary();
   })();
   return ready;
+}
+
+/**
+ * Read the lists again (another tab may have saved): Open… does as it opens. Resolves whether the cards changed.
+ */
+export async function refreshLocalMaps(): Promise<boolean> {
+  await initLocalMaps();
+  const before = JSON.stringify([listLocalMaps(), listDraftEntries()]);
+  if (!db) index = new Map(legacyIndex().map((e) => [e.id, e]));
+  else await readLists();
+  return JSON.stringify([listLocalMaps(), listDraftEntries()]) !== before;
+}
+
+/**
+ * The move from localStorage (the old library, or saves made while IndexedDB was unavailable): maps the database
+ * doesn't have go in; one it has with other contents comes in as a draft of that map (MR06: never dropped), for the
+ * maker to keep or discard. localStorage is cleared only once the database has them.
+ */
+async function moveLegacyLibrary(): Promise<void> {
+  const legacy = legacyIndex();
+  if (!legacy.length) return;
+  const moved: Row[] = [];
+  const recovered: { entry: DraftEntry; text: string }[] = [];
+  for (const e of legacy) {
+    const text = lsGet(fileKey(e));
+    if (!text) continue;
+    if (!index.has(e.id)) {
+      moved.push({ ...entryFromText(e.id, text, e), text });
+      continue;
+    }
+    let stored: string | null = null;
+    try {
+      stored = ((await tx('readonly', (_m, files) => files.get(e.id))) as { text: string } | undefined)?.text ?? null;
+    } catch {
+      stored = null;
+    }
+    if (stored === text) continue;
+    const m = entryFromText(e.id, text, e);
+    recovered.push({ entry: { key: draftKey(e.id, `fallback ${m.updatedAt}`), id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length, note: 'saved while browser storage was unavailable' }, text });
+  }
+  try {
+    if (moved.length || recovered.length)
+      await tx(
+        'readwrite',
+        (meta, files, all) => {
+          for (const { text, key: _k, ...e } of moved) (meta.put(e), files.put({ id: e.id, text }));
+          for (const r of recovered) (all[DRAFT_META]!.put(draftRow(r.entry)), all[DRAFT_FILES]!.put({ id: r.entry.key, text: r.text }));
+        },
+        [META, FILES, DRAFT_META, DRAFT_FILES],
+      );
+    for (const { text: _t, key: _k, ...e } of moved) index.set(e.id, e);
+    for (const r of recovered) drafts.set(r.entry.key, r.entry);
+    for (const e of legacy) (lsRemove(fileKey(e)), lsRemove(legacyKey(e.id)));
+    lsRemove(LEGACY_INDEX);
+  } catch {
+    // Not moved (quota, a refused write): they stay in localStorage, listed from there, and the move is tried next time.
+    for (const r of moved) {
+      const { text: _t, ...e } = r;
+      index.set(e.id, e);
+      pending.set(e.id, r.text);
+    }
+  }
 }
 
 /** Whether the maps are in IndexedDB (false: localStorage, with its few MB). */
@@ -245,33 +412,86 @@ export function hasLocalMap(id: string): boolean {
   return index.has(id);
 }
 
+/** A saved map's card (what it was when last listed), or undefined. */
+export function localMapEntry(id: string): LocalMapEntry | undefined {
+  return index.get(id);
+}
+
+/**
+ * A saved map's card as stored now (read from the database, not the list held in memory: another tab may have saved),
+ * or undefined. MapMaker reads it as it opens a map: the base that map's Save is checked against.
+ */
+export async function readLocalMapEntry(id: string): Promise<LocalMapEntry | undefined> {
+  await initLocalMaps();
+  if (!db || pending.has(id)) return db ? index.get(id) : legacyIndex().find((e) => e.id === id);
+  try {
+    const row = (await tx('readonly', (meta) => meta.get(id))) as LocalMapEntry | undefined;
+    if (row) index.set(id, row);
+    return row ?? index.get(id);
+  } catch {
+    return index.get(id);
+  }
+}
+
+/** A fallback map's file in localStorage (by its list entry's key). */
+function legacyText(id: string): string | null {
+  const e = legacyIndex().find((x) => x.id === id);
+  return lsGet(fileKey(e ?? { id }));
+}
+
 /** A saved map's file, or null. */
 export async function readLocalMap(id: string): Promise<string | null> {
   await initLocalMaps();
   if (pending.has(id)) return pending.get(id) ?? null;
-  if (!db) return lsGet(legacyKey(id));
+  if (!db) return legacyText(id);
   try {
     const row = (await tx('readonly', (_m, files) => files.get(id))) as { text: string } | undefined;
-    return row?.text ?? lsGet(legacyKey(id));
+    return row?.text ?? legacyText(id);
   } catch {
-    return lsGet(legacyKey(id));
+    return legacyText(id);
   }
 }
 
 let askedPersist = false;
 
+/**
+ * The localStorage fallback's write: the file under a new key, then the list naming it, and only then the old file
+ * goes (MR06: a write that fails part way leaves the last save whole). With `check`, as a checked save.
+ */
+function fallbackWrite(entry: LocalMapEntry, text: string, check?: SaveCheck): SaveResult {
+  const list = legacyIndex();
+  const old = list.find((e) => e.id === entry.id);
+  if (check && old) {
+    const oldText = lsGet(fileKey(old));
+    const format = old.formatVersion ?? (oldText ? formatVersionOf(oldText) : null);
+    if (format !== null && format > check.maxFormat) return { ok: false, reason: 'newer-format', stored: old };
+    if (!check.replace && (!check.base || old.updatedAt !== check.base.updatedAt)) return { ok: false, reason: 'conflict', stored: old };
+  }
+  const key = `${legacyKey(entry.id)}.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  if (!lsSet(key, text)) return { ok: false, reason: 'storage' };
+  const format = formatVersionOf(text);
+  const listed: LocalMapEntry = { ...entry, bytes: text.length, key, ...(format !== null ? { formatVersion: format } : {}) };
+  const next = [listed, ...list.filter((e) => e.id !== entry.id)].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  if (!lsSet(LEGACY_INDEX, JSON.stringify(next))) {
+    lsRemove(key);
+    return { ok: false, reason: 'storage' };
+  }
+  if (old && fileKey(old) !== key) lsRemove(fileKey(old));
+  if (legacyKey(entry.id) !== key) lsRemove(legacyKey(entry.id));
+  index.set(entry.id, listed);
+  announce();
+  return { ok: true };
+}
+
 /** Save a map's file under `entry.id`. The list shows it at once; resolves false if storage refused it. */
 export async function writeLocalMap(entry: LocalMapEntry, text: string, also?: (all: Stores) => void): Promise<boolean> {
   await initLocalMaps();
-  const row: Row = { ...entry, bytes: text.length, text };
+  if (!db) return fallbackWrite(entry, text).ok;
+  const format = formatVersionOf(text);
+  const row: Row = { ...entry, bytes: text.length, text, ...(format !== null ? { formatVersion: format } : {}) };
   const { text: _t, ...listed } = row;
   const before = index.get(entry.id);
   index.set(entry.id, listed);
-  if (!db) {
-    const ok = lsSet(legacyKey(entry.id), text) && lsSet(LEGACY_INDEX, JSON.stringify(listLocalMaps()));
-    if (!ok) before ? index.set(entry.id, before) : index.delete(entry.id);
-    return ok;
-  }
   // Ask the browser to keep the library when the disk runs low (it may say no; nothing changes then).
   if (!askedPersist) {
     askedPersist = true;
@@ -281,6 +501,7 @@ export async function writeLocalMap(entry: LocalMapEntry, text: string, also?: (
   try {
     await tx('readwrite', (meta, files, all) => void (meta.put(listed), files.put({ id: entry.id, text }), also?.(all)), also ? [META, FILES, VERSION_META, VERSION_FILES] : [META, FILES]);
     if (pending.get(entry.id) === text) pending.delete(entry.id);
+    announce();
     return true;
   } catch {
     if (pending.get(entry.id) === text) pending.delete(entry.id);
@@ -293,14 +514,16 @@ export async function writeLocalMap(entry: LocalMapEntry, text: string, also?: (
 export async function deleteLocalMap(id: string): Promise<void> {
   await initLocalMaps();
   index.delete(id);
+  for (const e of legacyIndex()) if (e.id === id) lsRemove(fileKey(e));
   lsRemove(legacyKey(id));
-  if (!db) return void lsSet(LEGACY_INDEX, JSON.stringify(listLocalMaps()));
+  if (!db) return void lsSet(LEGACY_INDEX, JSON.stringify(legacyIndex().filter((e) => e.id !== id)));
   pending.set(id, null);
   // (Its versions go with it.)
   const gone = listVersions(id).map((v) => v.key);
   for (const k of gone) versions.delete(k);
   try {
     await tx('readwrite', (meta, files, all) => void (meta.delete(id), files.delete(id), gone.forEach((k) => (all[VERSION_META]!.delete(k), all[VERSION_FILES]!.delete(k)))), [META, FILES, VERSION_META, VERSION_FILES]);
+    announce();
   } catch {
     /* gone from the list; the row is tried again at the next delete */
   } finally {
@@ -310,15 +533,35 @@ export async function deleteLocalMap(id: string): Promise<void> {
 
 // ---------------------------------------------------------------- drafts (MapMaker's rolling autosave)
 
-/** Drafts in localStorage (before IndexedDB, a move not yet written, or no IndexedDB): `[{ map, savedAt }]`, untrusted. */
-function legacyDrafts(): { id: string; name: string; savedAt: string; text: string }[] {
-  const out: { id: string; name: string; savedAt: string; text: string }[] = [];
+type LegacyDraft = DraftEntry & { text: string };
+
+/**
+ * Drafts in localStorage (before IndexedDB, a move not yet written, or no IndexedDB): `[{ map, savedAt, session?,
+ * base?, doc?, editRev? }]`, untrusted.
+ */
+function legacyDrafts(): LegacyDraft[] {
+  const out: LegacyDraft[] = [];
   const add = (d: unknown) => {
-    const r = d as { map?: { metadata?: { id?: unknown; name?: unknown } }; savedAt?: unknown } | null;
+    const r = d as ({ map?: { metadata?: { id?: unknown; name?: unknown } }; savedAt?: unknown } & Partial<DraftOwner>) | null;
     const id = r?.map?.metadata?.id;
-    if (typeof id !== 'string' || out.some((o) => o.id === id)) return;
+    if (typeof id !== 'string') return;
+    const session = typeof r!.session === 'string' ? r!.session : undefined;
+    const key = typeof r!.doc === 'string' ? draftKey(id, r!.doc) : id;
+    if (out.some((o) => o.key === key)) return;
     const name = typeof r!.map!.metadata!.name === 'string' ? (r!.map!.metadata!.name as string) : id;
-    out.push({ id, name, savedAt: typeof r!.savedAt === 'string' ? r!.savedAt : new Date(0).toISOString(), text: JSON.stringify(r!.map) });
+    const text = JSON.stringify(r!.map);
+    out.push({
+      key,
+      id,
+      name,
+      savedAt: typeof r!.savedAt === 'string' ? r!.savedAt : new Date(0).toISOString(),
+      bytes: text.length,
+      text,
+      ...(session ? { session } : {}),
+      ...(r!.base && typeof r!.base === 'object' && typeof r!.base.updatedAt === 'string' ? { base: r!.base } : {}),
+      ...(typeof r!.doc === 'string' ? { doc: r!.doc } : {}),
+      ...(typeof r!.editRev === 'number' ? { editRev: r!.editRev } : {}),
+    });
   };
   try {
     const list = JSON.parse(lsGet(LEGACY_DRAFTS) ?? '[]') as unknown;
@@ -335,40 +578,59 @@ function legacyDrafts(): { id: string; name: string; savedAt: string; text: stri
   return out;
 }
 
+/** localStorage's drafts as written: `{"map":<the file>,"savedAt":…,…}` each (the file as it is, not parsed again). */
+function legacyDraftsJson(list: LegacyDraft[]): string {
+  return `[${list
+    .map(({ text, savedAt, session, base, doc, editRev }) => {
+      const rest = JSON.stringify({ savedAt, ...(session ? { session } : {}), ...(base ? { base } : {}), ...(doc ? { doc } : {}), ...(editRev !== undefined ? { editRev } : {}) });
+      return `{"map":${text},${rest.slice(1)}`;
+    })
+    .join(',')}]`;
+}
+
 /** Drafts still in localStorage (their move not written yet): listed and read from there, so none is lost. */
-let legacyLeft: Map<string, { id: string; name: string; savedAt: string; text: string }> = new Map();
+let legacyLeft: Map<string, LegacyDraft> = new Map();
 
 /** The move of localStorage's drafts into the database, once (at init): newer than the database's copy, or absent there. */
 async function moveLegacyDrafts(): Promise<void> {
   const legacy = legacyDrafts();
   if (!legacy.length) return;
-  const moving = legacy.filter((d) => !drafts.has(d.id) || drafts.get(d.id)!.savedAt < d.savedAt);
+  const moving = legacy.filter((d) => !drafts.has(d.key) || drafts.get(d.key)!.savedAt < d.savedAt);
   try {
     if (moving.length)
-      await tx('readwrite', (_a, _b, all) => void moving.forEach(({ text, ...e }) => (all[DRAFT_META]!.put({ ...e, bytes: text.length }), all[DRAFT_FILES]!.put({ id: e.id, text }))), [DRAFT_META, DRAFT_FILES]);
-    for (const { text, ...e } of moving) drafts.set(e.id, { ...e, bytes: text.length });
+      await tx('readwrite', (_a, _b, all) => void moving.forEach(({ text, ...e }) => (all[DRAFT_META]!.put(draftRow(e)), all[DRAFT_FILES]!.put({ id: e.key, text }))), [DRAFT_META, DRAFT_FILES]);
+    for (const { text: _t, ...e } of moving) drafts.set(e.key, e);
     lsRemove(LEGACY_DRAFTS);
     lsRemove(LEGACY_AUTOSAVE);
   } catch {
     // Not moved (quota, a refused write): read from localStorage meanwhile; the move is tried at the next page load.
-    legacyLeft = new Map(moving.map((d) => [d.id, d]));
+    legacyLeft = new Map(moving.map((d) => [d.key, d]));
   }
 }
 
-/** Unsaved drafts, newest first (no file read). */
+/** Unsaved drafts, newest first (no file read): every tab's, and every one kept (none is dropped for room). */
 export function listDraftEntries(): DraftEntry[] {
   const all = new Map(drafts);
-  for (const [id, d] of db ? legacyLeft : new Map(legacyDrafts().map((d) => [d.id, d]))) if (!all.has(id) || all.get(id)!.savedAt < d.savedAt) all.set(id, { id, name: d.name, savedAt: d.savedAt, bytes: d.text.length });
+  for (const [key, { text: _t, ...d }] of db ? legacyLeft : new Map(legacyDrafts().map((d) => [d.key, d]))) if (!all.has(key) || all.get(key)!.savedAt < d.savedAt) all.set(key, d);
   return [...all.values()].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 }
 
-/** A draft's file (the map document's JSON), or null. */
-export async function readDraftText(id: string): Promise<string | null> {
+/** A draft's row key: `key` itself when it is one, else the newest draft of the map with that id. */
+function resolveDraftKey(keyOrId: string): string | null {
+  const list = listDraftEntries();
+  if (list.some((d) => d.key === keyOrId)) return keyOrId;
+  return list.find((d) => d.id === keyOrId)?.key ?? null;
+}
+
+/** A draft's file (the map document's JSON), or null. `key`: the draft's row key, or a map id (its newest draft). */
+export async function readDraftText(keyOrId: string): Promise<string | null> {
   await initLocalMaps();
-  const left = (db ? legacyLeft : new Map(legacyDrafts().map((d) => [d.id, d]))).get(id);
-  if (!db || (left && (!drafts.has(id) || drafts.get(id)!.savedAt < left.savedAt))) return left?.text ?? null;
+  const key = resolveDraftKey(keyOrId);
+  if (!key) return null;
+  const left = (db ? legacyLeft : new Map(legacyDrafts().map((d) => [d.key, d]))).get(key);
+  if (!db || (left && (!drafts.has(key) || drafts.get(key)!.savedAt < left.savedAt))) return left?.text ?? null;
   try {
-    const row = (await tx('readonly', (f) => f.get(id), [DRAFT_FILES])) as { text: string } | undefined;
+    const row = (await tx('readonly', (f) => f.get(key), [DRAFT_FILES])) as { text: string } | undefined;
     return row?.text ?? null;
   } catch {
     return null;
@@ -376,53 +638,44 @@ export async function readDraftText(id: string): Promise<string | null> {
 }
 
 /**
- * Keep a map's unsaved changes as its draft (one per map; the oldest past MAX_DRAFTS go). One row written: no other
- * draft is read. Resolves false when storage refused it (MapMaker says so).
+ * Keep a map's unsaved changes as its draft: one row per map and document being edited (`owner`; none: per map, as
+ * before sessions). One row written: no other draft is read, and none is dropped for room (MapMaker says when there are many).
+ * Resolves false when storage refused it (MapMaker says so).
  */
-export async function writeDraftText(id: string, name: string, text: string): Promise<boolean> {
+export async function writeDraftText(id: string, name: string, text: string, owner?: DraftOwner): Promise<boolean> {
   await initLocalMaps();
-  const entry: DraftEntry = { id, name, savedAt: new Date().toISOString(), bytes: text.length };
+  const key = owner ? draftKey(id, owner.doc) : id;
+  const entry: DraftEntry = { key, id, name, savedAt: new Date().toISOString(), bytes: text.length, ...(owner ? { session: owner.session, base: owner.base, doc: owner.doc, editRev: owner.editRev } : {}) };
   if (!db) {
-    // Without IndexedDB: localStorage, as before (a few drafts).
-    const rest = legacyDrafts().filter((d) => d.id !== id);
-    const list = [{ ...entry, text }, ...rest].slice(0, 5).map((d) => `{"map":${d.text},"savedAt":${JSON.stringify(d.savedAt)}}`);
-    return lsSet(LEGACY_DRAFTS, `[${list.join(',')}]`);
+    // Without IndexedDB: localStorage, as before.
+    const rest = legacyDrafts().filter((d) => d.key !== key);
+    return lsSet(LEGACY_DRAFTS, legacyDraftsJson([{ ...entry, text }, ...rest]));
   }
-  const before = drafts.get(id);
-  drafts.set(id, entry);
-  legacyLeft.delete(id);
-  const drop = [...drafts.values()].sort((a, b) => b.savedAt.localeCompare(a.savedAt)).slice(MAX_DRAFTS).map((d) => d.id);
+  const before = drafts.get(key);
+  drafts.set(key, entry);
+  legacyLeft.delete(key);
   try {
-    await tx(
-      'readwrite',
-      (_a, _b, all) => {
-        all[DRAFT_META]!.put(entry);
-        all[DRAFT_FILES]!.put({ id, text });
-        for (const k of drop) (all[DRAFT_META]!.delete(k), all[DRAFT_FILES]!.delete(k));
-      },
-      [DRAFT_META, DRAFT_FILES],
-    );
-    for (const k of drop) drafts.delete(k);
+    await tx('readwrite', (_a, _b, all) => void (all[DRAFT_META]!.put(draftRow(entry)), all[DRAFT_FILES]!.put({ id: key, text })), [DRAFT_META, DRAFT_FILES]);
     return true;
   } catch {
-    if (drafts.get(id) === entry) before ? drafts.set(id, before) : drafts.delete(id);
+    if (drafts.get(key) === entry) before ? drafts.set(key, before) : drafts.delete(key);
     return false;
   }
 }
 
-/** Drop a map's draft (saved, or its changes thrown away on purpose). */
-export async function deleteDraft(id: string): Promise<void> {
+/** Drop a draft by its row key (saved, or its changes thrown away on purpose). */
+export async function deleteDraft(key: string): Promise<void> {
   await initLocalMaps();
-  if (legacyLeft.delete(id) || !db) {
-    const rest = legacyDrafts().filter((d) => d.id !== id);
-    if (rest.length) lsSet(LEGACY_DRAFTS, `[${rest.map((d) => `{"map":${d.text},"savedAt":${JSON.stringify(d.savedAt)}}`).join(',')}]`);
+  if (legacyLeft.delete(key) || !db) {
+    const rest = legacyDrafts().filter((d) => d.key !== key);
+    if (rest.length) lsSet(LEGACY_DRAFTS, legacyDraftsJson(rest));
     else lsRemove(LEGACY_DRAFTS);
     lsRemove(LEGACY_AUTOSAVE);
   }
-  if (!db || !drafts.has(id)) return;
-  drafts.delete(id);
+  if (!db || !drafts.has(key)) return;
+  drafts.delete(key);
   try {
-    await tx('readwrite', (_a, _b, all) => void (all[DRAFT_META]!.delete(id), all[DRAFT_FILES]!.delete(id)), [DRAFT_META, DRAFT_FILES]);
+    await tx('readwrite', (_a, _b, all) => void (all[DRAFT_META]!.delete(key), all[DRAFT_FILES]!.delete(key)), [DRAFT_META, DRAFT_FILES]);
   } catch {
     /* gone from the list; the row is tried again at the next delete */
   }
@@ -447,15 +700,22 @@ export async function readVersionText(key: string): Promise<string | null> {
   }
 }
 
+/** The version a save keeps, and the oldest past VERSIONS_KEPT it drops (versions kept for a reason, `note`, stay). */
+function versionFor(entry: LocalMapEntry, text: string): { v: VersionEntry; drop: string[] } {
+  const v: VersionEntry = { key: `${entry.id} ${entry.updatedAt}`, id: entry.id, name: entry.name, savedAt: entry.updatedAt, bytes: text.length };
+  const drop = [v, ...listVersions(entry.id).filter((x) => x.key !== v.key && !x.note)].slice(VERSIONS_KEPT).map((x) => x.key);
+  return { v, drop };
+}
+
 /**
- * Save a map's file and keep it as a version too (MapMaker's Save): the map, the version and dropping the oldest past
- * VERSIONS_KEPT are one write, all or none. Without IndexedDB: saved as writeLocalMap, no version.
+ * Save a map's file and keep it as a version too: the map, the version and dropping the oldest past VERSIONS_KEPT are
+ * one write, all or none. Without IndexedDB: saved as writeLocalMap, no version. Unchecked: MapMaker's Save uses
+ * saveLocalMapChecked.
  */
 export async function writeLocalMapVersion(entry: LocalMapEntry, text: string): Promise<boolean> {
   await initLocalMaps();
   if (!db) return writeLocalMap(entry, text);
-  const v: VersionEntry = { key: `${entry.id} ${entry.updatedAt}`, id: entry.id, name: entry.name, savedAt: entry.updatedAt, bytes: text.length };
-  const drop = [v, ...listVersions(entry.id).filter((x) => x.key !== v.key)].slice(VERSIONS_KEPT).map((x) => x.key);
+  const { v, drop } = versionFor(entry, text);
   const ok = await writeLocalMap(entry, text, (all) => {
     all[VERSION_META]!.put(v);
     all[VERSION_FILES]!.put({ key: v.key, text });
@@ -466,4 +726,91 @@ export async function writeLocalMapVersion(entry: LocalMapEntry, text: string): 
     for (const k of drop) versions.delete(k);
   }
   return ok;
+}
+
+/**
+ * MapMaker's Save (docs/MAPMAKER_SAVE_RECOVERY.md): one write that first reads what is stored, and goes ahead only
+ * when it is still the copy the edit started from (`check.base`; or `check.replace`) and in a format this build reads.
+ * The map, its version and clearing the draft the save covered are that one write, all or none; a refusal writes
+ * nothing. Transactions on the same stores run one after another, so nothing slips in between the check and the write.
+ */
+export async function saveLocalMapChecked(entry: LocalMapEntry, text: string, check: SaveCheck): Promise<SaveResult> {
+  await initLocalMaps();
+  if (!db) return fallbackWrite(entry, text, check);
+  const format = formatVersionOf(text);
+  const listed: LocalMapEntry = { ...entry, bytes: text.length, ...(format !== null ? { formatVersion: format } : {}) };
+  const { v, drop } = versionFor(entry, text);
+  const out: { refused?: SaveResult & { ok: false }; kept?: VersionEntry; cleared?: string[] } = {};
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const t = db!.transaction([META, FILES, VERSION_META, VERSION_FILES, DRAFT_META, DRAFT_FILES], 'readwrite');
+      const st = (n: string) => t.objectStore(n);
+      t.oncomplete = () => resolve();
+      t.onerror = () => (out.refused ? resolve() : reject(t.error ?? new Error('storage failed')));
+      t.onabort = () => (out.refused ? resolve() : reject(t.error ?? new Error('storage refused')));
+      const refuse = (r: SaveResult & { ok: false }) => {
+        out.refused = r;
+        t.abort();
+      };
+      const metaReq = st(META).get(entry.id);
+      metaReq.onsuccess = () => {
+        const stored = metaReq.result as LocalMapEntry | undefined;
+        const go = (storedText: string | undefined) => {
+          const storedFormat = stored ? (stored.formatVersion ?? (storedText !== undefined ? formatVersionOf(storedText) : null)) : null;
+          if (storedFormat !== null && storedFormat > check.maxFormat) return refuse({ ok: false, reason: 'newer-format', stored });
+          const moved = stored && (!check.base || stored.updatedAt !== check.base.updatedAt || (check.base.bytes !== undefined && stored.bytes !== undefined && stored.bytes !== check.base.bytes));
+          if (moved && !check.replace) return refuse({ ok: false, reason: 'conflict', stored });
+          if (stored && check.keepStored && storedText !== undefined) {
+            const kept: VersionEntry = { key: `${entry.id} ${stored.updatedAt} kept`, id: entry.id, name: stored.name, savedAt: stored.updatedAt, bytes: storedText.length, note: "couldn't be opened" };
+            st(VERSION_META).put(kept);
+            st(VERSION_FILES).put({ key: kept.key, text: storedText });
+            out.kept = kept;
+          }
+          st(META).put(listed);
+          st(FILES).put({ id: entry.id, text });
+          st(VERSION_META).put(v);
+          st(VERSION_FILES).put({ key: v.key, text });
+          for (const k of drop) (st(VERSION_META).delete(k), st(VERSION_FILES).delete(k));
+          const d = check.draft;
+          if (!d) return;
+          const draftReq = st(DRAFT_META).get(d.key);
+          draftReq.onsuccess = () => {
+            const row = draftReq.result as DraftRow | undefined;
+            if (!row || (row.editRev ?? Number.POSITIVE_INFINITY) > d.editRev) return;
+            st(DRAFT_META).delete(d.key);
+            st(DRAFT_FILES).delete(d.key);
+            (out.cleared ??= []).push(d.key);
+          };
+          const a = d.adopted;
+          if (!a || a.key === d.key) return;
+          const adoptedReq = st(DRAFT_META).get(a.key);
+          adoptedReq.onsuccess = () => {
+            const row = adoptedReq.result as DraftRow | undefined;
+            if (!row || row.savedAt !== a.savedAt) return;
+            st(DRAFT_META).delete(a.key);
+            st(DRAFT_FILES).delete(a.key);
+            (out.cleared ??= []).push(a.key);
+          };
+        };
+        if (stored && (stored.formatVersion === undefined || check.keepStored)) {
+          const fileReq = st(FILES).get(entry.id);
+          fileReq.onsuccess = () => go((fileReq.result as { text?: string } | undefined)?.text);
+        } else go(undefined);
+      };
+    });
+  } catch {
+    return { ok: false, reason: 'storage' };
+  }
+  if (out.refused) {
+    // The card shows what is there now.
+    if (out.refused.stored) index.set(entry.id, out.refused.stored);
+    return out.refused;
+  }
+  index.set(entry.id, listed);
+  versions.set(v.key, v);
+  for (const k of drop) versions.delete(k);
+  if (out.kept) versions.set(out.kept.key, out.kept);
+  for (const k of out.cleared ?? []) (drafts.delete(k), legacyLeft.delete(k));
+  announce();
+  return { ok: true };
 }

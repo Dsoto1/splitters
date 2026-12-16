@@ -64,7 +64,7 @@ Damage can be overridden per trap. Trap deaths show in the kill feed ("was crush
   - Breach alarm
   - Countdown
   - Collect 3 items to open a door
-- In the inspector, a selected object lists the rules that use it and has **+ Add rule for this**.
+- In the inspector, a selected object lists the rules that use it and has **+ Add rule for this**: a piece that fires an event starts a rule on that event (a mover "Mover arrives at a point", a block or breakable prop "Object destroyed"); a light or portal starts a rule that toggles or opens it, with the WHEN left for you to pick; pieces no rule can use (spawns, ladders, props that can't break…) show no button.
 - Every edit is one undo step.
 
 ### Validation

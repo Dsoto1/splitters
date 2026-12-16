@@ -233,6 +233,8 @@ export interface WeaponState {
   overheated?: boolean;
   /** A second trigger with its own cooldown (AltFire.cooldownTicks): the tick it is ready again. */
   altReadyAt?: number;
+  /** A weapon that recharges (WeaponDefinition.recharge): ticks toward its next round. */
+  recharging?: number;
   /** Mounted guns: the tick it last fired (they cool when idle, manned or not). */
   firedTick?: number;
   /**
@@ -4198,6 +4200,16 @@ export class Match {
       if (fired && gun) gun.firedTick = this.tick;
       if (bottomless) fillMagazine(held);
       else if (!gun) feedMagazine(held, this.combat);
+      // Charges that come back by themselves (WeaponDefinition.recharge: the Repulsion Cannon), held or not.
+      for (const w of c.weapons.values()) {
+        const r = w.def.recharge;
+        if (!r) continue;
+        if (w.mag >= w.def.magazine) w.recharging = 0;
+        else if ((w.recharging = (w.recharging ?? 0) + 1) >= Math.round(r.every * TICK_RATE)) {
+          w.mag++;
+          w.recharging = 0;
+        }
+      }
       // Heat weapons cool when not firing (mounted guns cool in stepMounts); bloom settles.
       for (const w of c.weapons.values()) {
         if (!w.def.heat || (fired && w === held)) continue;
@@ -4462,9 +4474,55 @@ export class Match {
     }
   }
 
+  /**
+   * A cone of force (WeaponDefinition.cone: the Repulsion Cannon): everyone in the cone in sight from the eye is thrown
+   * away from the shooter and up, full at 2 m and a third at its far end, and takes the trigger's damage scaled the
+   * same; a shield held toward it braces (BRACED_PUSH). Thrown grenades and armed mines in it fly too (a planted mine
+   * comes loose). Sends a `wave` for the ripple the clients draw.
+   */
+  private coneBlast(shooter: Combatant, def: Trigger, cone: NonNullable<WeaponDefinition['cone']>, eye: Vec3, aim: Vec3): void {
+    const cosHalf = Math.cos(((cone.angle / 2) * Math.PI) / 180);
+    const reach = (to: Vec3): number | null => {
+      const d = Math.hypot(to.x, to.y, to.z);
+      if (d > cone.range || d < 0.05 || dot(to, aim) / d < cosHalf) return null;
+      return d <= 2 ? 1 : 1 - (2 / 3) * Math.min(1, (d - 2) / Math.max(0.01, cone.range - 2));
+    };
+    const away = (to: Vec3, k: number): Vec3 => {
+      // Out along the line from the shooter (sideways along the aim when right on top of them), and up.
+      const h = Math.hypot(to.x, to.z) > 0.2 ? to : aim;
+      const n = Math.hypot(h.x, h.z) || 1;
+      return { x: (h.x / n) * cone.push * k, y: cone.lift * k, z: (h.z / n) * cone.push * k };
+    };
+    for (const c of this.actors()) {
+      if (c === shooter || !c.alive || c.mount || this.sheltered(c)) continue;
+      const at = chest(c.move.pos);
+      const to = sub(at, eye);
+      const k = reach(to);
+      if (k === null || !this.physics.lineOfSight(eye, at)) continue;
+      const braced = this.blastOnShield(c, eye);
+      this.throwBy(c, scale(away(to, k), braced ? BRACED_PUSH : 1));
+      if (def.damage > 0) this.damage(c, def.damage * k, shooter, def.id, false, braced, eye);
+    }
+    for (const p of this.projectiles) {
+      // Thrown things only (grenades, mines): not a gun's rounds in flight, nor what rides on a player.
+      if (p.muzzle || p.stuckTo !== undefined || p.walking) continue;
+      const to = sub(p.pos, eye);
+      const k = reach(to);
+      if (k === null || !this.physics.lineOfSight(eye, p.pos)) continue;
+      const v = away(to, k);
+      p.vel = { x: (p.stuck ? 0 : p.vel.x) + v.x, y: (p.stuck ? 0 : p.vel.y) + v.y, z: (p.stuck ? 0 : p.vel.z) + v.z };
+      p.stuck = false;
+    }
+    // (The shot itself, for its sound and the gun's kick on every screen: no rounds.)
+    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to: [], hit: [], ...this.shotSeq(shooter) });
+    this.pendingEvents.push({ e: 'wave', s: shooter.slot, from: tuple(eye), d: tuple(aim), r: cone.range });
+  }
+
   private fireNow(shooter: Combatant, def: Trigger, viewTick: number): void {
     const eye = this.eyeOf(shooter);
     const aim = this.aimOf(shooter, shooter.thirdPerson ? this.targetsFor(shooter, viewTick, true) : undefined);
+    const cone = def.alt ? undefined : getWeapon(def.id).cone;
+    if (cone) return this.coneBlast(shooter, def, cone, eye, aim);
     const gp = this.gunplayFor(shooter, getWeapon(def.id));
     let spread: number;
     if (gp.accuracy && !def.alt) {
@@ -9945,6 +10003,9 @@ interface Trigger {
   /** A charge weapon's shot: how full the charge was (0-1; the shot event's `c`). (Not `charge`: a WeaponDefinition's field.) */
   charged?: number;
 }
+
+/** A shield held toward a Repulsion blast (Match.coneBlast): the share of the throw that still moves its holder. */
+const BRACED_PUSH = 0.4;
 
 /** Leader variant (rules.leaders 'vip'): extra points for downing an enemy team's leader. */
 export const LEADER_BOUNTY = 3;
