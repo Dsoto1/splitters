@@ -54,15 +54,24 @@ export interface SnapshotBacklog {
   merged: number;
   /** The most merged into one delivery. */
   most: number;
-  /** Deliveries that stood for more than LATE_SNAPSHOTS snapshots (the page was over a second behind). */
+  /** Stalls: deliveries that stood for more than LATE_SNAPSHOTS snapshots or held one over LATE_MS old, a run counted once. */
   late: number;
 }
+
+/**
+ * The whole page's figures over every coalescer (the local and the network transports), for the match recording
+ * (perfRecorder.ts reads them each second and resets `most`): snapshots merged, the most merged into one delivery,
+ * deliveries that stood for over a second's worth (the "fell behind" warning's), and the time spent merging (ms).
+ */
+export const snapshotTotals = { merged: 0, most: 0, late: 0, mergeMs: 0 };
 
 /** Snapshots the match sends a second. */
 const PER_SECOND = TICK_RATE / SNAPSHOT_INTERVAL_TICKS;
 
 /** A delivery merging more than this many snapshots (a second's worth) means the page fell well behind. */
 export const LATE_SNAPSHOTS = PER_SECOND;
+/** A snapshot older than this (ms, by its stamp) when it reaches the page: late, its visual events history (BR03). */
+export const LATE_MS = 1000;
 
 /**
  * Snapshots from a match running elsewhere (the sim worker) arrive as
@@ -83,20 +92,34 @@ export class SnapshotCoalescer {
   readonly backlog: SnapshotBacklog = { merged: 0, most: 0, late: 0 };
   private held: Snapshot | null = null;
   private count = 0;
+  /** The oldest stamp (`at`) of what is held (Infinity: none, or none stamped). */
+  private heldAt = Infinity;
   private armed = false;
   private warned = false;
+  /** Whether the last snapshot delivery was late: a stall is counted once, however many deliveries catch it up. */
+  private behind = false;
 
   constructor(
     private readonly deliver: (m: ServerMessage) => void,
     private readonly later: (fn: () => void) => void = (fn) => setTimeout(fn, 0),
+    /** The clock the stamps are on (ms: the worker's `performance.timeOrigin + performance.now()`). */
+    private readonly clock: () => number = () => performance.timeOrigin + performance.now(),
   ) {}
 
-  push(m: ServerMessage): void {
+  /**
+   * `at`: when the match posted it (the worker's stamp; none online). With it, a stall is measured by the age of what
+   * waits, not by how many snapshots one delivery merged (GPT audit BR03: other messages split a stall's backlog into
+   * groups of 30 or fewer, so a 3 s stall was counted late in 2 of 6 runs and its shots all went off after it): a
+   * snapshot over LATE_MS old loses its visual events (history), and a delivery whose oldest is over it is late.
+   */
+  push(m: ServerMessage, at?: number): void {
     if (m.t !== 'snapshot') {
       this.flush();
       this.deliver(m);
       return;
     }
+    const age = at === undefined ? 0 : this.clock() - at;
+    if (age >= LATE_MS && m.ev.some((e) => VISUAL_EVENTS.has(e.e))) m = { ...m, ev: m.ev.filter((e) => !VISUAL_EVENTS.has(e.e)) };
     if (!this.armed) {
       // Nothing waiting: straight through, and a marker behind whatever is queued now.
       this.armed = true;
@@ -104,13 +127,17 @@ export class SnapshotCoalescer {
         this.armed = false;
         this.flush();
       });
+      this.noteDelivery(age >= LATE_MS, age);
       this.deliver(m);
       return;
     }
     // Over a second behind: the shots and blasts of what is waiting are history; they would only all go off at once.
+    const t0 = performance.now();
     const held = this.held && this.count >= LATE_SNAPSHOTS ? { ...this.held, ev: this.held.ev.filter((e) => !VISUAL_EVENTS.has(e.e)) } : this.held;
     this.held = held ? mergeSnapshots(held, m) : m;
     this.count++;
+    if (at !== undefined) this.heldAt = Math.min(this.heldAt, at);
+    snapshotTotals.mergeMs += performance.now() - t0;
   }
 
   /** Deliver what is waiting (merged), if anything. */
@@ -118,25 +145,37 @@ export class SnapshotCoalescer {
     const m = this.held;
     if (!m) return;
     const n = this.count;
+    const age = Number.isFinite(this.heldAt) ? this.clock() - this.heldAt : 0;
     this.held = null;
     this.count = 0;
+    this.heldAt = Infinity;
     if (n > 1) {
       this.backlog.merged += n;
       this.backlog.most = Math.max(this.backlog.most, n);
+      snapshotTotals.merged += n;
+      snapshotTotals.most = Math.max(snapshotTotals.most, n);
     }
-    if (n > LATE_SNAPSHOTS) {
+    this.noteDelivery(n > LATE_SNAPSHOTS || age >= LATE_MS, Math.max(age, (n / PER_SECOND) * 1000));
+    this.deliver(m);
+  }
+
+  /** A snapshot delivery, late or not: a run of late ones (one stall) counts once. */
+  private noteDelivery(late: boolean, behindMs: number): void {
+    if (late && !this.behind) {
       this.backlog.late++;
+      snapshotTotals.late++;
       if (!this.warned) {
         this.warned = true;
-        console.warn(`The page fell ${(n / PER_SECOND).toFixed(1)} s behind its match; ${n} snapshots were merged to catch up.`);
+        console.warn(`The page fell ${(behindMs / 1000).toFixed(1)} s behind its match; what waited was merged to catch up.`);
       }
     }
-    this.deliver(m);
+    this.behind = late;
   }
 
   /** Drop anything waiting (the match is over). */
   clear(): void {
     this.held = null;
     this.count = 0;
+    this.heldAt = Infinity;
   }
 }

@@ -189,6 +189,7 @@ import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, saveReduceFlashing } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
+import { setTeamEmblems } from './teamSymbols.ts';
 import { SoundCaptions, type CaptionEar, type Relation } from './soundCaptions.ts';
 import { syncPrefs } from './prefSync.ts';
 import { RANKS_EVENT, ranksOn, saveRanksOn } from './ranksSetting.ts';
@@ -201,7 +202,7 @@ import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape,
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
-import { hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
+import { PAD, hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
@@ -219,6 +220,7 @@ import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
 import { ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
+import { START_CANCELLED, slowStartBack, startStageLine, watchSlowStart } from './startProgress.ts';
 import { BotDebugView, botDebugWanted } from './botDebugView.ts';
 import { SYS, netProbe, perfProbe } from './perfProbe.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -990,6 +992,15 @@ export class GameSession {
       server: this.serverStats,
       shaders: this.view.shaderCount(),
       outsideMs: this.toll.lastSecondMs,
+      seats: 1 + this.others.length,
+      renderSize: [this.opts.engine.getRenderWidth(), this.opts.engine.getRenderHeight()],
+      scaling: Math.round(this.opts.engine.getHardwareScalingLevel() * 1000) / 1000,
+      gpuTimer: !!this.opts.engine.getCaps().timerQuery,
+      pending: [this.local?.pendingCount ?? 0, ...this.others.map((o) => o.seat.local?.pendingCount ?? 0)],
+      roster: this.serverStats ? { humans: this.serverStats.humans, bots: this.serverStats.bots } : null,
+      teamSizes: this.rules?.teamSizes ? [...this.rules.teamSizes] : null,
+      // (High's pipeline is the atmosphere's own; read here for the recording only.)
+      samples: ((a) => (a.pipeline ? { chosen: a.highEffects?.samples ?? a.pipeline.samples, pipeline: a.pipeline.samples } : null))(this.view.atmosphere as unknown as { pipeline: { samples: number } | null; highEffects: { samples: number } | null }),
     };
   }
   /** Stop the recording and download it. */
@@ -1646,6 +1657,8 @@ export class GameSession {
       { signal, capture: true },
     );
 
+    // A local match says where its start is (startProgress.ts): under the loading screen's bar until its welcome.
+    if (opts.transport instanceof LocalTransport) opts.transport.onStage = (stage) => this.welcomed || this.hud.setLoadingDetail(startStageLine(stage));
     opts.transport.start(
       (m) => {
         if (!perfProbe.on) return this.onMessage(m);
@@ -1658,6 +1671,9 @@ export class GameSession {
       // The link closed by itself: after the welcome that's a lost connection (a sleeping phone, a network blip), not a refusal.
       (reason) => this.exit(reason, this.welcomed && !this.rejected ? 'lost' : undefined),
     );
+    // A local start that takes long (WK03): after a while, how long so far and a way back; it never ends by itself.
+    if (opts.transport instanceof LocalTransport)
+      watchSlowStart({ since: performance.now(), started: () => this.welcomed || this.closed, back: () => this.exit(START_CANCELLED), label: slowStartBack(opts.exitLabel), signal, onPad: onPadPress, padBack: [PAD.a, PAD.b] });
   }
 
   /** The match took us in (welcome), and the server refused or removed us (reject): how an exit is reported. */
@@ -3018,6 +3034,8 @@ export class GameSession {
     switch (msg.t) {
       case 'welcome': {
         this.welcomed = true;
+        // (The start's stage line is done: what the loading screen waits for next says so itself.)
+        this.hud.setLoadingDetail('');
         this.welcomeMap = msg.map;
         // The track's ambient NPC cars join the map's own mounts, as on the server.
         // (The map as played: its structures' ground cuts come with it.)
@@ -3050,6 +3068,8 @@ export class GameSession {
         // Options → Accessibility → Colour vision: the teams' colours as this player sees them (colourVision.ts).
         const teams = isTeamMode(msg.rules.mode) ? visionTeams(matchTeams(loaded.map, msg.rules)) : null;
         this.teamIds = teams?.map((t) => t.id) ?? null;
+        // Teams playing as one of the owner's identities wear its emblem as their symbol, its tag where space is tight.
+        setTeamEmblems(teams ? msg.rules.teamEmblems : null);
         this.hud.setTeams(teams);
         this.canSwitchTeam = msg.ts === 1 && (teams?.length ?? 0) > 1;
         // Text chat when the host relays it; team modes have a team channel.
@@ -5815,8 +5835,9 @@ export class GameSession {
     this.view.render();
     const end = performance.now();
     perfProbe.render = end - r0;
-    perfProbe.endFrame(end);
     const counts = this.view.perfCounts();
+    // (The probe closes this frame when the next one starts: the recorder gets the frame before, with its own counts.)
+    perfProbe.endFrame(end, counts);
     this.perf.noteFrame(counts);
     this.recorder?.noteFrame(counts);
   }

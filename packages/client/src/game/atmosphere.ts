@@ -709,9 +709,18 @@ export class Atmosphere {
     return this.shadowDir ?? this.sun.direction;
   }
 
-  /** A lost WebGL context came back (GameView): the static shadow cache's own depth copy is made again. */
+  /**
+   * A lost WebGL context came back (GameView): the static shadow cache's own depth copy is made again, and so is every
+   * batch of shadow proxies, from its sources (GPT graphics-recovery audit GR01). The proxies keep no copy of their
+   * triangles once uploaded (shadowProxy.ts, `proxydata`), and Babylon rebuilds a buffer from the data its geometry
+   * kept: they came back as zeros and an empty index list, and the static scenery cast no shadow (the shadow map's draw
+   * of them failed) until the map was loaded again. Rebuilding invalidates the static cache. The work and the passing
+   * memory are the start's (the sources' triangles sorted into squares once more); nothing more is kept.
+   */
   restored(): void {
     this.cache?.restored();
+    // (`?perfoff=proxydata`: they kept their triangles, and Babylon restored them itself.)
+    if (perfOn('proxydata')) for (const b of this.batches) this.rebuild(b);
   }
 
   dispose(): void {

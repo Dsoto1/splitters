@@ -1,4 +1,5 @@
 import { coreCatalog, type TileCatalog } from './catalog.ts';
+import { matchDefaultsIssues } from './matchDefaults.ts';
 import { isCastId } from '../content/botThemes.ts';
 import { SURFACE_SLOTS, coreMaterials, coreThemes, groundThemes } from './materials.ts';
 import { RETIRED_ITEMS, getItem, isRetiredItem } from '../sim/items.ts';
@@ -167,6 +168,8 @@ export function validateMap(map: MapDocument, catalog: TileCatalog = coreCatalog
   issues.push(...retiredMountIssues(map));
   // Bot hints (v33): warnings only (map/botHints.ts; the navmesh's own check is the navigation validator's).
   if (map.botHints?.length) issues.push(...botHintIssues(map));
+  // Match defaults (v78): warnings only (map/matchDefaults.ts).
+  if (map.matchDefaults) issues.push(...matchDefaultsIssues(map));
   return issues;
 }
 
@@ -326,7 +329,7 @@ function riverIssues(map: MapDocument): ValidationIssue[] {
   for (const p of map.paths ?? []) {
     if (!pathRiver(p)) continue;
     if (!map.terrain) {
-      issues.push({ severity: 'warning', code: 'river.noTerrain', message: `the river ${p.id} has no terrain to run over: it makes no water (add a terrain in Ground → Terrain)`, targetId: p.id });
+      issues.push({ severity: 'warning', code: 'river.noTerrain', message: `the river ${p.id} has no terrain to run over: it makes no water (add a terrain in Ground → Shape)`, targetId: p.id });
       continue;
     }
     // (Once laid, its bed is in the ground: nothing to measure against.)
@@ -439,7 +442,7 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
     if (b.kind === 'block' && b.material && !coreMaterials.get(b.material)) issues.push({ severity: 'error', code: 'material.unknown', message: `block ${b.id} uses unknown material "${b.material}"`, targetId: b.id });
   }
   if (map.classicStructure.tiles.length === 0 && !map.terrain && blocks.length === 0) {
-    issues.push({ severity: 'error', code: 'tile.none', message: 'nothing to stand on: add terrain (Ground → Terrain), a structure tile or a block' });
+    issues.push({ severity: 'error', code: 'tile.none', message: 'nothing to stand on: add terrain (Ground → Shape), a structure tile or a block' });
   }
 
   issues.push(...budgetIssues(map));
