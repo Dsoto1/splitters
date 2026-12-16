@@ -296,7 +296,7 @@ budgets and asset IDs on the hub before accepting.
 | `GET /lobby/ice?session=<CODE>&role=host\|guest` | `GET /api/v1/ice` with ticket/hostToken | **Now:** per-game username `<expiry>:s_<CODE>.<host\|p_…>`, only for a live code, TTL 1 h by default |
 | PeerJS `/broker` + code `tiletrigger-<CODE>` | `POST /api/v1/join` + session socket signaling | keep PeerJS as a transport until replaced. **Now:** behind the client's `Signaling`/`HostLink` interface (`client/src/game/transport.ts`); broker rate-limited per address (`server/src/broker.ts`) |
 | — | `GET /api/v1/me` | **Now:** Cognito token check (no user records); `GET /api/v1/health` too |
-| `GET /lobby/health` | unchanged (also `GET /api/v1/health`) | used by the deploy script |
+| `GET /lobby/health` | unchanged (also `GET /api/v1/health`) | used by the deploy script; also reports the hub's build (commit, version, auto-update timer, channel, last update: docs/HOSTING.md, "Drift check") |
 | `GET /lobby/lan` | unchanged | home networks only |
 
 Keep the old endpoints serving the previous `PROTOCOL_VERSION` for one

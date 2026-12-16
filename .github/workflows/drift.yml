@@ -1,0 +1,58 @@
+name: Drift
+
+# Production drift check (GR-A2; owner, 2026-12-16: "Limit monitoring to status and deduplicated alerts"). Hourly, and
+# from Run workflow, tools/ci/drift.mjs reads production's public /lobby/health (the hub's commit, version, auto-update
+# timer, channel and last update result), the main-latest prerelease and the newest release, and compares them:
+#   - behind its channel's target for more than 90 min with the timer on: ONE issue labelled `production-drift`
+#     (opened once, then its text updated; closed with a comment when production catches up);
+#   - timer off: an informational line in the run summary only;
+#   - unreachable or unknown: a summary line; an issue only after 6 h in a row.
+# Rules and their reasons: the header of tools/ci/drift.mjs. It reads one file of the repository (no full checkout),
+# uses only the run's own token (issues: write), deploys nothing and never touches the box.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only say what it would do (no issue written)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: drift
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout: tools/ci/drift.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      # When the hub was first seen unreachable or unknown (the 6-hour rule), carried from run to run.
+      - uses: actions/cache/restore@v4
+        with:
+          path: .drift-state
+          key: drift-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: drift-state-
+      - name: Compare production with main-latest and the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run && 'yes' || 'no' }}
+          DRIFT_STATE: .drift-state/state.json
+        run: node tools/ci/drift.mjs
+      - uses: actions/cache/save@v4
+        if: hashFiles('.drift-state/state.json') != ''
+        with:
+          path: .drift-state
+          key: drift-state-${{ github.run_id }}-${{ github.run_attempt }}

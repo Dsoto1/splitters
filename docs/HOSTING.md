@@ -345,6 +345,22 @@ turns it off; `journalctl -u tiletrigger-update` shows what it did. It
 follows `main`; set `AUTO_CHANNEL=stable` in `/etc/tiletrigger-update.conf`
 (or deploy with `--channel stable`) to follow releases only.
 
+**Drift check (GR-A2).** `/lobby/health` also says what the box runs: `commit`
+and `version` (the served build's build.json), `hubCommit` (`state/hub.sha`),
+`autoUpdate` (`on` when the timer is enabled, `off` when not or not
+installed), `channel` (`AUTO_CHANNEL`), `lastUpdate` (`{ result, at, commit }`
+from `state/last-update.json`: `ok`, `failed` = health check failed and rolled
+back, `error` = refused or stopped) and `lastCheck` (`state/last-check`, the
+timer's last look). Anything not known reads `"unknown"` (or `null`), never an
+error, and the old fields stay. The hourly **Drift** workflow
+(`.github/workflows/drift.yml`, `tools/ci/drift.mjs`) compares that with
+`main-latest` (or the newest release on `stable`): behind for more than 90
+minutes with the timer on opens one issue labelled `production-drift`
+(updated, never duplicated; closed when production catches up); timer off is a
+line in the run summary only; unreachable or unknown opens that issue only
+after 6 hours in a row. `sudo tiletrigger-update --status` shows the same last
+result and last look on the box.
+
 **Signing: Sigstore build provenance (no setup).** The release job runs
 `actions/attest-build-provenance`: GitHub's OIDC token for this workflow run
 gets a short-lived certificate from Sigstore (public good instance, since the

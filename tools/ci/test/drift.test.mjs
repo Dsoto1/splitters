@@ -48,7 +48,7 @@ describe('the verdict', () => {
   it(`behind under ${BEHIND_LIMIT_MIN} min with the timer on: a summary line, no issue`, () => {
     const v = verdict({ pendingSince: ago(BEHIND_LIMIT_MIN - 1) });
     expect(v).toMatchObject({ status: 'behind', action: 'none' });
-    expect(v.lines.join('\n')).toMatch(/89 min/);
+    expect(v.lines.join('\n')).toMatch(/1 h 29 min/);
   });
 
   it(`behind over ${BEHIND_LIMIT_MIN} min with the timer on: one issue, with the facts`, () => {
