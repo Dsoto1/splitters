@@ -171,8 +171,6 @@ Everything else keeps its place below these.
 - **Holds are in docs/ci/holds.json** (CI05): `wip/fix-retained-builds` and `wip/gr-a2-drift` deploy the hub and each wait for the owner's deploy go; production's auto-update timer is off. Lane A's board: docs/coordination/2026-12-16-lane-a-delivery.md.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
-- `wip/fix-async-loads` · 5974830f1 · 50079565671 (green 15:5x UTC on the first attempt)
-- `wip/fixes-20261216-flakes` · 7ab80ae26 · 50094541651 (stability batch 1; green 17:09 UTC on the first attempt)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
 
 
@@ -482,6 +480,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-17** train check/train-20261217-170928 (a1f22df8, run 50110144771), landed by CI (autoland) for splitters lead: `wip/fix-async-loads` (green 15:5x UTC on the first attempt); `wip/fixes-20261216-flakes` (stability batch 1; green 17:09 UTC on the first attempt).
 - **2026-12-17** train check/train-20261217-144606 (52ef2c06, run 50079717530), landed by CI (autoland) for splitters lead: `wip/mapmaker-dress-32` (green 04:40 UTC on its one crashreport re-run; listed late, 14:20).
 - **2026-12-17** train check/train-20261217-135614 (27a1c25e, run 50069425887), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-17** train check/train-20261217-123606 (dc2b38c7, run 50054329836), landed by CI (autoland) for splitters22 (lane B).
