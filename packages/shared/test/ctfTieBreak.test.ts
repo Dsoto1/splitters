@@ -39,9 +39,10 @@ const steps = (m: Match, n: number): GameEvent[] => {
   return out;
 };
 const kill = (m: Match, c: Combatant) => (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(c, null, 'core.knife');
-/** `killer` scores `n` kills on `victim` (the match's kill path: the side's kills count them), each back at once. */
+/** `killer` scores `n` kills on `victim` (the match's kill path: the side's kills count them), each back at once (a death counts once: the victim stands up first). */
 const scores = (m: Match, killer: Combatant, victim: Combatant, n: number) => {
   for (let i = 0; i < n; i++) {
+    if (!victim.alive) Object.assign(victim, { alive: true, health: victim.maxHealth });
     (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(victim, killer, 'core.knife');
     victim.respawnTick = m.tick;
   }
