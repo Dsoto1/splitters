@@ -163,6 +163,7 @@ Everything else keeps its place below these.
 ## Ready to land
 - **Hold (hub, 2026-12-16): `wip/save-integrity` and `wip/fix-coop-carry` deploy the hub** (packages/server): they land in lane A's train A2 only after the owner's backup and that day's go (docs/SAVE_INTEGRITY.md); production's auto-update timer is off. Lane A's board: docs/coordination/2026-12-16-lane-a-delivery.md.
 - `wip/fix-hud-audit` · 02e38ced42 · run 49954780036 (lane B, the core-feel session: HU03–HU05 mode-hint keys, ping pruning, minimap dots; green on its one re-run after crashreport)
+- `wip/perf-l01` · f88d3534d9 · run 49954016436 (lane B, the perf session: L01 startup measured; tools and docs only; green on its one re-run after crashreport)
 - `wip/perf-br03` · e99003f852 · run 49954016362 (lane B, the perf session: HU06 HUD profile, BR03/R05 measurement tools and docs; tools and docs only)
 (`branch · green sha · run`; the next train takes them all in this order)
 
