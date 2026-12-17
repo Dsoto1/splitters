@@ -671,7 +671,7 @@ export class MapProperties {
     const theme = document.createElement('select');
     theme.id = 'ed-prop-theme';
     for (const t of coreThemes.all()) theme.append(new Option(t.displayName, t.id, false, t.id === doc.classicStructure.theme));
-    theme.title = 'The base look of every wall, floor, trim and roof nothing paints (and of set pieces without a look of their own). A change asks first, with what it would change.';
+    theme.title = 'The base look of every wall, floor, trim and roof nothing paints (and of buildings and set pieces without a style of their own). A change asks first, with what it would change.';
     // Through the warning (painting Phase 2): counts, then Change, Keep current look or Cancel (the select goes back).
     theme.addEventListener('change', () => changeStructureTheme(this.app, theme.value, () => (theme.value = this.app.doc.classicStructure.theme)));
     el.append(row('Structure theme', theme));
