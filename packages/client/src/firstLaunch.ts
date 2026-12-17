@@ -1,3 +1,4 @@
+import { GRAPHICS_QUALITIES, RENDER_SCALES, writeSetting } from './game/graphicsSettings.ts';
 import { isTablet, isTouchDevice } from './touchDevice.ts';
 
 /**
@@ -60,9 +61,35 @@ function rendererName(): string {
 }
 
 /**
+ * The setup marker (DONE_KEY) as stored: a finished setup (`done`), one started and not finished (`pending`, with the
+ * choices it made: a write failed part-way, GPT audit LD05), or none (absent, or not a marker: then the settings
+ * decide).
+ */
+function readMarker(raw: string | null): { state: 'done' } | { state: 'pending'; quality: DeviceSetup['quality']; scale: DeviceSetup['scale'] } | null {
+  if (!raw) return null;
+  let m: unknown;
+  try {
+    m = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof m !== 'object' || m === null || typeof (m as { at?: unknown }).at !== 'number') return null;
+  const o = m as { pending?: unknown; quality?: unknown; scale?: unknown };
+  if (o.pending !== 1) return { state: 'done' };
+  const quality = GRAPHICS_QUALITIES.find((q) => q === o.quality);
+  const scale = (['performance', 'auto', 'native'] as const).find((x) => x === o.scale);
+  return quality && scale ? { state: 'pending', quality, scale } : null;
+}
+
+/**
  * Run once at boot, before the engine reads its settings: on a first launch (nothing saved), work out and save this
  * device's graphics quality and render scale. Returns what it chose (the menu's line), or null: set up already,
  * something saved by the player, no storage, or a browser test that didn't ask.
+ *
+ * The choices go through the settings' own writer (graphicsSettings.ts writeSetting), so they hold for this visit
+ * even where storage refuses them. They are recorded together (GPT audit LD05): a marker saying the setup started
+ * (with its choices) goes first and one saying it finished last, so a launch after a failed write finishes the
+ * setup (storing only what is missing or invalid) instead of taking a half-stored one for the player's own.
  */
 export function firstLaunchSetup(o: { automated: boolean; asked: boolean; store?: Pick<Storage, 'getItem' | 'setItem'> | null; renderer?: () => string; kind?: DeviceKind } = { automated: false, asked: false }): DeviceSetup | null {
   let store: Pick<Storage, 'getItem' | 'setItem'> | null;
@@ -72,24 +99,48 @@ export function firstLaunchSetup(o: { automated: boolean; asked: boolean; store?
     store = null;
   }
   if (!store || (o.automated && !o.asked)) return null;
+  let marker: ReturnType<typeof readMarker>;
+  let quality: string | null;
+  let scale: string | null;
   try {
-    if (store.getItem(DONE_KEY)) return null;
-    // Anything the player saved: set up already (by them). Mark it, change nothing.
-    if (store.getItem(QUALITY_KEY) !== null || store.getItem(SCALE_KEY) !== null) {
-      store.setItem(DONE_KEY, JSON.stringify({ at: Date.now(), kept: true }));
-      return null;
-    }
-    const kind: DeviceKind = o.kind ?? (isTouchDevice() ? (isTablet() ? 'tablet' : 'phone') : 'computer');
-    const name = kind === 'phone' ? '' : (o.renderer ?? rendererName)();
-    const setup = setupFor(kind, kind === 'phone' ? 'mid' : gpuTier(name));
-    store.setItem(QUALITY_KEY, setup.quality);
-    store.setItem(SCALE_KEY, setup.scale);
-    store.setItem(DONE_KEY, JSON.stringify({ at: Date.now(), ...setup }));
-    return setup;
+    marker = readMarker(store.getItem(DONE_KEY));
+    quality = store.getItem(QUALITY_KEY);
+    scale = store.getItem(SCALE_KEY);
   } catch {
-    // Storage refused mid-way: the computed defaults still apply this visit.
+    // Storage can't be read: what the player saved is unknown, so nothing is chosen over it.
     return null;
   }
+  if (marker?.state === 'done') return null;
+  const validQuality = GRAPHICS_QUALITIES.some((q) => q === quality);
+  const validScale = RENDER_SCALES.some((s) => s === scale);
+  const mark = (value: object) => {
+    try {
+      store.setItem(DONE_KEY, JSON.stringify({ at: Date.now(), ...value }));
+    } catch {
+      // Not stored: the next launch looks again.
+    }
+  };
+  if (marker?.state === 'pending') {
+    // A setup a failed write left half-stored: store what is missing (a value the player has since chosen stays).
+    const q = validQuality || writeSetting(QUALITY_KEY, marker.quality, store);
+    const s = validScale || writeSetting(SCALE_KEY, marker.scale, store);
+    if (q && s) mark({ quality: marker.quality, scale: marker.scale });
+    return null;
+  }
+  // Anything the player saved: set up already (by them). Mark it, change nothing.
+  if (validQuality || validScale) {
+    mark({ kept: true });
+    return null;
+  }
+  const kind: DeviceKind = o.kind ?? (isTouchDevice() ? (isTablet() ? 'tablet' : 'phone') : 'computer');
+  const name = kind === 'phone' ? '' : (o.renderer ?? rendererName)();
+  const setup = setupFor(kind, kind === 'phone' ? 'mid' : gpuTier(name));
+  mark({ pending: 1, quality: setup.quality, scale: setup.scale });
+  const q = writeSetting(QUALITY_KEY, setup.quality, store);
+  const s = writeSetting(SCALE_KEY, setup.scale, store);
+  // Finished only once both are stored (else the next launch finishes it).
+  if (q && s) mark({ ...setup });
+  return setup;
 }
 
 /** This visit's first-launch setup, for the menu's line (null: none, or the line was closed). */
