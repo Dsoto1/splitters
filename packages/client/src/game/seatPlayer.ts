@@ -1,3 +1,4 @@
+import { takeLifeFacing } from './lifeFacing.ts';
 import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera, type RoundWinWhy } from '@tiletrigger/shared';
 import { mapsAtStart, mapsHint, nextMaps } from './mapToggle.ts';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
@@ -300,6 +301,16 @@ export class SeatPlayer {
     return this.seat.slot;
   }
 
+  /** The character the portrait in their HUD shows (a late portrait for an earlier body doesn't replace a newer one). */
+  private portraitLook: string | null = null;
+
+  /** Their HUD's portrait is the character they play now: the couch screen's pick, or Random characters' next body. */
+  showLook(look: string): void {
+    if (look === this.portraitLook) return;
+    this.portraitLook = look;
+    void this.host.portraitOf(look).then((src) => this.portraitLook === look && this.seat.hud.setPortrait(src), () => undefined);
+  }
+
   /** The host gave this seat its place in the match (or took it back: -1). */
   seated(slot: number, teams: Parameters<Hud['setTeams']>[0], mode: string, map: string): void {
     this.seat.slot = slot;
@@ -351,6 +362,7 @@ export class SeatPlayer {
     this.seat.hud.setRoster(players);
     // This seat's own arms in its view are its character's.
     const mine = players.find((p) => p.slot === this.slot);
+    if (mine?.look) this.showLook(mine.look);
     const watching = mine?.sp === 1;
     if (watching !== this.spectator) {
       this.spectator = watching;
@@ -411,9 +423,9 @@ export class SeatPlayer {
     // Spectating: a bot plays in their place, and its body is not theirs to follow.
     if (this.spectator || !s.me) return;
     const input = this.seat.input;
-    if (me.alive && !local.alive) {
-      input.yaw = me.yaw;
-      input.pitch = this.livedBefore ? 0 : me.pitch;
+    // A new life by its ID, as the first player's (lifeFacing.ts): one whose death a merged burst hid counts too.
+    const fresh = takeLifeFacing(input, me, s.me?.lf, local.lifeSeen, local.alive, this.livedBefore);
+    if (fresh) {
       this.livedBefore = true;
       this.weaponAsk.clear();
     }
@@ -425,7 +437,7 @@ export class SeatPlayer {
     if (!me.alive && local.alive && this.host.classesOn()) input.classMenu = true;
     this.toReconcile = [me, s.ack, s.me, tick];
     // (At once while they drive a predicted vehicle: uncorrected, its prediction drifts. As the first player's.)
-    if ((me.alive === 1) !== local.alive || local.vehicle) this.reconcile();
+    if (fresh || (me.alive === 1) !== local.alive || local.vehicle) this.reconcile();
     this.weaponAsk.snapshot(me.w, s.ack);
   }
 

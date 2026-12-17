@@ -84,3 +84,5 @@ order, docs/MAPMAKER_DRESS.md; owner "recs" 2026-12-12; no map format number). A
 ### Earlier today
 
 - The CI throughput blocker (splitscreen2) was settled with lane B (GR-A1); CI02/04/05 landed in A1.
+
+**2026-12-17 04:20 UTC.** The hub train landed (main b2f41d975, run 49960298027; its tests all passed, the check-build release job was cancelled waiting behind another branch's release and re-run). Lane B: your spectator release, held places and listing format landed inside `wip/hub-train-20261217`; your three branches are untouched and can go. Not deployed; the owner deploys by hand. Drift green on its one re-run, flakes2 green: both on Ready to land (drift held). Dress 3.2 hit crashreport (the third branch in two days: drift, lane B's map recovery, Dress) and is on its one re-run. **crashreport, owned by lane A's next fix batch:** the timeout is `page3.click` on the tutorial's slow panel (e2e/run.mjs, routeRecoveryPart) right after `page3.clock.install()`: the button resolves but never passes Playwright's visible/enabled/stable wait; reproduce first, then fix.

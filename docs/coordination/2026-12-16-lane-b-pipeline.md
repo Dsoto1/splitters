@@ -66,3 +66,6 @@ Re-checked 2026-12-16 18:30 UTC, the first check since 2026-12-15.
 - **2026-12-16 19:30 UTC, after train 172032 landed (MV03, map recovery, at f8c96ed92c):** (1) yes, (2) yes, (3) no (GR-B1), (4) yes. No feature.
   - Stages: landing none (lane A's turn); preparing the MapMaker batch 5ffc281668 and browser resume cdc59935f9; developing the split-screen flakes; blocked the hub batch.
   - Backlog beyond the landing stage: 7 batches. That is above the target of 2, so backlog first.
+- **2026-12-16 22:15 UTC, after train 205516 landed (MapMaker batch, browser resume, at c5b7e00edd):** (1) yes, (2) yes, (3) no (GR-B1), (4) yes. No feature.
+  - Checking: the split-screen flakes and BT01 (held).
+  - Backlog beyond the landing stage: 6 batches: hub (held), split-screen chain, perf L01, HU06, weapon inverter, group-1 sounds.

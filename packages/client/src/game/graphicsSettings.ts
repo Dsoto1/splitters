@@ -151,6 +151,20 @@ export const saveFirstPersonMode = (m: FirstPersonMode): void => {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('tiletrigger:first-person'));
 };
 
+/** A cap on the pixels drawn per CSS pixel while a split match needs it (floorScale.ts), or null: the setting's. */
+let ratioCap: number | null = null;
+/** Caps (or with null frees) the render ratio, applied at once (main.ts listens for the same event as a new setting). */
+export function setRenderRatioCap(cap: number | null): void {
+  if (cap === ratioCap) return;
+  ratioCap = cap;
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('tiletrigger:render-scale'));
+}
+/** The pixels drawn per CSS pixel now: the setting's, under the split match's cap when there is one. */
+export function effectiveRenderRatio(scale: RenderScale, dpr?: number): number {
+  const r = renderRatio(scale, dpr);
+  return ratioCap === null ? r : Math.min(r, ratioCap);
+}
+
 /** Pixels drawn per CSS pixel for a setting on this screen. */
 export function renderRatio(scale: RenderScale, dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1): number {
   switch (scale) {

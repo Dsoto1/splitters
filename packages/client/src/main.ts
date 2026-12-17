@@ -15,7 +15,7 @@ import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
 import { runFirstLaunch } from './firstLaunch.ts';
 import { perfOn } from './game/perfSwitches.ts';
-import { currentFrameCap, loadRenderScale, renderRatio } from './game/graphicsSettings.ts';
+import { currentFrameCap, effectiveRenderRatio, loadRenderScale } from './game/graphicsSettings.ts';
 import type { EditorApp, TestRequest } from './editor/editorApp.ts';
 import { FramePacer } from './game/framePacer.ts';
 import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, type ArcadeMap } from './frontend/frontEnd.ts';
@@ -37,7 +37,7 @@ import { installInputMode } from './inputMode.ts';
 import { isTouchDevice, markTouchDevice } from './touchDevice.ts';
 import { forgetLiveMatch, liveMatchOnLoad, rememberLiveMatch, type LiveMatch } from './liveMatch.ts';
 import { CALLBACK_PATH, handleAuthCallback } from './account.ts';
-import { addFind, myCareer, myEmblem, myFavClass, myFinds, myRankPoints, myTitle, myUnlockProgress, recordMatch, unlocksActive } from './careerStats.ts';
+import { addFind, startMatch, myCareer, myEmblem, myFavClass, myFinds, myRankPoints, myTitle, myUnlockProgress, recordMatch, unlocksActive } from './careerStats.ts';
 import { recordStoryWin } from './campaign/storyProgress.ts';
 import { loadSignaling, type HostLink, type Transport } from './game/transport.ts';
 import type { Handoff } from './game/peerLink.ts';
@@ -440,9 +440,9 @@ class App {
     return this.ready;
   }
 
-  /** Draw at the chosen render scale (pixels per CSS pixel). */
+  /** Draw at the chosen render scale (pixels per CSS pixel), under a split match's cap (floorScale.ts). */
   applyRenderScale(): void {
-    this.engine.setHardwareScalingLevel(1 / renderRatio(loadRenderScale()));
+    this.engine.setHardwareScalingLevel(1 / effectiveRenderRatio(loadRenderScale()));
     this.engine.resize();
   }
 
@@ -1187,6 +1187,8 @@ class App {
     finishBoot();
     $('menu').hidden = true;
     this.mode = 'game';
+    // The match is the account's that is signed in now, whoever is when it ends (careerStats.ts matchOwner: SV05).
+    const owner = startMatch();
     const session: GameSession = new m.GameSession({
       engine: this.engine,
       rendererKind: this.kind,
@@ -1230,7 +1232,7 @@ class App {
                     // Your XP and level after the match (shared net/progression.ts): worked out from the career, before and with it;
                     // what it unlocked (net/unlocks.ts): earned with it (its level, challenges, prize bubbles found) and not before.
                     const before = { career: myCareer().career, finds: myFinds().filter((f) => !found.includes(f)), story: myUnlockProgress().story ?? [] };
-                    recordMatch(m);
+                    recordMatch(m, owner);
                     this.storyResult(m);
                     // (And the nearest goals: the next level's rewards and the XP to it, the challenges nearest done: the screen's "Next".)
                     if (!unlocksActive()) return matchProgress(before.career, m, waves, []);
@@ -1238,7 +1240,7 @@ class App {
                     return { ...matchProgress(before.career, m, waves, newUnlocks(before, now)), next: nextGoals(now) };
                   },
               finds: myFinds,
-              find: addFind,
+              find: (key: string) => addFind(key, owner),
               favClass: myFavClass,
               points: myRankPoints,
               card: () => {

@@ -1,9 +1,31 @@
-import { SNAPSHOT_INTERVAL_TICKS, TICK_RATE, type ScenarioSnapshot, type ServerMessage } from '@tiletrigger/shared';
+import { SNAPSHOT_INTERVAL_TICKS, TICK_RATE, type GameEvent, type ScenarioSnapshot, type ServerMessage } from '@tiletrigger/shared';
 
 type Snapshot = Extract<ServerMessage, { t: 'snapshot' }>;
 
 /** Events that only show or sound something (tracers, impacts, blasts): skipped where nobody would see them in time. */
 export const VISUAL_EVENTS: ReadonlySet<string> = new Set(['shot', 'impact', 'melee', 'arc', 'explode', 'crash', 'throw', 'hurt', 'land', 'bounce']);
+
+/**
+ * A person's shot or landed round (`q`: the input that fired it) from a snapshot the page got too late to show: its
+ * picture goes, but not its word. The page that fired it drew it already and waits for this to settle what it drew
+ * (ownRounds.ts: one shot, one hole); dropped, the page took the shot for one the match never fired and took its hole
+ * away (2026-12-16: e2e splitscreen10 on CI, a page drawing a frame every second or so: kept 2, dropped 1, the match
+ * had fired all three). Kept and marked: session.ts settles a page's own players' rounds with it and skips anyone
+ * else's.
+ */
+export const lateEvents = new WeakSet<object>();
+
+/** What of a late snapshot's events is kept: everything but the visual ones, and of those a person's word on their rounds (marked late). */
+function history(ev: readonly GameEvent[]): GameEvent[] {
+  return ev.filter((e) => {
+    if (!VISUAL_EVENTS.has(e.e)) return true;
+    if ((e.e === 'shot' || e.e === 'impact') && e.q !== undefined) {
+      lateEvents.add(e);
+      return true;
+    }
+    return false;
+  });
+}
 
 /** Two scenario deltas as one: entity states by index (the later wins), objectives and timers the latest sent. */
 function mergeScenario(a: ScenarioSnapshot | undefined, b: ScenarioSnapshot | undefined): ScenarioSnapshot | undefined {
@@ -85,7 +107,8 @@ export const LATE_MS = 1000;
  * behind the ones already waiting) are merged and delivered as one, so a
  * backlog costs one snapshot's work, not hundreds. Past a second's worth,
  * the purely visual events of what is waiting are dropped (as in a hidden
- * tab), so catching up doesn't fire every shot of the last minute at once.
+ * tab), so catching up doesn't fire every shot of the last minute at once (a person's word on their own rounds is
+ * kept, marked late: `lateEvents`).
  * Other messages first flush what is waiting, so the order between them is kept.
  */
 export class SnapshotCoalescer {
@@ -119,7 +142,7 @@ export class SnapshotCoalescer {
       return;
     }
     const age = at === undefined ? 0 : this.clock() - at;
-    if (age >= LATE_MS && m.ev.some((e) => VISUAL_EVENTS.has(e.e))) m = { ...m, ev: m.ev.filter((e) => !VISUAL_EVENTS.has(e.e)) };
+    if (age >= LATE_MS && m.ev.some((e) => VISUAL_EVENTS.has(e.e))) m = { ...m, ev: history(m.ev) };
     if (!this.armed) {
       // Nothing waiting: straight through, and a marker behind whatever is queued now.
       this.armed = true;
@@ -133,7 +156,7 @@ export class SnapshotCoalescer {
     }
     // Over a second behind: the shots and blasts of what is waiting are history; they would only all go off at once.
     const t0 = performance.now();
-    const held = this.held && this.count >= LATE_SNAPSHOTS ? { ...this.held, ev: this.held.ev.filter((e) => !VISUAL_EVENTS.has(e.e)) } : this.held;
+    const held = this.held && this.count >= LATE_SNAPSHOTS ? { ...this.held, ev: history(this.held.ev) } : this.held;
     this.held = held ? mergeSnapshots(held, m) : m;
     this.count++;
     if (at !== undefined) this.heldAt = Math.min(this.heldAt, at);
