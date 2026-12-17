@@ -1651,7 +1651,7 @@ img.wicon.large { height: 26px; margin: 0 6px 0 0; }
 #vehicle-bars i { position: absolute; width: 64px; height: 5px; margin-left: -32px; background: rgba(0, 0, 0, 0.55); outline: 1px solid rgba(0, 0, 0, 0.6); }
 
 /* Objective modes: flag / hill / round status under the scorebar, and markers to the objectives. */
-#mode-status { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; font: 600 12px var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
+#mode-status { position: absolute; top: 70px; left: 0; right: 0; width: fit-content; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; font: 600 12px var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
 #mode-status:empty { display: none; }
 #mode-status .ms { display: flex; align-items: center; gap: 6px; padding: 3px 10px; background: rgba(11, 15, 26, 0.85); border-bottom: 2px solid currentColor; }
 #mode-status .ms b { font-size: 15px; line-height: 1; }
