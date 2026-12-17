@@ -395,6 +395,7 @@ export class SeatPlayer {
     const hud = this.seat.hud;
     hud.setLife(msg.players);
     hud.updateRanks(msg.score, this.slot);
+    hud.setTeamLedger(msg.tw?.ts ?? null);
     this.modeHud?.snapshot(msg.md);
     // Fireteams: their own squad (its order line, their squadmates' cards), and the board's squads.
     if (msg.fs || this.squadHud.current) {

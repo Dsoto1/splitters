@@ -97,6 +97,27 @@ function holdWrites(stores: string[], only = false): () => void {
 }
 
 const settle = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Wait until `cond` holds, a timer tick at a time (no time limit of its own: the test's timeout is the bound). For what
+ * the code under test does in its own time (a Save checked in an IndexedDB transaction, a draft write before a switch),
+ * which a loaded CI runner can take longer than any fixed settle() to reach.
+ */
+async function until(cond: () => boolean): Promise<void> {
+  while (!cond()) await new Promise((r) => setTimeout(r, 1));
+}
+/**
+ * Wait until the editor asks its question (MapSaving.ask: the ask dialog is open). `pending`: what asks (a Save); it
+ * finishing without asking fails the test there, rather than at its timeout.
+ */
+async function asked(pending?: Promise<unknown>): Promise<void> {
+  let done = false;
+  void pending?.then(
+    () => (done = true),
+    () => (done = true),
+  );
+  await until(() => done || page.get('ed-ask-dialog')?.open === true);
+  expect(page.get('ed-ask-dialog')?.open, 'the editor asked before it finished').toBe(true);
+}
 const LIBRARY = ['meta', 'files'];
 const DRAFTS = ['draftMeta', 'draftFiles'];
 
@@ -297,8 +318,7 @@ describe('MR02: switching maps when the draft write fails', () => {
     await settle();
     expect(t.history.doc.metadata.name).toBe('Newest');
     release();
-    await settle();
-    expect(t.history.doc.metadata.name).toBe('Other');
+    await until(() => t.history.doc.metadata.name === 'Other');
     expect((await whatAFreshPageFinds('map_x')).draft).toBe('Newest');
   });
 
@@ -307,8 +327,7 @@ describe('MR02: switching maps when the draft write fails', () => {
     const t = await editingWithAnother();
     t.s.openDialog();
     clickOpen('Other');
-    await settle();
-    expect(t.history.doc.metadata.name).toBe('Other');
+    await until(() => t.history.doc.metadata.name === 'Other');
     expect((await whatAFreshPageFinds('map_x')).draft).toBe('Newest');
   });
 
@@ -385,7 +404,7 @@ describe('MR02: switching maps when the draft write fails', () => {
     abortStores = DRAFTS;
     const switching = t.s.switchTo(() => t.s.replaceDocument(next));
     expect(t.history.doc.metadata.name).toBe('Fresh');
-    await settle();
+    await asked(switching);
     abortStores = [];
     expect(answer('stay')).toBe(true);
     expect(await switching).toBe(false);
@@ -419,8 +438,8 @@ describe('MR03: same-ID imports and two tabs', () => {
     expect(JSON.parse((await t.lib.readDraftText('map_x'))!).metadata.name).toBe('Work');
     // (Since the fix Save asks, the import having no saved base: Replace, the answer that keeps least.)
     const saving = t.s.save();
-    await settle();
-    answer('replace');
+    await asked(saving);
+    expect(answer('replace')).toBe(true);
     expect(await saving).toBe(true);
     await settle();
     expect((await whatAFreshPageFinds('map_x')).all).toContain('Work');
@@ -482,8 +501,8 @@ describe('MR03: same-ID imports and two tabs', () => {
     b.rename('From B');
     // (Since the fix Save asks: Replace, so From B is saved as the test expects of every save.)
     const saving = b.s.save();
-    await settle();
-    answer('replace');
+    await asked(saving);
+    expect(answer('replace')).toBe(true);
     const saved = await saving;
     await settle();
     const found = await whatAFreshPageFinds('map_x');
@@ -500,8 +519,8 @@ describe('MR03: same-ID imports and two tabs', () => {
     a.rename('Renamed');
     expect(await a.s.save()).toBe(true);
     b.s.openDialog();
-    await settle();
     // (Open… may re-read the list as it opens; it is shown again then.)
+    await until(() => b.lib.listLocalMaps().some((e) => e.name === 'Renamed'));
     b.s.openDialog();
     const labels = page.get('ed-library')!.children.flatMap((li) => li.children.map((x) => x.innerHTML));
     expect(labels.some((l) => l.startsWith('Renamed'))).toBe(true);
@@ -608,8 +627,8 @@ describe('MR05: a file in a newer format', () => {
     t.rename('Old tab');
     // (Since the fix Save asks: Cancel; Save as a copy would save under a new id.)
     const saving = t.s.save();
-    await settle();
-    answer('cancel');
+    await asked(saving);
+    expect(answer('cancel')).toBe(true);
     await saving;
     await settle();
     vi.resetModules();
@@ -700,10 +719,9 @@ describe('since the fix', () => {
     await settle(5);
     a.rename('From A');
     const saving = a.s.save();
-    await settle();
-    expect(page.get('ed-ask-dialog')!.open).toBe(true);
+    await asked(saving);
     expect(page.get('ed-ask-msg')!.textContent).toMatch(/saved somewhere else/);
-    answer('copy');
+    expect(answer('copy')).toBe(true);
     expect(await saving).toBe(true);
     expect(a.history.doc.metadata.id).not.toBe('map_x');
     expect(a.history.doc.metadata.name).toBe('From A copy');
@@ -727,8 +745,8 @@ describe('since the fix', () => {
     expect(await a.s.save()).toBe(true);
     b.rename('From B');
     const saving = b.s.save();
-    await settle();
-    answer('cancel');
+    await asked(saving);
+    expect(answer('cancel')).toBe(true);
     expect(await saving).toBe(false);
     expect(b.s.isDirty()).toBe(true);
     expect((await whatAFreshPageFinds('map_x')).saved).toBe('From A');
