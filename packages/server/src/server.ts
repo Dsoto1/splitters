@@ -65,7 +65,7 @@ import {
   type ServerMessage,
   type ServerStats,
 } from '@tiletrigger/shared';
-import { AWAY, BotFiller, HostControl, Match, initNavigation, simProfile, validateNavigation } from '@tiletrigger/shared/match';
+import { AWAY, BotFiller, HostControl, Match, initNavigation, placesTaken, simProfile, validateNavigation } from '@tiletrigger/shared/match';
 import { CHAT_SYSTEM, ChatRelay, chatHears, joinName } from '@tiletrigger/shared/chat';
 import { answerDiscovery, lanAddresses } from './lan.ts';
 import { expandRotation, readRotationPresets, suiteLookup, suitePool } from './rotation.ts';
@@ -412,8 +412,13 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
   };
   /** The team size to keep on a map change: the admin's, unless only a map's cap set it (then it follows the asked fill). */
   const travelTeamSize = (): number | null => (control.fill !== cappedFill || askedFill === cappedFill ? control.state().teamSize : null);
-  /** Scenario chains: what each player (by name) takes into the next map, until they rejoin. */
+  /**
+   * Scenario chains: what each player takes into the next map, until they rejoin. Kept by their key (account, else
+   * browser key: the one a dropped place is held for), so two people with one name each get their own back, under any
+   * name; a player with no key falls back to their name (`name:…`), which only a keyless arrival of that name takes.
+   */
   let carried = new Map<string, CarryOver>();
+  const carryKey = (key: string | null, name: string): string => key ?? `name:${name}`;
   /** A won map with somewhere to go: travel at this tick (late in the intermission). */
   let travel: { atTick: number; map: MapDocument; rules: MatchRules; index: number; carry: { score: boolean; loadout: boolean }; fill?: number } | null = null;
   /** The map rotation: which maps of our suite it may name, the built-in presets, and the list itself. */
@@ -689,8 +694,8 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
         // The map's player cap for this mode (MapMaker's, else the automatic one): bots fill up to it, people too.
         // (Or the match's size, when the admin set more.)
         const cap = Math.max(mapPlayerCaps(map, match.rules.mode).max, control.fill);
-        if (!back && humans() >= cap) return refuse(`match full (${map.metadata.name} takes ${cap} players in ${MODE_LABELS[match.rules.mode]})`, 4002);
-        const player = back ?? bots.join(name, msg.look, control.fill, msg.party);
+        if (!back && placesTaken(match) >= cap) return refuse(`match full (${map.metadata.name} takes ${cap} players in ${MODE_LABELS[match.rules.mode]})`, 4002);
+        const player = back ?? bots.join(name, msg.look, control.fill, msg.party, key ? [key] : []);
         if (!player) {
           send(client, { t: 'reject', reason: 'server full' });
           conn.close(4002, 'full');
@@ -711,10 +716,11 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
         event(`${name} ${back ? 'is back' : 'joined'} (${sub ? 'signed in' : 'guest'}${address ? `, ${address}` : ''}) as slot ${player.slot}`);
         if (back) notice(`${name} is back`);
         // Back from a map change: pick up your score and weapons.
-        const carry = back ? undefined : carried.get(player.name);
+        const carryAt = carryKey(key, player.name);
+        const carry = back ? undefined : carried.get(carryAt);
         if (carry) {
           match.applyCarry(player, carry);
-          carried.delete(player.name);
+          carried.delete(carryAt);
         }
         send(client, {
           t: 'welcome',
@@ -805,6 +811,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     return {
       game: 'tiletrigger',
       version: PROTOCOL_VERSION,
+      mf: map.formatVersion,
       name: opts.name ?? `${map.metadata.name} server`,
       map: map.metadata.name,
       mode: match.rules.mode,
@@ -936,7 +943,9 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     for (const c of match.combatants()) {
       if (c.kind !== 'human') continue;
       const all = match.carryOf(c);
-      carried.set(c.name, { ...(t.carry.score ? { kills: all.kills, deaths: all.deaths } : {}), ...(t.carry.loadout ? { weapons: all.weapons } : {}) });
+      // Their key: their connection's, else the one their held place waits for (dropped just before the change).
+      const key = awayKey([...clients].find((x) => x.slot === c.slot)?.who) ?? c.away?.key ?? null;
+      carried.set(carryKey(key, c.name), { ...(t.carry.score ? { kills: all.kills, deaths: all.deaths } : {}), ...(t.carry.loadout ? { weapons: all.weapons } : {}) });
     }
     for (const c of clients) {
       if (c.slot !== null) send(c, { t: 'travel', map: t.map.metadata.name });

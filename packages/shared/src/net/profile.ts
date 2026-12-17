@@ -101,6 +101,11 @@ export interface Profile {
    * none (undefined: keep this browser's).
    */
   guests?: ProfileGuest[];
+  /**
+   * When this account last started fresh (ms, the hub's clock; absent: never, or an older hub): a match played before
+   * it doesn't count, and a guest career doesn't move onto a reset account (docs/SAVE_INTEGRITY.md, SV06).
+   */
+  careerResetAt?: number;
 }
 
 /** A saved split-screen guest on the account. */
