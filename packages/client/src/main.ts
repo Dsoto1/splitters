@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, mayTakeOver, rejoinDroppedHost, type DropRejoin, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -990,17 +990,13 @@ class App {
     forgetLiveMatch();
     const screen = new m.HostLeftScreen(end.board);
     const standby = handoff?.standby ?? null;
+    let rejoin: DropRejoin | null = null;
     if (gone === 'dropped') {
       screen.wait('Reconnecting to host…', 'The connection to the host dropped. Trying to get back in.');
       // Try again until let back in, or the time is up, or the broker says the game is gone (its tab closed).
-      let back = await keepJoining((left) => this.tryJoin(code, name, { within: Math.max(3000, left) }), { until: Date.now() + RECONNECT_HOST_MS });
-      // The successor, told the game is gone: make sure before carrying the match on. A host whose link to the
-      // broker blipped (it rejoins it in a second) may still be running the match with the others: a second copy here would fork it.
-      if (!back.ok && standby && gameIsGone(back.reason)) {
-        await new Promise((r) => window.setTimeout(r, 3000));
-        back = await this.tryJoin(code, name, { within: 5000 }).then((r) => ({ ...r, tries: back.tries + 1 }));
-      }
-      if (back.ok) {
+      // The successor, told the game is gone, makes sure before carrying the match on (rejoinDroppedHost).
+      rejoin = await rejoinDroppedHost((left) => this.tryJoin(code, name, { within: Math.max(3000, left) }), { until: Date.now() + RECONNECT_HOST_MS, confirm: !!standby });
+      if (rejoin.ok) {
         screen.hide();
         return void standby?.close();
       }
@@ -1008,16 +1004,19 @@ class App {
     // Host handoff: the successor the host named carries the match on; everyone else follows it there.
     const next = handoff?.successor;
     if (next && standby && standby.code === next.code) {
-      // We're the successor: host the match from the latest checkpoint, if it's fresh and for this map.
+      // We're the successor: host the match from the latest checkpoint, if it's fresh and for this map, and only if the
+      // host said goodbye or is proven gone (HC03: a refused or failed rejoin leaves a live host running it).
       const cp = handoff.checkpoint;
       const age = cp ? (performance.now() - cp.at) / 1000 : Infinity;
-      if (cp && age <= CHECKPOINT_MAX_AGE_SECONDS && cp.cp.map === end.map.metadata.id) {
+      if (cp && mayTakeOver({ gone, rejoin, checkpointAge: age, sameMap: cp.cp.map === end.map.metadata.id })) {
         screen.hide();
         return this.takeOver(end, standby, cp.cp, age, handoff.listing);
       }
     }
     standby?.close();
-    if (next && next.code !== standby?.code) {
+    // Turned away by our own host (full, banned, a map format we can't read): it is still running the match, so
+    // no one takes over (HC03) and there is no successor to follow.
+    if (next && next.code !== standby?.code && !rejoin?.rejected) {
       screen.wait('The host left', `${next.name} is taking over…`);
       // The successor is starting the match at this very moment (busy for a while on a slow machine): one try
       // isn't enough, so keep at it while our place is held there, until let in, refused or it's gone.
@@ -1033,7 +1032,15 @@ class App {
       if (followed.ok) return screen.hide();
     }
     void this.showMenu('');
-    screen.ended('The host left', gone === 'left' ? 'The host left the game, so this match is over.' : "The host's game is gone, so this match is over.", [
+    const why =
+      gone === 'left'
+        ? 'The host left the game, so this match is over.'
+        : rejoin?.rejected
+          ? `The host didn't let you back in (${rejoin.reason ?? 'no reason given'}).`
+          : rejoin && !gameIsGone(rejoin.reason)
+            ? "Couldn't get back to the host's game, so this match is over for you."
+            : "The host's game is gone, so this match is over.";
+    screen.ended(gone === 'left' || !rejoin?.rejected ? 'The host left' : "Couldn't rejoin", why, [
       { id: 'hl-menu', label: 'Back to menu', run: () => screen.hide() },
       {
         id: 'hl-host',

@@ -188,6 +188,54 @@ export async function keepJoining(
   return { ...last, tries };
 }
 
+/** How far apart the two "the code is gone" answers are that a successor waits for before taking over (ms). */
+export const HOST_GONE_CONFIRM_MS = 3000;
+/** How long the successor's confirming try has to be let back in (ms). */
+export const HOST_GONE_CONFIRM_WITHIN_MS = 5000;
+
+/** What getting back to a host whose link dropped came to: `hostGone`, proof that it is gone (rejoinDroppedHost). */
+export type DropRejoin = JoinTry & { tries: number; hostGone?: boolean };
+
+/**
+ * Our host's link dropped: try to get back in (keepJoining) until `until`. The successor (`confirm`) needs proof
+ * that the host is gone before it carries the match on (audit HC03): the broker saying the code is gone twice in a
+ * row, HOST_GONE_CONFIRM_MS apart (a host whose link to the broker blipped is back on it within seconds, and may
+ * still be running the match with the others). A refusal (full, banned, a map format we can't read) comes from a
+ * live host and ends it, not proven; a confirming try that fails otherwise (no answer, no link) proves nothing, and
+ * the successor asks again while there is time (at least once). Only `hostGone: true` lets mayTakeOver say yes
+ * after a drop.
+ */
+export async function rejoinDroppedHost(
+  attempt: (msLeft: number, tryNo: number) => Promise<JoinTry>,
+  o: { until: number; confirm: boolean; pause?: number; now?: () => number; sleep?: (ms: number) => Promise<void> },
+): Promise<DropRejoin> {
+  const now = o.now ?? Date.now;
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const back = await keepJoining(attempt, o);
+  if (back.ok || !o.confirm || !gameIsGone(back.reason)) return back;
+  let last: JoinTry = back;
+  let tries = back.tries;
+  // "Gone" answers in a row: one so far.
+  let streak = 1;
+  do {
+    await sleep(HOST_GONE_CONFIRM_MS);
+    last = await attempt(HOST_GONE_CONFIRM_WITHIN_MS, ++tries);
+    if (last.ok || last.rejected) break;
+    streak = gameIsGone(last.reason) ? streak + 1 : 0;
+  } while (streak < 2 && now() < o.until);
+  return { ...last, tries, ...(streak >= 2 && !last.ok && !last.rejected ? { hostGone: true } : {}) };
+}
+
+/**
+ * The successor carries the match on from its checkpoint (main.ts takeOver) only when the host said goodbye, or its
+ * link dropped and rejoinDroppedHost proved it gone (`hostGone`); and only with a checkpoint for this map no older
+ * than CHECKPOINT_MAX_AGE_SECONDS, its age taken after that proof (the confirming tries take seconds).
+ */
+export function mayTakeOver(o: { gone: 'left' | 'dropped'; rejoin: DropRejoin | null; checkpointAge: number; sameMap: boolean }): boolean {
+  if (o.gone === 'dropped' && !o.rejoin?.hostGone) return false;
+  return o.checkpointAge <= CHECKPOINT_MAX_AGE_SECONDS && o.sameMap;
+}
+
 /**
  * A person's key (`pk:…` browser key, `sub:…` account), hashed for a checkpoint: the successor can match a
  * returning player's key to their place without ever holding other players' keys. Already hashed: as it is.
