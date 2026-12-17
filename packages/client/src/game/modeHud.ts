@@ -30,6 +30,7 @@ import type { Hud } from './hud.ts';
 import { teamSymbolSvg } from './teamSymbols.ts';
 import type { RemotePose } from './interpolation.ts';
 import type { MinimapBlip } from './minimap.ts';
+import { layoutMarkers } from './markerLayout.ts';
 import type { GameView } from './view.ts';
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -273,13 +274,13 @@ export class ModeHud {
       const screen = this.view.project({ x: p.x, y: p.y + 2.9, z: p.z });
       const { w, h } = this.hud.size();
       if (screen && screen.x > 30 && screen.x < w - 30 && screen.y > 60 && screen.y < h - 30) {
-        markers.push({ id, x: screen.x, y: screen.y, color, icon, label: text });
+        markers.push({ id, x: screen.x, y: screen.y, color, icon, label: text, dist });
         return;
       }
       // Off screen: an arrow round the edge, pointing the way.
       const bearing = Math.atan2(p.x - eye.x, p.z - eye.z) - yaw;
       const a = Math.atan2(Math.sin(bearing), Math.cos(bearing));
-      markers.push({ id, x: w / 2 + Math.sin(a) * (w / 2 - 70), y: h / 2 - Math.cos(a) * (h / 2 - 70), color, icon, label: text, edge: a });
+      markers.push({ id, x: w / 2 + Math.sin(a) * (w / 2 - 70), y: h / 2 - Math.cos(a) * (h / 2 - 70), color, icon, label: text, edge: a, dist });
     };
     for (const row of md.fl ?? []) {
       const [ti, state, x, y, z, carrier, secs] = row;
@@ -351,7 +352,8 @@ export class ModeHud {
     }
     if (md.bt) this.btFrame(md, parts, mark, eye);
     this.hud.setModeStatus(parts.join(''));
-    this.hud.setModeMarkers(markers);
+    // Below the status line, labels uncrowded (markerLayout.ts).
+    this.hud.setModeMarkers(layoutMarkers(markers, { below: this.hud.modeStatusBottom() }));
   }
 
   /**

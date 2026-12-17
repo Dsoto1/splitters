@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Mode HUD text no longer overlaps:** Breakthrough's status line wraps beside the minimap instead of running off the screen, a target's marker no longer covers the Use hint, and Hostage Rescue's labels stop piling up: the nearest hostage keeps its label.
 - Fixed: a quick message sent on the match's end screen (the menu or the quick-chat wheel) now reaches everyone; it was dropped.
 - Fixed: when a friend's hosted game drops and you were named to take over, the match no longer starts a second copy on your machine while the host is still running it (a full or banned answer, or a connection that just failed); you take over only once the host is really gone.
 - **Team scores stay with the team that earned them:** in Team Deathmatch the score bar, the scoreboard (the final one too) and the announcer's lead calls used to move a player's kills to their new team when they switched; they now show the host's team points.
