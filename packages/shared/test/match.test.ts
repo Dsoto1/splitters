@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BOT_DIFFICULTIES, BUTTON_FIRE, CORE_BOT_PROFILES, getWeapon, DEFAULT_DEATHMATCH_RULES, MAX_PLAYER_SLOTS, PLAYER, initPhysics, lookAngles, type GameEvent } from '../src/index.ts';
+import { BOT_DIFFICULTIES, BUTTON_FIRE, BUTTON_MELEE, CORE_BOT_PROFILES, getWeapon, DEFAULT_DEATHMATCH_RULES, MAX_PLAYER_SLOTS, PLAYER, initPhysics, lookAngles, type GameEvent } from '../src/index.ts';
 import { MAX_QUEUED_INPUTS, Match, initNavigation } from '../src/match.ts';
 import { loadArena, makeMap } from './helpers.ts';
 
@@ -134,6 +134,29 @@ describe('Match', () => {
     // Past the cap the oldest still go: a player can't bank more than MAX_QUEUED_INPUTS.
     match.queueInputs(a.slot, Array.from({ length: MAX_QUEUED_INPUTS + 10 }, (_, i) => inp(i + 100)));
     expect(a.queue.length).toBe(MAX_QUEUED_INPUTS);
+  });
+
+  it('keeps a quick melee press that a backlog drops: the punch your screen showed lands (e2e arsenal, 2026-12-16)', () => {
+    // A slow match (the loop runs behind real time: MatchHost's catch-up cap) while your page sends its inputs on time:
+    // past MAX_QUEUED_INPUTS the oldest go, and a press of quick melee among them went with them. Your page had
+    // already thrown the punch (first-person punches: 1) and the bot in front never took it (CI's arsenal flow).
+    const map = makeMap([{ id: 'room', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }], [[0, 0, -1], [0, 0, 1]]);
+    const match = new Match(map, { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 10_000 });
+    const a = match.addHuman('a')!;
+    const b = match.addHuman('b')!;
+    runTicks(match, 30);
+    a.move = { ...a.move, pos: { x: 0, y: a.move.pos.y, z: -0.65 }, vx: 0, vz: 0 };
+    b.move = { ...b.move, pos: { x: 0, y: a.move.pos.y, z: 0.65 }, vx: 0, vz: 0 };
+    b.shieldUntil = 0;
+    a.shieldUntil = 0;
+    const aim = lookAngles(eye(a.move.pos), chest(b.move.pos));
+    const hp = b.health;
+    const inp = (seq: number, buttons = 0) => ({ seq, forward: 0, right: 0, yaw: aim.yaw, pitch: aim.pitch, buttons });
+    match.queueInputs(a.slot, [inp(1, BUTTON_MELEE), ...Array.from({ length: MAX_QUEUED_INPUTS + 10 }, (_, i) => inp(i + 2))]);
+    expect(a.queue.length).toBe(MAX_QUEUED_INPUTS);
+    const events = runTicks(match, 30);
+    expect(events.some((e) => e.e === 'melee' && e.s === a.slot && e.hit === b.slot)).toBe(true);
+    expect(b.health).toBeLessThan(hp);
   });
 });
 
