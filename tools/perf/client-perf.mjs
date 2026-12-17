@@ -30,7 +30,7 @@
 // evaluation, game JS; ms on this machine) and the shadow pass's own draws over 40 frames; PERF_WALK=<m> then walks the
 // camera that far ahead and prints the same over the walk (static shadow cache redraws, levels of detail changing).
 //
-// PERF_SEATS=1|2: real split screen (docs/perf/2026-12-13-split-baseline.md): a bot match with `?seats=N`, so each seat
+// PERF_SEATS=1|2|3|4: real split screen (docs/perf/2026-12-13-split-baseline.md): a bot match with `?seats=N`, so each seat
 // is its own player with its own camera, HUD, first-person gun and prediction (not `?views=N`, which draws one camera N
 // times). Both players are kept alive and turn a quarter turn a second, each its own way. PERF_PLACE=near (seat 2 four
 // metres from seat 1, looking the same way), far (seat 2 at the spawn farthest from seat 1) or fight (seat 1 put
@@ -424,7 +424,7 @@ async function measureStill(id, ctx, page, errors) {
   }
 }
 
-/** PERF_SEATS=1|2: a bot match with real seats, measured per camera (see the top of this file). */
+/** PERF_SEATS=1-4: a bot match with real seats, measured per camera (see the top of this file). */
 async function measureSeats(id, ctx, page, errors) {
   const place = process.env.PERF_PLACE ?? 'near';
   const govern = process.env.PERF_GOVERN ?? '0';
@@ -465,7 +465,7 @@ async function measureSeats(id, ctx, page, errors) {
       setInterval(() => run(keep, slots), 100);
       // Seat 2 beside seat 1 (near), at the spawn farthest from it (far); in a fight, seat 1 beside a living bot first.
       const put = (m, _me, a) => {
-        const [s1, s2, mode, k] = a;
+        const [s1, s2, mode, k, more] = a;
         const one = m.slots[s1];
         const two = s2 === undefined ? null : m.slots[s2];
         if (!one) return 0;
@@ -490,10 +490,15 @@ async function measureSeats(id, ctx, page, errors) {
           }
           if (best) at(two, { x: best.position[0], y: best.position[1], z: best.position[2] });
         } else at(two, { x: p.x + 4, y: p.y, z: p.z });
+        // Seats 3 and 4 (PERF_SEATS=3|4): four metres from seat 1 the other ways.
+        (more ?? []).forEach((s, i) => {
+          const c = m.slots[s];
+          if (c) at(c, { x: p.x + (i ? -4 : 0), y: p.y, z: p.z + (i ? 0 : 4) });
+        });
         return 1;
       };
       let k = 0;
-      const step = () => run(put, [slots[0], slots[1], where, k++]);
+      const step = () => run(put, [slots[0], slots[1], where, k++, slots.slice(2)]);
       step();
       setInterval(step, (where === 'fight' ? every : 5) * 1000);
       // Each seat turns a quarter turn a second, the second the other way.
@@ -501,8 +506,9 @@ async function measureSeats(id, ctx, page, errors) {
       setInterval(() => {
         const a = ((performance.now() - t0) / 1000) * (Math.PI / 2);
         if (window.__cs.local?.state) window.__cs.input.yaw = a;
-        const two = window.__couch?.seats?.[0]?.seat?.input;
-        if (two) two.yaw = -a + Math.PI;
+        (window.__couch?.seats ?? []).forEach((o, i) => {
+          if (o.seat?.input) o.seat.input.yaw = (i % 2 ? a : -a) + Math.PI * (i + 1) * 0.5;
+        });
       }, 16);
     },
     [place, roam],

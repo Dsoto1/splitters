@@ -21,6 +21,8 @@ export interface MapIndexEntry {
   modes: GameMode[];
   /** The most players the map takes in each of `modes` (mapPlayerCaps), in the same order. */
   caps?: number[];
+  /** The players Team Deathmatch, Deathmatch and Capture the Flag recommend here (mapPlayerCaps; 0: not played): the Play picker's sizes. */
+  rec?: [number, number, number];
   /** The map's match defaults (v78, map/matchDefaults.ts), when it has any: what Custom match starts from on it. */
   defaults?: MatchDefaults;
 }

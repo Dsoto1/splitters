@@ -1005,6 +1005,9 @@ export const MapEntity = z.discriminatedUnion('kind', [SpawnEntity, PickupEntity
 
 export const RELATIONS = ['ally', 'neutral', 'enemy'] as const;
 
+/** The most NPC factions a map can have (the save format's limit; MapMaker's + Faction stops there). */
+export const MAX_FACTIONS = 16;
+
 /** A creator-defined side. Relations default to "ally" with itself and "enemy" with everyone else. */
 export const Faction = z.object({
   id: FactionId,
@@ -1186,8 +1189,11 @@ export const MapPath = z.object({
   race: RaceSettings.optional(),
   /** Absent: smooth. */
   curve: z.enum(PATH_CURVES).optional(),
-  /** A river's water (v72; the `river` use): how deep it stands over its bed (absent: 0.6 m, wading) and its liquid (absent: water). */
-  river: z.object({ depth: z.number().min(0.2).max(6).optional(), liquid: z.enum(LIQUIDS).optional() }).optional(),
+  /**
+   * A river's water (v72; the `river` use): how deep it stands over its bed (absent: 0.6 m, wading), its liquid (absent:
+   * water) and its current (v79; m/s downstream, absent: none; twice that down a waterfall).
+   */
+  river: z.object({ depth: z.number().min(0.2).max(6).optional(), liquid: z.enum(LIQUIDS).optional(), current: z.number().min(0).max(4).optional() }).optional(),
 });
 export type MapPath = z.infer<typeof MapPath>;
 
@@ -1811,7 +1817,7 @@ export const MapDocument = z.object({
   classicStructure: ClassicStructure,
   entities: z.array(MapEntity).max(MAP_MAX_ENTITIES),
   /** NPC factions. Empty means the default enemy faction ("Syndicate"). */
-  factions: z.array(Faction).max(16).default([]),
+  factions: z.array(Faction).max(MAX_FACTIONS).default([]),
   /** Scenario logic: variables, timers, objectives and WHEN -> IF -> DO rules. */
   logic: ScenarioLogic.default({ variables: [], timers: [], objectives: [], rules: [] }),
   /** Outdoor terrain (grass, dirt, stone… with hills and cliffs), or none. */

@@ -78,6 +78,7 @@ export * from './sim/reel.ts';
 export * from './sim/smallSplash.ts';
 export * from './sim/trajectory.ts';
 export * from './sim/mounts.ts';
+export * from './sim/mountSlopes.ts';
 export * from './sim/resupply.ts';
 export * from './sim/holdUse.ts';
 export * from './sim/suspension.ts';
@@ -167,6 +168,7 @@ export { LADDER_MAX_STOREYS, ROOF_PITCH, roofRise, roofShape, sameExitKinds, slo
 export * from './editor/structures.ts';
 export * from './editor/structureDesign.ts';
 export * from './map/structureGround.ts';
+export * from './map/doorSills.ts';
 export * from './editor/buildingJoins.ts';
 export * from './editor/levelGuides.ts';
 export * from './editor/levelView.ts';

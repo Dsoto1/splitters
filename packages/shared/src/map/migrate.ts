@@ -261,6 +261,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // `matchDefaults` Custom match starts from. v77 data is valid as is (absent: from the map's modes and bots); the bump is
   // so an older build refuses a map rather than drop its defaults when it saves it.
   [77, (doc) => ({ ...doc })],
+  // v78 -> v79: a river's optional `current` (docs/MAPMAKER_TERRAIN.md, "Waterfalls and a current"). v78 data is valid
+  // as is (absent: none); the bump is so an older build refuses a map rather than play its rivers still, and their
+  // waterfalls as slopes.
+  [78, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */
