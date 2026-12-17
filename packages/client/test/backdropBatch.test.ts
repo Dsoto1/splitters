@@ -162,6 +162,9 @@ describe('the belt past the border, batched', () => {
     backdrop.build(map('forest'), buildMapGeometry(map('forest')));
     // The models come in and join (a few turns of the event loop), then a frame picks their levels and builds the squares.
     for (let i = 0; i < 20; i++) await settle();
+    // And the forest's species (environment/envScatter.ts): their renderer is a lazy import, so wait for it here rather
+    // than leave it loading past the end of the file (vitest tears the module runner down under it).
+    await backdrop.scattered;
     expect(asked.length).toBeGreaterThan(0);
     expect(s.onBeforeRenderObservable.observers.length).toBeGreaterThan(observers);
     s.activeCamera = null;
