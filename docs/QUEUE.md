@@ -127,6 +127,8 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/save-integrity` · 2423ddd8d · 49835685790 (held: hub train)
 - `wip/fix-coop-carry` · fe9fa6d69 · 49850629347 (held: hub train)
+- `wip/match-endings` · 831667cf7 · 49915809886 (held: hub train)
+- `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: hub train, its own deploy go)
 
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
