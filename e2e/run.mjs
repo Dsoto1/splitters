@@ -22457,10 +22457,16 @@ async function routeRecoveryPart(browser) {
   page3.on('pageerror', (e) => errors.push(e.message));
   const held = [];
   await page3.route(/\/assets\/matchCode-[^/]+\.js$/, (r) => void held.push(r));
+  // The page's clock is stopped before it loads and moves only by the jumps here. Left running, it catches up with real
+  // time by calling every timer due meanwhile, the menu's render loop one frame per 16 ms: on a slow runner a frame
+  // costs more than that, so the catch-up never ends, the page never draws, and the click on Back waits for a stable
+  // frame until it times out (CI, 2026-12-17). A jump calls each timer at most once.
   await page3.clock.install();
+  await page3.clock.pauseAt(Date.now() + 1000);
   await page3.goto(`${CLIENT}/?test=1&tutorial=1`);
-  await until(async () => held.length > 0, T(30000));
-  await page3.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+  const step = () => page3.clock.fastForward(100);
+  await until(async () => (await step(), held.length > 0), T(30000));
+  await until(async () => (await step(), await page3.evaluate(() => !!window.__front)), T(30000));
   // (The tutorial's map loads before its match code is asked for: the clock moves on until the line shows.)
   const slowShown = await until(async () => (await page3.clock.fastForward(4000), await page3.evaluate(() => document.getElementById('route-fail')?.dataset.kind === 'slow' && !document.getElementById('route-fail').hidden)), T(30000));
   const slow = slowShown && (await panel(page3));

@@ -191,6 +191,46 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
   rendering began (the time before it was tasks: scripts, a collection, a message's deserializing), not the render's
   length; recordings before 2026-12-15 called it `render`.
 
+## Owner hardware checks
+
+Checks only real screens can make (a headless browser can't: its emulated pixel-ratio change fires no event).
+
+### The render scale through a pixel-ratio change (GPT audit DS01)
+
+The game draws at the render-scale setting on the screen's pixel ratio (displayScale.ts), and keeps doing so when the
+window moves to another screen or the browser zooms. Before the fix (2026-12-17), Babylon's own adaptation stacked on
+ours: after a move the game drew at a size nobody asked for. Run this after the fix lands; on an older build the same
+steps show the bug.
+
+The overlay shows the pixel ratio, the window and the setting, but not the pixels drawn: read those in the browser
+console (F12 → Console) during a match:
+
+```
+const e=__cs.view.scene.getEngine(); [devicePixelRatio, +(1/e.getHardwareScalingLevel()).toFixed(3), e.getRenderWidth()+'x'+e.getRenderHeight(), innerWidth+'x'+innerHeight]
+```
+
+It prints the screen's ratio, the drawn ratio, the drawn size and the window's size.
+
+1. Two screens, one 1× (an ordinary 1080p monitor) and one 2× (a Retina or HiDPI laptop panel); Chrome; a
+   **one-player** match (split screen's floor cap can rightly hold a slow machine at 0.75 or below); the window not
+   fullscreen. Options → Display → render scale **Auto**.
+2. On the 2× screen, run the line. Drag the window wholly onto the 1× screen, wait 2 s, run it again; drag it back,
+   wait 2 s, run it again.
+3. The same with **Performance**, then **Standard**. (Ctrl + / Ctrl − zoom changes the ratio too, without a move.)
+
+Right (the drawn ratio; the drawn size is the window's times it, to a pixel):
+
+| Setting | On 2× | On 1× | Back on 2× |
+|---|---|---|---|
+| Auto | 1.25 | 1 | 1.25 |
+| Performance | 0.75 | 0.75 | 0.75 |
+| Standard | 1 | 1 | 1 |
+| Native | 2 | 1 | 2 |
+
+It depends only on the setting and the screen it is on now. Wrong: after 1× → 2×, Performance 1.5, Standard 2,
+Auto 2.5 (4–6× the pixels: the frame rate drops); after 2× → 1×, about half (Auto 0.625, Standard 0.5: blurry); or a
+"back on 2×" reading that differs from the first.
+
 ## Level 3: a trace
 
 **Capture 10 s trace** turns every span of the split into a `performance.measure` for 10 s and then
