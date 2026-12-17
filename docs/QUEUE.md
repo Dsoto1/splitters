@@ -145,9 +145,7 @@ Everything else keeps its place below these.
 ## Ready to land
 - **Holds are in docs/ci/holds.json** (CI05, landed in train A1): `wip/save-integrity`, `wip/fix-coop-carry` and `wip/match-endings` deploy the hub and wait for the owner's backup and that day's go (train A2); production's auto-update timer is off. Lane A's board: docs/coordination/2026-12-16-lane-a-delivery.md.
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/save-integrity` · 2423ddd8d · 49835685790 (hub train, owner's go 2026-12-17)
-- `wip/fix-coop-carry` · fe9fa6d69 · 49850629347 (hub train, owner's go 2026-12-17)
-- `wip/match-endings` · 831667cf7 · 49915809886 (hub train, owner's go 2026-12-17)
+- The hub train (owner's go 2026-12-17): the six green hub fixes (save integrity, coop carry, match endings; lane B's spectator release, held places, listing format) ride together as `wip/hub-train-20261217` (lane A), because held places and save integrity both change the join's "match full" line in packages/server/src/server.ts (resolved: held places' `placesTaken(match)` cap with save integrity's key on `bots.join`; ca8929663). Lane B's branches are untouched. Prepush, then its train.
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: hub train, its own deploy go)
 
 
