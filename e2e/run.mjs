@@ -20404,8 +20404,11 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       name: 'farblast',
       label: 'three grenade blasts 50 m in front of the camera in 1 s, the frame governor at its full level (fewer, larger particles, every frame through the burst)',
       weapon: 'core.arc_caster',
-      me: [-40, 0, 40],
-      look: aim([-40, 0, 40], [-4, 1.5, 6]),
+      // (From the south-west, 49.5 m off, over open grass against the dark horizon. From [-40, 0, 40] the camera stood
+      // 22.6 m from the scene's arc turret (range 22 m): a step nearer, its arc locked onto the player and its zaps filled
+      // the governor's cap for far effects, so the blasts were refused and the moment saw none. Here it is 55 m away.)
+      me: [-39, 0, -29],
+      look: aim([-39, 0, -29], [-4, 1.5, 6]),
       bots: [],
       // (The last run's blasts played out first, 3 s on the page's clock: they held places of the far one-shots' cap.)
       before: async () => {
