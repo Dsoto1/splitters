@@ -107,3 +107,11 @@ Reconciled with MASTER.md (12:54 UTC). Each lane A row, and what lane A does:
 | GR-A3 | Still a proposal; check 4 unchanged. |
 
 Backlog: three completed batches unlanded beyond the landing one (Dress, stability batch 1, async loads), so lane A is above the target of two and no feature starts. The match batch is being refreshed.
+
+**2026-12-17 · A2 acceptance (saves), verified on main 18f2e404a.** packages/server is the same as in production's 4f129d351. Run on a local hub.ts with throwaway data and a local stand-in for Cognito; no production access. Both checks pass, no bug found:
+- **(a) A duplicated match counts once.** Sending the same `POST /api/v1/profile/match` id twice took matches from 0 to 1; the second reply said `duplicate`, with the same receipt. The id still counts once after a restart. Covered by profileIntegrity.test.ts:21–45 and careerReceipts.test.ts.
+- **(b) Progress survives a restart.** After a SIGTERM restart it was unchanged. After a SIGKILL right after the 200 reply, the match was kept, because it is written before the reply. Covered by careerRestart.test.ts:10–54 and profiles.test.ts.
+- **Known limits (documented, not bugs):** pages opened before the update send no id until reloaded; an id older than the last 500 would count again.
+- **Gap:** no test starts the real hub.ts process (its SIGTERM flush and environment wiring), so a process-level server test is a candidate for a later fix batch.
+
+Co-op carry, match endings, spectator release, held places and listing format stay open as acceptance items.
