@@ -172,9 +172,9 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
+- `wip/inverter-ring` · 190cc89a8 · 50159198276 (lane B, the weapons session; green 2026-12-17; the owner OKd the reworked pictures: "Looks good, land it": faint see-through Binbun lift `mine.inverter`, 22 bits of rising grit, softer ring; flashing6 passed)
 
 
-Being reworked (owner to the weapons session, 2026-12-17 ~17:50 UTC: more character than a ring, dirt or debris rising, Binbun's lift effect): lane B's `wip/inverter-ring`, now 6a22e8f56: the armed Inverter plays `mine.inverter` (Binbun's lift area, amber, held still with Reduce flashing on) with 14 dirt clods that rise and hang. Its old green run 50095125113 no longer counts; it waits for the owner's OK of the new docs/pictures/inverter-ring.jpg, then flashing6 and a new check.
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Doorway sills on Iron Coast (5) and The Spillway (1)** (2026-12-16, found by the sill check `wip/mapmaker-sill-check`): fix in MapMaker with Fit ground or Add steps once the check lands; pictures before and after.
