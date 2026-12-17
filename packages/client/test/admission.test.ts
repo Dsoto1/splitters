@@ -162,7 +162,7 @@ describe('BT01: a friend who was spectating and whose link closed (browser host)
     expect(h.match.spectatorCount).toBe(0);
   });
 
-  it.fails('is gone from the roster after the idle check (still listed, no link)', async () => {
+  it('is gone from the roster after the idle check (still listed, no link)', async () => {
     const h = await host();
     const a = h.join('Ann', 'p_annkey1234');
     await h.playing([a]);
@@ -175,7 +175,7 @@ describe('BT01: a friend who was spectating and whose link closed (browser host)
     expect(h.entries('Ann')).toBe(0);
   });
 
-  it.fails('three such spectators do not fill a 4-person map: a newcomer gets in (was "match full" with no friends connected)', async () => {
+  it('three such spectators do not fill a 4-person map: a newcomer gets in (was "match full" with no friends connected)', async () => {
     const h = await host();
     const ids = ['Ann', 'Bo', 'Cy'].map((n, i) => h.join(n, `p_spectator${i}x`));
     for (const id of ids) expect(h.welcome(id)).toBeTruthy();
@@ -190,7 +190,7 @@ describe('BT01: a friend who was spectating and whose link closed (browser host)
     expect(h.welcome(dee)).toBeTruthy();
   });
 
-  it.fails('the same friend coming back is on the roster once (was: stale spectator plus a player)', async () => {
+  it('the same friend coming back is on the roster once (was: stale spectator plus a player)', async () => {
     const h = await host();
     const a = h.join('Ann', 'p_annkey1234');
     await h.playing([a]);
@@ -200,6 +200,36 @@ describe('BT01: a friend who was spectating and whose link closed (browser host)
     expect(h.welcome(back)).toBeTruthy();
     // The loss: two entries named Ann, one a spectator with no link.
     expect(h.entries('Ann')).toBe(1);
+  });
+  it('disconnect, reconnect, spectate and disconnect again: one entry each time, and the place comes back', async () => {
+    const h = await host();
+    const a = h.join('Ann', 'p_annkey1234');
+    await h.playing([a]);
+    for (let round = 0; round < 3; round++) {
+      const id = round === 0 ? a : h.join('Ann', 'p_annkey1234');
+      expect(h.welcome(id)).toBeTruthy();
+      expect(h.entries('Ann')).toBe(1);
+      h.say(id, { t: 'spectate', on: true });
+      h.drop(id);
+      expect(h.entries('Ann')).toBe(0);
+      expect(h.match.spectatorCount).toBe(0);
+    }
+    // Host + 3 newcomers: the map's four places, none taken by a leftover spectator.
+    for (const n of ['Bo', 'Cy', 'Dee']) expect(h.welcome(h.join(n, `p_${n.toLowerCase()}key12345`))).toBeTruthy();
+    expect(h.humans()).toBe(4);
+  });
+
+  it('a spectating tab replaced by a new tab of the same browser: the old link retired, one entry, playing', async () => {
+    const h = await host();
+    const a = h.join('Ann', 'p_annkey1234');
+    await h.playing([a]);
+    h.say(a, { t: 'spectate', on: true });
+    const b = h.join('Ann', 'p_annkey1234');
+    expect(h.welcome(b)).toBeTruthy();
+    expect(h.closedLinks.has(a)).toBe(true);
+    expect(h.entries('Ann')).toBe(1);
+    expect(h.match.spectatorCount).toBe(0);
+    expect(h.seated.size).toBe(1);
   });
 });
 

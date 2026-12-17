@@ -78,7 +78,7 @@ const humans = () => server!.match.combatants().filter((c) => c.kind === 'human'
 const entries = (name: string) => server!.match.roster().filter((p) => p.name === name).length;
 
 describe('BT01: the last person leaves while spectating (dedicated server)', () => {
-  it.fails('no stale spectator stays on the roster with nobody connected', async () => {
+  it('no stale spectator stays on the roster with nobody connected', async () => {
     await start();
     const a = join('Ann', 'p_annkey1234');
     expect(a.welcome()).toBeTruthy();
@@ -90,7 +90,7 @@ describe('BT01: the last person leaves while spectating (dedicated server)', () 
     expect(server!.match.spectatorCount).toBe(0);
   });
 
-  it.fails('coming back, they are on the roster once', async () => {
+  it('coming back, they are on the roster once', async () => {
     await start();
     const a = join('Ann', 'p_annkey1234');
     a.say({ t: 'spectate', on: true });
@@ -99,6 +99,29 @@ describe('BT01: the last person leaves while spectating (dedicated server)', () 
     expect(back.welcome()).toBeTruthy();
     // The loss: two entries named Ann (the stale spectator and the new player).
     expect(entries('Ann')).toBe(1);
+  });
+  it('disconnect and reconnect while spectating, three times: one entry, nothing left behind', async () => {
+    await start();
+    for (let round = 0; round < 3; round++) {
+      const c = join('Ann', 'p_annkey1234');
+      expect(c.welcome()).toBeTruthy();
+      expect(entries('Ann')).toBe(1);
+      c.say({ t: 'spectate', on: true });
+      c.close(1006, 'dropped');
+      expect(entries('Ann')).toBe(0);
+    }
+    expect(server!.match.spectatorCount).toBe(0);
+  });
+
+  it('a spectating connection replaced by a new one with the same key: the old one closed 4010, one entry', async () => {
+    await start();
+    const a = join('Ann', 'p_annkey1234');
+    a.say({ t: 'spectate', on: true });
+    const b = join('Ann', 'p_annkey1234');
+    expect(b.welcome()).toBeTruthy();
+    expect(a.closed?.code).toBe(4010);
+    expect(entries('Ann')).toBe(1);
+    expect(server!.match.spectatorCount).toBe(0);
   });
 });
 
