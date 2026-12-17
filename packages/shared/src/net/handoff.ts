@@ -188,6 +188,36 @@ export async function keepJoining(
   return { ...last, tries };
 }
 
+/** How far apart the two "the code is gone" answers are that a successor waits for before taking over (ms). */
+export const HOST_GONE_CONFIRM_MS = 3000;
+/** How long the successor's confirming try has to be let back in (ms). */
+export const HOST_GONE_CONFIRM_WITHIN_MS = 5000;
+
+/**
+ * Our host's link dropped: try to get back in (keepJoining) until `until`. The successor (`confirm`), told the
+ * code is gone, asks again HOST_GONE_CONFIRM_MS later: a host whose link to the broker blipped is back on it
+ * within seconds, and may still be running the match with the others.
+ */
+export async function rejoinDroppedHost(
+  attempt: (msLeft: number, tryNo: number) => Promise<JoinTry>,
+  o: { until: number; confirm: boolean; pause?: number; now?: () => number; sleep?: (ms: number) => Promise<void> },
+): Promise<JoinTry & { tries: number }> {
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const back = await keepJoining(attempt, o);
+  if (back.ok || !o.confirm || !gameIsGone(back.reason)) return back;
+  await sleep(HOST_GONE_CONFIRM_MS);
+  return { ...(await attempt(HOST_GONE_CONFIRM_WITHIN_MS, back.tries + 1)), tries: back.tries + 1 };
+}
+
+/**
+ * The successor carries the match on from its checkpoint (main.ts takeOver): the host said goodbye, or its
+ * link dropped and getting back in failed; with a checkpoint for this map no older than CHECKPOINT_MAX_AGE_SECONDS.
+ */
+export function mayTakeOver(o: { gone: 'left' | 'dropped'; rejoin: JoinTry | null; checkpointAge: number; sameMap: boolean }): boolean {
+  if (o.gone === 'dropped' && o.rejoin?.ok) return false;
+  return o.checkpointAge <= CHECKPOINT_MAX_AGE_SECONDS && o.sameMap;
+}
+
 /**
  * A person's key (`pk:…` browser key, `sub:…` account), hashed for a checkpoint: the successor can match a
  * returning player's key to their place without ever holding other players' keys. Already hashed: as it is.

@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, keepJoining, mayTakeOver, rejoinDroppedHost, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -990,17 +990,13 @@ class App {
     forgetLiveMatch();
     const screen = new m.HostLeftScreen(end.board);
     const standby = handoff?.standby ?? null;
+    let rejoin: JoinTry | null = null;
     if (gone === 'dropped') {
       screen.wait('Reconnecting to host…', 'The connection to the host dropped. Trying to get back in.');
       // Try again until let back in, or the time is up, or the broker says the game is gone (its tab closed).
-      let back = await keepJoining((left) => this.tryJoin(code, name, { within: Math.max(3000, left) }), { until: Date.now() + RECONNECT_HOST_MS });
-      // The successor, told the game is gone: make sure before carrying the match on. A host whose link to the
-      // broker blipped (it rejoins it in a second) may still be running the match with the others: a second copy here would fork it.
-      if (!back.ok && standby && gameIsGone(back.reason)) {
-        await new Promise((r) => window.setTimeout(r, 3000));
-        back = await this.tryJoin(code, name, { within: 5000 }).then((r) => ({ ...r, tries: back.tries + 1 }));
-      }
-      if (back.ok) {
+      // The successor, told the game is gone, makes sure before carrying the match on (rejoinDroppedHost).
+      rejoin = await rejoinDroppedHost((left) => this.tryJoin(code, name, { within: Math.max(3000, left) }), { until: Date.now() + RECONNECT_HOST_MS, confirm: !!standby });
+      if (rejoin.ok) {
         screen.hide();
         return void standby?.close();
       }
@@ -1011,7 +1007,7 @@ class App {
       // We're the successor: host the match from the latest checkpoint, if it's fresh and for this map.
       const cp = handoff.checkpoint;
       const age = cp ? (performance.now() - cp.at) / 1000 : Infinity;
-      if (cp && age <= CHECKPOINT_MAX_AGE_SECONDS && cp.cp.map === end.map.metadata.id) {
+      if (cp && mayTakeOver({ gone, rejoin, checkpointAge: age, sameMap: cp.cp.map === end.map.metadata.id })) {
         screen.hide();
         return this.takeOver(end, standby, cp.cp, age, handoff.listing);
       }
