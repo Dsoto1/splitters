@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { EDITOR_MODES, firstPane, paneMode } from '../src/editor/editorModes.ts';
+import { EDITOR_MODES, firstPane, PaneMemory, paneMode } from '../src/editor/editorModes.ts';
 import { parsePanelFolds, withPanelFold } from '../src/editor/panels.ts';
 import { quickOrder } from '../src/editor/palette.ts';
 import { PANE_CATEGORY } from '../src/editor/paletteCatalog.ts';
@@ -14,7 +14,7 @@ const attrs = (re: RegExp) => [...html.matchAll(re)].map((m) => m[1]!);
 describe('mode tabs', () => {
   it('are the five of the plan, in order, each a tab in the top bar (MapMaker 2a: Test left the bar; terrain T6: Environment and Paths are Ground)', () => {
     expect(EDITOR_MODES.map((m) => m.label)).toEqual(['Build', 'Props', 'Gameplay', 'Logic', 'Ground']);
-    expect(EDITOR_MODES.find((m) => m.ws === 'environment')!.panes).toEqual(['terrain', 'plants', 'paths', 'sky', 'paint']);
+    expect(EDITOR_MODES.find((m) => m.ws === 'environment')!.panes).toEqual(['terrain', 'cover', 'paths', 'sky', 'paint']);
     const top = html.slice(html.indexOf('id="ed-modes"'), html.indexOf('</div>', html.indexOf('id="ed-modes"')));
     expect(attrs(/data-ws="([a-z]+)"/g).length).toBeGreaterThan(0);
     expect([...top.matchAll(/data-ws="([a-z]+)"/g)].map((m) => m[1])).toEqual(EDITOR_MODES.map((m) => m.ws));
@@ -63,5 +63,25 @@ describe("the quick row's favourites and recent", () => {
     expect(quickOrder(keys, (k) => pane[k], null, false)).toEqual(keys);
     expect(quickOrder(keys, (k) => pane[k], paneMode('tiles')!.panes, false)).toEqual(['tile:a', 'tile:c', 'prop:b', 'material:d']);
     expect(quickOrder(keys, (k) => pane[k], paneMode('paint')!.panes, true)).toEqual(['material:d']);
+  });
+});
+
+describe('PaneMemory (remembered panes)', () => {
+  it('a mode opens on its last pane, each pane at its last scroll; unknown or foreign panes fall back', () => {
+    const m = new PaneMemory();
+    expect(m.paneFor('build')).toBe('parts');
+    m.shown('build', 'tiles');
+    m.leave('tiles', 640);
+    m.shown('props', 'lights');
+    expect(m.paneFor('build')).toBe('tiles');
+    expect(m.paneFor('props')).toBe('lights');
+    expect(m.scrollOf('tiles')).toBe(640);
+    expect(m.scrollOf('parts')).toBe(0);
+    // A pane from another mode, or none at all, never sticks to a mode.
+    m.shown('build', 'terrain');
+    expect(m.paneFor('build')).toBe('tiles');
+    expect(m.paneFor('logic')).toBe('parts');
+    m.leave('props', -5);
+    expect(m.scrollOf('props')).toBe(0);
   });
 });

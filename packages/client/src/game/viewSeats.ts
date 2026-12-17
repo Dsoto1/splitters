@@ -80,6 +80,36 @@ export function nearestFlat2(eyes: readonly Point[], x: number, z: number): numb
 }
 
 /**
+ * Split screen's shadow casters by seat (viewBudget.ts castersPerView): for each seat, the squared ground distance of
+ * its `per`-th nearest of `points` (Infinity when it has that many or fewer), so every view gets its own nearest
+ * characters' shadows instead of the screen's nearest going all to the seat in a crowd. `into`: kept between frames.
+ */
+export function seatShadowCuts(eyes: readonly Point[], points: readonly { x: number; z: number }[], per: number, into: number[] = [], scratch: number[] = []): number[] {
+  into.length = eyes.length;
+  for (let i = 0; i < eyes.length; i++) {
+    const e = eyes[i]!;
+    scratch.length = 0;
+    for (const p of points) scratch.push((p.x - e.x) ** 2 + (p.z - e.z) ** 2);
+    if (scratch.length <= per) {
+      into[i] = Infinity;
+      continue;
+    }
+    scratch.sort((a, b) => a - b);
+    into[i] = scratch[per - 1]!;
+  }
+  return into;
+}
+
+/** Whether a character at (`x`, `z`) is within any seat's cut (seatShadowCuts): it casts a shadow. */
+export function withinSeatCut(eyes: readonly Point[], cuts: readonly number[], x: number, z: number): boolean {
+  for (let i = 0; i < eyes.length; i++) {
+    const e = eyes[i]!;
+    if ((e.x - x) ** 2 + (e.z - z) ** 2 <= cuts[i]!) return true;
+  }
+  return false;
+}
+
+/**
  * The square the one shadow map covers for seats whose own boxes would be centred on `centres` with half-size `base`
  * (m): one seat's own; several seats' together while that stays within `cap` (the map's texels grow with it), centred
  * between them; seats further apart than that leave it with the first seat, and the others without near shadows.

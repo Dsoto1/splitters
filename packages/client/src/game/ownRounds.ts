@@ -1,4 +1,4 @@
-import type { Tuple3, Vec3 } from '@tiletrigger/shared';
+import { SHOT_TRIGGER, type GameEvent, type Tuple3, type Vec3 } from '@tiletrigger/shared';
 import type { HoleRef } from './impactVisuals.ts';
 
 /**
@@ -72,6 +72,24 @@ const dist = (a: Vec3, b: Vec3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z 
 export function shotStops(ev: { to: Tuple3[]; hit: (number | null)[]; fl?: number[] }): RoundStop[] {
   const flying = new Set(ev.fl ?? []);
   return ev.to.map((t, i) => (flying.has(i) ? { kind: 'flying' } : (ev.hit[i] ?? null) !== null ? { kind: 'body' } : { kind: 'surface', at: v(t) }));
+}
+
+/**
+ * The match's word on a round of this screen's from a snapshot the page got too late to show (snapshotMerge.ts
+ * lateEvents): it settles the record of what the page drew (a hole kept, slid or taken away) and draws nothing new:
+ * no sound, marker, tracer, splash or hole, so a long stall doesn't fire a burst of the player's own automatic fire
+ * (BR03; Reduce flashing). `rounds`: the record of whoever on this screen fired it (null: nobody here).
+ */
+export function settleLate(ev: GameEvent, rounds: OwnRounds | null, now: number): void {
+  if (!rounds) return;
+  // (With the surfaces it passed, `pn`: a round this page drew stopping on a wall the match's went through is still
+  // that round's hole. The surfaces no round reached are left undrawn, and so not counted drawn.)
+  const marks = ev.e === 'shot' || ev.e === 'impact' ? (ev.pn ?? []).map(v) : [];
+  const left =
+    ev.e === 'shot' ? rounds.shot(ev.q, ev.alt ? SHOT_TRIGGER.alt : ev.off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary, shotStops(ev), marks, now)
+    : ev.e === 'impact' ? rounds.impact(ev.q, ev.gone ? { kind: 'gone' } : ev.hit !== null ? { kind: 'body' } : { kind: 'surface', at: v(ev.to) }, marks, now)
+    : null;
+  if (left) rounds.tally.drawn -= left.length;
 }
 
 export class OwnRounds {
