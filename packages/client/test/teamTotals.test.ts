@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import type { Faction, RosterEntry, ScoreEntry } from '@tiletrigger/shared';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { DEFAULT_RULES, SnapshotBinaryDecoder, SnapshotBinaryEncoder, initPhysics, type Faction, type RosterEntry, type ScoreEntry, type SnapshotMessage } from '@tiletrigger/shared';
+import { BotFiller, Match, initNavigation, type Combatant } from '@tiletrigger/shared/match';
+import { makeMap } from '../../shared/test/helpers.ts';
 import { Hud } from '../src/game/hud.ts';
 import { teamTotals } from '../src/game/teamTotals.ts';
 
@@ -63,5 +65,59 @@ describe('team totals (HU02)', () => {
 
   it('no teams: nothing', () => {
     expect(teamTotals(null, roster, scores, null, ledger).size).toBe(0);
+  });
+});
+
+// The real path: the host's Match, its snapshot through the binary codec, the HUD's totals.
+describe('team totals from a real Team Deathmatch snapshot (HU02)', () => {
+  beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+  const yard = () => {
+    const tiles = [];
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 2; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+    return makeMap(tiles, [[0, 0, 4], [30, 0, 4], [10, 0, 10], [20, 0, 10]]);
+  };
+  type Inner = { kill(v: Combatant, k: Combatant | null, w: string): void };
+  const kill = (m: Match, killer: Combatant, victim: Combatant, n: number) => {
+    for (let i = 0; i < n; i++) (m as unknown as Inner).kill(victim, killer, 'core.rifle');
+  };
+  /** What a client reads: the snapshot through the wire's binary codec, and the roster. */
+  const wire = (m: Match) => {
+    const msg = new SnapshotBinaryDecoder().decode(new SnapshotBinaryEncoder().encode({ t: 'snapshot', ack: 0, ...m.snapshot([]) } as SnapshotMessage)!)!;
+    return { msg, roster: new Map(m.roster().map((r) => [r.slot, r])) };
+  };
+  const hudFrom = (m: Match, msg: SnapshotMessage, roster: Map<number, RosterEntry>, sendsLedger = true) => {
+    const hud = Object.create(Hud.prototype) as Hud;
+    Object.assign(hud, { teams: m.teams, roster, modeScores: null });
+    hud.setTeamLedger(sendsLedger ? (msg.tw?.ts ?? null) : null);
+    return [...hud.teamTotals(msg.score)].map(([, n]) => n);
+  };
+
+  it("a switcher's kills stay with the team that earned them; their next kill is the new team's", () => {
+    // Lane A's table (matchIntegrity.test.ts): two teams of three, slots 0-4 people, slot 5 a bot on B to balance a switch.
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [3, 3] }, 3);
+    const [A, B] = m.teams!.map((t) => t.id) as [string, string];
+    const p = [0, 1, 2, 3, 4].map((i) => m.addHuman(`P${i}`, undefined, i % 2 ? B : A)!);
+    new BotFiller(m).rebalance(6);
+    const bot = m.slots[5]!;
+    kill(m, p[0]!, p[1]!, 5);
+    kill(m, p[1]!, p[0]!, 2);
+    const before = wire(m);
+    expect(hudFrom(m, before.msg, before.roster)).toEqual([5, 2]);
+    // Slot 0 switches to B (applied at their next spawn).
+    expect(m.switchTeam(0, 1)).toBe(true);
+    for (const c of [p[0]!, bot]) {
+      c.alive = false;
+      c.respawnTick = m.tick;
+    }
+    for (let i = 0; i < 2; i++) m.step();
+    expect(p[0]!.faction).toBe(B);
+    const after = wire(m);
+    expect(after.msg.tw?.ts).toEqual([5, 2]);
+    expect(hudFrom(m, after.msg, after.roster)).toEqual([5, 2]);
+    // The old sum (an older host, no ledger) credited B with slot 0's five: the bug the ledger fixes.
+    expect(hudFrom(m, after.msg, after.roster, false)).toEqual([0, 7]);
+    kill(m, p[0]!, p[2]!, 1);
+    const next = wire(m);
+    expect(hudFrom(m, next.msg, next.roster)).toEqual([5, 3]);
   });
 });
