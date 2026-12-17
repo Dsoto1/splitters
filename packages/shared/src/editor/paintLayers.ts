@@ -336,7 +336,7 @@ export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrar
 /** One layer of the chain on the cursor. */
 export interface LayerStep {
   layer: 'base' | 'look' | 'paint';
-  /** "Structure theme", "Set piece look", "Your paint". */
+  /** "Structure theme", "Style" (MapMaker 3.2; "Set piece look" before), "Your paint". */
   title: string;
   /** Where it comes from: the theme's name, the look's name ("Industrial (the theme's)"), "this surface", "across the piece". */
   source: string;
@@ -355,7 +355,7 @@ export interface SurfaceLayers {
   winner: 'base' | 'look' | 'paint';
 }
 
-const step = (layer: LayerStep['layer'], source: string, style: ResolvedStyle | null): LayerStep => ({ layer, title: layer === 'base' ? 'Structure theme' : layer === 'look' ? 'Set piece look' : 'Your paint', source, style });
+const step = (layer: LayerStep['layer'], source: string, style: ResolvedStyle | null): LayerStep => ({ layer, title: layer === 'base' ? 'Structure theme' : layer === 'look' ? 'Style' : 'Your paint', source, style });
 const styled = (s: SurfaceStyle | undefined | null): ResolvedStyle | null => {
   const m = s ? coreMaterials.get(s.material) : undefined;
   return m ? { material: m, tint: s!.tint ?? null } : null;
