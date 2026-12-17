@@ -589,3 +589,4 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 
 - `wip/fix-crashreport-slow` · 4b94230e06 · run 49982424603 (lane B, the core-feel session: CI02 crashreport root cause, e2e/run.mjs only; green on its one re-run after optics.test.mjs timed out)
 - `wip/fix-hc03-takeover` · 84a10d14be · run 49988073809 (lane B, a helper of lane B's lead: HC03, a successor takes over a dropped host only on proof it is gone; client only, no hub hold; green on the first attempt)
+- `wip/fix-display-scale` · ddcac8dc4a · run 49991624765 (lane B, the perf session: DS01–DS04, one owner of the render scale, High's samples and targets after a resize, a failed settings write; pictures match main at 1–4 seats; the branch is 7f99009a0, docs only since: docs/PERF_TOOLS.md's owner hardware check. Lane A's LD05 lands after it)
