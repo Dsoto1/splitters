@@ -67,6 +67,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Polish: the Gravity Inverter's ground ring reads on road and grass, `wip/inverter-ring` (lane B, the blast-pass session, 2026-12-17; the lead's offer after the owner's "Fine for now")
 - **Claim:** client `game/view.ts` (the Inverter's armed ring in thrownProjectile and updateProjectiles only), its pictures under docs/pictures/, GUNPLAY_SPEC's picture line. No sim, protocol or content.
+- **Status (2026-12-17):** green at 09efed046 (check/inverter-ring, run 50095125113, main b56db4a4 merged; flashing6's inverter moment 0 transitions/s with Reduce flashing on and off). Held off Ready to land until the owner OKs docs/pictures/inverter-ring.jpg.
 
 ## Flaky test: optics.test.mjs "the 2x optic…" timing out, `wip/fix-optics-timeout` (lane B, the blast-pass session, 2026-12-17; the lead's job; docs/FLAKES.md)
 - **Claim:** `tools/content/test/optics.test.mjs` only (no tool code, no generated tables).
