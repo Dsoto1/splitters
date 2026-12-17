@@ -144,6 +144,8 @@ Everything else keeps its place below these.
 
 ## Ready to land
 - **Hold (hub, 2026-12-16): `wip/save-integrity` and `wip/fix-coop-carry` deploy the hub** (packages/server): they land in lane A's train A2 only after the owner's backup and that day's go (docs/SAVE_INTEGRITY.md); production's auto-update timer is off. Lane A's board: docs/coordination/2026-12-16-lane-a-delivery.md.
+- `wip/fix-splitscreen-flakes` · 0e33faf35f · run 49918153454 (lane B: splitscreen10 late own shots settle their rounds and draw nothing; splitscreen6 waits for the buggy)
+- `wip/split-screen-far-glass` · 81b79a125a · run 49934951058 (lane B split-screen stack: four, budget, terrain-far, facing-life, render-step, far-glass)
 (`branch · green sha · run`; the next train takes them all in this order)
 
 Held for train A2 (not in the list above, so no train takes them before the owner's backup and go): fix-coop-carry, green at 79e5d5db0 (run 49750362455); save-integrity, re-checked after A1 lands; match-endings, re-checking at 3a8ff9f8e (test hellos now send the map format). Lane B's held hub fixes (docs/ci/holds.json), for the same hub train: BT02 `wip/fix-held-places`, green at 428e0a5f0c (run 49893105336); listing `wip/fix-listing-format`, green at 6747d58646 (run 49893112515); BT01 `wip/fix-spectator-release`, green at 45ae832652 (run 49917572551, main c5b7e00edd merged). Each re-checks against the latest main just before that train.
