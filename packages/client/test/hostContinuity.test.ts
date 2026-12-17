@@ -22,7 +22,11 @@ const run = (m: Match, n: number): GameEvent[] => {
 };
 const roundEnd = (evs: GameEvent[]) => evs.filter((e): e is Extract<GameEvent, { e: 'round_end' }> => e.e === 'round_end');
 type Inner = { kill(v: Combatant, k: Combatant | null, w: string): void };
-const kill = (m: Match, victim: Combatant, killer: Combatant | null) => (m as unknown as Inner).kill(victim, killer, 'core.rifle');
+/** The match's own kill; a victim already down stands up first (a death counts once, so a body can't be killed again). */
+const kill = (m: Match, victim: Combatant, killer: Combatant | null) => {
+  if (!victim.alive) Object.assign(victim, { alive: true, health: victim.maxHealth });
+  (m as unknown as Inner).kill(victim, killer, 'core.rifle');
+};
 const scores = (m: Match) => {
   const s = m.teamScores();
   return m.teams!.map((t) => s.get(t.id) ?? 0);
