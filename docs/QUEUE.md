@@ -173,7 +173,7 @@ Everything else keeps its place below these.
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
 
-Held for the owner's OK of its picture (not in the list above, so no train takes it): lane B's `wip/inverter-ring`, green at 09efed046 (run 50095125113, main b56db4a4 merged); docs/pictures/inverter-ring.jpg, the lead looked first and sent it 2026-12-17. It moves onto the list once the owner OKs it.
+Held for the owner's OK of its picture (not in the list above, so no train takes it): lane B's `wip/inverter-ring`, green at 09efed046 (run 50095125113, main b56db4a4 merged); docs/pictures/inverter-ring.jpg, the lead looked first and sent it 2026-12-17. It moves onto the list once the owner OKs it. Also held for the owner's OK of its pictures (sent 15:25 UTC): lane B's `wip/fix-mode-hud-overlap`, green at 62ba79284 (run 50095463369, full suite, main b56db4a4d merged); pictures on `wip/pictures-mode-hud-overlap` (never lands).
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Doorway sills on Iron Coast (5) and The Spillway (1)** (2026-12-16, found by the sill check `wip/mapmaker-sill-check`): fix in MapMaker with Fit ground or Add steps once the check lands; pictures before and after.
