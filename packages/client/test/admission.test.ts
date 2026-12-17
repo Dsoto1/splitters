@@ -162,7 +162,7 @@ describe('BT01: a friend who was spectating and whose link closed (browser host)
     expect(h.match.spectatorCount).toBe(0);
   });
 
-  it.fails('is gone from the roster after the idle check (still listed, no link)', async () => {
+  it('is gone from the roster after the idle check (still listed, no link)', async () => {
     const h = await host();
     const a = h.join('Ann', 'p_annkey1234');
     await h.playing([a]);
@@ -175,7 +175,7 @@ describe('BT01: a friend who was spectating and whose link closed (browser host)
     expect(h.entries('Ann')).toBe(0);
   });
 
-  it.fails('three such spectators do not fill a 4-person map: a newcomer gets in (was "match full" with no friends connected)', async () => {
+  it('three such spectators do not fill a 4-person map: a newcomer gets in (was "match full" with no friends connected)', async () => {
     const h = await host();
     const ids = ['Ann', 'Bo', 'Cy'].map((n, i) => h.join(n, `p_spectator${i}x`));
     for (const id of ids) expect(h.welcome(id)).toBeTruthy();
@@ -190,7 +190,7 @@ describe('BT01: a friend who was spectating and whose link closed (browser host)
     expect(h.welcome(dee)).toBeTruthy();
   });
 
-  it.fails('the same friend coming back is on the roster once (was: stale spectator plus a player)', async () => {
+  it('the same friend coming back is on the roster once (was: stale spectator plus a player)', async () => {
     const h = await host();
     const a = h.join('Ann', 'p_annkey1234');
     await h.playing([a]);
@@ -200,6 +200,36 @@ describe('BT01: a friend who was spectating and whose link closed (browser host)
     expect(h.welcome(back)).toBeTruthy();
     // The loss: two entries named Ann, one a spectator with no link.
     expect(h.entries('Ann')).toBe(1);
+  });
+  it('disconnect, reconnect, spectate and disconnect again: one entry each time, and the place comes back', async () => {
+    const h = await host();
+    const a = h.join('Ann', 'p_annkey1234');
+    await h.playing([a]);
+    for (let round = 0; round < 3; round++) {
+      const id = round === 0 ? a : h.join('Ann', 'p_annkey1234');
+      expect(h.welcome(id)).toBeTruthy();
+      expect(h.entries('Ann')).toBe(1);
+      h.say(id, { t: 'spectate', on: true });
+      h.drop(id);
+      expect(h.entries('Ann')).toBe(0);
+      expect(h.match.spectatorCount).toBe(0);
+    }
+    // Host + 3 newcomers: the map's four places, none taken by a leftover spectator.
+    for (const n of ['Bo', 'Cy', 'Dee']) expect(h.welcome(h.join(n, `p_${n.toLowerCase()}key12345`))).toBeTruthy();
+    expect(h.humans()).toBe(4);
+  });
+
+  it('a spectating tab replaced by a new tab of the same browser: the old link retired, one entry, playing', async () => {
+    const h = await host();
+    const a = h.join('Ann', 'p_annkey1234');
+    await h.playing([a]);
+    h.say(a, { t: 'spectate', on: true });
+    const b = h.join('Ann', 'p_annkey1234');
+    expect(h.welcome(b)).toBeTruthy();
+    expect(h.closedLinks.has(a)).toBe(true);
+    expect(h.entries('Ann')).toBe(1);
+    expect(h.match.spectatorCount).toBe(0);
+    expect(h.seated.size).toBe(1);
   });
 });
 
@@ -220,7 +250,7 @@ describe('BT02: places held for dropped players count against the cap (browser h
     expect(h.humans()).toBe(4);
   });
 
-  it.fails('a dropped player returning within the hold after a newcomer took the room: never 5 humans', async () => {
+  it('a dropped player returning within the hold after a newcomer took the room: never 5 humans', async () => {
     const { h, ids } = await full();
     h.drop(ids[0]!);
     const dee = h.join('Dee', 'p_deekey12345');
@@ -231,7 +261,7 @@ describe('BT02: places held for dropped players count against the cap (browser h
     expect(h.reject(dee)).toMatch(/full/);
   });
 
-  it.fails('two drops, two newcomers, two returns before the next tick: never 6 humans', async () => {
+  it('two drops, two newcomers, two returns before the next tick: never 6 humans', async () => {
     const { h, ids } = await full();
     h.drop(ids[0]!);
     h.drop(ids[1]!);
@@ -245,7 +275,7 @@ describe('BT02: places held for dropped players count against the cap (browser h
     expect(h.humans()).toBeLessThanOrEqual(4);
   });
 
-  it.fails('an idle friend covered by a bot, a local seat joining, the friend playing again: never 5 humans', async () => {
+  it('an idle friend covered by a bot, a local seat joining, the friend playing again: never 5 humans', async () => {
     const { h, ids } = await full();
     await h.playing(ids);
     h.say(ids[0]!, input(1));
@@ -256,6 +286,41 @@ describe('BT02: places held for dropped players count against the cap (browser h
     expect(h.match.combatants().some((c) => c.away)).toBe(false);
     // The loss: five humans (the seat took the idle friend's place in the count).
     expect(h.humans()).toBeLessThanOrEqual(4);
+  });
+  it('the held place is free again once the hold runs out: a newcomer gets in, and the original player is then refused', async () => {
+    const { h, ids } = await full();
+    await h.playing(ids);
+    h.drop(ids[0]!);
+    expect(h.reject(h.join('Dee', 'p_deekey12345'))).toMatch(/^match full/);
+    h.later(61);
+    expect(h.match.combatants().some((c) => c.away)).toBe(false);
+    const eve = h.join('Eve', 'p_evekey12345');
+    expect(h.welcome(eve)).toBeTruthy();
+    expect(h.humans()).toBe(4);
+    expect(h.reject(h.join('Ann', 'p_friendkey0'))).toMatch(/^match full/);
+  });
+
+  it('a connected spectator keeps their place: a newcomer is refused', async () => {
+    const { h, ids } = await full();
+    h.say(ids[0]!, { t: 'spectate', on: true });
+    expect(h.match.spectatorCount).toBe(1);
+    expect(h.reject(h.join('Dee', 'p_deekey12345'))).toMatch(/^match full/);
+    // …and they can play again in their own place.
+    h.say(ids[0]!, { t: 'spectate', on: false });
+    expect(h.humans()).toBe(4);
+  });
+
+  it('a second local seat is refused while a dropped friend\'s place is held, and the friend gets it back', async () => {
+    const h = await host();
+    const ids = ['Ann', 'Bo'].map((n, i) => h.join(n, `p_friendkey${i}`));
+    h.host.seatJoin(1, 'Couch');
+    expect(h.humans()).toBe(4);
+    h.drop(ids[0]!);
+    h.host.seatJoin(2, 'Couch 2');
+    const seat = h.local.filter((m): m is Extract<ServerMessage, { t: 'seat' }> => m.t === 'seat').at(-1);
+    expect(seat).toMatchObject({ i: 2, slot: null, reason: expect.stringMatching(/full/) });
+    expect(h.welcome(h.join('Ann', 'p_friendkey0'))).toBeTruthy();
+    expect(h.humans()).toBe(4);
   });
 });
 

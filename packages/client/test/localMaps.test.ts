@@ -70,8 +70,10 @@ describe('local map library', () => {
     await lib.initLocalMaps();
     expect(lib.localMapsInDatabase()).toBe(false);
     expect(await lib.writeLocalMap({ id: 'a_map', name: 'A', updatedAt: '2026-11-01T00:00:00.000Z' }, '{"m":1}')).toBe(true);
-    expect(localStorage.getItem('cs.map.a_map')).toBe('{"m":1}');
-    expect(JSON.parse(localStorage.getItem('cs.maps.index')!)[0].id).toBe('a_map');
+    // (Each save under a key of its own, named by the list, since docs/MAPMAKER_SAVE_RECOVERY.md: MR06.)
+    const [listed] = JSON.parse(localStorage.getItem('cs.maps.index')!) as { id: string; key: string }[];
+    expect(listed!.id).toBe('a_map');
+    expect(localStorage.getItem(listed!.key)).toBe('{"m":1}');
     expect(await lib.readLocalMap('a_map')).toBe('{"m":1}');
   });
 });

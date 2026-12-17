@@ -1,16 +1,28 @@
 /**
- * Split screen (docs/SPLIT_SCREEN.md): how many players share this screen. Step 2 plays two; Match setup's Players
- * tab sets the number, and `?seats=2` does for tests. (Nothing heavy here: the menu reads it.)
+ * Split screen (docs/SPLIT_SCREEN.md): how many players share this screen, up to four. The couch screen sets the
+ * number, and `?seats=N` does for tests. (Nothing heavy here: the menu reads it.)
  */
 
-/** The most players on one screen that can be played now (the design's four come with step 3). */
-export const COUCH_MAX = 2;
+/** The most players on one screen (step 3: three and four play in quarters). */
+export const COUCH_MAX = 4;
+
+/** The screen three or four need (docs/SPLIT_SCREEN.md, step 3): each quarter at least 640 × 360. */
+export const FOUR_SCREEN = { w: 1280, h: 720 };
+
+/**
+ * The most players this screen seats: four, or two on a screen smaller than 1280 × 720 (its quarters too small to
+ * play in). The display's size, not the window's: a smaller window can go full screen.
+ */
+export function couchMaxHere(w = typeof screen === 'undefined' ? FOUR_SCREEN.w : Math.max(screen.width, screen.height), h = typeof screen === 'undefined' ? FOUR_SCREEN.h : Math.min(screen.width, screen.height)): number {
+  return w >= FOUR_SCREEN.w && h >= FOUR_SCREEN.h ? COUCH_MAX : 2;
+}
 
 let chosen: number | null = null;
 
 /** Players on this screen for the next match (1: the game as it always was). */
 export function couchSeats(): number {
   if (chosen !== null) return chosen;
+  if (typeof location === 'undefined') return 1;
   const n = Number(new URLSearchParams(location.search).get('seats'));
   return Number.isInteger(n) && n >= 2 ? Math.min(COUCH_MAX, n) : 1;
 }

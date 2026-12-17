@@ -29,6 +29,7 @@ function readProfile(v: unknown): Profile {
     campaign: progressShape(o.campaign) ?? emptyProgress(),
     // (An older hub sends none: undefined, and this browser keeps its own.)
     ...(o.guests !== undefined ? { guests: guestsShape(o.guests) ?? [] } : {}),
+    ...(typeof o.careerResetAt === 'number' && o.careerResetAt > 0 ? { careerResetAt: Math.floor(o.careerResetAt) } : {}),
   };
 }
 
@@ -48,7 +49,7 @@ export async function call(path: string, init: RequestInit = {}): Promise<Respon
   if (!url) throw new Error('no hub: profiles need the game server');
   if (!token) throw new Error('sign in first');
   const res = await fetch(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) });
-  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `the server answered ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `the server answered ${res.status}`), { status: res.status });
   return res;
 }
 
@@ -60,6 +61,22 @@ export async function loadProfile(): Promise<Profile | null> {
   try {
     const profile = readProfile(await (await call('profile')).json());
     cache = { sub: who.sub, profile };
+    return profile;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The signed-in player's profile asked again (another tab changed it: careerStats.ts), or null when it can't be had
+ * (then the copy from before stays).
+ */
+export async function refreshProfile(): Promise<Profile | null> {
+  const who = currentAccount();
+  if (!who) return null;
+  try {
+    const profile = readProfile(await (await call('profile')).json());
+    if (currentAccount()?.sub === who.sub) cache = { sub: who.sub, profile };
     return profile;
   } catch {
     return null;

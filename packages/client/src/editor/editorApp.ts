@@ -1,4 +1,5 @@
 import { playTestBots } from './playTestBots.ts';
+import { PaneMemory } from './editorModes.ts';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import {
   bayNameAt,
@@ -252,6 +253,8 @@ export class EditorApp {
   paletteWs = 'build';
   /** The palette pane shown (`data-pane`). */
   palettePane = 'parts';
+  /** Each workspace's last pane and each pane's scroll (editorModes.ts). */
+  readonly paneMemory = new PaneMemory();
   /** What the inspector's part with nothing selected follows: the mode, and Ground's Roads tab (its paths list). */
   get modeKey(): string {
     return this.paletteWs === 'environment' && this.palettePane === 'paths' ? 'environment:paths' : this.paletteWs;
@@ -575,6 +578,7 @@ export class EditorApp {
       focusEntity: (id) => this.focusEntity(id),
       openChanged: () => this.topBar.syncWorkspaceTabs(),
       blocked: () => this.designer.on,
+      refuse: (message) => this.toast(message, true),
     });
     this.palettes.buildPalette();
     this.topBar.bindUi();
