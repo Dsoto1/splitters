@@ -3358,8 +3358,8 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
 - **The look** (client `view.ts`): the cube on its base with a thin amber ring on the ground showing its reach once armed
   (eased in, steady); going off, a soft amber ring spreads over the ground and each floater is wrapped in a faint amber
   column that follows them up and down (`floatLift`; not round your own first-person body). Shot: a small ring and a
-  few sparks. Nothing bright and nothing that flickers. Sounds borrowed for now (the launch pad's whoosh lowered and
-  the Moon Boots' shimmer).
+  few sparks. Nothing bright and nothing that flickers. Its own sounds (a low knock and a glassy shimmer through the
+  lift; shot, the knock higher): docs/AUDIO.md, "Group 1's own sounds", as for the other three group 1 kinds.
 - **Flicker check:** the day scene's `inverter` moment (flashing6, without uniform buffers): one going off under a bot
   3 m ahead, the bot floating up and down. Pictures: docs/pictures/inverter-throw.jpg (the throw, first person, Reduce flashing on and off: it flies about 8 m, lands, its ring eases in), docs/pictures/inverter-lift.jpg (from 7 m in front and to the side, and the floater's own
   view) and docs/pictures/inverter-mines.jpg (an armed Inverter's ring, and both mines shot with a pistol,

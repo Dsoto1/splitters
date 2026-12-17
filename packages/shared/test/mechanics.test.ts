@@ -449,6 +449,33 @@ describe('extended arsenal', () => {
     void match;
   });
 
+  it('a gun with a wind-up or charge sound tells everyone how far it has wound (wu); a plain gun, or a wind-up without one, does not', () => {
+    const wu = (match: Match, c: Combatant) => match.playerSnapshots().find((p) => p.s === c.slot)!.wu;
+    // The Repulsion Cannon's wind-up (15 ticks): up as it winds, gone once the blast resets it.
+    const r = duel([[3, 0, 4]], 'core.repulsion');
+    expect(wu(r.match, r.a)).toBeUndefined();
+    r.d.run(5, () => r.aim({ buttons: BUTTON_FIRE }));
+    expect(wu(r.match, r.a)).toBe(Math.round((100 * 5) / 15));
+    const blast = r.d.run(10, () => r.aim({ buttons: BUTTON_FIRE })).some((e) => e.e === 'wave');
+    expect(blast).toBe(true);
+    r.d.run(1, () => r.aim());
+    expect(wu(r.match, r.a)).toBeUndefined();
+    // The Hyper Lumen's charge (60 ticks): climbs while held, gone as it fires on release.
+    const l = duel([[20, 0, 4]], 'core.lumen');
+    l.d.run(30, () => l.aim({ buttons: BUTTON_FIRE }));
+    expect(wu(l.match, l.a)).toBe(50);
+    l.d.run(60, () => l.aim({ buttons: BUTTON_FIRE }));
+    expect(wu(l.match, l.a)).toBe(100);
+    const shot = l.d.run(2, () => l.aim()).some((e) => e.e === 'shot');
+    expect(shot).toBe(true);
+    expect(wu(l.match, l.a)).toBeUndefined();
+    // The Railgun winds up too, but has no sound for it: nothing sent.
+    const g = duel([[20, 0, 4]], 'core.railgun');
+    expect(getWeapon('core.railgun').windupTicks).toBeGreaterThan(2);
+    g.d.run(2, () => g.aim({ buttons: BUTTON_FIRE }));
+    expect(wu(g.match, g.a)).toBeUndefined();
+  });
+
   it('the Repulsion Cannon throws a mine lying in its cone: a planted mine comes loose', () => {
     const { match, d, a, aim } = duel([[20, 0, 4]], 'core.repulsion');
     a.throwable = { kind: 'mine', count: 1 };

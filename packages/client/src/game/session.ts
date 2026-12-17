@@ -5491,7 +5491,7 @@ export class GameSession {
           if (this.input.zooming) this.coachAimed++;
           // (A pair's shots sound from the hand that fired: the second gun's a little left, the first's a little right.)
           const hand = shotGun(shot, true);
-          this.sfx.localShot(shot.def, shot.alt, shotDelay(this.acc, this.frameEwma), gunPan(local.paired || !!shot.off, hand));
+          this.sfx.localShot(shot.def, shot.alt, shotDelay(this.acc, this.frameEwma), gunPan(local.paired || !!shot.off, hand), undefined, shot.charge);
           // The spray pattern (an option): single-round hitscan guns, round by round.
           if (!shot.alt && shot.def.kind === 'hitscan' && shot.def.pellets === 1 && shot.ends[0]) {
             const e = local.eye;
