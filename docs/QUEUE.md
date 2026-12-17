@@ -173,6 +173,7 @@ Everything else keeps its place below these.
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
 - `wip/fixes-20261216-match` · ae9179072 · 50121716915 (the match batch: ME01–ME03 with `bt` through handoff, CHECKPOINT_READS 4; green 18:49 UTC on the first attempt; lands with the 12-17 fix batch, which is built on it)
 - `wip/fixes-20261217` · 954200384 · 50144063281 (HC04, LD05, hub process test; built on the match batch; green 21:25 UTC on its one re-run: shard 1 stalled in a flashing flow's waterfall scene until the 45-min job limit, new, not this batch's files; owner: lane A's next fix batch)
+- `wip/mapmaker-dress-33` · 8f8415125 · 50157821221 (MapMaker 3.3 Storey styles; green 21:54 UTC on the first attempt; pictures docs/pictures/dress-33-*.jpg looked at and sent; left out: My styles' `building` section, which needs a format bump, as a follow-up)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
 
 
