@@ -108,11 +108,14 @@ export type FrameCap = (typeof FRAME_CAPS)[number];
 const live = new Map<string, string>();
 const unsaved = new Set<string>();
 
-/** Sets a setting for this visit and tries to store it: true when it was stored, false when it lasts for this visit only. */
-export function writeSetting(key: string, value: string): boolean {
+/**
+ * Sets a setting for this visit and tries to store it: true when it was stored, false when it lasts for this visit only.
+ * `store`: the storage to write to (first launch passes the one it reads; default the browser's).
+ */
+export function writeSetting(key: string, value: string, store?: Pick<Storage, 'setItem'>): boolean {
   live.set(key, value);
   try {
-    localStorage.setItem(key, value);
+    (store ?? localStorage).setItem(key, value);
     unsaved.delete(key);
     return true;
   } catch {
