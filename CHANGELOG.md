@@ -13,6 +13,8 @@ made only on a commit that passed CI on a check branch.
 - **Bomb, Breakthrough and Hostage Rescue hints name your Use key:** "plant it at a site (F…)" and "F: plant a charge" said E (lean), ignored a rebound key, and a second player on a controller saw Player 1's key instead of RB.
 - **A team's pings leave with the team:** after a team switch, your old team's Enemy call no longer follows a player who is now on your side, on screen or on the minimap.
 - **UAV shows every enemy in a big match:** in a full match the sweep could leave the enemy beside you off the minimap; it now shows them all (the nearest first when a horde passes 64).
+- **New grenade: the Gravity Inverter** (a map pickup for now): a floor mine that floats whoever steps on it, you too, up about 4 m for 2 s (you can still shoot, not jump or sprint), then drops them; shoot it to break it.
+- **Proximity Mines pop when shot:** one round sets a planted mine off where it lies.
 - Fixed: on a slow computer your own bullet holes no longer vanish a moment after you fire (the match's word on where your round went was dropped when the page fell a second behind).
 - Split screen: each view draws window glass only to 150 m with two players and 100 m with three or four.
 - Split screen: with three or four players, a machine that still can't hold 30 frames a second with every other cut made draws at 75 % render scale for the rest of the match.

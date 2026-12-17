@@ -671,6 +671,17 @@ export class SessionAudio {
         if (shooter) this.hitSound([ev.hit], ev.z !== undefined ? [ev.z] : undefined, !!ev.ar, shooter);
         break;
       }
+      case 'float': {
+        // A Gravity Inverter (borrowed sounds until it has its own): a lowered launch-pad whoosh and the Moon Boots'
+        // shimmer as it lifts; shot, the shimmer alone, higher and quieter.
+        const at = tuple(ev.p);
+        if (ev.pop) this.audio.play('powerup.moon', { at, rate: 1.8, gain: 0.5, by: ev.s });
+        else {
+          this.audio.play('pad.launch', { at, rate: 0.6, gain: 1.1, by: ev.s });
+          this.audio.play('powerup.moon', { at, rate: 0.8, gain: 0.7, by: ev.s });
+        }
+        break;
+      }
       case 'bounce': {
         // A grenade knocking on the ground or a wall (sound pass 2), louder the harder it hit; by the surface under it.
         const at = tuple(ev.p);

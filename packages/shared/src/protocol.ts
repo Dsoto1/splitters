@@ -362,6 +362,11 @@ export interface PrivateState {
   dm: number;
   /** Remaining inputs of the other power-ups, in sim/powerups.ts EXTRA_POWERUPS order; absent when none runs. */
   px?: number[];
+  /**
+   * Lifted by a Gravity Inverter: [ticks gone, its ticks in all, its height in dm] (MoveEnv `float`; client prediction
+   * floats the same and counts it on); absent when not floating.
+   */
+  fl?: [number, number, number];
   /** Jetpack fuel units (see JET); absent without a jetpack. */
   jp?: number;
   /** Carrying a glider (canopies open as gliders). */
@@ -461,6 +466,11 @@ export type GameEvent =
    * vector), `r` m long. Clients draw its ripple and push bodies lying in it (older clients ignore it).
    */
   | { e: 'wave'; s: number; from: Tuple3; d: Tuple3; r: number }
+  /**
+   * A Gravity Inverter went off (Match.lift) at `p`: the players `t` float up for `n` ticks to about `h` m; `pop`: shot,
+   * it broke and lifted no one. Clients draw its pulse and the floaters' glow (older clients ignore it).
+   */
+  | { e: 'float'; s: number; p: Tuple3; t: number[]; n: number; h: number; pop?: 1 }
   /** A bullet that was in flight landed: on a player (`hit`), a surface, or nowhere (`gone`, out of range). */
   | { e: 'impact'; s: number; w: string; from: Tuple3; to: Tuple3; hit: number | null; z?: number; ar?: 1; pn?: Tuple3[]; gone?: 1; /** A person's round: the input that fired it. */ q?: number }
   /**

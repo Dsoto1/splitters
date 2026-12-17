@@ -19,6 +19,7 @@ import {
   BUTTON_MELEE,
   BUTTON_RELOAD,
   BUTTON_SPRINT,
+  BUTTON_JUMP,
   BUTTON_USE,
   BUTTON_ZOOM,
   RELOAD_KINDS,
@@ -408,6 +409,8 @@ export class LocalPlayer {
 
   /** Gravity multiple in force (match rules over the map's), so prediction falls like the server. */
   gravity = 1;
+  /** Lifted by a Gravity Inverter (the snapshot's `fl`, counted on per move): MoveEnv `float`. */
+  float: { t: number; total: number; height: number } | undefined = undefined;
   /** The map's low-gravity zones (see mapGravityZones), applied exactly as the server applies them. */
   gravityZones: GravityZone[] = [];
 
@@ -827,9 +830,12 @@ export class LocalPlayer {
     const raised = this.shieldRaised(input, held);
     if (live) this.shieldUp = raised;
     if (raised) input = { ...input, buttons: input.buttons & ~BUTTON_SPRINT };
+    // Lifted by a Gravity Inverter (the snapshot's `fl`): no jump or sprint, and the float's rise and hover (Match.applyInputs).
+    const float = this.float;
+    if (float) input = { ...input, buttons: input.buttons & ~(BUTTON_JUMP | BUTTON_SPRINT) };
     // Overdrive's speed, Moon Boots' gravity and jump (as the server's movement environment).
     const pm = powerMove(this.power);
-    let next = applyPads(this.pads, stepMovement(this.physics, this.collider, state, input, (this.speedTicks > 0 ? SPEED_BOOST : 1) * pm.speed * this.bodySpeed * this.statusSpeed, TICK_DT, this.traction(state.pos), { liquids: this.liquids, jet, ladders: this.ladders, scale: this.scale, jump: this.jump * pm.jump, stamina: this.stamina, gravity: this.gravity * pm.gravity, weaponMove: this.handling(held, pair).move * (raised ? SHIELD_RAISE_MOVE : 1), locomotion: locomotionOf(this.look()), ...(this.gravityZones.length ? { gravityZones: this.gravityZones } : {}), ...(this.airJumps ? { airJumps: this.airJumps } : {}), ...(this.jetFuel !== null ? { jetpack: true } : {}), ...(this.glider ? { glider: true } : {}), ...(this.ziplines.length ? { ziplines: this.ziplines, team: this.team() } : {}) }));
+    let next = applyPads(this.pads, stepMovement(this.physics, this.collider, state, input, (this.speedTicks > 0 ? SPEED_BOOST : 1) * pm.speed * this.bodySpeed * this.statusSpeed, TICK_DT, this.traction(state.pos), { liquids: this.liquids, jet, ladders: this.ladders, scale: this.scale, jump: this.jump * pm.jump, stamina: this.stamina, gravity: this.gravity * pm.gravity, weaponMove: this.handling(held, pair).move * (raised ? SHIELD_RAISE_MOVE : 1), locomotion: locomotionOf(this.look()), ...(this.gravityZones.length ? { gravityZones: this.gravityZones } : {}), ...(this.airJumps ? { airJumps: this.airJumps } : {}), ...(this.jetFuel !== null ? { jetpack: true } : {}), ...(this.glider ? { glider: true } : {}), ...(this.ziplines.length ? { ziplines: this.ziplines, team: this.team() } : {}), ...(float ? { float } : {}) }));
     // Portals, exactly as the server takes them (Match.step).
     const through = this.portals.length && next.zip === undefined ? applyPortals(this.portals, before, next, this.portalOn, this.scale, bodyHeightOf(next, this.scale)) : null;
     if (through) {
@@ -839,6 +845,8 @@ export class LocalPlayer {
     if (this.jetFuel !== null) this.jetFuel = stepJetFuel(this.jetFuel, !!next.jet);
     if (this.speedTicks > 0) this.speedTicks--;
     tickPowers(this.power);
+    // The float counts on, as the host's (Match.step); a fresh object, so a replay from the snapshot starts clean.
+    if (float) this.float = float.t + 1 >= float.total ? undefined : { ...float, t: float.t + 1 };
     return next;
   }
 
@@ -1138,6 +1146,7 @@ export class LocalPlayer {
       this.speedTicks = me.sp;
       this.damageTicks = me.dm;
       this.power = powersFromWire(me.px);
+      this.float = me.fl ? { t: me.fl[0], total: me.fl[1], height: me.fl[2] / 10 } : undefined;
       this.jetFuel = me.jp ?? null;
       this.airJumps = me.cl ? (CLASS_DEFS[CLASS_IDS[me.cl[0]] ?? 'rocketeer'].airJumps ?? 0) : 0;
       this.glider = me.gl === 1;

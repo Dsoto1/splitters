@@ -3336,6 +3336,35 @@ full, host and prediction counting the same ticks: `packages/client/test/recharg
   0 transitions/s with the setting on and off, at Low and at High (with the haze). Pictures:
   docs/pictures/repulsion-wave.jpg; the pips in a normal match (3, 2 after a blast, 3 again after 4 s): docs/pictures/repulsion-pips.jpg.
 
+### As built: the Gravity Inverter, and mines you can shoot (new kinds, group 1, 2026-12-15)
+
+`inverter`, throwable code 14, the owner's own Meshy model (the temporal stasis cube, its blue lights made amber:
+content/guns.json `glow` with `cool`). Pickup `core.inverter_mines`, 2 of them, `rolls: false` (map pickups only;
+weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projectile fields, `float { seconds, height }`
+(`{ 2, 4 }`) and `shootable`.
+
+- **The lift** (sim `match.ts` `lift`): once armed (1.2 s after it stops), anyone whose feet come within 1.4 m of it,
+  the one who laid it too, floats: up the whole height over the first 45 % of the time (easing out), a slow hover, then
+  gravity again (shared `movement.ts` `floatVelY`, MoveEnv `float`). A ceiling stops the rise. Jump and sprint do
+  nothing while floating; guns, throws and everything else work. The rise doesn't count as a fall (no fall damage
+  from 4 m). Not in a vehicle or held in ice. The float counts the floater's own inputs, so the host sends the floater
+  their own `fl` and client prediction floats the same (`packages/client/test/floatPrediction.test.ts`).
+- **Shootable mines** (owner, 2026-12-14: "yes pop the proximity mine too"): a planted mine with `shootable` pops when a
+  round or a thrown thing passes within 0.25 m of it (every path that shatters glass: hitscan, rounds in flight,
+  projectiles, mounted guns): a Proximity Mine goes off where it lies (its blast still the layer's), a Gravity Inverter
+  breaks and lifts no one (a `float` event with `pop`). Rounds go on through.
+- **Bots:** armed mines lie in the bots' hazards (the ones they step round), every mine for every bot; bots don't throw
+  the Inverter (not yet: laying it at a choke point they hold is a later step) and leave its pickup.
+- **The look** (client `view.ts`): the cube on its base with a thin amber ring on the ground showing its reach once armed
+  (eased in, steady); going off, a soft amber ring spreads over the ground and each floater is wrapped in a faint amber
+  column that follows them up and down (`floatLift`; not round your own first-person body). Shot: a small ring and a
+  few sparks. Nothing bright and nothing that flickers. Sounds borrowed for now (the launch pad's whoosh lowered and
+  the Moon Boots' shimmer).
+- **Flicker check:** the day scene's `inverter` moment (flashing6, without uniform buffers): one going off under a bot
+  3 m ahead, the bot floating up and down. Pictures: docs/pictures/inverter-throw.jpg (the throw, first person, Reduce flashing on and off: it flies about 8 m, lands, its ring eases in), docs/pictures/inverter-lift.jpg (from 7 m in front and to the side, and the floater's own
+  view) and docs/pictures/inverter-mines.jpg (an armed Inverter's ring, and both mines shot with a pistol,
+  Reduce flashing on and off).
+
 ---
 
 # 51. Initial Benchmark Weapons
