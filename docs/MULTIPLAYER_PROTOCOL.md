@@ -505,8 +505,14 @@ A browser-hosted match with friends in no longer has to end with its host
   listing down or point it at another game).
 - **Forks**: a successor takes over only when its host said `bye`, or when
   its own reconnect to the host ends with the broker saying the code is gone,
-  twice, 3 s apart (a host whose broker link blipped is back on it within
-  seconds), while its checkpoint is still fresh (30 s); a host that is unreachable
+  twice in a row, 3 s apart (a host whose broker link blipped is back on it within
+  seconds), while its checkpoint is still fresh (30 s, its age taken after that
+  proof). Nothing else counts as proof (December 2026, audit HC03;
+  `rejoinDroppedHost`, `mayTakeOver` in net/handoff.ts): a refusal (full, banned,
+  a map format it can't read) comes from a host still running the match, so the
+  successor ends there with the host's reason and the others don't follow it; a
+  confirming try with no answer or no link proves nothing, and it asks again
+  while there is time; a host that is unreachable
   from the successor but still registered keeps the successor retrying the
   old code until the checkpoint is stale, so it never starts a second copy
   (that match then ends for the successor, who gets the host-left screen).
