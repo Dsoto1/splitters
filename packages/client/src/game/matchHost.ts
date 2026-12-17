@@ -1172,14 +1172,16 @@ export class MatchHost {
 
   /**
    * What decides the match, as a successor must not miss it (audit HC04): the phase, overtime, the team scores (team
-   * modes), else the leading player's kills. A change sends a checkpoint in that wake; other changes (positions,
+   * modes), else the leading player's kills; and Breakthrough's round and how it stands (defenders holding a round and
+   * the next round starting change no score). A change sends a checkpoint in that wake; other changes (positions,
    * health, ammo, the other players' kills in free-for-all) wait for the next 3 s one. Cheap: a few numbers a wake.
    */
   private standing(match: MatchT): string {
     if (match.teams) {
       let s = '';
       for (const n of match.teamScores().values()) s += `${n},`;
-      return `${match.phase}|${match.inOvertime() ? 1 : 0}|${s}`;
+      const bt = match.rules.mode === 'core.breakthrough' ? (match.mode as { round?: number; outcome?: number } | null) : null;
+      return `${match.phase}|${match.inOvertime() ? 1 : 0}|${s}${bt ? `|${bt.round},${bt.outcome}` : ''}`;
     }
     let top = 0;
     for (const c of match.combatants()) if (c.kills > top) top = c.kills;
