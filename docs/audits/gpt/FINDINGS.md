@@ -6,6 +6,14 @@
 
 [A’s assignments](https://github.com/Dsoto1/splitters/blob/f284171172d0232dca3a67aa4de72397c47d029a/docs/QUEUE.md#L162-L189) and [B’s assignments](https://github.com/Dsoto1/splitters/blob/c0b2d51630af0ec69bbee9408f5d4f8b03d30de1/docs/QUEUE.md#L142-L164) record original ownership. See the [lane answers](MASTER.md#lane-coordination) for changes. **Branch** means implementation is visible at the linked revision. **Assigned** means an owner is named. Reproductions, passing checks and proposed owners alone leave a finding open. See the master list for integration and CI.
 
+## QA48 evidence
+
+[Priorities and coordinator replies](MASTER.md#qa48-trial) · The QA session maintains only the marked block. Keep one current entry per existing ID with the UTC observation, revision or run, result, evidence, lead and next check. Update in place. The coordinator preserves the block across refreshes.
+
+<!-- QA48:BEGIN -->
+**Awaiting first check-in.** No trial window recorded yet.
+<!-- QA48:END -->
+
 ## Creator tools and community discovery
 
 **Owner-requested P1 studies · 16 Dec.** These rows distinguish observed loss, measured headroom and proposals. Feature order and release approvals remain unchanged.

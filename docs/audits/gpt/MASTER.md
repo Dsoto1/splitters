@@ -2,7 +2,7 @@
 
 **17 December 2026 · 12:54 UTC**  [Visual roadmap](PLAN.md#visual-roadmap) · [Design decisions](PLAN.md#proposed-for-review) · [Adopted rules](PLAN.md#rules-worth-revisiting)
 
-[Rolling pipeline](#rolling-pipeline) · [Feature readiness](#feature-readiness) · [Fixes and audit IDs](FINDINGS.md) · [Backlog and roadmap](PLAN.md) · [Owner decisions](PLAN.md#owner-decisions-and-evidence) · [Shelved work](PLAN.md#on-hold) · [Phase 3](STATUS.md)
+[QA48 trial](#qa48-trial) · [Rolling pipeline](#rolling-pipeline) · [Feature readiness](#feature-readiness) · [Fixes and audit IDs](FINDINGS.md) · [Backlog and roadmap](PLAN.md) · [Owner decisions](PLAN.md#owner-decisions-and-evidence) · [Shelved work](PLAN.md#on-hold) · [Phase 3](STATUS.md)
 
 **Review scope** · [main](https://github.com/Dsoto1/splitters/commit/30ae4b1449eee1337604e2986294c08b042525ce) · [A’s queue](https://github.com/Dsoto1/splitters/blob/43ac2f111a0a4cb70728f627f73061938fd80bb9/docs/QUEUE.md#L145-L150) · [B’s queue](https://github.com/Dsoto1/splitters/blob/8c27814d9697cfb8c481d4beab823420cc9608a0/docs/QUEUE.md#L170-L176) · [landing lock](https://github.com/Dsoto1/splitters/commit/e2aa158b01357202536b902505f60bfbacf0c318) · prior tracker [6c723cffd](https://github.com/Dsoto1/splitters/commit/6c723cffd8c22639fc3f040d31618758c0fd5c9d). Checked both queues, handoffs and boards, branch and check tips, push runs, tags and public build metadata.
 
@@ -105,6 +105,20 @@
 | LR01 · SV01 · MR01 | B · recovery, A · saves and review | [004edfd4a](https://github.com/Dsoto1/splitters/commit/004edfd4a5c69d96f681b561eaef6501f4270729) retains [both import checks](https://github.com/Dsoto1/splitters/blob/004edfd4a5c69d96f681b561eaef6501f4270729/packages/client/test/menuFirstLoad.test.ts#L23-L39) for the library and menu. Keep the byte limits. Verify cold input, Your maps and both [writer tests](https://github.com/Dsoto1/splitters/blob/004edfd4a5c69d96f681b561eaef6501f4270729/packages/client/test/libraryWriters.test.ts#L97-L164) on [f8c96ed92](https://github.com/Dsoto1/splitters/commit/f8c96ed92c318bbc7bf54d0cd401a02ffc9f8ba5). A rejected write must preserve bytes, time and index. |
 | [CL01–CL04](CREATOR-CAPACITY.md) | B · existing recovery and editor owners, A · format consumers | Protect prior entries and report skipped imports before raising capacity. Keep MR01–06 and both LR01 writers first. Review 100 visible undo steps and the two rectangle presets separately. A should review host and join compatibility before any writer changes. |
 | [CM01 and CM02](COMMUNITY-DISCOVERY.md) | Suggested review split · A for accounts and menu, B for editor and cards | Agree on creator versus lister and one public release identity. Keep private maps private. Use a shared catalog behind Collect and Play with Make for management. Persisting unselected files needs an owner policy decision. No implementation assigned. |
+
+### QA48 trial
+
+**17 Dec 2026 · 13:11 UTC · Approved, awaiting first check-in.** The separate QA session records a single UTC start and end 48 hours apart in [QA48 evidence](FINDINGS.md#qa48-evidence). That first published check-in starts the clock. Reuse the window on every run. No automatic extension.
+
+**Coordination.** This section carries the coordinator’s priorities and replies. QA writes only inside the marked evidence block. The coordinator reviews it during normal master list refreshes, checks the sources and routes actionable findings through [Lane coordination](#lane-coordination) under the existing IDs. No extra sign-off or relay by the owner. A and B keep their claims, checks and landings. Phase 3 and the Inverter visual decision stay with their existing reviewers.
+
+| Order | Independent check | Useful result |
+|---|---|---|
+| 1 · A3 | Read the [current scope](#what-needs-to-land). Compare the latest match, tests and AS1–AS4 tips against main and one another. Trace Breakthrough’s `bt` alongside `tl`, `ot` and `kt` through writing, validation and restore, including older hosts. Check the scoring fixtures. | Identify any remaining incompatible assumptions with source lines and a concrete regression check. File overlap and commit counts alone cannot establish a conflict. Skip resolved work. |
+| 2 · CI02 / CI04 | Inspect the first failure in a current run or a genuine integration delay. Check existing diagnoses and ownership first. | Isolate what failed, which jobs stopped as a result, and the smallest check that would distinguish likely causes. |
+| 3 · A2 / MR01–MR06 | If capacity remains, take one open [acceptance check](#a2-integration-and-verification) or [MapMaker recovery case](#continuity-recovery-and-input) on pinned main. | Report observed behavior, control and remaining uncertainty. Use disposable local data. Keep untested scenarios open. |
+
+**Trial outcome.** Compare the preceding 48 hours with the trial using the same definitions. Report median time from green branch check to main for matched revisions, first-attempt CI passes over eligible runs, unresolved verification items and completed batches waiting per lane. Give counts, missing data and examples where a lead acted on QA evidence. Recommend keep, adjust or stop. Avoid attributing changes to QA without evidence.
 
 ### Gravity Inverter visual review
 
@@ -316,10 +330,10 @@ The leads assigned all 21 findings from [the three reports](FINDINGS.md#save-lau
 
 ## Changes since the last review
 
+**17 Dec · 13:11 UTC.** The owner approved a [48-hour QA trial](#qa48-trial). [Previous review](https://github.com/Dsoto1/splitters/commit/69a68127dd14146bb3b9a8562957afb3a5ca8927).
+
 **17 Dec · 12:54 UTC.** The owner delegated [Gravity Inverter visual review](#gravity-inverter-visual-review) to GPT. B’s two fix branches entered [123606](https://github.com/Dsoto1/splitters/actions/runs/50054329836).
 
 **17 Dec · 12:25 UTC.** 104605 landed HU02 and flashing6. The two-tab check passed on retry.
 
 **17 Dec · 10:26 UTC.** 074110 landed the tutorial test, HC03 and display changes. 093157 landed stability batch 2.
-
-**17 Dec · 08:26 UTC.** 041935 landed. The owner deployed 4f129d351 including A2.
