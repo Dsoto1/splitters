@@ -15,7 +15,7 @@ import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
 import { runFirstLaunch } from './firstLaunch.ts';
 import { perfOn } from './game/perfSwitches.ts';
-import { currentFrameCap, loadRenderScale, renderRatio } from './game/graphicsSettings.ts';
+import { currentFrameCap, effectiveRenderRatio, loadRenderScale } from './game/graphicsSettings.ts';
 import type { EditorApp, TestRequest } from './editor/editorApp.ts';
 import { FramePacer } from './game/framePacer.ts';
 import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, type ArcadeMap } from './frontend/frontEnd.ts';
@@ -440,9 +440,9 @@ class App {
     return this.ready;
   }
 
-  /** Draw at the chosen render scale (pixels per CSS pixel). */
+  /** Draw at the chosen render scale (pixels per CSS pixel), under a split match's cap (floorScale.ts). */
   applyRenderScale(): void {
-    this.engine.setHardwareScalingLevel(1 / renderRatio(loadRenderScale()));
+    this.engine.setHardwareScalingLevel(1 / effectiveRenderRatio(loadRenderScale()));
     this.engine.resize();
   }
 

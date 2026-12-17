@@ -225,7 +225,9 @@ import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts'
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
 import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
-import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor } from './viewSeats.ts';
+import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
+import { type ViewBudget, squareWithin, viewBudget } from './viewBudget.ts';
+import { GLASS_CHUNK } from './glassVisuals.ts';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
@@ -1315,6 +1317,12 @@ export class GameView {
   private avatarFrame = 0;
   /** The living characters in view this frame, as squared distances, nearest first (updateAvatars). */
   private readonly nearInView: number[] = [];
+  /** Split screen: the characters in view this frame, for each seat's own shadow casters (seatShadowCuts). */
+  private readonly nearPoints: { x: number; z: number }[] = [];
+  private readonly seatCuts: number[] = [];
+  private readonly cutScratch: number[] = [];
+  /** What each view draws with this many views (viewBudget.ts; docs/SPLIT_SCREEN.md section 8); set by laySeats. */
+  budget: ViewBudget = viewBudget(1);
   private readonly pickups = new Map<string, PickupVisual>();
   /** The pickups' shapes and models as thin instances (pickupBatch.ts; `?perfoff=pickupbatch`: GPU instances, as before). */
   private pickupBatch: PickupBatch | null = null;
@@ -1778,12 +1786,18 @@ export class GameView {
     else this.scene.activeCameras = measuredViews() > 1 ? viewRects(measuredViews()).map(() => cameras[0]!) : [];
     this.scene.activeCamera = cameras[0]!;
     this.splats.exclude = this.seats.map((seat) => seat.viewRoot);
+    // The view budget (viewBudget.ts): what each view gives up with this many (`?perfoff=viewbudget`: nothing).
+    this.budget = viewBudget(n, perfOn('viewbudget'));
+    this.atmosphere.setBudget(this.budget);
     this.atmosphere.setCameras(cameras);
     this.skyEffects.setCameras(cameras);
+    this.vfx.share = this.budget.effects;
+    this.vfx.eyes = n > 1 ? () => this.eyesNow() : null;
     // A split match starts the frame governor a little up (frameGovernor.ts startAt; one seat: unchanged).
     governor.startAt(n);
-    // Props' levels and plants' range at SPLIT_REACH while split (`?perfoff=splitreach`: as one view; propLod.ts).
-    const reach = n > 1 && splitReachOn() ? SPLIT_REACH : 1;
+    // Props' levels and plants' range while split (propLod.ts): the view budget's share, 75 % with two views and half
+    // with three or four (`?perfoff=viewbudget`: SPLIT_REACH, 75 %, whatever the views; `?perfoff=splitreach`: as one view).
+    const reach = n <= 1 || !splitReachOn() ? 1 : perfOn('viewbudget') ? this.budget.propReach : SPLIT_REACH;
     setPropLodReach(reach);
     this.foliage.setReach(reach);
     // Heat haze is a pass over one view: off while the screen is split (docs/SPLIT_SCREEN.md, section 8).
@@ -1803,6 +1817,8 @@ export class GameView {
       for (const m of this.seat.camera.getChildMeshes(false)) if (m.layerMask !== 0) m.layerMask = DEFAULT_MASK;
       for (const root of this.ownRoots(this.seat)) for (const m of root.getChildMeshes(false)) if (m.layerMask !== 0) m.layerMask = DEFAULT_MASK;
       for (const a of this.avatars.values()) this.maskAvatar(a, -1);
+      // (And all the glass.)
+      for (const c of this.glassChunks) c.mesh.isVisible = true;
     }
   }
 
@@ -1812,9 +1828,38 @@ export class GameView {
   private fogHeld: { mode: number; color: Color3; density: number } | null = null;
   private skyHeld: { mat: StandardMaterial; level: number; glow: Color3 } | null = null;
 
+  /**
+   * The glass's chunks (glassVisuals.ts: a mesh a tint and 32 m square, `metadata.glassChunk` "tint|cx|cz"), with their
+   * squares' corners; found again when the scene's meshes change in number (a map built, glass made).
+   */
+  private glassChunks: { mesh: AbstractMesh; x0: number; z0: number }[] = [];
+  private glassSeen = -1;
+
+  /**
+   * Each view draws the glass within the budget's `glassReach` of its camera (viewBudget.ts; owner, 2026-12-15, "go with
+   * glass only for the far-chunk distance"): a chunk whose square is wholly past it is left out of that view. Far
+   * windows are see-through glass already: what goes is their tint and a glint. Infinity (one view): all drawn.
+   */
+  private glassForView(cam: Camera): void {
+    if (this.glassSeen !== this.scene.meshes.length) {
+      this.glassSeen = this.scene.meshes.length;
+      this.glassChunks = [];
+      for (const mesh of this.scene.meshes) {
+        const key = (mesh.metadata as { glassChunk?: string } | null)?.glassChunk;
+        if (!key) continue;
+        const [, cx, cz] = key.split('|');
+        this.glassChunks.push({ mesh, x0: Number(cx) * GLASS_CHUNK, z0: Number(cz) * GLASS_CHUNK });
+      }
+    }
+    const reach = this.budget.glassReach;
+    const p = cam.globalPosition;
+    for (const c of this.glassChunks) c.mesh.isVisible = squareWithin(c.x0, c.z0, GLASS_CHUNK, p.x, p.z, reach);
+  }
+
   private beforeSeatDrawn(cam: Camera): void {
     const seat = this.seats.find((s) => s.camera === cam);
     if (!seat) return;
+    this.glassForView(cam);
     // Its own eye's exposure (the first seat's: this.eye).
     (seat.index === 0 ? this.eye : this.seatEyes[seat.index - 1])?.wear();
     // What rides with the camera (rain, snow, fog banks, the clouds) round this one.
@@ -1945,11 +1990,13 @@ export class GameView {
     return cam;
   }
 
-  buildMap(doc: MapDocument, boxes: readonly WorldBox[]): void {
+  /** `views`: the views the match will have (the couch's seats): three or four draw the terrain at Low's step (viewBudget.ts). */
+  buildMap(doc: MapDocument, boxes: readonly WorldBox[], views = 1): void {
     this.ziplines = mapZiplines(doc.entities);
     const styler = new MapStyler(this.scene);
-    // A terrain finer than 2 m is drawn at half its resolution on Low graphics (phones); it collides at full.
-    styler.terrainDrawStep = loadGraphicsQuality() === 'low' ? 2 : 1;
+    // A terrain finer than 2 m is drawn at half its resolution on Low graphics (phones), and with three or four views
+    // (the view budget); it collides at full.
+    styler.terrainDrawStep = loadGraphicsQuality() === 'low' ? 2 : viewBudget(views, perfOn('viewbudget')).terrainStep;
     // Soft paint borders are a second, see-through layer over the border cells: not on Low.
     styler.terrainBlend = loadGraphicsQuality() !== 'low';
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).
@@ -3468,9 +3515,11 @@ export class GameView {
     if (split) {
       const eyes = this.seats.map((seat) => seat.camera.position);
       this.foliage.update(eyes[0]!, eyes);
+      this.environment?.setReach(this.budget.propReach);
       this.environment?.update(eyes[0]!, eyes);
     } else {
       this.foliage.update(this.camera.position);
+      this.environment?.setReach(this.budget.propReach);
       this.environment?.update(this.camera.position);
     }
     this.updateEffects();
@@ -4459,17 +4508,23 @@ export class GameView {
     // ranks (animLod.ts crowdStep). One array kept from frame to frame.
     const near = this.nearInView;
     near.length = 0;
+    // Split screen (the view budget, viewBudget.ts castersPerView): each seat's own nearest cast, not the screen's.
+    const bySeat = eyes && perfOn('viewbudget') ? this.nearPoints : null;
+    if (bySeat) bySeat.length = 0;
     if (eye) {
       for (const p of poses) {
         if ((split ? this.seatOfSlot(p.slot) >= 0 : p.slot === localSlot) || !p.alive) continue;
         if (planes && !inAnyView(planes, p.x, p.y + 0.9, p.z, CULL_RADIUS)) continue;
         near.push(flat2(p.x, p.z));
+        bySeat?.push(p);
       }
       near.sort(byNumber);
       // (Fewer while the frame governor cuts: 6 at its full level; frameGovernor.ts.)
       const casting = governedShadowCharacters(SHADOW_CHARACTERS);
       if (near.length > casting) shadowCut = near[casting - 1]!;
+      if (bySeat && eyes) seatShadowCuts(eyes, bySeat, governedShadowCharacters(this.budget.castersPerView), this.seatCuts, this.cutScratch);
     }
+    const casts = (d2: number, x: number, z: number): boolean => (bySeat && eyes ? withinSeatCut(eyes, this.seatCuts, x, z) : d2 <= shadowCut);
     const crowdRule = crowd && near.length > CROWD_KEEP && perfOn('animcrowd') && perfOn('animlod4');
     // A crowd's shadows reach less far while the frame governor cuts (30 m, 18 m at its full level).
     const crowdShadowReach = governed(CROWD_SHADOW_REACH, 0.4);
@@ -4578,7 +4633,7 @@ export class GameView {
       // Shadows from the nearest few living characters (and anyone within SHADOW_ALWAYS); in crowds none past
       // CROWD_SHADOW_REACH, the dead and dying included (a body far off waiting for its ragdoll cast one before).
       const d2 = flat2(p.x, p.z);
-      if ((crowd && d2 > crowdShadowReach ** 2) || (p.alive && d2 > shadowCut && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
+      if ((crowd && d2 > crowdShadowReach ** 2) || (p.alive && !casts(d2, p.x, p.z) && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
       else this.atmosphere.shadowless.delete(a.root);
       if (a.hiddenSelf) {
         // Back to third person: draw it again (it was kept loaded while hidden).

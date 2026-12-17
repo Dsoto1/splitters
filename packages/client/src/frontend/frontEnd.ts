@@ -149,7 +149,7 @@ import { installTooltips } from './tooltip.ts';
 import { deviceMaxPlayers, isTouchDevice } from '../touchDevice.ts';
 import { FIRST_PERSON_LABELS, FIRST_PERSON_MODES, FRAME_CAPS, GRAPHICS_QUALITIES, RENDER_SCALES, RENDER_SCALE_LABELS, currentFrameCap, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, saveFirstPersonMode, saveFrameCap, saveGraphicsQuality, saveRenderScale, type FirstPersonMode, type FrameCap, type GraphicsQuality, type RenderScale } from '../game/graphicsSettings.ts';
 import { loadPerfOverlay, savePerfOverlay } from '../game/perfPrefs.ts';
-import { REDUCE_FLASHING_EVENT, reduceFlashing, saveReduceFlashing } from '../game/reduceFlashing.ts';
+import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing } from '../game/reduceFlashing.ts';
 import { ranksOn, saveRanksOn } from '../game/ranksSetting.ts';
 import { MIN_TOUCH_OPACITY, TOUCH_SIZES, TOUCH_SIZE_LABELS, saveTouchLayout, touchLayout, type TouchSize } from '../game/touchLayout.ts';
 import { AIM_LABELS, AIM_MODES, CROUCH_LABELS, CROUCH_MODES, SHAKE_LABELS, SHAKE_LEVELS, combatPrefs, saveCombatPrefs, type AimMode, type CrouchMode, type ShakeLevel } from '../game/combatPrefs.ts';
@@ -1872,7 +1872,7 @@ export class FrontEnd {
   /** The most players this device runs, and how its limit is named ("24 per team is this computer's limit"). */
   private device(): { max: number; name: string } {
     if (this.pause) return { max: this.pause.max, name: 'this match' };
-    return { max: deviceMaxPlayers(), name: isTouchDevice() ? 'this device' : 'this computer' };
+    return { max: deviceMaxPlayers(), name: couchSeats() > 2 ? 'three or four on one screen' : isTouchDevice() ? 'this device' : 'this computer' };
   }
 
   private pickMap(key: string): void {
@@ -2948,10 +2948,19 @@ export class FrontEnd {
    * who take bots' places, and listed in the game browser when there's a community hub), then Spectate and Start
    * match. Enter does what the switch says; Spectate follows it too. Saved setups are the Presets tab's.
    */
+  /**
+   * Why this setup can't be hosted for friends, or null. Three or four on one screen play here only
+   * (docs/SPLIT_SCREEN.md, step 3): four views and hosting don't fit one computer.
+   */
+  private hostRefusal(playlist = this.setup.mode === 'core.coop' && !!this.setup.playlist): string | null {
+    if (couchSeats() > 2) return 'Three or four on one screen play here only: hosting for friends takes two at most.';
+    return playlist ? 'Playlists are played here only: pick "Just this map" to host.' : null;
+  }
+
   private setupFoot(_map: MapDocument, players: number): HTMLElement {
     const s = this.setup;
     const playlist = s.mode === 'core.coop' && !!s.playlist;
-    const hostWhy = playlist ? 'Playlists are played here only: pick "Just this map" to host.' : null;
+    const hostWhy = this.hostRefusal(playlist);
     const online = this.hostOnline && !hostWhy;
     // With a community hub the match is listed publicly (the game browser); without one, friends join by code only.
     const listed = !!hubSetting();
@@ -3222,7 +3231,7 @@ export class FrontEnd {
     // A co-op playlist starts on its own first map; the chain carries on from there (played, offline).
     if (playlist) return o.spectate ? undefined : this.hooks.playPlaylist(this.setup.playlist!, fill, this.setup.skill, this.setup.botSet ?? null);
     // Team modes: bots fill every team to its size and you take a place on one; otherwise the bot filler counts you too.
-    this.hooks.playLocal(m.map, rules, fill, this.setup.skill, this.hostOnline, this.setup.botSet ?? null, !!o.spectate);
+    this.hooks.playLocal(m.map, rules, fill, this.setup.skill, this.hostOnline && !this.hostRefusal(), this.setup.botSet ?? null, !!o.spectate);
   }
 
   // ---------------------------------------------------------------- host: the pause menu's Host tab
@@ -4442,7 +4451,7 @@ export class FrontEnd {
     ranksBox.id = 'opt-ranks';
     ranksBox.addEventListener('change', () => saveRanksOn(ranksBox.checked));
     // Reduce flashing (game/reduceFlashing.ts): on by default; the pause menu has it too.
-    const calmFlashes = el('input', { type: 'checkbox', checked: reduceFlashing() });
+    const calmFlashes = el('input', { type: 'checkbox', checked: reduceFlashingSetting() });
     calmFlashes.id = 'opt-reduce-flashing';
     calmFlashes.addEventListener('change', () => saveReduceFlashing(calmFlashes.checked));
     // Colour vision (game/colourVision.ts, its key written out here to keep that file out of the menu): read as a match

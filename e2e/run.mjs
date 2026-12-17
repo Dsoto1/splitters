@@ -19237,9 +19237,10 @@ function stillDiff(a, b, rect = [0, 0, a.w, a.h], tol = 10) {
 }
 
 const flashingFlow = (part) => async (browser) => {
-  const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay } = FLASHING_PARTS[part];
+  const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay, quadNight } = FLASHING_PARTS[part];
   if (splitNight) await flashingScene(browser, null, splitNight, { seats: 2 });
   if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { seats: 2 });
+  if (quadNight) await flashingScene(browser, null, quadNight, { seats: 4 });
   if (night) await flashingScene(browser, null, night);
   if (day) await flashingScene(browser, FLASHING_DAY, day);
   if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { noUbo: true });
@@ -19319,6 +19320,9 @@ const FLASHING_PARTS = {
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
   flashingSplit2: { splitNight: ['arc', 'fight'] },
   flashingSplit3: { splitDay: ['lowhealth', 'turns'] },
+  // (Four players on the page, docs/SPLIT_SCREEN.md step 3: the calm effects with the setting off too, so both runs
+  // are held to the limit.)
+  flashingSplit4: { quadNight: ['blast', 'muzzle'] },
 };
 
 /**
@@ -21006,7 +21010,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS. The day
   // scene without uniform buffers, `dayNoUbo`, is the day scene too.)
   const kind = scene ? (scene.kind ?? 'day') : 'night';
-  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && (p.dayNoUbo?.includes(mo.name) || p.dayHigh?.includes(mo.name))) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name)));
+  const unplaced = all.filter((mo) => !Object.values(FLASHING_PARTS).some((p) => p[kind]?.includes(mo.name) || (kind === 'day' && (p.dayNoUbo?.includes(mo.name) || p.dayHigh?.includes(mo.name))) || p[kind === 'day' ? 'splitDay' : 'splitNight']?.includes(mo.name) || (kind === 'night' && p.quadNight?.includes(mo.name))));
   check(unplaced.length === 0, `every moment of the ${kind} scene is in a flow of FLASHING_PARTS (not: ${unplaced.map((mo) => mo.name).join(', ')})`);
   const moments = all.filter((mo) => names.includes(mo.name) && (!only || only.includes(mo.name)));
   check(moments.length === names.filter((name) => !only || only.includes(name)).length, `the scene has every moment asked of it (${names.join(', ')})`);
@@ -21052,7 +21056,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       await setFlashing(on);
       await mo.before?.();
       // (`fire`: the trigger held; a number names the buttons, both triggers of a pair.)
-      if (mo.fire) await page.evaluate((b) => (window.__autoInput = window.__autoInput1 = { buttons: b }), mo.fire === true ? 2 : mo.fire);
+      if (mo.fire) await page.evaluate((b) => (window.__autoInput = window.__autoInput1 = window.__autoInput2 = window.__autoInput3 = { buttons: b }), mo.fire === true ? 2 : mo.fire);
       // The switch (and the trigger) settle in: a third of a second before the recording.
       clockErrors.push(...(await step(10)));
       await page.evaluate(() => {
@@ -21064,7 +21068,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
         clockErrors.push(...(await (mo.stepAt ? mo.stepAt(f) : step(1))));
       }
       await page.evaluate(() => (window.__flick.on = false));
-      if (mo.fire) await page.evaluate(() => (window.__autoInput = window.__autoInput1 = { buttons: 0 }));
+      if (mo.fire) await page.evaluate(() => (window.__autoInput = window.__autoInput1 = window.__autoInput2 = window.__autoInput3 = { buttons: 0 }));
       // What the moment must have shown by its end (a moment's own check: `seen` reads the page, `sees` judges it).
       if (mo.seen) {
         const s = await mo.seen();
@@ -21091,7 +21095,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       }
       runs[on ? 'on' : 'off'] = { ...r, activity, drift, frames: frames.length };
       const strip = await frameStrip(frames);
-      if (strip) writeFileSync(`${ARTIFACTS}/flashing-${mo.name}${noUbo ? '-mac' : ''}${split ? '-split' : ''}-${on ? 'on' : 'off'}.png`, strip);
+      if (strip) writeFileSync(`${ARTIFACTS}/flashing-${mo.name}${noUbo ? '-mac' : ''}${split ? (seats > 2 ? `-split${seats}` : '-split') : ''}-${on ? 'on' : 'off'}.png`, strip);
       console.log(`flashing ${mo.name} ${on ? 'on ' : 'off'}: ${flickerSummary(r)}; screen brightness ${Math.min(...r.meanL).toFixed(3)}-${Math.max(...r.meanL).toFixed(3)}`);
     }
     await mo.after?.();
@@ -21104,8 +21108,10 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
     // (With the setting on a moment may change little from one frame to the next: that is the point.)
     check(on.frames === RECORD && off.frames === RECORD && (off.activity > 0.003 || (mo.slow && off.drift > 0.003)), `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on${mo.slow ? `; first to last frame ${(off.drift * 100).toFixed(1)} % off, ${(on.drift * 100).toFixed(1)} % on` : ''})`);
     check(on.pass, `${mo.label}, Reduce flashing on: ${flickerSummary(on)}${on.reasons.length ? ` (FAILS: ${on.reasons.join('; ')})` : ''}`);
+    // Three and four views take the calm effects whatever the setting (reduceFlashing.ts setCalmViews).
+    if (seats > 2) check(off.pass, `${mo.label}, ${seats} views with Reduce flashing off: calm all the same, ${flickerSummary(off)}${off.reasons.length ? ` (FAILS: ${off.reasons.join('; ')})` : ''}`);
   }
-  writeFileSync(`${ARTIFACTS}/flashing-${scene ? scene.name : 'night'}${noUbo ? '-mac' : ''}${split ? '-split' : ''}-${names[0]}.json`, JSON.stringify(report));
+  writeFileSync(`${ARTIFACTS}/flashing-${scene ? scene.name : 'night'}${noUbo ? '-mac' : ''}${split ? (seats > 2 ? `-split${seats}` : '-split') : ''}-${names[0]}.json`, JSON.stringify(report));
   check(clockErrors.length === 0 && errors.length === 0, `no page errors while recording (${[...clockErrors, ...errors].slice(0, 4).join(' | ')})`);
   await ctx.close();
 }
@@ -22970,7 +22976,7 @@ async function splitscreen2Flow(browser) {
     check(warned && low[0] === 0 && low[1] > 0.1 && numbered.length > 0 && numbered.every((n) => n.inside && Number(n.text) > 0) && other.length === 0 && errs.length === 0, `the second player's low-health warning and damage numbers show in their view only (${JSON.stringify({ warned, low, numbered, other, where, errs })})`);
     await context.close();
   }
-  // The main menu's Split screen entry: the couch screen (four cards, the last two waiting for later), Player 2 joins
+  // The main menu's Split screen entry: the couch screen (four cards, three open), Player 2 joins
   // on their controller and picks a character, Continue opens the Play picker, and Match setup says who plays.
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -22999,7 +23005,7 @@ async function splitscreen2Flow(browser) {
     await page.click('#qp-pick');
     await page.waitForSelector('#setup-couch-line', { state: 'visible', timeout: T(20000) }).catch(() => {});
     const setup = await page.evaluate(() => ({ line: document.getElementById('setup-couch-line')?.textContent ?? '', tab: !!document.getElementById('setup-tab-players') }));
-    check(before.length === 4 && before[0].cls.includes('seated') && before[1].cls.includes('open') && before.slice(2).every((c) => c.cls.includes('later')), `the menu's Split screen opens the couch screen: Player 1 seated, Player 2's card open, cards 3 and 4 greyed for later (${JSON.stringify(before)})`);
+    check(before.length === 4 && before[0].cls.includes('seated') && before[1].cls.includes('open') && before.slice(2).every((c) => c.cls.includes('open')), `the menu's Split screen opens the couch screen: Player 1 seated, the other three cards open for joining (${JSON.stringify(before)})`);
     check(joined && after.picker && /^2 players on this screen/.test(setup.line) && !setup.tab, `Player 2 joins with A on their controller, Continue opens the Play picker, and Match setup says "2 players on this screen" with no Players tab (${JSON.stringify({ joined, after, setup })})`);
     // Back to the main menu, then Custom match: one player again (owner, 2026-12-14: it still played split screen).
     await page.click('#screen-back');
@@ -24653,10 +24659,163 @@ async function splitscreen9Flow(browser) {
 }
 
 /**
+ * Split screen, three and four players (docs/SPLIT_SCREEN.md, sections 2 and 11, step 3; owner, 2026-12-15: "start 3
+ * and 4 player split screen"): `?seats=3` and `?seats=4` with four controllers, a match on a small map, each seat
+ * its own quarter, its own HUD and character, driven by its own controller.
+ */
+async function splitscreen11Flow(browser) {
+  const pics = process.env.SPLIT_PICS;
+  // The couch screen with four: three controllers press A in turn and fill cards 2 to 4 (a card waits for the one
+  // before it), each holds A to be ready, Continue, and Match setup says "4 players on this screen".
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.addInitScript(() => {
+      const mk = (index) => ({ id: `e2e pad ${index + 1}`, index, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) });
+      const pads = [mk(0), mk(1), mk(2), null];
+      window.__pads = pads;
+      navigator.getGamepads = () => pads;
+    });
+    await page.goto(`${CLIENT}/?test=1`);
+    await page.waitForSelector('#nav-split', { timeout: T(60000) });
+    await page.click('#nav-split');
+    await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
+    const frames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+    const hold = (p, on) => page.evaluate(([p, on]) => (window.__pads[p].buttons[0].pressed = on), [p, on]);
+    const cls = () => page.evaluate(() => [...document.querySelectorAll('#couch-grid .couch-card')].map((c) => c.className.replace('couch-card ', '')));
+    const first = await cls();
+    const waits = await page.evaluate(() => document.querySelector('#couch-card-3 .couch-wait')?.textContent ?? '');
+    const joined = [];
+    for (let p = 0; p < 3; p++) {
+      await frames();
+      await hold(p, true);
+      await frames();
+      await hold(p, false);
+      joined.push(await page.waitForSelector(`#couch-card-${p + 2}.seated`, { timeout: T(5000) }).then(() => true, () => false));
+    }
+    const ready = [];
+    for (let p = 0; p < 3; p++) {
+      await frames();
+      await hold(p, true);
+      ready.push(await page.waitForSelector(`#couch-card-${p + 2}.ready-on`, { timeout: T(5000) }).then(() => true, () => false));
+      await hold(p, false);
+    }
+    const looks = await page.evaluate(() => [...document.querySelectorAll('#couch-grid .couch-look-name:not(.couch-sight-name)')].map((e) => e.textContent));
+    // All four cards and Continue on a 1280 x 720 screen without scrolling (above the button bar at its foot).
+    const fit = await page.evaluate(() => ({ card: Math.round(document.getElementById('couch-card-4').getBoundingClientRect().bottom), go: Math.round(document.getElementById('couch-go').getBoundingClientRect().bottom), scrolled: document.scrollingElement.scrollTop + (document.querySelector('.couch-wrap')?.scrollTop ?? 0) }));
+    if (pics) {
+      const fs = await import('node:fs');
+      fs.mkdirSync(pics, { recursive: true });
+      await page.screenshot({ path: `${pics}/splitscreen-couch-four.png` });
+    }
+    await page.click('#couch-go');
+    await page.waitForSelector('#qp-pick', { timeout: T(10000) });
+    await page.click('#qp-pick');
+    await page.waitForSelector('#setup-couch-line', { state: 'visible', timeout: T(20000) }).catch(() => {});
+    const line = await page.evaluate(() => document.getElementById('setup-couch-line')?.textContent ?? '');
+    const r = { first, waits, joined, ready, looks, line, fit };
+    check(fit.card <= 676 && fit.go <= 676 && fit.scrolled === 0, `with four seated, all four cards and Continue fit a 1280 x 720 screen (${JSON.stringify(fit)})`);
+    check(first.length === 4 && first[0].startsWith('seated') && first.slice(1).every((c) => c.startsWith('open')) && /Waiting for the player before/.test(waits), `the couch screen opens all four cards: card 3 waits for Player 2 (${JSON.stringify(r)})`);
+    check(joined.every(Boolean) && ready.every(Boolean) && new Set(looks).size === looks.length && looks.length >= 3, `three controllers join cards 2, 3 and 4 in turn, each with a character of their own, and each holds A to be ready (${JSON.stringify(r)})`);
+    check(/^4 players on this screen/.test(line), `Continue and the Play picker: Match setup says "4 players on this screen" (${JSON.stringify(r)})`);
+    // Start match: the four play, each with the character they picked and its portrait in their own view's HUD.
+    await page.click('#arcade-start');
+    await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__couch?.seats?.length === 3 && window.__couch.seats.every((o) => o.slot >= 0), null, { timeout: T(240000) }).catch(() => {});
+    await page.waitForFunction(() => [...document.querySelectorAll('#hud #hud-portrait')].filter((im) => im.complete && im.naturalWidth > 0 && getComputedStyle(im).display !== 'none').length === 4, null, { timeout: T(20000) }).catch(() => {});
+    const played = await page.evaluate(() => ({
+      slots: [window.__cs.slot, ...(window.__couch?.seats ?? []).map((o) => o.slot)],
+      portraits: [...document.querySelectorAll('#hud #hud-portrait')].map((im) => (im.complete && im.naturalWidth > 0 && getComputedStyle(im).display !== 'none' ? im.getAttribute('src').split('?')[0].split('/').pop() : null)),
+    }));
+    const lookBy = await sim(page, (m) => Object.fromEntries(m.combatants().map((c) => [c.slot, c.look])));
+    played.looks = played.slots.map((s) => lookBy[s] ?? null);
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-four-portraits.png` });
+    check(played.looks.length === 4 && new Set(played.looks).size === 4 && played.portraits.every((p, i) => !!p && !!played.looks[i] && p === `${played.looks[i]}.webp`), `Start match: the four play their own characters, each portrait in their own view's HUD (${JSON.stringify(played)})`);
+    check(errs.length === 0, `the couch screen with four: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
+    await context.close();
+  }
+  for (const n of [3, 4]) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.addInitScript(() => {
+      const mk = (index) => ({ id: `e2e pad ${index + 1}`, index, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) });
+      const pads = [mk(0), mk(1), mk(2), mk(3)];
+      window.__pads = pads;
+      navigator.getGamepads = () => pads;
+    });
+    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=iron_compound&gamemode=core.tdm&seats=${n}`);
+    await page.waitForFunction((n) => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.length === n - 1 && window.__couch.seats.every((o) => o.slot >= 0 && o.seat.local?.alive), n, { timeout: T(180000) }).catch(() => {});
+    await holdBots(page);
+    await splitPlay(page);
+    const r = await page.evaluate((n) => {
+      const c = window.__couch;
+      const box = (el) => {
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)];
+      };
+      const huds = [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')];
+      return {
+        count: c?.count ?? 0,
+        seats: (c?.seats ?? []).map((o) => ({ index: o.index, slot: o.slot, alive: !!o.seat.local?.alive, pad: o.seat.input?.padChoice ?? null })),
+        huds: huds.map((h) => ({ box: box(h), shown: !!h && !h.hidden })),
+        slots: new Set([window.__cs.slot, ...(c?.seats ?? []).map((o) => o.slot)]).size,
+        tags: huds.map((h) => h?.querySelector(':scope > .seat-tag')?.textContent ?? ''),
+        portraits: huds.map((h) => { const im = h?.querySelector('#hud-portrait'); return im && im.complete && im.naturalWidth > 0 && getComputedStyle(im).display !== 'none' ? im.getAttribute('src') : null; }),
+        slotList: [window.__cs.slot, ...(c?.seats ?? []).map((o) => o.slot)],
+        score: box(document.querySelector('#hud:not(.hud-seat) #scorebar')),
+        panel: (() => {
+          const cv = document.getElementById('couch-panel-map');
+          if (!cv) return null;
+          // Lit pixels on its map: drawn, with each of you on it.
+          const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+          let lit = 0;
+          for (let k = 0; k < d.length; k += 4) if (d[k] + d[k + 1] + d[k + 2] > 120) lit++;
+          return { box: box(document.getElementById('couch-panel')), lit };
+        })(),
+      };
+    }, n);
+    Object.assign(r, await sim(page, (m) => ({ humans: m.combatants().filter((c) => !c.bot).length, all: m.combatants().length, lookBy: Object.fromEntries(m.combatants().map((c) => [c.slot, c.look])) })));
+    r.looks = r.slotList.map((s) => r.lookBy[s] ?? null);
+    if (pics) {
+      const fs = await import('node:fs');
+      fs.mkdirSync(pics, { recursive: true });
+      await page.screenshot({ path: `${pics}/splitscreen-${n}.png` });
+    }
+    check(r.count === n && r.seats.length === n - 1 && r.seats.every((s) => s.alive) && r.slots === n && r.humans === n, `${n} players on one screen: ${n} seats, each its own player in the match, alive (${JSON.stringify(r)})`);
+    check(r.huds.length === n && r.huds.every((h) => h.shown && h.box && h.box[2] > 600 && h.box[2] < 660 && h.box[3] > 340 && h.box[3] < 380), `${n} players: each seat's HUD is a quarter of the screen (${JSON.stringify(r.huds)})`);
+    const mid = r.score && [r.score[0] + r.score[2] / 2, r.score[1] + r.score[3] / 2];
+    check(r.tags.join() === Array.from({ length: n }, (_, i) => i + 1).join() && mid && Math.abs(mid[0] - 640) < 4 && Math.abs(mid[1] - 360) < 4, `${n} players: each view carries its seat's number, and the scores and timer sit where the views meet (${JSON.stringify({ tags: r.tags, score: r.score })})`);
+    // (A portrait's file is named for its character: core.dale's ends "dale.webp".)
+    const own = r.portraits.map((src, i) => !!src && !!r.looks[i] && src.split('?')[0].endsWith(`${r.looks[i].split('.').pop()}.webp`));
+    check(own.every(Boolean), `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify({ portraits: r.portraits.map((p) => p?.split('?')[0].split('/').pop()), looks: r.looks })})`);
+    check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
+    if (n === 4) {
+      // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
+      // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
+      const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
+      await page.evaluate(() => void (window.__eng = window.__cs.view.scene.getEngine()));
+      const before = { floor: await page.evaluate(() => window.__cs.floor()), scale: await scale() };
+      await page.evaluate(() => window.__cs.floorStepNext());
+      const stepped = await page.waitForFunction(() => Math.abs(window.__eng.getHardwareScalingLevel() - 1 / 0.75) < 0.01, null, { timeout: T(20000) }).then(() => true, () => false);
+      const after = { floor: await page.evaluate(() => window.__cs.floor()), scale: await scale() };
+      check(before.floor.watching && !before.floor.stepped && before.scale === 1 && stepped && after.floor.stepped, `4 players: missing the floor with every cut made steps the screen to 75 % render scale (${JSON.stringify({ before, stepped, after })})`);
+    }
+    check(errs.length === 0, `${n} players: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
+    await context.close();
+  }
+}
+
+/**
  * Split screen, 2r (docs/SPLIT_SCREEN.md, "Their own rounds"): the second player's rounds are drawn the moment they
  * fire, from the gun in their own hands, and the match's word settles them (ownRounds.ts): one shot, one hole, no
  * second streak a moment later from their character's gun. Before, their round waited for the match's word, as a
- * stranger's does.
+ * stranger's does. Then the match ends while they run: their prediction stops with the first player's (N04).
  */
 async function splitscreen10Flow(browser) {
   const pics = process.env.SPLIT_PICS;
@@ -24751,6 +24910,39 @@ async function splitscreen10Flow(browser) {
     fs.mkdirSync(pics, { recursive: true });
     await page.screenshot({ path: `${pics}/splitscreen10-holes.png` });
   }
+  // The match ends while the second player runs (N04, 2026-12-15): every seat's prediction stops on the end signal,
+  // not only the first's (before, theirs ran on through the intermission), and they come to rest where the match ended
+  // them, however their stick is held.
+  await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 1 }; });
+  await page.waitForFunction(() => { const l = window.__couch.seats[0].seat.local; const p = l.state.pos; window.__s10run ??= { x: p.x, z: p.z }; return Math.hypot(p.x - window.__s10run.x, p.z - window.__s10run.z) > 0.5; }, null, { timeout: T(15000) }).catch(() => {});
+  await sim(page, (m) => {
+    m.rules.intermissionTicks = 60 * 600;
+    m.endMatch();
+  });
+  const halted = await page.waitForFunction(() => window.__cs.phase() === 'intermission' && window.__cs.local?.stopped && window.__couch.seats[0].seat.local?.stopped, null, { timeout: T(30000) }).then(() => true, () => false);
+  // (Once the step back to the match's place has eased out, prediction.ts HALT_EASE_MS: then 20 frames held still.)
+  const rest = await page.evaluate(() => new Promise((resolve) => {
+    const l = window.__couch.seats[0].seat.local;
+    const t0 = performance.now();
+    let prev = null;
+    let frames = 0;
+    let worst = 0;
+    const frame = () => {
+      const p = { x: l.state.pos.x, z: l.state.pos.z };
+      if (performance.now() - t0 > 600) {
+        if (prev) worst = Math.max(worst, Math.hypot(p.x - prev.x, p.z - prev.z));
+        prev = p;
+        frames++;
+      }
+      if (frames < 20) requestAnimationFrame(frame);
+      else resolve({ worst: +worst.toFixed(4), at: [+p.x.toFixed(3), +p.z.toFixed(3)], stopped: l.stopped });
+    };
+    requestAnimationFrame(frame);
+  }));
+  const ended = await sim(page, (m, _me, s) => [m.slots[s].move.pos.x, m.slots[s].move.pos.z], second);
+  await page.evaluate(() => void (window.__autoInput1 = { forward: 0 }));
+  const off = +Math.hypot(rest.at[0] - ended[0], rest.at[1] - ended[1]).toFixed(3);
+  check(halted && rest.stopped && rest.worst < 0.002 && off < 0.05, `the match's end stops the second player's prediction too: held still with their stick forward, where the match ended them (${JSON.stringify({ halted, ...rest, ended, off })})`);
   check(errs.length === 0, `nothing went wrong on the page (${JSON.stringify(errs.slice(0, 3))})`);
   await context.close();
 }
@@ -29306,7 +29498,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

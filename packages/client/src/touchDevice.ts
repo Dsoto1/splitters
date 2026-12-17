@@ -1,4 +1,5 @@
 import { BROWSER_MAX_PLAYERS } from '@tiletrigger/shared';
+import { couchSeats } from './couchSeats.ts';
 
 /**
  * Phones and tablets: a coarse pointer with no hover (a finger), or touch
@@ -38,8 +39,14 @@ export function isTablet(): boolean {
 
 /** Most players a match hosted in this browser may hold: a phone hosts a smaller game (its CPU runs the bots and the sim). */
 export const PHONE_MAX_PLAYERS = 16;
+/**
+ * Most players a match may hold with three or four on one screen (docs/SPLIT_SCREEN.md, step 3): four views share
+ * the computer the match and its bots run on, so 16 (with four of you, 12 bots).
+ */
+export const COUCH_FOUR_MAX_PLAYERS = 16;
 export function deviceMaxPlayers(): number {
-  return isTouchDevice() ? PHONE_MAX_PLAYERS : BROWSER_MAX_PLAYERS;
+  const max = isTouchDevice() ? PHONE_MAX_PLAYERS : BROWSER_MAX_PLAYERS;
+  return couchSeats() > 2 ? Math.min(max, COUCH_FOUR_MAX_PLAYERS) : max;
 }
 
 /** Marks the page (`html.touch`) so the stylesheet can size things for fingers. */
