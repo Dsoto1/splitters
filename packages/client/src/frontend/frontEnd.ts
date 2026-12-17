@@ -132,7 +132,7 @@ import {
 } from '@tiletrigger/shared';
 import { withStripArrows } from './stripArrows.ts';
 import { drawCategoryTabs, drawKindTabs, KIND_LABEL } from './mapCategoriesUi.ts';
-import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, startFresh, syncCareer } from '../careerStats.ts';
+import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, startFresh, syncCareer, unsentNote } from '../careerStats.ts';
 import { lockBadge } from './lockBadge.ts';
 import { emblemSvg } from '../game/emblemSvg.ts';
 import { myOptics, setMyOptic } from '../opticPrefs.ts';
@@ -4249,13 +4249,13 @@ export class FrontEnd {
     const note = el('small', {
       class: 'hint',
       textContent:
-        where === 'account'
+        (where === 'account'
           ? 'Kept on your ToshiroPlay account.'
           : signedIn
             ? 'Kept in this browser until your account can be reached.'
             : c.matches
               ? 'Kept in this browser. Sign in and it moves onto your account (once).'
-              : 'Play a match to the end and it counts here. Kept in this browser; sign in to keep it on your account.',
+              : 'Play a match to the end and it counts here. Kept in this browser; sign in to keep it on your account.') + unsentNote(),
     });
     // Phase 3: Overview (the totals), Modes, Weapons, History; tabs, the one picked remembered for this page.
     const overview = el('div', { class: 'prof-tab-body', id: 'profile-career-overview' }, grid);

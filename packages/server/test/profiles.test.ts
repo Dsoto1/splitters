@@ -128,8 +128,8 @@ describe('profiles', () => {
     expect(store.get('a').career.matches).toBe(3);
     expect(store.resetCareer('a')).toMatchObject({ matches: 0, kills: 0 });
     expect(store.get('a').career).toMatchObject({ matches: 0, wins: 0, kills: 0 });
-    // A fresh account may take a guest's career again only by playing: it has none, so the one-time move is open.
-    expect(store.importCareer('a', guest)).toMatchObject({ matches: 3 });
+    // A reset account isn't a new one (SV06, docs/SAVE_INTEGRITY.md): no guest career moves onto it by itself.
+    expect(() => store.importCareer('a', guest)).toThrow(/started fresh/);
   });
 
   it('resets Story apart from the career: a device holding the old wins cannot merge them back', () => {
