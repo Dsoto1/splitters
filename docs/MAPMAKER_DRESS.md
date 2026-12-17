@@ -1,6 +1,6 @@
 # MapMaker step 3: Styles, as the Dress workspace (plan, 2026-12-12)
 
-**Plan only: nothing here is built yet. The owner answered section 10 on 2026-12-12: "recs", every recommendation
+**Plan; steps 3.0 to 3.2 are built (section 0). The owner answered section 10 on 2026-12-12: "recs", every recommendation
 taken, so the steps of section 7 go ahead in that order.** It answers three things the lead asked for (what Dress
 holds; how a style applies to a building, a set piece and the whole map; whether it needs a map format number) and
 ends with the questions the owner answered. It grows from the owner's plan (docs/QUEUE.md, "3 Styles, as the Dress workspace"), the four workspaces of
@@ -35,6 +35,28 @@ holds: build on the systems we have; nothing new beside an old one left derelict
   - **Proved by** `packages/shared/test/dressPaint.test.ts` (the hall of section 1 with its 15 walls painted, through
     a second door, an inner wall, a room added, a posts change, a roof change and a storey added; a floor painted a bay
     at a time; old paint by number; the ladder of section 3; Save in the designer; posts).
+
+- **3.2** (`wip/mapmaker-dress-32`, no map format change, 2026-12-16): the Dress workspace.
+  - **Dress** (was Props; the page id stays `props`) holds Props, Lights and **Styles**: the Styles and paint tab moved
+    here from Ground. Paint (B) is on Dress's bar only, beside the new **Change style** (C).
+  - **Styles tab:** first a line "Map theme: X · its style: Y" that opens the Map card at Structure theme (the theme
+    and ground chips left the top bar; Ground → Cover still names the ground theme), then the panel (what you hold,
+    This copy / Every copy of it on this map for kit set pieces, "Put the selected piece in X", the last change and
+    "Clear its paint too"), then the style cards in three groups: This map's styles (the theme's style first), My
+    styles (rename, delete, Save to my styles; was My looks on the Set pieces tab) and All styles. Each card is a
+    picture of the sample house (`styleSampleBuilding`) in that style, made at runtime like other set piece pictures.
+  - **Change style:** pick a card (or Alt-click a piece to pick its style up), point at a building or set piece (the
+    status says "Change style: Bus Shelter (2 copies) → Brick yard (now …)"), click. A building's style is stored
+    with the building, so every linked copy wears it; a kit set piece's is on the copy, or every copy with the scope.
+    Paint and Materials stay on top (the ladder of section 3); "Clear its paint too" clears them and keeps the parts
+    left out. One undo step, "Change style".
+  - **Words:** "Look" is "Style" on the card's row, the paint layers, the hints, the dialogs ("Save as my style") and
+    the keys list. The Map card's group keeps the name Look (it holds the themes); Materials keeps its name (ladder 2).
+  - **Left for 3.3:** the Storey scope and a storey's style picker, the `upper` rule, My styles' `building` section
+    (they still hold roles only), and the `editordress` flow of section 8.
+  - **Proved by** `packages/shared/test/changeStyle.test.ts`, the editor mode and layout tests, and the editor e2e
+    flows (Dress, C, the theme line, Change style on the shelter, My styles). Pictures:
+    `docs/pictures/dress-32-*.jpg`.
 
 ## 1. Where we are
 
@@ -205,7 +227,7 @@ Each is its own branch, check and pictures. Sizes as in QUEUE.
 | --- | --- | --- | --- |
 | **3.0 What the cards already promise** | S | a door with no kind takes the look's door; gable ends in the wall's material. Could ride a daily fix batch | none |
 | **3.1 The building keeps its look** | M | style, Materials and paint stored with the building, by address: paint stays put through any edit (bug 4), Save in the designer keeps the look (5), posts follow the style (2). Style files in `content/styles/` | v69 |
-| **3.2 Dress** | M | the workspace of section 2, Change style, the style cards with their pictures, the words of section 3 ("Look" becomes "Style"), the chips to the Map card | none |
+| **3.2 Dress** ✓ built | M | the workspace of section 2, Change style, the style cards with their pictures, the words of section 3 ("Look" becomes "Style"), the chips to the Map card | none |
 | **3.3 Storey styles** | S–M | a storey in another style; styles with an `upper` rule; the Storey scope | (in v69) |
 | **3b Trim pass** (queued, owner's "queue 4") | M | the band at each floor as a string course, skirting or plinth, sills and lintels, a cornice under roofs, pilasters on long walls: look-only parts in the style file, never colliding. Pictures of each for the owner to pick, per style | none |
 
