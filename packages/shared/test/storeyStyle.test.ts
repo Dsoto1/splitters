@@ -108,18 +108,26 @@ describe('a style’s upper rule', () => {
     const named = d.parts.flatMap((q, i) => (q.kind === 'block' && q.material && typeof q.material === 'object' && 'storey' in q.material ? [[d.rules[i], q.material.storey, d.addresses[i]![0]!.split(':')[0]] as const] : []));
     expect(named.length).toBeGreaterThan(0);
     for (const [, storey, at] of named) expect(String(storey)).toBe(at);
-    expect(new Set(named.map(([rule]) => rule))).toEqual(new Set(['wall', 'floor', 'corner']));
+    // (Its parapet stands on the top storey's walls, and goes with them.)
+    expect(new Set(named.map(([rule]) => rule))).toEqual(new Set(['wall', 'floor', 'corner', 'parapet']));
     expect(named.every(([, storey]) => storey === 1)).toBe(true);
     const b = blank();
     const one = run(b, roomCommand(b, { x0: 0, y0: 0, x1: 2, y1: 1 }, 0));
     expect(JSON.stringify(deriveBuilding(buildingsOn(one)[0]!.def.building).parts)).not.toContain('"storey"');
   });
 
-  it('the style cards show it: the sample house in Medieval Village has a timber upper storey', () => {
+  it('the style cards show it: the sample house in Medieval Village has a timber upper storey, its gable ends too', () => {
     const { def, placement } = styleSampleBuilding('medieval');
     const doc: MapDocument = { ...blank(), setPieceDefs: [def], setPieces: [placement] };
     expect(wallsAt(doc, 1)).toEqual(new Set(['core.timber_frame']));
     expect(wallsAt(doc, 0)).toEqual(new Set([stone('medieval')]));
+    // The gable ends (wall, as step 3.0 made them) are the top storey's walls carried up: timber too; the roof stays tiles.
+    const d = deriveBuilding(def.building);
+    const drawn = new Map(blocks(doc).map((e) => [e.id, e]));
+    const roof = d.rules.flatMap((r, i) => (r === 'roof' ? [drawn.get(setPiecePartId(placement.id, i))?.material] : []));
+    expect(roof).toContain('core.timber_frame');
+    expect(roof).toContain(lib.packs.get('medieval')!.roles.roof!.material);
+    expect(roof).not.toContain(stone('medieval'));
   });
 });
 

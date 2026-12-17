@@ -1267,7 +1267,7 @@ export class SetPieceTools {
       this.app.toast(`Can't change the style: ${r.error}`, true);
       return false;
     }
-    return this.app.run(`Change style of the ${storeyName(storey)}`, r.command);
+    return this.app.run(`Change style (${storeyName(storey)})`, r.command);
   }
 
   /** The inspector for one set piece: what it is, its look, mirror, place and turn, its ports, the overrides, Explode. */

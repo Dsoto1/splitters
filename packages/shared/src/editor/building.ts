@@ -646,8 +646,12 @@ const PORT_KIND: Partial<Record<BuildingEdgeStyle | 'none', 'door' | 'opening'>>
   none: 'opening',
 };
 
-/** (v69) The rules whose parts wear their storey's style (docs/MAPMAKER_DRESS.md section 4: its walls, floor and posts). */
-const STOREY_STYLED: ReadonlySet<string> = new Set(['floor', 'wall', 'opening', 'corner']);
+/**
+ * (v69) The rules whose parts wear their storey's style (docs/MAPMAKER_DRESS.md section 4: its walls, floor and posts;
+ * step 3.3: the parapet on the top storey's walls, and a pitched roof's walled gable ends, the roof's `stone` parts).
+ */
+const STOREY_STYLED: ReadonlySet<string> = new Set(['floor', 'wall', 'opening', 'corner', 'parapet']);
+const storeyStyled = (rule: PartRule, role: string): boolean => STOREY_STYLED.has(rule) || (rule === 'roof' && role === 'stone');
 
 /** What deriveBuilding makes: the piece's parts, footprint and ports. */
 export interface DerivedBuilding {
@@ -708,7 +712,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       if (paint && q.kind === 'block' && !q.glass) {
         q.material = paint.material;
         q.tint = paint.tint ?? null;
-      } else if (q.kind === 'block' && q.material && typeof q.material === 'object' && STOREY_STYLED.has(rule)) {
+      } else if (q.kind === 'block' && q.material && typeof q.material === 'object' && storeyStyled(rule, q.material.role)) {
         // (v69) A storey in a style of its own: its walls, floor and posts say which storey they are, so the game
         // gives them that style's roles (map/setPieces.ts) without knowing how the building was derived. (Step 3.3)
         // So do every storey's above the ground: a style's `upper` rule reaches them, whatever style it is.

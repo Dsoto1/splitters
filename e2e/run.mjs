@@ -4574,11 +4574,13 @@ async function editordressFlow(browser) {
   h = await house();
   mats = await storeyMats(hid);
   const frontier = await page.evaluate(() => window.__editor.pieces.pickLib.packs.get('frontier').roles.stone.material);
-  check(h.building.style === 'medieval' && h.building.storeys.find((s) => s.z === 1)?.style === 'frontier' && !h.building.storeys.find((s) => s.z === 0)?.style && (await undoLabel()) === 'Change style of the storey 2', `the upper storey is stored in Frontier Dust, the building stays Medieval Village; one undo step (${JSON.stringify({ line, storeys: h.building.storeys.map((s) => [s.z, s.style ?? null]), undo: await undoLabel() })})`);
+  check(h.building.style === 'medieval' && h.building.storeys.find((s) => s.z === 1)?.style === 'frontier' && !h.building.storeys.find((s) => s.z === 0)?.style && (await undoLabel()) === 'Change style (storey 2)', `the upper storey is stored in Frontier Dust, the building stays Medieval Village; one undo step (${JSON.stringify({ line, storeys: h.building.storeys.map((s) => [s.z, s.style ?? null]), undo: await undoLabel() })})`);
   check(mats[1]?.includes(frontier) && !mats[1]?.includes('core.timber_frame') && mats[0]?.includes('core.pbr_castle_stone'), `drawn: Frontier Dust above, Medieval stone below (${JSON.stringify(mats)})`);
   if (shots) {
+    // (The panel with the scope in view; the cards' pictures given time to draw.)
     await page.mouse.move(1300, 300);
-    await frames(page, 4);
+    await page.evaluate(() => (document.getElementById('ed-palette').scrollTop = 0));
+    await frames(page, 40);
     await page.locator('#ed-palette').screenshot({ path: `${shots}/editordress-storey-scope.png` }).catch(() => {});
     await page.screenshot({ path: `${shots}/editordress-workspace.png` }).catch(() => {});
   }
@@ -4629,11 +4631,42 @@ async function editordressFlow(browser) {
   const windows = h.building.storeys.find((s) => s.z === 0)?.edges ? Object.values(h.building.storeys.find((s) => s.z === 0).edges).filter((v) => (typeof v === 'string' ? v : v.style) === 'window').length : 0;
   check(windows === 1 && JSON.stringify(Object.keys(h.building.paint ?? {})) === JSON.stringify(painted) && JSON.stringify(after) === JSON.stringify(before), `the paint stays on its wall through the edit (${JSON.stringify({ windows, paint: Object.keys(h.building.paint ?? {}), before, after })})`);
 
-  // ---- Pictures of the storey mix: from above, and from the street.
-  await look([-10, 30, -18], [6, 2, 4]);
-  await shot('mix-above');
-  await look([6, 1.7, -14], [6, 4, 4]);
-  await shot('mix-street');
+  // ---- Pictures of the storey mix: MapMaker's view from above (the upper storey edited, so drawn solid; the ground
+  // storey half see-through under it) and top-down, then as played (Test from here, both storeys solid) from the street.
+  if (shots) {
+    await page.evaluate(() => {
+      window.__editor.setTool({ kind: 'select' });
+      window.__editor.setLevel(1, true);
+    });
+    await look([-12, 26, -20], [6, 3, 4]);
+    await shot('mix-above');
+    await look([6, 30, 4.01], [6, 0, 4]);
+    await shot('mix-top');
+    const played = async (name, [x, y, z], [tx, ty, tz]) => {
+      await page.evaluate(([x, y, z, tx, ty, tz]) => {
+        const ed = window.__editor;
+        ed.setLevel(0, true);
+        const v = ed.view;
+        v.camera.position.set(x, y, z);
+        v.yaw = Math.atan2(tx - x, tz - z);
+        v.pitch = Math.atan2(ty - y, Math.hypot(tx - x, tz - z));
+        v.applyCamera();
+      }, [x, y, z, tx, ty, tz]);
+      await settle();
+      await page.keyboard.press('Shift+F5');
+      const ok = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) }).then(() => true, () => false);
+      if (!ok) return;
+      await page.waitForFunction(() => document.getElementById('loading-screen')?.hidden !== false, null, { timeout: T(60000) }).catch(() => {});
+      await frames(page, 20);
+      await page.addStyleTag({ content: '#pause { visibility: hidden !important; }' }).then((el) => page.screenshot({ path: `${shots}/editordress-${name}.png` }).catch(() => {}).then(() => el.evaluate((n) => n.remove())));
+      await escapeTest(page);
+      await frames(page, 2);
+    };
+    await played('mix-street', [-5, 1.8, -9], [6, 4, 4]);
+    await played('mix-street-far', [-14, 1.8, -20], [6, 3.5, 4]);
+    await page.evaluate(() => window.__editor.setLevel(0, true));
+    await settle();
+  }
 
   // ---- Saved in the Structure Designer, a copy placed from My structures: it stands in its styles.
   await page.keyboard.press('KeyV');

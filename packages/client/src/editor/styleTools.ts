@@ -293,7 +293,7 @@ export class StyleTools {
       return false;
     }
     const hover = ids.length === 1 ? changeStyleHover(this.app.doc, ids[0]!, this.armed, this.scope, this.lib, storey) : null;
-    const label = storey !== undefined && this.scope === 'storey' && this.app.pieceDef(this.app.placementOf(ids[0]!)?.piece ?? '')?.building ? `Change style of the ${storeyName(storey)}` : ids.length === 1 ? 'Change style' : `Change style of ${ids.length} set pieces`;
+    const label = storey !== undefined && this.scope === 'storey' && this.app.pieceDef(this.app.placementOf(ids[0]!)?.piece ?? '')?.building ? `Change style (${storeyName(storey)})` : ids.length === 1 ? 'Change style' : `Change style of ${ids.length} set pieces`;
     if (!this.app.run(label, r.command)) return false;
     const what = hover?.text.replace(/^Change style: /, '').replace(/ \(now .*\)$/, '') ?? `${ids.length} set pieces → ${name}`;
     this.last = { ids: r.ids, text: `Changed: ${what}${hasPaint(this.app.doc, r.ids, this.app.setPieceLib) ? '. Its paint stays on top' : ''}` };

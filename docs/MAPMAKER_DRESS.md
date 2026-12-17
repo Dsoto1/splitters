@@ -1,6 +1,6 @@
 # MapMaker step 3: Styles, as the Dress workspace (plan, 2026-12-12)
 
-**Plan; steps 3.0 to 3.2 are built (section 0). The owner answered section 10 on 2026-12-12: "recs", every recommendation
+**Plan; steps 3.0 to 3.3 are built (section 0). The owner answered section 10 on 2026-12-12: "recs", every recommendation
 taken, so the steps of section 7 go ahead in that order.** It answers three things the lead asked for (what Dress
 holds; how a style applies to a building, a set piece and the whole map; whether it needs a map format number) and
 ends with the questions the owner answered. It grows from the owner's plan (docs/QUEUE.md, "3 Styles, as the Dress workspace"), the four workspaces of
@@ -57,6 +57,30 @@ holds: build on the systems we have; nothing new beside an old one left derelict
   - **Proved by** `packages/shared/test/changeStyle.test.ts`, the editor mode and layout tests, and the editor e2e
     flows (Dress, C, the theme line, Change style on the shelter, My styles). Pictures:
     `docs/pictures/dress-32-*.jpg`.
+
+- **3.3** (`wip/mapmaker-dress-33`, no map format change, 2026-12-17): storey styles.
+  - **One storey:** Change style's scope has a third choice, **One storey of a building**: a click puts the storey under
+    the pointer (the part it lands on; else the level being edited) in the style, stored on that storey
+    (`storeys[].style`), so every linked copy wears it and a saved structure keeps it. The map theme's card puts the
+    storey back in the building's style. The status says which storey ("Change style: House, storey 2 (3 copies) →
+    Frontier Dust (now Medieval Village)"); one undo step, "Change style (storey 2)". On a kit set piece the scope is
+    the copy. A building of two storeys or more has a **Storey styles** row a storey on its card ("The building's (X)",
+    or a style). A storey in a style of your own carries it into the map's `lookDefs`.
+  - **The `upper` rule:** a style file's `building.upper` gives materials by role to the storeys above the ground storey
+    (Medieval Village: `stone` is Timber and Plaster above its castle stone). It reaches a building in that style, one
+    following a map theme whose style has it, and a copy in a style of its own (old data); a storey with a style of its
+    own wears that style's roles instead (its own upper rule is not used). The pipeline checks its materials.
+  - **How the game knows:** the walls, floors and posts of every storey above the ground (and the parapet and walled
+    gable ends over the top storey, which carry its walls up) now name their storey in their material (`{ role, storey }`, in the format since v69), whether or not it has a style; the ground storey's name one
+    only when it has a style of its own, so a one-storey building derives exactly as before. A building saved before
+    this step picks the upper rule up at its next edit. Kit set pieces and every shipped map are unchanged.
+  - **Ladder** (section 3), proved level by level: paint, Materials, a storey's style, the structure's style with its
+    upper rule, the theme's; a copy's own style (old data) stays on top of the building's storey styles, as in 3.1.
+  - **Left out:** My styles' `building` section (posts, the upper rule) needs a field in the map's `lookDefs`, a format
+    change (v80), so it waits for the lead's call; My styles still hold roles only. A storey's post look (timber,
+    quoins) still follows the building's style (a storey's style changes its posts' materials, not their shape).
+  - **Proved by** `packages/shared/test/storeyStyle.test.ts` and the `editordress` e2e flow (section 8). Pictures:
+    `docs/pictures/dress-33-*.jpg`.
 
 ## 1. Where we are
 
@@ -228,7 +252,7 @@ Each is its own branch, check and pictures. Sizes as in QUEUE.
 | **3.0 What the cards already promise** | S | a door with no kind takes the look's door; gable ends in the wall's material. Could ride a daily fix batch | none |
 | **3.1 The building keeps its look** | M | style, Materials and paint stored with the building, by address: paint stays put through any edit (bug 4), Save in the designer keeps the look (5), posts follow the style (2). Style files in `content/styles/` | v69 |
 | **3.2 Dress** ✓ built | M | the workspace of section 2, Change style, the style cards with their pictures, the words of section 3 ("Look" becomes "Style"), the chips to the Map card | none |
-| **3.3 Storey styles** | S–M | a storey in another style; styles with an `upper` rule; the Storey scope | (in v69) |
+| **3.3 Storey styles** ✓ built | S–M | a storey in another style; styles with an `upper` rule; the Storey scope | (in v69) |
 | **3b Trim pass** (queued, owner's "queue 4") | M | the band at each floor as a string course, skirting or plinth, sills and lintels, a cornice under roofs, pilasters on long walls: look-only parts in the style file, never colliding. Pictures of each for the owner to pick, per style | none |
 
 ## 8. How it is proved
