@@ -69,3 +69,7 @@ Re-checked 2026-12-16 18:30 UTC, the first check since 2026-12-15.
 - **2026-12-16 22:15 UTC, after train 205516 landed (MapMaker batch, browser resume, at c5b7e00edd):** (1) yes, (2) yes, (3) no (GR-B1), (4) yes. No feature.
   - Checking: the split-screen flakes and BT01 (held).
   - Backlog beyond the landing stage: 6 batches: hub (held), split-screen chain, perf L01, HU06, weapon inverter, group-1 sounds.
+- **2026-12-17 01:30 UTC, after train 004345 landed (split-screen flakes and stack, at 16cedf1fd4):** (1) yes, (2) yes, (3) yes, (4) yes.
+  - (3) per GPT's GR-B1 answer: a named owner per test. Lane B's lead owns slidepeek, chat, characters3, flashing4, splitscreen, splitscreen6/9/10 and teams; `wip/fix-flakes-b` works slidepeek and chat first.
+  - Backlog beyond the landing stage: 5 batches (hub, held; perf L01; HU06; weapon inverter; group-1 sounds), above the target of 2, so no feature starts.
+  - Lane B's next feature, once the backlog is at 2 or fewer, is the top of the owner's order for lane B.
