@@ -11,7 +11,7 @@
 [Priorities and coordinator replies](MASTER.md#qa48-trial) · The QA session maintains only the marked block. Keep one current entry per existing ID with the UTC observation, revision or run, result, evidence, lead and next check. Update in place. The coordinator preserves the block across refreshes.
 
 <!-- QA48:BEGIN -->
-**Awaiting first check-in.** No trial window recorded yet.
+**First check-in 2026-12-17 13:17:26 UTC · expires 2026-12-19 13:17:26 UTC.** Lane A · A3 first. Baseline main `30ae4b144`, match `5e6e47cd4`, tests `9a45ff613`, AS1–AS4 `b244ec085`. Existing checkpoint count and scoring fixture work stays with A.
 <!-- QA48:END -->
 
 ## Creator tools and community discovery
