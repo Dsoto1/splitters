@@ -10,7 +10,7 @@
  *
  * `couchPress` is the screen's logic, pure and unit tested (test/couchScreen.test.ts); `couchPage` draws it and reads
  * the controllers. */
-import { COUCH_MAX, couchLineup, type CouchSeat } from '../couchSeats.ts';
+import { COUCH_MAX, couchLineup, couchMaxHere, type CouchSeat } from '../couchSeats.ts';
 import { CONTROL_LABELS, CONTROL_ROWS, DEFAULT_CONTROLS, SIGHT_CHOICES, sightName, GUESTS_KEPT, KEY_ACTIONS, KEY_ROWS, controlText, guestControls, guestId, stepControl, type GuestControls, guestNameProblem, loadGuests, newGuestName, rememberGuests, saveGuests, startTyping, tidyName, typeKey, type GuestRecord, type Typing } from '../couchGuests.ts';
 import { PAD } from '../inputMode.ts';
 import { padNameAt, standardPads } from '../seatPad.ts';
@@ -426,11 +426,22 @@ export function finishCouch(s: CouchState, newId: () => string = guestId): { sea
   };
 }
 
+/**
+ * The controllers the couch screen counts as gone this poll (GPT audit I03): those the browser said went since the
+ * last (`dropped`, gamepaddisconnected), even if one is back at the index, and any index now holding a controller of
+ * another name than last poll's (`names`). A guest on one leaves, and the controller there starts afresh (not Ready).
+ */
+export function padsGone(pads: readonly ({ index: number; id: string; connected: boolean } | null)[], names: ReadonlyMap<number, string>, dropped: ReadonlySet<number>): Set<number> {
+  const out = new Set(dropped);
+  for (const g of pads) if (g?.connected && names.has(g.index) && names.get(g.index) !== g.id) out.add(g.index);
+  return out;
+}
+
 /** The screen as it opens: Player 1 on `p1Pad`; the players a match last took from it, while their controllers are here. */
 export function openingState(p1Pad: number | null, pads: readonly number[], looks: readonly string[], saved: GuestRecord[] = [], last = couchLineup()): CouchState {
   const s: CouchState = { p1Pad, guests: [], saved };
   for (const g of (last ?? []).slice(1)) {
-    if (typeof g.pad !== 'number' || g.pad === p1Pad || !pads.includes(g.pad) || s.guests.length >= COUCH_MAX - 1) continue;
+    if (typeof g.pad !== 'number' || g.pad === p1Pad || !pads.includes(g.pad) || s.guests.length >= couchMaxHere() - 1) continue;
     const rec = saved.find((r) => r.id === g.guest) ?? null;
     const look = g.look && looks.includes(g.look) ? g.look : (looks[0] ?? '');
     const controls = guestControls(rec?.controls ?? g.controls, DEFAULT_CONTROLS);
@@ -496,7 +507,7 @@ export function couchPage(d: CouchDeps): CouchPage {
     if (state.guests.some((x) => x.guns !== undefined)) draw();
   }, () => (guns = []));
   const p1Picks = d.p1Picks?.() ?? {};
-  const ctx = (): CouchCtx => ({ looks: d.looks, p1Look: d.look, filtered, classes: classIds, guns, p1Picks, ...(d.sections ? { sections: d.sections } : {}) });
+  const ctx = (): CouchCtx => ({ looks: d.looks, p1Look: d.look, max: couchMaxHere(), filtered, classes: classIds, guns, p1Picks, ...(d.sections ? { sections: d.sections } : {}) });
   const grid = make('div', { class: 'couch-grid', id: 'couch-grid' });
   const go = make('button', { type: 'button', class: 'couch-go primary', id: 'couch-go' });
   const root = make(
@@ -727,8 +738,8 @@ export function couchPage(d: CouchDeps): CouchPage {
     for (let i = 1; i < COUCH_CARDS; i++) {
       const id = `couch-card-${i + 1}`;
       const guest = state.guests[i - 1];
-      if (i >= COUCH_MAX) {
-        cards.push(make('div', { class: 'couch-card later', id }, make('h3', { textContent: `Player ${i + 1}` }), make('p', { class: 'couch-wait', textContent: 'Three and four players come later' })));
+      if (i >= couchMaxHere()) {
+        cards.push(make('div', { class: 'couch-card later', id }, make('h3', { textContent: `Player ${i + 1}` }), make('p', { class: 'couch-wait', textContent: 'Three and four players need a screen of 1280 × 720 or more' })));
         continue;
       }
       if (!guest) {
@@ -809,6 +820,8 @@ export function couchPage(d: CouchDeps): CouchPage {
         ),
       );
     }
+    // Three or four seated: smaller cards, the portrait beside the lines, so the four fit a 1280 × 720 screen.
+    grid.classList.toggle('many', state.guests.length >= 2);
     grid.replaceChildren(...cards);
     const n = state.guests.length + 1;
     go.textContent = n > 1 ? `Continue · ${n} players` : 'Continue · just me';
@@ -848,16 +861,30 @@ export function couchPage(d: CouchDeps): CouchPage {
   let seen = new Set<number>();
   let frames = 0;
   let attached = false;
+  // A controller the browser says went, or another at its index (by name), is gone even if one is back there by the
+  // next poll: its guest leaves, and a controller there now starts as a new one, never Ready (GPT audit I03).
+  const dropped = new Set<number>();
+  const names = new Map<number, string>();
+  const offDrop = new AbortController();
+  window.addEventListener('gamepaddisconnected', (e) => dropped.add(e.gamepad.index), { signal: offDrop.signal });
   const tick = () => {
     // (Until the menu puts it on the page, then while it stays there.)
     if (root.isConnected) attached = true;
-    else if (attached || ++frames > 600) return;
+    else if (attached || ++frames > 600) return offDrop.abort();
     requestAnimationFrame(tick);
     if (!attached) return;
     const now = new Set<number>();
-    for (const g of navigator.getGamepads?.() ?? []) {
-      if (!g?.connected || g.mapping !== 'standard') continue;
+    const pads = navigator.getGamepads?.() ?? [];
+    for (const i of padsGone(pads, names, dropped)) dropped.add(i);
+    for (const i of dropped) {
+      held.delete(i);
+      aDown.delete(i);
+      names.delete(i);
+    }
+    for (const g of pads) {
+      if (!g?.connected || g.mapping !== 'standard' || dropped.has(g.index)) continue;
       now.add(g.index);
+      names.set(g.index, g.id);
       const was = held.get(g.index);
       const down = new Set(watched.filter((b) => g.buttons[b]?.pressed));
       held.set(g.index, down);
@@ -894,6 +921,8 @@ export function couchPage(d: CouchDeps): CouchPage {
       draw();
     } else if (now.size !== seen.size || [...now].some((p) => !seen.has(p))) draw();
     for (const p of [...held.keys()]) if (!now.has(p)) held.delete(p);
+    for (const p of [...names.keys()]) if (!now.has(p)) names.delete(p);
+    dropped.clear();
     seen = now;
   };
   draw();
