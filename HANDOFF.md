@@ -9,6 +9,8 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Claim:** client `game/viewBudget.ts` (`glassReach`, was `chunkReach`; `squareWithin`), `game/view.ts` (`glassForView` in `beforeSeatDrawn`), `game/glassVisuals.ts` (`GLASS_CHUNK` export), `test/viewBudget.test.ts`, docs/SPLIT_SCREEN.md (the budget block), CHANGELOG.
 - **State:** built: each view hides the glass chunks (32 m squares) past 150 m with two views and 100 m with three or four; walls, floors and roads stay. Unit tests, typecheck and e2e splitscreen11 pass; pictures on St. Jasper's taken (docs/SPLIT_SCREEN.md, the budget block, "Far glass").
 
+- **Claim (lane B, 2026-12-17 04:40 UTC): HC03 on `wip/fix-hc03-takeover`** (a helper of lane B's lead): client rejoin/takeover (packages/client main.ts rejoin paths, handoff.ts retry) and their tests. No packages/server. Lane A: tell lane B if HC04's checkpoint tests need a change; the helper reports any change to how a successor reads a checkpoint's age.
+
 ## Split screen: the view budget's render scale step, `wip/split-screen-render-step` (the "Splitters FABLE 5.2" session, 2026-12-15; owner: "start the render scale step while waiting"); on top of `wip/split-screen-terrain-far`
 - **Claim:** client `game/floorScale.ts` (new: `FloorWatch`), `game/graphicsSettings.ts` (`setRenderRatioCap`, `effectiveRenderRatio`), `main.ts` (`applyRenderScale`), `game/session.ts` (`floorWatch`: sitCouch, the frame, dropCouch), `game/perfSwitches.ts` (`splitscale`), `test/floorScale.test.ts`, docs/SPLIT_SCREEN.md (the budget block), CHANGELOG.
 - **State:** built; unit tests (5) and e2e splitscreen11 pass; typecheck clean. Waiting for a check slot after terrain-far.
