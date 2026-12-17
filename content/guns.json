@@ -3464,6 +3464,20 @@
       ]
     },
     {
+      "out": "guns/inverter_cube.glb",
+      "pack": "meshy-owned-drive-1214",
+      "glb": "temporal_stasis_cube_.glb",
+      "label": "Gravity Inverter: the temporal stasis cube (the owner's own Meshy model, owner's Drive https://drive.google.com/file/d/1UgfsisbLiBzCkhfMjw7oFf2IvFaBRFkS, 2026-11-21)",
+      "forward": "+z",
+      "height": 0.2,
+      "triangles": 3000,
+      "maxError": 0.08,
+      "normalSize": 256,
+      "surface": "rebake",
+      "pbr": true,
+      "glow": { "color": "#ffa62b", "cool": [120, 50, 20], "strength": 0.6 }
+    },
+    {
       "out": "guns/repulsion.glb",
       "pack": "meshy-owned-drive-1214",
       "glb": "Meshy_AI_repulsion_cannon_model_20261121_image-to-3d-texture.glb",

@@ -242,7 +242,11 @@ export class ModelThumbnails {
         this.camera.position.copyFrom(tight.target.add(dir.scale(tight.distance * 1.08)));
         this.camera.setTarget(tight.target);
       } else {
-        this.camera.position.copyFrom(centre.add(dir.scale((radius / Math.tan(half)) * 1.05)));
+        // A side strip is wide and short: a model about as tall as it is long (a cube) would fill the width and lose its
+        // top and bottom, so the camera also backs off far enough for the box's height (plus its depth toward the camera).
+        const ext = max.subtract(min);
+        const tallFit = view === 'side' ? ((ext.y / 2) * 1.1) / Math.tan(0.3) + Math.max(ext.x, ext.z) / 2 : 0;
+        this.camera.position.copyFrom(centre.add(dir.scale(Math.max((radius / Math.tan(half)) * 1.05, tallFit))));
         this.camera.setTarget(centre);
       }
       const deadline = performance.now() + readyMs;

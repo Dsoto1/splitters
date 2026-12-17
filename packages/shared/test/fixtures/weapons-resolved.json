@@ -11800,8 +11800,8 @@
       0.05,
       0.4
      ],
-     "sound": "fire.arc.1.fast",
-     "impactSound": "fire.arc.c"
+     "sound": "fire.arc.d",
+     "impactSound": "fire.arc.b"
     }
    },
    "gunplay": {
@@ -11933,8 +11933,17 @@
       0.077,
       0.475
      ],
-     "sound": "fire.railgun",
+     "sound": "fire.railgun.e",
      "impactSound": "fire.railgun.d",
+     "wind": {
+      "sound": "loop.energy.4",
+      "loop": true,
+      "rate": [
+       0.75,
+       1.5
+      ],
+      "gain": 2
+     },
      "beam": true
     }
    },
@@ -12067,8 +12076,10 @@
       0.1,
       0.4
      ],
-     "sound": "fire.railgun",
-     "impactSound": "fire.railgun.d",
+     "sound": "fire.repulsion",
+     "wind": {
+      "sound": "fire.repulsion.windup"
+     },
      "muzzle": {
       "effect": "none"
      }
@@ -12256,7 +12267,8 @@
      "mine": {
       "armSeconds": 1.2,
       "triggerRadius": 2.2
-     }
+     },
+     "shootable": true
     },
     "explosionSound": "explosion.alt.1",
     "view": {
@@ -12640,6 +12652,39 @@
     },
     "view": {
      "model": "props/weapons_cache.glb"
+    }
+   }
+  },
+  {
+   "code": 14,
+   "kind": "inverter",
+   "weaponId": "core.inverter",
+   "def": {
+    "kind": "inverter",
+    "displayName": "Gravity Inverter",
+    "max": 2,
+    "throwIntervalTicks": 45,
+    "projectile": {
+     "speed": 10,
+     "gravity": 14,
+     "fuseSeconds": 90,
+     "splashRadius": 0,
+     "splashDamage": 0,
+     "splashEdgeDamage": 0,
+     "selfDamageScale": 0,
+     "visual": "inverter",
+     "mine": {
+      "armSeconds": 1.2,
+      "triggerRadius": 1.4
+     },
+     "float": {
+      "seconds": 2,
+      "height": 4
+     },
+     "shootable": true
+    },
+    "view": {
+     "model": "guns/inverter_cube.glb"
     }
    }
   }

@@ -79,6 +79,8 @@ export interface RemotePose {
   /** Riding a zipline: the line (index in mapZiplines) and the speed along it (m/s). */
   zip?: number;
   zipSpeed?: number;
+  /** A gun winding up or charging (PlayerSnapshot `wu`, 1..100): its sound (windAudio.ts). */
+  wind?: number;
   /**
    * Your own body in third person: how far (radians, + to the right) the gun turns from the body's yaw to point at
    * what the crosshair is on (shared/sim/thirdPerson.ts thirdPersonAim; `pitch` is that aim's pitch then).
@@ -271,6 +273,7 @@ export class Interpolator {
         ...(pb.em ? { emote: true } : {}),
         ...(pb.ch ? { chute: pb.ch } : {}),
         ...(pb.zl ? { zip: pb.zl[0], zipSpeed: Math.abs(pb.zl[2]) } : {}),
+        ...(pb.wu ? { wind: pb.wu } : {}),
         weapon: pb.w,
         powerups: pb.pu,
         hp: pb.hp,

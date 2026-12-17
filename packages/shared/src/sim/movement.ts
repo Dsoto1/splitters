@@ -129,6 +129,28 @@ export interface MoveEnv {
   stamina?: number;
   /** How the body gets about (its look's `locomotion`): floaters stay upright, gliders can't crouch (stanceFor). Absent: walks. */
   locomotion?: Locomotion | undefined;
+  /**
+   * Lifted by a Gravity Inverter (its throwable's `float`): `t` ticks of `total` gone, up to `height` m. Floating takes
+   * the place of gravity, a canopy, a ladder and swimming until it ends (floatVelY); jump and sprint are masked by the caller.
+   */
+  float?: { t: number; total: number; height: number } | undefined;
+}
+
+/** Share of a float spent rising (the rest hovers, sinking slowly, before gravity takes over again). */
+export const FLOAT_RISE = 0.45;
+/** How fast a hover sinks (m/s): a slow settle, so the drop at the end is from a little under the top. */
+export const FLOAT_SINK = 0.35;
+
+/**
+ * Vertical speed while floating, `t` ticks into a float of `total` up to `height` m: easing out of a rise (the
+ * whole height over the first FLOAT_RISE of it), then a slow sink. A ceiling stops the rise (stepMovement's bump).
+ */
+export function floatVelY(t: number, total: number, height: number): number {
+  const rise = Math.max(1, Math.round(total * FLOAT_RISE));
+  if (t >= rise) return -FLOAT_SINK;
+  // velY falls linearly from 2h/T to 0 over the rise: its integral is the height.
+  const v0 = (2 * height) / (rise * TICK_DT);
+  return v0 * (1 - (t + 0.5) / rise);
 }
 
 /** A zone that changes gravity inside it (an axis-aligned box from `min` to `max`), as movement sees it. */
@@ -465,13 +487,17 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   let hopped = false;
   let chute: ChuteKind | undefined = state.chute;
   let drop = !!state.drop;
-  if (state.grounded || chest || ladder) {
+  const float = env.float;
+  if (state.grounded || chest || ladder || float) {
     chute = undefined;
     drop = false;
   } else if (chute && input.buttons & BUTTON_CROUCH && !env.autoChute) chute = undefined;
   else if (!chute && wantsChute(physics, state.pos, velY, jump && !env.jet && !env.jetpack && !canAirJump && coyote <= 0, drop || !!env.autoChute)) chute = env.glider ? CHUTE_GLIDER : CHUTE_PARACHUTE;
   if (chute) drop = false;
-  if (ladder) {
+  if (float) {
+    // Lifted by a Gravity Inverter: up, a hover, then down (floatVelY); walking still steers.
+    velY = floatVelY(float.t, float.total, float.height);
+  } else if (ladder) {
     // On a ladder: walking into it climbs (looking well down, or backing off, climbs down), no gravity,
     // a little sideways movement, and jump lets go, pushing you off it.
     const fx = Math.sin(ladder.yaw);

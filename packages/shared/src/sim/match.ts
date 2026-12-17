@@ -608,6 +608,8 @@ export interface Combatant {
   reel?: Reel;
   /** Held in a block of ice by a freeze blast (its IceBlock's id): can't move or act, takes FREEZE_DPS (Match.freezeSolid). */
   ice?: number;
+  /** Lifted by a Gravity Inverter (MoveEnv `float`): no jump or sprint until it ends (Match.lift). */
+  float?: { t: number; total: number; height: number } | undefined;
   statusBy: number | null;
   statusWeapon: string;
   queue: PlayerInput[];
@@ -653,6 +655,8 @@ interface Projectile {
   /** Mines: stuck in place, and the tick they arm. */
   stuck?: boolean;
   armAt?: number;
+  /** A planted shootable mine hit (Match.popMine): it goes off, or breaks, on the next step of the projectiles. */
+  popped?: boolean;
   bounces?: number;
   /** Sticky projectiles riding on a player: whose, and where on them. */
   stuckTo?: number;
@@ -867,6 +871,11 @@ const tuple = (v: Vec3): Tuple3 => [r3(v.x), r3(v.y), r3(v.z)];
 /** Chest height above the feet (m). */
 const CHEST = PLAYER.height * 0.55;
 const chest = (p: Vec3): Vec3 => ({ x: p.x, y: p.y + CHEST, z: p.z });
+/** A planted shootable mine's hit sphere (Match.shootMines): its radius, and its middle above where it sits. */
+const MINE_HIT_RADIUS = 0.25;
+const MINE_HIT_LIFT = 0.1;
+/** Feet `feet` on a floor mine at `at` (a Gravity Inverter): within `r` across, its top a little under them to their knees. */
+const onMine = (feet: Vec3, at: Vec3, r: number): boolean => Math.abs(feet.x - at.x) <= r && Math.abs(feet.z - at.z) <= r && (feet.x - at.x) ** 2 + (feet.z - at.z) ** 2 <= r * r && feet.y > at.y - 0.6 && feet.y < at.y + 0.9;
 
 export const heldWeapon = (c: Combatant): WeaponState => c.weapons.get(c.current)!;
 /** The worn shield's health left in whole percent (0..99; the snapshot's `sw`), or null while whole or without one. */
@@ -1025,7 +1034,7 @@ export class Match {
    */
   readonly watchers = new Set<number>();
   /** The movement environment handed to stepMovement, refilled per actor (applyInputs). */
-  private readonly moveEnv: MoveEnv = { liquids: undefined, jet: false, ladders: undefined, scale: 1, gravity: 1, gravityZones: undefined, airJumps: undefined, jetpack: undefined, glider: undefined, autoChute: undefined, ground: undefined, jump: 1, stamina: 1, weaponMove: 1, locomotion: undefined };
+  private readonly moveEnv: MoveEnv = { liquids: undefined, jet: false, ladders: undefined, scale: 1, gravity: 1, gravityZones: undefined, airJumps: undefined, jetpack: undefined, glider: undefined, autoChute: undefined, ground: undefined, jump: 1, stamina: 1, weaponMove: 1, locomotion: undefined, float: undefined };
   /** Where the people (and watchers) are this tick, in big matches only (relaxedMove). */
   private watched: Vec3[] | null = null;
   /** The cuts buried tunnels make in the ground (groundBore.ts): bots in or over one never move coarsely (relaxedMove). */
@@ -1843,6 +1852,7 @@ export class Match {
       streak: undefined,
       order: undefined,
       ice: undefined,
+      float: undefined,
       glider: undefined,
       fallPeak: undefined,
       padFlight: undefined,
@@ -2946,6 +2956,9 @@ export class Match {
       ...this.cookOffs.map((k) => ({ min: { x: k.at.x - COOK_OFF.radius, y: k.at.y - 1, z: k.at.z - COOK_OFF.radius }, max: { x: k.at.x + COOK_OFF.radius, y: k.at.y + 2, z: k.at.z + COOK_OFF.radius } })),
       // A physics barrel with its fuse lit: its blast's reach.
       ...(this.scenario.barrels.size ? this.scenario.barrels.litAreas(5) : []),
+      // Armed mines lying about (a Gravity Inverter lifts anyone; a teammate's Proximity Mine is stepped round as well:
+      // one list for every bot): the reach that sets them off.
+      ...this.armedMines(),
     ];
     // Physics barrels moved off their place (the navmesh has them where they were placed): stepped round like ice.
     const iceAndBarrels = this.scenario.barrels.size ? [...this.ices, ...this.scenario.barrels.obstacles()] : this.ices;
@@ -4055,6 +4068,8 @@ export class Match {
       // beside a one-handed blade with no second trigger of its own: no sprint, a little slower (the move below).
       c.shieldUp = !c.mount && (input.buttons & BUTTON_ALT) !== 0 && !!raisableShield(mine?.def, carriedDefs(c));
       if (c.shieldUp) input.buttons &= ~BUTTON_SPRINT;
+      // Floating (a Gravity Inverter): no jump, no sprint (client prediction masks the same).
+      if (c.float) input.buttons &= ~(BUTTON_JUMP | BUTTON_SPRINT);
 
       const zipBefore = c.move.zip;
       let sprintEnded = false;
@@ -4145,6 +4160,7 @@ export class Match {
           env.weaponMove = handlingOf(c).move * (c.shieldUp ? SHIELD_RAISE_MOVE : 1);
           // Floaters stay upright, gliders can't crouch (sim/constants.ts stanceFor; client prediction passes the same).
           env.locomotion = locomotionOf(c.look);
+          env.float = c.float;
           // Bots ride a zipline to its end: a stray E (a door, a vehicle) or a stuck-hop must not drop them off it.
           if (c.bot && c.move.zip !== undefined) input.buttons &= ~(BUTTON_USE | BUTTON_JUMP);
           const sprinted = !!c.move.sprint;
@@ -4162,6 +4178,11 @@ export class Match {
           c.moveSpeed = hypot(c.move.pos.x - was.x, c.move.pos.z - was.z) / dt;
           if (c.jetFuel !== null) c.jetFuel = stepJetFuel(c.jetFuel, !!c.move.jet);
         }
+      }
+      if (c.float) {
+        // The float counts on; its rise is no fall (the drop is measured from where it ends: Match.trackFall).
+        c.fallPeak = undefined;
+        if (++c.float.t >= c.float.total) c.float = undefined;
       }
       if (c.fireCooldown > 0) c.fireCooldown--;
       if (c.fireCooldown2 > 0) c.fireCooldown2--;
@@ -4779,6 +4800,7 @@ export class Match {
         // Breakable glass on the way shatters; a round that went through some hits a little softer (GLASS.passDamage).
         const panes = this.scenario.glassAlong(eye, dir, wallAt);
         this.scenario.shootGlass(eye, dir, wallAt, shooter.slot);
+        this.shootMines(eye, dir, wallAt);
         for (const t of along) struck.push({ slot: t.slot, dir, zone: t.zone, dist: t.d, keep: GLASS.passDamage ** panes.filter((d) => d < t.d).length });
         to.push(tuple(add(eye, scale(dir, wallAt))));
         hits.push(along[0]?.slot ?? null);
@@ -4797,6 +4819,7 @@ export class Match {
       }
       // Shots go through breakable glass, shattering it on the way (sim/glass.ts), and lose a little for each pane.
       const broke = this.scenario.shootGlass(eye, dir, hypot(shot.end.x - eye.x, shot.end.y - eye.y, shot.end.z - eye.z), shooter.slot);
+      this.shootMines(eye, dir, hypot(shot.end.x - eye.x, shot.end.y - eye.y, shot.end.z - eye.z));
       to.push(tuple(shot.end));
       hits.push(shot.hitSlot);
       const zone = shot.hitSlot !== null ? shot.zone : 0;
@@ -5107,6 +5130,7 @@ export class Match {
       const world = this.physics.raycastHit(eye, dir, range);
       const shot = resolveHitscan(eye, dir, range, world?.dist ?? null, targets);
       if (yawOffset === 0) this.scenario.shootGlass(eye, dir, shot.distance, shooter.slot);
+      this.shootMines(eye, dir, shot.distance);
       if (shot.hitSlot !== null) {
         // The swing that connected meets their shield's face (its shape, a little fattened as the swing is): blocked.
         const t = shapes.find((b) => b.slot === shot.hitSlot);
@@ -5363,10 +5387,26 @@ export class Match {
         keep.push(p);
         continue;
       }
+      if (p.stuck && p.popped) {
+        // Shot (popMine): a mine goes off, a Gravity Inverter breaks.
+        if (spec.float) this.pendingEvents.push({ e: 'float', s: p.owner, p: tuple(p.pos), t: [], n: 0, h: 0, pop: 1 });
+        else this.explode(p, p.pos);
+        continue;
+      }
       if (p.stuck) {
         // An armed mine waits for an enemy (or its fuse).
         const armed = this.tick >= (p.armAt ?? 0);
         const trigger = spec.mine?.triggerRadius ?? 0;
+        if (spec.float) {
+          // A Gravity Inverter: anyone stepping on it once armed, the one who laid it too.
+          const on = armed ? this.actors().filter((c) => c.alive && !c.mount && c.ice === undefined && onMine(c.move.pos, p.pos, trigger)) : [];
+          if (on.length) {
+            this.lift(p, on);
+            continue;
+          }
+          if (--p.ticksLeft > 0) keep.push(p);
+          continue;
+        }
         const near = armed && this.actors().some((c) => c.alive && (!owner || c !== owner) && (!owner || this.hostile(owner, c)) && distance(chest(c.move.pos), p.pos) <= trigger);
         if (near || --p.ticksLeft <= 0) {
           this.explode(p, p.pos);
@@ -5401,6 +5441,8 @@ export class Match {
       }
       // Grenades and rockets fly through breakable glass, shattering it (sim/glass.ts).
       if (len > 0) this.scenario.shootGlass(p.pos, dir, wall?.dist ?? len, p.owner);
+      // (and pop the shootable mines it flies into: Match.shootMines)
+      if (len > 0) this.shootMines(p.pos, dir, wall?.dist ?? len);
       let hitDist = wall?.dist ?? null;
       let victim: Combatant | null = null;
       // The thrown or launched thing struck a shield's face (a spear, a rocket's own impact: blasts get round it).
@@ -5744,6 +5786,7 @@ export class Match {
     }
     // Breakable glass before whatever stops it shatters, and the round goes on a little weaker (GLASS.passDamage).
     const panes = this.scenario.shootGlass(a, u, Math.min(best, len), b.owner);
+    this.shootMines(a, u, Math.min(best, len));
     if (panes) {
       b.scale *= GLASS.passDamage ** panes;
       b.energy = Math.max(PENETRATION_MIN_ENERGY, b.energy - penetrationLoss('glass', GLASS.thickness) * panes);
@@ -5912,6 +5955,61 @@ export class Match {
   private splashSent(p: Projectile, at: Vec3): boolean {
     if (this.opts.splashNet === false || !smallSplash(p.weapon, p.spec.splashRadius, weaponById)) return true;
     return this.splashThin.take(p.owner, p.weapon, at, (this.tick * 1000) / TICK_RATE);
+  }
+
+  /**
+   * A Gravity Inverter goes off under `on` (stepProjectiles): each floats up for its `float.seconds` to about its
+   * `float.height` (MoveEnv `float`; jump and sprint masked in applyInputs), then drops; a float already running starts over.
+   */
+  private lift(p: Projectile, on: readonly Combatant[]): void {
+    const f = p.spec.float!;
+    const total = Math.round(f.seconds * TICK_RATE);
+    for (const c of on) {
+      c.float = { t: 0, total, height: f.height };
+      // Off the ground now: no step-down snapping them back onto it.
+      c.move = { ...c.move, grounded: false };
+    }
+    this.pendingEvents.push({ e: 'float', s: p.owner, p: tuple(p.pos), t: on.map((c) => c.slot), n: total, h: f.height });
+  }
+
+  /**
+   * A planted shootable mine hit by a round or a thrown thing (spec `shootable`): a mine that goes off goes off (its
+   * blast credited to whoever laid it), a Gravity Inverter just breaks: on the next step of the projectiles.
+   */
+  /** Planted mines once armed, as hazard boxes for the bots (runBots): the reach that sets each off. */
+  private armedMines(): { min: Vec3; max: Vec3 }[] {
+    const out: { min: Vec3; max: Vec3 }[] = [];
+    for (const p of this.projectiles) {
+      const r = p.spec.mine?.triggerRadius;
+      if (!p.stuck || r === undefined || p.popped || this.tick < (p.armAt ?? 0)) continue;
+      out.push({ min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r } });
+    }
+    return out;
+  }
+
+  /**
+   * A round or a thrown thing along `dir` from `origin`, `dist` m: the planted shootable mines it passes within
+   * MINE_HIT_RADIUS of pop (popMine). Rounds go on (a mine is small: it doesn't stop them).
+   */
+  private shootMines(origin: Vec3, dir: Vec3, dist: number): void {
+    if (!(dist > 0)) return;
+    for (const p of this.projectiles) {
+      if (!p.stuck || p.popped || !p.spec.shootable) continue;
+      const ox = p.pos.x - origin.x;
+      const oy = p.pos.y + MINE_HIT_LIFT - origin.y;
+      const oz = p.pos.z - origin.z;
+      const t = ox * dir.x + oy * dir.y + oz * dir.z;
+      if (t < 0 || t > dist + MINE_HIT_RADIUS) continue;
+      const dx = ox - dir.x * t;
+      const dy = oy - dir.y * t;
+      const dz = oz - dir.z * t;
+      if (dx * dx + dy * dy + dz * dz <= MINE_HIT_RADIUS * MINE_HIT_RADIUS) this.popMine(p);
+    }
+  }
+
+  private popMine(p: Projectile): void {
+    // (Marked, and acted on in stepProjectiles: this may run while that walks the list.)
+    p.popped = true;
   }
 
   private explode(p: Projectile, at: Vec3): void {
@@ -7547,6 +7645,7 @@ export class Match {
       .map((c) => this.shotBody(c));
     const shot = resolveHitscan(muzzle, dir, def.range, world && world.handle !== m.body.handle ? world.dist : null, targets);
     this.scenario.shootGlass(muzzle, dir, shot.distance, m.builtBy ?? null);
+    this.shootMines(muzzle, dir, shot.distance);
     this.pendingEvents.push({ e: 'shot', s: -1, w: def.id, from: tuple(muzzle), to: [tuple(shot.end)], hit: [shot.hitSlot] });
     // A built sentry's kills are its builder's.
     if (shot.hitSlot !== null) this.damage(this.actor(shot.hitSlot)!, def.damage, m.builtBy === undefined ? null : (this.slots[m.builtBy] ?? null), def.id, false, shot.zone === SHIELD_ZONE);
@@ -8474,6 +8573,7 @@ export class Match {
     c.alive = true;
     c.burnTicks = c.poisonTicks = c.slowTicks = c.frozenTicks = 0;
     c.ice = undefined;
+    c.float = undefined;
     c.frost = c.reel = undefined;
     c.freezeImmuneUntil = 0;
     c.impact = newImpact();
@@ -9189,6 +9289,10 @@ export class Match {
         // Worn down (docs/GUNPLAY_SPEC.md, "Shields wear down and break"): what is left of it, drawn on it and as the bar.
         const sw = shieldLeftPercent(c);
         if (sw !== null) s.sw = sw;
+        // Winding up or charging a gun with a sound for it (WeaponView `wind`): how far, so the others hear it.
+        const held = c.weapons.get(c.current)?.def;
+        const top = held?.view.wind ? (held.charge?.maxTicks ?? held.windupTicks ?? 0) : 0;
+        if (top > 0 && c.windup > 0) s.wu = Math.max(1, Math.min(100, Math.round((100 * c.windup) / top)));
       }
       if (c.move.zip !== undefined) s.zl = [c.move.zip, c.move.zs ?? 0, c.move.zv ?? 0];
       return s;
@@ -9557,6 +9661,7 @@ export class Match {
       sp: c.speedTicks,
       dm: c.damageTicks,
       ...(powersWire(c.power) ? { px: powersWire(c.power) } : {}),
+      ...(c.float ? { fl: [c.float.t, c.float.total, Math.round(c.float.height * 10)] as [number, number, number] } : {}),
       ...(c.jetFuel !== null ? { jp: c.jetFuel } : {}),
       ...(c.glider ? { gl: 1 as const } : {}),
       ...(this.jammed(c) ? { jm: Math.ceil((this.jammed(c) - this.tick) / TICK_RATE) } : {}),
