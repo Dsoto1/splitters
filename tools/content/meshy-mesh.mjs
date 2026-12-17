@@ -361,6 +361,8 @@ export function markings(rules) {
   const tests = rules.map((r) =>
     r.warm
       ? (R, G, B) => R >= r.warm[0] && R - B >= r.warm[1] && R - G >= r.warm[2]
+      : r.cool
+        ? (R, G, B) => B >= r.cool[0] && B - R >= r.cool[1] && B - G >= r.cool[2]
       : r.dark !== undefined
         ? (R, G, B) => Math.max(R, G, B) <= r.dark && Math.max(R, G, B) - Math.min(R, G, B) < r.chroma
         : (R, G, B) => Math.min(R, G, B) >= r.light && Math.max(R, G, B) - Math.min(R, G, B) < r.chroma,

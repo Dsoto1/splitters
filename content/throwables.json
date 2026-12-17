@@ -35,7 +35,8 @@
         "splashEdgeDamage": 15,
         "selfDamageScale": 0.8,
         "visual": "mine",
-        "mine": { "armSeconds": 1.2, "triggerRadius": 2.2 }
+        "mine": { "armSeconds": 1.2, "triggerRadius": 2.2 },
+        "shootable": true
       },
       "explosionSound": "explosion.alt.1",
       "view": { "model": "guns/at_mine.glb" }
@@ -334,6 +335,31 @@
       "notes": {
         "group": "Deployable, carried like Sandbags (owner, 2026-11-13: a map pickup, anyone may carry one).",
         "design": "Tossed a couple of metres ahead; where it lands it becomes an ammo box (sim/resupply.ts DEPLOYED_BOX): Use beside it resupplies, ten times, for two minutes; shot or blown up it cooks off. One each: setting down another takes the first away."
+      }
+    },
+    {
+      "kind": "inverter",
+      "code": 14,
+      "displayName": "Gravity Inverter",
+      "max": 2,
+      "throwIntervalTicks": 45,
+      "projectile": {
+        "speed": 10,
+        "gravity": 14,
+        "fuseSeconds": 90,
+        "splashRadius": 0,
+        "splashDamage": 0,
+        "splashEdgeDamage": 0,
+        "selfDamageScale": 0,
+        "visual": "inverter",
+        "mine": { "armSeconds": 1.2, "triggerRadius": 1.4 },
+        "float": { "seconds": 2, "height": 4 },
+        "shootable": true
+      },
+      "view": { "model": "guns/inverter_cube.glb" },
+      "notes": {
+        "group": "New weapon kinds, group 1 (docs/weapons/2026-12-14-group1-plan.md, section 4).",
+        "design": "A floor mine: whoever walks over it once armed (the one who laid it too) floats up for 2 s, to about 4 m (a ceiling stops them), can still shoot but can't jump or sprint, then drops. It can be seen (a steady amber glow) and shot: one hit breaks it."
       }
     }
   ]

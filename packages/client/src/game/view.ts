@@ -295,6 +295,10 @@ const OWN_FLASH_AHEAD = 0.05;
 const ROUND_40MM_MODEL = 'guns/round_40mm.glb';
 const MICRO_ROCKET_MODEL = 'guns/micro_rocket.glb';
 const PG7_ROCKET_MODEL = 'guns/pg7_rocket.glb';
+/** The Gravity Inverter's amber (its model's lights, its ring and the floaters' column: view.floatLift). */
+const FLOAT_AMBER = '#ffa62b';
+/** How strong a floater's column is drawn (a faint wrap, never bright). */
+const FLOAT_COLUMN_ALPHA = 0.06;
 const THROWN_KINDS: ReadonlyMap<string, ThrowableKind> = new Map(Object.values(THROWABLE_DEFS).flatMap((t) => (t.view && !t.view.handOnly && t.kind !== 'mine' ? [[t.projectile.visual, t.kind]] : [])));
 /** How a throwable lies in your hands while you line up a throw: held like a pistol's grip, the support hand round it. */
 const THROW_HOLD: WeaponHold = { style: 'pistol', grip: [0, -0.012, -0.012], support: [-0.03, -0.022, 0], rake: 0 };
@@ -2595,6 +2599,63 @@ export class GameView {
     const dust = (s ? impactStyle(s).dust : null) ?? '#8a7f70';
     this.fires.drift(`wave${this.forceWaves}`, { kind: 'fan', at: ground, radius: 0.4, dir: fwd, angle, seconds: 1.1, count: 12, size: [0.6, 1.7], life: [1.1, 1.1], alpha: 0.38, color: dust, speed: range * 0.9 });
     for (let r = 2; r <= range; r += 2) this.environment?.materials.blast(from.x + d.x * r, from.z + d.z * r, 1 + r * 0.3, 0.6);
+  }
+
+  /** Gravity Inverters drawn going off (the flicker check's `inverter` moment counts them). */
+  floatLifts = 0;
+
+  /**
+   * A Gravity Inverter went off at `at` (its `float` event): a soft amber ring spreads over the ground from it, and each
+   * lifted player in `slots` is wrapped in a faint amber column that follows them up and down for `ms` (eased in, faded
+   * out over its last 0.4 s). Shot (`pop`): a small ring and sparks, no column. Steady and dim either way: no flash,
+   * nothing that flickers (Reduce flashing changes nothing here; the sparks are fewer with it).
+   */
+  floatLift(at: Vec3, slots: readonly number[], ms: number, pop = false): void {
+    if (!pop) this.floatLifts++;
+    const now = performance.now();
+    const ring = CreateTorus('floatRing', { diameter: 1, thickness: 0.05, tessellation: 40 }, this.scene);
+    ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
+    ring.isPickable = false;
+    ring.position.set(at.x, at.y + 0.04, at.z);
+    const reach = pop ? 1.2 : 3;
+    this.effects.push({
+      mesh: ring,
+      born: now,
+      ttl: pop ? 350 : 650,
+      // (Its material is the one kept for the scene: projMat; a fresh one without stream effects, freed with it.)
+      shared: STREAM_FX,
+      update: (f) => {
+        const r = 0.3 + reach * Math.sqrt(f);
+        ring.scaling.set(r, 1, r);
+        ring.visibility = 0.55 * (1 - f);
+      },
+    });
+    if (pop) {
+      this.impacts.sparkBurst(at, reduceFlashing() ? 4 : 10, 3);
+      return;
+    }
+    for (const slot of slots) {
+      const column = CreateCylinder('floatColumn', { diameter: 1.1, height: 2.3, tessellation: 20, cap: 0 }, this.scene);
+      column.material = this.projMat('floatColumnMat', FLOAT_AMBER, 0.7);
+      column.isPickable = false;
+      column.setEnabled(false);
+      const ttl = Math.max(200, ms);
+      this.effects.push({
+        mesh: column,
+        born: now,
+        ttl,
+        shared: STREAM_FX,
+        update: (f) => {
+          const a = this.avatars.get(slot);
+          // (Not drawn round your own first-person body: you see it on everyone else.)
+          if (!a || a.hiddenSelf) return column.setEnabled(false);
+          column.setEnabled(true);
+          column.position.set(a.root.position.x, a.root.position.y + 1.05, a.root.position.z);
+          const t = f * ttl;
+          column.visibility = FLOAT_COLUMN_ALPHA * Math.min(1, t / 300) * Math.min(1, (ttl - t) / 400);
+        },
+      });
+    }
   }
 
   /** Where a player's chest is drawn (for blood on kills). */
@@ -6145,6 +6206,14 @@ export class GameView {
           md.aimed = true;
           p.node.setEnabled(true);
         } else if (!md.aimed) p.node.setEnabled(false);
+      } else if (look === 'inverter') {
+        // Armed (the host's armSeconds after it stopped): its ring eases in and stays, steady.
+        const ring = p.node.getChildMeshes().find((m) => m.name.endsWith('_ring'));
+        if (ring) {
+          const still = now - (p.movedAt ?? p.born);
+          const arm = THROWABLE_DEFS.inverter.projectile.mine!.armSeconds * 1000;
+          ring.visibility = 0.5 * Math.max(0, Math.min(1, (still - arm) / 400));
+        }
       } else if (look === 'mine') {
         // Blink once armed (Reduce flashing: a gentle pulse, once a second at most).
         const light = p.node.getChildMeshes().find((m) => m.name.endsWith('_light'));
@@ -6276,6 +6345,15 @@ export class GameView {
     const coded = ARSENAL_LOOKS.has(look);
     const node = keepSplatsOff(coded ? createArsenalProjectile(this.scene, id, look) : new TransformNode(`proj_${id}`, this.scene));
     const shapes = node.getChildMeshes().filter((m) => !m.name.endsWith('_light'));
+    if (look === 'inverter') {
+      // Its reach on the ground once armed: a thin amber ring, eased in, steady (updateProjectiles).
+      const ring = CreateTorus(`inverter_${id}_ring`, { diameter: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius * 2, thickness: 0.03, tessellation: 48 }, this.scene);
+      ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
+      ring.isPickable = false;
+      ring.position.y = -0.04;
+      ring.visibility = 0;
+      ring.parent = node;
+    }
     void this.models.instantiate(model, `thrown_${id}`, true).then(
       (m) => {
         if (node.isDisposed()) return m.dispose();
@@ -6290,6 +6368,8 @@ export class GameView {
         if (model === AMMO_BOX_MODEL) m.scaling.setAll(AMMO_BOX_KIT_SCALE);
         // A sheep's position is on the ground (arsenalVisuals SHEEP_LIFT): its model, centred on its bounds, is raised.
         if (look === 'sheep') m.position.y = (THROWABLE_DEFS.sheep.view?.fit ?? 0) / 2;
+        // A Gravity Inverter sits on its base (the host has it 6 cm off the surface it stuck to).
+        if (look === 'inverter') m.position.y = (size.max.y - size.min.y) / 2 - 0.06;
         for (const s of shapes) s.setEnabled(false);
         // The sticky grenade's light sits on the model's top (models are built centred on their bounds).
         const light = node.getChildMeshes().find((c) => c.name.endsWith('_light'));

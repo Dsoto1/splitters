@@ -1157,7 +1157,7 @@ ignores. `SNAPSHOT_BINARY_VERSION` unchanged (the mode state is parsed afresh).
 markers and lines speak to the wrong side for the second half (the rules, decided by the host, are right). A new
 client on an older host sees no swap, as before.
 
-## 38. New weapon kinds: a bolt's leap, a charged shot and a wave of force (December 2026)
+## 38. New weapon kinds: a bolt's leap, a charged shot, a wave of force and a float (December 2026)
 
 docs/weapons/2026-12-14-group1-plan.md. **`PROTOCOL_VERSION` stays 5**: optional event fields an older client ignores.
 
@@ -1166,3 +1166,6 @@ docs/weapons/2026-12-14-group1-plan.md. **`PROTOCOL_VERSION` stays 5**: optional
 | `b: 1` | the `arc` event | A projectile's leap (the Stormvolt Blaster's bolt jumping on to another enemy): `pts` starts where the bolt struck, not at the shooter's muzzle. An older client draws the arc from the shooter's gun |
 | `c` | the `shot` event | A charge weapon's shot (the Hyper Lumen Rifle X): how full the charge was, 0-1 (two decimals). An older client draws a full charge's trace |
 | `wave` | a new event `{ e: 'wave', s, from, d, r }` | A blast of force (the Repulsion Cannon): shooter, where it left from, its direction (unit) and reach in metres. An older client ignores it (the blast's `shot` event, with no ends, still plays the gun) |
+| `float` | a new event `{ e: 'float', s, p, t, n, h, pop? }` | A Gravity Inverter went off at `p` (laid by `s`): the players `t` float for `n` ticks to about `h` m; `pop: 1`, it was shot and broke (`t` empty). An older client ignores it (it still sees the players rise) |
+| `fl` | your own private state | `[ticks gone, ticks in all, height in dm]` while you float (MoveEnv `float`), so prediction floats you as the host does. An older client doesn't predict the float (the snapshots correct it) |
+| `wu` | `PlayerSnapshot` (public) | A gun with a wind-up or charge sound (WeaponView `wind`: the Hyper Lumen's charge, the Repulsion Cannon's wind-up) winding in hand: how far, whole percent 1..100, so everyone near hears it (group 1 sound pass, docs/AUDIO.md "Group 1's own sounds"). Absent otherwise (a gun without a wind sound, like the Railgun or the LMG, sends nothing). In the delta snapshots' optional keys (`net/interest.ts`); mask 8192 of the binary player record, one byte: **`SNAPSHOT_BINARY_VERSION` 9 → 10** (section 22; the local match only). An older client doesn't hear other players wind up |
