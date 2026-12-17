@@ -58,11 +58,15 @@ export interface SetPieceRolePack {
   /** Maps in these themes use it for a placement that names no pack. */
   themes: readonly string[];
   roles: SetPieceRoleValues;
-  /** (v69; docs/MAPMAKER_DRESS.md section 5) What a Build-tool building in this style takes besides materials, look only: its posts' look. */
-  building?: { posts?: PostLook };
+  /**
+   * (v69; docs/MAPMAKER_DRESS.md section 5) What a Build-tool building in this style takes besides materials, look only:
+   * its posts' look, and (step 3.3) `upper`: materials for the storeys above the ground storey (Medieval Village: stone
+   * below, timber and plaster above). A storey with a style of its own wears that instead.
+   */
+  building?: { posts?: PostLook; upper?: SetPieceRoleValues };
 }
 /** A role pack as the data gives it (tints may be left out). */
-export type SetPieceRolePackInput = Omit<SetPieceRolePack, 'roles'> & { roles: SetPieceRoleValuesInput };
+export type SetPieceRolePackInput = Omit<SetPieceRolePack, 'roles' | 'building'> & { roles: SetPieceRoleValuesInput; building?: { posts?: PostLook; upper?: SetPieceRoleValuesInput } };
 
 /** The set pieces and role packs an expansion reads (the shipped ones: setPieceLibrary.ts). */
 export interface SetPieceLibrary {
@@ -393,10 +397,13 @@ export function partInPlay(part: { when?: Record<string, string | readonly strin
 export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, catalog: TileCatalog = coreCatalog): { tiles: TilePlacement[]; entities: MapEntity[] } {
   const pack = placementPack(p, theme, library, def);
   // (v69) A storey's style gives its parts' roles over the structure's style; a copy in a look of its own wears that.
+  // (Step 3.3) A storey above the ground with no style of its own wears its style's `upper` rule, then the style.
   const storeyPack = (z: number | undefined): SetPieceRolePack | null => {
-    if (z === undefined || p.pack) return null;
-    const id = def.building?.storeys.find((s) => s.z === z)?.style;
-    return id ? (library.packs.get(id) ?? null) : null;
+    if (z === undefined) return null;
+    const id = p.pack ? undefined : def.building?.storeys.find((s) => s.z === z)?.style;
+    if (id) return library.packs.get(id) ?? null;
+    const upper = z > 0 ? pack?.building?.upper : undefined;
+    return upper ? { ...pack!, roles: upper } : null;
   };
   const hidden = new Set(p.overrides?.hide ?? []);
   // Metal no look gives is the theme's metal, else iron (ROLE_THEME_SLOT), never the theme's solids (which can be brick).

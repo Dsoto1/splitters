@@ -16,6 +16,6 @@ export function builtInSetPieces(): SetPieceLibrary {
       const def = SetPieceDefinition.parse(d);
       return [def.id, def] as const;
     })),
-    packs: new Map(SET_PIECE_PACKS.map((p) => [p.id, { ...p, roles: SetPieceRoleValues.parse(p.roles) }] as const)),
+    packs: new Map(SET_PIECE_PACKS.map((p) => [p.id, { ...p, roles: SetPieceRoleValues.parse(p.roles), ...(p.building ? { building: { ...p.building, ...(p.building.upper ? { upper: SetPieceRoleValues.parse(p.building.upper) } : {}) } } : {}) }] as const)),
   });
 }

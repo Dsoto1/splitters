@@ -710,9 +710,10 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         q.tint = paint.tint ?? null;
       } else if (q.kind === 'block' && q.material && typeof q.material === 'object' && STOREY_STYLED.has(rule)) {
         // (v69) A storey in a style of its own: its walls, floor and posts say which storey they are, so the game
-        // gives them that style's roles (map/setPieces.ts) without knowing how the building was derived.
+        // gives them that style's roles (map/setPieces.ts) without knowing how the building was derived. (Step 3.3)
+        // So do every storey's above the ground: a style's `upper` rule reaches them, whatever style it is.
         const z = Number(first!.slice(0, first!.indexOf(':')));
-        if (styledStoreys.has(z)) q.material = { role: q.material.role, storey: z };
+        if (styledStoreys.has(z) || z > 0) q.material = { role: q.material.role, storey: z };
       }
       parts.push(q);
       rules.push(rule);
