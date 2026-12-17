@@ -75,6 +75,9 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 ## Split-screen flakes splitscreen6, splitscreen9, splitscreen10, claim (a helper of lane B's lead, 2026-12-16; rolling pipeline, developing stage; GR-B1)
 - Branch `wip/fix-splitscreen-flakes`, from origin/main 0f7188a570. Files: e2e/run.mjs (those three flows only) and, where the cause is the game, the split-screen client files the cause names, recorded here first. splitscreen2 stays lane A's (`wip/ci-throughput`, GR-A1). A failing reproduction (slowed animations or CPU throttling) comes before any fix, and no wait is loosened to hide a game bug.
 
+## Lane B's flakes: slidepeek, chat, then characters3, flashing4, claim (a helper of lane B's lead, 2026-12-17; owners per lane A's collation and GPT GR-B1)
+- Branch `wip/fix-flakes-b`, from origin/main 16cedf1fd4. Files: e2e/run.mjs (those flows only) and, where the cause is the game, the files the cause names, recorded here first. A failing reproduction comes before every fix. A fix in snapshotMerge.ts, ownRounds.ts or perf code goes to the perf session for review. Server or infra changes stop for a hub hold.
+
 ## Map format reservations (both lanes: the one list; owner, 2026-12-15)
 One number per change, in landing order. Main is at **v78** (43d6a48fc7: passages v77 and match defaults v78 landed in lane A's train, 2026-12-15). Before claiming a number, read this list in **both** lanes' notes (`wip/notes-b` and lane A's notes branch) and run the collision check below; write the row here before any code. Lane A's lead hands out numbers (as since v69); a lane B session asks lane A's lead (through the owner, or a note in lane B's train) and writes the row once it's given. A number is final only when its branch lands; a branch that lands out of order renumbers before its check, never after.
 
