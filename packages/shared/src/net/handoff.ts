@@ -20,10 +20,10 @@ import type { TallyRow } from '../sim/squadScores.ts';
 /**
  * What a successor of this build reads in a checkpoint beyond its first form (hello `hv`; absent: 0), so a host can
  * prefer a successor that keeps everything it sends: 1, Team Deathmatch's ledger in `teams` and the team lock (`tl`);
- * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`).
+ * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`); 4, Breakthrough's round and sector (`bt`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
-export const CHECKPOINT_READS = 3;
+export const CHECKPOINT_READS = 4;
 
 /** How often the host sends its successor a checkpoint (seconds). */
 export const CHECKPOINT_EVERY_SECONDS = 3;
@@ -142,7 +142,8 @@ export interface MatchCheckpoint {
   squads?: CheckpointSquad[];
   /**
    * Breakthrough: the round and sector as they stand (BreakthroughMode.btState), so the successor carries the attack on
-   * where it was. Older successors ignore it and start the round again from the first sector (their team scores kept).
+   * where it was. Older successors ignore it and start the round again from the first sector (their team scores kept):
+   * CHECKPOINT_READS 4.
    */
   bt?: BreakthroughCheckpoint;
 }

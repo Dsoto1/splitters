@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  CHECKPOINT_READS,
   MAP_FORMAT_VERSION,
   loadMap,
   migrateMapDocument,
@@ -38,7 +39,7 @@ import {
 import { playbookFor } from '../src/bots/playbooks.ts';
 import type { SideBrief } from '../src/bots/teamBrain.ts';
 import type { BotTripSpec } from '../src/sim/modes/types.ts';
-import { BT_FALLBACK_SECONDS, BT_FUSE_SECONDS, BotFiller, Match, initNavigation, type BreakthroughMode, type Combatant } from '../src/match.ts';
+import { BT_FALLBACK_SECONDS, BT_FUSE_SECONDS, BotFiller, Match, TEAM_LOCK_SECONDS, initNavigation, type BreakthroughMode, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -572,7 +573,22 @@ describe('Breakthrough: host handoff', () => {
   const checkpointOf = (s: Setup, bt = true): MatchCheckpoint => {
     const m = s.match;
     const state = bt ? m.mode?.btState?.() : undefined;
-    const cp = { v: 1, map: m.map.metadata.id, rules: m.rules, phase: m.phase, timeLeft: m.timeLeftSeconds(), fill: 2, skill: 'normal', teams: [...m.mode!.teamScores()], players: m.checkpointPlayers(() => null, s.def.slot), ...(state ? { bt: state } : {}) };
+    const kt = m.mode?.sideKills?.();
+    const cp = {
+      v: 1,
+      map: m.map.metadata.id,
+      rules: m.rules,
+      phase: m.phase,
+      timeLeft: m.timeLeftSeconds(),
+      fill: 2,
+      skill: 'normal',
+      teams: [...m.mode!.teamScores()],
+      ...(m.teams && m.teamsLocked() ? { tl: 1 as const } : {}),
+      ...(m.inOvertime() ? { ot: 1 as const } : {}),
+      ...(kt ? { kt } : {}),
+      players: m.checkpointPlayers(() => null, s.def.slot),
+      ...(state ? { bt: state } : {}),
+    };
     const parsed = parseCheckpoint(JSON.stringify(cp));
     expect(parsed).not.toBeNull();
     return parsed!;
@@ -583,7 +599,8 @@ describe('Breakthrough: host handoff', () => {
     const bots = new BotFiller(match, BOT_DIFFICULTIES[restore.skill]);
     const me = restore.players.find((p) => p.succ === 1)!;
     bots.restore(restore, restore.fill, { name: me.name });
-    match.resume(restore.phase, restore.timeLeft, restore.teams, restore.carry);
+    // As MatchHost's restoreCheckpoint resumes: the clock, team scores, lock, overtime and side kills.
+    match.resume(restore.phase, restore.timeLeft, restore.teams, restore.carry, restore.tl === 1, restore.ot === 1, restore.kt);
     const mode = match.mode as unknown as BreakthroughMode;
     // (The one person not the successor has no key here: a bot takes their place for good, on their team.)
     const onTeam = (team: string | null) => match.combatants().find((c) => c.faction === team)!;
@@ -698,5 +715,45 @@ describe('Breakthrough: host handoff', () => {
     const bad = parseCheckpoint(JSON.stringify({ ...checkpointOf(s), bt: { r: 'x', s: -1 } }));
     expect(bad).not.toBeNull();
     expect(bad!.bt).toBeUndefined();
+  });
+
+  it('a successor of this build says it reads `bt` (hello hv), so a host prefers it to one that would start the round again', () => {
+    // 1 the ledger and `tl`, 2 `ot`, 3 `kt`, 4 Breakthrough's `bt`.
+    expect(CHECKPOINT_READS).toBe(4);
+  });
+
+  it('the team lock (`tl`) carries over with the round and sector, and without `bt` (an older host) too', () => {
+    const s = setup({ breakthroughSectorSeconds: 600 });
+    // Live past the lock's time with no sector taken: locked by time alone (an untimed mode: the successor's clock for it starts afresh).
+    s.step(TEAM_LOCK_SECONDS * TICKS + 5);
+    expect(s.mode.active).toBe(0);
+    expect(s.match.teamsLocked()).toBe(true);
+    const cp = checkpointOf(s);
+    expect(cp.tl).toBe(1);
+    expect(cp.bt).toBeDefined();
+    expect(cp.ot).toBeUndefined();
+    expect(cp.kt).toBeUndefined();
+    const clock = s.mode.timeLeft;
+    const next = successorOf(cp, 2);
+    expect(next.match.teamsLocked()).toBe(true);
+    expect(next.mode.round).toBe(1);
+    expect(next.mode.active).toBe(0);
+    expect(Math.abs(next.mode.timeLeft - (clock - 2))).toBeLessThanOrEqual(1);
+    const { bt: _bt, ...older } = cp;
+    const old = successorOf(older);
+    expect(old.match.teamsLocked()).toBe(true);
+    expect(old.mode.active).toBe(0);
+    // The round starts again: a fresh sector clock, not the old one's.
+    expect(old.mode.timeLeft).toBeGreaterThan(clock);
+  });
+
+  it('a checkpoint between matches (intermission) with `bt` restores no round, and leaves nothing for a later resume', () => {
+    const s = setup();
+    takeBeach(s);
+    const cp: MatchCheckpoint = { ...checkpointOf(s), phase: 'intermission', timeLeft: 10 };
+    expect(cp.bt).toBeDefined();
+    const next = successorOf(cp);
+    expect(next.match.phase).toBe('intermission');
+    expect(next.match.handedMode).toBeNull();
   });
 });

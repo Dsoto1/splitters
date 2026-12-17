@@ -8980,7 +8980,6 @@ export class Match {
       this.mode?.reset();
       // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`), back after the reset.
       if (this.handedMode) this.mode?.restoreBtState?.(this.handedMode, timeLeft);
-      this.handedMode = null;
       this.zombies?.reset();
       this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? (ot ? this.tick : this.tick + Math.max(1, timeLeft) * TICK_RATE) : Infinity;
       if (ot) this.mode!.resumeOvertime!(timeLeft);
@@ -8988,6 +8987,8 @@ export class Match {
       this.phase = 'intermission';
       this.phaseEndTick = this.tick + Math.max(1, timeLeft) * TICK_RATE;
     }
+    // Used in play only (a checkpoint between matches has no round to carry on); never left for a later resume.
+    this.handedMode = null;
     if (teams?.length && this.mode) this.mode.restoreScores?.(new Map(teams));
     else if (teams?.length && this.teams && !this.zombies) {
       // Team Deathmatch: the old host's ledger (points stay with the team that earned them, whoever is on it now).
