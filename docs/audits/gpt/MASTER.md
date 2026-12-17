@@ -1,6 +1,6 @@
 # Tile Trigger master list
 
-**17 December 2026 · 20:23 UTC**  [Visual roadmap](PLAN.md#visual-roadmap) · [Design decisions](PLAN.md#proposed-for-review) · [Adopted rules](PLAN.md#rules-worth-revisiting)
+**17 December 2026 · 21:10 UTC**  [Visual roadmap](PLAN.md#visual-roadmap) · [Design decisions](PLAN.md#proposed-for-review) · [Adopted rules](PLAN.md#rules-worth-revisiting)
 
 [QA48 trial](#qa48-trial) · [Rolling pipeline](#rolling-pipeline) · [Feature readiness](#feature-readiness) · [Fixes and audit IDs](FINDINGS.md) · [Backlog and roadmap](PLAN.md) · [Owner decisions](PLAN.md#owner-decisions-and-evidence) · [Shelved work](PLAN.md#on-hold) · [Phase 3](STATUS.md)
 
@@ -9,6 +9,7 @@
 | Owner view | Current position |
 |---|---|
 | [MR06 · Save risk](#qa48-trial) | 🔴 A save can report success but disappear from the library if another tab migrates storage. QA48 found the bytes under an unlisted key. **B · preserve those files and fix the overlap.** Until then use one editor tab, export important maps and keep browser data intact. |
+| [St. Jasper’s · Safari on Mac](#safari-on-mac) · B | 🟡 **Owner reports · 17 Dec · 21:10 UTC.** Rainbow dots in smoke twice on Safari. Separately, Safari averaged 20.3 FPS on High. [Lane B triage requested](#safari-on-mac) for SAF01 and R03/R04. |
 | [Gravity Inverter](#gravity-inverter-visual-review) · B | 🟢 Original and sounds served. 🟡 [B requests picture approval](https://github.com/Dsoto1/splitters/blob/4a3014a6e3cc6745a55976d7fe9070cf5385f2c5/docs/coordination/2026-12-16-lane-b-pipeline.md#L81) for [7b4f37c5f](https://github.com/Dsoto1/splitters/commit/7b4f37c5f19955c45295ea451e9d6a9274b960f1). I recommend the finer debris and lighter lift in the [third-pass pictures](https://github.com/Dsoto1/splitters/blob/7b4f37c5f19955c45295ea451e9d6a9274b960f1/docs/pictures/inverter-ring.jpg). Fresh checks still required. |
 | [Rolling pipeline](#rolling-pipeline) | **Lane A and Lane B each keep one approved feature moving alongside fixes whenever eligible.** [Owner direction](#lane-coordination) · [Four checks](#feature-readiness). |
 | Public client | The [homepage](https://trigger.toshiroplay.com/) served **0.11.0 · [27758a5d0](https://github.com/Dsoto1/splitters/commit/27758a5d07dab5f9a8bb72e25fff19816b52d388)** on 17 Dec at 20:23 UTC. Dress 3.2, async loads and stability batch 1 are included. HUD layout is one landing ahead. Last owner-confirmed hub was [4f129d351](https://github.com/Dsoto1/splitters/commit/4f129d351acbb7946937b1233ed1d5913f20218e). Current hub unknown. |
@@ -113,6 +114,23 @@
 | LR01 · SV01 · MR01 | B · recovery, A · saves and review | [004edfd4a](https://github.com/Dsoto1/splitters/commit/004edfd4a5c69d96f681b561eaef6501f4270729) retains [both import checks](https://github.com/Dsoto1/splitters/blob/004edfd4a5c69d96f681b561eaef6501f4270729/packages/client/test/menuFirstLoad.test.ts#L23-L39) for the library and menu. Keep the byte limits. Verify cold input, Your maps and both [writer tests](https://github.com/Dsoto1/splitters/blob/004edfd4a5c69d96f681b561eaef6501f4270729/packages/client/test/libraryWriters.test.ts#L97-L164) on [f8c96ed92](https://github.com/Dsoto1/splitters/commit/f8c96ed92c318bbc7bf54d0cd401a02ffc9f8ba5). A rejected write must preserve bytes, time and index. |
 | [CL01–CL04](CREATOR-CAPACITY.md) | B · existing recovery and editor owners, A · format consumers | Protect prior entries and report skipped imports before raising capacity. Keep MR01–06 and both LR01 writers first. Review 100 visible undo steps and the two rectangle presets separately. A should review host and join compatibility before any writer changes. |
 | [CM01 and CM02](COMMUNITY-DISCOVERY.md) | Suggested review split · A for accounts and menu, B for editor and cards | Agree on creator versus lister and one public release identity. Keep private maps private. Use a shared catalog behind Collect and Play with Make for management. Persisting unselected files needs an owner policy decision. No implementation assigned. |
+
+### Safari on Mac
+
+**Lane B · owner reports · 17 Dec · 21:10 UTC · awaiting triage.** Please track these separately in B’s notes and report the next check or blocker under each ID.
+
+**SAF01 · Rendering and effects.** On St. Jasper’s, the owner saw repeated grids of rainbow dots across a gray cloud in Safari at 14:28 on the match clock, before recording, and again during the recording. The owner saw none in Chrome. The [effect counter](https://github.com/Dsoto1/splitters/blob/27758a5d07dab5f9a8bb72e25fff19816b52d388/packages/client/src/game/view.ts#L7712-L7718) omits [smoke zones](https://github.com/Dsoto1/splitters/blob/27758a5d07dab5f9a8bb72e25fff19816b52d388/packages/client/src/game/view.ts#L7438-L7445). Neither capture identifies the effect or links it to a stall.
+
+Use the [Jasper smoke setup](https://github.com/Dsoto1/splitters/blob/080e228510dbc08b5d974f2a067d50234b2eb94c/tools/perf/fx-shots.mjs#L239-L263) as a control. Confirm a grenade cloud actually renders in both browsers on the same build, from 9 m and inside, then repeat to check the [cached puff texture](https://github.com/Dsoto1/splitters/blob/27758a5d07dab5f9a8bb72e25fff19816b52d388/packages/client/src/game/arsenalVisuals.ts#L546-L595). Capture matching views. Expect [soft gray smoke, intact concealment and no flicker](https://github.com/Dsoto1/splitters/blob/27758a5d07dab5f9a8bb72e25fff19816b52d388/docs/ARSENAL.md#L735-L746). The existing Chromium fixture alone cannot verify Safari.
+
+**[R03](AUDIT.md#finding-r03) / [R04](AUDIT.md#finding-r04) · Performance.** Owner recordings on 17 Dec, local St. Jasper’s Team Deathmatch, one human, one view, High, WebGL2, Auto scale and 4× MSAA. The builds and workloads differ. These results do not isolate browser cost.
+
+| Browser and report start (UTC) | Build | Bots | Render size · FPS cap | Mean FPS | Hitches over 50 ms | Worst |
+|---|---|---:|---|---:|---:|---:|
+| Safari 26.6.2 · 20:54:34 | [27758a5](https://github.com/Dsoto1/splitters/commit/27758a5d07dab5f9a8bb72e25fff19816b52d388) | 23 | 1870 × 1073 · 60 | 20.3 | 215 / 836 (25.7%) | 308 ms |
+| Chrome 159 · 21:00:22 | [080e228](https://github.com/Dsoto1/splitters/commit/080e228510dbc08b5d974f2a067d50234b2eb94c) | 63 | 2250 × 1260 · uncapped | 41.1 | 7 / 1,683 (0.42%) | 110 ms |
+
+For B’s [Mac session](https://github.com/Dsoto1/splitters/blob/4a3014a6e3cc6745a55976d7fe9070cf5385f2c5/docs/QUEUE.md#L455), compare fresh tabs on the same Mac, build, 23-bot replay, camera, pixel dimensions and cap. Keep this single-seat comparison separate from Phase 3. Report frame intervals at p50/p95/p99, hitch rate, scene and shadow/depth time and gaps between frames. Both short traces missed the worst stalls. Capture a trace spanning a hitch before assigning a cause.
 
 ### QA48 trial
 
@@ -349,6 +367,8 @@ The leads assigned all 21 findings from [the three reports](FINDINGS.md#save-lau
 - At 20:23 UTC on 17 Dec the [official homepage](https://trigger.toshiroplay.com/) linked [index-BhnnGHcO.js](https://trigger.toshiroplay.com/assets/index-BhnnGHcO.js), SHA-256 prefix `2540ac92b026`. Version 0.11.0 and asset key `27758a5` match [27758a5d0](https://github.com/Dsoto1/splitters/commit/27758a5d07dab5f9a8bb72e25fff19816b52d388) by [definition](https://github.com/Dsoto1/splitters/blob/27758a5d07dab5f9a8bb72e25fff19816b52d388/packages/client/vite.config.ts#L10-L15) and [injection](https://github.com/Dsoto1/splitters/blob/27758a5d07dab5f9a8bb72e25fff19816b52d388/packages/client/vite.config.ts#L63). No game started or hub queried.
 
 ## Changes since the last review
+
+**17 Dec · 21:10 UTC.** Requested separate Lane B reviews of [SAF01 and R03/R04](#safari-on-mac).
 
 **17 Dec · 20:23 UTC.** [27758a5d0](https://github.com/Dsoto1/splitters/commit/27758a5d07dab5f9a8bb72e25fff19816b52d388) served. [HUD layout](https://github.com/Dsoto1/splitters/blob/080e228510dbc08b5d974f2a067d50234b2eb94c/docs/QUEUE.md#L485) landed at [080e22851](https://github.com/Dsoto1/splitters/commit/080e228510dbc08b5d974f2a067d50234b2eb94c). Match green and listed. [QA48](#qa48-trial) confirmed the HC04 test gap. B’s [arsenal · shard 16](https://github.com/Dsoto1/splitters/actions/runs/50136099463/job/154600451691) failed. [New picture decision](https://github.com/Dsoto1/splitters/blob/4a3014a6e3cc6745a55976d7fe9070cf5385f2c5/docs/coordination/2026-12-16-lane-b-pipeline.md#L81). [Previous snapshot](https://github.com/Dsoto1/splitters/blob/ea83e69ac30dac7f45695d988e19b1a65c79aef0/docs/audits/gpt/MASTER.md).
 
