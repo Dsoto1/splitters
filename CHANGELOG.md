@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: on a slow computer your own bullet holes no longer vanish a moment after you fire (the match's word on where your round went was dropped when the page fell a second behind).
 - **Coming back to a tab no longer fires a stray action:** a key pressed just before switching tabs, minimizing or letting go of the mouse (Space, F, V…) no longer jumps, uses or dodges once you click back in.
 - **Phones: a touch the system cancels doesn't jump or throw:** a swipe-in gesture or call cancelling your thumb on the pad's middle no longer counts as a tap, and a cancelled Throw is called off.
 - **A game on a newer map format:** if your game can't read the map a host is playing, you go straight back to the menu with "This game runs a newer map format… Reload the page to update", instead of trying to reconnect for a minute or two and then saying your place had gone.

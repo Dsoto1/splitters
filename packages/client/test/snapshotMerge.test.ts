@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameEvent, PlayerSnapshot, ServerMessage } from '@tiletrigger/shared';
-import { LATE_SNAPSHOTS, SnapshotCoalescer, mergeSnapshots } from '../src/game/snapshotMerge.ts';
+import { LATE_SNAPSHOTS, SnapshotCoalescer, lateEvents, mergeSnapshots } from '../src/game/snapshotMerge.ts';
 
 type Snapshot = Extract<ServerMessage, { t: 'snapshot' }>;
 
@@ -209,6 +209,41 @@ describe('what an age-based catch-up keeps (BR03 regression coverage)', () => {
     expect(h.got).toHaveLength(2);
     const merged = h.got[1] as Snapshot;
     expect(merged.ev.filter((e) => e.e === 'shot' || e.e === 'impact').map((e) => (e as unknown as { tick: number }).tick)).toEqual([8, 8, 10, 10]);
+  });
+
+  it("a person's word on their own rounds (`q`) survives a late snapshot, marked late; a bot's shot and other visuals don't", () => {
+    // (e2e splitscreen10 on CI, a page drawing a frame every second or so: the match fired all three of the second
+    // player's shots, but one answer came in a snapshot over a second old and was dropped, so their page took the shot for
+    // one never fired and took its hole away: kept 2, dropped 1.)
+    const h = run();
+    h.at(500_000);
+    const mine = { e: 'shot', s: 1, q: 41, tick: 2 } as unknown as GameEvent;
+    const landed = { e: 'impact', s: 1, q: 41, tick: 2 } as unknown as GameEvent;
+    const bots = { e: 'shot', s: 5, tick: 2 } as unknown as GameEvent;
+    h.q.push({ ...snap(2), ev: [mine, landed, bots, ev('hurt', 2)] }, 500_000 - 1500);
+    h.flush();
+    const got = (h.got[0] as Snapshot).ev;
+    expect(got.filter((e) => e.e !== 'spawn')).toEqual([mine, landed]);
+    expect([mine, landed].every((e) => lateEvents.has(e))).toBe(true);
+    // In time, nothing is marked.
+    const fresh = { e: 'shot', s: 1, q: 42, tick: 4 } as unknown as GameEvent;
+    h.q.push({ ...snap(4), ev: [fresh] }, 500_000 - 100);
+    h.flush();
+    expect((h.got[1] as Snapshot).ev).toContain(fresh);
+    expect(lateEvents.has(fresh)).toBe(false);
+  });
+
+  it('a backlog over a second of snapshots (no stamps: online) keeps the waiting ones\' own-round words too', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const got: ServerMessage[] = [];
+    const tasks: (() => void)[] = [];
+    const q = new SnapshotCoalescer((m) => got.push(m), (fn) => tasks.push(fn));
+    for (let i = 1; i <= LATE_SNAPSHOTS + 5; i++) q.push({ ...snap(2 * i), ev: [{ e: 'shot', s: 1, q: i, tick: i } as unknown as GameEvent, ev('shot', i)] });
+    while (tasks.length) tasks.shift()!();
+    const shots = got.flatMap((m) => (m.t === 'snapshot' ? m.ev.filter((e) => e.e === 'shot') : []));
+    // Every person's shot reaches the page; the others only from the snapshots merged after the backlog passed a second.
+    expect(shots.filter((e) => (e as { q?: number }).q !== undefined)).toHaveLength(LATE_SNAPSHOTS + 5);
+    expect(shots.filter((e) => (e as { q?: number }).q === undefined).length).toBeLessThan(LATE_SNAPSHOTS + 5);
   });
 
   it('gameplay events are never dropped by age, and snapshots and other messages keep their order', () => {

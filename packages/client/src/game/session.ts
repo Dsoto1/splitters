@@ -289,7 +289,7 @@ import { markerSetting } from './crosshair.ts';
 import { Interpolator, type RemotePose } from './interpolation.ts';
 import { LocalPlayer } from './prediction.ts';
 import { TriggerLatch, shotDelay } from './triggerLatch.ts';
-import { OwnRounds, shotStops } from './ownRounds.ts';
+import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
 import { SessionAudio } from './sessionAudio.ts';
@@ -303,7 +303,7 @@ import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects, smallSplash } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
 import { ScenarioState, type BarrelPose } from './scenarioState.ts';
-import { VISUAL_EVENTS } from './snapshotMerge.ts';
+import { VISUAL_EVENTS, lateEvents } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
 import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
 import { ADS_FOV } from './sightPose.ts';
@@ -3472,6 +3472,14 @@ export class GameSession {
           this.careerTally?.event(ev);
           if (ev.e === 'kill') this.streakMoment(ev, posesNow);
           if (ev.e === 'elim' && ev.a === 'start') this.elimRound = ev.round;
+          // Too late to show (snapshotMerge.ts lateEvents): a round of this screen's own players only settles the record
+          // of what their page drew (ownRounds.ts settleLate: what it drew stays drawn), with no sound, marker, tracer,
+          // splash or hole, so a stall doesn't end in a burst of their own fire (BR03; Reduce flashing); anyone else's
+          // is history. (A grapple's hook is no round: its live shot settles nothing either.)
+          if (lateEvents.has(ev)) {
+            if ((ev.e === 'shot' || ev.e === 'impact') && !CORE_WEAPONS[ev.w]?.grapple) settleLate(ev, ev.s === this.slot ? this.ownRounds : (this.others.find((o) => o.slot === ev.s)?.ownRounds ?? null), performance.now());
+            continue;
+          }
           // In a background tab nothing draws, so effects would only pile up (blood, bullets,
           // sounds) and all land at once when you come back: skip the purely visual ones.
           if (document.hidden && VISUAL_EVENTS.has(ev.e)) continue;
