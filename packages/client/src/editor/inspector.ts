@@ -628,7 +628,7 @@ export class Inspector {
     brush.textContent = 'Brush';
     const brushDef = coreMaterials.get(this.app.paint.paintStyle.material);
     brush.disabled = brushDef?.category === 'Ground' && !takesGround(slot);
-    brush.title = brush.disabled ? `${brushDef!.displayName} is a ground: on buildings it goes on floors and roofs only` : `Paint it with Structure paint's brush (${brushDef?.displayName ?? this.app.paint.paintStyle.material})`;
+    brush.title = brush.disabled ? `${brushDef!.displayName} is a ground: on buildings it goes on floors and roofs only` : `Paint it with Paint's brush (${brushDef?.displayName ?? this.app.paint.paintStyle.material})`;
     brush.addEventListener('click', () => apply(this.app.paint.paintStyle));
     wrap.append(text(SURFACE_SLOT_LABELS[slot]), mat, tint, brush);
     return wrap;

@@ -494,9 +494,9 @@ async function editorFlow(browser) {
   check((await tileOf()).y === 1, 'redo reapplies the move');
   await page.keyboard.press('Control+KeyZ');
 
-  // Paint: brick walls on the start room, then checker floors on every room via scope. (Paint is on the Environment
-  // tab's tool bar, UI Phase 1.)
-  await page.click('#ed-modes [data-ws="environment"]');
+  // Paint: brick walls on the start room, then checker floors on every room via scope. (Paint is on Dress's tool bar,
+  // MapMaker 3.2; Dress keeps the id `props`.)
+  await page.click('#ed-modes [data-ws="props"]');
   await page.click('#ed-tb-paint');
   // Structure paint's list opens on This map's themes (painting Phase 3); every material is under All, a click away.
   await page.click('#ed-mat-view [data-mv="all"]');
@@ -1487,7 +1487,7 @@ async function editoruxFlow(browser) {
   // Terrain: plants and rocks the Environment brush paints are bedded into the ground, a little below level 0; Erase must
   // still reach them. (The Scatter Brush sets are retired, owner 2026-11-09: none left in the palette.)
   await page.click('#ed-env-btn');
-  check((await page.getAttribute('#ed-env-btn', 'class')).includes('on') && (await page.isVisible('#ed-pal-tabs [data-ws="environment"][data-pane="paint"]')), 'the Environment workspace shows its own sub-tabs');
+  check((await page.getAttribute('#ed-env-btn', 'class')).includes('on') && (await page.isVisible('#ed-pal-tabs [data-ws="environment"][data-pane="terrain"]')) && !(await page.isVisible('#ed-pal-tabs [data-pane="paint"]')), 'the Environment workspace shows its own sub-tabs (Styles and paint are in Dress: MapMaker 3.2)');
   await page.click('#ed-pal-tabs [data-ws="environment"][data-pane="terrain"]');
   await page.click('#ed-tr-new');
   await page.evaluate(() => window.__editor.view.focus({ x: 30, y: 0, z: 30 }));
@@ -2484,7 +2484,7 @@ async function editorInterfaceChecks(browser) {
   await newMap(page, 96);
   await frames(page, 3);
   // ---- Mode tabs: each shows its own palette tabs; every pane is in one of them.
-  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['terrain', 'cover', 'paths', 'sky', 'paint'] };
+  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights', 'paint'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['terrain', 'cover', 'paths', 'sky'] };
   const seen = {};
   for (const ws of Object.keys(modes)) {
     await page.click(`#ed-modes [data-ws="${ws}"]`);
@@ -2492,7 +2492,7 @@ async function editorInterfaceChecks(browser) {
     seen[ws] = await page.evaluate(() => [...document.querySelectorAll('#ed-pal-tabs .tab')].filter((b) => !b.hidden).map((b) => b.dataset.pane));
   }
   check(Object.entries(modes).every(([ws, panes]) => JSON.stringify(seen[ws]) === JSON.stringify(panes)), `each mode tab shows its own palette tabs (${JSON.stringify(seen)})`);
-  check(await page.evaluate(() => ['Build', 'Props', 'Gameplay', 'Logic', 'Ground'].every((l, i) => document.querySelectorAll('#ed-modes .tab')[i]?.textContent.includes(l === 'Gameplay' ? 'Game' : l)) && document.querySelectorAll('#ed-modes .tab').length === 5), 'the top bar has Build, Props, Gameplay, Logic and Ground (terrain T6: Environment and Paths are one workspace)');
+  check(await page.evaluate(() => ['Build', 'Dress', 'Gameplay', 'Logic', 'Ground'].every((l, i) => document.querySelectorAll('#ed-modes .tab')[i]?.textContent.includes(l === 'Gameplay' ? 'Game' : l)) && document.querySelectorAll('#ed-modes .tab').length === 5), 'the top bar has Build, Dress, Gameplay, Logic and Ground (terrain T6: Environment and Paths are one workspace; MapMaker 3.2: Props is Dress)');
   // Test is the top bar's ▶ Play test and ▶ Here; Bot test and the plan view are in View (MapMaker 2a).
   await page.click('#ed-view-btn');
   const testHomes = await page.evaluate(() => ({ play: !!document.getElementById('ed-test')?.offsetParent, here: !!document.getElementById('ed-test-here')?.offsetParent, botTest: !!document.getElementById('ed-view-bottest')?.offsetParent, plan: !!document.getElementById('ed-plan')?.offsetParent, pane: !!document.getElementById('ed-tp-play') }));
@@ -2507,7 +2507,7 @@ async function editorInterfaceChecks(browser) {
   await shot('mode-paths');
   await page.click('#ed-modes [data-ws="props"]');
   await frames(page, 2);
-  check(await page.isVisible('#ed-pal-tabs [data-pane="lights"]') && !(await page.$('#ed-mode-section')) && (await page.isVisible('#ed-insp-empty')) && !(await page.$('#ed-inspector #ed-prop-name')), 'the Props mode has props and lights; its inspector is the one empty line (Map settings are in their own view)');
+  check(await page.isVisible('#ed-pal-tabs [data-pane="lights"]') && (await page.isVisible('#ed-pal-tabs [data-pane="paint"]')) && (await page.textContent('#ed-pal-tabs [data-pane="paint"]')) === 'Styles' && !(await page.$('#ed-mode-section')) && (await page.isVisible('#ed-insp-empty')) && !(await page.$('#ed-inspector #ed-prop-name')), 'the Dress mode has props, lights and Styles; its inspector is the one empty line (Map settings are in their own view)');
   // Remembered panes (feasibility review item 3): a mode opens on the pane it was left on, each pane at its scroll.
   await page.click('#ed-modes [data-ws="build"]');
   await page.click('#ed-pal-tabs [data-ws="build"][data-pane="tiles"]');
@@ -2529,6 +2529,21 @@ async function editorInterfaceChecks(browser) {
   check(tilesTop > 0 && groundBack === 'paths' && buildBack.pane === 'tiles' && Math.abs(buildBack.top - tilesTop) <= 1 && partsTop === 0, `each mode opens on the pane it was left on, scrolled as it was; another pane keeps its own scroll (${JSON.stringify({ tilesTop, groundBack, buildBack, partsTop })})`);
   await page.click('#ed-modes [data-ws="props"]');
   await frames(page, 2);
+  // (MapMaker 3.2) B from anywhere opens Dress with Paint in hand; C is Change style, its card lit; the Styles tab's
+  // first line names the theme and its style, and opens the Map card at the theme.
+  await page.click('#ed-modes [data-ws="build"]');
+  await page.keyboard.press('KeyB');
+  await frames(page, 2);
+  const bKey = await page.evaluate(() => ({ ws: document.querySelector('#ed-modes .tab.on')?.dataset.ws, pane: document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane, tool: window.__editor.tool.kind, paint: !!document.getElementById('ed-tb-paint')?.offsetParent, style: !!document.getElementById('ed-tb-style')?.offsetParent }));
+  check(bKey.ws === 'props' && bKey.pane === 'paint' && bKey.tool === 'paint' && bKey.paint && bKey.style, `B from Build opens Dress → Styles with Paint in hand; Paint and Change style on its bar (${JSON.stringify(bKey)})`);
+  await page.keyboard.press('KeyC');
+  await frames(page, 2);
+  const cKey = await page.evaluate(() => ({ tool: window.__editor.tool.kind, lit: document.querySelector('#ed-styles .style-btn.active')?.dataset.tool, cards: document.querySelectorAll('#ed-styles .style-btn').length, line: document.getElementById('ed-styles-theme')?.textContent, hint: document.getElementById('ed-toolhint')?.textContent }));
+  check(cKey.tool === 'style' && cKey.lit === 'style:@theme' && cKey.cards >= 16 && /^Map theme: .+ · its style: /.test(cKey.line) && /^Change style: Map theme's/.test(cKey.hint), `C is Change style with the map theme's card lit; every style a card; the first line names the theme and its style (${JSON.stringify(cKey)})`);
+  await page.click('#ed-styles-theme');
+  await frames(page, 2);
+  check(await page.evaluate(() => !document.getElementById('ed-map-settings').hidden && document.activeElement?.id === 'ed-prop-theme'), "the Styles tab's first line opens the Map card at the Structure theme");
+  await page.click('#ed-ms-close');
   // A tool picked from another mode's card (here by key) moves the tabs to its mode.
   await page.evaluate(() => window.__editor.setTool({ kind: 'spawn' }));
   await frames(page, 2);
@@ -2665,16 +2680,15 @@ async function editorLayoutChecks(browser) {
       return getComputedStyle(el).display !== 'none' && probe.getBoundingClientRect().width + 18 <= el.clientWidth;
     };
     const r = { fits: t.scrollWidth <= t.clientWidth + 1, cls: t.className, name: name.scrollWidth <= name.clientWidth + 1 && name.textContent === 'Flatpack Depot Nights', snap: whole('ed-snap'), theme: (() => {
-        // The Structure theme's chip (painting Phase 3) shows the theme's name whole.
-        const chip = document.getElementById('ed-theme-chip-name');
-        return getComputedStyle(document.getElementById('ed-theme-chip')).display !== 'none' && chip.scrollWidth <= chip.clientWidth + 1 && chip.textContent.length > 0;
+        // (MapMaker 3.2) The theme chips left the top bar for the Map card's Look.
+        return !document.getElementById('ed-theme-chip') && !document.getElementById('ed-ground-chip');
       })(), skill: whole('ed-skill'), bots: whole('ed-bots') };
     probe.remove();
     return r;
   });
   if ((await page.getAttribute('#ed-play-more', 'aria-expanded')) === 'true') await page.click('#ed-play-more');
   // (fit-3 only draws gaps and paddings closer; from fit-4 things go.)
-  check(bar.fits && bar.name && bar.snap && bar.theme && bar.skill && bar.bots && !/fit-[4-7]/.test(bar.cls), `at 1440 px the top bar fits with the map name, Snap, theme, bots and skill whole (${JSON.stringify(bar)})`);
+  check(bar.fits && bar.name && bar.snap && bar.theme && bar.skill && bar.bots && !/fit-[4-7]/.test(bar.cls), `at 1440 px the top bar fits with the map name, Snap, bots and skill whole, and no theme chips (MapMaker 3.2: in the Map card) (${JSON.stringify(bar)})`);
   await shot('1440');
 
   // ---- The inspector shows only the selection: nothing selected is one line.
@@ -2856,14 +2870,15 @@ async function editorLayoutChecks(browser) {
   // Environment brush on Environment's only, Measure on Build's and Gameplay's, Notes on Gameplay's); the
   // ⋯ menu lists every tool and action in every tab.
   const want = {
-    build: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
-    props: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
+    build: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
+    // (Dress, MapMaker 3.2: Paint and Change style.)
+    props: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-style', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     entities: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     // (Ground, terrain T6: Environment and Paths as one workspace, the Paths tool on its bar.)
-    environment: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
+    environment: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     // (Test left the workspace bar, MapMaker 2a: Measure is on Build's and Gameplay's bars, Notes on Gameplay's, Bot test and Plan in View and the ⋯ menu.)
   };
-  const everyTool = ['select', 'place', 'erase', 'paint', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
+  const everyTool = ['select', 'place', 'erase', 'paint', 'style', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
   const bars = {};
   const menus = {};
   await page.keyboard.press('KeyV');
@@ -2912,15 +2927,17 @@ async function editorLayoutChecks(browser) {
   await page.click('#ed-tb-more');
   check(delOff, 'Delete waits for a selection, on the bar and in the menu');
 
-  // ---- The old controls from their places: the top bar's Structure theme chip (it opens Map settings at the theme:
-  // painting Phase 3) and Snap, the rail's collapse, the problems pill.
-  await page.click('#ed-theme-chip');
+  // ---- The old controls from their places: the theme's line in Dress → Styles (it opens the Map card at the theme;
+  // MapMaker 3.2: the top bar's chip went there) and Snap, the rail's collapse, the problems pill.
+  await page.click('#ed-modes [data-ws="props"]');
+  await page.click('#ed-pal-tabs [data-pane="paint"]');
+  await page.click('#ed-styles-theme');
   await page.waitForSelector('#ed-prop-theme', { state: 'visible', timeout: T(5000) });
   const chipOpens = await page.evaluate(() => document.activeElement?.id === 'ed-prop-theme' && document.getElementById('ed-title').getAttribute('aria-expanded') === 'true');
   await page.selectOption('#ed-prop-theme', otherTheme);
   if (await page.waitForSelector('#ed-theme-dialog[open]', { timeout: T(3000) }).then(() => true, () => false)) await page.click('#ed-theme-change');
   await frames(page, 3);
-  const chipTheme = { opens: chipOpens, theme: (await doc()).classicStructure.theme === otherTheme, undo: await undoLabel(), name: await page.textContent('#ed-theme-chip-name'), want: await page.evaluate((t) => [...document.querySelectorAll('#ed-prop-theme option')].find((o) => o.value === t)?.textContent, otherTheme) };
+  const chipTheme = { opens: chipOpens, theme: (await doc()).classicStructure.theme === otherTheme, undo: await undoLabel(), name: (await page.textContent('#ed-styles-theme')).replace(/^Map theme: (.+) · its style: .*$/, '$1'), want: await page.evaluate((t) => [...document.querySelectorAll('#ed-prop-theme option')].find((o) => o.value === t)?.textContent, otherTheme) };
   const themeTop = chipTheme.opens && chipTheme.theme && chipTheme.undo === 'Change theme' && chipTheme.name === chipTheme.want;
   await page.click('#ed-undo');
   await page.selectOption('#ed-snap', 'coarse');
@@ -2933,7 +2950,7 @@ async function editorLayoutChecks(browser) {
   await page.keyboard.press('Backslash');
   const byKey = await page.evaluate(() => !document.getElementById('ed-palette').offsetParent);
   await page.keyboard.press('Backslash');
-  check(themeTop && snap === 'coarse' && folded.cls && !folded.pal && folded.rail && folded.stored === 'rail' && reopened && byKey, `the top bar's theme chip (it opens Map settings at the Structure theme, and names the theme) and Snap work; the rail folds the asset browser and Assets (and \\) brings it back (${JSON.stringify({ chipTheme, snap, folded, reopened, byKey })})`);
+  check(themeTop && snap === 'coarse' && folded.cls && !folded.pal && folded.rail && folded.stored === 'rail' && reopened && byKey, `Dress → Styles' theme line (it opens the Map card at the Structure theme, and names the theme) and Snap work; the rail folds the asset browser and Assets (and \\) brings it back (${JSON.stringify({ chipTheme, snap, folded, reopened, byKey })})`);
   await page.keyboard.press('Shift+Backslash');
   await page.keyboard.press('Shift+Backslash');
   await page.click('#ed-status');
@@ -3026,11 +3043,10 @@ async function editorThemeViewChecks(browser) {
   await settle();
   const back = await palette();
   check(back.runsLead && back.marked.length === mil.marked.length, `back to This map's themes: the theme's pieces lead again (${back.marked.length} marked)`);
-  // The top bar's Structure theme chip names the theme.
   await shot('chip');
 
-  // Structure paint: This map's themes (the theme's slot materials, its packs', Recent), All a tab away.
-  await page.click('#ed-modes [data-ws="environment"]');
+  // Structure paint (Dress → Styles, MapMaker 3.2): This map's themes (the theme's slot materials, its packs', Recent), All a tab away.
+  await page.click('#ed-modes [data-ws="props"]');
   await page.click('#ed-pal-tabs [data-pane="paint"]');
   await settle();
   const paint = () =>
@@ -3060,6 +3076,7 @@ async function editorThemeViewChecks(browser) {
   check(allMats.view === 'all' && allMats.heads.length === 0 && allMats.mats.length === allMats.total && recent.heads.join() === 'theme,packs,recent' && recent.mats.at(-1) === 'core.checker' && (await page.evaluate(() => window.__editor.paint.paintStyle.material)) === 'core.checker', `All lists every material; one picked there shows under Recent in This map's themes (${JSON.stringify({ all: allMats.mats.length, total: allMats.total, recent: recent.heads })})`);
 
   // Ground paint: the Base chip, then the Ground theme's grounds (a new terrain is Meadow: Grass first), then the others.
+  await page.click('#ed-modes [data-ws="environment"]');
   await page.click('#ed-pal-tabs [data-pane="cover"]');
   await settle();
   const ground = await page.evaluate(() => [...document.getElementById('ed-tr-materials').children].map((c) => c.dataset.ground ?? `# ${c.textContent}`));
@@ -3169,9 +3186,9 @@ async function editorAssetsFitChecks(browser) {
       });
     const seen = [];
     const bad = [];
-    for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['environment', 'paint'], ['environment', 'paint:all'], ['environment', 'cover'], ['environment', 'terrain'], ['environment', 'sky']]) {
+    for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['props', 'paint'], ['props', 'paint:all'], ['environment', 'cover'], ['environment', 'terrain'], ['environment', 'sky']]) {
       await page.click(`#ed-modes [data-ws="${ws}"]`);
-      // (Ground opens on Terrain, terrain T6: the Paint tab first, then its All list.)
+      // (Dress → Styles: the Paint tab first, then its All list.)
       if (pane === 'paint:all') {
         await page.click('#ed-pal-tabs [data-pane="paint"]');
         await page.click('#ed-mat-view [data-mv="all"]');
@@ -3626,9 +3643,10 @@ async function editorMyLooksChecks(browser) {
   });
   await settle();
   const groups = await page.evaluate(() => [...document.querySelectorAll('#ed-sp-insp-look optgroup')].map((g) => g.dataset.group));
-  check(groups.join() === 'themes,all', `the Look select is grouped: This map's themes, then All looks (no looks of yours yet) (${groups.join()})`);
+  const styleRow = await page.evaluate(() => document.getElementById('ed-sp-insp-look')?.closest('.row')?.firstChild?.textContent ?? '');
+  check(groups.join() === 'themes,all' && /^Style/.test(styleRow.trim()), `the card's Style select (MapMaker 3.2: was Look) is grouped: This map's styles, then All styles (no styles of yours yet) (${groups.join()}; ${styleRow.slice(0, 40)})`);
   const empty = await page.evaluate(() => document.getElementById('ed-my-looks')?.textContent ?? '');
-  check(/No looks yet/.test(empty), `My looks says how to make one (${empty})`);
+  check(/No styles of your own yet/.test(empty), `Dress → Styles' My styles says how to make one (${empty})`);
   // Paint its Paving brick across the piece (the inspector's Materials), then Save as my look.
   await page.selectOption('#ed-inspector select[data-role="paving"]', 'core.pbr_brick_old');
   await settle();
@@ -3649,20 +3667,57 @@ async function editorMyLooksChecks(browser) {
   check(cage.pack === 'my_brick_yard' && !cage.overrides, `the piece wears it, its paint folded in (${JSON.stringify(cage)})`);
   check((await drawnParts('cage')) === before, 'saving the look changes nothing on screen');
   check((await library()).some((l) => l.id === 'my_brick_yard'), 'the look is in your library (this browser)');
-  check((await page.evaluate(() => window.__editor.history.undoLabel)) === 'Save look Brick yard', 'saving is one undo step');
+  check((await page.evaluate(() => window.__editor.history.undoLabel)) === 'Save style Brick yard', 'saving is one undo step');
   const item = await page.evaluate(() => document.querySelector('#ed-my-looks [data-look="my_brick_yard"]')?.textContent ?? '');
-  check(/Brick yard/.test(item) && /1 here/.test(item), `My looks lists it, worn once here (${item})`);
-  // Put the Bus Shelter in it from My looks.
-  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: ['shelter'] }));
+  const card = await page.evaluate(() => !!document.querySelector('#ed-styles-mine .style-btn[data-look="my_brick_yard"]'));
+  check(/Brick yard/.test(item) && /1 here/.test(item) && card, `My styles has its card and lists it, worn once here (${item})`);
+  // (MapMaker 3.2) Change style: its card puts it in hand; a click on the Bus Shelter dresses it (the status line says
+  // so first); one undo step.
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+  await page.click('#ed-modes [data-ws="props"]');
+  await page.click('#ed-pal-tabs [data-pane="paint"]');
+  await page.click('#ed-styles-mine .style-btn[data-look="my_brick_yard"]');
   await settle();
-  const applyText = await page.evaluate(() => document.querySelector('#ed-my-looks [data-look="my_brick_yard"] [data-act="apply"]').textContent);
-  await page.click('#ed-my-looks [data-look="my_brick_yard"] [data-act="apply"]');
+  const armed = await page.evaluate(() => ({ tool: window.__editor.tool, ws: document.querySelector('#ed-modes .tab.on')?.dataset.ws, lit: document.querySelector('#ed-styles .style-btn.active')?.dataset.look }));
+  check(armed.tool.kind === 'style' && armed.tool.style === 'my_brick_yard' && armed.ws === 'props' && armed.lit === 'my_brick_yard', `a style card puts Change style in hand with it, in Dress (${JSON.stringify(armed)})`);
+  // The shelter's parts on screen, each a place to point at; the first that the status line names is the one clicked.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const blocks = ed.viewDoc.entities.filter((x) => x.id.startsWith('sp_shelter_') && x.kind === 'block');
+    const mid = (i) => blocks.reduce((a, e) => a + e.position[i], 0) / blocks.length;
+    ed.view.focus({ x: mid(0), y: 1, z: mid(2) });
+  });
+  await settle();
+  const shelterSpots = await page.evaluate(() => {
+    const ed = window.__editor;
+    const parts = ed.viewDoc.entities.filter((x) => x.id.startsWith('sp_shelter_') && x.kind === 'block').map((e) => ({ x: e.position[0], y: e.position[1] + (e.size?.[1] ?? 1) / 2, z: e.position[2] }));
+    const tiles = ed.viewDoc.classicStructure.tiles.filter((x) => x.id.startsWith('sp_shelter_')).map((t) => ({ x: t.x * 8, y: t.z * 4 + 1, z: t.y * 8 }));
+    const r = document.getElementById('view').getBoundingClientRect();
+    return [...parts, ...tiles].map((p) => ed.view.project(p)).filter((q) => q && q.x > r.left && q.x < r.right && q.y > r.top && q.y < r.bottom);
+  });
+  let shelterAt = shelterSpots[0];
+  let hoverLine = '';
+  for (const spot of shelterSpots) {
+    await page.mouse.move(spot.x, spot.y);
+    await settle();
+    hoverLine = (await page.textContent('#ed-target')) ?? '';
+    shelterAt = spot;
+    if (hoverLine.startsWith('Change style: Bus Shelter')) break;
+  }
+  await page.mouse.click(shelterAt.x, shelterAt.y);
   await settle();
   const shelter = await piece('shelter');
+  const result = await page.evaluate(() => ({ undo: window.__editor.history.undoLabel, line: document.getElementById('ed-style-result')?.textContent ?? '' }));
+  check(/^Change style: Bus Shelter .*→ Brick yard/.test(hoverLine) && shelter.pack === 'my_brick_yard' && result.undo === 'Change style' && /Bus Shelter.*Brick yard/.test(result.line), `hovering says what a click does, and the click puts the Bus Shelter in it (one undo step) (${JSON.stringify({ hoverLine, spots: shelterSpots.length, pack: shelter.pack, result })})`);
+  // Back to Select: the card's Style select has it under My styles.
+  await page.keyboard.press('KeyV');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: ['shelter'] }));
+  await settle();
   const mine = await page.evaluate(() => [...document.querySelectorAll('#ed-sp-insp-look optgroup[data-group="mine"] option')].map((o) => o.value));
-  check(applyText === 'Apply to selected piece' && shelter.pack === 'my_brick_yard' && mine.includes('my_brick_yard') && (await page.inputValue('#ed-sp-insp-look')) === 'my_brick_yard', `Apply puts the selected piece in it; the Look select has it under My looks (${JSON.stringify({ applyText, pack: shelter.pack, mine })})`);
+  check(mine.includes('my_brick_yard') && (await page.inputValue('#ed-sp-insp-look')) === 'my_brick_yard', `the Style select has it under My styles (${JSON.stringify({ mine })})`);
   await shot('applied');
-  // Rename it from My looks: the pieces keep wearing it.
+  // Rename it from My styles: the pieces keep wearing it.
+  await page.evaluate(() => window.__editor.showPane('paint'));
   await page.click('#ed-my-looks [data-look="my_brick_yard"] [data-act="rename"]');
   await page.waitForFunction(() => document.getElementById('ed-look-dialog').open, null, { timeout: T(5000) });
   await page.fill('#ed-look-name', 'Harbour brick');
@@ -3676,11 +3731,11 @@ async function editorMyLooksChecks(browser) {
   await settle();
   cage = await piece('cage');
   check(cage.pack === 'my_brick_yard' && (await drawnParts('shelter')) === shelterBefore, 'a theme change keeps your look on both pieces');
-  // Several pieces selected: one Look row for all.
+  // Several pieces selected: one Style row for all.
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: ['cage', 'shelter'] }));
   await settle();
   const multi = await page.inputValue('#ed-insp-pieces-look').catch(() => null);
-  check(multi === 'my_brick_yard', `several set pieces get one Look (${multi})`);
+  check(multi === 'my_brick_yard', `several set pieces get one Style (${multi})`);
   await shot('mylooks');
   // Another map: the look comes from your library.
   await newMap(page);
@@ -3695,11 +3750,13 @@ async function editorMyLooksChecks(browser) {
   d = await doc();
   check(d.lookDefs?.length === 1 && d.lookDefs[0].displayName === 'Harbour brick' && (await piece('shelter2')).pack === 'my_brick_yard', `another map takes the look from your library (${JSON.stringify(d.lookDefs)})`);
   // Delete it from your library: the map keeps its copy, and offers to save it back.
+  await page.evaluate(() => window.__editor.showPane('paint'));
   await page.click('#ed-my-looks [data-look="my_brick_yard"] [data-act="delete"]');
   await settle();
   d = await doc();
   const keep = await page.evaluate(() => !!document.querySelector('#ed-my-looks [data-look="my_brick_yard"] [data-act="keep"]'));
-  check(!(await library()).length && d.lookDefs?.length === 1 && keep, `Delete takes it out of your library; the map keeps its copy, with Save to my looks (${JSON.stringify({ lib: await library(), keep })})`);
+  const keepText = await page.evaluate(() => document.querySelector('#ed-my-looks [data-look="my_brick_yard"] [data-act="keep"]')?.textContent);
+  check(!(await library()).length && d.lookDefs?.length === 1 && keep && keepText === 'Save to my styles', `Delete takes it out of your library; the map keeps its copy, with Save to my styles (${JSON.stringify({ lib: await library(), keep, keepText })})`);
   // Back to the theme's look: the map drops the look nobody wears.
   await page.selectOption('#ed-sp-insp-look', '');
   await settle();
@@ -6220,7 +6277,7 @@ async function editoradaptFlow(browser) {
   house = (await buildings()).find((b) => b.id === house.id);
   // (MapMaker 3.0: the wedge's courses show at the gable ends, so they are wall: the walls' material, under skins in the roof's.)
   check(house.building.roof === 'gable' && house.overRoof > 4 && house.roles.roof >= 3 && house.tilted >= 2, `Gable: a solid wedge over the house, courses in the walls' material under tilted skins in the roof's (${JSON.stringify(house.roles)}, ${house.overRoof} courses, ${house.tilted} tilted)`);
-  // (MapMaker 3.1, map format v69) The building keeps its look: the Look row dresses the building itself (its style, so
+  // (MapMaker 3.1, map format v69) The building keeps its look: the Style row (3.2: was Look) dresses the building itself (its style, so
   // every copy wears it and the designer's Save keeps it), the posts follow the style, Materials are the building's.
   const dressOf = () =>
     page.evaluate((id) => {
@@ -6234,6 +6291,7 @@ async function editoradaptFlow(browser) {
         own: !!p.overrides,
         posts: document.querySelector('#ed-bld-posts option')?.textContent ?? '',
         look: document.getElementById('ed-sp-insp-look')?.value ?? null,
+        label: document.getElementById('ed-sp-insp-look')?.closest('.row')?.firstChild?.textContent ?? null,
         format: ed.doc.formatVersion ?? ed.doc.version ?? null,
       };
     }, house.id);
@@ -6244,7 +6302,7 @@ async function editoradaptFlow(browser) {
   await select(house.id);
   await page.waitForSelector('#ed-bld-posts', { timeout: T(5000) });
   let dress = await dressOf();
-  check(dress.style === 'medieval' && dress.pack === null && dress.look === 'medieval' && /timber/.test(dress.posts), `the Look row dresses the building itself: its style, and its posts follow it (${JSON.stringify(dress)})`);
+  check(dress.style === 'medieval' && dress.pack === null && dress.look === 'medieval' && dress.label === 'Style' && /timber/.test(dress.posts), `the Style row dresses the building itself: its style, and its posts follow it (${JSON.stringify(dress)})`);
   await houseView();
   await shot('dress-style');
   await page.selectOption('select[data-role="stone"]', 'core.pbr_brick_red');
@@ -7642,17 +7700,18 @@ async function editorThemeWarningChecks(browser) {
   await settle();
   check(kept.theme === 'core.industrial' && kept.undo === 'Change theme, keep the look' && kept.plain && kept.block && kept.cage && kept.back === 0 && (await json()) === before, `Keep current look changes the theme and pins today's look as paint (nothing would change going back), one undo step (${JSON.stringify(kept)})`);
 
-  // ---- The top bar's Structure theme chip (painting Phase 3: the select went) opens Map settings at the theme, so the
+  // ---- Dress → Styles' theme line (MapMaker 3.2: the top bar's chip went there) opens the Map card at the theme, so the
   // same dialog; Esc is Cancel.
-  await page.click('#ed-theme-chip');
+  await page.evaluate(() => window.__editor.showPane('paint'));
+  await page.click('#ed-styles-theme');
   await page.waitForSelector('#ed-prop-theme', { state: 'visible', timeout: T(5000) });
-  const chip = await page.evaluate(() => ({ focus: document.activeElement?.id, name: document.getElementById('ed-theme-chip-name').textContent }));
+  const chip = await page.evaluate(() => ({ focus: document.activeElement?.id, name: document.getElementById('ed-styles-theme').textContent.replace(/^Map theme: (.+) · its style: .*$/, '$1') }));
   await page.selectOption('#ed-prop-theme', 'core.industrial');
   const top = { opened: await waitDialog(), counts: await dialogCounts() };
   await page.keyboard.press('Escape');
   await settle();
   const topAfter = { same: (await json()) === before, select: await page.evaluate(() => document.getElementById('ed-prop-theme').value), open: await page.evaluate(() => !!document.querySelector('#ed-theme-dialog[open]')), noSelect: await page.evaluate(() => !document.getElementById('ed-theme')) };
-  check(chip.focus === 'ed-prop-theme' && chip.name === 'Imperial Arena' && top.opened && same(top.counts, want) && topAfter.same && topAfter.select === 'core.imperial' && !topAfter.open && topAfter.noSelect, `the top bar's theme chip opens Map settings at the Structure theme, which asks first; Esc cancels (${JSON.stringify({ chip, top, topAfter })})`);
+  check(chip.focus === 'ed-prop-theme' && chip.name === 'Imperial Arena' && top.opened && same(top.counts, want) && topAfter.same && topAfter.select === 'core.imperial' && !topAfter.open && topAfter.noSelect, `Dress → Styles' theme line opens the Map card at the Structure theme, which asks first; Esc cancels (${JSON.stringify({ chip, top, topAfter })})`);
 
   // ---- The palette's "Use theme": the same dialog, then Change.
   await page.selectOption('#ed-pack', 'military');
@@ -7689,7 +7748,7 @@ async function editorThemeWarningChecks(browser) {
     const tip = document.getElementById('ed-tip');
     return { shown: !tip.hidden, cls: tip.className, head: tip.querySelector('b')?.textContent, layers: [...tip.querySelectorAll('.ed-layer')].map((l) => l.dataset.layer + (l.classList.contains('shown') ? '*' : '')), text: tip.textContent, status: document.getElementById('ed-target').textContent };
   });
-  check(card.shown && /ed-paint-card/.test(card.cls) && /^Floor · .*Cage Block/.test(card.head) && JSON.stringify(card.layers) === '["base","look*","paint"]' && /Imperial Arena/.test(card.text) && /\(the theme's\)/.test(card.text) && /Click paints Marble Checker across this Cage Block/.test(card.text) && /Structure theme Imperial Arena: .* → Set piece look .*✓ → Your paint: none/.test(card.status), `Structure paint's card names the surface and its layers, the set piece look shown (${JSON.stringify(card)})`);
+  check(card.shown && /ed-paint-card/.test(card.cls) && /^Floor · .*Cage Block/.test(card.head) && JSON.stringify(card.layers) === '["base","look*","paint"]' && /Imperial Arena/.test(card.text) && /\(the theme's\)/.test(card.text) && /Click paints Marble Checker across this Cage Block/.test(card.text) && /Structure theme Imperial Arena: .* → Style .*✓ → Your paint: none/.test(card.status), `Paint's card names the surface and its layers, the style shown (${JSON.stringify(card)})`);
   await shot('cursor-look');
   // Painted across the piece: your paint shows.
   const at = await hover(16, 0, -23);
@@ -7997,7 +8056,7 @@ async function editorenvFlow(browser) {
 }
 
 /**
- * The Ground theme (painting Phase 4, map format v45): a new terrain is all base (Meadow, its chip in the top bar);
+ * The Ground theme (painting Phase 4, map format v45): a new terrain is all base (Meadow, named in Ground → Cover);
  * Packed Snow paints as Packed Snow (its own mesh, no stand-in); Map settings' Ground theme asks first with the
  * counts (m² that follow, m² painted), Cancel changes nothing, Change moves only the base cells (painted ones stay)
  * in one undo step, Keep current look keeps every cell; a Structure theme change offers its match as a tick box.
@@ -8017,10 +8076,10 @@ async function editorGroundThemeChecks(browser) {
     page.evaluate(() => {
       const t = window.__editor.doc.terrain;
       const meshes = window.__editor.view.scene.meshes.filter((m) => m.name.startsWith('edmap_terrain_') && !m.isDisposed()).map((m) => m.name.slice('edmap_terrain_'.length));
-      return { theme: t.groundTheme, grounds: t.grounds ?? [], base: t.materials.filter((m) => m === 0).length, cells: t.materials.length, painted: t.materials.filter((m) => m > 0).length, snow: t.materials.filter((m) => m > 0 && t.grounds[m - 1] === 'core.packed_snow').length, spacing: t.spacing, meshes, chip: document.getElementById('ed-ground-chip-name').textContent, undo: window.__editor.history.undoLabel };
+      return { theme: t.groundTheme, grounds: t.grounds ?? [], base: t.materials.filter((m) => m === 0).length, cells: t.materials.length, painted: t.materials.filter((m) => m > 0).length, snow: t.materials.filter((m) => m > 0 && t.grounds[m - 1] === 'core.packed_snow').length, spacing: t.spacing, meshes, chip: document.getElementById('ed-tr-theme').textContent.replace(/^Ground theme: /, ''), undo: window.__editor.history.undoLabel };
     });
   const s0 = await state();
-  check(s0.theme === 'ground.meadow' && s0.base === s0.cells && s0.chip === 'Meadow' && s0.meshes.includes('grass'), `a new terrain is all the base of its Ground theme, Meadow, shown on the top bar's chip (${JSON.stringify({ ...s0, meshes: s0.meshes.join() })})`);
+  check(s0.theme === 'ground.meadow' && s0.base === s0.cells && /^Meadow\b/.test(s0.chip) && s0.meshes.includes('grass'), `a new terrain is all the base of its Ground theme, Meadow, shown in Ground → Cover (MapMaker 3.2: the top bar's chip went) (${JSON.stringify({ ...s0, meshes: s0.meshes.join() })})`);
   // Packed Snow with Ground paint: added to the map's grounds and drawn as itself.
   await page.keyboard.press('Shift+KeyB');
   await page.click('#ed-tr-materials [data-ground="core.packed_snow"]');
@@ -8061,7 +8120,7 @@ async function editorGroundThemeChecks(browser) {
   await page.click('#ed-ground-change');
   await frames(page, 3);
   const s3 = await state();
-  check(s3.theme === 'ground.desert' && s3.snow === s1.snow && s3.base === s1.base && s3.meshes.includes('sand') && !s3.meshes.includes('grass') && s3.meshes.includes('core.packed_snow') && s3.chip === 'Desert' && s3.undo === 'Change Ground theme', `Change moves the base cells to Desert Sand and the painted Packed Snow stays (${JSON.stringify({ ...s3, meshes: s3.meshes.join() })})`);
+  check(s3.theme === 'ground.desert' && s3.snow === s1.snow && s3.base === s1.base && s3.meshes.includes('sand') && !s3.meshes.includes('grass') && s3.meshes.includes('core.packed_snow') && /^Desert\b/.test(s3.chip) && s3.undo === 'Change Ground theme', `Change moves the base cells to Desert Sand and the painted Packed Snow stays (${JSON.stringify({ ...s3, meshes: s3.meshes.join() })})`);
   await shot('changed');
   await page.keyboard.press('Control+KeyZ');
   await frames(page, 3);

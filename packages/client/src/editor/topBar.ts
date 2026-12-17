@@ -1,13 +1,8 @@
 import { AUTO_BOTS, playTestBots, playTestWho } from './playTestBots.ts';
 import { keepViewPref, readViewPrefs } from './viewPrefs.ts';
-import {
-  coreThemes,
-  terrainGroundTheme,
-  emptySelection
-} from '@tiletrigger/shared';
+import { emptySelection } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
-import { groundThemeLabel } from './editorParts.ts';
 import { rememberedShowAll } from './showAllSetting.ts';
 
 /** How many steps the undo history list shows. */
@@ -16,7 +11,7 @@ const HISTORY_SHOWN = 20;
 const LEVELS_FOLD_KEY = 'tiletrigger.editor.levelsFolded';
 import { importMapFile } from './storage.ts';
 
-/** The top bar: file buttons, the title (it opens Map settings), workspace tabs, snap, the Structure theme's chip, the TEST bots and skill, the level strip's buttons (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5; the View menu, the tool bar and the status bar have modules of their own since UI Phase 1). */
+/** The top bar: file buttons, the title (it opens Map settings), workspace tabs, snap, the TEST bots and skill, the level strip's buttons (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5; the View menu, the tool bar and the status bar have modules of their own since UI Phase 1). */
 export class TopBar {
   constructor(readonly app: EditorApp) {}
 
@@ -133,10 +128,8 @@ export class TopBar {
       keepViewPref({ snap: this.app.snapMode });
     });
     this.app.viewMenu.applyKept();
-    // The Structure theme's chip (painting Phase 3: the top bar's theme select went) and the Ground theme's (Phase 4):
-    // each opens Map settings at its theme, so a theme is changed in one place, through the warning.
-    $('ed-theme-chip').addEventListener('click', () => this.openSetting('ed-prop-theme'));
-    $('ed-ground-chip').addEventListener('click', () => this.openGroundTheme());
+    // (MapMaker 3.2, docs/MAPMAKER_DRESS.md section 2) The theme chips left the top bar: the themes are changed in the
+    // Map card's Look, through the warning; Dress → Styles' first line and Ground → Cover open it there.
   }
 
   /**
@@ -266,6 +259,11 @@ export class TopBar {
     this.openSetting('ed-prop-ground-theme');
   }
 
+  /** The Map card at the Structure theme (Dress → Styles' first line). */
+  openTheme(): void {
+    this.openSetting('ed-prop-theme');
+  }
+
   private openSetting(id: string): void {
     this.app.mapSettings.open();
     const select = document.getElementById(id);
@@ -277,19 +275,9 @@ export class TopBar {
   }
 
   updateTopBar(): void {
-    const theme = coreThemes.get(this.app.doc.classicStructure.theme)?.displayName ?? this.app.doc.classicStructure.theme;
-    const chip = $('ed-theme-chip-name');
-    if (chip.textContent !== theme) chip.textContent = theme;
-    $('ed-theme-chip').title = `Structure theme: ${theme}. The base look of every wall, floor and roof nothing paints: change it in the Map card (Look)`;
-    // The Ground theme's chip: the base ground every unpainted cell shows (no terrain: none).
-    const t = this.app.doc.terrain;
-    const ground = t ? terrainGroundTheme(t) : null;
-    const groundName = ground ? ground.displayName : 'No terrain';
-    const gchip = $('ed-ground-chip-name');
-    if (gchip.textContent !== groundName) gchip.textContent = groundName;
-    $('ed-ground-chip').title = ground ? `Ground theme: ${groundThemeLabel(ground)}. The base ground every cell you haven't painted shows: change it in the Map card (Look)` : 'Ground theme: the map has no terrain (Environment → Terrain makes one)';
-    // The palette and the paint lists follow the theme (painting Phase 3).
+    // The palette, the paint lists and the style cards follow the theme (painting Phase 3; MapMaker 3.2).
     this.app.palettes.syncTheme();
+    this.app.styles.render();
     // The title (it opens Map settings, where the name is edited).
     const name = this.app.doc.metadata.name;
     const title = $('ed-title-name');
