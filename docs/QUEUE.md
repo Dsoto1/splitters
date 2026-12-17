@@ -481,6 +481,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-17** train check/train-20261217-135614 (27a1c25e, run 50069425887), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-17** train check/train-20261217-123606 (dc2b38c7, run 50054329836), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-17** train check/train-20261217-104605 (f38c940b, run 50034858510), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-17** train check/train-20261217-093157 (25bc99bd, run 50021471402), landed by CI (autoland) for train timer.
@@ -600,4 +601,6 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 
 - `wip/fix-maprecovery-flake` · 4eeb19d1e8 · run 50028427650 (lane B, a helper of lane B's lead: mapRecovery.test.ts waits for its ask dialog, not a fixed 30 ms; test only; green on its one re-run after backdropBatch's teardown import)
 - `wip/fix-flakes-b` · ba65a6ba04 · run 50045473941 (lane B, a helper of lane B's lead: chat (a quick message in the intermission), optics.test.mjs builds the optics once, backdropBatch waits for its scatter loads; tests only; main 30ae4b1449 merged; green on the first attempt)
+- `wip/weapon-inverter` · 245df43b88 · run 49958412492 (lane B, the weapons session: the Gravity Inverter, thrown or placed as a mine; pictures OKd by the owner 2026-12-17, "Fine for now"; the branch is 772d947783, docs only since)
+- `wip/group1-sounds` · a4718453c4 · run 50018997792 (lane B, the weapons session: group-1 weapon sounds; built on the Inverter, lands with or after it; SNAPSHOT_BINARY_VERSION 10, reserved for it)
 - `wip/fix-noticed-moment` · 7907add05d · run 50012498702 (lane B, the core-feel session: flashing6's `noticed` moment over the white tiles, `farblast` staged 55 m from the arc turret; e2e/run.mjs only, thresholds unchanged; green on its one re-run after a mapRecovery.test.ts failure, claimed in `wip/fix-maprecovery-flake`; next train)

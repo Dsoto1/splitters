@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BUTTON_ALT,
+  BUTTON_JUMP,
+  BUTTON_SPRINT,
   BUTTON_FIRE,
   BUTTON_RELOAD,
   BUTTON_ZOOM,
@@ -447,6 +449,33 @@ describe('extended arsenal', () => {
     void match;
   });
 
+  it('a gun with a wind-up or charge sound tells everyone how far it has wound (wu); a plain gun, or a wind-up without one, does not', () => {
+    const wu = (match: Match, c: Combatant) => match.playerSnapshots().find((p) => p.s === c.slot)!.wu;
+    // The Repulsion Cannon's wind-up (15 ticks): up as it winds, gone once the blast resets it.
+    const r = duel([[3, 0, 4]], 'core.repulsion');
+    expect(wu(r.match, r.a)).toBeUndefined();
+    r.d.run(5, () => r.aim({ buttons: BUTTON_FIRE }));
+    expect(wu(r.match, r.a)).toBe(Math.round((100 * 5) / 15));
+    const blast = r.d.run(10, () => r.aim({ buttons: BUTTON_FIRE })).some((e) => e.e === 'wave');
+    expect(blast).toBe(true);
+    r.d.run(1, () => r.aim());
+    expect(wu(r.match, r.a)).toBeUndefined();
+    // The Hyper Lumen's charge (60 ticks): climbs while held, gone as it fires on release.
+    const l = duel([[20, 0, 4]], 'core.lumen');
+    l.d.run(30, () => l.aim({ buttons: BUTTON_FIRE }));
+    expect(wu(l.match, l.a)).toBe(50);
+    l.d.run(60, () => l.aim({ buttons: BUTTON_FIRE }));
+    expect(wu(l.match, l.a)).toBe(100);
+    const shot = l.d.run(2, () => l.aim()).some((e) => e.e === 'shot');
+    expect(shot).toBe(true);
+    expect(wu(l.match, l.a)).toBeUndefined();
+    // The Railgun winds up too, but has no sound for it: nothing sent.
+    const g = duel([[20, 0, 4]], 'core.railgun');
+    expect(getWeapon('core.railgun').windupTicks).toBeGreaterThan(2);
+    g.d.run(2, () => g.aim({ buttons: BUTTON_FIRE }));
+    expect(wu(g.match, g.a)).toBeUndefined();
+  });
+
   it('the Repulsion Cannon throws a mine lying in its cone: a planted mine comes loose', () => {
     const { match, d, a, aim } = duel([[20, 0, 4]], 'core.repulsion');
     a.throwable = { kind: 'mine', count: 1 };
@@ -460,6 +489,73 @@ describe('extended arsenal', () => {
     expect(mine.stuck).toBe(false);
     d.run(10, () => aim({ pitch: -0.5 }));
     expect(mine.pos.x).toBeGreaterThan(x + 0.5);
+  });
+
+  it('a Gravity Inverter lifts whoever steps on it to about 4 m for 2 s (no jump or sprint), then drops them unhurt', () => {
+    const { match, d, a, others, aim } = duel([[20, 0, 4]], 'core.pistol');
+    const t = others[0]!;
+    a.throwable = { kind: 'inverter', count: 2 };
+    d.run(2, () => aim({ pitch: -0.4, buttons: BUTTON_THROW }));
+    d.run(90, () => aim({ pitch: -0.4 }));
+    const mine = (match as unknown as { projectiles: { pos: { x: number; y: number; z: number }; stuck?: boolean }[] }).projectiles[0]!;
+    expect(mine.stuck).toBe(true);
+    // Onto it.
+    t.move = { pos: { x: mine.pos.x, y: 0, z: mine.pos.z }, velY: 0, grounded: true };
+    const ground = t.move.pos.y;
+    const ev = d.run(1, () => aim());
+    const lift = ev.find((e) => e.e === 'float');
+    expect(lift?.e === 'float' && lift.t).toEqual([t.slot]);
+    expect(t.float).toBeDefined();
+    let top = ground;
+    let jumped = false;
+    for (let i = 0; i < 115; i++) {
+      d.input(t, { buttons: BUTTON_JUMP | BUTTON_SPRINT, forward: 1 });
+      d.run(1, () => aim());
+      top = Math.max(top, t.move.pos.y);
+      if (i > 60 && t.move.velY > 1) jumped = true;
+    }
+    expect(top - ground).toBeGreaterThan(3.5);
+    expect(top - ground).toBeLessThan(4.5);
+    expect(jumped).toBe(false);
+    // Down again once it ends (it counts the floater's own inputs, as client prediction does), and no fall damage.
+    d.run(120, () => {
+      d.input(t, {});
+      aim();
+    });
+    expect(t.float).toBeUndefined();
+    expect(t.move.grounded).toBe(true);
+    expect(t.health).toBe(PLAYER.maxHealth);
+    expect((match as unknown as { projectiles: unknown[] }).projectiles.length).toBe(0);
+  });
+
+  it('a Gravity Inverter lifts the one who laid it too', () => {
+    const { match, d, a, aim } = duel([[20, 0, 4]], 'core.pistol');
+    a.throwable = { kind: 'inverter', count: 1 };
+    d.run(2, () => aim({ pitch: -0.4, buttons: BUTTON_THROW }));
+    d.run(90, () => aim({ pitch: -0.4 }));
+    const mine = (match as unknown as { projectiles: { pos: { x: number; z: number } }[] }).projectiles[0]!;
+    a.move = { pos: { x: mine.pos.x, y: 0, z: mine.pos.z }, velY: 0, grounded: true };
+    const ev = d.run(30, () => aim());
+    expect(ev.some((e) => e.e === 'float' && e.t.includes(a.slot))).toBe(true);
+    expect(a.move.pos.y).toBeGreaterThan(1);
+  });
+
+  it('planted mines pop when shot: a Proximity Mine goes off, a Gravity Inverter breaks and lifts no one', () => {
+    for (const kind of ['mine', 'inverter'] as const) {
+      const { match, d, a, aim } = duel([[20, 0, 12]], 'core.pistol');
+      a.throwable = { kind, count: 1 };
+      d.run(2, () => aim({ pitch: -0.4, buttons: BUTTON_THROW }));
+      d.run(90, () => aim({ pitch: -0.4 }));
+      const list = () => (match as unknown as { projectiles: { pos: { x: number; y: number; z: number }; stuck?: boolean }[] }).projectiles;
+      const mine = list()[0]!;
+      expect(mine.stuck).toBe(true);
+      const at = lookAngles(eye(a.move.pos), { x: mine.pos.x, y: mine.pos.y + 0.1, z: mine.pos.z });
+      const ev = d.run(4, () => d.input(a, { yaw: at.yaw, pitch: at.pitch, buttons: BUTTON_FIRE }));
+      expect(list().length).toBe(0);
+      if (kind === 'mine') expect(ev.some((e) => e.e === 'explode')).toBe(true);
+      else expect(ev.some((e) => e.e === 'float' && e.pop === 1 && e.t.length === 0)).toBe(true);
+      expect(a.float).toBeUndefined();
+    }
   });
 
   it('a flare sets players burning (damage over time), the freeze ray freezes them solid', () => {

@@ -8,11 +8,16 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: a quick message sent on the match's end screen (the menu or the quick-chat wheel) now reaches everyone; it was dropped.
+- **The group 1 weapons sound like themselves:** the Stormvolt Blaster crackles and its bolts snap as they leap, the Hyper Lumen hums higher as it charges (a tap fires a smaller crack than a full charge), the Repulsion Cannon wails as it winds up and lets go a deep blast, and the Gravity Inverter knocks and shimmers as it lifts. You hear other players' charges and wind-ups too.
+- **New grenade: the Gravity Inverter** (a map pickup for now): a floor mine that floats whoever steps on it, you too, up about 4 m for 2 s (you can still shoot, not jump or sprint), then drops them; shoot it to break it.
+- **Proximity Mines pop when shot:** one round sets a planted mine off where it lies.
 - Fixed: when a friend's hosted game drops and you were named to take over, the match no longer starts a second copy on your machine while the host is still running it (a full or banned answer, or a connection that just failed); you take over only once the host is really gone.
 - **Team scores stay with the team that earned them:** in Team Deathmatch the score bar, the scoreboard (the final one too) and the announcer's lead calls used to move a player's kills to their new team when they switched; they now show the host's team points.
 - **Bomb, Breakthrough and Hostage Rescue hints name your Use key:** "plant it at a site (F…)" and "F: plant a charge" said E (lean), ignored a rebound key, and a second player on a controller saw Player 1's key instead of RB.
 - **A team's pings leave with the team:** after a team switch, your old team's Enemy call no longer follows a player who is now on your side, on screen or on the minimap.
 - **UAV shows every enemy in a big match:** in a full match the sweep could leave the enemy beside you off the minimap; it now shows them all (the nearest first when a horde passes 64).
+- **New grenade: the Gravity Inverter** (a map pickup for now): a floor mine that floats whoever steps on it, you too, up about 4 m for 2 s (you can still shoot, not jump or sprint), then drops them; shoot it to break it.
+- **Proximity Mines pop when shot:** one round sets a planted mine off where it lies.
 - Fixed: on a slow computer your own bullet holes no longer vanish a moment after you fire (the match's word on where your round went was dropped when the page fell a second behind).
 - Split screen: each view draws window glass only to 150 m with two players and 100 m with three or four.
 - Split screen: with three or four players, a machine that still can't hold 30 frames a second with every other cut made draws at 75 % render scale for the rest of the match.
