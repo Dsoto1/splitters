@@ -3387,6 +3387,8 @@ export class GameSession {
         // Switch team: the team your switch waits for (the pause menu's button and the boards' Join follow it).
         const tm = msg.me?.tm ?? -1;
         const locked = msg.tw?.tl === 1;
+        // Team Deathmatch's points as the host keeps them (HU02: a switcher's kills stay with the team that earned them).
+        this.hud.setTeamLedger(msg.tw?.ts ?? null);
         if (locked !== this.teamsLocked) {
           this.teamsLocked = locked;
           this.drawTeamButton();
