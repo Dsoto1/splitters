@@ -10,6 +10,8 @@
 //   CI, a push on top of a commit whose check run was red or cancelled (docs/PROCESS.md, "A push after a red run"):
 //            --carry-base <sha> (that commit), --carry-passed <dir> (its run's e2e-timings-<i> artifacts and its
 //            e2e-carried: the flows that passed there), --carried-out <file> (what this plan carried over, for the next)
+//   --json-out <file>: the e2e plan as JSON too ({ base, files, full, reasons, flows, carried, shards }); the CI01 pilot
+//            (tools/ci/altBase.mjs) compares two of them
 //
 // A change to e2e/run.mjs runs the flows it touches, not every flow (tools/ci/runFlows.mjs).
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -109,6 +111,10 @@ const lines = [
   ...matrix.map((s) => `  shard ${s.index}/${s.of} (~${Math.round(s.seconds / 60)} min): ${s.flows}`),
 ];
 console.log(lines.join('\n'));
+if (opt('--json-out')) {
+  mkdirSync(dirname(opt('--json-out')), { recursive: true });
+  writeFileSync(opt('--json-out'), `${JSON.stringify({ base, mergeBase, files, full: sel.full, reasons: sel.reasons, flows: toRun, carried, maps: sel.maps, shards: matrix }, null, 2)}\n`);
+}
 
 if (flag('--github')) {
   const out = process.env.GITHUB_OUTPUT;

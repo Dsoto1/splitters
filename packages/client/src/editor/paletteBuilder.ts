@@ -230,15 +230,21 @@ export class PaletteBuilder {
       const all = [...tabs.querySelectorAll<HTMLElement>('.tab')];
       const btn = all.find((b) => b.dataset.pane === pane && b.dataset.ws === this.app.paletteWs) ?? all.find((b) => b.dataset.pane === pane);
       if (!btn) return;
+      // Remembered panes: the pane being left keeps its scroll (not while searching: that scroll is the results').
+      const palette = $('ed-palette');
+      const leaving = this.app.palettePane;
+      if (leaving !== pane && !palette.classList.contains('searching')) this.app.paneMemory.leave(leaving, palette.scrollTop);
       this.app.paletteWs = btn.dataset.ws!;
       this.app.palettePane = pane;
+      this.app.paneMemory.shown(this.app.paletteWs, pane);
       for (const b of all) {
         b.hidden = b.dataset.ws !== this.app.paletteWs;
         b.classList.toggle('on', b === btn);
         b.setAttribute('aria-selected', String(b === btn));
       }
       for (const p of document.querySelectorAll<HTMLElement>('#ed-palette .ed-pane')) p.hidden = p.dataset.pane !== pane;
-      $('ed-palette').dataset.cat = btn.dataset.cat ?? '';
+      palette.dataset.cat = btn.dataset.cat ?? '';
+      if (leaving !== pane && !palette.classList.contains('searching')) palette.scrollTop = this.app.paneMemory.scrollOf(pane);
       // Structure paint's This map's themes list shows what was painted lately (built as the tab opens, never under the pointer).
       if (pane === 'paint') this.renderPaintView();
       // The quick row puts this mode's favourites and recent pieces first (palette.ts quickOrder).
@@ -380,7 +386,12 @@ export class PaletteBuilder {
     const rank = (key: string) => themeRank(key, packs, (p) => pieceSuits(key, p));
     this.app.palette.order(packs.length ? rank : null, own);
     this.app.palette.mark(packs.length ? (key) => !own(key) && rank(key) === 0 : null);
-    this.app.palette.filter(pack ? (b) => !b.dataset.tool || suits(b.dataset.tool) : null);
+    // Cross-pack search names the packs a match outside this one comes from (the first two; more as "+N").
+    const from = (tool: string) => {
+      const names = STYLE_PACKS.filter((p) => p !== pack && (tool.startsWith('setpiece:') ? pieceSuits(tool, p) : stylePackHas(p, tool))).map((p) => p.displayName);
+      return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
+    };
+    this.app.palette.filter(pack ? (b) => !b.dataset.tool || suits(b.dataset.tool) : null, pack?.displayName, (b) => (b.dataset.tool ? from(b.dataset.tool) : ''));
     this.renderPackNote();
     this.renderPaintView();
     this.renderGroundOrder();
@@ -792,6 +803,7 @@ export class PaletteBuilder {
       roof: icon('<rect x="8" y="22" width="40" height="7" fill="#c9a27a"/><rect x="8" y="15" width="4" height="7" fill="#cfd6e4"/><rect x="44" y="15" width="4" height="7" fill="#cfd6e4"/><path d="M12 29v16M44 29v16" stroke="#5f6b80" stroke-width="2" stroke-dasharray="3 3"/>'),
       ladder: icon('<path d="M18 8v40M38 8v40M18 16h20M18 26h20M18 36h20" stroke="#cfd6e4" stroke-width="4" fill="none"/>'),
       deck: icon('<rect x="8" y="20" width="40" height="6" fill="#c9a27a"/><path d="M12 26v20M44 26v20" stroke="#cfd6e4" stroke-width="3"/><path d="M8 12h40M8 12v8M48 12v8" stroke="#8fa0b8" stroke-width="2" fill="none"/>'),
+      passage: icon('<path d="M8 46h6v-6h6v-6h6v-6h6v-6h6v-6h6v-6h12v36z" fill="#cfd6e4"/><path d="M36 46v-14a6 6 0 0 1 12 0v14z" fill="#2a3040"/>'),
       seats: icon('<path d="M8 46h10v-10h12v-10h12v-10h10v30z" fill="#cfd6e4"/><rect x="8" y="34" width="10" height="3" fill="#c9a27a"/><rect x="18" y="24" width="12" height="3" fill="#c9a27a"/><rect x="30" y="14" width="12" height="3" fill="#c9a27a"/>'),
       hole: icon('<rect x="8" y="10" width="40" height="36" fill="#cfd6e4"/><rect x="20" y="20" width="16" height="16" fill="#1b2130"/>'),
       steps: icon('<path d="M8 46h10v-8h10v-8h10v-8h10v24z" fill="#cfd6e4"/><rect x="38" y="18" width="12" height="4" fill="#c9a27a"/>'),
@@ -852,6 +864,8 @@ export class PaletteBuilder {
     card(decks, 'buildseats:full', 'Seats', PART_ICONS.seats!, 'Seats: click a bay: four rows of seats climbing 2 m across it (R turns them), solid to the floor. Behind a deck or more rows they climb on from its height. Shift+click takes them out', 'seats seating rows tiers stand bleachers arena building parts', () => ({ ...last(), part: 'seats', seats: 'full' }));
     card(decks, 'buildseats:left', 'Seats (aisle left)', PART_ICONS.seats!, 'Seats with an aisle stair 1.2 m wide on the left of the climb: two bays side by side, aisles together, make a stand with a stair up its middle', 'seats seating rows tiers stand aisle stair arena building parts', () => ({ ...last(), part: 'seats', seats: 'left' }));
     card(decks, 'buildseats:right', 'Seats (aisle right)', PART_ICONS.seats!, 'Seats with an aisle stair 1.2 m wide on the right of the climb', 'seats seating rows tiers stand aisle stair arena building parts', () => ({ ...last(), part: 'seats', seats: 'right' }));
+    card(decks, 'buildseats:passage_left', 'Passage under seats (left)', PART_ICONS.passage!, 'A way through a stand: a passage 1.6 m wide on the left of the climb, at the floor and 3 m high, roofed by the rows that rise over it (from 2 m up: build it behind a first bay); an aisle stair 2.4 m wide beside it. Two bays side by side, passages together, make a vomitorium 3.2 m wide', 'passage vomitorium seats seating stand tunnel way through aisle stair arena building parts', () => ({ ...last(), part: 'seats', seats: 'passage_left' }));
+    card(decks, 'buildseats:passage_right', 'Passage under seats (right)', PART_ICONS.passage!, 'A passage 1.6 m wide on the right of the climb, roofed by the rows over it; an aisle stair 2.4 m wide beside it', 'passage vomitorium seats seating stand tunnel way through aisle stair arena building parts', () => ({ ...last(), part: 'seats', seats: 'passage_right' }));
     card(decks, 'build:hole', BUILD_PART_LABELS.hole, PART_ICONS.hole!, 'Floor hole: click a floor: a 2 × 2 m hole in it (a quarter of a bay): a pit, a drop to the level below. Four together take the bay’s floor out. Shift+click makes the bay’s floor whole again', 'hole pit drop shaft floor opening gap building parts', () => ({ ...last(), part: 'hole' }));
     const posts = this.app.palette.group($('ed-parts'), 'parts:posts', 'Posts', { note: 'Click a bay corner: where walls meet it is that corner’s post; on open ground it stands on its own.' });
     // (v63) The Post part: a post, pillar or column on a bay corner, anywhere (docs/STRUCTURE_DESIGNER.md section 18).

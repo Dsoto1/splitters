@@ -340,6 +340,36 @@ paired version:
   `{ c: "kick", slot, reason? }` and `{ c: "ban", slot, minutes?, reason? }`
   (reason ≤ 80 chars, minutes ≤ 525,600; 0/absent = for good). Browser hosts
   run kick/ban for their own friends; dedicated servers for admins only.
+- **Map formats a guest reads** (`hello.mf`, 2026-12-15, GPT audit MV01/MV02;
+  owner approved; docs/ADMISSION_COMPATIBILITY.md): a guest's `hello` carries
+  `mf`, the newest map format its build reads (its `MAP_FORMAT_VERSION`; an
+  integer 1–9999, else dropped). Optional: `PROTOCOL_VERSION` stays 5, and older
+  hosts ignore it. Right after the protocol check, before the ban list, the
+  caps, the same-key lookup above and any seat, the host compares it with the
+  map format it sends (the welcome's `map.formatVersion`; `mapFormatRefusal`).
+  A guest that reads less gets `{ t: "reject", reason: "map format v79 needs a
+  newer game: this host runs a newer map format (v79; your game reads up to
+  v78). Reload the page to update, or pick another game." }` and the dedicated
+  server closes with **4013** `format` (`MAP_FORMAT_CLOSE`). The guest takes no
+  place and appears on no roster. A refused tab with the same `pk` leaves the
+  working tab playing. A `hello` without `mf` comes from a build older than the
+  field, which reads at most `MF_INTRODUCED` (78): it is refused the same way
+  when the host sends a newer format, and let in as before (it checks the map
+  itself) at or below it. Older clients show the reason and go to the menu, as
+  for any reject.
+- **The same `pk` (or `sub`) again** (2026-12-15, GPT audit N07): a `hello`
+  whose key matches a connection already playing is that browser coming back
+  (a drop the host hasn't noticed yet) or a second tab. The host finds that
+  connection first, checks the newcomer (its player cap counted without the
+  old connection, the join rate, the per-address limit, the ban list) and only
+  then retires the old one: `{ t: "reject", reason: "replaced by a new
+  connection" }` (`REPLACED_REASON`), then close 4010. The newcomer takes the
+  old place even at a full host. A refused newcomer leaves the old one
+  playing. Once the old link has closed its place is held, but a player who
+  got in meanwhile has the room: "server full", and the menu says the server
+  filled up and to try again. Clients take the replacement as final (no
+  retry), so two tabs never trade the place (`rejoinPolicy.ts`). Browser hosts
+  (`matchHost.ts`) follow the same order.
 - **Account tickets** (a first piece of section 7): `GET /api/v1/ticket?code=<CODE>`
   with `Authorization: Bearer <Cognito token>` → `{ ticket, exp }`;
   `GET /api/v1/ticket-keys` → `{ keys: [{ kid, x }] }` (Ed25519 raw public
@@ -616,6 +646,12 @@ docs/WEAPON_SETS_PLAN.md):
   holds is the snapshot's `pw`, as for random pickups. A life's random spawn gun (Chaos, Mixed bag) is the host's roll
   from its match seed, the slot and the life.
 
+**A map's match defaults (December 2026).** `MapDocument.matchDefaults` (map format v78; shared `map/matchDefaults.ts`):
+the mode, bot skill, bots, score and time, and team names, colours and identities Custom match starts from when the
+map is picked. Only the host's own Match setup reads it, to build its `MatchSetup`; the match then carries the rules it
+always did (`teamNames`, `teamColors`, `teamEmblems`, the score and time limits) in `welcome` and `rules`. Nothing new
+crosses the wire, so older clients play such a match unchanged.
+
 ## 21. Between matches: the next-map vote and parties (November 2026)
 
 docs/GAME_MODES.md, "Between matches". No hub change: everything rides on the host's existing links.
@@ -646,6 +682,10 @@ without copying it. Measured first (docs/PERF_FLAVIUS_MEMORY_2026-11-16.md, "Sna
   players; the binary message, which has no deltas, would deflate to 1,077 B on the same link. So an old client on a
   new host, a new client on an old host and any hub between them (the hub never sees gameplay messages: section 1)
   speak exactly what they spoke before.
+
+**Start stages (match worker → page, 2026-12-15).** Before its welcome a local match sends
+`{ k: "stage", stage }` (`warmup`, `warmed`, `physics`, `navmesh`, `made`) for the loading screen (docs/LOADING.md, "A
+start that takes long"). Optional both ways: an older page ignores it, an older worker never sends it.
 
 **Negotiation (page ⇄ its match worker).** The page's `start` message says `snap: <version>` when it reads binary
 snapshots of that version (`ToSimHost`, `game/matchHost.ts`). The match host sends this player's snapshots as
@@ -1048,6 +1088,19 @@ is unchanged.
 
 The client's noticed cue (`game/noticedCue.ts`) draws an eye toward each of them. **An older client** ignores the field,
 and a new client on an older host shows no eye.
+
+## 38. Team identities (December 2026)
+
+Custom match teams part 2 (owner, 2026-12-14). **`PROTOCOL_VERSION` stays 5**: an optional addition. No new message.
+
+| Field | Where | |
+|---|---|---|
+| `teamEmblems?: string[]` | `MatchRules` (the `welcome` and `rules` messages carry them whole) | The owner's team identities the teams play as, by team order: an id of shared `content/teamIdentities.ts` (`tide`, `rook`…) or `''` for a plain team. Set by Match setup (`MatchSetup.teamEmblems`: Random, or a name typed in full; `rulesFromSetup` keeps only known ids, `cleanTeamEmblems`); absent when no team has one |
+
+Team names and colours still travel as before (`teamNames`, `teamColors`): Random writes them too, so an **older
+client** shows the same names and colours with its plain symbols and full names, and an **older host** (which drops
+the field) gives everyone the plain symbols. A client reads only ids it knows (`setTeamEmblems`); the emblems are drawn
+from its own code, so nothing but the ids crosses the network. A dedicated host's rules have no `teamemblems` key yet.
 
 ## 36. Bomb and Hostage: sides swap at half (December 2026)
 

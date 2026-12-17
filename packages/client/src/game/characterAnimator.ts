@@ -13,10 +13,10 @@ import type { CharacterInstance, Clip } from '../content/characters.ts';
 import { gripReport, handMarks, markAt, MARK, skinHandFrame, type PalmCues } from './handProbe.ts';
 import { meleeFist } from './meleeFist.ts';
 import { pairHold3p } from './pairView.ts';
-import { EVERY_FRAME, StepClock, blendAt, torsoMeasures, type AnimStep } from './animLod.ts';
+import { EVERY_FRAME, StepClock, blendAt, skinOnceOn, torsoMeasures, type AnimStep } from './animLod.ts';
 import { perfOn } from './perfSwitches.ts';
 import { SYS, perfProbe } from './perfProbe.ts';
-import { rigidAlike } from './poseCheck.ts';
+import { palettePlausible, rigidAlike } from './poseCheck.ts';
 import { TorsoSurface, armReach, reachAlong } from './torsoSurface.ts';
 import { guardOf } from './guardUnderside.ts';
 import { freshWorld, gripFitOn } from './freshWorld.ts';
@@ -491,6 +491,23 @@ export function patchAnimatables(): void {
 }
 
 /**
+ * The scene frame being rendered (-1 outside a render): from the scene's before-render to its after-render, which bracket
+ * the shadow maps and every camera. One watcher a scene, shared by its characters (`skinonce`).
+ */
+const renderFrames = new WeakMap<Scene, { frame: number }>();
+function renderingFrame(scene: Scene): { frame: number } {
+  let r = renderFrames.get(scene);
+  if (!r) {
+    const rr = { frame: -1 };
+    r = rr;
+    renderFrames.set(scene, rr);
+    scene.onBeforeRenderObservable.add(() => void (rr.frame = scene.getFrameId()));
+    scene.onAfterRenderObservable.add(() => void (rr.frame = -1));
+  }
+  return r;
+}
+
+/**
  * Drives one character: crossfaded locomotion loops chosen from speed and
  * airtime, upper-body one-shots (shooting, melee, reloads) over the legs, a
  * held death pose, aim pitch and a strafing twist applied to the spine after
@@ -613,9 +630,23 @@ export class CharacterAnimator {
     for (const g of this.groups()) for (const t of g.targetedAnimations) if (t.target) (t.target as { _animGate?: AnimGate })._animGate = this.gate;
     const skeletons = new Set<Skeleton>();
     for (const m of ch.meshes) if (m.skeleton) skeletons.add(m.skeleton);
+    // Once a frame with `?skinonce=1` (opt-in; animLod.ts skinOnceOn): Babylon's own check compares its render id, which moves on for each
+    // camera and after the shadow maps, so every skeleton in view had its bone matrices worked out again for each view
+    // and the shadow pass (split screen: the M1 Pro's 44 skinnings a frame for 54 bodies drawn), and the smoothed skin
+    // blended again with them. Nothing moves the bones between those passes: the clips, the aim and the grip run once,
+    // before the first camera. A forced read (`prepare(true)`: a measure mid-pose) still works them out.
+    const once = skinOnceOn();
     for (const sk of skeletons) {
       const prepare = sk.prepare.bind(sk);
+      let preparedFrame = -1;
+      const rendering = once ? renderingFrame(this.scene) : null;
       sk.prepare = (dontCheckFrameId?: boolean) => {
+        // (Only inside the scene's render, where the shadow pass and every camera ask: a call outside one, a tool's or a
+        // test's, works it out as before.)
+        if (rendering && !dontCheckFrameId && rendering.frame >= 0) {
+          if (preparedFrame === rendering.frame) return;
+          preparedFrame = rendering.frame;
+        }
         if (this.gate.skip) {
           // Between evaluations (animation LOD): the skin drawn part way between the last two evaluated poses.
           if (this.blend.on) this.blendSkin(sk, prepare, false);
@@ -673,10 +704,9 @@ export class CharacterAnimator {
     // Fresh in a stepped band (come into view, or from near), it waits for its own frame of the band (a crowd coming
     // into view together is spread over frames); GameView keeps one never posed hidden until then (`posed`).
     const run = this.clock.due(now, frame, step, phase, true);
-    if (run && !this.dormant) this.posed = true;
+    // (Posed, and an evaluation counted for the smoothing, only once the scene has played the clips: afterAnimations.)
     this.gate.skip = !run;
     b.on = step.smooth && !this.fp && !this.external;
-    if (run) b.evals++;
     return run;
   }
 
@@ -2055,7 +2085,17 @@ export class CharacterAnimator {
 
   /** Bend the spine for aim pitch and counter-twist the hip turn, then put the weapon in the hands. */
   private afterAnimations(): void {
-    if (this.dead || this.dormant) return;
+    if (this.dead) return;
+    // Only a frame the scene played the clips on is an evaluation (GPT audit A01): one it skipped (its animation clock
+    // not started) left the bones in the bind pose, and counting it showed that pose (GameView keeps a body hidden until
+    // `posed`) and put the bind pose into the smoothing's history as the first evaluated one.
+    const played = !this.gate.skip && (this.scene as unknown as { _animationStepEvaluated?: boolean })._animationStepEvaluated !== false;
+    if (played) {
+      this.blend.evals++;
+      if (!this.dormant) this.posed = true;
+    }
+    if (this.dormant) return;
+    if (!this.gate.skip && !played) return;
     // Not evaluated this frame (animation LOD): the bones still hold last evaluation's aim and grip (the gun drawn
     // between its last two places while smoothed).
     if (this.gate.skip) {
@@ -2120,11 +2160,43 @@ export class CharacterAnimator {
   private bindProbe: { sk: Skeleton; arms: number[]; legs: number[] }[] | null = null;
 
   /**
+   * Frames this body was really drawn in a view (one of its skinned meshes rendered by a camera's main pass: Babylon's
+   * mesh `onAfterRenderObservable`, which a shadow map doesn't fire), and the last such draw: its scene frame, the
+   * camera (the seat) and the mesh. The pose check counts a hold only over these frames (GPT audit A02: a body masked
+   * from the camera, drawn in 0 of 41 frames, was reported held in its bind pose for 30). Watched from the check's
+   * first look at the body; nothing is added before.
+   */
+  private submit: { frames: number; frame: number; camera: string | null; mesh: string | null; watching: boolean } = { frames: 0, frame: -1, camera: null, mesh: null, watching: false };
+
+  /** Frames drawn in a view so far (the pose check takes the difference between its looks), and the last draw. */
+  submissions(): { frames: number; frame: number; camera: string | null; mesh: string | null } {
+    if (!this.submit.watching) {
+      this.submit.watching = true;
+      const sub = this.submit;
+      for (const m of this.ch.meshes) {
+        // (Meshes that render themselves: Babylon's Mesh, not an instance or a bare AbstractMesh.)
+        const own = m as unknown as { skeleton?: unknown; onAfterRenderObservable?: { add(f: () => void): unknown } };
+        if (!own.skeleton || !own.onAfterRenderObservable) continue;
+        own.onAfterRenderObservable.add(() => {
+          const f = this.scene.getFrameId();
+          if (sub.frame === f) return;
+          sub.frame = f;
+          sub.frames++;
+          sub.camera = this.scene.activeCamera?.name ?? null;
+          sub.mesh = m.name;
+        });
+      }
+    }
+    const { frames, frame, camera, mesh } = this.submit;
+    return { frames, frame, camera, mesh };
+  }
+
+  /**
    * Whether the skin as last drawn is the bind pose (the T-pose), from its skin matrices: the upper and lower arms
    * turned as the chest is (and, for `legs`, the thighs and calves as the pelvis), which no clip's pose does. Null:
    * no skeleton or no matrices yet. A few matrix entries per call; the pose check calls it a few times a second.
    */
-  drawnBindPose(): { arms: boolean; legs: boolean } | null {
+  drawnBindPose(): { arms: boolean; legs: boolean; invalid?: boolean } | null {
     if (!this.bindProbe) {
       this.bindProbe = [];
       const sks = new Set<Skeleton>();
@@ -2143,17 +2215,23 @@ export class CharacterAnimator {
         if (arms[0]! >= 0 && arms.filter((x) => x >= 0).length >= 3) this.bindProbe.push({ sk, arms, legs });
       }
     }
-    let out: { arms: boolean; legs: boolean } | null = null;
+    let out: { arms: boolean; legs: boolean; invalid?: boolean } | null = null;
     for (const p of this.bindProbe) {
       const raw = p.sk as unknown as { _transformMatrices: Float32Array | null; needInitialSkinMatrix: boolean };
       let m: Float32Array | null = raw._transformMatrices;
       if (raw.needInitialSkinMatrix) m = (this.ch.meshes.find((x) => x.skeleton === p.sk) as unknown as { _bonesTransformMatrices?: Float32Array } | undefined)?._bonesTransformMatrices ?? null;
       if (!m) continue;
+      // A palette that isn't a pose at all (zero or not-a-number matrices: a skin not yet worked out, a broken one) is
+      // told apart from the bind pose: both look "rigid" to the comparison (A02).
+      if (!palettePlausible(m, p.arms)) {
+        out ??= { arms: false, legs: false, invalid: true };
+        continue;
+      }
       const arms = rigidAlike(m, p.arms);
       if (arms === null) continue;
       const legs = rigidAlike(m, p.legs) ?? false;
       // Any skeleton of the body drawn so is enough to show (its parts and gear share one, as a rule).
-      if (!out || (arms && !out.arms)) out = { arms, legs };
+      if (!out || out.invalid || (arms && !out.arms)) out = { arms, legs };
     }
     return out;
   }

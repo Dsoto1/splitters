@@ -278,7 +278,8 @@ describe('terrain', () => {
     h.execute('Terrain raise', { kind: 'setTerrain', before: t, after: hill });
     expect(terrainHeightAt(h.doc.terrain!, 1, 0)).toBeGreaterThan(1.5);
     h.undo();
-    expect(h.doc.terrain).toBe(t);
+    // (Equal, not the same object: the history keeps the stroke's patch, not the terrain on both sides. Undo by patch.)
+    expect(h.doc.terrain).toEqual(t);
     h.undo();
     expect(h.doc.terrain).toBeNull();
   });

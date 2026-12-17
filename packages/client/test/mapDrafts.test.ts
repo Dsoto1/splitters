@@ -20,7 +20,8 @@ beforeEach(() => {
 });
 
 describe('drafts in IndexedDB', () => {
-  it('writes one draft without reading the others, lists them newest first, and keeps MAX_DRAFTS', async () => {
+  // (Rule 8 of docs/MAPMAKER_SAVE_RECOVERY.md: past MAX_DRAFTS none is dropped any more; MapMaker says so instead.)
+  it('writes one draft without reading the others, lists them newest first, and drops none past MAX_DRAFTS', async () => {
     const lib = await import('../src/localMaps.ts');
     await lib.initLocalMaps();
     for (let i = 0; i < lib.MAX_DRAFTS + 3; i++) {
@@ -29,9 +30,9 @@ describe('drafts in IndexedDB', () => {
     }
     vi.useRealTimers();
     const list = lib.listDraftEntries();
-    expect(list).toHaveLength(lib.MAX_DRAFTS);
+    expect(list).toHaveLength(lib.MAX_DRAFTS + 3);
     expect(list[0]!.id).toBe(`map_${lib.MAX_DRAFTS + 2}`);
-    expect(list.some((d) => d.id === 'map_0')).toBe(false);
+    expect(list.some((d) => d.id === 'map_0')).toBe(true);
     // The list never holds a file; the file is read on its own.
     expect(list.every((d) => !('text' in d))).toBe(true);
     expect(JSON.parse((await lib.readDraftText('map_4'))!).metadata.name).toBe('Map 4');
@@ -46,7 +47,7 @@ describe('drafts in IndexedDB', () => {
     vi.resetModules();
     const again = await import('../src/localMaps.ts');
     await again.initLocalMaps();
-    expect(again.listDraftEntries()).toHaveLength(lib.MAX_DRAFTS - 1);
+    expect(again.listDraftEntries()).toHaveLength(lib.MAX_DRAFTS + 2);
   });
 
   it("moves localStorage's drafts in once (the old autosave too), into a database an older build made", async () => {

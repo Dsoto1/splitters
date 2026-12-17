@@ -103,6 +103,7 @@ import { LIQUID_LOOKS } from '../game/scenarioVisuals.ts';
 import type { EditorApp } from './editorApp.ts';
 import { button, fillWhenOpened, h2, numberInput, row, small, type ChoiceGroups } from './editorDom.ts';
 import { pathLabel } from './pathTool.ts';
+import { ruleStarter } from './ruleStarter.ts';
 
 /** The inspector for one entity: spawns, pickups, props, doors, lights, movers, triggers, traps, NPC squads, vehicles, objectives and the rest (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class EntityInspector {
@@ -914,7 +915,8 @@ export class EntityInspector {
         el.append(b);
       }
       if (!rules.length) el.append(small('No rules use this yet.'));
-      el.append(button('+ Add rule for this', () => this.app.logic.addRuleFor(e)));
+      // Only where a rule can start from this piece (it fires an event, or rules act on it): never a button that does nothing.
+      if (ruleStarter(e, entityLabel(doc, e), isBreakableProp(e, !!doc.metadata.destruction))) el.append(button('+ Add rule for this', () => this.app.logic.addRuleFor(e)));
     }
     el.append(small(`ID ${e.id}`));
   }
