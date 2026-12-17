@@ -64,7 +64,7 @@ export type ClientMessage =
    * `op`: the optic this player picked for each gun that may carry more than one (weapon ID → optic kind, only those
    * not the gun's default; sim/opticChoice.ts, docs/MULTIPLAYER_PROTOCOL.md section 27). Older hosts ignore it.
    */
-  | { t: 'hello'; protocol: number; name: string; look?: string; admin?: string; pk?: string; ticket?: string; party?: string; rx?: number; op?: Record<string, string>; /** Your emblem (content/emblems.ts) and title (content/titles.ts): Phase 2 of player profiles; older hosts ignore them. */ em?: string; tt?: string; /** The newest map format this build reads (MV01): a host refuses a guest that can't read its map before it takes a place (mapFormatRefusal). Older hosts ignore it. */ mf?: number }
+  | { t: 'hello'; protocol: number; name: string; look?: string; admin?: string; pk?: string; ticket?: string; party?: string; rx?: number; op?: Record<string, string>; /** Your emblem (content/emblems.ts) and title (content/titles.ts): Phase 2 of player profiles; older hosts ignore them. */ em?: string; tt?: string; /** The newest map format this build reads (MV01): a host refuses a guest that can't read its map before it takes a place (mapFormatRefusal). Older hosts ignore it. */ mf?: number; /** Host handoff: what this client reads in a checkpoint (net/handoff.ts CHECKPOINT_READS), so the host prefers a successor that keeps it all. Older hosts ignore it. */ hv?: number }
   /**
    * The player changed their optic choices mid-match (pause menu → Settings → Optic): the whole list, as `hello`'s
    * `op` (empty: every gun its default). The host keeps it and sends the roster again. Older hosts ignore it.
@@ -711,6 +711,12 @@ export const FLAG_HOME = 0;
 export const FLAG_CARRIED = 1;
 export const FLAG_DROPPED = 2;
 
+/** Snapshot `tw`: the teams' lock and Team Deathmatch's points. */
+export interface TeamState {
+  tl?: 1;
+  ts?: number[];
+}
+
 /**
  * State of an objective mode (Capture the Flag, King of the Hill,
  * Elimination). Team indices follow the match's team list (mapTeams).
@@ -920,6 +926,13 @@ export type ServerMessage =
        * ...member slots]. Absent: the variant is off. Sent when it changes.
        */
       fs?: number[][];
+      /**
+       * Team modes (not Zombies): the teams' state as the host keeps it (Match.teamState; docs/MULTIPLAYER_PROTOCOL.md,
+       * "Switch team"). `tl` 1: teams are locked for the rest of this match (no voluntary switches). `ts`: Team
+       * Deathmatch's points per team in team order, as credited when earned (Match.teamScores); the board and scorebar
+       * should read these instead of adding up the players on each team now. Older clients ignore it.
+       */
+      tw?: TeamState;
       /** Roulette with Lunar: the gravity storm, [phase (0 calm, 1 warning, 2 blowing), seconds left in it, gravity now ×100, the storm's gravity ×100]. */
       rl?: [number, number, number, number];
     }

@@ -180,6 +180,7 @@ import {
   DEFAULT_LOOK,
   raisableShield,
 } from '@tiletrigger/shared';
+import { uavEnemyBlips } from './uavBlips.ts';
 import { type RoundWinWhy, LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
 import { targetReadout } from './targetReadout.ts';
 import { MapVoteHud } from './mapVoteHud.ts';
@@ -615,6 +616,8 @@ export class GameSession {
   private canSpectate = false;
   /** The host lets players switch team mid-match (welcome `ts`) and this is a team mode. */
   private canSwitchTeam = false;
+  /** The host says teams are locked for the rest of this match (snapshot `tw.tl`): no switching, the pause menu says so. */
+  private teamsLocked = false;
   /** Out of play this frame: spectating, or dead in a running match. */
   private outOfPlay = false;
   /** Something to use in reach (the use prompt's own test, updateScenarioHud): touch's Use button shows. */
@@ -2038,7 +2041,7 @@ export class GameSession {
 
   /** Whether you (or, split screen, `by`) may switch team now: the host supports it, a team mode, playing (not spectating, not between matches). */
   private teamSwitchOpen(by: SeatPlayer | null = null): boolean {
-    return this.canSwitchTeam && !(by ? by.spectator : this.spectator) && this.phase !== 'intermission' && !!this.opts.transport.sendTeam;
+    return this.canSwitchTeam && !this.teamsLocked && !(by ? by.spectator : this.spectator) && this.phase !== 'intermission' && !!this.opts.transport.sendTeam;
   }
 
   /**
@@ -2057,7 +2060,15 @@ export class GameSession {
     this.hud.switchTeam.can = this.teamSwitchOpen();
     const by = this.pauser();
     const open = this.teamSwitchOpen(by);
-    btn.hidden = !open;
+    // Locked by the host for the rest of the match: the button stays, greyed, and says so.
+    const locked = this.teamsLocked && this.canSwitchTeam && !(by ? by.spectator : this.spectator) && this.phase !== 'intermission';
+    btn.hidden = !open && !locked;
+    btn.disabled = locked;
+    if (locked) {
+      if (btn.textContent !== 'Teams locked for this match') btn.textContent = 'Teams locked for this match';
+      btn.title = 'Teams lock early in a match (two minutes of play, a quarter of the time or of the score limit); a new match opens them again';
+      return;
+    }
     if (!open) return;
     const waiting = by ? by.teamPending : this.hud.switchTeam.pending;
     const mine = this.hud.rosterTeam(by ? by.slot : this.slot);
@@ -3087,6 +3098,7 @@ export class GameSession {
         this.chatHost = msg.ch === 1 && !!this.opts.transport.sendChat;
         this.chatBox.teams = (teams?.length ?? 0) > 1;
         this.hud.switchTeam.pending = -1;
+        this.teamsLocked = false;
         this.drawTeamButton();
         this.hud.setBoardMode(msg.rules.mode);
         this.hud.setModeLabel(msg.rules.mode === 'core.coop' ? 'Co-op Mission' : rouletteOn(msg.rules) && msg.rules.mode !== 'core.roulette' ? `Roulette: ${MODE_LABELS[msg.rules.mode]}` : (MODE_LABELS[msg.rules.mode] ?? 'Deathmatch'));
@@ -3374,6 +3386,11 @@ export class GameSession {
         this.streak = msg.me?.ks ?? 0;
         // Switch team: the team your switch waits for (the pause menu's button and the boards' Join follow it).
         const tm = msg.me?.tm ?? -1;
+        const locked = msg.tw?.tl === 1;
+        if (locked !== this.teamsLocked) {
+          this.teamsLocked = locked;
+          this.drawTeamButton();
+        }
         if (tm !== this.hud.switchTeam.pending) {
           this.hud.switchTeam.pending = tm;
           this.drawTeamButton();
@@ -4880,16 +4897,10 @@ export class GameSession {
     }
     // The mode's objectives (Breakthrough's in play), pinned to the rim when out of range.
     blips.push(...(this.modeHud?.minimapBlips() ?? []));
-    // Pings show on the minimap too.
-    blips.push(...(pings ?? this.pings).blips());
-    // A UAV sweep puts every enemy (and hostile NPC) on the map too.
-    if (uav) {
-      for (const p of poses) {
-        if (p.slot === slot || !p.alive || blips.length > 64) continue;
-        const ally = p.slot < NPC_ID_BASE && (coop || (mine && hud.team(p.slot)?.id === mine.id));
-        if (!ally) blips.push({ x: p.x, z: p.z, color: '#ff3b3b', ...(p.slot < NPC_ID_BASE && hud.teamIndex(p.slot) >= 0 ? { sym: hud.teamIndex(p.slot) } : {}) });
-      }
-    }
+    // Pings show on the minimap too (pruned for this player as their view's markers are: pings.ts, HU04).
+    blips.push(...(pings ?? this.pings).blips({ me: slot, hud, now: performance.now() }));
+    // A UAV sweep puts every enemy (and hostile NPC) on the map too, the nearest first past its cap (uavBlips.ts, HU03).
+    if (uav) blips.push(...uavEnemyBlips(slot, poses, (s) => coop || (!!mine && hud.team(s)?.id === mine.id), (s) => hud.teamIndex(s)));
     return blips;
   }
 

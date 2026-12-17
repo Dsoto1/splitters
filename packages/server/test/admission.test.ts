@@ -78,7 +78,7 @@ const humans = () => server!.match.combatants().filter((c) => c.kind === 'human'
 const entries = (name: string) => server!.match.roster().filter((p) => p.name === name).length;
 
 describe('BT01: the last person leaves while spectating (dedicated server)', () => {
-  it.fails('no stale spectator stays on the roster with nobody connected', async () => {
+  it('no stale spectator stays on the roster with nobody connected', async () => {
     await start();
     const a = join('Ann', 'p_annkey1234');
     expect(a.welcome()).toBeTruthy();
@@ -90,7 +90,7 @@ describe('BT01: the last person leaves while spectating (dedicated server)', () 
     expect(server!.match.spectatorCount).toBe(0);
   });
 
-  it.fails('coming back, they are on the roster once', async () => {
+  it('coming back, they are on the roster once', async () => {
     await start();
     const a = join('Ann', 'p_annkey1234');
     a.say({ t: 'spectate', on: true });
@@ -99,6 +99,29 @@ describe('BT01: the last person leaves while spectating (dedicated server)', () 
     expect(back.welcome()).toBeTruthy();
     // The loss: two entries named Ann (the stale spectator and the new player).
     expect(entries('Ann')).toBe(1);
+  });
+  it('disconnect and reconnect while spectating, three times: one entry, nothing left behind', async () => {
+    await start();
+    for (let round = 0; round < 3; round++) {
+      const c = join('Ann', 'p_annkey1234');
+      expect(c.welcome()).toBeTruthy();
+      expect(entries('Ann')).toBe(1);
+      c.say({ t: 'spectate', on: true });
+      c.close(1006, 'dropped');
+      expect(entries('Ann')).toBe(0);
+    }
+    expect(server!.match.spectatorCount).toBe(0);
+  });
+
+  it('a spectating connection replaced by a new one with the same key: the old one closed 4010, one entry', async () => {
+    await start();
+    const a = join('Ann', 'p_annkey1234');
+    a.say({ t: 'spectate', on: true });
+    const b = join('Ann', 'p_annkey1234');
+    expect(b.welcome()).toBeTruthy();
+    expect(a.closed?.code).toBe(4010);
+    expect(entries('Ann')).toBe(1);
+    expect(server!.match.spectatorCount).toBe(0);
   });
 });
 
@@ -117,7 +140,7 @@ describe('BT02: places held for dropped players count against the map cap (dedic
     expect(humans()).toBe(4);
   });
 
-  it.fails('a dropped player returning within the hold after a newcomer took the room: never 5 humans', async () => {
+  it('a dropped player returning within the hold after a newcomer took the room: never 5 humans', async () => {
     const [ann] = await full();
     ann!.close(1006, 'dropped');
     const eve = join('Eve', 'p_evekey12345');
@@ -126,6 +149,24 @@ describe('BT02: places held for dropped players count against the map cap (dedic
     // The loss: Eve and Ann both in, 3v2 on a 4-person map.
     expect(humans()).toBeLessThanOrEqual(4);
     expect(eve.reject()).toMatch(/full/);
+  });
+  it('the held place is free again once the hold runs out: a newcomer gets in', async () => {
+    const [ann] = await full();
+    ann!.close(1006, 'dropped');
+    expect(join('Eve', 'p_evekey12345').reject()).toMatch(/^match full/);
+    // The hold (60 s) runs out at the server's next once-a-second check.
+    server!.match.tick += 61 * 60;
+    const end = Date.now() + 5000;
+    while (server!.match.combatants().some((c) => c.away) && Date.now() < end) await new Promise((r) => setTimeout(r, 50));
+    expect(server!.match.combatants().some((c) => c.away)).toBe(false);
+    expect(join('Fay', 'p_faykey12345').welcome()).toBeTruthy();
+    expect(humans()).toBe(4);
+  });
+
+  it('a connected spectator keeps their place: a newcomer is refused', async () => {
+    const [ann] = await full();
+    ann!.say({ t: 'spectate', on: true });
+    expect(join('Eve', 'p_evekey12345').reject()).toMatch(/^match full/);
   });
 });
 
@@ -211,5 +252,13 @@ describe('MV01 / MV02: a guest whose map reader is older than the map the server
     expect(a.got.some((m) => m.t === 'pong' && m.id === 7)).toBe(true);
     expect(a.closed).toBeNull();
     expect(entries('Ann')).toBe(1);
+  });
+});
+
+describe("the server's /info names the map format it sends (game browser, LAN)", () => {
+  it('info().mf is the map format of the welcome', async () => {
+    await start();
+    expect(server!.info().mf).toBe(MAP_FORMAT_VERSION);
+    expect(join('Ann', 'p_annkey1234').welcome()!.map.formatVersion).toBe(server!.info().mf);
   });
 });

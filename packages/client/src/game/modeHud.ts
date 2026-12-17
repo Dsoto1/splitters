@@ -28,7 +28,6 @@ import {
 import { BT_COLORS, ModeVisuals } from './flagVisuals.ts';
 import type { Hud } from './hud.ts';
 import { teamSymbolSvg } from './teamSymbols.ts';
-import { hintKey } from './keyBindings.ts';
 import type { RemotePose } from './interpolation.ts';
 import type { MinimapBlip } from './minimap.ts';
 import type { GameView } from './view.ts';
@@ -190,7 +189,7 @@ export class ModeHud {
               ? 'The bomb exploded!'
               : ev.a === 'pickup'
                 ? ev.s === me
-                  ? 'You have the bomb: plant it at a site (E, then hold still)'
+                  ? `You have the bomb: plant it at a site (${this.hud.useKey()}, then hold still)`
                   : attacker
                     ? `${name(ev.s)} has the bomb`
                     : ''
@@ -327,7 +326,7 @@ export class ModeHud {
       md.hg.forEach((h, i) => {
         if (h[4] === HOSTAGE_RESCUED) return;
         const at = { x: h[0], y: h[1], z: h[2] };
-        if (h[4] === HOSTAGE_WAITING) mark(`hostage_${i}`, at, '#e8d8a0', 'H', rescuer ? `Rescue (${hintKey('use')})` : 'Guard');
+        if (h[4] === HOSTAGE_WAITING) mark(`hostage_${i}`, at, '#e8d8a0', 'H', rescuer ? `Rescue (${this.hud.useKey()})` : 'Guard');
         else if (!rescuer) mark(`hostage_${i}`, at, '#ff4a3a', 'H', 'Stop them');
       });
       if (rescuer && mineLed) for (const [i, e] of this.map.entities.entries()) if (e.kind === 'rescue') mark(`rescue_${i}`, { x: e.position[0], y: e.position[1], z: e.position[2] }, '#3ddc84', '✚', 'Rescue zone');
@@ -397,7 +396,7 @@ export class ModeHud {
       mark(`bt_${i}`, at, color, o.label, label);
       if (actor === me && progress >= 0) parts.push(`<span class="ms me"><em>${state === BT_OBJ_PLANTED ? 'Defusing' : 'Planting'} ${progress}% — hold still</em></span>`);
       else if (o.kind === 'target' && near(at, (e.kind === 'objective' ? e.radius : 2) + 0.2) && ((attacking && state === BT_OBJ_ACTIVE) || (!attacking && state === BT_OBJ_PLANTED))) {
-        parts.push(`<span class="ms me"><em>E: ${attacking ? 'plant a charge' : 'defuse'}, then hold still</em></span>`);
+        parts.push(`<span class="ms me"><em>${escapeHtml(this.hud.useKey())}: ${attacking ? 'plant a charge' : 'defuse'}, then hold still</em></span>`);
       }
     }
     if (current && need > (current.need ?? need) && outcome === BT_ROUND_PLAYING) parts.push(`<span class="ms" style="color:#ff7a5a"><em>Targets: ${gone} of ${current.need} destroyed (${need} to choose from)</em></span>`);
