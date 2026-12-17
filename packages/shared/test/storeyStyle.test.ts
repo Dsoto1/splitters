@@ -122,7 +122,7 @@ describe('a style’s upper rule', () => {
     expect(wallsAt(doc, 1)).toEqual(new Set(['core.timber_frame']));
     expect(wallsAt(doc, 0)).toEqual(new Set([stone('medieval')]));
     // The gable ends (wall, as step 3.0 made them) are the top storey's walls carried up: timber too; the roof stays tiles.
-    const d = deriveBuilding(def.building);
+    const d = deriveBuilding(def.building!);
     const drawn = new Map(blocks(doc).map((e) => [e.id, e]));
     const roof = d.rules.flatMap((r, i) => (r === 'roof' ? [drawn.get(setPiecePartId(placement.id, i))?.material] : []));
     expect(roof).toContain('core.timber_frame');
