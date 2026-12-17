@@ -2695,8 +2695,13 @@ export class Match {
     this.stepFireteams();
     if (this.phase === 'intermission') {
       // The match is over: inputs are taken and dropped (acknowledged, so clients keep nothing to replay, and none waits
-      // to move anyone at the next round's start; a graceful end, owner 2026-11-29).
-      for (const c of this.actors()) this.dropInputs(c);
+      // to move anyone at the next round's start; a graceful end, owner 2026-11-29). A quick message among them still
+      // goes out (the end screen offers the menu and the wheel, as text chat; the chat flow's dropped line, FLAKES.md).
+      for (const c of this.actors()) {
+        const say = c.npc ? undefined : c.queue.find((i) => i.say && i.say <= QUICK_MESSAGES.length)?.say;
+        if (say) this.quickMessage(c, say, false);
+        this.dropInputs(c);
+      }
       if (this.tick >= this.phaseEndTick) this.startRound();
     } else if (this.phase === 'waiting' || this.phase === 'countdown') {
       // Loading, then the countdown: everyone stands at their spawn and can only look around.
