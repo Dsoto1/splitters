@@ -616,6 +616,14 @@ export class Hover {
         tone = g.note.tone === 'note' ? 'place' : g.note.tone;
         marks.set(lines.push(`${g.note.tone === 'bad' ? '✗' : g.note.tone === 'warn' ? '⚠' : 'ℹ'} ${g.note.text}`) - 1, g.note.tone);
         lines.push(g.note.tone === 'bad' ? "Can't be placed here" : 'Click to place');
+      } else if (this.app.tool.kind === 'style') {
+        const hit = this.pick();
+        const line = hit?.kind === 'setpiece' ? this.app.styles.hoverLine(hit.id) : null;
+        if (hit && line) {
+          title = this.targetName(hit);
+          tone = 'pick';
+          lines.push(line.text, line.same ? 'Pick another style card to change it' : 'Click to change its style (its paint stays on top)');
+        }
       } else if (this.app.tool.kind === 'select' || this.app.tool.kind === 'erase') {
         const hit = this.pick();
         if (hit) {
@@ -708,6 +716,20 @@ export class Hover {
     const objects = this.app.looking ? null : this.app.placing.objectGhost();
     this.app.view.setEntityGhost(this.app.doc, objects?.key ?? null, objects?.entities ?? [], refused);
     this.app.pieces.updatePieceGhost();
+    // Change style (MapMaker 3.2): the building or set piece under the pointer lit, and the status line says what the
+    // click does ("Change style: Barracks (3 copies) → Medieval Village").
+    if (this.app.tool.kind === 'style') {
+      const target = this.app.input.drag || this.app.looking || !this.app.pointerAt ? null : this.pick();
+      const id = target?.kind === 'setpiece' ? target.id : null;
+      const line = id ? this.app.styles.hoverLine(id) : null;
+      this.hoveredPiece = id;
+      this.app.view.setPickHighlight(this.app.doc, id ? { kind: 'setpiece', id } : null, 'pick', this.app.history.revision, id ? (this.app.expansion.footprints.get(id) ?? []) : []);
+      $('ed-target').textContent = line ? `${line.text}${line.same ? '' : ' · click to change · Alt-click picks its style up'}` : 'Change style: point at a building or set piece';
+      this.app.view.setFaceHighlight(null, null);
+      this.app.view.setHoverCell(this.app.doc, null);
+      this.app.view.setGhost(this.app.doc, null, null, 0, true);
+      return;
+    }
     if (this.app.tool.kind === 'select' || this.app.tool.kind === 'erase') {
       // Select: the rotate ring round the selection lights under the pointer (and, held, turns it).
       const onRing = this.app.tool.kind === 'select' && !this.app.input.drag && !this.app.looking && !this.app.input.marquee && (!!this.app.ring.drag || this.app.ring.hover(this.app.pointerAt));

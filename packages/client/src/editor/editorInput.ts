@@ -485,6 +485,15 @@ export class EditorInput {
       }
       if (e.button !== 0) return;
       if (this.app.tool.kind === 'paint' && e.altKey) return this.app.paint.pickStyleAtHover();
+      // Change style (MapMaker 3.2): a click dresses the building or set piece under the pointer; Alt-click picks its style up.
+      if (this.app.tool.kind === 'style') {
+        const hit = this.app.hover.pick();
+        const id = hit?.kind === 'setpiece' ? hit.id : null;
+        if (e.altKey) return this.app.styles.pickUp(id);
+        if (!id) return this.app.toast('Change style: click a building or set piece', true);
+        this.app.styles.applyAt(id);
+        return this.app.hover.updateHover();
+      }
       // A Terrain brush: Alt-click takes what is under the pointer (the height, the ground, the plants); else a stroke.
       if (this.app.tool.kind === 'terrain') return this.app.terrain.shape ? this.app.terrain.startShape() : e.altKey ? this.app.terrain.pickAtHover() : this.app.terrain.startStroke(e.shiftKey);
       // Paint, Walls, Scatter and Erase paint as you drag (one undo step); Shift does the opposite.
@@ -708,6 +717,8 @@ export class EditorInput {
     resetView: () => this.app.resetView(),
     logic: () => this.app.logic.toggle(),
     paint: () => this.app.setTool({ kind: 'paint' }),
+    // C: Change style (MapMaker 3.2), with the style last picked.
+    changeStyle: () => this.app.styles.styleTool(),
     // Shift+B: Ground paint, the Terrain tool's Paint brush (painting plan Phase 1).
     groundPaint: () => this.app.terrain.setTerrainBrush('paint'),
     // T cycles the sculpt brushes (Ground paint has its own key).
@@ -727,6 +738,10 @@ export class EditorInput {
     place: () => this.app.placeTool(),
     pickStyle: () => {
       if (this.app.tool.kind === 'paint') this.app.paint.pickStyleAtHover();
+      if (this.app.tool.kind === 'style') {
+        const hit = this.app.hover.pick();
+        this.app.styles.pickUp(hit?.kind === 'setpiece' ? hit.id : null);
+      }
     },
     select: () => this.selectTool(),
     escape: () => {
