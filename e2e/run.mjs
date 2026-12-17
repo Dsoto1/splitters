@@ -22795,6 +22795,10 @@ async function splitscreenFlow(browser) {
     const buttons = () => page.evaluate(() => Object.fromEntries(['respawn-now', 'pause-spectate', 'pause-team'].map((id) => { const b = document.getElementById(id); return [id, b.hidden ? null : b.textContent]; })));
     const seatSlot = await page.evaluate(() => window.__couch.seats[0].slot);
     // Switch team: theirs waits (the button turns to Stay on …), the first player's does not; again calls it off.
+    // Teams lock after two minutes of live play (docs/GAME_MODES.md, "Switching team"), and this flow gets here later than
+    // that on a slow runner: the step starts the lock's clock again, so switching is open as early in a match.
+    await sim(page, (m) => { m.liveFrom = m.tick; m.teamLock = false; });
+    await page.waitForFunction(() => !window.__cs.teamsLocked, null, { timeout: T(10000) }).catch(() => {});
     await pauseBy2();
     const b1 = await buttons();
     await page.evaluate(() => document.getElementById('pause-team').click());
