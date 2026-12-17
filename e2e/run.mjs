@@ -15897,6 +15897,28 @@ async function breakthroughFlow(browser) {
       };
     });
     check(next.sector === '1' && next.objectives === 'B1,B2,B3' && /0 of 2 destroyed/.test(next.need ?? ''), `the guns' three targets switch on, two of three to destroy (${JSON.stringify(next)})`);
+    // Standing at target B2 as an attacker, at 1280 x 720: the status line (the sector strip, reinforcements, three
+    // targets, the Use hint, the "2 of 3" line) wraps in the space beside the minimap instead of running off both
+    // edges, and B2's own marker, 2 m off, stays below it rather than over the hint.
+    await page.evaluate(() => {
+      const me = window.__match.slots[window.__cs.slot];
+      self.__btHold = setInterval(() => (me.move = { pos: { x: 0, y: 0.2, z: 14 }, velY: 0, grounded: false }), 50);
+    });
+    await page.waitForFunction(() => document.querySelector('#mode-status .ms.me') && document.querySelector('#mode-markers [data-id^="bt_"]'), null, { timeout: T(15000) }).catch(() => {});
+    await frames(page, 3);
+    const layout = await page.evaluate(() => {
+      const box = (el) => el && el.getBoundingClientRect();
+      const hit = (a, b) => !!a && !!b && a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+      const strip = box(document.getElementById('mode-status'));
+      const hint = box(document.querySelector('#mode-status .ms.me'));
+      const map = box(document.getElementById('minimap'));
+      const over = [...document.querySelectorAll('#mode-markers .mode-marker')].filter((m) => hit(box(m), strip)).map((m) => m.textContent);
+      return { hint: !!hint, left: Math.round(strip.left), right: Math.round(strip.right), rows: Math.round(strip.height), minimap: hit(strip, map), over };
+    });
+    check(layout.hint && layout.left >= 0 && layout.right <= 1280 && !layout.minimap, `at a target the status line fits the screen beside the minimap, wrapping if it must (${JSON.stringify(layout)})`);
+    check(layout.hint && layout.over.length === 0, `no objective marker sits on the status line or its Use hint (${JSON.stringify(layout)})`);
+    await shoot('breakthrough-target');
+    await page.evaluate(() => clearInterval(self.__btHold));
     // The guns' line runs at z -8: the attackers now spawn between the beach's line and it, the defenders beyond it.
     check(next.attack[0] > -52 && next.attack[1] < -8 && next.defend[0] > -8, `both sides' spawns move on to the guns' groups (attackers z ${next.attack}, defenders z ${next.defend})`);
     // A defender held behind the new line: warned at once, hurt after the 10 s warning.
@@ -16250,16 +16272,29 @@ async function arsenalFlow(browser) {
     return Math.atan2(middle - eye, Math.hypot(b.move.pos.x - me.move.pos.x, b.move.pos.z - me.move.pos.z));
   }, slot).then((pitch) => page.evaluate((p) => (window.__cs.input.pitch = p), pitch));
   if (target) await aimAt(target.slot);
+  // (What the match made of the press, for a failure's message: each strike of yours, with the bot as it stood.)
+  await sim(page, (m, me, t) => {
+    self.__strikes = [];
+    const strike = m.strike;
+    m.strike = function (c, kind, viewTick) {
+      const b = t && this.actor(t.slot);
+      const before = b?.health;
+      strike.call(this, c, kind, viewTick);
+      if (c === me) self.__strikes.push({ kind, tick: this.tick, viewTick, hp: [before, b?.health], at: b && [b.move.pos.x, b.move.pos.y, b.move.pos.z].map((v) => +v.toFixed(2)), alive: b?.alive, yaw: +me.yaw.toFixed(3), pitch: +me.pitch.toFixed(3) });
+    };
+  }, target);
   await page.evaluate(() => (window.__autoInput = { buttons: 0, once: 2048 }));
   // Your fist comes in at once (first person); the server lands the punch (15 damage).
   await page.waitForFunction(() => window.__cs.view.strikes.punch > 0, null, { timeout: T(5000) }).catch(() => {});
   const swung = await page.evaluate(() => window.__cs.view.strikes.punch);
   const punched = target ? await meWait(page, (m, _me, t) => m.actor(t.slot).health <= t.hp - 10, target, 2) : false;
-  await sim(page, (m, _me, t) => {
-    const b = m.actor(t.slot);
+  const strikes = await sim(page, (m, _me, t) => {
+    const b = m.actor(t?.slot);
     if (b) b.speedMul = 1;
+    delete m.strike;
+    return { strikes: self.__strikes, tick: m.tick, cooldown: _me.meleeCooldown, queued: _me.queue.length };
   }, target);
-  check(!!target && punched && swung > 0, `quick melee with a gun in hand punches the bot in front (${JSON.stringify(target)}, hit ${punched}, first-person punches: ${swung})`);
+  check(!!target && punched && swung > 0, `quick melee with a gun in hand punches the bot in front (${JSON.stringify(target)}, hit ${punched}, first-person punches: ${swung}${punched ? '' : `; the match: ${JSON.stringify(strikes)}`})`);
   if (target) await gunplayReadoutChecks(page, target, { face, aimAt });
   // The Battle Axe: the swing (bit 2) at the bot in front; the blunderbuss (bit 32) at the bot a few steps out (pellets,
   // smoke, the HUD counting its loads); R loads it again. (__autoInput sends the sim's own buttons: a player's trigger
@@ -16679,7 +16714,22 @@ async function classesFlow(browser) {
     }
   });
   await page.waitForFunction(() => window.__cs.view.scene.transformNodes.some((n) => /^mount_1\d{4}$/.test(n.name)), null, { timeout: T(10000) }).catch(() => {});
-  check(await page.evaluate(() => window.__cs.view.scene.transformNodes.some((n) => /^mount_1\d{4}$/.test(n.name))), 'a Mechanic bot builds a sentry and it is drawn');
+  const sentryDrawn = await page.evaluate(() => window.__cs.view.scene.transformNodes.some((n) => /^mount_1\d{4}$/.test(n.name)));
+  // (A failure says where it stopped: the match's sentries and Mechanics, the client's built mounts and nodes.)
+  const sentryWhy = sentryDrawn
+    ? ''
+    : await page.evaluate(() => {
+        const m = window.__match;
+        return JSON.stringify({
+          phase: m.phase,
+          tick: m.tick,
+          built: m.mounts.filter((x) => x.builtBy !== undefined).map((x) => [x.index, x.alive]),
+          mechanics: m.combatants().filter((c) => c.cls?.id === 'mechanic').map((c) => ({ alive: c.alive, charge: +c.cls.charge.toFixed(2), state: c.bot?.state, grounded: c.move.grounded })),
+          client: [...(window.__cs.mounts?.mounts.keys() ?? [])].filter((i) => i >= 10000),
+          nodes: window.__cs.view.scene.transformNodes.filter((n) => /^mount_/.test(n.name)).map((n) => n.name),
+        });
+      }).catch((e) => String(e));
+  check(sentryDrawn, `a Mechanic bot builds a sentry and it is drawn${sentryWhy ? ` (${sentryWhy})` : ''}`);
   await tapTab(page); // a tap shows the board (held, Tab is the weapon wheel)
   // CI's software renderer can take a moment to fill the board.
   await page.waitForFunction(() => /Bulwark/i.test(document.getElementById('scoreboard')?.textContent ?? ''), null, { timeout: T(3000) }).catch(() => {});
@@ -18760,15 +18810,18 @@ async function fireteamsFlow(browser) {
   const scored = await sim(page, (m, me) => {
     const s = m.fireteams.squadOf(me.slot);
     const mate = m.slots[s.members.find((x) => x !== me.slot)];
-    const foe = m.combatants().find((c) => c.alive && c.faction !== me.faction);
+    const foe = m.combatants().find((c) => c.alive && c.faction !== me.faction && !c.mount);
     const assists = m.fireteams.scores.player(mate.slot).assists;
-    // (Past any spawn protection, so the hit lands.)
+    // (Past any spawn protection, so the hit lands; and at full health, so it doesn't down them: a foe already hurt in
+    // the bots' fight went down to the squadmate's 10, their kill and no assist, and your kill then struck a body.)
     foe.shieldUntil = 0;
+    foe.health = foe.maxHealth;
     m.damage(foe, 10, mate, 'core.rifle');
+    const standing = foe.alive;
     m.kill(foe, me, 'core.rifle');
-    return { squad: s.id, points: m.fireteams.scores.squad(s.id).points, me: m.fireteams.scores.points(me.slot), mate: m.fireteams.scores.player(mate.slot).assists - assists, squads: m.fireteams.squads.filter((q) => q.team === me.faction).length };
+    return { standing, squad: s.id, points: m.fireteams.scores.squad(s.id).points, me: m.fireteams.scores.points(me.slot), mate: m.fireteams.scores.player(mate.slot).assists - assists, squads: m.fireteams.squads.filter((q) => q.team === me.faction).length };
   });
-  check(scored.points >= 15 && scored.me >= 10 && scored.mate >= 1, `your kill (10) and your squadmate's assist (5) go to your squad (${JSON.stringify(scored)})`);
+  check(scored.standing && scored.points >= 15 && scored.me >= 10 && scored.mate >= 1, `your kill (10) and your squadmate's assist (5) go to your squad (${JSON.stringify(scored)})`);
   // Player profiles (docs/PLAYER_PROFILES_PLAN.md): the match counts into your career at its end (a guest's, in this
   // browser). A match counts after 30 s in it: the count's start moved back so this short one does.
   const careerBefore = await page.evaluate(() => {
@@ -28287,20 +28340,52 @@ async function hostPairSeen(host, friend) {
     const w = me.weapons.get(me.current);
     if (!f || !w || w.def.id !== 'core.machine_pistol') return `no ${!f ? 'friend' : 'machine pistol'} (holding ${w?.def.id})`;
     if (!w.off) m.makePair(me, w, w.def.magazine);
-    // 3 m from the friend, in the first of 16 directions with open floor and a clear line between them.
-    const p = f.move.pos;
+    // 3 m from the friend, in the first of 16 directions with open floor and a clear line between them, both on the
+    // floor. Where the friend's walk left them is a blind spot: pressed against a wall, on a ledge or in the air (the
+    // scan from their feet found nothing in 16 directions on CI, which of those the failures never said: `first` and `tried` below now do). So the scan starts from the floor under
+    // them, and if no direction there has 3 m of open floor, from the map's own spawn points; the friend is put on the
+    // floor where it found room (the host's match moves them; their screen follows its word).
+    const scan = (p) => {
+      const tried = [];
+      for (let i = 0; i < 16; i++) {
+        const yaw = (i / 16) * Math.PI * 2;
+        const d = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+        // (From outside the friend's own body.)
+        const eye = { x: p.x + d.x * 0.6, y: p.y + 1.2, z: p.z + d.z * 0.6 };
+        const wall = m.physics.raycastHit(eye, d, 3);
+        if (wall) {
+          tried.push(`w${wall.dist.toFixed(1)}`);
+          continue;
+        }
+        const to = { x: p.x + d.x * 3, y: p.y + 1.2, z: p.z + d.z * 3 };
+        const floor = m.physics.raycastHit(to, { x: 0, y: -1, z: 0 }, 2);
+        tried.push(floor ? `f${floor.dist.toFixed(2)}` : 'f-');
+        if (floor && floor.dist > 0.9 && floor.dist < 1.6) return { at: { x: to.x, y: to.y - floor.dist, z: to.z, yaw }, tried };
+      }
+      return { at: null, tried };
+    };
+    const onFloor = (q) => {
+      const down = m.physics.raycastHit({ x: q.x, y: q.y + 1.5, z: q.z }, { x: 0, y: -1, z: 0 }, 6);
+      return down ? { x: q.x, y: q.y + 1.5 - down.dist, z: q.z } : null;
+    };
+    const fp = f.move.pos;
+    const first = { at: [fp.x, fp.y, fp.z].map((v) => +v.toFixed(2)), grounded: !!f.move.grounded };
     let at = null;
-    for (let i = 0; i < 16 && !at; i++) {
-      const yaw = (i / 16) * Math.PI * 2;
-      const d = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
-      // (From outside the friend's own body.)
-      const eye = { x: p.x + d.x * 0.6, y: p.y + 1.2, z: p.z + d.z * 0.6 };
-      if (m.physics.raycastHit(eye, d, 3)) continue;
-      const to = { x: p.x + d.x * 3, y: p.y + 1.2, z: p.z + d.z * 3 };
-      const floor = m.physics.raycastHit(to, { x: 0, y: -1, z: 0 }, 2);
-      if (floor && floor.dist > 0.9 && floor.dist < 1.6) at = { x: to.x, y: to.y - floor.dist, z: to.z, yaw };
+    let stand = null;
+    let tried = [];
+    for (const q of [fp, ...m.spawnPoints.filter((sp) => !sp.generated).map((sp) => sp.pos)]) {
+      const p = onFloor(q);
+      if (!p) continue;
+      const r = scan(p);
+      if (q === fp) tried = r.tried;
+      if (r.at) {
+        at = r.at;
+        stand = p;
+        break;
+      }
     }
-    if (!at) return 'no open floor 3 m from the friend';
+    if (!at) return `no open floor 3 m from the friend, nor from a spawn point (${JSON.stringify(first)}: ${tried.join(' ')})`;
+    f.move = { ...f.move, pos: { x: stand.x, y: stand.y + 0.05, z: stand.z }, velY: 0, vx: 0, vz: 0, grounded: true };
     Object.assign(me.move.pos, { x: at.x, y: at.y + 0.05, z: at.z });
     clearInterval(self.__hostPairPin);
     self.__hostPairPin = setInterval(() => {

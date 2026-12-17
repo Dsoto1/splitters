@@ -469,6 +469,37 @@ export class Hud {
     if (html === this.lastModeStatus) return;
     this.lastModeStatus = html;
     this.modeStatus.innerHTML = html;
+    this.fitModeStatus();
+  }
+
+  /** The status line's bottom (px down this HUD): objective markers stay below it (markerLayout.ts). */
+  private modeStatusEnd = 0;
+  private modeStatusWatch: ResizeObserver | null = null;
+
+  /**
+   * The status line sized to the room beside the minimap, in rows if it must wrap (Breakthrough's line ran 1431 px wide
+   * at 1280 x 720, off both edges and under the minimap), then its bottom measured. Again when the HUD changes size.
+   */
+  private fitModeStatus(): void {
+    const line = this.modeStatus;
+    if (!line.firstChild) {
+      this.modeStatusEnd = 0;
+      return;
+    }
+    if (!this.modeStatusWatch && typeof ResizeObserver !== 'undefined') (this.modeStatusWatch = new ResizeObserver(() => this.fitModeStatus())).observe(this.root);
+    const box = this.root.getBoundingClientRect();
+    const map = this.$('minimap')?.getBoundingClientRect();
+    let clear = 12;
+    // The minimap beside the line (left, or right with touch controls on the left): the line keeps clear of it both
+    // sides, to stay centred under the scorebar.
+    if (map && map.width > 0 && map.bottom > box.top + line.offsetTop) clear += map.left < box.left + box.width / 2 ? map.right - box.left : box.right - map.left;
+    line.style.maxWidth = `${Math.max(200, Math.round(box.width - 2 * clear))}px`;
+    this.modeStatusEnd = line.getBoundingClientRect().bottom - box.top;
+  }
+
+  /** Where the mode's status line ends (px down this HUD; 0 with none). */
+  modeStatusBottom(): number {
+    return this.modeStatusEnd;
   }
 
   /**
@@ -1751,6 +1782,8 @@ export interface ScreenMarker {
   label: string;
   icon: string;
   edge?: number;
+  /** How far off it is (m): where labels would overlap, the nearest keeps its own (markerLayout.ts). */
+  dist?: number;
 }
 
 /** A scope's holdover mark (spec §5): `y` below the centre in the reticle's own units (100: the edge), and its label. */
