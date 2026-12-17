@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: when a friend's hosted game drops and you were named to take over, the match no longer starts a second copy on your machine while the host is still running it (a full or banned answer, or a connection that just failed); you take over only once the host is really gone.
 - Fixed: on a slow computer your own bullet holes no longer vanish a moment after you fire (the match's word on where your round went was dropped when the page fell a second behind).
 - Split screen: each view draws window glass only to 150 m with two players and 100 m with three or four.
 - Split screen: with three or four players, a machine that still can't hold 30 frames a second with every other cut made draws at 75 % render scale for the rest of the match.
