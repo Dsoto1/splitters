@@ -13,6 +13,9 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 - **Claim (lane B, 2026-12-17 06:30 UTC): `wip/fix-optics-timeout`** (the weapons session): tools/content/test/optics.test.mjs's 2x-optic test times out at 20 s on CI (twice on 12-17: runs 49982424603, 49983752520). Root cause first, test files only unless the cause is in the optics tool.
 
+- **Claim (lane B, 2026-12-17 09:30 UTC): `wip/fix-maprecovery-flake`** (a helper of lane B's lead): packages/client/test/mapRecovery.test.ts "two tabs saving in the other order" read no ask dialog at line 704 on run 50012498702 (unrelated branch). Reproduce first; the test's wait or a race in MapSaving/ask().
+- **group-1 sounds** `wip/group1-sounds` a4718453c4 (main 9eb057a5b9 merged; SNAPSHOT_BINARY_VERSION 10, binary only between a page and its own worker; `wu` an optional JSON field, older clients skip it): checking (run 50018997792). It carries the Inverter's commits, so it lands with or after the Inverter, which waits for the owner's picture OK.
+
 ## Split screen: the view budget's render scale step, `wip/split-screen-render-step` (the "Splitters FABLE 5.2" session, 2026-12-15; owner: "start the render scale step while waiting"); on top of `wip/split-screen-terrain-far`
 - **Claim:** client `game/floorScale.ts` (new: `FloorWatch`), `game/graphicsSettings.ts` (`setRenderRatioCap`, `effectiveRenderRatio`), `main.ts` (`applyRenderScale`), `game/session.ts` (`floorWatch`: sitCouch, the frame, dropCouch), `game/perfSwitches.ts` (`splitscale`), `test/floorScale.test.ts`, docs/SPLIT_SCREEN.md (the budget block), CHANGELOG.
 - **State:** built; unit tests (5) and e2e splitscreen11 pass; typecheck clean. Waiting for a check slot after terrain-far.
