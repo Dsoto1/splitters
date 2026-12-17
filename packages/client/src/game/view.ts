@@ -45,6 +45,7 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { RenderingGroup } from '@babylonjs/core/Rendering/renderingGroup';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
+import { CreateIcoSphere } from '@babylonjs/core/Meshes/Builders/icoSphereBuilder';
 import { Mesh as MeshClass } from '@babylonjs/core/Meshes/mesh';
 import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -297,6 +298,46 @@ const MICRO_ROCKET_MODEL = 'guns/micro_rocket.glb';
 const PG7_ROCKET_MODEL = 'guns/pg7_rocket.glb';
 /** The Gravity Inverter's amber (its model's lights, its ring and the floaters' column: view.floatLift). */
 const FLOAT_AMBER = '#ffa62b';
+/** An armed Gravity Inverter's lifted clods: how many, their colour, and how strong its Binbun lift is. */
+const INVERTER_CHUNKS = 14;
+const INVERTER_CHUNK = '#5b4733';
+const INVERTER_LIFT_LEVEL = 0.85;
+const CHUNK_M = new Matrix();
+const CHUNK_Q = new Quaternion();
+const CHUNK_S = new Vector3();
+const CHUNK_P = new Vector3();
+/**
+ * An armed Gravity Inverter's clods (`armed`: seconds since it armed, `t` the clock): each rises off the ground inside
+ * its reach over its first second, eased, then hangs bobbing and turning slowly as it drifts round the mine. Seeded by
+ * the round's id, so every view draws the same clods. Smooth motion only: nothing blinks.
+ */
+function inverterChunks(mesh: Mesh, id: number, armed: number, t: number): void {
+  mesh.setEnabled(armed > 0);
+  if (armed <= 0) return;
+  const reach = THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius;
+  const buf = (mesh.metadata as { matrices: Float32Array }).matrices;
+  let seed = (id * 2654435761) >>> 0;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < INVERTER_CHUNKS; i++) {
+    const a0 = (i / INVERTER_CHUNKS) * Math.PI * 2 + rnd() * 0.5;
+    const r = reach * (0.3 + rnd() * 0.6);
+    const top = 0.25 + rnd() * 0.75;
+    const size = 0.07 + rnd() * 0.09;
+    const delay = rnd() * 0.5;
+    const phase = rnd() * Math.PI * 2;
+    const spin = (rnd() - 0.5) * 1.6;
+    const up = Math.max(0, Math.min(1, (armed - delay) / 1.1));
+    const ease = 1 - (1 - up) ** 3;
+    const a = a0 + t * 0.25 * (i % 2 ? 1 : -1) * (0.6 + rnd() * 0.4);
+    const y = -0.05 + top * ease + Math.sin(t * 1.6 + phase) * 0.05 * ease;
+    CHUNK_P.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    CHUNK_S.set(size * (0.8 + rnd() * 0.6), size * (0.5 + rnd() * 0.4), size * (0.8 + rnd() * 0.6));
+    Quaternion.RotationYawPitchRollToRef(phase + t * spin, phase * 0.7 + t * spin * 0.6, phase * 0.3, CHUNK_Q);
+    Matrix.ComposeToRef(CHUNK_S, CHUNK_Q, CHUNK_P, CHUNK_M);
+    CHUNK_M.copyToArray(buf, 16 * i);
+  }
+  mesh.thinInstanceBufferUpdated('matrix');
+}
 /** How strong a floater's column is drawn (a faint wrap, never bright). */
 const FLOAT_COLUMN_ALPHA = 0.06;
 const THROWN_KINDS: ReadonlyMap<string, ThrowableKind> = new Map(Object.values(THROWABLE_DEFS).flatMap((t) => (t.view && !t.view.handOnly && t.kind !== 'mine' ? [[t.projectile.visual, t.kind]] : [])));
@@ -6211,7 +6252,13 @@ export class GameView {
         const still = now - (p.movedAt ?? p.born);
         const arm = THROWABLE_DEFS.inverter.projectile.mine!.armSeconds * 1000;
         const shown = Math.max(0, Math.min(1, (still - arm) / 400));
-        for (const m of p.node.getChildMeshes()) if (m.name.endsWith('_ring') || m.name.endsWith('_ringShade')) m.visibility = 0.85 * shown;
+        for (const m of p.node.getChildMeshes()) {
+          if (m.name.endsWith('_ring') || m.name.endsWith('_ringShade')) m.visibility = 0.85 * shown;
+          else if (m.name.endsWith('_chunks')) inverterChunks(m as Mesh, id, Math.max(0, (still - arm) / 1000), now / 1000);
+        }
+        // Binbun's lift (Magic Area VFX, the jump pads' and gravity zones' family) in its amber, over its reach on the
+        // ground (map.lasting `mine.inverter`; Reduce flashing: held still).
+        if (shown > 0) this.lasting.want(`proj:${id}`, 'mine.inverter', { x: pos[0], y: pos[1] - 0.02, z: pos[2] }, { size: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius, level: INVERTER_LIFT_LEVEL * shown, ...(calm ? { steady: true } : {}) });
       } else if (look === 'mine') {
         // Blink once armed (Reduce flashing: a gentle pulse, once a second at most).
         const light = p.node.getChildMeshes().find((m) => m.name.endsWith('_light'));
@@ -6357,6 +6404,17 @@ export class GameView {
         m.visibility = 0;
         m.parent = node;
       }
+      // Clods of dirt and grit lifted off the ground inside its reach (owner, 2026-12-17: "chunks of dirt or debris
+      // the rise up"): thin instances of one rough stone, one draw a mine (updateProjectiles moves them).
+      const chunks = CreateIcoSphere(`inverter_${id}_chunks`, { radius: 1, subdivisions: 1, flat: true }, this.scene);
+      chunks.material = this.projMat('inverterChunkMat', INVERTER_CHUNK);
+      chunks.isPickable = false;
+      chunks.alwaysSelectAsActiveMesh = true;
+      const matrices = new Float32Array(16 * INVERTER_CHUNKS);
+      chunks.metadata = { castsNoShadow: true, matrices };
+      chunks.thinInstanceSetBuffer('matrix', matrices, 16, false);
+      chunks.setEnabled(false);
+      chunks.parent = node;
     }
     void this.models.instantiate(model, `thrown_${id}`, true).then(
       (m) => {
