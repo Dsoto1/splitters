@@ -15897,6 +15897,28 @@ async function breakthroughFlow(browser) {
       };
     });
     check(next.sector === '1' && next.objectives === 'B1,B2,B3' && /0 of 2 destroyed/.test(next.need ?? ''), `the guns' three targets switch on, two of three to destroy (${JSON.stringify(next)})`);
+    // Standing at target B2 as an attacker, at 1280 x 720: the status line (the sector strip, reinforcements, three
+    // targets, the Use hint, the "2 of 3" line) wraps in the space beside the minimap instead of running off both
+    // edges, and B2's own marker, 2 m off, stays below it rather than over the hint.
+    await page.evaluate(() => {
+      const me = window.__match.slots[window.__cs.slot];
+      self.__btHold = setInterval(() => (me.move = { pos: { x: 0, y: 0.2, z: 14 }, velY: 0, grounded: false }), 50);
+    });
+    await page.waitForFunction(() => document.querySelector('#mode-status .ms.me') && document.querySelector('#mode-markers [data-id^="bt_"]'), null, { timeout: T(15000) }).catch(() => {});
+    await frames(page, 3);
+    const layout = await page.evaluate(() => {
+      const box = (el) => el && el.getBoundingClientRect();
+      const hit = (a, b) => !!a && !!b && a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+      const strip = box(document.getElementById('mode-status'));
+      const hint = box(document.querySelector('#mode-status .ms.me'));
+      const map = box(document.getElementById('minimap'));
+      const over = [...document.querySelectorAll('#mode-markers .mode-marker')].filter((m) => hit(box(m), strip)).map((m) => m.textContent);
+      return { hint: !!hint, left: Math.round(strip.left), right: Math.round(strip.right), rows: Math.round(strip.height), minimap: hit(strip, map), over };
+    });
+    check(layout.hint && layout.left >= 0 && layout.right <= 1280 && !layout.minimap, `at a target the status line fits the screen beside the minimap, wrapping if it must (${JSON.stringify(layout)})`);
+    check(layout.hint && layout.over.length === 0, `no objective marker sits on the status line or its Use hint (${JSON.stringify(layout)})`);
+    await shoot('breakthrough-target');
+    await page.evaluate(() => clearInterval(self.__btHold));
     // The guns' line runs at z -8: the attackers now spawn between the beach's line and it, the defenders beyond it.
     check(next.attack[0] > -52 && next.attack[1] < -8 && next.defend[0] > -8, `both sides' spawns move on to the guns' groups (attackers z ${next.attack}, defenders z ${next.defend})`);
     // A defender held behind the new line: warned at once, hurt after the 10 s warning.
