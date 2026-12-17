@@ -175,7 +175,7 @@ Everything else keeps its place below these.
 
 - `wip/fix-mode-hud-overlap` · 62ba79284 · run 50095463369 (lane B, the core-feel session: the mode HUD's status line fits beside the minimap and wraps, markers keep clear of it and of each other; full suite; the owner OKd its pictures 2026-12-17, "mode-HUD is fine")
 
-Held for the owner's OK of its picture (not in the list above, so no train takes it): lane B's `wip/inverter-ring`, green at 09efed046 (run 50095125113, main b56db4a4 merged); docs/pictures/inverter-ring.jpg, the lead looked first and sent it 2026-12-17. It moves onto the list once the owner OKs it.
+Being reworked (owner to the weapons session, 2026-12-17 ~17:50 UTC: more character than a ring, dirt or debris rising, Binbun's lift effect): lane B's `wip/inverter-ring`, now 6a22e8f56: the armed Inverter plays `mine.inverter` (Binbun's lift area, amber, held still with Reduce flashing on) with 14 dirt clods that rise and hang. Its old green run 50095125113 no longer counts; it waits for the owner's OK of the new docs/pictures/inverter-ring.jpg, then flashing6 and a new check.
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
 - S · **Doorway sills on Iron Coast (5) and The Spillway (1)** (2026-12-16, found by the sill check `wip/mapmaker-sill-check`): fix in MapMaker with Fit ground or Add steps once the check lands; pictures before and after.
