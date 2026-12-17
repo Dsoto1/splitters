@@ -176,6 +176,7 @@ export * from './editor/bayNames.ts';
 export * from './editor/presets.ts';
 export * from './editor/mapActions.ts';
 export * from './editor/myLooks.ts';
+export * from './editor/changeStyle.ts';
 export * from './editor/buildArea.ts';
 export * from './editor/ghostWhy.ts';
 export * from './editor/budgetCounters.ts';
