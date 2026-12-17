@@ -6208,12 +6208,10 @@ export class GameView {
         } else if (!md.aimed) p.node.setEnabled(false);
       } else if (look === 'inverter') {
         // Armed (the host's armSeconds after it stopped): its ring eases in and stays, steady.
-        const ring = p.node.getChildMeshes().find((m) => m.name.endsWith('_ring'));
-        if (ring) {
-          const still = now - (p.movedAt ?? p.born);
-          const arm = THROWABLE_DEFS.inverter.projectile.mine!.armSeconds * 1000;
-          ring.visibility = 0.5 * Math.max(0, Math.min(1, (still - arm) / 400));
-        }
+        const still = now - (p.movedAt ?? p.born);
+        const arm = THROWABLE_DEFS.inverter.projectile.mine!.armSeconds * 1000;
+        const shown = Math.max(0, Math.min(1, (still - arm) / 400));
+        for (const m of p.node.getChildMeshes()) if (m.name.endsWith('_ring') || m.name.endsWith('_ringShade')) m.visibility = 0.85 * shown;
       } else if (look === 'mine') {
         // Blink once armed (Reduce flashing: a gentle pulse, once a second at most).
         const light = p.node.getChildMeshes().find((m) => m.name.endsWith('_light'));
@@ -6346,13 +6344,19 @@ export class GameView {
     const node = keepSplatsOff(coded ? createArsenalProjectile(this.scene, id, look) : new TransformNode(`proj_${id}`, this.scene));
     const shapes = node.getChildMeshes().filter((m) => !m.name.endsWith('_light'));
     if (look === 'inverter') {
-      // Its reach on the ground once armed: a thin amber ring, eased in, steady (updateProjectiles).
-      const ring = CreateTorus(`inverter_${id}_ring`, { diameter: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius * 2, thickness: 0.03, tessellation: 48 }, this.scene);
+      // Its reach on the ground once armed: an amber ring, eased in, steady (updateProjectiles). A dark band just
+      // under it lets it read on pale road as well as on grass (lead, 2026-12-17: "faint against road and grass").
+      const d = THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius * 2;
+      const shade = CreateTorus(`inverter_${id}_ringShade`, { diameter: d, thickness: 0.09, tessellation: 48 }, this.scene);
+      shade.material = this.projMat('floatRingShadeMat', '#1a1206');
+      const ring = CreateTorus(`inverter_${id}_ring`, { diameter: d, thickness: 0.05, tessellation: 48 }, this.scene);
       ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
-      ring.isPickable = false;
-      ring.position.y = -0.04;
-      ring.visibility = 0;
-      ring.parent = node;
+      for (const [m, y] of [[shade, -0.055], [ring, -0.04]] as const) {
+        m.isPickable = false;
+        m.position.y = y;
+        m.visibility = 0;
+        m.parent = node;
+      }
     }
     void this.models.instantiate(model, `thrown_${id}`, true).then(
       (m) => {
