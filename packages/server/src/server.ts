@@ -811,6 +811,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     return {
       game: 'tiletrigger',
       version: PROTOCOL_VERSION,
+      mf: map.formatVersion,
       name: opts.name ?? `${map.metadata.name} server`,
       map: map.metadata.name,
       mode: match.rules.mode,

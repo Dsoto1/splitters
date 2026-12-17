@@ -1,4 +1,4 @@
-import { LOBBY_HEARTBEAT_SECONDS, PROTOCOL_VERSION, type LobbyAdvert } from '@tiletrigger/shared';
+import { LOBBY_HEARTBEAT_SECONDS, MAP_FORMAT_VERSION, PROTOCOL_VERSION, type LobbyAdvert } from '@tiletrigger/shared';
 
 export type Fetch = typeof fetch;
 
@@ -49,7 +49,7 @@ export class LobbyAdvertiser {
     const ad = this.advert();
     if (!ad) return;
     this.busy = true;
-    const body = JSON.stringify({ ...ad, version: PROTOCOL_VERSION });
+    const body = JSON.stringify({ ...ad, version: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION });
     try {
       if (this.id) {
         const res = await this.fetcher(`${this.url}/${this.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Lobby-Secret': this.secret }, body, signal: AbortSignal.timeout(10_000) });

@@ -254,3 +254,11 @@ describe('MV01 / MV02: a guest whose map reader is older than the map the server
     expect(entries('Ann')).toBe(1);
   });
 });
+
+describe("the server's /info names the map format it sends (game browser, LAN)", () => {
+  it('info().mf is the map format of the welcome', async () => {
+    await start();
+    expect(server!.info().mf).toBe(MAP_FORMAT_VERSION);
+    expect(join('Ann', 'p_annkey1234').welcome()!.map.formatVersion).toBe(server!.info().mf);
+  });
+});
