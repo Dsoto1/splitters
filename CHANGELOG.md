@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - An armed Gravity Inverter now shows its reach as a faint, see-through lift, with grit and small stones rising off the ground and hanging in it, inside a softer ring.
+- **MapMaker: a storey in another style.** Change style's scope "One storey of a building" (or the storey's row on the building's card) puts one storey in a style of its own, kept by every linked copy and a saved structure; Medieval Village now builds its upper storeys in timber and plaster over stone.
 - **Mode HUD text no longer overlaps:** Breakthrough's status line wraps beside the minimap instead of running off the screen, a target's marker no longer covers the Use hint, and Hostage Rescue's labels stop piling up: the nearest hostage keeps its label.
 - Fixed: when the browser refuses part of the first launch's save, the graphics picked for your device (quality and render scale) still apply for that visit, and the next launch finishes saving them instead of keeping a sharper, heavier scale.
 - Fixed: in Breakthrough, the player named to take over a friend's hosted game now hears at once when the defenders hold a round or the second round starts (it could be up to 3 s late, and a host lost meanwhile left them in the wrong round).
