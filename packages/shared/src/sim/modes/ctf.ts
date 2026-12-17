@@ -75,6 +75,12 @@ export class CtfMode implements ModeLogic {
   readonly botPlan = new CtfBotPlan();
   /** Overtime: the tick it ends, or null while the match is in normal time. */
   overtimeEnd: number | null = null;
+  /**
+   * Kills each team's players scored this match, credited as they're scored (creditKill): the tie-break's last step.
+   * Kept here, not added up from who is in the match now, so a player leaving or a person taking a bot's place never
+   * moves them (audit BT03).
+   */
+  readonly teamKills = new Map<string, number>();
   /** Ticks each team's players have carried the enemy flag this round: overtime's tie-break. */
   readonly carryTicks = new Map<string, number>();
   /** The carrier's armour (FLAG_CARRIER_ARMOUR; the bot measurements try others). */
@@ -111,6 +117,22 @@ export class CtfMode implements ModeLogic {
     for (const t of this.host.teams) this.captures.set(t.id, 0);
     this.overtimeEnd = null;
     this.carryTicks.clear();
+    this.teamKills.clear();
+  }
+
+  creditKill(c: Combatant): void {
+    if (c.faction) this.teamKills.set(c.faction, (this.teamKills.get(c.faction) ?? 0) + 1);
+  }
+
+  /** Host handoff: each team's kills this match (the tie-break), for the checkpoint (`kt`). */
+  sideKills(): [string, number][] {
+    return this.host.teams.map((t) => [t.id, this.teamKills.get(t.id) ?? 0]);
+  }
+
+  /** Host handoff: the side kills a checkpoint carried. */
+  restoreSideKills(kills: readonly (readonly [string, number])[]): void {
+    this.teamKills.clear();
+    for (const [t, n] of kills) if (Number.isFinite(n) && n > 0 && this.host.teams.some((x) => x.id === t)) this.teamKills.set(t, Math.round(n));
   }
 
   /**
@@ -124,6 +146,16 @@ export class CtfMode implements ModeLogic {
     this.overtimeEnd = this.host.tick + ctfOvertimeSeconds(this.host.rules.timeLimitSeconds) * TICK_RATE;
     this.host.emit({ e: 'msg', text: CTF_OVERTIME_TEXT, secs: 5 });
     return true;
+  }
+
+  /** Host handoff: in overtime now. */
+  inOvertime(): boolean {
+    return this.overtimeEnd !== null;
+  }
+
+  /** Host handoff: overtime goes on with `seconds` left (the checkpoint's clock, moved on by its age). */
+  resumeOvertime(seconds: number): void {
+    this.overtimeEnd = this.host.tick + Math.max(1, seconds) * TICK_RATE;
   }
 
   /** In overtime the match clock shows overtime's seconds left. */
@@ -147,7 +179,7 @@ export class CtfMode implements ModeLogic {
       return;
     }
     if (host.tick < this.overtimeEnd) return;
-    const kills = (t: string) => host.combatants().reduce((n, c) => (c.faction === t && !c.npc ? n + c.kills : n), 0);
+    const kills = (t: string) => this.teamKills.get(t) ?? 0;
     const tb = ctfTieBreak([a.id, this.carryTicks.get(a.id) ?? 0, kills(a.id)], [b.id, this.carryTicks.get(b.id) ?? 0, kills(b.id)]);
     const winner = tb.team === a.id ? a : tb.team === b.id ? b : null;
     host.emit({ e: 'msg', text: ctfTieBreakText(winner?.name ?? null, tb), secs: 5 });
@@ -192,8 +224,10 @@ export class CtfMode implements ModeLogic {
         this.event('return', f, null);
       }
     }
-    for (const c of host.combatants()) {
-      if (!c.alive || c.mount || !c.faction) continue;
+    // Same-tick touches (owner, 2026-12-15; audit ME02): every return and theft of this tick first, then the captures,
+    // then the clock and overtime's tie-break, so the players' slot order never decides a capture at a deadline.
+    const players = host.combatants().filter((c) => c.alive && !c.mount && !!c.faction);
+    for (const c of players) {
       for (const f of this.flags) {
         if (f.state === FLAG_CARRIED || !touching(c.move.pos, f.pos, FLAG_TOUCH_RADIUS)) continue;
         if (f.team === c.faction) {
@@ -203,14 +237,13 @@ export class CtfMode implements ModeLogic {
           }
         } else if (this.flagOf(c.faction) && !this.carried(c)) this.take(f, c);
       }
+    }
+    for (const c of players) {
       // Bring it home while your own flag is there.
       const held = this.carried(c);
       const own = this.flagOf(c.faction);
       if (held && own && own.state === FLAG_HOME && touching(c.move.pos, own.base, FLAG_CAPTURE_RADIUS)) this.capture(held, c);
-      if (host.rules.scoreLimit > 0 && (this.captures.get(c.faction) ?? 0) >= host.rules.scoreLimit) {
-        host.endRound();
-        return;
-      }
+      if (host.rules.scoreLimit > 0 && (this.captures.get(c.faction!) ?? 0) >= host.rules.scoreLimit) host.scoreLimitReached();
     }
     this.stepOvertime();
   }

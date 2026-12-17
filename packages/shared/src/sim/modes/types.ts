@@ -27,6 +27,8 @@ export interface ModeHost {
   emit(ev: GameEvent): void;
   /** End the round now: the top team score wins, or `winner` (a team ID; null: a draw) when given; `why`: a tie-break decided it. */
   endRound(winner?: string | null, why?: RoundWinWhy): void;
+  /** A team's score reached the match's limit: the round ends at the end of this tick, on the scores then (Match.scoreLimitReached). */
+  scoreLimitReached(): void;
   /** Hurt a player for the mode (Breakthrough: a defender left behind the line), with no attacker; `cause` names it in the kill feed. */
   hurt?(c: Combatant, amount: number, cause: string): void;
   /** Put a player back at a spawn point, alive and freshly equipped (out of any seat). */
@@ -163,10 +165,23 @@ export interface ModeLogic {
    * overtime, and the mode ends it itself (CTF: the next capture wins); false or absent, the round ends now.
    */
   overtime?(): boolean;
+  /** Host handoff: the round is in overtime now (the clock, `clock()`, is overtime's), for the checkpoint (`ot`). */
+  inOvertime?(): boolean;
+  /** Host handoff: carry on in overtime with `seconds` of it left (a checkpoint's `ot`), no message: it began with the old host. */
+  resumeOvertime?(seconds: number): void;
   /** A multiple on the damage this player takes (after their own armour stat; CTF: the flag carrier's armour). Absent: 1. */
   damageTaken?(victim: Combatant, attacker: Combatant | null): number;
   /** Host handoff (CTF): each team's seconds carrying the enemy flag, the tie-break after overtime. */
   carryTimes?(): [string, number][];
+  /**
+   * A player scored a kill (as their own `kills` counts it), for a mode that keeps each side's kills itself (CTF's
+   * tie-break), so a player leaving or a person taking a bot's place never takes them away (audit BT03).
+   */
+  creditKill?(c: Combatant): void;
+  /** Host handoff (CTF): each side's kills this match, for the checkpoint (`kt`). */
+  sideKills?(): [string, number][];
+  /** Host handoff (CTF): the side kills a checkpoint carried (else the restored players' own kills, from an older host). */
+  restoreSideKills?(kills: readonly (readonly [string, number])[]): void;
   /** Host handoff (CTF): the carry times a checkpoint carried. */
   restoreCarryTimes?(times: readonly (readonly [string, number])[]): void;
 }
