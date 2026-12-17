@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: when a friend's hosted game drops and you were named to take over, the match no longer starts a second copy on your machine while the host is still running it (a full or banned answer, or a connection that just failed); you take over only once the host is really gone.
+- **Team scores stay with the team that earned them:** in Team Deathmatch the score bar, the scoreboard (the final one too) and the announcer's lead calls used to move a player's kills to their new team when they switched; they now show the host's team points.
 - **Bomb, Breakthrough and Hostage Rescue hints name your Use key:** "plant it at a site (F…)" and "F: plant a charge" said E (lean), ignored a rebound key, and a second player on a controller saw Player 1's key instead of RB.
 - **A team's pings leave with the team:** after a team switch, your old team's Enemy call no longer follows a player who is now on your side, on screen or on the minimap.
 - **UAV shows every enemy in a big match:** in a full match the sweep could leave the enemy beside you off the minimap; it now shows them all (the nearest first when a horde passes 64).
