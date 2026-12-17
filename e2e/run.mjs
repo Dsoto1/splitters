@@ -20017,12 +20017,16 @@ const FLASHING_DAY = {
       // The noticed cue (game/noticedCue.ts; docs/BOTS.md "Noticing"): two bots' meters on you filling, one ahead-right
       // and one behind-left, by day over the white tiles: the eyes fade in, open with the meters, then go as one bot
       // notices you and the other loses you. Calm: never a blink, low contrast, eased.
+      // (Standing on the tiles and looking down at them, so both eyes sit over the still white floor: the dark eye is
+      // its own clear change there. Looking along the floor put them over the dark trees and grass, where their fade
+      // moved only 41-52 of the 14400 samples, about the bound of 43 for "it happened", and the moment failed whenever
+      // nothing else in view moved: docs/FLAKES.md, 2026-12-17. Here the fade-in alone moves 65-90.)
       {
         name: 'noticed',
         label: 'the noticed cue: two eyes at the edge filling with two bots\' meters by day over white tiles, then going',
         weapon: 'core.arc_caster',
-        me: [-24.4, 0, -18.5],
-        look: { yaw: Math.PI, pitch: -0.3 },
+        me: [-24.4, 0, -26],
+        look: { yaw: Math.PI, pitch: -1.2 },
         bots: [],
         before: () => page.evaluate(() => window.__cs.noticedTest([])).then(() => step(45)),
         at: {
@@ -20433,8 +20437,11 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       name: 'farblast',
       label: 'three grenade blasts 50 m in front of the camera in 1 s, the frame governor at its full level (fewer, larger particles, every frame through the burst)',
       weapon: 'core.arc_caster',
-      me: [-40, 0, 40],
-      look: aim([-40, 0, 40], [-4, 1.5, 6]),
+      // (From the south-west, 49.5 m off, over open grass against the dark horizon. From [-40, 0, 40] the camera stood
+      // 22.6 m from the scene's arc turret (range 22 m): a step nearer, its arc locked onto the player and its zaps filled
+      // the governor's cap for far effects, so the blasts were refused and the moment saw none. Here it is 55 m away.)
+      me: [-39, 0, -29],
+      look: aim([-39, 0, -29], [-4, 1.5, 6]),
       bots: [],
       // (The last run's blasts played out first, 3 s on the page's clock: they held places of the far one-shots' cap.)
       before: async () => {
