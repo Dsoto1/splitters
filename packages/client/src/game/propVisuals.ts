@@ -36,11 +36,10 @@ export function createPropNode(scene: Scene, models: ModelLibrary, e: PropEntity
   // one (the caller's call: shared isBreakableProp) draws there only while `root` is enabled.
   const batched = batches && frozen ? batches.add(file, root, small, e.tint ?? null, indoor, breakable, copies) : Promise.resolve(false);
   const model = batched.then((ok) => (ok ? null : instanced && !e.tint ? models.instantiateStatic(file, `${name}_model`) : models.instantiate(file, `${name}_model`, false)));
-  loaded.set(
-    root,
-    model.then(() => undefined),
-  );
-  void model.then((node) => {
+  // One result for the prop: its model in (or failed, with the reason, for whoever waits: propLoaded), always observed
+  // here, so a failed file is no unhandled rejection however many copies share it (the file's own retries and
+  // ModelLibrary.loadStats keep the record).
+  const done = model.then((node) => {
     if (!node) return;
     if (root.isDisposed()) return node.dispose();
     node.parent = root;
@@ -64,6 +63,8 @@ export function createPropNode(scene: Scene, models: ModelLibrary, e: PropEntity
       if (breakable) m.metadata = { ...(m.metadata as object | null), breakable: true };
     }
   });
+  done.catch(() => undefined);
+  loaded.set(root, done);
   return root;
 }
 
