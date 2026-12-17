@@ -28,6 +28,7 @@ function fakeHud(key: string, team: Faction) {
     setModeScores: () => {},
     setModeStatus: (html: string) => (status = html),
     setModeMarkers: (m: { id: string; label: string }[]) => (markers = m),
+    modeStatusBottom: () => 0,
   };
   return { hud: hud as unknown as Hud, messages, status: () => status, markers: () => markers };
 }
