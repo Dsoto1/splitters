@@ -3,7 +3,6 @@ import { keepViewPref, readViewPrefs } from './viewPrefs.ts';
 import { emptySelection } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
-import { firstPane } from './editorModes.ts';
 import { rememberedShowAll } from './showAllSetting.ts';
 
 /** How many steps the undo history list shows. */
@@ -40,7 +39,8 @@ export class TopBar {
     }
     if (this.app.logic.isOpen) this.app.logic.close();
     this.app.paletteWs = ws;
-    this.app.showPane(firstPane(ws));
+    // Back where this mode was left: its last pane, scrolled as it was (editorModes.ts PaneMemory).
+    this.app.showPane(this.app.paneMemory.paneFor(ws));
     if (ws === 'environment' && this.app.selCount()) this.app.setSelection(emptySelection());
   }
 

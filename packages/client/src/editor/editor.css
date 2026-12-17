@@ -445,6 +445,12 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 /* Search results: ranked matches from every tab, each with its own category colour. */
 #ed-pal-results[hidden], #ed-palette .ed-pane.search-hide { display: none !important; }
 .ed-results-head { margin: 8px 0 6px; font: 600 11px var(--font-display); letter-spacing: 0.06em; color: var(--muted); }
+/* Cross-pack search: matches outside the picked Style Pack, behind a toggle, each marked with the pack it comes from. */
+.ed-results-outside { margin-top: 10px; }
+#ed-palette .ed-outside-toggle { width: 100%; padding: 6px 8px; font-size: 11px; text-align: left; border-style: dashed; }
+#ed-palette .ed-results-outside .tiles { margin-top: 6px; }
+#ed-palette .ed-outside { position: relative; opacity: 0.88; outline: 1px dashed color-mix(in srgb, var(--muted) 70%, transparent); outline-offset: -1px; }
+#ed-palette .ed-outside::before { content: attr(data-from); position: absolute; left: 2px; right: 2px; bottom: 2px; z-index: 1; overflow: hidden; padding: 0 3px; border-radius: 2px; background: rgba(0, 0, 0, 0.66); color: #fff; font-size: 9px; line-height: 13px; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
 
 /* Groups: a head that folds the group, with its count. */
 .ed-group { margin: 4px 0 0; }
