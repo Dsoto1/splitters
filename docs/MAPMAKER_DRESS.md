@@ -80,7 +80,7 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     change (v80), so it waits for the lead's call; My styles still hold roles only. A storey's post look (timber,
     quoins) still follows the building's style (a storey's style changes its posts' materials, not their shape).
   - **Proved by** `packages/shared/test/storeyStyle.test.ts` and the `editordress` e2e flow (section 8). Pictures:
-    `docs/pictures/dress-33-*.jpg`.
+    `docs/pictures/dress-33-*.jpg` (the storey mix in MapMaker from above and top-down, as played from the street near and far; the Styles tab with the scope on One storey; the workspace).
 
 ## 1. Where we are
 
