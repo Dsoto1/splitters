@@ -122,7 +122,11 @@ Everything else keeps its place below these.
   - **Developing:** `wip/fix-flakes-b` 2add9c7992 (a helper of lane B's lead; prepush, then a check after the Inverter's).
     - **chat**, a game bug: during the 6 s match-end intermission, `Match.step` dropped every input, quick messages included, while the end screen still offers the menu and wheel. The shared flow server's bots end a match every 3–4 min, so about 4 runs in 96 pressed into it. Fixed in match.ts: a player's quick message goes out before the inputs drop, with no bots and the one-per-second limit kept. Unit test failed first; reproduced 2/2 before the fix and passed 2/2 after.
     - **slidepeek:** no failure in 96 CI runs since its 12-14 fix (0c9663334a); the 33 in the 7-day count all predate it.
-    - Next on the branch: characters3, flashing4.
+    - **characters3 and flashing4:** already fixed (2026-12-17, a helper of lane B's lead). All 16 and 8 in the 7-day count ran on commits without the 12-15 fixes (6d2d92162e, d8f67b1c72, af59e2ab52 + 2afc0af241, f6a7fdffcc). Since 12-15 07:40, 92 runs each: 92 pass, 0 retries. Don't re-check them before they age off the list (about 12-21).
+    - Two margins to watch, not flaky today:
+      - characters3 bots' hands: one bot 14 cm off at 39 m (limit 12 cm) in 1 run of 92 (49831479448), still a pass;
+      - flashing4 shelffade stills are deterministic at 0.00198 against the < 0.002 limit (about 1 % headroom), so a render change to the shop shelves could turn it red every time. That is a seizure-safety threshold, never to be loosened; fix the staging instead.
+    - Lane B's owned flakes are now all root-caused or fixed: slidepeek, chat, characters3, flashing4, splitscreen, splitscreen6/9/10, teams.
   - **Checking:** perf L01, the HU06/BR03 profile, HU03–05 (`wip/fix-hud-audit`); the weapon inverter waits for a slot (pictures with the owner since 2026-12-17 02:30 UTC; the lead looked first).
   - **Blocked:** the hub batch BT01, BT02 and listing, all green and in docs/ci/holds.json, waiting for that day's go with lane A's four hub branches.
   - **Next:** group-1 sounds, HC03.
