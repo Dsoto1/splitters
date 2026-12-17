@@ -11,6 +11,8 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 - **Claim (lane B, 2026-12-17 04:40 UTC): HC03 on `wip/fix-hc03-takeover`** (a helper of lane B's lead): client rejoin/takeover (packages/client main.ts rejoin paths, handoff.ts retry) and their tests. No packages/server. Lane A: tell lane B if HC04's checkpoint tests need a change; the helper reports any change to how a successor reads a checkpoint's age.
 
+- **Claim (lane B, 2026-12-17 06:30 UTC): `wip/fix-optics-timeout`** (the weapons session): tools/content/test/optics.test.mjs's 2x-optic test times out at 20 s on CI (twice on 12-17: runs 49982424603, 49983752520). Root cause first, test files only unless the cause is in the optics tool.
+
 ## Split screen: the view budget's render scale step, `wip/split-screen-render-step` (the "Splitters FABLE 5.2" session, 2026-12-15; owner: "start the render scale step while waiting"); on top of `wip/split-screen-terrain-far`
 - **Claim:** client `game/floorScale.ts` (new: `FloorWatch`), `game/graphicsSettings.ts` (`setRenderRatioCap`, `effectiveRenderRatio`), `main.ts` (`applyRenderScale`), `game/session.ts` (`floorWatch`: sitCouch, the frame, dropCouch), `game/perfSwitches.ts` (`splitscale`), `test/floorScale.test.ts`, docs/SPLIT_SCREEN.md (the budget block), CHANGELOG.
 - **State:** built; unit tests (5) and e2e splitscreen11 pass; typecheck clean. Waiting for a check slot after terrain-far.
