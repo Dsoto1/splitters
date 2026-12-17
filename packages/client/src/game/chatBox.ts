@@ -44,7 +44,12 @@ export class ChatBox {
   /** The box opened or closed (the session gives the keyboard to it and back). */
   onOpen?: (open: boolean) => void;
 
-  constructor(parent: HTMLElement) {
+  /**
+   * `seat`: whose (split screen: 0 the first player's, keeping the ids the page and its tests know; a further
+   * player's copy, in their own HUD, has its form fields' ids marked with their seat, so no two fields share an id).
+   */
+  constructor(parent: HTMLElement, seat = 0) {
+    const fieldId = (id: string) => (seat ? `${id}-seat${seat + 1}` : id);
     this.el = document.createElement('div');
     this.el.id = 'chat';
     this.log = document.createElement('div');
@@ -56,12 +61,14 @@ export class ChatBox {
     this.bar.hidden = true;
     this.channel = document.createElement('button');
     this.channel.type = 'button';
-    this.channel.id = 'chat-channel';
+    this.channel.id = fieldId('chat-channel');
+    this.channel.className = 'chat-channel';
     this.channel.title = 'Who hears it: your team or everyone (Tab)';
     this.channel.addEventListener('pointerdown', (e) => e.preventDefault());
     this.channel.addEventListener('click', () => this.flip());
     this.input = document.createElement('input');
-    this.input.id = 'chat-input';
+    this.input.id = fieldId('chat-input');
+    this.input.className = 'chat-input';
     this.input.type = 'text';
     this.input.maxLength = CHAT_MAX_CHARS;
     this.input.autocomplete = 'off';
@@ -70,7 +77,8 @@ export class ChatBox {
     this.input.setAttribute('aria-label', 'Chat message');
     this.send = document.createElement('button');
     this.send.type = 'button';
-    this.send.id = 'chat-send';
+    this.send.id = fieldId('chat-send');
+    this.send.className = 'chat-send';
     this.send.textContent = 'Send';
     this.send.addEventListener('pointerdown', (e) => e.preventDefault());
     this.send.addEventListener('click', () => this.submit());

@@ -63,6 +63,7 @@ export const SNAPSHOT_JSON_KEYS = [
   ['hold', 'a', true],
   ['ld', 'a', true],
   ['rl', 'a', false],
+  ['tw', 'o', false],
 ] as const;
 /** A player's fields, all of them (the record's layout is in the protocol document). */
 export const SNAPSHOT_PLAYER_KEYS = ['s', 'p', 'vy', 'g', 'yaw', 'pitch', 'hp', 'ar', 'alive', 'w', 'pu', 'vx', 'vz', 'fx', 'st', 'sn', 'em', 'sr', 'cl', 'ch', 'dr', 'zl', 'zm', 'dw', 'sd', 'ln', 'dg', 'oh', 'sb', 'sw', 'wu'] as const;

@@ -21,6 +21,37 @@ the core that also renders, and a slow frame made the next one slower.
   `MatchHost` on the page's thread with the same messages. Browser tests that
   poke `window.__match` synchronously use that mode; everything else reaches
   the match through `window.__sim.eval(src, arg)` (both modes).
+- **A page command that throws** (2026-12-15, GPT audit WK02): the worker
+  handles each message, its failure included, before the next
+  (`simWorker.ts` `run`), so the command after it is handled exactly once.
+  That command is lost and the match goes on; the error goes to the console,
+  and after the welcome also out as the worker's error (the page raises it,
+  the crash report offers it). A `start` that throws, or whose match code
+  didn't load, fails the match (`failed`: the page closes it with the reason).
+- **A match that stops after its welcome** (2026-12-15, GPT audit WK01):
+  a wake of the match's loop that throws (`matchHost.ts` `loop`) stops the
+  match and says so once (`failed`, through the sink's `failed`); the page
+  closes it the way every failure does (the session's `onClose`: back to the
+  menu with "the match stopped (…)"). A worker that goes quiet (it closed, or
+  the browser ended it) is caught by the page's tick watch
+  (`localTransport.ts` `TickWatch`): after the welcome, a match in a worker
+  whose snapshots bring no later tick for 15 s (`SIM_STALL_MS`) while the tab
+  is on screen ends the same way ("the match stopped running"). A worker
+  answering messages is no progress; a hidden tab, or a page that stalled
+  itself (its own once-a-second looks more than 3 s apart), starts the wait
+  again; startup is not watched (the welcome starts it; see WK03) and a map
+  change is a new transport. Neither starts the match again: a second
+  authoritative match after the welcome would split the game. An error
+  elsewhere in the worker while the ticks go on (a timer) stays a page error
+  and ends nothing.
+- **A start that takes long** (2026-12-15, GPT audit WK03): nothing ends a
+  pending start by itself (a 36 s start that succeeds is a real case), and
+  the friends' every-2-s link-up reports kept for a fallback's replay are
+  kept once per friend (`keepEarly`; the worker still gets each one). The
+  start says where it is (a `stage` message: "Preparing the map" behind a
+  One-tap Play warm-up, then "Starting the match: …"), and after 15 s the
+  loading screen offers a way back (docs/LOADING.md, "A start that takes
+  long").
 - **No catch-up spiral**: a wake runs at most `MAX_CATCH_UP_TICKS` (4) ticks,
   then drops the backlog (reported as `lateTicks` in stats); a hidden tab may
   run up to 150 a wake so the match keeps real time while nothing renders.

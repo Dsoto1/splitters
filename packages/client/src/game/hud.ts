@@ -22,7 +22,7 @@ import { hintKey } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
 import { feedLines } from './feedLimit.ts';
 import { insigniaSvg } from './insigniaSvg.ts';
-import { teamSymbolSvg } from './teamSymbols.ts';
+import { teamSymbolSvg, teamTag } from './teamSymbols.ts';
 import { emblemSvg } from './emblemSvg.ts';
 import { RankBook } from './rankBook.ts';
 import { ranksOn } from './ranksSetting.ts';
@@ -403,7 +403,10 @@ export class Hud {
     const ins = slot === null ? null : this.insignia(slot);
     const p = slot === null ? undefined : this.roster.get(slot);
     // The team's symbol beside its colour (Colour vision: teamSymbols.ts), always.
-    return `${slot === null ? '' : teamSymbolSvg(this.teamIndex(slot))}${ins ? insigniaSvg(ins) : ''}${escapeHtml(this.name(slot))}${p && !p.bot ? emblemSvg(p.em) : ''}`;
+    // A team identity's tag (teamSymbols.ts teamTag) after the symbol: the team where its name wouldn't fit.
+    const team = slot === null ? -1 : this.teamIndex(slot);
+    const tag = teamTag(team);
+    return `${slot === null ? '' : teamSymbolSvg(team)}${tag ? `<b class="ttag">${tag}</b>` : ''}${ins ? insigniaSvg(ins) : ''}${escapeHtml(this.name(slot))}${p && !p.bot ? emblemSvg(p.em) : ''}`;
   }
 
   setRoster(players: RosterEntry[]): void {
@@ -562,7 +565,12 @@ export class Hud {
   setTeamScore(scores: readonly ScoreEntry[], localSlot: number, limit: number, coop = false): void {
     let left = '';
     let right = '';
-    const box = (value: number, label: string, color: string, team = -1) => `<b style="background:${color}">${value}</b><small>${teamSymbolSvg(team, color)}${escapeHtml(label)}</small>`;
+    // A team identity's tag stands in for its name on a phone (style.css: html.touch .sb-tag), where the bar is narrow.
+    const box = (value: number, label: string, color: string, team = -1, suffix = '') => {
+      const tag = teamTag(team);
+      const name = tag ? `<span class="sb-long">${escapeHtml(label)}</span><span class="sb-tag">${tag}</span>` : escapeHtml(label);
+      return `<b style="background:${color}">${value}</b><small>${teamSymbolSvg(team, color)}${name}${escapeHtml(suffix)}</small>`;
+    };
     if (this.teams) {
       // Your team on the left; on the right the strongest other team (with 3+ teams, the leader among them).
       const totals = this.teamTotals(scores);
@@ -570,7 +578,7 @@ export class Hud {
       const own = this.teams.find((t) => t.id === mine) ?? this.teams[0]!;
       const rival = this.teams.filter((t) => t.id !== own.id).sort((x, y) => (totals.get(y.id) ?? 0) - (totals.get(x.id) ?? 0))[0]!;
       left = box(totals.get(own.id) ?? 0, own.name, own.color, this.teams.indexOf(own));
-      right = box(totals.get(rival.id) ?? 0, this.teams.length > 2 ? `${rival.name} · lead` : rival.name, rival.color, this.teams.indexOf(rival));
+      right = box(totals.get(rival.id) ?? 0, rival.name, rival.color, this.teams.indexOf(rival), this.teams.length > 2 ? ' · lead' : '');
     } else if (!coop) {
       const me = scores.find((s) => s.s === localSlot)?.k ?? 0;
       const best = scores.filter((s) => s.s !== localSlot).reduce((m, s) => Math.max(m, s.k), 0);
@@ -1700,6 +1708,7 @@ export class Hud {
         name: t.name,
         color: t.color,
         sym: i,
+        ...(teamTag(i) ? { tag: teamTag(i)! } : {}),
         score: totals.get(t.id) ?? 0,
         lead: top > 0 && (totals.get(t.id) ?? 0) === top,
         rows: sq ? sq.flatMap((q) => q.rows) : rows,

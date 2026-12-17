@@ -24,6 +24,27 @@ It reads QUEUE's "Ready to land" entries (`` `branch` · sha · run ``) from ori
 
 Each entry prints `LANDABLE` or `NOT YET` with the reason, then the landable branches in list order. `--run` starts a train on exactly those (taking the landing lock, as any train; `--no-push` builds the candidate only).
 
+## Ready to land lines carry their ready time
+
+GPT's CI audit (CI04, 2026-12-15) measured branch green → main at a median 122.6 min and p90 289 min, but couldn't see when a branch was declared ready. So a Ready to land line now ends its fixed part with the UTC minute it went on the list:
+
+```
+- `wip/a` · 1234567ab · 49000000001 · ready 2026-12-15T14:05Z (lane A, notes)
+- `wip/a · 1234567ab · 49000000001 · ready 2026-12-15T14:05Z` (lane A, notes)
+```
+
+- `ready` and a UTC time `YYYY-MM-DDTHH:MMZ`, after the run, inside or after the backticks; notes follow as before. A line without it still reads (it is optional for the tools, expected of the leads).
+- `--ready` prints each landable entry's wait (`ready 1 h 5 min ago`, or `no ready time on its line`), and Autoland writes `[ready→main N min]` after each entry in its Done line: the scorecard's ready → main time (docs/ci/2026-12-15-throughput-trial.md).
+- The fast path (below, "Trains first", item 4) is reported, not left to memory: `--ready` marks an entry `code-equal to its green check on current main` (main gained only docs since its green commit left it) or names the code paths main changed since; with exactly one landable branch that is code-equal it prints `FAST PATH: …` (run the train now: CI skips it, Autoland lands it in minutes). A one-branch train (`--no-push` too) says whether the candidate's code equals the branch's tip.
+
+## Before pushing a check: `tools/ci/canCheck.mjs`
+
+```
+node tools/ci/canCheck.mjs --branch check/<name>   # GO (exit 0), WAIT (1, with why), CAN'T TELL (2)
+```
+
+Run it right before `git push origin HEAD:check/<name>` (CLAUDE.md, "Landing", items 1 and 7). WAIT when a train (or a hand landing) holds the landing lock, or when 4 check runs are in flight: CI push runs on `check/` branches that are queued, waiting or in progress, both lanes and trains (run 46932668681, stuck queued since 2026-12-08, is left out). A push to a branch whose own run is still going replaces it, so `--branch` keeps it out of the count. A train itself is never stopped by the count (trains first); `train.mjs` prints how many check runs are in flight and warns at 4, since its jobs will queue behind them. Tested in tools/ci/test/canCheck.test.mjs.
+
 ## Green trains land themselves: the Autoland workflow
 
 Owner, 2026-12-01 ("1 and 2 sound good"; a green train once sat an hour holding the lock while its holder was away). `.github/workflows/autoland.yml` runs `tools/ci/autoland.mjs` each time a CI push run on a `check/` branch completes (and from Actions → Autoland → Run workflow; never on a schedule). It reads the landing lock and lands the branch the lock names, the way the lead does by hand.
@@ -68,7 +89,8 @@ node tools/ci/trainTimer.mjs              # one look, as the workflow does it
 
 **Its own train, red.** Autoland writes why it didn't land a train into the lock; on its next look the timer acts on that:
 - red on the first attempt: the failed jobs run once more (the one re-run a known flake gets); a passing re-run lands by Autoland as usual;
-- red twice: the lock is freed and that Train timer run fails, which is the signal (Actions shows it red, with the train's run linked). The free commit records the set (`Timer set: branch@sha …`), and the timer doesn't start that same set again: it waits until a branch is fixed, leaves the list, or a new one is ready. A session drops or fixes the failing branch as for any red train (CLAUDE.md, "A red train");
+- red twice, and exactly one branch's own change selects every failed flow (below, "A red train: one policy"): that branch is dropped (the free commit says `Dropped: branch@sha`, so it doesn't ride again at that commit) and the rest start a new train in the same look;
+- red twice otherwise: the lock is freed and that Train timer run fails, which is the signal (Actions shows it red, with the train's run linked). The free commit records the set (`Timer set: branch@sha …`), and the timer doesn't start that same set again: it waits until a branch is fixed, leaves the list, or a new one is ready. A session drops or fixes the failing branch as for any red train (CLAUDE.md, "A red train");
 - main moved with code under it: the lock is freed and a new train starts in the same look;
 - anything else (a docs conflict, a failed push, Autoland not set up): freed, and the run fails.
 
@@ -81,6 +103,31 @@ A session's own branch still goes on the list only when it should land: the time
 **Token.** It pushes the lock and the `check/train-*` branch with `AUTOLAND_TOKEN` (above, "Tokens and settings"): a push with `GITHUB_TOKEN` would start no CI run on the train. Without the secret it stops and says so. It never pushes main; Autoland does.
 
 Tested in tools/ci/test/trainTimer.test.mjs (the decision for every case; whole looks on scratch repositories: waiting, the hold line, a session's lock, a conflict left out, red then re-run then given up, the same set not tried again, a changed set starting a new train).
+
+## Holds: `docs/ci/holds.json`
+
+GPT's CI audit (CI05, 2026-12-15): the v77 hold on `wip/terrain-waterfalls` was a line of prose in QUEUE that `--ready` couldn't read, so nothing kept a green entry for it out of a train. Holds are now one file:
+
+```json
+{ "holds": [ { "branch": "wip/x", "sha": "abc1234", "dependents": ["wip/y", "def5678"],
+               "reason": "why it must not land", "next": "what clears it", "owner": "who", "since": "2026-12-15" } ] }
+```
+
+- **Who reads it.** `train.mjs --ready` (a held entry is `NOT YET` with the hold's reason), every train (`train.mjs` by hand refuses a held branch or a listed dependent; the timer leaves them out), and Autoland (a green train that holds a held commit doesn't land: a hold added while it was checked). Not only by name: a train refuses a branch whose merge brings a held commit in (a dependent nobody listed), and Autoland refuses a train that merged a held branch by name.
+- **Where.** main's copy, plus any hold a `wip/notes-*` branch added since it left main: a hold is notes, rides the next train, and counts at once. A hold a notes branch only still carries (main has taken it off) doesn't count. It is under `docs/`, so adding or clearing a hold runs no CI.
+- **Clearing.** Take the entry out once its `next` step is done and the branch is green again (a fresh check). A held commit that reached main holds nothing more.
+- **A file that doesn't read** (bad JSON; a hold with no branch or sha, or no reason) stops every train, `--ready` and Autoland until it is fixed: a typo never drops a hold.
+
+Tested in tools/ci/test/holds.test.mjs (a held branch in the ready list, a dependent listed and not, a hold removed, a notes branch's hold, main moving, Autoland and a late hold).
+
+## A red train: one policy (`tools/ci/redTrain.mjs`)
+
+The same for a session's train and the timer's (CI05):
+
+1. **Red on its first attempt:** the failed jobs run once more (the one re-run a known transient gets).
+2. **Red again:** the failed flows are read from the e2e jobs' annotations (`e2e <flow> FAILED`). A branch is implicated when its own change (its diff from the train's base, through e2e/flowMap.mjs's rules) selects a failed flow. **Exactly one implicated, and only e2e flows failed:** that branch is dropped, recorded in the lock's free commit (`Dropped: branch@sha8`; `--ready` and the timer then skip it at that commit; a new push rides again), and the rest go in a new train. **Anything else** (several branches or none implicated, a unit/build/perf job red, no flow named): nothing is dropped by guess; the lane leads review it.
+
+A session runs it on its own train with `node tools/ci/train.mjs --after-red --holder X` (says what it would do) and `--apply` (does it: the re-run, or the drop and the new train under the same holder). The timer does it in its look.
 
 ## Notes ride the next landing (owner, 2026-12-02)
 
@@ -182,6 +229,18 @@ A check run goes red on one flow, the fix is a line in a test, and the next push
 
 Measured on the 232 check runs of 2026-12-03 to 12-11 (59 were a push after a red or cancelled run): 16 of the 59 would have run 1 to 15 flows instead of 81 to 89, about 240 of their 350 runner-minutes each, 3,800 in all. Those are the runs someone waits on with a one-line fix: a few shards instead of 16, in a queue where jobs waited up to 40 minutes for a free runner. The other 43 changed game code under a FULL rule, or merged main, and run as before.
 
+## CI01 pilot: the plan against the newest green main (log only)
+
+GPT's CI audit (CI01): on a branch that merged main, the plan compares against the nearest earlier first-parent commit green on a check branch, often the branch's own older commit, so the diff holds everything main gained meanwhile (the camera check: 79 files and 106 flows; against main, 1 file and 6). As a pilot, nothing about what runs changes:
+
+- **Only single-branch checks** (`check/<name>`, not `check/train-*`, main, tags, nightly or Run workflow), and only when the commit isn't already green.
+- The plan job's "Already green" step finds the newest commit on main's first-parent line (last 30) that is a strict ancestor of the head and has a successful CI push run (on main or a check branch). The step "CI01 pilot (log only)" then runs the same `select.mjs` against it (`--json-out`) and prints both plans in the log and the run's summary: files, flows, shards, longest shard and the sum, and the flows the alternative would leave out (carried flows counted as run).
+- **Full fallback** (printed as such) on any doubt: no green main under the head in the window, GitHub not answering, an unknown commit, a merge base that isn't that commit, or a change since it to the rules themselves (`select.mjs`, `flowMap.mjs`, `shards.mjs`, `runFlows.mjs`, `carry.mjs`, `ci.yml`; a rename counts by either path).
+- Only e2e flows are compared: unit tests, perf, bots and MapMaker always follow the real plan. The step never fails the job (`continue-on-error`).
+- **What decides it:** a week of these lines beside the runs' results (docs/ci/2026-12-15-throughput-trial.md). A flow that fails in a run but is missing from the alternative is a missed failure and stops adoption.
+
+Tested in tools/ci/test/altBase.test.mjs (both parent orders of a merge of main, competing green shas, renames, rule changes, fallbacks).
+
 ## The plan job's checkout
 
 Every job waits for the plan job, and its checkout took about 50 s of its 65: the whole tree with 1.2 GB of models, and every commit. It now takes the whole history without file contents (`filter: blob:none`) and leaves the models and raw assets out of the tree, like the e2e jobs: 12 s on the runner (run 48944687151; the plan job 30 s instead of 65). The plan reads tools/ci, e2e and the list of maps; git fetches a file it turns out to need (the earlier `e2e/run.mjs`) by itself. `select.mjs` compares paths with `--no-renames`, so a renamed file counts as its old path and its new one and git needs no file contents to tell.
@@ -235,3 +294,17 @@ Tested in `tools/ci/test/perfGate.test.mjs` and `flakes.test.mjs`.
   before it does not land until it is brought back.
 - Inside a single room: no percentage against the empty room; a fixed ceiling of 250 draws a view at Medium.
 - Whole map: the tracked totals (prop models, lights, entities) against their budgets.
+
+## GPT oversight and when to ask the owner (owner, 2026-12-16)
+GPT is the owner's independent engineering oversight and coordination point. Both lanes coordinate through GitHub as far as possible; the owner is asked only what needs the owner.
+
+1. **Look first.** Before asking the owner whether to take on work, read docs/QUEUE.md, HANDOFF.md's claims, the owner's recorded decisions and GPT's master list (`wip/gpt-engine-audit`, `docs/audits/gpt/`: MASTER, FINDINGS, PLAN, STATUS). Never modify that branch.
+2. **Approved work goes ahead.** If it is already approved, within scope and consistent with the priorities there, do it without asking again.
+3. **Questions go to GPT through the notes.** For prioritisation, technical review, dependency resolution or a question about the other lane's work, add an entry to QUEUE's "GPT review requests" on your lane's notes branch (`wip/notes-b`, `wip/notes-lead`): `- **<item ID>** (lane, date): question. Recommendation: … Evidence: <files, shas, runs, measurements>. Status: open.`
+4. **Answers.** GPT's recurring master-list run reviews the requests and publishes recommendations in MASTER.md, "Lane coordination". Check it when planning and before choosing new assignments; mark the request answered (with GPT's commit) and act on it.
+5. **Don't stall.** Carry on with other approved work while a request is open; a routine question never holds a lane.
+6. **Lane to lane.** Coordinate with the other lane through the repository (claims before work, notes branches, QUEUE, HANDOFF). Check its claims and GPT's list before starting an investigation, so no finding is investigated twice and no two branches build the same fix.
+
+**Escalate to the owner only** for: new features or significant changes in product direction; major architectural decisions; gameplay or creative decisions without an established direction; spending money or asset credits (Meshy included); production deployment approvals, destructive operations or data risks; significant unresolved disagreements between leads. An escalation gives the recommendation, the alternatives and the consequences of each.
+
+GPT recommends; the Claude leads implement and land. Every existing safeguard stays: failing reproductions before fixes, the test and compatibility gates, claims and ownership, check runs and trains, reduce flashing, maps only through MapMaker.

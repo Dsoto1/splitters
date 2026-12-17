@@ -22,6 +22,20 @@ any. Objective modes replace kill totals with their own team score on the
 scorebar and scoreboard. The round ends at the score limit or the time limit,
 and the higher team score wins.
 
+**The final tick counts whole** (owner, 2026-12-15; audit ME01, ME03): when a
+score reaches the limit, everything else that scores in the same simulation
+tick still counts (falls credited to whoever knocked you off, burns and
+poison, other kills and captures, whatever the players' slot order), and only
+then is the result decided: the higher score wins, level is a draw
+(`Match.scoreLimitReached`: the round ends at the end of that tick). Two
+players finishing each other at the cap in the same tick both score (15-15,
+40-40: a draw). Nothing scores after the result, so the board, the winner
+banner and every player's career summary agree. In free-for-all, the most
+kills wins and level at the top is a draw. Capture the Flag's captures and King
+of the Hill's seconds wait for the tick's end the same way; Bomb and Hostage end
+on a round won, which happens once a tick in the mode's own step, after the
+tick's kills (nothing later in the tick can change it).
+
 ## Spawns, protection and awards
 
 Every mode spawns people and bots by one rule (docs/BOTS.md, "Spawning"): each spawn point is scored for its
@@ -165,6 +179,15 @@ the old host's rotation and vote setting (the successor's own apply from the nex
   sees the flag on the carrier's back.
 - To **capture**, bring the flag to your own base **while your own flag is
   home**. Each capture scores 1.
+- **Same moment, fixed order** (owner, 2026-12-15; audit ME02): in a tick,
+  every flag return and every theft (a flag taken) happens first, then the
+  captures, then the clock and overtime's tie-break. So a teammate returning
+  your flag as you reach base lets your capture count (on regulation's last
+  tick that can force overtime), and an opponent taking your flag from its base
+  as you arrive stops it, whichever player the game happens to look at first.
+  A flag going home on its own that tick counts as a return; one due a tick
+  later does not. Reaching the capture limit ends the match at the end of the
+  tick (both sides reaching it then: a draw).
 - If the carrier dies or leaves, the flag **drops** where they fell and stays
   on the ground. A defender who touches it sends it **home**. Otherwise it
   goes home on its own after 30 s (`MatchRules.flagReturnSeconds`). A flag
@@ -183,11 +206,22 @@ the old host's rotation and vote setting (the successor's own apply from the nex
   match clock counts it down. A mode tells the match through
   `ModeLogic.overtime`. The HUD says "Overtime! The next capture wins" (a
   `msg` event, with the message sound), and how overtime ended when it runs
-  out.
+  out. A host handoff in overtime stays in overtime (December 2026, audit
+  HC01): the checkpoint says so (`ot`) with overtime's seconds left, and the
+  successor carries it on (`CtfMode.resumeOvertime`): the next capture still
+  wins and the tie-break still decides when it runs out, through any number
+  of handoffs, with at least a second left however old the checkpoint. A
+  handoff in tied regulation time goes to overtime once, as without one. (An
+  older successor, which ignores `ot`, plays overtime's seconds as normal
+  time, then a fresh overtime if still level: hosts name such a successor
+  only when no newer one is in, MULTIPLAYER_PROTOCOL.md section 14.)
 - **The tie-break** (owner, 2026-12-13): if nobody captures in overtime, the
   side whose players carried the enemy flag longest over the match wins
   (`CtfMode.carryTicks`, counted every tick a living carrier holds it; a flag
-  lying out counts for nobody), then the side with more kills; a draw only if
+  lying out counts for nobody), then the side with more kills (`CtfMode.teamKills`:
+  each kill counted for the scorer's side as it's scored, so a player leaving or a
+  person taking a bot's place never takes the side's kills away, audit BT03; a new
+  match starts them at 0; a host handoff carries them, the checkpoint's `kt`); a draw only if
   captures, flag time and kills are all level (`ctfTieBreak`). The message
   says which and the numbers ("Overtime over: Red win on flag time (83 s to
   58 s)"), and `round_end` carries `why` (`flag` or `kills`), so the result
@@ -693,6 +727,33 @@ the guns (three targets, two to destroy, behind sandbags, the gatehouse
 stair as a lookout) and the fort (the Command Bunker, its command room the
 final hold).
 
+## A map's match defaults
+
+(Map format v78, 2026-12-14; QUEUE "Custom match teams" part 3; shared `map/matchDefaults.ts`, client
+`editor/matchDefaultsPanel.ts`.) MapMaker's Map settings → Modes and players → **Match defaults** sets what Custom match
+starts from when the map is picked:
+
+- **Mode**: one the map plays (the chips list only those), or "No default": the mode the player had where the
+  map plays it, else the map's own (as before). A default mode wins over the one carried from the last map (owner,
+  2026-12-15, decision 1a).
+- **Bot skill** (or the player's; a new player's first matches stay against Easy bots whatever the map says, then the
+  map's skill: owner, 2026-12-15, decision 3b), **Bots** in a free-for-all (blank: from the map's recommended players), **Score
+  limit** and **Time limit** (blank: they follow the match's size). A score set here is for the default mode only (with
+  no mode set, for whatever is played); set by hand, score and time stop following the size, as when a player types them.
+- **Teams** (team modes): Match setup's team cards, each team's name, colour (the colour wheel with its closeness
+  warning and Nudge) and identity (Random: one of the owner's 20 teams). A name or colour the same as the map's own team's
+  is left to follow it. How many teams and players on each stays the map's Teams layout (`teamSetup`, the same section),
+  which Custom match already used, not a separate default (owner, 2026-12-15, decision 2a); the cards' steppers change
+  that layout.
+- **Clear match defaults** removes them. Every change is one undo step.
+
+`mapDefaultSetup` (client `frontend/quickPlay.ts`) builds the setup from the map's modes and bots as before and then
+applies the defaults (`applyMatchDefaults`): the built-in maps carry them in the menu's map index, your own maps in the
+library's list, so nothing has to load first. Players can change every setting in Match setup. A map without
+defaults behaves exactly as before. MapMaker warns (validateMap, `match_defaults.mode`, `match_defaults.emblem`) about a
+mode the map doesn't play and a team identity this build doesn't know. Nothing new crosses the network
+(docs/MULTIPLAYER_PROTOCOL.md).
+
 ## Map requirements and MapMaker steps
 
 Flag bases and hills are map entities (map format v11): `flag` has `team` and
@@ -726,6 +787,31 @@ MapMaker:
 Flags and hills are placed in MapMaker (Entities → Game Modes & Objectives),
 with the modes listed in the map's settings. Bunker Cross, Rail Stockyard and Twin Spires have both. Twin Spires is a
 low-scoring CTF map: its bases are 108 m apart on a sniper causeway.
+
+## Switching team
+
+Team modes (not Zombies or Horde) let a player switch team from the pause menu, the Tab board or O (the protocol:
+docs/MULTIPLAYER_PROTOCOL.md section 25), with a 10 s cooldown between asks, never for a team's leader, and only when
+the teams stay even (a random bot on the team joined moves the other way, at the same moment as the player).
+
+- **Team lock (owner's defaults, December 2026).** Voluntary switches close for the rest of the match at the earliest of
+  **2 minutes of live play**, **25% of the time limit**, or **any team reaching 25% of the score limit** (fractions
+  compared before rounding: 10 of 40 locks, 9 doesn't; a limit that is off doesn't count; with neither limit the two
+  minutes still apply). Breakthrough locks at its first sector taken too. Round modes (Elimination, Bomb, Hostage
+  Rescue) lock as the first round goes live: switch during the countdown, which moves you at once. Nothing reopens
+  them in that match: not a score going down, overtime, a side swap, a pause, people joining or a host handoff (the
+  checkpoint keeps the lock). A new match (the next one, a restart) opens them again. The host checks the lock when a
+  request comes and again when the move would be made; a switch still waiting at the lock, or at the match's end,
+  expires with a message, and nobody (player or bot) moves. The pause menu shows "Teams locked for this match".
+- **Points stay where they were earned.** Team Deathmatch's score is a ledger (`Match.teamScores`): each kill (and
+  Roulette's bonus kills, the Leader variant's bounties) is credited to the killer's team as it happens. A switch,
+  spectating, leaving, coming back or a bot taking a place never moves points between teams; a new match starts 0-0.
+  Objective modes keep their own scores (captures, hill time, rounds, sectors).
+- **Coming back keeps your side.** A spectator joining play again goes back to the team they left in that match (a
+  bot there makes room; a team full of people keeps them watching until a place opens), with their own score. A
+  dropped player reconnecting in time takes back their place; after the hold runs out, they join their old team again
+  in that match. Mode-directed changes are unaffected: Bomb's and Hostage Rescue's side swap at half, Breakthrough's
+  attack and defence roles, new players' team assignment and the bot fill.
 
 ## Big matches, taking over bots, team leaders
 

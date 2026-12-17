@@ -4,6 +4,7 @@ import {
   plateauCommand,
   PLAYER,
   rampCommand,
+  rampVehicleVerdict,
   blockBox,
   boxFootprint,
   brushCarry,
@@ -134,7 +135,7 @@ export class TerrainTools {
       else {
         const i = r.info;
         d.made = r.command;
-        d.note = `Ramp · ${i.length} m long · ${i.rise >= 0 ? 'up' : 'down'} ${Math.abs(i.rise)} m · ${i.slopeDegrees}° · ${i.walkable ? 'players and bots can walk it' : `too steep to walk (over ${PLAYER.maxSlopeDegrees}°): make it longer`}`;
+        d.note = `Ramp · ${i.length} m long · ${i.rise >= 0 ? 'up' : 'down'} ${Math.abs(i.rise)} m · ${i.slopeDegrees}° · ${i.walkable ? 'players and bots can walk it' : `too steep to walk (over ${PLAYER.maxSlopeDegrees}°): make it longer`} · ${rampVehicleVerdict(i)}`;
       }
     } else {
       const r = plateauCommand(doc, { from, to, y: this.typedHeight() ?? undefined });
@@ -174,7 +175,7 @@ export class TerrainTools {
 
   setBrushRadius(r: number): void {
     this.brushRadius = Math.max(2, Math.min(40, r));
-    for (const id of ['ed-tr-radius']) {
+    for (const id of ['ed-tr-radius', 'ed-tr-cover-radius']) {
       $<HTMLInputElement>(id).value = String(this.brushRadius);
       $(`${id}-v`).textContent = `${this.brushRadius} m`;
     }
@@ -271,7 +272,10 @@ export class TerrainTools {
 
   setTerrain(label: string, after: TerrainData | null): void {
     this.app.run(label, { kind: 'setTerrain', before: this.app.doc.terrain, after });
+    // The tab stays where the change was made (Remove terrain in Shape with Ground paint held doesn't jump to Cover).
+    const pane = this.app.palettePane;
     this.setTerrainBrush(this.terrainBrush);
+    if ((pane === 'terrain' || pane === 'cover') && this.app.palettePane !== pane) this.app.showPane(pane);
   }
 
   /**
@@ -451,6 +455,8 @@ export class TerrainTools {
     const t = this.app.doc.terrain;
     $('ed-tr-create').hidden = !!t;
     $('ed-tr-edit').hidden = !t;
+    $('ed-tr-cover').hidden = !t;
+    $('ed-tr-cover-none').hidden = !!t;
     // Before a terrain is made, its Ground theme follows the Structure theme's match until one is picked.
     const newGround = $<HTMLSelectElement>('ed-tr-new-ground');
     if (!t && !newGround.dataset.picked && newGround.options.length) newGround.value = matchingGroundTheme(this.app.doc.classicStructure.theme);
@@ -497,7 +503,8 @@ export class TerrainTools {
       const label = brush === 'paint' ? 'Ground paint' : `${brush[0]!.toUpperCase()}${brush.slice(1)}`;
       b.innerHTML = `<svg viewBox="0 0 56 56">${icons[brush]}</svg>${label}`;
       b.addEventListener('click', () => this.setTerrainBrush(brush));
-      brushes.append(b);
+      // (Ground paint and the grass brush are Cover's; the sculpt brushes Shape's.)
+      (brush === 'paint' || brush === 'foliage' ? $('ed-tr-cover-brushes') : brushes).append(b);
       this.app.palette.register(b, { key: b.dataset.tool, name: `${label} terrain`, tags: 'terrain ground sculpt brush' });
     }
     // Ramp and Plateau (terrain T2): laid by a drag, beside the brushes.
@@ -628,7 +635,18 @@ export class TerrainTools {
     $<HTMLInputElement>('ed-tr-boundary').addEventListener('change', (e) => {
       if (this.app.doc.terrain) this.setTerrain('Terrain boundary', { ...this.app.doc.terrain, boundary: (e.target as HTMLInputElement).checked });
     });
-    $<HTMLInputElement>('ed-tr-radius').addEventListener('input', (e) => this.setBrushRadius(Number((e.target as HTMLInputElement).value)));
+    for (const id of ['ed-tr-radius', 'ed-tr-cover-radius']) $<HTMLInputElement>(id).addEventListener('input', (e) => this.setBrushRadius(Number((e.target as HTMLInputElement).value)));
+    // Cover's Water: standing water is placed as an object, a river drawn as a path.
+    $('ed-cover-water').addEventListener('click', () => {
+      this.app.topBar.setWorkspace('props');
+      this.app.showPane('lights');
+      document.querySelector('#ed-palette [data-tool^="scenario:water:"]')?.scrollIntoView({ block: 'center' });
+    });
+    $('ed-cover-river').addEventListener('click', () => {
+      this.app.setTool({ kind: 'path' });
+      this.app.paths.preset('river');
+      this.app.showPane('paths');
+    });
     $<HTMLInputElement>('ed-tr-strength').addEventListener('input', (e) => {
       this.brushStrength = Number((e.target as HTMLInputElement).value) / 100;
       $('ed-tr-strength-v').textContent = `${Math.round(this.brushStrength * 100)}%`;

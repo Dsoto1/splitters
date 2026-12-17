@@ -39,6 +39,15 @@ const steps = (m: Match, n: number): GameEvent[] => {
   return out;
 };
 const kill = (m: Match, c: Combatant) => (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(c, null, 'core.knife');
+/** `killer` scores `n` kills on `victim` (the match's kill path: the side's kills count them), each back at once. */
+const scores = (m: Match, killer: Combatant, victim: Combatant, n: number) => {
+  for (let i = 0; i < n; i++) {
+    (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(victim, killer, 'core.knife');
+    victim.respawnTick = m.tick;
+  }
+  steps(m, 1);
+  place(victim, victim.faction === A.id ? 6 : 8, 2);
+};
 const roundEnd = (ev: GameEvent[]) => ev.find((e): e is Extract<GameEvent, { e: 'round_end' }> => e.e === 'round_end');
 const lastMsg = (ev: GameEvent[]) => ev.filter((e): e is Extract<GameEvent, { e: 'msg' }> => e.e === 'msg').pop()?.text;
 
@@ -100,7 +109,7 @@ describe('CTF tie-break after overtime', () => {
     const { match, a, b } = setup();
     carry(match, a, b, 3);
     carry(match, b, a, 1);
-    b.kills = 5;
+    scores(match, b, a, 5);
     const ev = throughOvertime(match);
     expect(roundEnd(ev)).toMatchObject({ team: A.id, why: 'flag' });
     expect(lastMsg(ev)).toBe(`Overtime over: ${A.name} win on flag time (3 s to 1 s)`);
@@ -108,8 +117,8 @@ describe('CTF tie-break after overtime', () => {
 
   it('flag time level: the side with more kills wins, on kills', () => {
     const { match, a, b } = setup();
-    a.kills = 2;
-    b.kills = 3;
+    scores(match, a, b, 2);
+    scores(match, b, a, 3);
     const ev = throughOvertime(match);
     expect(roundEnd(ev)).toMatchObject({ team: B.id, why: 'kills' });
     expect(lastMsg(ev)).toBe(`Overtime over: ${B.name} win on kills (3 to 2; flag time level)`);
@@ -117,8 +126,8 @@ describe('CTF tie-break after overtime', () => {
 
   it('captures, flag time and kills all level: a draw, with no reason', () => {
     const { match, a, b } = setup();
-    a.kills = 4;
-    b.kills = 4;
+    scores(match, a, b, 4);
+    scores(match, b, a, 4);
     const ev = throughOvertime(match);
     const end = roundEnd(ev)!;
     expect(end.team).toBeNull();

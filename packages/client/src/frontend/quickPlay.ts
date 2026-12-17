@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, mapPlayerCaps, type MapDocument, type MatchSetup } from '@tiletrigger/shared';
+import { DEFAULT_RULES, applyMatchDefaults, defaultMode, mapPlayerCaps, type MapDocument, type MatchDefaults, type MatchSetup } from '@tiletrigger/shared';
 
 /**
  * Quick Play (main menu): one or two clicks into a match against bots, set up for you. Team Deathmatch, Deathmatch
@@ -54,11 +54,38 @@ export function pickQuickMap(mode: QuickMode, maps: readonly QuickCandidate[], d
  * the caller's (`quickSkill`: the Play picker's, Custom match's and Story's).
  */
 export function quickSetup(mode: QuickMode, map: MapDocument, key: string, deviceMax: number, skill: QuickSkill = 'normal'): MatchSetup {
-  const recommended = Math.max(2, Math.min(deviceMax, mapPlayerCaps(map, mode).recommended));
-  const base: MatchSetup = { map: key, mode, bots: recommended - 1, skill, scoreLimit: DEFAULT_RULES[mode].scoreLimit, minutes: mode === 'core.ctf' ? DEFAULT_RULES[mode].timeLimitSeconds / 60 : 10, scoreAuto: true, timeAuto: true };
-  if (mode === 'core.deathmatch') return base;
-  const side = Math.max(1, Math.floor(recommended / 2));
-  return { ...base, bots: side * 2 - 1, teams: [side, side] };
+  const size = quickSize(mode, mapPlayerCaps(map, mode).recommended, deviceMax);
+  const base: MatchSetup = { map: key, mode, bots: size.players - 1, skill, scoreLimit: DEFAULT_RULES[mode].scoreLimit, minutes: mode === 'core.ctf' ? DEFAULT_RULES[mode].timeLimitSeconds / 60 : 10, scoreAuto: true, timeAuto: true };
+  return size.teams ? { ...base, teams: [...size.teams] } : base;
+}
+
+/** A match's size: everyone in it, you and bots (and a second player on this screen) included, and its teams. */
+export interface QuickSize {
+  players: number;
+  /** Team modes: players per team. */
+  teams?: number[];
+}
+
+/**
+ * The size `quickSetup` plays for a map recommending `recommended` players for the mode, on a device running at most
+ * `deviceMax`: Deathmatch, that many; Team Deathmatch and Capture the Flag, two even teams of half.
+ */
+export function quickSize(mode: QuickMode, recommended: number, deviceMax: number): QuickSize {
+  const players = Math.max(2, Math.min(deviceMax, recommended));
+  if (mode === 'core.deathmatch') return { players };
+  const side = Math.max(1, Math.floor(players / 2));
+  return { players: side * 2, teams: [side, side] };
+}
+
+/** The size a match starts with, from its rules and fill (`rulesFromSetup`): its teams' sizes, else everyone. */
+export function matchSize(rules: { teamSizes?: readonly number[] }, fill: number): QuickSize {
+  const teams = rules.teamSizes?.length ? [...rules.teamSizes] : null;
+  return teams ? { players: teams.reduce((a, b) => a + b, 0), teams } : { players: fill };
+}
+
+/** The Play picker's line for a size (T02: every choice says how big a match it starts): "12v12 · 24 players", "8 players". */
+export function sizeLine(s: QuickSize): string {
+  return s.teams && s.teams.length > 1 ? `${s.teams.join('v')} · ${s.players} players` : `${s.players} players`;
 }
 
 /**
@@ -66,10 +93,14 @@ export function quickSetup(mode: QuickMode, map: MapDocument, key: string, devic
  * defaults when selecting different maps"): the map's bots, the mode's own score and time following the size, and
  * nothing else set (teams, team names and colours, bot set, weapon set, weather, every rule: the map's own). Only the
  * mode carries over, where the map plays it (else the map's first), and the bots' skill is the given default.
+ *
+ * A map with match defaults (v78, MapMaker's Map settings → Match defaults; shared map/matchDefaults.ts) starts from
+ * them instead: its mode where it plays it (over the one carried), its bots or players per team, team names, colours
+ * and identities, skill, score and time. The player can still change every one. `cap`: the most players this device runs.
  */
-export function mapDefaultSetup(key: string, modes: readonly MatchSetup['mode'][], bots: number, skill: MatchSetup['skill'], mode?: MatchSetup['mode']): MatchSetup {
-  const m = mode && modes.includes(mode) ? mode : modes[0]!;
-  return { map: key, mode: m, bots, skill, scoreLimit: DEFAULT_RULES[m].scoreLimit, minutes: 10, scoreAuto: true, timeAuto: true };
+export function mapDefaultSetup(key: string, modes: readonly MatchSetup['mode'][], bots: number, skill: MatchSetup['skill'], mode?: MatchSetup['mode'], defaults?: MatchDefaults, cap?: number): MatchSetup {
+  const m = defaultMode(modes, defaults, mode);
+  return applyMatchDefaults({ map: key, mode: m, bots, skill, scoreLimit: DEFAULT_RULES[m].scoreLimit, minutes: 10, scoreAuto: true, timeAuto: true }, defaults, cap);
 }
 
 /**
@@ -85,6 +116,19 @@ export interface QuickPrefs {
   next?: Partial<Record<QuickMode, string>>;
   /** Matches started so far, counted up to `QUICK_EASY_MATCHES` (absent in prefs saved before the count: `quickPlays`). */
   plays?: number;
+  /**
+   * Again's whole setup, when the match played last was Custom match's (T02, owner 2026-12-15: a 32v32 played again
+   * as the map's 12v12): its size, bots, rules and the rest, replayed as they were. Absent: the picker's own match.
+   */
+  setup?: MatchSetup;
+  /** The size the match played last started with (the Again tile says it). */
+  size?: QuickSize;
+}
+
+/** Again's setup to replay (`QuickPrefs.setup`), when it is for this mode and map; else null (Again plays `quickSetup`). */
+export function againSetup(p: QuickPrefs, mode: QuickMode, key: string): MatchSetup | null {
+  const s = p.setup;
+  return s && p.mode === mode && p.last === key && s.mode === mode && s.map === key ? s : null;
 }
 
 /**
@@ -109,6 +153,15 @@ export function quickSkill(p: QuickPrefs): QuickSkill {
   return quickPlays(p) < QUICK_EASY_MATCHES ? 'easy' : 'normal';
 }
 
+/**
+ * The bots' skill while Custom match's skill follows a new player (FrontEnd.followSkill): easy for the first matches,
+ * whatever the map's Match defaults say (owner, 2026-12-15, decision 3b); after them the map's own skill where it sets
+ * one, else normal.
+ */
+export function followedSkill(quick: QuickSkill, mapSkill?: MatchSetup['skill']): MatchSetup['skill'] {
+  return quick === 'easy' ? 'easy' : (mapSkill ?? quick);
+}
+
 /** The Play picker's sentence about it, while it lasts ('' once the bots are normal). */
 export function quickSkillNote(p: QuickPrefs): string {
   const count = ['no', 'one', 'two', 'three', 'four', 'five'][QUICK_EASY_MATCHES] ?? String(QUICK_EASY_MATCHES);
@@ -123,10 +176,21 @@ export function loadQuickPrefs(): QuickPrefs {
     const next: Partial<Record<QuickMode, string>> = {};
     for (const m of QUICK_MODES) if (typeof raw?.next?.[m] === 'string') next[m] = raw.next[m];
     const mode = QUICK_MODES.includes(raw?.mode as QuickMode) ? (raw!.mode as QuickMode) : null;
-    return { mode, last: typeof raw?.last === 'string' ? raw.last : null, next, ...(typeof raw?.plays === 'number' ? { plays: quickPlays({ mode, last: null, plays: raw.plays }) } : {}) };
+    const setup = raw?.setup && typeof raw.setup === 'object' && typeof raw.setup.map === 'string' && typeof raw.setup.mode === 'string' && typeof raw.setup.bots === 'number' ? raw.setup : null;
+    const size = cleanSize(raw?.size);
+    return { mode, last: typeof raw?.last === 'string' ? raw.last : null, next, ...(typeof raw?.plays === 'number' ? { plays: quickPlays({ mode, last: null, plays: raw.plays }) } : {}), ...(setup ? { setup } : {}), ...(size ? { size } : {}) };
   } catch {
     return { mode: null, last: null, next: {} };
   }
+}
+
+/** A saved size, checked (null when it isn't one). */
+function cleanSize(v: unknown): QuickSize | null {
+  const s = v as Partial<QuickSize> | null | undefined;
+  const whole = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 1000;
+  if (!s || typeof s !== 'object' || !whole(s.players)) return null;
+  if (s.teams === undefined) return { players: s.players };
+  return Array.isArray(s.teams) && s.teams.length > 1 && s.teams.every(whole) ? { players: s.players, teams: [...s.teams] } : null;
 }
 
 export function saveQuickPrefs(p: QuickPrefs): void {
@@ -139,12 +203,13 @@ export function saveQuickPrefs(p: QuickPrefs): void {
 
 /**
  * A match on `mode` and `key` has started: it becomes Again, and that mode picks a fresh next map (another one, next
- * time); the other modes keep theirs. It counts as one of the first matches (`quickPlays`).
+ * time); the other modes keep theirs. It counts as one of the first matches (`quickPlays`). `played`: Custom match's
+ * whole setup (Again replays it: T02) and the size it started with; a picker match passes no setup.
  */
-export function playedQuick(p: QuickPrefs, mode: QuickMode, key: string): QuickPrefs {
+export function playedQuick(p: QuickPrefs, mode: QuickMode, key: string, played: { setup?: MatchSetup; size?: QuickSize } = {}): QuickPrefs {
   const next = { ...(p.next ?? {}) };
   delete next[mode];
-  return { mode, last: key, next, plays: countedPlay(p).plays! };
+  return { mode, last: key, next, plays: countedPlay(p).plays!, ...(played.setup ? { setup: { ...played.setup, map: key, mode } } : {}), ...(played.size ? { size: played.size } : {}) };
 }
 
 /**

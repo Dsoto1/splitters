@@ -1,0 +1,53 @@
+diff --git a/packages/shared/src/sim/match.ts b/packages/shared/src/sim/match.ts
+index fbc333ea9f..f7adc576c6 100644
+--- a/packages/shared/src/sim/match.ts
++++ b/packages/shared/src/sim/match.ts
+@@ -2445,8 +2445,8 @@ export class Match {
+   private activity = new Map<number, { tick: number; yaw: number; pitch: number }>();
+ 
+   /**
+-   * Note what a player's inputs say about them being there: moving, a button or
+-   * turning counts (a client sends inputs all the time, even untouched). Returns
++   * Note what a player's inputs say about them being there: moving, a button,
++   * a quick message (or ping or pick) or turning counts (a client sends inputs all the time, even untouched). Returns
+    * whether they played. Works for a player who is away too (AWAY: they come back).
+    */
+   noteActivity(slot: number, inputs: readonly PlayerInput[]): boolean {
+@@ -2459,7 +2459,9 @@ export class Match {
+     let pitch = was?.pitch ?? NaN;
+     for (const i of inputs) {
+       const turned = Number.isFinite(yaw) && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
+-      if (i.forward || i.right || i.buttons || i.sp || turned) active = true;
++      // (A quick message, ping or pick (`say`) is a key pressed too: from a player standing still, idle past the limit,
++      // it brought nobody back and went with the queue the bot's body doesn't take, the chat flow's dropped line.)
++      if (i.forward || i.right || i.buttons || i.sp || i.say || turned) active = true;
+       yaw = i.yaw;
+       pitch = i.pitch;
+     }
+diff --git a/packages/shared/test/bigMatch.test.ts b/packages/shared/test/bigMatch.test.ts
+index cbb8dfdcef..aba73de047 100644
+--- a/packages/shared/test/bigMatch.test.ts
++++ b/packages/shared/test/bigMatch.test.ts
+@@ -131,6 +131,22 @@ describe('away players', () => {
+     expect(match.idleSeconds(ana.slot)).toBe(0);
+   });
+ 
++  it('a quick message from an idle player brings them back, and it goes out (it was dropped with the bot playing)', () => {
++    const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2] }, 7);
++    const filler = new BotFiller(match);
++    filler.join('Host', undefined, 4);
++    const ana = filler.join('Ana', undefined, 4)!;
++    const people = new Set([ana.slot]);
++    filler.input(ana.slot, [still(1)]);
++    run(match, 60 * (AWAY.afkSeconds + 1));
++    filler.input(ana.slot, [still(2)]);
++    expect(filler.watch(4, people, AWAY.afkSeconds).away).toEqual([ana.slot]);
++    // Standing still, the quick-message menu's 8 (Need ammo!): nothing moved or pressed but the message itself.
++    expect(filler.input(ana.slot, [{ ...still(3), say: 8 }])).toBe(true);
++    expect(match.slots[ana.slot]).toMatchObject({ kind: 'human', name: 'Ana' });
++    expect(run(match, 2).filter((e) => e.e === 'say')).toEqual([{ e: 'say', s: ana.slot, m: 8, team: ana.faction }]);
++  });
++
+   it("keeps a dropped player's place for their next connection, then gives it to the bot", () => {
+     const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2] }, 8);
+     const filler = new BotFiller(match);

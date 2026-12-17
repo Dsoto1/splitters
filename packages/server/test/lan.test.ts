@@ -46,7 +46,7 @@ describe('LAN', () => {
     // The game itself on the same port; the welcome carries the LAN addresses when the machine has any.
     const ws = new WebSocket(`ws://127.0.0.1:${server.port}`);
     const welcome = await new Promise<Extract<ServerMessage, { t: 'welcome' }>>((resolve) => {
-      ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Lan' })));
+      ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Lan' })));
       ws.on('message', (d) => {
         const m = JSON.parse(d.toString()) as ServerMessage;
         if (m.t === 'welcome') resolve(m);
