@@ -173,7 +173,6 @@ Everything else keeps its place below these.
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
 
-- `wip/fix-mode-hud-overlap` · 62ba79284 · run 50095463369 (lane B, the core-feel session: the mode HUD's status line fits beside the minimap and wraps, markers keep clear of it and of each other; full suite; the owner OKd its pictures 2026-12-17, "mode-HUD is fine")
 
 Held for the owner's OK of its picture (not in the list above, so no train takes it): lane B's `wip/inverter-ring`, green at 09efed046 (run 50095125113, main b56db4a4 merged); docs/pictures/inverter-ring.jpg, the lead looked first and sent it 2026-12-17. It moves onto the list once the owner OKs it.
 
@@ -483,6 +482,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-17** train check/train-20261217-181133 (cbedcdc7, run 50123467398), landed by CI (autoland) for splitters22 (lane B): `wip/fix-mode-hud-overlap` (lane B, the core-feel session: the mode HUD's status line fits beside the minimap and wraps, markers keep clear of it and of each other; full suite; the owner OKd its pictures 2026-12-17, "mode-HUD is fine").
 - **2026-12-17** train check/train-20261217-170928 (a1f22df8, run 50110144771), landed by CI (autoland) for splitters lead: `wip/fix-async-loads` (green 15:5x UTC on the first attempt); `wip/fixes-20261216-flakes` (stability batch 1; green 17:09 UTC on the first attempt).
 - **2026-12-17** train check/train-20261217-144606 (52ef2c06, run 50079717530), landed by CI (autoland) for splitters lead: `wip/mapmaker-dress-32` (green 04:40 UTC on its one crashreport re-run; listed late, 14:20).
 - **2026-12-17** train check/train-20261217-135614 (27a1c25e, run 50069425887), landed by CI (autoland) for splitters22 (lane B).
