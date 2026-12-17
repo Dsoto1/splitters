@@ -15,7 +15,8 @@ import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
 import { runFirstLaunch } from './firstLaunch.ts';
 import { perfOn } from './game/perfSwitches.ts';
-import { currentFrameCap, effectiveRenderRatio, loadRenderScale } from './game/graphicsSettings.ts';
+import { currentFrameCap, loadRenderScale } from './game/graphicsSettings.ts';
+import { watchDisplayScale } from './game/displayScale.ts';
 import type { EditorApp, TestRequest } from './editor/editorApp.ts';
 import { FramePacer } from './game/framePacer.ts';
 import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, type ArcadeMap } from './frontend/frontEnd.ts';
@@ -400,13 +401,13 @@ class App {
       // fetched alongside the engine, not in the menu's first JS.
       const [created, , , { MenuScene }, { PortraitRenderer }] = await Promise.all([createEngine($<HTMLCanvasElement>('view')), loadFonts(), featured && capped(featured.load(), 5000), import('./frontend/menuScene.ts'), import('./frontend/portraits.ts')]);
       this.engine = created.engine;
-      this.applyRenderScale();
-      window.addEventListener('tiletrigger:render-scale', () => this.applyRenderScale());
+      // The render scale, owned in one place (displayScale.ts, GPT audit DS01): the setting on this screen's pixel
+      // ratio under a split match's cap, applied again on every resize, pixel-ratio change and new setting.
+      this.displayScale = watchDisplayScale(this.engine, { scale: loadRenderScale });
       this.kind = created.kind;
       this.canvas = created.canvas;
       watchGlContext(created.canvas);
       if (created.note) console.info(created.note);
-      window.addEventListener('resize', () => this.engine.resize());
       this.menuScene = new MenuScene(this.engine);
       this.portraits = new PortraitRenderer(this.engine);
       setWeaponIconSource(new ModelThumbnails(this.engine));
@@ -440,11 +441,8 @@ class App {
     return this.ready;
   }
 
-  /** Draw at the chosen render scale (pixels per CSS pixel), under a split match's cap (floorScale.ts). */
-  applyRenderScale(): void {
-    this.engine.setHardwareScalingLevel(1 / effectiveRenderRatio(loadRenderScale()));
-    this.engine.resize();
-  }
+  /** The render scale's owner (displayScale.ts): the pixels drawn per CSS pixel, kept through resizes and pixel-ratio changes. */
+  displayScale: ReturnType<typeof watchDisplayScale> | null = null;
 
   private frame(): void {
     const now = performance.now();
