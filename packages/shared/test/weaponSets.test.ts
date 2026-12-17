@@ -273,7 +273,9 @@ describe('pickups roll within the set', () => {
     expect(pool('military', { item: 'core.grenades', keepFixed: true })).toBeNull();
     expect(pool('standard', { item: 'core.grenades' })).toBeNull();
     const every = setThrowablePool(set('mixed'))!;
-    expect(every.length).toBe(CORE_ITEMS.filter((i) => i.effect.kind === 'throwable').length);
+    // Every grenade pickup random pickups may roll (not the Gravity Inverter's: `rolls: false`).
+    expect(every.length).toBe(CORE_ITEMS.filter((i) => i.effect.kind === 'throwable' && i.rolls !== false).length);
+    expect(every.some((i) => i.id === 'core.inverter_mines')).toBe(false);
     expect(setThrowablePool(set('military'))).toBe(setThrowablePool(set('military')));
   });
 

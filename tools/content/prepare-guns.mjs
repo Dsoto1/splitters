@@ -40,6 +40,7 @@
 // keeping their light and dark, and the built model gets an emissive map of them (glowColour; a `held` entry's tiers each
 // get their own, from the tier's colour map, at most 1024 px): a weapon whose
 // in-house model glowed in its own colour keeps that glow on its new model (the Singularity Cannon's purple).
+// `cool: [b, b-r, b-g]` instead of `warm` picks blue parts the same way (the Gravity Inverter's blue lights, made amber).
 // `metalDarken: k` folds the download's bare metal (its metal/roughness map) into the matte colour map, darkened toward
 // `k` (a GLB's metal parts read as dark steel, not flat grey); `roughness` (default 0.85) leaves painted bodywork some
 // sheen (the snowmobile's 0.55: its download's paint is glossy).
@@ -331,7 +332,7 @@ async function glaze(doc, rules) {
 /** `glow` (see the header): turn the glowing pixels the `warm` test picks to the glow colour, light and dark kept. */
 function recolourGlow(glow) {
   const [R0, G0, B0] = [1, 3, 5].map((i) => parseInt(glow.color.slice(i, i + 2), 16));
-  const warm = markings([{ warm: glow.warm }]);
+  const warm = markings([glow.cool ? { cool: glow.cool } : { warm: glow.warm }]);
   return async ({ data }) => {
     let n = 0;
     for (let i = 0; i < data.length; i += 3) {

@@ -31,8 +31,9 @@
     "tracer": "#c9a6ff",
     "hold": { "style": "long", "grip": [0, -0.05, -0.19], "support": [0, -0.02, 0.22], "shoulder": [0, 0.03, -0.45] },
     "muzzleAt": [0, 0.077, 0.475],
-    "sound": "fire.railgun",
+    "sound": "fire.railgun.e",
     "impactSound": "fire.railgun.d",
+    "wind": { "sound": "loop.energy.4", "loop": true, "rate": [0.75, 1.5], "gain": 2 },
     "beam": true
   },
   "notes": {

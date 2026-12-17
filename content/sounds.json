@@ -10988,6 +10988,54 @@
           "length": 0.62
         }
       ]
+    },
+    "fire.repulsion": {
+      "label": "Repulsion: force blast (Magic_Transformation03, David Dumais Audio)",
+      "gain": 1.19,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Magic Sound FX Pack 1/Magic_Transformation03.wav",
+          "start": 0.08,
+          "length": 1.5,
+          "fade": 0.5
+        }
+      ]
+    },
+    "fire.repulsion.windup": {
+      "label": "Repulsion: wind-up wail (Piercing Riser 7, 344 Audio)",
+      "gain": 0.81,
+      "range": "mid",
+      "jitter": 0.03,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Supernatural Ghosts/Piercing Riser, Harsh, Metallic, Layer, Creepy, Horror 7.wav",
+          "start": 4.05,
+          "length": 0.27,
+          "fade": 0.04
+        }
+      ]
+    },
+    "inverter.lift": {
+      "label": "Gravity Inverter: lift shimmer (Shimmer, Processed Glass, Articulated Sounds)",
+      "gain": 0.76,
+      "range": "mid",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Articulated Sounds - Magic Elements vol.2/MAGIC GENERIC Texture, Shimmer, Processed Glass, Reversed Layer, Disturbing, High.wav",
+          "start": 1.3,
+          "length": 2.3,
+          "fade": 0.7
+        }
+      ]
     }
   }
 }
