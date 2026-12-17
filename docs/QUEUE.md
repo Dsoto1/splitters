@@ -172,6 +172,7 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
 - `wip/fix-async-loads` · 5974830f1 · 50079565671 (green 15:5x UTC on the first attempt)
+- `wip/fixes-20261216-flakes` · 7ab80ae26 · 50094541651 (stability batch 1; green 17:09 UTC on the first attempt)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
 
 
