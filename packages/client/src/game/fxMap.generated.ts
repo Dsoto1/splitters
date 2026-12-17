@@ -791,7 +791,7 @@ export const FX_MAP = {
       "pack": "magic_area_fx",
       "effect": "lift_area_vfx_02",
       "scale": 0.7,
-      "tint": "#ff7a1a"
+      "tint": "#e8a860"
     },
     "area.light.glow": {
       "pack": "magic_area_fx",

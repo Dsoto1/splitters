@@ -299,9 +299,9 @@ const PG7_ROCKET_MODEL = 'guns/pg7_rocket.glb';
 /** The Gravity Inverter's amber (its model's lights, its ring and the floaters' column: view.floatLift). */
 const FLOAT_AMBER = '#ffa62b';
 /** An armed Gravity Inverter's lifted clods: how many, their colour, and how strong its Binbun lift is. */
-const INVERTER_CHUNKS = 14;
+const INVERTER_CHUNKS = 22;
 const INVERTER_CHUNK = '#5b4733';
-const INVERTER_LIFT_LEVEL = 0.85;
+const INVERTER_LIFT_LEVEL = 0.4;
 const CHUNK_M = new Matrix();
 const CHUNK_Q = new Quaternion();
 const CHUNK_S = new Vector3();
@@ -322,7 +322,8 @@ function inverterChunks(mesh: Mesh, id: number, armed: number, t: number): void 
     const a0 = (i / INVERTER_CHUNKS) * Math.PI * 2 + rnd() * 0.5;
     const r = reach * (0.3 + rnd() * 0.6);
     const top = 0.25 + rnd() * 0.75;
-    const size = 0.07 + rnd() * 0.09;
+    // Mostly grit, a few small stones: sizes skewed small (1-8 cm).
+    const size = 0.012 + rnd() ** 2.5 * 0.07;
     const delay = rnd() * 0.5;
     const phase = rnd() * Math.PI * 2;
     const spin = (rnd() - 0.5) * 1.6;
@@ -6253,7 +6254,7 @@ export class GameView {
         const arm = THROWABLE_DEFS.inverter.projectile.mine!.armSeconds * 1000;
         const shown = Math.max(0, Math.min(1, (still - arm) / 400));
         for (const m of p.node.getChildMeshes()) {
-          if (m.name.endsWith('_ring') || m.name.endsWith('_ringShade')) m.visibility = 0.85 * shown;
+          if (m.name.endsWith('_ring') || m.name.endsWith('_ringShade')) m.visibility = 0.5 * shown;
           else if (m.name.endsWith('_chunks')) inverterChunks(m as Mesh, id, Math.max(0, (still - arm) / 1000), now / 1000);
         }
         // Binbun's lift (Magic Area VFX, the jump pads' and gravity zones' family) in its amber, over its reach on the
