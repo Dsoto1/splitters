@@ -17,7 +17,7 @@ import { ADAPT_RULES, BlockEntity, type MapEntity, type AdaptRule, type Building
 import { buildingChecks } from './adapting.ts';
 import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
-import { DECK_HEIGHTS } from '../map/schema.ts';
+import { DECK_HEIGHTS, type SeatKind } from '../map/schema.ts';
 import { STEPS_MAX_RISE } from './building.ts';
 import { STOREY } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
@@ -1742,7 +1742,7 @@ export function deckCommand(doc: MapDocument, rect: BayRect, level: number, heig
  * toward `dir` (a map direction): it arrives on the bay beyond, a deck that high or, at 4 m, the level above's floor.
  * At most 2 m a flight (eight risers fill the bay); a higher climb is two flights with a deck between them.
  */
-export function stepsCommand(doc: MapDocument, bx: number, by: number, level: number, dir: Side, to: number = BUILD_DECK_DEFAULT, from = 0, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string; seats?: 'full' | 'left' | 'right' } = {}): Result {
+export function stepsCommand(doc: MapDocument, bx: number, by: number, level: number, dir: Side, to: number = BUILD_DECK_DEFAULT, from = 0, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string; seats?: SeatKind } = {}): Result {
   if (!(to > from) || to > STOREY || from < 0 || (to * 2) % 1 || (from * 2) % 1) return { error: 'Steps climb from a lower height to a higher one, in steps of 0.5 m, to 4 m at most' };
   if (to - from > STEPS_MAX_RISE) return { error: `A flight climbs ${STEPS_MAX_RISE} m at most: put a deck halfway and a second flight from it` };
   return decksCommand(doc, [[bx, by]], level, (bay, b) => ({ bay, height: to, steps: { from, dir: b ? sideToFrame(b.placement, dir) : dir, ...(opts.seats ? { seats: opts.seats } : {}) } }), opts.seats ? 'These seats stand here already' : 'These steps stand here already', library, opts);
@@ -1981,6 +1981,16 @@ export const DECK_TILES: Readonly<Record<string, { decks?: readonly BuildingDeck
       { bay: '1,0', height: 2, steps: { from: 0, dir: 'N', seats: 'left' } },
       { bay: '0,1', height: 4, steps: { from: 2, dir: 'N', seats: 'right' } },
       { bay: '1,1', height: 4, steps: { from: 2, dir: 'N', seats: 'left' } },
+    ],
+  },
+  // (Step 7, v77) The tier cut by a passage 3.2 m wide up its middle, under the top two rows; an aisle stair 2.4 m wide
+  // either side. Each bay's passage is on its inner side.
+  'core.cavea_vomitorium': {
+    decks: [
+      { bay: '0,0', height: 2, steps: { from: 0, dir: 'N', seats: 'passage_right' } },
+      { bay: '1,0', height: 2, steps: { from: 0, dir: 'N', seats: 'passage_left' } },
+      { bay: '0,1', height: 4, steps: { from: 2, dir: 'N', seats: 'passage_right' } },
+      { bay: '1,1', height: 4, steps: { from: 2, dir: 'N', seats: 'passage_left' } },
     ],
   },
   // A 4 x 4 m hole in the middle of the floor: each bay's inner quarter cut out.

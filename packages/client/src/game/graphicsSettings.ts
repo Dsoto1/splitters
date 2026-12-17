@@ -17,22 +17,16 @@ export const GRAPHICS_QUALITIES: readonly GraphicsQuality[] = ['low', 'medium', 
 const KEY = 'tiletrigger.graphics';
 
 export function loadGraphicsQuality(): GraphicsQuality {
-  try {
-    const q = localStorage.getItem(KEY) as GraphicsQuality | null;
-    if (q && GRAPHICS_QUALITIES.includes(q)) return q;
-  } catch {
-    // Private windows: the default.
-  }
+  // (The live choice first, then storage: a choice that couldn't be stored still holds for the visit; DS04.)
+  const q = readSetting(KEY) as GraphicsQuality | null;
+  if (q && GRAPHICS_QUALITIES.includes(q)) return q;
   // Phones start on Low (their GPUs and batteries); tablets and computers on Medium. Options can change it.
   return isTouchDevice() && !isTablet() ? 'low' : 'medium';
 }
 
-export function saveGraphicsQuality(q: GraphicsQuality): void {
-  try {
-    localStorage.setItem(KEY, q);
-  } catch {
-    // Lasts for this page.
-  }
+/** True when stored; false when it lasts for this visit only. */
+export function saveGraphicsQuality(q: GraphicsQuality): boolean {
+  return writeSetting(KEY, q);
 }
 
 /**
@@ -105,34 +99,60 @@ export const RENDER_SCALE_LABELS: Record<RenderScale, string> = {
 export const FRAME_CAPS = [60, 30, 120, 0] as const;
 export type FrameCap = (typeof FRAME_CAPS)[number];
 
-function load<T>(key: string, ok: readonly T[], fallback: T, parse: (s: string) => T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw !== null && ok.includes(parse(raw))) return parse(raw);
-  } catch {
-    // Private windows: the default.
-  }
-  return fallback;
-}
-function save(key: string, value: string): void {
+/**
+ * The live choices of this visit, over what is stored (GPT audit DS04): a setting is read from here first, so a choice
+ * whose write to storage failed (a private window, a full or blocked store) still applies for the visit instead of
+ * the stored one coming back on the next read. `unsaved` holds the keys whose last write didn't reach storage.
+ * First launch's choices (firstLaunch.ts, lane A's LD05) can write through `writeSetting` too.
+ */
+const live = new Map<string, string>();
+const unsaved = new Set<string>();
+
+/** Sets a setting for this visit and tries to store it: true when it was stored, false when it lasts for this visit only. */
+export function writeSetting(key: string, value: string): boolean {
+  live.set(key, value);
   try {
     localStorage.setItem(key, value);
+    unsaved.delete(key);
+    return true;
   } catch {
-    // Private windows: kept for this session only.
+    unsaved.add(key);
+    return false;
   }
 }
+/** A setting as this visit has it: the live choice, else what is stored, else null. */
+export function readSetting(key: string): string | null {
+  const v = live.get(key);
+  if (v !== undefined) return v;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+/** Settings whose last change couldn't be stored (kept for this visit only). */
+export const unsavedSettings = (): string[] => [...unsaved];
+
+function load<T>(key: string, ok: readonly T[], fallback: T, parse: (s: string) => T): T {
+  const raw = readSetting(key);
+  if (raw !== null && ok.includes(parse(raw))) return parse(raw);
+  return fallback;
+}
+const save = (key: string, value: string): boolean => writeSetting(key, value);
 /** Phones start at Performance (75%): their screens are small and dense, their GPUs run hot. Tablets start at Auto (isTablet). */
 export const loadRenderScale = (): RenderScale => load('tiletrigger.renderScale', RENDER_SCALES, isTouchDevice() && !isTablet() ? 'performance' : 'auto', (s) => s as RenderScale);
-export const saveRenderScale = (s: RenderScale): void => {
-  save('tiletrigger.renderScale', s);
-  // Applied at once by the app (main.ts listens).
+/** True when stored; false when it applies for this visit only (Options says so). Applied at once either way. */
+export const saveRenderScale = (s: RenderScale): boolean => {
+  const stored = save('tiletrigger.renderScale', s);
+  // Applied at once by the app (main.ts listens; it reads the live choice, so a failed write still applies).
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('tiletrigger:render-scale'));
+  return stored;
 };
 export const loadFrameCap = (): FrameCap => load('tiletrigger.frameCap', FRAME_CAPS, 60, (s) => Number(s) as FrameCap);
 let frameCap: FrameCap | null = null;
-export const saveFrameCap = (c: FrameCap): void => {
+export const saveFrameCap = (c: FrameCap): boolean => {
   frameCap = c;
-  save('tiletrigger.frameCap', String(c));
+  return save('tiletrigger.frameCap', String(c));
 };
 /** The frame cap, read from storage once (it is checked every frame). */
 export const currentFrameCap = (): FrameCap => (frameCap ??= loadFrameCap());
@@ -146,10 +166,24 @@ export type FirstPersonMode = (typeof FIRST_PERSON_MODES)[number];
 export const FIRST_PERSON_LABELS: Record<FirstPersonMode, string> = { body: 'Full body', arms: 'Arms only' };
 export const loadFirstPersonMode = (): FirstPersonMode => load('tiletrigger.firstPerson', FIRST_PERSON_MODES, 'body', (s) => s as FirstPersonMode);
 export const saveFirstPersonMode = (m: FirstPersonMode): void => {
-  save('tiletrigger.firstPerson', m);
+  void save('tiletrigger.firstPerson', m);
   // Applied at once in a match (session.ts listens).
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('tiletrigger:first-person'));
 };
+
+/** A cap on the pixels drawn per CSS pixel while a split match needs it (floorScale.ts), or null: the setting's. */
+let ratioCap: number | null = null;
+/** Caps (or with null frees) the render ratio, applied at once (main.ts listens for the same event as a new setting). */
+export function setRenderRatioCap(cap: number | null): void {
+  if (cap === ratioCap) return;
+  ratioCap = cap;
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('tiletrigger:render-scale'));
+}
+/** The pixels drawn per CSS pixel now: the setting's, under the split match's cap when there is one. */
+export function effectiveRenderRatio(scale: RenderScale, dpr?: number): number {
+  const r = renderRatio(scale, dpr);
+  return ratioCap === null ? r : Math.min(r, ratioCap);
+}
 
 /** Pixels drawn per CSS pixel for a setting on this screen. */
 export function renderRatio(scale: RenderScale, dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1): number {

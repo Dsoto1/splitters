@@ -28,7 +28,7 @@ export const PANE_CATEGORY: Readonly<Record<string, PaletteCategory>> = {
   setpieces: 'structure',
   advanced: 'structure',
   props: 'props',
-  plants: 'nature',
+  cover: 'nature',
   terrain: 'terrain',
   entities: 'gameplay',
   npcs: 'npcs',

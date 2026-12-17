@@ -226,7 +226,10 @@ export function addMatch(c: Career, m: MatchSummary, at: number = m.at ?? Math.f
     seconds: c.seconds + m.seconds,
     weaponKills: topWeapons(weaponKills, CAREER_WEAPONS),
     ...((c.assists ?? 0) + (m.assists ?? 0) ? { assists: (c.assists ?? 0) + (m.assists ?? 0) } : {}),
-    points: c.points + (m.points ?? 0),
+    // SV08 (docs/SAVE_INTEGRITY.md): from the career's score as it counts (careerRankPoints: a career from before
+    // points counts its kills), plus the match's (an older browser's summary has none: its kills', as matchXpLines
+    // counts it), so the post-match preview, the saved XP, the level and the unlocks agree.
+    points: careerRankPoints(c) + Math.max(0, m.points ?? m.kills * RANK_KILL_POINTS),
     modes: topModes(modes),
     weaponRounds: topRounds(weaponRounds, CAREER_WEAPONS),
     history: [line, ...c.history].slice(0, HISTORY_MAX),

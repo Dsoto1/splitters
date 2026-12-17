@@ -46,6 +46,16 @@ Medium unless said, 480 × 270, governor held at 0 (a driven page's default), 20
 is the whole frame; per camera it is the camera's own draws, of which "shadow" were its render targets (the one shadow
 map is drawn from the first camera's turn: the second's targets are 1 draw).
 
+> **Caveat (2026-12-15, GPT audit T03, docs/audits/gpt/PERFORMANCE-CALIBRATION.md at 189b3adc9):** the per-camera
+> **triangle** columns below must not be summed per seat. They were read from `scene.getActiveIndices()` at each
+> camera's end, a count Babylon keeps for the whole frame: the second camera's figure includes the first camera's
+> triangles and the shadow map's (Maple's 0.9 + 1.5 M and Jasper's 1.3 + 2.4 M are not 2.4 M and 3.7 M drawn; the
+> second camera's own main view is far less than its figure). The **frame** draw counts stay valid (each draw is counted
+> once); the per-camera draw split is the camera's turn, the shared shadow map in the first camera's. Since then
+> `tools/perf/client-perf.mjs` prints an `accounting:` line (`tools/perf/cameraAccount.mjs`) that owns each draw and
+> index once: each view's main pass, its own targets, post quads, shared targets and anything unassigned. The old
+> cumulative reading is still printed there as `legacy`. Re-measured numbers: docs/perf/2026-12-15-t03-accounting.md.
+
 **Maple Court (small map)**
 
 | Run | Players | Draws (cam 1 + cam 2) | Shadow draws | Active meshes | Triangles (M) | Mesh evaluation ms | Layouts / style recalcs a frame | DOM nodes | GC ms/s, MB/s freed |

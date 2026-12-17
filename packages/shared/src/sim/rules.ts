@@ -177,6 +177,12 @@ export interface MatchRules extends CombatRules {
   teamNames?: string[];
   teamColors?: string[];
   /**
+   * The owner's team identities the teams play as (content/teamIdentities.ts ids by team order, '' for a plain team):
+   * their emblem as the team's symbol, their tag where space is tight. Absent: none. A client that doesn't know it shows
+   * the plain symbols.
+   */
+  teamEmblems?: string[];
+  /**
    * Spears only: everyone holds one throwing spear (one hit kills; fetch it back). Discs only: everyone
    * throws arena discs that knock players off instead of hurting them (Disc Arena). Either way, no
    * weapon, ammo or grenade pickups.

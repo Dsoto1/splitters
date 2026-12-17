@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { BROWSER_HOST_MAX_GUESTS, DEFAULT_RULES, PROTOCOL_VERSION, mapPlayerCaps, type ServerMessage } from '@tiletrigger/shared';
+import { BROWSER_HOST_MAX_GUESTS, CHECKPOINT_READS, DEFAULT_RULES, MAP_FORMAT_VERSION, PROTOCOL_VERSION, REPLACED_REASON, mapPlayerCaps, type ServerMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { LocalTransport, type RemoteLink } from '../src/game/localTransport.ts';
 import { MAX_CATCH_UP_TICKS, silentLimit, simWake } from '../src/game/matchHost.ts';
@@ -61,7 +61,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     expect(t.hostState()).toMatchObject({ teams: 2, teamSize: 2, fill: 4 });
     const f = friend();
     t.accept(f.link);
-    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' });
+    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' });
     expect(f.got.find((m) => m.t === 'welcome')).toBeTruthy();
     // The friend tries: refused, nothing changes.
     f.say({ t: 'host', cmd: { c: 'bots', teamSize: 8 } });
@@ -80,7 +80,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const { t, got } = await host(4);
     const f = friend();
     t.accept(f.link);
-    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' });
+    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' });
     const welcome = f.got.find((m): m is Extract<ServerMessage, { t: 'welcome' }> => m.t === 'welcome')!;
     expect(welcome.spectate).toBe(1);
     expect(got.find((m): m is Extract<ServerMessage, { t: 'welcome' }> => m.t === 'welcome')!.spectate).toBe(1);
@@ -131,7 +131,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const friends = Array.from({ length: Math.min(n, BROWSER_HOST_MAX_GUESTS) }, () => friend());
     friends.forEach((f, i) => {
       t.accept(f.link);
-      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: `Friend${i}`, party: 'PARTY01' });
+      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: `Friend${i}`, party: 'PARTY01' });
     });
     const match = (globalThis as { __match?: { combatants(): { name: string; faction: string | null; kind: string }[]; endMatch(): boolean } }).__match!;
     if (n - 1 < BROWSER_HOST_MAX_GUESTS) {
@@ -165,7 +165,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const friends = Array.from({ length: BROWSER_HOST_MAX_GUESTS + 1 }, () => friend());
     friends.forEach((f, i) => {
       t.accept(f.link);
-      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: `Friend${i}` });
+      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: `Friend${i}` });
     });
     // Friends take bots' places: still 48 v 48.
     for (const f of friends.slice(0, -1)) expect(f.got.find((m) => m.t === 'welcome')).toBeTruthy();
@@ -174,6 +174,76 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const last = friends[friends.length - 1]!;
     expect(last.got.find((m) => m.t === 'welcome')).toBeUndefined();
     expect(last.got.find((m) => m.t === 'reject')).toMatchObject({ reason: expect.stringContaining('match full') });
+  }, 60_000);
+
+  it('at a full browser host, the same browser joining again takes its own place; the old tab is told and closed (GPT audit N07)', async () => {
+    const t = new LocalTransport(yard(), { name: 'Host', botFill: 96, difficulty: 'normal', rules: { ...DEFAULT_RULES['core.tdm'], teamSizes: [48, 48] } });
+    open.push(t);
+    const got: ServerMessage[] = [];
+    t.start((m) => got.push(m), () => undefined);
+    await until(() => got.some((m) => m.t === 'host'));
+    const friends = Array.from({ length: BROWSER_HOST_MAX_GUESTS }, () => friend());
+    friends.forEach((f, i) => {
+      t.accept(f.link);
+      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: `Friend${i}`, pk: `p_friend${i}key` });
+    });
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    const first = friends[0]!;
+    const mine = first.got.find((m) => m.t === 'welcome');
+    expect(mine).toBeTruthy();
+    // Friend0's link dropped without the host noticing; their browser joins again.
+    const again = friend();
+    t.accept(again.link);
+    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend0', pk: 'p_friend0key' });
+    const back = again.got.find((m) => m.t === 'welcome');
+    expect(back).toMatchObject({ slot: (mine as { slot: number }).slot });
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    expect(first.got.find((m) => m.t === 'reject')).toMatchObject({ reason: REPLACED_REASON });
+    await until(() => first.closed());
+  }, 60_000);
+
+  it('at a full host (GPT audit LR02): a same-browser replacement on a newer build takes its place and is preferred as successor; a refused one leaves the old link playing; a stranger is refused', async () => {
+    const t = new LocalTransport(yard(), { name: 'Host', botFill: 96, difficulty: 'normal', rules: { ...DEFAULT_RULES['core.tdm'], teamSizes: [48, 48] } });
+    open.push(t);
+    const got: ServerMessage[] = [];
+    t.start((m) => got.push(m), () => undefined);
+    await until(() => got.some((m) => m.t === 'host'));
+    // Everyone on an older build (no hello hv): the legacy default, 0.
+    const friends = Array.from({ length: BROWSER_HOST_MAX_GUESTS }, () => friend());
+    friends.forEach((f, i) => {
+      t.accept(f.link);
+      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: `Friend${i}`, pk: `p_friend${i}key` });
+    });
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    const first = friends[0]!;
+    const mine = first.got.find((m): m is Extract<ServerMessage, { t: 'welcome' }> => m.t === 'welcome')!;
+    // A refused replacement (another protocol): the old link is untouched and still plays.
+    const wrong = friend();
+    t.accept(wrong.link);
+    wrong.say({ t: 'hello', protocol: PROTOCOL_VERSION + 1, mf: MAP_FORMAT_VERSION, hv: CHECKPOINT_READS, name: 'Friend0', pk: 'p_friend0key' });
+    expect(wrong.got.find((m) => m.t === 'reject')).toBeTruthy();
+    expect(first.got.some((m) => m.t === 'reject')).toBe(false);
+    expect(first.closed()).toBe(false);
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    const snaps = first.got.filter((m) => m.t === 'snapshot').length;
+    await until(() => first.got.filter((m) => m.t === 'snapshot').length > snaps);
+    // Someone else entirely: the host is full.
+    const stranger = friend();
+    t.accept(stranger.link);
+    stranger.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, hv: CHECKPOINT_READS, name: 'Stranger', pk: 'p_strangerkey1' });
+    expect(stranger.got.find((m) => m.t === 'reject')).toMatchObject({ reason: expect.stringContaining('match full') });
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    // The same browser again, now on a newer build: its own place back, the old tab retired...
+    const again = friend();
+    t.accept(again.link);
+    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, hv: CHECKPOINT_READS, name: 'Friend0', pk: 'p_friend0key' });
+    expect(again.got.find((m) => m.t === 'welcome')).toMatchObject({ slot: mine.slot });
+    expect(first.got.find((m) => m.t === 'reject')).toMatchObject({ reason: REPLACED_REASON });
+    expect(t.guests).toBe(BROWSER_HOST_MAX_GUESTS);
+    // ...and, the only friend whose build reads all of a checkpoint, the one asked to stand by.
+    await until(() => [again, ...friends].some((f) => f.got.some((m) => m.t === 'standby')));
+    expect(again.got.some((m) => m.t === 'standby')).toBe(true);
+    expect(friends.slice(1).some((f) => f.got.some((m) => m.t === 'standby'))).toBe(false);
   }, 60_000);
 
   it('a slow moment does not snowball: the loop catches up a few ticks at most, then drops the backlog', async () => {
@@ -194,7 +264,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const { t } = await host(4);
     const f = friend();
     t.accept(f.link);
-    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' });
+    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' });
     expect(t.guests).toBe(1);
     t.dropGuests('The host took the game offline');
     expect(f.got.at(-1)).toEqual({ t: 'reject', reason: 'The host took the game offline' });
@@ -207,7 +277,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const { t } = await host(4);
     const f = friend();
     t.accept(f.link);
-    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' });
+    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' });
     t.travelGuests('Yard 2');
     expect(f.got.at(-1)).toEqual({ t: 'travel', map: 'Yard 2' });
     t.close();
@@ -218,7 +288,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     open.push(next);
     const back = friend();
     next.accept(back.link);
-    back.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' });
+    back.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' });
     expect(back.got).toHaveLength(0);
     next.start(() => undefined, () => undefined);
     await until(() => back.got.some((m) => m.t === 'welcome'));
@@ -229,7 +299,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const { t } = await host(4);
     const f = friend();
     t.accept(f.link);
-    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' });
+    f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' });
     t.close();
     expect(f.got.at(-1)).toEqual({ t: 'bye' });
     expect(f.closed()).toBe(false);
@@ -241,9 +311,9 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const ann = friend();
     const bo = friend();
     t.accept(ann.link);
-    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Ann', pk: 'p_annkey1234' });
+    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Ann', pk: 'p_annkey1234' });
     t.accept(bo.link);
-    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Bo', pk: 'p_bokey12345' });
+    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Bo', pk: 'p_bokey12345' });
     // Within a second or so the host asks one friend to stand by.
     await until(() => [ann, bo].some((f) => f.got.some((m) => m.t === 'standby')));
     const [heir, other] = ann.got.some((m) => m.t === 'standby') ? [ann, bo] : [bo, ann];
@@ -269,7 +339,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     expect(next.hostState()!.fill).toBe(cp.cp.fill);
     const again = friend();
     next.accept(again.link);
-    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: otherName, pk: otherKey });
+    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: otherName, pk: otherKey });
     await until(() => again.got.some((m) => m.t === 'welcome'));
     const roster = again.got.filter((m) => m.t === 'roster').at(-1);
     if (roster?.t !== 'roster') throw new Error('no roster');
@@ -291,9 +361,9 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const ann = friend();
     const bo = friend();
     t.accept(ann.link);
-    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Ann', pk: 'p_annkey1234', party: 'PARTY01' });
+    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Ann', pk: 'p_annkey1234', party: 'PARTY01' });
     t.accept(bo.link);
-    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Bo', pk: 'p_bokey12345' });
+    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Bo', pk: 'p_bokey12345' });
     const match = (globalThis as { __match?: M }).__match!;
     const hostSide = match.combatants().find((c) => c.name === 'Host')!.faction;
     expect(match.combatants().find((c) => c.name === 'Ann')!.faction).toBe(hostSide);
@@ -347,7 +417,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     // The friend who reconnects gets the vote as it stands and may change their vote on their new place.
     const again = friend();
     next.accept(again.link);
-    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: other === ann ? 'Ann' : 'Bo', pk: other === ann ? 'p_annkey1234' : 'p_bokey12345' });
+    again.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: other === ann ? 'Ann' : 'Bo', pk: other === ann ? 'p_annkey1234' : 'p_bokey12345' });
     await until(() => again.got.some((m) => m.t === 'vote'));
     expect(again.got.find((m) => m.t === 'vote')).toMatchObject({ v: { n: [1, 2] } });
     again.say({ t: 'vote', i: other === ann ? 0 : 1 });
@@ -362,7 +432,7 @@ describe('host controls in a browser match (offline, Host game)', () => {
     await until(() => got.some((m) => m.t === 'host'));
     const ann = friend();
     t.accept(ann.link);
-    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Ann', pk: 'p_annkey1234' });
+    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Ann', pk: 'p_annkey1234' });
     await until(() => ann.got.some((m) => m.t === 'standby'));
     ann.say({ t: 'standby', code: 'ABC234' });
     await until(() => ann.got.some((m) => m.t === 'checkpoint'));
@@ -387,9 +457,9 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const ann = friend();
     const bo = friend();
     t.accept(ann.link);
-    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Ann', pk: 'p_annkey1234' });
+    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Ann', pk: 'p_annkey1234' });
     t.accept(bo.link);
-    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Bo', pk: 'p_bokey12345' });
+    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Bo', pk: 'p_bokey12345' });
     await until(() => [ann, bo].some((f) => f.got.some((m) => m.t === 'standby')));
     const [heir, other] = ann.got.some((m) => m.t === 'standby') ? [ann, bo] : [bo, ann];
     heir.say({ t: 'standby', code: 'ABC234' });
@@ -407,9 +477,9 @@ describe('host controls in a browser match (offline, Host game)', () => {
     const ann = friend();
     const bo = friend();
     t.accept(ann.link);
-    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Ann', pk: 'p_annkey1234' });
+    ann.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Ann', pk: 'p_annkey1234' });
     t.accept(bo.link);
-    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Bo', pk: 'p_bokey12345' });
+    bo.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Bo', pk: 'p_bokey12345' });
     const ping = (f: ReturnType<typeof friend>, rtt: number) => f.say({ t: 'ping', id: 0, ct: 0, rtt });
     ping(ann, 300);
     ping(bo, 300);
@@ -440,6 +510,32 @@ describe('host controls in a browser match (offline, Host game)', () => {
       clock.mockRestore();
     }
   }, 60_000);
+
+  it('host handoff: a friend whose build reads all of the checkpoint (hello hv) is preferred to an older one, whatever the pings', async () => {
+    const { t } = await host(4);
+    const old = friend();
+    t.accept(old.link);
+    old.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Old', pk: 'p_oldkey1234' });
+    old.say({ t: 'ping', id: 0, ct: 0, rtt: 20 });
+    // Alone, the older build is still asked: a successor that keeps less beats none.
+    await until(() => old.got.some((m) => m.t === 'standby'));
+    old.say({ t: 'standby', code: 'ABC234' });
+    const named = (f: ReturnType<typeof friend>) => f.got.filter((m) => m.t === 'successor').at(-1);
+    expect(named(old)).toMatchObject({ code: 'ABC234' });
+    // A friend on a newer build comes, on a much worse connection: asked at once; the older one stays named until it answers.
+    const now = friend();
+    t.accept(now.link);
+    now.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, hv: CHECKPOINT_READS, name: 'New', pk: 'p_newkey1234' });
+    now.say({ t: 'ping', id: 0, ct: 0, rtt: 400 });
+    await until(() => now.got.some((m) => m.t === 'standby'));
+    expect(named(old)).toMatchObject({ code: 'ABC234' });
+    now.say({ t: 'standby', code: 'DEF567' });
+    for (const f of [old, now]) expect(named(f)).toMatchObject({ code: 'DEF567' });
+    // …and it stays the successor however good the older one's connection.
+    old.say({ t: 'ping', id: 0, ct: 0, rtt: 5 });
+    await new Promise((r) => setTimeout(r, 2500));
+    expect(old.got.filter((m) => m.t === 'standby')).toHaveLength(1);
+  }, 30_000);
 });
 
 describe('silent friends (MatchHost.watchAway)', () => {

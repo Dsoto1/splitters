@@ -1,5 +1,5 @@
 import type { ScenarioLogic } from '../map/logic.ts';
-import type { BloodSettings, BotHint, EditorNote, Faction, GlassSettings, MapBotSet, MapPath, MapPhysics, MapBounds, MapDocument, MapEntity, MapGroup, SetPieceDefinition, SetPieceLookDef, SetPiecePlacement, TeamSetup, TilePlacement } from '../map/schema.ts';
+import type { BloodSettings, BotHint, EditorNote, Faction, GlassSettings, MapBotSet, MapPath, MapPhysics, MapBounds, MatchDefaults, MapDocument, MapEntity, MapGroup, SetPieceDefinition, SetPieceLookDef, SetPiecePlacement, TeamSetup, TilePlacement } from '../map/schema.ts';
 import type { TerrainData } from '../map/terrain.ts';
 import type { Backdrop } from '../map/backdrop.ts';
 import type { MapWeather } from '../map/weather.ts';
@@ -32,6 +32,8 @@ export type EditCommand =
   | { kind: 'setBotCast'; before: string[] | null; after: string[] | null }
   /** The map's default weapon set (MapDocument.weaponSet); null: Standard (the document then has no `weaponSet` key). */
   | { kind: 'setWeaponSet'; before: string | null; after: string | null }
+  /** The map's match defaults (MapDocument.matchDefaults, v78); null: none (the document then has no `matchDefaults` key). */
+  | { kind: 'setMatchDefaults'; before: MatchDefaults | null; after: MatchDefaults | null }
   /** The map's combat rules (MapDocument.combatRules, v56); null: the standard (the document then has no `combatRules` key). */
   | { kind: 'setCombatRules'; before: CombatRules | null; after: CombatRules | null }
   /** The map's ambience bed (MapDocument.ambience, v57); null: by its theme (the document then has no `ambience` key). */
@@ -151,6 +153,10 @@ export function applyCommand(doc: MapDocument, cmd: EditCommand): MapDocument {
       const { weaponSet: _old, ...rest } = doc;
       return cmd.after ? { ...rest, weaponSet: cmd.after } : rest;
     }
+    case 'setMatchDefaults': {
+      const { matchDefaults: _old, ...rest } = doc;
+      return cmd.after ? { ...rest, matchDefaults: structuredClone(cmd.after) } : rest;
+    }
     case 'setAmbience': {
       const { ambience: _old, ...rest } = doc;
       return cmd.after ? { ...rest, ambience: cmd.after } : rest;
@@ -262,6 +268,8 @@ export function invertCommand(cmd: EditCommand): EditCommand {
       return { kind: 'setBotCast', before: cmd.after, after: cmd.before };
     case 'setWeaponSet':
       return { kind: 'setWeaponSet', before: cmd.after, after: cmd.before };
+    case 'setMatchDefaults':
+      return { kind: 'setMatchDefaults', before: cmd.after, after: cmd.before };
     case 'setCombatRules':
       return { kind: 'setCombatRules', before: cmd.after, after: cmd.before };
     case 'setAmbience':
@@ -328,6 +336,7 @@ export function isEmptyCommand(cmd: EditCommand): boolean {
     case 'setMapBots':
     case 'setBotCast':
     case 'setWeaponSet':
+    case 'setMatchDefaults':
     case 'setCombatRules':
     case 'setAmbience':
     case 'setIndoorAmbience':
@@ -502,7 +511,7 @@ function storedNumbers(cmd: StoredCommand): number {
   return 0;
 }
 
-interface HistoryEntry {
+export interface HistoryEntry {
   label: string;
   command: StoredCommand;
   /**
@@ -515,6 +524,13 @@ interface HistoryEntry {
 
 /** What EditHistory tells its `onChange`: a command and the document it gave, or a document put in wholesale. */
 export type HistoryChange = { command: EditCommand; doc: MapDocument; reset?: undefined; /** An undo (its command is the step's inverse). */ undo?: boolean } | { reset: MapDocument; command?: undefined; undo?: undefined };
+
+/** A document with its undo and redo steps (EditHistory.snapshot); opaque outside EditHistory. */
+export interface HistorySnapshot {
+  readonly doc: MapDocument;
+  readonly undo: readonly HistoryEntry[];
+  readonly redo: readonly HistoryEntry[];
+}
 
 /** Undo/redo history over an immutable MapDocument. */
 export class EditHistory {
@@ -627,6 +643,21 @@ export class EditHistory {
    */
   get keptTerrainNumbers(): number {
     return [...this.undoStack, ...this.redoStack].reduce((n, e) => n + storedNumbers(e.command), 0);
+  }
+
+  /** The document with its undo and redo steps, to put back later with `restore` (MapMaker's New: mapSaving.ts switchTo). */
+  snapshot(): HistorySnapshot {
+    return { doc: this.current, undo: [...this.undoStack], redo: [...this.redoStack] };
+  }
+
+  /** Put a `snapshot` back: its document and its undo and redo steps. A change like any other (the revision moves on). */
+  restore(s: HistorySnapshot): void {
+    this.endStroke();
+    this.current = s.doc;
+    this.undoStack = [...s.undo];
+    this.redoStack = [...s.redo];
+    this.revision++;
+    this.onChange?.({ reset: s.doc });
   }
 
   /** Replace the document wholesale (open/new). Clears history. */

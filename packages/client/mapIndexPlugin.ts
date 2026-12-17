@@ -63,6 +63,11 @@ export function mapIndexPlugin(mapsDir: string): Plugin {
           modes,
           // The most players each mode takes (the next-map vote leaves out maps too small for the people in a match).
           caps: modes.map((mode) => mapPlayerCaps(r.map, mode).max),
+          // The players Team Deathmatch, Deathmatch and Capture the Flag recommend (0: not played here): the Play
+          // picker's sizes before the map has loaded (only its modes: the menu's first download is on a budget).
+          rec: (['core.tdm', 'core.deathmatch', 'core.ctf'] as const).map((mode) => (modes.includes(mode) ? mapPlayerCaps(r.map, mode).recommended : 0)),
+          // Its match defaults (v78), when it has any: Custom match starts from them without loading the map.
+          ...(r.map.matchDefaults ? { defaults: r.map.matchDefaults } : {}),
           ...(id === RELEASES_RESOLVED && md.release ? { builtIn: editingRecord(text) } : {}),
         });
       }
