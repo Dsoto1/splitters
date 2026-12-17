@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: when the browser refuses part of the first launch's save, the graphics picked for your device (quality and render scale) still apply for that visit, and the next launch finishes saving them instead of keeping a sharper, heavier scale.
 - Fixed: in Breakthrough, the player named to take over a friend's hosted game now hears at once when the defenders hold a round or the second round starts (it could be up to 3 s late, and a host lost meanwhile left them in the wrong round).
 - Fixed: a quick message sent on the match's end screen (the menu or the quick-chat wheel) now reaches everyone; it was dropped.
 - **The group 1 weapons sound like themselves:** the Stormvolt Blaster crackles and its bolts snap as they leap, the Hyper Lumen hums higher as it charges (a tap fires a smaller crack than a full charge), the Repulsion Cannon wails as it winds up and lets go a deep blast, and the Gravity Inverter knocks and shimmers as it lifts. You hear other players' charges and wind-ups too.
