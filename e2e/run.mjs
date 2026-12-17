@@ -15543,8 +15543,13 @@ async function ctfFlow(browser) {
   check(after.ts.some((n) => n === 1) && after.left === '1', `bringing it home scores a capture (${JSON.stringify(after)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/ctf-captured.png`, timeout: T(60000) }).catch(() => {});
   // Tab: the two teams side by side, each its own column, your capture on your row.
+  const boardAt = Date.now();
   await tapTab(page); // a tap shows the board (held, Tab is the weapon wheel)
   await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-group').length === 2 && document.querySelector('#scoreboard .sb-row.me'), null, { timeout: T(5000) }).catch(() => {});
+  // (What the page had once the wait was over, so a failure names its cause: the board, the tap's pin, the wheel, chat,
+  // the phase, the pause, and how long the wait took; on CI the board took 14-20 s to read even when it passed.)
+  const boardState = await page.evaluate(() => { const i = window.__cs.input; return { hidden: document.getElementById('scoreboard').hidden, pinned: i.scoreboardPinned, shown: i.scoreboardShown, wheel: i.wheelOpen, typing: i.typing, phase: window.__cs.phase(), alive: window.__cs.local?.alive, paused: !document.getElementById('pause')?.hidden, hint: !document.getElementById('fight-hint')?.hidden }; });
+  boardState.waitedMs = Date.now() - boardAt;
   const cols = await scoreboardColumns(page);
   const meSeen = await scoreboardMeVisible(page);
   const caps = await page.evaluate(() => {
@@ -15554,7 +15559,7 @@ async function ctfFlow(browser) {
   });
   await tapTab(page); // and another hides it
   check(cols.length === 2 && cols[0].top === cols[1].top && cols[1].left >= cols[0].right, `two teams show as two side-by-side columns (${JSON.stringify(cols)})`);
-  check(meSeen.ok, `your row is visible on the scoreboard (${meSeen.why})`);
+  check(meSeen.ok, `your row is visible on the scoreboard (${meSeen.why}${meSeen.ok ? '' : `; ${JSON.stringify(boardState)}`})`);
   check(caps === '1', `the scoreboard's Caps column counts your capture (${caps})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
@@ -19359,6 +19364,8 @@ const FLASHING_DAY = {
     }),
   made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.pools === 1 && m.sky !== 'night',
   moments: ({ page, stage, step, frameMs, blast }) => {
+    /** The `lootlight` moment's ground and where a body stands on it (measured in its `before`). */
+    let lootStand = { ground: null, stand: null };
     // Sprinting (8 m/s): out over the first second, back in over the second.
     const zAt = (f) => (f < 30 ? -13 - (8 * f) / 30 : -21 + (8 * (f - 30)) / 30);
     const at = {};
@@ -19723,10 +19730,31 @@ const FLASHING_DAY = {
         me: [-24.4, 0, -20.7],
         look: { yaw: Math.PI, pitch: -0.42 },
         bots: [],
-        before: () => page.evaluate(() => (window.__cs.view.vfx.quality = 'high')),
+        before: async () => {
+          // Where a body stands there (the ground here is 15 cm under the scene's 0, a ray down from the prediction's
+          // own physics): pinned at 0, the match held you in the air while your prediction fell toward the ground for
+          // the inputs the match hadn't answered yet (more of them on a slow page), so each snapshot lifted the view
+          // and the correction's ease let it down again, every half second by the ticks' phase against the frames
+          // (5 cm on a local page slowed 6x, 15-20 cm on CI). The lit and the bare frames were then taken from
+          // different heights: the tiles' grout moved under the rings, so pixels all over each ring's box changed by
+          // a few percent (twice to three times the ring pixels, contrast about 1.35; docs/FLAKES.md, "lootlight").
+          // Let go above the ground, the match's body settles where it stands, and you are held there.
+          const ground = await page.evaluate(() => {
+            const hit = window.__cs.local.physics.raycastHit({ x: -24.4, y: 3, z: -20.7 }, { x: 0, y: -1, z: 0 }, 10);
+            return hit ? 3 - hit.dist : 0;
+          });
+          await stage({ me: [-24.4, ground + 0.05, -20.7], bots: [] });
+          await sim(page, () => clearInterval(self.__flashPin));
+          await step(30);
+          const rest = await sim(page, (m, me) => ({ y: me.move.pos.y, grounded: !!me.move.grounded }));
+          lootStand = { ground: +ground.toFixed(4), stand: rest.grounded ? +rest.y.toFixed(4) : null };
+          await stage({ me: [-24.4, lootStand.stand ?? ground, -20.7], bots: [] });
+          await page.evaluate(() => (window.__cs.view.vfx.quality = 'high'));
+        },
         at: { 2: () => page.evaluate(() => window.__cs.view.lasting.dispose()) },
-        seen: () => lootRingContrast(page, step, ['day_pickup_0', 'day_pickup_1', 'day_pickup_2', 'day_pickup_3']),
-        sees: (on, s) => s.rings.length === 4 && s.rings.every((r) => r.px >= 150 && (!on || r.mean >= LOOT_RING_MIN)),
+        seen: async () => ({ ...(await lootRingContrast(page, step, ['day_pickup_0', 'day_pickup_1', 'day_pickup_2', 'day_pickup_3'])), ...lootStand }),
+        // (Standing on the ground: a body's rest over it, centimetres; the lit and bare frames from one place.)
+        sees: (on, s) => s.stand !== null && s.stand >= s.ground && s.stand - s.ground < 0.05 && s.view.still && s.rings.length === 4 && s.rings.every((r) => r.px >= 150 && (!on || r.mean >= LOOT_RING_MIN)),
         after: () => page.evaluate(() => (window.__cs.view.vfx.quality = window.__cs.view.atmosphere.quality)),
       },
       // The low-health warning (game/lowHealth.ts): your health drops to 10 % as the recording starts, so it holds the
@@ -19989,12 +20017,16 @@ const FLASHING_DAY = {
       // The noticed cue (game/noticedCue.ts; docs/BOTS.md "Noticing"): two bots' meters on you filling, one ahead-right
       // and one behind-left, by day over the white tiles: the eyes fade in, open with the meters, then go as one bot
       // notices you and the other loses you. Calm: never a blink, low contrast, eased.
+      // (Standing on the tiles and looking down at them, so both eyes sit over the still white floor: the dark eye is
+      // its own clear change there. Looking along the floor put them over the dark trees and grass, where their fade
+      // moved only 41-52 of the 14400 samples, about the bound of 43 for "it happened", and the moment failed whenever
+      // nothing else in view moved: docs/FLAKES.md, 2026-12-17. Here the fade-in alone moves 65-90.)
       {
         name: 'noticed',
         label: 'the noticed cue: two eyes at the edge filling with two bots\' meters by day over white tiles, then going',
         weapon: 'core.arc_caster',
-        me: [-24.4, 0, -18.5],
-        look: { yaw: Math.PI, pitch: -0.3 },
+        me: [-24.4, 0, -26],
+        look: { yaw: Math.PI, pitch: -1.2 },
         bots: [],
         before: () => page.evaluate(() => window.__cs.noticedTest([])).then(() => step(45)),
         at: {
@@ -20076,7 +20108,7 @@ async function lootRingContrast(page, step, ids) {
         const out = document.createElement('canvas');
         const ctx = out.getContext('2d', { willReadFrequently: true });
         const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-        const me = { want: null, w: 0, h: 0 };
+        const me = { want: null, w: 0, h: 0, cams: {} };
         engine.onEndFrameObservable.add(() => {
           if (!me.want) return;
           const into = me.want;
@@ -20088,6 +20120,9 @@ async function lootRingContrast(page, step, ids) {
           for (let k = 0; k < L.length; k++) L[k] = 0.2126 * lin(d[k * 4]) + 0.7152 * lin(d[k * 4 + 1]) + 0.0722 * lin(d[k * 4 + 2]);
           me[into] = L;
           [me.w, me.h] = [c.width, c.height];
+          // (Where the camera drew it from: the two frames must be from one place.)
+          const at = window.__cs.view.cameraPosition();
+          me.cams[into] = [at.x, at.y, at.z];
         });
         return me;
       })());
@@ -20149,7 +20184,9 @@ async function lootRingContrast(page, step, ids) {
     const e = v.cameraPosition();
     const st = window.__cs.local?.state;
     const c = v.scene.getEngine().getRenderingCanvas();
-    return { eye: [+e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2)], canvas: [c.width, c.height], stance: st?.stance ?? 0, lean: st?.lean ?? 0, slide: st?.slide ?? 0 };
+    const { lit, bare } = window.__ringGrab?.cams ?? {};
+    const moved = lit && bare ? Math.hypot(lit[0] - bare[0], lit[1] - bare[1], lit[2] - bare[2]) : null;
+    return { eye: [+e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2)], camY: [lit?.[1], bare?.[1]].map((y) => (y === undefined ? null : +y.toFixed(3))), still: moved !== null && moved < 0.002, canvas: [c.width, c.height], stance: st?.stance ?? 0, lean: st?.lean ?? 0, slide: st?.slide ?? 0 };
   });
   return { rings, view };
 }
@@ -20400,8 +20437,11 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       name: 'farblast',
       label: 'three grenade blasts 50 m in front of the camera in 1 s, the frame governor at its full level (fewer, larger particles, every frame through the burst)',
       weapon: 'core.arc_caster',
-      me: [-40, 0, 40],
-      look: aim([-40, 0, 40], [-4, 1.5, 6]),
+      // (From the south-west, 49.5 m off, over open grass against the dark horizon. From [-40, 0, 40] the camera stood
+      // 22.6 m from the scene's arc turret (range 22 m): a step nearer, its arc locked onto the player and its zaps filled
+      // the governor's cap for far effects, so the blasts were refused and the moment saw none. Here it is 55 m away.)
+      me: [-39, 0, -29],
+      look: aim([-39, 0, -29], [-4, 1.5, 6]),
       bots: [],
       // (The last run's blasts played out first, 3 s on the page's clock: they held places of the far one-shots' cap.)
       before: async () => {
@@ -22450,10 +22490,16 @@ async function routeRecoveryPart(browser) {
   page3.on('pageerror', (e) => errors.push(e.message));
   const held = [];
   await page3.route(/\/assets\/matchCode-[^/]+\.js$/, (r) => void held.push(r));
+  // The page's clock is stopped before it loads and moves only by the jumps here. Left running, it catches up with real
+  // time by calling every timer due meanwhile, the menu's render loop one frame per 16 ms: on a slow runner a frame
+  // costs more than that, so the catch-up never ends, the page never draws, and the click on Back waits for a stable
+  // frame until it times out (CI, 2026-12-17). A jump calls each timer at most once.
   await page3.clock.install();
+  await page3.clock.pauseAt(Date.now() + 1000);
   await page3.goto(`${CLIENT}/?test=1&tutorial=1`);
-  await until(async () => held.length > 0, T(30000));
-  await page3.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+  const step = () => page3.clock.fastForward(100);
+  await until(async () => (await step(), held.length > 0), T(30000));
+  await until(async () => (await step(), await page3.evaluate(() => !!window.__front)), T(30000));
   // (The tutorial's map loads before its match code is asked for: the clock moves on until the line shows.)
   const slowShown = await until(async () => (await page3.clock.fastForward(4000), await page3.evaluate(() => document.getElementById('route-fail')?.dataset.kind === 'slow' && !document.getElementById('route-fail').hidden)), T(30000));
   const slow = slowShown && (await panel(page3));
@@ -25898,7 +25944,11 @@ async function gracefulEnd(page, end) {
   const info = { at, frames: rec.length, run: +run.toFixed(3), worstStep: +worstStep.toFixed(3), settled: +settled.toFixed(4), off: +Math.hypot(last.x - host.x, last.z - host.z).toFixed(3), median: +median.toFixed(1), worstFrame: +worstFrame.toFixed(1), stopped: rec.slice(at).every((f) => f.stopped) };
   check(ended && run > 0.02 && info.stopped && worstStep <= run + 0.05 && settled < 0.002 && info.off < 0.05, `a match ending while you run and shoot: prediction stops on the end signal and you come to rest where the host ended you, no step back bigger than a running frame's (${JSON.stringify(info)})`);
   check(ended && !shotsAfter, `no round goes off after the match's end (mags ${JSON.stringify(rec.slice(at, at + 40).map((f) => f.mag))})`);
-  check(ended && worstFrame <= Math.max(4 * median, 250), `the end's frames take about as long as the frames before (the worst ${info.worstFrame} ms, the median before ${info.median} ms)`);
+  const endOk = ended && worstFrame <= Math.max(4 * median, 250);
+  // (A failure lists every frame from 30 before the end to 30 after (ms; the end's first frame after the bar), so a
+  // repeat says whether the slow one is the end's own or a stall that would have come anyway.)
+  const around = endOk ? '' : `; frames ${dts.slice(Math.max(0, at - 31), at - 1).map((d) => Math.round(d)).join(',')} | ${dts.slice(at - 1, at + 30).map((d) => Math.round(d)).join(',')}`;
+  check(endOk, `the end's frames take about as long as the frames before (the worst ${info.worstFrame} ms, the median before ${info.median} ms${around})`);
 }
 
 /**

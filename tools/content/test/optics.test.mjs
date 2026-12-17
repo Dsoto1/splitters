@@ -16,6 +16,14 @@ function box([x0, x1], [y0, y1], [z0, z1]) {
 const GLASS = { rise: 0.034, half: [0.017, 0.017], length: 0.058 };
 const HOLD = { grip: [0, 0, -0.1], muzzle: [0, 0.03, 0.375], glass: GLASS };
 
+// The table built from the files as they are, once for the whole file: a build measures every gun's model (about
+// 5 s, twice that on a busy CI runner), and the tests below only read what it returns. A test that changes the data
+// builds its own; one that checks a few guns or a kind passes just those guns (`only`): the kind and feel checks come
+// before the guns, and each gun's checks read only its own entry.
+let table;
+const asItIs = () => (table ??= buildOptics());
+const only = (...ids) => readWeapons().filter((w) => ids.includes(w.id));
+
 describe('optics by gun: the table and the mounts', () => {
   it('a housing stands on the rearmost flat stretch of the top, from the hand forward, sized to the top under it', () => {
     // A 0.75 m gun with a flat top 26 mm wide at 0.05: a red dot's tube 1.5 times that, so scale 1.
@@ -50,7 +58,7 @@ describe('optics by gun: the table and the mounts', () => {
   });
 
   it('the table is up to date and the data has no problems', async () => {
-    const result = await buildOptics();
+    const result = await asItIs();
     expect(result.problems).toEqual([]);
     expect(opticsSource(result)).toBe(readFileSync(OPTICS_TS, 'utf8'));
   });
@@ -77,7 +85,7 @@ describe('optics by gun: the table and the mounts', () => {
   });
 
   it('a scope\'s zoom is the weapon file\'s own', async () => {
-    const { weapons } = await buildOptics();
+    const { weapons } = await asItIs();
     for (const w of readWeapons()) {
       if (w.view?.zoomFov) expect(weapons[w.id].mag).toBeCloseTo(magOf(w.view.zoomFov), 2);
       if (w.view?.optic) expect(weapons[w.id].mag).toBe(w.view.optic.mag);
@@ -85,7 +93,7 @@ describe('optics by gun: the table and the mounts', () => {
   });
 
   it('zoom steps and scope feel are checked: the first step is the gun\'s own zoom, the model\'s tube has one', async () => {
-    const good = await buildOptics();
+    const good = await asItIs();
     expect(good.weapons['core.marksman'].steps).toEqual([1, 0.45]);
     expect(good.weapons['core.sniper'].steps).toBeUndefined();
     expect(good.kinds.sniper.steps).toEqual([1, 0.45]);
@@ -98,7 +106,7 @@ describe('optics by gun: the table and the mounts', () => {
     file.kinds.irons.steps = [1];
     file.feel.breathSeconds = 0;
     delete file.feel.sway;
-    const { problems } = await buildOptics(file);
+    const { problems } = await buildOptics(file, only('core.sniper', 'core.railgun', 'core.battle_rifle', 'core.pistol'));
     expect(problems.some((p) => /core\.sniper: `steps` are its zoom steps/.test(p))).toBe(true);
     expect(problems.some((p) => /core\.railgun: `steps` are its zoom steps/.test(p))).toBe(true);
     expect(problems.some((p) => /core\.battle_rifle: the model's own tube has one zoom/.test(p))).toBe(true);
@@ -109,21 +117,21 @@ describe('optics by gun: the table and the mounts', () => {
   });
 
   it('the 2x optic is a magnifying tube built in code: its zoom is its `power`, its reticle the HUD\'s, one zoom', async () => {
-    const good = await buildOptics();
+    const good = await asItIs();
     expect(good.kinds.x2).toMatchObject({ housing: 'magtube', power: 2, reticle: 'chevron', steps: [1] });
     expect(good.weapons['core.rifle'].allowed).toContain('x2');
     // Snipers and guns with a zoom of their own keep that optic only.
     for (const id of ['core.sniper', 'core.railgun', 'core.marksman', 'core.battle_rifle']) expect(good.weapons[id].allowed).toHaveLength(1);
     const file = readOpticsFile();
     file.kinds.x2 = { ...file.kinds.x2, power: 9, steps: [1, 0.5], mark: { dot: 0.004 } };
-    const { problems } = await buildOptics(file);
+    const { problems } = await buildOptics(file, only('core.rifle'));
     expect(problems.some((p) => /kind x2: a magnified optic built in code gives `power`/.test(p))).toBe(true);
     expect(problems.some((p) => /kind x2: a magnified optic built in code has one zoom/.test(p))).toBe(true);
     expect(problems.some((p) => /kind x2: a magnified optic built in code draws the HUD's reticle/.test(p))).toBe(true);
   });
 
   it('a gun whose model has a sight of its own gets no housing built on it (owner, 2026-11-27, "two sights stacked")', async () => {
-    const good = await buildOptics();
+    const good = await asItIs();
     expect(good.problems).toEqual([]);
     const file = readOpticsFile();
     // The Arc Caster as it was: a holographic box built on top of its own scope tube.
@@ -159,13 +167,13 @@ describe('optics by gun: the table and the mounts', () => {
     const behind = await buildOptics(file);
     expect(behind.problems.some((p) => /core\.amarillo: the gun behind a holo stands in its window/.test(p))).toBe(true);
     // And as it is, the 2x optic's mount is the one the table keeps.
-    const kept = (await buildOptics()).weapons['core.burst_rifle'].mount;
+    const kept = (await asItIs()).weapons['core.burst_rifle'].mount;
     expect({ at: kept.at, scale: kept.scale }).toEqual({ at: weapons['core.burst_rifle'].mount.at, scale: weapons['core.burst_rifle'].mount.scale });
   }, 90000);
 
   it('the eye comes to a long gun\'s red dot or holographic sight, as near as nothing of the gun near it shows', async () => {
     // (Owner, 2026-11-23, "that scope tho": the Woodland SMG's red dot drawn three times its size, 0.55 m off.)
-    const { weapons } = await buildOptics();
+    const { weapons } = await asItIs();
     const all = readWeapons();
     const file = readOpticsFile();
     let fitted = 0;

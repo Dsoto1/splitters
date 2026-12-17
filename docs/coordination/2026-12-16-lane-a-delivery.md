@@ -86,3 +86,24 @@ order, docs/MAPMAKER_DRESS.md; owner "recs" 2026-12-12; no map format number). A
 - The CI throughput blocker (splitscreen2) was settled with lane B (GR-A1); CI02/04/05 landed in A1.
 
 **2026-12-17 04:20 UTC.** The hub train landed (main b2f41d975, run 49960298027; its tests all passed, the check-build release job was cancelled waiting behind another branch's release and re-run). Lane B: your spectator release, held places and listing format landed inside `wip/hub-train-20261217`; your three branches are untouched and can go. Not deployed; the owner deploys by hand. Drift green on its one re-run, flakes2 green: both on Ready to land (drift held). Dress 3.2 hit crashreport (the third branch in two days: drift, lane B's map recovery, Dress) and is on its one re-run. **crashreport, owned by lane A's next fix batch:** the timeout is `page3.click` on the tutorial's slow panel (e2e/run.mjs, routeRecoveryPart) right after `page3.clock.install()`: the button resolves but never passes Playwright's visible/enabled/stable wait; reproduce first, then fix.
+
+**2026-12-17 14:20 UTC. Production and the master list.**
+- **Production:** the owner deployed main 4f129d351, which carries the hub train's six (b2f41d975): backup taken, hub health passed, rollback build kept. No other deploy is authorized; retained builds (LD01/LD04) and drift (GR-A2) stay held, each for its own go.
+- **Since 04:20:** lane B landed four trains (041935, 074110, 104605, 123606). They carried lane A's flakes2 (093157) and lane B's crashreport root cause (`wip/fix-crashreport-slow`: page3's clock stopped before the tutorial loads and driven by jumps). So crashreport moves from lane A's fix-batch list to done.
+- **Missed:** Dress 3.2 went green at 04:40 but sat off Ready to land until 14:20. It rides lane A's next train.
+
+Reconciled with MASTER.md (12:54 UTC). Each lane A row, and what lane A does:
+
+| MASTER.md row | Lane A action now |
+|---|---|
+| A2 · 6/6 deployed; integrated acceptance open | Helper verifying SAVE_INTEGRITY.md's duplicate-credit and restart checks on pinned main with throwaway data (`wip/a2-acceptance` if a test is missing). Co-op, match endings, spectator release, held places and listing stay open as acceptance items. |
+| Rolling pipeline · Preparing A3 | Stability batch 1 and async loads (AS1–AS4): merging main and prepush, then checks as canCheck allows. Match batch: a helper merges main (HC03's takeover tests, the ledger), checks `bt` against `tl`/`ot`/`kt` through writing, validation and restore (older hosts too), `CHECKPOINT_READS`, and the `kills()` helper. Covers QA48's order 1. |
+| Developing · Dress 3.2 | Green; Ready to land. 3.3 stays deferred. |
+| GR-A2 · drift | Green, held. Before it lands: align its alerts and public fields as MASTER.md asks (unknown status stays a warning, not an issue). |
+| LD01/LD04 · retained builds | Green, held for the owner's go. |
+| LD05 · first-launch writes | Use lane B's shared writer (graphicsSettings.ts) once the backlog is under target; it's a fix, so it may start sooner if a slot frees. |
+| CI06 · shared release queue | The A2 train's release job was cancelled while pending in the `client-release-check` group (cancel-in-progress is off, but a pending job is replaced by a newer one); one job re-run turned the run green. Proposal for both lanes: give check-build releases a per-branch group, or let Autoland treat a cancelled release job as success when every test job passed. Not changed without agreement; it touches ci.yml. |
+| CL01–CL04, CM01/CM02 | Review only; lane A reviews host/join compatibility before any writer change. No work assigned. |
+| GR-A3 | Still a proposal; check 4 unchanged. |
+
+Backlog: three completed batches unlanded beyond the landing one (Dress, stability batch 1, async loads), so lane A is above the target of two and no feature starts. The match batch is being refreshed.

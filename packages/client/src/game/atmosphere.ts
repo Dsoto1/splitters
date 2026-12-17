@@ -20,7 +20,7 @@ import { buildShadowProxies, proxyable } from './shadowProxy.ts';
 import { underSmall } from './shadowFlags.ts';
 import { BOX_SLACK, ShadowCache, isStaticCaster, snapAcrossLight } from './shadowCache.ts';
 import { perfOn } from './perfSwitches.ts';
-import { highEffects, isRenderTargetFailure, thisDevice, type HighEffects } from './deviceBudget.ts';
+import { highEffects, isRenderTargetFailure, supportedSamples, thisDevice, type HighEffects } from './deviceBudget.ts';
 import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
 import { SMALL_REACH_IN, castsAtDepth, castsInLayer, shadowReach, smallCasts } from './shadowCasters.ts';
 import { EyesMoved, nearestDist, sharedShadowBox } from './viewSeats.ts';
@@ -317,14 +317,39 @@ export class Atmosphere {
       const engine = scene.getEngine();
       const caps = engine.getCaps() as { maxMSAASamples?: number; drawBuffersExtension?: boolean };
       // High's screen-sized targets within a small device's budget (deviceBudget.ts highEffects; the iPad crash).
-      const fx = highEffects(thisDevice(), {
-        pixels: engine.getRenderWidth() * engine.getRenderHeight(),
-        maxSamples: caps.maxMSAASamples ?? 4,
-        drawBuffers: caps.drawBuffersExtension !== false,
-        webgl2: ((engine as { webGLVersion?: number }).webGLVersion ?? 1) >= 2,
-        webgpu,
-      });
+      // (Only sample counts the card gives exactly for both of the pipeline's formats: a count it rounds up was
+      // counted low in the budget; GPT audit DS02. Probed once a card.)
+      const supported = webgpu ? null : samplesOf(engine);
+      this.pickHigh = () =>
+        highEffects(thisDevice(), {
+          pixels: engine.getRenderWidth() * engine.getRenderHeight(),
+          maxSamples: caps.maxMSAASamples ?? 4,
+          drawBuffers: caps.drawBuffersExtension !== false,
+          webgl2: ((engine as { webGLVersion?: number }).webGLVersion ?? 1) >= 2,
+          webgpu,
+          ...(supported ? { supported } : {}),
+        });
+      const fx = this.pickHigh();
       this.highEffects = fx;
+      // A new drawing-buffer size: the frame after it, the post-processes' targets of the old sizes go (Babylon keeps
+      // each size for 100 more frames: a window dragged through 30 sizes held some 250 targets, past a small device's
+      // budget; DS03); once the size has settled, the samples are chosen again for it (DS02).
+      const onResize = engine.onResizeObservable.add(() => {
+        this.trimDue = true;
+        clearTimeout(this.settle);
+        this.settle = setTimeout(() => this.resettleHigh(), SETTLE_MS);
+      });
+      this.disposers.push(() => {
+        engine.onResizeObservable.remove(onResize);
+        clearTimeout(this.settle);
+      });
+      this.observers.push(
+        scene.onAfterRenderObservable.add(() => {
+          if (!this.trimDue) return;
+          this.trimDue = false;
+          trimTargetCaches(this.scene);
+        }) as Observer<unknown>,
+      );
       try {
         this.pipeline = new DefaultRenderingPipeline('atmos', true, scene, [camera]);
         this.pipeline.bloomEnabled = true;
@@ -356,6 +381,30 @@ export class Atmosphere {
         }
       }
     }
+  }
+
+  /** High's effects for the drawing buffer now (set when High's pipeline is made). */
+  private pickHigh: (() => HighEffects) | null = null;
+  /** A resize happened: the old sizes' post-process targets go after the next frame (trimTargetCaches). */
+  private trimDue = false;
+  private settle: ReturnType<typeof setTimeout> | undefined;
+  private readonly disposers: (() => void)[] = [];
+
+  /**
+   * The drawing buffer has settled at a new size: High's samples chosen again for it (GPT audit DS02: a match that
+   * started small kept 4 samples at full HD where the budget allowed 2, or none). One view takes it at once; a split
+   * screen keeps its 1 and takes it when it is one view again (setCameras reads oneView).
+   */
+  private resettleHigh(): void {
+    const p = this.pipeline;
+    if (!p || !this.pickHigh) return;
+    const fx = this.pickHigh();
+    this.highEffects = fx;
+    const fxaa = fx.samples <= 1;
+    if (this.oneView) Object.assign(this.oneView, { samples: fx.samples, fxaa });
+    if (this.cameras.length > 1) return;
+    if (p.samples !== fx.samples) p.samples = fx.samples;
+    if (p.fxaaEnabled !== fxaa) p.fxaaEnabled = fxaa;
   }
 
   /** The cameras the world is drawn for: the one it was made with, or every seat's (setCameras). */
@@ -736,6 +785,7 @@ export class Atmosphere {
 
   dispose(): void {
     for (const o of this.observers) o.remove();
+    for (const d of this.disposers.splice(0)) d();
     for (const b of this.batches) for (const p of b.proxies) p.dispose();
     this.cache?.dispose();
     this.pipeline?.dispose();
@@ -746,6 +796,47 @@ export class Atmosphere {
     this.keep = null;
     this.shadows?.dispose();
   }
+}
+
+/** How long the drawing buffer keeps one size before High's samples are chosen again for it (ms). */
+const SETTLE_MS = 300;
+
+/** The supported sample counts, probed once per engine (deviceBudget.ts supportedSamples). */
+const probed = new WeakMap<object, number[] | null>();
+function samplesOf(engine: object): number[] | null {
+  if (!probed.has(engine)) probed.set(engine, supportedSamples((engine as { _gl?: WebGL2RenderingContext })._gl));
+  return probed.get(engine) ?? null;
+}
+
+/** A post-process's own cache of targets by size (Babylon 9.32 PostProcess: `_textureCache`, `_textures`). */
+interface CachedTargets {
+  _textureCache?: { texture: { dispose(): void } }[];
+  _textures?: { data: unknown[]; length: number };
+}
+
+/**
+ * Every post-process the scene's cameras draw with lets go of the targets it isn't using now (the old sizes, after a
+ * resize). Babylon frees one only after 100 more frames; a drag through many sizes kept them all that long (DS03).
+ * Returns how many went.
+ */
+export function trimTargetCaches(scene: { cameras: readonly object[] }): number {
+  let freed = 0;
+  const seen = new Set<CachedTargets>();
+  for (const cam of scene.cameras as readonly { _postProcesses?: readonly (CachedTargets | null)[] }[]) {
+    for (const pp of cam._postProcesses ?? []) {
+      if (!pp || seen.has(pp) || !pp._textureCache) continue;
+      seen.add(pp);
+      const inUse = new Set(pp._textures ? pp._textures.data.slice(0, pp._textures.length) : []);
+      for (let i = pp._textureCache.length - 1; i >= 0; i--) {
+        const entry = pp._textureCache[i]!;
+        if (inUse.has(entry.texture)) continue;
+        entry.texture.dispose();
+        pp._textureCache.splice(i, 1);
+        freed++;
+      }
+    }
+  }
+  return freed;
 }
 
 /** Into a shadow map's list, and out of it again when the mesh goes. */
