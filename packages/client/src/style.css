@@ -1767,6 +1767,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .gb-tag.community { color: #7fc4ff; border-color: rgba(127, 196, 255, 0.45); }
 .gb-tag.dedicated { color: #d7b8ff; border-color: rgba(215, 184, 255, 0.45); }
 /* Community maps (frontend/communityUi.ts): the creator under the map, Community Pick, Report, the map filter, Profile. */
+.gb-tag.update { color: #c8c8c8; border-color: rgba(200, 200, 200, 0.5); }
 .gb-tag.pick { color: #ffd76a; border-color: rgba(255, 215, 106, 0.5); }
 .gb-creator { color: var(--muted); font: 500 11px var(--font-body); }
 .gb-join { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
@@ -3014,6 +3015,27 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-seat #loading-screen, #hud.hud-seat #scoreboard, #hud.hud-seat #perf,
 #hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner, #hud.hud-seat #scorebar,
 #hud.hud-seat #objectives, #hud.hud-seat #sc-timers { display: none !important; }
+/* Three and four (quarters; docs/SPLIT_SCREEN.md, "Seams" and "The HUD"): each view framed in its seat's colour with
+   its number in its outer top corner (couch.ts SEAT_COLORS: the number and the corner say the same for players who
+   can't tell the colours apart), the score bar and timer where the views meet, one kill feed (the first view's): in
+   the shared panel with three, under the timer with four. Steady: nothing here blinks. */
+/* A further seat's portrait (its own character, seatPlayer.ts showLook) once it has come. */
+#hud.hud-seat #hud-portrait:not([src]) { display: none; }
+#hud.hud-quads { box-shadow: inset 0 0 0 2px var(--seat-color, var(--cyan)); border-top: 0; }
+#hud.hud-quads > .seat-tag { position: absolute; top: 6px; z-index: 2; min-width: 20px; padding: 1px 6px; border-radius: 3px; background: var(--seat-color, var(--cyan)); color: #0b0f1a; font: 700 13px/18px var(--font-display); text-align: center; }
+#hud.hud-quads[data-side='left'] > .seat-tag { left: 132px; }
+#hud.hud-quads[data-side='right'] > .seat-tag { right: 8px; }
+/* (The first view's HUD over the others' and the panel: its score bar and kill feed reach into them.) */
+#hud.hud-quads:not(.hud-seat) { z-index: 3; }
+#hud.hud-quads:not(.hud-seat) #scorebar { position: fixed; z-index: 6; top: 50%; transform: translate(-50%, -50%) scale(0.86); }
+#hud.hud-quads.hud-seat #feed { display: none; }
+#hud.hud-quads:not(.hud-seat) #feed { position: fixed; z-index: 6; top: calc(50% + 36px); right: auto; left: 50%; transform: translateX(-50%); align-items: center; font-size: 12px; }
+#hud.hud-quads:not(.hud-seat) #feed div:nth-child(n + 4) { display: none; }
+#hud.hud-three:not(.hud-seat) #feed { top: calc(50% + 40px); left: auto; right: 12px; transform: none; align-items: flex-end; }
+#couch-panel { position: fixed; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 24px; padding: 10px 12px; background: #0b0f1a; box-shadow: inset 0 0 0 2px #1d2536; pointer-events: none; }
+#couch-panel-map { height: 100%; max-width: 62%; aspect-ratio: 4 / 3; border-radius: 4px; }
+#couch-panel .couch-panel-key { display: flex; flex-direction: column; gap: 10px; font: 600 15px var(--font-display); color: var(--text); }
+#couch-panel .couch-panel-key b { margin-right: 8px; }
 /* A view's minimap is smaller: the view is half the screen's height or less. */
 #hud.hud-split #minimap { left: 10px; top: 8px; width: 116px; height: 116px; }
 /* Each player's whole map fits their own view, and their chat log is short (a few lines above their health). */
@@ -3051,6 +3073,10 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .couch-card h3 { margin: 0; align-self: flex-start; font: 600 14px/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .couch-card.seated { border-color: rgba(0, 209, 255, 0.55); }
 .couch-card.seated h3 { color: var(--cyan); }
+/* Each seat's colour (couch.ts SEAT_COLORS), as its view's frame in the match. */
+#couch-card-2.seated h3 { color: #ff9f1c; }
+#couch-card-3.seated h3 { color: #ff5fa2; }
+#couch-card-4.seated h3 { color: #5be37d; }
 .couch-card.open.ready { border-style: dashed; border-color: rgba(0, 209, 255, 0.4); }
 .couch-card.later > * { opacity: 0.45; }
 .couch-pic { width: 112px; height: 112px; object-fit: cover; border-radius: 50%; background: var(--surface-2); }
@@ -3079,6 +3105,16 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .couch-key.wide { font-size: 12px; }
 .couch-key.on { outline: 2px solid var(--cyan); outline-offset: 1px; background: var(--surface-2); }
 .couch-problem { margin: 0; color: var(--warning); }
+/* Three or four seated (.many): the portrait beside the card's lines, so four cards fit a 1280 x 720 screen. */
+.couch-grid.many .couch-card { min-height: 0; padding: 10px 12px; gap: 3px; }
+.couch-grid.many .couch-card.seated:not(.typing, .picking, .panel) { display: grid; grid-template-columns: 84px minmax(0, 1fr); justify-items: center; align-items: center; column-gap: 12px; }
+.couch-grid.many .couch-card.seated:not(.typing, .picking, .panel) > * { grid-column: 2; }
+.couch-grid.many .couch-card.seated:not(.typing, .picking, .panel) > h3 { grid-column: 1 / -1; justify-self: start; }
+.couch-grid.many .couch-card.seated:not(.typing, .picking, .panel) > .couch-pic { grid-column: 1; grid-row: 2 / span 7; align-self: start; width: 80px; height: 80px; }
+.couch-grid.many .couch-card.seated:not(.typing, .picking, .panel) > .couch-leave { grid-column: auto; }
+.couch-grid.many .couch-device { font-size: 11px; }
+.couch-grid.many .couch-plus { font-size: 36px; margin-top: 8px; }
+.couch-grid.many .couch-pick-grid { max-height: 140px; }
 .couch-card.seated.ready-on { border-color: var(--success); box-shadow: inset 0 0 0 1px var(--success); }
 .couch-ready { padding: 4px 12px; font-size: 13px; }
 .couch-ready.on { background: var(--success); color: #062012; }
@@ -3111,7 +3147,6 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .couch-pick-name { min-height: 1.2em; font: 600 15px/1.2 var(--font-display); }
 .couch-line .couch-change { padding: 0; border: 0; background: none; color: var(--cyan); text-transform: none; letter-spacing: 0; font: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 640px) { .couch-grid { grid-template-columns: 1fr; } .couch-card { min-height: 0; } }
-#hud.hud-seat #hud-portrait { display: none; }
 /* Front-end polish (1), phones (the player's menus, 2026-12-10). Upright: the tagline on one line, the menu's buttons
    solid over the character, the featured map in the column under the menu (it was hidden), titles on one line beside
    Back; on touch the category strip's scroll arrows stand in for the Q / E bumpers. */

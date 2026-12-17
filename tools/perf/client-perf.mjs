@@ -30,7 +30,7 @@
 // evaluation, game JS; ms on this machine) and the shadow pass's own draws over 40 frames; PERF_WALK=<m> then walks the
 // camera that far ahead and prints the same over the walk (static shadow cache redraws, levels of detail changing).
 //
-// PERF_SEATS=1|2: real split screen (docs/perf/2026-12-13-split-baseline.md): a bot match with `?seats=N`, so each seat
+// PERF_SEATS=1|2|3|4: real split screen (docs/perf/2026-12-13-split-baseline.md): a bot match with `?seats=N`, so each seat
 // is its own player with its own camera, HUD, first-person gun and prediction (not `?views=N`, which draws one camera N
 // times). Both players are kept alive and turn a quarter turn a second, each its own way. PERF_PLACE=near (seat 2 four
 // metres from seat 1, looking the same way), far (seat 2 at the spawn farthest from seat 1) or fight (seat 1 put
@@ -46,6 +46,7 @@
 // census). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods; PERF_COUNT_ANIM=setDormant,play,...
 // those of CharacterAnimator (setDormant: real changes only).
 // PERF_CAMERA_ORDER=reverse draws the views the other way round (T03: each view's accounting mustn't change).
+// PERF_PROPCELLS=1 counts the merged prop squares' level changes and the index lists they set again unchanged (R05).
 // PERF_UNASSIGNED=1 prints the stacks of the draws the accounting leaves unassigned (counted).
 // PERF_CENSUS=1: per camera, the active-mesh walk's candidates, still and moving, and what a grid of the still ones
 // would leave it (plan A of docs/perf/2026-12-13-split-baseline.md). PERF_STILLS=<s>: the switched-on meshes not frozen that
@@ -423,7 +424,7 @@ async function measureStill(id, ctx, page, errors) {
   }
 }
 
-/** PERF_SEATS=1|2: a bot match with real seats, measured per camera (see the top of this file). */
+/** PERF_SEATS=1-4: a bot match with real seats, measured per camera (see the top of this file). */
 async function measureSeats(id, ctx, page, errors) {
   const place = process.env.PERF_PLACE ?? 'near';
   const govern = process.env.PERF_GOVERN ?? '0';
@@ -464,7 +465,7 @@ async function measureSeats(id, ctx, page, errors) {
       setInterval(() => run(keep, slots), 100);
       // Seat 2 beside seat 1 (near), at the spawn farthest from it (far); in a fight, seat 1 beside a living bot first.
       const put = (m, _me, a) => {
-        const [s1, s2, mode, k] = a;
+        const [s1, s2, mode, k, more] = a;
         const one = m.slots[s1];
         const two = s2 === undefined ? null : m.slots[s2];
         if (!one) return 0;
@@ -489,10 +490,15 @@ async function measureSeats(id, ctx, page, errors) {
           }
           if (best) at(two, { x: best.position[0], y: best.position[1], z: best.position[2] });
         } else at(two, { x: p.x + 4, y: p.y, z: p.z });
+        // Seats 3 and 4 (PERF_SEATS=3|4): four metres from seat 1 the other ways.
+        (more ?? []).forEach((s, i) => {
+          const c = m.slots[s];
+          if (c) at(c, { x: p.x + (i ? -4 : 0), y: p.y, z: p.z + (i ? 0 : 4) });
+        });
         return 1;
       };
       let k = 0;
-      const step = () => run(put, [slots[0], slots[1], where, k++]);
+      const step = () => run(put, [slots[0], slots[1], where, k++, slots.slice(2)]);
       step();
       setInterval(step, (where === 'fight' ? every : 5) * 1000);
       // Each seat turns a quarter turn a second, the second the other way.
@@ -500,8 +506,9 @@ async function measureSeats(id, ctx, page, errors) {
       setInterval(() => {
         const a = ((performance.now() - t0) / 1000) * (Math.PI / 2);
         if (window.__cs.local?.state) window.__cs.input.yaw = a;
-        const two = window.__couch?.seats?.[0]?.seat?.input;
-        if (two) two.yaw = -a + Math.PI;
+        (window.__couch?.seats ?? []).forEach((o, i) => {
+          if (o.seat?.input) o.seat.input.yaw = (i % 2 ? a : -a) + Math.PI * (i + 1) * 0.5;
+        });
       }, 16);
     },
     [place, roam],
@@ -572,7 +579,7 @@ async function measureSeats(id, ctx, page, errors) {
   // Per-camera accounting (cameraAccount.mjs, GPT audit T03): its source into the page.
   await page.evaluate(`window.__cameraAccount = ${cameraAccount.toString()}`);
   const stats = await page.evaluate(
-    async ([seconds, names, animNames, cameraOrder, unassignedOn]) => {
+    async ([seconds, names, animNames, cameraOrder, unassignedOn, propCells]) => {
       const view = window.__cs.view;
       const scene = view.scene;
       const engine = scene.getEngine();
@@ -602,6 +609,52 @@ async function measureSeats(id, ctx, page, errors) {
         calls[k] = 0;
         animProto[n] = n === 'setDormant' ? function (on, ...a) { if (on !== this.dormant) calls[k]++; return f.call(this, on, ...a); } : function (...a) { calls[k]++; return f.apply(this, a); };
         undo.push(() => { animProto[n] = f; });
+      }
+      // PERF_PROPCELLS=1 (GPT audit R05): each merged prop square's level change (PropBatches.showLevels) and the index
+      // lists it sets: how many repeat the mesh's current list exactly (an upload and submesh rebuild for nothing), their
+      // bytes, and the time showLevels takes (with what Babylon does on the way).
+      const cells = { calls: 0, ms: 0, maxMs: 0, sets: 0, same: 0, sameBytes: 0, changedBytes: 0, perCallMax: 0 };
+      const pb = view.propBatches;
+      const pbProto = propCells && pb ? Object.getPrototypeOf(pb) : null;
+      let inShow = 0;
+      if (pbProto?.showLevels) {
+        const show = pbProto.showLevels;
+        pbProto.showLevels = function (cell) {
+          const t = performance.now();
+          const sets0 = cells.sets;
+          inShow++;
+          try {
+            return show.call(this, cell);
+          } finally {
+            inShow--;
+            const d = performance.now() - t;
+            cells.calls++;
+            cells.ms += d;
+            cells.maxMs = Math.max(cells.maxMs, d);
+            cells.perCallMax = Math.max(cells.perCallMax, cells.sets - sets0);
+          }
+        };
+        undo.push(() => delete pbProto.showLevels);
+        const meshProto = (() => {
+          for (const c of pb.cells?.values?.() ?? []) for (const m of c.meshes ?? []) if (m.mesh) return Object.getPrototypeOf(m.mesh);
+          return null;
+        })();
+        const setIdx = meshProto?.setIndices;
+        if (setIdx) {
+          meshProto.setIndices = function (indices, ...a) {
+            if (inShow) {
+              cells.sets++;
+              const cur = this.getIndices?.(false, true);
+              let same = !!cur && cur.length === indices.length;
+              if (same) for (let i = 0; i < indices.length; i++) if (cur[i] !== indices[i]) { same = false; break; }
+              const bytes = indices.length * 4;
+              if (same) (cells.same++, (cells.sameBytes += bytes));
+              else cells.changedBytes += bytes;
+            }
+            return setIdx.call(this, indices, ...a);
+          };
+          undo.push(() => { meshProto.setIndices = setIdx; });
+        }
       }
       let frameDraws = 0;
       const counter = engine._drawCalls;
@@ -729,6 +782,7 @@ async function measureSeats(id, ctx, page, errors) {
         cameras: per,
         // T03: the scene's shared targets (drawn before any camera), draws no pass owns, and the cameras' order(s).
         account: { sharedTargets: account.sharedTargets, sharedTargetTris: account.sharedTargetTris, unassigned: account.unassigned, unassignedWhere: account.unassignedWhere, unassignedStacks: [...unassignedStacks].sort((a, b) => b[1] - a[1]).slice(0, 4), drawsPerFrame: account.drawsPerFrame, orders: account.orders },
+        propCells: propCells ? { ...cells, seconds, frames } : null,
         calls: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / Math.max(1, frames)])),
         callsPerS: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / seconds])),
         longTasks,
@@ -743,7 +797,7 @@ async function measureSeats(id, ctx, page, errors) {
         governor: window.__governor ? { level: window.__governor.level, held: window.__governor.held, ups: window.__governor.ups } : null,
       };
     },
-    [SECONDS, counted, (process.env.PERF_COUNT_ANIM ?? '').split(',').filter(Boolean), process.env.PERF_CAMERA_ORDER ?? '', process.env.PERF_UNASSIGNED === '1'],
+    [SECONDS, counted, (process.env.PERF_COUNT_ANIM ?? '').split(',').filter(Boolean), process.env.PERF_CAMERA_ORDER ?? '', process.env.PERF_UNASSIGNED === '1', process.env.PERF_PROPCELLS === '1'],
   );
   const g = await gcRun;
   const m1 = await metrics();
@@ -812,6 +866,10 @@ async function measureSeats(id, ctx, page, errors) {
   // T03 (cameraAccount.mjs): each view's own main draws and triangles, its own targets (shadow maps), its post quads;
   // the shared targets, the unassigned draws and the cameras' order. `legacy` is the old cumulative reading.
   if (stats.account) console.log(`  accounting: ${stats.cameras.map((c) => `${c.name}: main ${r1(c.mainDraws)} draws ${r1(c.tris / 1e6)} M tris, own targets ${r1(c.ownTargets)} draws ${r1((c.ownTargetTris ?? 0) / 1e6)} M, post ${r1(c.postDraws)} (legacy ${r1(c.legacyTris / 1e6)} M)`).join(' | ')}; shared targets ${r1(stats.account.sharedTargets)} draws ${r1(stats.account.sharedTargetTris / 1e6)} M; unassigned ${r1(stats.account.unassigned)} (before the cameras ${r1(stats.account.unassignedWhere?.before ?? 0)}, between ${r1(stats.account.unassignedWhere?.between ?? 0)}, after ${r1(stats.account.unassignedWhere?.after ?? 0)}); order ${Object.entries(stats.account.orders).map(([k, v]) => `${k} ×${v}`).join(', ')}`);
+  if (stats.propCells) {
+    const c = stats.propCells;
+    console.log(`  prop squares (R05): showLevels ${c.calls} calls (${r1(c.calls / c.seconds)} a second, ${r1(c.calls / Math.max(1, c.frames))} a frame), ${r1(c.ms)} ms in all, longest ${r1(c.maxMs)} ms; index lists set ${c.sets} (most in one call ${c.perCallMax}), the same as before ${c.same} (${r1(c.sameBytes / 1024)} KB), changed ${c.sets - c.same} (${r1(c.changedBytes / 1024)} KB)`);
+  }
   for (const [st, n] of stats.account?.unassignedStacks ?? []) console.log(`  unassigned draw (${n}): ${st}`);
   console.log(`  system ms a frame: ${Object.entries(stats.sys).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}; sim ${r1(stats.sim)}, net in ${r1(stats.msg)}`);
   if (stats.counts) console.log(`  counts a frame: ${Object.entries(stats.counts).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}`);

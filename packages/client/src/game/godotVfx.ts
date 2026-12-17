@@ -2652,6 +2652,10 @@ export class GodotVfx {
   private readonly materials = new Map<string, ShaderMaterial>();
   /** Materials of steady plays (VfxOptions.steady): their clock is never advanced. */
   private readonly still = new Set<ShaderMaterial>();
+  /** Split screen's view budget (viewBudget.ts effects): the share of the cap effects away from every seat get. */
+  share = 1;
+  /** Split screen: every seat's camera, for what is near (GodotVfx.play); else the scene's camera. */
+  eyes: (() => readonly Vector3[]) | null = null;
   /** Materials of slowed plays (VfxOptions.slow) and the share of the clock's speed they run at. */
   private readonly slowed = new Map<ShaderMaterial, number>();
   private readonly meshes = new Map<string, Mesh>();
@@ -2710,10 +2714,13 @@ export class GodotVfx {
     // A big fight can ask for dozens at once: past the cap the caller's plain effect stands in. While the frame
     // governor cuts (frameGovernor.ts), the cap is smaller for effects away from the camera (a minor one's at most 60 %
     // less, another's 40 %); within GOVERN_NEAR of the camera the full cap stands: near combat feedback is never cut.
+    // Split screen (the view budget, viewBudget.ts effects): every view draws every effect, so the ones away from all
+    // the seats share a smaller cap (a quarter with three or four views); near any seat the full cap stands.
     const cap = opts.minor ? this.caps.minor : this.caps.playing;
-    const eye = governor.level > 0 ? this.scene.activeCamera?.globalPosition : undefined;
-    const near = !eye || Vector3.DistanceSquared(eye, at) < GOVERN_NEAR * GOVERN_NEAR;
-    if (oneShots >= (near ? cap : Math.max(1, Math.round(governed(cap, opts.minor ? 0.6 : 0.4))))) return false;
+    const cut = governor.level > 0 || this.share < 1;
+    const eyes = !cut ? null : (this.eyes?.() ?? (this.scene.activeCamera ? [this.scene.activeCamera.globalPosition] : null));
+    const near = !eyes || eyes.some((eye) => Vector3.DistanceSquared(eye, at) < GOVERN_NEAR * GOVERN_NEAR);
+    if (oneShots >= (near ? cap : Math.max(1, Math.round(governed(cap, opts.minor ? 0.6 : 0.4) * this.share)))) return false;
     return !!this.begin(pack, effect, at, opts, false);
   }
 

@@ -9,13 +9,14 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, mayTakeOver, rejoinDroppedHost, type DropRejoin, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
 import { runFirstLaunch } from './firstLaunch.ts';
 import { perfOn } from './game/perfSwitches.ts';
-import { currentFrameCap, loadRenderScale, renderRatio } from './game/graphicsSettings.ts';
+import { currentFrameCap, loadRenderScale } from './game/graphicsSettings.ts';
+import { watchDisplayScale } from './game/displayScale.ts';
 import type { EditorApp, TestRequest } from './editor/editorApp.ts';
 import { FramePacer } from './game/framePacer.ts';
 import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, type ArcadeMap } from './frontend/frontEnd.ts';
@@ -29,7 +30,6 @@ import { MAP_INDEX, builtInMapJson, loadBuiltInMap, type MapIndexEntry } from '.
 import { loadMapContent } from './mapContentLoader.ts';
 import { loadWeaponTable } from './weaponTableLoader.ts';
 import { publishedMaps, type PublishedEntry } from './publishedMaps.ts';
-import { initLocalMaps, listLocalMaps, readLocalMap } from './localMaps.ts';
 import { communityPicks, pickMapText } from './communityMaps.ts';
 import { PLAYLISTS, addToSuite, inSuite } from './playlists.ts';
 import { installFullscreenKeys } from './fullscreen.ts';
@@ -38,7 +38,7 @@ import { installInputMode } from './inputMode.ts';
 import { isTouchDevice, markTouchDevice } from './touchDevice.ts';
 import { forgetLiveMatch, liveMatchOnLoad, rememberLiveMatch, type LiveMatch } from './liveMatch.ts';
 import { CALLBACK_PATH, handleAuthCallback } from './account.ts';
-import { addFind, myCareer, myEmblem, myFavClass, myFinds, myRankPoints, myTitle, myUnlockProgress, recordMatch, unlocksActive } from './careerStats.ts';
+import { addFind, startMatch, myCareer, myEmblem, myFavClass, myFinds, myRankPoints, myTitle, myUnlockProgress, recordMatch, unlocksActive } from './careerStats.ts';
 import { recordStoryWin } from './campaign/storyProgress.ts';
 import { loadSignaling, type HostLink, type Transport } from './game/transport.ts';
 import type { Handoff } from './game/peerLink.ts';
@@ -234,18 +234,37 @@ function applyPublished(maps: ArcadeMap[], published: ReadonlyMap<string, Publis
 }
 
 /**
+ * This browser's map library (localMaps.ts), loaded and opened as the menu starts it: a dynamic import, so the library
+ * (with MapMaker's drafts, versions and checked saves) stays out of the menu's first JS (docs/LOADING.md). Until it is
+ * in, no maps of yours are listed, as before the library was open.
+ */
+let localMaps: typeof import('./localMaps.ts') | null = null;
+let localMapsOpening: Promise<typeof import('./localMaps.ts')> | null = null;
+function openLocalMaps(): Promise<typeof import('./localMaps.ts')> {
+  return (localMapsOpening ??= import('./localMaps.ts').then(async (m) => {
+    localMaps = m;
+    await m.initLocalMaps();
+    return m;
+  }).catch((err: unknown) => {
+    // The chunk didn't arrive (offline, a deploy in between): asked again next time.
+    localMapsOpening = null;
+    throw err;
+  }));
+}
+
+/**
  * Your MapMaker maps (this browser's library: localMaps.ts, IndexedDB), under "Your maps" in Match setup and an offline
  * host's Change map. Each card comes from the library's list; the map itself loads when it's picked. Hosted online,
  * one is listed in the game browser as a Community map (docs/COMMUNITY_MAPS.md).
  */
 function ownMaps(): ArcadeMap[] {
-  return listLocalMaps().map((e): ArcadeMap => {
+  return (localMaps?.listLocalMaps() ?? []).map((e): ArcadeMap => {
     const metadata = { id: e.id, name: e.name, description: e.description ?? '', author: e.author ?? '', recommendedPlayers: e.recommendedPlayers ?? { min: 2, max: 8 } };
     const entry: ArcadeMap = {
       key: `own:${e.id}`,
       metadata,
       load: async () => {
-        const [text, { loadMap }] = await Promise.all([readLocalMap(e.id), loadMapContent()]);
+        const [text, { loadMap }] = await Promise.all([openLocalMaps().then((m) => m.readLocalMap(e.id)), loadMapContent()]);
         const r = text ? loadMap(text) : null;
         if (!r?.ok) throw new Error(`your map "${e.name}" failed to load`);
         entry.map = r.map;
@@ -373,7 +392,7 @@ class App {
       const listed = (): void => this.front?.mapsChanged();
       void publishedMaps().then((p) => p.size && (applyPublished(maps, p), listed()));
       // Your own maps (this browser's library) join under "Your maps" once it's open.
-      void initLocalMaps().then(() => ownMaps().length && (maps.push(...ownMaps()), listed()));
+      void openLocalMaps().then(() => ownMaps().length && (maps.push(...ownMaps()), listed()));
       // The hub's Community Picks: their own tab in the map list (docs/COMMUNITY_MAPS.md).
       void communityPicks().then((p) => p.length && (maps.push(...p.map(pickEntry)), listed()));
       // The home screen's featured map draws its plan: fetch that one map alongside the engine.
@@ -382,13 +401,13 @@ class App {
       // fetched alongside the engine, not in the menu's first JS.
       const [created, , , { MenuScene }, { PortraitRenderer }] = await Promise.all([createEngine($<HTMLCanvasElement>('view')), loadFonts(), featured && capped(featured.load(), 5000), import('./frontend/menuScene.ts'), import('./frontend/portraits.ts')]);
       this.engine = created.engine;
-      this.applyRenderScale();
-      window.addEventListener('tiletrigger:render-scale', () => this.applyRenderScale());
+      // The render scale, owned in one place (displayScale.ts, GPT audit DS01): the setting on this screen's pixel
+      // ratio under a split match's cap, applied again on every resize, pixel-ratio change and new setting.
+      this.displayScale = watchDisplayScale(this.engine, { scale: loadRenderScale });
       this.kind = created.kind;
       this.canvas = created.canvas;
       watchGlContext(created.canvas);
       if (created.note) console.info(created.note);
-      window.addEventListener('resize', () => this.engine.resize());
       this.menuScene = new MenuScene(this.engine);
       this.portraits = new PortraitRenderer(this.engine);
       setWeaponIconSource(new ModelThumbnails(this.engine));
@@ -422,11 +441,8 @@ class App {
     return this.ready;
   }
 
-  /** Draw at the chosen render scale (pixels per CSS pixel). */
-  applyRenderScale(): void {
-    this.engine.setHardwareScalingLevel(1 / renderRatio(loadRenderScale()));
-    this.engine.resize();
-  }
+  /** The render scale's owner (displayScale.ts): the pixels drawn per CSS pixel, kept through resizes and pixel-ratio changes. */
+  displayScale: ReturnType<typeof watchDisplayScale> | null = null;
 
   private frame(): void {
     const now = performance.now();
@@ -561,7 +577,7 @@ class App {
    */
   mapEditKind(id: string): 'copy' | 'edit' | null {
     const own = id.startsWith('own:') ? id.slice(4) : id;
-    if (listLocalMaps().some((e) => e.id === own)) return 'edit';
+    if (localMaps?.listLocalMaps().some((e) => e.id === own)) return 'edit';
     return MAP_INDEX.some((e) => e.key === id) && !isUnlistedMap(id) ? 'copy' : null;
   }
 
@@ -572,12 +588,9 @@ class App {
     await this.openEditor(null, async (ed) => {
       if (kind === 'edit') {
         const own = id.startsWith('own:') ? id.slice(4) : id;
-        const [text, { loadMap }] = await Promise.all([readLocalMap(own), loadMapContent()]);
-        const r = text ? loadMap(text) : null;
-        if (!r?.ok) return false;
-        ed.saving.replaceDocument(r.map);
-        ed.toast(`Editing your map "${r.map.metadata.name}"`);
-        return true;
+        // As Open… opens it (its saved copy is the base its Save is checked against: docs/MAPMAKER_SAVE_RECOVERY.md).
+        const name = (await openLocalMaps()).listLocalMaps().find((e) => e.id === own)?.name ?? own;
+        return ed.saving.openSaved(own, name, `Editing your map "${name}"`);
       }
       const m = await loadBuiltInMap(id, { forEditing: true }).catch(() => null);
       if (!m) return false;
@@ -595,7 +608,7 @@ class App {
   }
 
   private async openEditorNow(token: number, resume?: EditorResume | null, open?: (ed: EditorApp) => Promise<boolean>): Promise<void> {
-    const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), initLocalMaps(), loadWeaponTable()]);
+    const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), openLocalMaps(), loadWeaponTable()]);
     if (!isCurrentRoute(token)) return;
     finishBoot();
     const first = !this.editor;
@@ -975,17 +988,13 @@ class App {
     forgetLiveMatch();
     const screen = new m.HostLeftScreen(end.board);
     const standby = handoff?.standby ?? null;
+    let rejoin: DropRejoin | null = null;
     if (gone === 'dropped') {
       screen.wait('Reconnecting to host…', 'The connection to the host dropped. Trying to get back in.');
       // Try again until let back in, or the time is up, or the broker says the game is gone (its tab closed).
-      let back = await keepJoining((left) => this.tryJoin(code, name, { within: Math.max(3000, left) }), { until: Date.now() + RECONNECT_HOST_MS });
-      // The successor, told the game is gone: make sure before carrying the match on. A host whose link to the
-      // broker blipped (it rejoins it in a second) may still be running the match with the others: a second copy here would fork it.
-      if (!back.ok && standby && gameIsGone(back.reason)) {
-        await new Promise((r) => window.setTimeout(r, 3000));
-        back = await this.tryJoin(code, name, { within: 5000 }).then((r) => ({ ...r, tries: back.tries + 1 }));
-      }
-      if (back.ok) {
+      // The successor, told the game is gone, makes sure before carrying the match on (rejoinDroppedHost).
+      rejoin = await rejoinDroppedHost((left) => this.tryJoin(code, name, { within: Math.max(3000, left) }), { until: Date.now() + RECONNECT_HOST_MS, confirm: !!standby });
+      if (rejoin.ok) {
         screen.hide();
         return void standby?.close();
       }
@@ -993,16 +1002,19 @@ class App {
     // Host handoff: the successor the host named carries the match on; everyone else follows it there.
     const next = handoff?.successor;
     if (next && standby && standby.code === next.code) {
-      // We're the successor: host the match from the latest checkpoint, if it's fresh and for this map.
+      // We're the successor: host the match from the latest checkpoint, if it's fresh and for this map, and only if the
+      // host said goodbye or is proven gone (HC03: a refused or failed rejoin leaves a live host running it).
       const cp = handoff.checkpoint;
       const age = cp ? (performance.now() - cp.at) / 1000 : Infinity;
-      if (cp && age <= CHECKPOINT_MAX_AGE_SECONDS && cp.cp.map === end.map.metadata.id) {
+      if (cp && mayTakeOver({ gone, rejoin, checkpointAge: age, sameMap: cp.cp.map === end.map.metadata.id })) {
         screen.hide();
         return this.takeOver(end, standby, cp.cp, age, handoff.listing);
       }
     }
     standby?.close();
-    if (next && next.code !== standby?.code) {
+    // Turned away by our own host (full, banned, a map format we can't read): it is still running the match, so
+    // no one takes over (HC03) and there is no successor to follow.
+    if (next && next.code !== standby?.code && !rejoin?.rejected) {
       screen.wait('The host left', `${next.name} is taking over…`);
       // The successor is starting the match at this very moment (busy for a while on a slow machine): one try
       // isn't enough, so keep at it while our place is held there, until let in, refused or it's gone.
@@ -1018,7 +1030,15 @@ class App {
       if (followed.ok) return screen.hide();
     }
     void this.showMenu('');
-    screen.ended('The host left', gone === 'left' ? 'The host left the game, so this match is over.' : "The host's game is gone, so this match is over.", [
+    const why =
+      gone === 'left'
+        ? 'The host left the game, so this match is over.'
+        : rejoin?.rejected
+          ? `The host didn't let you back in (${rejoin.reason ?? 'no reason given'}).`
+          : rejoin && !gameIsGone(rejoin.reason)
+            ? "Couldn't get back to the host's game, so this match is over for you."
+            : "The host's game is gone, so this match is over.";
+    screen.ended(gone === 'left' || !rejoin?.rejected ? 'The host left' : "Couldn't rejoin", why, [
       { id: 'hl-menu', label: 'Back to menu', run: () => screen.hide() },
       {
         id: 'hl-host',
@@ -1172,6 +1192,8 @@ class App {
     finishBoot();
     $('menu').hidden = true;
     this.mode = 'game';
+    // The match is the account's that is signed in now, whoever is when it ends (careerStats.ts matchOwner: SV05).
+    const owner = startMatch();
     const session: GameSession = new m.GameSession({
       engine: this.engine,
       rendererKind: this.kind,
@@ -1215,7 +1237,7 @@ class App {
                     // Your XP and level after the match (shared net/progression.ts): worked out from the career, before and with it;
                     // what it unlocked (net/unlocks.ts): earned with it (its level, challenges, prize bubbles found) and not before.
                     const before = { career: myCareer().career, finds: myFinds().filter((f) => !found.includes(f)), story: myUnlockProgress().story ?? [] };
-                    recordMatch(m);
+                    recordMatch(m, owner);
                     this.storyResult(m);
                     // (And the nearest goals: the next level's rewards and the XP to it, the challenges nearest done: the screen's "Next".)
                     if (!unlocksActive()) return matchProgress(before.career, m, waves, []);
@@ -1223,7 +1245,7 @@ class App {
                     return { ...matchProgress(before.career, m, waves, newUnlocks(before, now)), next: nextGoals(now) };
                   },
               finds: myFinds,
-              find: addFind,
+              find: (key: string) => addFind(key, owner),
               favClass: myFavClass,
               points: myRankPoints,
               card: () => {

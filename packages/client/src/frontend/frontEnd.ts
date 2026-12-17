@@ -96,6 +96,8 @@ import {
   vouchedLine,
   emptyVouched,
   type LobbyListing,
+  needsNewerGame,
+  MAP_FORMAT_VERSION,
   type MapDocument,
   type MatchDefaults,
   type MatchRules,
@@ -132,7 +134,7 @@ import {
 } from '@tiletrigger/shared';
 import { withStripArrows } from './stripArrows.ts';
 import { drawCategoryTabs, drawKindTabs, KIND_LABEL } from './mapCategoriesUi.ts';
-import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, startFresh, syncCareer } from '../careerStats.ts';
+import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, startFresh, syncCareer, unsentNote } from '../careerStats.ts';
 import { lockBadge } from './lockBadge.ts';
 import { emblemSvg } from '../game/emblemSvg.ts';
 import { myOptics, setMyOptic } from '../opticPrefs.ts';
@@ -149,7 +151,7 @@ import { installTooltips } from './tooltip.ts';
 import { deviceMaxPlayers, isTouchDevice } from '../touchDevice.ts';
 import { FIRST_PERSON_LABELS, FIRST_PERSON_MODES, FRAME_CAPS, GRAPHICS_QUALITIES, RENDER_SCALES, RENDER_SCALE_LABELS, currentFrameCap, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, saveFirstPersonMode, saveFrameCap, saveGraphicsQuality, saveRenderScale, type FirstPersonMode, type FrameCap, type GraphicsQuality, type RenderScale } from '../game/graphicsSettings.ts';
 import { loadPerfOverlay, savePerfOverlay } from '../game/perfPrefs.ts';
-import { REDUCE_FLASHING_EVENT, reduceFlashing, saveReduceFlashing } from '../game/reduceFlashing.ts';
+import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing } from '../game/reduceFlashing.ts';
 import { ranksOn, saveRanksOn } from '../game/ranksSetting.ts';
 import { MIN_TOUCH_OPACITY, TOUCH_SIZES, TOUCH_SIZE_LABELS, saveTouchLayout, touchLayout, type TouchSize } from '../game/touchLayout.ts';
 import { AIM_LABELS, AIM_MODES, CROUCH_LABELS, CROUCH_MODES, SHAKE_LABELS, SHAKE_LEVELS, combatPrefs, saveCombatPrefs, type AimMode, type CrouchMode, type ShakeLevel } from '../game/combatPrefs.ts';
@@ -1872,7 +1874,7 @@ export class FrontEnd {
   /** The most players this device runs, and how its limit is named ("24 per team is this computer's limit"). */
   private device(): { max: number; name: string } {
     if (this.pause) return { max: this.pause.max, name: 'this match' };
-    return { max: deviceMaxPlayers(), name: isTouchDevice() ? 'this device' : 'this computer' };
+    return { max: deviceMaxPlayers(), name: couchSeats() > 2 ? 'three or four on one screen' : isTouchDevice() ? 'this device' : 'this computer' };
   }
 
   private pickMap(key: string): void {
@@ -2948,10 +2950,19 @@ export class FrontEnd {
    * who take bots' places, and listed in the game browser when there's a community hub), then Spectate and Start
    * match. Enter does what the switch says; Spectate follows it too. Saved setups are the Presets tab's.
    */
+  /**
+   * Why this setup can't be hosted for friends, or null. Three or four on one screen play here only
+   * (docs/SPLIT_SCREEN.md, step 3): four views and hosting don't fit one computer.
+   */
+  private hostRefusal(playlist = this.setup.mode === 'core.coop' && !!this.setup.playlist): string | null {
+    if (couchSeats() > 2) return 'Three or four on one screen play here only: hosting for friends takes two at most.';
+    return playlist ? 'Playlists are played here only: pick "Just this map" to host.' : null;
+  }
+
   private setupFoot(_map: MapDocument, players: number): HTMLElement {
     const s = this.setup;
     const playlist = s.mode === 'core.coop' && !!s.playlist;
-    const hostWhy = playlist ? 'Playlists are played here only: pick "Just this map" to host.' : null;
+    const hostWhy = this.hostRefusal(playlist);
     const online = this.hostOnline && !hostWhy;
     // With a community hub the match is listed publicly (the game browser); without one, friends join by code only.
     const listed = !!hubSetting();
@@ -3222,7 +3233,7 @@ export class FrontEnd {
     // A co-op playlist starts on its own first map; the chain carries on from there (played, offline).
     if (playlist) return o.spectate ? undefined : this.hooks.playPlaylist(this.setup.playlist!, fill, this.setup.skill, this.setup.botSet ?? null);
     // Team modes: bots fill every team to its size and you take a place on one; otherwise the bot filler counts you too.
-    this.hooks.playLocal(m.map, rules, fill, this.setup.skill, this.hostOnline, this.setup.botSet ?? null, !!o.spectate);
+    this.hooks.playLocal(m.map, rules, fill, this.setup.skill, this.hostOnline && !this.hostRefusal(), this.setup.botSet ?? null, !!o.spectate);
   }
 
   // ---------------------------------------------------------------- host: the pause menu's Host tab
@@ -3942,8 +3953,10 @@ export class FrontEnd {
     const saveHubBtn = el('button', { class: 'tab', textContent: 'Use' });
     saveHubBtn.addEventListener('click', () => (saveHub(hub.value), void load()));
     const row = (g: LobbyListing) => {
-      const join = el('button', { class: 'primary', textContent: g.players >= g.max ? 'Full' : 'Join' });
-      join.disabled = g.players >= g.max;
+      // A game on a map format this build can't read (GPT audit MV01): shown, not hidden, so the player knows to reload.
+      const newer = needsNewerGame(g.mf);
+      const join = el('button', { class: 'primary', textContent: newer ? 'Update' : g.players >= g.max ? 'Full' : 'Join' });
+      join.disabled = newer || g.players >= g.max;
       join.addEventListener('click', () => this.hooks.joinCode(g.code, this.displayName));
       const dedicated = g.hostType === 'dedicated';
       const hosted = el('span', { class: `gb-tag${dedicated ? ' dedicated' : ''}`, textContent: dedicated ? 'Dedicated host' : 'Player-hosted' });
@@ -3951,6 +3964,11 @@ export class FrontEnd {
         ? "Runs on a player's always-on computer (Tile Trigger Host Service), not in a browser tab: it keeps going when people come and go. Community-run, not an official server: its owner decides what happens."
         : "Runs in the host's browser: it ends if they leave, and the host's game decides what happens (play with people you trust for anything serious).";
       const tags = [hosted];
+      if (newer) {
+        const update = el('span', { class: 'gb-tag update', textContent: 'Needs a newer game version' });
+        update.dataset.tip = `This game runs a newer map format (v${g.mf}; yours reads up to v${MAP_FORMAT_VERSION}). Reload the page to update.`;
+        tags.push(update);
+      }
       if (g.community) {
         const community = el('span', { class: 'gb-tag community', textContent: 'Community map' });
         community.dataset.tip = "Made by a player in MapMaker, not one of the game's own maps (checked when it loads: it can't run code or bring outside files).";
@@ -4240,13 +4258,13 @@ export class FrontEnd {
     const note = el('small', {
       class: 'hint',
       textContent:
-        where === 'account'
+        (where === 'account'
           ? 'Kept on your ToshiroPlay account.'
           : signedIn
             ? 'Kept in this browser until your account can be reached.'
             : c.matches
               ? 'Kept in this browser. Sign in and it moves onto your account (once).'
-              : 'Play a match to the end and it counts here. Kept in this browser; sign in to keep it on your account.',
+              : 'Play a match to the end and it counts here. Kept in this browser; sign in to keep it on your account.') + unsentNote(),
     });
     // Phase 3: Overview (the totals), Modes, Weapons, History; tabs, the one picked remembered for this page.
     const overview = el('div', { class: 'prof-tab-body', id: 'profile-career-overview' }, grid);
@@ -4426,11 +4444,15 @@ export class FrontEnd {
     const musicVol = level(() => this.audio.getMusicVolume(), (v) => this.audio.setMusicVolume(v), 'cs.music');
     const announcerVol = level(() => this.audio.getAnnouncerVolume(), (v) => this.audio.setAnnouncerVolume(v), 'cs.announcer');
     const graphics = el('select', {}, ...GRAPHICS_QUALITIES.map((q) => el('option', { value: q, textContent: { low: 'Low — fastest', medium: 'Medium — sun shadows', high: 'High — far shadows, ambient occlusion, bloom' }[q], selected: q === loadGraphicsQuality() })));
-    graphics.addEventListener('change', () => saveGraphicsQuality(graphics.value as GraphicsQuality));
+    // A choice that couldn't be stored (a private window, a full or blocked store) still applies for this visit; the
+    // note says so (graphicsSettings.ts writeSetting; GPT audit DS04).
+    const unsavedNote = el('p', { class: 'opt-note', id: 'options-unsaved', role: 'status', hidden: true, textContent: "Couldn't save this setting: it applies until you close the page." });
+    const saved = (stored: boolean) => (unsavedNote.hidden = stored);
+    graphics.addEventListener('change', () => saved(saveGraphicsQuality(graphics.value as GraphicsQuality)));
     const renderScale = el('select', {}, ...RENDER_SCALES.map((r) => el('option', { value: r, textContent: RENDER_SCALE_LABELS[r], selected: r === loadRenderScale() })));
-    renderScale.addEventListener('change', () => saveRenderScale(renderScale.value as RenderScale));
+    renderScale.addEventListener('change', () => saved(saveRenderScale(renderScale.value as RenderScale)));
     const frameCap = el('select', {}, ...FRAME_CAPS.map((c) => el('option', { value: String(c), textContent: c ? `${c} fps` : 'Unlimited (screen rate)', selected: c === currentFrameCap() })));
-    frameCap.addEventListener('change', () => saveFrameCap(Number(frameCap.value) as FrameCap));
+    frameCap.addEventListener('change', () => saved(saveFrameCap(Number(frameCap.value) as FrameCap)));
     const firstPerson = el('select', {}, ...FIRST_PERSON_MODES.map((m) => el('option', { value: m, textContent: FIRST_PERSON_LABELS[m], selected: m === loadFirstPersonMode() })));
     firstPerson.addEventListener('change', () => saveFirstPersonMode(firstPerson.value as FirstPersonMode));
     const perfOverlay = el('input', { type: 'checkbox', checked: loadPerfOverlay() });
@@ -4442,7 +4464,7 @@ export class FrontEnd {
     ranksBox.id = 'opt-ranks';
     ranksBox.addEventListener('change', () => saveRanksOn(ranksBox.checked));
     // Reduce flashing (game/reduceFlashing.ts): on by default; the pause menu has it too.
-    const calmFlashes = el('input', { type: 'checkbox', checked: reduceFlashing() });
+    const calmFlashes = el('input', { type: 'checkbox', checked: reduceFlashingSetting() });
     calmFlashes.id = 'opt-reduce-flashing';
     calmFlashes.addEventListener('change', () => saveReduceFlashing(calmFlashes.checked));
     // Colour vision (game/colourVision.ts, its key written out here to keep that file out of the menu): read as a match
@@ -4662,6 +4684,7 @@ export class FrontEnd {
         row('Graphics', graphics, 'Applies from your next match. Medium suits most computers; drop to Low if the game stutters, try High on a strong graphics card.'),
         row('Room lights', toggle(roomLights), 'On by default: lamps light the rooms around them. Off, they still glow but the sun and sky light everything: try it if dark squares show on lit walls (and tell us). On a phone at Low graphics lamps only glow, and rooms are lit a little brighter instead. Also in the pause menu (Settings).'),
         row('Render scale', renderScale, 'Pixels drawn per screen point. Native on a Retina screen is four times the work; Auto is barely softer and much cooler and quieter on laptops.'),
+        unsavedNote,
         row('Frame cap', frameCap, 'Most frames drawn a second. 60 is smooth and keeps laptops cool.'),
         row('First person', firstPerson, 'Full body: look down and see your character, legs and feet. Arms only: just your arms on the gun. The gun handles the same either way.'),
         row('Performance overlay', toggle(perfOverlay), 'Frame time and what each frame costs, top left in a match (F3). If the game runs slowly, Pause → Settings → Copy performance report gives a report to send.'),

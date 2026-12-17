@@ -61,6 +61,8 @@ export class BackdropVisuals {
   private batchObserver: Observer<Scene> | null = null;
   /** Our species dressing the belt and the far forest (dropped with the rest). */
   private scatters: EnvScatter[] = [];
+  /** Each scatter's drawing (its renderer's code loaded on first use, then its models): see `scattered`. */
+  private scatterLoads: Promise<void>[] = [];
   /** How the ground past the border rises, and what stands on it. */
   private profile: BeltProfile = BELTS.none!;
 
@@ -255,6 +257,7 @@ export class BackdropVisuals {
     this.batches = null;
     for (const sc of this.scatters) sc.dispose();
     this.scatters = [];
+    this.scatterLoads = [];
     for (const m of this.meshes) m.dispose();
     for (const m of this.materials) m.dispose();
     this.meshes = [];
@@ -495,6 +498,14 @@ export class BackdropVisuals {
     return batches;
   }
 
+  /**
+   * Settles once every scatter of this build has drawn (or given up): its code is a lazy import and its models load
+   * after it. Tests wait on it, so nothing they started is still loading when their file ends.
+   */
+  get scattered(): Promise<void> {
+    return Promise.all(this.scatterLoads).then(() => undefined);
+  }
+
   /** The belt's batches (tests and the perf probe). */
   get beltBatchStats(): ReturnType<PropBatches['stats']> | null {
     return this.batches?.stats() ?? null;
@@ -505,7 +516,7 @@ export class BackdropVisuals {
     if (!copies.length) return;
     const sc = new EnvScatter(this.scene, { sector: farOnly ? 400 : 200, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt' });
     this.scatters.push(sc);
-    void sc.set(copies);
+    this.scatterLoads.push(sc.set(copies));
   }
 
   /** A low city block past the border: a box in façade materials, its long side to the map. */

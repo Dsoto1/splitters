@@ -357,6 +357,11 @@ paired version:
   when the host sends a newer format, and let in as before (it checks the map
   itself) at or below it. Older clients show the reason and go to the menu, as
   for any reject.
+  Listings and `/info` carry `mf` too (optional; the hub validates it as a
+  whole number 1–9999 and passes it on): the game browser shows a game whose
+  `mf` is above this build's `MAP_FORMAT_VERSION` as "Needs a newer game
+  version", with Join disabled (`needsNewerGame`), rather than hiding it. A
+  listing without `mf` (an older host) is shown as before.
 - **The same `pk` (or `sub`) again** (2026-12-15, GPT audit N07): a `hello`
   whose key matches a connection already playing is that browser coming back
   (a drop the host hasn't noticed yet) or a second tab. The host finds that
@@ -421,7 +426,10 @@ A browser-hosted match with friends in no longer has to end with its host
 `peerLink.ts` `onHandoff`, `main.ts` `afterHost` / `takeOver`):
 
 - **Successor, named in advance**: once a second the host keeps one friend
-  named, the one with the lowest ping (away players are skipped). A friend
+  named, the one with the lowest ping (away players are skipped) among those whose
+  build reads the most of a checkpoint (hello `hv`, `CHECKPOINT_READS`; December 2026,
+  section 25: an older build only when no newer friend is in, and a newer friend who
+  comes replaces it at once, by the same ask-and-answer). A friend
   clearly better (by 80 ms and 40 %) replaces a ready successor, but only after that one
   has been ready 30 s (pings on a loaded machine swing by seconds), and the
   successor stays named until the replacement answers, so there's always
@@ -434,7 +442,17 @@ A browser-hosted match with friends in no longer has to end with its host
   late answer still counts while no one else is ready). Then
   every friend gets `{ t: "successor", code, slot, name }` (again whenever it
   changes, `code: ""` when there's none, and on joining).
-- **Checkpoint**: every 3 s, to the successor only,
+- **Checkpoint**: every 3 s, to the successor only (and, December 2026, at
+  once, in the same tick, whenever what decides the match changes: a team
+  score, the leading player's kills in free-for-all, overtime starting, the
+  round ending; `MatchHost.standing`, at most once per wake of the host's
+  loop; about 0.05-0.12 ms and 2-7 KB for 8-32 players, so a host lost right
+  after a capture doesn't take it along, audit HC04. What happened after the
+  last checkpoint that got out is still lost if the host dies abruptly: positions,
+  health and ammo up to 3 s, never a score from an earlier tick. A host leaving
+  on purpose sends no final checkpoint before its `bye`: the match runs in a
+  worker and the goodbye is sent synchronously by the page, also as the tab
+  closes),
   `{ t: "checkpoint", cp }` (`MatchCheckpoint`): map ID, live rules, phase and
   seconds left, fill, bot skill, objective team scores, and every player
   (people and bots): name, team, kills / deaths / self-kills / objective
@@ -459,6 +477,15 @@ A browser-hosted match with friends in no longer has to end with its host
   `Match.checkpointSquads`); the successor makes the squads again as they were, with their points
   (`Match.restoreSquads`, from `BotFiller.restore`), so neither restarts from zero (Fireteams follow-ups,
   2026-11-10). Older successors ignore both (the squads' points started from zero there before).
+  In CTF overtime (December 2026), `ot: 1`: `timeLeft` is overtime's seconds left (`Match.inOvertime`), and the
+  successor carries overtime on with them (`Match.resume`, `ModeLogic.resumeOvertime`: the match's own time is up),
+  so the next capture still ends the match and the tie-break still decides at its end. Without `ot` (an older host),
+  or with a successor older than `hv` 2, which ignores it, `timeLeft` plays as regulation time and the mode starts
+  overtime again if the captures are still level when it runs out (before December 2026, every handoff in overtime).
+  In CTF, `kt: [[team, kills]…]`: each side's kills this match as the mode keeps them (`ModeLogic.sideKills`, the
+  tie-break's last step, credited as kills are scored, so roster changes don't move them); the successor takes them
+  as they are (`Match.resume`). Without `kt` (an older host), or with a successor older than `hv` 3, the restored
+  players' own kills are added up instead (a bot replaced by a person before the handoff then loses its kills there).
 - **The host goes** (`bye`, or a drop after the reconnect try): the successor,
   if its checkpoint is at most 30 s old and for the map it has, starts the
   match from it (`LocalMatchOptions.restore`: `BotFiller.restore`,
@@ -485,8 +512,14 @@ A browser-hosted match with friends in no longer has to end with its host
   listing down or point it at another game).
 - **Forks**: a successor takes over only when its host said `bye`, or when
   its own reconnect to the host ends with the broker saying the code is gone,
-  twice, 3 s apart (a host whose broker link blipped is back on it within
-  seconds), while its checkpoint is still fresh (30 s); a host that is unreachable
+  twice in a row, 3 s apart (a host whose broker link blipped is back on it within
+  seconds), while its checkpoint is still fresh (30 s, its age taken after that
+  proof). Nothing else counts as proof (December 2026, audit HC03;
+  `rejoinDroppedHost`, `mayTakeOver` in net/handoff.ts): a refusal (full, banned,
+  a map format it can't read) comes from a host still running the match, so the
+  successor ends there with the host's reason and the others don't follow it; a
+  confirming try with no answer or no link proves nothing, and it asks again
+  while there is time; a host that is unreachable
   from the successor but still registered keeps the successor retrying the
   old code until the checkpoint is stale, so it never starts a second copy
   (that match then ends for the successor, who gets the host-left screen).
@@ -862,16 +895,24 @@ browser host and offline matches (`game/matchHost.ts`).
 | `ts: 1` | `welcome` | The host takes `team` messages. Absent from older hosts: the client offers no Switch team |
 | `{ t: 'team', i? }` | `ClientMessage` | Switch to team `i` (index into the match's teams, 0-7; absent: the next one round; -1: call off a waiting switch) at the sender's next spawn. An older host ignores it |
 | `tm` | `PrivateState` (`me`) | The team (index) the player moves to at their next spawn, while that waits |
-| `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now" |
+| `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off" |
+| `tw` | snapshot | Team modes (not Zombies), December 2026: `{ tl?: 1, ts?: number[] }`. `tl` 1: the teams are locked for the rest of the match (the pause menu shows "Teams locked for this match"); `ts`: Team Deathmatch's points per team in team order, from the host's ledger (`Match.teamScores`), for the board and scorebar to show instead of adding up who is on each team now. Older clients ignore it |
+| `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there and adds up who is on each team now, so a switch moves points); `tl: 1` keeps the lock with the successor |
+| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
 
 The rules (`Match.switchTeam`): team modes only, people only (not a bot playing an away player's place); the move is
 made at the player's next spawn (a death they take as usual, or the next round in Elimination, Bomb and Hostage, where
 the dead wait for it) and counts no death; asking again, or for your own team, calls it off; 10 s between asks
 (`TEAM_SWITCH_COOLDOWN_SECONDS`); a team's leader (Leaders) can't. It is refused when the teams, counted with every
 switch still waiting and against their sizes (uneven team sizes), would be further apart than one player (or than
-they are now), unless a random bot on the team joined can move the other way: that bot moves at its own next spawn.
-Team Deathmatch's score keeps the kills a player made for the team they left (`teamBank`). The roster goes to everyone
-again when a switch takes effect (`Match.teamMoved`). Host handoff's checkpoint carries no waiting switch.
+they are now), unless a random bot on the team joined can move the other way: that bot moves with the player, at the player's spawn
+(one moment, both or neither; a bot alive in the fight goes to its new side's spawn, no death counted), never on its
+own. Before play begins (waiting, countdown) a switch is made at once. The host checks again as it makes the move (the
+lock, the player, a bot still there to keep the teams even) and otherwise calls it off; switches still waiting expire
+at the team lock and at the match's end. Teams lock for the rest of a match (docs/GAME_MODES.md, "Switching team"):
+requests are then refused. Team Deathmatch's score is a ledger: each point is credited to the team that earned it when
+it is earned and never moves with the roster. The roster goes to everyone again when a switch takes effect
+(`Match.teamMoved`). Host handoff's checkpoint carries no waiting switch.
 
 ## 26. Slide and peek (November 2026)
 

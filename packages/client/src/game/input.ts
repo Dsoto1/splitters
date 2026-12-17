@@ -305,20 +305,13 @@ export class InputState {
       },
       opts,
     );
-    window.addEventListener(
-      'blur',
-      () => {
-        this.keys.clear();
-        this.throwAiming = false;
-        this.aimLatch.cancel();
-        this.wheelKeyAt = this.padWheelAt = 0;
-        this.closeWheel(false);
-        // (Hold to crouch: the key's release won't come now.)
-        if (this.crouchHold) this.endCrouchHold();
-        this.fireTap = null;
-      },
-      opts,
-    );
+    // Play left (BR01, docs/audits/gpt/BROWSER-RESUME.md): the window lost focus (a tab switch, a minimized window),
+    // the page hid, or this seat's mouse was let go. What is held is let go, and a press no tick has read yet is
+    // dropped, so it doesn't act once play comes back. (A controller seat keeps going when the first player's mouse
+    // is let go: its pad is its own.)
+    window.addEventListener('blur', () => this.leavePlay(), opts);
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && this.leavePlay(), opts);
+    document.addEventListener('pointerlockchange', () => !this.padOnly && document.pointerLockElement !== this.canvas && this.leavePlay(), opts);
     // Pointer events, not mouse events: Safari drops the compatibility mousedown under
     // pointer lock (the engine cancels pointerdown). `buttons` also covers chorded presses.
     const buttons = (e: PointerEvent) => {
@@ -752,6 +745,27 @@ export class InputState {
 
   dispose(): void {
     this.abort.abort();
+  }
+
+  /**
+   * Leaving play (BR01): held keys let go (their keyups may never come), and the presses waiting for the next tick read
+   * (Jump, Use, Dodge, Reload, a throw, a weapon or fire mode asked for, wheel steps, a click) dropped. A class or
+   * Roulette pick and a respawn asked for from the pause menu stay: they are choices, made with the pointer free.
+   */
+  private leavePlay(): void {
+    this.keys.clear();
+    this.throwAiming = false;
+    this.aimLatch.cancel();
+    this.wheelKeyAt = this.padWheelAt = 0;
+    this.closeWheel(false);
+    // (Hold to crouch: the key's release won't come now.)
+    if (this.crouchHold) this.endCrouchHold();
+    this.fireTap = null;
+    this.jumpQueued = this.jumpNext = false;
+    this.reloadQueued = this.useQueued = this.dodgeQueued = this.throwQueued = this.fireModeQueued = false;
+    this.altTap = false;
+    this.slotRequest = 0;
+    this.wheelSteps = 0;
   }
 
   /** This seat's controller pressed Menu (split screen: the pause menu says who paused). */

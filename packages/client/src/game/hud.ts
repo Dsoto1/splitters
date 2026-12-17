@@ -1,4 +1,5 @@
 import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, type WheelCategory, wheelCategoryOf } from './wheelCategories.ts';
+import { teamTotals } from './teamTotals.ts';
 import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RoundWinWhy, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
 import { slotColor } from './view.ts';
 import { PARTY_COLOR, ffaPartyMate } from './ffaParty.ts';
@@ -119,6 +120,8 @@ export class Hud {
   private teams: readonly Faction[] | null = null;
   /** Objective modes: team scores (captures, hill seconds, rounds) in team order, replacing kill totals. */
   private modeScores: readonly number[] | null = null;
+  /** Team Deathmatch's points per team from the host (snapshot `tw.ts`, team order); null from an older host. */
+  private teamLedger: readonly number[] | null = null;
   private readonly modeStatus = this.$('mode-status');
   private readonly modeMarkers = this.$('mode-markers');
   private lastModeStatus = '';
@@ -207,6 +210,7 @@ export class Hud {
     this.target.hidden = true;
     this.teams = null;
     this.modeScores = null;
+    this.teamLedger = null;
     this.setModeStatus('');
     this.setModeMarkers([]);
     this.health.textContent = '';
@@ -450,6 +454,11 @@ export class Hud {
     return id ? this.teams?.find((t) => t.id === id) : undefined;
   }
 
+  /** Team Deathmatch's points in team order, as the host keeps them (snapshot `tw.ts`; null: none sent). */
+  setTeamLedger(points: readonly number[] | null): void {
+    this.teamLedger = points;
+  }
+
   /** Objective mode scores in team order (null: team scores are kill totals). */
   setModeScores(scores: readonly number[] | null): void {
     this.modeScores = scores;
@@ -517,15 +526,9 @@ export class Hud {
     for (const el of [...layer.children] as HTMLElement[]) if (!seen.has(el.dataset.id ?? '')) el.remove();
   }
 
-  /** Team scores: the objective mode's, else kills per team from the per-player scores. */
+  /** Team scores: the objective mode's, else the host's Team Deathmatch ledger, else kills per team (teamTotals.ts). */
   teamTotals(scores: readonly ScoreEntry[]): Map<string, number> {
-    if (this.modeScores && this.teams) return new Map(this.teams.map((t, i) => [t.id, this.modeScores![i] ?? 0]));
-    const out = new Map<string, number>((this.teams ?? []).map((t) => [t.id, 0]));
-    for (const s of scores) {
-      const t = this.roster.get(s.s)?.team;
-      if (t && out.has(t)) out.set(t, out.get(t)! + Math.max(0, s.k));
-    }
-    return out;
+    return teamTotals(this.teams, this.roster, scores, this.modeScores, this.teamLedger);
   }
 
   setModeLabel(text: string): void {

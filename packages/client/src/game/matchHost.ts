@@ -209,6 +209,8 @@ interface Remote {
   stream: SnapshotStream;
   /** The friend's browser key (hello.pk), for a ban, and to take their place back after a dropped link. */
   pk?: string;
+  /** What their build reads in a checkpoint (hello.hv, net/handoff.ts CHECKPOINT_READS; 0: an older build): successors are picked by it first. */
+  hv?: number;
   /** Their account, as the page checked their ticket: their username is their name, as a verified account. */
   account?: { sub: string; name?: string };
   /** When the friend's link last sent anything (ms): a silent one is closed (FRIEND_SILENT_MS). */
@@ -259,6 +261,16 @@ const SUCCESSOR_KEEP_SECONDS = 30;
  * in a Web Worker (simWorker.ts), so the simulation and rendering use
  * different cores, or on the page's own thread where workers aren't available.
  */
+/**
+ * Host handoff: fill a fresh match from a checkpoint (BotFiller.restore: everyone in their place) and carry its clock,
+ * team scores, lock and overtime on (Match.resume). Returns the successor's own player. MatchHost.start; tests.
+ */
+export function restoreCheckpoint(match: MatchT, bots: InstanceType<MatchModule['BotFiller']>, cp: MatchCheckpoint, fill: number, me: { name: string; look?: string }, placed: Map<number, Combatant>): Combatant {
+  const mine = bots.restore(cp, fill, me, placed)!;
+  match.resume(cp.phase, cp.timeLeft, cp.teams, cp.carry, cp.tl === 1, cp.ot === 1, cp.kt);
+  return mine;
+}
+
 export class MatchHost {
   private stopped = false;
   private timer?: ReturnType<typeof setTimeout>;
@@ -345,8 +357,7 @@ export class MatchHost {
     if (cp) {
       // Handed on: everyone where the old host's checkpoint had them (the others' places kept for them), the clock and team scores too.
       const placed = new Map<number, Combatant>();
-      me = bots.restore(cp, fill, { name: this.opts.name, ...(this.opts.look ? { look: this.opts.look } : {}) }, placed)!;
-      match.resume(cp.phase, cp.timeLeft, cp.teams, cp.carry);
+      me = restoreCheckpoint(match, bots, cp, fill, { name: this.opts.name, ...(this.opts.look ? { look: this.opts.look } : {}) }, placed);
       this.resumeVote(match, me, cp, placed);
       for (const key of cp.banned ?? []) this.banned.add(key);
       if (cp.listing) this.listing = { name: cp.listing.name };
@@ -467,6 +478,9 @@ export class MatchHost {
           if (!bots.settling) this.announce({ t: 'host', state: this.control.state() });
         }
       }
+      // Host handoff: a score, overtime or the round's end goes to the successor at once (at most once a wake), not at
+      // the next 3 s checkpoint, so a host lost right after it doesn't take it along (audit HC04).
+      if (n && this.successor?.code && this.standing(match) !== this.standingSent) this.sendCheckpoint();
       if (n) {
         const ms = performance.now() - w0;
         simWake.wakes++;
@@ -608,7 +622,7 @@ export class MatchHost {
     if (!Number.isInteger(i) || i < 1 || i >= MAX_SEATS) return refuse('No such seat');
     const had = this.seats.get(i);
     if (had) return this.sink.local({ t: 'seat', i, slot: had.slot });
-    const people = match.combatants().filter((c) => c.kind === 'human').length + match.spectatorCount;
+    const people = this.mod!.placesTaken(match);
     const most = Math.max(this.cap, control.fill);
     if (people >= most) return refuse(`The match is full (${this.map.metadata.name} takes ${most} players in this mode)`);
     // The screen's players start on one team (the owner's answer to question 6): a party of their own, unless the
@@ -924,6 +938,7 @@ export class MatchHost {
         return this.drop(id);
       }
       r.pk = msg.pk;
+      r.hv = msg.hv ?? 0;
       // Back after a dropped link: their kept place. Else the friend takes over a bot where it stands, on the team that needs a player.
       // Signed in with a username: that's their name (a verified account); else the name they typed, as a guest.
       const name = r.account?.name ?? joinName(msg.name);
@@ -954,13 +969,13 @@ export class MatchHost {
       const back = key ? (bots.reclaim(key, name) ?? bots.reclaim(handoffKey(key), name)) : null;
       // The map's player cap for this mode (or the match's size, when the host set more): people fill up to it, as
       // bots do (a back player's place is theirs).
-      const people = match.combatants().filter((c) => c.kind === 'human').length + match.spectatorCount;
+      const people = this.mod!.placesTaken(match);
       const most = Math.max(this.cap, control.fill);
       if (!back && people >= most) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: `match full (${this.map.metadata.name} takes ${most} players in this mode)` } satisfies ServerMessage));
         return this.drop(id);
       }
-      const player = back ?? bots.join(name, msg.look, control.fill, msg.party);
+      const player = back ?? bots.join(name, msg.look, control.fill, msg.party, key ? [key, handoffKey(key)] : []);
       if (!player) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: 'match full' }));
         return this.drop(id);
@@ -1043,6 +1058,8 @@ export class MatchHost {
   private readonly passedOver = new Set<number>();
   private readonly asked = new Set<number>();
   private checkpointAt = 0;
+  /** The standing (MatchHost.standing) the successor's latest checkpoint had. */
+  private standingSent = '';
   /** The successor message friends were last sent ('' before any). */
   private successorSent = '';
   /** The game browser listing (the page tells us), for the successor to carry on. */
@@ -1081,7 +1098,10 @@ export class MatchHost {
       c = null;
     }
     const rtt = (r: Remote) => r.rtt ?? 999;
-    const best = friends.filter((r) => !this.passedOver.has(r.id)).sort((a, b) => rtt(a) - rtt(b) || a.id - b.id)[0];
+    // A build that reads all a checkpoint carries first (an older one would lose part of the match: Team Deathmatch's
+    // ledger, the lock), then the best connection.
+    const hv = (r: Remote) => r.hv ?? 0;
+    const best = friends.filter((r) => !this.passedOver.has(r.id)).sort((a, b) => hv(b) - hv(a) || rtt(a) - rtt(b) || a.id - b.id)[0];
     if (!s && c) {
       // No successor any more, and someone asked already: they're the one we wait for.
       s = { id: c.id, code: null, askedAt: c.askedAt, since: 0 };
@@ -1089,9 +1109,10 @@ export class MatchHost {
     } else if (!s && best) {
       s = { id: best.id, code: null, askedAt: now, since: 0 };
       this.ask(best.id);
-    } else if (s?.code && current && best && !c && best.id !== s.id && rtt(best) + 80 < rtt(current) && rtt(best) < rtt(current) * 0.6 && now - s.since >= SUCCESSOR_KEEP_SECONDS * 1000) {
-      // A clearly better connection takes the role over (80 ms and 40 % better, and not more often than every so
-      // often: a loaded machine's pings swing by seconds). The successor stays named until the new one is ready.
+    } else if (s?.code && current && best && !c && best.id !== s.id && (hv(best) > hv(current) || (hv(best) === hv(current) && rtt(best) + 80 < rtt(current) && rtt(best) < rtt(current) * 0.6 && now - s.since >= SUCCESSOR_KEEP_SECONDS * 1000))) {
+      // A build that reads more of the checkpoint, or a clearly better connection, takes the role over (80 ms and 40 %
+      // better, and not more often than every so often: a loaded machine's pings swing by seconds). The successor stays
+      // named until the new one is ready.
       c = { id: best.id, askedAt: now };
       this.ask(best.id);
     }
@@ -1145,7 +1166,24 @@ export class MatchHost {
     const cp = this.checkpoint(r.slot);
     if (!cp) return;
     this.checkpointAt = Date.now();
+    this.standingSent = this.standing(this.match!);
     this.sink.send(r.id, JSON.stringify({ t: 'checkpoint', cp } satisfies ServerMessage));
+  }
+
+  /**
+   * What decides the match, as a successor must not miss it (audit HC04): the phase, overtime, the team scores (team
+   * modes), else the leading player's kills. A change sends a checkpoint in that wake; other changes (positions,
+   * health, ammo, the other players' kills in free-for-all) wait for the next 3 s one. Cheap: a few numbers a wake.
+   */
+  private standing(match: MatchT): string {
+    if (match.teams) {
+      let s = '';
+      for (const n of match.teamScores().values()) s += `${n},`;
+      return `${match.phase}|${match.inOvertime() ? 1 : 0}|${s}`;
+    }
+    let top = 0;
+    for (const c of match.combatants()) if (c.kills > top) top = c.kills;
+    return `${match.phase}|${match.inOvertime() ? 1 : 0}|${top}`;
   }
 
   /** A checkpoint of the match for a successor at `successor` (net/handoff.ts): people by hashed key only. */
@@ -1161,8 +1199,10 @@ export class MatchHost {
       const key = keys.get(c.slot) ?? (c === me ? this.opts.selfKey : c.away?.key) ?? null;
       return key ? handoffKey(key) : null;
     };
-    const teams = match.mode ? [...match.mode.teamScores()] : undefined;
+    // Team scores: an objective mode's, or Team Deathmatch's ledger (Match.teamScores), so the successor keeps them as earned.
+    const teams = match.teams ? [...match.teamScores()] : undefined;
     const carry = match.mode?.carryTimes?.().filter(([, s]) => s > 0);
+    const kt = match.mode?.sideKills?.();
     return {
       v: 1,
       map: this.map.metadata.id,
@@ -1172,7 +1212,10 @@ export class MatchHost {
       fill: control.fill,
       skill: bots.skill.id,
       ...(teams?.length ? { teams } : {}),
+      ...(match.teams && match.teamsLocked() ? { tl: 1 as const } : {}),
+      ...(match.inOvertime() ? { ot: 1 as const } : {}),
       ...(carry?.length ? { carry } : {}),
+      ...(kt ? { kt } : {}),
       players: match.checkpointPlayers(keyOf, successor),
       ...((squads) => (squads ? { squads } : {}))(match.checkpointSquads()),
       ...((bt) => (bt ? { bt } : {}))(match.mode?.btState?.()),

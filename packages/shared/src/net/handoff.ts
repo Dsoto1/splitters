@@ -17,6 +17,14 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * and what starts fresh: docs/MULTIPLAYER_PROTOCOL.md, "Host leaves".
  */
 
+/**
+ * What a successor of this build reads in a checkpoint beyond its first form (hello `hv`; absent: 0), so a host can
+ * prefer a successor that keeps everything it sends: 1, Team Deathmatch's ledger in `teams` and the team lock (`tl`);
+ * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`).
+ * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
+ */
+export const CHECKPOINT_READS = 3;
+
 /** How often the host sends its successor a checkpoint (seconds). */
 export const CHECKPOINT_EVERY_SECONDS = 3;
 /** A checkpoint older than this (seconds) is too stale to carry on from: the match ends instead. */
@@ -97,8 +105,25 @@ export interface MatchCheckpoint {
   /** Players to keep (bots included) and bot skill. */
   fill: number;
   skill: (typeof HOST_BOT_SKILLS)[number];
-  /** Objective modes' team scores (captures, rounds won, seconds held), by team ID. */
+  /**
+   * Team scores by team ID: objective modes' (captures, rounds won, seconds held) and, from hosts with the team ledger,
+   * Team Deathmatch's points (Match.teamPoints; older successors ignore them there and add up the players' kills).
+   */
   teams?: [string, number][];
+  /** 1: the teams are locked for this match (Match.teamsLocked), so the successor keeps them locked. Older successors ignore it. */
+  tl?: 1;
+  /**
+   * 1: the round is in overtime (CTF: the captures were level when the clock ran out) and `timeLeft` is overtime's
+   * seconds left (Match.inOvertime); the successor carries overtime on (Match.resume). Older successors ignore it and
+   * play `timeLeft` as regulation time (then a fresh overtime if still level): CHECKPOINT_READS 2.
+   */
+  ot?: 1;
+  /**
+   * CTF: each team's kills this match as the mode kept them (the tie-break's last step, ModeLogic.sideKills), so a
+   * person who took a bot's place doesn't take the bot's kills away. Older successors ignore it and add up the
+   * restored players' kills: CHECKPOINT_READS 3.
+   */
+  kt?: [string, number][];
   /** CTF: each team's seconds carrying the enemy flag (the tie-break after overtime), by team ID. */
   carry?: [string, number][];
   players: CheckpointPlayer[];
@@ -186,6 +211,54 @@ export async function keepJoining(
     if (now() < o.until) await sleep(o.pause ?? 1000);
   }
   return { ...last, tries };
+}
+
+/** How far apart the two "the code is gone" answers are that a successor waits for before taking over (ms). */
+export const HOST_GONE_CONFIRM_MS = 3000;
+/** How long the successor's confirming try has to be let back in (ms). */
+export const HOST_GONE_CONFIRM_WITHIN_MS = 5000;
+
+/** What getting back to a host whose link dropped came to: `hostGone`, proof that it is gone (rejoinDroppedHost). */
+export type DropRejoin = JoinTry & { tries: number; hostGone?: boolean };
+
+/**
+ * Our host's link dropped: try to get back in (keepJoining) until `until`. The successor (`confirm`) needs proof
+ * that the host is gone before it carries the match on (audit HC03): the broker saying the code is gone twice in a
+ * row, HOST_GONE_CONFIRM_MS apart (a host whose link to the broker blipped is back on it within seconds, and may
+ * still be running the match with the others). A refusal (full, banned, a map format we can't read) comes from a
+ * live host and ends it, not proven; a confirming try that fails otherwise (no answer, no link) proves nothing, and
+ * the successor asks again while there is time (at least once). Only `hostGone: true` lets mayTakeOver say yes
+ * after a drop.
+ */
+export async function rejoinDroppedHost(
+  attempt: (msLeft: number, tryNo: number) => Promise<JoinTry>,
+  o: { until: number; confirm: boolean; pause?: number; now?: () => number; sleep?: (ms: number) => Promise<void> },
+): Promise<DropRejoin> {
+  const now = o.now ?? Date.now;
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const back = await keepJoining(attempt, o);
+  if (back.ok || !o.confirm || !gameIsGone(back.reason)) return back;
+  let last: JoinTry = back;
+  let tries = back.tries;
+  // "Gone" answers in a row: one so far.
+  let streak = 1;
+  do {
+    await sleep(HOST_GONE_CONFIRM_MS);
+    last = await attempt(HOST_GONE_CONFIRM_WITHIN_MS, ++tries);
+    if (last.ok || last.rejected) break;
+    streak = gameIsGone(last.reason) ? streak + 1 : 0;
+  } while (streak < 2 && now() < o.until);
+  return { ...last, tries, ...(streak >= 2 && !last.ok && !last.rejected ? { hostGone: true } : {}) };
+}
+
+/**
+ * The successor carries the match on from its checkpoint (main.ts takeOver) only when the host said goodbye, or its
+ * link dropped and rejoinDroppedHost proved it gone (`hostGone`); and only with a checkpoint for this map no older
+ * than CHECKPOINT_MAX_AGE_SECONDS, its age taken after that proof (the confirming tries take seconds).
+ */
+export function mayTakeOver(o: { gone: 'left' | 'dropped'; rejoin: DropRejoin | null; checkpointAge: number; sameMap: boolean }): boolean {
+  if (o.gone === 'dropped' && !o.rejoin?.hostGone) return false;
+  return o.checkpointAge <= CHECKPOINT_MAX_AGE_SECONDS && o.sameMap;
 }
 
 /**
@@ -319,6 +392,8 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
       return team && score !== null ? [[team, score]] : [];
     });
   }
+  if (o.tl === 1) cp.tl = 1;
+  if (o.ot === 1) cp.ot = 1;
   if (Array.isArray(o.carry)) {
     const carry = o.carry.slice(0, 16).flatMap((e): [string, number][] => {
       const team = Array.isArray(e) ? id(e[0]) : null;
@@ -326,6 +401,13 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
       return team && secs !== null ? [[team, secs]] : [];
     });
     if (carry.length) cp.carry = carry;
+  }
+  if (Array.isArray(o.kt)) {
+    cp.kt = o.kt.slice(0, 16).flatMap((e): [string, number][] => {
+      const team = Array.isArray(e) ? id(e[0]) : null;
+      const n = Array.isArray(e) ? int(e[1], 0, 1_000_000) : null;
+      return team && n !== null ? [[team, n]] : [];
+    });
   }
   if (Array.isArray(o.banned)) cp.banned = o.banned.filter((k): k is string => typeof k === 'string' && KEY_RE.test(k)).slice(0, 256);
   const vote = parseCheckpointVote(o.vote, cp.players.length);
