@@ -2,6 +2,8 @@ import {
   addSetPieceDefCommand,
   applyCommand,
   applyLookCommand,
+  changeStyleCommand,
+  storeyName,
   dressBuildingCommand,
   buildMapGeometry,
   checkSetPieceDefinition,
@@ -1232,6 +1234,42 @@ export class SetPieceTools {
     d.name.select();
   }
 
+  /**
+   * (MapMaker 3.3) A building of two storeys or more: a Style row a storey, top first. "The building's" (its own style,
+   * with the style's upper rule above the ground storey), or a style of the storey's own (Change style with the scope
+   * on One storey does the same with a click). Stored with the building: every linked copy wears it.
+   */
+  private storeyStyleRows(el: HTMLElement, p: SetPiecePlacement, def: SetPieceDefinition & { building: BuildingData }): void {
+    const storeys = def.building.storeys.filter((s) => s.bays.length).sort((a, b) => b.z - a.z);
+    if (storeys.length < 2) return;
+    const head = document.createElement('h3');
+    head.textContent = 'Storey styles';
+    el.append(head);
+    if (p.pack) el.append(small('This copy wears a style of its own (from an older map): set its Style above to have its storeys follow these.'));
+    const building = this.pickLib.packs.get(def.building.style ?? '')?.displayName ?? (def.building.style ? def.building.style : placementPack({}, this.app.doc.classicStructure.theme, this.pickLib)?.displayName ?? "the map theme's");
+    for (const st of storeys) {
+      const sel = this.lookSelect(def, st.style ?? '', (v) => this.storeyStyle(p.id, st.z, v));
+      const first = sel.querySelector<HTMLOptionElement>('option[value=""]');
+      if (first) first.textContent = `The building's (${building})`;
+      sel.id = `ed-sp-storey-style-${st.z}`;
+      sel.dataset.storey = String(st.z);
+      sel.title = `The style of its ${storeyName(st.z)}: its walls, floor and posts. The building's style (and its rule for upper storeys) where it says "The building's"; Materials and paint stay on top`;
+      const name = storeyName(st.z);
+      el.append(row(`${name[0]!.toUpperCase()}${name.slice(1)}`, sel));
+    }
+  }
+
+  /** (MapMaker 3.3) Put one storey of a building in a style ('' back to the building's): one undo step. */
+  storeyStyle(id: string, storey: number, style: string): boolean {
+    const look = isMyLook(style) ? this.myLook(style) : undefined;
+    const r = changeStyleCommand(this.app.doc, id, style, { scope: 'storey', storey, look, library: this.app.setPieceLib });
+    if ('error' in r) {
+      this.app.toast(`Can't change the style: ${r.error}`, true);
+      return false;
+    }
+    return this.app.run(`Change style of the ${storeyName(storey)}`, r.command);
+  }
+
   /** The inspector for one set piece: what it is, its look, mirror, place and turn, its ports, the overrides, Explode. */
   pieceInspector(el: HTMLElement, id: string): void {
     const p = this.app.placementOf(id)!;
@@ -1253,6 +1291,7 @@ export class SetPieceTools {
     const look = this.lookSelect(def, p.pack ?? def.building?.style ?? '', (v) => this.applyLook([p.id], v));
     look.id = 'ed-sp-insp-look';
     el.append(row('Style', look));
+    if (isBuilding(def)) this.storeyStyleRows(el, p, def);
     const saveLook = button('Save as my style…', () => this.saveLookDialog(p.id));
     saveLook.id = 'ed-sp-save-look';
     saveLook.title = 'Name this style as it shows (its style with your paint across the piece) and keep it in My styles, for other pieces and maps';
